@@ -46,7 +46,9 @@ namespace Content.Server.Database
                 await using var ctx = new PostgresServerDbContext(_options);
                 try
                 {
+                    await LegacySharedDatabaseUpgrade.UpgradeAsync(ctx); // Arcane
                     await ctx.Database.MigrateAsync();
+                    InitNotificationListener(connectionString); // Arcane
                 }
                 finally
                 {
@@ -56,7 +58,7 @@ namespace Content.Server.Database
 
             cfg.OnValueChanged(CCVars.DatabasePgFakeLag, v => _msLag = v, true);
 
-            InitNotificationListener(connectionString);
+            // Arcane-Edit: InitNotificationListener(connectionString); > initialized after MigrateAsync above
         }
 
         #region Ban
