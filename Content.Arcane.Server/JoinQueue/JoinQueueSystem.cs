@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading;
 using Content.Arcane.Shared.JoinQueue;
 using Content.Arcane.Shared.DiscordRoles;
 using Content.Goobstation.Common.CCVar;
@@ -56,6 +57,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
     private bool _queueDirty;
     private bool _enabled;
     private bool _shutdown;
+    private int _roleUpdateVersion;
 
     internal int PlayerInQueueCount => _queue.Entries.Count(e => e.Session != null && !e.Reserved);
     internal int ActualPlayersCount => _players.Sessions.Count(IsAdmitted);
@@ -134,6 +136,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
 
     private void OnRolesUpdated()
     {
+        Interlocked.Increment(ref _roleUpdateVersion);
         _tasks.RunOnMainThread(() =>
         {
             if (_shutdown || !_enabled)
@@ -150,21 +153,23 @@ public sealed partial class JoinQueueSystem : EntitySystem
 
     private async void LoadPrivileges(ICommonSession session)
     {
+        var roleVersion = Volatile.Read(ref _roleUpdateVersion);
         try
         {
             var privileged = await _connection.HasPrivilegedJoin(session.UserId);
-            _tasks.RunOnMainThread(() => FinishDataLoaded(session, privileged));
+            _tasks.RunOnMainThread(() => FinishDataLoaded(session, privileged, roleVersion));
         }
         catch (Exception exception)
         {
             Log.Error($"Failed to determine queue admission for {session.UserId}: {exception}");
-            _tasks.RunOnMainThread(() => FinishDataLoaded(session, false));
+            _tasks.RunOnMainThread(() => FinishDataLoaded(session, false, roleVersion));
         }
     }
 
-    private void FinishDataLoaded(ICommonSession session, bool privileged)
+    private void FinishDataLoaded(ICommonSession session, bool privileged, int roleVersion)
     {
-        if (_shutdown || !_queue.IsCurrent(session.UserId, session) || !IsCurrentConnected(session))
+        if (_shutdown || roleVersion != Volatile.Read(ref _roleUpdateVersion)
+            || !_queue.IsCurrent(session.UserId, session) || !IsCurrentConnected(session))
             return;
         if (!_queue.MarkReady(session.UserId, session))
             return;
