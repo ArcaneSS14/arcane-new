@@ -206,6 +206,14 @@ namespace Content.Server.Database
         /// <param name="updates">The list of all updates to apply to the database.</param>
         Task UpdatePlayTimes(IReadOnlyCollection<PlayTimeUpdate> updates);
 
+        // Arcane-Start
+        /// <summary>
+        /// Apply session contributions or explicitly identified administrative actions atomically.
+        /// Retry the same payload, including its operation ID, after an uncertain result.
+        /// </summary>
+        Task<IReadOnlyList<PlayTimeUpdate>> ApplyPlayTimeWrites(IReadOnlyCollection<PlayTimeWrite> updates);
+        // Arcane-End
+
         #endregion
 
         #region Player Records
@@ -690,6 +698,14 @@ namespace Content.Server.Database
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.UpdatePlayTimes(updates));
         }
+
+        // Arcane-Start
+        public Task<IReadOnlyList<PlayTimeUpdate>> ApplyPlayTimeWrites(IReadOnlyCollection<PlayTimeWrite> updates)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.ApplyPlayTimeWrites(updates));
+        }
+        // Arcane-End
 
         #endregion
 
@@ -1348,6 +1364,27 @@ namespace Content.Server.Database
     }
 
     public sealed record PlayTimeUpdate(NetUserId User, string Tracker, TimeSpan Time);
+
+    // Arcane-Start
+    public enum PlayTimeWriteKind
+    {
+        Contribution,
+        Add,
+        Set,
+    }
+
+    /// <summary>
+    /// Immutable playtime write. Contributions use one operation ID per session and monotonic
+    /// sequence/cumulative values per tracker. Add and Set use one ID per administrative action.
+    /// </summary>
+    public sealed record PlayTimeWrite(
+        NetUserId User,
+        string Tracker,
+        Guid OperationId,
+        PlayTimeWriteKind Kind,
+        long Sequence,
+        TimeSpan Value);
+    // Arcane-End
 
     internal sealed class SyncAsyncEnumerable<T> : IAsyncEnumerable<T>
     {

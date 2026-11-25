@@ -8,6 +8,8 @@ using Content.Server.Database;
 using Content.Server.EUI;
 using Content.Shared.Administration;
 using Content.Shared.Eui;
+using Content.Server.Players.PlayTimeTracking; // Arcane
+using System.Threading.Tasks; // Arcane
 
 namespace Content.Goobstation.Server.Actions;
 
@@ -16,7 +18,7 @@ public sealed partial class TimeTransferPanelEui : BaseEui
     [Dependency] private IAdminManager _adminMan = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IPlayerLocator _playerLocator = default!;
-    [Dependency] private IServerDbManager _databaseMan = default!;
+    [Dependency] private PlayTimeTrackingManager _playTimeTracking = default!; // Arcane-Edit: DB writer > queued playtime writer
 
     private readonly ISawmill _sawmill;
 
@@ -44,73 +46,69 @@ public sealed partial class TimeTransferPanelEui : BaseEui
         TransferTime(message.PlayerId, message.TimeData, message.Overwrite);
     }
 
+    // Arcane-Edit-Start
     public async void TransferTime(string playerId, List<TimeTransferData> timeData, bool overwrite)
     {
+        try
+        {
+            if (!_adminMan.HasAdminFlag(Player, AdminFlags.Moderator))
+            {
+                _sawmill.Warning($"{Player.Name} ({Player.UserId} tried to add roles time without moderator flag)");
+                return;
+            }
+
+            var playerData = await _playerLocator.LookupIdByNameAsync(playerId);
+            if (playerData == null)
+            {
+                _sawmill.Warning($"{Player.Name} ({Player.UserId} tried to add roles time to not existing player {playerId})");
+                SendMessage(new TimeTransferWarningEuiMessage(Loc.GetString("time-transfer-panel-no-player-database-message"), Color.Red));
+                return;
+            }
+
+            if (overwrite)
+                await SetTime(playerData.UserId, timeData);
+            else
+                await AddTime(playerData.UserId, timeData);
+        }
+        catch (Exception exception)
+        {
+            _sawmill.Error(exception.ToString());
+            SendMessage(new TimeTransferWarningEuiMessage(Loc.GetString("cmd-playtime-save-failed"), Color.Red));
+        }
+    }
+
+    public Task SetTime(NetUserId userId, List<TimeTransferData> timeData)
+    {
+        return ChangeTime(userId, timeData, overwrite: true);
+    }
+
+    public Task AddTime(NetUserId userId, List<TimeTransferData> timeData)
+    {
+        return ChangeTime(userId, timeData, overwrite: false);
+    }
+
+    private async Task ChangeTime(NetUserId userId, List<TimeTransferData> timeData, bool overwrite)
+    {
+        // Recheck after the asynchronous player lookup, including calls through the public methods.
         if (!_adminMan.HasAdminFlag(Player, AdminFlags.Moderator))
         {
             _sawmill.Warning($"{Player.Name} ({Player.UserId} tried to add roles time without moderator flag)");
             return;
         }
 
-        var playerData = await _playerLocator.LookupIdByNameAsync(playerId);
-        if (playerData == null)
-        {
-            _sawmill.Warning($"{Player.Name} ({Player.UserId} tried to add roles time to not existing player {playerId})");
-            SendMessage(new TimeTransferWarningEuiMessage(Loc.GetString("time-transfer-panel-no-player-database-message"), Color.Red));
-            return;
-        }
-
-        if (overwrite)
-            SetTime(playerData.UserId, timeData);
-        else
-            AddTime(playerData.UserId, timeData);
-    }
-
-    public async void SetTime(NetUserId userId, List<TimeTransferData> timeData)
-    {
-        var updateList = new List<PlayTimeUpdate>();
-
+        var updates = new List<PlayTimeUpdate>();
         foreach (var data in timeData)
         {
             var time = TimeSpan.FromMinutes(PlayTimeCommandUtilities.CountMinutes(data.TimeString));
-            updateList.Add(new PlayTimeUpdate(userId, data.PlaytimeTracker, time));
+            updates.Add(new PlayTimeUpdate(userId, data.PlaytimeTracker, time));
         }
 
-        await _databaseMan.UpdatePlayTimes(updateList);
-
-        _sawmill.Info($"{Player.Name} ({Player.UserId} saved {updateList.Count} trackers for {userId})");
-
-        SendMessage(new TimeTransferWarningEuiMessage(Loc.GetString("time-transfer-panel-warning-set-success"), Color.LightGreen));
+        await _playTimeTracking.AdjustPlayTimes(updates, overwrite);
+        _sawmill.Info($"{Player.Name} ({Player.UserId} saved {updates.Count} trackers for {userId})");
+        var key = overwrite ? "time-transfer-panel-warning-set-success" : "time-transfer-panel-warning-add-success";
+        SendMessage(new TimeTransferWarningEuiMessage(Loc.GetString(key), Color.LightGreen));
     }
-
-    public async void AddTime(NetUserId userId, List<TimeTransferData> timeData)
-    {
-        var playTimeList = await _databaseMan.GetPlayTimes(userId);
-
-        Dictionary<string, TimeSpan> playTimeDict = new();
-
-        foreach (var playTime in playTimeList)
-        {
-            playTimeDict.Add(playTime.Tracker, playTime.TimeSpent);
-        }
-
-        var updateList = new List<PlayTimeUpdate>();
-
-        foreach (var data in timeData)
-        {
-            var time = TimeSpan.FromMinutes(PlayTimeCommandUtilities.CountMinutes(data.TimeString));
-            if (playTimeDict.TryGetValue(data.PlaytimeTracker, out var addTime))
-                time += addTime;
-
-            updateList.Add(new PlayTimeUpdate(userId, data.PlaytimeTracker, time));
-        }
-
-        await _databaseMan.UpdatePlayTimes(updateList);
-
-        _sawmill.Info($"{Player.Name} ({Player.UserId} saved {updateList.Count} trackers for {userId})");
-
-        SendMessage(new TimeTransferWarningEuiMessage(Loc.GetString("time-transfer-panel-warning-add-success"), Color.LightGreen));
-    }
+    // Arcane-Edit-End
 
     public override async void Opened()
     {
