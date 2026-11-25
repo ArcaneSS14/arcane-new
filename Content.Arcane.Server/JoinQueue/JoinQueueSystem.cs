@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading;
+using Timer = Robust.Shared.Timing.Timer;
 using Content.Arcane.Shared.JoinQueue;
 using Content.Arcane.Shared.DiscordRoles;
 using Content.Goobstation.Common.CCVar;
