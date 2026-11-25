@@ -1,10 +1,10 @@
+// Arcane-Start
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 
 namespace Content.Server.Database;
 
-// Arcane-Start
 public abstract partial class ServerDbBase
 {
     public async Task<IReadOnlyList<PlayTimeUpdate>> ApplyPlayTimeWrites(IReadOnlyCollection<PlayTimeWrite> updates)

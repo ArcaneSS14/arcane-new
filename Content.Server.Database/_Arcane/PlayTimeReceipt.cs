@@ -1,10 +1,10 @@
+// Arcane-Start
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Content.Server.Database;
 
-// Arcane-Start
 /// <summary>
 /// Last accepted snapshot of one session contribution, or a completed administrative action.
 /// Kept while its operation ID can still be retried.

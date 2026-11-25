@@ -324,12 +324,13 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
     }
 
     // Arcane-Edit-Start
-    public Task AddTimeToTracker(ICommonSession id, string tracker, TimeSpan time)
+    public async Task<TimeSpan> AddTimeToTracker(ICommonSession id, string tracker, TimeSpan time)
     {
         if (!_playTimeData.TryGetValue(id, out var data) || !data.Initialized)
             throw new InvalidOperationException("Play time info is not yet loaded for this player!");
 
-        return AdjustPlayTimes([new PlayTimeUpdate(id.UserId, tracker, time)], overwrite: false);
+        await AdjustPlayTimes([new PlayTimeUpdate(id.UserId, tracker, time)], overwrite: false);
+        return data.TrackerTimes.GetValueOrDefault(tracker);
     }
 
     private static void AccrueTime(PlayTimeData data, string tracker, TimeSpan time)
@@ -346,7 +347,7 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
         data.DbTrackersDirty.Add(tracker);
     }
 
-    public Task AddTimeToOverallPlaytime(ICommonSession id, TimeSpan time)
+    public Task<TimeSpan> AddTimeToOverallPlaytime(ICommonSession id, TimeSpan time)
     {
         return AddTimeToTracker(id, PlayTimeTrackingShared.TrackerOverall, time);
     }

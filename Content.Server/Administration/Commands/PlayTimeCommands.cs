@@ -122,8 +122,7 @@ public sealed partial class PlayTimeAddOverallCommand : IConsoleCommand
                 return;
             }
 
-            await _playTimeTracking.AddTimeToOverallPlaytime(player, TimeSpan.FromMinutes(minutes));
-            var overall = _playTimeTracking.GetOverallPlaytime(player);
+            var overall = await _playTimeTracking.AddTimeToOverallPlaytime(player, TimeSpan.FromMinutes(minutes));
 
             shell.WriteLine(Loc.GetString(
                 "cmd-playtime_addoverall-succeed",
@@ -183,8 +182,7 @@ public sealed partial class PlayTimeAddRoleCommand : IConsoleCommand
 
             var m = PlayTimeCommandUtilities.CountMinutes(args[2]);
 
-            await _playTimeTracking.AddTimeToTracker(player, role, TimeSpan.FromMinutes(m));
-            var time = _playTimeTracking.GetPlayTimeForTracker(player, role);
+            var time = await _playTimeTracking.AddTimeToTracker(player, role, TimeSpan.FromMinutes(m));
             shell.WriteLine(Loc.GetString("cmd-playtime_addrole-succeed",
                 ("username", userName),
                 ("role", role),

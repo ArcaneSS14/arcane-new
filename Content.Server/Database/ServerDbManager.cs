@@ -24,6 +24,8 @@ using Robust.Shared.Serialization.Manager;
 using LogLevel = Robust.Shared.Log.LogLevel;
 using MSLogLevel = Microsoft.Extensions.Logging.LogLevel;
 
+using System.Linq; // Arcane
+
 namespace Content.Server.Database
 {
     public partial interface IServerDbManager // Arcane-Edit: Partial achievement persistence contract
@@ -693,11 +695,15 @@ namespace Content.Server.Database
             return RunDbCommand(() => _db.GetPlayTimes(player, cancel));
         }
 
+        // Arcane-Edit-Start
         public Task UpdatePlayTimes(IReadOnlyCollection<PlayTimeUpdate> updates)
         {
-            DbWriteOpsMetric.Inc();
-            return RunDbCommand(() => _db.UpdatePlayTimes(updates));
+            var operation = Guid.NewGuid();
+            var writes = updates.Select(update => new PlayTimeWrite(
+                update.User, update.Tracker, operation, PlayTimeWriteKind.Set, 0, update.Time)).ToArray();
+            return ApplyPlayTimeWrites(writes);
         }
+        // Arcane-Edit-End
 
         // Arcane-Start
         public Task<IReadOnlyList<PlayTimeUpdate>> ApplyPlayTimeWrites(IReadOnlyCollection<PlayTimeWrite> updates)

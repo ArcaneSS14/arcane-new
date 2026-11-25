@@ -1,3 +1,4 @@
+// Arcane-Start
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,7 +22,6 @@ using Robust.UnitTesting;
 
 namespace Content.Tests.Server.Players;
 
-// Arcane-Start
 [TestFixture, NonParallelizable]
 public sealed class PlayTimeTrackingManagerTests
 {
@@ -61,6 +61,7 @@ public sealed class PlayTimeTrackingManagerTests
         dependencies.RegisterInstance<ITaskManager>(taskManager.Object);
         dependencies.RegisterInstance<IRuntimeLog>(new Mock<IRuntimeLog>().Object);
         dependencies.RegisterInstance<UserDbDataManager>(new UserDbDataManager());
+        dependencies.BuildGraph();
         _manager = new PlayTimeTrackingManager();
         dependencies.InjectDependencies(_manager);
         _manager.Initialize();
@@ -183,5 +184,25 @@ public sealed class PlayTimeTrackingManagerTests
             Assert.That(_manager.GetOverallPlaytime(_session.Object), Is.EqualTo(TimeSpan.FromSeconds(55)));
         });
     }
+
+    [Test]
+    public async Task AdministrativeJobsSharingATrackerKeepTheLastSelectedValue()
+    {
+        IReadOnlyCollection<PlayTimeWrite> sent = null!;
+        _database.Setup(db => db.ApplyPlayTimeWrites(It.IsAny<IReadOnlyCollection<PlayTimeWrite>>()))
+            .Returns((IReadOnlyCollection<PlayTimeWrite> values) =>
+            {
+                sent = values;
+                return Task.FromResult(Acknowledge(120));
+            });
+        // Offline actions use the same queue owner without requiring a loaded player session.
+        await _manager.AdjustPlayTimes([
+            new PlayTimeUpdate(_session.Object.UserId, Tracker, TimeSpan.FromSeconds(10)),
+            new PlayTimeUpdate(_session.Object.UserId, Tracker, TimeSpan.FromSeconds(20))], overwrite: false);
+        Assert.That(sent, Has.Count.EqualTo(1));
+        Assert.That(sent, Has.One.Matches<PlayTimeWrite>(write =>
+            write.Kind == PlayTimeWriteKind.Add && write.Value == TimeSpan.FromSeconds(20)));
+    }
+
 }
 // Arcane-End

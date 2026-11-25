@@ -1,3 +1,4 @@
+// Arcane-Start
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server.Database;
@@ -5,7 +6,6 @@ using Robust.Shared.Player;
 
 namespace Content.Server.Players.PlayTimeTracking;
 
-// Arcane-Start
 public sealed partial class PlayTimeTrackingManager
 {
     private Task QueueContributionSnapshot(ICommonSession session, PlayTimeData data)
@@ -40,8 +40,10 @@ public sealed partial class PlayTimeTrackingManager
 
         var operation = Guid.NewGuid();
         var kind = overwrite ? PlayTimeWriteKind.Set : PlayTimeWriteKind.Add;
-        var writes = updates.Select(update => new PlayTimeWrite(
-            user, update.Tracker, operation, kind, 0, update.Time)).ToArray();
+        // Several jobs can share one tracker. Preserve the existing administrative last-value behavior.
+        var writes = updates.GroupBy(update => update.Tracker, StringComparer.Ordinal)
+            .Select(group => group.Last())
+            .Select(update => new PlayTimeWrite(user, update.Tracker, operation, kind, 0, update.Time)).ToArray();
 
         foreach (var (session, data) in _playTimeData)
         {
