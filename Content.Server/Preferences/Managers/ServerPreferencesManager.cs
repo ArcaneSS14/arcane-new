@@ -147,6 +147,7 @@ namespace Content.Server.Preferences.Managers
                         data,
                         notNullableOverride: true);
                 ReconcileLegacyHair(profile, species, markings); // Arcane
+                ReconcileLegacyBodyMarkings(profile, species, markings); // Arcane
             }
             else if (profile.Markings is { } profileMarkings && TryDeserialize<List<string>>(profileMarkings) is { } markingsRaw)
             {
