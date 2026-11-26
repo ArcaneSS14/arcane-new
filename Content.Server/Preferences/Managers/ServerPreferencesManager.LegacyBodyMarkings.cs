@@ -37,6 +37,8 @@ public sealed partial class ServerPreferencesManager
                 return;
             }
             var marking = parsed.Value;
+            if (string.IsNullOrEmpty(marking.MarkingId.Id))
+                return;
             if (_marking.TryGetMarking(marking, out var prototype)
                 && prototype.BodyPart is HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair)
                 continue;

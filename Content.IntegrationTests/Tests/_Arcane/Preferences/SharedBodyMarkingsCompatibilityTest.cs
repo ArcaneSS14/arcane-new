@@ -98,6 +98,7 @@ public sealed class SharedBodyMarkingsCompatibilityTest : GameTest
             foreach (var document in new JsonDocument[]
             {
                 null, JsonDocument.Parse("false"), JsonSerializer.SerializeToDocument(new[] { "invalid" }),
+                JsonSerializer.SerializeToDocument(new[] { "@#123456" }),
                 JsonSerializer.SerializeToDocument(new[] { "TattooHiveChest@invalid-color" }),
             })
             {
