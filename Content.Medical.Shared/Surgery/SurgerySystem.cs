@@ -156,6 +156,22 @@ public sealed partial class SurgerySystem : EntitySystem
             return;
         }
 
+        // Arcane-Start: a botched step does not apply its normal effects
+        var outcome = new SurgeryStepOutcomeEvent(args.User, ent, part, args.FailureChance, args.Penalty);
+        RaiseLocalEvent(step, ref outcome);
+        if (outcome.Botched)
+        {
+            var botched = new SurgeryStepBotchedEvent(args.User, ent, part);
+            RaiseLocalEvent(step, ref botched);
+            args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step);
+            if (!args.Repeat)
+            {
+                var failEv = new SurgeryStepFailedEvent(args.User, ent, args.Surgery, args.Step);
+                RaiseLocalEvent(args.User, ref failEv);
+            }
+            return;
+        }
+        // Arcane-End
         var complete = IsStepComplete(ent, part, args.Step, surgery);
         args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !complete;
         var ev = new SurgeryStepEvent(args.User, ent, part, tool, surgery, step, complete);

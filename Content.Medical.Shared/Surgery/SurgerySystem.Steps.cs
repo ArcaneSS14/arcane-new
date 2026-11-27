@@ -714,10 +714,18 @@ public sealed partial class SurgerySystem
         _rotateToFace.TryFaceCoordinates(user, _transform.GetMapCoordinates(body).Position);
 
         // We need to check for nullability because of surgeries that dont require a tool, like Cavity Implants
-        var speed = data?.Speed ?? 1f;
+        var speed = data?.Speed ?? 0.5f; // Arcane-Edit: hand steps are slower
         var toolUsed = data?.Used ?? false; // if no tool is being used you can't consume it
         var ev = new SurgeryDoAfterEvent(surgeryId, stepId, toolUsed);
         var duration = GetSurgeryDuration(step, user, body, speed);
+        // Arcane-Start: conditions may cap duration and add failure risk
+        var idealDuration = (_stepQuery.CompOrNull(step)?.Duration ?? duration) / (data == null ? speed : 1f);
+        var timing = new SurgeryStepTimingEvent(user, body, part, idealDuration, duration);
+        RaiseLocalEvent(step, ref timing);
+        duration = timing.Duration;
+        ev.FailureChance = timing.FailureChance;
+        ev.Penalty = timing.Penalty;
+        // Arcane-End
 
         // Arcane-Edit-Start: already applied in GetSurgeryDuration
         // if (TryComp(user, out SurgerySpeedModifierComponent? surgerySpeedMod))

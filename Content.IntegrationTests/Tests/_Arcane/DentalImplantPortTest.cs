@@ -45,6 +45,8 @@ public sealed class DentalImplantPortTest : GameTest
             Assert.That(surgery.TryDoSurgeryStep(patient, head, surgeon, "SurgeryDentalImplant", "SurgeryStepInsertDentalPill", out var reason), Is.True, reason.ToString());
         });
         await Pair.RunTicksSync(100);
+        await Server.WaitAssertion(() => Assert.That(SEntMan.HasComponent<DentalImplantComponent>(pill), Is.False));
+        await Pair.RunTicksSync(120);
         await Server.WaitAssertion(() =>
         {
             var containers = Server.System<SharedContainerSystem>();

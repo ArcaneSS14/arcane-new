@@ -43,6 +43,25 @@ public sealed partial class SurgeryBrainTreatmentSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
+    private void OnBotched(Entity<SurgeryBrainTreatmentComponent> ent, ref SurgeryStepBotchedEvent args)
+    {
+        if (!_net.IsServer)
+            return;
+
+        foreach (var brain in GetBrains(args.Part))
+        {
+            var damage = brain.Comp.IntegrityCap * ent.Comp.FailureDamageFraction;
+            if (!_trauma.TryChangeOrganDamageModifier(brain.AsNullable(), damage, brain.Owner, nameof(SurgeryBrainTreatmentSystem)))
+                _trauma.TryCreateOrganDamageModifier(brain.AsNullable(), damage, brain.Owner, nameof(SurgeryBrainTreatmentSystem));
+        }
+
+        // The Narcolepsy trait still supplies its effect as components in the destination.
+#pragma warning disable CS0618
+        EntityManager.AddComponents(args.Body, ProtoMan.Index(ent.Comp.FailureTrait).Components, false);
+#pragma warning restore CS0618
+    }
+
+    [SubscribeLocalEvent]
     private void OnCompleteCheck(Entity<SurgeryBrainTreatmentComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
         if (IsBrainDamaged(args.Part))
