@@ -1314,6 +1314,18 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<float>("Scale")
                         .HasColumnType("REAL")
                         .HasColumnName("scale");
+                    // Custom species name, hair gradient
+                    b.Property<string>("CustomSpeciesName")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("custom_species_name");
+                    b.Property<string>("HairGradientData")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("hair_gradient_data");
+
+                    b.Property<bool>("HairGradientEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("hair_gradient_enabled");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")

@@ -1389,6 +1389,18 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<float>("Scale")
                         .HasColumnType("real")
                         .HasColumnName("scale");
+                    // Custom species name, hair gradient
+                    b.Property<string>("CustomSpeciesName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("custom_species_name");
+                    b.Property<string>("HairGradientData")
+                        .HasColumnType("text")
+                        .HasColumnName("hair_gradient_data");
+
+                    b.Property<bool>("HairGradientEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hair_gradient_enabled");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
