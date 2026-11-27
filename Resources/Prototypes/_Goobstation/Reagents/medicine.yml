@@ -1115,6 +1115,11 @@
     Bloodstream:
       metabolismRate: 0.1
       effects:
+      # Arcane-Start: strong painkillers improve surgery conditions
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectAnalgesia
+        time: 2
+      # Arcane-End
       - !type:ModifyStatusEffect
         effectProto: StatusEffectAdrenaline
         time: 2
@@ -1148,6 +1153,11 @@
     Bloodstream:
       metabolismRate: 0.1
       effects:
+      # Arcane-Start: strong painkillers improve surgery conditions
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectAnalgesia
+        time: 2
+      # Arcane-End
       - !type:ModifyStatusEffect
         effectProto: StatusEffectAdrenaline
         time: 5
