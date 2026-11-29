@@ -5,6 +5,7 @@
   id: SurgeryTreatBrain
   name: Neurosurgery
   components:
+  - type: SurgeryRoboticVariant
   - type: Surgery
     requirement: SurgeryOpenIncision
     steps:

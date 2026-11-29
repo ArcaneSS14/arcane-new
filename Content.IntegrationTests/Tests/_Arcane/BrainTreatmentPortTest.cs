@@ -17,6 +17,31 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class BrainTreatmentPortTest : GameTest
 {
     [Test]
+    public async Task SurgeryCannotPairAHeadWithAnUnrelatedPatient()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var surgeon = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var patient = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var other = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var bodies = Server.System<BodySystem>();
+            var head = bodies.GetOrgan(other, "Head")!.Value;
+            var brain = bodies.GetOrgan(other, "Brain")!.Value;
+            Server.System<StandingStateSystem>().Down(patient);
+            SEntMan.EnsureComponent<IncisionOpenComponent>(head);
+            SEntMan.EnsureComponent<SkinRetractedComponent>(head);
+            SEntMan.EnsureComponent<BleedersClampedComponent>(head);
+            SEntMan.EnsureComponent<BonesSawedComponent>(head);
+            Server.System<TraumaSystem>().TryCreateOrganDamageModifier(brain, FixedPoint2.New(2), other, "test");
+            var tool = SSpawnAtPosition("Hemostat", map.GridCoords);
+            Assert.That(Server.System<SharedHandsSystem>().TryPickup(surgeon, tool, checkActionBlocker: false), Is.True);
+            Assert.That(Server.System<SurgerySystem>().TryDoSurgeryStep(patient, head, surgeon, "SurgeryTreatBrain", "SurgeryStepTreatBrain", out _), Is.False);
+            Assert.That(SComp<InternalChildOrganComponent>(brain).OrganIntegrity, Is.EqualTo(FixedPoint2.New(198)));
+        });
+    }
+
+    [Test]
     public async Task DamagedBrainCanBeRepairedBySurgery()
     {
         var map = await Pair.CreateTestMap();

@@ -5,6 +5,7 @@
   parent: SurgeryBase
   id: SurgeryDentalBase
   components:
+  - type: SurgeryRoboticVariant
   - type: Surgery
     requirement: SurgeryOpenIncision
   - type: SurgeryPartCondition

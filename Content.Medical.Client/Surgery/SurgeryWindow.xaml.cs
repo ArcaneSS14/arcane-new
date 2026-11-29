@@ -107,7 +107,7 @@ public sealed partial class SurgeryWindow : FancyWindow
         Steps.RemoveAllChildren();
 
         // This apparently does not consider if theres multiple surgery requirements in one surgery. Maybe thats fine.
-        if (comp.Requirement is { } requirement)
+        if (_system.GetRequirement((surgery, comp), part) is { } requirement) // Arcane-Edit: mechanical prerequisite
         {
             var label = new ChoiceControl();
             label.Button.OnPressed += _ =>
@@ -136,7 +136,13 @@ public sealed partial class SurgeryWindow : FancyWindow
             var stepButton = new SurgeryStepButton { Step = step };
             var texture = _ent.GetComponentOrNull<SpriteComponent>(step)?.Icon?.Default;
             var stepName = new FormattedMessage();
-            stepName.AddText(Name(step));
+            // Arcane-Start
+            var presentation = new SurgeryStepPresentationEvent(part, Name(step));
+            _ent.EventBus.RaiseLocalEvent(step, ref presentation);
+            if (presentation.Icon is { } icon)
+                texture = _ent.System<Robust.Client.GameObjects.SpriteSystem>().Frame0(icon);
+            stepName.AddText(presentation.Name);
+            // Arcane-End
             stepButton.Set(stepName, texture);
             stepButton.Button.OnPressed += _ => OnPerformStep?.Invoke(netPart, surgeryId, stepId);
 

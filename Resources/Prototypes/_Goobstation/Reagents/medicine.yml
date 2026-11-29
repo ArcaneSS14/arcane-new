@@ -645,6 +645,11 @@
     Bloodstream:
       metabolismRate: 0.15
       effects:
+      # Arcane-Start: temporary critical threshold scaling
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectCritThresholdRaise5
+        time: 2
+      # Arcane-End
       - !type:EvenHealthChange
         damage:
           Brute: -0.5
@@ -1115,6 +1120,11 @@
     Bloodstream:
       metabolismRate: 0.1
       effects:
+      # Arcane-Start: temporary critical threshold scaling
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectCritThresholdRaise10
+        time: 2
+      # Arcane-End
       # Arcane-Start: strong painkillers improve surgery conditions
       - !type:ModifyStatusEffect
         effectProto: StatusEffectAnalgesia
@@ -1153,6 +1163,11 @@
     Bloodstream:
       metabolismRate: 0.1
       effects:
+      # Arcane-Start: temporary critical threshold scaling
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectCritThresholdRaise20
+        time: 2
+      # Arcane-End
       # Arcane-Start: strong painkillers improve surgery conditions
       - !type:ModifyStatusEffect
         effectProto: StatusEffectAnalgesia

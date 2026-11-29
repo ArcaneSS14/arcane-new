@@ -149,12 +149,16 @@ public sealed partial class SurgerySystem : EntitySystem
         if (args.Handled
             || args.Target is not { } target
             || !IsSurgeryValid(ent, target, args.Surgery, args.Step, args.User, out var surgery, out var part, out var step)
-            || !PreviousStepsComplete(ent, part, surgery, args.Step, args.User)
-            || !CanPerformStep(args.User, ent, part, step, tool, false))
+            || !PreviousStepsComplete(ent, part, surgery, args.Step, args.User)) // Arcane-Edit: tool readiness is checked separately below.
         {
             Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery.");
             return;
         }
+
+        // Arcane-Start: switching off or losing a usable tool during a step is an ordinary interruption.
+        if (!CanPerformStep(args.User, ent, part, step, tool, false))
+            return;
+        // Arcane-End
 
         // Arcane-Start: a botched step does not apply its normal effects
         var outcome = new SurgeryStepOutcomeEvent(args.User, ent, part, args.FailureChance, args.Penalty);
@@ -204,10 +208,12 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnWoundedValid(Entity<SurgeryWoundedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (_wounds.GetWoundableSeverityPoint(
-                args.Part,
-                ent.Comp.DamageGroup,
-                healable: true) <= 0)
+        // Arcane-Start
+        var wounded = _wounds.GetWoundableSeverityPoint(args.Part, ent.Comp.DamageGroup, healable: true) > 0;
+        foreach (var group in ent.Comp.AdditionalGroups)
+            wounded |= _wounds.GetWoundableSeverityPoint(args.Part, group, healable: true) > 0;
+        // Arcane-End
+        if (!wounded)
         {
             args.Cancelled = true;
             args.Reason = args.User == args.Body ? "You aren't wounded" : "The patient isn't wounded";
@@ -321,8 +327,13 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnPartRemovedConditionValid(Entity<SurgeryPartRemovedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (!_part.CanInsertOrgan(args.Part, ent.Comp.Category))
+        // Arcane-Start
+        var reattaching = _body.GetOrgan(args.Body, ent.Comp.Category) is { } installed
+            && HasComp<OrganReattachedComponent>(installed)
+            && _part.GetParentPart(installed) == args.Part;
+        if (!reattaching && !_part.CanInsertOrgan(args.Part, ent.Comp.Category))
             args.Cancelled = true;
+        // Arcane-End
 
         // TODO NUBODY: OrganReattachedComponent shitcode logic??? cancel if there are parts and none of them have it
     }
@@ -387,6 +398,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
         if (!_targetQuery.HasComp(body) ||
             !IsLyingDown(body, user) ||
+            targetPart != body && _body.GetBody(targetPart) != body || // Arcane-Edit: the selected part must belong to this patient.
             GetSingleton(surgery) is not { } surgeryEntId ||
             !TryComp(surgeryEntId, out SurgeryComponent? surgeryComp) ||
             !surgeryComp.Steps.Contains(stepId) ||
@@ -434,7 +446,7 @@ public sealed partial class SurgerySystem : EntitySystem
     /// Checks if someone is lying down (and is able to)
     /// Shows a popup if this is run on the user's client.
     /// </summary>
-    public bool IsLyingDown(EntityUid entity, EntityUid user)
+    public bool IsLyingDown(EntityUid entity, EntityUid user, bool popup = true) // Arcane-Edit
     {
         if (_standing.IsDown(entity))
             return true;
@@ -451,7 +463,8 @@ public sealed partial class SurgerySystem : EntitySystem
                 return true;
         }
 
-        _popup.PopupEntity(Loc.GetString("surgery-error-laying"), user, user);
+        if (popup) // Arcane-Edit
+            _popup.PopupEntity(Loc.GetString("surgery-error-laying"), user, user);
         return false;
     }
 

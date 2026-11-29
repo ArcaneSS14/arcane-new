@@ -13,6 +13,11 @@
     Bloodstream:
       metabolismRate: 0.1
       effects:
+      # Arcane-Start: temporary critical threshold scaling
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectCritThresholdRaise15
+        time: 2
+      # Arcane-End
       # Arcane-Start: strong painkillers improve surgery conditions
       - !type:ModifyStatusEffect
         effectProto: StatusEffectAnalgesia

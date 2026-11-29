@@ -27,6 +27,7 @@ using Content.Shared.StatusEffectNew;
 using Content.Trauma.Common.Body.Part;
 using Robust.Shared.Containers;
 using System.Linq;
+using Content.Shared.Body.Components; // Arcane
 
 namespace Content.Medical.Shared.Surgery;
 
@@ -158,10 +159,10 @@ public sealed partial class SurgerySystem
             }
         }
 
-        if (ent.Comp.Tool == null)
+        if (args.Tools == null) // Arcane-Edit: use resolved tool
             return;
 
-        foreach (var reg in ent.Comp.Tool.Values)
+        foreach (var reg in args.Tools.Values) // Arcane-Edit: use resolved tool
         {
             if (GetSurgeryComp(args.Tool, reg.Component) is {} data)
             {
@@ -196,33 +197,31 @@ public sealed partial class SurgerySystem
 
     private void OnTendWoundsStep(Entity<SurgeryTendWoundsEffectComponent> ent, ref SurgeryStepEvent args)
     {
-        if (_wounds.GetWoundableSeverityPoint(
-                args.Part,
-                damageGroup: ent.Comp.MainGroup,
-                healable: true) <= 0)
-            return;
-
-        // Right now the bonus is based off the body's total damage, maybe we could make it based off each part in the future.
-        var bonus = ent.Comp.HealMultiplier * _wounds.GetWoundableSeverityPoint(args.Part, damageGroup: ent.Comp.MainGroup);
-
-        if (_mobState.IsDead(args.Body))
-            bonus *= 0.2;
-
+        // Arcane-Start: wound treatment may cover both brute and burn wounds.
+        var groups = ent.Comp.AdditionalGroups.Prepend(ent.Comp.MainGroup).Distinct();
         var adjustedDamage = new DamageSpecifier(ent.Comp.Damage);
-
-        var group = ProtoMan.Index<DamageGroupPrototype>(ent.Comp.MainGroup);
-        foreach (var type in group.DamageTypes)
+        foreach (var group in groups)
         {
-            adjustedDamage.DamageDict[type] -= bonus;
+            var severity = _wounds.GetWoundableSeverityPoint(args.Part, damageGroup: group, healable: true);
+            var bonus = ent.Comp.HealMultiplier * severity;
+            if (_mobState.IsDead(args.Body))
+                bonus *= 0.2;
+            foreach (var type in ProtoMan.Index(group).DamageTypes)
+                adjustedDamage.DamageDict[type] = adjustedDamage.DamageDict.GetValueOrDefault(type) - bonus;
         }
-
         _damage.ChangeDamage(args.Part, adjustedDamage, true, origin: args.User, ignoreBlockers: true);
+        // Arcane-End
     }
 
     private void OnTendWoundsCheck(Entity<SurgeryTendWoundsEffectComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
-        if (_wounds.HasDamageOfGroup(args.Part, ent.Comp.MainGroup))
-            args.Cancelled = true;
+        // Arcane-Start
+        foreach (var group in ent.Comp.AdditionalGroups.Prepend(ent.Comp.MainGroup))
+        {
+            if (_wounds.GetWoundableSeverityPoint(args.Part, damageGroup: group, healable: true) > 0)
+                args.Cancelled = true;
+        }
+        // Arcane-End
     }
 
     private void OnCavityStep(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepEvent args)
@@ -404,7 +403,7 @@ public sealed partial class SurgerySystem
 
                 foreach (var organ in _part.GetPartOrgans(args.Part).Values)
                 {
-                    if (!_internalQuery.TryComp(organ, out var internalComp))
+                    if (HasComp<BrainComponent>(organ) || !_internalQuery.TryComp(organ, out var internalComp)) // Arcane-Edit: brain treatment is its own operation.
                         continue;
 
                     Entity<InternalChildOrganComponent?> organEnt = (organ, internalComp);
@@ -559,10 +558,14 @@ public sealed partial class SurgerySystem
 
     private bool TryToolAudio(Entity<SurgeryStepComponent> ent, SurgeryStepEvent args)
     {
-        if (ent.Comp.Tool == null)
+        // Arcane-Start
+        var ev = new SurgeryStepToolEvent(args.Part, ent.Comp.Tool);
+        RaiseLocalEvent(ent, ref ev);
+        // Arcane-End
+        if (ev.Tool == null) // Arcane-Edit: use resolved tool
             return true;
 
-        foreach (var reg in ent.Comp.Tool.Values)
+        foreach (var reg in ev.Tool.Values) // Arcane-Edit: use resolved tool
         {
             if (!HasSurgeryComp(args.Tool, reg.Component))
                 return false;
@@ -676,6 +679,10 @@ public sealed partial class SurgerySystem
     public bool TryDoSurgeryStep(EntityUid body, EntityUid targetPart, EntityUid user, EntProtoId surgeryId, EntProtoId stepId, out StepInvalidReason error)
     {
         error = StepInvalidReason.None;
+        // Arcane-Start
+        var plan = new SurgeryPlanRequestedEvent(targetPart, surgeryId);
+        RaiseLocalEvent(user, ref plan);
+        // Arcane-End
         if (!IsSurgeryValid(body, targetPart, surgeryId, stepId, user, out var surgery, out var part, out var step))
         {
             error = StepInvalidReason.SurgeryInvalid;
@@ -699,17 +706,22 @@ public sealed partial class SurgerySystem
             return false;
 
         var toolComp = _toolQuery.CompOrNull(tool);
-        var usedEv = new SurgeryToolUsedEvent(user, body);
-        usedEv.IgnoreToggle = toolComp?.IgnoreToggle ?? false;
-        RaiseLocalEvent(tool, ref usedEv);
-        if (usedEv.Cancelled)
+        // Arcane-Start: an item being implanted is not being used as a surgical tool.
+        if (data != null)
         {
-            error = StepInvalidReason.ToolInvalid;
-            return false;
-        }
+            var usedEv = new SurgeryToolUsedEvent(user, body);
+            usedEv.IgnoreToggle = toolComp?.IgnoreToggle ?? false;
+            RaiseLocalEvent(tool, ref usedEv);
+            if (usedEv.Cancelled)
+            {
+                error = StepInvalidReason.ToolInvalid;
+                return false;
+            }
 
-        if (toolComp?.StartSound is {} sound)
-            _audio.PlayPredicted(sound, tool, user);
+            if (toolComp?.StartSound is {} sound)
+                _audio.PlayPredicted(sound, tool, user);
+        }
+        // Arcane-End
 
         _rotateToFace.TryFaceCoordinates(user, _transform.GetMapCoordinates(body).Position);
 
@@ -804,7 +816,7 @@ public sealed partial class SurgerySystem
 
         requirements.Add(surgery);
 
-        if (surgery.Comp.Requirement is { } requirementId &&
+        if (GetRequirement((surgery.Owner, surgery.Comp), part) is { } requirementId && // Arcane-Edit
             GetSingleton(requirementId) is { } requirement &&
             GetNextStep(body, part, requirement, requirements, user) is { } requiredNext)
         {
@@ -835,7 +847,7 @@ public sealed partial class SurgerySystem
             return true;
 
         // TODO RMC14 use index instead of the prototype id
-        if (surgery.Comp.Requirement is { } requirement)
+        if (GetRequirement(surgery, part) is { } requirement) // Arcane-Edit
         {
             if (GetSingleton(requirement) is not { } requiredEnt ||
                 !TryComp(requiredEnt, out SurgeryComponent? requiredComp) ||
@@ -875,7 +887,11 @@ public sealed partial class SurgerySystem
             _ => SlotFlags.NONE,
         };
 
-        var check = new SurgeryCanPerformStepEvent(user, body, tool, slot);
+        // Arcane-Start: resolve mechanical tool variants for this part
+        var tools = new SurgeryStepToolEvent(part, _stepQuery.CompOrNull(step)?.Tool);
+        RaiseLocalEvent(step, ref tools);
+        var check = new SurgeryCanPerformStepEvent(user, body, tool, slot) { Tools = tools.Tool };
+        // Arcane-End
         RaiseLocalEvent(step, ref check);
 
         popup = check.Popup;
@@ -885,7 +901,7 @@ public sealed partial class SurgerySystem
         if (check.IsValid)
         {
             // surgery conditions are fucking awful and apply to both the surgery and steps...
-            var ev = new SurgeryValidEvent(body, part, tool);
+            var ev = new SurgeryValidEvent(body, part, user); // Arcane-Edit: check the surgeon, not the held tool.
             RaiseLocalEvent(step, ref ev);
             if (!ev.Cancelled)
                 return true;
@@ -911,8 +927,23 @@ public sealed partial class SurgerySystem
         return CanPerformStep(user, body, part, step, tool, doPopup, out popup, out _, out _);
     }
 
-    private bool IsStepComplete(EntityUid body, EntityUid part, EntProtoId step, EntityUid surgery)
+    // Arcane-Start
+    public EntProtoId? GetRequirement(Entity<SurgeryComponent> surgery, EntityUid part)
     {
+        var ev = new SurgeryRequirementEvent(part, surgery.Comp.Requirement);
+        RaiseLocalEvent(surgery, ref ev);
+        return ev.Requirement;
+    }
+    // Arcane-End
+
+    public bool IsStepComplete(EntityUid body, EntityUid part, EntProtoId step, EntityUid surgery) // Arcane-Edit: shared tool interaction
+    {
+        // Arcane-Start
+        var skipped = new SurgeryStepSkippedEvent(step);
+        RaiseLocalEvent(part, ref skipped);
+        if (skipped.Skipped)
+            return true;
+        // Arcane-End
         if (GetSingleton(step) is not { } stepEnt)
             return false;
 

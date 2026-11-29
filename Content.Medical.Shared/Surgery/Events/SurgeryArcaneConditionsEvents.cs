@@ -27,4 +27,20 @@ public record struct SurgeryStepOutcomeEvent(
 /// <summary>Raised on the step when it fails because of its conditions.</summary>
 [ByRefEvent]
 public readonly record struct SurgeryStepBotchedEvent(EntityUid User, EntityUid Body, EntityUid Part);
+/// <summary>Resolves part-specific prerequisite and tool variants.</summary>
+[ByRefEvent]
+public record struct SurgeryRequirementEvent(EntityUid Part, EntProtoId? Requirement);
+
+[ByRefEvent]
+public record struct SurgeryStepToolEvent(EntityUid Part, ComponentRegistry? Tool);
+
+[ByRefEvent]
+public record struct SurgeryStepPresentationEvent(EntityUid Part, string Name, Robust.Shared.Utility.SpriteSpecifier? Icon = null);
+
+[ByRefEvent]
+public record struct SurgeryStepSkippedEvent(EntProtoId Step, bool Skipped = false);
+
+[ByRefEvent]
+public record struct SurgeryPlanRequestedEvent(EntityUid Part, EntProtoId Surgery);
+
 // Arcane-End

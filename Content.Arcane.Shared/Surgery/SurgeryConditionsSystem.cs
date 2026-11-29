@@ -1,6 +1,8 @@
 using Content.Arcane.Common.CCVar;
 using Content.Medical.Shared.Surgery;
 using Content.Medical.Shared.Surgery.Steps;
+using Content.Medical.Shared.Surgery.Conditions;
+using Content.Shared.Humanoid;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Drunk;
@@ -55,6 +57,18 @@ public sealed partial class SurgeryConditionsSystem : EntitySystem
         Subs.CVar(_config, ArcaneCVars.SurgeryFloorSpeedModifier, value => _floorSpeedModifier = value, true);
         Subs.CVar(_config, ArcaneCVars.SurgeryAnesthesiaSpeedModifier, value => _anesthesiaSpeedModifier = value, true);
         Subs.CVar(_config, ArcaneCVars.SurgeryAnalyzedSpeedModifier, value => _analyzedSpeedModifier = value, true);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnDeadCondition(Entity<SurgeryDeadConditionComponent> ent, ref SurgeryValidEvent args)
+        => args.Cancelled |= !_mobState.IsDead(args.Body);
+
+    [SubscribeLocalEvent]
+    private void OnSpeciesCondition(Entity<SurgerySpeciesConditionComponent> ent, ref SurgeryValidEvent args)
+    {
+        var accepted = TryComp<HumanoidProfileComponent>(args.Body, out var appearance)
+            && ent.Comp.Species.Contains(appearance.Species);
+        args.Cancelled |= accepted == ent.Comp.Inverse;
     }
 
     [SubscribeLocalEvent]
