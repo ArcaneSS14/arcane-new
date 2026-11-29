@@ -4,3 +4,10 @@
     children:
     - id: FlatpackWashingMachine
       amount: 2
+
+- type: entityTable
+  id: FillLockerWarden
+  table: !type:AllSelector
+    children:
+    - id: ClothingAggressionInhibitor
+      amount: 2

@@ -40,8 +40,10 @@
 
 - type: marking
   id: TattooEyeRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist:
+  - Demon
 
 - type: marking
   id: TattooEyeLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist:
+  - Demon

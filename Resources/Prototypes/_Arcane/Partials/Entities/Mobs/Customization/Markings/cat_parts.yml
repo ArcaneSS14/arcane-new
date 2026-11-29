@@ -1,5 +1,8 @@
 - type: marking
   id: CatEars
   bodyPart: HeadTop
-  groupWhitelist: [ Human, Demon, IPC ]
+  groupWhitelist:
+  - Human
+  - Demon
+  - IPC
   underHair: true
