@@ -10,6 +10,8 @@ using Content.Shared.AlertLevel;
 using Content.Shared.Lathe;
 using Content.Shared.Materials;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction.Events;
 
 namespace Content.IntegrationTests.Tests._Arcane.Research;
 
@@ -91,6 +93,59 @@ public sealed class ArcaneResearchPrintingTest : GameTest
             {
                 SDel(result);
             }
+            SDel(map.MapUid);
+        });
+    }
+
+    [Test]
+    [PairConfig(nameof(PsDisconnected))]
+    public async Task BiogeneratorPrintsUsableSoilAtSourceCost()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid lathe = default;
+        EntityUid gardener = default;
+        EntityUid bag = default;
+        var previousSoil = 0;
+        var completionTime = TimeSpan.Zero;
+        var id = new ProtoId<LatheRecipePrototype>("BioHandheldSoil");
+
+        await Server.WaitAssertion(() =>
+        {
+            lathe = SSpawnAtPosition("Biogenerator", map.GridCoords);
+            gardener = SSpawnAtPosition("MobHuman", map.GridCoords);
+            Server.System<PowerReceiverSystem>().SetNeedsPower(lathe, false);
+        });
+        await RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            var recipe = Server.ProtoMan.Index(id);
+            Assert.That(recipe.Materials.Single().Key.Id, Is.EqualTo("Biomass"));
+            Assert.That(recipe.Materials.Single().Value, Is.EqualTo(40));
+            var component = SComp<LatheComponent>(lathe);
+            var cost = SharedLatheSystem.AdjustMaterial(40, recipe.ApplyMaterialDiscount, component.FinalMaterialMultiplier);
+            Assert.That(Server.System<SharedMaterialStorageSystem>().TryChangeMaterialAmount(lathe, "Biomass", cost), Is.True);
+            var lathes = Server.System<LatheSystem>();
+            Assert.That(lathes.GetAvailableRecipes(lathe, SComp<LatheComponent>(lathe)), Does.Contain(id));
+            Assert.That(lathes.TryAddToQueue(lathe, Server.ProtoMan.Index(id), 1), Is.True);
+            Assert.That(Server.System<SharedMaterialStorageSystem>().GetMaterialAmount(lathe, "Biomass"), Is.Zero);
+            Assert.That(lathes.TryStartProducing(lathe), Is.True);
+            completionTime = SComp<LatheProducingComponent>(lathe).ProductionLength;
+        });
+        await RunSeconds((float) completionTime.TotalSeconds + 1);
+        await Server.WaitAssertion(() =>
+        {
+            bag = FindResults("HandheldSoil").Single();
+            previousSoil = FindResults("hydroponicsSoil").Count;
+            Assert.That(Server.System<SharedHandsSystem>().TryPickupAnyHand(gardener, bag, checkActionBlocker: false), Is.True);
+            var use = new UseInHandEvent(gardener);
+            SEntMan.EventBus.RaiseLocalEvent(bag, use);
+            Assert.That(use.Handled, Is.True);
+        });
+        await RunTicksSync(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.Deleted(bag), Is.True);
+            Assert.That(FindResults("hydroponicsSoil"), Has.Count.EqualTo(previousSoil + 1));
             SDel(map.MapUid);
         });
     }
