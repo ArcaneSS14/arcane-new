@@ -133,4 +133,44 @@ public sealed class MarkingsViewModelTests
 
         Assert.That(Model.SelectedMarkings(Head, HumanoidVisualLayers.HeadTop)![0].MarkingColors[0], Is.EqualTo(Color.AliceBlue));
     }
+
+    // Arcane-Start
+    [MarkingTest]
+    [TestCase("Human", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("Dwarf", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("IPC", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
+    [TestCase("Rodentia", "Head", HumanoidVisualLayers.HeadTop, "RodentiaHeadTopMouseEars2", true)]
+    [TestCase("Rodentia", "Tail", HumanoidVisualLayers.Tail, "RodentiaTailMouse2", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.HeadSide, "PiercingRightEar", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.HeadSide, "PiercingLeftEar", true)]
+    [TestCase("Demon", "Head", HumanoidVisualLayers.Head, "PiercingNose", true)]
+    [TestCase("Demon", "Torso", HumanoidVisualLayers.Chest, "PiercingPubis", true)]
+    [TestCase("Demon", "Torso", HumanoidVisualLayers.Chest, "PiercingNipples", true)]
+    [TestCase("Demon", "Torso", HumanoidVisualLayers.Chest, "PiercingBellybutton", true)]
+    [TestCase("Demon", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeRight", true)]
+    [TestCase("Demon", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeLeft", true)]
+    [TestCase("Human", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeRight", true)]
+    [TestCase("Human", "Eyes", HumanoidVisualLayers.Eyes, "TattooEyeLeft", true)]
+    [TestCase("Human", "Head", HumanoidVisualLayers.HeadSide, "PiercingRightEar", true)]
+    [TestCase("Human", "Head", HumanoidVisualLayers.HeadTop, "RodentiaHeadTopMouseEars2", false)]
+    [TestCase("Human", "Tail", HumanoidVisualLayers.Tail, "RodentiaTailMouse2", false)]
+    public void ArcaneMarkingsRemainSelectableAfterValidation(string species, string organ,
+        HumanoidVisualLayers layer, string marking, bool allowed)
+    {
+        var speciesId = new ProtoId<SpeciesPrototype>(species);
+        var organId = new ProtoId<OrganCategoryPrototype>(organ);
+        var markingId = new ProtoId<MarkingPrototype>(marking);
+        Assert.That(Manager.MarkingsByLayer(layer).ContainsKey(marking), Is.True, "The menu must list the marking in its intended layer.");
+        Model = new MarkingsViewModel
+        {
+            OrganData = Manager.GetMarkingData(speciesId),
+            OrganProfileData = Manager.GetProfileData(speciesId, Sex.Male, Color.White, Color.White),
+        };
+        Model.ValidateMarkings();
+        Assert.That(Model.TrySelectMarking(organId, layer, markingId), Is.EqualTo(allowed));
+        Model.ValidateMarkings();
+        Assert.That(Model.IsMarkingSelected(organId, layer, markingId), Is.EqualTo(allowed));
+    }
+    // Arcane-End
 }

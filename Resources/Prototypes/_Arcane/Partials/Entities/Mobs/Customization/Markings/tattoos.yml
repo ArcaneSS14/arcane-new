@@ -37,3 +37,11 @@
 - type: marking
   id: TattooCampbellRightLeg
   groupWhitelist: [ Demon ]
+
+- type: marking
+  id: TattooEyeRight
+  groupWhitelist: [ Demon ]
+
+- type: marking
+  id: TattooEyeLeft
+  groupWhitelist: [ Demon ]
