@@ -14,6 +14,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
+using Content.Shared.NPC.Prototypes;
 using Content.Shared.Research.Components;
 using Content.Shared.Standing;
 using Content.Shared.StatusEffectNew;
@@ -25,6 +26,8 @@ namespace Content.IntegrationTests.Tests._Arcane;
 [TestFixture]
 public sealed class SurgeryResearchPortTest : GameTest
 {
+    private static readonly ProtoId<NpcFactionPrototype> ResearchFaction = "Syndicate";
+
     [Test]
     public async Task RoboticHeadUsesMechanicalOpeningAndMechanicalOrganPrerequisites()
     {
@@ -216,9 +219,9 @@ public sealed class SurgeryResearchPortTest : GameTest
     {
         var server = SSpawnAtPosition("ResearchAndDevelopmentServer", SComp<TransformComponent>(surgeon).Coordinates);
         var access = SComp<SurgeryResearchServerComponent>(server);
-        access.Faction = "Syndicate";
+        access.Faction = ResearchFaction;
         access.StationCrew = false;
-        Server.System<NpcFactionSystem>().AddFaction(surgeon, "Syndicate");
+        Server.System<NpcFactionSystem>().AddFaction(surgeon, ResearchFaction);
         Server.System<Content.Server.Research.Systems.ResearchSystem>().AddTechnology(server, technology);
         return server;
     }
