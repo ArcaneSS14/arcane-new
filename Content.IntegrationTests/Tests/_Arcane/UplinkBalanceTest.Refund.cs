@@ -165,6 +165,11 @@ public sealed partial class UplinkBalanceTest
             product = BuyRefundItem(uplink, buyer, RefundBriefcaseListing);
             var storage = SComp<StorageComponent>(product);
             gun = storage.Container.ContainedEntities.Single(SEntMan.HasComponent<GunComponent>);
+        });
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            var storage = SComp<StorageComponent>(product);
             Assert.That(Server.System<SharedContainerSystem>().Remove(gun, storage.Container, destination: map.GridCoords), Is.True);
         });
         await Pair.RunUntilSynced();
