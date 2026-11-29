@@ -149,10 +149,12 @@ public sealed partial class UplinkBalanceTest
         });
     }
 
-    [Test]
-    public async Task FiringExtractedGunMakesBriefcaseNonRefundable()
+    [TestCase(0)]
+    [TestCase(1)]
+    public async Task FiringExtractedGunMakesBriefcaseNonRefundable(int tickOffset)
     {
         var map = await Pair.CreateTestMap();
+        await Pair.RunTicksSync(tickOffset);
         EntityUid buyer = default;
         EntityUid uplink = default;
         EntityUid product = default;
@@ -166,7 +168,10 @@ public sealed partial class UplinkBalanceTest
             var storage = SComp<StorageComponent>(product);
             gun = storage.Container.ContainedEntities.Single(SEntMan.HasComponent<GunComponent>);
         });
+        // A recycled pair can already have acknowledged this tick. Advance before waiting for the spawn state.
+        await Pair.RunTicksSync(1);
         await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() => Assert.That(CEntMan.EntityExists(ToClientUid(gun)), Is.True));
         await Server.WaitAssertion(() =>
         {
             var storage = SComp<StorageComponent>(product);
