@@ -3,6 +3,7 @@ using Content.Arcane.Server.Traits;
 using Content.Goobstation.Common.Traits.Components;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -129,7 +130,8 @@ public sealed class RemainingArcaneContentTest : GameTest
         });
     }
 
-    private double TotalDamage() => SEntMan.AllEntities<DamageableComponent>().Sum(e => e.Comp.TotalDamage.Double());
+    private double TotalDamage() => SEntMan.AllEntities<DamageableComponent>()
+        .Sum(e => Server.System<DamageableSystem>().GetTotalDamage(e).Double());
 
     private int PistolsOnMap(Robust.Shared.Map.MapId map) => SEntMan.AllEntities<MetaDataComponent>().Count(e =>
         e.Comp.EntityPrototype?.ID is "WeaponPistolMk58" or "WeaponPistolMk58Gold" &&
