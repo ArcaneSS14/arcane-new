@@ -180,10 +180,11 @@ public sealed partial class SurgerySystem : EntitySystem
         var complete = IsStepComplete(ent, part, args.Step, surgery);
         var ev = new SurgeryStepEvent(args.User, ent, part, tool, surgery, step, complete);
         RaiseLocalEvent(step, ref ev);
-        // Arcane: effects may complete the final step, including removing a cavity item.
+        // Arcane-Edit-Start: effects may complete the final step, including removing a cavity item.
         ev.Complete |= IsStepComplete(ent, part, args.Step, surgery);
         args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !ev.Complete;
         RefreshRepeatRisk(ent, part, step, tool, ref args);
+        // Arcane-Edit-End
         RaiseLocalEvent(args.User, ref ev);
 
         // consume the tool if it's something like using LV cable as stitches
@@ -196,7 +197,7 @@ public sealed partial class SurgerySystem : EntitySystem
         }
     }
 
-    // Arcane: a repeated cycle uses current conditions while keeping its original do-after duration.
+    // Arcane-Start: a repeated cycle uses current conditions while keeping its original do-after duration.
     private void RefreshRepeatRisk(EntityUid body, EntityUid part, EntityUid step, EntityUid tool,
         ref SurgeryDoAfterEvent args)
     {
@@ -210,6 +211,7 @@ public sealed partial class SurgerySystem : EntitySystem
         args.FailureChance = timing.FailureChance;
         args.Penalty = timing.Penalty;
     }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnCloseIncisionValid(Entity<SurgeryCloseIncisionConditionComponent> ent, ref SurgeryValidEvent args)
