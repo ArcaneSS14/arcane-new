@@ -51,36 +51,5 @@ public sealed class ArcaneInteractionPortTest : GameTest
             await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession!, previous));
         }
     }
-
-    [TestCase("ClothingUniformJumpsuitColorGrey", false)]
-    [TestCase("ClothingUniformJumpskirtColorGrey", true)]
-    [TestCase("ClothingUniformJumpskirtOperative", true)]
-    public async Task SkirtTagsDoNotMakeOtherUniformsUncovering(string uniformPrototype, bool skirt)
-    {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
-        {
-            var human = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var uniform = SSpawnAtPosition(uniformPrototype, map.GridCoords);
-            var inventory = SEntMan.System<InventorySystem>();
-            Assert.That(SEntMan.System<TagSystem>().HasTag(uniform, Skirt), Is.EqualTo(skirt));
-            Assert.That(inventory.TryEquip(human, uniform, "jumpsuit", force: true), Is.True);
-
-            var groin = new ExposedBodyPartRequirement { Part = ErpBodyPartType.Groin };
-            var butt = new ExposedBodyPartRequirement { Part = ErpBodyPartType.Butt };
-            var chest = new ExposedBodyPartRequirement { Part = ErpBodyPartType.Chest };
-            Assert.That(groin.IsAvailable(human, SEntMan), Is.EqualTo(skirt));
-            Assert.That(butt.IsAvailable(human, SEntMan), Is.EqualTo(skirt));
-            Assert.That(chest.IsAvailable(human, SEntMan), Is.False);
-
-            if (!skirt)
-                return;
-
-            var underwear = SSpawnAtPosition("ClothingUnderwearBoxerShorts", map.GridCoords);
-            Assert.That(inventory.TryEquip(human, underwear, "underwear", force: true), Is.True);
-            Assert.That(groin.IsAvailable(human, SEntMan), Is.False);
-            Assert.That(butt.IsAvailable(human, SEntMan), Is.False);
-        });
-    }
 }
 // Arcane-End

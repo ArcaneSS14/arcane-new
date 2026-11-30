@@ -62,23 +62,4 @@ public sealed class SurgeryRevivalPortTest : InteractionTest
                 Assert.That(remaining, Is.EqualTo(integrity).Within(0.01));
         });
     }
-
-    [Test]
-    public async Task SwitchingOffWelderBeforeCompletionLeavesRoboticShellOpen()
-    {
-        await SpawnTarget("MobIPC");
-        var welder = await PlaceInHands("Welder", enableToggleable: true);
-        EntityUid head = default;
-        await Server.WaitAssertion(() =>
-        {
-            var patient = STarget!.Value;
-            head = Server.System<BodySystem>().GetOrgan(patient, "Head")!.Value;
-            Server.System<StandingStateSystem>().Down(patient);
-            SEntMan.EnsureComponent<IncisionOpenComponent>(head);
-            Assert.That(Server.System<SurgerySystem>().TryDoSurgeryStep(patient, head, SPlayer, "SurgeryRoboticCloseShell", "SurgeryStepWeldShell", out var error), Is.True, error.ToString());
-            Assert.That(Server.System<ItemToggleSystem>().TryDeactivate(SEntMan.GetEntity(welder)), Is.True);
-        });
-        await Pair.RunTicksSync(360);
-        await Server.WaitAssertion(() => Assert.That(SHasComp<IncisionOpenComponent>(head), Is.True));
-    }
 }

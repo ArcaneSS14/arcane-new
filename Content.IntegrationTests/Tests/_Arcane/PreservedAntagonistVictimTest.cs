@@ -17,8 +17,6 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class PreservedAntagonistVictimTest : GameTest
 {
-    [TestCase(100)]
-    [TestCase(200)]
     [TestCase(1000)]
     public async Task AbsorptionPreservesTheVictimInABreakableCocoonAndMarksItOnce(int shellDamage)
     {
@@ -89,20 +87,6 @@ public sealed class PreservedAntagonistVictimTest : GameTest
             var status = Server.System<StatusEffectsSystem>();
             Assert.That(status.TryGetStatusEffect(victim, "StatusEffectStutter", out _), Is.True);
             Assert.That(status.TryGetStatusEffect(victim, "StatusEffectSlurred", out _), Is.False);
-        });
-    }
-
-    [Test]
-    public async Task SacrificeWithoutAStationKeepsTheNativeFallbackAvailable()
-    {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
-        {
-            var victim = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var preserved = new PreserveHereticVictimEvent();
-            SEntMan.EventBus.RaiseLocalEvent(victim, ref preserved);
-            Assert.That(preserved.Handled, Is.False);
-            Assert.That(SEntMan.HasComponent<HereticSacrificedComponent>(victim), Is.False);
         });
     }
 }

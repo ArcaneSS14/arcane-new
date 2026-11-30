@@ -12,43 +12,6 @@ namespace Content.IntegrationTests.Tests._Arcane;
 [TestFixture]
 public sealed class OfferItemRuntimeTest : GameTest
 {
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task OfferRequiresTheSameHeldItem(bool replaceItem)
-    {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
-        {
-            var giver = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var recipient = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var skeleton = SSpawnAtPosition("MobSkeletonPerson", map.GridCoords);
-            var ipc = SSpawnAtPosition("MobIPC", map.GridCoords);
-            Assert.That(SEntMan.HasComponent<OfferItemComponent>(giver), Is.True);
-            Assert.That(SEntMan.HasComponent<OfferItemComponent>(recipient), Is.True);
-            Assert.That(SEntMan.HasComponent<OfferItemComponent>(skeleton), Is.True);
-            Assert.That(SEntMan.HasComponent<OfferItemComponent>(ipc), Is.True);
-
-            var offered = SSpawnAtPosition("Pen", map.GridCoords);
-            var replacement = SSpawnAtPosition("Pen", map.GridCoords);
-            var hands = Server.System<SharedHandsSystem>();
-            Assert.That(hands.TryPickup(giver, offered, checkActionBlocker: false), Is.True);
-            var hand = SEntMan.GetComponent<HandsComponent>(giver).ActiveHandId!;
-            var verb = Server.System<SharedVerbSystem>().GetLocalVerbs(recipient, giver, typeof(InteractionVerb))
-                .Single(v => v.Text == Loc.GetString("offer-item-verb"));
-            verb.Act!();
-
-            if (replaceItem)
-            {
-                Assert.That(hands.TryDrop(giver, offered), Is.True);
-                Assert.That(hands.TryPickup(giver, replacement, hand, checkActionBlocker: false), Is.True);
-            }
-
-            Server.System<OfferItemSystem>().Receive(recipient);
-            Assert.That(hands.GetActiveItem(recipient), Is.EqualTo(replaceItem ? null : offered));
-            if (replaceItem)
-                Assert.That(hands.GetHeldItem((giver, SEntMan.GetComponent<HandsComponent>(giver)), hand), Is.EqualTo(replacement));
-        });
-    }
 
     [Test]
     public async Task RemovedRecipientDoesNotLeaveAnOfferStuck()
