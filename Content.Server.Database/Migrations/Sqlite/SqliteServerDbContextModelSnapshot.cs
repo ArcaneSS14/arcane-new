@@ -1333,6 +1333,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("tts_voice");
+                    b.Property<string>("JobAlternateTitles")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("job_alternate_titles");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
