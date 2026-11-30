@@ -444,6 +444,8 @@
 - type: entity
   id: RandomHumanoidClownTroupeBanana
   components:
+    - type: GhostRole
+      job: Clown
     - !Remove
       type: RandomHumanoidSpawner
       settings: ClownTroupeBanana

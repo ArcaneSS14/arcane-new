@@ -31,8 +31,6 @@ public sealed partial class InfinityDormSystem : EntitySystem
     [Dependency] private ISharedPlayerManager _player = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
 
-    private EntityUid _teleporter;
-
     public override void Initialize()
     {
         base.Initialize();
@@ -42,16 +40,16 @@ public sealed partial class InfinityDormSystem : EntitySystem
 
     public void SetDormsAmount(EntityUid teleporter)
     {
-        _teleporter = teleporter;
-        RaiseNetworkEvent(new RequestDormsAmountEvent());
+        RaiseNetworkEvent(new RequestDormsAmountEvent(GetNetEntity(teleporter)));
     }
 
     private void HandleUserDormCountMessage(UserDormCountMessage args)
     {
-        if (_player.LocalEntity == null)
+        if (_player.LocalEntity is not { } actor || GetNetEntity(actor) != args.Actor ||
+            !TryGetEntity(args.Teleporter, out var teleporter))
             return;
 
-        if (!_ui.TryGetOpenUi<InfinityDormTeleporterBUI>(_teleporter, InfinityDormTeleporterUiKey.Key, out var bui))
+        if (!_ui.TryGetOpenUi<InfinityDormTeleporterBUI>(teleporter.Value, InfinityDormTeleporterUiKey.Key, out var bui))
             return;
 
         bui.SetRoomsAvailable(args.Amount);
