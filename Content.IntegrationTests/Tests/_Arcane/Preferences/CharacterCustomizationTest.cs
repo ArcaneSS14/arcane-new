@@ -22,6 +22,17 @@ namespace Content.IntegrationTests.Tests._Arcane.Preferences;
 [TestFixture]
 public sealed class CharacterCustomizationTest : GameTest
 {
+    [Test]
+    public void EqualGradientOffsetsCanBeFoundInAHashSetAcrossARoundingBoundary()
+    {
+        var first = Sample("test");
+        first.HairGradientOffset = 0.50049f;
+        var second = first.Clone();
+        second.HairGradientOffset = 0.50051f;
+        Assert.That(first.Equals(second), Is.True);
+        Assert.That(new HashSet<CharacterCustomization> { first }.Contains(second), Is.True);
+    }
+
     private static readonly ProtoId<SpeciesPrototype> Reptilian = "Reptilian";
 
     private static CharacterCustomization Sample(string speciesName) => new()
