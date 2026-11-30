@@ -92,16 +92,21 @@ public sealed partial class InfinityDormSystem : EntitySystem
 
     private void HandleDormsAmountRequest(RequestDormsAmountEvent args, EntitySessionEventArgs eventArgs)
     {
+        if (eventArgs.SenderSession.AttachedEntity is not { } actor ||
+            !TryGetEntity(args.Teleporter, out var teleporter) ||
+            !HasComp<InfinityDormTeleporterComponent>(teleporter))
+            return;
+
         var count = 0;
         var query = EntityQueryEnumerator<InfinityDormComponent>();
 
         while (query.MoveNext(out var _, out var comp))
         {
-            if (comp.Creator == eventArgs.SenderSession.AttachedEntity)
+            if (comp.Creator == actor)
                 count++;
         }
 
-        RaiseNetworkEvent(new UserDormCountMessage(count), eventArgs.SenderSession);
+        RaiseNetworkEvent(new UserDormCountMessage(count, args.Teleporter, GetNetEntity(actor)), eventArgs.SenderSession);
     }
 
     private void OnRoundStarted(RoundStartingEvent args)

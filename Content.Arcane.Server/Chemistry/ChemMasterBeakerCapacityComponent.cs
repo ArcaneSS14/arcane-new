@@ -6,7 +6,7 @@ namespace Content.Arcane.Server.Chemistry;
 /// Enables dynamic buffer capacity for ChemMaster based on the first two
 /// FitsInDispenser machine parts inserted during construction.
 /// Capacity = sum(beaker.MaxVol) * Multiplier.
-/// Transfer from construction beakers to buffer happens exactly once on MapInit.
+/// Contents transfer once after construction; MapInit only recalculates capacity.
 /// </summary>
 [RegisterComponent]
 public sealed partial class ChemMasterBeakerCapacityComponent : Component

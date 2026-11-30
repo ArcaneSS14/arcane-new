@@ -26,12 +26,17 @@ using Robust.Shared.Serialization;
 namespace Content.Arcane.Shared.InfinityDorm;
 
 [Serializable, NetSerializable]
-public sealed class RequestDormsAmountEvent() : EntityEventArgs { }
+public sealed class RequestDormsAmountEvent(NetEntity teleporter) : EntityEventArgs
+{
+    public NetEntity Teleporter { get; } = teleporter;
+}
 
 [Serializable, NetSerializable]
-public sealed class UserDormCountMessage(int amount) : EntityEventArgs
+public sealed class UserDormCountMessage(int amount, NetEntity teleporter, NetEntity actor) : EntityEventArgs
 {
     public int Amount { get; } = amount;
+    public NetEntity Teleporter { get; } = teleporter;
+    public NetEntity Actor { get; } = actor;
 }
 
 [Serializable, NetSerializable]
