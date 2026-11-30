@@ -64,7 +64,7 @@ public sealed class MicrodoseMedicineTest : GameTest
             Assert.That(damage.DamageDict.GetValueOrDefault("Blunt"), Is.EqualTo(FixedPoint2.New(blunt)));
             var solutions = Server.System<SharedSolutionContainerSystem>();
             Assert.That(solutions.TryGetSolution(patient, "bloodstream", out _, out var solution), Is.True);
-            Assert.That(solution.GetReagentQuantity(new ReagentId(reagent, null)), Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(solution!.GetReagentQuantity(new ReagentId(reagent, null)), Is.EqualTo(FixedPoint2.Zero));
             Assert.That(solution.GetReagentQuantity(new ReagentId(product, null)), Is.EqualTo(FixedPoint2.New(productAmount)));
         });
     }
