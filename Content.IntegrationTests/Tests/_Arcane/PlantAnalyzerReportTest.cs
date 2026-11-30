@@ -74,7 +74,22 @@ public sealed class PlantAnalyzerReportTest : InteractionTest
             var state = Report(analyzer);
             Assert.That(state.Plant, Is.Not.Null);
             Assert.That(state.Plant!.Health, Is.EqualTo(SComp<PlantHolderComponent>(plant).Health));
-            Assert.That(state.Tray!.Water, Is.EqualTo(75f));
+            // Arcane-Edit-Start: water can be consumed between the one-second report samples.
+            Assert.That(state.Tray!.Water, Is.InRange(SComp<PlantTrayComponent>(tray).WaterLevel, 75f));
+            // Arcane-Edit-End
+            // Arcane-Start: the forecast must match a real native harvest, including potency and caps.
+            Assert.That(state.Produce, Is.Not.Null);
+            Assert.That(state.Produce!.Harvested, Is.False);
+            var before = SEntMan.AllEntities<ProduceComponent>().Select(e => e.Owner).ToHashSet();
+            Server.System<BotanySystem>().SpawnProduce((plant, null, null), SEntMan.GetCoordinates(TargetCoords), 1);
+            var product = SEntMan.AllEntities<ProduceComponent>().Single(e => !before.Contains(e.Owner));
+            var solutions = Server.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(product.Owner, product.Comp.TargetSolution, out _, out var food), Is.True);
+            var total = state.Produce.Reagents.Aggregate(FixedPoint2.Zero, (sum, reagent) => sum + reagent.Quantity);
+            Assert.That(total, Is.EqualTo(food!.Volume));
+            foreach (var reagent in state.Produce.Reagents)
+                Assert.That(food.GetReagentQuantity(new(reagent.Reagent, null)), Is.EqualTo(reagent.Quantity));
+            // Arcane-End
         });
         await Interact();
         await Pair.RunTicksSync(10);
@@ -158,6 +173,54 @@ public sealed class PlantAnalyzerReportTest : InteractionTest
         await Interact();
         await Server.WaitAssertion(() => Assert.That(SEntMan.Deleted(recipient), Is.False));
     }
+
+    // Arcane-Start
+    [Test]
+    public async Task HarvestedProduceShowsActualSolutionAndKeepsGeneModesReadOnly()
+    {
+        var productNet = await SpawnTarget("FoodApple");
+        var product = SEntMan.GetEntity(productNet);
+        var analyzerNet = await PlaceInHands("PlantAnalyzerDebug");
+        var analyzer = SEntMan.GetEntity(analyzerNet);
+        await Server.WaitAssertion(() =>
+        {
+            var solutions = Server.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(product, SComp<ProduceComponent>(product).TargetSolution, out var food), Is.True);
+            solutions.RemoveAllSolution(food!.Value);
+            solutions.SetCapacity(food.Value, FixedPoint2.New(10));
+            Assert.That(solutions.TryAddReagent(food.Value, "Water", FixedPoint2.New(2)), Is.True);
+        });
+        await Interact();
+        await Pair.RunTicksSync(10);
+        await Server.WaitAssertion(() =>
+        {
+            var report = Report(analyzer);
+            Assert.That(report.Produce, Is.Not.Null);
+            Assert.That(report.Produce!.Harvested, Is.True);
+            Assert.That(report.Produce.Reagents.Single().Quantity, Is.EqualTo(FixedPoint2.New(2)));
+            Assert.That(report.Produce.Reagents.Single().Reagent, Is.EqualTo(new ProtoId<Content.Shared.Chemistry.Reagent.ReagentPrototype>("Water")));
+            Assert.That(report.Tray, Is.Null);
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PlantAnalyzerWindow>(out var window), Is.True);
+            var report = window!.FindControl<BoxContainer>("ScanSummary").Children.OfType<PlantAnalyzerReportControl>().Single();
+            Assert.That(report.FindControl<BoxContainer>("ProduceStatus").Visible, Is.True);
+            Assert.That(report.FindControl<BoxContainer>("ProduceReagents").ChildCount, Is.EqualTo(1));
+            Assert.That(report.FindControl<Label>("Unavailable").Visible, Is.False);
+        });
+        foreach (var mode in new[] { PlantAnalyzerModes.DeleteMutations, PlantAnalyzerModes.Extract, PlantAnalyzerModes.Implant })
+        {
+            await SetMode(mode);
+            await Interact();
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SEntMan.EntityExists(product), Is.True);
+                Assert.That(SComp<PlantAnalyzerComponent>(analyzer).Busy, Is.False);
+            });
+        }
+    }
+    // Arcane-End
 
     private PlantAnalyzerReportState Report(EntityUid analyzer)
     {

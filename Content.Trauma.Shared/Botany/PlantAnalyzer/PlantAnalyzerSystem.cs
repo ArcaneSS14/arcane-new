@@ -49,8 +49,10 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
     private void OnDoAfter(Entity<PlantAnalyzerComponent> ent, ref PlantAnalyzerDoAfterEvent args)
     {
         ent.Comp.Busy = false;
-        if (args.Handled || args.Cancelled || args.Target is not { } target)
+        // Arcane-Edit-Start: produce stays read-only if the mode changes during a scan.
+        if (args.Handled || args.Cancelled || args.Target is not { } target || !IsValidTarget(target, ent.Comp.Mode))
             return;
+        // Arcane-Edit-End
 
         var user = args.User;
         var mode = ent.Comp.Mode;
@@ -67,10 +69,11 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         args.Handled = true;
     }
 
-    // Arcane-Edit-Start: empty trays have useful soil data but cannot be used for gene operations.
+    // Arcane-Edit-Start: produce and empty trays are scan targets, without enabling gene operations on them.
     private bool IsValidTarget(EntityUid target, PlantAnalyzerModes mode)
         => HasComp<SeedComponent>(target) ||
             HasComp<PlantDataComponent>(target) ||
+            mode == PlantAnalyzerModes.Scan && HasComp<ProduceComponent>(target) ||
             TryComp<PlantTrayComponent>(target, out var tray) &&
             (mode == PlantAnalyzerModes.Scan || tray.PlantEntity != null);
     // Arcane-Edit-End

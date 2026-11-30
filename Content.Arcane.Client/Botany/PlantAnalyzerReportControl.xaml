@@ -33,4 +33,8 @@
         <Label Text="{Loc 'arcane-plant-analyzer-soil'}" StyleClasses="LabelHeading"/>
         <BoxContainer Name="Reagents" Orientation="Vertical"/>
     </BoxContainer>
+    <BoxContainer Name="ProduceStatus" Orientation="Vertical" SeparationOverride="4">
+        <Label Name="ProduceTitle" StyleClasses="LabelHeading"/>
+        <BoxContainer Name="ProduceReagents" Orientation="Vertical"/>
+    </BoxContainer>
 </BoxContainer>

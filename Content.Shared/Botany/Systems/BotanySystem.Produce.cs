@@ -59,14 +59,26 @@ public sealed partial class BotanySystem
 
         foreach (var (chem, quantity) in chems.Chemicals)
         {
-            var amount = quantity.Min;
-            if (quantity.PotencyDivisor > 0 && plant.Potency > 0)
-                amount += plant.Potency / quantity.PotencyDivisor;
-            amount = FixedPoint2.Clamp(amount, quantity.Min, quantity.Max);
+            // Arcane-Edit-Start: the analyzer uses the same production calculation.
+            var amount = GetProduceReagentQuantity(quantity, plant.Potency);
+            // Arcane-Edit-End
             solution.Comp.Solution.MaxVolume += amount;
             solution.Comp.Solution.AddReagent(chem, amount);
         }
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Chemical quantity produced at this potency, including the plant's bounds.
+    /// </summary>
+    public FixedPoint2 GetProduceReagentQuantity(PlantChemQuantity quantity, float potency)
+    {
+        var amount = quantity.Min;
+        if (quantity.PotencyDivisor > 0 && potency > 0)
+            amount += potency / quantity.PotencyDivisor;
+        return FixedPoint2.Clamp(amount, quantity.Min, quantity.Max);
+    }
+    // Arcane-End
 
     /// <summary>
     /// Spawns a produce item from a plant and produces the produce.

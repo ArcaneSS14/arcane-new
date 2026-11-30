@@ -1,5 +1,5 @@
 arcane-plant-analyzer-report = Plant and tray report
-arcane-plant-analyzer-unavailable = Scan a nearby plant, seed or tray to view its current condition.
+arcane-plant-analyzer-unavailable = Scan a nearby plant, seed, tray or harvested produce to view its current condition.
 arcane-plant-analyzer-no-growing-plant = No growing plant in this target.
 arcane-plant-analyzer-tray = Tray condition
 arcane-plant-analyzer-soil = Soil reagents
@@ -17,3 +17,7 @@ arcane-plant-analyzer-toxins = Toxins
 arcane-plant-analyzer-level = { $current } / { $max }
 arcane-plant-analyzer-quantity = { $quantity } u
 arcane-plant-analyzer-genetics = Scanned genetics and tolerances
+arcane-plant-analyzer-produce = Harvested produce reagents
+arcane-plant-analyzer-expected-produce = Expected reagents per harvest item
+arcane-plant-analyzer-produce-empty = No reagents in this produce.
+arcane-plant-analyzer-expected-produce-empty = This plant produces no reagents.

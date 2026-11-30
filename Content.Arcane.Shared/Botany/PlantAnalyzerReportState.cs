@@ -11,16 +11,18 @@ namespace Content.Arcane.Shared.Botany;
 public sealed class PlantAnalyzerReportState(
     string? targetName,
     PlantAnalyzerPlantReport? plant,
-    PlantAnalyzerTrayReport? tray) : BoundUserInterfaceState
+    PlantAnalyzerTrayReport? tray,
+    PlantAnalyzerProduceReport? produce = null) : BoundUserInterfaceState
 {
     public readonly string? TargetName = targetName;
     public readonly PlantAnalyzerPlantReport? Plant = plant;
     public readonly PlantAnalyzerTrayReport? Tray = tray;
+    public readonly PlantAnalyzerProduceReport? Produce = produce;
 
     public override bool Equals(object? obj) => obj is PlantAnalyzerReportState other &&
-        TargetName == other.TargetName && Plant == other.Plant && Tray == other.Tray;
+        TargetName == other.TargetName && Plant == other.Plant && Tray == other.Tray && Produce == other.Produce;
 
-    public override int GetHashCode() => HashCode.Combine(TargetName, Plant, Tray);
+    public override int GetHashCode() => HashCode.Combine(TargetName, Plant, Tray, Produce);
 }
 
 [Serializable, NetSerializable]
@@ -46,3 +48,12 @@ public sealed record PlantAnalyzerTrayReport(
 
 [Serializable, NetSerializable]
 public readonly record struct PlantAnalyzerSoilReagent(ProtoId<ReagentPrototype> Reagent, FixedPoint2 Quantity);
+
+[Serializable, NetSerializable]
+public sealed record PlantAnalyzerProduceReport(bool Harvested, List<PlantAnalyzerSoilReagent> Reagents)
+{
+    public bool Equals(PlantAnalyzerProduceReport? other) => other != null &&
+        Harvested == other.Harvested && Reagents.SequenceEqual(other.Reagents);
+
+    public override int GetHashCode() => HashCode.Combine(Harvested, Reagents.Count);
+}

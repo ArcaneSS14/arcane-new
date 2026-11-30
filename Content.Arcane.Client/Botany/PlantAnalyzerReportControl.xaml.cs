@@ -9,6 +9,9 @@ public sealed partial class PlantAnalyzerReportControl : BoxContainer
     [Dependency] private IPrototypeManager _prototypes = default!;
     private readonly List<(ProtoId<ReagentPrototype> Id, Label Name, Label Quantity)> _reagentRows = [];
     private bool _reagentsPopulated;
+    private readonly List<(ProtoId<ReagentPrototype> Id, Label Name, Label Quantity)> _produceRows = [];
+    private bool _producePopulated;
+    private bool _produceHarvested;
 
     public PlantAnalyzerReportControl()
     {
@@ -20,11 +23,22 @@ public sealed partial class PlantAnalyzerReportControl : BoxContainer
     public void UpdateState(PlantAnalyzerReportState state)
     {
         TargetName.Text = state.TargetName ?? Loc.GetString("arcane-plant-analyzer-report");
-        Unavailable.Visible = state.TargetName == null || state.Plant == null;
+        Unavailable.Visible = state.TargetName == null || state.Plant == null && state.Produce == null;
         Unavailable.Text = Loc.GetString(state.TargetName == null
             ? "arcane-plant-analyzer-unavailable" : "arcane-plant-analyzer-no-growing-plant");
         PlantStatus.Visible = state.Plant != null;
         TrayStatus.Visible = state.Tray != null;
+        ProduceStatus.Visible = state.Produce != null;
+        if (state.Produce is { } produce)
+        {
+            if (_produceHarvested != produce.Harvested)
+                _producePopulated = false;
+            _produceHarvested = produce.Harvested;
+            ProduceTitle.Text = Loc.GetString(produce.Harvested
+                ? "arcane-plant-analyzer-produce" : "arcane-plant-analyzer-expected-produce");
+            UpdateReagents(ProduceReagents, _produceRows, ref _producePopulated, produce.Reagents,
+                produce.Harvested ? "arcane-plant-analyzer-produce-empty" : "arcane-plant-analyzer-expected-produce-empty");
+        }
         if (state.Plant is { } plant)
         {
             PlantName.Text = plant.Name;
@@ -48,31 +62,38 @@ public sealed partial class PlantAnalyzerReportControl : BoxContainer
         SetThreat(Pests, tray.Pests, tray.MaxPests);
         SetThreat(Toxins, tray.Toxins, tray.MaxToxins);
 
-        var rebuild = !_reagentsPopulated || tray.Reagents.Count != _reagentRows.Count;
-        for (var i = 0; !rebuild && i < tray.Reagents.Count; i++)
-            rebuild = tray.Reagents[i].Reagent != _reagentRows[i].Id;
+        UpdateReagents(Reagents, _reagentRows, ref _reagentsPopulated, tray.Reagents, "arcane-plant-analyzer-soil-empty");
+    }
+
+    private void UpdateReagents(BoxContainer container,
+        List<(ProtoId<ReagentPrototype> Id, Label Name, Label Quantity)> rows, ref bool populated,
+        List<PlantAnalyzerSoilReagent> reagents, string emptyKey)
+    {
+        var rebuild = !populated || reagents.Count != rows.Count;
+        for (var i = 0; !rebuild && i < reagents.Count; i++)
+            rebuild = reagents[i].Reagent != rows[i].Id;
         if (rebuild)
         {
-            Reagents.RemoveAllChildren();
-            _reagentRows.Clear();
-            _reagentsPopulated = true;
-            if (tray.Reagents.Count == 0)
-                Reagents.AddChild(new Label { Text = Loc.GetString("arcane-plant-analyzer-soil-empty") });
-            foreach (var reagent in tray.Reagents)
+            container.RemoveAllChildren();
+            rows.Clear();
+            populated = true;
+            if (reagents.Count == 0)
+                container.AddChild(new Label { Text = Loc.GetString(emptyKey) });
+            foreach (var reagent in reagents)
             {
                 var row = new BoxContainer { HorizontalExpand = true, SeparationOverride = 12 };
                 var name = new Label { HorizontalExpand = true, ClipText = true };
                 var quantity = new Label();
                 row.AddChild(name);
                 row.AddChild(quantity);
-                Reagents.AddChild(row);
-                _reagentRows.Add((reagent.Reagent, name, quantity));
+                container.AddChild(row);
+                rows.Add((reagent.Reagent, name, quantity));
             }
         }
-        for (var i = 0; i < tray.Reagents.Count; i++)
+        for (var i = 0; i < reagents.Count; i++)
         {
-            var reagent = tray.Reagents[i];
-            var row = _reagentRows[i];
+            var reagent = reagents[i];
+            var row = rows[i];
             row.Name.Text = _prototypes.Index(reagent.Reagent).LocalizedName;
             row.Name.ToolTip = row.Name.Text;
             row.Quantity.Text = Loc.GetString("arcane-plant-analyzer-quantity", ("quantity", reagent.Quantity.Float()));

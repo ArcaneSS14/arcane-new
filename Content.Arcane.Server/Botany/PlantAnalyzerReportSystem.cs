@@ -1,6 +1,9 @@
 using System.Linq;
 using Content.Arcane.Shared.Botany;
 using Content.Shared.Botany.Components;
+using Content.Shared.Botany.Items.Components;
+using Content.Shared.Botany.Systems;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
 using Content.Trauma.Shared.Botany.PlantAnalyzer;
@@ -9,13 +12,14 @@ using Robust.Server.GameObjects;
 namespace Content.Arcane.Server.Botany;
 
 /// <summary>
-/// Sends soil chemistry only to viewers of an analyzer, while its scanned target is nearby.
+/// Builds reports while the analyzer UI is open and its scanned target is nearby.
 /// </summary>
 public sealed partial class PlantAnalyzerReportSystem : EntitySystem
 {
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private BotanySystem _botany = default!;
 
     private readonly HashSet<EntityUid> _open = [];
     private float _untilRefresh;
@@ -84,11 +88,7 @@ public sealed partial class PlantAnalyzerReportSystem : EntitySystem
             List<PlantAnalyzerSoilReagent> reagents = [];
             if (_solutions.ResolveSolution(target, tray.SoilSolutionName, ref tray.SoilSolution, out var solution))
             {
-                // Combine reagent variants for display without exposing their internal data.
-                reagents = solution.Contents.GroupBy(r => r.Reagent.Prototype)
-                    .Select(g => new PlantAnalyzerSoilReagent(g.Key, g.Aggregate(FixedPoint2.Zero,
-                        (quantity, reagent) => quantity + reagent.Quantity)))
-                    .OrderBy(r => r.Reagent.Id).ToList();
+                reagents = ReadReagents(solution);
             }
 
             trayReport = new PlantAnalyzerTrayReport(tray.WaterLevel, tray.MaxWaterLevel,
@@ -107,7 +107,31 @@ public sealed partial class PlantAnalyzerReportSystem : EntitySystem
                 holder.MutationLevels.Count == 0 ? 0f : holder.MutationLevels.Values.Max(), holder.MaxMutationLevel);
         }
 
+        PlantAnalyzerProduceReport? produceReport = null;
+        if (TryComp<ProduceComponent>(target, out var produce))
+        {
+            var reagents = _solutions.TryGetSolution(target, produce.TargetSolution, out _, out var food)
+                ? ReadReagents(food) : [];
+            produceReport = new PlantAnalyzerProduceReport(true, reagents);
+        }
+        else if (_botany.TryGetPlantComponent<PlantComponent>(plantUid, ent.Comp.Seed, out var outputPlant) &&
+                 _botany.TryGetPlantComponent<PlantChemicalsComponent>(plantUid, ent.Comp.Seed, out var chemicals))
+        {
+            var reagents = chemicals.Chemicals.Select(chem => new PlantAnalyzerSoilReagent(chem.Key,
+                    _botany.GetProduceReagentQuantity(chem.Value, outputPlant.Potency)))
+                .Where(reagent => reagent.Quantity > FixedPoint2.Zero)
+                .OrderBy(reagent => reagent.Reagent.Id).ToList();
+            produceReport = new PlantAnalyzerProduceReport(false, reagents);
+        }
+
         _ui.SetUiState(ent.Owner, PlantAnalyzerUiKey.Key,
-            new PlantAnalyzerReportState(Name(target), plantReport, trayReport));
+            new PlantAnalyzerReportState(Name(target), plantReport, trayReport, produceReport));
     }
+
+    // Combine reagent variants without exposing their internal data.
+    private static List<PlantAnalyzerSoilReagent> ReadReagents(Solution solution) => solution.Contents
+        .GroupBy(reagent => reagent.Reagent.Prototype)
+        .Select(group => new PlantAnalyzerSoilReagent(group.Key,
+            group.Aggregate(FixedPoint2.Zero, (quantity, reagent) => quantity + reagent.Quantity)))
+        .OrderBy(reagent => reagent.Reagent.Id).ToList();
 }
