@@ -7,7 +7,6 @@
       methods: [ Touch ]
       effects:
       - !type:WashCumOverlayReaction
-  - type: ScentPath
   - type: ErpAllowed
   - type: ErpPanelOwner
   - type: TTS
