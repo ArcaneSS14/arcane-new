@@ -16,6 +16,21 @@
         Quantity: 3
 
 - type: entity
+  parent: PillCanister
+  id: PillCanisterDyloveneSyriniver
+  suffix: Dylovene 20u x5, Syriniver 3u
+  components:
+  - type: Label
+    localizedLabel: medical-label-dylovene-syriniver
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PillDylovene
+          amount: 5
+        - id: PillSyriniver
+
+- type: entity
   parent: ChemistryEmptyVial
   id: SyriniverChemistryVial
   suffix: Syriniver
