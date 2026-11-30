@@ -118,7 +118,7 @@ public sealed partial class ChangelingSystem
     {
         var target = args.Target;
 
-        if (HasComp<AbsorbedComponent>(target))
+        if (HasComp<AbsorbedComponent>(target) || HasComp<Content.Arcane.Common.Antagonists.ChangelingDrainedComponent>(target)) // Arcane
         {
             Popup.PopupEntity(Loc.GetString("changeling-absorb-fail-absorbed"), uid, uid);
             return;
@@ -163,15 +163,22 @@ public sealed partial class ChangelingSystem
         if (args.Cancelled ||
             args.Args.Target is not {} target ||
             HasComp<AbsorbedComponent>(target) ||
+            HasComp<Content.Arcane.Common.Antagonists.ChangelingDrainedComponent>(target) || // Arcane
             (!IsIncapacitated(target) && !IsHardGrabbed(target)))
             return;
 
         PlayMeatySound(args.User, comp);
 
-        AbsorbDamage(target, uid);
-
-        EnsureComp<AbsorbedComponent>(target);
-        EnsureComp<UnrevivableComponent>(target);
+        // Arcane: other changelings keep the native irreversible absorption outcome.
+        var preserved = new Content.Arcane.Common.Antagonists.PreserveAbsorptionVictimEvent();
+        if (!HasComp<ChangelingIdentityComponent>(target))
+            RaiseLocalEvent(target, ref preserved);
+        if (!preserved.Handled)
+        {
+            AbsorbDamage(target, uid);
+            EnsureComp<AbsorbedComponent>(target);
+            EnsureComp<UnrevivableComponent>(target);
+        }
 
         var popup = string.Empty;
         var bonusChemicals = 0f;

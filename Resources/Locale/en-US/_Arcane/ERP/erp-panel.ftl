@@ -239,3 +239,123 @@ erp-panel-interaction-flutter-wings-name = Flutter wings
 erp-panel-interaction-slap-face-with-wing-name = Slap face with wing
 erp-panel-interaction-pet-wings-name = Pet wings
 erp-panel-interaction-pull-wing-name = Pull wing
+
+erp-panel-interaction-stretch-body-silicon-name = Stretch whole body
+
+erp-panel-interaction-bite-antenna-name = Bite antenna
+
+erp-panel-interaction-antenna-kiss-name = Kiss antenna
+
+erp-panel-interaction-screen-rub-cat-name = Rub face against screen
+
+erp-panel-interaction-screen-dick-slap-name = Slap screen with cock
+
+erp-panel-interaction-screen-kiss-name = Peck screen
+
+erp-panel-interaction-mewing-silicon-name = Make a mewing
+
+erp-panel-interaction-suspicious-look-silicon-name = Suspicious look
+
+erp-panel-interaction-knock-on-screen-name = Knock on screen
+
+erp-panel-interaction-rubbing-face-scrotum-silicon-name = Rub screen on it
+
+erp-panel-message-stretch-body-silicon-1 = lazily stretches their mechanical body.
+
+erp-panel-message-stretch-body-silicon-2 = stretches their entire metal body.
+
+erp-panel-message-stretch-body-silicon-3 = makes a show of stretching.
+
+erp-panel-message-stretch-body-silicon-4 = warms up and stretches.
+
+erp-panel-message-stretch-body-silicon-5 = wearily stretches their metal body.
+
+erp-panel-message-stretch-body-silicon-6 = tenses their mechanisms and stretches.
+
+erp-panel-message-bite-antenna-1 = bites $target's antenna.
+
+erp-panel-message-bite-antenna-2 = carefully nibbles $target's antenna.
+
+erp-panel-message-bite-antenna-3 = lightly bites $target's antenna.
+
+erp-panel-message-bite-antenna-4 = playfully nibbles $target's antenna.
+
+erp-panel-message-bite-antenna-5 = suddenly bites $target's antenna.
+
+erp-panel-message-antenna-kiss-1 = gently kisses $target's antenna.
+
+erp-panel-message-antenna-kiss-2 = touches their lips to $target's antennae.
+
+erp-panel-message-antenna-kiss-3 = slowly kisses $target's antennae.
+
+erp-panel-message-antenna-kiss-4 = presses their lips to $target's antenna.
+
+erp-panel-message-screen-kiss-1 = gently kisses $target's screen.
+
+erp-panel-message-screen-kiss-2 = carefully presses against $target's screen.
+
+erp-panel-message-screen-kiss-3 = leaves a light kiss on $target's monitor.
+
+erp-panel-message-screen-kiss-4 = affectionately kisses $target's screen.
+
+erp-panel-message-screen-kiss-5 = softly touches their lips to $target's monitor.
+
+erp-panel-message-screen-rub-cat-1 = rubs their face against $target's screen.
+
+erp-panel-message-screen-rub-cat-2 = purrs and rubs their cheek against $target's monitor.
+
+erp-panel-message-screen-rub-cat-3 = gently nudges $target's monitor with their nose.
+
+erp-panel-message-screen-rub-cat-4 = slides their face across $target's screen.
+
+erp-panel-message-screen-rub-cat-5 = softly rubs against $target's monitor.
+
+erp-panel-message-screen-dick-slap-1 = slaps their penis against $target's screen.
+
+erp-panel-message-screen-dick-slap-2 = taps their penis against $target's monitor.
+
+erp-panel-message-screen-dick-slap-3 = playfully taps $target's monitor with their penis.
+
+erp-panel-message-screen-dick-slap-4 = moves their penis across $target's screen.
+
+erp-panel-message-screen-dick-slap-5 = lightly touches $target's screen with their penis.
+
+erp-panel-message-mewing-silicon-1 = tenses their facial mechanisms, showing off their jawline.
+
+erp-panel-message-mewing-silicon-2 = silently stares through their cold screen.
+
+erp-panel-message-mewing-silicon-3 = mews with a confident, appraising look.
+
+erp-panel-message-mewing-silicon-4 = points at their jaw while mewing.
+
+erp-panel-message-mewing-silicon-5 = tries very hard to mew.
+
+erp-panel-message-mewing-silicon-6 = extends their jaw, keeping a perfectly calm face on screen.
+
+erp-panel-message-suspicious-look-silicon-1 = raises an eyebrow on their screen and stares suspiciously.
+
+erp-panel-message-suspicious-look-silicon-2 = displays a raised eyebrow and narrowed eyes.
+
+erp-panel-message-suspicious-look-silicon-3 = freezes their facial interface in a suspicious grimace.
+
+erp-panel-message-suspicious-look-silicon-4 = tilts their head questioningly.
+
+erp-panel-message-suspicious-look-silicon-5 = casts a disapproving look from their screen.
+
+erp-panel-message-knock-on-screen-1 = knocks on $target's screen.
+
+erp-panel-message-knock-on-screen-2 = pokes $target's screen.
+
+erp-panel-message-knock-on-screen-3 = lightly taps $target's screen.
+
+erp-panel-message-knock-on-screen-4 = presses $target's screen.
+
+erp-panel-message-knock-on-screen-5 = carefully pokes $target's screen.
+
+erp-panel-message-rubbing-face-scrotum-silicon-1 = rubs their monitor against $target's scrotum.
+
+erp-panel-message-rubbing-face-scrotum-silicon-2 = rests their screen against $target's scrotum.
+
+erp-panel-message-rubbing-face-scrotum-silicon-3 = rubs their monitor against $target's testicles.
+
+erp-panel-message-rubbing-face-scrotum-silicon-4 = rubs their screen against $target's testicles.

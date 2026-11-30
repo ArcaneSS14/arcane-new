@@ -133,6 +133,11 @@ public abstract partial class SharedRottingSystem : EntitySystem
         return Resolve(uid, ref rotting, false);
     }
 
+    // Arcane-Start: read-only rot progress for content-side expiry policies.
+    public (TimeSpan Elapsed, TimeSpan DeleteAfter) GetRottingProgress(Entity<RottingComponent> ent)
+        => (ent.Comp.TotalRotTime, ent.Comp.DeleteAfter);
+    // Arcane-End
+
     public void ReduceAccumulator(EntityUid uid, TimeSpan time)
     {
         if (!TryComp<PerishableComponent>(uid, out var perishable))

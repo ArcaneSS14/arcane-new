@@ -17,6 +17,10 @@
   icon: _Arcane/Interface/ErpPanel/bite_ears.png
   tags:
   - RequiresERP
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: BiteEarsHuman
@@ -34,6 +38,30 @@
   icon: _Arcane/Interface/ErpPanel/bite_ears_human.png
   tags:
   - RequiresERP
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
+
+- type: panelInteraction
+  id: BiteAntenna
+  category: Ears
+  targetArouse: 3
+  sounds:
+  - /Audio/_Arcane/Interactions/pat1.ogg
+  messages:
+  - erp-panel-message-bite-antenna-1
+  - erp-panel-message-bite-antenna-2
+  - erp-panel-message-bite-antenna-3
+  - erp-panel-message-bite-antenna-4
+  - erp-panel-message-bite-antenna-5
+  icon: _Arcane/Interface/ErpPanel/bite_antenna.png
+  tags:
+  - RequiresERP
+  targetRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: EarsKiss
@@ -53,6 +81,31 @@
   icon: _Arcane/Interface/ErpPanel/ears_kiss.png
   tags:
   - RequiresERP
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
+
+- type: panelInteraction
+  id: AntennaKiss
+  category: Ears
+  targetArouse: 5
+  sounds:
+  - /Audio/_Arcane/Interactions/kiss1.ogg
+  - /Audio/_Arcane/Interactions/kiss2.ogg
+  - /Audio/_Arcane/Interactions/kiss3.ogg
+  messages:
+  - erp-panel-message-antenna-kiss-1
+  - erp-panel-message-antenna-kiss-2
+  - erp-panel-message-antenna-kiss-3
+  - erp-panel-message-antenna-kiss-4
+  icon: _Arcane/Interface/ErpPanel/antenna_kiss.png
+  tags:
+  - RequiresERP
+  targetRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: PatEars
@@ -93,6 +146,10 @@
   icon: _Arcane/Interface/ErpPanel/pat_ears_human.png
   tags:
   - RequiresERP
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: ScratchingEars
@@ -106,3 +163,7 @@
   - почесывает за ухом.
   - трет кожу за ухом.
   icon: _Arcane/Interface/ErpPanel/pat_ears_human.png
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
