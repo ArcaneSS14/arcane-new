@@ -48,6 +48,8 @@ Keep work unstaged while investigating. Stage the smallest reviewed task slice o
 
 ## Проверка
 
+For PR titles, descriptions and changelogs, follow [Pull requests](../../../CONTRIBUTING.md#pull-requests).
+
 Before delivery inspect `git status --short --branch`, `git diff --name-status`, `git diff --check`, and final diff. Confirm only requested paths changed, user work remains, no unauthorized SPDX change or duplicate infrastructure appeared, claimed checks ran, and the target remote ref points to the reported commit when publication was requested.
 
 ## References
