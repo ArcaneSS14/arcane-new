@@ -6,6 +6,8 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
+using Content.Shared.Storage;
+using System.Linq;
 
 namespace Content.IntegrationTests.Tests._Arcane.Chemistry;
 
@@ -69,6 +71,27 @@ public sealed class MicrodoseMedicineTest : GameTest
             Assert.That(solutions.TryGetSolution(patient, "bloodstream", out _, out var solution), Is.True);
             Assert.That(solution!.GetReagentQuantity(new ReagentId(reagent, null)), Is.EqualTo(FixedPoint2.New(remaining)));
             Assert.That(solution.GetReagentQuantity(new ReagentId(product, null)), Is.EqualTo(FixedPoint2.New(productAmount)));
+        });
+    }
+
+    [Test]
+    public async Task ToxinKitFitsOriginalContentsAndSyriniverWithoutIncreasingCapacity()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var kit = SSpawnAtPosition("MedkitToxinFilled", map.GridCoords);
+            var items = SComp<StorageComponent>(kit).Container.ContainedEntities;
+            Assert.That(items, Has.Count.EqualTo(8));
+            var expected = new[] { "PillAmmoniatedMercury", "PillBicaridineSmall", "PillCanisterMultiver",
+                "ChemistryBottleIpecac", "SyringeHaloperidol", "SyringeEthylredoxrazine", "AntiPoisonMedipen",
+                "PillCanisterDyloveneSyriniver" };
+            Assert.That(items.Select(item => SComp<MetaDataComponent>(item).EntityPrototype!.ID), Is.EquivalentTo(expected));
+            var canister = items.Single(item => SComp<MetaDataComponent>(item).EntityPrototype!.ID == "PillCanisterDyloveneSyriniver");
+            var pills = SComp<StorageComponent>(canister).Container.ContainedEntities;
+            Assert.That(pills, Has.Count.EqualTo(6));
+            Assert.That(pills.Count(item => SComp<MetaDataComponent>(item).EntityPrototype!.ID == "PillDylovene"), Is.EqualTo(5));
+            Assert.That(pills.Count(item => SComp<MetaDataComponent>(item).EntityPrototype!.ID == "PillSyriniver"), Is.EqualTo(1));
         });
     }
 }
