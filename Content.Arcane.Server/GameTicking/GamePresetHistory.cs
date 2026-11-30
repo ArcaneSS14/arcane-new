@@ -26,6 +26,12 @@ public sealed class GamePresetHistory
         Trim();
     }
 
+    public void Clear()
+    {
+        _presets.Clear();
+        _previousPreset = null;
+    }
+
     public float GetWeight(ProtoId<GamePresetPrototype> preset, float repeatMultiplier, float previousRoundMultiplier)
     {
         var multiplier = ClampMultiplier(repeatMultiplier);
