@@ -113,12 +113,17 @@
       effects:
       - !type:HealthChange
         damage:
-          groups:
-            Burn: -16
+          types: # Source Burn -16, evenly distributed across its four types.
+            Heat: -4
+            Shock: -4
+            Cold: -4
+            Caustic: -4
       - !type:HealthChange
         damage:
-          groups:
-            Brute: 0.1
+          types: # Source Brute 0.1, including the fixed-point remainder.
+            Blunt: 0.033
+            Slash: 0.033
+            Piercing: 0.034
       - !type:HealthChange
         conditions:
         - !type:ReagentCondition

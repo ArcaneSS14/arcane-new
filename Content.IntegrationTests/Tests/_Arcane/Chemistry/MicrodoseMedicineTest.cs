@@ -42,8 +42,11 @@ public sealed class MicrodoseMedicineTest : GameTest
     [TestCase("Syriniver", 3, "Poison", 36, "Musiver", 6, 15)]
     [TestCase("Ebifin", 3, "Heat", 30, "Tehifin", 3, 0)]
     [TestCase("Ebifin", 6, "Heat", 30, "Tehifin", 3, 30)]
+    [TestCase("Tehifin", 1, "Heat", 4, "Tehifin", 0.5f, 0.033f, 0.5f)]
+    [TestCase("Tehifin", 10, "Heat", 4, "Tehifin", 9.5f, 5.033f, 9.5f)]
     public async Task BloodstreamStagePreservesDoseHealingMetabolitesAndOverdose(
-        string reagent, int dose, string damageType, int healing, string product, int productAmount, int blunt)
+        string reagent, int dose, string damageType, int healing, string product, float productAmount, float blunt,
+        float remaining = 0f)
     {
         var map = await Pair.CreateTestMap();
         EntityUid patient = default;
@@ -64,7 +67,7 @@ public sealed class MicrodoseMedicineTest : GameTest
             Assert.That(damage.DamageDict.GetValueOrDefault("Blunt"), Is.EqualTo(FixedPoint2.New(blunt)));
             var solutions = Server.System<SharedSolutionContainerSystem>();
             Assert.That(solutions.TryGetSolution(patient, "bloodstream", out _, out var solution), Is.True);
-            Assert.That(solution!.GetReagentQuantity(new ReagentId(reagent, null)), Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(solution!.GetReagentQuantity(new ReagentId(reagent, null)), Is.EqualTo(FixedPoint2.New(remaining)));
             Assert.That(solution.GetReagentQuantity(new ReagentId(product, null)), Is.EqualTo(FixedPoint2.New(productAmount)));
         });
     }
