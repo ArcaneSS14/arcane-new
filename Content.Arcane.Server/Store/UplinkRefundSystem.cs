@@ -59,7 +59,11 @@ public sealed partial class UplinkRefundSystem : EntitySystem
         refundable.OriginalContainedItems = GetContainedItems(product);
         EnsureComp<UplinkRefundUsageComponent>(product).Product = product;
         foreach (var containedItem in refundable.OriginalContainedItems)
+        {
             EnsureComp<UplinkRefundUsageComponent>(containedItem).Product = product;
+            if (TryComp<BallisticAmmoProviderComponent>(containedItem, out var ammo))
+                refundable.OriginalAmmoCounts[containedItem] = ammo.Count;
+        }
 
         if (TryComp<ContainerManagerComponent>(product, out var containers))
         {
@@ -301,6 +305,15 @@ public sealed partial class UplinkRefundSystem : EntitySystem
         {
             _popup.PopupEntity(Loc.GetString("uplink-refund-fail-container-changed"), used, user);
             return false;
+        }
+
+        foreach (var (item, count) in refundable.OriginalAmmoCounts)
+        {
+            if (!TryComp<BallisticAmmoProviderComponent>(item, out var ammo) || ammo.Count != count)
+            {
+                _popup.PopupEntity(Loc.GetString("uplink-refund-fail-magazine-empty"), used, user);
+                return false;
+            }
         }
 
         if (refundable.OriginalContainerPrototypes != null)
