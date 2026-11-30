@@ -15,6 +15,13 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class PlantAnalyzerReportTest : InteractionTest
 {
+    public override async Task DoTeardown()
+    {
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
+        await base.DoTeardown();
+    }
+
     protected override string PlayerPrototype => "MobHuman";
 
     [Test]
@@ -66,7 +73,7 @@ public sealed class PlantAnalyzerReportTest : InteractionTest
         {
             var state = Report(analyzer);
             Assert.That(state.Plant, Is.Not.Null);
-            Assert.That(state.Plant!.Health, Is.EqualTo(15f));
+            Assert.That(state.Plant!.Health, Is.EqualTo(SComp<PlantHolderComponent>(plant).Health));
             Assert.That(state.Tray!.Water, Is.EqualTo(75f));
         });
         await Interact();

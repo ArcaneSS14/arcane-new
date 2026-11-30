@@ -7,6 +7,13 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class ContrabandBoardFlatpackTest : InteractionTest
 {
+    public override async Task DoTeardown()
+    {
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
+        await base.DoTeardown();
+    }
+
     protected override string PlayerPrototype => "MobHuman";
 
     [Test]
@@ -39,10 +46,10 @@ public sealed class ContrabandBoardFlatpackTest : InteractionTest
             flatpackUid = packed;
             flatpack = SEntMan.GetNetEntity(packed);
             SEntMan.DeleteEntity(machine);
-            SEntMan.DeleteEntity(SEntMan.GetEntity(apc));
+            SEntMan.DeleteEntity(apc);
         });
         await RunTicks(5);
-        await PlaceInHands("Screwdriver");
+        await PlaceInHands("Multitool");
         await Interact(flatpack, TargetCoords);
         await RunTicks(5);
         await Server.WaitAssertion(() =>

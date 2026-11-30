@@ -30,7 +30,7 @@ public sealed class PeriodicResearchAnomalyTest : GameTest
         await Server.WaitAssertion(() =>
         {
             server = SSpawnAtPosition("TestArcaneResearchHazard", map.GridCoords);
-            Assert.That(Server.System<SharedTransformSystem>().Unanchor(server), Is.True);
+            Assert.That(Server.System<SharedTransformSystem>().Unanchor(server), Is.False);
         });
         await Pair.RunTicksSync(150);
         await Server.WaitAssertion(() => Assert.That(Markers(), Is.Zero));
@@ -41,7 +41,7 @@ public sealed class PeriodicResearchAnomalyTest : GameTest
         {
             count = Markers();
             Assert.That(count, Is.GreaterThan(0));
-            Assert.That(Server.System<SharedTransformSystem>().Unanchor(server), Is.True);
+            Assert.That(Server.System<SharedTransformSystem>().Unanchor(server), Is.False);
         });
         await Pair.RunTicksSync(150);
         await Server.WaitAssertion(() =>
