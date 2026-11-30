@@ -122,7 +122,7 @@ public sealed partial class CharacterCustomization : IEquatable<CharacterCustomi
         foreach (var color in HairGradientColors)
             hash.Add(color);
         hash.Add(HairGradientStyle);
-        hash.Add(MathF.Round(HairGradientOffset, 3));
+        // Tolerant offset equality can cross every rounding boundary; omit it from the hash.
         return hash.ToHashCode();
     }
 }
