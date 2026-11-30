@@ -148,7 +148,7 @@ public sealed class RemainingArcaneContentTest : GameTest
     }
 
     private double TotalDamage() => SEntMan.AllEntities<DamageableComponent>()
-        .Sum(e => Server.System<DamageableSystem>().GetTotalDamage(e).Double());
+        .Sum(e => Server.System<DamageableSystem>().GetTotalDamage(e.AsNullable()).Double());
 
     [Test]
     public async Task BatteryDrinkerChargesAnInstalledAugmentAndRejectsAMissingCell()
