@@ -81,7 +81,7 @@
 
 - type: entity
   name: mystic mop
-  parent: BaseItem
+  parent: [SolutionMop, BaseItem]
   id: MagicMop
   description: A mop. Yes, literally mop.
   components:
@@ -107,7 +107,7 @@
     color: "#00CCFF"
   - type: Unremoveable
   - type: DrainableSolution
-    solution: drainBuffer
+    solution: absorbed
   - type: SolutionRegeneration
     generated:
       reagents:
@@ -117,9 +117,8 @@
     preserve:
       - Water
     quantity: 10
-  - type: SolutionContainerManager
-    solutions:
-      absorbed:
-        maxVol: 50
+  - type: Solution
+    solution:
+      maxVol: 50
   - type: Absorbent
     pickupAmount: 10
