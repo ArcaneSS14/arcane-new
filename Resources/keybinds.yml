@@ -718,4 +718,5 @@ binds:
 - function: OfferItem
   type: State
   key: H
+  mod1: Shift
 # Arcane-End

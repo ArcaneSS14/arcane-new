@@ -1,16 +1,59 @@
 // Arcane-Start: ordinary transfers respect the finite buffer and update its appearance
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.FixedPoint;
+using Content.Server.Construction;
+using Robust.Shared.Containers;
 
 namespace Content.IntegrationTests.Tests._Arcane.Chemistry;
 
 [TestFixture]
 public sealed class ChemMasterCapacityTest : GameTest
 {
+    public override async Task DoTeardown()
+    {
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
+        await base.DoTeardown();
+    }
+
+    [Test]
+    public async Task ConstructionBeakersKeepTheBufferInert()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var machine = SSpawnAtPosition("ChemMaster", map.GridCoords);
+            var solutions = Server.System<SharedSolutionContainerSystem>();
+            var container = Server.System<SharedContainerSystem>().EnsureContainer<Container>(machine, "machine_parts");
+            var beakers = container.ContainedEntities.Where(SEntMan.HasComponent<Content.Shared.Chemistry.Components.FitsInDispenserComponent>).Take(2).ToList();
+            while (beakers.Count < 2)
+            {
+                var beaker = SSpawnAtPosition("LargeBeaker", map.GridCoords);
+                Assert.That(Server.System<SharedContainerSystem>().Insert(beaker, container), Is.True);
+                beakers.Add(beaker);
+            }
+            var reagents = new[] { "Ammonia", "Ethanol" };
+            for (var i = 0; i < beakers.Count; i++)
+            {
+                var beaker = beakers[i];
+                Assert.That(solutions.TryGetFitsInDispenser(beaker, out var beakerEntity, out _), Is.True);
+                Assert.That(solutions.TryAddReagent(beakerEntity!.Value, reagents[i], FixedPoint2.New(1)), Is.True);
+            }
+            var built = new AfterConstructionChangeEntityEvent("Machine", "machine", "frame");
+            SEntMan.EventBus.RaiseLocalEvent(machine, ref built);
+            Assert.That(solutions.TryGetSolution(machine, SharedChemMaster.BufferSolutionName, out _, out var buffer), Is.True);
+            Assert.That(buffer.CanReact, Is.False);
+            Assert.That(buffer.GetReagentQuantity(new ReagentId("Ammonia", null)), Is.EqualTo(FixedPoint2.New(1)));
+            Assert.That(buffer.GetReagentQuantity(new ReagentId("Ethanol", null)), Is.EqualTo(FixedPoint2.New(1)));
+            Assert.That(buffer.GetReagentQuantity(new ReagentId("Diethylamine", null)), Is.EqualTo(FixedPoint2.Zero));
+        });
+    }
+
     [Test]
     public async Task AddingReagentsDoesNotTriggerBufferReactions()
     {
