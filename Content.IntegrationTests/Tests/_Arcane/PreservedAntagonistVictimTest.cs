@@ -27,7 +27,7 @@ public sealed class PreservedAntagonistVictimTest : GameTest
             Assert.That(SEntMan.HasComponent<UnrevivableComponent>(victim), Is.False);
             var containers = Server.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainingContainer(victim, out var container), Is.True);
-            Assert.That(SComp<MetaDataComponent>(container.Owner).EntityPrototype?.ID, Is.EqualTo("ChangelingCocoon"));
+            Assert.That(SComp<MetaDataComponent>(container!.Owner).EntityPrototype?.ID, Is.EqualTo("ChangelingCocoon"));
             var repeated = new PreserveAbsorptionVictimEvent();
             SEntMan.EventBus.RaiseLocalEvent(victim, ref repeated);
             Assert.That(repeated.Handled, Is.False);
