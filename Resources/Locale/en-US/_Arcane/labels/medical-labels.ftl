@@ -34,3 +34,4 @@ medical-label-bicaridine-3u = { reagent-name-bicaridine } 3u
 medical-label-ebifin-10u = { reagent-name-ebifin } 10u
 medical-label-syriniver-10u = { reagent-name-syriniver } 10u
 medical-label-syriniver-3u = { reagent-name-syriniver } 3u
+medical-label-dylovene-syriniver = { reagent-name-dylovene } 20u x5 / { reagent-name-syriniver } 3u
