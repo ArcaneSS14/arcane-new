@@ -9,3 +9,4 @@
       - !type:WashCumOverlayReaction
   - type: ErpAllowed
   - type: ErpPanelOwner
+  - type: TTS
