@@ -765,8 +765,15 @@ public sealed partial class SurgerySystem
         var targetName = Identity.Entity(body, EntityManager);
 
         var locName = $"surgery-popup-procedure-{surgeryId}-step-{stepId}";
-        if (!Loc.TryGetString(locName, out var locResult, ("user", userName), ("target", targetName), ("part", part)))
-            locResult = Loc.GetString($"surgery-popup-step-{stepId}", ("user", userName), ("target", targetName), ("part", part));
+        // Arcane: resolve mechanical wording while keeping the procedure-specific priority.
+        var popupKey = new SurgeryPopupKeyEvent(part, locName);
+        RaiseLocalEvent(step, ref popupKey);
+        if (!Loc.TryGetString(popupKey.Key, out var locResult, ("user", userName), ("target", targetName), ("part", part)))
+        {
+            popupKey = new SurgeryPopupKeyEvent(part, $"surgery-popup-step-{stepId}");
+            RaiseLocalEvent(step, ref popupKey);
+            locResult = Loc.GetString(popupKey.Key, ("user", userName), ("target", targetName), ("part", part));
+        }
 
         _popup.PopupEntity(locResult, user, user);
         return true;

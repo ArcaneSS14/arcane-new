@@ -26,6 +26,39 @@ namespace Content.IntegrationTests.Tests._Arcane;
 [TestFixture]
 public sealed class SurgeryResearchPortTest : GameTest
 {
+    [TestCase("knockdown")]
+    [TestCase("paralyze-add")]
+    [TestCase("paralyze-update")]
+    [TestCase("stamcrit")]
+    public async Task NerveSplicingScalesTheRealNativeDisablePathsOnce(string operation)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var subject = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var nerves = SEntMan.EnsureComponent<NerveBiowareComponent>(subject);
+            nerves.StunMultiplier = 0.5f;
+            var stun = Server.System<SharedStunSystem>();
+            var expected = 5.0;
+            switch (operation)
+            {
+                case "knockdown": Assert.That(stun.TryKnockdown(subject, TimeSpan.FromSeconds(10), force: true), Is.True); break;
+                case "paralyze-add": Assert.That(stun.TryAddParalyzeDuration(subject, TimeSpan.FromSeconds(10)), Is.True); break;
+                case "paralyze-update": Assert.That(stun.TryUpdateParalyzeDuration(subject, TimeSpan.FromSeconds(10)), Is.True); break;
+                case "stamcrit":
+                    Server.System<Content.Shared.Damage.Systems.SharedStaminaSystem>().TakeStaminaDamage(subject, 1000);
+                    expected = SComp<Content.Shared.Damage.Components.StaminaComponent>(subject).StunTime.TotalSeconds * 0.5;
+                    break;
+            }
+            double duration;
+            if (Server.System<StatusEffectsSystem>().TryGetStatusEffect(subject, "StatusEffectStunned", out var effect))
+                duration = (SComp<Content.Shared.StatusEffectNew.Components.StatusEffectComponent>(effect!.Value).EndEffectTime!.Value - SGameTiming.CurTime).TotalSeconds;
+            else
+                duration = (SComp<Content.Shared.Stunnable.KnockedDownComponent>(subject).NextUpdate - SGameTiming.CurTime).TotalSeconds;
+            Assert.That(duration, Is.EqualTo(expected).Within(0.05));
+        });
+    }
+
     private static readonly ProtoId<NpcFactionPrototype> ResearchFaction = "Syndicate";
 
     [Test]

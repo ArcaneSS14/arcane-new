@@ -41,6 +41,10 @@ public sealed partial class RoboticSurgerySystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
+    private void OnPopupKey(Entity<SurgeryStepComponent> ent, ref SurgeryPopupKeyEvent args)
+        => args.Key = GetRoboticKey(args.Key, args.Part);
+
+    [SubscribeLocalEvent]
     private void OnSkip(Entity<SurgerySkipStepsComponent> ent, ref SurgeryStepSkippedEvent args)
         => args.Skipped |= ent.Comp.Steps.Contains(args.Step);
 
