@@ -4,6 +4,7 @@ using Content.Shared.Tag;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using Content.Arcane.Shared.Body.Part;
+using Content.Arcane.Shared.Silicons;
 
 namespace Content.Arcane.Shared.ErpPanel.Requirements;
 
@@ -17,6 +18,12 @@ public sealed partial class ExposedBodyPartRequirement : InvertableErpRequiremen
 
     public override bool IsAvailable(EntityUid uid, IEntityManager entityManager)
     {
+        if (entityManager.HasComponent<SiliconInteractableComponent>(uid))
+        {
+            var exposed = !entityManager.HasComponent<SiliconModestyComponent>(uid);
+            return Inverted ? !exposed : exposed;
+        }
+
         var coveringSlots = Part switch
         {
             ErpBodyPartType.Chest => SlotFlags.INNERCLOTHING | SlotFlags.OUTERCLOTHING | SlotFlags.UNDERSHIRT,

@@ -8,6 +8,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.VendingMachines;
 using Robust.Shared.Prototypes;
+using Content.Shared.VendingMachines.Components; // Arcane
 
 namespace Content.IntegrationTests.Tests.Vending;
 
@@ -136,6 +137,36 @@ public sealed class VendingInteractionTest : InteractionTest
             (VendedItemProtoId, 1)
         );
     }
+
+    // Arcane-Start
+    [Test]
+    public async Task CigaretteMachineDispensesHookahWithItsPipeOnce()
+    {
+        await SpawnTarget("VendingMachineCigs");
+        var vendor = SEntMan.GetEntity(Target!.Value);
+        var vending = Server.System<VendingMachineSystem>();
+        var stock = vending.GetAllInventory(vendor).Single(item => item.ID == "Hookah");
+        Assert.That(stock.Amount, Is.EqualTo(1));
+
+        await SpawnEntity("APCBasic", SEntMan.GetCoordinates(TargetCoords));
+        await RunTicks(1);
+        await Activate();
+        Assert.That(IsUiOpen(VendingMachineUiKey.Key), Is.True);
+        await SendBui(VendingMachineUiKey.Key, new VendingMachineEjectMessage(InventoryType.Regular, "Hookah"));
+        var delay = SComp<VendingMachineEjectComponent>(vendor).EjectDelay;
+        await RunSeconds((float) delay.TotalSeconds + 0.1f);
+
+        Assert.That(stock.Amount, Is.Zero);
+        await AssertEntityLookup(("APCBasic", 1), ("Hookah", 1));
+        var hookah = await FindEntity("Hookah");
+        var pipe = await FindEntity("hookah-pipe");
+        Assert.That(SComp<TransformComponent>(pipe).ParentUid, Is.EqualTo(hookah));
+
+        await SendBui(VendingMachineUiKey.Key, new VendingMachineEjectMessage(InventoryType.Regular, "Hookah"));
+        await RunSeconds((float) delay.TotalSeconds + 0.1f);
+        await AssertEntityLookup(("APCBasic", 1), ("Hookah", 1));
+    }
+    // Arcane-End
 
     [Test]
     public async Task RestockTest()
