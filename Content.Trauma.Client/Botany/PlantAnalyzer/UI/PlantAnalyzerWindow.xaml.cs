@@ -28,6 +28,8 @@ public sealed partial class PlantAnalyzerWindow : FancyWindow
 
     private PlantAnalyzerComponent _comp = default!;
     private EntityUid? _plant;
+    private EntityUid? _scanned; // Arcane
+    private bool _plantExists; // Arcane
     private EntProtoId? _seed;
     private int _geneCount = -1;
     private int _consumeCount = -1;
@@ -112,8 +114,11 @@ public sealed partial class PlantAnalyzerWindow : FancyWindow
             UpdateChemicals();
         }
 
-        if (_comp.Plant != _plant || _comp.Seed != _seed)
+        var plantExists = _comp.Plant is { } current && _ent.EntityExists(current); // Arcane
+        if (_comp.Plant != _plant || _comp.Seed != _seed || _comp.Scanned != _scanned || _plantExists != plantExists) // Arcane-Edit: refresh empty trays and removed plants
         {
+            _plantExists = plantExists; // Arcane
+            _scanned = _comp.Scanned; // Arcane
             _plant = _comp.Plant;
             _seed = _comp.Seed;
             Populate(_plant, _seed);
@@ -173,13 +178,24 @@ public sealed partial class PlantAnalyzerWindow : FancyWindow
 
     public void Populate(EntityUid? uid, EntProtoId? seed)
     {
-        NoData.Visible = uid == null && seed == null;
-        if (NoData.Visible)
+        // Arcane-Edit-Start: show tray summaries without retaining the previous plant's genetic details.
+        var hasPlant = uid != null || seed != null;
+        NoData.Visible = !hasPlant && _comp.Scanned == null;
+        ScanGenes.Visible = hasPlant;
+        if (!hasPlant)
+        {
+            PlantMutations.Text = Traits.Text = ExtraInfo.Text = string.Empty;
             return;
+        }
+        // Arcane-Edit-End
 
         if (!_botany.TryGetPlantComponent<PlantComponent>(uid, seed, out var plant) ||
             !_botany.TryGetPlantComponent<PlantDataComponent>(uid, seed, out var data))
+        { // Arcane-Start: removed plants cannot keep displaying old genetic details.
+            ScanGenes.Visible = false;
+            PlantMutations.Text = Traits.Text = ExtraInfo.Text = string.Empty;
             return;
+        } // Arcane-End
 
         // Process message fields into strings.
         StringBuilder chemString = new();
@@ -284,6 +300,8 @@ public sealed partial class PlantAnalyzerWindow : FancyWindow
 
     private new string Name(EntityUid? uid)
         => _ent.GetComponentOrNull<MetaDataComponent>(uid)?.EntityName ?? string.Empty;
+
+    public void AddScanSummary(Control summary) => ScanSummary.AddChild(summary); // Arcane
 
     private string GasName(Gas gas)
         => Loc.GetString(_atmos.GetGas(gas).Name);

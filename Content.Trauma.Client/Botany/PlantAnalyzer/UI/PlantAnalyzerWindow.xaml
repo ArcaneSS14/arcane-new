@@ -13,34 +13,46 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <Label Name="NoData" Text="{Loc 'plant-analyzer-window-no-seed-information-text'}" Margin="10 0 0 0"/>
         </BoxContainer>
         <TabContainer Name="Tabs" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" HorizontalExpand="True" VerticalExpand="True">
-            <BoxContainer TabContainer.TabTitle="{Loc 'plant-analyzer-window-tab-scan'}" Orientation="Horizontal" VerticalAlignment="Stretch" Margin="10 0 5 0">
-                <BoxContainer Orientation="Vertical" VerticalAlignment="Stretch" Margin="10 0 5 0">
-                    <Label Name="PlantName" Margin="0 5 0 5"/>
-                    <Label Name="PlantYield" Margin="0 5 0 5"/>
-                    <Label Name="Potency" Margin="0 5 0 5"/>
-                    <Label Name="Repeat" Margin="0 5 0 5"/>
-                    <Label Name="Chemicals" Margin="0 5 0 5"/>
-                    <Label Name="ConsumeGases" Margin="0 5 0 5" />
-                    <Label Name="ExudeGases" Margin="0 5 0 5" />
-                    <Label Name="Lifespan" Margin="0 5 0 5"/>
-                    <Label Name="Maturation" Margin="0 5 0 5"/>
-                    <Label Name="Production" Margin="0 5 0 5"/>
-                    <Label Name="GrowthStages" Margin="0 5 0 5"/>
-                    <Label Name="Endurance" Margin="0 5 0 5"/>
+            <!-- Arcane-Edit-Start: readable tray report with native genetic details kept below it. -->
+            <ScrollContainer TabContainer.TabTitle="{Loc 'plant-analyzer-window-tab-scan'}" VerticalExpand="True" HScrollEnabled="True">
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" Margin="10 5">
+                    <BoxContainer Name="ScanSummary" Orientation="Vertical" HorizontalExpand="True"/>
+                    <Collapsible Name="ScanGenes" Visible="False" Margin="0 12 0 0">
+                        <CollapsibleHeading Title="{Loc 'arcane-plant-analyzer-genetics'}" DefaultCursorShape="Hand"/>
+                        <CollapsibleBody>
+                            <BoxContainer Orientation="Horizontal">
+                                <BoxContainer Orientation="Vertical" VerticalAlignment="Stretch" Margin="10 0 5 0">
+                                    <Label Name="PlantName" Margin="0 5 0 5"/>
+                                    <Label Name="PlantYield" Margin="0 5 0 5"/>
+                                    <Label Name="Potency" Margin="0 5 0 5"/>
+                                    <Label Name="Repeat" Margin="0 5 0 5"/>
+                                    <Label Name="Chemicals" Margin="0 5 0 5"/>
+                                    <Label Name="ConsumeGases" Margin="0 5 0 5" />
+                                    <Label Name="ExudeGases" Margin="0 5 0 5" />
+                                    <Label Name="Lifespan" Margin="0 5 0 5"/>
+                                    <Label Name="Maturation" Margin="0 5 0 5"/>
+                                    <Label Name="Production" Margin="0 5 0 5"/>
+                                    <Label Name="GrowthStages" Margin="0 5 0 5"/>
+                                    <Label Name="Endurance" Margin="0 5 0 5"/>
+                                </BoxContainer>
+                                <BoxContainer Orientation="Vertical" VerticalAlignment="Stretch" Margin="10 0 5 0">
+                                    <Label Name="NutrientUsage" Margin="0 5 0 5"/>
+                                    <Label Name="WaterUsage" Margin="0 5 0 5"/>
+                                    <Label Name="ToxinsTolerance" Margin="0 5 0 5"/>
+                                    <Label Name="ToxinUptakeDivisor" Margin="0 5 0 5"/>
+                                    <Label Name="LowHeatTolerance" Margin="0 5 0 5"/>
+                                    <Label Name="HighHeatTolerance" Margin="0 5 0 5"/>
+                                    <Label Name="LowPressureTolerance" Margin="0 5 0 5"/>
+                                    <Label Name="HighPressureTolerance" Margin="0 5 0 5"/>
+                                    <Label Name="PestTolerance" Margin="0 5 0 5"/>
+                                    <Label Name="WeedTolerance" Margin="0 5 0 5"/>
+                                </BoxContainer>
+                            </BoxContainer>
+                        </CollapsibleBody>
+                    </Collapsible>
                 </BoxContainer>
-                <BoxContainer Orientation="Vertical" VerticalAlignment="Stretch" Margin="10 0 5 0">
-                    <Label Name="NutrientUsage" Margin="0 5 0 5"/>
-                    <Label Name="WaterUsage" Margin="0 5 0 5"/>
-                    <Label Name="ToxinsTolerance" Margin="0 5 0 5"/>
-                    <Label Name="ToxinUptakeDivisor" Margin="0 5 0 5"/>
-                    <Label Name="LowHeatTolerance" Margin="0 5 0 5"/>
-                    <Label Name="HighHeatTolerance" Margin="0 5 0 5"/>
-                    <Label Name="LowPressureTolerance" Margin="0 5 0 5"/>
-                    <Label Name="HighPressureTolerance" Margin="0 5 0 5"/>
-                    <Label Name="PestTolerance" Margin="0 5 0 5"/>
-                    <Label Name="WeedTolerance" Margin="0 5 0 5"/>
-                </BoxContainer>
-            </BoxContainer>
+            </ScrollContainer>
+            <!-- Arcane-Edit-End -->
             <BoxContainer TabContainer.TabTitle="{Loc 'plant-analyzer-window-tab-mutations'}" Orientation="Vertical" VerticalAlignment="Stretch" Margin="10 0 5 0">
                 <Label Name="PlantMutations" Margin="0 5 0 5"/>
                 <Label Name="Traits" Margin="0 5 0 5"/>

@@ -29,7 +29,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnAfterInteract(Entity<PlantAnalyzerComponent> ent, ref AfterInteractEvent args)
     {
-        if (args.Target is not { } target || !args.CanReach || ent.Comp.Busy || !IsValidTarget(target))
+        if (args.Target is not { } target || !args.CanReach || ent.Comp.Busy || !IsValidTarget(target, ent.Comp.Mode)) // Arcane-Edit: allow empty trays only in Scan mode
             return;
 
         var delay = ent.Comp.Mode == PlantAnalyzerModes.Scan
@@ -67,10 +67,13 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         args.Handled = true;
     }
 
-    private bool IsValidTarget(EntityUid target)
+    // Arcane-Edit-Start: empty trays have useful soil data but cannot be used for gene operations.
+    private bool IsValidTarget(EntityUid target, PlantAnalyzerModes mode)
         => HasComp<SeedComponent>(target) ||
             HasComp<PlantDataComponent>(target) ||
-            CompOrNull<PlantTrayComponent>(target)?.PlantEntity != null;
+            TryComp<PlantTrayComponent>(target, out var tray) &&
+            (mode == PlantAnalyzerModes.Scan || tray.PlantEntity != null);
+    // Arcane-Edit-End
 
     private (EntityUid?, EntProtoId?) GetPlantData(EntityUid target)
     {
@@ -185,6 +188,11 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
             nameof(PlantAnalyzerComponent.Plant),
             nameof(PlantAnalyzerComponent.Seed),
             nameof(PlantAnalyzerComponent.ScannedMutations));
+
+        // Arcane-Start
+        var scanned = new PlantAnalyzerScannedEvent();
+        RaiseLocalEvent(ent, ref scanned);
+        // Arcane-End
 
         _popup.PopupEntity($"Scanned data of {Name(target)}.", ent, user);
         _audio.PlayPredicted(ent.Comp.ScanningEndSound, ent, user);
