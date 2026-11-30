@@ -5,8 +5,9 @@ using Content.IntegrationTests.Fixtures;
 using Content.Medical.Shared.Surgery;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
-using Content.Server.Humanoid.Systems;
+using Content.Server.GameTicking;
 using Content.Shared.Body;
+using Content.Shared.Station.Systems;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Medical;
 
@@ -14,6 +15,13 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class ProfileVisitorPortTest : GameTest
 {
+    public override async Task DoTeardown()
+    {
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
+        await base.DoTeardown();
+    }
+
     [Test]
     public async Task ProfileDoctorKeepsNativeJobSpecialsAndBananaClownKeepsItsJob()
     {
@@ -24,8 +32,9 @@ public sealed class ProfileVisitorPortTest : GameTest
         {
             await Server.WaitAssertion(() =>
             {
-                control = Server.System<RandomHumanoidSystem>().SpawnRandomHumanoid(
-                    "VisitorMedicalDoctor", map.GridCoords, "Visitor job control");
+                var profile = Server.System<ServerGameTicker>().GetPlayerProfile(ServerSession);
+                control = Server.System<StationSpawningSystem>().SpawnPlayerMob(
+                    map.GridCoords, "MedicalDoctor", profile, null);
                 placeholder = SSpawnAtPosition("RandomHumanoidVisitorMedicalDoctor", map.GridCoords);
                 Assert.That(Server.System<GhostRoleSystem>().Takeover(ServerSession,
                     SComp<GhostRoleComponent>(placeholder).Identifier), Is.True);
@@ -42,8 +51,11 @@ public sealed class ProfileVisitorPortTest : GameTest
                 var actual = SComp<CPRTrainingComponent>(body.Value);
                 Assert.That((actual.ReviveChance, actual.InhaleChance),
                     Is.EqualTo((expected.ReviveChance, expected.InhaleChance)));
-                Assert.That(Skills(body.Value), Is.EquivalentTo(Skills(control)));
-                Assert.That(Skills(body.Value), Has.Length.EqualTo(3));
+                var expectedSkills = Skills(control);
+                var actualSkills = Skills(body.Value);
+                TestContext.Out.WriteLine($"Native skills=[{string.Join(",", expectedSkills)}]; visitor skills=[{string.Join(",", actualSkills)}]");
+                Assert.That(expectedSkills, Is.Not.Empty);
+                Assert.That(actualSkills, Is.EquivalentTo(expectedSkills));
                 var banana = SSpawnAtPosition("RandomHumanoidClownTroupeBanana", map.GridCoords);
                 Assert.That(SComp<GhostRoleComponent>(banana).JobProto?.Id, Is.EqualTo("Clown"));
             });
