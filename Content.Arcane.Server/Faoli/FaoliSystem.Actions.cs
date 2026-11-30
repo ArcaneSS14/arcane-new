@@ -168,7 +168,7 @@ public sealed partial class FaoliSystem
             if (OnUseAbility(args.Performer, args.Cost))
             {
                 var text = message.String.Length > MaxMessageLength ? message.String[..MaxMessageLength] : message.String;
-                _prayer.SendSubtleMessage(target.PlayerSession, target.PlayerSession, text, Loc.GetString("faoli-message-whisper"));
+                _prayer.SendSubtleMessage(target.PlayerSession, performer.PlayerSession, text, Loc.GetString("faoli-message-whisper"));
             }
         });
 

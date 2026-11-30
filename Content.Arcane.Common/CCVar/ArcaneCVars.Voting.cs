@@ -10,6 +10,10 @@ public sealed partial class ArcaneCVars
     public static readonly CVarDef<bool> AutoVotingEnabled =
         CVarDef.Create("vote.auto_voting_enabled", false, CVar.SERVERONLY | CVar.ARCHIVE);
 
+    /// <summary>Opt in to reducing preset weights using past rounds, independently of automatic voting.</summary>
+    public static readonly CVarDef<bool> AutoVotingPresetHistory =
+        CVarDef.Create("vote.auto_voting_preset_history", false, CVar.SERVERONLY | CVar.ARCHIVE);
+
     /// <summary>
     /// How many past rounds' presets are remembered to lower their weight in the random preset pick.
     /// </summary>

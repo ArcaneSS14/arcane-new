@@ -6,6 +6,6 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: ProjectileSpread
-    proto: BulletDisablerSmg
+    proto: BulletDisablerSmgStunning
     count: 4
     spread: 9

@@ -14,6 +14,31 @@
   icon: _Arcane/Interface/ErpPanel/cheeks_kiss.png
   tags:
   - RequiresERP
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
+
+- type: panelInteraction
+  id: ScreenKiss
+  category: Face
+  targetArouse: 3
+  sounds:
+  - /Audio/_Arcane/Interactions/kiss1.ogg
+  - /Audio/_Arcane/Interactions/kiss2.ogg
+  messages:
+  - erp-panel-message-screen-kiss-1
+  - erp-panel-message-screen-kiss-2
+  - erp-panel-message-screen-kiss-3
+  - erp-panel-message-screen-kiss-4
+  - erp-panel-message-screen-kiss-5
+  icon: _Arcane/Interface/ErpPanel/screen_kiss.png
+  tags:
+  - RequiresERP
+  targetRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: CheeksKissBoth
@@ -31,6 +56,10 @@
   icon: _Arcane/Interface/ErpPanel/cheeks_kiss_both.png
   tags:
   - RequiresERP
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: CheeksPat
@@ -130,6 +159,38 @@
     - Tajaran
     - HumanoidXeno
     - Rodentia
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
+
+- type: panelInteraction
+  id: ScreenRubCat
+  category: Face
+  targetArouse: 3
+  sounds:
+  - /Audio/_Arcane/Interactions/friction1.ogg
+  messages:
+  - erp-panel-message-screen-rub-cat-1
+  - erp-panel-message-screen-rub-cat-2
+  - erp-panel-message-screen-rub-cat-3
+  - erp-panel-message-screen-rub-cat-4
+  - erp-panel-message-screen-rub-cat-5
+  icon: _Arcane/Interface/ErpPanel/face_rub_cat.png
+  tags:
+  - RequiresERP
+  userRequirements:
+  - !type:SpeciesRequirement
+    species:
+    - Felinid
+    - Vulpkanin
+    - Tajaran
+    - HumanoidXeno
+    - Rodentia
+  targetRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: FacePussySitting
@@ -139,7 +200,7 @@
   sounds:
   - /Audio/_Arcane/Interactions/champ_fingering.ogg
   messages:
-  - садится лицом на $target.
+  - садится вагиной на лицо $target.
   - плавно опускается вагиной на лицо $target.
   - садится на лицо $target, прижимаясь вплотную.
   - усаживается на лицо $target.
@@ -165,7 +226,7 @@
   sounds:
   - /Audio/_Arcane/Interactions/champ_fingering.ogg
   messages:
-  - садится лицом на $target.
+  - садится на лицо $target.
   - плавно опускается задницей на лицо $target.
   - садится на лицо $target, прижимаясь вплотную.
   - усаживается на лицо $target.
@@ -205,6 +266,41 @@
   - !type:ExposedBodyPartRequirement
     part: Groin
   - !type:ArousalRequirement
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
+
+- type: panelInteraction
+  id: ScreenDickSlap
+  category: Face
+  userArouse: 10
+  targetArouse: 3
+  sounds:
+  - /Audio/_Arcane/Interactions/bang1.ogg
+  - /Audio/_Arcane/Interactions/bang2.ogg
+  - /Audio/_Arcane/Interactions/bang3.ogg
+  messages:
+  - erp-panel-message-screen-dick-slap-1
+  - erp-panel-message-screen-dick-slap-2
+  - erp-panel-message-screen-dick-slap-3
+  - erp-panel-message-screen-dick-slap-4
+  - erp-panel-message-screen-dick-slap-5
+  icon: _Arcane/Interface/ErpPanel/screen_dick_slap.png
+  tags:
+  - RequiresERP
+  userRequirements:
+  - !type:SexRequirement
+    sexes:
+    - Male
+    - Futanari
+  - !type:ExposedBodyPartRequirement
+    part: Groin
+  - !type:ArousalRequirement
+  targetRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: LegsSqueezeface
@@ -235,10 +331,32 @@
   - демонстрирует свою линию челюсти, делая мьюинг.
   - загадочно молчит и прижимает язык к нёбу.
   - делает мьюинг, бросая уверенный и оценивающий взгляд.
-  - указывает пальцем на свою челюсть, показывая мьюинга.
+  - указывает пальцем на свою челюсть, делая мьюнинг.
   - усердно делает мьюинг.
   - выпячивает челюсть, сохраняя полное молчание.
   icon: _Arcane/Interface/ErpPanel/mewing.png
+  userRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
+
+- type: panelInteraction
+  id: MewingSilicon
+  category: Face
+  sounds:
+  - /Audio/_Arcane/Interactions/friction1.ogg
+  selfMessages:
+  - erp-panel-message-mewing-silicon-1
+  - erp-panel-message-mewing-silicon-2
+  - erp-panel-message-mewing-silicon-3
+  - erp-panel-message-mewing-silicon-4
+  - erp-panel-message-mewing-silicon-5
+  - erp-panel-message-mewing-silicon-6
+  icon: _Arcane/Interface/ErpPanel/mewing.png
+  userRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: SuspiciousLook
@@ -252,6 +370,27 @@
   - вопросительно приподнимает бровь.
   - бросает осуждающий взгляд.
   icon: _Arcane/Interface/ErpPanel/heart_icon.png
+  userRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
+
+- type: panelInteraction
+  id: SuspiciousLookSilicon
+  category: Face
+  sounds:
+  - /Audio/_Arcane/Interactions/vine-boom-meme.ogg
+  selfMessages:
+  - erp-panel-message-suspicious-look-silicon-1
+  - erp-panel-message-suspicious-look-silicon-2
+  - erp-panel-message-suspicious-look-silicon-3
+  - erp-panel-message-suspicious-look-silicon-4
+  - erp-panel-message-suspicious-look-silicon-5
+  icon: _Arcane/Interface/ErpPanel/heart_icon.png
+  userRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: FriendlyNoseBoop
@@ -267,6 +406,10 @@
   icon: _Arcane/Interface/ErpPanel/friendly_nose_boop.png
   tags:
   - RequiresERP
+  targetRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: Kitty
@@ -352,6 +495,10 @@
   - несчастно косится на $target, смахивая слезу.
   - всматривается в $target, проливая слезу.
   icon: _Arcane/Interface/ErpPanel/cry.png
+  userRequirements:
+  - !type:TagBlacklistRequirement
+    tags:
+    - SiliconMob
 
 - type: panelInteraction
   id: KissForehead
@@ -369,3 +516,21 @@
   icon: _Arcane/Interface/ErpPanel/kiss_forehead.png
   tags:
   - RequiresERP
+
+
+- type: panelInteraction
+  id: KnockOnScreen
+  category: Face
+  sounds:
+  - /Audio/Effects/glass_knock.ogg
+  messages:
+  - erp-panel-message-knock-on-screen-1
+  - erp-panel-message-knock-on-screen-2
+  - erp-panel-message-knock-on-screen-3
+  - erp-panel-message-knock-on-screen-4
+  - erp-panel-message-knock-on-screen-5
+  icon: _Arcane/Interface/ErpPanel/screen_knok.png
+  targetRequirements:
+  - !type:TagWhitelistRequirement
+    tags:
+    - SiliconMob
