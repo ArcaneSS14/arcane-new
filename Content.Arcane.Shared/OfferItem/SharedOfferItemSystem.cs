@@ -14,6 +14,7 @@ public abstract partial class SharedOfferItemSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
 
     protected const string OfferAlert = "Offer";
 
@@ -60,7 +61,9 @@ public abstract partial class SharedOfferItemSystem : EntitySystem
             offerItem.Hand is not { } offeredHand || offerItem.Item is not { } offeredItem ||
             !TryComp<HandsComponent>(source, out var sourceHands) ||
             _hands.GetHeldItem((source, sourceHands), offeredHand) != offeredItem ||
-            !_transform.InRange(source, ent.Owner, offerItem.MaxOfferDistance))
+            !_transform.InRange(source, ent.Owner, offerItem.MaxOfferDistance) ||
+            !_actionBlocker.CanInteract(source, ent.Owner) || !_actionBlocker.CanInteract(ent.Owner, source) ||
+            !_interaction.InRangeUnobstructed(source, ent.Owner, range: offerItem.MaxOfferDistance))
         {
             UnOffer(source, offerItem);
             return;
