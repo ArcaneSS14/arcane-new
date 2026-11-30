@@ -58,15 +58,16 @@ public sealed class SiliconInteractionsPortTest : GameTest
                     SComp<MetaDataComponent>(e.Owner).EntityPrototype?.ID == "ActionToggleSiliconModesty").ToArray();
                 Assert.That(matches, Has.Length.EqualTo(1));
                 action = matches.Single().Owner;
+                Assert.That(actions.GetAction(action)!.Value.Comp.Predicted, Is.False);
                 Assert.That(exposed.IsAvailable(borg, SEntMan), Is.False);
-                Assert.That(actions.PerformAction(borg, actions.GetAction(action)!.Value, predicted: false), Is.True);
+                Assert.That(actions.PerformAction(borg, actions.GetAction(action)!.Value), Is.True);
                 Assert.That(exposed.IsAvailable(borg, SEntMan), Is.True);
             });
             await Pair.RunTicksSync(75);
             await Server.WaitAssertion(() =>
             {
                 var actions = Server.System<SharedActionsSystem>();
-                Assert.That(actions.PerformAction(borg, actions.GetAction(action)!.Value, predicted: false), Is.True);
+                Assert.That(actions.PerformAction(borg, actions.GetAction(action)!.Value), Is.True);
                 Assert.That(exposed.IsAvailable(borg, SEntMan), Is.False);
                 Server.PlayerMan.SetAttachedEntity(ServerSession, previous);
                 Assert.That(SComp<SiliconInteractableComponent>(borg).Adult, Is.False);
