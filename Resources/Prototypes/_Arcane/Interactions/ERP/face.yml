@@ -182,7 +182,6 @@
   userRequirements:
   - !type:SpeciesRequirement
     species:
-    - Felinid
     - Vulpkanin
     - Tajaran
     - HumanoidXeno
