@@ -4,6 +4,15 @@ using Content.Goobstation.Common.Traits.Components;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Body;
+using Content.Medical.Shared.Body;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.PowerCell;
+using Content.Shared.Verbs;
+using Content.Trauma.Shared.Power.Components;
+using Content.Trauma.Shared.Silicon.Charge;
+using Robust.Shared.Containers;
+using Robust.Shared.Localization;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -17,6 +26,13 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class RemainingArcaneContentTest : GameTest
 {
+    public override async Task DoTeardown()
+    {
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
+        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
+        await base.DoTeardown();
+    }
+
     [TestCase("SecurityOfficer", "JobSecurityOfficer")]
     [TestCase("Warden", "JobWarden")]
     [TestCase("HeadOfSecurity", "JobHeadOfSecurity")]
@@ -132,6 +148,55 @@ public sealed class RemainingArcaneContentTest : GameTest
 
     private double TotalDamage() => SEntMan.AllEntities<DamageableComponent>()
         .Sum(e => Server.System<DamageableSystem>().GetTotalDamage(e).Double());
+
+    [Test]
+    public async Task BatteryDrinkerChargesAnInstalledAugmentAndRejectsAMissingCell()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid actor = default, augment = default, cell = default, source = default;
+        await Server.WaitAssertion(() =>
+        {
+            actor = SSpawnAtPosition("MobHuman", map.GridCoords);
+            augment = SSpawnAtPosition("AugmentPowerCellSlot", map.GridCoords);
+            cell = SSpawnAtPosition("PowerCellHigh", map.GridCoords);
+            source = SSpawnAtPosition("PowerCellHigh", map.GridCoords);
+            SEntMan.EnsureComponent<BatteryDrinkerComponent>(actor);
+            SEntMan.EnsureComponent<BatteryDrinkerSourceComponent>(source);
+            var containers = Server.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(augment, "cell_slot", out var slot), Is.True);
+            Assert.That(containers.Insert(cell, slot!), Is.True);
+            var torso = Server.System<BodySystem>().GetOrgan(actor, "Torso");
+            Assert.That(torso, Is.Not.Null);
+            ProtoId<OrganCategoryPrototype> category = "AugmentPowerCell";
+            Assert.That(Server.System<BodyPartSystem>().TryAddSlot(torso!.Value, category), Is.True);
+            Assert.That(Server.System<BodySystem>().InsertOrgan(actor, augment), Is.True);
+            var battery = Server.System<SharedBatterySystem>();
+            battery.SetMaxCharge(cell, 1000f);
+            battery.SetCharge(cell, 0f);
+            battery.SetCharge(source, 1000f);
+            var powerCell = Server.System<PowerCellSystem>();
+            Assert.That(powerCell.TryGetBatteryFromSlotOrEntity(actor, out var destination), Is.True);
+            Assert.That(destination!.Value.Owner, Is.EqualTo(cell));
+            DrinkVerb(actor, source)!.Act!();
+        });
+        await Pair.RunTicksSync(150);
+        await Server.WaitAssertion(() =>
+        {
+            var battery = Server.System<SharedBatterySystem>();
+            Assert.That(battery.GetCharge(cell).Charge, Is.EqualTo(1000f));
+            Assert.That(battery.GetCharge(source).Charge, Is.EqualTo(0f));
+            Assert.That(Server.System<BodySystem>().RemoveOrgan(actor, augment), Is.True);
+            Assert.That(DrinkVerb(actor, source), Is.Null);
+        });
+    }
+
+    private AlternativeVerb? DrinkVerb(EntityUid actor, EntityUid source)
+    {
+        var verbs = new GetVerbsEvent<AlternativeVerb>(actor, source, null, null, true, true, true, []);
+        SEntMan.EventBus.RaiseLocalEvent(source, verbs);
+        var text = Server.Resolve<ILocalizationManager>().GetString("battery-drinker-verb-drink");
+        return verbs.Verbs.SingleOrDefault(v => v.Text == text);
+    }
 
     private int PistolsOnMap(Robust.Shared.Map.MapId map) => SEntMan.AllEntities<MetaDataComponent>().Count(e =>
         e.Comp.EntityPrototype?.ID is "WeaponPistolMk58" or "WeaponPistolMk58Gold" &&
