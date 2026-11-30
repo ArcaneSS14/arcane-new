@@ -30,3 +30,7 @@ medical-label-synthflesh-40u = { reagent-name-synthflesh } 40u
 medical-label-tramadol-7-5u = { reagent-name-tramadol } 7.5u
 medical-label-tricordrazine-10u = { reagent-name-tricordrazine } 10u
 medical-label-bicaridine-3u = { reagent-name-bicaridine } 3u
+
+medical-label-ebifin-10u = { reagent-name-ebifin } 10u
+medical-label-syriniver-10u = { reagent-name-syriniver } 10u
+medical-label-syriniver-3u = { reagent-name-syriniver } 3u

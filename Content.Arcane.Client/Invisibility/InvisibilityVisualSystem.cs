@@ -87,6 +87,8 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
     {
         foreach (var layer in HumanoidLayers)
         {
+            if (layer == HumanoidVisualLayers.Handcuffs)
+                continue;
             if (_sprite.LayerMapTryGet(ent.AsNullable(), layer, out var index, false))
                 yield return index;
         }

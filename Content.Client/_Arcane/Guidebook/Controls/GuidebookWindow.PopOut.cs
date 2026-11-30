@@ -1,5 +1,6 @@
 // Arcane-Start
 using System.Numerics;
+using Content.Client.Guidebook.RichText;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client.Guidebook.Controls;
@@ -22,7 +23,7 @@ public sealed partial class GuidebookWindow
         var parent = ContentsContainer.Parent!;
         ContentsContainer.Orphan();
 
-        var background = new PanelContainer();
+        var background = new PopOutLinkPanel(this);
         background.AddStyleClass("BackgroundPanel");
         background.AddChild(ContentsContainer);
 
@@ -44,6 +45,12 @@ public sealed partial class GuidebookWindow
             window.Dispose();
         };
         return window;
+    }
+
+    private sealed class PopOutLinkPanel(GuidebookWindow owner) : PanelContainer, ILinkClickHandler, IAnchorClickHandler
+    {
+        public void HandleClick(string link) => owner.HandleClick(link);
+        public void HandleAnchor(IPrototypeLinkControl control) => owner.HandleAnchor(control);
     }
 }
 // Arcane-End

@@ -26,6 +26,29 @@ public sealed class InfinityDormMapsTest : GameTest
 {
     private static readonly ProtoId<TagPrototype> DormItem = "InfiniteDormItem";
     private static readonly ProtoId<TagPrototype> OriginalItem = "InfiniteDormItemBlock";
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AlternateExitClearsVisitorBeforeStationItemsAreAcquired(bool mapSpace)
+    {
+        var first = await Pair.CreateTestMap();
+        var second = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var visitor = SSpawnAtPosition("MobHuman", first.GridCoords);
+            SEntMan.EnsureComponent<InfinityDormVisitorComponent>(visitor);
+            var transforms = Server.System<SharedTransformSystem>();
+            transforms.SetCoordinates(visitor, mapSpace
+                ? new EntityCoordinates(second.MapUid, new Vector2(100, 100))
+                : second.GridCoords);
+            Assert.That(SEntMan.HasComponent<InfinityDormVisitorComponent>(visitor), Is.False);
+            var pen = SSpawnAtPosition("Pen", second.GridCoords);
+            Assert.That(Server.System<SharedHandsSystem>().TryPickupAnyHand(visitor, pen, checkActionBlocker: false), Is.True);
+            Assert.That(Server.System<TagSystem>().HasTag(pen, DormItem), Is.False);
+            transforms.SetCoordinates(visitor, first.GridCoords);
+            Assert.That(SEntMan.EntityExists(visitor), Is.True);
+        });
+    }
     [Test]
     [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GridFill), false)]
     public async Task MultipleVisitorsAndDroppedBelongingsSurvive()

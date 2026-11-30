@@ -31,7 +31,6 @@ public sealed partial class InfinityDormTeleporterBUI : BoundUserInterface
     private readonly InfinityDormSystem _infinityDorm;
 
     private InfinityDormTeleporterWindow? _menu;
-    private bool _needDormsAmountRequest = true; // TODO: find a better way, Open() is only called once.
 
     public InfinityDormTeleporterBUI(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
@@ -54,19 +53,7 @@ public sealed partial class InfinityDormTeleporterBUI : BoundUserInterface
             Teleport();
             _menu.Close();
         };
-    }
-
-    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
-    {
-        base.ReceiveMessage(message);
-
-        if (message is OpenBoundInterfaceMessage && _needDormsAmountRequest)
-        {
-            _infinityDorm.SetDormsAmount(Owner);
-            _needDormsAmountRequest = false;
-        }
-
-        _needDormsAmountRequest = message is CloseBoundInterfaceMessage ? true : _needDormsAmountRequest;
+        _infinityDorm.SetDormsAmount(Owner);
     }
 
     private void Teleport()

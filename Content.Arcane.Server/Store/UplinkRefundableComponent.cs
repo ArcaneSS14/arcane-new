@@ -35,6 +35,10 @@ public sealed partial class UplinkRefundableComponent : Component
     [DataField]
     public HashSet<EntityUid> OriginalContainedItems = new();
 
+    /// <summary>Virtual ammunition is not represented by contained cartridge entities.</summary>
+    [DataField]
+    public Dictionary<EntityUid, int> OriginalAmmoCounts = new();
+
     /// <summary>Combined reagent quantities across the product's solutions at purchase.</summary>
     [DataField]
     public Dictionary<string, FixedPoint2>? OriginalSolutionReagents;
