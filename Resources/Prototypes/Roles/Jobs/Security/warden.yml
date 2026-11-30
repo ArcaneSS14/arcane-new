@@ -34,7 +34,7 @@
     eyes: ClothingEyesGlassesSecurityContraDetect # Arcane-Edit: ClothingEyesGlassesSecurity > ClothingEyesGlassesSecurityContraDetect
     id: WardenPDA
     ears: ClothingHeadsetSecurity
-    pocket1: WeaponPistolMk58
+    # Arcane-Edit: pocket1 sidearm is supplied by SecuritySidearmArcane.
   storage:
     back:
     - Flash
