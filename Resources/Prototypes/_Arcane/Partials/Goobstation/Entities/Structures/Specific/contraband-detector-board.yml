@@ -3,3 +3,13 @@
   components:
   - type: FlatpackableBoard
     prototype: ContrabandDetector
+
+- type: entity
+  id: MachineFlatpacker
+  components:
+  - type: ItemSlots
+    slots:
+      board_slot:
+        whitelist:
+          components:
+          - FlatpackableBoard
