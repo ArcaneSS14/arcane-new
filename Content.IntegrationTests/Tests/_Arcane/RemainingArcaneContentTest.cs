@@ -1,3 +1,4 @@
+#nullable enable
 using System.Linq;
 using Content.Arcane.Server.Traits;
 using Content.Goobstation.Common.Traits.Components;
