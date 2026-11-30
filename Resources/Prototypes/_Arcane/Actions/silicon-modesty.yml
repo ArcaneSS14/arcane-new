@@ -6,15 +6,18 @@
   components:
   - type: Action
     useDelay: 1
+    itemIconStyle: NoItem
     sound: !type:SoundPathSpecifier
       path: /Audio/Machines/door_lock_on.ogg
       params:
         volume: -5
-    icon:
-      sprite: _Arcane/Interface/Actions/silicon_modesty.rsi
-      state: uncovered
-    iconOn:
-      sprite: _Arcane/Interface/Actions/silicon_modesty.rsi
-      state: covered
+  - type: Sprite
+    sprite: _Arcane/Interface/Actions/silicon_modesty.rsi
+    layers:
+    - state: uncovered
+      map: ["enum.ActionVisuals.Icon"]
+    - state: covered
+      map: ["enum.ActionVisuals.IconToggled"]
+      visible: false
   - type: InstantAction
     event: !type:ToggleSiliconModestyEvent
