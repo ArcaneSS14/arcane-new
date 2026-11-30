@@ -75,6 +75,13 @@ public sealed partial class BiowareSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
+    private void OnParalysisModifier(Entity<NerveBiowareComponent> ent,
+        ref Content.Arcane.Common.Surgery.ParalysisDurationModifierEvent args)
+    {
+        args.Multiplier *= ent.Comp.StunMultiplier;
+    }
+
+    [SubscribeLocalEvent]
     private void OnStaminaDamage(Entity<NerveBiowareComponent> ent, ref BeforeStaminaDamageEvent args)
     {
         args.Value *= ent.Comp.StaminaMultiplier;

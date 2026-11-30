@@ -1,0 +1,8 @@
+- type: entity
+  id: MedkitToxinFilled
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: PillSyriniver

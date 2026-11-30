@@ -1,0 +1,20 @@
+- type: entity
+  parent: BaseAction
+  id: ActionToggleSiliconModesty
+  name: cover or uncover
+  description: Cover or uncover your private areas.
+  components:
+  - type: Action
+    useDelay: 1
+    sound: !type:SoundPathSpecifier
+      path: /Audio/Machines/door_lock_on.ogg
+      params:
+        volume: -5
+    icon:
+      sprite: _Arcane/Interface/Actions/silicon_modesty.rsi
+      state: uncovered
+    iconOn:
+      sprite: _Arcane/Interface/Actions/silicon_modesty.rsi
+      state: covered
+  - type: InstantAction
+    event: !type:ToggleSiliconModestyEvent

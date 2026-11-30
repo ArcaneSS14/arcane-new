@@ -167,7 +167,8 @@ public sealed partial class SharedInfinityDormSystem : EntitySystem
         if (!HasComp<BodyComponent>(args.Entity))
             return;
 
-        if (!HasComp<MapGridComponent>(_transform.GetParentUid(args.Entity)))
+        var parent = _transform.GetParentUid(args.Entity);
+        if (!HasComp<MapGridComponent>(parent) && !HasComp<MapComponent>(parent))
             return;
 
         var isDorm = HasComp<InfinityDormComponent>(_transform.GetParentUid(args.Entity));
@@ -179,7 +180,15 @@ public sealed partial class SharedInfinityDormSystem : EntitySystem
         }
 
         if (!HasInfiniteDormItem(args.Entity))
+        {
+            // Arcane: alternate exits must finish the visit before any station item is acquired.
+            if (HasComp<InfinityDormVisitorComponent>(args.Entity))
+            {
+                RemoveInfiniteDormTags(args.Entity);
+                RemComp<InfinityDormVisitorComponent>(args.Entity);
+            }
             return;
+        }
 
         _gibbing.Gib(args.Entity);
     }

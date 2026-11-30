@@ -38,6 +38,9 @@ public record struct SurgeryStepToolEvent(EntityUid Part, ComponentRegistry? Too
 public record struct SurgeryStepPresentationEvent(EntityUid Part, string Name, Robust.Shared.Utility.SpriteSpecifier? Icon = null);
 
 [ByRefEvent]
+public record struct SurgeryPopupKeyEvent(EntityUid Part, string Key);
+
+[ByRefEvent]
 public record struct SurgeryStepSkippedEvent(EntProtoId Step, bool Skipped = false);
 
 [ByRefEvent]

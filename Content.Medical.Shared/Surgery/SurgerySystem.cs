@@ -168,6 +168,7 @@ public sealed partial class SurgerySystem : EntitySystem
             var botched = new SurgeryStepBotchedEvent(args.User, ent, part);
             RaiseLocalEvent(step, ref botched);
             args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step);
+            RefreshRepeatRisk(ent, part, step, tool, ref args);
             if (!args.Repeat)
             {
                 var failEv = new SurgeryStepFailedEvent(args.User, ent, args.Surgery, args.Step);
@@ -177,9 +178,12 @@ public sealed partial class SurgerySystem : EntitySystem
         }
         // Arcane-End
         var complete = IsStepComplete(ent, part, args.Step, surgery);
-        args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !complete;
         var ev = new SurgeryStepEvent(args.User, ent, part, tool, surgery, step, complete);
         RaiseLocalEvent(step, ref ev);
+        // Arcane: effects may complete the final step, including removing a cavity item.
+        ev.Complete |= IsStepComplete(ent, part, args.Step, surgery);
+        args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !ev.Complete;
+        RefreshRepeatRisk(ent, part, step, tool, ref args);
         RaiseLocalEvent(args.User, ref ev);
 
         // consume the tool if it's something like using LV cable as stitches
@@ -190,6 +194,21 @@ public sealed partial class SurgerySystem : EntitySystem
             else
                 PredictedQueueDel(tool);
         }
+    }
+
+    // Arcane: a repeated cycle uses current conditions while keeping its original do-after duration.
+    private void RefreshRepeatRisk(EntityUid body, EntityUid part, EntityUid step, EntityUid tool,
+        ref SurgeryDoAfterEvent args)
+    {
+        if (!args.Repeat || !CanPerformStep(args.User, body, part, step, tool, false, out _, out _, out var data))
+            return;
+        var speed = data?.Speed ?? 0.5f;
+        var duration = GetSurgeryDuration(step, args.User, body, speed);
+        var ideal = (_stepQuery.CompOrNull(step)?.Duration ?? duration) / (data == null ? speed : 1f);
+        var timing = new SurgeryStepTimingEvent(args.User, body, part, ideal, duration);
+        RaiseLocalEvent(step, ref timing);
+        args.FailureChance = timing.FailureChance;
+        args.Penalty = timing.Penalty;
     }
 
     [SubscribeLocalEvent]

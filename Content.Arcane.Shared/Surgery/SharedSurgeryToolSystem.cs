@@ -89,8 +89,15 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
             || !TryGetTargetPart(ent, user, out var part, out var missing))
             return;
 
-        var options = GetPlannedOption(ent, part, missing, user, tool) is { } planned
-            ? new List<SurgeryToolOption> { planned }
+        var planned = GetPlannedOption(ent, part, missing, user, tool);
+        // A deliberate plan permits animal surgery; an ordinary slicing click keeps butchering.
+        if (planned == null && _mobState.IsDead(ent) &&
+            TryComp<Content.Shared.Tools.Components.ToolRefinableComponent>(ent, out var refinable) &&
+            _tool.HasQuality(tool, refinable.QualityNeeded))
+            return;
+
+        var options = planned is { } selected
+            ? new List<SurgeryToolOption> { selected }
             : scanner ? new List<SurgeryToolOption>() : GetToolOptions(ent, part, user, tool, missing);
 
         // Surgery tools may have their own use on a patient, so a click with nothing to do is left to them.

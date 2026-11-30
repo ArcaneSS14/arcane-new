@@ -28,6 +28,7 @@ public sealed partial class AutoVotingSystem : EntitySystem
     [Dependency] private IChatManager _chat = default!;
 
     private bool _enabled;
+    private bool _useHistory;
     private readonly GamePresetHistory _history = new();
     private int _restartGeneration;
 
@@ -36,6 +37,12 @@ public sealed partial class AutoVotingSystem : EntitySystem
         base.Initialize();
 
         Subs.CVar(_cfg, ArcaneCVars.AutoVotingEnabled, SetAutoVotingEnabled, true);
+        Subs.CVar(_cfg, ArcaneCVars.AutoVotingPresetHistory, value =>
+        {
+            _useHistory = value;
+            if (!value)
+                _history.Clear();
+        }, true);
         Subs.CVar(_cfg, ArcaneCVars.GamePresetHistorySize, size => _history.Capacity = size, true);
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -49,7 +56,7 @@ public sealed partial class AutoVotingSystem : EntitySystem
 
     private void OnRoundStarted(RoundStartingEvent args)
     {
-        if (_ticker.CurrentPreset is { } preset)
+        if (_useHistory && _ticker.CurrentPreset is { } preset)
             _history.Record(preset.ID);
     }
 

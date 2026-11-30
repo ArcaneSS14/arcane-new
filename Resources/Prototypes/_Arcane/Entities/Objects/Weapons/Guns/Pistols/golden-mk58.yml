@@ -43,5 +43,10 @@
           - GunUpgradeFlashlight
   - type: StaticPrice
     price: 1750
+  - type: ContainerContainer
+    containers:
+      gun_magazine: !type:ContainerSlot
+      gun_chamber: !type:ContainerSlot
+      flashlight: !type:ContainerSlot
   - type: ItemMapper
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/golden_mk58.rsi

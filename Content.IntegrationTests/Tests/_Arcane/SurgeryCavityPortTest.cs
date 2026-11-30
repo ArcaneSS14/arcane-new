@@ -8,6 +8,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Standing;
 using Content.Trauma.Common.Body.Part;
+using Content.Shared.Interaction; // Arcane
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -18,10 +19,10 @@ public sealed class SurgeryCavityPortTest : GameTest
     public async Task SwitchedOffItemCanBeImplantedWithoutActivatingIt()
     {
         var map = await Pair.CreateTestMap();
-        EntityUid patient = default, torso = default, item = default;
+        EntityUid surgeon = default, patient = default, torso = default, item = default;
         await Server.WaitAssertion(() =>
         {
-            var surgeon = SSpawnAtPosition("MobHuman", map.GridCoords);
+            surgeon = SSpawnAtPosition("MobHuman", map.GridCoords);
             patient = SSpawnAtPosition("MobHuman", map.GridCoords);
             torso = Server.System<BodySystem>().GetOrgan(patient, "Torso")!.Value;
             Server.System<StandingStateSystem>().Down(patient);
@@ -46,5 +47,21 @@ public sealed class SurgeryCavityPortTest : GameTest
             Assert.That(cavity.Container!.ContainedEntity, Is.EqualTo(item));
             Assert.That(Server.System<ItemToggleSystem>().IsActivated(item), Is.False);
         });
+        // Arcane-Start: completing extraction must release the empty-hand surgery plan.
+        await Server.WaitAssertion(() =>
+            Assert.That(Server.System<SharedInteractionSystem>().InteractHand(surgeon, patient), Is.True));
+        await Pair.RunTicksSync(60);
+        await Server.WaitAssertion(() =>
+        {
+            var cavity = new GetBodyPartCavityEvent();
+            SEntMan.EventBus.RaiseLocalEvent(torso, ref cavity);
+            Assert.That(cavity.Container!.ContainedEntity, Is.Null);
+            Assert.That(Server.System<SharedHandsSystem>().TryGetActiveItem(surgeon, out var held), Is.True);
+            Assert.That(held, Is.EqualTo(item));
+            var plan = SComp<SurgeryPlanComponent>(surgeon);
+            Assert.That(plan.Part, Is.Null);
+            Assert.That(plan.Surgery, Is.Null);
+        });
+        // Arcane-End
     }
 }

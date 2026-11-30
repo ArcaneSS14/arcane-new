@@ -19,6 +19,7 @@ using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Mind;
 using Content.Shared.Store;
 using Content.Shared.Store.Components;
@@ -129,6 +130,26 @@ public sealed partial class UplinkBalanceTest
             Assert.That(slots.TryInsert(gun, "gun_magazine", replacement, null), Is.True);
             Assert.That(SComp<UplinkRefundableComponent>(product).IsUsed, Is.False);
             Assert.That(ReturnRefundItem(uplink, buyer, product), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task UnloadingVirtualAmmoFromNestedMagazinePreventsRefund()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var buyer = SSpawnAtPosition(Buyer.Id, map.GridCoords);
+            var uplink = SSpawnAtPosition(OrdinaryUplink.Id, map.GridCoords);
+            SComp<StoreComponent>(uplink).Balance[UplinkSystem.TelecrystalCurrencyPrototype] = 100;
+            var product = BuyRefundItem(uplink, buyer, RefundBriefcaseListing);
+            var snapshot = SComp<UplinkRefundableComponent>(product);
+            var magazine = snapshot.OriginalAmmoCounts.First(e => e.Value > 0).Key;
+            var take = new TakeAmmoEvent(1, new(), map.GridCoords, buyer);
+            SEntMan.EventBus.RaiseLocalEvent(magazine, take);
+            Assert.That(take.Ammo, Has.Count.EqualTo(1));
+            Assert.That(ReturnRefundItem(uplink, buyer, product), Is.False);
+            Assert.That(SComp<StoreComponent>(uplink).Balance[UplinkSystem.TelecrystalCurrencyPrototype], Is.EqualTo(FixedPoint2.New(91)));
         });
     }
 

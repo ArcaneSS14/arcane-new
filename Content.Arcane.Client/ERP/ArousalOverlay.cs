@@ -151,6 +151,12 @@ public sealed partial class ArousalOverlay : Overlay
         return value * value * (3f - 2f * value);
     }
 
+    protected override void DisposeBehavior()
+    {
+        _shader.Dispose();
+        base.DisposeBehavior();
+    }
+
     private readonly record struct HeartData(
         float CenterX,
         float Speed,
