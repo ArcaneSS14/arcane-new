@@ -4,6 +4,9 @@
   - type: ChemMaster
     pillDosageLimit: 50
   - type: ChemMasterBeakerCapacity
+  - type: Solution
+    solution:
+      canReact: false
   - type: DumpableSolution
     unlimited: false
   - type: SolutionContainerVisuals
