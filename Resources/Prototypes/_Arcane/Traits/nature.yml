@@ -10,6 +10,7 @@
     newSounds:
       Male: MaleCatNature
       Female: FemaleCatNature
+      Futanari: FemaleCatNature
       Unsexed: MaleCatNature
 
 - type: trait
@@ -24,6 +25,7 @@
     newSounds:
       Male: MaleFoxNature
       Female: FemaleFoxNature
+      Futanari: FemaleFoxNature
       Unsexed: MaleFoxNature
 
 - type: trait
@@ -38,4 +40,5 @@
     newSounds:
       Male: MaleHorse
       Female: FemaleHorse
+      Futanari: FemaleHorse
       Unsexed: MaleHorse
