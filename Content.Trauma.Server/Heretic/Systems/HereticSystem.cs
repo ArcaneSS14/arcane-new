@@ -389,7 +389,10 @@ public sealed partial class HereticSystem : SharedHereticSystem
         foreach (var target in ent.Comp1.SacrificeTargets)
         {
             if (TryGetEntity(target.Entity, out var tent) &&
-                !TerminatingOrDeleted(tent.Value) && !Paused(tent.Value))
+                // Arcane-Edit-Start: preserved victims cannot be sacrificed again.
+                !TerminatingOrDeleted(tent.Value) && !Paused(tent.Value) &&
+                !HasComp<Content.Arcane.Common.Antagonists.HereticSacrificedComponent>(tent.Value))
+                // Arcane-Edit-End
                 continue;
 
             targets ??= GetHereticTargets(ent);
@@ -430,6 +433,11 @@ public sealed partial class HereticSystem : SharedHereticSystem
 
             if (IsHereticOrGhoul(uid))
                 return false;
+
+            // Arcane-Start
+            if (HasComp<Content.Arcane.Common.Antagonists.HereticSacrificedComponent>(uid))
+                return false;
+            // Arcane-End
 
             if (_targetQuery.TryComp(uid, out var target) &&
                 target.HereticMinds.Contains(ent))

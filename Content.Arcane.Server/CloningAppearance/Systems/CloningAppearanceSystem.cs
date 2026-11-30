@@ -6,6 +6,7 @@ using Content.Shared.Station.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Serialization.Manager;
+using Content.Server.Ghost.Roles.Components;
 
 namespace Content.Arcane.Server.CloningAppearance;
 
@@ -48,6 +49,10 @@ public sealed partial class CloningAppearanceSystem : EntitySystem
         {
             _outfit.SetOutfit(mobUid, gear, doSpecial: false);
         }
+
+        // The placeholder owns the role; the new body keeps the visitor outfit but needs its job abilities.
+        if (TryComp<GhostRoleComponent>(ev.Placeholder, out var role))
+            _spawning.DoJobSpecials(role.JobProto, mobUid);
 
         foreach (var nearbyEntity in _entityLookupSystem.GetEntitiesInRange(mobUid, 1f))
         {
