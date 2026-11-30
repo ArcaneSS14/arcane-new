@@ -46,7 +46,7 @@
 - type: entity
   parent: MedicalPatchPrefilledBase
   id: MedicalPatchPrefilledBicaridineSmall
-  name: advanced anti-tox patch
+  name: advanced anti-brute patch
   suffix: Bicaridine 10u
   components:
   - type: Label

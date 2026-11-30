@@ -4,14 +4,6 @@
   - type: ContainerFill
     containers:
       key_slots:
-      - EncryptionKeyCommon
-      - EncryptionKeyCargo
-      - EncryptionKeyEngineering
-      - EncryptionKeyMedical
-      - EncryptionKeyScience
-      - EncryptionKeySecurity
-      - EncryptionKeyService
-      - EncryptionKeyCommand
       - EncryptionKeyLegal
 
 - type: entity
@@ -20,5 +12,4 @@
   - type: ContainerFill
     containers:
       key_slots:
-      - EncryptionKeySecurity
       - EncryptionKeyLegal
