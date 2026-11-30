@@ -25,7 +25,7 @@ public sealed partial class ArousalComponent : Component
     /// <summary>
     /// Time at which LastValue was last set.
     /// </summary>
-    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
     public TimeSpan LastChangeTime;
 
     /// <summary>

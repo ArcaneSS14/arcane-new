@@ -5,6 +5,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using System.Numerics;
 
@@ -26,6 +27,14 @@ public sealed partial class LeashSystem : SharedLeashSystem
         // Teleportation
         SubscribeLocalEvent<LeashComponent, MoveEvent>(OnLeashMove);
         SubscribeLocalEvent<LeashedComponent, MoveEvent>(OnLeashedMove);
+        SubscribeLocalEvent<LeashedComponent, JointRemovedEvent>(OnJointRemoved);
+    }
+
+    private void OnJointRemoved(Entity<LeashedComponent> ent, ref JointRemovedEvent args)
+    {
+        if (ent.Comp.Leash is { } leash && TryComp<LeashComponent>(leash, out var component) &&
+            component.JointId == args.Joint.ID)
+            TryDetachLeash(leash, component);
     }
 
     /// <summary>
@@ -144,11 +153,13 @@ public sealed partial class LeashSystem : SharedLeashSystem
         if (leash.AttachedEntity is not { } target)
             return;
 
-        if (leash.JointId != null)
+        if (leash.JointId is { } previousJoint)
         {
-            _jointSystem.RemoveJoint(target, leash.JointId);
-            _jointSystem.RemoveJoint(leashUid, leash.JointId);
-            _jointSystem.RemoveJoint(newAnchor, leash.JointId);
+            // Reanchoring deliberately replaces this joint without detaching the leash.
+            leash.JointId = null;
+            _jointSystem.RemoveJoint(target, previousJoint);
+            _jointSystem.RemoveJoint(leashUid, previousJoint);
+            _jointSystem.RemoveJoint(newAnchor, previousJoint);
         }
 
         if (!HasComp<PhysicsComponent>(newAnchor) || !HasComp<PhysicsComponent>(target))
@@ -198,11 +209,14 @@ public sealed partial class LeashSystem : SharedLeashSystem
             return false;
 
         var target = leash.AttachedEntity;
+        var joint = leash.JointId;
+        if (!base.TryDetachLeash(leashUid, leash, user))
+            return false;
 
         // Removing the connection
-        if (leash.JointId != null && target != null)
+        if (joint != null && target != null)
         {
-            _jointSystem.RemoveJoint(target.Value, leash.JointId);
+            _jointSystem.RemoveJoint(target.Value, joint);
         }
 
         if (LifeStage(leashUid) < EntityLifeStage.Terminating)
@@ -210,6 +224,6 @@ public sealed partial class LeashSystem : SharedLeashSystem
             Dirty(leashUid, leash);
         }
 
-        return base.TryDetachLeash(leashUid, leash, user);
+        return true;
     }
 }

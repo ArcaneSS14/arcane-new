@@ -66,11 +66,11 @@
         - id: MedicatedSuture
         - id: AdvancedRegenerativeMesh
         - id: MedicalPatchPrefilledProcenylLazide
-        - id: MedicalPatchPrefilledDermalineSmall
+        - id: MedicalPatchPrefilledEbifin
         - id: MedicalPatchPrefilledProcenylLazide
-        - id: MedicalPatchPrefilledDermalineSmall
+        - id: MedicalPatchPrefilledEbifin
         - id: ClothingMaskBreathMedical
-        - id: MedicalPatchPrefilledBicaridineSmall
+        - id: MedicalPatchPrefilledSyriniver
         - id: PunctAutoInjector
         - id: PyraAutoInjector
         - id: MedicalPatchPrefilledSalbutamol
