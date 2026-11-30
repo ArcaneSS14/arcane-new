@@ -18,6 +18,7 @@ arcane-plant-analyzer-level = { $current } / { $max }
 arcane-plant-analyzer-quantity = { $quantity } u
 arcane-plant-analyzer-genetics = Scanned genetics and tolerances
 arcane-plant-analyzer-produce = Harvested produce reagents
+arcane-plant-analyzer-preserved-produce = Initial or random mixture; scan harvested produce.
 arcane-plant-analyzer-expected-produce = Expected reagents per harvest item
 arcane-plant-analyzer-produce-empty = No reagents in this produce.
 arcane-plant-analyzer-expected-produce-empty = This plant produces no reagents.

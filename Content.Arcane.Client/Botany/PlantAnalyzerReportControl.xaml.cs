@@ -12,6 +12,7 @@ public sealed partial class PlantAnalyzerReportControl : BoxContainer
     private readonly List<(ProtoId<ReagentPrototype> Id, Label Name, Label Quantity)> _produceRows = [];
     private bool _producePopulated;
     private bool _produceHarvested;
+    private bool _producePreserved;
 
     public PlantAnalyzerReportControl()
     {
@@ -31,13 +32,15 @@ public sealed partial class PlantAnalyzerReportControl : BoxContainer
         ProduceStatus.Visible = state.Produce != null;
         if (state.Produce is { } produce)
         {
-            if (_produceHarvested != produce.Harvested)
+            if (_produceHarvested != produce.Harvested || _producePreserved != produce.PreservesInitialMixture)
                 _producePopulated = false;
             _produceHarvested = produce.Harvested;
+            _producePreserved = produce.PreservesInitialMixture;
             ProduceTitle.Text = Loc.GetString(produce.Harvested
                 ? "arcane-plant-analyzer-produce" : "arcane-plant-analyzer-expected-produce");
             UpdateReagents(ProduceReagents, _produceRows, ref _producePopulated, produce.Reagents,
-                produce.Harvested ? "arcane-plant-analyzer-produce-empty" : "arcane-plant-analyzer-expected-produce-empty");
+                produce.Harvested ? "arcane-plant-analyzer-produce-empty" : produce.PreservesInitialMixture
+                    ? "arcane-plant-analyzer-preserved-produce" : "arcane-plant-analyzer-expected-produce-empty");
         }
         if (state.Plant is { } plant)
         {

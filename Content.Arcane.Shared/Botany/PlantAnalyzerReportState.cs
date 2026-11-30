@@ -50,10 +50,12 @@ public sealed record PlantAnalyzerTrayReport(
 public readonly record struct PlantAnalyzerSoilReagent(ProtoId<ReagentPrototype> Reagent, FixedPoint2 Quantity);
 
 [Serializable, NetSerializable]
-public sealed record PlantAnalyzerProduceReport(bool Harvested, List<PlantAnalyzerSoilReagent> Reagents)
+public sealed record PlantAnalyzerProduceReport(
+    bool Harvested, List<PlantAnalyzerSoilReagent> Reagents, bool PreservesInitialMixture = false)
 {
     public bool Equals(PlantAnalyzerProduceReport? other) => other != null &&
-        Harvested == other.Harvested && Reagents.SequenceEqual(other.Reagents);
+        Harvested == other.Harvested && PreservesInitialMixture == other.PreservesInitialMixture &&
+        Reagents.SequenceEqual(other.Reagents);
 
-    public override int GetHashCode() => HashCode.Combine(Harvested, Reagents.Count);
+    public override int GetHashCode() => HashCode.Combine(Harvested, PreservesInitialMixture, Reagents.Count);
 }

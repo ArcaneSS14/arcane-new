@@ -121,7 +121,13 @@ public sealed partial class PlantAnalyzerReportSystem : EntitySystem
                     _botany.GetProduceReagentQuantity(chem.Value, outputPlant.Potency)))
                 .Where(reagent => reagent.Quantity > FixedPoint2.Zero)
                 .OrderBy(reagent => reagent.Reagent.Id).ToList();
-            produceReport = new PlantAnalyzerProduceReport(false, reagents);
+            // Some products retain an initial/random mixture instead of this empty chemical list.
+            var preservesMixture = chemicals.Chemicals.Count == 0 &&
+                _botany.TryGetPlantComponent<PlantDataComponent>(plantUid, ent.Comp.Seed, out var data) &&
+                data.ProductPrototypes.Any(product =>
+                    _botany.TryGetPlantComponent<ProduceComponent>(null, product, out var productData) &&
+                    productData.PreserveSolutionWhenNoChemicals);
+            produceReport = new PlantAnalyzerProduceReport(false, reagents, preservesMixture);
         }
 
         _ui.SetUiState(ent.Owner, PlantAnalyzerUiKey.Key,

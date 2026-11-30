@@ -77,7 +77,7 @@ public sealed class PlantAnalyzerReportTest : InteractionTest
             // Arcane-Edit-Start: water can be consumed between the one-second report samples.
             Assert.That(state.Tray!.Water, Is.InRange(SComp<PlantTrayComponent>(tray).WaterLevel, 75f));
             // Arcane-Edit-End
-            // Arcane-Start: the forecast must match a real native harvest, including potency and caps.
+            // Arcane-Start: compare this plant's forecast with a real native harvest.
             Assert.That(state.Produce, Is.Not.Null);
             Assert.That(state.Produce!.Harvested, Is.False);
             var before = SEntMan.AllEntities<ProduceComponent>().Select(e => e.Owner).ToHashSet();
@@ -219,6 +219,32 @@ public sealed class PlantAnalyzerReportTest : InteractionTest
                 Assert.That(SComp<PlantAnalyzerComponent>(analyzer).Busy, Is.False);
             });
         }
+    }
+    // Arcane-End
+
+    // Arcane-Start
+    [Test]
+    public async Task PreservedRandomHarvestMixtureIsReportedAsUnknownInsteadOfEmpty()
+    {
+        await SpawnTarget("SpaceshroomSeeds");
+        var analyzerNet = await PlaceInHands("PlantAnalyzerDebug");
+        await Interact();
+        await Pair.RunTicksSync(10);
+        await Server.WaitAssertion(() =>
+        {
+            var produce = Report(SEntMan.GetEntity(analyzerNet)).Produce;
+            Assert.That(produce, Is.Not.Null);
+            Assert.That(produce!.Harvested, Is.False);
+            Assert.That(produce.PreservesInitialMixture, Is.True);
+            Assert.That(produce.Reagents, Is.Empty);
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PlantAnalyzerWindow>(out var window), Is.True);
+            var report = window!.FindControl<BoxContainer>("ScanSummary").Children.OfType<PlantAnalyzerReportControl>().Single();
+            var message = report.FindControl<BoxContainer>("ProduceReagents").Children.OfType<Label>().Single();
+            Assert.That(message.Text, Is.EqualTo(Loc.GetString("arcane-plant-analyzer-preserved-produce")));
+        });
     }
     // Arcane-End
 
