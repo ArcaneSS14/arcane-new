@@ -1,3 +1,4 @@
+// Arcane-Start
 #nullable enable
 using System.Linq;
 using Content.Arcane.Server.Traits;
@@ -203,3 +204,4 @@ public sealed class RemainingArcaneContentTest : GameTest
         e.Comp.EntityPrototype?.ID is "WeaponPistolMk58" or "WeaponPistolMk58Gold" &&
         SComp<TransformComponent>(e).MapID == map);
 }
+// Arcane-End

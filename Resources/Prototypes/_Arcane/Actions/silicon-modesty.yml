@@ -5,6 +5,7 @@
   description: Cover or uncover your private areas.
   components:
   - type: Action
+    predicted: false
     useDelay: 1
     itemIconStyle: NoItem
     sound: !type:SoundPathSpecifier
