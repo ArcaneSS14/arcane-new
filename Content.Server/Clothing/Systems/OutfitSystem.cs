@@ -43,7 +43,7 @@ public sealed partial class OutfitSystem : EntitySystem
         if (TryComp(target, out ActorComponent? actorComponent))
         {
             session = actorComponent.PlayerSession;
-            profile = _preferenceManager.GetValidatedSelectedCharacter(session); // Arcane-Edit: revalidate permissions before equipping
+            profile = _preferenceManager.GetValidatedSelectedCharacter(session); // Arcane-Edit: Revalidate permissions before equipping
         }
 
         if (_invSystem.TryGetSlots(target, out var slots))

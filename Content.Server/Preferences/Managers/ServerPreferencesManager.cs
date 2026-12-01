@@ -58,7 +58,7 @@ namespace Content.Server.Preferences.Managers
 
         private ISawmill _sawmill = default!;
 
-        // Arcane-Start: per-user character slots, sponsors can have extra
+        // Arcane-Start: Per-user character slots, sponsors can have extra
         private int GetMaxUserCharacterSlots(NetUserId userId)
         {
             var maxSlots = _cfg.GetCVar(CCVars.GameMaxCharacterSlots);
@@ -220,8 +220,7 @@ namespace Content.Server.Preferences.Managers
             ) // Arcane-Edit
                 // Arcane-Start: Restore saved character scale
                 .WithScale(profile.Scale)
-                // Arcane-End
-                // Arcane-Start: extended flavor text
+                // Extended flavor text
                 .WithExtendedFlavor(new ExtendedFlavorText
                 {
                     Character = profile.CharacterFlavorText,
@@ -300,7 +299,7 @@ namespace Content.Server.Preferences.Managers
             var curPrefs = prefsData.Prefs!;
             var session = _playerManager.GetSessionById(userId);
 
-            profile.EnsureValid(session, _dependencies, SponsorPrototypes.Get(session, _dependencies)); // Arcane-Edit: resolve sponsor prototypes
+            profile.EnsureValid(session, _dependencies, SponsorPrototypes.Get(session, _dependencies)); // Arcane-Edit: Resolve sponsor prototypes
 
             var profiles = new Dictionary<int, HumanoidCharacterProfile>(curPrefs.Characters)
             {
@@ -508,7 +507,7 @@ namespace Content.Server.Preferences.Managers
         /// <summary>
         /// Retrieves preferences for the given username from storage.
         /// </summary>
-        // Arcane-Start: validate current permissions without modifying the saved selection
+        // Arcane-Start: Validate current permissions without modifying the saved selection
         public HumanoidCharacterProfile GetValidatedSelectedCharacter(ICommonSession session)
         {
             return GetPreferences(session.UserId).SelectedCharacter.Validated(session, _dependencies, SponsorPrototypes.Get(session, _dependencies));

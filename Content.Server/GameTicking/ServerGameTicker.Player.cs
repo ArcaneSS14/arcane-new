@@ -192,7 +192,7 @@ namespace Content.Server.GameTicking
 
         public HumanoidCharacterProfile GetPlayerProfile(ICommonSession p)
         {
-            return _prefsManager.GetValidatedSelectedCharacter(p); // Arcane-Edit: revalidate permissions at spawn
+            return _prefsManager.GetValidatedSelectedCharacter(p); // Arcane-Edit: Revalidate permissions at spawn
         }
 
         public override void PlayerJoinGame(ICommonSession session, bool silent = false)

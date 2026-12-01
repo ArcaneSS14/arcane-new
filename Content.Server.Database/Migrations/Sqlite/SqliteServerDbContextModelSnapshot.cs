@@ -55,9 +55,6 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.ToTable("achievement_progress", (string)null);
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1355,7 +1352,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("flavor_text");
 
-                    // Arcane-Start: extended flavor text
+                    // Arcane-Start: Extended flavor text
                     b.Property<string>("CharacterFlavorText")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -2946,9 +2943,6 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.Navigation("Player");
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.HasOne("Content.Server.Database.Player", "Player")

@@ -461,7 +461,7 @@ namespace Content.Server.Database
         public int Slot { get; set; }
         [Column("char_name")] public string CharacterName { get; set; } = null!;
         public string FlavorText { get; set; } = null!;
-        // Arcane-Start: extended flavor text
+        // Arcane-Start: Extended flavor text
         public string CharacterFlavorText { get; set; } = string.Empty;
         public string OocFlavorText { get; set; } = string.Empty;
         public string TagsFlavorText { get; set; } = string.Empty;
@@ -475,9 +475,7 @@ namespace Content.Server.Database
         public string NsfwTagsFlavorText { get; set; } = string.Empty;
         // Arcane-End
         public int Age { get; set; }
-        // Arcane-Start: Persist character scale settings
-        public float Scale { get; set; } = 1f;
-        // Arcane-End
+        public float Scale { get; set; } = 1f; // Arcane
         public bool EarsAboveHair { get; set; } // Arcane
         public string Sex { get; set; } = null!;
         public string? Voice { get; set; } = null!; // If null, the voice gets defaulted to the sex associated value

@@ -200,7 +200,7 @@ public sealed partial class HumanoidProfileEditor
         for (var i = 0; i < _species.Count; i++)
         {
             var name = Loc.GetString(_species[i].Name);
-            // Arcane-Start: mark sponsor-only species
+            // Arcane-Start: Mark sponsor-only species
             if (_species[i].SponsorOnly)
                 name += " " + Loc.GetString("sponsor-only-text");
             // Arcane-End
@@ -222,7 +222,7 @@ public sealed partial class HumanoidProfileEditor
         }
     }
 
-    // Arcane-Start: species window
+    // Arcane-Start: Species window
     /// <summary>
     /// Picks a species the same way the species dropdown does.
     /// </summary>
