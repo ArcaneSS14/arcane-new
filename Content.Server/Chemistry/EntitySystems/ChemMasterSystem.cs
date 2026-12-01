@@ -177,7 +177,7 @@ namespace Content.Server.Chemistry.EntitySystems
                 bufferSolution.AddReagent(id, amount);
             }
 
-            // Arcane-Start: update visuals without making the buffer react
+            // Arcane-Start: Update visuals without making the buffer react
             if (amount > FixedPoint2.Zero)
                 _solutionContainerSystem.UpdateChemicals(bufferSoln.Value, needsReactionsProcessing: false);
             // Arcane-End
@@ -200,7 +200,7 @@ namespace Content.Server.Chemistry.EntitySystems
             if (fromBuffer)
             {
                 if (_solutionContainerSystem.TryGetSolution(chemMaster.Owner, SharedChemMaster.BufferSolutionName, out var bufferSoln, out var bufferSolution)) // Arcane-Edit: out _ > out var bufferSoln
-                // Arcane-Edit-Start: notify without triggering buffer reactions
+                // Arcane-Edit-Start: Notify without triggering buffer reactions
                 {
                     if (bufferSolution.RemoveReagent(id, amount, preserveOrder: true) > FixedPoint2.Zero)
                         _solutionContainerSystem.UpdateChemicals(bufferSoln.Value, needsReactionsProcessing: false);

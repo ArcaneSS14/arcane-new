@@ -214,7 +214,7 @@ namespace Content.Server.Database
 
             profile.CharacterName = humanoid.Name;
             profile.FlavorText = humanoid.FlavorText;
-            // Arcane-Start: extended flavor text
+            // Arcane-Start: Extended flavor text
             profile.CharacterFlavorText = humanoid.ExtendedFlavor.Character;
             profile.OocFlavorText = humanoid.ExtendedFlavor.Ooc;
             profile.TagsFlavorText = humanoid.ExtendedFlavor.Tags;
@@ -229,9 +229,7 @@ namespace Content.Server.Database
             // Arcane-End
             profile.Species = humanoid.Species;
             profile.Age = humanoid.Age;
-            // Arcane-Start: Save character scale settings
-            profile.Scale = humanoid.Scale;
-            // Arcane-End
+            profile.Scale = humanoid.Scale; // Arcane
             CharacterCustomizationDb.Write(profile, humanoid.Customization); // Arcane
             profile.ErpPreference = (int) humanoid.ErpPreference; // Arcane
             profile.TtsVoice = humanoid.TtsVoice; // Arcane
@@ -1001,7 +999,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
 
             query = filter.DateOrder switch
             {
-                // Arcane-Edit-Start: order by date, round and log ID
+                // Arcane-Edit-Start: Order by date, round and log ID
                 DateOrder.Ascending => query.OrderBy(log => log.Date).ThenBy(log => log.RoundId).ThenBy(log => log.Id),
                 DateOrder.Descending => query.OrderByDescending(log => log.Date).ThenByDescending(log => log.RoundId).ThenByDescending(log => log.Id),
                 // Arcane-Edit-End

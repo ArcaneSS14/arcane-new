@@ -1,4 +1,3 @@
-// Arcane-Start: changing permissions must not destroy saved character choices
 using System.Linq;
 using System.Reflection;
 using Content.Arcane.Server.DiscordRoles;
@@ -62,4 +61,3 @@ public sealed class SponsorProfileValidationTest : GameTest
         });
     }
 }
-// Arcane-End

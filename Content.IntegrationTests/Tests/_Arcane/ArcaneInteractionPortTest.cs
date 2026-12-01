@@ -1,4 +1,3 @@
-// Arcane-Start
 using Content.Arcane.Shared.Body.Part;
 using Content.Arcane.Shared.ERP;
 using Content.Arcane.Shared.ErpPanel.Requirements;
@@ -52,4 +51,3 @@ public sealed class ArcaneInteractionPortTest : GameTest
         }
     }
 }
-// Arcane-End

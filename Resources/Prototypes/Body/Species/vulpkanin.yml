@@ -115,7 +115,7 @@
           32:
             sprite: _Arcane/Mobs/Species/Vulpkanin/displacement.rsi # Arcane-Edit
             state: shoes
-      # Arcane-Start: underwear slots (Orion #208)
+      # Arcane-Start: Underwear slots (Orion #208)
       underwear:
         sizeMaps:
           32:
