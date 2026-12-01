@@ -1,4 +1,3 @@
-// Arcane-Start: character TTS preferences
 using System.Linq;
 using Content.Shared.Humanoid;
 using Content.Shared.TTS;
@@ -64,4 +63,3 @@ public sealed partial class HumanoidCharacterProfile
             : DefaultSexTtsVoice.GetValueOrDefault(sex, DefaultTtsVoice);
     }
 }
-// Arcane-End

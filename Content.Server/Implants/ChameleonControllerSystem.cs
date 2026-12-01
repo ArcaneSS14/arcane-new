@@ -84,7 +84,7 @@ public sealed partial class ChameleonControllerSystem : SharedChameleonControlle
         if (!TryComp<ActorComponent>(user, out var actorComponent))
             return;
 
-        var profile = _preferences.GetValidatedSelectedCharacter(actorComponent.PlayerSession); // Arcane-Edit: revalidate permissions before selecting gear
+        var profile = _preferences.GetValidatedSelectedCharacter(actorComponent.PlayerSession); // Arcane-Edit: Revalidate permissions before selecting gear
 
         var jobProtoId = LoadoutSystem.GetJobPrototype(jobPrototype.ID);
 
