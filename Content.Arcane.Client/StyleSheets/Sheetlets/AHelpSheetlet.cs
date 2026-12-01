@@ -6,9 +6,9 @@ using static Content.Client.Stylesheets.StylesheetHelpers;
 
 namespace Content.Arcane.Client.StyleSheets.Sheetlets;
 
-public sealed class ArcaneAHelpSheetlet : Sheetlet<ArcaneStylesheet>
+public sealed class AHelpSheetlet : Sheetlet<Stylesheet>
 {
-    public override StyleRule[] GetRules(ArcaneStylesheet sheet, object config)
+    public override StyleRule[] GetRules(Stylesheet sheet, object config)
     {
         var border = sheet.PrimaryPalette.Base.WithAlpha(0.62f);
         var surface = Panel(sheet.SecondaryPalette.BackgroundLight, border, new Thickness(1));
@@ -18,12 +18,12 @@ public sealed class ArcaneAHelpSheetlet : Sheetlet<ArcaneStylesheet>
 
         return
         [
-            E<PanelContainer>().Class(ArcaneStyleClass.AHelpSurface).Panel(surface),
+            E<PanelContainer>().Class(StyleClass.AHelpSurface).Panel(surface),
             E<OutputPanel>()
-                .Class(ArcaneStyleClass.AHelpOutput)
+                .Class(StyleClass.AHelpOutput)
                 .Prop(OutputPanel.StylePropertyStyleBox, output),
-            E<PanelContainer>().Class(ArcaneStyleClass.AHelpToolbar).Panel(toolbar),
-            E<PanelContainer>().Class(ArcaneStyleClass.AdminListSurface).Panel(listSurface),
+            E<PanelContainer>().Class(StyleClass.AHelpToolbar).Panel(toolbar),
+            E<PanelContainer>().Class(StyleClass.AdminListSurface).Panel(listSurface),
         ];
     }
 

@@ -1,6 +1,6 @@
 namespace Content.Arcane.Client.StyleSheets;
 
-public static class ArcaneStyleClass
+public static class StyleClass
 {
     public const string CharacterSetupBackground = "ArcaneCharacterSetupBackground";
     public const string DepartmentHeader = "ArcaneDepartmentHeader";
