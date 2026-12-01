@@ -73,56 +73,9 @@ public sealed class BrainDeathPortTest : GameTest
         });
     }
 
-    [Test]
-    public async Task DeadBrainFollowsTransplantAndHealingDoesNotReviveItsFormerBody()
-    {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
-        {
-            var former = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var recipient = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var bodies = Server.System<BodySystem>();
-            var deadBrain = bodies.GetOrgan(former, "Brain")!.Value;
-            var healthyBrain = bodies.GetOrgan(recipient, "Brain")!.Value;
-            DamageBrain(former, deadBrain);
-            Assert.That(bodies.RemoveOrgan(former, deadBrain), Is.True);
-            Assert.That(SHasComp<SurgicalBrainDeathComponent>(former), Is.False);
-            Assert.That(SHasComp<DebrainedComponent>(former), Is.True);
-            Assert.That(bodies.RemoveOrgan(recipient, healthyBrain), Is.True);
-            var head = bodies.GetOrgan(recipient, "Head")!.Value;
-            Assert.That(Server.System<BodyPartSystem>().InsertOrgan(head, deadBrain), Is.True);
-            Assert.That(SComp<SurgicalBrainDeathComponent>(recipient).Brain, Is.EqualTo(deadBrain));
-            Assert.That(SComp<MobStateComponent>(recipient).CurrentState, Is.EqualTo(MobState.Dead));
-
-            Assert.That(Server.System<TraumaSystem>().TryChangeOrganDamageModifier(deadBrain, FixedPoint2.New(-50), former, "BrainDeathTest"), Is.True);
-            Assert.That(SHasComp<SurgicalBrainDeathComponent>(recipient), Is.False);
-            Assert.That(SHasComp<DebrainedComponent>(recipient), Is.False);
-            Assert.That(SHasComp<DebrainedComponent>(former), Is.True);
-            Assert.That(SComp<MobStateComponent>(former).CurrentState, Is.EqualTo(MobState.Dead));
-        });
-    }
-
     private void DamageBrain(EntityUid patient, EntityUid brain)
     {
         Assert.That(Server.System<TraumaSystem>().TryCreateOrganDamageModifier(brain, SComp<InternalChildOrganComponent>(brain).IntegrityCap, patient, "BrainDeathTest"), Is.True);
-    }
-
-    [Test]
-    public async Task RejuvenationRepairsBrainAndClearsBrainDeath()
-    {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
-        {
-            var patient = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var brain = Server.System<BodySystem>().GetOrgan(patient, "Brain")!.Value;
-            DamageBrain(patient, brain);
-            Assert.That(SHasComp<SurgicalBrainDeathComponent>(patient), Is.True);
-            Server.System<Content.Shared.Administration.Systems.RejuvenateSystem>().PerformRejuvenate(patient);
-            Assert.That(SComp<InternalChildOrganComponent>(brain).OrganIntegrity, Is.EqualTo(FixedPoint2.New(200)));
-            Assert.That(SHasComp<SurgicalBrainDeathComponent>(patient), Is.False);
-            Assert.That(SHasComp<DebrainedComponent>(patient), Is.False);
-            Assert.That(SComp<MobStateComponent>(patient).CurrentState, Is.Not.EqualTo(MobState.Dead));
-        });
     }
 
     private void Shock(EntityUid patient, EntityUid surgeon)

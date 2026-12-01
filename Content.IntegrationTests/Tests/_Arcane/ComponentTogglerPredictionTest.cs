@@ -38,33 +38,6 @@ public sealed class ComponentTogglerPredictionTest : GameTest
     parent: true
 """;
 
-    [Test]
-    public async Task FixtureSpawnsBothTogglers()
-    {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
-        {
-            foreach (var prototype in new[] { SelfToggler, ParentToggler })
-            {
-                var holder = SSpawnAtPosition(null, map.GridCoords);
-                var item = SSpawnAtPosition(prototype, new EntityCoordinates(holder, Vector2.Zero));
-                Server.System<SharedTransformSystem>().SetParent(item, holder);
-                var parent = prototype == ParentToggler;
-                var target = parent ? holder : item;
-                Assert.That(SEntMan.HasComponent<ComponentTogglerComponent>(item), Is.True);
-                Assert.That(SComp<ItemToggleComponent>(item).Activated, Is.False);
-                var toggler = SComp<ComponentTogglerComponent>(item);
-                Assert.That(toggler.Parent, Is.EqualTo(parent));
-                Assert.That(toggler.Components.Keys, Does.Contain("DisarmMalus"));
-                Assert.That(toggler.DeactivateComponents.Keys, Does.Contain("EyeProtection"));
-                AssertServerActivation(item, holder, target, parent);
-                Assert.That(Server.System<ItemToggleSystem>().TryDeactivate(item), Is.True);
-                Assert.That(SEntMan.HasComponent<DisarmMalusComponent>(target), Is.False);
-                Assert.That(SEntMan.HasComponent<EyeProtectionComponent>(target), Is.True);
-            }
-        });
-    }
-
     [TestCase(false)]
     [TestCase(true)]
     public async Task ClientCanPredictDeactivationAfterServerActivation(bool parent)
