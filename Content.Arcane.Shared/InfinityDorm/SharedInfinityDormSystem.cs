@@ -181,7 +181,7 @@ public sealed partial class SharedInfinityDormSystem : EntitySystem
 
         if (!HasInfiniteDormItem(args.Entity))
         {
-            // Arcane: alternate exits must finish the visit before any station item is acquired.
+            // Alternate exits must finish the visit before any station item is acquired.
             if (HasComp<InfinityDormVisitorComponent>(args.Entity))
             {
                 RemoveInfiniteDormTags(args.Entity);

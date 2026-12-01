@@ -1,4 +1,3 @@
-// Arcane-Start
 #nullable enable
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
@@ -74,4 +73,3 @@ public sealed class ProfileVisitorPortTest : GameTest
             .Select(chip => SComp<MetaDataComponent>(chip).EntityPrototype?.ID).ToArray();
     }
 }
-// Arcane-End

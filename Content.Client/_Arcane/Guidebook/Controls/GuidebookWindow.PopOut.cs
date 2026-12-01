@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Numerics;
 using Content.Client.Guidebook.RichText;
 using Robust.Client.UserInterface.Controls;
@@ -53,4 +52,3 @@ public sealed partial class GuidebookWindow
         public void HandleAnchor(IPrototypeLinkControl control) => owner.HandleAnchor(control);
     }
 }
-// Arcane-End

@@ -25,7 +25,7 @@ public sealed class NotoFontFamilyStack(IResourceCache resCache, string variant 
     /// </remarks>
     private string _fontPrimary = "/Fonts/_Arcane/Exo2/Exo2-{0}.ttf"; // Arcane-Edit: NotoSans{variant} > Exo2
 
-    private string _fontFallback = $"/Fonts/NotoSans{variant}/NotoSans{variant}-{{0}}.ttf"; // Arcane: glyphs Exo2 lacks
+    private string _fontFallback = $"/Fonts/NotoSans{variant}/NotoSans{variant}-{{0}}.ttf"; // Arcane: Glyphs Exo2 lacks
 
     /// <summary>
     ///     The symbols font path, with string substitution markers.

@@ -211,13 +211,13 @@ namespace Content.Client.Administration.UI.Bwoink
                 i => i.SessionId == channel, out var info))
                 return false; // Arcane-Edit: return > return false
 
-            // Arcane-Start
+            // Arcane-Edit-Start
             if (_currentPlayer?.SessionId == channel)
             {
                 SwitchToChannel(channel);
                 return true;
             }
-            // Arcane-End
+            // Arcane-Edit-End
 
             // clear filter if we're trying to select a channel for a player that isn't currently filtered
             // i.e. through the message verb.

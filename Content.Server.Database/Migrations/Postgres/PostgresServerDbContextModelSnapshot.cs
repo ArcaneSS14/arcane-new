@@ -66,9 +66,6 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.ToTable("achievement_progress", (string)null);
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1392,9 +1389,7 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<float>("Scale")
                         .HasColumnType("real")
                         .HasColumnName("scale");
-                    // Arcane-End
-
-                    // Arcane-Start: custom species name, hair gradient
+                    // Custom species name, hair gradient
                     b.Property<string>("CustomSpeciesName")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1406,22 +1401,13 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<bool>("HairGradientEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("hair_gradient_enabled");
-                    // Arcane-End
-
-                    // Arcane-Start
                     b.Property<int>("ErpPreference")
                         .HasColumnType("integer")
                         .HasColumnName("erp_preference");
-                    // Arcane-End
-
-                    // Arcane-Start
                     b.Property<string>("TtsVoice")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("tts_voice");
-                    // Arcane-End
-
-                    // Arcane-Start
                     b.Property<string>("JobAlternateTitles")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1464,7 +1450,7 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("text")
                         .HasColumnName("flavor_text");
 
-                    // Arcane-Start: extended flavor text
+                    // Arcane-Start: Extended flavor text
                     b.Property<string>("CharacterFlavorText")
                         .IsRequired()
                         .HasColumnType("text")
@@ -3077,9 +3063,6 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.Navigation("Player");
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.HasOne("Content.Server.Database.Player", "Player")

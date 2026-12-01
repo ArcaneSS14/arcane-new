@@ -1,4 +1,3 @@
-// Arcane-Start
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -190,4 +189,3 @@ public sealed class InfinityDormMapsTest : GameTest
         }
     }
 }
-// Arcane-End

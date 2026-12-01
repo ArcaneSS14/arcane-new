@@ -45,13 +45,13 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
 
     public void HandleClick(string link)
     {
-        // Arcane-Edit-Start
+        // Arcane-Start
         HandleWorkspaceLink(link);
     }
 
     private void SelectGuide(string link)
     {
-        // Arcane-Edit-End
+        // Arcane-End
         if (!_entries.TryGetValue(link, out var entry))
             return;
 
@@ -241,7 +241,7 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
     {
         // check if old and new entries are equal
         var sameAsLastUpdate = entries.Count != _entries.Count || !entries.All(_entries.Contains);
-        // Arcane-Edit-Start: the workspace rebuilds the categories, tree and selection
+        // Arcane-Edit-Start: The workspace rebuilds the categories, tree and selection
         _entries = entries;
         UpdateWorkspaceGuides(rootEntries, forceRoot, selected);
         // Arcane-Edit-End

@@ -1,4 +1,3 @@
-// Arcane-Start: a cleared number must not send the previously selected room
 using Content.Arcane.Client.InfinityDorm;
 using Content.Arcane.Common.CCVar;
 using Content.IntegrationTests.Fixtures;
@@ -70,4 +69,3 @@ public sealed class InfinityDormWindowTest : GameTest
         }
     }
 }
-// Arcane-End

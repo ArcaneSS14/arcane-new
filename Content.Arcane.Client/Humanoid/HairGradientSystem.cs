@@ -1,7 +1,7 @@
-// Arcane-Start: hair gradient rendering
 using System.Linq;
 using System.Numerics;
 using Content.Arcane.Common.Preferences;
+using Content.Arcane.Common.Humanoid;
 using Content.Client.Body;
 using Content.Client.DisplacementMap;
 using Content.Client.Stylesheets.Colorspace;
@@ -12,7 +12,7 @@ using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
-namespace Content.Client.Humanoid;
+namespace Content.Arcane.Client.Humanoid;
 
 /// <summary>
 /// Draws hair marking layers with the character's hair gradient (<see cref="CharacterCustomization"/>).
@@ -34,6 +34,7 @@ public sealed partial class HairGradientSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<SpriteComponent, VisualBodyLayersChangedEvent>(OnLayersChanged);
+        SubscribeLocalEvent<SpriteComponent, HairMarkingLayerAppliedEvent>(OnHairLayerApplied);
     }
 
     public override void Shutdown()
@@ -76,6 +77,11 @@ public sealed partial class HairGradientSystem : EntitySystem
 
         foreach (var (layerId, rsi) in tracked.Layers.ToArray())
             Apply(target, tracked, layerId, rsi);
+    }
+
+    private void OnHairLayerApplied(Entity<SpriteComponent> ent, ref HairMarkingLayerAppliedEvent args)
+    {
+        OnHairLayer(ent.Owner, args.LayerId, args.Rsi);
     }
 
     private void OnLayersChanged(Entity<SpriteComponent> ent, ref VisualBodyLayersChangedEvent args)
@@ -251,4 +257,3 @@ public sealed partial class HairGradientSystem : EntitySystem
         public CharacterCustomization? Applied;
     }
 }
-// Arcane-End

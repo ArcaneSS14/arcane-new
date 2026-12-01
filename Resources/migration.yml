@@ -203,7 +203,7 @@ WallXenoResinThick: WallResin
 # RadiationCollectorFlatpack: null
 # Arcane-Edit-End
 
-# Arcane-Start: machine parts (Orion #385)
+# Arcane-Start: Machine parts (Orion #385)
 MicroManipulatorStockPart: MicroServoStockPart
 
 AutolatheHyperConvection: Autolathe
@@ -1457,12 +1457,10 @@ FloorTileItemGrayConcreteMono: FloorTileItemConcreteMono
 # FloorTileItemGrayConcreteSmooth: FloorTileItemConcreteSmooth # Arcane-Edit
 # FloorTileItemOldConcrete: FloorTileItemConcrete # Arcane-Edit
 FloorTileItemOldConcreteMono: FloorTileItemConcreteMono
-# Arcane-Edit-End
-# FloorTileItemOldConcreteSmooth: FloorTileItemConcreteSmooth
-# FloorTileItemIronsandConcrete: null
+# FloorTileItemOldConcreteSmooth: FloorTileItemConcreteSmooth # Arcane-Edit: Active > Disabled
+# FloorTileItemIronsandConcrete: null # Arcane-Edit: Active > Disabled
 FloorTileItemIronsandConcreteMono: FloorTileItemIronsandConcreteSmooth
-# FloorTileItemIronsandConcreteSmooth: null
-# Arcane-Edit-End
+# FloorTileItemIronsandConcreteSmooth: null # Arcane-Edit: Active > Disabled
 IronSandstone: IronRock
 IronSandstoneMining: IronRock
 # Arcane-Edit-Start
@@ -1632,9 +1630,7 @@ Shower: null
 AntiPsychicKnife: null
 
 DresserCaptainFilled: CaptainDrobe
-# Arcane-End
-
-# Arcane-Start: Infinity Dorm rooms use entities from old Arcane that this tree lacks
+# Infinity Dorm rooms use entities from old Arcane that this tree lacks
 MannequinMan: Mannequin
 MannequinWoman: Mannequin
 RMCStreetlight: LightPostSmall

@@ -239,7 +239,7 @@ public sealed partial class XenomorphsRuleSystem : GameRuleSystem<XenomorphsRule
             component.Announced = true;
             var stationUid = GetStationGrids().First();
 
-            // Arcane-Edit-Start: no infestation announcement or music
+            // Arcane-Edit-Start: No infestation announcement or music
             // if (!string.IsNullOrEmpty(component.Announcement))
             //     _chat.DispatchGlobalAnnouncement(Loc.GetString(component.Announcement), component.Sender != null ? Loc.GetString(component.Sender) : null, colorOverride: component.AnnouncementColor);
             //
