@@ -55,9 +55,6 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.ToTable("achievement_progress", (string)null);
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1317,9 +1314,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<float>("Scale")
                         .HasColumnType("REAL")
                         .HasColumnName("scale");
-                    // Arcane-End
-
-                    // Arcane-Start: custom species name, hair gradient
+                    // Custom species name, hair gradient
                     b.Property<string>("CustomSpeciesName")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -1331,9 +1326,6 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<bool>("HairGradientEnabled")
                         .HasColumnType("INTEGER")
                         .HasColumnName("hair_gradient_enabled");
-                    // Arcane-End
-
-                    // Arcane-Start
                     b.Property<int>("ErpPreference")
                         .HasColumnType("INTEGER")
                         .HasColumnName("erp_preference");
@@ -1375,7 +1367,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("flavor_text");
 
-                    // Arcane-Start: extended flavor text
+                    // Arcane-Start: Extended flavor text
                     b.Property<string>("CharacterFlavorText")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -2966,9 +2958,6 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.Navigation("Player");
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.HasOne("Content.Server.Database.Player", "Player")

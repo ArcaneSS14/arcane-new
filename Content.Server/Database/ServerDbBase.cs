@@ -214,7 +214,7 @@ namespace Content.Server.Database
 
             profile.CharacterName = humanoid.Name;
             profile.FlavorText = humanoid.FlavorText;
-            // Arcane-Start: extended flavor text
+            // Arcane-Start: Extended flavor text
             profile.CharacterFlavorText = humanoid.ExtendedFlavor.Character;
             profile.OocFlavorText = humanoid.ExtendedFlavor.Ooc;
             profile.TagsFlavorText = humanoid.ExtendedFlavor.Tags;
@@ -229,9 +229,7 @@ namespace Content.Server.Database
             // Arcane-End
             profile.Species = humanoid.Species;
             profile.Age = humanoid.Age;
-            // Arcane-Start: Save character scale settings
-            profile.Scale = humanoid.Scale;
-            // Arcane-End
+            profile.Scale = humanoid.Scale; // Arcane
             CharacterCustomizationDb.Write(profile, humanoid.Customization); // Arcane
             profile.ErpPreference = (int) humanoid.ErpPreference; // Arcane
             profile.Sex = humanoid.Sex.ToString();
