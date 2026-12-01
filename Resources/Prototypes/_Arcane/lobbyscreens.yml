@@ -3,15 +3,3 @@
   background: /Textures/_Arcane/LobbyScreens/arcane-station.webp
   title: lobby-arcane-station-title
   artist: lobby-arcane-station-artist
-
-- type: lobbyBackground
-  id: ArcaneDorms
-  background: /Textures/_Arcane/LobbyScreens/arcanedorms.webp
-  title: lobby-arcane-dorms-title
-  artist: lobby-arcane-dorms-artist
-
-- type: lobbyBackground
-  id: ArcaneSpace
-  background: /Textures/_Arcane/LobbyScreens/arcanespace.webp
-  title: lobby-arcane-space-title
-  artist: lobby-arcane-space-artist

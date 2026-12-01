@@ -1,7 +1,6 @@
 - type: entity
   id: BaseSpeciesMob
   components:
-  - type: OfferItem
   - type: Reactive
     reactions:
     - reagents: [ Water, SpaceCleaner ]
