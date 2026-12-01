@@ -5,7 +5,7 @@ using Content.Arcane.Shared.DiscordRoles;
 
 namespace Content.Arcane.Client.IoC;
 
-internal static class ClientArcaneContentIoC
+internal static class ClientContentIoC
 {
     internal static void Register(IDependencyCollection instance)
     {

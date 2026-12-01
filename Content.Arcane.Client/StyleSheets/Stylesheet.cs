@@ -11,9 +11,11 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Utility;
 using static Robust.Client.UserInterface.StylesheetHelpers;
 
+using BaseStyleClass = Content.Client.Stylesheets.StyleClass;
+
 namespace Content.Arcane.Client.StyleSheets;
 
-public sealed class ArcaneStylesheet : CommonStylesheet, IButtonConfig
+public sealed class Stylesheet : CommonStylesheet, IButtonConfig
 {
     public static readonly ResPath TextureRoot = new("/Textures/_Arcane/Interface");
 
@@ -23,8 +25,8 @@ public sealed class ArcaneStylesheet : CommonStylesheet, IButtonConfig
     private readonly List<(string?, int)> _commonFontSizes = new()
     {
         (null, PrimaryFontSize),
-        (StyleClass.FontSmall, PrimaryFontSize - FontSizeStep),
-        (StyleClass.FontLarge, PrimaryFontSize + FontSizeStep),
+        (BaseStyleClass.FontSmall, PrimaryFontSize - FontSizeStep),
+        (BaseStyleClass.FontLarge, PrimaryFontSize + FontSizeStep),
     };
 
     public override string StylesheetName { get; }
@@ -32,7 +34,7 @@ public sealed class ArcaneStylesheet : CommonStylesheet, IButtonConfig
     public ColorPalette ButtonPalette => _theme.Buttons;
     public Color AccentColor => _theme.Accent;
 
-    private readonly ArcaneTheme _theme;
+    private readonly Theme _theme;
 
     public override Dictionary<Type, ResPath[]> Roots => new()
     {
@@ -41,13 +43,13 @@ public sealed class ArcaneStylesheet : CommonStylesheet, IButtonConfig
 
     public override ColorPalette PrimaryPalette => _theme.Primary;
     public override ColorPalette SecondaryPalette => _theme.Secondary;
-    public override ColorPalette PositivePalette => ArcanePalette.Positive;
-    public override ColorPalette NegativePalette => ArcanePalette.Negative;
+    public override ColorPalette PositivePalette => Palette.Positive;
+    public override ColorPalette NegativePalette => Palette.Negative;
     public override ColorPalette HighlightPalette => _theme.Highlight;
 
     ColorPalette IButtonConfig.ButtonPalette => ButtonPalette;
 
-    public ArcaneStylesheet(object config, StylesheetManager manager, string stylesheetName, ArcaneTheme theme) : base(config)
+    public Stylesheet(object config, StylesheetManager manager, string stylesheetName, Theme theme) : base(config)
     {
         _theme = theme;
         StylesheetName = stylesheetName;
@@ -62,13 +64,13 @@ public sealed class ArcaneStylesheet : CommonStylesheet, IButtonConfig
                 Element<Label>().Prop(Label.StylePropertyFontColor, SecondaryPalette.Text),
             },
             GetAllSheetletRules<PalettedStylesheet, CommonSheetletAttribute>(manager),
-            GetAllSheetletRules<ArcaneStylesheet, CommonSheetletAttribute>(manager),
-            new ArcaneBaseControlsSheetlet().GetRules(this, config),
-            new ArcaneChatSheetlet().GetRules(this, config),
-            new ArcaneAHelpSheetlet().GetRules(this, config),
-            new ArcaneDetailExaminableSheetlet().GetRules(this, config),
+            GetAllSheetletRules<Stylesheet, CommonSheetletAttribute>(manager),
+            new BaseControlsSheetlet().GetRules(this, config),
+            new ChatSheetlet().GetRules(this, config),
+            new AHelpSheetlet().GetRules(this, config),
+            new DetailExaminableSheetlet().GetRules(this, config),
         };
 
-        Stylesheet = new Stylesheet(rules.SelectMany(ruleSet => ruleSet).ToArray());
+        Stylesheet = new Robust.Client.UserInterface.Stylesheet(rules.SelectMany(ruleSet => ruleSet).ToArray());
     }
 }

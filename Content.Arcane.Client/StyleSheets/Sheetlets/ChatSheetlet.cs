@@ -8,9 +8,9 @@ using static Content.Client.Stylesheets.StylesheetHelpers;
 
 namespace Content.Arcane.Client.StyleSheets.Sheetlets;
 
-public sealed class ArcaneChatSheetlet : Sheetlet<ArcaneStylesheet>
+public sealed class ChatSheetlet : Sheetlet<Stylesheet>
 {
-    public override StyleRule[] GetRules(ArcaneStylesheet sheet, object config)
+    public override StyleRule[] GetRules(Stylesheet sheet, object config)
     {
         var shell = Panel(sheet.SecondaryPalette.BackgroundLight.WithAlpha(0.92f),
             sheet.PrimaryPalette.Base.WithAlpha(0.62f), new Thickness(1));
@@ -25,20 +25,20 @@ public sealed class ArcaneChatSheetlet : Sheetlet<ArcaneStylesheet>
 
         return
         [
-            E<PanelContainer>().Class(ArcaneStyleClass.ChatSurface).Panel(shell).Modulate(Color.White),
-            E<PanelContainer>().Class(ArcaneStyleClass.SeparatedChatSurface).Panel(separatedShell).Modulate(Color.White),
-            E<PanelContainer>().Class(ArcaneStyleClass.ChatAuxiliary).Panel(auxiliary).Modulate(Color.White),
+            E<PanelContainer>().Class(StyleClass.ChatSurface).Panel(shell).Modulate(Color.White),
+            E<PanelContainer>().Class(StyleClass.SeparatedChatSurface).Panel(separatedShell).Modulate(Color.White),
+            E<PanelContainer>().Class(StyleClass.ChatAuxiliary).Panel(auxiliary).Modulate(Color.White),
             E<CustomOutputPanel>()
-                .Class(ArcaneStyleClass.ChatOutput)
+                .Class(StyleClass.ChatOutput)
                 .Prop(CustomOutputPanel.StylePropertyStyleBox, output),
             E<PanelContainer>()
-                .Class(ArcaneStyleClass.ChatSurface)
-                .Class(ArcaneStyleClass.LobbyChatSurface)
+                .Class(StyleClass.ChatSurface)
+                .Class(StyleClass.LobbyChatSurface)
                 .Panel(lobbyShell)
                 .Modulate(Color.White),
             E<CustomOutputPanel>()
-                .Class(ArcaneStyleClass.ChatOutput)
-                .Class(ArcaneStyleClass.LobbyChatOutput)
+                .Class(StyleClass.ChatOutput)
+                .Class(StyleClass.LobbyChatOutput)
                 .Prop(CustomOutputPanel.StylePropertyStyleBox, lobbyOutput),
             E<ChatInputBox>().Class(ChatInputBox.StyleClassChatPanel).Panel(input),
         ];
