@@ -30,7 +30,7 @@ public sealed partial class AntagLoadProfileRuleSystem : GameRuleSystem<AntagLoa
             return;
 
         var profile = args.Session != null
-            ? _prefs.GetValidatedSelectedCharacter(args.Session) // Arcane-Edit: revalidate permissions at spawn
+            ? _prefs.GetValidatedSelectedCharacter(args.Session) // Arcane-Edit: Revalidate permissions at spawn
             : HumanoidCharacterProfile.RandomWithSpecies();
 
 
