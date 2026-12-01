@@ -11,7 +11,7 @@ public sealed class EntryPoint : GameServer
 {
     public override void PreInit()
     {
-        ServerArcaneContentIoC.Register(Dependencies);
+        ServerContentIoC.Register(Dependencies);
     }
 
     public override void Init()
