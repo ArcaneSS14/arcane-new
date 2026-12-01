@@ -34,10 +34,8 @@ namespace Content.Server.Connection
         void Initialize();
         void PostInit();
 
-        // Arcane-Start
         /// <summary>Checks existing Trauma soft-cap exemptions. Other connection checks still apply.</summary>
-        Task<bool> HasPrivilegedJoin(NetUserId user);
-        // Arcane-End
+        Task<bool> HasPrivilegedJoin(NetUserId user); // Arcane
 
         /// <summary>
         /// Temporarily allow a user to bypass regular connection requirements.
@@ -260,7 +258,7 @@ namespace Content.Server.Connection
                 await _sponsorsMgr.PreloadServer(userId);
             // Arcane-End
 
-            if (_cfg.GetCVar(CCVars.PanicBunkerEnabled) && adminData == null && !(_sponsorsMgr?.HaveServerPriorityJoin(userId) ?? false)) // Arcane-Edit: sponsor priority join bypasses the bunker
+            if (_cfg.GetCVar(CCVars.PanicBunkerEnabled) && adminData == null && !(_sponsorsMgr?.HaveServerPriorityJoin(userId) ?? false)) // Arcane-Edit: Sponsor priority join bypasses the bunker
             {
                 var showReason = _cfg.GetCVar(CCVars.PanicBunkerShowReason);
                 var customReason = _cfg.GetCVar(CCVars.PanicBunkerCustomReason);

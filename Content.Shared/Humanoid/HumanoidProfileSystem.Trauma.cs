@@ -161,8 +161,7 @@ public sealed partial class HumanoidProfileSystem
             .WithScale(ent.Comp.Scale)
             .WithExtendedFlavor(CompOrNull<DetailExaminableComponent>(ent)?.Extended ?? new())
             .WithCustomization(ent.Comp.Customization.Clone());
-            // Arcane-End
-        // Arcane-Start: extensions capture live state that is not stored in HumanoidProfileComponent
+        // Extensions capture live state that is not stored in HumanoidProfileComponent
         var capture = new HumanoidProfileCaptureEvent(profile);
         RaiseLocalEvent(ent, ref capture);
         return capture.Profile;

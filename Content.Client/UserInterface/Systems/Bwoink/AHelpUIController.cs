@@ -470,7 +470,7 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
 
     public void Open(NetUserId channelId, bool relayActive)
     {
-        // Arcane-Edit-Start: request history when channel selection fails
+        // Arcane-Edit-Start: Request history when channel selection fails
         if (!SelectChannel(channelId))
             TryRequestHistory(channelId);
         // Arcane-Edit-End

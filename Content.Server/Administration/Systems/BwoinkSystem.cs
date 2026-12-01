@@ -828,9 +828,7 @@ namespace Content.Server.Administration.Systems
             {
                 if (!admins.Contains(session.Channel))
                 {
-                    // Arcane-Edit-Start: reuse the public recipient format
-                    RaiseNetworkEvent(historyMessage, session.Channel);
-                    // Arcane-Edit-End
+                    RaiseNetworkEvent(historyMessage, session.Channel); // Arcane-Edit: playerMsg > historyMessage
                 }
             }
 

@@ -1,4 +1,3 @@
-// Arcane-Start: role refreshes must not restore stale permissions
 #nullable enable
 using System.Collections.Concurrent;
 using System.Reflection;
@@ -106,4 +105,3 @@ public class DiscordRoleDbProbe : DispatchProxy
         return targetMethod.Invoke(Inner, args);
     }
 }
-// Arcane-End

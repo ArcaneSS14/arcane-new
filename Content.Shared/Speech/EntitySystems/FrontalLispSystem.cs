@@ -21,7 +21,7 @@ public sealed partial class FrontalLispSystem : RelayAccentSystem<FrontalLispCom
         // handles ex(c), x
         message = RegexUpperEcks.Replace(message, "Ekth"); // Trauma - titlecase
         message = RegexLowerEcks.Replace(message, "ekth");
-        // Arcane-Start: lisp Russian sibilants too
+        // Arcane-Start: Lisp Russian sibilants too
         message = RegexRussian.Replace(message, m => m.Value switch
         {
             "с" => "ш",

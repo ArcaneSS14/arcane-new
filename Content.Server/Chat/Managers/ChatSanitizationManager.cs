@@ -91,7 +91,7 @@ public sealed partial class ChatSanitizationManager : IChatSanitizationManager
         Entry("[':", "chatsan-tearfully-smiles"),
         Entry("('=", "chatsan-tearfully-smiles"),
         Entry("['=", "chatsan-tearfully-smiles"),
-        // Arcane-Start: bare brackets and Russian chat shorthand become emotes
+        // Arcane-Start: Bare brackets and Russian chat shorthand become emotes
         Entry(")", "chatsan-smiles"),
         Entry("))", "chatsan-smiles-widely"),
         Entry("(", "chatsan-frowns"),

@@ -59,7 +59,7 @@ public sealed partial class BarkSystem : EntitySystem
         PlayBark(sourceEntity, ev.Message, ev.Whisper, proto);
     }
 
-    // Arcane-Start: play radio voices globally, including speakers outside the listener's PVS.
+    // Arcane-Start: Play radio voices globally, including speakers outside the listener's PVS.
     private void OnPlayRadioSpeechBark(PlayRadioSpeechBarkEvent ev)
     {
         if (ProtoMan.TryIndex<BarkPrototype>(ev.Voice, out var proto))
@@ -203,7 +203,7 @@ public sealed partial class BarkSystem : EntitySystem
 
         var barksVolume = _cfg.GetCVar(GoobCVars.BarksVolume);
         volume *= barksVolume / 3f;
-        // Arcane-Start: follow the listener's radio volume as well.
+        // Arcane-Start: Follow the listener's radio volume as well.
         if (radio)
             volume *= _cfg.GetCVar(ArcaneCVars.RadioBarkVolume) * 2f;
         // Arcane-End
