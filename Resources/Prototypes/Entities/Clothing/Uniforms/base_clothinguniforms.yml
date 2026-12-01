@@ -26,7 +26,7 @@
     slots: [innerclothing]
     equipSound:
       path: /Audio/Items/jumpsuit_equip.ogg
-  # Arcane-Start: underwear is worn under the jumpsuit (Orion #208)
+  # Arcane-Start: Underwear is worn under the jumpsuit (Orion #208)
   - type: SlotBlock
     slots: UNDERSHIRT, UNDERWEAR
   # Arcane-End
@@ -59,7 +59,7 @@
   - type: Clothing
     slots: [innerclothing]
     femaleMask: UniformTop
-  # Arcane-Start: the underwear stays reachable but hidden under a skirt
+  # Arcane-Start: The underwear stays reachable but hidden under a skirt
   - type: SlotBlock
     slots: UNDERSHIRT
     hiddenSlots: UNDERWEAR
@@ -92,7 +92,7 @@
   - type: Clothing
     slots: [innerclothing]
     femaleMask: UniformTop
-  # Arcane-Start: the underwear stays reachable but hidden under a skirt
+  # Arcane-Start: The underwear stays reachable but hidden under a skirt
   - type: SlotBlock
     slots: UNDERSHIRT
     hiddenSlots: UNDERWEAR
