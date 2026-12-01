@@ -4,6 +4,7 @@ using Content.Medical.Common.CCVar;
 using Content.Medical.Shared.Surgery;
 using Content.Medical.Shared.Surgery.Conditions;
 using Content.Medical.Shared.Surgery.Effects.Step;
+using Content.Arcane.Shared.OfferItem;
 using Content.Arcane.Shared.Surgery.Tools;
 using Content.Medical.Shared.Surgery.Steps;
 using Content.Medical.Shared.Surgery.Steps.Parts;
@@ -83,6 +84,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
             && !HasComp<SurgeryDefibrillatorComponent>(tool)
             && !(TryComp(ent, out RepairableComponent? repairable) && _tool.HasQuality(tool, repairable.QualityNeeded));
         if (args.Handled
+            || IsOffering(user)
             || !CanOperate(ent, user, surgical)
             || !TryGetTargetPart(ent, user, out var part, out var missing))
             return;
@@ -636,6 +638,11 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
     private bool CanUseWithoutTool(EntityUid held)
     {
         return !IsSurgicalTool(held) && !HasComp<OrganComponent>(held) && !HasComp<BodyPartComponent>(held);
+    }
+
+    private bool IsOffering(EntityUid user)
+    {
+        return TryComp(user, out OfferItemComponent? offer) && offer.IsInOfferMode;
     }
 
 

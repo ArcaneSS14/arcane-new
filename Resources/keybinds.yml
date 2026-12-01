@@ -692,7 +692,7 @@ binds:
   type: State
   key: Alt
 # Arcane-End
-# Arcane-Start: posing
+# Arcane-Start: Posing
 - function: TogglePosing
   type: State
   key: R
@@ -715,4 +715,8 @@ binds:
 - function: PosingRotatePositive
   type: State
   key: E
+- function: OfferItem
+  type: State
+  key: H
+  mod1: Control
 # Arcane-End
