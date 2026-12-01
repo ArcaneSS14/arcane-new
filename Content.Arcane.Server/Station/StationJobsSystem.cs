@@ -8,7 +8,7 @@ namespace Content.Arcane.Server.Station;
 /// <summary>
 /// Applies a station's additional job defaults before the core job list is initialized.
 /// </summary>
-public sealed partial class ArcaneStationJobsSystem : EntitySystem
+public sealed partial class StationJobsSystem : EntitySystem
 {
     public override void Initialize()
     {

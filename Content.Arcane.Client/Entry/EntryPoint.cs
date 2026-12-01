@@ -12,7 +12,7 @@ public sealed class EntryPoint : GameClient
     public override void PreInit()
     {
         Dependencies.Register<JoinQueueManager>();
-        ClientArcaneContentIoC.Register(Dependencies);
+        ClientContentIoC.Register(Dependencies);
     }
 
     public override void Init()

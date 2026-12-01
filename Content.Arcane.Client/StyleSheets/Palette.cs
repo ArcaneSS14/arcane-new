@@ -3,7 +3,7 @@ using Content.Arcane.Shared.DiscordRoles;
 
 namespace Content.Arcane.Client.StyleSheets;
 
-public static class ArcanePalette
+public static class Palette
 {
     public const string DefaultThemeId = "default";
     public const string GoldThemeId = "gold";
@@ -95,11 +95,11 @@ public static class ArcanePalette
         Text: Color.FromHex("#9ADFED"),
         TextDark: Color.FromHex("#67B7C8"));
 
-    public static readonly ArcaneTheme DefaultTheme = new(
+    public static readonly Theme DefaultTheme = new(
         DefaultThemeId, "ui-lobby-theme-default", null,
         Primary, Secondary, Buttons, Highlight, NeonOutline);
 
-    public static readonly ArcaneTheme GoldTheme = new(
+    public static readonly Theme GoldTheme = new(
         GoldThemeId, "ui-lobby-theme-gold", DiscordRole.SponsorTier2,
         Primary with
         {
@@ -155,7 +155,7 @@ public static class ArcanePalette
         },
         Color.FromHex("#E8BE69"));
 
-    public static readonly ArcaneTheme CosmosTheme = new(
+    public static readonly Theme CosmosTheme = new(
         CosmosThemeId, "ui-lobby-theme-cosmos", DiscordRole.SponsorTier2,
         Primary with
         {
@@ -211,5 +211,5 @@ public static class ArcanePalette
         },
         Color.FromHex("#AC97DD"));
 
-    public static readonly IReadOnlyList<ArcaneTheme> Themes = [DefaultTheme, GoldTheme, CosmosTheme];
+    public static readonly IReadOnlyList<Theme> Themes = [DefaultTheme, GoldTheme, CosmosTheme];
 }

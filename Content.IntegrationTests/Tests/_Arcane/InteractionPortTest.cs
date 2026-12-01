@@ -9,7 +9,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
-public sealed class ArcaneInteractionPortTest : GameTest
+public sealed class InteractionPortTest : GameTest
 {
     private static readonly ProtoId<TagPrototype> Skirt = "Skirt";
 

@@ -15,7 +15,7 @@ namespace Content.Arcane.Server.Invisibility;
 ///     grants <see cref="ArcaneInvisibilityComponent"/> via its <c>onAdd</c>, then play the
 ///     materialization effect.
 /// </summary>
-public sealed partial class ArcaneArrivalSystem : EntitySystem
+public sealed partial class ArrivalSystem : EntitySystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private BodySystem _body = default!;
@@ -40,8 +40,8 @@ public sealed partial class ArcaneArrivalSystem : EntitySystem
 
         ImplantHeart(args.Spawned, marker.OrganProto, marker.OrganSlot);
 
-        // Defense in depth: even if the implant somehow missed the slot, an expanding
-        // arrival should still be invisible. Cutting the heart out removes the component.
+        // Keep the role invisible if heart insertion fails.
+        // Removing an implanted heart removes its invisibility component.
         EnsureComp<ArcaneInvisibilityComponent>(args.Spawned);
 
         Spawn(AppearEffect, _transform.GetMapCoordinates(args.Spawned));

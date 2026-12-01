@@ -181,13 +181,13 @@ public sealed partial class CustomizationTab : Control
 
     private static List<OptionDropDownCVar<string>.ValueOption> GetThemeOptions()
     {
-        var themes = IoCManager.Resolve<IUserInterfaceManager>().GetUIController<ArcaneThemeUIController>();
+        var themes = IoCManager.Resolve<IUserInterfaceManager>().GetUIController<ThemeUIController>();
         var options = new List<OptionDropDownCVar<string>.ValueOption>
         {
-            new(ArcaneThemeUIController.StockThemeId, Loc.GetString("ui-theme-nanotrasen")),
+            new(ThemeUIController.StockThemeId, Loc.GetString("ui-theme-nanotrasen")),
         };
 
-        foreach (var theme in ArcanePalette.Themes)
+        foreach (var theme in Palette.Themes)
         {
             var name = Loc.GetString(theme.NameLocId);
             options.Add(new(theme.Id, themes.CanUse(theme) ? name : Loc.GetString("ui-theme-locked", ("theme", name))));

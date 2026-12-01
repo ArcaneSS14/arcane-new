@@ -3,7 +3,7 @@ using Content.Arcane.Shared.DiscordRoles;
 
 namespace Content.Arcane.Client.StyleSheets;
 
-public sealed record ArcaneTheme(
+public sealed record Theme(
     string Id,
     string NameLocId,
     DiscordRole? RequiredRole,
