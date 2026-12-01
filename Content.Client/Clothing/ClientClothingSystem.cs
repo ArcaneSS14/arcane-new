@@ -48,7 +48,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         {"pocket1", "POCKET1"},
         {"pocket2", "POCKET2"},
         {"suitstorage", "SUITSTORAGE"},
-        // Arcane-Start: underwear slots (Orion #208)
+        // Arcane-Start: Underwear slots (Orion #208)
         {"earsright", "EARSRIGHT"},
         {"underwear", "UNDERWEAR"},
         {"undershirt", "UNDERSHIRT"},

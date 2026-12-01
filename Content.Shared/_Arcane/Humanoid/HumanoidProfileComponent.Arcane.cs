@@ -1,4 +1,3 @@
-// Arcane-Start
 using Content.Arcane.Common.Preferences;
 
 namespace Content.Shared.Humanoid;
@@ -11,4 +10,3 @@ public sealed partial class HumanoidProfileComponent
     [DataField, AutoNetworkedField]
     public CharacterCustomization Customization = new();
 }
-// Arcane-End
