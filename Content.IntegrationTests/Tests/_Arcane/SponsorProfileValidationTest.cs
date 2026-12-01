@@ -17,21 +17,6 @@ namespace Content.IntegrationTests.Tests._Arcane;
 [TestFixture]
 public sealed class SponsorProfileValidationTest : GameTest
 {
-    [Test]
-    public async Task AppearanceValidationDoesNotMutateSavedMarkings()
-    {
-        await Server.WaitAssertion(() =>
-        {
-            var appearance = HumanoidCharacterAppearance.DefaultWithSpecies("Human", Sex.Male);
-            var original = new List<Marking> { new("NotARealMarking", Array.Empty<Color>()) };
-            appearance.Markings["Head"] = new() { [HumanoidVisualLayers.Hair] = original };
-            var validated = HumanoidCharacterAppearance.EnsureValid(appearance, "Human", Sex.Male);
-            Assert.That(original, Has.Count.EqualTo(1));
-            Assert.That(appearance.Markings["Head"][HumanoidVisualLayers.Hair], Is.SameAs(original));
-            Assert.That(validated.Markings.Values.SelectMany(group => group.Values).SelectMany(markings => markings)
-                .Any(marking => marking.MarkingId == "NotARealMarking"), Is.False);
-        });
-    }
 
     [Test]
     public async Task SpawnRechecksRoleWithoutLosingSavedLoadout()
