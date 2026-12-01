@@ -1,4 +1,3 @@
-// Arcane-Start: duplicate synthesis must not delay unrelated requests
 #nullable enable
 using System.Net;
 using System.Net.Sockets;
@@ -72,4 +71,3 @@ public sealed class TtsConcurrencyTest : GameTest
         }
     }
 }
-// Arcane-End

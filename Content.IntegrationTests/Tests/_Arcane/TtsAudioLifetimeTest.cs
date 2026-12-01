@@ -1,4 +1,3 @@
-// Arcane-Start: verify TTS stream ownership across playback and cancellation
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -63,4 +62,3 @@ public sealed class TtsAudioLifetimeTest : GameTest
         });
     }
 }
-// Arcane-End

@@ -1,4 +1,3 @@
-// Arcane-Start: enforce the configured per-session preview limit
 using System.Collections;
 using System.Net;
 using System.Net.Sockets;
@@ -68,4 +67,3 @@ public sealed class TtsPreviewRateLimitTest : GameTest
         }
     }
 }
-// Arcane-End
