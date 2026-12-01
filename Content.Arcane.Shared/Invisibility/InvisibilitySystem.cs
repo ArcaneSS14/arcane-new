@@ -3,7 +3,7 @@ using Content.Shared.Humanoid;
 
 namespace Content.Arcane.Shared.Invisibility;
 
-public sealed partial class SharedArcaneInvisibilitySystem : EntitySystem
+public sealed partial class InvisibilitySystem : EntitySystem
 {
     public override void Initialize()
     {
