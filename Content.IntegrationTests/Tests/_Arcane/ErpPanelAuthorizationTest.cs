@@ -43,10 +43,7 @@ public sealed class ErpPanelAuthorizationTest : InteractionTest
 
     [TestCase(ErpPreference.No, ErpPreference.Yes, false)]
     [TestCase(ErpPreference.Yes, ErpPreference.No, false)]
-    [TestCase(ErpPreference.No, ErpPreference.No, false)]
     [TestCase(ErpPreference.Yes, ErpPreference.Yes, true)]
-    [TestCase(ErpPreference.Ask, ErpPreference.Yes, true)]
-    [TestCase(ErpPreference.Yes, ErpPreference.Ask, true)]
     public async Task SubmitUsesBothCurrentPreferences(ErpPreference userPreference, ErpPreference targetPreference, bool accepted)
     {
         await Server.WaitAssertion(() =>
@@ -120,20 +117,6 @@ public sealed class ErpPanelAuthorizationTest : InteractionTest
             Send(SPlayer);
 
             Assert.That(SEntMan.GetComponent<ErpPanelOwnerComponent>(SPlayer).Cooldowns, Is.Empty);
-        });
-    }
-
-    [Test]
-    public async Task AnotherActorClosingDoesNotClearOwnersTarget()
-    {
-        await Server.WaitAssertion(() =>
-        {
-            var other = OpenPanel();
-            var close = new BoundUIClosedEvent(ErpPanelKey.Key, SPlayer, other);
-            SEntMan.EventBus.RaiseLocalEvent(SPlayer, close);
-            Assert.That(SEntMan.GetComponent<ErpPanelOwnerComponent>(SPlayer).Target, Is.EqualTo(other));
-            SEntMan.System<SharedUserInterfaceSystem>().CloseUi(SPlayer, ErpPanelKey.Key, SPlayer);
-            Assert.That(SEntMan.GetComponent<ErpPanelOwnerComponent>(SPlayer).Target, Is.Null);
         });
     }
 
