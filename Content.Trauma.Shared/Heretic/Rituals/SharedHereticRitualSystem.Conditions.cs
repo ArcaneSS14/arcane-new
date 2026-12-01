@@ -211,7 +211,6 @@ public abstract partial class SharedHereticRitualSystem
             return;
         }
 
-        args.Result = !HasComp<Content.Arcane.Common.Antagonists.HereticSacrificedComponent>(ent) &&
-            IsSacrificeTarget((mind, heretic), ent); // Arcane
+        args.Result = IsSacrificeTarget((mind, heretic), ent);
     }
 }
