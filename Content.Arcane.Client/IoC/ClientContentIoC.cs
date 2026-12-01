@@ -1,11 +1,11 @@
+using Content.Arcane.Client.DiscordRoles;
+using Content.Arcane.Client.Sponsor;
 using Content.Arcane.Common.Sponsors;
-using Content.Arcane.Server.DiscordRoles;
-using Content.Arcane.Server.Sponsor;
 using Content.Arcane.Shared.DiscordRoles;
 
-namespace Content.Arcane.Server.IoC;
+namespace Content.Arcane.Client.IoC;
 
-internal static class ServerArcaneContentIoC
+internal static class ClientContentIoC
 {
     internal static void Register(IDependencyCollection instance)
     {
