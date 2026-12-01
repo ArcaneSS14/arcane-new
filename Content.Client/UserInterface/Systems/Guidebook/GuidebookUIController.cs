@@ -208,7 +208,7 @@ public sealed partial class GuidebookUIController : UIController, IOnStateEntere
         }
         var changed = _guideWindow.UpdateGuides(guides, rootEntries, forceRoot, selected);
 
-        // Arcane-Edit-Start: the workspace restores the expansion state per category
+        // Arcane-Edit-Start: The workspace restores the expansion state per category
         // // Expand up to depth-2.
         // if (changed)
         // {

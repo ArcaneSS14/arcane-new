@@ -153,10 +153,10 @@ public sealed partial class AdminLogManager
 
         query = filter.DateOrder switch
         {
-            // Arcane-Edit-Start: order by date, round and log ID
+            // Arcane-Start: Order by date, round and log ID
             DateOrder.Ascending => query.OrderBy(log => log.Date).ThenBy(log => log.RoundId).ThenBy(log => log.Id),
             DateOrder.Descending => query.OrderByDescending(log => log.Date).ThenByDescending(log => log.RoundId).ThenByDescending(log => log.Id),
-            // Arcane-Edit-End
+            // Arcane-End
             _ => throw new ArgumentOutOfRangeException(nameof(filter),
                 $"Unknown {nameof(DateOrder)} value {filter.DateOrder}")
         };

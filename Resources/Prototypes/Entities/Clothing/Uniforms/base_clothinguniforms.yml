@@ -26,10 +26,9 @@
     slots: [innerclothing]
     equipSound:
       path: /Audio/Items/jumpsuit_equip.ogg
-  # Arcane-Start: underwear is worn under the jumpsuit (Orion #208)
+  # Underwear is worn under the jumpsuit (Orion #208)
   - type: SlotBlock
-    slots: UNDERSHIRT, UNDERWEAR, PLUG
-  # Arcane-End
+    slots: UNDERSHIRT, UNDERWEAR, PLUG # Arcane-Edit: UNDERSHIRT, UNDERWEAR > UNDERSHIRT, UNDERWEAR, PLUG
   - type: ToolRefinable
     refineResult:
     - id: MaterialCloth1
@@ -59,12 +58,12 @@
   - type: Clothing
     slots: [innerclothing]
     femaleMask: UniformTop
-  # Arcane-Start: the underwear stays reachable but hidden under a skirt
+  # The underwear stays reachable but hidden under a skirt
   - type: SlotBlock
-    slots: UNDERSHIRT, PLUG
-    hiddenSlots: UNDERWEAR
-  # Arcane-End
-  # Arcane-Start: skirt tags belong to skirt bases
+    slots: UNDERSHIRT, PLUG # Arcane-Edit: UNDERSHIRT > UNDERSHIRT, PLUG
+    hiddenSlots: UNDERWEAR # Arcane
+  # Arcane-Start
+  # Skirt tags belong to skirt bases
   - type: Tag
     tags:
     - ClothMade
@@ -100,11 +99,10 @@
   - type: Clothing
     slots: [innerclothing]
     femaleMask: UniformTop
-  # Arcane-Start: the underwear stays reachable but hidden under a skirt
+  # The underwear stays reachable but hidden under a skirt
   - type: SlotBlock
-    slots: UNDERSHIRT, PLUG
-    hiddenSlots: UNDERWEAR
-  # Arcane-End
+    slots: UNDERSHIRT, PLUG # Arcane-Edit: UNDERSHIRT > UNDERSHIRT, PLUG
+    hiddenSlots: UNDERWEAR # Arcane
   - type: Tag # Goob - add Skirt tag
     tags:
     - Skirt

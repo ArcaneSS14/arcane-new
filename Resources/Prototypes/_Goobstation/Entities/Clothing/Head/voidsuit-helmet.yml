@@ -209,7 +209,7 @@
     color: white
     radius: 7
     energy: 5
-  # Arcane-Edit-Start: the Arcane sprite has no light overlay
+  # Arcane-Edit-Start: The Arcane sprite has no light overlay
   # - type: ToggleableVisuals
   #   clothingVisuals:
   #     head:

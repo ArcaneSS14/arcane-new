@@ -38,7 +38,7 @@ namespace Content.Shared.Construction
                         ("requiredElement", name))); // Trauma - remove Loc.GetString it's an entity prototype
                 }
 
-                // Arcane-Start: list the stock parts too
+                // Arcane-Start: List the stock parts too
                 foreach (var (part, amount) in component.PartRequirements)
                 {
                     var partProto = ProtoMan.Index(part);

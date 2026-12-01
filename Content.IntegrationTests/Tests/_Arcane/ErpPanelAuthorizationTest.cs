@@ -1,4 +1,3 @@
-// Arcane-Start
 using Content.Arcane.Common.Preferences;
 using Content.Arcane.Shared.ERP;
 using Content.Arcane.Shared.ErpPanel;
@@ -146,4 +145,3 @@ public sealed class ErpPanelAuthorizationTest : InteractionTest
         });
     }
 }
-// Arcane-End
