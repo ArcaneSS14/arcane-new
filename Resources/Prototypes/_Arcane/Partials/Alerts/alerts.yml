@@ -1,4 +1,0 @@
-- type: alertOrder
-  id: BaseAlertOrder
-  order:
-  - alertType: Offer
