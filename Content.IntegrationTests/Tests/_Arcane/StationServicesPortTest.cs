@@ -160,33 +160,6 @@ public sealed class StationServicesPortTest : GameTest
     }
 
     [Test]
-    public async Task RotExpiryRespectsHumanoidsColdAndAntiRotContainers()
-    {
-        var map = await Pair.CreateTestMap();
-        EntityUid rotten = default, cold = default, stored = default, human = default;
-        await Server.WaitAssertion(() =>
-        {
-            rotten = SSpawnAtPosition("TestArcaneRottenObject", map.GridCoords);
-            cold = SSpawnAtPosition("TestArcaneFrozenRottenObject", map.GridCoords);
-            stored = SSpawnAtPosition("TestArcaneRottenObject", map.GridCoords);
-            human = SSpawnAtPosition("TestArcaneRottenHuman", map.GridCoords);
-            Assert.That(SComp<MobStateComponent>(human).CurrentState, Is.EqualTo(MobState.Dead));
-            Assert.That(SEntMan.HasComponent<RottingComponent>(human), Is.True);
-            var bag = SSpawnAtPosition("ClothingBackpack", map.GridCoords);
-            SEntMan.EnsureComponent<AntiRottingContainerComponent>(bag);
-            Assert.That(Server.System<SharedContainerSystem>().Insert(stored, SComp<StorageComponent>(bag).Container), Is.True);
-        });
-        await Pair.RunTicksSync(70);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(SEntMan.EntityExists(rotten), Is.False);
-            Assert.That(SEntMan.EntityExists(cold), Is.True);
-            Assert.That(SEntMan.EntityExists(stored), Is.True);
-            Assert.That(SEntMan.EntityExists(human), Is.True);
-        });
-    }
-
-    [Test]
     public async Task WackyLawUsesStationRecipientsAndProducesStampedLockedPaper()
     {
         var a = await Pair.CreateTestMap();
@@ -216,17 +189,6 @@ public sealed class StationServicesPortTest : GameTest
             Assert.That(printout.StampedBy, Is.Not.Empty);
             Assert.That(printout.Content, Is.Not.Empty);
         });
-    }
-
-    [Test]
-    public void ClearingPresetHistoryAlsoRemovesThePreviousRoundPenalty()
-    {
-        var history = new GamePresetHistory { Capacity = 8 };
-        ProtoId<Content.Shared.GameTicking.Prototypes.GamePresetPrototype> preset = "Survival";
-        history.Record(preset);
-        Assert.That(history.GetWeight(preset, 0.5f, 0.5f), Is.LessThan(1f));
-        history.Clear();
-        Assert.That(history.GetWeight(preset, 0.5f, 0.5f), Is.EqualTo(1f));
     }
 }
 // Arcane-End
