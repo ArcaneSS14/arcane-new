@@ -7,9 +7,9 @@ using static Content.Client.Stylesheets.StylesheetHelpers;
 
 namespace Content.Arcane.Client.StyleSheets.Sheetlets;
 
-public sealed class ArcaneDetailExaminableSheetlet : Sheetlet<ArcaneStylesheet>
+public sealed class DetailExaminableSheetlet : Sheetlet<Stylesheet>
 {
-    public override StyleRule[] GetRules(ArcaneStylesheet sheet, object config)
+    public override StyleRule[] GetRules(Stylesheet sheet, object config)
     {
         var softBorder = sheet.PrimaryPalette.Base.WithAlpha(0.48f);
         var strongBorder = sheet.PrimaryPalette.Base.WithAlpha(0.68f);
@@ -21,12 +21,12 @@ public sealed class ArcaneDetailExaminableSheetlet : Sheetlet<ArcaneStylesheet>
 
         return
         [
-            E<PanelContainer>().Class(ArcaneStyleClass.DetailSurface).Panel(surface),
-            E<PanelContainer>().Class(ArcaneStyleClass.DetailSidebar).Panel(sidebar),
-            E<PanelContainer>().Class(ArcaneStyleClass.DetailContent).Panel(content),
-            E<PanelContainer>().Class(ArcaneStyleClass.DetailPreview).Panel(preview),
+            E<PanelContainer>().Class(StyleClass.DetailSurface).Panel(surface),
+            E<PanelContainer>().Class(StyleClass.DetailSidebar).Panel(sidebar),
+            E<PanelContainer>().Class(StyleClass.DetailContent).Panel(content),
+            E<PanelContainer>().Class(StyleClass.DetailPreview).Panel(preview),
             E<StripeBack>()
-                .Class(ArcaneStyleClass.DetailStripe)
+                .Class(StyleClass.DetailStripe)
                 .Prop(StripeBack.StylePropertyBackground, stripe),
         ];
     }

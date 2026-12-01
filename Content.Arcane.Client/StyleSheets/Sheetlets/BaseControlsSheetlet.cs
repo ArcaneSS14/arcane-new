@@ -12,9 +12,11 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using static Content.Client.Stylesheets.StylesheetHelpers;
 
+using BaseStyleClass = Content.Client.Stylesheets.StyleClass;
+
 namespace Content.Arcane.Client.StyleSheets.Sheetlets;
 
-public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
+public sealed class BaseControlsSheetlet : Sheetlet<Stylesheet>
 {
     private static readonly (string StyleClass, Color Color)[] DepartmentButtonColors =
     [
@@ -33,11 +35,11 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
         ("ButtonColorAntagonistDepartment", Color.FromHex("#B85A63")),
     ];
 
-    public override StyleRule[] GetRules(ArcaneStylesheet sheet, object config)
+    public override StyleRule[] GetRules(Stylesheet sheet, object config)
     {
         var buttonTexture = sheet.GetTextureOr(new("button.svg.96dpi.png"), NanotrasenStylesheet.TextureRoot);
         var buttonBorderTexture = sheet.GetTextureOr(new("button_bordered.svg.96dpi.png"),
-            ArcaneStylesheet.TextureRoot);
+            Stylesheet.TextureRoot);
         var buttonBorder = sheet.PrimaryPalette.Base.WithAlpha(0.62f);
         var modulatedPanel = StrictBox(Color.White, buttonBorder, 1, 0, 0);
         var modulatedPanelOpenLeft = StrictBox(Color.White, buttonBorder,
@@ -105,12 +107,12 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
                 .Prop(Slider.StylePropertyFill, sliderFill)
                 .Prop(Slider.StylePropertyForeground, sliderOutline)
                 .Prop(Slider.StylePropertyGrabber, sliderGrabber),
-            E<PanelContainer>().Class(StyleClass.PanelLight).Panel(panelLight),
-            E<PanelContainer>().Class(StyleClass.PanelDark).Panel(panelDark),
+            E<PanelContainer>().Class(BaseStyleClass.PanelLight).Panel(panelLight),
+            E<PanelContainer>().Class(BaseStyleClass.PanelDark).Panel(panelDark),
             E<PanelContainer>().Class("BackgroundDark").Panel(panelDarker),
-            E().Class(StyleClass.BackgroundPanel).Panel(modulatedPanel),
-            E().Class(StyleClass.BackgroundPanelOpenLeft).Panel(modulatedPanelOpenLeft),
-            E().Class(StyleClass.BackgroundPanelOpenRight).Panel(modulatedPanelOpenRight),
+            E().Class(BaseStyleClass.BackgroundPanel).Panel(modulatedPanel),
+            E().Class(BaseStyleClass.BackgroundPanelOpenLeft).Panel(modulatedPanelOpenLeft),
+            E().Class(BaseStyleClass.BackgroundPanelOpenRight).Panel(modulatedPanelOpenRight),
             E<PanelContainer>().Class(OptionButton.StyleClassOptionsBackground).Panel(panelDarker),
             E<ItemList>()
                 .Prop(ItemList.StylePropertyBackground, itemListBackground)
@@ -129,9 +131,9 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
                 .Modulate(sheet.HighlightPalette.TextDark),
 
             E().Class(DefaultWindow.StyleClassWindowPanel).Panel(windowPanel),
-            E().Class(StyleClass.BorderedWindowPanel).Panel(windowPanel),
+            E().Class(BaseStyleClass.BorderedWindowPanel).Panel(windowPanel),
             E().Class(DefaultWindow.StyleClassWindowHeader).Panel(windowHeader),
-            E().Class(StyleClass.AlertWindowHeader).Panel(alertHeader),
+            E().Class(BaseStyleClass.AlertWindowHeader).Panel(alertHeader),
             E<PanelContainer>().Class(ContextMenuPopup.StyleClassContextMenuPopup).Panel(contextMenuPanel),
             E<NanoHeading>().ParentOf(E<PanelContainer>()).Panel(windowHeader),
             E<Label>()
@@ -142,7 +144,7 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
                 .Class("FancyWindowTitle")
                 .Font(sheet.BaseFont.GetFont(14, FontKind.Bold))
                 .FontColor(sheet.HighlightPalette.Text),
-            E<PanelContainer>().Class(StyleClass.TooltipPanel).Panel(tooltip).Modulate(Color.White),
+            E<PanelContainer>().Class(BaseStyleClass.TooltipPanel).Panel(tooltip).Modulate(Color.White),
             E<Tooltip>().Prop(Tooltip.StylePropertyPanel, tooltip),
             E<TextureButton>()
                 .Class(DefaultWindow.StyleClassWindowCloseButton)
@@ -177,11 +179,11 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
             E<HScrollBar>().PseudoHovered().Prop(ScrollBar.StylePropertyGrabber, scrollbarHovered),
             E<HScrollBar>().PseudoPressed().Prop(ScrollBar.StylePropertyGrabber, scrollbarPressed),
 
-            E<Label>().Class(StyleClass.LabelSubText).FontColor(sheet.SecondaryPalette.TextDark),
-            E<Label>().Class(StyleClass.LabelWeak).FontColor(sheet.SecondaryPalette.TextDark),
-            E<Label>().Class(StyleClass.LabelHeading).FontColor(sheet.HighlightPalette.Text),
-            E<Label>().Class(StyleClass.LabelHeadingBigger).FontColor(sheet.HighlightPalette.Text),
-            E<Label>().Class(StyleClass.LabelKeyText).FontColor(sheet.HighlightPalette.Text),
+            E<Label>().Class(BaseStyleClass.LabelSubText).FontColor(sheet.SecondaryPalette.TextDark),
+            E<Label>().Class(BaseStyleClass.LabelWeak).FontColor(sheet.SecondaryPalette.TextDark),
+            E<Label>().Class(BaseStyleClass.LabelHeading).FontColor(sheet.HighlightPalette.Text),
+            E<Label>().Class(BaseStyleClass.LabelHeadingBigger).FontColor(sheet.HighlightPalette.Text),
+            E<Label>().Class(BaseStyleClass.LabelKeyText).FontColor(sheet.HighlightPalette.Text),
         };
 
         rules.AddRange(TexturedButtonStateRules(buttonTexture, buttonBorderTexture, Button,
@@ -197,24 +199,24 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
         rules.AddRange(TexturedButtonStateRules(
             buttonTexture,
             buttonBorderTexture,
-            () => E<MenuButton>().Class(StyleClass.Negative),
+            () => E<MenuButton>().Class(BaseStyleClass.Negative),
             sheet.NegativePalette,
             sheet.NegativePalette.Base,
             8,
             4));
         rules.AddRange(TexturedButtonStateRules(buttonTexture, buttonBorderTexture,
-            () => Button().Class(StyleClass.Positive), sheet.PositivePalette, sheet.PositivePalette.Base));
+            () => Button().Class(BaseStyleClass.Positive), sheet.PositivePalette, sheet.PositivePalette.Base));
         rules.AddRange(TexturedButtonStateRules(buttonTexture, buttonBorderTexture,
-            () => Button().Class(StyleClass.Negative), sheet.NegativePalette, sheet.NegativePalette.Base));
+            () => Button().Class(BaseStyleClass.Negative), sheet.NegativePalette, sheet.NegativePalette.Base));
         rules.AddRange(TexturedButtonStateRules(buttonTexture, buttonBorderTexture,
-            () => Button().Class(StyleClass.ButtonSmall), sheet.ButtonPalette, sheet.AccentColor, 8, 2));
+            () => Button().Class(BaseStyleClass.ButtonSmall), sheet.ButtonPalette, sheet.AccentColor, 8, 2));
 
         AddComposedButtonRules(rules, buttonTexture, buttonBorderTexture, Button, sheet.ButtonPalette,
             sheet.AccentColor);
         AddComposedButtonRules(rules, buttonTexture, buttonBorderTexture,
-            () => Button().Class(StyleClass.Positive), sheet.PositivePalette, sheet.PositivePalette.Base);
+            () => Button().Class(BaseStyleClass.Positive), sheet.PositivePalette, sheet.PositivePalette.Base);
         AddComposedButtonRules(rules, buttonTexture, buttonBorderTexture,
-            () => Button().Class(StyleClass.Negative), sheet.NegativePalette, sheet.NegativePalette.Base);
+            () => Button().Class(BaseStyleClass.Negative), sheet.NegativePalette, sheet.NegativePalette.Base);
         AddComposedButtonRules(rules, buttonTexture, buttonBorderTexture, () => E<MenuButton>(),
             sheet.ButtonPalette, sheet.AccentColor, 8, 4);
 
@@ -317,7 +319,7 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
         rules.AddRange(TexturedButtonStateRules(
             texture,
             borderTexture,
-            () => selector().Class(StyleClass.ButtonOpenLeft),
+            () => selector().Class(BaseStyleClass.ButtonOpenLeft),
             palette,
             outlineColor,
             horizontalContentMargin,
@@ -326,7 +328,7 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
         rules.AddRange(TexturedButtonStateRules(
             texture,
             borderTexture,
-            () => selector().Class(StyleClass.ButtonOpenRight),
+            () => selector().Class(BaseStyleClass.ButtonOpenRight),
             palette,
             outlineColor,
             horizontalContentMargin,
@@ -335,7 +337,7 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
         rules.AddRange(TexturedButtonStateRules(
             texture,
             borderTexture,
-            () => selector().Class(StyleClass.ButtonOpenBoth),
+            () => selector().Class(BaseStyleClass.ButtonOpenBoth),
             palette,
             outlineColor,
             horizontalContentMargin,
@@ -344,7 +346,7 @@ public sealed class ArcaneBaseControlsSheetlet : Sheetlet<ArcaneStylesheet>
         rules.AddRange(TexturedButtonStateRules(
             texture,
             borderTexture,
-            () => selector().Class(StyleClass.ButtonSquare),
+            () => selector().Class(BaseStyleClass.ButtonSquare),
             palette,
             outlineColor,
             horizontalContentMargin,
