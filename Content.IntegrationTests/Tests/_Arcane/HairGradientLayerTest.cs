@@ -1,8 +1,8 @@
-// Arcane-Start: gradient color and displacement layer lifecycle
 using Content.Arcane.Common.Preferences;
 using Content.Client.Body;
 using Content.Client.DisplacementMap;
-using Content.Client.Humanoid;
+using Content.Arcane.Client.Humanoid;
+using Content.Arcane.Common.Humanoid;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
@@ -51,7 +51,8 @@ public sealed class HairGradientLayerTest : GameTest
 
             var oldShader = ((SpriteComponent.Layer) sprite[index]).Shader;
             profile.Customization = new CharacterCustomization { HairGradientEnabled = true, HairGradientColors = [Color.Red, Color.Blue] };
-            gradients.OnHairLayer(mob, key, rsi);
+            var hairLayer = new HairMarkingLayerAppliedEvent(key, rsi);
+            CEntMan.EventBus.RaiseLocalEvent(mob, ref hairLayer);
             var layer = (SpriteComponent.Layer) sprite[index];
             var gradientShader = layer.Shader;
             Assert.That(gradientShader, Is.Not.Null);
@@ -82,4 +83,3 @@ public sealed class HairGradientLayerTest : GameTest
         });
     }
 }
-// Arcane-End

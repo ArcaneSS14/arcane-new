@@ -5,7 +5,7 @@
   name: PDA
   description: Personal Data Assistant.
   components:
-  # Arcane-Start: skins and screens, see _Arcane pda_skins.yml
+  # Arcane-Start: Skins and screens, see _Arcane pda_skins.yml
   - type: PdaScreen
     programScreens:
       NotekeeperCartridge: accounting

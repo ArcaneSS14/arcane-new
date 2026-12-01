@@ -1,4 +1,3 @@
-// Arcane-Start: access to a worn inhibitor still requires an able, unobstructed user
 using System.Linq;
 using Content.Arcane.Server.AggressionInhibitor.Systems;
 using Content.Arcane.Shared.AggressionInhibitor.Components;
@@ -82,4 +81,3 @@ public sealed class InhibitorAccessTest : GameTest
         });
     }
 }
-// Arcane-End

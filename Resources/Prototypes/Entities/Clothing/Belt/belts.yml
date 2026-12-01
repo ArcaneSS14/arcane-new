@@ -88,7 +88,7 @@
     whitelist:
       tags:
         - ShellShotgun
-    # Arcane-Edit-Start: capacity 14 > grid 0,0,6,2
+    # Arcane-Edit-Start: Capacity 14 > grid 0,0,6,2
     grid:
     - 0,0,6,2
     # Arcane-Edit-End

@@ -1,4 +1,3 @@
-// Arcane-Start: a mounted TTS resource root must remain readable after shutdown
 using System.Reflection;
 using Content.Arcane.Client.TTS;
 using Content.IntegrationTests.Fixtures;
@@ -42,4 +41,3 @@ public sealed class TtsResourceRootLifecycleTest : GameTest
         Assert.That(resources.ContentFileExists(prefix / "missing.ogg"), Is.False);
     }
 }
-// Arcane-End

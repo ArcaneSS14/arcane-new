@@ -83,12 +83,12 @@ namespace Content.Client.Administration.UI.Bwoink
             if (!Visible)
                 Unread++;
 
-            // Arcane-Edit-Start
+            // Arcane-Start
             if (!_historyLoaded)
                 _liveMessages.Add(message);
 
             AddLine(message.SentAt, message.Text, message.RoundId);
-            // Arcane-Edit-End
+            // Arcane-End
         }
 
         // Arcane-Start

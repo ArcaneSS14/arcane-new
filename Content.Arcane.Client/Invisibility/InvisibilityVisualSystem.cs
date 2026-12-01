@@ -1,4 +1,4 @@
-using Content.Client.Humanoid;
+using Content.Arcane.Client.Humanoid;
 using Content.Shared.Body;
 using Content.Arcane.Shared.Invisibility;
 using Content.Shared.Humanoid;

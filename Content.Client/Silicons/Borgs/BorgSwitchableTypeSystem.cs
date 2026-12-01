@@ -69,7 +69,7 @@ public sealed partial class BorgSwitchableTypeSystem : SharedBorgSwitchableTypeS
         {
             _borgSystem.SetMindStates(
                 (entity.Owner, chassis),
-                // Arcane-Edit-Start: use subtype overrides when present
+                // Arcane-Edit-Start: Use subtype overrides when present
                 subtypePrototype.Visuals.HasMindState ?? prototype.SpriteHasMindState,
                 subtypePrototype.Visuals.NoMindState ?? prototype.SpriteNoMindState);
                 // Arcane-Edit-End
@@ -82,7 +82,7 @@ public sealed partial class BorgSwitchableTypeSystem : SharedBorgSwitchableTypeS
         }
 
         base.UpdateEntityAppearance(entity, prototype, subtypePrototype); // Goob - add subtype
-        // Arcane-Start: restore resting visuals after a subtype change
+        // Arcane-Start: Restore resting visuals after a subtype change
         var arcaneVisualsUpdated = new Content.Arcane.Common.SiliconStanding.BorgVisualsUpdatedEvent();
         RaiseLocalEvent(entity, ref arcaneVisualsUpdated);
         // Arcane-End
