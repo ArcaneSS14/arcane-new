@@ -8,7 +8,7 @@ using Robust.Shared.Containers;
 
 namespace Content.Arcane.Client.Clothing.Systems;
 
-public sealed partial class ArcaneItemClothingVisualsSystem : EntitySystem
+public sealed partial class ItemClothingVisualsSystem : EntitySystem
 {
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private SharedContainerSystem _container = default!;

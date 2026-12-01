@@ -17,7 +17,7 @@ namespace Content.Arcane.Client.StyleSheets;
 /// player's Discord roles allow them.
 /// </summary>
 [UsedImplicitly]
-public sealed partial class ArcaneThemeUIController : UIController
+public sealed partial class ThemeUIController : UIController
 {
     public const string StockThemeId = "nanotrasen";
 
@@ -27,7 +27,7 @@ public sealed partial class ArcaneThemeUIController : UIController
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private DiscordRoleManager _roles = default!;
 
-    private readonly Dictionary<string, Stylesheet> _built = new();
+    private readonly Dictionary<string, Robust.Client.UserInterface.Stylesheet> _built = new();
 
     public override void Initialize()
     {
@@ -38,7 +38,7 @@ public sealed partial class ArcaneThemeUIController : UIController
         _state.OnStateChanged += _ => Refresh();
     }
 
-    public bool CanUse(ArcaneTheme theme)
+    public bool CanUse(Theme theme)
     {
         if (theme.RequiredRole is not { } role)
             return true;
@@ -53,8 +53,8 @@ public sealed partial class ArcaneThemeUIController : UIController
             return;
 
         var requested = _cfg.GetCVar(ArcaneCVars.UiTheme);
-        ArcaneTheme? selected = null;
-        foreach (var theme in ArcanePalette.Themes)
+        Theme? selected = null;
+        foreach (var theme in Palette.Themes)
         {
             if (theme.Id == requested && CanUse(theme))
                 selected = theme;
@@ -68,7 +68,7 @@ public sealed partial class ArcaneThemeUIController : UIController
 
         if (!_built.TryGetValue(selected.Id, out var stylesheet))
         {
-            var sheet = new ArcaneStylesheet(new BaseStylesheet.NoConfig(), manager, $"Arcane{selected.Id}", selected);
+            var sheet = new Stylesheet(new BaseStylesheet.NoConfig(), manager, $"Arcane{selected.Id}", selected);
             stylesheet = sheet.Stylesheet;
             _built[selected.Id] = stylesheet;
         }
