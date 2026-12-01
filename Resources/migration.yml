@@ -203,7 +203,7 @@ WallXenoResinThick: WallResin
 # RadiationCollectorFlatpack: null
 # Arcane-Edit-End
 
-# Arcane-Start: machine parts (Orion #385)
+# Arcane-Start: Machine parts (Orion #385)
 MicroManipulatorStockPart: MicroServoStockPart
 
 AutolatheHyperConvection: Autolathe
@@ -1457,12 +1457,10 @@ FloorTileItemGrayConcreteMono: FloorTileItemConcreteMono
 # FloorTileItemGrayConcreteSmooth: FloorTileItemConcreteSmooth # Arcane-Edit
 # FloorTileItemOldConcrete: FloorTileItemConcrete # Arcane-Edit
 FloorTileItemOldConcreteMono: FloorTileItemConcreteMono
-# Arcane-Edit-End
 # FloorTileItemOldConcreteSmooth: FloorTileItemConcreteSmooth
 # FloorTileItemIronsandConcrete: null
 FloorTileItemIronsandConcreteMono: FloorTileItemIronsandConcreteSmooth
 # FloorTileItemIronsandConcreteSmooth: null
-# Arcane-Edit-End
 IronSandstone: IronRock
 IronSandstoneMining: IronRock
 # Arcane-Edit-Start
