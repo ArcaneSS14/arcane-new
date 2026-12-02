@@ -2,6 +2,9 @@
   id: WonderBox
   mapName: 'WonderBox Station'
   mapPath: /Maps/_Arcane/WonderBox.yml
+  ignoredRequiredEntities:
+  - MachineMaterialSilo # Starts packed in the quartermaster locker.
+  - MachineMasterMaterialSilo # One station-wide silo; no departmental distribution network.
   minPlayers: 40
   stations:
     WonderBoxStation:

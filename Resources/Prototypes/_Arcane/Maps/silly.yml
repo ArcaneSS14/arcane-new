@@ -2,6 +2,10 @@
   id: Silly
   mapName: 'Silly'
   mapPath: /Maps/_Arcane/silly.yml
+  ignoredRequiredEntities:
+  - MachineMaterialSilo # Starts packed in the quartermaster locker.
+  - MachineMasterMaterialSilo # One station-wide silo; no departmental distribution network.
+  - SpawnPointExtraAiCore # This station has no AI.
   minPlayers: 0
   maxPlayers: 20
   stations:
@@ -15,6 +19,8 @@
             prefixCreator: 'ABK'
         - type: StationEmergencyShuttle
           emergencyShuttlePath: /Maps/_Arcane/Shuttles/Silly/emergency_silly.yml
+        - type: StationTraits
+          blacklist: [UniqueAI, TripleAI]
         - type: StationJobs
           availableJobs:
             # command
