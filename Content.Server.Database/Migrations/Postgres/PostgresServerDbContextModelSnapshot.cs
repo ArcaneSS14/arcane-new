@@ -1408,6 +1408,10 @@ namespace Content.Server.Database.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("tts_voice");
+                    b.Property<string>("JobAlternateTitles")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("job_alternate_titles");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
