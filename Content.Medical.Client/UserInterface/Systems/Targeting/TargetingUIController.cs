@@ -118,10 +118,10 @@ public sealed partial class TargetingUIController : UIController, IOnStateEntere
         if (_player.LocalEntity is not {} user
             || !_entMan.TryGetComponent<TargetingComponent>(user, out var comp)
             || comp.Target == bodyPart
-            || TargetingControl is not {} control)
+            || TargetingControl == null) // Arcane-Edit: The replicated target drives highlighting.
             return;
 
         _entNet.SendSystemNetworkMessage(new ChangeTargetMessage(bodyPart));
-        control.SetBodyPartsVisible(bodyPart);
+//        control.SetBodyPartsVisible(bodyPart); // Arcane-Edit
     }
 }

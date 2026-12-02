@@ -17,6 +17,12 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Localization;
 using Robust.Shared.Profiling;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using System.Globalization;
+using Content.Client.UserInterface.Screens;
+using Content.Medical.Client.UserInterface.Systems.Targeting;
+using Content.Medical.Client.UserInterface.Systems.Targeting.Widgets;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -347,6 +353,234 @@ public sealed class SurgeryChartTest : InteractionTest
     }
 
     // Arcane-Start
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ChartTargetTimeoutFollowsOnlyUnconfirmedSelection(bool accepted)
+    {
+        await OpenChart("MobHuman");
+        if (!accepted)
+        {
+            await Server.WaitPost(() =>
+            {
+                SEntMan.RemoveComponent<MobThresholdsComponent>(SPlayer);
+                SEntMan.System<MobStateSystem>().ChangeMobState(SPlayer, MobState.Critical);
+            });
+        }
+
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            Assert.That(chart.Doll.Selected, Is.EqualTo(TargetBodyPart.Chest));
+            chart.SelectDollPart(TargetBodyPart.Head);
+            Assert.That(chart.Doll.Selected, Is.EqualTo(TargetBodyPart.Head));
+        });
+
+        await Pair.RunSeconds(1.25f);
+        var target = accepted ? TargetBodyPart.Head : TargetBodyPart.Chest;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(target));
+            Assert.That(SEntMan.HasComponent<ArcaneSurgeryPlanComponent>(SPlayer), Is.EqualTo(accepted));
+        });
+        await Client.WaitAssertion(() =>
+            Assert.That(GetWindow<SurgeryChartWindow>().Doll.Selected, Is.EqualTo(target)));
+    }
+
+    [Test]
+    public async Task NativeGroinTargetRemainsUntilExplicitTorsoSelection()
+    {
+        var patient = await OpenChart("MobHuman");
+        var changes = 0;
+        var clears = 0;
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            chart.SelectDollPart(TargetBodyPart.Head);
+            chart.SelectOperation(RemoveBrain);
+            chart.OnPlanChanged += (_, _, _) => changes++;
+            chart.OnPlanClearRequested += _ => clears++;
+        });
+        await RunTicks(20);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Surgery, Is.EqualTo(RemoveBrain)));
+
+        await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(new ChangeTargetMessage(TargetBodyPart.Groin)));
+        await Pair.RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(TargetBodyPart.Groin));
+            Assert.That(SEntMan.HasComponent<ArcaneSurgeryPlanComponent>(SPlayer), Is.False);
+        });
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            Assert.That(chart.Doll.Selected, Is.EqualTo(TargetBodyPart.Chest));
+            Assert.That(changes, Is.Zero, "A passive refresh cannot submit a new plan.");
+            Assert.That(clears, Is.EqualTo(1), "Only the obsolete plan requires a clear request.");
+            chart.SelectDollPart(TargetBodyPart.Chest);
+            Assert.That(changes, Is.EqualTo(1));
+        });
+        await RunTicks(20);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(TargetBodyPart.Chest));
+            var plan = SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer);
+            Assert.That(plan.Part, Is.EqualTo(SEntMan.System<BodySystem>().GetOrgan(patient, Torso)));
+            Assert.That(plan.Surgery, Is.Null);
+        });
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task DisappearingOperationClearsOnlyMatchingPlan(bool replacePlan, bool otherPatient)
+    {
+        EntProtoId closeHead = "SurgeryCloseIncisionHead";
+        var patient = await OpenChart("MobHuman");
+        var patientNet = Target;
+        var head = EntityUid.Invalid;
+        var headNet = NetEntity.Invalid;
+        await Server.WaitPost(() =>
+        {
+            head = SEntMan.System<BodySystem>().GetOrgan(patient, Head)!.Value;
+            headNet = SEntMan.GetNetEntity(head);
+            SEntMan.EnsureComponent<IncisionOpenComponent>(head);
+        });
+        await RunTicks(20);
+        SurgeryChartWindow chart = null!;
+        var changes = 0;
+        var clears = 0;
+        await Client.WaitAssertion(() =>
+        {
+            chart = GetWindow<SurgeryChartWindow>();
+            chart.SelectDollPart(TargetBodyPart.Head);
+            chart.SelectOperation(closeHead);
+            Assert.That(Row(chart, closeHead).Header.Pressed, Is.True);
+            chart.OnPlanChanged += (_, _, _) => changes++;
+            chart.OnPlanClearRequested += _ => clears++;
+        });
+        await RunTicks(20);
+
+        await SendBui(SurgeryUIKey.Key, new ArcaneSurgeryClearPlanBuiMsg(headNet, closeHead, null), patientNet);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Surgery, Is.EqualTo(closeHead),
+                "The server must retain an operation that is still available."));
+        var newerPatient = otherPatient ? await OpenChart("MobHuman") : patient;
+        if (replacePlan)
+        {
+            var newerPatientNet = otherPatient ? Target : patientNet;
+            var newerHead = NetEntity.Invalid;
+            await Server.WaitPost(() =>
+                newerHead = SEntMan.GetNetEntity(SEntMan.System<BodySystem>().GetOrgan(newerPatient, Head)!.Value));
+            await SendBui(SurgeryUIKey.Key, new ArcaneSurgeryPlanBuiMsg(newerHead, RemoveBrain), newerPatientNet);
+            await Server.WaitAssertion(() =>
+                Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Surgery, Is.EqualTo(RemoveBrain)));
+        }
+
+        await Server.WaitPost(() => SEntMan.RemoveComponent<IncisionOpenComponent>(head));
+        await RunTicks(35);
+        if (replacePlan)
+            await SendBui(SurgeryUIKey.Key, new ArcaneSurgeryClearPlanBuiMsg(headNet, closeHead, null), patientNet);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(ActiveDoAfters, Is.Empty);
+            if (!replacePlan)
+            {
+                Assert.That(SEntMan.HasComponent<ArcaneSurgeryPlanComponent>(SPlayer), Is.False);
+                return;
+            }
+
+            var plan = SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer);
+            Assert.That(plan.Patient, Is.EqualTo(newerPatient));
+            Assert.That(plan.Surgery, Is.EqualTo(RemoveBrain));
+        });
+        await Client.WaitAssertion(() =>
+        {
+            var closeName = Client.ResolveDependency<IPrototypeManager>().Index(closeHead).Name;
+            Assert.That(chart.Operations.Children.OfType<SurgeryChartRow>()
+                .Any(row => row.OperationName.Text == closeName), Is.False);
+            Assert.That(changes, Is.Zero, "Removing a row must not submit a replacement plan.");
+            Assert.That(clears, Is.EqualTo(replacePlan ? 0 : 1));
+        });
+    }
+
+    [Test]
+    public async Task ToolHintChangesCultureWhileChartIsOpen()
+    {
+        await OpenChart("MobHuman");
+        var loc = Client.ResolveDependency<ILocalizationManager>();
+        var original = loc.DefaultCulture!;
+        try
+        {
+            await Client.WaitPost(() => loc.SetCulture(CultureInfo.GetCultureInfo("en-US")));
+            await Client.WaitAssertion(() =>
+            {
+                var chart = GetWindow<SurgeryChartWindow>();
+                chart.SelectDollPart(TargetBodyPart.Head);
+                chart.SelectOperation(RemoveBrain);
+                Assert.That(Row(chart, RemoveBrain).NextLabel.Text, Does.Contain("scalpel").IgnoreCase);
+                loc.SetCulture(CultureInfo.GetCultureInfo("ru-RU"));
+            });
+            await RunTicks(20);
+            await Client.WaitAssertion(() =>
+            {
+                var tool = Loc.GetString("arcane-surgery-chart-tool-scalpel");
+                Assert.That(tool, Is.Not.EqualTo("scalpel").IgnoreCase);
+                var row = Row(GetWindow<SurgeryChartWindow>(), RemoveBrain);
+                Assert.That(row.NextLabel.Text, Does.Contain(tool));
+                Assert.That(row.NextLabel.ToolTip, Does.Contain(tool));
+                Assert.That(row.Chain.Children.OfType<BaseButton>().First().ToolTip, Does.Contain(tool));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => loc.SetCulture(original));
+        }
+    }
+
+    [Test]
+    public async Task HudDoesNotKeepAnUnobservedTarget()
+    {
+        await OpenChart("MobHuman");
+        TargetingControl hud = null!;
+        var loadedScreen = false;
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                if (UiMan.ActiveScreen == null)
+                {
+                    UiMan.LoadScreen<DefaultGameScreen>();
+                    loadedScreen = true;
+                }
+
+                var parent = UiMan.ActiveScreen!.FindControl<LayoutContainer>("ViewportContainer");
+                hud = parent.Children.OfType<TargetingControl>().Single();
+                Assert.That(hud.FindControl<TextureButton>("ChestButton").Children.First().Visible, Is.True);
+                UiMan.GetUIController<TargetingUIController>().CycleTarget(TargetBodyPart.Head);
+                GetWindow<SurgeryChartWindow>().SelectDollPart(TargetBodyPart.Chest);
+            });
+            await RunTicks(20);
+
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SEntMan.HasComponent<ArcaneSurgeryPlanComponent>(SPlayer), Is.True);
+                Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(TargetBodyPart.Chest));
+            });
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(CEntMan.GetComponent<TargetingComponent>(CPlayer).Target, Is.EqualTo(TargetBodyPart.Chest));
+                Assert.That(hud.FindControl<TextureButton>("ChestButton").Children.First().Visible, Is.True);
+                Assert.That(hud.FindControl<TextureButton>("HeadButton").Children.First().Visible, Is.False);
+            });
+        }
+        finally
+        {
+            if (loadedScreen)
+                await Client.WaitPost(UiMan.UnloadScreen);
+        }
+    }
+
     [Test]
     public async Task ToollessStepDoesNotAdvertiseAnEmptyHand()
     {

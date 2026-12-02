@@ -1,4 +1,6 @@
+using System.Globalization;
 using Content.Client.Stylesheets.Stylesheets;
+using Content.Medical.Common.Surgery.Tools;
 using Robust.Client.ResourceManagement;
 
 using ArcaneStylesheet = Content.Arcane.Client.StyleSheets.Stylesheet;
@@ -15,6 +17,7 @@ public sealed partial class SurgeryChartRow : BoxContainer
     private static readonly Color CompleteColor = Color.FromHex("#3E6B47");
 
     [Dependency] private IResourceCache _resCache = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
 
     private readonly List<ContainerButton> _steps = new();
     private readonly List<StyleBoxTexture> _stepBoxes = new();
@@ -26,6 +29,8 @@ public sealed partial class SurgeryChartRow : BoxContainer
     private readonly StyleBoxFlat _stripe = new();
     private readonly StyleBoxFlat _headerStyle = new(Color.FromHex("#29363D"));
     private SurgeryChartOperation? _entry;
+    private CultureInfo? _headerCulture;
+    private CultureInfo? _stepCulture;
     private bool _headerSelected;
     private bool _headerHovered;
 
@@ -58,9 +63,10 @@ public sealed partial class SurgeryChartRow : BoxContainer
         if (_headerSelected != open)
             SetHeaderVisual(open, _headerHovered);
         Header.Pressed = open;
-        if (_entry != entry)
+        if (_entry != entry || _headerCulture != _loc.DefaultCulture)
         {
             _entry = entry;
+            _headerCulture = _loc.DefaultCulture;
             OperationName.Text = entry.Name;
             Header.ToolTip = entry.Name;
             var complete = entry.Next == null && !entry.ChooseStep;
@@ -78,12 +84,18 @@ public sealed partial class SurgeryChartRow : BoxContainer
             NextIcon.Visible = entry.Next?.Icon != null;
             NextIcon.Texture = entry.Next?.Icon;
             NextLabel.Visible = !complete;
-            NextLabel.Text = entry.Next is { } next
-                ? Loc.GetString("arcane-surgery-chart-next-tool", ("tool", next.Tool))
-                : entry.ChooseStep ? Loc.GetString("arcane-surgery-chart-choose-step") : string.Empty;
-            var hint = entry.Next is { } step
-                ? Loc.GetString("arcane-surgery-chart-next", ("step", step.Name), ("tool", step.Tool))
-                : NextLabel.Text;
+            string hint;
+            if (entry.Next is { } step)
+            {
+                var tool = step.GetToolName();
+                NextLabel.Text = Loc.GetString("arcane-surgery-chart-next-tool", ("tool", tool));
+                hint = Loc.GetString("arcane-surgery-chart-next", ("step", step.Name), ("tool", tool));
+            }
+            else
+            {
+                NextLabel.Text = entry.ChooseStep ? Loc.GetString("arcane-surgery-chart-choose-step") : string.Empty;
+                hint = NextLabel.Text;
+            }
             NextLabel.ToolTip = hint;
             NextIcon.ToolTip = hint;
         }
@@ -147,12 +159,14 @@ public sealed partial class SurgeryChartRow : BoxContainer
             }
         }
 
+        var cultureChanged = _stepCulture != _loc.DefaultCulture;
+        _stepCulture = _loc.DefaultCulture;
         string? reason = null;
         for (var i = 0; i < data.Count; i++)
         {
             var step = data[i];
             reason ??= step.Status == SurgeryChartStepStatus.Next ? step.Reason : null;
-            if (_shownSteps[i] == step)
+            if (!cultureChanged && _shownSteps[i] == step)
                 continue;
             _shownSteps[i] = step;
 
@@ -181,7 +195,7 @@ public sealed partial class SurgeryChartRow : BoxContainer
                 _ => string.Empty,
             };
             var hint = Loc.GetString("arcane-surgery-chart-step-hint",
-                ("step", step.Info.Name), ("stage", step.Stage), ("tool", step.Info.Tool));
+                ("step", step.Info.Name), ("stage", step.Stage), ("tool", step.Info.GetToolName()));
             var detail = step.Status switch
             {
                 SurgeryChartStepStatus.Next => step.Reason,
@@ -207,7 +221,23 @@ internal readonly record struct SurgeryChartOperation(
     EntProtoId Id, string Name, int Priority, SurgeryChartSection Section, int Done, int Total, SurgeryChartStepInfo? Next,
     bool ChooseStep);
 
-internal readonly record struct SurgeryChartStepInfo(EntProtoId Id, string Name, string Tool, Texture? Icon);
+internal readonly record struct SurgeryChartStepInfo(
+    EntProtoId Id, string Name, IReadOnlyList<(LocId Key, BaseSurgeryToolComponent Fallback)> Tools, Texture? Icon)
+{
+    public string GetToolName()
+    {
+        string? name = null;
+        foreach (var (key, fallback) in Tools)
+        {
+            var tool = Loc.TryGetString(key, out var localized) ? localized : fallback.ToolName;
+            name = name == null
+                ? tool
+                : Loc.GetString("arcane-surgery-chart-tool-list", ("first", name), ("second", tool));
+        }
+
+        return name ?? Loc.GetString("arcane-surgery-chart-no-tool");
+    }
+}
 
 internal readonly record struct SurgeryChartStep(
     EntProtoId Surgery, SurgeryChartStepInfo Info, string Stage, SurgeryChartStepStatus Status, string? Reason,

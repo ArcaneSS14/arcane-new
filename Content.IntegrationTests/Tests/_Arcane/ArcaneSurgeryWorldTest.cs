@@ -196,6 +196,12 @@ public sealed class ArcaneSurgeryWorldTest : InteractionTest
             Assert.That(ActiveDoAfters.Any(action => action.Args.Event is SurgeryDoAfterEvent), Is.False);
         });
 
+        await Client.WaitPost(() => GetWindow<SurgeryChartWindow>().SelectDollPart(TargetBodyPart.Head));
+        await RunTicks(12);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Step, Is.EqualTo(CutIncision),
+                "Clicking the same body part must preserve the explicit step."));
+
         await SendBui(SurgeryUIKey.Key, new ArcaneSurgeryPlanBuiMsg(headNet, OpenIncision, WeldShell));
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Step, Is.EqualTo(CutIncision),

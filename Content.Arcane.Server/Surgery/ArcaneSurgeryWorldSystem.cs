@@ -33,6 +33,7 @@ public sealed partial class ArcaneSurgeryWorldSystem : EntitySystem
         Subs.BuiEvents<SurgeryTargetComponent>(SurgeryUIKey.Key, subs =>
         {
             subs.Event<ArcaneSurgeryPlanBuiMsg>(OnPlan);
+            subs.Event<ArcaneSurgeryClearPlanBuiMsg>(OnPlanClearRequested);
             subs.Event<BoundUIClosedEvent>(OnClosed);
         });
     }
@@ -86,11 +87,37 @@ public sealed partial class ArcaneSurgeryWorldSystem : EntitySystem
     private void OnClosed(Entity<SurgeryTargetComponent> patient, ref BoundUIClosedEvent args)
         => ClearPlan(patient, args.Actor);
 
-    private void ClearPlan(EntityUid patient, EntityUid surgeon)
+    private void OnPlanClearRequested(Entity<SurgeryTargetComponent> patient, ref ArcaneSurgeryClearPlanBuiMsg message)
+    {
+        var surgeon = message.Actor;
+        if (!TryComp(surgeon, out ArcaneSurgeryPlanComponent? plan) || plan.Patient != patient.Owner ||
+            GetNetEntity(plan.Part) != message.Part || plan.Surgery != message.Surgery || plan.Step != message.Step)
+            return;
+
+        if (message.Target is { } target)
+        {
+            if (TryComp(surgeon, out TargetingComponent? targeting) && targeting.Target == target)
+                ClearPlan(patient, surgeon);
+            return;
+        }
+
+        if (plan.Part is not { } part || plan.Surgery is not { } operation)
+            return;
+
+        // A selected step can be complete while its operation still belongs in the chart.
+        if (_body.GetBody(part) == patient.Owner && IsAvailable(patient, part, surgeon, operation, out var procedure) &&
+            (Comp<SurgeryComponent>(procedure).Priority <= 0 || _surgery.GetNextStep(patient, part, procedure, surgeon) != null))
+            return;
+
+        ClearPlan(patient, surgeon, operation);
+    }
+
+    private void ClearPlan(EntityUid patient, EntityUid surgeon, EntProtoId? expectedToolOperation = null)
     {
         if (TryComp(surgeon, out ArcaneSurgeryPlanComponent? plan) && plan.Patient == patient)
         {
-            if (TryComp(surgeon, out SurgeryPlanComponent? toolPlan) && toolPlan.Part == plan.Part)
+            if (TryComp(surgeon, out SurgeryPlanComponent? toolPlan) && toolPlan.Part == plan.Part &&
+                (expectedToolOperation == null || toolPlan.Surgery == expectedToolOperation))
                 _tools.SetPlan(surgeon, null, null);
             RemComp<ArcaneSurgeryPlanComponent>(surgeon);
         }

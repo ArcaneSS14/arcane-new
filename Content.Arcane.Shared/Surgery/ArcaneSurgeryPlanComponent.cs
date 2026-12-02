@@ -1,3 +1,4 @@
+using Content.Medical.Common.Targeting;
 using Robust.Shared.GameStates;
 
 namespace Content.Arcane.Shared.Surgery;
@@ -29,4 +30,14 @@ public sealed class ArcaneSurgeryPlanBuiMsg(NetEntity part, EntProtoId? surgery,
     public readonly NetEntity Part = part;
     public readonly EntProtoId? Surgery = surgery;
     public readonly EntProtoId? Step = step;
+}
+
+[Serializable, NetSerializable]
+public sealed class ArcaneSurgeryClearPlanBuiMsg(NetEntity? part, EntProtoId? surgery, EntProtoId? step, TargetBodyPart? target = null)
+    : BoundUserInterfaceMessage
+{
+    public readonly NetEntity? Part = part;
+    public readonly EntProtoId? Surgery = surgery;
+    public readonly EntProtoId? Step = step;
+    public readonly TargetBodyPart? Target = target;
 }
