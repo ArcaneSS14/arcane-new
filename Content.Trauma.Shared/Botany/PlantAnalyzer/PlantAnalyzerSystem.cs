@@ -29,7 +29,7 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnAfterInteract(Entity<PlantAnalyzerComponent> ent, ref AfterInteractEvent args)
     {
-        if (args.Target is not { } target || !args.CanReach || ent.Comp.Busy || !IsValidTarget(target))
+        if (args.Target is not { } target || !args.CanReach || ent.Comp.Busy || !IsValidTarget(target, ent.Comp.Mode)) // Arcane-Edit: Allow empty trays only in Scan mode
             return;
 
         var delay = ent.Comp.Mode == PlantAnalyzerModes.Scan
@@ -49,8 +49,10 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
     private void OnDoAfter(Entity<PlantAnalyzerComponent> ent, ref PlantAnalyzerDoAfterEvent args)
     {
         ent.Comp.Busy = false;
-        if (args.Handled || args.Cancelled || args.Target is not { } target)
+        // Arcane-Edit-Start: Produce stays read-only if the mode changes during a scan.
+        if (args.Handled || args.Cancelled || args.Target is not { } target || !IsValidTarget(target, ent.Comp.Mode))
             return;
+        // Arcane-Edit-End
 
         var user = args.User;
         var mode = ent.Comp.Mode;
@@ -67,10 +69,14 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
         args.Handled = true;
     }
 
-    private bool IsValidTarget(EntityUid target)
+    // Arcane-Edit-Start: Produce and empty trays are scan targets, without enabling gene operations on them.
+    private bool IsValidTarget(EntityUid target, PlantAnalyzerModes mode)
         => HasComp<SeedComponent>(target) ||
             HasComp<PlantDataComponent>(target) ||
-            CompOrNull<PlantTrayComponent>(target)?.PlantEntity != null;
+            mode == PlantAnalyzerModes.Scan && HasComp<ProduceComponent>(target) ||
+            TryComp<PlantTrayComponent>(target, out var tray) &&
+            (mode == PlantAnalyzerModes.Scan || tray.PlantEntity != null);
+    // Arcane-Edit-End
 
     private (EntityUid?, EntProtoId?) GetPlantData(EntityUid target)
     {
@@ -185,6 +191,11 @@ public sealed partial class PlantAnalyzerSystem : EntitySystem
             nameof(PlantAnalyzerComponent.Plant),
             nameof(PlantAnalyzerComponent.Seed),
             nameof(PlantAnalyzerComponent.ScannedMutations));
+
+        // Arcane-Start
+        var scanned = new PlantAnalyzerScannedEvent();
+        RaiseLocalEvent(ent, ref scanned);
+        // Arcane-End
 
         _popup.PopupEntity($"Scanned data of {Name(target)}.", ent, user);
         _audio.PlayPredicted(ent.Comp.ScanningEndSound, ent, user);
