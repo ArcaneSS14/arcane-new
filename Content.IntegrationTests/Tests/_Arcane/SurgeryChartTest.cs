@@ -387,6 +387,47 @@ public sealed class SurgeryChartTest : InteractionTest
     }
 
     [Test]
+    public async Task ConfirmedTargetFollowsHeadSlotAfterDetachment()
+    {
+        var patient = await OpenChart("MobHuman");
+        var planChanges = 0;
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            Assert.That(chart.Doll.Selected, Is.EqualTo(TargetBodyPart.Chest));
+            chart.SelectDollPart(TargetBodyPart.Head);
+            Assert.That(chart.Doll.Selected, Is.EqualTo(TargetBodyPart.Head));
+            chart.OnPlanChanged += (_, _, _) => planChanges++;
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.System<BodySystem>();
+            var torso = body.GetOrgan(patient, Torso)!.Value;
+            var head = body.GetOrgan(patient, Head)!.Value;
+            Assert.That(SEntMan.System<BodyPartSystem>().RemoveOrgan(torso, head), Is.True);
+        });
+        await Pair.RunSeconds(0.25f);
+        await Client.WaitAssertion(() =>
+            Assert.That(GetWindow<SurgeryChartWindow>().Doll.Selected, Is.EqualTo(TargetBodyPart.Chest)));
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(TargetBodyPart.Chest));
+            SEntMan.System<SharedTargetingSystem>().SetTarget(SPlayer, TargetBodyPart.Head);
+        });
+        await Pair.RunSeconds(0.25f);
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            Assert.That(chart.Doll.Selected, Is.EqualTo(TargetBodyPart.Head));
+            Assert.That(chart.FindControl<Label>("PartSeverity").Text,
+                Is.EqualTo(Loc.GetString("arcane-surgery-chart-severity-severed")));
+            Assert.That(planChanges, Is.Zero);
+        });
+    }
+
+    [Test]
     public async Task NativeGroinTargetRemainsUntilExplicitTorsoSelection()
     {
         var patient = await OpenChart("MobHuman");
@@ -530,6 +571,61 @@ public sealed class SurgeryChartTest : InteractionTest
                 Assert.That(row.NextLabel.Text, Does.Contain(tool));
                 Assert.That(row.NextLabel.ToolTip, Does.Contain(tool));
                 Assert.That(row.Chain.Children.OfType<BaseButton>().First().ToolTip, Does.Contain(tool));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => loc.SetCulture(original));
+        }
+    }
+
+    [Test]
+    public async Task PartStatusChangesCultureWhileChartIsOpen()
+    {
+        var loc = Client.ResolveDependency<ILocalizationManager>();
+        var original = loc.DefaultCulture!;
+        try
+        {
+            await Client.WaitPost(() => loc.SetCulture(CultureInfo.GetCultureInfo("en-US")));
+            var patient = await OpenChart("MobHuman");
+            const string partName = "Test torso";
+            await Server.WaitPost(() =>
+            {
+                var torso = SEntMan.System<BodySystem>().GetOrgan(patient, Torso)!.Value;
+                SEntMan.System<MetaDataSystem>().SetEntityName(torso, partName);
+            });
+            await RunTicks(20);
+
+            var severity = string.Empty;
+            var bleeding = string.Empty;
+            var state = string.Empty;
+            await Client.WaitAssertion(() =>
+            {
+                var chart = GetWindow<SurgeryChartWindow>();
+                Assert.That(chart.FindControl<Label>("PartName").Text, Is.EqualTo(partName));
+                severity = Loc.GetString("arcane-surgery-chart-severity-healthy");
+                bleeding = Loc.GetString("arcane-surgery-chart-not-bleeding");
+                state = Loc.GetString("arcane-surgery-chart-state-none");
+                Assert.That(chart.FindControl<Label>("PartSeverity").Text, Is.EqualTo(severity));
+                Assert.That(chart.FindControl<Label>("PartBleeding").Text, Is.EqualTo(bleeding));
+                Assert.That(chart.FindControl<BoxContainer>("PartStates").Children.OfType<Label>().Single().Text,
+                    Does.EndWith(state));
+                loc.SetCulture(CultureInfo.GetCultureInfo("ru-RU"));
+            });
+            await RunTicks(20);
+            await Client.WaitAssertion(() =>
+            {
+                var chart = GetWindow<SurgeryChartWindow>();
+                Assert.That(chart.FindControl<Label>("PartName").Text, Is.EqualTo(partName));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(chart.FindControl<Label>("PartSeverity").Text,
+                        Is.EqualTo(Loc.GetString("arcane-surgery-chart-severity-healthy")).And.Not.EqualTo(severity));
+                    Assert.That(chart.FindControl<Label>("PartBleeding").Text,
+                        Is.EqualTo(Loc.GetString("arcane-surgery-chart-not-bleeding")).And.Not.EqualTo(bleeding));
+                    Assert.That(chart.FindControl<BoxContainer>("PartStates").Children.OfType<Label>().Single().Text,
+                        Does.EndWith(Loc.GetString("arcane-surgery-chart-state-none")).And.Not.EndWith(state));
+                });
             });
         }
         finally

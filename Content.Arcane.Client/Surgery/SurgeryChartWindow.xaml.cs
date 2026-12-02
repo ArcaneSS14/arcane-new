@@ -1,3 +1,4 @@
+using System.Globalization;
 using Content.Arcane.Shared.Surgery;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
@@ -38,6 +39,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private static readonly TimeSpan TargetSyncTimeout = TimeSpan.FromSeconds(1);
 
     [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ProfManager _prof = default!;
@@ -73,6 +75,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private readonly List<SurgeryChartRow> _rows = new();
     private readonly List<(EntProtoId, SurgeryChartSection)> _layout = new();
     private (ChartPart, PartStatus)? _shownPart;
+    private CultureInfo? _shownPartCulture;
 
     public event Action<EntityUid?, EntProtoId?, EntProtoId?>? OnPlanChanged;
     public event Action<ArcaneSurgeryClearPlanBuiMsg>? OnPlanClearRequested;
@@ -191,22 +194,14 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             return;
 
         var target = targeting.Target;
-        var expired = false;
         if (_pendingTarget is { } pending)
         {
             if (target != pending.Target && _timing.CurTime < pending.Until)
                 return;
 
             _pendingTarget = null;
-            if (target == pending.Target)
-            {
-                _lastTarget = target;
-                return; // Acknowledge our own selection without sending it back.
-            }
-            expired = true;
         }
-
-        if (!expired && target == _lastTarget && IsPresent(_part))
+        else if (target == _lastTarget && IsPresent(_part))
             return;
 
         var hadTarget = _lastTarget != null;
@@ -227,7 +222,6 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         }
 
         _nativeTargetUnavailable = false;
-        // Any new server-replicated target from the HUD or hotkeys replaces the chart selection.
         if (_part != part)
         {
             _part = part;
@@ -379,10 +373,12 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private void UpdatePartStatus()
     {
         var next = _part is { } selection ? (selection, GetPartStatus(selection)) : ((ChartPart, PartStatus)?) null;
-        if (_shownPart == next)
+        var culture = _loc.DefaultCulture;
+        if (_shownPart == next && _shownPartCulture == culture)
             return;
 
         _shownPart = next;
+        _shownPartCulture = culture;
         PartStates.DisposeAllChildren();
         PartInfo.Visible = next != null;
         PartStatesView.Visible = next != null;
