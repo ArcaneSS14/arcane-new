@@ -502,7 +502,7 @@ public abstract partial class SharedStaminaSystem : EntitySystem
 
         // <Trauma>
         var modifierEv = new GetClothingStunModifierEvent(uid);
-        RaiseLocalEvent(modifierEv);
+        RaiseLocalEvent(uid, modifierEv, true); // Arcane-Edit: Relay the body and its worn stun modifiers.
         // </Trauma>
 
         // Give them buffer before being able to be re-stunned

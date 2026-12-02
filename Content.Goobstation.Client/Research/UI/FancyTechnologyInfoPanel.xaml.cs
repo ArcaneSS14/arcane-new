@@ -177,6 +177,11 @@ public sealed partial class FancyTechnologyInfoPanel : Control
         }
 
         // Arcane-Start
+        foreach (var generic in proto.GenericUnlocks)
+        {
+            UnlocksContainer.AddChild(new MiniRecipeCardControl(proto, Loc.GetString(generic.UnlockDescription), generic.Icon ?? proto.Icon, _proto, sprite));
+        }
+
         var hasGenericUnlocks = proto.GenericUnlocks.Count > 0;
         var hasVisibleUnlocks = hasRecipeUnlocks || hasGenericUnlocks;
 

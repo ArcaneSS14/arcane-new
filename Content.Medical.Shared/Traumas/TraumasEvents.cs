@@ -15,6 +15,12 @@ public record struct OrganDamageSeverityChanged(OrganSeverity OldSeverity, Organ
 [ByRefEvent]
 public record struct OrganDamageSeverityChangedOnWoundable(Entity<InternalChildOrganComponent> Organ, OrganSeverity OldSeverity, OrganSeverity NewSeverity);
 
+// Arcane-Start
+/// <summary>Raised on an organ before integrity damage removes it from its body.</summary>
+[ByRefEvent]
+public record struct OrganDestructionAttemptEvent(EntityUid Body, EntityUid Part, bool Cancelled = false);
+// Arcane-End
+
 /// <summary>
 /// Raised on the trauma inflicting wound when a trauma is remvoed.
 /// </summary>

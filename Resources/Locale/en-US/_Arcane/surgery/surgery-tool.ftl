@@ -1,0 +1,25 @@
+surgery-tool-next-step = {$surgery}: next is {$step} ({$tool}).
+surgery-tool-next-step-no-tool = {$surgery}: next is {$step}.
+surgery-tool-wrong-part = Wrong body part: {$part}.
+surgery-tool-nothing-to-do = There is nothing to do on {$part} with this tool.
+surgery-tool-options-title = Operate on {$part}
+surgery-tool-options-confirm = Confirm the step
+surgery-tool-options-step = {$step} ({$tool})
+
+surgery-tool-organ = organ
+surgery-tool-body-part = body part
+surgery-tool-part-chest = chest
+surgery-tool-part-groin = groin
+surgery-tool-part-head = head
+surgery-tool-part-left-arm = left arm
+surgery-tool-part-right-arm = right arm
+surgery-tool-part-left-hand = left hand
+surgery-tool-part-right-hand = right hand
+surgery-tool-part-left-leg = left leg
+surgery-tool-part-right-leg = right leg
+surgery-tool-part-left-foot = left foot
+surgery-tool-part-right-foot = right foot
+surgery-tool-augment-power-cell-slot = power cell slot
+surgery-tool-augment-power-cell-charger = power cell charger
+surgery-tool-augment-arm-augment = arm augment
+surgery-tool-tissue-sample = xeno tissue sample
