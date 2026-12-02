@@ -15,6 +15,7 @@ using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Content.Shared.Popups;
+using Content.Arcane.Shared.Silicons;
 
 namespace Content.Arcane.Shared.ErpPanel;
 // ATTATION CAT AHEAD
@@ -270,8 +271,10 @@ public sealed partial class SharedErpPanelSystem : EntitySystem
     {
         var messagesCollection = user == target ? interaction.SelfMessages : interaction.Messages;
 
-        var message = _random.Pick(messagesCollection)
-            .Replace("$target", Identity.Name(target, EntityManager, user));
+        var template = _random.Pick(messagesCollection);
+        if (Loc.TryGetString(template, out var localized))
+            template = localized;
+        var message = template.Replace("$target", Identity.Name(target, EntityManager, user));
 
         _chat.SendEmoteWithoutTriggers(user, message, hideChat: false);
     }
@@ -370,7 +373,9 @@ public sealed partial class SharedErpPanelSystem : EntitySystem
 
     private bool IsErpAdult(EntityUid uid)
     {
-        return TryComp<HumanoidProfileComponent>(uid, out var profile) && profile.Age >= HumanoidCharacterProfile.ErpMinAge;
+        return TryComp<HumanoidProfileComponent>(uid, out var profile)
+            ? profile.Age >= HumanoidCharacterProfile.ErpMinAge
+            : TryComp<SiliconInteractableComponent>(uid, out var silicon) && silicon.Adult;
     }
 
     private bool CheckRequirements(EntityUid user, EntityUid target, PanelInteractionPrototype interaction)
