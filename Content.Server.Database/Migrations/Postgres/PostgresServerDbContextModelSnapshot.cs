@@ -1401,6 +1401,9 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<bool>("HairGradientEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("hair_gradient_enabled");
+                    b.Property<int>("ErpPreference")
+                        .HasColumnType("integer")
+                        .HasColumnName("erp_preference");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
