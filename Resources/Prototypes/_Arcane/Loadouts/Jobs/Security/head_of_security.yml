@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 # Jumpsuit
 - type: loadout
   id: HeadOfSecurityCommandJumpsuit
@@ -9,3 +11,24 @@
   id: HeadOfSecurityRoyalCloak
   equipment:
     neck: ClothingNeckCloakRoyalHeadOfSecurity
+
+- type: loadout # Goobstation - Ensembles
+  id: HeadOfSecurityEnsemble
+  equipment:
+    neck: ClothingNeckEnsembleHeadOfSecurity
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: GrandMasterHoS
+
+# OuterClothing
+
+- type: loadoutEffectGroup
+  id: GrandMasterHoS
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobHeadOfSecurity
+      time: 360000 # 100 hrs
+
+# Jumpsuit

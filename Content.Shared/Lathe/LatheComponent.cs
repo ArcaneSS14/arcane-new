@@ -70,6 +70,7 @@ namespace Content.Shared.Lathe
         /// </summary>
         [ViewVariables]
         public ProtoId<LatheRecipePrototype>? CurrentRecipe;
+        public EntityUid? CurrentRecipeActor; // Arcane
 
         #region MachineUpgrading
         /// <summary>
@@ -141,12 +142,14 @@ namespace Content.Shared.Lathe
         public ProtoId<LatheRecipePrototype> Recipe;
         public int ItemsPrinted;
         public int ItemsRequested;
+        public EntityUid? QueuedBy; // Arcane
 
-        public LatheRecipeBatch(ProtoId<LatheRecipePrototype> recipe, int itemsPrinted, int itemsRequested)
+        public LatheRecipeBatch(ProtoId<LatheRecipePrototype> recipe, int itemsPrinted, int itemsRequested, EntityUid? queuedBy = null) // Arcane-Edit: No actor > Optional queue actor
         {
             Recipe = recipe;
             ItemsPrinted = itemsPrinted;
             ItemsRequested = itemsRequested;
+            QueuedBy = queuedBy; // Arcane
         }
     }
 
@@ -155,4 +158,9 @@ namespace Content.Shared.Lathe
     /// </summary>
     [ByRefEvent]
     public readonly record struct LatheStartPrintingEvent(LatheRecipePrototype Recipe);
+
+    // Arcane-Start
+    [ByRefEvent]
+    public readonly record struct LatheItemProducedEvent(EntityUid Result, EntityUid? Actor);
+    // Arcane-End
 }
