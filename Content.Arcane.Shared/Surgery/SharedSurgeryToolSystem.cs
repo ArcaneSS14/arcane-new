@@ -96,7 +96,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
 
         var options = planned is { } selected
             ? new List<SurgeryToolOption> { selected }
-            : scanner ? new List<SurgeryToolOption>() : GetToolOptions(ent, part, user, tool, missing);
+            : scanner || HasChartOperation(ent, part, user) ? new List<SurgeryToolOption>() : GetToolOptions(ent, part, user, tool, missing);
 
         // Surgery tools may have their own use on a patient, so a click with nothing to do is left to them.
         if (options.Count == 0)
@@ -371,6 +371,18 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         EntityUid user,
         EntityUid tool)
     {
+        if (TryComp(user, out ArcaneSurgeryPlanComponent? chart) &&
+            chart.Patient == body && chart.Part == part && chart.Surgery is { } selected)
+        {
+            if (!GetValidSurgeries(body, part, user).Contains(selected)
+                || _surgery.GetSingleton(selected) is not { } chartSurgery
+                || missing is { } chartSlot && !AttachesPart(chartSurgery, chartSlot.Type, chartSlot.Symmetry)
+                || GetNextStep(body, part, chartSurgery, user, tool, fromPlan: true, fromChart: true, selectedStep: chart.Step) is not { } chartNext)
+                return null;
+
+            return new SurgeryToolOption(chartNext.OwnerId, chartNext.Step, selected);
+        }
+
         if (!TryComp(user, out SurgeryPlanComponent? plan)
             || plan.Part != part
             || plan.Surgery is not { } planned
@@ -382,6 +394,10 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
 
         return new SurgeryToolOption(next.OwnerId, next.Step, planned);
     }
+
+    private bool HasChartOperation(EntityUid body, EntityUid part, EntityUid user)
+        => TryComp(user, out ArcaneSurgeryPlanComponent? chart) &&
+            chart.Patient == body && chart.Part == part && chart.Surgery != null;
 
     // Checked against the owning surgery directly, since merged options may name any of the surgeries sharing the step.
     private bool IsToolOption(EntityUid body, EntityUid part, EntityUid user, EntityUid tool, SurgeryToolOption option)
@@ -435,7 +451,9 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         EntityUid surgery,
         EntityUid user,
         EntityUid? tool = null,
-        bool fromPlan = false)
+        bool fromPlan = false,
+        bool fromChart = false,
+        EntProtoId? selectedStep = null)
     {
         if (_surgery.GetNextStep(body, part, surgery, user) is not { } next
             || Prototype(next.Surgery)?.ID is not { } ownerId)
@@ -444,10 +462,14 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         // In any order a negative index marks the last incomplete step, and earlier ones may be open too.
         var steps = next.Surgery.Comp.Steps;
         var anyOrder = next.Step < 0;
+        if (anyOrder && fromChart && (selectedStep == null || next.Surgery.Owner != surgery))
+            return null;
+
         var (first, last) = anyOrder ? (0, -next.Step - 1) : (next.Step, next.Step);
         for (var i = first; i <= last; i++)
         {
-            if (anyOrder && _surgery.IsStepComplete(body, part, steps[i], next.Surgery)
+            if (anyOrder && selectedStep != null && steps[i] != selectedStep
+                || anyOrder && _surgery.IsStepComplete(body, part, steps[i], next.Surgery)
                 || _surgery.GetSingleton(steps[i]) is not { } stepEnt
                 || tool is { } held && !CanPerformWith(next.Surgery, stepEnt, part, held, fromPlan))
                 continue;
