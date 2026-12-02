@@ -1329,6 +1329,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<int>("ErpPreference")
                         .HasColumnType("INTEGER")
                         .HasColumnName("erp_preference");
+                    b.Property<string>("TtsVoice")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("tts_voice");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")

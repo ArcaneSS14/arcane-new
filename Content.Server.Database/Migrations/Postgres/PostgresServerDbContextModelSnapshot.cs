@@ -1404,6 +1404,10 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<int>("ErpPreference")
                         .HasColumnType("integer")
                         .HasColumnName("erp_preference");
+                    b.Property<string>("TtsVoice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tts_voice");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
