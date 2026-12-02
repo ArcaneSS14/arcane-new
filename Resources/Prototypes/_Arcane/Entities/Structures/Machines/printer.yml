@@ -23,6 +23,7 @@
   - type: Machine
     board: DocumentPrinterMachineCircuitboard
   - type: Lathe
+    trackQueueActors: true
     producingSound: /Audio/Machines/scanning.ogg
     idleState: icon
     runningState: building

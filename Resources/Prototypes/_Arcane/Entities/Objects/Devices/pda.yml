@@ -107,8 +107,7 @@
     - state: pda_buttons
     - state: pda_stripe_double
       color: "#FFFF00"
-    - map: ["enum.PdaVisualLayers.Screen"]
-      state: pda_screen_borders
+    - state: pda_screen_borders
     - state: light_overlay
       map: ["enum.PdaVisualLayers.Flashlight"]
       shader: unshaded

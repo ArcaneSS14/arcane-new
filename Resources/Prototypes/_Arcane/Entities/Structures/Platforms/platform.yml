@@ -22,6 +22,7 @@
   - type: Physics
     canCollide: false
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: platform_broken
 
 - type: entity
@@ -31,6 +32,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform
 
 - type: entity
@@ -38,6 +40,7 @@
   id: RMCPlatformHybrisa2Broken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform2_broken
 
 - type: entity
@@ -45,6 +48,7 @@
   id: RMCPlatformHybrisa3Broken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform3_broken
 
 - type: entity
@@ -52,6 +56,7 @@
   id: RMCPlatformHybrisaBroken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisametal_broken
 
 - type: entity
@@ -61,6 +66,7 @@
   description: A raised level of metal, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform_deco
 
 - type: entity
@@ -70,6 +76,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisametal
 
 - type: entity
@@ -77,6 +84,7 @@
   id: RMCPlatformHybrisaEdgeBroken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisametal_broken
 
 - type: entity
@@ -86,6 +94,7 @@
   description: A raised level of metal, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisametal_deco
 
 - type: entity
@@ -95,6 +104,7 @@
   description: A collection of stones and rocks that provide ample grappling and vaulting opportunity. Indicates a change in elevation. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_rockdark
 
 - type: entity
@@ -102,6 +112,7 @@
   id: RMCPlatformHybrisaRockBroken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_rockdark_broken
 
 - type: entity
@@ -111,6 +122,7 @@
   description: A collection of stones and rocks that cap the edge of some conveniently 1-meter-long lengths of perfectly climbable chest high walls.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_rock_decodark
 
 - type: entity
@@ -120,6 +132,7 @@
   description: A raised level of stone, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone
 
 - type: entity
@@ -127,6 +140,7 @@
   id: RMCPlatformHybrisaStoneBroken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone_broken
 
 - type: entity
@@ -136,6 +150,7 @@
   description: A raised level of stone, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone_deco
 
 - type: entity
@@ -145,6 +160,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform3
 
 - type: entity
@@ -154,6 +170,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform3_corner
 
 - type: entity
@@ -163,6 +180,7 @@
   description: A raised level of metal, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform_deco3
 
 - type: entity
@@ -172,6 +190,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform3_stair
 
 - type: entity
@@ -181,6 +200,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform3_stair_alt
 
 - type: entity
@@ -190,6 +210,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform2
 
 - type: entity
@@ -199,6 +220,7 @@
   description: A raised level of metal, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: hybrisaplatform_deco2
 
 - type: entity
@@ -208,6 +230,7 @@
   description: A raised level of metal, often used to elevate areas above others, or construct bridges. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform
 
 - type: entity
@@ -215,6 +238,7 @@
   id: RMCPlatformKutjevoBroken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform_broken
 
 - type: entity
@@ -224,6 +248,7 @@
   description: The corner of what appears to be raised piece of metal, often used to imply the illusion of elevation in non-Euclidean 2d spaces. But you don't know that, you're just a spaceman with a rifle.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform_deco
 
 - type: entity
@@ -233,6 +258,7 @@
   description: A collection of stones and rocks that provide ample grappling and vaulting opportunity. Indicates a change in elevation. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_rock
   - type: Physics
     bodyType: Static
@@ -244,6 +270,7 @@
   description: A collection of stones and rocks that provide ample grappling and vaulting opportunity. Indicates a change in elevation. You could probably climb it. It has been destroyed.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_rock_broken
 
 - type: entity
@@ -253,6 +280,7 @@
   description: A collection of stones and rocks that cap the edge of some conveniently 1-meter-long lengths of perfectly climbable chest high walls.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_rock_deco
   - type: Physics
     bodyType: Static
@@ -264,6 +292,7 @@
   description: A raised level of metal, often used to elevate areas above others, or construct bridges. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform_sm
 
 - type: entity
@@ -273,6 +302,7 @@
   description: A raised level of metal, often used to elevate areas above others, or construct bridges. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform_sm_corner
 
 - type: entity
@@ -282,6 +312,7 @@
   description: A raised level of metal, often used to elevate areas above others, or construct bridges. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform_sm_round
 
 - type: entity
@@ -291,6 +322,7 @@
   description: A raised level of metal, often used to elevate areas above others, or construct bridges. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform_sm_stair_alt
 
 - type: entity
@@ -300,6 +332,7 @@
   description: A raised level of metal, often used to elevate areas above others, or construct bridges. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: kutjevo_platform_sm_stair
 
 - type: entity
@@ -343,6 +376,7 @@
         layer:
           - TableLayer
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: platform_round
   - type: Climbable
 
@@ -353,6 +387,7 @@
   description: A raised level of metal, often used to elevate areas above others, or construct bridges. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone
     color: "#b29082"
 
@@ -361,6 +396,7 @@
   id: RMCPlatformSandstoneBroken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone_broken
     color: "#b29082"
 
@@ -371,6 +407,7 @@
   description: The corner of what appears to be raised piece of metal, often used to imply the illusion of elevation in non-Euclidean 2d spaces. But you don't know that, you're just a spaceman with a rifle.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone_deco
     color: "#b29082"
 
@@ -380,6 +417,7 @@
   name: sandstone platform stair
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone_stair_alt
     color: "#b29082"
 
@@ -389,6 +427,7 @@
   name: sandstone platform stair
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: stone_stair
     color: "#b29082"
 
@@ -399,6 +438,7 @@
   description: Reliable steel and a polymer rubber substitute. Doesn't crack under cold weather.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: shiva
 
 - type: entity
@@ -408,6 +448,7 @@
   description: Reliable steel and a polymer rubber substitute. Doesn't crack under cold weather. It has been destroyed.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: shiva_broken
 
 - type: entity
@@ -417,4 +458,5 @@
   description: Reliable steel and a polymer rubber substitute. Doesn't crack under cold weather.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: shiva_deco

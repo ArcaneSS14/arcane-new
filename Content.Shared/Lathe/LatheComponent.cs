@@ -70,7 +70,12 @@ namespace Content.Shared.Lathe
         /// </summary>
         [ViewVariables]
         public ProtoId<LatheRecipePrototype>? CurrentRecipe;
-        public EntityUid? CurrentRecipeActor; // Arcane
+        // Arcane-Start
+        public EntityUid? CurrentRecipeActor;
+
+        [DataField]
+        public bool TrackQueueActors;
+        // Arcane-End
 
         #region MachineUpgrading
         /// <summary>

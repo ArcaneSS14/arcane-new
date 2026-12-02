@@ -5,6 +5,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform
 
 - type: entity
@@ -12,6 +13,7 @@
   id: RMCPlatformStrata2Broken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform2_broken
 
 - type: entity
@@ -19,6 +21,7 @@
   id: RMCPlatformStrata3Broken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform3_broken
 
 - type: entity
@@ -26,6 +29,7 @@
   id: RMCPlatformStrataBroken
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform_broken
 
 - type: entity
@@ -35,6 +39,7 @@
   description: A raised level of metal, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform_deco
 
 - type: entity
@@ -44,6 +49,7 @@
   description: A solid chunk of desolate rocks and ice. Looks like you could climb it with some difficulty.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_rock_platform
 
 - type: entity
@@ -53,6 +59,7 @@
   description: A solid chunk of desolate rocks and ice. Looks like you could climb it with some difficulty. It has been destroyed.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_rock_platform_broken
 
 - type: entity
@@ -62,6 +69,7 @@
   description: A solid chunk of desolate rocks and ice.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_rock_platform_deco
 
 - type: entity
@@ -69,6 +77,7 @@
   id: RMCPlatformStrataStair
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform_stair
 
 - type: entity
@@ -76,6 +85,7 @@
   id: RMCPlatformStrataStairAlt
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform_stair_alt
 
 - type: entity
@@ -85,6 +95,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform3
 
 - type: entity
@@ -94,6 +105,7 @@
   description: A raised level of metal, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform_deco3
 
 # Sorokyne Rock
@@ -105,6 +117,7 @@
   description: A raised level of metal, often used to elevate areas above others. You could probably climb it.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform2
 
 - type: entity
@@ -114,4 +127,5 @@
   description: A raised level of metal, often used to elevate areas above others. This is the corner.
   components:
   - type: Sprite
+    sprite: _Arcane/RMC14/Structures/platforms.rsi
     state: strata_metalplatform_deco2

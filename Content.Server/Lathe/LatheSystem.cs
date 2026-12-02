@@ -176,6 +176,8 @@ namespace Content.Server.Lathe
             if (!Resolve(uid, ref component))
                 return false;
 
+            queuedBy = component.TrackQueueActors ? queuedBy : null; // Arcane
+
             if (quantity <= 0)
                 return false;
             quantity = int.Min(quantity, MaxItemsPerRequest);
