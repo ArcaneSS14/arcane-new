@@ -107,6 +107,10 @@ public abstract partial class SharedBorgSwitchableTypeSystem : EntitySystem
         _userInterface.CloseUi((ent.Owner, null), BorgSwitchableTypeUiKey.SelectBorgType);
 
         UpdateEntityAppearance(ent);
+        // Arcane-Start: Update subtype-dependent actions
+        var arcaneSubtypeSelected = new Content.Arcane.Common.SiliconStanding.BorgSubtypeSelectedEvent();
+        RaiseLocalEvent(ent, ref arcaneSubtypeSelected);
+        // Arcane-End
     }
 
     protected void UpdateEntityAppearance(Entity<BorgSwitchableTypeComponent> entity)
@@ -137,7 +141,10 @@ public abstract partial class SharedBorgSwitchableTypeSystem : EntitySystem
             footstepModifier.FootstepSoundCollection = prototype.FootstepCollection;
         }
 
-        if (prototype.SpriteBodyMovementState is { } movementState)
+        // Arcane-Edit-Start: Use subtype movement visuals when available
+        if (!subtypePrototype.Visuals.DisableMovementVisuals &&
+            (subtypePrototype.Visuals.MovementBodyState ?? prototype.SpriteBodyMovementState) is { } movementState)
+        // Arcane-Edit-End
         {
             var spriteMovement = EnsureComp<SpriteMovementComponent>(entity);
             spriteMovement.NoMovementLayers.Clear();
