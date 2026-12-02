@@ -6,4 +6,4 @@ namespace Content.Arcane.Common.Radio;
 /// </summary>
 [ByRefEvent]
 // Frequency is the FixedPoint2 value in hundredths, preserving fractional channels.
-public readonly record struct IntrinsicRadioReceivedEvent(EntityUid MessageSource, string Message, string Language, int Frequency);
+public readonly record struct IntrinsicRadioReceivedEvent(EntityUid MessageSource, string Message, string Language, int Frequency, string AudibleMessage, bool RequiresSpeech);
