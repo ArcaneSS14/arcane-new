@@ -230,6 +230,7 @@ namespace Content.Server.Database
             profile.Species = humanoid.Species;
             profile.Age = humanoid.Age;
             profile.Scale = humanoid.Scale; // Arcane
+            CharacterCustomizationDb.Write(profile, humanoid.Customization); // Arcane
             profile.Sex = humanoid.Sex.ToString();
             profile.Voice = humanoid.Voice.ToString();
             profile.Gender = humanoid.Gender.ToString();

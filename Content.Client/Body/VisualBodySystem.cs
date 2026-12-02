@@ -13,6 +13,7 @@ using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.Humanoid; // Arcane
 
 namespace Content.Client.Body;
 
@@ -266,6 +267,13 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     // TODO: fix this when LayerSetShader is moved out of component
                     target.Comp.LayerSetShader(index + i + 1 + numDisplacements, shader);
                 }
+                // Arcane-Start: Hair gradient
+                if (proto.BodyPart == HumanoidVisualLayers.Hair)
+                {
+                    var hairLayer = new HairMarkingLayerAppliedEvent(layerId, rsi);
+                    RaiseLocalEvent(target.Owner, ref hairLayer);
+                }
+                // Arcane-End
             }
 
             applied.Add(marking);
