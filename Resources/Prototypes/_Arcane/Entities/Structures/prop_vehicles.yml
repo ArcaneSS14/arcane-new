@@ -25,7 +25,8 @@
   - type: Clickable
   - type: InteractionOutline
   - type: Damageable
-    damageContainer: Inorganic
+  - type: Injurable
+    damageContainer: StructuralInorganic
   - type: Destructible
     thresholds:
     - trigger:
@@ -57,7 +58,8 @@
     sprite: _Arcane/RMC14/Structures/Vehicles/vehicles.rsi
     offset: 0.5, 0.5
   - type: Damageable
-    damageContainer: Inorganic
+  - type: Injurable
+    damageContainer: StructuralInorganic
   - type: Destructible
     thresholds:
     - trigger:

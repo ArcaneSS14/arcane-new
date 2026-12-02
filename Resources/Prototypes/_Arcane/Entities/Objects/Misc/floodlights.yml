@@ -104,7 +104,8 @@
         map: [ "light" ]
   - type: InteractionOutline
   - type: Damageable
-    damageContainer: Inorganic
+  - type: Injurable
+    damageContainer: StructuralInorganic
   - type: PointLight
     enabled: true
     radius: 6
@@ -236,7 +237,8 @@
     drawdepth: Mobs
   - type: InteractionOutline
   - type: Damageable
-    damageContainer: Inorganic
+  - type: Injurable
+    damageContainer: StructuralInorganic
   - type: PointLight
     enabled: false
     radius: 7
@@ -326,7 +328,8 @@
         - WallLayer
   - type: InteractionOutline
   - type: Damageable
-    damageContainer: Inorganic
+  - type: Injurable
+    damageContainer: StructuralInorganic
   - type: Destructible
     thresholds:
     - trigger:

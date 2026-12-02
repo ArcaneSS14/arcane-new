@@ -29,17 +29,17 @@
       both: !type:ItemSwitchState
         verb: both
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cap.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cap.rsi
           state: icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cap.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cap.rsi
           state: mantle-icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cap.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cap.rsi
           state: cloak-icon
 
 - type: entity
@@ -73,37 +73,37 @@
       all: !type:ItemSwitchState
         verb: all
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cmo.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cmo.rsi
           state: icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cmo.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cmo.rsi
           state: mantle-icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cmo.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cmo.rsi
           state: cloak-icon
       wings: !type:ItemSwitchState
         verb: wings
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cmo.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cmo.rsi
           state: wings-icon
       cloakmantle: !type:ItemSwitchState
         verb: cloak&mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cmo.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cmo.rsi
           state: cloakmantle-icon
       cloakwings: !type:ItemSwitchState
         verb: cloak&wings
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cmo.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cmo.rsi
           state: cloakwings-icon
       mantlewings: !type:ItemSwitchState
         verb: mantle&wings
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/cmo.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/cmo.rsi
           state: mantlewings-icon
 
 - type: entity
@@ -137,17 +137,17 @@
       both: !type:ItemSwitchState
         verb: both
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/hop.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/hop.rsi
           state: icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/hop.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/hop.rsi
           state: mantle-icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/hop.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/hop.rsi
           state: cloak-icon
 
 - type: entity
@@ -181,17 +181,17 @@
       both: !type:ItemSwitchState
         verb: both
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/hos.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/hos.rsi
           state: icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/hos.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/hos.rsi
           state: mantle-icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/hos.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/hos.rsi
           state: cloak-icon
 
 - type: entity
@@ -223,17 +223,17 @@
       both: !type:ItemSwitchState
         verb: both
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/ntr.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/ntr.rsi
           state: icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/ntr.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/ntr.rsi
           state: mantle-icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/ntr.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/ntr.rsi
           state: cloak-icon
 
 - type: entity
@@ -267,17 +267,17 @@
       both: !type:ItemSwitchState
         verb: both
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/qm.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/qm.rsi
           state: icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/qm.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/qm.rsi
           state: mantle-icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/qm.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/qm.rsi
           state: cloak-icon
 
 - type: entity
@@ -311,37 +311,37 @@
       all: !type:ItemSwitchState
         verb: all
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/rd.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/rd.rsi
           state: icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/rd.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/rd.rsi
           state: mantle-icon
       wings: !type:ItemSwitchState
         verb: wings
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/rd.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/rd.rsi
           state: wings-icon
       mantlewings: !type:ItemSwitchState
         verb: mantle&wings
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/rd.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/rd.rsi
           state: mantlewings-icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/rd.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/rd.rsi
           state: cloak-icon
       cloakmantle: !type:ItemSwitchState
         verb: cloak&mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/rd.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/rd.rsi
           state: cloakmantle-icon
       cloakwings: !type:ItemSwitchState
         verb: cloak&wings
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/rd.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/rd.rsi
           state: cloakwings-icon
 
 - type: entity
@@ -373,27 +373,27 @@
       both: !type:ItemSwitchState
         verb: both
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/salvager.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/salvager.rsi
           state: icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/salvager.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/salvager.rsi
           state: cloak-icon
       mantle: !type:ItemSwitchState
         verb: mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/salvager.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/salvager.rsi
           state: mantle-icon
       altcloak: !type:ItemSwitchState
         verb: altcloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/salvager.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/salvager.rsi
           state: altcloak-icon
       altcloakmantle: !type:ItemSwitchState
         verb: altcloak&mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/salvager.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/salvager.rsi
           state: altcloakmantle-icon
 
 - type: entity
@@ -424,25 +424,25 @@
       all: !type:ItemSwitchState
         verb: all
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/trans.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/trans.rsi
           state: icon
       cloak: !type:ItemSwitchState
         verb: cloak
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/trans.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/trans.rsi
           state: cloak-icon
       cloakJewelry: !type:ItemSwitchState
         verb: cloak&jewelry
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/trans.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/trans.rsi
           state: cloak-icon
       cloakSash: !type:ItemSwitchState
         verb: cloak&sash
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/trans.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/trans.rsi
           state: cloakSash-icon
       cloakSashL: !type:ItemSwitchState
         verb: altcloak&mantle
         sprite:
-          sprite: _Goobstation/Clothing/Neck/Ensembles/trans.rsi
+          sprite: _Arcane/Goobstation/Clothing/Neck/Ensembles/trans.rsi
           state: cloakSashL-icon

@@ -9,11 +9,6 @@
   startingGear: OuterCommanderGear
   icon: "JobIconNanotrasen"
   supervisors: job-supervisors-commander
-  canBeAntag: false
-  # Orion-Start
-  salary: 160
-  payrollFromStationBudget: false
-  # Orion-End
   requirements:
     - !type:AgeRequirement
       requiredAge: 21
@@ -22,7 +17,6 @@
   access:
     - CentralCommand
     - NanotrasenRepresentative
-    - BlueshieldOfficer
   special:
     - !type:AddImplantSpecial
       implants: [ MindShieldImplant, FreedomImplant, BluespaceLifelineImplant, RadioImplantCentcomm, NutrimentPumpImplant, StypticStimulatorImplant ]
