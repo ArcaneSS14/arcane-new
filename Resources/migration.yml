@@ -1457,10 +1457,10 @@ FloorTileItemGrayConcreteMono: FloorTileItemConcreteMono
 # FloorTileItemGrayConcreteSmooth: FloorTileItemConcreteSmooth # Arcane-Edit
 # FloorTileItemOldConcrete: FloorTileItemConcrete # Arcane-Edit
 FloorTileItemOldConcreteMono: FloorTileItemConcreteMono
-# FloorTileItemOldConcreteSmooth: FloorTileItemConcreteSmooth
-# FloorTileItemIronsandConcrete: null
+# FloorTileItemOldConcreteSmooth: FloorTileItemConcreteSmooth # Arcane-Edit: Active > Disabled
+# FloorTileItemIronsandConcrete: null # Arcane-Edit: Active > Disabled
 FloorTileItemIronsandConcreteMono: FloorTileItemIronsandConcreteSmooth
-# FloorTileItemIronsandConcreteSmooth: null
+# FloorTileItemIronsandConcreteSmooth: null # Arcane-Edit: Active > Disabled
 IronSandstone: IronRock
 IronSandstoneMining: IronRock
 # Arcane-Edit-Start
@@ -1630,4 +1630,38 @@ Shower: null
 AntiPsychicKnife: null
 
 DresserCaptainFilled: CaptainDrobe
+# Infinity Dorm rooms use entities from old Arcane that this tree lacks
+MannequinMan: Mannequin
+MannequinWoman: Mannequin
+RMCStreetlight: LightPostSmall
+RMCStreetlightBroken: LightPostSmall
+RMCCampfire: Bonfire
+ClothingEyesWelding: ClothingHeadHatWelding
+BaseTennisRacket: null
+NTTennisRacket: null
+SyndicateTennisRacket: null
+CratePlasticTennisGame: null
+ClothingNeckBeerWings: ClothingNeckScarfStripedBrown
+ClothingOuterSuitBeer: ClothingOuterSuitChicken
+ClothingUniformJumpsuitVeteranSecurity: ClothingUniformJumpsuitSecGrey
+DrinkKvassGlass: null
+HeadResomi: null
+LeftLegResomi: null
+RightArmResomi: null
+PosterVivaLaPivo: null
+RMCHybrisaProsperaMedicalSign: null
+RMCOverheadBillboard1B: null
+RMCOverheadBillboard3B: null
+RMCOverheadBillboard4C: null
+RMCOverheadBillboardBigger4: null
+RMCOverheadBillboardWallmount10: null
+RMCOverheadBillboardWallmount13: null
+RMCOverheadLatticeHorizontal5A: null
+RMCOverheadLatticeHorizontal6A: null
+RMCOverheadLatticeHorizontal6B: null
+RMCOverheadLatticeVertical1: null
+RMCOverheadLatticeVertical2: null
+RMCOverheadLatticeVertical2D: null
+RMCOverheadLatticeVertical3: null
+RMCOverheadLatticeVertical3D: null
 # Arcane-End
