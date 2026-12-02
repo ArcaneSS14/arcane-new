@@ -142,7 +142,10 @@ namespace Content.Shared.Lathe
         public ProtoId<LatheRecipePrototype> Recipe;
         public int ItemsPrinted;
         public int ItemsRequested;
-        public EntityUid? QueuedBy; // Arcane
+        // Arcane-Start
+        [NonSerialized]
+        public EntityUid? QueuedBy;
+        // Arcane-End
 
         public LatheRecipeBatch(ProtoId<LatheRecipePrototype> recipe, int itemsPrinted, int itemsRequested, EntityUid? queuedBy = null) // Arcane-Edit: No actor > Optional queue actor
         {

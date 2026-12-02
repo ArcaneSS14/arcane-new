@@ -38263,9 +38263,8 @@ entities:
     - type: Transform
       pos: 8.5,48.5
       parent: 2
-    - type: PaintableAirlock
-      department: Civilian
-      group: Glass
+    - type: Paintable
+      group: AirlockGlass
   - uid: 471
     components:
     - type: Transform
@@ -363628,7 +363627,6 @@ entities:
     - type: Transform
       pos: 59.191154,16.518507
       parent: 2
-...
 - proto: PoweredFloorLight
   entities:
   - uid: 1375
@@ -363685,3 +363683,4 @@ entities:
     - type: Transform
       pos: -50.5,-34.5
       parent: 2
+...
