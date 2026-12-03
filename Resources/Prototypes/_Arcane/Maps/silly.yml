@@ -62,6 +62,7 @@
             SecurityCadet: [ 2, 2 ]
             Detective: [ 1, 1 ]
             Lawyer: [ 1, 1 ]
+            IAA: [ 1, 1 ]
             # service
             HeadOfPersonnel: [ 1, 1 ]
             Bartender: [ 1, 1 ]
@@ -76,6 +77,7 @@
             Reporter: [ 1, 1 ]
             ServiceWorker: [ 2, 2 ]
             Passenger: [ -1, -1 ]
+            DClass: [ -1, -1 ]
             RadioHost: [ 1, 1 ]
             # silicon
             Borg: [ 1, 1 ]
