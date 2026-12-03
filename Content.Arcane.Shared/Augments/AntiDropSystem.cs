@@ -58,7 +58,7 @@ public sealed partial class AntiDropSystem : EntitySystem
         if (ent.Comp.Active)
         {
             Release(ent, args.Performer);
-            _popup.PopupClient(Loc.GetString("anti-drop-relaxed"), args.Performer, args.Performer);
+            _popup.PopupEntity(Loc.GetString("anti-drop-relaxed"), args.Performer, args.Performer);
             return;
         }
 
@@ -72,7 +72,7 @@ public sealed partial class AntiDropSystem : EntitySystem
 
         _actions.SetToggled(ent.Comp.Action, ent.Comp.Active);
         Dirty(ent);
-        _popup.PopupClient(Loc.GetString(ent.Comp.Active ? "anti-drop-tightened" : "anti-drop-empty"),
+        _popup.PopupEntity(Loc.GetString(ent.Comp.Active ? "anti-drop-tightened" : "anti-drop-empty"),
             args.Performer,
             args.Performer);
     }

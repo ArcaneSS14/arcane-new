@@ -10,6 +10,19 @@ using Content.Shared.Body;
 using Content.Shared.Implants;
 using Content.Shared.Stunnable;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using Content.Arcane.Shared.Implants;
+using Content.Client.Popups;
+using Content.Medical.Shared.Surgery.Steps.Parts;
+using Content.Shared.Actions;
+using Content.Shared.Actions.Components;
+using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Standing;
+using System.Linq;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -46,6 +59,8 @@ public sealed class CyberneticsPortTest : InteractionTest
             var component = SEntMan.GetComponent<CnsRebooterComponent>(implant);
             Assert.That(component.RebootAt, Is.Not.Null);
             deadline = component.RebootAt!.Value;
+            SEntMan.System<SharedStaminaSystem>().TakeStaminaDamage(patient, 40, visual: false);
+            Assert.That(SEntMan.GetComponent<StaminaComponent>(patient).StaminaDamage, Is.GreaterThan(0));
         });
 
         for (var extension = 0; extension < 2; extension++)
@@ -67,6 +82,12 @@ public sealed class CyberneticsPortTest : InteractionTest
         {
             var component = SEntMan.GetComponent<CnsRebooterComponent>(implant);
             Assert.That(component.RebootAt, Is.Null);
+            Assert.That(SEntMan.HasComponent<StunnedComponent>(patient), Is.False);
+            Assert.That(SEntMan.GetComponent<StaminaComponent>(patient).StaminaDamage, Is.Zero);
+            Assert.That(component.ProtectedUntil, Is.Not.Null);
+            Assert.That(STiming.CurTime, Is.LessThan(component.ProtectedUntil!.Value));
+            Assert.That(SEntMan.System<SharedStunSystem>().TryAddStunDuration(patient, duration), Is.False,
+                "A second stun must not land during the rebooter's protection window.");
             Assert.That(SEntMan.HasComponent<StunnedComponent>(patient), Is.False);
             Assert.That(component.CooldownUntil, Is.Not.Null);
             Assert.That(component.CooldownUntil!.Value, Is.InRange(deadline + component.Cooldown,
@@ -227,6 +248,90 @@ public sealed class CyberneticsPortTest : InteractionTest
     }
 
     [Test]
+    public async Task AntiDropInstalledViaSurgeryPreventsAndThenAllowsDropping()
+    {
+        EntityUid surgeon = default, patient = default, head = default, implant = default;
+        await Server.WaitAssertion(() =>
+        {
+            var area = SEntMan.GetCoordinates(PlayerCoords);
+            surgeon = SEntMan.SpawnAttachedTo(Human, area);
+            patient = SEntMan.SpawnAttachedTo(Human, area);
+            head = SEntMan.System<BodySystem>().GetOrgan(patient, Head)!.Value;
+            SEntMan.System<StandingStateSystem>().Down(patient);
+            SEntMan.EnsureComponent<IncisionOpenComponent>(head);
+            SEntMan.EnsureComponent<SkinRetractedComponent>(head);
+            SEntMan.EnsureComponent<BonesSawedComponent>(head);
+            SEntMan.EnsureComponent<SurgerySpeedModifierComponent>(surgeon).SpeedModifier = 100;
+            Assert.That(SEntMan.System<BodyPartSystem>().TryAddSlot(head, new ProtoId<OrganCategoryPrototype>("ArcaneAntiDrop")), Is.True);
+            implant = SEntMan.SpawnAttachedTo(new EntProtoId("AntiDropAugment"), area);
+            Assert.That(HandSys.TryPickup(surgeon, implant, checkActionBlocker: false), Is.True);
+            Assert.That(SEntMan.System<SurgerySystem>().TryDoSurgeryStep(patient, head, surgeon,
+                "SurgeryInsertAntiDrop", "SurgeryStepInsertOrgan", out var error), Is.True, error.ToString());
+        });
+
+        await RunTicks(60);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<BodySystem>().GetBody(implant), Is.EqualTo(patient));
+            var cautery = SEntMan.SpawnAttachedTo(new EntProtoId("Cautery"), SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(HandSys.TryPickup(surgeon, cautery, checkActionBlocker: false), Is.True);
+            Assert.That(SEntMan.System<SurgerySystem>().TryDoSurgeryStep(patient, head, surgeon,
+                "SurgeryInsertAntiDrop", "SurgeryStepSealOrganWound", out var error), Is.True, error.ToString());
+        });
+
+        await RunTicks(60);
+        EntityUid action = default, held = default;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<EnabledOrganComponent>(implant), Is.True);
+            Assert.That(SEntMan.HasComponent<OrganReattachedComponent>(implant), Is.False);
+            SEntMan.System<StandingStateSystem>().Stand(patient, force: true);
+            var component = SEntMan.GetComponent<AntiDropComponent>(implant);
+            Assert.That(component.Action, Is.Not.Null);
+            action = component.Action!.Value;
+            held = SEntMan.SpawnAttachedTo(new EntProtoId("Cautery"), SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(HandSys.TryPickup(patient, held, checkActionBlocker: false), Is.True);
+            var actions = SEntMan.System<SharedActionsSystem>();
+            Assert.That(actions.PerformAction(patient, (action, SEntMan.GetComponent<ActionComponent>(action))), Is.True);
+            Assert.That(SEntMan.HasComponent<AntiDropHeldItemComponent>(held), Is.True);
+            Assert.That(HandSys.TryDrop(patient, held), Is.False);
+            Assert.That(HandSys.IsHolding(patient, held), Is.True);
+        });
+
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            var actions = SEntMan.System<SharedActionsSystem>();
+            Assert.That(actions.PerformAction(patient, (action, SEntMan.GetComponent<ActionComponent>(action))), Is.True);
+            Assert.That(SEntMan.HasComponent<AntiDropHeldItemComponent>(held), Is.False);
+            Assert.That(HandSys.TryDrop(patient, held), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task BreathingTubeConnectsAndDisconnectsInternalsWithoutAMask()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var area = SEntMan.GetCoordinates(PlayerCoords);
+            var patient = SEntMan.SpawnAttachedTo(Human, area);
+            var tank = SEntMan.SpawnAttachedTo(new EntProtoId("OxygenTank"), area);
+            var tube = SEntMan.SpawnAttachedTo(new EntProtoId("BreathingTubeAugment"), area);
+            var head = SEntMan.System<BodySystem>().GetOrgan(patient, Head)!.Value;
+            var parts = SEntMan.System<BodyPartSystem>();
+            var internals = SEntMan.GetComponent<InternalsComponent>(patient);
+            var system = SEntMan.System<SharedInternalsSystem>();
+            Assert.That(system.TryConnectTank((patient, internals), tank), Is.False);
+            Assert.That(parts.TryAddSlot(head, new ProtoId<OrganCategoryPrototype>("ArcaneBreathingTube")), Is.True);
+            Assert.That(parts.InsertOrgan(head, tube), Is.True);
+            Assert.That(system.TryConnectTank((patient, internals), tank), Is.True);
+            Assert.That(system.AreInternalsWorking(patient), Is.True);
+            Assert.That(parts.RemoveOrgan(head, tube), Is.True);
+            Assert.That(system.AreInternalsWorking(patient), Is.False);
+        });
+    }
+
+    [Test]
     public async Task GroundingCancelsTeleportAttempt()
     {
         await Server.WaitAssertion(() =>
@@ -237,6 +342,74 @@ public sealed class CyberneticsPortTest : InteractionTest
             var attempt = new TeleportAttemptEvent(false);
             SEntMan.EventBus.RaiseLocalEvent(human, ref attempt);
             Assert.That(attempt.Cancelled, Is.True);
+            Assert.That(SEntMan.HasComponent<StunnedComponent>(human), Is.True);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AlreadyCancelledTeleportDoesNotParalyzeGroundedPatient(bool predicted)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnAttachedTo(Human, SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(patient, Grounding), Is.Not.Null);
+            var attempt = new TeleportAttemptEvent(predicted, "teleport-blocked-message", Cancelled: true);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref attempt);
+            Assert.That(attempt.Cancelled, Is.True);
+            Assert.That(attempt.Message, Is.EqualTo("teleport-blocked-message"));
+            Assert.That(SEntMan.HasComponent<StunnedComponent>(patient), Is.False);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task GroundingAndOrdinaryBlockSendOnlyTheApplicablePopup(bool block)
+    {
+        var expected = string.Empty;
+        var unexpected = string.Empty;
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EnsureComponent<BluespaceGroundingComponent>(SPlayer);
+            if (block)
+                SEntMan.EnsureComponent<BlockTeleportComponent>(SPlayer);
+
+            var generic = Loc.GetString("teleport-blocked-message");
+            var grounding = Loc.GetString("bluespace-grounding-teleport-blocked");
+            expected = block ? generic : grounding;
+            unexpected = block ? grounding : generic;
+            var attempt = new TeleportAttemptEvent(false);
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref attempt);
+            Assert.That(attempt.Cancelled, Is.True);
+        });
+
+        await RunTicks(8);
+        await Client.WaitAssertion(() =>
+        {
+            var labels = CEntMan.System<PopupSystem>().WorldLabels;
+            Assert.That(labels.Count(label => label.Text == expected && label.Repeats == 1), Is.EqualTo(1));
+            Assert.That(labels.Any(label => label.Text.Contains(unexpected)), Is.False);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OrdinaryTeleportBlockWinsRegardlessOfComponentInsertionOrder(bool implantFirst)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnAttachedTo(Human, SEntMan.GetCoordinates(PlayerCoords));
+            if (!implantFirst)
+                SEntMan.EnsureComponent<BlockTeleportComponent>(patient);
+            Assert.That(SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(patient, Grounding), Is.Not.Null);
+            if (implantFirst)
+                SEntMan.EnsureComponent<BlockTeleportComponent>(patient);
+
+            var attempt = new TeleportAttemptEvent(false);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref attempt);
+            Assert.That(attempt.Cancelled, Is.True);
+            Assert.That(attempt.Message, Is.EqualTo("teleport-blocked-message"));
+            Assert.That(SEntMan.HasComponent<StunnedComponent>(patient), Is.False);
         });
     }
 }

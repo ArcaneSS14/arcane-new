@@ -121,7 +121,7 @@ public sealed partial class CnsRebooterSystem : EntitySystem
             {
                 implant.CooldownUntil = null;
                 Dirty(uid, implant);
-                _popup.PopupClient(Loc.GetString("cns-rebooter-ready"), body, body);
+                _popup.PopupEntity(Loc.GetString("cns-rebooter-ready"), body, body);
             }
 
             if (implant.ProtectedUntil is {} protectedUntil && now >= protectedUntil)
@@ -150,7 +150,7 @@ public sealed partial class CnsRebooterSystem : EntitySystem
             _stun.SetAutoStand(body, true);
             RestoreStamina(body);
             _movement.RefreshMovementSpeedModifiers(body);
-            _popup.PopupClient(Loc.GetString("cns-rebooter-activated"), body, body);
+            _popup.PopupEntity(Loc.GetString("cns-rebooter-activated"), body, body);
         }
     }
 
