@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckCloakInteQ
@@ -331,3 +333,15 @@
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Neck/Sponsor/ian_cloak.rsi
+
+- type: entity
+  parent: [ClothingNeckBase, BaseCommandContraband]
+  id: ClothingNeckCloakOuterCommand
+  name: outer command cloak
+  description: A stylish purple cloak with Terra-Gov insignia.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Goobstation/Clothing/Neck/Cloaks/outcommcloak.rsi
+  - type: Clothing
+    sprite: _Arcane/Goobstation/Clothing/Neck/Cloaks/outcommcloak.rsi
+#  Shitchap

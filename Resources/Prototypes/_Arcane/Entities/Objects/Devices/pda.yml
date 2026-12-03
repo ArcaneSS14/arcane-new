@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 - type: entity
   parent: CBURNPDA
   id: CBURNLeaderPDA
@@ -89,3 +91,35 @@
     id: IAAIDCard
   - type: PdaBorderColor
     borderColor: "#141414"
+
+- type: entity
+  parent: CentcomPDA
+  id: OuterCommandPDA
+  name: outer command PDA
+  description: Purple pda for outer command members.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Orion/Objects/Devices/pda.rsi
+    layers:
+    - map: ["enum.PdaVisualLayers.Base"]
+      state: pda_base
+      color: "#6A5ACD"
+    - state: pda_buttons
+    - state: pda_stripe_double
+      color: "#FFFF00"
+    - state: pda_screen_borders
+    - state: light_overlay
+      map: ["enum.PdaVisualLayers.Flashlight"]
+      shader: unshaded
+      visible: 'false'
+    - state: id_overlay
+      map: ["enum.PdaVisualLayers.IdLight"]
+      shader: unshaded
+      visible: 'false'
+    - state: "insert_overlay"
+      map: ["enum.PdaVisualLayers.Pen"]
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType: !type:String 'pda_base'
+  - type: Pda
+    id: OuterCommandIDCard
