@@ -130,6 +130,14 @@ public sealed partial class IconSmoothSystem : EntitySystem
     }
 
     /// <summary>
+    /// Whether this entity has its own smoothing layers, rather than only contributing to neighbors.
+    /// </summary>
+    public bool HasSpriteStates(Entity<IconSmoothComponent?> entity)
+    {
+        return _iconSmoothQuery.Resolve(entity, ref entity.Comp, logMissing: false) && entity.Comp.States.Length > 0;
+    }
+
+    /// <summary>
     /// Enables or disables this <see cref="IconSmoothComponent"/>
     /// </summary>
     /// <param name="entity">Entity whose IconSmooth we're changing the status of.</param>

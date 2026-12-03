@@ -66,9 +66,6 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.ToTable("achievement_progress", (string)null);
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -565,6 +562,27 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.ToTable("antag", (string)null);
                 });
+
+            // Arcane-Start: Discord role sponsorship
+            modelBuilder.Entity("Content.Server.Database.ArcaneDiscordAccountRole", b =>
+                {
+                    b.Property<decimal>("DiscordId")
+                        .HasColumnType("numeric(20,0)")
+                        .HasColumnName("discord_id");
+
+                    b.Property<decimal>("RoleId")
+                        .HasColumnType("numeric(20,0)")
+                        .HasColumnName("role_id");
+
+                    b.HasKey("DiscordId", "RoleId")
+                        .HasName("PK_rmc_discord_account_roles");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("IX_rmc_discord_account_roles_role_id");
+
+                    b.ToTable("rmc_discord_account_roles", (string)null);
+                });
+            // Arcane-End
 
             modelBuilder.Entity("Content.Server.Database.AssignedUserId", b =>
                 {
@@ -1371,6 +1389,29 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<float>("Scale")
                         .HasColumnType("real")
                         .HasColumnName("scale");
+                    // Custom species name, hair gradient
+                    b.Property<string>("CustomSpeciesName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("custom_species_name");
+                    b.Property<string>("HairGradientData")
+                        .HasColumnType("text")
+                        .HasColumnName("hair_gradient_data");
+
+                    b.Property<bool>("HairGradientEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hair_gradient_enabled");
+                    b.Property<int>("ErpPreference")
+                        .HasColumnType("integer")
+                        .HasColumnName("erp_preference");
+                    b.Property<string>("TtsVoice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tts_voice");
+                    b.Property<string>("JobAlternateTitles")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("job_alternate_titles");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
@@ -1409,7 +1450,7 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("text")
                         .HasColumnName("flavor_text");
 
-                    // Arcane-Start: extended flavor text
+                    // Arcane-Start: Extended flavor text
                     b.Property<string>("CharacterFlavorText")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1630,6 +1671,12 @@ namespace Content.Server.Database.Migrations.Postgres
                         .ValueGeneratedOnAdd()
                         .HasColumnType("numeric(20,0)")
                         .HasColumnName("rmc_discord_accounts_id");
+
+                    // Arcane-Start: Discord role sponsorship
+                    b.Property<DateTime?>("RolesUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("roles_updated_at");
+                    // Arcane-End
 
                     b.HasKey("Id")
                         .HasName("PK_rmc_discord_accounts");
@@ -2280,6 +2327,20 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.Navigation("Profile");
                 });
+
+            // Arcane-Start: Discord role sponsorship
+            modelBuilder.Entity("Content.Server.Database.ArcaneDiscordAccountRole", b =>
+                {
+                    b.HasOne("Content.Server.Database.RMCDiscordAccount", "Discord")
+                        .WithMany()
+                        .HasForeignKey("DiscordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_rmc_discord_account_roles_rmc_discord_accounts_discord_id");
+
+                    b.Navigation("Discord");
+                });
+            // Arcane-End
 
             modelBuilder.Entity("Content.Server.Database.Ban", b =>
                 {
@@ -3002,9 +3063,6 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.Navigation("Player");
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.HasOne("Content.Server.Database.Player", "Player")

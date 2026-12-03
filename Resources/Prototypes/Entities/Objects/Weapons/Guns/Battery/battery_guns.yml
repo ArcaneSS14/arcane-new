@@ -1012,7 +1012,7 @@
     prototypes:
       - BulletLaserSpread
       - BulletLaserSpreadNarrow
-      - BulletDisablerSmgSpread
+      - BulletDisablerShotgunSpread # Arcane-Edit: BulletDisablerSmgSpread > BulletDisablerShotgunSpread
   - type: UserInterface
     interfaces:
       enum.AmmoSelectorUiKey.Key:

@@ -429,6 +429,8 @@ namespace Content.Server.Database
             ModelPollSeen.OnModelCreating(modelBuilder); // Arcane
             ModelCustomVoteLog.OnModelCreating(modelBuilder);
             ModelAchievements.OnModelCreating(modelBuilder); // Arcane
+            ModelDiscordRoles.OnModelCreating(modelBuilder); // Arcane
+            ModelJobAlternateTitles.OnModelCreating(modelBuilder); // Arcane
         }
 
         public virtual IQueryable<AdminLog> SearchLogs(IQueryable<AdminLog> query, string searchText)
@@ -460,7 +462,7 @@ namespace Content.Server.Database
         public int Slot { get; set; }
         [Column("char_name")] public string CharacterName { get; set; } = null!;
         public string FlavorText { get; set; } = null!;
-        // Arcane-Start: extended flavor text
+        // Arcane-Start: Extended flavor text
         public string CharacterFlavorText { get; set; } = string.Empty;
         public string OocFlavorText { get; set; } = string.Empty;
         public string TagsFlavorText { get; set; } = string.Empty;
@@ -474,10 +476,16 @@ namespace Content.Server.Database
         public string NsfwTagsFlavorText { get; set; } = string.Empty;
         // Arcane-End
         public int Age { get; set; }
-        // Arcane-Start: Persist character scale settings
-        public float Scale { get; set; } = 1f;
-        // Arcane-End
+        public float Scale { get; set; } = 1f; // Arcane
         public bool EarsAboveHair { get; set; } // Arcane
+        // Arcane-Start: Custom species name, hair gradient
+        public string CustomSpeciesName { get; set; } = string.Empty;
+        public bool HairGradientEnabled { get; set; }
+        public string? HairGradientData { get; set; }
+        // Arcane-End
+        public int ErpPreference { get; set; } = 1; // Arcane
+        public string TtsVoice { get; set; } = string.Empty; // Arcane
+        public Dictionary<string, string> JobAlternateTitles { get; set; } = new(); // Arcane
         public string Sex { get; set; } = null!;
         public string? Voice { get; set; } = null!; // If null, the voice gets defaulted to the sex associated value
         public string Gender { get; set; } = null!;

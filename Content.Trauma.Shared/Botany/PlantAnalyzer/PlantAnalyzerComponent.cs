@@ -100,6 +100,12 @@ public partial record struct ChemData(string ChemID, PlantChemQuantity ChemValue
 [Serializable, NetSerializable]
 public partial record struct GasData(Gas GasID, float GasValue);
 
+// Arcane-Start
+/// <summary>Raised after a successful scan updates its target and genetic snapshot.</summary>
+[ByRefEvent]
+public readonly record struct PlantAnalyzerScannedEvent;
+// Arcane-End
+
 public enum SeedDataType : byte
 {
     Float,

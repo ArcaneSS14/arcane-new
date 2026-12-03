@@ -26,7 +26,8 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         }
 
         // Arcane-Edit-Start
-        if (HasComp<IconSmoothComponent>(uid)
+        // Adjacency-only smoothers must not change their own volume sprite.
+        if (_smooth.HasSpriteStates(uid)
             && _sprite.LayerMapTryGet((uid, args.Sprite), component.PuddleKey, out _, false))
         {
             if (volume < LowThreshold)
