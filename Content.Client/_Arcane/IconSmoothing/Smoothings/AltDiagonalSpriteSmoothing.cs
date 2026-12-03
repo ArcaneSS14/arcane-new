@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Client.GameObjects;
 using Robust.Shared.Utility;
 
@@ -62,4 +61,3 @@ public sealed partial class AltDiagonalSpriteSmoothing : CornerSpriteSmoothing
         return Base + 0;
     }
 }
-// Arcane-End

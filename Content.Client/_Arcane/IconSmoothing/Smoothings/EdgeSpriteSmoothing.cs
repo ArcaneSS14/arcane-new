@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Prototypes;
@@ -74,4 +73,3 @@ public sealed partial class EdgeSpriteSmoothing : ISpriteSmoothState
         };
     }
 }
-// Arcane-End

@@ -157,6 +157,7 @@
   # Arcane-Start
   - type: LightingOverlay
     spriteLow: _Arcane/Effects/LightMasks/lightmask_lamp_low.png
+    spriteStrong: _Arcane/Effects/LightMasks/lightmask_lamp_front.png
   # Arcane-End
 
 - type: entity
@@ -312,6 +313,7 @@
     - type: LightingOverlay
       sprite: _Arcane/Effects/LightMasks/lightmask_bulb.png
       spriteLow: _Arcane/Effects/LightMasks/lightmask_bulb_low.png
+      spriteStrong: _Arcane/Effects/LightMasks/lightmask_bulb_front.png
     # Arcane-End
 
 - type: entity

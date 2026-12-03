@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Robust.Shared.Map.Components;
@@ -166,4 +165,3 @@ public record struct IconChunkData()
         return Tiles.Count(x => x != null);
     }
 }
-// Arcane-End

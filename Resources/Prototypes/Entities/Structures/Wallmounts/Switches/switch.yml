@@ -89,6 +89,7 @@
   components:
   - type: WallMount
     arc: 360
+    visibilityArc: 175 # Arcane
   - type: StationAiWhitelist
   - type: Sprite
     drawdepth: SmallObjects
@@ -489,6 +490,7 @@
   - type: Clickable
   - type: WallMount
     arc: 360
+    visibilityArc: 175 # Arcane
   - type: Physics
     canCollide: false
   - type: Sprite

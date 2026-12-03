@@ -30,6 +30,10 @@ public sealed partial class LightingOverlayComponent : Component
     [DataField]
     public SpriteSpecifier? SpriteLow;
 
+    /// <summary>Optional Strong-quality mask at full light resolution.</summary>
+    [DataField]
+    public SpriteSpecifier? SpriteStrong;
+
     [DataField]
     public float OffsetX;
 

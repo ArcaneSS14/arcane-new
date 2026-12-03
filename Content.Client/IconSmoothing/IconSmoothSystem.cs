@@ -40,6 +40,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
     private const ushort ChunkSize = MapGridComponent.DefaultChunkSize;
 
     private readonly Queue<Entity<IconSmoothComponent>> _dirtyEntities = new();
+    private readonly HashSet<Entity<IconSmoothComponent>> _queuedEntities = new();
 
     // Storage for similar key hashsets which exist. Entries form a free linked list when not occupied by a set of real values.
     [ViewVariables]
@@ -78,6 +79,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
         // However, I'm pretty sure the caching behavior is more taxing, although that can't be made parallel without engine changes.
         while (_dirtyEntities.TryDequeue(out var entity))
         {
+            _queuedEntities.Remove(entity);
             CalculateNewSprite(entity);
         }
     }
@@ -170,7 +172,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
             return;
 
         entity.Comp.States[index].Base = state;
-        _dirtyEntities.Enqueue((entity, entity.Comp));
+        QueueSpriteUpdate((entity, entity.Comp));
         var ev = new IconSmoothCornersInitializedEvent();
         RaiseLocalEvent(entity.Owner, ref ev);
     }
@@ -231,7 +233,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
     private void UpdateNeighbors(Entity<IconSmoothComponent, TransformComponent> entity, Entity<MapGridComponent> grid, Vector2i pos, bool updateSelf = true)
     {
         if (updateSelf)
-            _dirtyEntities.Enqueue(entity);
+            QueueSpriteUpdate(entity);
 
         foreach (var direction in DirectionExtensions.AllDirections)
         {
@@ -245,8 +247,14 @@ public sealed partial class IconSmoothSystem : EntitySystem
         while (entities.MoveNext(out var entity))
         {
             if (_iconSmoothQuery.TryComp(entity, out var iconSmooth) && iconSmooth.Enabled)
-                _dirtyEntities.Enqueue((entity.Value, iconSmooth));
+                QueueSpriteUpdate((entity.Value, iconSmooth));
         }
+    }
+
+    private void QueueSpriteUpdate(Entity<IconSmoothComponent> entity)
+    {
+        if (_queuedEntities.Add(entity))
+            _dirtyEntities.Enqueue(entity);
     }
 
     private void PopulateAdjacentKeys(Entity<IconSmoothGridComponent, MapGridComponent> grid, Angle localRot, Vector2i pos)
@@ -359,12 +367,10 @@ public sealed partial class IconSmoothSystem : EntitySystem
             return;
         }
 
-        _workingKeyRing = new HashSet<string>(keys);
-
-        // Cached keys on this tile has not changed, do not update!
-        if (!_workingKeyRing.Add(key))
+        if (keys.Contains(key))
             return;
 
+        _workingKeyRing = new HashSet<string>(keys) { key };
         SetTileCache((grid, cacheComp), (chunk, relative), chunkData);
         // Properly remove the old cache!
         DecrementRefCount(cache.Value);

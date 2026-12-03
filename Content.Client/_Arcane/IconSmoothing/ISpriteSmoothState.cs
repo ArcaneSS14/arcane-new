@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Prototypes;
@@ -67,4 +66,3 @@ public partial interface ISpriteSmoothState
 /// <param name="Key">Layer key</param>
 /// <param name="State">Layer state</param>
 public record struct SpriteLayer(string Key, string State);
-// Arcane-End

@@ -4,7 +4,6 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map.Components;
-
 // Arcane-Start
 using Content.Shared.Physics;
 using Robust.Shared.Graphics;
@@ -138,9 +137,10 @@ public sealed partial class WallMountVisibilitySystem : EntitySystem
         var eyeToLight = worldLightPosition - eye.Position.Position;
         var distance = eyeToLight.Length();
         var rayLength = distance - 0.05f;
+        var inWallTile = false;
         if (rayLength > 0f)
         {
-            var inWallTile = xform.GridUid is { } mountGridUid
+            inWallTile = xform.GridUid is { } mountGridUid
                              && _gridQuery.TryGetComponent(mountGridUid, out var mountGrid)
                              && IsTileBlocked((mountGridUid, mountGrid), _map.TileIndicesFor(mountGridUid, mountGrid, xform.Coordinates));
             if (!inWallTile)
@@ -153,15 +153,17 @@ public sealed partial class WallMountVisibilitySystem : EntitySystem
                 foreach (var hit in _physics.IntersectRayWithPredicate(
                             xform.MapID,
                             ray,
-                            maxLength: rayLength,
-                            predicate: uid => !_wallQuery.HasComp(uid)))
+                            state: _wallQuery,
+                            predicate: static (uid, wallQuery) => !wallQuery.HasComp(uid),
+                            maxLength: rayLength))
                 {
                     return 0f;
                 }
             }
         }
 
-        if (wallmount.Arc >= Math.Tau)
+        var visibilityArc = wallmount.VisibilityArc ?? wallmount.Arc;
+        if (visibilityArc >= Math.Tau)
             return 1f;
 
         if (xform.GridUid is not { } gridUid || !_gridQuery.TryGetComponent(gridUid, out var grid))
@@ -172,7 +174,8 @@ public sealed partial class WallMountVisibilitySystem : EntitySystem
         var onVerticalBoundary = MathF.Abs(localPosition.X - MathF.Round(localPosition.X)) < 0.001f;
         var onHorizontalBoundary = MathF.Abs(localPosition.Y - MathF.Round(localPosition.Y)) < 0.001f;
 
-        var blocked = IsTileBlocked((gridUid, grid), tile)
+        var blocked = inWallTile
+                      || !(rayLength > 0f) && IsTileBlocked((gridUid, grid), tile)
                       || onVerticalBoundary && IsTileBlocked((gridUid, grid), tile with { X = tile.X - 1 })
                       || onHorizontalBoundary && IsTileBlocked((gridUid, grid), tile with { Y = tile.Y - 1 })
                       || onVerticalBoundary && onHorizontalBoundary
@@ -190,7 +193,7 @@ public sealed partial class WallMountVisibilitySystem : EntitySystem
         var eyeToEntityAngle = (toEntity with { X = -toEntity.X }).ToWorldAngle();
 
         var angleDiff = Angle.ShortestDistance(eyeToEntityAngle, facingAngle);
-        return Math.Abs(angleDiff) < wallmount.Arc / 2 ? 1f : 0f;
+        return Math.Abs(angleDiff) < visibilityArc / 2 ? 1f : 0f;
     }
     // Arcane-End
 }

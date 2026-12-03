@@ -44,6 +44,7 @@ public sealed partial class GasTileVisibleGasOverlay : Overlay
 
     // TODO combine textures into a single texture atlas.
     private readonly Texture[][] _frames;
+    private readonly bool _disjointTiles; // Arcane
 
     private readonly int _gasCount;
 
@@ -90,6 +91,8 @@ public sealed partial class GasTileVisibleGasOverlay : Overlay
                     break;
             }
         }
+
+        _disjointTiles = VisibleGasChunks.AllFitTile(_frames); // Arcane
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -126,6 +129,7 @@ public sealed partial class GasTileVisibleGasOverlay : Overlay
             args.WorldHandle,
             _gasCount,
             _frames,
+            _disjointTiles, // Arcane
             _frameCounter,
             _shader,
             overlayQuery,
@@ -150,6 +154,7 @@ public sealed partial class GasTileVisibleGasOverlay : Overlay
                     DrawingHandleWorld drawHandle,
                     int gasCount,
                     Texture[][] frames,
+                    bool disjointTiles, // Arcane
                     int[] frameCounter,
                     ShaderInstance shader,
                     EntityQuery<GasTileOverlayComponent> overlayQuery,
@@ -176,13 +181,8 @@ public sealed partial class GasTileVisibleGasOverlay : Overlay
                 // by chunk, even though its currently slower.
 
                 state.drawHandle.UseShader(null);
-                foreach (var chunk in comp.Chunks.Values)
+                foreach (var chunk in new VisibleGasChunks(comp.Chunks, localBounds, state.disjointTiles)) // Arcane-Edit: comp.Chunks.Values > VisibleGasChunks
                 {
-                    // Arcane-Start
-                    if (!SharedGasTileOverlaySystem.ChunkIntersects(chunk, localBounds))
-                        continue;
-
-                    // Arcane-End
                     var enumerator = new GasChunkMaskEnumerator(chunk, chunk.VisibleGasTiles); // Arcane-Edit: GasChunkEnumerator(chunk) > GasChunkMaskEnumerator(chunk, chunk.VisibleGasTiles)
 
                     while (enumerator.MoveNext(out var gas))

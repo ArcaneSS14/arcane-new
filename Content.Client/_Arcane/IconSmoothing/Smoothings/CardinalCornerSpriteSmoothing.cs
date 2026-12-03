@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Client.GameObjects;
 
 namespace Content.Client.IconSmoothing.Smoothings;
@@ -98,4 +97,3 @@ public sealed partial class CardinalCornerSpriteSmoothing : CornerSpriteSmoothin
         return $"{Base}{cardinals + 8}";
     }
 }
-// Arcane-End

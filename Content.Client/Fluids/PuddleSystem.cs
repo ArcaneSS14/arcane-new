@@ -26,19 +26,23 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         }
 
         // Arcane-Edit-Start
-        if (volume < LowThreshold)
+        if (HasComp<IconSmoothComponent>(uid)
+            && _sprite.LayerMapTryGet((uid, args.Sprite), component.PuddleKey, out _, false))
         {
-            _sprite.LayerSetRsiState((uid, args.Sprite), component.PuddleKey, $"{component.PuddleState}a");
-            _smooth.SetEnabled(uid, false, false);
-        }
-        else if (volume < MediumThreshold)
-        {
-            _sprite.LayerSetRsiState((uid, args.Sprite), component.PuddleKey, $"{component.PuddleState}b");
-            _smooth.SetEnabled(uid, false, false);
-        }
-        else
-        {
-            _smooth.SetEnabled(uid, true);
+            if (volume < LowThreshold)
+            {
+                _sprite.LayerSetRsiState((uid, args.Sprite), component.PuddleKey, $"{component.PuddleState}a");
+                _smooth.SetEnabled(uid, false, false);
+            }
+            else if (volume < MediumThreshold)
+            {
+                _sprite.LayerSetRsiState((uid, args.Sprite), component.PuddleKey, $"{component.PuddleState}b");
+                _smooth.SetEnabled(uid, false, false);
+            }
+            else
+            {
+                _smooth.SetEnabled(uid, true);
+            }
         }
         // Arcane-Edit-End
 

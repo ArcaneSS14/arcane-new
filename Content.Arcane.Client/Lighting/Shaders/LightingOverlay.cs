@@ -39,7 +39,7 @@ public sealed class LightingOverlay : Overlay
     private int _quality;
     private bool _useLowResMask;
     private readonly List<Entity<SharedPointLightComponent, TransformComponent>> _lights = new();
-    private readonly List<(Vector2 Pos, Color Color, Matrix3x2 Matrix, LightingOverlayComponent Comp)> _visible = new();
+    private readonly List<(Vector2 Pos, Color Color, Matrix3x2 Matrix, Texture Mask, Vector2 Offset, bool Draw)> _visible = new();
     private readonly Dictionary<SpriteSpecifier, Texture> _masks = new();
 
     // Visible lights by OverlapRadius sized cell, so a light only has to look at lights in the neighbouring cells.
@@ -73,7 +73,8 @@ public sealed class LightingOverlay : Overlay
 
         _shader = prototypeManager.Index(LightingOverlayShader).InstanceUnique();
         _lowShader = prototypeManager.Index(LightingOverlayLowShader).Instance();
-        ZIndex = (int) DrawDepth.Overdoors;
+        // Composite over ordinary sprites, including plants at Overdoors, before atmos and effects.
+        ZIndex = (int) DrawDepth.Overdoors + 1;
     }
 
     /// <summary>
@@ -87,6 +88,9 @@ public sealed class LightingOverlay : Overlay
             return false;
 
         var bounds = args.WorldAABB.Enlarged(5f);
+        var viewportBounds = args.WorldAABB.Enlarged(1f / EyeManager.PixelsPerMeter);
+        var lowMask = _useLowResMask || _quality == QualitySilly;
+        var hasVisibleMask = false;
 
         _lights.Clear();
         _lightTree.QueryAabb(_lights, args.MapId, bounds);
@@ -100,10 +104,21 @@ public sealed class LightingOverlay : Overlay
             if (!bounds.Contains(worldMatrix.Translation))
                 continue;
 
-            _visible.Add((worldMatrix.Translation, component.Color ?? pointLight.Color, worldMatrix, component));
+            var maskSpecifier = lowMask
+                ? component.SpriteLow ?? component.Sprite
+                : component.SpriteStrong ?? component.Sprite;
+            var mask = GetMask(maskSpecifier);
+            var offset = new Vector2(
+                component.OffsetX - mask.Width / 2f / EyeManager.PixelsPerMeter,
+                component.OffsetY - mask.Height / 2f / EyeManager.PixelsPerMeter);
+            var size = mask.Size / (float) EyeManager.PixelsPerMeter;
+            var draw = viewportBounds.Intersects(worldMatrix.TransformBox(Box2.FromDimensions(offset, size)));
+            // Off-screen masks still affect overlap at the edge of the viewport.
+            hasVisibleMask |= draw;
+            _visible.Add((worldMatrix.Translation, component.Color ?? pointLight.Color, worldMatrix, mask, offset, draw));
         }
 
-        return _visible.Count > 0;
+        return hasVisibleMask;
     }
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -123,25 +138,21 @@ public sealed class LightingOverlay : Overlay
             handle.UseShader(_shader);
         }
 
-        // Silly quality, or a reduced light resolution, draws the low resolution masks.
-        var lowMask = _useLowResMask || _quality == QualitySilly;
         // A lone light only overlaps itself, at distance zero, which always comes to 1.
         var alone = _visible.Count == 1;
         if (!alone)
             BuildCells();
 
-        foreach (var (pos, baseColor, worldMatrix, component) in _visible)
+        foreach (var (pos, baseColor, worldMatrix, mask, offset, draw) in _visible)
         {
+            if (!draw)
+                continue;
+
             var overlap = alone ? 1f : GetOverlap(pos);
             var color = baseColor.WithAlpha(baseColor.A / (1f + (overlap - 1f) * OverlapStrength));
             handle.SetTransform(worldMatrix);
 
-            var mask = GetMask(lowMask && component.SpriteLow != null ? component.SpriteLow : component.Sprite);
-            var xOffset = component.OffsetX - mask.Width / 2f / EyeManager.PixelsPerMeter;
-            var yOffset = component.OffsetY - mask.Height / 2f / EyeManager.PixelsPerMeter;
-            var textureVector = new Vector2(xOffset, yOffset);
-
-            handle.DrawTexture(mask, textureVector, color);
+            handle.DrawTexture(mask, offset, color);
         }
 
         handle.UseShader(null);

@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Prototypes;
@@ -144,4 +143,3 @@ public partial class CornerSpriteSmoothing : ISpriteSmoothState
         }
     }
 }
-// Arcane-End

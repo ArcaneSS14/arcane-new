@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Prototypes;
@@ -48,4 +47,3 @@ public sealed partial class DirectionSpriteSmoothing : ISpriteSmoothState
         yield return new SpriteLayer(LayerKey, Base + (byte)match);
     }
 }
-// Arcane-End

@@ -1,28 +1,20 @@
-// Arcane-Start
 using System.Collections.Generic;
 using Content.Client.IconSmoothing;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.IntegrationTests.Utility;
-using Content.Shared.Fluids.Components;
 using Content.Shared.Maps;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
-namespace Content.IntegrationTests.Tests.IconSmooth;
+namespace Content.IntegrationTests.Tests._Arcane.IconSmooth;
 
 [TestFixture]
 public sealed class IconSmoothTest : GameTest
 {
-    public override PoolSettings PoolSettings => new()
-    {
-        Dirty = true,
-        Connected = true,
-    };
-
     private static readonly ProtoId<ContentTileDefinition> TileRef = "Plating";
 
     [SidedDependency(Side.Server)] private ITileDefinitionManager _tileDefMan = default!;
@@ -31,7 +23,6 @@ public sealed class IconSmoothTest : GameTest
     [SidedDependency(Side.Server)] private SharedTransformSystem _xform = default!;
     [SidedDependency(Side.Client)] private SpriteSystem _sprite = default!;
 
-    private static readonly string[] IconSmoothEntities = GameDataScrounger.EntitiesWithComponent("IconSmooth");
     private List<EntityUid> _spawned = new ();
 
     /// <summary>
@@ -69,23 +60,24 @@ public sealed class IconSmoothTest : GameTest
 
             EntityUid Place(string proto, int x, int y)
             {
-                var uid = SEntMan.SpawnAtPosition(proto, new EntityCoordinates(grid, x + 0.5f, y + 0.5f));
+                var coordinates = new EntityCoordinates(grid, x + 0.5f, y + 0.5f);
+                var uid = SEntMan.SpawnAttachedTo(proto, coordinates);
+                Assert.That(SComp<TransformComponent>(uid).Coordinates, Is.EqualTo(coordinates), proto);
                 _spawned.Add(uid);
                 return uid;
             }
 
-            // Each window gets its own 2x2 corner, with an empty column between them.
+            // Keep the grid connected; only the windows are separated by an empty column.
+            for (var x = 0; x < DiagonalWindows.Length * 3 - 1; x++)
+            {
+                _map.SetTile(grid, grid, new Vector2i(x, 0), plating);
+                _map.SetTile(grid, grid, new Vector2i(x, 1), plating);
+            }
+
             for (var i = 0; i < DiagonalWindows.Length; i++)
             {
                 var (diagonal, window) = DiagonalWindows[i];
                 var x = i * 3;
-                for (var dx = 0; dx <= 1; dx++)
-                {
-                    for (var dy = 0; dy <= 1; dy++)
-                    {
-                        _map.SetTile(grid, grid, new Vector2i(x + dx, dy), plating);
-                    }
-                }
 
                 diagonals.Add(Place(diagonal, x, 1));
                 Place(window, x, 0);
@@ -122,6 +114,8 @@ public sealed class IconSmoothTest : GameTest
             var name = DiagonalWindows[i].Diagonal;
 
             Assert.That(_sprite.LayerMapTryGet((uid, sprite), "corner", out var layer, false), Is.True, $"{name} has no corner layer");
+            Assert.That(CComp<TransformComponent>(uid).Coordinates,
+                Is.EqualTo(new EntityCoordinates(TestMap!.CGridUid, i * 3 + 0.5f, 1.5f)), name);
             Assert.That(sprite[layer].RsiState.Name, Is.EqualTo(expected), name);
         }
     }
@@ -373,36 +367,21 @@ public sealed class IconSmoothTest : GameTest
         await Pair.CreateTestMap();
         await Pair.SyncTicks();
 
-        var dimensions = (int)Math.Sqrt(IconSmoothEntities.Length) + 1;
-
-        // Set up a thin line of tiles to place our objects on. They should be anchored for a "realistic" scenario...
         await Server.WaitPost(() =>
         {
-            for (var x = 0; x < dimensions; x++)
-            {
-                for (var y = 0; y < dimensions; y++)
-                {
-                    _map.SetTile(TestMap!.Grid,
-                        TestMap!.Grid,
-                        new Vector2i(x, y),
-                        new Tile(_tileDefMan[TileRef].TileId));
-                }
-            }
-        });
+            var grid = TestMap!.Grid;
+            var plating = new Tile(_tileDefMan[TileRef].TileId);
+            for (var x = 0; x < 3; x++)
+                _map.SetTile(grid, grid, new Vector2i(x, 0), plating);
 
-        // Spawn entities
-        await Server.WaitPost(() =>
-        {
-            PlaceEntities(dimensions);
+            PlaceCacheEntities();
         });
         await Pair.RunUntilSynced();
-
-        var cache = CComp<IconSmoothGridComponent>(TestMap!.CGridUid);
 
         // Ensure client is aware of the entities and has cached them.
         await Client.WaitAssertion(() =>
         {
-            ValidateCache(cache, _spawned.Count);
+            ValidateCache(3);
         });
 
         // Disable and Re-Enable IconSmooth on all entities.
@@ -412,7 +391,7 @@ public sealed class IconSmoothTest : GameTest
         });
         await Client.WaitAssertion(() =>
         {
-            ValidateCache(cache, 0);
+            ValidateCache(0);
         });
         await Client.WaitPost(() =>
         {
@@ -420,7 +399,7 @@ public sealed class IconSmoothTest : GameTest
         });
         await Client.WaitAssertion(() =>
         {
-            ValidateCache(cache, _spawned.Count);
+            ValidateCache(3);
         });
 
         // Anchor and then unanchor all entities.
@@ -428,13 +407,13 @@ public sealed class IconSmoothTest : GameTest
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            ValidateCache(cache, 0);
+            ValidateCache(0);
         });
         await Server.WaitPost(AnchorAll);
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            ValidateCache(cache, _spawned.Count);
+            ValidateCache(3);
         });
 
         // Delete and then respawn all entities.
@@ -442,16 +421,13 @@ public sealed class IconSmoothTest : GameTest
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            ValidateCache(cache, 0);
+            ValidateCache(0);
         });
-        await Server.WaitPost(() =>
-        {
-            PlaceEntities(dimensions);
-        });
+        await Server.WaitPost(PlaceCacheEntities);
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            ValidateCache(cache, _spawned.Count);
+            ValidateCache(3);
         });
 
         // Delete the grid.
@@ -460,27 +436,47 @@ public sealed class IconSmoothTest : GameTest
             SEntMan.DeleteEntity(TestMap.Grid);
         });
         await Pair.RunUntilSynced();
-        Assert.That(_iconSmooth.CountTracked(), Is.EqualTo(0));
+        await Client.WaitAssertion(() => Assert.That(_iconSmooth.CountTracked(), Is.Zero));
     }
 
-    private void ValidateCache(IconSmoothGridComponent cache, int count)
+    private void ValidateCache(int occupiedTiles)
     {
-        var tracked = _iconSmooth.CountTracked();
-        Assert.That(tracked, Is.EqualTo(count), $"Cached: {tracked}, Count: {count}");
+        var gridUid = TestMap!.CGridUid;
+        var grid = CComp<MapGridComponent>(gridUid);
+        var cache = CComp<IconSmoothGridComponent>(gridUid);
+        var clientMap = Client.System<SharedMapSystem>();
+
+        // The cache counts occupied tiles, not calls to Spawn. Prototypes can spawn other entities.
+        var expected = new Dictionary<Vector2i, HashSet<string>>();
+        var entities = CEntMan.EntityQueryEnumerator<IconSmoothComponent, TransformComponent>();
+        while (entities.MoveNext(out _, out var smooth, out var xform))
+        {
+            if (!smooth.Enabled || !xform.Anchored || xform.GridUid != gridUid)
+                continue;
+
+            var tile = clientMap.TileIndicesFor(gridUid, grid, xform.Coordinates);
+            if (!expected.TryGetValue(tile, out var keys))
+                expected.Add(tile, keys = new HashSet<string>());
+            keys.Add(smooth.Key);
+        }
+
+        Assert.That(expected, Has.Count.EqualTo(occupiedTiles), "Occupied tiles in the fixture");
+
+        foreach (var (tile, keys) in expected)
+            Assert.That(_iconSmooth.GetCachedKeys((gridUid, cache), tile), Is.EquivalentTo(keys), $"Tile {tile}");
 
         var cached = 0;
-        foreach (var (_, chunk) in cache.Chunks)
+        foreach (var chunk in cache.Chunks.Values)
         {
             foreach (var tile in chunk.Tiles)
             {
-                if (tile == null)
-                    continue;
-
-                cached++;
+                if (tile != null)
+                    cached++;
             }
         }
 
-        Assert.That(cached, Is.EqualTo(count), $"Cached: {cached}, Count: {count}");
+        Assert.That(cached, Is.EqualTo(expected.Count), "Cached tile count");
+        Assert.That(_iconSmooth.CountTracked(), Is.EqualTo(expected.Count), "Global cache reference count");
     }
 
     private void UnanchorAll()
@@ -501,31 +497,26 @@ public sealed class IconSmoothTest : GameTest
 
     private void SetEnabled(bool enabled)
     {
-        var iconEnumerator = CEntMan.EntityQueryEnumerator<IconSmoothComponent>();
-        while (iconEnumerator.MoveNext(out var uid, out var comp))
+        var iconEnumerator = CEntMan.EntityQueryEnumerator<IconSmoothComponent, TransformComponent>();
+        while (iconEnumerator.MoveNext(out var uid, out var comp, out var xform))
         {
-            _iconSmooth.SetEnabled((uid, comp), enabled);
+            if (xform.GridUid == TestMap!.CGridUid)
+                _iconSmooth.SetEnabled((uid, comp), enabled);
         }
     }
 
-    private void PlaceEntities(int dimensions)
+    private void PlaceCacheEntities()
     {
-        var i = 0;
-        for (var x = 0; x < dimensions; x++)
+        // Two tiles share a key set; the third holds a different set.
+        var grid = TestMap!.Grid;
+        for (var x = 0; x < 2; x++)
         {
-            for (var y = 0; y < dimensions; y++)
-            {
-                if (i >= IconSmoothEntities.Length)
-                    return;
-
-                var proto = IconSmoothEntities[i++];
-                // Puddles may disable smoothing or be deleted when unanchored, so skip them in this cache lifecycle test.
-                if (!SProtoMan.Resolve(proto, out var resolved) || resolved.HasComp<PuddleComponent>(SEntMan.ComponentFactory))
-                    continue;
-
-                _spawned.Add(SEntMan.SpawnEntity(proto, new EntityCoordinates(TestMap!.Grid, x + 0.5f, y + 0.5f)));
-            }
+            var coordinates = new EntityCoordinates(grid, x + 0.5f, 0.5f);
+            _spawned.Add(SEntMan.SpawnAttachedTo("IconSmoothStress0", coordinates));
+            _spawned.Add(SEntMan.SpawnAttachedTo("IconSmoothStress1", coordinates));
         }
+
+        _spawned.Add(SEntMan.SpawnAttachedTo("IconSmoothStress2", new EntityCoordinates(grid, 2.5f, 0.5f)));
     }
 
     private void DeleteAll()
@@ -537,4 +528,3 @@ public sealed class IconSmoothTest : GameTest
         _spawned.Clear();
     }
 }
-// Arcane-End

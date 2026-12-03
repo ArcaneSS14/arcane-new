@@ -21,7 +21,7 @@
     glow_brightness: 1
     draw_sprite: 1
 
-# GlowHaloOverlay draws lamps again above every sprite with this at Strong quality.
+# Applied to the lamp sprite layer at Strong quality.
 - type: shader
   id: LightGlowCore
   kind: source
@@ -60,3 +60,21 @@
   id: ArcaneJiggle
   kind: source
   path: "/Textures/_Arcane/Shaders/jiggle.swsl"
+
+- type: shader
+  id: UnshadedSpriteHalo
+  kind: source
+  path: /Textures/_Arcane/Shaders/glow_sprite_halo.swsl
+  params:
+    glow_brightness: 1
+    outline_width: 3
+    outline_alpha: 0.5
+
+- type: shader
+  id: LightSpriteHalo
+  kind: source
+  path: /Textures/_Arcane/Shaders/glow_sprite_halo.swsl
+  params:
+    glow_brightness: 25
+    outline_width: 4
+    outline_alpha: 1
