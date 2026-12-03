@@ -394,3 +394,17 @@
   hidden: true
   loadouts:
   - CantripGrimoire
+
+- type: loadoutGroup
+  id: ChiefMedicalOfficerEyes
+  name: loadout-group-ChiefMedicalOfficerEyes
+  minLimit: 0
+  loadouts:
+  - Eyepatch
+  - EyepatchFlipped
+  - CheapSunglasses
+  - Glasses
+  - GlassesJamjar
+  - GlassesJensen
+  - ChiefMedicalOfficerEyesGlasses
+  - ChiefMedicalOfficerEyesVisor

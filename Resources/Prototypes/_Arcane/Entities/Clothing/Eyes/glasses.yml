@@ -22,3 +22,19 @@
     sprite: _Arcane/Clothing/Eyes/Sponsor/twilight_sparkle.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Eyes/Sponsor/twilight_sparkle.rsi
+
+- type: entity
+  parent: ClothingEyesGlassesMed
+  id: ClothingEyesAdvancedMedVisor
+  name: advanced medical visor
+  description: Medical visor with integrated flash protection.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Orion/Clothing/Eyes/Glasses/medglasses.rsi
+  - type: Clothing
+    sprite: _Arcane/Orion/Clothing/Eyes/Glasses/medglasses.rsi
+    equippedPrefix: visor
+  - type: Item
+    heldPrefix: visor
+  - type: ItemSwitch
+    state: visor
