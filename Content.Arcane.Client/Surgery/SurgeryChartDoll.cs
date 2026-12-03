@@ -142,8 +142,6 @@ public sealed class SurgeryChartDoll : Control
         handle.UseShader(GetOutline(cell.Texture, hovered));
         handle.DrawTextureRect(cell.Texture, rect);
         handle.UseShader(null);
-        if (cell.Bleeding is { } overlay)
-            handle.DrawTextureRect(overlay, rect);
     }
 
     protected override void ExitedTree()

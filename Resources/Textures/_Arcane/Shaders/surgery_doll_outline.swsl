@@ -50,7 +50,8 @@ void fragment() {
     maxa = max(maxa, frameAlpha(UV + vec2(0.0, d.y)));
     maxa = max(maxa, frameAlpha(UV + vec2(d.x, d.y)));
 
-    highp float alpha = outline_color.a * max(maxa - col.a, 0.0);
-    COLOR = mix(vec4(outline_color.rgb * alpha, alpha), col, step(0.01, col.a));
+    // The base pass already draws the sprite, including the missing-part tint.
+    highp float alpha = outline_color.a * max(maxa - col.a, 0.0) * (1.0 - step(0.01, col.a));
+    COLOR = vec4(outline_color.rgb * alpha, alpha);
     lightSample = vec3(1.0);
 }
