@@ -1,4 +1,4 @@
-// Arcane-Edit: Full commented file, because we dont need it.
+// Arcane-Edit-Start: Superseded by EdgeSpriteSmoothing.
 // using Robust.Shared.GameStates;
 
 // namespace Content.Shared.IconSmoothing;
@@ -11,3 +11,4 @@
 // {
 
 // }
+// Arcane-Edit-End

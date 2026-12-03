@@ -5,9 +5,9 @@ namespace Content.Arcane.Common.CCVar;
 public sealed partial class ArcaneCCVars
 {
     /// <summary>
-    /// Compiles the serialization delegates of entity components in the background after the client has loaded,
-    /// so that the first entity of each kind doesn't cause a stutter in game.
+    /// Compiles entity component copy delegates during client startup instead of on first use in a round.
+    /// Off by default because enabling this adds work to startup.
     /// </summary>
     public static readonly CVarDef<bool> ComponentCopyWarmup =
-        CVarDef.Create("content.component_copy_warmup", true, CVar.CLIENTONLY);
+        CVarDef.Create("content.component_copy_warmup", false, CVar.CLIENTONLY);
 }

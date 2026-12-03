@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
 using Content.Arcane.Common.CCVar;
 using Robust.Shared.Configuration;
 using Robust.Shared.IoC;
@@ -30,7 +28,6 @@ public sealed partial class ComponentCopyWarmup
     private const int MaxCopiesPerComponent = 16;
 
     [Dependency] private IConfigurationManager _cfg = default!;
-    [Dependency] private IDependencyCollection _dependencies = default!;
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
@@ -42,30 +39,20 @@ public sealed partial class ComponentCopyWarmup
     }
 
     /// <summary>
-    /// Starts the warm-up on a background thread, compiling everything can take several seconds.
+    /// Warms the delegates during startup when explicitly enabled. Synchronous copies use the
+    /// client's existing IoC context and may add several seconds to startup.
     /// </summary>
-    /// <remarks>
-    /// Concurrent copies on the main thread are safe, the worst outcome is a delegate getting compiled twice.
-    /// </remarks>
-    public void Start()
+    public void Run()
     {
         if (!_cfg.GetCVar(ArcaneCCVars.ComponentCopyWarmup))
             return;
-
-        var prototypes = _prototype.EnumeratePrototypes<EntityPrototype>().ToArray();
-        Task.Run(() => Run(prototypes));
-    }
-
-    private void Run(EntityPrototype[] prototypes)
-    {
-        IoCManager.InitThread(_dependencies, replaceExisting: true);
 
         var sawmill = _log.GetSawmill("arcane.warmup");
         var stopwatch = Stopwatch.StartNew();
         var copied = 0;
         var copies = new Dictionary<string, int>();
 
-        foreach (var prototype in prototypes)
+        foreach (var prototype in _prototype.EnumeratePrototypes<EntityPrototype>())
         {
             foreach (var (name, entry) in prototype.Components)
             {
@@ -77,8 +64,7 @@ public sealed partial class ComponentCopyWarmup
 
                 try
                 {
-                    // Hooks must stay off here: they aren't thread safe, and sprites would add this throwaway copy to
-                    // the resource cache's list of sprites to set up. They also don't compile any delegates.
+                    // Skip hooks so throwaway copies do not register sprites with the resource cache.
                     var target = _factory.GetComponent(name);
                     _serialization.CopyTo(entry.Component, ref target, skipHook: true, notNullableOverride: true);
                     copied += 1;

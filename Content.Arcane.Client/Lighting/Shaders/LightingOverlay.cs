@@ -39,12 +39,13 @@ public sealed class LightingOverlay : Overlay
     private int _quality;
     private bool _useLowResMask;
     private readonly List<Entity<SharedPointLightComponent, TransformComponent>> _lights = new();
-    private readonly List<(Vector2 Pos, Color Color, Matrix3x2 Matrix, Texture Mask, Vector2 Offset, bool Draw)> _visible = new();
+    private readonly List<(Vector2 Pos, Color Color, Matrix3x2 Matrix, Texture? Mask, Vector2 Offset)> _frameLights = new();
     private readonly Dictionary<SpriteSpecifier, Texture> _masks = new();
 
-    // Visible lights by OverlapRadius sized cell, so a light only has to look at lights in the neighbouring cells.
+    // Frame lights by cell, so each light only checks neighbours within a few cells.
     private readonly Dictionary<Vector2i, List<int>> _cells = new();
     private readonly Stack<List<int>> _cellPool = new();
+    private const float MaskSearchPadding = 5f;
     private const float OverlapRadius = 4f;
     private const float OverlapStrength = 2f;
     private const int QualityNone = 0;
@@ -78,22 +79,24 @@ public sealed class LightingOverlay : Overlay
     }
 
     /// <summary>
-    /// Runs before the engine copies the screen, so a view without lamps costs nothing.
+    /// Runs before the engine copies the screen, so off-screen masks do not force a copy.
     /// </summary>
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        _visible.Clear();
+        _frameLights.Clear();
 
         if (!_enableGlowing || _quality == QualityNone)
             return false;
 
-        var bounds = args.WorldAABB.Enlarged(5f);
+        var drawBounds = args.WorldAABB.Enlarged(MaskSearchPadding);
+        // Keep overlap neighbours of every drawable light, even when their own mask is off-screen.
+        var overlapBounds = drawBounds.Enlarged(OverlapRadius);
         var viewportBounds = args.WorldAABB.Enlarged(1f / EyeManager.PixelsPerMeter);
         var lowMask = _useLowResMask || _quality == QualitySilly;
         var hasVisibleMask = false;
 
         _lights.Clear();
-        _lightTree.QueryAabb(_lights, args.MapId, bounds);
+        _lightTree.QueryAabb(_lights, args.MapId, overlapBounds);
 
         foreach (var (uid, pointLight, xform) in _lights)
         {
@@ -101,8 +104,15 @@ public sealed class LightingOverlay : Overlay
                 continue;
 
             var worldMatrix = _transformSystem.GetWorldMatrix(xform);
-            if (!bounds.Contains(worldMatrix.Translation))
+            var position = worldMatrix.Translation;
+            if (!overlapBounds.Contains(position))
                 continue;
+
+            if (!drawBounds.Contains(position))
+            {
+                _frameLights.Add((position, default, default, null, default));
+                continue;
+            }
 
             var maskSpecifier = lowMask
                 ? component.SpriteLow ?? component.Sprite
@@ -113,9 +123,8 @@ public sealed class LightingOverlay : Overlay
                 component.OffsetY - mask.Height / 2f / EyeManager.PixelsPerMeter);
             var size = mask.Size / (float) EyeManager.PixelsPerMeter;
             var draw = viewportBounds.Intersects(worldMatrix.TransformBox(Box2.FromDimensions(offset, size)));
-            // Off-screen masks still affect overlap at the edge of the viewport.
             hasVisibleMask |= draw;
-            _visible.Add((worldMatrix.Translation, component.Color ?? pointLight.Color, worldMatrix, mask, offset, draw));
+            _frameLights.Add((position, component.Color ?? pointLight.Color, worldMatrix, draw ? mask : null, offset));
         }
 
         return hasVisibleMask;
@@ -139,13 +148,13 @@ public sealed class LightingOverlay : Overlay
         }
 
         // A lone light only overlaps itself, at distance zero, which always comes to 1.
-        var alone = _visible.Count == 1;
+        var alone = _frameLights.Count == 1;
         if (!alone)
             BuildCells();
 
-        foreach (var (pos, baseColor, worldMatrix, mask, offset, draw) in _visible)
+        foreach (var (pos, baseColor, worldMatrix, mask, offset) in _frameLights)
         {
-            if (!draw)
+            if (mask is null)
                 continue;
 
             var overlap = alone ? 1f : GetOverlap(pos);
@@ -174,9 +183,9 @@ public sealed class LightingOverlay : Overlay
 
         _cells.Clear();
 
-        for (var i = 0; i < _visible.Count; i++)
+        for (var i = 0; i < _frameLights.Count; i++)
         {
-            var key = CellOf(_visible[i].Pos);
+            var key = CellOf(_frameLights[i].Pos);
             if (!_cells.TryGetValue(key, out var cell))
                 _cells[key] = cell = _cellPool.Count > 0 ? _cellPool.Pop() : new List<int>();
 
@@ -202,7 +211,7 @@ public sealed class LightingOverlay : Overlay
 
                 foreach (var index in cell)
                 {
-                    var distanceSquared = (_visible[index].Pos - position).LengthSquared();
+                    var distanceSquared = (_frameLights[index].Pos - position).LengthSquared();
                     if (distanceSquared < OverlapRadius * OverlapRadius)
                         overlap += 1f - MathF.Sqrt(distanceSquared) / OverlapRadius;
                 }

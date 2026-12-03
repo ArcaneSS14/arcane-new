@@ -30,7 +30,7 @@ public sealed class EntryPoint : GameClient
         _queue = Dependencies.Resolve<JoinQueueManager>();
         _queue.Initialize();
 
-        new ComponentCopyWarmup().Start();
+        new ComponentCopyWarmup().Run();
     }
 
     protected override void Dispose(bool disposing)

@@ -1,4 +1,4 @@
-// Arcane-Edit: Full commented file, because we dont need it.
+// Arcane-Edit-Start: Superseded by EdgeSpriteSmoothing.
 // using System.Numerics;
 // using Content.Shared.IconSmoothing;
 // using Robust.Client.GameObjects;
@@ -87,3 +87,4 @@
 //         West
 //     }
 // }
+// Arcane-Edit-End
