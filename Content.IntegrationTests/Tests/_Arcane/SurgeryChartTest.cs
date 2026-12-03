@@ -127,12 +127,14 @@ public sealed class SurgeryChartTest : InteractionTest
         var patient = await OpenChart("MobDemon");
         var torso = EntityUid.Invalid;
         var tail = EntityUid.Invalid;
+        var tailNet = NetEntity.Invalid; // Arcane
         var wings = EntityUid.Invalid;
         await Server.WaitAssertion(() =>
         {
             var body = SEntMan.System<BodySystem>();
             torso = body.GetOrgan(patient, Torso)!.Value;
             tail = body.GetOrgan(patient, Tail)!.Value;
+            tailNet = SEntMan.GetNetEntity(tail); // Arcane
             wings = body.GetOrgan(patient, Wings)!.Value;
             SEntMan.System<SharedTargetingSystem>().SetTarget(SPlayer, TargetBodyPart.Wings);
         });
@@ -181,7 +183,49 @@ public sealed class SurgeryChartTest : InteractionTest
         // Arcane-Start
         await Interact();
         await Server.WaitAssertion(() =>
-            Assert.That(SEntMan.System<BodySystem>().GetBody(tail), Is.EqualTo(patient)));
+        {
+            Assert.That(SEntMan.System<BodySystem>().GetBody(tail), Is.EqualTo(patient));
+            Assert.That(SEntMan.HasComponent<OrganReattachedComponent>(tail), Is.True);
+        });
+        await PlaceInHands("Cautery");
+        await RunTicks(20);
+        await Client.WaitAssertion(() =>
+        {
+            var window = GetWindow<SurgeryChartWindow>();
+            Assert.That(window.Doll.Selected, Is.EqualTo(TargetBodyPart.Tail));
+            var row = Row(window, AttachTail);
+            Assert.That(row.NextLabel.Text, Does.Contain("cautery").IgnoreCase);
+            Assert.That(row.BlockReason.Visible, Is.False);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            var plan = SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer);
+            Assert.That(plan.Part, Is.EqualTo(torso));
+            Assert.That(plan.Surgery, Is.EqualTo(AttachTail));
+        });
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<BodySystem>().GetBody(tail), Is.EqualTo(patient));
+            Assert.That(SEntMan.HasComponent<OrganReattachedComponent>(tail), Is.False);
+        });
+        await RunUntilSynced();
+        await RunTicks(20);
+        await Client.WaitAssertion(() =>
+        {
+            var window = GetWindow<SurgeryChartWindow>();
+            var clientTail = CEntMan.GetEntity(tailNet);
+            Assert.That(CEntMan.HasComponent<OrganReattachedComponent>(clientTail), Is.False);
+            Assert.That(window.Doll.Selected, Is.EqualTo(TargetBodyPart.Tail));
+            var attachName = Client.ResolveDependency<IPrototypeManager>().Index(AttachTail).Name;
+            Assert.That(window.Operations.Children.OfType<SurgeryChartRow>().Any(row => row.OperationName.Text == attachName),
+                Is.False, "A sealed tail must no longer offer reattachment.");
+            window.SelectDollPart(TargetBodyPart.Tail);
+        });
+        await RunTicks(20);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Part, Is.EqualTo(tail),
+                "Selecting the sealed tail should send the attached entity, not its parent slot."));
         // Arcane-End
 
         await Client.WaitAssertion(() =>
@@ -571,6 +615,57 @@ public sealed class SurgeryChartTest : InteractionTest
                 Assert.That(row.NextLabel.Text, Does.Contain(tool));
                 Assert.That(row.NextLabel.ToolTip, Does.Contain(tool));
                 Assert.That(row.Chain.Children.OfType<BaseButton>().First().ToolTip, Does.Contain(tool));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => loc.SetCulture(original));
+        }
+    }
+
+    [Test]
+    public async Task SectionLabelChangesCultureWithoutRebuildingOperationRows()
+    {
+        var loc = Client.ResolveDependency<ILocalizationManager>();
+        var original = loc.DefaultCulture!;
+        try
+        {
+            await Client.WaitPost(() => loc.SetCulture(CultureInfo.GetCultureInfo("en-US")));
+            var patient = await OpenChart("MobDemon");
+            await Server.WaitAssertion(() =>
+            {
+                var body = SEntMan.System<BodySystem>();
+                Assert.That(SEntMan.System<BodyPartSystem>().RemoveOrgan(
+                    body.GetOrgan(patient, Torso)!.Value, body.GetOrgan(patient, Tail)!.Value), Is.True);
+                SEntMan.System<SharedTargetingSystem>().SetTarget(SPlayer, TargetBodyPart.Tail);
+            });
+            await RunTicks(20);
+
+            Label section = default!;
+            SurgeryChartRow row = default!;
+            string labelKey = default!;
+            string english = default!;
+            await Client.WaitAssertion(() =>
+            {
+                var chart = GetWindow<SurgeryChartWindow>();
+                chart.SelectDollPart(TargetBodyPart.Tail);
+                row = Row(chart, AttachTail);
+                Assert.That(chart.Operations.Children.OfType<SurgeryChartRow>().Single(), Is.SameAs(row));
+                section = chart.Operations.Children.OfType<Label>().Single();
+                english = section.Text!;
+                labelKey = new[] { "started", "incision", "cavity", "closing" }
+                    .Select(name => $"arcane-surgery-chart-section-{name}")
+                    .Single(key => Loc.GetString(key) == english);
+                loc.SetCulture(CultureInfo.GetCultureInfo("ru-RU"));
+            });
+
+            await RunTicks(20);
+            await Client.WaitAssertion(() =>
+            {
+                var chart = GetWindow<SurgeryChartWindow>();
+                Assert.That(Row(chart, AttachTail), Is.SameAs(row));
+                Assert.That(chart.Operations.Children.OfType<Label>().Single(), Is.SameAs(section));
+                Assert.That(section.Text, Is.EqualTo(Loc.GetString(labelKey)).And.Not.EqualTo(english));
             });
         }
         finally

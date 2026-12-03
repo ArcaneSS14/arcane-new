@@ -77,6 +77,9 @@ public sealed partial class ArcaneSurgeryWorldSystem : EntitySystem
         if (plan.Patient == patient.Owner && plan.Part == selected && plan.Surgery == operation && plan.Step == message.Step)
             return;
 
+        // A tool click may have cached the previous chart selection in the legacy plan.
+        // A new confirmed chart intent must not fall through to that old selection.
+        _tools.SetPlan(surgeon, null, null);
         plan.Patient = patient.Owner;
         plan.Part = selected;
         plan.Surgery = operation;

@@ -107,7 +107,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
                 args.Handled = true;
                 if (_timing.IsFirstTimePredicted)
                 {
-                    _popup.PopupClient(fits ? GetHint(ent, part, user) : Loc.GetString("surgery-tool-wrong-part", ("part", tool)),
+                    _popup.PopupClient(fits ? GetHint(ent, part, missing, user) : Loc.GetString("surgery-tool-wrong-part", ("part", tool)),
                         ent,
                         user);
                 }
@@ -116,7 +116,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
             }
 
             if (surgical && _timing.IsFirstTimePredicted)
-                _popup.PopupClient(GetHint(ent, part, user), ent, user);
+                _popup.PopupClient(GetHint(ent, part, missing, user), ent, user);
             return;
         }
 
@@ -369,7 +369,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         EntityUid part,
         (BodyPartType Type, BodyPartSymmetry Symmetry)? missing,
         EntityUid user,
-        EntityUid tool)
+        EntityUid? tool)
     {
         if (TryComp(user, out ArcaneSurgeryPlanComponent? chart) &&
             chart.Patient == body && chart.Part == part && chart.Surgery is { } selected)
@@ -409,24 +409,24 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
             && next.Step == option.Step;
     }
 
-    private string GetHint(EntityUid body, EntityUid part, EntityUid user)
+    private string GetHint(EntityUid body, EntityUid part,
+        (BodyPartType Type, BodyPartSymmetry Symmetry)? missing, EntityUid user)
     {
-        if (TryComp(user, out SurgeryPlanComponent? plan)
-            && plan.Part == part
-            && plan.Surgery is { } planned
-            && _surgery.GetSingleton(planned) is { } surgery
-            && GetNextStep(body, part, surgery, user) is { } next)
+        // Use the same patient, slot and step as a tool click, without filtering by the wrong tool.
+        if (GetPlannedOption(body, part, missing, user, tool: null) is { } next
+            && _surgery.GetSingleton(next.Target ?? next.Surgery) is { } surgery
+            && _surgery.GetSingleton(next.Step) is { } step)
         {
-            if (GetToolName(next.StepEnt, part) is not { } tool)
+            if (GetToolName(step, part) is not { } tool)
             {
                 return Loc.GetString("surgery-tool-next-step-no-tool",
                     ("surgery", Name(surgery)),
-                    ("step", _roboticSurgery.GetStepName(next.StepEnt, part)));
+                    ("step", _roboticSurgery.GetStepName(step, part)));
             }
 
             return Loc.GetString("surgery-tool-next-step",
                 ("surgery", Name(surgery)),
-                ("step", _roboticSurgery.GetStepName(next.StepEnt, part)),
+                ("step", _roboticSurgery.GetStepName(step, part)),
                 ("tool", tool));
         }
 

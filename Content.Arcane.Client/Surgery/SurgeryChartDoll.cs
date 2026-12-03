@@ -10,12 +10,12 @@ public sealed class SurgeryChartDoll : Control
 {
     public const int SpriteSize = 32;
     private const float Scale = 6;
-    private static readonly ProtoId<ShaderPrototype> OutlineShader = "SelectionOutline";
+    private static readonly ProtoId<ShaderPrototype> OutlineShader = "ArcaneSurgeryDollOutline";
     private static readonly Color Accent = SurgeryChartWindow.ChartAccent;
     private static readonly Color OpenedBorder = Color.FromHex("#1B1B1E");
 
-    private readonly ShaderInstance _selectedOutline;
-    private readonly ShaderInstance _hoverOutline;
+    private readonly ShaderPrototype _outlinePrototype;
+    private readonly Dictionary<(Vector4 Frame, bool Hovered), ShaderInstance> _outlines = new();
 
     internal static readonly (TargetBodyPart Part, string Category, UIBox2i Bounds)[] Slots =
     [
@@ -44,9 +44,7 @@ public sealed class SurgeryChartDoll : Control
     public SurgeryChartDoll()
     {
         SetSize = new Vector2(SpriteSize * Scale);
-        var proto = IoCManager.Resolve<IPrototypeManager>();
-        _selectedOutline = CreateOutline(proto, Accent);
-        _hoverOutline = CreateOutline(proto, Accent.WithAlpha(0.5f));
+        _outlinePrototype = IoCManager.Resolve<IPrototypeManager>().Index(OutlineShader);
         foreach (var (part, _, box) in Slots)
         {
             var area = new Control
@@ -120,9 +118,9 @@ public sealed class SurgeryChartDoll : Control
         }
 
         if (_hover is { } hovered && hovered != Selected)
-            DrawOutline(handle, hovered, rect, _hoverOutline);
+            DrawOutline(handle, hovered, rect, hovered: true);
         if (Selected is { } selected)
-            DrawOutline(handle, selected, rect, _selectedOutline);
+            DrawOutline(handle, selected, rect, hovered: false);
 
         foreach (var (part, _, box) in Slots)
         {
@@ -136,24 +134,48 @@ public sealed class SurgeryChartDoll : Control
         }
     }
 
-    private void DrawOutline(DrawingHandleScreen handle, TargetBodyPart part, UIBox2 rect, ShaderInstance outline)
+    private void DrawOutline(DrawingHandleScreen handle, TargetBodyPart part, UIBox2 rect, bool hovered)
     {
         if (!_cells.TryGetValue(part, out var cell))
             return;
 
-        handle.UseShader(outline);
+        handle.UseShader(GetOutline(cell.Texture, hovered));
         handle.DrawTextureRect(cell.Texture, rect);
         handle.UseShader(null);
         if (cell.Bleeding is { } overlay)
             handle.DrawTextureRect(overlay, rect);
     }
 
-    private static ShaderInstance CreateOutline(IPrototypeManager proto, Color color)
+    protected override void ExitedTree()
     {
-        var shader = proto.Index(OutlineShader).InstanceUnique();
-        shader.SetParameter("outline_width", 0.5f);
-        shader.SetParameter("outline_fullbright", true);
-        shader.SetParameter("outline_color", color);
+        base.ExitedTree();
+        foreach (var shader in _outlines.Values)
+            shader.Dispose();
+        _outlines.Clear();
+        _hover = null;
+    }
+
+    private ShaderInstance GetOutline(Texture texture, bool hovered)
+    {
+        var frame = new Vector4(0, 0, 1, 1);
+        if (texture is AtlasTexture atlas)
+        {
+            // Match Clyde's bottom-origin UVs. Neighbor samples must not cross RSI frames.
+            var bounds = atlas.SubRegion;
+            var (width, height) = atlas.SourceTexture.Size;
+            frame = new Vector4(bounds.Left / width, (height - bounds.Bottom) / height,
+                bounds.Right / width, (height - bounds.Top) / height);
+        }
+
+        // Draw commands retain the shader instance, so do not edit an instance shared by other frames.
+        var key = (frame, hovered);
+        if (_outlines.TryGetValue(key, out var cached))
+            return cached;
+
+        var shader = _outlinePrototype.InstanceUnique();
+        shader.SetParameter("frame_uv", frame);
+        shader.SetParameter("outline_color", hovered ? Accent.WithAlpha(0.5f) : Accent);
+        _outlines.Add(key, shader);
         return shader;
     }
 

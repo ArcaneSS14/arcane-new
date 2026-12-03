@@ -74,6 +74,8 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private readonly List<SurgeryChartStep> _steps = new();
     private readonly List<SurgeryChartRow> _rows = new();
     private readonly List<(EntProtoId, SurgeryChartSection)> _layout = new();
+    private readonly List<(SurgeryChartSection Section, Label Label)> _sectionLabels = new();
+    private CultureInfo? _shownSectionCulture;
     private (ChartPart, PartStatus)? _shownPart;
     private CultureInfo? _shownPartCulture;
 
@@ -299,7 +301,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         foreach (var organ in _body.GetExternalOrgans(_patient))
         {
             if (!_entities.TryGetComponent<BodyPartComponent>(organ, out var bodyPart) ||
-                _body.GetBody(organ) != _patient)
+                _body.GetBody(organ) != _patient || _entities.HasComponent<OrganReattachedComponent>(organ))
                 continue;
 
             var target = _body.GetTargetBodyPart(bodyPart.PartType, bodyPart.Symmetry);
@@ -310,7 +312,8 @@ public sealed partial class SurgeryChartWindow : FancyWindow
                 _otherParts.Add(organ);
         }
 
-        // List only missing external slots that actually exist on this patient's body.
+        // A part inserted but not yet sealed still takes surgery on its parent's slot.
+        // List only vacant or pending external slots that actually exist on this patient.
         foreach (var organ in _partStatus.Keys)
         {
             var bodyPart = _entities.GetComponent<BodyPartComponent>(organ);
@@ -318,7 +321,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             {
                 var slot = new ProtoId<OrganCategoryPrototype>(category);
                 if (_dollParts.ContainsKey(target) || !bodyPart.Slots.Contains(slot) ||
-                    _body.GetOrgan(_patient, slot) != null)
+                    _body.GetOrgan(_patient, slot) is { } child && !_entities.HasComponent<OrganReattachedComponent>(child))
                     continue;
 
                 _dollParts.Add(target, new ChartPart(organ, target, slot));
@@ -574,6 +577,14 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         if (layoutChanged)
             RebuildOperationControls();
 
+        var culture = _loc.DefaultCulture;
+        if (layoutChanged || _shownSectionCulture != culture)
+        {
+            foreach (var (section, label) in _sectionLabels)
+                label.Text = Loc.GetString($"arcane-surgery-chart-section-{section.ToString().ToLowerInvariant()}");
+            _shownSectionCulture = culture;
+        }
+
         for (var i = 0; i < _entries.Count; i++)
         {
             var entry = _entries[i];
@@ -592,17 +603,19 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         Operations.DisposeAllChildren();
         _layout.Clear();
         _rows.Clear();
+        _sectionLabels.Clear();
         SurgeryChartSection? current = null;
         foreach (var entry in _entries)
         {
             if (current != entry.Section)
             {
                 current = entry.Section;
-                Operations.AddChild(new Label
+                var label = new Label
                 {
-                    Text = Loc.GetString($"arcane-surgery-chart-section-{entry.Section.ToString().ToLowerInvariant()}"),
                     StyleClasses = { StyleClass.LabelSubText }, FontColorOverride = ChartMuted,
-                });
+                };
+                _sectionLabels.Add((entry.Section, label));
+                Operations.AddChild(label);
             }
 
             var row = new SurgeryChartRow();

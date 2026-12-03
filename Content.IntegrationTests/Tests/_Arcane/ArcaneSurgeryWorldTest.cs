@@ -13,6 +13,8 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Repairable;
 using Robust.Client.UserInterface.Controls;
+using Content.Client.Popups;
+using Content.Trauma.Common.Body.Part;
 // Arcane-End
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -230,6 +232,143 @@ public sealed class ArcaneSurgeryWorldTest : InteractionTest
         await Interact();
         await Server.WaitAssertion(() => Assert.That(SEntMan.HasComponent<SkinRetractedComponent>(head), Is.True,
             "Ordered surgery still follows its normal sequence after changing tools."));
+    }
+
+    [Test]
+    public async Task WrongToolHintUsesTheChartBeforeTheFirstStep()
+    {
+        EntProtoId removeBrain = "SurgeryRemoveBrain";
+        await OpenChart(await SpawnTarget("MobHuman"), "Head");
+        await PlaceInHands("Retractor");
+        await SelectHeadOperation(removeBrain);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Surgery, Is.EqualTo(removeBrain));
+            Assert.That(SEntMan.HasComponent<SurgeryPlanComponent>(SPlayer), Is.False);
+        });
+
+        await Interact(awaitDoAfters: false);
+        await RunTicks(8);
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.System<PopupSystem>().WorldLabels.Select(popup => popup.Text),
+                Has.Some.Matches<string>(text => text.Contains("scalpel", StringComparison.OrdinalIgnoreCase))));
+        await Server.WaitAssertion(() => Assert.That(ActiveDoAfters, Is.Empty));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ChangingConfirmedChartSelectionClearsThePreviousToolPlan(bool changePart)
+    {
+        EntProtoId removeBrain = "SurgeryRemoveBrain";
+        var patient = await SpawnTarget("MobHuman");
+        var (head, headNet) = await OpenChart(patient, "Head");
+        await PlaceInHands("Scalpel");
+        await SelectHeadOperation(removeBrain);
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<IncisionOpenComponent>(head), Is.True);
+            Assert.That(SEntMan.GetComponent<SurgeryPlanComponent>(SPlayer).Surgery, Is.EqualTo(removeBrain));
+        });
+        await RunTicks(20);
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            if (changePart)
+                chart.SelectDollPart(TargetBodyPart.Chest);
+            else
+                chart.SelectOperation(removeBrain);
+        });
+        await RunTicks(20);
+        await Server.WaitAssertion(() =>
+        {
+            var chartPlan = SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer);
+            Assert.That(chartPlan.Surgery, Is.Null);
+            Assert.That(chartPlan.Part == head, Is.EqualTo(!changePart));
+            var toolPlan = SEntMan.GetComponent<SurgeryPlanComponent>(SPlayer);
+            Assert.That(toolPlan.Part, Is.Null);
+            Assert.That(toolPlan.Surgery, Is.Null);
+        });
+
+        if (!changePart)
+        {
+            // A fresh explicit legacy plan still works when the chart has no selected procedure.
+            await PlaceInHands("Retractor");
+            await SendBui(SurgeryUIKey.Key, new SurgeryPlanBuiMsg(headNet, OpenIncision));
+            await Interact();
+            await Server.WaitAssertion(() =>
+                Assert.That(SEntMan.HasComponent<SkinRetractedComponent>(head), Is.True));
+        }
+    }
+
+    [Test]
+    public async Task CollapsingCavityProcedurePreventsAnUnplannedEmptyHandExtraction()
+    {
+        EntProtoId cavityImplant = "SurgeryInsertItem";
+        var patient = await SpawnTarget("MobHuman");
+        var (torso, torsoNet) = await OpenChart(patient, "Torso");
+        var item = ToServer(await PlaceInHands("EnergySword", enableToggleable: false));
+        await Server.WaitPost(() =>
+        {
+            SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
+            SEntMan.EnsureComponent<SkinRetractedComponent>(torso);
+            SEntMan.EnsureComponent<BonesSawedComponent>(torso);
+            SEntMan.EnsureComponent<BonesOpenComponent>(torso);
+            SEntMan.EnsureComponent<OrgansIncisedComponent>(torso);
+            SEntMan.EnsureComponent<CavityWidenedComponent>(torso);
+        });
+        await RunTicks(20);
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            chart.SelectDollPart(TargetBodyPart.Chest);
+            chart.SelectOperation(cavityImplant);
+        });
+        await RunTicks(20);
+
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var cavity = new GetBodyPartCavityEvent();
+            SEntMan.EventBus.RaiseLocalEvent(torso, ref cavity);
+            Assert.That(cavity.Container?.ContainedEntity, Is.EqualTo(item));
+            Assert.That(SEntMan.GetComponent<SurgeryPlanComponent>(SPlayer).Surgery, Is.EqualTo(cavityImplant));
+        });
+        await RunTicks(20);
+        await Client.WaitAssertion(() => GetWindow<SurgeryChartWindow>().SelectOperation(cavityImplant));
+        await RunTicks(20);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Surgery, Is.Null));
+
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var cavity = new GetBodyPartCavityEvent();
+            SEntMan.EventBus.RaiseLocalEvent(torso, ref cavity);
+            Assert.That(cavity.Container?.ContainedEntity, Is.EqualTo(item),
+                "An empty-hand click must not continue a surgery that was collapsed in the chart.");
+        });
+
+        await SendBui(SurgeryUIKey.Key, new SurgeryPlanBuiMsg(torsoNet, cavityImplant));
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var cavity = new GetBodyPartCavityEvent();
+            SEntMan.EventBus.RaiseLocalEvent(torso, ref cavity);
+            Assert.That(cavity.Container, Is.Not.Null);
+            Assert.That(cavity.Container!.ContainedEntity, Is.Null, "An explicit legacy selection can still extract the item.");
+        });
+    }
+
+    private async Task SelectHeadOperation(EntProtoId operation)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var chart = GetWindow<SurgeryChartWindow>();
+            chart.SelectDollPart(TargetBodyPart.Head);
+            chart.SelectOperation(operation);
+        });
+        await RunTicks(20);
     }
 
     private async Task<(EntityUid Part, NetEntity NetworkPart)> OpenChart(NetEntity patientNet, ProtoId<OrganCategoryPrototype> category)
