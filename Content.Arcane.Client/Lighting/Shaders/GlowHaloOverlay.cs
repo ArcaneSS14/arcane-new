@@ -43,6 +43,7 @@ public sealed partial class GlowHaloOverlay : Overlay
     /// each frame. Source lifecycle changes update individual entries between scans.
     /// </summary>
     private static readonly TimeSpan ScanInterval = TimeSpan.FromSeconds(0.25);
+    private static readonly TimeSpan LayerCacheIdleTime = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// How far around the view to look for sprites, in meters, so that moving doesn't need a scan each frame.
@@ -86,7 +87,9 @@ public sealed partial class GlowHaloOverlay : Overlay
     private readonly List<ShaderInstance> _lampPool = new();
     private readonly List<ShaderInstance> _glowPool = new();
     private readonly List<(Entity<SpriteComponent> Sprite, int Index, Layer Layer)> _restore = new();
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Layer, HaloLayerCache> _layers = new();
+    private readonly Dictionary<Layer, HaloLayerCache> _layers = new();
+    private readonly List<Layer> _expiredLayers = new();
+    private TimeSpan _nextLayerCachePrune;
     private int _lampsUsed;
     private int _glowsUsed;
 
@@ -143,7 +146,10 @@ public sealed partial class GlowHaloOverlay : Overlay
     {
         _strong = quality == LightingOverlaySystem.QualityStrong;
         if (!_strong)
+        {
             RestoreLayers();
+            _layers.Clear();
+        }
     }
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -161,9 +167,12 @@ public sealed partial class GlowHaloOverlay : Overlay
         if (args.Viewport.Eye is not { } eye)
             return;
 
+        var now = _timing.RealTime;
+        PruneLayerCache(now);
+
         var glow = _viewports.GetForViewport(args.Viewport, _createViewportGlow);
         if (glow.Map != args.MapId
-            || _timing.RealTime >= glow.NextScan
+            || now >= glow.NextScan
             || !glow.Bounds.Encloses(args.WorldAABB))
         {
             Scan(glow, args);
@@ -220,7 +229,7 @@ public sealed partial class GlowHaloOverlay : Overlay
             if (postShaders.Count == 0 &&
                 FitsViewport(args.WorldBounds, _sprite.CalculateBounds(entity, worldPosition, worldRotation, eyeRotation).CalcBoundingBox()))
             {
-                PrepareLayers(entity, eyeRotation, worldRotation);
+                PrepareLayers(entity, eyeRotation, worldRotation, now);
                 continue;
             }
 
@@ -351,7 +360,27 @@ public sealed partial class GlowHaloOverlay : Overlay
         return shader;
     }
 
-    private void PrepareLayers(Entity<SpriteComponent> sprite, Angle eyeRotation, Angle worldRotation)
+    private void PruneLayerCache(TimeSpan now)
+    {
+        if (now < _nextLayerCachePrune)
+            return;
+
+        _nextLayerCachePrune = now + LayerCacheIdleTime;
+        var cutoff = now - LayerCacheIdleTime;
+        // A copied layer retains its owning sprite. Retire unused copies even when their source leaves the view.
+        foreach (var (layer, cached) in _layers)
+        {
+            if (cached.LastUsed <= cutoff)
+                _expiredLayers.Add(layer);
+        }
+
+        foreach (var layer in _expiredLayers)
+            _layers.Remove(layer);
+
+        _expiredLayers.Clear();
+    }
+
+    private void PrepareLayers(Entity<SpriteComponent> sprite, Angle eyeRotation, Angle worldRotation, TimeSpan now)
     {
         var comp = sprite.Comp;
         var angle = (worldRotation + eyeRotation).Reduced().FlipPositive();
@@ -383,7 +412,13 @@ public sealed partial class GlowHaloOverlay : Overlay
             // Copying the source layer preserves the exact CPU bounds and the current directional/animated frame.
             var stateKey = new LayerKey(layer.Texture, layer.RSI, layer.State, layer.ActualState, layer.Scale,
                 layer.Offset, layer.Rotation, layer.RenderingStrategy);
-            var cached = _layers.GetOrCreateValue(layer);
+            if (!_layers.TryGetValue(layer, out var cached))
+            {
+                cached = new HaloLayerCache();
+                _layers.Add(layer, cached);
+            }
+
+            cached.LastUsed = now;
             if (cached.Halo is null || stateKey != cached.Key)
             {
                 cached.Key = stateKey;
@@ -646,6 +681,7 @@ public sealed partial class GlowHaloOverlay : Overlay
 
         _hoverTarget?.Dispose();
         _viewports.Dispose();
+        _layers.Clear();
 
         base.DisposeBehavior();
     }
@@ -658,6 +694,7 @@ public sealed partial class GlowHaloOverlay : Overlay
     {
         public Layer? Halo;
         public LayerKey Key;
+        public TimeSpan LastUsed;
     }
 
     private readonly record struct HaloKey(bool Lamp, Vector2 FrameSize, Vector4 Axes);
