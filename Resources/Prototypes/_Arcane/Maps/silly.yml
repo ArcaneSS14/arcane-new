@@ -20,6 +20,11 @@
         - type: StationEmergencyShuttle
           emergencyShuttlePath: /Maps/_Arcane/Shuttles/Silly/emergency_silly.yml
         - type: StationTraits
+          rolls: 3
+          groups:
+            Neutral: 0.3
+            Positive: 0.4
+            Negative: 0.4
           blacklist: [UniqueAI, TripleAI]
         - type: StationJobs
           availableJobs:
