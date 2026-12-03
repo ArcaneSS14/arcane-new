@@ -4710,7 +4710,6 @@ entities:
         -2,-3: 217020505578799104
         -1,-4: 54255129628508160
         0,-4: 4362310227278848
-    - type: FTLDrive
     - type: TileHistory
       chunkHistory: {}
     - type: ExplosionAirtightGrid
@@ -6319,7 +6318,6 @@ entities:
     - type: GravityShake
       shakeTimes: 10
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: TileHistory
       chunkHistory: {}
     - type: ExplosionAirtightGrid
@@ -6517,7 +6515,6 @@ entities:
       data:
         0,0: 7895160
         0,-1: 8680688281756631040
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -6609,7 +6606,6 @@ entities:
     - type: RadiationGridResistance
     - type: GravityShake
       shakeTimes: 10
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -6712,7 +6708,6 @@ entities:
     - type: RadiationGridResistance
     - type: GravityShake
       shakeTimes: 10
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -6925,7 +6920,6 @@ entities:
     - type: RadiationGridResistance
     - type: GravityShake
       shakeTimes: 10
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -7022,7 +7016,6 @@ entities:
     - type: RadiationGridResistance
     - type: GravityShake
       shakeTimes: 10
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -7124,7 +7117,6 @@ entities:
     - type: RadiationGridResistance
     - type: GravityShake
       shakeTimes: 10
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -7212,7 +7204,6 @@ entities:
     - type: RadiationGridResistance
     - type: GravityShake
       shakeTimes: 10
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -7340,7 +7331,6 @@ entities:
       data:
         -1,-1: 67818912170440704
         0,-1: 16843008
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory
@@ -7783,7 +7773,6 @@ entities:
         -2,-1: 18374402831441461248
         -1,0: 67335
         -1,-1: 72340168526266368
-    - type: FTLDrive
     - type: IFF
       flags: HideLabel
     - type: TileHistory

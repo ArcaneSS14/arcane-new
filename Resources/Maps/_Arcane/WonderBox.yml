@@ -41293,7 +41293,6 @@ entities:
     - type: SpreaderGrid
     - type: GridPathfinding
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: TileHistory
       chunkHistory: {}
     - type: ExplosionAirtightGrid
@@ -205013,7 +205012,7 @@ entities:
           ent: 13346
           showEnts: False
           occludes: True
-        disposals: !type:Container
+        DisposalUnitComponent: !type:Container
           ents:
           - 13345
           showEnts: False
@@ -205032,7 +205031,7 @@ entities:
           ent: null
           showEnts: False
           occludes: True
-        disposals: !type:Container
+        DisposalUnitComponent: !type:Container
           ents:
           - 26799
           showEnts: False

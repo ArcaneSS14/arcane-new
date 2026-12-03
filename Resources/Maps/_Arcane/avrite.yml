@@ -31033,7 +31033,6 @@ entities:
     - type: TileHistory
       chunkHistory: {}
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: ExplosionAirtightGrid
   - uid: 5
     components:
@@ -32339,7 +32338,6 @@ entities:
     - type: TileHistory
       chunkHistory: {}
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: ExplosionAirtightGrid
   - uid: 54961
     components:
@@ -32426,7 +32424,6 @@ entities:
     - type: TileHistory
       chunkHistory: {}
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: ExplosionAirtightGrid
   - uid: 54993
     components:
@@ -32460,7 +32457,6 @@ entities:
         None: 0.25
       dampingModifier: 0.25
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier
@@ -32509,7 +32505,6 @@ entities:
         None: 0.25
       dampingModifier: 0.25
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier
@@ -32558,7 +32553,6 @@ entities:
         None: 0.25
       dampingModifier: 0.25
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier
@@ -32607,7 +32601,6 @@ entities:
         None: 0.25
       dampingModifier: 0.25
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier
@@ -32656,7 +32649,6 @@ entities:
         None: 0.25
       dampingModifier: 0.25
     - type: ImplicitRoof
-    - type: FTLDrive
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier

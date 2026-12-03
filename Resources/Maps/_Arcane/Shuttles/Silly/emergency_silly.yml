@@ -286,7 +286,6 @@ entities:
     - type: ProtectedGrid
       baseIndices: {}
     - type: ImplicitRoof
-    - type: FTLDrive
 - proto: AirlockBarGlassLocked
   entities:
   - uid: 2

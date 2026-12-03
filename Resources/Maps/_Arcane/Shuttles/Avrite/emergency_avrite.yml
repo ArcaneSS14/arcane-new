@@ -883,7 +883,6 @@ entities:
     - type: GasTileOverlay
     - type: SpreaderGrid
     - type: GridPathfinding
-    - type: FTLDrive
 - proto: AcousticGuitarInstrument
   entities:
   - uid: 2

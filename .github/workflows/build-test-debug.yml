@@ -221,29 +221,6 @@ jobs:
     - name: Run Map Renderer
       run: dotnet exec bin/Content.MapRenderer/Content.MapRenderer.dll Dev
 
-    # Arcane-Start: Temporary map review export; remove after collecting the images.
-    - name: Render Arcane review images
-      if: github.event.pull_request.number == 163
-      env:
-        DOTNET_PROCESSOR_COUNT: 2
-        DOTNET_GCHeapHardLimit: '140000000'
-        ROBUST_CVARS: 'shuttle.grid_fill=false;res.rsi_atlas_size=4096'
-      run: |
-        for map in Aspid WonderBox WonderBoxLegacy Avrite Silly; do
-          dotnet exec bin/Content.MapRenderer/Content.MapRenderer.dll --format png --viewer --output map-review "$map"
-          test -f "map-review/$map/map.json"
-        done
-
-    - name: Save Arcane review images
-      if: always() && github.event.pull_request.number == 163
-      uses: actions/upload-artifact@v4
-      with:
-        name: arcane-map-review
-        path: map-review/
-        if-no-files-found: warn
-        retention-days: 7
-    # Arcane-End
-
   ci-success:
     name: Build & Test Debug
     needs: [build, build-release, test-unit, test-main, test-maps, test-gamerules, test-map-render]
