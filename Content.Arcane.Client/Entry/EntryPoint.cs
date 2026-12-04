@@ -1,5 +1,6 @@
 using Content.Arcane.Client.IoC;
 using Content.Arcane.Client.JoinQueue;
+using Content.Arcane.Client.Serialization;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
 
@@ -28,6 +29,8 @@ public sealed class EntryPoint : GameClient
         base.PostInit();
         _queue = Dependencies.Resolve<JoinQueueManager>();
         _queue.Initialize();
+
+        new ComponentCopyWarmup().Run();
     }
 
     protected override void Dispose(bool disposing)

@@ -50,16 +50,22 @@ public sealed partial class WallStainOverlay : Overlay
         var query = _entities.EntityQueryEnumerator<WallStainComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var stain, out var stainTransform))
         {
-            var position = _transform.GetWorldPosition(stainTransform);
+            // Without any fill the stain has no colour from the server yet, it would show up white.
+            if (stain.FillLevel <= 0f)
+                continue;
+
             if (stainTransform.MapID != args.MapId ||
                 !_entities.TryGetComponent<StainedWallComponent>(stainTransform.ParentUid, out _) ||
-                !IsVisibleSurface(stainTransform.ParentUid) ||
-                !args.WorldBounds.Contains(position))
+                !IsVisibleSurface(stainTransform.ParentUid))
             {
                 continue;
             }
 
-            var (_, rotation) = _transform.GetWorldPositionRotation(stainTransform);
+            var (position, rotation) = _transform.GetWorldPositionRotation(stainTransform);
+            if (!args.WorldBounds.Contains(position))
+                continue;
+
+            var splatRotation = Matrix3x2.CreateRotation((float) (rotation + GetDirectionAngle(stain.Direction)).Theta);
             var count = Math.Clamp(MinSplats + (int) MathF.Round(stain.FillLevel * (MaxSplats - MinSplats)), MinSplats, MaxSplats);
             var random = new Random(stain.SplatSeed);
 
@@ -69,8 +75,7 @@ public sealed partial class WallStainOverlay : Overlay
                     ((float) random.NextDouble() - 0.5f) * SplatSpread,
                     ((float) random.NextDouble() - 0.5f) * SplatSpread);
                 var splatPosition = position + offset;
-                var splatRotation = rotation + GetDirectionAngle(stain.Direction);
-                draw.SetTransform(Matrix3x2.CreateRotation((float) splatRotation.Theta) * Matrix3x2.CreateTranslation(splatPosition));
+                draw.SetTransform(splatRotation * Matrix3x2.CreateTranslation(splatPosition));
                 draw.DrawTextureRect(_texture, rect, stain.Color);
             }
         }
