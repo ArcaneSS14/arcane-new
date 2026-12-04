@@ -486,7 +486,9 @@ namespace Content.Server.Database
         public int ErpPreference { get; set; } = 1; // Arcane
         public string TtsVoice { get; set; } = string.Empty; // Arcane
         public Dictionary<string, string> JobAlternateTitles { get; set; } = new(); // Arcane
+        public List<DBJobAlternateTitle> AltTitles { get; } = new(); // Arcane
         public string Sex { get; set; } = null!;
+        [Column("sound_voice")] // Arcane
         public string? Voice { get; set; } = null!; // If null, the voice gets defaulted to the sex associated value
         public string Gender { get; set; } = null!;
         public string Species { get; set; } = null!;

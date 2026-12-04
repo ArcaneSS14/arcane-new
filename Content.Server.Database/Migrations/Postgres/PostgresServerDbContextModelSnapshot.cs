@@ -1038,6 +1038,39 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.ToTable("ipintel_cache", (string)null);
                 });
 
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.DBJobAlternateTitle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("dbjob_alternate_title_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AlternateTitle")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("alternate_title");
+
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("profile_id");
+
+                    b.Property<string>("RoleName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role_name");
+
+                    b.HasKey("Id")
+                        .HasName("PK_dbjob_alternate_title");
+
+                    b.HasIndex("ProfileId", "RoleName");
+
+                    b.ToTable("dbjob_alternate_title", (string)null);
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Job", b =>
                 {
                     b.Property<int>("Id")
@@ -1568,7 +1601,7 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.Property<string>("Voice")
                         .HasColumnType("text")
-                        .HasColumnName("voice");
+                        .HasColumnName("sound_voice"); // Arcane-Edit: voice > sound_voice
 
                     b.HasKey("Id")
                         .HasName("PK_profile");
@@ -2532,6 +2565,20 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Navigation("Vote");
                 });
 
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.DBJobAlternateTitle", b =>
+                {
+                    b.HasOne("Content.Server.Database.Profile", "Profile")
+                        .WithMany("AltTitles")
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_dbjob_alternate_title_profile_profile_id");
+
+                    b.Navigation("Profile");
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Job", b =>
                 {
                     b.HasOne("Content.Server.Database.Profile", "Profile")
@@ -2998,6 +3045,8 @@ namespace Content.Server.Database.Migrations.Postgres
 
             modelBuilder.Entity("Content.Server.Database.Profile", b =>
                 {
+                    b.Navigation("AltTitles"); // Arcane
+
                     b.Navigation("Antags");
 
                     b.Navigation("Jobs");

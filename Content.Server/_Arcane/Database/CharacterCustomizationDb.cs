@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using Content.Arcane.Common.Preferences;
+using System.Text.Json.Serialization; // Arcane
 
 namespace Content.Server.Database;
 
@@ -9,6 +10,14 @@ namespace Content.Server.Database;
 /// </summary>
 public static class CharacterCustomizationDb
 {
+    // Arcane-Start
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+    // Arcane-End
+
     private sealed class GradientData
     {
         public List<string> Colors { get; set; } = [];
@@ -25,7 +34,7 @@ public static class CharacterCustomizationDb
             Colors = customization.HairGradientColors.Select(c => c.ToHex()).ToList(),
             Style = customization.HairGradientStyle,
             Offset = customization.HairGradientOffset,
-        });
+        }, JsonOptions); // Arcane-Edit: default options > JsonOptions
     }
 
     public static CharacterCustomization Read(Profile profile)
@@ -41,7 +50,7 @@ public static class CharacterCustomizationDb
 
         try
         {
-            var data = JsonSerializer.Deserialize<GradientData>(profile.HairGradientData);
+            var data = JsonSerializer.Deserialize<GradientData>(profile.HairGradientData, JsonOptions); // Arcane-Edit: default options > JsonOptions
             if (data == null)
                 return customization;
 

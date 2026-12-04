@@ -159,7 +159,7 @@ namespace Content.Server.Preferences.Managers
                     markingsList.Add(parsed.Value);
                 }
 
-                if (Marking.ParseFromDbString($"{profile.HairName}@{profile.HairColor}") is { } facialMarking)
+                if (Marking.ParseFromDbString($"{profile.FacialHairName}@{profile.FacialHairColor}") is { } facialMarking) // Arcane-Edit: HairName/HairColor > FacialHairName/FacialHairColor
                     markingsList.Add(facialMarking);
 
                 if (Marking.ParseFromDbString($"{profile.HairName}@{profile.HairColor}") is { } hairMarking)
@@ -237,8 +237,12 @@ namespace Content.Server.Preferences.Managers
                 })
                 .WithCustomization(CharacterCustomizationDb.Read(profile))
                 .WithErpPreference(Enum.IsDefined((ErpPreference) profile.ErpPreference) ? (ErpPreference) profile.ErpPreference : ErpPreference.No)
-                .WithTtsVoice(string.IsNullOrEmpty(profile.TtsVoice) ? HumanoidCharacterProfile.DefaultTtsVoice : profile.TtsVoice)
-                .WithJobAltTitles(profile.JobAlternateTitles.ToDictionary(p => new ProtoId<JobPrototype>(p.Key), p => new ProtoId<JobAlternateTitlePrototype>(p.Value)));
+                .WithTtsVoice(string.IsNullOrEmpty(profile.TtsVoice)
+                    ? HumanoidCharacterProfile.DefaultSexTtsVoice.GetValueOrDefault(sex, HumanoidCharacterProfile.DefaultTtsVoice)
+                    : profile.TtsVoice)
+                .WithJobAltTitles(profile.AltTitles.GroupBy(title => title.RoleName)
+                    .ToDictionary(group => new ProtoId<JobPrototype>(group.Key),
+                        group => new ProtoId<JobAlternateTitlePrototype>(group.OrderByDescending(title => title.Id).First().AlternateTitle))); // Arcane-Edit: JSON titles > latest shared title row per role
                 // Arcane-End
         }
 

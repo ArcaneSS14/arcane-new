@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Arcane.Shared.JoinQueue;
+using Content.Arcane.Shared.DiscordRoles;
 using Content.Goobstation.Common.CCVar;
 using Content.Server.Administration;
 using Content.Server.Administration.Managers;
@@ -34,6 +35,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
     [Dependency] private IAdminManager _admins = default!;
     [Dependency] private IGameMapManager _maps = default!;
     [Dependency] private ServerGameTicker _ticker = default!;
+    [Dependency] private ISharedDiscordRoleManager _roles = default!;
 
     private static readonly TimeSpan ReconnectGrace = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan InfoInterval = TimeSpan.FromSeconds(30);
@@ -69,6 +71,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
         _userDb.AddOnFinishLoad(OnDataLoaded);
         _players.PlayerStatusChanged += OnStatusChanged;
         _admins.OnPermsChanged += OnPermissionsChanged;
+        _roles.RolesUpdated += OnRolesUpdated;
         Subs.CVar(_cfg, GoobCVars.QueueEnabled, OnEnabled, true);
         Subs.CVar(_cfg, CCVars.SoftMaxPlayers, _ => ProcessQueue());
         Subs.CVar(_cfg, CCVars.AdminsCountForMaxPlayers, _ => ProcessQueue());
@@ -81,6 +84,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
         _shutdown = true;
         _players.PlayerStatusChanged -= OnStatusChanged;
         _admins.OnPermsChanged -= OnPermissionsChanged;
+        _roles.RolesUpdated -= OnRolesUpdated;
         _queue.Clear();
         _pending.Clear();
         base.Shutdown();
@@ -125,6 +129,22 @@ public sealed partial class JoinQueueSystem : EntitySystem
         {
             if (!_shutdown && _enabled && _queue.IsCurrent(session.UserId, session) && IsCurrentConnected(session))
                 LoadPrivileges(session);
+        });
+    }
+
+    private void OnRolesUpdated()
+    {
+        _tasks.RunOnMainThread(() =>
+        {
+            if (_shutdown || !_enabled)
+                return;
+
+            foreach (var entry in _queue.Entries.ToArray())
+            {
+                if (!entry.Reserved && entry.Session is { } session && IsCurrentConnected(session)
+                    && _userDb.IsLoadComplete(session))
+                    LoadPrivileges(session);
+            }
         });
     }
 

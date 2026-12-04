@@ -50,6 +50,7 @@ namespace Content.Server.Database
                 .Include(p => p.Profiles).ThenInclude(h => h.Jobs)
                 .Include(p => p.Profiles).ThenInclude(h => h.Antags)
                 .Include(p => p.Profiles).ThenInclude(h => h.Traits)
+                .Include(p => p.Profiles).ThenInclude(h => h.AltTitles) // Arcane
                 .Include(p => p.Profiles)
                     .ThenInclude(h => h.Loadouts)
                     .ThenInclude(l => l.Groups)
@@ -108,6 +109,7 @@ namespace Content.Server.Database
                 .Include(p => p.Jobs)
                 .Include(p => p.Antags)
                 .Include(p => p.Traits)
+                .Include(p => p.AltTitles) // Arcane
                 .Include(p => p.Loadouts)
                     .ThenInclude(l => l.Groups)
                     .ThenInclude(group => group.Loadouts)
@@ -234,6 +236,13 @@ namespace Content.Server.Database
             profile.ErpPreference = (int) humanoid.ErpPreference; // Arcane
             profile.TtsVoice = humanoid.TtsVoice; // Arcane
             profile.JobAlternateTitles = humanoid.JobAlternateTitles.ToDictionary(p => p.Key.Id, p => p.Value.Id); // Arcane
+            // Arcane-Start
+            profile.AltTitles.Clear();
+            foreach (var (role, title) in profile.JobAlternateTitles)
+            {
+                profile.AltTitles.Add(new DBJobAlternateTitle { RoleName = role, AlternateTitle = title });
+            }
+            // Arcane-End
             profile.Sex = humanoid.Sex.ToString();
             profile.Voice = humanoid.Voice.ToString();
             profile.Gender = humanoid.Gender.ToString();

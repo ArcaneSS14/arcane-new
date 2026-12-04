@@ -65,6 +65,8 @@ public static class LegacySharedDatabaseUpgrade
             }
 
             previous = migration;
+            if (migration == PortMigration)
+                break;
         }
 
         await context.Database.ExecuteSqlRawAsync(ReadSql("LegacySharedDatabaseRestore.sql"));
