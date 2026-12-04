@@ -1,3 +1,4 @@
+
 - type: loadout
   id: ChiefMedicalOfficerLabCoatWinter
   equipment:
@@ -23,3 +24,34 @@
   id: ChiefMedicalOfficerDuffel
   equipment:
     back: ClothingBackpackDuffellCMO
+
+- type: loadout # Goobstation - Ensembles
+  id: ChiefMedicalOfficerEnsemble
+  equipment:
+    neck: ClothingNeckEnsembleChiefMedicalOfficer
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: GrandMasterCMO
+
+# Outer clothing
+
+- type: loadoutEffectGroup
+  id: GrandMasterCMO
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobChiefMedicalOfficer
+      time: 360000 # 100 hrs
+
+
+# Eyes
+- type: loadout
+  id: ChiefMedicalOfficerEyesGlasses
+  equipment:
+    eyes: ClothingEyesGlassesMed
+
+- type: loadout
+  id: ChiefMedicalOfficerEyesVisor
+  equipment:
+    eyes: ClothingEyesAdvancedMedVisor

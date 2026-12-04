@@ -1,3 +1,4 @@
+
 - type: Tag
   id: AnomalyCore
 
@@ -189,3 +190,10 @@
 
 - type: Tag 
   id: CigStorage
+
+- type: Tag
+  id: AugmentPaperworkToolElectronics
+
+- type: Tag
+  id: Wall # Tagged entity is a wall. Several systems and several targeting whitelists (BaseMobDragon) care about this.
+           # .cs: SharedNavMapSystem, WallmountCondition, TileWallsCommand, DungeonJob

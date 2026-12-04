@@ -117,7 +117,7 @@ public sealed partial class SupermatterMonitorSystem : EntitySystem
         _ui.SetUiState(ent.Owner, SupermatterMonitorUiKey.Key, new SupermatterMonitorState(entries.ToArray(), reading));
     }
 
-    private List<SupermatterMonitorEntry> GetEntries(EntityUid grid, bool shareEntries)
+    internal List<SupermatterMonitorEntry> GetEntries(EntityUid grid, bool shareEntries)
     {
         if (shareEntries && _entriesByGrid.TryGetValue(grid, out var shared))
             return shared;
@@ -135,7 +135,7 @@ public sealed partial class SupermatterMonitorSystem : EntitySystem
         return entries;
     }
 
-    private SupermatterMonitorReading GetReading(EntityUid uid, NetEntity crystal)
+    internal SupermatterMonitorReading GetReading(EntityUid uid, NetEntity crystal)
     {
         var sm = Comp<SupermatterComponent>(uid);
         TryComp<SupermatterEventsComponent>(uid, out var sample);

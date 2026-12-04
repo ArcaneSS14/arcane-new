@@ -1,3 +1,4 @@
+
 # Neck
 - type: loadout
   id: ResearchDirectorRoyalCloak
@@ -22,3 +23,24 @@
   id: ResearchDirectorDuffel
   equipment:
     back: ClothingBackpackDuffellRD
+
+- type: loadout # Goobstation - Ensembles
+  id: ResearchDirectorEnsemble
+  equipment:
+    neck: ClothingNeckEnsembleResearchDirector
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: GrandMasterRD
+
+# OuterClothing
+
+- type: loadoutEffectGroup
+  id: GrandMasterRD
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobResearchDirector
+      time: 360000 # 100 hrs
+
+# Head

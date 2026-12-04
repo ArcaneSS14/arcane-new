@@ -1,3 +1,4 @@
+
 - type: entity
   abstract: true
   parent: ClothingHeadBase
@@ -711,3 +712,28 @@
     sprite: _Arcane/Clothing/Head/Sponsor/red_cook_hat.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Head/Sponsor/red_cook_hat.rsi
+
+- type: entity
+  parent: ClothingHeadHatCapcap
+  id: ClothingHeadHatCapcapSenior
+  name: cap cap senior
+  description: A grand, stylish cap worn by the Seniors Captains. Shows the station who's in charge.
+  suffix: DO NOT MAP
+  components:
+  - type: Sprite
+    sprite: _Arcane/Goobstation/Clothing/Head/Hats/cap_senior.rsi
+  - type: Clothing
+    sprite: _Arcane/Goobstation/Clothing/Head/Hats/cap_senior.rsi
+  - type: Item
+    sprite: _Arcane/Goobstation/Clothing/Head/Hats/cap_senior.rsi
+
+- type: entity
+  parent: ClothingHeadHatCentcomcap
+  id: ClothingHeadHatOuterCommandcap
+  name: outer command cap
+  description: Purple gilded cap with Terra-Gov insignia.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Goobstation/Clothing/Head/Hats/outcommcap.rsi
+  - type: Clothing
+    sprite: _Arcane/Goobstation/Clothing/Head/Hats/outcommcap.rsi
