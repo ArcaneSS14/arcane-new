@@ -6,6 +6,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Robust.Shared.Prototypes;
+using Content.Arcane.Common.Preferences;
 
 namespace Content.Server.Preferences.Managers;
 
@@ -30,10 +31,10 @@ public sealed partial class ServerPreferencesManager
         ProtoId<SpeciesPrototype> species, HumanoidVisualLayers layer, string name, string color,
         ProtoId<MarkingPrototype> emptyStyle)
     {
-        if (string.IsNullOrEmpty(name))
+        // A missing or malformed scalar color must not replace the structured marking.
+        if (string.IsNullOrEmpty(name) || string.IsNullOrWhiteSpace(color)
+            || !Color.TryFromHex(color, out var selectedColor))
             return;
-
-        var selectedColor = Color.FromHex(color);
         var organData = _marking.GetMarkingData(species);
         ProtoId<OrganCategoryPrototype>? expectedOrgan = null;
         foreach (var (organ, data) in organData)

@@ -90,7 +90,11 @@ public static class LegacySharedDatabaseUpgrade
             // this marker without its subsequent compatibility migrations.
             var restoreLegacy = !applied.Contains(PortMigration);
             if (restoreLegacy)
+            {
                 await ExecuteMigrationSqlAsync(connection, transaction.GetDbTransaction(), ReadSql("LegacySharedDatabasePrepare.sql"));
+                await ExecuteMigrationSqlAsync(connection, transaction.GetDbTransaction(),
+                    "SET LOCAL arcane.upgrading_native_legacy_voices = 'on'");
+            }
 
             var migrator = context.GetService<IMigrator>();
             var previous = Migration.InitialDatabase;

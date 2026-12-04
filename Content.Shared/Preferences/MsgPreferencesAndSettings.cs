@@ -14,7 +14,11 @@ namespace Content.Shared.Preferences
 
         public PlayerPreferences Preferences = default!;
         public GameSettings Settings = default!;
-        public Dictionary<int, Guid> ProfileSaveTokens = new(); // Arcane
+        // Arcane-Start
+        public Dictionary<int, Guid> ProfileSaveTokens = new();
+        public int AcknowledgedProfileSlot = -1;
+        public bool AcknowledgedProfileSaved;
+        // Arcane-End
 
         public override void ReadFromBuffer(NetIncomingMessage buffer, IRobustSerializer serializer)
         {
@@ -37,6 +41,8 @@ namespace Content.Shared.Preferences
             var tokenCount = buffer.ReadInt32();
             for (var i = 0; i < tokenCount; i++)
                 ProfileSaveTokens.Add(buffer.ReadInt32(), new Guid(buffer.ReadBytes(16)));
+            AcknowledgedProfileSlot = buffer.ReadInt32();
+            AcknowledgedProfileSaved = buffer.ReadBoolean();
             // Arcane-End
         }
 
@@ -64,6 +70,8 @@ namespace Content.Shared.Preferences
                 buffer.Write(slot);
                 buffer.Write(token.ToByteArray());
             }
+            buffer.Write(AcknowledgedProfileSlot);
+            buffer.Write(AcknowledgedProfileSaved);
             // Arcane-End
         }
     }

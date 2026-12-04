@@ -25,7 +25,11 @@ namespace Content.Client.Lobby
 
         public GameSettings Settings { get; private set; } = default!;
         public PlayerPreferences Preferences { get; private set; } = default!;
-        private Dictionary<int, Guid> _profileSaveTokens = new(); // Arcane
+        // Arcane-Start
+        private Dictionary<int, Guid> _profileSaveTokens = new();
+        private readonly Dictionary<int, (Guid Token, HumanoidCharacterProfile Profile)> _pendingProfileSaves = new();
+        private readonly Dictionary<int, (Guid Prior, Guid Confirmed)> _confirmedProfileTokens = new();
+        // Arcane-End
 
         public void Initialize()
         {
@@ -43,7 +47,11 @@ namespace Content.Client.Lobby
             {
                 Settings = default!;
                 Preferences = default!;
-                _profileSaveTokens.Clear(); // Arcane
+                // Arcane-Start
+                _profileSaveTokens.Clear();
+                _pendingProfileSaves.Clear();
+                _confirmedProfileTokens.Clear();
+                // Arcane-End
             }
         }
 
@@ -62,7 +70,10 @@ namespace Content.Client.Lobby
             _netManager.ClientSendMessage(msg);
         }
 
-        public Guid GetProfileSaveToken(int slot) => _profileSaveTokens.GetValueOrDefault(slot); // Arcane
+        // Arcane-Start
+        public Guid GetProfileSaveToken(int slot) => _profileSaveTokens.GetValueOrDefault(slot);
+        public bool IsProfileSavePending(int slot) => _pendingProfileSaves.ContainsKey(slot);
+        // Arcane-End
 
         public void UpdateCharacter(HumanoidCharacterProfile profile, int slot, Guid? baselineToken = null) // Arcane-Edit: (profile, slot) > (profile, slot, baselineToken)
         {
@@ -70,11 +81,18 @@ namespace Content.Client.Lobby
             profile.EnsureValid(_playerManager.LocalSession!, collection, SponsorPrototypes.Get(_playerManager.LocalSession, collection)); // Arcane-Edit: resolve sponsor prototypes
             var characters = new Dictionary<int, HumanoidCharacterProfile>(Preferences.Characters) {[slot] = profile};
             Preferences = new PlayerPreferences(characters, Preferences.SelectedCharacterIndex, Preferences.AdminOOCColor, Preferences.ConstructionFavorites);
+            // Arcane-Start: only advance a draft token once its own previous save was confirmed unchanged
+            var token = baselineToken ?? GetProfileSaveToken(slot);
+            if (_confirmedProfileTokens.Remove(slot, out var confirmed)
+                && token == confirmed.Prior && GetProfileSaveToken(slot) == confirmed.Confirmed)
+                token = confirmed.Confirmed;
+            _pendingProfileSaves.TryAdd(slot, (token, profile));
+            // Arcane-End
             var msg = new MsgUpdateCharacter
             {
                 Profile = profile,
                 Slot = slot, // Arcane-Edit: final field > followed by BaselineToken
-                BaselineToken = baselineToken ?? GetProfileSaveToken(slot) // Arcane
+                BaselineToken = token // Arcane
             };
             _netManager.ClientSendMessage(msg);
         }
@@ -133,7 +151,13 @@ namespace Content.Client.Lobby
         {
             Preferences = message.Preferences;
             Settings = message.Settings;
-            _profileSaveTokens = message.ProfileSaveTokens; // Arcane
+            // Arcane-Start
+            _profileSaveTokens = message.ProfileSaveTokens;
+            var slot = message.AcknowledgedProfileSlot;
+            if (_pendingProfileSaves.Remove(slot, out var request) && message.AcknowledgedProfileSaved
+                && Preferences.Characters.TryGetValue(slot, out var saved) && saved.MemberwiseEquals(request.Profile))
+                _confirmedProfileTokens[slot] = (request.Token, GetProfileSaveToken(slot));
+            // Arcane-End
 
             OnServerDataLoaded?.Invoke();
         }

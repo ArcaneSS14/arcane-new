@@ -40,10 +40,7 @@ public sealed class ArcaneSharedJobTitles : Migration
                 ) THEN
                     RAISE EXCEPTION 'The shared job title table does not match the legacy column and cascade contract';
                 END IF;
-                IF EXISTS (SELECT 1 FROM "__EFMigrationsHistory"
-                    WHERE "MigrationId" = '20261011201409_Achievements') THEN
-                    RETURN;
-                END IF;
+                -- Backfill missing titles even on a resumed transition; the shared table wins existing pairs.
                 INSERT INTO dbjob_alternate_title (profile_id, role_name, alternate_title)
                 SELECT profile.profile_id, title.key, title.value FROM profile
                     CROSS JOIN LATERAL jsonb_each_text(COALESCE(NULLIF(profile.job_alternate_titles, ''), '{}')::jsonb) AS title

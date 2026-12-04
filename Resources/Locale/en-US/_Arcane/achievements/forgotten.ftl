@@ -1,9 +1,9 @@
 achievement-category-forgotten = Forgotten
 
 achievement-ash-ascension-name = Nightwatcher's Eyes
-achievement-ash-ascension-desc = You've risen above the flames, became one with the ashes. You've been reborn as one with the Nightwatcher.
+achievement-ash-ascension-desc = You've risen above the flames and become one with the ashes. You've been reborn as one with the Nightwatcher.
 achievement-flesh-ascension-name = Vortex of Arms
-achievement-flesh-ascension-desc = You've became something more, something greater. A piece of the emperor resides within you, and you within him.
+achievement-flesh-ascension-desc = You've become something more, something greater. A piece of the emperor resides within you, and you within him.
 achievement-rust-ascension-name = Hills of Rust
 achievement-rust-ascension-desc = You've summoned a piece of the Hill of rust, and so the Hills welcome you.
 achievement-void-ascension-name = All That Perish

@@ -59,6 +59,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
     private bool _enabled;
     private bool _shutdown;
     private int _roleUpdateVersion;
+    private int _roleRefreshScheduled;
 
     internal int PlayerInQueueCount => _queue.Entries.Count(e => e.Session != null && !e.Reserved);
     internal int ActualPlayersCount => _players.Sessions.Count(IsAdmitted);
@@ -138,8 +139,12 @@ public sealed partial class JoinQueueSystem : EntitySystem
     private void OnRolesUpdated()
     {
         Interlocked.Increment(ref _roleUpdateVersion);
+        if (Interlocked.Exchange(ref _roleRefreshScheduled, 1) != 0)
+            return;
+
         _tasks.RunOnMainThread(() =>
         {
+            Interlocked.Exchange(ref _roleRefreshScheduled, 0);
             if (_shutdown || !_enabled)
                 return;
 

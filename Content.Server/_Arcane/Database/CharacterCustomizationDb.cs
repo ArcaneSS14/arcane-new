@@ -34,7 +34,7 @@ public static class CharacterCustomizationDb
             Colors = customization.HairGradientColors.Select(c => c.ToHex()).ToList(),
             Style = customization.HairGradientStyle,
             Offset = customization.HairGradientOffset,
-        }, JsonOptions); // Arcane-Edit: default options > JsonOptions
+        }); // Arcane-Edit: string enum names > numeric values readable by previous builds.
     }
 
     public static CharacterCustomization Read(Profile profile)
@@ -55,11 +55,13 @@ public static class CharacterCustomizationDb
                 return customization;
 
             var colors = new List<Color>();
-            foreach (var hex in data.Colors)
+            // Arcane-Edit-Start: nullable input is possible in legacy JSON
+            foreach (var hex in data.Colors ?? [])
             {
-                if (Color.TryFromHex(hex.Trim(), out var color))
+                if (hex is not null && Color.TryFromHex(hex.Trim(), out var color))
                     colors.Add(color);
             }
+            // Arcane-Edit-End
 
             if (colors.Count > 0)
                 customization.HairGradientColors = colors;

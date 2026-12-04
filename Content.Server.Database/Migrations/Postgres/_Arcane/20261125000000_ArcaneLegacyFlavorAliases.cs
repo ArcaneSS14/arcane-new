@@ -13,6 +13,8 @@ public sealed class ArcaneLegacyFlavorAliases : Migration
     {
         migrationBuilder.Sql("""
             DO $migration$
+            DECLARE
+                conflicts text;
             BEGIN
                 IF NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory"
                     WHERE "MigrationId" = '20261011201409_Achievements') THEN
@@ -21,13 +23,21 @@ public sealed class ArcaneLegacyFlavorAliases : Migration
 
                 LOCK TABLE profile IN SHARE ROW EXCLUSIVE MODE;
 
-                IF EXISTS (SELECT 1 FROM profile WHERE
-                    oocflavor_text IS DISTINCT FROM ooc_flavor_text OR
-                    nsfwflavor_text IS DISTINCT FROM nsfw_flavor_text OR
-                    nsfwoocflavor_text IS DISTINCT FROM nsfw_ooc_flavor_text OR
-                    nsfwlinks_flavor_text IS DISTINCT FROM nsfw_links_flavor_text OR
-                    nsfwtags_flavor_text IS DISTINCT FROM nsfw_tags_flavor_text) THEN
-                    RAISE EXCEPTION 'Resolve the divergent legacy flavor fields before enabling shared flavor writes';
+                SELECT string_agg(format('%s:%s', profile_id, field), ', ') INTO conflicts
+                FROM (
+                    SELECT profile_id, field FROM profile
+                    CROSS JOIN LATERAL (VALUES
+                        ('ooc_flavor_text', oocflavor_text, ooc_flavor_text),
+                        ('nsfw_flavor_text', nsfwflavor_text, nsfw_flavor_text),
+                        ('nsfw_ooc_flavor_text', nsfwoocflavor_text, nsfw_ooc_flavor_text),
+                        ('nsfw_links_flavor_text', nsfwlinks_flavor_text, nsfw_links_flavor_text),
+                        ('nsfw_tags_flavor_text', nsfwtags_flavor_text, nsfw_tags_flavor_text)
+                    ) AS aliases(field, legacy_value, current_value)
+                    WHERE legacy_value IS DISTINCT FROM current_value
+                    ORDER BY profile_id, field LIMIT 8
+                ) AS divergent;
+                IF conflicts IS NOT NULL THEN
+                    RAISE EXCEPTION 'Resolve divergent legacy flavor fields before enabling shared writes (profile_id:field, up to 8): %', conflicts;
                 END IF;
 
                 EXECUTE $function$

@@ -1,3 +1,4 @@
+// Arcane-Start
 using System.Linq;
 using System.Text.Json;
 using Content.Shared.Body;
@@ -255,11 +256,12 @@ internal sealed class ProfileEditMerger
         var stored = Markings(_stored);
         var current = Markings(_current);
         var before = current.ToArray();
-        var visibleIds = shown.Concat(desired).Select(MarkingId).ToHashSet();
+        // A membership edit is not an explicit reorder of the markings both views contain.
+        var visibleIds = shown.Select(MarkingId).Intersect(desired.Select(MarkingId)).ToHashSet();
         var oldOrder = stored.Select(MarkingId).Where(visibleIds.Contains).ToList();
         var currentOrder = current.Select(MarkingId).Where(visibleIds.Contains).ToList();
-        var desiredOrder = desired.Select(MarkingId).ToList();
-        var orderChanged = !shown.Select(MarkingId).SequenceEqual(desiredOrder);
+        var desiredOrder = desired.Select(MarkingId).Where(visibleIds.Contains).ToList();
+        var orderChanged = !shown.Select(MarkingId).Where(visibleIds.Contains).SequenceEqual(desiredOrder);
         if (orderChanged && (HasDuplicateVisibleMarkings(stored, visibleIds, MarkingId)
             || HasDuplicateVisibleMarkings(current, visibleIds, MarkingId)
             || HasDuplicateVisibleMarkings(shown, visibleIds, MarkingId)
@@ -268,7 +270,7 @@ internal sealed class ProfileEditMerger
             throw new ProfileEditConflictException();
 
         MergeMarkingOccurrences(current, stored, shown, desired, MarkingId, SameFlatMarking);
-        if (!shown.Select(MarkingId).SequenceEqual(desiredOrder))
+        if (orderChanged)
         {
             var mergedIndex = Index(current, MarkingId);
             var ordered = desiredOrder.Distinct().Where(mergedIndex.ContainsKey).Select(id => mergedIndex[id]).ToArray();
@@ -332,8 +334,13 @@ internal sealed class ProfileEditMerger
                 continue;
             }
 
+            if (Same(currentGroup, desiredGroup))
+                continue;
             if (shownGroup.Count != desiredGroup.Count)
                 throw new ProfileEditConflictException();
+
+            // Resolve every occurrence against the original list before writing any replacement.
+            var replacements = new Dictionary<int, T>();
             for (var i = 0; i < shownGroup.Count; i++)
             {
                 var previous = shownGroup[i];
@@ -344,16 +351,12 @@ internal sealed class ProfileEditMerger
                     throw new ProfileEditConflictException();
                 var matching = Enumerable.Range(0, current.Count)
                     .Where(index => id(current[index]) == key && equal(current[index], previous)).ToArray();
-                if (matching.Length == 1)
-                {
-                    current[matching[0]] = proposed;
-                    continue;
-                }
-                if (matching.Length == 0 && !oldGroup.Any(marking => equal(marking, proposed))
-                    && current.Count(marking => id(marking) == key && equal(marking, proposed)) == 1)
-                    continue; // The original request already committed this occurrence.
-                throw new ProfileEditConflictException();
+                if (matching.Length != 1 || !replacements.TryAdd(matching[0], proposed))
+                    throw new ProfileEditConflictException();
             }
+
+            foreach (var (position, replacement) in replacements)
+                current[position] = replacement;
         }
     }
 
@@ -395,7 +398,7 @@ internal sealed class ProfileEditMerger
         var shown = ReadOrganMarkings(_presented);
         var desired = ReadOrganMarkings(_proposed);
         var current = ReadOrganMarkings(_canonicalCurrent);
-        var changed = false;
+        var changedLayers = new HashSet<(string Organ, string Layer)>();
         foreach (var organ in shown.Keys.Union(desired.Keys))
         {
             var shownLayers = shown.GetValueOrDefault(organ) ?? new();
@@ -411,11 +414,13 @@ internal sealed class ProfileEditMerger
                 var storedList = storedLayers.GetValueOrDefault(layer) ?? new();
                 var currentList = currentLayers.GetValueOrDefault(layer) ?? new();
                 var before = currentList.ToList();
-                var visibleIds = shownList.Concat(desiredList).Select(marking => marking.MarkingId.Id).ToHashSet();
+                var visibleIds = shownList.Select(marking => marking.MarkingId.Id)
+                    .Intersect(desiredList.Select(marking => marking.MarkingId.Id)).ToHashSet();
                 var oldOrder = storedList.Select(marking => marking.MarkingId.Id).Where(visibleIds.Contains).ToList();
                 var currentOrder = currentList.Select(marking => marking.MarkingId.Id).Where(visibleIds.Contains).ToList();
-                var desiredOrder = desiredList.Select(marking => marking.MarkingId.Id).ToList();
-                var orderChanged = !shownList.Select(marking => marking.MarkingId.Id).SequenceEqual(desiredOrder);
+                var desiredOrder = desiredList.Select(marking => marking.MarkingId.Id).Where(visibleIds.Contains).ToList();
+                var orderChanged = !shownList.Select(marking => marking.MarkingId.Id)
+                    .Where(visibleIds.Contains).SequenceEqual(desiredOrder);
                 if (orderChanged && (HasDuplicateVisibleMarkings(storedList, visibleIds, marking => marking.MarkingId.Id)
                     || HasDuplicateVisibleMarkings(currentList, visibleIds, marking => marking.MarkingId.Id)
                     || HasDuplicateVisibleMarkings(shownList, visibleIds, marking => marking.MarkingId.Id)
@@ -438,7 +443,7 @@ internal sealed class ProfileEditMerger
                 }
                 if (SameMarkings(currentList, before))
                     continue;
-                changed = true;
+                changedLayers.Add((organ.Id, layer.ToString()));
                 if (currentList.Count == 0 && !desiredLayers.ContainsKey(layer))
                     currentLayers.Remove(layer);
                 else
@@ -449,10 +454,10 @@ internal sealed class ProfileEditMerger
             else if (currentLayers.Count > 0)
                 current[organ] = currentLayers;
         }
-        if (changed)
+        if (changedLayers.Count > 0)
         {
             var node = _serialization.WriteValue(current, alwaysWrite: true, notNullableOverride: true);
-            _current.OrganMarkings = StoredOrganMarkings.WriteKeepingUnknownLayers(node, _current.OrganMarkings);
+            _current.OrganMarkings = StoredOrganMarkings.WriteKeepingUnknownLayers(node, _current.OrganMarkings, changedLayers);
         }
     }
 
@@ -496,3 +501,4 @@ internal sealed class ProfileEditMerger
         }
     }
 }
+// Arcane-End

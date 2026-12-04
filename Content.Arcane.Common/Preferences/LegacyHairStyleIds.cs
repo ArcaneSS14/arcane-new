@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Content.Server.Database;
+namespace Content.Arcane.Common.Preferences;
 
 /// <summary>
 /// IDs for old scalar hair and equivalent new markings with identical sprites.
 /// Keep the old ID in the shared scalar and the new ID in the organ projection.
 /// </summary>
-internal static class LegacyHairStyleIds
+public static class LegacyHairStyleIds
 {
     private static readonly Dictionary<string, string> LegacyToCurrent = new(StringComparer.Ordinal)
     {
