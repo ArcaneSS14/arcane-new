@@ -1,20 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: marking
-#   id: YowieFur
-#   bodyPart: [ Chest, LArm, RArm, LHand, RHand ]
-#   markingCategory: Overlay
-#   groupWhitelist: [ Yowie ]
-#   coloring:
-#     default:
-#       type:
-#         !type:SimpleColoring
-#           color: "#FFFFFF"
-#   sprites:
-#   - sprite: _Arcane/Mobs/Customization/Yowie/yowie_fur.rsi
-#     state: yowie_fur
-
-- type: marking
   id: YowieFurHead
   bodyPart: Head
   groupWhitelist: [ Yowie ]
