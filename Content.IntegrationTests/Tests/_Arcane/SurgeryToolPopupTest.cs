@@ -1,3 +1,4 @@
+#nullable enable annotations // Arcane
 using System.Linq;
 using Content.Arcane.Client.Surgery;
 using Content.Arcane.Shared.Surgery;
