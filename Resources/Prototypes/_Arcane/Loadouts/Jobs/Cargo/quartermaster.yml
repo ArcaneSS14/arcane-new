@@ -1,3 +1,4 @@
+
 # Back
 - type: loadout
   id: QuartermasterBackpack
@@ -15,3 +16,21 @@
   id: QuartermasterDuffel
   equipment:
     back: ClothingBackpackDuffellQuartermaster
+
+- type: loadout # Goobstation - Ensembles
+  id: QuartermasterEnsemble
+  equipment:
+    neck: ClothingNeckEnsembleQuarterMaster
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: GrandMasterQM
+# OuterClothing
+
+- type: loadoutEffectGroup
+  id: GrandMasterQM
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobQuartermaster
+      time: 360000 # 100 hrs

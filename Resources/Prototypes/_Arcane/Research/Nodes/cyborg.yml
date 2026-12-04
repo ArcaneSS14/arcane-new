@@ -232,6 +232,7 @@
   - AugmentSurgeryPanelElectronics
   - AugmentStrengthCasing
   - AugmentStrengthElectronics
+  - AugmentPaperworkPanelElectronics
   - BreathingTubeAugment
   - AntiDropAugment
   position: -7,3

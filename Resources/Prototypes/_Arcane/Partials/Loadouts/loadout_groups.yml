@@ -1,13 +1,20 @@
 # Sponsor loadouts offered in the job loadout groups.
 
 - type: loadoutGroup
+  id: CaptainHead
+  loadouts:
+  - CaptainCapcapSenior
+
+- type: loadoutGroup
   id: CaptainNeck
   loadouts:
+  - CaptainEnsemble
   - CloakSolemnCapPatron
 
 - type: loadoutGroup
   id: HoPNeck
   loadouts:
+  - HeadOfPersonnelEnsemble
   - IanCloakPatron
   - ServiceCloakPatron
 
@@ -128,6 +135,7 @@
 - type: loadoutGroup
   id: QuartermasterNeck
   loadouts:
+  - QuartermasterEnsemble
   - QMBlackCloakPatron
   - QMWhiteCloakPatron
   - CargoCloakPatron
@@ -146,6 +154,7 @@
 - type: loadoutGroup
   id: ResearchDirectorNeck
   loadouts:
+  - ResearchDirectorEnsemble
   - RNDCloakPatron
 
 - type: loadoutGroup
@@ -166,6 +175,7 @@
 - type: loadoutGroup
   id: HeadofSecurityNeck
   loadouts:
+  - HeadOfSecurityEnsemble
   - HOSBlackCloakPatron
   - HOSRedCloakPatron
   - SecurityCloakPatron
@@ -206,6 +216,7 @@
 - type: loadoutGroup
   id: ChiefMedicalOfficerNeck
   loadouts:
+  - ChiefMedicalOfficerEnsemble
   - CMOHonorableCloakPatron
   - MeicalCloakPatron
 
@@ -257,6 +268,7 @@
 - type: loadoutGroup
   id: NanotrasenRepresentativeNeck
   loadouts:
+  - NanotrasenRepresentativeEnsemble
   - NTRBlackCloakPatron
   - NTRTricolorCloakPatron
 

@@ -1,3 +1,4 @@
+
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformJumpsuitAdjutant
@@ -537,3 +538,27 @@
     sprite: _Arcane/Clothing/Uniforms/Jumpsuits/Sponsor/detective.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Uniforms/Jumpsuits/Sponsor/detective.rsi
+
+- type: entity
+  parent: [ ClothingUniformJumpsuitNavyGold, BaseCentcommContraband ]
+  id: ClothingUniformJumpsuitOuterCommand
+  name: outer command jumpsuit
+  description: A fancy purple suit with a Terra-Gov insignia.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Goobstation/Clothing/Uniforms/Jumpsuit/Centcom/outcommsuit.rsi
+  - type: Clothing
+    sprite: _Arcane/Goobstation/Clothing/Uniforms/Jumpsuit/Centcom/outcommsuit.rsi
+
+# Cargo
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformJumpsuitUEGSpecial
+  name: special force uniform
+  description: Uniform with useless camouflage. It is better not to contact its owners.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Orion/Clothing/Uniforms/Jumpsuit/ueg_special.rsi
+  - type: Clothing
+    sprite: _Arcane/Orion/Clothing/Uniforms/Jumpsuit/ueg_special.rsi

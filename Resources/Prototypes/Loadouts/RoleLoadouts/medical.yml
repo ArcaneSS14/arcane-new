@@ -11,7 +11,7 @@
   - ChiefMedicalOfficerOuterClothing
   - ChiefMedicalOfficerNeck
   - ChiefMedicalOfficerShoes
-  - Glasses
+  - ChiefMedicalOfficerEyes # Arcane-Edit: Glasses > ChiefMedicalOfficerEyes
   - AssistiveItems
   - SurvivalMedical
   - Trinkets
