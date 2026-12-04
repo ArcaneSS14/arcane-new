@@ -5,8 +5,8 @@ namespace Content.Arcane.Common.CCVar;
 public sealed partial class ArcaneCVars
 {
     /// <summary>
-    /// Allows the designated offline migrator to convert the old shared Arcane schema.
-    /// Keep disabled for ordinary game server starts.
+    /// Allows the new server to upgrade a restored copy of the old Arcane database.
+    /// Enable only for the first isolated start after restoring the old database.
     /// </summary>
     public static readonly CVarDef<bool> AllowLegacySharedDatabaseUpgrade =
         CVarDef.Create("database.arcane_allow_legacy_upgrade", false, CVar.SERVERONLY);

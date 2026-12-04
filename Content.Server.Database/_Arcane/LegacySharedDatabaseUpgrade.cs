@@ -32,7 +32,7 @@ public static class LegacySharedDatabaseUpgrade
         if (!allowLegacyUpgrade)
             throw new InvalidOperationException(
                 "Legacy Arcane PostgreSQL detected. Ordinary server startup cannot migrate it. " +
-                "Use the designated offline migrator with database.arcane_allow_legacy_upgrade enabled.");
+                "Restore the dump into a separate database and start the new server in isolation with database.arcane_allow_legacy_upgrade enabled.");
 
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         await context.Database.ExecuteSqlRawAsync("SET LOCAL application_name = 'arcane-shared-db-upgrade';");
