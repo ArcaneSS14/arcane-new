@@ -1,12 +1,14 @@
-using Robust.Shared.GameStates;
+// Arcane-Edit-Start: Superseded by EdgeSpriteSmoothing.
+// using Robust.Shared.GameStates;
 
-namespace Content.Shared.IconSmoothing;
+// namespace Content.Shared.IconSmoothing;
 
-/// <summary>
-/// Applies an edge sprite to <see cref="IconSmoothComponent"/> for non-smoothed directions.
-/// </summary>
-[RegisterComponent, NetworkedComponent]
-public sealed partial class SmoothEdgeComponent : Component
-{
+// /// <summary>
+// /// Applies an edge sprite to <see cref="IconSmoothComponent"/> for non-smoothed directions.
+// /// </summary>
+// [RegisterComponent, NetworkedComponent]
+// public sealed partial class SmoothEdgeComponent : Component
+// {
 
-}
+// }
+// Arcane-Edit-End

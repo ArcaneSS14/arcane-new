@@ -12,6 +12,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using System.Numerics;
+using Content.Shared.Atmos.EntitySystems; // Arcane
 
 namespace Content.Client.Atmos.Overlays;
 
@@ -37,6 +38,7 @@ public sealed partial class GasTileFireOverlay : Overlay
 
     // TODO combine textures into a single texture atlas.
     private readonly Texture[][] _frames;
+    private readonly bool _disjointTiles; // Arcane
 
     // Arcane-Edit-Start: Orion fire states
     private const int FireStates = 7;
@@ -69,6 +71,8 @@ public sealed partial class GasTileFireOverlay : Overlay
             _frameDelays[i] = state.GetDelays();
             _frameCounter[i] = 0;
         }
+
+        _disjointTiles = VisibleGasChunks.AllFitTile(_frames); // Arcane
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -102,6 +106,7 @@ public sealed partial class GasTileFireOverlay : Overlay
         var gridState = (args.WorldBounds,
             args.WorldHandle,
             _frames,
+            _disjointTiles, // Arcane
             _frameCounter,
             _shader,
             overlayQuery,
@@ -119,6 +124,7 @@ public sealed partial class GasTileFireOverlay : Overlay
                 ref (Box2Rotated WorldBounds,
                     DrawingHandleWorld drawHandle,
                     Texture[][] frames,
+                    bool disjointTiles, // Arcane
                     int[] frameCounter,
                     ShaderInstance shader,
                     EntityQuery<GasTileOverlayComponent> overlayQuery,
@@ -145,9 +151,9 @@ public sealed partial class GasTileFireOverlay : Overlay
                 // by chunk, even though its currently slower.
 
                 state.drawHandle.UseShader(state.shader);
-                foreach (var chunk in comp.Chunks.Values)
+                foreach (var chunk in new VisibleGasChunks(comp.Chunks, localBounds, state.disjointTiles)) // Arcane-Edit: comp.Chunks.Values > VisibleGasChunks
                 {
-                    var enumerator = new GasChunkEnumerator(chunk);
+                    var enumerator = new GasChunkMaskEnumerator(chunk, chunk.FireTiles); // Arcane-Edit: GasChunkEnumerator(chunk) > GasChunkMaskEnumerator(chunk, chunk.FireTiles)
 
                     while (enumerator.MoveNext(out var gas))
                     {
