@@ -307,7 +307,7 @@ namespace Content.Server.Database
             var facialHairMarking = flattenedMarkings.FirstOrNull(kvp => kvp.Key == HumanoidVisualLayers.FacialHair)?.Value.FirstOrNull();
             profile.Markings =
                 JsonSerializer.SerializeToDocument(legacyMarkings.Select(marking => marking.ToString()).ToList());
-            profile.HairName = hairMarking?.MarkingId ?? HairStyles.DefaultHairStyle;
+            profile.HairName = LegacyHairStyleIds.ToLegacy(hairMarking?.MarkingId.Id ?? HairStyles.DefaultHairStyle.Id); // Arcane
             profile.FacialHairName = facialHairMarking?.MarkingId ?? HairStyles.DefaultFacialHairStyle;
             // <Trauma> - don't assume MarkingColors isn't empty, use ElementAtOrDefault
             profile.HairColor = (hairMarking?.MarkingColors.ElementAtOrDefault(0) ?? Color.Black).ToHex();

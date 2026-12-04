@@ -1,6 +1,7 @@
 // Arcane-Start
 using System.Text.Json;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Database;
 using Content.Server.Preferences.Managers;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -107,6 +108,25 @@ public sealed class SharedHairCompatibilityTest : GameTest
             stored.HairName = cloudy;
             var hair = manager.ConvertProfiles(stored).Appearance.Markings["Head"][HumanoidVisualLayers.Hair];
             Assert.That(hair[0].MarkingId.Id, Is.EqualTo(cloudy));
+        });
+    }
+
+    [TestCase("HumanHairCotton", "cotton")]
+    [TestCase("HumanHairLongTails", "longdtails")]
+    [TestCase("HumanHairCloudy", "HumanHairCloudy")]
+    public async Task LegacyHairAliasesKeepTheSharedScalarReadable(string legacy, string current)
+    {
+        var server = Pair.Server;
+        var prototypes = server.ResolveDependency<IPrototypeManager>();
+        var manager = (ServerPreferencesManager) server.ResolveDependency<IServerPreferencesManager>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(prototypes.HasIndex<MarkingPrototype>(current), Is.True);
+            Assert.That(LegacyHairStyleIds.ToLegacy(current), Is.EqualTo(legacy));
+            var stored = Fixture();
+            stored.HairName = legacy;
+            var hair = manager.ConvertProfiles(stored).Appearance.Markings["Head"][HumanoidVisualLayers.Hair];
+            Assert.That(hair[0].MarkingId.Id, Is.EqualTo(current));
         });
     }
 

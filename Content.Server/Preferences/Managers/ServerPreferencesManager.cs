@@ -164,7 +164,7 @@ namespace Content.Server.Preferences.Managers
                 if (Marking.ParseFromDbString($"{profile.FacialHairName}@{profile.FacialHairColor}") is { } facialMarking) // Arcane-Edit: HairName/HairColor > FacialHairName/FacialHairColor
                     markingsList.Add(facialMarking);
 
-                if (Marking.ParseFromDbString($"{profile.HairName}@{profile.HairColor}") is { } hairMarking)
+                if (Marking.ParseFromDbString($"{LegacyHairStyleIds.ToCurrent(profile.HairName)}@{profile.HairColor}") is { } hairMarking) // Arcane
                     markingsList.Add(hairMarking);
 
                 markings = _marking.ConvertMarkings(markingsList, species);

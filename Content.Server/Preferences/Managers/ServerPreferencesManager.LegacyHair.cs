@@ -19,7 +19,8 @@ public sealed partial class ServerPreferencesManager
         Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> markings)
     {
         ReconcileLegacyHairLayer(markings, species, HumanoidVisualLayers.Hair,
-            profile.HairName, profile.HairColor, HairStyles.DefaultHairStyle);
+            string.IsNullOrEmpty(profile.HairName) ? profile.HairName : LegacyHairStyleIds.ToCurrent(profile.HairName),
+            profile.HairColor, HairStyles.DefaultHairStyle);
         ReconcileLegacyHairLayer(markings, species, HumanoidVisualLayers.FacialHair,
             profile.FacialHairName, profile.FacialHairColor, HairStyles.DefaultFacialHairStyle);
     }
