@@ -3,7 +3,9 @@ using System.Text.Json;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Preferences.Managers;
 using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.Preferences;
 
@@ -88,6 +90,23 @@ public sealed class SharedHairCompatibilityTest : GameTest
             stored.HairName = "FixtureHairUnknownToNewBuild";
             var unknown = manager.ConvertProfiles(stored).Appearance.Markings["Head"][HumanoidVisualLayers.Hair][0];
             Assert.That(unknown.MarkingId.Id, Is.EqualTo(stored.HairName));
+        });
+    }
+
+    [Test]
+    public async Task LegacyCloudyHairResolvesInTheNewBuild()
+    {
+        const string cloudy = "HumanHairCloudy";
+        var server = Pair.Server;
+        var prototypes = server.ResolveDependency<IPrototypeManager>();
+        var manager = (ServerPreferencesManager) server.ResolveDependency<IServerPreferencesManager>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(prototypes.HasIndex<MarkingPrototype>(cloudy), Is.True);
+            var stored = Fixture();
+            stored.HairName = cloudy;
+            var hair = manager.ConvertProfiles(stored).Appearance.Markings["Head"][HumanoidVisualLayers.Hair];
+            Assert.That(hair[0].MarkingId.Id, Is.EqualTo(cloudy));
         });
     }
 
