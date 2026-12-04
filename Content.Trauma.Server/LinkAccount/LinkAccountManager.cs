@@ -173,7 +173,8 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
 
         foreach (var patron in patrons)
         {
-            _allPatrons.Add(new SharedRMCPatron(patron.Player.LastSeenUserName, patron.Tier.Name));
+            if (patron.Tier is { } tier) // Arcane: tierless rows retain preferences, not benefits.
+                _allPatrons.Add(new SharedRMCPatron(patron.Player.LastSeenUserName, tier.Name));
         }
 
         _lobbyMessages.AddRange(messages);

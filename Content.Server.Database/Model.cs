@@ -366,6 +366,7 @@ namespace Content.Server.Database
                 .HasOne(p => p.Tier)
                 .WithMany(t => t.Patrons)
                 .HasForeignKey(p => p.TierId)
+                .IsRequired(this is SqliteServerDbContext) // Arcane: only shared PostgreSQL retains tierless preference rows.
                 .HasPrincipalKey(p => p.Id)
                 .OnDelete(DeleteBehavior.Cascade);
 

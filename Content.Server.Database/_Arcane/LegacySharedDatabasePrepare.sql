@@ -8,6 +8,12 @@ BEGIN
     END IF;
 END $$;
 
+-- Lock before the snapshots: a connection arriving after the activity check
+-- must not be able to commit a write between a snapshot and destructive DDL.
+LOCK TABLE player, profile, poll_seen, achievement_progress, rmc_discord_accounts,
+    rmc_discord_account_roles, rmc_linked_accounts, rmc_patrons, rmc_patron_tiers,
+    dbjob_alternate_title IN ACCESS EXCLUSIVE MODE NOWAIT;
+
 CREATE TEMP TABLE legacy_profile ON COMMIT DROP AS TABLE profile;
 CREATE TEMP TABLE legacy_player ON COMMIT DROP AS TABLE player;
 CREATE TEMP TABLE legacy_poll_seen ON COMMIT DROP AS TABLE poll_seen;
@@ -46,10 +52,5 @@ UPDATE rmc_patrons AS patron SET tier_id = (
     ORDER BY tier.priority DESC, tier.rmc_patron_tiers_id
     LIMIT 1
 );
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM rmc_patrons WHERE tier_id IS NULL) THEN
-        RAISE EXCEPTION 'A legacy patron has no mapped Discord tier; retain all data and resolve the mapping';
-    END IF;
-END $$;
+-- A preference row can outlive its Discord tier. Keep it without granting access.
 -- Arcane-End

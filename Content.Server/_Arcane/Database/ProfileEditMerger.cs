@@ -380,7 +380,7 @@ internal sealed class ProfileEditMerger
     private OrganMarkings ReadOrganMarkings(Profile profile)
     {
         return profile.OrganMarkings is { } document
-            ? _serialization.Read<OrganMarkings>(document.RootElement.ToDataNode(), notNullableOverride: true)
+            ? _serialization.Read<OrganMarkings>(StoredOrganMarkings.ReadKnownLayers(document.RootElement), notNullableOverride: true)
             : new();
     }
 
@@ -452,7 +452,7 @@ internal sealed class ProfileEditMerger
         if (changed)
         {
             var node = _serialization.WriteValue(current, alwaysWrite: true, notNullableOverride: true);
-            _current.OrganMarkings = JsonSerializer.SerializeToDocument(node.ToJsonNode());
+            _current.OrganMarkings = StoredOrganMarkings.WriteKeepingUnknownLayers(node, _current.OrganMarkings);
         }
     }
 

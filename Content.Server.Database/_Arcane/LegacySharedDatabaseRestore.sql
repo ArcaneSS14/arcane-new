@@ -58,6 +58,28 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Transition changed an existing legacy profile field';
     END IF;
+    IF EXISTS (
+        SELECT poll_seen_id, poll_id, player_user_id, seen_at FROM legacy_poll_seen
+        EXCEPT ALL
+        SELECT poll_seen_id, poll_id, player_user_id, seen_at FROM poll_seen
+    ) OR EXISTS (
+        SELECT achievement_progress_id, player_user_id, achievement_id, progress, unlocked_at FROM legacy_achievement_progress
+        EXCEPT ALL
+        SELECT achievement_progress_id, player_user_id, achievement_id, progress, unlocked_at FROM achievement_progress
+    ) OR EXISTS (
+        SELECT discord_id, role_id FROM legacy_discord_roles
+        EXCEPT ALL
+        SELECT discord_id, role_id FROM rmc_discord_account_roles
+    ) OR EXISTS (
+        SELECT rmc_discord_accounts_id, roles_updated_at FROM legacy_discord_accounts
+        EXCEPT ALL
+        SELECT rmc_discord_accounts_id, roles_updated_at FROM rmc_discord_accounts
+    ) OR EXISTS (
+        SELECT player_id, last_rolled_antag FROM legacy_player
+        EXCEPT ALL
+        SELECT player_id, last_rolled_antag FROM player
+    ) THEN
+        RAISE EXCEPTION 'Transition failed to restore legacy player, poll, achievement or Discord data';
+    END IF;
 END $$;
-
 -- Arcane-End

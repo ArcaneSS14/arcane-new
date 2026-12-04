@@ -1839,7 +1839,7 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("ghost_color");
 
-                    b.Property<int>("TierId")
+                    b.Property<int?>("TierId")
                         .HasColumnType("integer")
                         .HasColumnName("tier_id");
 
@@ -2854,7 +2854,6 @@ namespace Content.Server.Database.Migrations.Postgres
                         .WithMany("Patrons")
                         .HasForeignKey("TierId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("FK_rmc_patrons_rmc_patron_tiers_tier_id");
 
                     b.Navigation("Player");

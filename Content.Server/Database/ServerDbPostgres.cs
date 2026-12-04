@@ -48,8 +48,7 @@ namespace Content.Server.Database
                 // Arcane-Edit-Start: start listening only after migration releases its connection
                 await using (var ctx = new PostgresServerDbContext(_options))
                 {
-                    await LegacySharedDatabaseUpgrade.UpgradeAsync(ctx, allowLegacyUpgrade);
-                    await ctx.Database.MigrateAsync();
+                    await LegacySharedDatabaseUpgrade.MigrateAsync(ctx, allowLegacyUpgrade);
                 }
 
                 InitNotificationListener(connectionString);

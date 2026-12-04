@@ -146,7 +146,7 @@ namespace Content.Server.Preferences.Managers
 
             if (profile.OrganMarkings?.RootElement is { } element)
             {
-                var data = element.ToDataNode();
+                var data = StoredOrganMarkings.ReadKnownLayers(element); // Arcane-Edit: preserve compatibility with newer stored layers.
                 markings = _serialization
                     .Read<Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>>(
                         data,
@@ -394,9 +394,8 @@ namespace Content.Server.Preferences.Managers
                 async Task LoadPrefs()
                 {
                     // Arcane-Edit-Start: retain the raw baseline and version from a coherent read
-                    await GetOrCreatePreferencesAsync(session.UserId, cancel);
-                    var editing = await _db.GetProfileEditingDataAsync(session.UserId, cancel);
-                    prefsData.Prefs = ConvertPreferences(editing!.Preferences);
+                    var editing = await GetOrCreateProfileEditingAsync(session.UserId, cancel);
+                    prefsData.Prefs = ConvertPreferences(editing.Preferences);
                     // Arcane-Edit-End
                     // Arcane-Start
                     prefsData.StoredProfiles = editing.Preferences.Profiles.ToDictionary(profile => profile.Slot);
@@ -485,25 +484,22 @@ namespace Content.Server.Preferences.Managers
             return null;
         }
 
-        private async Task<Preference> GetOrCreatePreferencesAsync(NetUserId userId, CancellationToken cancel)
+        // Arcane-Edit-Start: use the versioned profile read on the normal login path.
+        private async Task<ProfileEditingData> GetOrCreateProfileEditingAsync(NetUserId userId, CancellationToken cancel)
         {
-            var prefs = await _db.GetPlayerPreferencesAsync(userId, cancel);
-            if (prefs is null)
-            {
-                // The player has no characters, so the Company assigns them one
+            if (await _db.GetProfileEditingDataAsync(userId, cancel) is { } editing)
+                return editing;
 
-                var speciesToBlacklist =
-                    new HashSet<string>(_cfg.GetCVar(CCVars.ICNewAccountSpeciesBlacklist).Split(","));
+            // The player has no characters, so the Company assigns them one.
+            var speciesToBlacklist =
+                new HashSet<string>(_cfg.GetCVar(CCVars.ICNewAccountSpeciesBlacklist).Split(","));
+            var profile = HumanoidCharacterProfile.Random(speciesToBlacklist).WithJobFromCvar(_cfg);
+            await _db.InitPrefsAsync(userId, profile, cancel);
 
-                //Randomize species and set job priorities from cvar
-                var profile = HumanoidCharacterProfile.Random(speciesToBlacklist);
-                profile = profile.WithJobFromCvar(_cfg);
-
-                return await _db.InitPrefsAsync(userId, profile, cancel);
-            }
-
-            return prefs;
+            return await _db.GetProfileEditingDataAsync(userId, cancel)
+                ?? throw new InvalidOperationException("New preferences are missing after initialization.");
         }
+        // Arcane-Edit-End
 
         private PlayerPreferences SanitizePreferences(ICommonSession session, PlayerPreferences prefs, IDependencyCollection collection)
         {
