@@ -168,9 +168,6 @@
     - FelinidEmotes
     - NativeFelinid
 
-- type: tag
-  id: NativeFelinid
-
 - type: entity
   parent: OrganHumanExternal
   id: OrganFelinidExternal
