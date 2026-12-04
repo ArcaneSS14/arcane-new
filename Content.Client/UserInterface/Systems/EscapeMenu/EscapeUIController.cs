@@ -86,6 +86,7 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
 
     public void OnStateEntered(GameplayState state)
     {
+        _preferencesManager.OnServerDataLoaded += ReloadCharacterSetup; // Arcane
         DebugTools.Assert(_escapeWindow == null);
 
         _escapeWindow = UIManager.CreateWindow<Options.UI.EscapeMenu>();
@@ -167,6 +168,7 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
 
     public void OnStateExited(GameplayState state)
     {
+        _preferencesManager.OnServerDataLoaded -= ReloadCharacterSetup; // Arcane
         _cfg.UnsubValueChanged(CCVars.SeeOwnNotes, OnSeeOwnNotesChanged);
 
         if (_escapeWindow != null)

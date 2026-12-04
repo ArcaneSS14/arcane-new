@@ -29,6 +29,7 @@ using Robust.Shared.Utility;
 // Arcane-Start
 using Content.Arcane.Common.Preferences;
 using Content.Arcane.Common.Sponsors;
+using Content.Shared.Chat.Prototypes;
 // Arcane-End
 
 namespace Content.Server.Preferences.Managers
@@ -134,7 +135,7 @@ namespace Content.Server.Preferences.Managers
                 speciesPrototype = _prototypeManager.Index<SpeciesPrototype>(species);
             }
 
-            var voice = profile.Voice ?? speciesPrototype.DefaultSoundsBySex[(int)sex];
+            ProtoId<EmoteSoundsPrototype> voice = profile.Voice ?? speciesPrototype.DefaultSoundsBySex[(int)sex]; // Arcane-Edit: var voice > ProtoId<EmoteSoundsPrototype> voice
             if (!_prototypeManager.HasIndex(voice))
                 voice = speciesPrototype.DefaultSoundsBySex[(int)sex];
 
@@ -145,6 +146,7 @@ namespace Content.Server.Preferences.Managers
                     .Read<Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>>(
                         data,
                         notNullableOverride: true);
+                ReconcileLegacyHair(profile, species, markings); // Arcane
             }
             else if (profile.Markings is { } profileMarkings && TryDeserialize<List<string>>(profileMarkings) is { } markingsRaw)
             {
@@ -288,37 +290,17 @@ namespace Content.Server.Preferences.Managers
                 _sawmill.Error($"User {userId} sent a {nameof(MsgUpdateCharacter)} with a null profile in slot {message.Slot}.");
             else
             {
-                await SetProfile(userId, message.Slot, message.Profile);
+                await SetProfileWithBaselineAsync(userId, message.Slot, message.Profile, message.BaselineToken); // Arcane-Edit: pass editor baseline
                 _afkManager.PlayerDidAction(message.MsgChannel);
             }
         }
 
-        public async Task SetProfile(NetUserId userId, int slot, HumanoidCharacterProfile profile)
+        // Arcane-Edit-Start: commit the baseline-aware patch before refreshing the cache
+        public Task SetProfile(NetUserId userId, int slot, HumanoidCharacterProfile profile)
         {
-            if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded)
-            {
-                _sawmill.Error($"Tried to modify user {userId} preferences before they loaded.");
-                return;
-            }
-
-            if (slot < 0 || slot >= GetMaxUserCharacterSlots(userId)) // Arcane-Edit: MaxCharacterSlots > GetMaxUserCharacterSlots(userId)
-                return;
-
-            var curPrefs = prefsData.Prefs!;
-            var session = _playerManager.GetSessionById(userId);
-
-            profile.EnsureValid(session, _dependencies, SponsorPrototypes.Get(session, _dependencies)); // Arcane-Edit: Resolve sponsor prototypes
-
-            var profiles = new Dictionary<int, HumanoidCharacterProfile>(curPrefs.Characters)
-            {
-                [slot] = profile
-            };
-
-            prefsData.Prefs = new PlayerPreferences(profiles, slot, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
-
-            if (ShouldStorePrefs(session.Channel.AuthType))
-                await _db.SaveCharacterSlotAsync(userId, profile, slot);
+            return SetProfileWithBaselineAsync(userId, slot, profile, null);
         }
+        // Arcane-Edit-End
 
         public async Task SetConstructionFavorites(NetUserId userId, List<ProtoId<ConstructionPrototype>> favorites)
         {
@@ -336,64 +318,13 @@ namespace Content.Server.Preferences.Managers
                 await _db.SaveConstructionFavoritesAsync(userId, favorites);
         }
 
+        // Arcane-Edit-Start: refresh editor baselines only after deleting the stored slot
         private async void HandleDeleteCharacterMessage(MsgDeleteCharacter message)
         {
-            var slot = message.Slot;
-            var userId = message.MsgChannel.UserId;
-
-            if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded)
-            {
-                Logger.WarningS("prefs", $"User {userId} tried to modify preferences before they loaded.");
-                return;
-            }
-
-
-            if (slot < 0)
-            {
-                return;
-            }
-
-            var curPrefs = prefsData.Prefs!;
-
-            if (!curPrefs.Characters.ContainsKey(slot))
-            {
-                return;
-            }
-
-            // If they try to delete the slot they have selected then we switch to another one.
-            // Of course, that's only if they HAVE another slot.
-            int? nextSlot = null;
-            if (curPrefs.SelectedCharacterIndex == slot)
-            {
-                // That ! on the end is because Rider doesn't like .NET 5.
-                var (ns, profile) = curPrefs.Characters.FirstOrDefault(p => p.Key != message.Slot)!;
-                if (profile == null)
-                {
-                    // Only slot left, can't delete.
-                    return;
-                }
-
-                nextSlot = ns;
-            }
-
-            var arr = new Dictionary<int, HumanoidCharacterProfile>(curPrefs.Characters);
-            arr.Remove(slot);
-
-            prefsData.Prefs = new PlayerPreferences(arr, nextSlot ?? curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, curPrefs.ConstructionFavorites);
+            await DeleteProfileAsync(message.MsgChannel.UserId, message.Slot, message.BaselineToken);
             _afkManager.PlayerDidAction(message.MsgChannel);
-
-            if (ShouldStorePrefs(message.MsgChannel.AuthType))
-            {
-                if (nextSlot != null)
-                {
-                    await _db.DeleteSlotAndSetSelectedIndex(userId, slot, nextSlot.Value);
-                }
-                else
-                {
-                    await _db.SaveCharacterSlotAsync(userId, null, slot);
-                }
-            }
         }
+        // Arcane-Edit-End
 
         private async void HandleUpdateConstructionFavoritesMessage(MsgUpdateConstructionFavorites message)
         {
@@ -456,8 +387,15 @@ namespace Content.Server.Preferences.Managers
 
                 async Task LoadPrefs()
                 {
-                    var prefs = await GetOrCreatePreferencesAsync(session.UserId, cancel);
-                    prefsData.Prefs = ConvertPreferences(prefs);
+                    // Arcane-Edit-Start: retain the raw baseline and version from a coherent read
+                    await GetOrCreatePreferencesAsync(session.UserId, cancel);
+                    var editing = await _db.GetProfileEditingDataAsync(session.UserId, cancel);
+                    prefsData.Prefs = ConvertPreferences(editing!.Preferences);
+                    // Arcane-Edit-End
+                    // Arcane-Start
+                    prefsData.StoredProfiles = editing.Preferences.Profiles.ToDictionary(profile => profile.Slot);
+                    prefsData.StoredVersions = editing.Versions;
+                    // Arcane-End
                 }
             }
         }
@@ -470,16 +408,11 @@ namespace Content.Server.Preferences.Managers
             var prefsData = _cachedPlayerPrefs[session.UserId];
             DebugTools.Assert(prefsData.Prefs != null);
             prefsData.Prefs = SanitizePreferences(session, prefsData.Prefs, _dependencies);
+            CaptureEditorBaselines(prefsData, Guid.Empty); // Arcane
 
             prefsData.PrefsLoaded = true;
 
-            var msg = new MsgPreferencesAndSettings();
-            msg.Preferences = prefsData.Prefs;
-            msg.Settings = new GameSettings
-            {
-                MaxCharacterSlots = GetMaxUserCharacterSlots(session.UserId) // Arcane-Edit: MaxCharacterSlots > GetMaxUserCharacterSlots(session.UserId)
-            };
-            _netManager.ServerSendMessage(msg, session.Channel);
+            SendEditorPreferences(session, prefsData); // Arcane-Edit: send matching baseline tokens
         }
 
         public void OnClientDisconnected(ICommonSession session)
@@ -597,6 +530,13 @@ namespace Content.Server.Preferences.Managers
         {
             public bool PrefsLoaded;
             public PlayerPreferences? Prefs;
+            // Arcane-Start
+            public IReadOnlyDictionary<int, Profile> StoredProfiles = new Dictionary<int, Profile>();
+            public IReadOnlyDictionary<int, string> StoredVersions = new Dictionary<int, string>();
+            public readonly Dictionary<Guid, ProfileSaveSnapshot> Baselines = new();
+            public readonly Dictionary<int, Guid> CurrentTokens = new();
+            public readonly SemaphoreSlim SaveLock = new(1, 1);
+            // Arcane-End
         }
 
         void IPostInjectInit.PostInject()

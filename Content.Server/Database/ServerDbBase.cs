@@ -39,13 +39,24 @@ namespace Content.Server.Database
         }
 
         #region Preferences
-        public async Task<Preference?> GetPlayerPreferencesAsync(
+        // Arcane-Start
+        public async Task<Preference?> GetPlayerPreferencesAsync(NetUserId userId, CancellationToken cancel = default)
+        {
+            return (await GetProfileEditingDataAsync(userId, cancel))?.Preferences;
+        }
+        // Arcane-End
+
+        public async Task<ProfileEditingData?> GetProfileEditingDataAsync( // Arcane-Edit: coherent raw editing data
             NetUserId userId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
+            // Arcane-Start
+            await using var transaction = await db.DbContext.Database.BeginTransactionAsync(cancel);
+            await LockProfilePreferencesAsync(db.DbContext, userId, cancel);
+            // Arcane-End
 
-            return await db.DbContext
+            var preferences = await db.DbContext // Arcane-Edit: return await > var preferences = await
                 .Preference
                 .Include(p => p.Profiles).ThenInclude(h => h.Jobs)
                 .Include(p => p.Profiles).ThenInclude(h => h.Antags)
@@ -57,6 +68,13 @@ namespace Content.Server.Database
                     .ThenInclude(group => group.Loadouts)
                 .AsSplitQuery()
                 .SingleOrDefaultAsync(p => p.UserId == userId.UserId, cancel);
+            // Arcane-Start
+            var versions = preferences == null
+                ? new Dictionary<int, string>()
+                : await GetProfileVersionsAsync(db.DbContext, preferences.Id, cancel);
+            await transaction.CommitAsync(cancel);
+            return preferences == null ? null : new ProfileEditingData(preferences, versions);
+            // Arcane-End
         }
 
         public async Task SaveSelectedCharacterIndexAsync(NetUserId userId, int index)
@@ -95,11 +113,16 @@ namespace Content.Server.Database
         public async Task SaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile? humanoid, int slot)
         {
             await using var db = await GetDb();
+            // Arcane-Start
+            await using var transaction = await db.DbContext.Database.BeginTransactionAsync();
+            await LockProfilePreferencesAsync(db.DbContext, userId);
+            // Arcane-End
 
             if (humanoid is null)
             {
                 await DeleteCharacterSlot(db.DbContext, userId, slot);
                 await db.DbContext.SaveChangesAsync();
+                await transaction.CommitAsync(); // Arcane
                 return;
             }
 
@@ -128,6 +151,7 @@ namespace Content.Server.Database
             }
 
             await db.DbContext.SaveChangesAsync();
+            await transaction.CommitAsync(); // Arcane
         }
 
         private static async Task DeleteCharacterSlot(ServerDbContext db, NetUserId userId, int slot)
@@ -169,11 +193,16 @@ namespace Content.Server.Database
         public async Task DeleteSlotAndSetSelectedIndex(NetUserId userId, int deleteSlot, int newSlot)
         {
             await using var db = await GetDb();
+            // Arcane-Start
+            await using var transaction = await db.DbContext.Database.BeginTransactionAsync();
+            await LockProfilePreferencesAsync(db.DbContext, userId);
+            // Arcane-End
 
             await DeleteCharacterSlot(db.DbContext, userId, deleteSlot);
             await SetSelectedCharacterSlotAsync(userId, newSlot, db.DbContext);
 
             await db.DbContext.SaveChangesAsync();
+            await transaction.CommitAsync(); // Arcane
         }
 
         public async Task SaveAdminOOCColorAsync(NetUserId userId, Color color)
@@ -253,11 +282,14 @@ namespace Content.Server.Database
             profile.OrganMarkings = JsonSerializer.SerializeToDocument(dataNode.ToJsonNode());
 
             // support for downgrades - at some point this should be removed
+            // Arcane-Edit-Start: the old consumer loads hair from separate scalar fields
             var legacyMarkings = appearance.Markings
-                .SelectMany(organ => organ.Value.Values)
-                .SelectMany(i => i)
+                .SelectMany(organ => organ.Value)
+                .Where(layer => layer.Key is not (HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair))
+                .SelectMany(layer => layer.Value)
                 .Select(marking => marking.ToLegacyDbString())
                 .ToList();
+            // Arcane-Edit-End
             // <Trauma> - no linq fuck you, it throws for duplicate keys
             var flattenedMarkings = new Dictionary<HumanoidVisualLayers, List<Marking>>();
             foreach (var layers in appearance.Markings.Values)

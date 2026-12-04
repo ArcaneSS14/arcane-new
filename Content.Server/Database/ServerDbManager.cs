@@ -95,6 +95,12 @@ namespace Content.Server.Database
         Task MakeCharacterSlotLegacyAsync(NetUserId userId, int slot);
 
         Task SaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile? profile, int slot);
+        // Arcane-Start
+        ProfileEditBaseline CreateProfileEditBaseline(Profile stored, HumanoidCharacterProfile presented, HumanoidCharacterProfile canonical, int slot, string? version = null);
+        Task<ProfileSaveOutcome> TrySaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile profile, int slot, ProfileEditBaseline? baseline, Func<Profile, HumanoidCharacterProfile> projectCurrent);
+        Task<ProfileEditingData?> GetProfileEditingDataAsync(NetUserId userId, CancellationToken cancel = default);
+        Task<ProfileSaveOutcome> TryDeleteCharacterSlotAsync(NetUserId userId, int slot, ProfileEditBaseline baseline);
+        // Arcane-End
 
         Task SaveAdminOOCColorAsync(NetUserId userId, Color color);
 
@@ -544,6 +550,37 @@ namespace Content.Server.Database
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.SaveCharacterSlotAsync(userId, profile, slot));
         }
+
+        // Arcane-Start
+        public Task<ProfileEditingData?> GetProfileEditingDataAsync(NetUserId userId, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetProfileEditingDataAsync(userId, cancel));
+        }
+        // Arcane-End
+
+        // Arcane-Start
+        public ProfileEditBaseline CreateProfileEditBaseline(Profile stored, HumanoidCharacterProfile presented,
+            HumanoidCharacterProfile canonical, int slot, string? version = null)
+        {
+            return _db.CreateProfileEditBaseline(stored, presented, canonical, slot, version);
+        }
+
+        public Task<ProfileSaveOutcome> TrySaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile profile,
+            int slot, ProfileEditBaseline? baseline, Func<Profile, HumanoidCharacterProfile> projectCurrent)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.TrySaveCharacterSlotAsync(userId, profile, slot, baseline, projectCurrent));
+        }
+        // Arcane-End
+
+        // Arcane-Start
+        public Task<ProfileSaveOutcome> TryDeleteCharacterSlotAsync(NetUserId userId, int slot, ProfileEditBaseline baseline)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.TryDeleteCharacterSlotAsync(userId, slot, baseline));
+        }
+        // Arcane-End
 
         public Task DeleteSlotAndSetSelectedIndex(NetUserId userId, int deleteSlot, int newSlot)
         {
