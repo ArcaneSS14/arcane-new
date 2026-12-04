@@ -6,6 +6,7 @@ using System.Net;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Content.Arcane.Common.CCVar; // Arcane
 using Content.Server.Administration.Logs;
 using Content.Server.IP;
 using Content.Shared.CCVar;
@@ -36,6 +37,7 @@ namespace Content.Server.Database
             : base(opsLog, serialization)
         {
             var concurrency = cfg.GetCVar(CCVars.DatabasePgConcurrency);
+            var allowLegacyUpgrade = cfg.GetCVar(ArcaneCVars.AllowLegacySharedDatabaseUpgrade); // Arcane
 
             _options = options;
             _notifyLog = notifyLog;
@@ -46,7 +48,7 @@ namespace Content.Server.Database
                 await using var ctx = new PostgresServerDbContext(_options);
                 try
                 {
-                    await LegacySharedDatabaseUpgrade.UpgradeAsync(ctx); // Arcane
+                    await LegacySharedDatabaseUpgrade.UpgradeAsync(ctx, allowLegacyUpgrade); // Arcane
                     await ctx.Database.MigrateAsync();
                     InitNotificationListener(connectionString); // Arcane
                 }

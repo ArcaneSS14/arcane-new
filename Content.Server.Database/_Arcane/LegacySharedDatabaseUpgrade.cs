@@ -20,7 +20,7 @@ public static class LegacySharedDatabaseUpgrade
     private const string LegacyMigration = "20261011201409_Achievements";
     private const string PortMigration = "20261116000000_ArcaneJobAlternateTitles";
 
-    public static async Task UpgradeAsync(PostgresServerDbContext context)
+    public static async Task UpgradeAsync(PostgresServerDbContext context, bool allowLegacyUpgrade)
     {
         if (!await context.Database.CanConnectAsync())
             return;
@@ -28,6 +28,11 @@ public static class LegacySharedDatabaseUpgrade
         var applied = (await context.Database.GetAppliedMigrationsAsync()).ToHashSet();
         if (!applied.Contains(LegacyMigration) || applied.Contains(PortMigration))
             return;
+
+        if (!allowLegacyUpgrade)
+            throw new InvalidOperationException(
+                "Legacy Arcane PostgreSQL detected. Ordinary server startup cannot migrate it. " +
+                "Use the designated offline migrator with database.arcane_allow_legacy_upgrade enabled.");
 
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         await context.Database.ExecuteSqlRawAsync("SET LOCAL application_name = 'arcane-shared-db-upgrade';");
