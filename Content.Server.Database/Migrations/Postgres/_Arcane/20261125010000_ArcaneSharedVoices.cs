@@ -10,7 +10,7 @@ public sealed class ArcaneSharedVoices : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("""
+        migrationBuilder.Sql($$"""
             ALTER TABLE profile ADD COLUMN IF NOT EXISTS sound_voice text;
             DO $migration$
             BEGIN
@@ -34,41 +34,7 @@ public sealed class ArcaneSharedVoices : Migration
                 UPDATE profile SET tts_voice = COALESCE(voice, '');
 
                 EXECUTE $function$
-                    CREATE OR REPLACE FUNCTION arcane_sync_legacy_tts() RETURNS trigger
-                    LANGUAGE plpgsql AS $body$
-                    DECLARE
-                        legacy_value text;
-                        current_value text;
-                        legacy_changed boolean;
-                        current_changed boolean;
-                    BEGIN
-                        legacy_value := COALESCE(NEW.voice, '');
-                        current_value := NEW.tts_voice;
-                        IF TG_OP = 'INSERT' THEN
-                            IF legacy_value = current_value THEN
-                                NEW.voice := legacy_value;
-                            ELSIF legacy_value = '' THEN
-                                NEW.voice := current_value;
-                            ELSIF current_value = '' THEN
-                                NEW.tts_voice := legacy_value;
-                            ELSE
-                                RAISE EXCEPTION 'Conflicting legacy and new TTS selections'
-                                    USING ERRCODE = '40001';
-                            END IF;
-                        ELSE
-                            legacy_changed := NEW.voice IS DISTINCT FROM OLD.voice;
-                            current_changed := NEW.tts_voice IS DISTINCT FROM OLD.tts_voice;
-                            IF legacy_changed AND current_changed AND legacy_value IS DISTINCT FROM current_value THEN
-                                RAISE EXCEPTION 'Conflicting legacy and new TTS updates'
-                                    USING ERRCODE = '40001';
-                            ELSIF legacy_changed THEN
-                                NEW.tts_voice := legacy_value;
-                            ELSIF current_changed THEN
-                                NEW.voice := current_value;
-                            END IF;
-                        END IF;
-                        RETURN NEW;
-                    END $body$;
+                    {{BuildLegacyTtsFunctionSql(normalizeLegacyVoice: false)}}
                 $function$;
                 DROP TRIGGER IF EXISTS arcane_sync_legacy_tts ON profile;
                 CREATE TRIGGER arcane_sync_legacy_tts
@@ -77,6 +43,45 @@ public sealed class ArcaneSharedVoices : Migration
             END $migration$;
             """);
     }
+
+    internal static string BuildLegacyTtsFunctionSql(bool normalizeLegacyVoice) => $$"""
+        CREATE OR REPLACE FUNCTION arcane_sync_legacy_tts() RETURNS trigger
+        LANGUAGE plpgsql AS $body$
+        DECLARE
+            legacy_value text;
+            current_value text;
+            legacy_changed boolean;
+            current_changed boolean;
+        BEGIN
+            legacy_value := COALESCE(NEW.voice, '');
+            current_value := NEW.tts_voice;
+            IF TG_OP = 'INSERT' THEN
+                IF legacy_value = current_value THEN
+                    NEW.voice := legacy_value;
+                ELSIF legacy_value = '' THEN
+                    NEW.voice := current_value;
+                ELSIF current_value = '' THEN
+                    NEW.tts_voice := legacy_value;
+                ELSE
+                    RAISE EXCEPTION 'Conflicting legacy and new TTS selections'
+                        USING ERRCODE = '40001';
+                END IF;
+            ELSE
+                legacy_changed := NEW.voice IS DISTINCT FROM OLD.voice;
+                current_changed := NEW.tts_voice IS DISTINCT FROM OLD.tts_voice;
+                IF legacy_changed AND current_changed AND legacy_value IS DISTINCT FROM current_value THEN
+                    RAISE EXCEPTION 'Conflicting legacy and new TTS updates'
+                        USING ERRCODE = '40001';
+                ELSIF legacy_changed THEN
+                    NEW.tts_voice := legacy_value;
+                ELSIF current_changed THEN
+                    NEW.voice := current_value;
+                END IF;
+            END IF;
+            {{(normalizeLegacyVoice ? "NEW.voice := COALESCE(NEW.voice, '');" : "")}}
+            RETURN NEW;
+        END $body$;
+        """;
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {

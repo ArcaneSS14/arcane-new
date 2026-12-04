@@ -40,7 +40,7 @@ namespace Content.Shared.Humanoid
         StencilMask,
         Ensnare,
         Fire,
-        Groin, // Arcane: legacy IPC chassis panels; append to preserve existing network values.
+        Groin, // Arcane
 
     }
 }

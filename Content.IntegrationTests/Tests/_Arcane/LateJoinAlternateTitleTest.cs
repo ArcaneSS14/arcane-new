@@ -34,7 +34,7 @@ public sealed class LateJoinAlternateTitleTest : GameTest
   mapPath: /Maps/Test/empty.yml
   minPlayers: 0
   stations:
-    Station:
+    Empty:
       stationProto: StandardNanotrasenStation
       components:
       - type: StationNameSetup

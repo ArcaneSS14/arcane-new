@@ -6,7 +6,6 @@ using System.Net;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Content.Arcane.Common.CCVar; // Arcane
 using Content.Server.Administration.Logs;
 using Content.Server.IP;
 using Content.Shared.CCVar;
@@ -16,6 +15,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.CCVar; // Arcane
 
 namespace Content.Server.Database
 {
@@ -45,22 +45,18 @@ namespace Content.Server.Database
 
             _dbReadyTask = Task.Run(async () =>
             {
-                await using var ctx = new PostgresServerDbContext(_options);
-                try
+                // Arcane-Edit-Start: start listening only after migration releases its connection
+                await using (var ctx = new PostgresServerDbContext(_options))
                 {
-                    await LegacySharedDatabaseUpgrade.UpgradeAsync(ctx, allowLegacyUpgrade); // Arcane
+                    await LegacySharedDatabaseUpgrade.UpgradeAsync(ctx, allowLegacyUpgrade);
                     await ctx.Database.MigrateAsync();
-                    InitNotificationListener(connectionString); // Arcane
                 }
-                finally
-                {
-                    await ctx.DisposeAsync();
-                }
+
+                InitNotificationListener(connectionString);
+                // Arcane-Edit-End
             });
 
             cfg.OnValueChanged(CCVars.DatabasePgFakeLag, v => _msLag = v, true);
-
-            // Arcane-Edit: InitNotificationListener(connectionString); > initialized after MigrateAsync above
         }
 
         #region Ban

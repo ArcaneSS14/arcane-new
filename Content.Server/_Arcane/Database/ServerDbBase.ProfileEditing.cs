@@ -9,12 +9,26 @@ namespace Content.Server.Database;
 
 public abstract partial class ServerDbBase
 {
+    private static IQueryable<Preference> QueryProfilePreferences(ServerDbContext context, int? slot = null)
+    {
+        return context.Preference
+            .Include(p => p.Profiles.Where(profile => slot == null || profile.Slot == slot)).ThenInclude(p => p.Jobs)
+            .Include(p => p.Profiles.Where(profile => slot == null || profile.Slot == slot)).ThenInclude(p => p.Antags)
+            .Include(p => p.Profiles.Where(profile => slot == null || profile.Slot == slot)).ThenInclude(p => p.Traits)
+            .Include(p => p.Profiles.Where(profile => slot == null || profile.Slot == slot)).ThenInclude(p => p.AltTitles)
+            .Include(p => p.Profiles.Where(profile => slot == null || profile.Slot == slot))
+                .ThenInclude(profile => profile.Loadouts)
+                .ThenInclude(loadouts => loadouts.Groups)
+                .ThenInclude(group => group.Loadouts)
+            .AsSplitQuery();
+    }
+
     private static async Task LockProfilePreferencesAsync(ServerDbContext context, NetUserId userId,
         CancellationToken cancel = default)
     {
         if (context.Database.IsNpgsql())
         {
-            // The parent also exists when the chosen character slot is empty.
+            // Lock the account rather than the slot so concurrent inserts serialize too.
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT preference_id FROM preference WHERE user_id = {userId.UserId} FOR UPDATE", cancel);
         }
@@ -33,13 +47,7 @@ public abstract partial class ServerDbBase
         var context = db.DbContext;
         await using var transaction = await context.Database.BeginTransactionAsync();
         await LockProfilePreferencesAsync(context, userId);
-        var preferences = await context.Preference
-            .Include(p => p.Profiles).ThenInclude(p => p.Jobs)
-            .Include(p => p.Profiles).ThenInclude(p => p.Antags)
-            .Include(p => p.Profiles).ThenInclude(p => p.Traits)
-            .Include(p => p.Profiles).ThenInclude(p => p.AltTitles)
-            .Include(p => p.Profiles).ThenInclude(p => p.Loadouts).ThenInclude(p => p.Groups).ThenInclude(p => p.Loadouts)
-            .AsSplitQuery()
+        var preferences = await QueryProfilePreferences(context, slot)
             .SingleAsync(p => p.UserId == userId.UserId);
         var current = preferences.Profiles.SingleOrDefault(p => p.Slot == slot);
         var proposed = ConvertProfiles(profile, slot);
@@ -59,7 +67,7 @@ public abstract partial class ServerDbBase
                 // Only the existing read-only loader runs here. Cache, validation,
                 // network replies and gameplay systems stay outside the transaction.
                 var canonical = ConvertProfiles(projectCurrent(current), slot);
-                ProfileEditMerger.Apply(context, current, baseline, proposed, canonical, _serialization);
+                ProfileEditMerger.Apply(current, baseline, proposed, canonical, _serialization);
             }
             catch (ProfileEditConflictException)
             {
@@ -96,13 +104,7 @@ public abstract partial class ServerDbBase
         var context = db.DbContext;
         await using var transaction = await context.Database.BeginTransactionAsync();
         await LockProfilePreferencesAsync(context, userId);
-        var preferences = await context.Preference
-            .Include(p => p.Profiles).ThenInclude(p => p.Jobs)
-            .Include(p => p.Profiles).ThenInclude(p => p.Antags)
-            .Include(p => p.Profiles).ThenInclude(p => p.Traits)
-            .Include(p => p.Profiles).ThenInclude(p => p.AltTitles)
-            .Include(p => p.Profiles).ThenInclude(p => p.Loadouts).ThenInclude(p => p.Groups).ThenInclude(p => p.Loadouts)
-            .AsSplitQuery()
+        var preferences = await QueryProfilePreferences(context)
             .SingleAsync(p => p.UserId == userId.UserId);
         var current = preferences.Profiles.SingleOrDefault(p => p.Slot == slot);
         if (current == null)
@@ -123,5 +125,4 @@ public abstract partial class ServerDbBase
         await transaction.CommitAsync();
         return ProfileSaveOutcome.Saved;
     }
-
 }

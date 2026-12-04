@@ -15,7 +15,8 @@ namespace Content.Client.Lobby
         void Initialize();
         void SelectCharacter(HumanoidCharacterProfile profile);
         void SelectCharacter(int slot);
-        void UpdateCharacter(HumanoidCharacterProfile profile, int slot);
+        void UpdateCharacter(HumanoidCharacterProfile profile, int slot, Guid? baselineToken = null); // Arcane-Edit: (profile, slot) > (profile, slot, baselineToken)
+        Guid GetProfileSaveToken(int slot); // Arcane
         void CreateCharacter(HumanoidCharacterProfile profile);
         void DeleteCharacter(HumanoidCharacterProfile profile);
         void DeleteCharacter(int slot);

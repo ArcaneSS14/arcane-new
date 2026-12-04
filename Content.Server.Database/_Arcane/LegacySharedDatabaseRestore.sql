@@ -28,9 +28,12 @@ FROM legacy_profile AS source WHERE source.profile_id = target.profile_id;
 UPDATE player AS target SET last_rolled_antag = source.last_rolled_antag
 FROM legacy_player AS source WHERE source.player_id = target.player_id;
 
-INSERT INTO poll_seen SELECT * FROM legacy_poll_seen;
-INSERT INTO achievement_progress SELECT * FROM legacy_achievement_progress;
-INSERT INTO rmc_discord_account_roles SELECT * FROM legacy_discord_roles
+INSERT INTO poll_seen (poll_seen_id, poll_id, player_user_id, seen_at)
+SELECT poll_seen_id, poll_id, player_user_id, seen_at FROM legacy_poll_seen;
+INSERT INTO achievement_progress (achievement_progress_id, player_user_id, achievement_id, progress, unlocked_at)
+SELECT achievement_progress_id, player_user_id, achievement_id, progress, unlocked_at FROM legacy_achievement_progress;
+INSERT INTO rmc_discord_account_roles (discord_id, role_id)
+SELECT discord_id, role_id FROM legacy_discord_roles
 ON CONFLICT (discord_id, role_id) DO NOTHING;
 UPDATE rmc_discord_accounts AS target SET roles_updated_at = source.roles_updated_at
 FROM legacy_discord_accounts AS source WHERE source.rmc_discord_accounts_id = target.rmc_discord_accounts_id;
@@ -41,7 +44,7 @@ SELECT setval(pg_get_serial_sequence('achievement_progress', 'achievement_progre
     last_value, is_called) FROM legacy_achievement_sequence;
 
 UPDATE profile AS target SET job_alternate_titles = source.titles::text
-FROM (SELECT profile_id, jsonb_object_agg(role_name, alternate_title) AS titles
+FROM (SELECT profile_id, jsonb_object_agg(role_name, alternate_title ORDER BY dbjob_alternate_title_id) AS titles
       FROM dbjob_alternate_title GROUP BY profile_id) AS source
 WHERE source.profile_id = target.profile_id;
 
@@ -49,8 +52,8 @@ DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM legacy_profile AS source
-        JOIN profile AS target USING (profile_id)
-        WHERE to_jsonb(source) <> (SELECT jsonb_object_agg(key, value)
+        LEFT JOIN profile AS target USING (profile_id)
+        WHERE target.profile_id IS NULL OR to_jsonb(source) IS DISTINCT FROM (SELECT jsonb_object_agg(key, value)
             FROM jsonb_each(to_jsonb(target)) WHERE key IN (SELECT jsonb_object_keys(to_jsonb(source))))
     ) THEN
         RAISE EXCEPTION 'Transition changed an existing legacy profile field';

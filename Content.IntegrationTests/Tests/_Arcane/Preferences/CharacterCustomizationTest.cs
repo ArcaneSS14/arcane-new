@@ -55,71 +55,77 @@ public sealed partial class CharacterCustomizationTest : GameTest
         var log = server.ResolveDependency<ILogManager>().GetSawmill("db.ops");
         var options = new DbContextOptionsBuilder<PostgresServerDbContext>().UseNpgsql(connection.ConnectionString).Options;
         var db = new ServerDbPostgres(options, connection.ConnectionString, cfg, log, log, serialization);
-        var manager = (ServerPreferencesManager)server.ResolveDependency<IServerPreferencesManager>();
-        var fixtureUser = Environment.GetEnvironmentVariable("ARCANE_DB_TEST_USER_ID")
-            ?? "11111111-1111-4111-8111-111111111111";
-        var user = new NetUserId(new Guid(fixtureUser));
-        var preferences = await db.GetPlayerPreferencesAsync(user);
-        Assert.That(preferences, Is.Not.Null);
-        var stored = preferences!.Profiles.Single(profile => profile.Slot == 0);
-        var legacyVoice = await ReadLegacyVoice(connection.ConnectionString, stored.Id);
+        try
+        {
+            var manager = (ServerPreferencesManager)server.ResolveDependency<IServerPreferencesManager>();
+            var fixtureUser = Environment.GetEnvironmentVariable("ARCANE_DB_TEST_USER_ID")
+                ?? "11111111-1111-4111-8111-111111111111";
+            var user = new NetUserId(new Guid(fixtureUser));
+            var preferences = await db.GetPlayerPreferencesAsync(user);
+            Assert.That(preferences, Is.Not.Null);
+            var stored = preferences!.Profiles.Single(profile => profile.Slot == 0);
+            var legacyVoice = await ReadLegacyVoice(connection.ConnectionString, stored.Id);
 
-        HumanoidCharacterProfile loaded = null!;
-        await server.WaitAssertion(() => loaded = manager.ConvertProfiles(stored));
-        AssertSharedProfile(loaded);
+            HumanoidCharacterProfile loaded = null!;
+            await server.WaitAssertion(() => loaded = manager.ConvertProfiles(stored));
+            AssertSharedProfile(loaded);
 
-        var ooc = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_OOC");
-        var tts = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_TTS");
-        var sound = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_SOUND");
-        var title = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_TITLE");
-        var deleteTitle = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_DELETE_TITLE") == "1";
-        if (ooc == null && tts == null && sound == null && title == null && !deleteTitle)
-            return;
+            var ooc = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_OOC");
+            var tts = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_TTS");
+            var sound = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_SOUND");
+            var title = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_WRITE_TITLE");
+            var deleteTitle = Environment.GetEnvironmentVariable("ARCANE_DB_PROBE_DELETE_TITLE") == "1";
+            if (ooc == null && tts == null && sound == null && title == null && !deleteTitle)
+                return;
 
-        var initialOoc = loaded.ExtendedFlavor.Ooc;
-        var expectedTitles = loaded.JobAlternateTitles.ToDictionary(pair => pair.Key, pair => pair.Value);
-        var changed = loaded;
-        if (ooc != null)
-        {
-            var flavor = loaded.ExtendedFlavor.Clone();
-            flavor.Ooc = ooc;
-            changed = changed.WithExtendedFlavor(flavor);
+            var initialOoc = loaded.ExtendedFlavor.Ooc;
+            var expectedTitles = loaded.JobAlternateTitles.ToDictionary(pair => pair.Key, pair => pair.Value);
+            var changed = loaded;
+            if (ooc != null)
+            {
+                var flavor = loaded.ExtendedFlavor.Clone();
+                flavor.Ooc = ooc;
+                changed = changed.WithExtendedFlavor(flavor);
+            }
+            if (tts != null)
+                changed = changed.WithTtsVoice(tts);
+            if (sound != null)
+                changed = changed.WithVoice(sound);
+            var passenger = new ProtoId<JobPrototype>("Passenger");
+            if (title != null)
+            {
+                var selectedTitle = new ProtoId<JobAlternateTitlePrototype>(title);
+                changed = changed.WithJobAltTitle(passenger, selectedTitle);
+                expectedTitles[passenger] = selectedTitle;
+            }
+            if (deleteTitle)
+            {
+                changed = changed.WithJobAltTitle(passenger, null);
+                expectedTitles.Remove(passenger);
+            }
+            await db.SaveCharacterSlotAsync(user, changed, 0);
+            var savedPreferences = await db.GetPlayerPreferencesAsync(user);
+            var saved = savedPreferences!.Profiles.Single(profile => profile.Slot == 0);
+            await server.WaitAssertion(() => loaded = manager.ConvertProfiles(saved));
+            var defaultTts = HumanoidCharacterProfile.DefaultSexTtsVoice
+                .GetValueOrDefault(loaded.Sex, HumanoidCharacterProfile.DefaultTtsVoice).Id;
+            var expectedTts = tts ?? (string.IsNullOrEmpty(stored.TtsVoice) ? defaultTts : stored.TtsVoice);
+            var expectedLegacyVoice = tts ?? (string.IsNullOrEmpty(legacyVoice) ? expectedTts : legacyVoice);
+            var savedLegacyVoice = await ReadLegacyVoice(connection.ConnectionString, saved.Id);
+            Assert.That(loaded.ExtendedFlavor.Ooc, Is.EqualTo(ooc ?? initialOoc));
+            Assert.Multiple(() =>
+            {
+                Assert.That(savedLegacyVoice, Is.EqualTo(expectedLegacyVoice), "Retain the TTS ID read by the old build.");
+                if (sound != null || !string.IsNullOrEmpty(stored.Voice))
+                    Assert.That(saved.Voice, Is.EqualTo(sound ?? stored.Voice), "Retain an independent selected sound ID.");
+                Assert.That(saved.TtsVoice, Is.EqualTo(expectedTts), "Retain an explicitly selected TTS ID.");
+                Assert.That(loaded.JobAlternateTitles, Is.EquivalentTo(expectedTitles), "Retain the logical shared title selections.");
+            });
         }
-        if (tts != null)
-            changed = changed.WithTtsVoice(tts);
-        if (sound != null)
-            changed = changed.WithVoice(sound);
-        var passenger = new ProtoId<JobPrototype>("Passenger");
-        if (title != null)
+        finally
         {
-            var selectedTitle = new ProtoId<JobAlternateTitlePrototype>(title);
-            changed = changed.WithJobAltTitle(passenger, selectedTitle);
-            expectedTitles[passenger] = selectedTitle;
+            db.Shutdown();
         }
-        if (deleteTitle)
-        {
-            changed = changed.WithJobAltTitle(passenger, null);
-            expectedTitles.Remove(passenger);
-        }
-        await db.SaveCharacterSlotAsync(user, changed, 0);
-        var savedPreferences = await db.GetPlayerPreferencesAsync(user);
-        var saved = savedPreferences!.Profiles.Single(profile => profile.Slot == 0);
-        await server.WaitAssertion(() => loaded = manager.ConvertProfiles(saved));
-        var defaultTts = HumanoidCharacterProfile.DefaultSexTtsVoice
-            .GetValueOrDefault(loaded.Sex, HumanoidCharacterProfile.DefaultTtsVoice).Id;
-        var expectedTts = tts ?? (string.IsNullOrEmpty(stored.TtsVoice) ? defaultTts : stored.TtsVoice);
-        var expectedLegacyVoice = tts ?? (string.IsNullOrEmpty(legacyVoice) ? expectedTts : legacyVoice);
-        var savedLegacyVoice = await ReadLegacyVoice(connection.ConnectionString, saved.Id);
-        Assert.That(loaded.ExtendedFlavor.Ooc, Is.EqualTo(ooc ?? initialOoc));
-        Assert.Multiple(() =>
-        {
-            Assert.That(savedLegacyVoice, Is.EqualTo(expectedLegacyVoice), "Retain the TTS ID read by the old build.");
-            if (sound != null || !string.IsNullOrEmpty(stored.Voice))
-                Assert.That(saved.Voice, Is.EqualTo(sound ?? stored.Voice), "Retain an independent selected sound ID.");
-            Assert.That(saved.TtsVoice, Is.EqualTo(expectedTts), "Retain an explicitly selected TTS ID.");
-            Assert.That(loaded.JobAlternateTitles, Is.EquivalentTo(expectedTitles), "Retain the logical shared title selections.");
-        });
-        TestContext.Out.WriteLine($"Saved and reloaded the shared fixture through the new writer: {loaded.Name}");
     }
 
     private static async Task<string?> ReadLegacyVoice(string connectionString, int profileId)
@@ -208,36 +214,43 @@ public sealed partial class CharacterCustomizationTest : GameTest
         var log = Server.ResolveDependency<ILogManager>().GetSawmill("db.ops");
         var options = new DbContextOptionsBuilder<PostgresServerDbContext>().UseNpgsql(connection.ConnectionString).Options;
         var db = new ServerDbPostgres(options, connection.ConnectionString, cfg, log, log, serialization);
-        var manager = (ServerPreferencesManager) Server.ResolveDependency<IServerPreferencesManager>();
-        var user = new NetUserId(new Guid("11111111-1111-4111-8111-111111111111"));
-        var preferences = await db.GetPlayerPreferencesAsync(user);
-        Assert.That(preferences, Is.Not.Null);
-        var stored = preferences!.Profiles.Single(profile => profile.Slot == 0);
-        HumanoidCharacterProfile loaded = null!;
-        await Server.WaitAssertion(() =>
+        try
         {
-            loaded = manager.ConvertProfiles(stored).Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection);
-            AssertAppearanceProfile(loaded, mode == "read");
-        });
-        if (mode == "read")
-            return;
+            var manager = (ServerPreferencesManager) Server.ResolveDependency<IServerPreferencesManager>();
+            var user = new NetUserId(new Guid("11111111-1111-4111-8111-111111111111"));
+            var preferences = await db.GetPlayerPreferencesAsync(user);
+            Assert.That(preferences, Is.Not.Null);
+            var stored = preferences!.Profiles.Single(profile => profile.Slot == 0);
+            HumanoidCharacterProfile loaded = null!;
+            await Server.WaitAssertion(() =>
+            {
+                loaded = manager.ConvertProfiles(stored).Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection);
+                AssertAppearanceProfile(loaded, mode == "read");
+            });
+            if (mode == "read")
+                return;
 
-        var customization = new CharacterCustomization
+            var customization = new CharacterCustomization
+            {
+                CustomSpeciesName = "New Fixture Demon", HairGradientEnabled = true,
+                HairGradientColors = [Color.FromHex("#335577"), Color.FromHex("#CCAA88")],
+                HairGradientStyle = HairGradientStyle.Underdye, HairGradientOffset = 0.65f,
+            };
+            var changed = loaded.WithCustomization(customization)
+                .WithCharacterAppearance(loaded.Appearance.WithEarsAboveHair(false))
+                .WithErpPreference(ErpPreference.No);
+            await db.SaveCharacterSlotAsync(user, changed, 0);
+            var reloaded = await db.GetPlayerPreferencesAsync(user);
+            await Server.WaitAssertion(() =>
+            {
+                var profile = manager.ConvertProfiles(reloaded!.Profiles.Single(profile => profile.Slot == 0));
+                AssertAppearanceProfile(profile.Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection), true);
+            });
+        }
+        finally
         {
-            CustomSpeciesName = "New Fixture Demon", HairGradientEnabled = true,
-            HairGradientColors = [Color.FromHex("#335577"), Color.FromHex("#CCAA88")],
-            HairGradientStyle = HairGradientStyle.Underdye, HairGradientOffset = 0.65f,
-        };
-        var changed = loaded.WithCustomization(customization)
-            .WithCharacterAppearance(loaded.Appearance.WithEarsAboveHair(false))
-            .WithErpPreference(ErpPreference.No);
-        await db.SaveCharacterSlotAsync(user, changed, 0);
-        var reloaded = await db.GetPlayerPreferencesAsync(user);
-        await Server.WaitAssertion(() =>
-        {
-            var profile = manager.ConvertProfiles(reloaded!.Profiles.Single(profile => profile.Slot == 0));
-            AssertAppearanceProfile(profile.Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection), true);
-        });
+            db.Shutdown();
+        }
     }
 
     private static void AssertAppearanceProfile(HumanoidCharacterProfile profile, bool newValues)

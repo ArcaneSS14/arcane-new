@@ -62,7 +62,9 @@ namespace Content.Client.Lobby
             _netManager.ClientSendMessage(msg);
         }
 
-        public void UpdateCharacter(HumanoidCharacterProfile profile, int slot)
+        public Guid GetProfileSaveToken(int slot) => _profileSaveTokens.GetValueOrDefault(slot); // Arcane
+
+        public void UpdateCharacter(HumanoidCharacterProfile profile, int slot, Guid? baselineToken = null) // Arcane-Edit: (profile, slot) > (profile, slot, baselineToken)
         {
             var collection = IoCManager.Instance!;
             profile.EnsureValid(_playerManager.LocalSession!, collection, SponsorPrototypes.Get(_playerManager.LocalSession, collection)); // Arcane-Edit: resolve sponsor prototypes
@@ -72,7 +74,7 @@ namespace Content.Client.Lobby
             {
                 Profile = profile,
                 Slot = slot, // Arcane-Edit: Slot = slot > Slot = slot,
-                BaselineToken = _profileSaveTokens.GetValueOrDefault(slot) // Arcane
+                BaselineToken = baselineToken ?? GetProfileSaveToken(slot) // Arcane
             };
             _netManager.ClientSendMessage(msg);
         }

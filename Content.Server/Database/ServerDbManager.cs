@@ -23,7 +23,6 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 using LogLevel = Robust.Shared.Log.LogLevel;
 using MSLogLevel = Microsoft.Extensions.Logging.LogLevel;
-
 using System.Linq; // Arcane
 
 namespace Content.Server.Database

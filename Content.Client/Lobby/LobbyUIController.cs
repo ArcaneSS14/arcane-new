@@ -134,7 +134,7 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
     {
         PreviewPanel?.SetLoaded(true);
 
-        if (_stateManager.CurrentState is not LobbyState)
+        if (_stateManager.CurrentState is not LobbyState || _profileEditor is { IsDirty: true }) // Arcane-Edit: not in lobby > not in lobby or editor is dirty
             return;
 
         ReloadCharacterSetup();
@@ -210,7 +210,7 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
         if (selected == null)
             return;
 
-        _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value);
+        _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value, _profileEditor?.BaselineToken); // Arcane-Edit: (profile, slot) > (profile, slot, baselineToken)
         ReloadCharacterSetup();
     }
 

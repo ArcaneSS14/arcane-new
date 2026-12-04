@@ -95,13 +95,16 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
 
     public void Shutdown()
     {
+        _stoppingPlayTime = true; // Arcane
         Save();
 
         // Arcane-Edit-Start
         Task[] pending;
         lock (_pendingSaveTasks)
             pending = _pendingSaveTasks.ToArray();
-        _task.BlockWaitOnTask(Task.WhenAll(pending));
+        // Save failures are logged by TrackPending; shutdown only waits for their completion.
+        _task.BlockWaitOnTask(Task.WhenAll(pending.Select(async task =>
+            await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing))));
         // Arcane-Edit-End
     }
 
@@ -206,7 +209,7 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
         // Flush active trackers into semi-permanent storage.
         foreach (var active in data.ActiveTrackers)
         {
-            AccrueTime(data, active, delta); // Arcane-Edit: ordinary contribution accrual
+            AccrueTime(data, active, delta); // Arcane-Edit: AddTimeToTracker(data, active, delta) > AccrueTime(data, active, delta)
         }
     }
 

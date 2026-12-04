@@ -46,7 +46,7 @@ namespace Content.Server.Database
         }
         // Arcane-End
 
-        public async Task<ProfileEditingData?> GetProfileEditingDataAsync( // Arcane-Edit: coherent raw editing data
+        public async Task<ProfileEditingData?> GetProfileEditingDataAsync( // Arcane-Edit: GetPlayerPreferencesAsync > GetProfileEditingDataAsync
             NetUserId userId,
             CancellationToken cancel = default)
         {
@@ -56,17 +56,7 @@ namespace Content.Server.Database
             await LockProfilePreferencesAsync(db.DbContext, userId, cancel);
             // Arcane-End
 
-            var preferences = await db.DbContext // Arcane-Edit: return await > var preferences = await
-                .Preference
-                .Include(p => p.Profiles).ThenInclude(h => h.Jobs)
-                .Include(p => p.Profiles).ThenInclude(h => h.Antags)
-                .Include(p => p.Profiles).ThenInclude(h => h.Traits)
-                .Include(p => p.Profiles).ThenInclude(h => h.AltTitles) // Arcane
-                .Include(p => p.Profiles)
-                    .ThenInclude(h => h.Loadouts)
-                    .ThenInclude(l => l.Groups)
-                    .ThenInclude(group => group.Loadouts)
-                .AsSplitQuery()
+            var preferences = await QueryProfilePreferences(db.DbContext) // Arcane-Edit: db.DbContext.Preference.Include(...) > QueryProfilePreferences(db.DbContext)
                 .SingleOrDefaultAsync(p => p.UserId == userId.UserId, cancel);
             // Arcane-Start
             var versions = preferences == null

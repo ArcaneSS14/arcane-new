@@ -29,8 +29,8 @@ using Robust.Shared.Utility;
 // Arcane-Start
 using Content.Arcane.Common.Preferences;
 using Content.Arcane.Common.Sponsors;
-using Content.Shared.Chat.Prototypes;
 // Arcane-End
+using Content.Shared.Chat.Prototypes; // Arcane
 
 namespace Content.Server.Preferences.Managers
 {

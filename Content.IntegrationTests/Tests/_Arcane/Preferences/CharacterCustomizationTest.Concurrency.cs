@@ -71,6 +71,7 @@ public sealed partial class CharacterCustomizationTest
         try
         {
             var original = clientPrefs.Preferences.Characters[0];
+            var originalToken = clientPrefs.GetProfileSaveToken(0);
             var remote = ConcurrentOoc(original, "A separately accepted fictional OOC edit.");
             await database.SaveCharacterSlotAsync(user, remote, 0);
             await Client.WaitPost(() =>
@@ -94,6 +95,13 @@ public sealed partial class CharacterCustomizationTest
                 Assert.That(serverPrefs.GetPreferences(user).Characters[0].MemberwiseEquals(merged), Is.True);
                 Assert.That(manager.ConvertProfiles(mergedStored).MemberwiseEquals(merged), Is.True);
             });
+
+            Assert.That(clientPrefs.GetProfileSaveToken(0), Is.Not.EqualTo(originalToken));
+            await Client.WaitPost(() => clientPrefs.UpdateCharacter(
+                original.WithName("Outdated Editor Proposal"), 0, originalToken));
+            await Pair.RunTicksSync(10);
+            await PoolManager.WaitUntil(Client, () => clientPrefs.Preferences.Characters[0].Name == merged.Name);
+            Assert.That(serverPrefs.GetPreferences(user).Characters[0].MemberwiseEquals(merged), Is.True);
 
             var accepted = merged.WithName("Remote Fictional Person");
             await database.SaveCharacterSlotAsync(user, accepted, 0);
@@ -247,7 +255,6 @@ public sealed partial class CharacterCustomizationTest
             Assert.That(await Save(first, beforeThird, Presented(beforeThird).WithName("Rejected Stale Third Name")),
                 Is.EqualTo(ProfileSaveOutcome.Conflict));
             Assert.That(Presented(await Read(first)).Name, Is.EqualTo("True Third Name"));
-            TestContext.WriteLine($"NORMALIZATION raw={rawName}; presented={displayedName}; outcome=Saved; retry=Unchanged; third=Conflict");
         }
 
         var a = await Read(first);

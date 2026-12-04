@@ -10,10 +10,8 @@ public sealed class ArcaneLegacyVoiceNotNull : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("""
+        migrationBuilder.Sql($$"""
             DO $migration$
-            DECLARE
-                body text;
             BEGIN
                 -- On a fresh new-only database, voice is not a legacy projection.
                 IF NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory"
@@ -22,13 +20,17 @@ public sealed class ArcaneLegacyVoiceNotNull : Migration
                 END IF;
 
                 LOCK TABLE profile IN SHARE ROW EXCLUSIVE MODE;
-                SELECT pg_get_functiondef('public.arcane_sync_legacy_tts()'::regprocedure) INTO body;
-                IF length(body) - length(replace(body, 'RETURN NEW;', '')) <> length('RETURN NEW;') THEN
-                    RAISE EXCEPTION 'Unexpected shared voice function definition';
+                IF NOT EXISTS (SELECT 1 FROM pg_trigger
+                    WHERE tgrelid = 'profile'::regclass
+                        AND tgname = 'arcane_sync_legacy_tts'
+                        AND tgfoid = 'arcane_sync_legacy_tts()'::regprocedure
+                        AND tgenabled IN ('O', 'A')) THEN
+                    RAISE EXCEPTION 'Missing or disabled shared voice trigger';
                 END IF;
 
-                EXECUTE replace(body, 'RETURN NEW;',
-                    'NEW.voice := COALESCE(NEW.voice, ''''); RETURN NEW;');
+                EXECUTE $function$
+                    {{ArcaneSharedVoices.BuildLegacyTtsFunctionSql(normalizeLegacyVoice: true)}}
+                $function$;
                 UPDATE profile SET voice = COALESCE(tts_voice, '') WHERE voice IS NULL;
                 ALTER TABLE profile ALTER COLUMN voice SET NOT NULL;
             END $migration$;
@@ -37,11 +39,8 @@ public sealed class ArcaneLegacyVoiceNotNull : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("""
+        migrationBuilder.Sql($$"""
             DO $migration$
-            DECLARE
-                body text;
-                normalization constant text := 'NEW.voice := COALESCE(NEW.voice, ''''); RETURN NEW;';
             BEGIN
                 IF NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory"
                     WHERE "MigrationId" = '20261011201409_Achievements') THEN
@@ -49,12 +48,17 @@ public sealed class ArcaneLegacyVoiceNotNull : Migration
                 END IF;
 
                 LOCK TABLE profile IN SHARE ROW EXCLUSIVE MODE;
-                SELECT pg_get_functiondef('public.arcane_sync_legacy_tts()'::regprocedure) INTO body;
-                IF length(body) - length(replace(body, normalization, '')) <> length(normalization) THEN
-                    RAISE EXCEPTION 'Unexpected shared voice function definition';
+                IF NOT EXISTS (SELECT 1 FROM pg_trigger
+                    WHERE tgrelid = 'profile'::regclass
+                        AND tgname = 'arcane_sync_legacy_tts'
+                        AND tgfoid = 'arcane_sync_legacy_tts()'::regprocedure
+                        AND tgenabled IN ('O', 'A')) THEN
+                    RAISE EXCEPTION 'Missing or disabled shared voice trigger';
                 END IF;
 
-                EXECUTE replace(body, normalization, 'RETURN NEW;');
+                EXECUTE $function$
+                    {{ArcaneSharedVoices.BuildLegacyTtsFunctionSql(normalizeLegacyVoice: false)}}
+                $function$;
                 ALTER TABLE profile ALTER COLUMN voice DROP NOT NULL;
             END $migration$;
             """);

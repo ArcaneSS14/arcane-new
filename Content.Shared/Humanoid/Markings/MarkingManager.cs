@@ -389,7 +389,7 @@ public sealed partial class MarkingManager
             return ret;
         // </Trauma>
 
-        var layersToOrgans = GetLegacyMarkingOrgans(species); // Arcane-Edit
+        var layersToOrgans = GetLegacyMarkingOrgans(species); // Arcane-Edit: GetMarkingData(...).SelectMany(...) > GetLegacyMarkingOrgans(species)
 
         foreach (var marking in markings)
         {
