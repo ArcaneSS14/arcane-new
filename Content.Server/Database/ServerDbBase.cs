@@ -214,7 +214,7 @@ namespace Content.Server.Database
 
             profile.CharacterName = humanoid.Name;
             profile.FlavorText = humanoid.FlavorText;
-            // Arcane-Start: extended flavor text
+            // Arcane-Start: Extended flavor text
             profile.CharacterFlavorText = humanoid.ExtendedFlavor.Character;
             profile.OocFlavorText = humanoid.ExtendedFlavor.Ooc;
             profile.TagsFlavorText = humanoid.ExtendedFlavor.Tags;
@@ -229,13 +229,16 @@ namespace Content.Server.Database
             // Arcane-End
             profile.Species = humanoid.Species;
             profile.Age = humanoid.Age;
-            // Arcane-Start: Save character scale settings
-            profile.Scale = humanoid.Scale;
-            // Arcane-End
+            profile.Scale = humanoid.Scale; // Arcane
+            CharacterCustomizationDb.Write(profile, humanoid.Customization); // Arcane
+            profile.ErpPreference = (int) humanoid.ErpPreference; // Arcane
+            profile.TtsVoice = humanoid.TtsVoice; // Arcane
+            profile.JobAlternateTitles = humanoid.JobAlternateTitles.ToDictionary(p => p.Key.Id, p => p.Value.Id); // Arcane
             profile.Sex = humanoid.Sex.ToString();
             profile.Voice = humanoid.Voice.ToString();
             profile.Gender = humanoid.Gender.ToString();
             profile.EyeColor = appearance.EyeColor.ToHex();
+            profile.EarsAboveHair = appearance.EarsAboveHair; // Arcane
             profile.SkinColor = appearance.SkinColor.ToHex();
             profile.SpawnPriority = (int) humanoid.SpawnPriority;
             profile.OrganMarkings = JsonSerializer.SerializeToDocument(dataNode.ToJsonNode());
@@ -975,10 +978,31 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                 };
             }
 
+            // Arcane-Start
+            if (filter.Cursor is { } cursor)
+            {
+                var date = cursor.Date;
+                var round = cursor.RoundId;
+                var id = cursor.Id;
+                query = filter.DateOrder switch
+                {
+                    DateOrder.Ascending => query.Where(log => log.Date > date ||
+                        log.Date == date && log.RoundId > round ||
+                        log.Date == date && log.RoundId == round && log.Id > id),
+                    DateOrder.Descending => query.Where(log => log.Date < date ||
+                        log.Date == date && log.RoundId < round ||
+                        log.Date == date && log.RoundId == round && log.Id < id),
+                    _ => throw new ArgumentOutOfRangeException(nameof(filter))
+                };
+            }
+            // Arcane-End
+
             query = filter.DateOrder switch
             {
-                DateOrder.Ascending => query.OrderBy(log => log.Date),
-                DateOrder.Descending => query.OrderByDescending(log => log.Date),
+                // Arcane-Edit-Start: Order by date, round and log ID
+                DateOrder.Ascending => query.OrderBy(log => log.Date).ThenBy(log => log.RoundId).ThenBy(log => log.Id),
+                DateOrder.Descending => query.OrderByDescending(log => log.Date).ThenByDescending(log => log.RoundId).ThenByDescending(log => log.Id),
+                // Arcane-Edit-End
                 _ => throw new ArgumentOutOfRangeException(nameof(filter),
                     $"Unknown {nameof(DateOrder)} value {filter.DateOrder}")
             };
@@ -1021,7 +1045,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                     players[i] = log.Players[i].PlayerUserId;
                 }
 
-                yield return new SharedAdminLog(log.Id, log.Type, log.Impact, log.Date, log.Message, players);
+                yield return new SharedAdminLog(log.Id, log.Type, log.Impact, log.Date, log.Message, players, log.RoundId); // Arcane-Edit: players > players, log.RoundId
             }
         }
 

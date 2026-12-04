@@ -124,7 +124,7 @@ RotaryPhoneStand: RotaryPhoneStandNoRot
 MaterialHideBear: MaterialHideCorgi
 
 # 2026-03-12 this being roundstart is slop
-MedicalBiofabricator: null
+# MedicalBiofabricator: null # Arcane-Edit: Deleted > Restored prototype
 MedicalBiofabMachineBoard: null
 
 # 2026-03-13 necrosol was removed
@@ -185,7 +185,7 @@ LightReplacerEmpty: LightReplacer
 SpawnMobPlantbot: null
 
 # 2026-09-19
-PoweredFloorLight: null
+# PoweredFloorLight: null # Arcane-Edit: Deleted > Restored prototype
 WallXenoMembrane: ResinMembrane
 WallXenoResin: WallResin
 WallXenoResinThick: WallResin
@@ -203,7 +203,7 @@ WallXenoResinThick: WallResin
 # RadiationCollectorFlatpack: null
 # Arcane-Edit-End
 
-# Arcane-Start: machine parts (Orion #385)
+# Arcane-Start: Machine parts (Orion #385)
 MicroManipulatorStockPart: MicroServoStockPart
 
 AutolatheHyperConvection: Autolathe
@@ -385,7 +385,7 @@ WarpPointLibrary: null
 WarpPointMorgue: null
 WarpPointReporter: null
 WarpPointSingulo: null
-WashingMachine: null
+# WashingMachine: null # Arcane-Edit: WashingMachine: null > removed, the washing machine exists again
 WashingMachineBroken: null
 WashingMachineFilledClothes: null
 WeaponShotgunKammererNonLethal: null
@@ -1457,12 +1457,10 @@ FloorTileItemGrayConcreteMono: FloorTileItemConcreteMono
 # FloorTileItemGrayConcreteSmooth: FloorTileItemConcreteSmooth # Arcane-Edit
 # FloorTileItemOldConcrete: FloorTileItemConcrete # Arcane-Edit
 FloorTileItemOldConcreteMono: FloorTileItemConcreteMono
-# Arcane-Edit-End
-# FloorTileItemOldConcreteSmooth: FloorTileItemConcreteSmooth
-# FloorTileItemIronsandConcrete: null
+# FloorTileItemOldConcreteSmooth: FloorTileItemConcreteSmooth # Arcane-Edit: Active > Disabled
+# FloorTileItemIronsandConcrete: null # Arcane-Edit: Active > Disabled
 FloorTileItemIronsandConcreteMono: FloorTileItemIronsandConcreteSmooth
-# FloorTileItemIronsandConcreteSmooth: null
-# Arcane-Edit-End
+# FloorTileItemIronsandConcreteSmooth: null # Arcane-Edit: Active > Disabled
 IronSandstone: IronRock
 IronSandstoneMining: IronRock
 # Arcane-Edit-Start
@@ -1627,9 +1625,45 @@ BackmenVendingMachineSovietSoda: RandomVending
 FloorHardCatwalkDarkIron: Catwalk
 
 PrinterDoc: null
-Shower: null
+# Shower: null # Arcane-Edit: Deleted > Restored prototype
 
 AntiPsychicKnife: null
 
 DresserCaptainFilled: CaptainDrobe
+# Infinity Dorm rooms use entities from old Arcane that this tree lacks
+MannequinMan: Mannequin
+MannequinWoman: Mannequin
+RMCStreetlight: LightPostSmall
+RMCStreetlightBroken: LightPostSmall
+RMCCampfire: Bonfire
+ClothingEyesWelding: ClothingHeadHatWelding
+BaseTennisRacket: null
+NTTennisRacket: null
+SyndicateTennisRacket: null
+CratePlasticTennisGame: null
+ClothingNeckBeerWings: ClothingNeckScarfStripedBrown
+ClothingOuterSuitBeer: ClothingOuterSuitChicken
+ClothingUniformJumpsuitVeteranSecurity: ClothingUniformJumpsuitSecGrey
+DrinkKvassGlass: null
+HeadResomi: null
+LeftLegResomi: null
+RightArmResomi: null
+PosterVivaLaPivo: null
+RMCHybrisaProsperaMedicalSign: null
+# Arcane-Edit-Start: Preserve restored billboards.
+# RMCOverheadBillboard1B: null
+# RMCOverheadBillboard3B: null
+# RMCOverheadBillboard4C: null
+# RMCOverheadBillboardBigger4: null
+# RMCOverheadBillboardWallmount10: null
+# RMCOverheadBillboardWallmount13: null
+# Arcane-Edit-End
+RMCOverheadLatticeHorizontal5A: null
+RMCOverheadLatticeHorizontal6A: null
+RMCOverheadLatticeHorizontal6B: null
+RMCOverheadLatticeVertical1: null
+RMCOverheadLatticeVertical2: null
+RMCOverheadLatticeVertical2D: null
+RMCOverheadLatticeVertical3: null
+RMCOverheadLatticeVertical3D: null
 # Arcane-End

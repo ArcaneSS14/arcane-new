@@ -26,8 +26,10 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.Preferences; // Arcane
-using Content.Arcane.Common.Sponsors; // Arcane
+// Arcane-Start
+using Content.Arcane.Common.Preferences;
+using Content.Arcane.Common.Sponsors;
+// Arcane-End
 
 namespace Content.Server.Preferences.Managers
 {
@@ -56,7 +58,7 @@ namespace Content.Server.Preferences.Managers
 
         private ISawmill _sawmill = default!;
 
-        // Arcane-Start: per-user character slots, sponsors can have extra
+        // Arcane-Start: Per-user character slots, sponsors can have extra
         private int GetMaxUserCharacterSlots(NetUserId userId)
         {
             var maxSlots = _cfg.GetCVar(CCVars.GameMaxCharacterSlots);
@@ -202,7 +204,8 @@ namespace Content.Server.Preferences.Managers
                 (
                     Color.FromHex(profile.EyeColor),
                     Color.FromHex(profile.SkinColor),
-                    markings
+                    markings, // Arcane-Edit: markings > markings,
+                    profile.EarsAboveHair // Arcane
                 ),
                 spawnPriority,
                 jobs,
@@ -217,8 +220,7 @@ namespace Content.Server.Preferences.Managers
             ) // Arcane-Edit
                 // Arcane-Start: Restore saved character scale
                 .WithScale(profile.Scale)
-                // Arcane-End
-                // Arcane-Start: extended flavor text
+                // Extended flavor text
                 .WithExtendedFlavor(new ExtendedFlavorText
                 {
                     Character = profile.CharacterFlavorText,
@@ -232,7 +234,11 @@ namespace Content.Server.Preferences.Managers
                     NsfwOoc = profile.NsfwOocFlavorText,
                     NsfwLinks = profile.NsfwLinksFlavorText,
                     NsfwTags = profile.NsfwTagsFlavorText,
-                });
+                })
+                .WithCustomization(CharacterCustomizationDb.Read(profile))
+                .WithErpPreference(Enum.IsDefined((ErpPreference) profile.ErpPreference) ? (ErpPreference) profile.ErpPreference : ErpPreference.No)
+                .WithTtsVoice(string.IsNullOrEmpty(profile.TtsVoice) ? HumanoidCharacterProfile.DefaultTtsVoice : profile.TtsVoice)
+                .WithJobAltTitles(profile.JobAlternateTitles.ToDictionary(p => new ProtoId<JobPrototype>(p.Key), p => new ProtoId<JobAlternateTitlePrototype>(p.Value)));
                 // Arcane-End
         }
 
@@ -297,7 +303,7 @@ namespace Content.Server.Preferences.Managers
             var curPrefs = prefsData.Prefs!;
             var session = _playerManager.GetSessionById(userId);
 
-            profile.EnsureValid(session, _dependencies, SponsorPrototypes.Get(session, _dependencies)); // Arcane-Edit: resolve sponsor prototypes
+            profile.EnsureValid(session, _dependencies, SponsorPrototypes.Get(session, _dependencies)); // Arcane-Edit: Resolve sponsor prototypes
 
             var profiles = new Dictionary<int, HumanoidCharacterProfile>(curPrefs.Characters)
             {
@@ -505,6 +511,13 @@ namespace Content.Server.Preferences.Managers
         /// <summary>
         /// Retrieves preferences for the given username from storage.
         /// </summary>
+        // Arcane-Start: Validate current permissions without modifying the saved selection
+        public HumanoidCharacterProfile GetValidatedSelectedCharacter(ICommonSession session)
+        {
+            return GetPreferences(session.UserId).SelectedCharacter.Validated(session, _dependencies, SponsorPrototypes.Get(session, _dependencies));
+        }
+        // Arcane-End
+
         public PlayerPreferences GetPreferences(NetUserId userId)
         {
             var prefs = _cachedPlayerPrefs[userId].Prefs;

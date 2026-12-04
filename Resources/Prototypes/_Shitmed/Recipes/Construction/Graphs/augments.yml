@@ -109,6 +109,15 @@
         icon:
           sprite: Objects/Misc/module.rsi
           state: mainboard
+    # Arcane-Start
+    - to: "paperwork tools panel"
+      steps:
+      - tag: AugmentPaperworkToolElectronics
+        name: construction-graph-tag-paperwork-tools-electronics
+        icon:
+          sprite: Objects/Misc/module.rsi
+          state: mainboard
+    # Arcane-End
     - to: "surgery tools panel"
       steps:
       - tag: AugmentSurgeryToolElectronics
@@ -122,6 +131,10 @@
     entity: AugmentSurgicalPanel
   - node: "utility tools panel"
     entity: AugmentToolsPanel
+  # Arcane-Start
+  - node: "paperwork tools panel"
+    entity: AugmentPaperworkPanel
+  # Arcane-End
 
 - type: constructionGraph
   id: AugmentStrength

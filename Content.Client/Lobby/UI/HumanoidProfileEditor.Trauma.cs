@@ -38,6 +38,7 @@ public sealed partial class HumanoidProfileEditor
         ScaleSlider.OnValueChanged += _ => UpdateScale();
         ScaleReset.OnPressed += _ => ResetScale();
         // Arcane-End
+        InitializeCustomization(); // Arcane
     }
 
     // Arcane-Start: Keep slider, profile value, labels, and preview in sync
@@ -95,7 +96,7 @@ public sealed partial class HumanoidProfileEditor
         var species = _prototypeManager.Index<SpeciesPrototype>(Profile.Species);
         Profile = Profile.WithScale(species.DefaultScale);
         UpdateGrowthControls();
-        SpriteView.ReloadProfilePreview(Profile);
+        UpdateMarkingPreview(); // Arcane-Edit: SpriteView.ReloadProfilePreview(Profile) > UpdateMarkingPreview()
         SetDirty();
     }
 
@@ -114,7 +115,7 @@ public sealed partial class HumanoidProfileEditor
         ScaleSlider.SetValueWithoutEvent(height);
         _updatingGrowth = false;
         UpdateGrowthLabels(species, height);
-        SpriteView.ReloadProfilePreview(Profile);
+        UpdateMarkingPreview(); // Arcane-Edit: SpriteView.ReloadProfilePreview(Profile) > UpdateMarkingPreview()
         SetDirty();
     }
 

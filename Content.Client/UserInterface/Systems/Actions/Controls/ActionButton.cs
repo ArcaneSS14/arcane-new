@@ -18,7 +18,8 @@ using Content.Client.UserInterface.Motion; // Arcane
 
 namespace Content.Client.UserInterface.Systems.Actions.Controls;
 
-public sealed partial class ActionButton : Control, IEntityControl // Arcane-Edit: class > partial class
+[Virtual] // Arcane
+public partial class ActionButton : Control, IEntityControl // Arcane-Edit: sealed > extensible slot presentation
 {
     public const string StyleClassActionHighlightRect = "ActionHighlightRect";
 
@@ -55,6 +56,7 @@ public sealed partial class ActionButton : Control, IEntityControl // Arcane-Edi
     private readonly SpriteView _bigItemSpriteView;
 
     public Entity<ActionComponent>? Action { get; private set; }
+    public virtual bool CanDrag => Action != null; // Arcane
     public bool Locked { get; set; }
 
     public event Action<GUIBoundKeyEventArgs, ActionButton>? ActionPressed;
@@ -310,10 +312,10 @@ public sealed partial class ActionButton : Control, IEntityControl // Arcane-Edi
         return true;
     }
 
-    public void UpdateData(EntityUid? actionId, ActionsSystem system)
+    public virtual void UpdateData(EntityUid? actionId, ActionsSystem system) // Arcane-Edit
     {
         var previous = Action?.Owner; // Arcane
-        Action = system.GetAction(actionId);
+        Action = system.GetAction(actionId, logError: false); // Arcane-Edit: Unavailable slots may outlive their actions
 
         Label.Visible = Action != null;
         UpdateIcons();
@@ -326,7 +328,7 @@ public sealed partial class ActionButton : Control, IEntityControl // Arcane-Edi
         // Arcane-End
     }
 
-    public void ClearData()
+    public virtual void ClearData() // Arcane-Edit
     {
         ResetMotion(); // Arcane
         Action = null;

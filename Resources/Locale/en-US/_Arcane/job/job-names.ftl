@@ -1,4 +1,5 @@
 job-name-admiral = Admiral NanoTrasen
+job-title-nt-intern = CentComm Intern
 job-description-admiral = The steel fist of Nanotrasen. Break the unworthy, punish the traitors, turn chaos to ash. Your power is limitless. Your word is a death sentence.
 JobCentralCommandAdmiral = { job-name-admiral }
 
@@ -29,3 +30,8 @@ job-name-bitrunner = Bitrunner
 job-description-bitrunner = Run virtual domains, gather points, and keep the bitrunning network stable.
 job-name-bitrun-avatar = Bitrun Avatar
 job-description-bitrun-avatar = A projected operator body used by a bitrunner inside virtual domains.
+
+job-name-adjutant = Adjutant
+JobAdjutant = { job-name-adjutant }
+job-name-iaa = Internal Affairs Agent
+JobIAA = { job-name-iaa }
