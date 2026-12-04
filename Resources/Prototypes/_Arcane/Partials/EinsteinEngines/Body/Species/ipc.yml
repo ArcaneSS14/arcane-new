@@ -1,6 +1,10 @@
 - type: markingsGroup
   id: IPC
   limits:
+    enum.HumanoidVisualLayers.Groin:
+      limit: 1
+      required: true
+      default: [ MobIPCGroinDefault ]
     enum.HumanoidVisualLayers.Tail:
       limit: 1
       required: false
@@ -23,6 +27,19 @@
     slots:
     - Tail
     - Wings
+  - type: VisualOrganMarkings
+    markingData:
+      group: IPC
+      # Preserve the inherited torso layers alongside the legacy panel.
+      layers:
+      - Chest
+      - Tail
+      - Overlay
+      - TailOverlay
+      - UndergarmentTop
+      - UndergarmentBottom
+      - Special
+      - Groin
 
 - type: entity
   id: MobIPC
