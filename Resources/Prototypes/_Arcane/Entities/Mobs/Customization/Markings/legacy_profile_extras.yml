@@ -34,3 +34,33 @@
     state: robotic_base
   - sprite: _Arcane/Mobs/Customization/legacy_extras/WingsRobotic.rsi
     state: robotic_light
+
+- type: marking
+  id: PointyEarsNone
+  bodyPart: HeadSide
+  groupWhitelist: [ Oni ]
+  underHair: true
+  forcedColoring: true
+  sprites:
+  - sprite: _EinsteinEngines/Mobs/Customization/pointy_ears.rsi
+    state: pointy_ears_none
+
+- type: marking
+  id: VulpSnoutSwift
+  bodyPart: SnoutCover
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+  - sprite: _DV/Mobs/Customization/Vulpkanin/head_markings.rsi
+    state: vulpine-lines
+
+- type: marking
+  id: VoxTailSplit2
+  bodyPart: Tail
+  groupWhitelist: [ Vox ]
+  forcedColoring: true
+  coloring:
+    default:
+      type: !type:SkinColoring
+  sprites:
+  - sprite: _Impstation/Mobs/Customization/Vox/tail.rsi
+    state: split
