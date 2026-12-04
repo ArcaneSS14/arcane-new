@@ -9,10 +9,12 @@
     tileOffsets:
     - 1,0
   - type: Door
-    closeTimeOne: 0.55
-    closeTimeTwo: 0.3
-    openTimeOne: 0.55
-    openTimeTwo: 0.3
+    closeTimeOne: 0.4125
+    closeTimeTwo: 0.225
+    openTimeOne: 0.4125
+    openTimeTwo: 0.225
+    openingAnimationTime: 0.6
+    closingAnimationTime: 0.6
     occludes: false
   - type: Occluder
     enabled: false
