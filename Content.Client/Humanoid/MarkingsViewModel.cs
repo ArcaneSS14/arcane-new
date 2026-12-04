@@ -136,8 +136,6 @@ public sealed partial class MarkingsViewModel
         get => _markings;
         set
         {
-            _previousColors.Clear(); // Arcane
-            _previousLayerColors.Clear(); // Arcane
             _markings = value.ToDictionary(
                 kvp => kvp.Key,
                 kvp => kvp.Value.ToDictionary(
@@ -184,7 +182,7 @@ public sealed partial class MarkingsViewModel
     /// </summary>
     public event Action? OrganDataChanged;
 
-    private readonly Dictionary<(ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers, ProtoId<MarkingPrototype>), List<Color>> _previousColors = new(); // Arcane-Edit: scope remembered colors to the marking slot
+    private readonly Dictionary<ProtoId<MarkingPrototype>, List<Color>> _previousColors = new();
 
     public MarkingsViewModel()
     {
@@ -279,8 +277,8 @@ public sealed partial class MarkingsViewModel
         organMarkings[layer] = organMarkings.GetValueOrDefault(layer) ?? [];
         var layerMarkings = organMarkings[layer];
 
-        var colors = _previousColors.GetValueOrDefault((organ, layer, markingId)) ?? // Arcane-Edit: scope remembered colors to the marking slot
-                     GetPreviousColors(organ, layer, markingProto) ?? // Arcane-Edit: also scope Trauma hair colors by organ
+        var colors = _previousColors.GetValueOrDefault(markingId) ??
+                     GetPreviousColors(layer, markingProto) ?? // Trauma
                      MarkingColoring.GetMarkingLayerColors(markingProto, profileData.SkinColor, profileData.EyeColor, layerMarkings);
         var newMarking = new Marking(markingId, colors) { Forced = AnyEnforcementsLifted };
 
@@ -358,8 +356,8 @@ public sealed partial class MarkingsViewModel
 
         if (layerMarkings.Find(marking => marking.MarkingId == markingId) is { } removingMarking)
         {
-            _previousColors[(organ, layer, markingId)] = removingMarking.MarkingColors.ToList(); // Arcane-Edit: scope remembered colors to the marking slot
-            _previousLayerColors[(organ, layer)] = removingMarking.MarkingColors.ToList(); // Trauma - also store a copy for the layer
+            _previousColors[removingMarking.MarkingId] = removingMarking.MarkingColors.ToList();
+            _previousLayerColors[layer] = removingMarking.MarkingColors.ToList(); // Trauma - also store a copy for the layer
         }
         layerMarkings.RemoveAll(marking => marking.MarkingId == markingId);
         MarkingsChanged?.Invoke(organ, layer);
@@ -390,7 +388,7 @@ public sealed partial class MarkingsViewModel
             return;
 
         markings[markingIdx] = markings[markingIdx].WithColorAt(colorIndex, color);
-        _previousLayerColors[(organ, layer)] = markings[markingIdx].MarkingColors.ToList(); // Trauma - copy it for changing it for other markings of the same layer
+        _previousLayerColors[layer] = markings[markingIdx].MarkingColors.ToList(); // Trauma - copy it for changing it for other markings of the same layer
         MarkingsChanged?.Invoke(organ, layer);
     }
 

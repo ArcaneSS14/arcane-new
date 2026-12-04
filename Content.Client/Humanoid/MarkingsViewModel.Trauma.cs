@@ -2,8 +2,6 @@
 
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
-using Content.Shared.Body; // Arcane
-using Robust.Shared.Prototypes; // Arcane
 
 namespace Content.Client.Humanoid;
 
@@ -12,17 +10,11 @@ namespace Content.Client.Humanoid;
 /// </summary>
 public sealed partial class MarkingsViewModel
 {
-    private readonly Dictionary<(ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers), List<Color>> _previousLayerColors = new(); // Arcane-Edit: separate organs
+    private Dictionary<HumanoidVisualLayers, List<Color>> _previousLayerColors = new();
 
-    private List<Color>? GetPreviousColors(ProtoId<OrganCategoryPrototype> organ, HumanoidVisualLayers layer, MarkingPrototype marking) // Arcane-Edit: separate organs
+    public List<Color>? GetPreviousColors(HumanoidVisualLayers layer, MarkingPrototype marking)
     {
-        // Arcane-Start
-        if (layer is not (HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair
-            or HumanoidVisualLayers.HairSpecial or HumanoidVisualLayers.FacialHairSpecial))
-            return null;
-        // Arcane-End
-
-        if (!_previousLayerColors.TryGetValue((organ, layer), out var colors)) // Arcane-Edit: separate organs
+        if (!_previousLayerColors.TryGetValue(layer, out var colors))
             return null;
 
         if (colors.Count != marking.Sprites.Count)

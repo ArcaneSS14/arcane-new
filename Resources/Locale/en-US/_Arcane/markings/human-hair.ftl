@@ -32,4 +32,3 @@ marking-HumanHairWolfcutM = Wolfcut (male)
 marking-HumanHairWolfcutF = Wolfcut (female)
 
 marking-HumanHairBobWithTail = Bob with a ponytail
-marking-HumanHairCloudy = Cloudy

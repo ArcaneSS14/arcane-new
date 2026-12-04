@@ -186,9 +186,6 @@
   id: FelinidEmotes
 
 - type: Tag
-  id: NativeFelinid
-
-- type: Tag
   id: HarpyEmotes
 
 - type: Tag 

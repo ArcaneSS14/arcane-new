@@ -1,19 +1,4 @@
 - type: marking
-  id: WingsRoboticRGB
-  bodyPart: Wings
-  groupWhitelist: [ IPC ]
-  coloring:
-    default:
-      type:
-        !type:SimpleColoring
-        color: "#FFFFFF"
-  sprites:
-    - sprite: _Arcane/Mobs/Customization/IPC/rgb_wings.rsi
-      state: robotic_light_rgb
-  shaders:
-    robotic_light_rgb: unshaded
-
-- type: marking
   id: RobotAntennaHoly
   bodyPart: HeadTop
   groupWhitelist: [ IPC ]

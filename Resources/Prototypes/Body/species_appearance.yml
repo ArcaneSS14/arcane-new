@@ -8,7 +8,6 @@
 
     # Torso
     - map: [ "enum.HumanoidVisualLayers.Chest" ]
-    - map: [ "enum.HumanoidVisualLayers.Groin" ] # Arcane: optional IPC chassis panel
 
     # Head
     - map: [ "enum.HumanoidVisualLayers.Head" ]
