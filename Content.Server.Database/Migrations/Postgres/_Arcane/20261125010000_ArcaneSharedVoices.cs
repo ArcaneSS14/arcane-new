@@ -27,11 +27,18 @@ public sealed class ArcaneSharedVoices : Migration
                     RETURN;
                 END IF;
 
-                IF EXISTS (SELECT 1 FROM profile
-                    WHERE tts_voice <> '' AND tts_voice IS DISTINCT FROM COALESCE(voice, '')) THEN
-                    RAISE EXCEPTION 'Resolve the different legacy and new TTS selections before the shared voice transition';
+                IF current_setting('arcane.upgrading_native_legacy_voices', true) = 'on' THEN
+                    -- The snapshot came from the verified legacy schema, where voice was TTS.
+                    IF EXISTS (SELECT 1 FROM profile
+                        WHERE tts_voice <> '' AND tts_voice IS DISTINCT FROM COALESCE(voice, '')) THEN
+                        RAISE EXCEPTION 'Conflicting legacy and current TTS selections in the restored profile data';
+                    END IF;
+                    UPDATE profile SET tts_voice = COALESCE(voice, '');
+                ELSIF EXISTS (SELECT 1 FROM profile
+                    WHERE COALESCE(voice, '') IS DISTINCT FROM tts_voice) THEN
+                    -- A partial transition does not establish what the voice column meant.
+                    RAISE EXCEPTION 'Ambiguous voice history on a partially transitioned database. Restore a clean old Arcane backup and retry the upgrade.';
                 END IF;
-                UPDATE profile SET tts_voice = COALESCE(voice, '');
 
                 EXECUTE $function$
                     {{BuildLegacyTtsFunctionSql(normalizeLegacyVoice: false)}}

@@ -538,7 +538,8 @@ namespace Content.Server.Preferences.Managers
             public IReadOnlyDictionary<int, Profile> StoredProfiles = new Dictionary<int, Profile>();
             public IReadOnlyDictionary<int, string> StoredVersions = new Dictionary<int, string>();
             public readonly Dictionary<Guid, ProfileSaveSnapshot> Baselines = new();
-            public readonly Dictionary<int, Guid> CurrentTokens = new();
+            public Dictionary<int, Guid> CurrentTokens = new();
+            public readonly HashSet<Guid> ConsumedSaveTokens = new();
             public readonly SemaphoreSlim SaveLock = new(1, 1);
             // Arcane-End
         }

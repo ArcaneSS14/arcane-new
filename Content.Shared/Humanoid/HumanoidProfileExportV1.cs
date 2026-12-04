@@ -12,6 +12,7 @@ using Content.Shared.Traits;
 using Robust.Shared.Enums;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.Preferences; // Arcane
 
 namespace Content.Shared.Humanoid;
 
@@ -142,7 +143,7 @@ public sealed partial class HumanoidCharacterAppearanceV1
 
         var incomingMarkings = Markings.ShallowClone();
         if (!string.IsNullOrEmpty(HairStyleId)) // Arcane-Edit
-            incomingMarkings.Add(new(HairStyleId, new List<Color>() { HairColor }));
+            incomingMarkings.Add(new(LegacyHairStyleIds.ToCurrent(HairStyleId), new List<Color>() { HairColor })); // Arcane-Edit: legacy scalar hair ID > current marking ID
         if (!string.IsNullOrEmpty(FacialHairStyleId)) // Arcane-Edit
             incomingMarkings.Add(new(FacialHairStyleId, new List<Color>() { FacialHairColor }));
 

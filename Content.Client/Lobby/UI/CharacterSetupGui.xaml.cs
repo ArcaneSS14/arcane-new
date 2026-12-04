@@ -127,8 +127,16 @@ namespace Content.Client.Lobby.UI
                     SelectCharacter?.Invoke(slot);
                 };
 
+                var displayedToken = _preferencesManager.GetProfileSaveToken(slot); // Arcane
                 characterPickerButton.OnDeletePressed += () =>
                 {
+                    // Arcane-Start: an open confirmation must not authorize a newer profile version
+                    if (displayedToken != _preferencesManager.GetProfileSaveToken(slot))
+                    {
+                        ReloadCharacterPickers();
+                        return;
+                    }
+                    // Arcane-End
                     DeleteCharacter?.Invoke(slot);
                 };
             }

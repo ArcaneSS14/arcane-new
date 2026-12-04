@@ -334,13 +334,17 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
         _profileEditor = null;
     }
 
-    private void SaveCharacterProfile()
+    private void SaveCharacterProfile() => TrySaveCharacterProfile(); // Arcane
+
+    private bool TrySaveCharacterProfile()
     {
-        if (_profileEditor?.Profile == null || _profileEditor.CharacterSlot == null)
-            return;
+        if (_profileEditor?.Profile == null || _profileEditor.CharacterSlot == null
+            || _preferencesManager.IsProfileSavePending(_profileEditor.CharacterSlot.Value))
+            return false;
 
         _preferencesManager.UpdateCharacter(_profileEditor.Profile, _profileEditor.CharacterSlot.Value, _profileEditor.BaselineToken); // Arcane-Edit: (profile, slot) > (profile, slot, baselineToken)
         ReloadCharacterSetup();
+        return true;
     }
 
     // Arcane-Start
@@ -348,6 +352,8 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
     {
         if (_profileEditor is not { IsDirty: true })
             ReloadCharacterSetup();
+        else
+            _characterSetup?.ReloadCharacterPickers();
     }
     // Arcane-End
 
@@ -365,7 +371,8 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
 
         savePanel.SaveButton.OnPressed += _ =>
         {
-            SaveCharacterProfile();
+            if (!TrySaveCharacterProfile())
+                return;
             savePanel.Close();
             onConfirm?.Invoke();
         };

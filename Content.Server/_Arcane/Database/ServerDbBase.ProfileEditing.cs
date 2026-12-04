@@ -41,7 +41,7 @@ public abstract partial class ServerDbBase
     }
 
     public async Task<ProfileSaveOutcome> TrySaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile profile,
-        int slot, ProfileEditBaseline? baseline, Func<Profile, HumanoidCharacterProfile> projectCurrent)
+        int slot, ProfileEditBaseline? baseline, Func<Profile, HumanoidCharacterProfile> projectCurrent, Func<Profile, bool>? validateMergedTraits = null)
     {
         await using var db = await GetDb();
         var context = db.DbContext;
@@ -68,6 +68,8 @@ public abstract partial class ServerDbBase
                 // network replies and gameplay systems stay outside the transaction.
                 var canonical = ConvertProfiles(projectCurrent(current), slot);
                 ProfileEditMerger.Apply(current, baseline, proposed, canonical, _serialization);
+                if (validateMergedTraits is not null && !validateMergedTraits(current))
+                    return ProfileSaveOutcome.Conflict;
             }
             catch (ProfileEditConflictException)
             {

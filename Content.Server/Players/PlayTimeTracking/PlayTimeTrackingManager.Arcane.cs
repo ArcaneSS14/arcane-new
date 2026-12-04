@@ -57,7 +57,7 @@ public sealed partial class PlayTimeTrackingManager
 
             FlushSingleTracker(data, _timing.RealTime);
             TrackPending(QueueContributionSnapshot(session, data));
-            var queued = QueuePlayTimeWrites(session, data, writes);
+            var queued = QueuePlayTimeWrites(session, data, writes, requirePreviousSuccess: overwrite);
             TrackPending(queued);
             return queued;
         }
@@ -67,9 +67,10 @@ public sealed partial class PlayTimeTrackingManager
         return standalone;
     }
 
-    private Task QueuePlayTimeWrites(ICommonSession session, PlayTimeData data, PlayTimeWrite[] writes)
+    private Task QueuePlayTimeWrites(ICommonSession session, PlayTimeData data, PlayTimeWrite[] writes,
+        bool requirePreviousSuccess = false)
     {
-        var queued = PersistPlayTimeWrites(session, data, data.SaveTail, writes);
+        var queued = PersistPlayTimeWrites(session, data, data.SaveTail, writes, requirePreviousSuccess);
         data.SaveTail = queued;
         return queued;
     }
@@ -78,9 +79,14 @@ public sealed partial class PlayTimeTrackingManager
         ICommonSession? session,
         PlayTimeData? data,
         Task previous,
-        PlayTimeWrite[] writes)
+        PlayTimeWrite[] writes,
+        bool requirePreviousSuccess = false)
     {
-        await previous.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        // An absolute set cannot be applied over an unconfirmed earlier contribution.
+        if (requirePreviousSuccess)
+            await previous;
+        else
+            await previous.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
 
         IReadOnlyList<PlayTimeUpdate> totals;
         var attempts = 0;

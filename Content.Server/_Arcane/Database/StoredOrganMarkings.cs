@@ -1,14 +1,16 @@
 // Arcane-Start
 using System.Linq;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Content.Shared.Humanoid;
 using Robust.Shared.Serialization.Markdown;
 using Robust.Shared.Serialization.Markdown.Mapping;
+using Robust.Shared.Serialization.Markdown.Sequence;
 
 namespace Content.Server.Database;
 
-/// <summary>Allows an older build to edit the layers it knows without discarding newer stored layers.</summary>
+/// <summary>Protects newer layers and marking metadata when an older editor saves a profile.</summary>
 internal static class StoredOrganMarkings
 {
     internal static DataNode ReadKnownLayers(JsonElement document)
@@ -19,14 +21,29 @@ internal static class StoredOrganMarkings
 
         foreach (var layers in organs.Children.Values.OfType<MappingDataNode>())
         {
-            foreach (var key in layers.Children.Keys.Where(key => !IsKnownLayer(key)).ToArray())
-                layers.Remove(key);
+            foreach (var (key, value) in layers.Children.ToArray())
+            {
+                if (!IsKnownLayer(key))
+                {
+                    layers.Remove(key);
+                    continue;
+                }
+
+                if (value is not SequenceDataNode markings)
+                    continue;
+                foreach (var marking in markings.OfType<MappingDataNode>())
+                {
+                    foreach (var field in marking.Children.Keys.Where(field => !IsKnownMarkingField(field)).ToArray())
+                        marking.Remove(field);
+                }
+            }
         }
 
         return node;
     }
 
-    internal static JsonDocument WriteKeepingUnknownLayers(DataNode updated, JsonDocument? stored)
+    internal static JsonDocument WriteKeepingUnknownLayers(DataNode updated, JsonDocument? stored,
+        IReadOnlySet<(string Organ, string Layer)>? editedLayers = null)
     {
         var node = updated.ToJsonNode();
         if (node is JsonObject organs && stored?.RootElement is { ValueKind: JsonValueKind.Object } old)
@@ -38,8 +55,13 @@ internal static class StoredOrganMarkings
 
                 foreach (var layer in organ.Value.EnumerateObject())
                 {
-                    if (IsKnownLayer(layer.Name))
+                    if (IsKnownLayer(layer.Name)
+                        && (editedLayers is null || editedLayers.Contains((organ.Name, layer.Name))))
+                    {
+                        if (organs[organ.Name] is JsonObject editedOrgans && editedOrgans[layer.Name] is JsonArray edited)
+                            PreserveMarkingFields(layer.Value, edited);
                         continue;
+                    }
 
                     if (organs[organ.Name] is not JsonObject layers)
                         organs[organ.Name] = layers = new JsonObject();
@@ -51,6 +73,36 @@ internal static class StoredOrganMarkings
 
         return JsonSerializer.SerializeToDocument(node);
     }
+
+    private static void PreserveMarkingFields(JsonElement oldLayer, JsonArray edited)
+    {
+        if (oldLayer.ValueKind != JsonValueKind.Array)
+            return;
+
+        var old = oldLayer.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object).ToArray();
+        foreach (var item in old)
+        {
+            var extras = item.EnumerateObject().Where(field => !IsKnownMarkingField(field.Name)).ToArray();
+            if (extras.Length == 0)
+                continue;
+            if (!item.TryGetProperty("markingId", out var idField) || idField.ValueKind != JsonValueKind.String)
+                throw new ProfileEditConflictException();
+            var id = idField.GetString();
+            var matches = edited.OfType<JsonObject>().Where(marking => marking["markingId"] is JsonValue value
+                && value.TryGetValue<string>(out var newId) && newId == id).ToArray();
+            if (matches.Length == 0)
+                continue; // Removing the marking itself also removes its metadata.
+            if (matches.Length != 1 || old.Count(marking => marking.TryGetProperty("markingId", out var other)
+                    && other.ValueKind == JsonValueKind.String && other.GetString() == id) != 1)
+                throw new ProfileEditConflictException();
+
+            foreach (var extra in extras)
+                matches[0][extra.Name] = JsonNode.Parse(extra.Value.GetRawText());
+        }
+    }
+
+    private static bool IsKnownMarkingField(string name)
+        => name is "markingId" or "markingColor" or "isChildMarking" or "forced";
 
     private static bool IsKnownLayer(string name)
         => Enum.TryParse<HumanoidVisualLayers>(name, out var layer) && Enum.IsDefined(layer);

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Content.Arcane.Common.Preferences;
 using Content.Server.Database;
 using Robust.Shared.Serialization.Markdown.Mapping;
 
@@ -23,5 +24,41 @@ public sealed class StoredOrganMarkingsTest
         Assert.That(written.RootElement.GetProperty("Chest").GetProperty("Chest")[0].GetString(), Is.EqualTo("new-known"));
         Assert.That(written.RootElement.GetProperty("Chest").GetProperty("FutureChest")[0].GetString(), Is.EqualTo("keep-me"));
         Assert.That(written.RootElement.GetProperty("FutureOrgan").GetProperty("FutureLayer")[0].GetString(), Is.EqualTo("also-keep-me"));
+    }
+
+    [Test]
+    public void EditingAnotherLayerPreservesFieldsTheOldEditorCannotRead()
+    {
+        using var stored = JsonDocument.Parse("""
+            {"Head":{"Hair":[{"markingId":"TestHair","markingColor":["ff0000"],"futureStyle":{"amount":2}}]},
+             "Chest":{"Chest":[{"markingId":"TestChest","markingColor":["ff0000"]}]}}
+            """);
+        using var edited = JsonDocument.Parse("""
+            {"Head":{"Hair":[{"markingId":"TestHair","markingColor":["ff0000"]}]},
+             "Chest":{"Chest":[{"markingId":"TestChest","markingColor":["00ff00"]}]}}
+            """);
+        var changed = new HashSet<(string Organ, string Layer)> { ("Chest", "Chest") };
+        using var result = StoredOrganMarkings.WriteKeepingUnknownLayers(edited.RootElement.ToDataNode(), stored, changed);
+        Assert.That(result.RootElement.GetProperty("Head").GetProperty("Hair")[0]
+            .GetProperty("futureStyle").GetProperty("amount").GetInt32(), Is.EqualTo(2));
+        Assert.That(result.RootElement.GetProperty("Chest").GetProperty("Chest")[0]
+            .GetProperty("markingColor")[0].GetString(), Is.EqualTo("00ff00"));
+    }
+
+    [Test]
+    public void GradientAcceptsLegacyNamesAndNullColorsButKeepsNumericStorage()
+    {
+        var row = new Profile
+        {
+            HairGradientEnabled = true,
+            HairGradientData = """{"style":"Split","colors":[null,"#8844aa"]}""",
+        };
+        var settings = CharacterCustomizationDb.Read(row);
+        Assert.That(settings.HairGradientStyle, Is.EqualTo(HairGradientStyle.Split));
+        Assert.That(settings.HairGradientColors.Count, Is.EqualTo(1));
+
+        CharacterCustomizationDb.Write(row, settings);
+        using var written = JsonDocument.Parse(row.HairGradientData);
+        Assert.That(written.RootElement.GetProperty("Style").ValueKind, Is.EqualTo(JsonValueKind.Number));
     }
 }
