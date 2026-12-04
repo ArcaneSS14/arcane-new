@@ -4,7 +4,7 @@ using Robust.Shared.Configuration;
 
 namespace Content.Client.UserInterface.Systems.Actions.Controls;
 
-public sealed partial class ActionButton
+public partial class ActionButton
 {
     private readonly IConfigurationManager _motionConfiguration = IoCManager.Resolve<IConfigurationManager>();
     private UiMotionVisual[] _motionIcons = [];
