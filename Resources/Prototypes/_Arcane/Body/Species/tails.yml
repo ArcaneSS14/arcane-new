@@ -43,3 +43,14 @@
     data:
       sprite: _Trauma/empty.rsi
       state: empty # the tail marking draws it
+
+- type: entity
+  parent: [ OrganBaseWings, OrganIPCExternal ]
+  id: OrganIPCRGBWings
+  components:
+  - type: Sprite
+    sprite: _Trauma/Mobs/Species/Moth/parts.rsi
+  - type: VisualOrgan
+    data:
+      sprite: _Trauma/empty.rsi
+      state: empty # the optional marking draws the wings

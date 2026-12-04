@@ -1075,6 +1075,7 @@ namespace Content.Shared.Preferences
             var collection = IoCManager.Instance;
             // Arcane-Start
             profile.FlavorText ??= string.Empty;
+            profile.RestoreImportedLoadouts(collection!.Resolve<IPrototypeManager>());
             // Arcane-End
             profile.EnsureValid(session, collection!, SponsorPrototypes.Get(session, collection)); // Arcane-Edit: Resolve sponsor prototypes on import
             return profile;
