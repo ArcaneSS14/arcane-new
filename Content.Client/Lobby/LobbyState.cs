@@ -122,6 +122,8 @@ namespace Content.Client.Lobby
             UpdateLobbyBackground();
             if (_lastLobbySoundtrackChanged != null)
                 UpdateLobbySoundtrackInfo(_lastLobbySoundtrackChanged);
+            else
+                Lobby.LobbySong.SetMarkup(Loc.GetString("lobby-state-song-no-song-text"));
         }
         // Arcane-End
 
