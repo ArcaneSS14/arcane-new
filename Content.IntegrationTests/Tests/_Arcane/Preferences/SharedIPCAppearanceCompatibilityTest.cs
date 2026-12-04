@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -23,7 +24,7 @@ public sealed class SharedIPCAppearanceCompatibilityTest : GameTest
                 [new Marking("IPCGroin", [Color.White]), new Marking("WingsRoboticRGB", [Color.White])], "IPC");
             Assert.That(converted["Torso"][HumanoidVisualLayers.Groin].Single().MarkingId.Id, Is.EqualTo("IPCGroin"));
             Assert.That(converted["Wings"][HumanoidVisualLayers.Wings].Single().MarkingId.Id, Is.EqualTo("WingsRoboticRGB"));
-            Assert.That(prototypes.Index<MarkingPrototype>("WingsRoboticRGB").Shaders, Does.ContainKey("robotic_light_rgb"));
+            Assert.That(prototypes.Index(new ProtoId<MarkingPrototype>("WingsRoboticRGB")).Shaders, Does.ContainKey("robotic_light_rgb"));
         });
     }
 }
