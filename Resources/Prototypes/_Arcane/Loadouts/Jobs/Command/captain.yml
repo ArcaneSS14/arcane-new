@@ -122,3 +122,8 @@
       !type:RoleTimeRequirement
       role: JobCaptain
       time: 360000 # 100 hrs
+
+- type: loadout
+  id: CaptainDuffelWhite
+  equipment:
+    back: ClothingBackpackDuffelWhiteCaptain

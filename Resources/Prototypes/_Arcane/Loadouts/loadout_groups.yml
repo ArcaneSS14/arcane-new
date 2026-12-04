@@ -398,13 +398,18 @@
 - type: loadoutGroup
   id: ChiefMedicalOfficerEyes
   name: loadout-group-ChiefMedicalOfficerEyes
-  minLimit: 0
+  minLimit: 1
+  maxLimit: 1
   loadouts:
-  - Eyepatch
-  - EyepatchFlipped
-  - CheapSunglasses
-  - Glasses
-  - GlassesJamjar
-  - GlassesJensen
   - ChiefMedicalOfficerEyesGlasses
   - ChiefMedicalOfficerEyesVisor
+
+# Engineering
+- type: loadoutGroup
+  id: StationEngineerEyes
+  name: loadout-group-station-engineer-eyes
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - StationEngineerEyesMeson
+  - StationEngineerEyesWelding
