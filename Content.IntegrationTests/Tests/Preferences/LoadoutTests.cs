@@ -157,15 +157,20 @@ public sealed class LoadoutTests : GameTest
 
             var selected = new RoleLoadout("JobBartender");
             selected.SelectedLoadouts["BartenderJumpsuit"] = [new Loadout { Prototype = "BartenderPatron" }];
-            var profile = new HumanoidCharacterProfile().WithLoadout(selected);
-            var staleProfile = profile.WithLoadout(selected);
+            HumanoidCharacterProfile staleProfile = null!;
             Task saved = Task.CompletedTask;
-            await Server.WaitPost(() => saved = preferences.SetProfile(session.UserId, 0, profile));
+            await Server.WaitPost(() =>
+            {
+                var current = preferences.GetValidatedSelectedCharacter(session);
+                var edited = current.WithLoadout(selected);
+                staleProfile = current.WithLoadout(selected);
+                saved = preferences.SetProfile(session.UserId, 0, edited);
+            });
             await saved;
 
             void CheckSpawn(bool sponsorExpected)
             {
-                var current = preferences.GetPreferences(session.UserId).SelectedCharacter;
+                var current = preferences.GetValidatedSelectedCharacter(session);
                 var mob = SEntMan.System<StationSpawningSystem>().SpawnPlayerMob(testMap.GridCoords,
                     job: "Bartender", current, station: null);
                 try
