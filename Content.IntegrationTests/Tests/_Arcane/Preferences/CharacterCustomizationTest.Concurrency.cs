@@ -193,7 +193,7 @@ public sealed partial class CharacterCustomizationTest
         Assert.That(password, Is.Not.Null.And.Not.Empty);
         var connection = new NpgsqlConnectionStringBuilder
         {
-            Host = "127.0.0.1", Port = 15432, Database = database, Username = "postgres", Password = password,
+            Host = "127.0.0.1", Port = PostgresFixturePort, Database = database, Username = PostgresFixtureUser, Password = password,
         };
         var cfg = Server.ResolveDependency<IConfigurationManager>();
         var serialization = Server.ResolveDependency<ISerializationManager>();

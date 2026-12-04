@@ -27,6 +27,11 @@ public sealed partial class CharacterCustomizationTest : GameTest
 {
     private static readonly ProtoId<SpeciesPrototype> Reptilian = "Reptilian";
 
+    private static int PostgresFixturePort =>
+        int.TryParse(Environment.GetEnvironmentVariable("ARCANE_DB_TEST_PORT"), out var port) ? port : 15432;
+    private static string PostgresFixtureUser =>
+        Environment.GetEnvironmentVariable("ARCANE_DB_TEST_USERNAME") ?? "postgres";
+
     [Test]
     [Explicit("Uses the local temporary PostgreSQL compatibility stand.")]
     public async Task SharedPostgresProfileRoundTrip()
@@ -39,9 +44,9 @@ public sealed partial class CharacterCustomizationTest : GameTest
         var connection = new NpgsqlConnectionStringBuilder
         {
             Host = "127.0.0.1",
-            Port = 15432,
+            Port = PostgresFixturePort,
             Database = database,
-            Username = "postgres",
+            Username = PostgresFixtureUser,
             Password = password,
         };
         var server = Pair.Server;
@@ -195,7 +200,7 @@ public sealed partial class CharacterCustomizationTest : GameTest
         Assert.That(mode, Is.EqualTo("write").Or.EqualTo("read"));
         var connection = new NpgsqlConnectionStringBuilder
         {
-            Host = "127.0.0.1", Port = 15432, Database = database, Username = "postgres",
+            Host = "127.0.0.1", Port = PostgresFixturePort, Database = database, Username = PostgresFixtureUser,
             Password = Environment.GetEnvironmentVariable("ARCANE_DB_TEST_PASSWORD"),
         };
         var cfg = Server.ResolveDependency<IConfigurationManager>();
