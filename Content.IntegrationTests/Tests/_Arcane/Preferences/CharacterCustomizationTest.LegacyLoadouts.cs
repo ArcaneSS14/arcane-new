@@ -14,12 +14,12 @@ namespace Content.IntegrationTests.Tests._Arcane.Preferences;
 
 public sealed partial class CharacterCustomizationTest
 {
-    [TestCase("FixtureRemovedFootwear")]
-    [TestCase("CommonSatchel")]
-    public async Task LegacyLoadoutKeepsValidChoiceAndPreservesHiddenRow(string unavailable)
+    [TestCase("JobPassenger", "PassengerShoes", "FixtureRemovedFootwear", "WinterBoots", "BlackShoes")]
+    [TestCase("JobPassenger", "PassengerShoes", "CommonSatchel", "WinterBoots", "BlackShoes")]
+    [TestCase("JobCaptain", "CaptainNeck", "CloakSolemnCapPatron", "CaptainMantle", "CaptainCloak")]
+    public async Task LegacyLoadoutKeepsValidChoiceAndPreservesHiddenRow(
+        string role, string group, string unavailable, string initialChoice, string replacement)
     {
-        const string role = "JobPassenger";
-        const string group = "PassengerShoes";
         var server = Pair.Server;
         var cfg = server.ResolveDependency<IConfigurationManager>();
         var serialization = server.ResolveDependency<ISerializationManager>();
@@ -36,7 +36,7 @@ public sealed partial class CharacterCustomizationTest
             await server.WaitAssertion(() =>
             {
                 var oldLoadout = new RoleLoadout(role);
-                oldLoadout.SelectedLoadouts[group] = [new() { Prototype = unavailable }, new() { Prototype = "WinterBoots" }];
+                oldLoadout.SelectedLoadouts[group] = [new() { Prototype = unavailable }, new() { Prototype = initialChoice }];
                 seed = new HumanoidCharacterProfile().WithLoadout(oldLoadout);
             });
             await db.InitPrefsAsync(user, seed);
@@ -45,23 +45,27 @@ public sealed partial class CharacterCustomizationTest
             HumanoidCharacterProfile proposal = null;
             await server.WaitAssertion(() =>
             {
-                var presented = manager.ConvertProfiles(stored);
+                var canonical = manager.ConvertProfiles(stored);
+                var presented = canonical.Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection);
                 Assert.That(presented.Loadouts[role].SelectedLoadouts[group].Select(item => item.Prototype.Id),
-                    Is.EqualTo(new[] { "WinterBoots" }));
-                baseline = db.CreateProfileEditBaseline(stored, presented, presented, 0);
+                    Is.EqualTo(new[] { initialChoice }));
+                baseline = db.CreateProfileEditBaseline(stored, presented, canonical, 0);
                 var edited = new RoleLoadout(role);
-                edited.SelectedLoadouts[group] = [new() { Prototype = "BlackShoes" }];
+                edited.SelectedLoadouts[group] = [new() { Prototype = replacement }];
                 proposal = presented.WithLoadout(edited);
             });
             Assert.That(await db.TrySaveCharacterSlotAsync(user, proposal, 0, baseline, manager.ConvertProfiles),
                 Is.EqualTo(ProfileSaveOutcome.Saved));
 
             var reread = (await db.GetPlayerPreferencesAsync(user))!.Profiles.Single();
-            Assert.That(reread.Loadouts.Single().Groups.Single().Loadouts.Select(item => item.LoadoutName),
-                Is.EquivalentTo(new[] { unavailable, "BlackShoes" }));
+            Assert.That(reread.Loadouts.Single(row => row.RoleName == role).Groups.Single(row => row.GroupName == group)
+                .Loadouts.Select(item => item.LoadoutName), Is.EquivalentTo(new[] { unavailable, replacement }));
             await server.WaitAssertion(() =>
-                Assert.That(manager.ConvertProfiles(reread).Loadouts[role].SelectedLoadouts[group].Select(item => item.Prototype.Id),
-                    Is.EqualTo(new[] { "BlackShoes" })));
+            {
+                var presented = manager.ConvertProfiles(reread).Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection);
+                Assert.That(presented.Loadouts[role].SelectedLoadouts[group].Select(item => item.Prototype.Id),
+                    Is.EqualTo(new[] { replacement }));
+            });
         }
         finally
         {

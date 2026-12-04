@@ -195,7 +195,6 @@ namespace Content.Server.Preferences.Managers
                             Prototype = profLoadout.LoadoutName,
                         });
                     }
-                    FilterOverflowingStoredLoadouts(group, groupLoadouts); // Arcane
                 }
 
                 loadouts[role.RoleName] = loadout;

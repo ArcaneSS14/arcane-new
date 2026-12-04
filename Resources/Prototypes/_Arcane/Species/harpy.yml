@@ -4,6 +4,7 @@
   id: Harpy
   name: species-name-harpy
   roundStart: true
+  customName: true
   prototype: MobHarpy
   dollPrototype: MobHarpyDummy
   skinColoration: HumanToned

@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Linq;
 using System.Text.Json;
 using Content.IntegrationTests.Fixtures;
@@ -138,4 +137,3 @@ public sealed class SharedBodyMarkingsCompatibilityTest : GameTest
         return profile;
     }
 }
-// Arcane-End

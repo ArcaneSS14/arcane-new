@@ -63,7 +63,6 @@ namespace Content.Shared.Humanoid
                     break;
                 case HumanoidVisualLayers.Chest:
                     yield return HumanoidVisualLayers.Chest;
-                    yield return HumanoidVisualLayers.Groin; // Arcane
                     yield return HumanoidVisualLayers.Tail;
                     yield return HumanoidVisualLayers.Wings; // Goob
                     break;

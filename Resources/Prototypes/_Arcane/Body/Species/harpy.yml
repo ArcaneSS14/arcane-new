@@ -233,8 +233,6 @@
   name: harpy lungs
   description: Avian lungs that move air continuously through a system of air sacs.
   components:
-  - type: Sprite
-    sprite: _Arcane/Mobs/Species/Harpy/organs.rsi
   - type: Metabolizer
     updateInterval: 2
     maxReagents: 14

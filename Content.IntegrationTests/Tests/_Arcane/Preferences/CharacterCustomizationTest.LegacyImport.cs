@@ -1,12 +1,25 @@
 using System.IO;
 using System.Linq;
 using System.Text;
+using Content.Arcane.Common.Preferences;
 using Content.Shared.Preferences;
 
 namespace Content.IntegrationTests.Tests._Arcane.Preferences;
 
 public sealed partial class CharacterCustomizationTest
 {
+    [Test]
+    public async Task HarpyProfileKeepsItsCustomSpeciesName()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Harpy")
+                .WithCustomization(new CharacterCustomization { CustomSpeciesName = "Fixture Songbird" });
+            var validated = profile.Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection);
+            Assert.That(validated.Customization.CustomSpeciesName, Is.EqualTo("Fixture Songbird"));
+        });
+    }
+
     [TestCase("Human", false, "WhiteCane")]
     [TestCase("RemovedForkSpecies", false, "WhiteCane")]
     [TestCase("Human", true, "OffsetCane")]

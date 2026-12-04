@@ -2,8 +2,10 @@
 
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
-using Content.Shared.Body; // Arcane
-using Robust.Shared.Prototypes; // Arcane
+// Arcane-Start
+using Content.Shared.Body;
+using Robust.Shared.Prototypes;
+// Arcane-End
 
 namespace Content.Client.Humanoid;
 

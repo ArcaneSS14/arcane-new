@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Text.Json;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Database;
@@ -151,4 +150,3 @@ public sealed class SharedHairCompatibilityTest : GameTest
             """),
     };
 }
-// Arcane-End

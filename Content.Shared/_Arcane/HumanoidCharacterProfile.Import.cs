@@ -20,15 +20,6 @@ public sealed partial class HumanoidCharacterProfile
                 RestoreImportedLoadoutGroup(loadout, role, prototypes, "ScientistEnvirohelm", "RoboticistEnvirohelm");
                 RestoreImportedLoadoutGroup(loadout, role, prototypes, "ScientistEnvirosuit", "RoboticistEnvirosuit");
             }
-
-            foreach (var (groupId, items) in loadout.SelectedLoadouts)
-            {
-                if (items.Count < 2 || groupId.Id == "Inventory" || !prototypes.TryIndex(groupId, out var group)
-                    || group.MaxLimit <= 0 || items.Count <= group.MaxLimit)
-                    continue;
-
-                items.RemoveAll(item => !group.Loadouts.Contains(item.Prototype) || !prototypes.HasIndex(item.Prototype));
-            }
         }
     }
 
