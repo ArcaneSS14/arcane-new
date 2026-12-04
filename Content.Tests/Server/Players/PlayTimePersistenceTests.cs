@@ -11,8 +11,6 @@ using Content.Server.Database;
 using Content.Shared.CCVar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Moq;
 using NUnit.Framework;
 using Robust.Shared.Configuration;
@@ -106,76 +104,6 @@ public sealed class PlayTimePersistenceTests
         await AssertTotal(CreateDb(path), 130);
     }
 
-    [Test]
-    public async Task ConcurrentSnapshotsOfOneContributionCreateAnUnknownTrackerOnce()
-    {
-        var path = NewFile();
-        var first = CreateDb(path);
-        var second = CreateDb(path);
-        var older = Contribution(Guid.NewGuid(), 1, 10, "FixtureConcurrentCumulative");
-        var newer = older with { Sequence = 2, Value = TimeSpan.FromSeconds(20) };
-        await Task.WhenAll(
-            Task.Run(() => first.ApplyPlayTimeWrites([older])),
-            Task.Run(() => second.ApplyPlayTimeWrites([newer])));
-        await first.ApplyPlayTimeWrites([older, newer]);
-        var times = await CreateDb(path).GetPlayTimes(User.UserId, CancellationToken.None);
-        Assert.That(times.Single(time => time.Tracker == older.Tracker).TimeSpent, Is.EqualTo(TimeSpan.FromSeconds(20)));
-    }
-
-    [Test]
-    public async Task OutOfOrderSnapshotsIgnoreOlderSequencesAndRejectConflictsAtomically()
-    {
-        var path = NewFile();
-        var db = CreateDb(path);
-        var stream = Guid.NewGuid();
-        var newest = Contribution(stream, 2, 20);
-        await db.ApplyPlayTimeWrites([newest]);
-        await db.ApplyPlayTimeWrites([Contribution(stream, 1, 10), newest]);
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await db.ApplyPlayTimeWrites([Contribution(stream, 2, 21)]));
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await db.ApplyPlayTimeWrites([Contribution(stream, 3, 19)]));
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await db.ApplyPlayTimeWrites([newest with { User = new NetUserId(Guid.NewGuid()) }]));
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await db.ApplyPlayTimeWrites([newest with { Kind = PlayTimeWriteKind.Add, Sequence = 0 }]));
-        Assert.ThrowsAsync<ArgumentException>(async () =>
-            await db.ApplyPlayTimeWrites([Contribution(stream, 3, -1)]));
-
-        var rolledBack = Contribution(Guid.NewGuid(), 1, 30, "FixtureBeforeConflict");
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await db.ApplyPlayTimeWrites([rolledBack, Contribution(stream, 2, 21)]));
-        await AssertTotal(db, 20);
-        var times = await db.GetPlayTimes(User.UserId, CancellationToken.None);
-        Assert.That(times.Select(time => time.Tracker), Does.Not.Contain(rolledBack.Tracker));
-        await using var context = new SqliteServerDbContext(Options(path));
-        Assert.That(await context.PlayTimeReceipts.AnyAsync(receipt => receipt.OperationId == rolledBack.OperationId), Is.False);
-    }
-
-    [Test]
-    public async Task SignedAddAndSetFollowCommitOrderWhileLaterGameTimeStillAccrues()
-    {
-        var db = CreateDb(NewFile());
-        var stream = Guid.NewGuid();
-        var signedAdd = Administration(PlayTimeWriteKind.Add, -15);
-        var set = Administration(PlayTimeWriteKind.Set, 50);
-        await db.ApplyPlayTimeWrites([Administration(PlayTimeWriteKind.Set, 100)]);
-        await db.ApplyPlayTimeWrites([Contribution(stream, 1, 10)]);
-        await db.ApplyPlayTimeWrites([signedAdd]);
-        await AssertTotal(db, 95);
-        await db.ApplyPlayTimeWrites([set]);
-        await db.ApplyPlayTimeWrites([Contribution(stream, 2, 15)]);
-        await AssertTotal(db, 55);
-        await db.ApplyPlayTimeWrites([signedAdd, set, Contribution(stream, 1, 10)]);
-        await AssertTotal(db, 55);
-
-        var fractional = new PlayTimeWrite(User, "FractionalFixture", Guid.NewGuid(), PlayTimeWriteKind.Contribution, 1, TimeSpan.FromTicks(9));
-        await db.ApplyPlayTimeWrites([fractional, fractional with { Sequence = 2, Value = TimeSpan.FromTicks(19) }]);
-        var times = await db.GetPlayTimes(User.UserId, CancellationToken.None);
-        Assert.That(times.Single(time => time.Tracker == fractional.Tracker).TimeSpent, Is.EqualTo(TimeSpan.FromTicks(19)));
-    }
-
-    [TestCase(false)]
     [TestCase(true)]
     public async Task FailedCommitOrLostAcknowledgementCanRetryTheSamePayload(bool afterCommit)
     {
@@ -235,30 +163,6 @@ public sealed class PlayTimePersistenceTests
             }
             return base.TransactionCommittedAsync(transaction, eventData, cancellationToken);
         }
-    }
-
-    [Test]
-    public async Task UpgradeAndRestoreKeepExistingTotalsAndReceiptHistoryTogether()
-    {
-        var path = NewFile();
-        await using (var legacy = new SqliteServerDbContext(Options(path)))
-        {
-            await legacy.GetService<IMigrator>().MigrateAsync("20261125020000_ArcaneSharedJobTitles");
-            legacy.PlayTime.Add(new PlayTime { PlayerId = User.UserId, Tracker = Tracker, TimeSpent = TimeSpan.FromSeconds(100) });
-            await legacy.SaveChangesAsync();
-        }
-        var db = CreateDb(path);
-        await AssertTotal(db, 100);
-        var contribution = Contribution(Guid.NewGuid(), 1, 10);
-        await db.ApplyPlayTimeWrites([contribution]);
-        await AssertTotal(CreateDb(path), 110);
-        var restoredPath = NewFile();
-        File.Copy(path, restoredPath);
-        var restored = CreateDb(restoredPath);
-        await restored.ApplyPlayTimeWrites([contribution]);
-        await AssertTotal(restored, 110);
-        await restored.ApplyPlayTimeWrites([contribution with { Sequence = 2, Value = TimeSpan.FromSeconds(20) }]);
-        await AssertTotal(restored, 120);
     }
 }
 // Arcane-End

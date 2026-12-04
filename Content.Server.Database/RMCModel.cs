@@ -91,7 +91,7 @@ public sealed class RMCPatron
 
     public Player Player { get; set; } = default!;
 
-    public int? TierId { get; set; } // Arcane-Edit: Legacy preference rows need not belong to an active tier.
+    public int? TierId { get; set; } // Arcane-Edit: int TierId > int? TierId
 
     public RMCPatronTier? Tier { get; set; } // Arcane-Edit
     public int? GhostColor { get; set; } = default!;

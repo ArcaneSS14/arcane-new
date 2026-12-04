@@ -9,8 +9,6 @@ using Content.Server.EUI;
 using Content.Shared.Administration;
 using Content.Shared.Eui;
 // Arcane-Start
-// Arcane-End
-// Arcane-Start
 using Content.Server.Players.PlayTimeTracking;
 using System.Threading.Tasks;
 // Arcane-End
@@ -80,7 +78,7 @@ public sealed partial class TimeTransferPanelEui : BaseEui
 
     private async Task ChangeTimeAsync(NetUserId userId, List<TimeTransferData> timeData, bool overwrite)
     {
-        // Permissions can change while the player lookup is awaiting the database.
+        // Recheck moderator access after the awaited player lookup.
         if (!_adminMan.HasAdminFlag(Player, AdminFlags.Moderator))
         {
             _sawmill.Warning($"{Player.Name} ({Player.UserId} tried to add roles time without moderator flag)");

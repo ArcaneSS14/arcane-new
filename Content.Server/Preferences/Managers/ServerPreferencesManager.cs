@@ -146,7 +146,7 @@ namespace Content.Server.Preferences.Managers
 
             if (profile.OrganMarkings?.RootElement is { } element)
             {
-                var data = StoredOrganMarkings.ReadKnownLayers(element); // Arcane-Edit: preserve compatibility with newer stored layers.
+                var data = StoredOrganMarkings.ReadKnownLayers(element); // Arcane-Edit: deserialize all layers > deserialize only known layers
                 markings = _serialization
                     .Read<Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>>(
                         data,
@@ -245,13 +245,15 @@ namespace Content.Server.Preferences.Managers
                 })
                 .WithCustomization(CharacterCustomizationDb.Read(profile))
                 .WithErpPreference(Enum.IsDefined((ErpPreference) profile.ErpPreference) ? (ErpPreference) profile.ErpPreference : ErpPreference.No)
+                // Arcane-End
+                // Arcane-Edit-Start: use a sex-specific default voice and the latest title row per job
                 .WithTtsVoice(string.IsNullOrEmpty(profile.TtsVoice)
                     ? HumanoidCharacterProfile.DefaultSexTtsVoice.GetValueOrDefault(sex, HumanoidCharacterProfile.DefaultTtsVoice)
                     : profile.TtsVoice)
                 .WithJobAltTitles(profile.AltTitles.GroupBy(title => title.RoleName)
                     .ToDictionary(group => new ProtoId<JobPrototype>(group.Key),
-                        group => new ProtoId<JobAlternateTitlePrototype>(group.OrderByDescending(title => title.Id).First().AlternateTitle))); // Arcane-Edit: JSON titles > latest shared title row per role
-                // Arcane-End
+                        group => new ProtoId<JobAlternateTitlePrototype>(group.OrderByDescending(title => title.Id).First().AlternateTitle)));
+                // Arcane-Edit-End
         }
 
         private async void HandleSelectCharacterMessage(MsgSelectCharacter message)
@@ -296,7 +298,7 @@ namespace Content.Server.Preferences.Managers
                 _sawmill.Error($"User {userId} sent a {nameof(MsgUpdateCharacter)} with a null profile in slot {message.Slot}.");
             else
             {
-                await SetProfileWithBaselineAsync(userId, message.Slot, message.Profile, message.BaselineToken); // Arcane-Edit: pass editor baseline
+                await SetProfileWithBaselineAsync(userId, message.Slot, message.Profile, message.BaselineToken); // Arcane-Edit: SetProfile > SetProfileWithBaselineAsync with the editor token
                 _afkManager.PlayerDidAction(message.MsgChannel);
             }
         }
@@ -417,7 +419,7 @@ namespace Content.Server.Preferences.Managers
 
             prefsData.PrefsLoaded = true;
 
-            SendEditorPreferences(session, prefsData); // Arcane-Edit: send matching baseline tokens
+            SendEditorPreferences(session, prefsData); // Arcane-Edit: preferences message > preferences and matching baseline tokens
         }
 
         public void OnClientDisconnected(ICommonSession session)

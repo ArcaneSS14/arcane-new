@@ -794,7 +794,7 @@ namespace Content.Shared.Preferences
             var extendedFlavor = ExtendedFlavor.Validated(configManager);
             // Arcane-Edit-End
 
-            var appearance = HumanoidCharacterAppearance.EnsureValid(Appearance, Species, sex, sponsorPrototypes); // Arcane-Edit: validate appearance against the normalized sex
+            var appearance = HumanoidCharacterAppearance.EnsureValid(Appearance, Species, sex, sponsorPrototypes); // Arcane-Edit: Sex > normalized sex
 
             var prefsUnavailableMode = PreferenceUnavailable switch
             {
@@ -1073,9 +1073,7 @@ namespace Content.Shared.Preferences
             }
 
             var collection = IoCManager.Instance;
-            // Arcane-Start
-            profile.FlavorText ??= string.Empty;
-            // Arcane-End
+            profile.FlavorText ??= string.Empty; // Arcane
             profile.EnsureValid(session, collection!, SponsorPrototypes.Get(session, collection)); // Arcane-Edit: Resolve sponsor prototypes on import
             return profile;
         }

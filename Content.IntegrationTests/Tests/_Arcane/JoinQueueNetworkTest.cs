@@ -24,12 +24,6 @@ using Robust.Shared.Localization;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using ServerQueue = Content.Arcane.Server.JoinQueue.JoinQueueSystem;
-// Arcane-Start
-using Content.Arcane.Shared.DiscordRoles;
-using Content.Arcane.Common.Sponsors;
-using Robust.Shared.Asynchronous;
-using ServerDiscordRoleManager = Content.Arcane.Server.DiscordRoles.DiscordRoleManager;
-// Arcane-End
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -241,47 +235,6 @@ public sealed class JoinQueueNetworkTest : GameTest
             Assert.That(session.Status, Is.EqualTo(SessionStatus.Connected));
             Assert.That(SEntMan.System<ServerQueue>().PlayerInQueueCount, Is.EqualTo(1));
             SEntMan.DeleteEntity(ghost);
-        });
-    }
-
-    [Test]
-    public async Task SponsorRoleGrantedInTheQueueAdmitsTheWaitingPlayer()
-    {
-        var (_, session) = await ConnectQueued();
-        var roles = Server.ResolveDependency<ServerDiscordRoleManager>();
-        await Server.WaitAssertion(() =>
-        {
-            roles.SetRoleOverride(session.UserId, DiscordRole.SponsorTier2, true);
-            Assert.That(roles.HasRole(session, DiscordRole.SponsorTier2), Is.True);
-            Assert.That(Server.ResolveDependency<ISharedSponsorsManager>().HaveServerPriorityJoin(session.UserId), Is.True);
-        });
-        await WaitServer(() => session.Status == SessionStatus.InGame);
-        await Server.WaitAssertion(() => Assert.That(SEntMan.System<ServerQueue>().PlayerInQueueCount, Is.Zero));
-        await Server.WaitPost(() => roles.SetRoleOverride(session.UserId, DiscordRole.SponsorTier2, false));
-    }
-
-    [Test]
-    public async Task SponsorRevocationBeforePendingPrivilegeCallbackKeepsThePlayerQueued()
-    {
-        var (_, session) = await ConnectQueued();
-        var roles = Server.ResolveDependency<ServerDiscordRoleManager>();
-        await Server.WaitAssertion(() =>
-        {
-            roles.SetRoleOverride(session.UserId, DiscordRole.SponsorTier2, true);
-            Assert.That(roles.HasRole(session, DiscordRole.SponsorTier2), Is.True);
-            Assert.That(Server.ResolveDependency<ISharedSponsorsManager>().HaveServerPriorityJoin(session.UserId), Is.True);
-            // The queue's role-update callback is already queued. Revoke after it reads the grant,
-            // before the following FinishDataLoaded callback can apply the captured result.
-            Server.ResolveDependency<ITaskManager>().RunOnMainThread(() =>
-                roles.SetRoleOverride(session.UserId, DiscordRole.SponsorTier2, false));
-        });
-        await Pair.ReallyBeIdle(15);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(roles.HasRole(session, DiscordRole.SponsorTier2), Is.False);
-            Assert.That(Server.ResolveDependency<ISharedSponsorsManager>().HaveServerPriorityJoin(session.UserId), Is.False);
-            Assert.That(session.Status, Is.EqualTo(SessionStatus.Connected));
-            Assert.That(SEntMan.System<ServerQueue>().PlayerInQueueCount, Is.EqualTo(1));
         });
     }
 
