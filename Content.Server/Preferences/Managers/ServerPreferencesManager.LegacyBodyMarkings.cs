@@ -45,9 +45,7 @@ public sealed partial class ServerPreferencesManager
             legacy.Add(marking);
         }
 
-        var expectedOrgans = _marking.GetMarkingData(species)
-            .SelectMany(pair => pair.Value.Layers.Select(layer => (layer, pair.Key)))
-            .ToDictionary(pair => pair.layer, pair => pair.Key);
+        var expectedOrgans = _marking.GetLegacyMarkingOrgans(species);
         var entries = new List<LegacyBodyEntry>();
         foreach (var (organ, layers) in organs)
         foreach (var (layer, markings) in layers)
