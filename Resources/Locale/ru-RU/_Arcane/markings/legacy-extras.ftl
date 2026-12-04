@@ -1,0 +1,11 @@
+marking-dogEars = Собачьи уши
+marking-dogEarsWag = Собачьи уши (Виляющие)
+marking-dogTail = Собачий хвост
+marking-dogTailWag = Собачий хвост (Виляющий)
+marking-LizardHornsEasternDragon = Драконьи рога
+marking-LizardHornsEasternDragon-dragon-antlers-left = Левый рог
+marking-LizardHornsEasternDragon-dragon-antlers-right = Правый рог
+marking-GoblinTusksSmall = Маленькие клыки
+marking-GoblinTusksSmall-goblin_tusks_small = Основной
+marking-GoblinTusksBig = Длинные клыки
+marking-GoblinTusksBig-goblin_tusks_big = Основной
