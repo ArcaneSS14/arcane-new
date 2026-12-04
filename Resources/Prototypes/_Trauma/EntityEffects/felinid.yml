@@ -10,6 +10,10 @@
     blacklist:
       components:
       - Felinid
+      # Arcane-Start: Preserve the native Felinid organ layout on mutagen.
+      tags:
+      - NativeFelinid
+      # Arcane-End
   effects:
   - !type:RelayOrgan
     category: Ears
