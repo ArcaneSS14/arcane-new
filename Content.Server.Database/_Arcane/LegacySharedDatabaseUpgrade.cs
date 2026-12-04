@@ -1,6 +1,7 @@
 // Arcane-Start
 using System;
 using System.Data;
+using System.Data.Common;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -89,7 +90,7 @@ public static class LegacySharedDatabaseUpgrade
             // this marker without its subsequent compatibility migrations.
             var restoreLegacy = !applied.Contains(PortMigration);
             if (restoreLegacy)
-                await context.Database.ExecuteSqlRawAsync(ReadSql("LegacySharedDatabasePrepare.sql"));
+                await ExecuteMigrationSqlAsync(connection, transaction.GetDbTransaction(), ReadSql("LegacySharedDatabasePrepare.sql"));
 
             var migrator = context.GetService<IMigrator>();
             var previous = Migration.InitialDatabase;
@@ -98,12 +99,12 @@ public static class LegacySharedDatabaseUpgrade
                 if (!applied.Contains(migration))
                 {
                     var sql = migrator.GenerateScript(previous, migration, MigrationsSqlGenerationOptions.NoTransactions);
-                    await context.Database.ExecuteSqlRawAsync(sql);
+                    await ExecuteMigrationSqlAsync(connection, transaction.GetDbTransaction(), sql);
                 }
 
                 previous = migration;
                 if (restoreLegacy && migration == PortMigration)
-                    await context.Database.ExecuteSqlRawAsync(ReadSql("LegacySharedDatabaseRestore.sql"));
+                    await ExecuteMigrationSqlAsync(connection, transaction.GetDbTransaction(), ReadSql("LegacySharedDatabaseRestore.sql"));
             }
 
             var completed = (await context.Database.GetAppliedMigrationsAsync()).ToHashSet();
@@ -116,6 +117,16 @@ public static class LegacySharedDatabaseUpgrade
         {
             await context.Database.CloseConnectionAsync();
         }
+    }
+
+    private static async Task ExecuteMigrationSqlAsync(DbConnection connection, DbTransaction transaction, string sql)
+    {
+        // Generated SQL can contain JSON literals. Execute it verbatim instead of
+        // passing it through EF's composite-format placeholder parser.
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
     }
 
     private static string ReadSql(string name)
