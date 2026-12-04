@@ -389,8 +389,7 @@ public sealed partial class MarkingManager
             return ret;
         // </Trauma>
 
-        var data = GetMarkingData(species);
-        var layersToOrgans = data.SelectMany(kvp => kvp.Value.Layers.Select(layer => (layer, kvp.Key))).ToDictionary(pair => pair.layer, pair => pair.Key);
+        var layersToOrgans = GetLegacyMarkingOrgans(species); // Arcane-Edit: GetMarkingData(...).SelectMany(...) > GetLegacyMarkingOrgans(species)
 
         foreach (var marking in markings)
         {
@@ -410,6 +409,34 @@ public sealed partial class MarkingManager
 
         return ret;
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Maps each legacy layer to its organ. A dedicated visual organ takes precedence
+    /// over a fallback such as the torso's tail layer.
+    /// </summary>
+    public Dictionary<HumanoidVisualLayers, ProtoId<OrganCategoryPrototype>> GetLegacyMarkingOrgans(ProtoId<SpeciesPrototype> species)
+    {
+        var result = new Dictionary<HumanoidVisualLayers, ProtoId<OrganCategoryPrototype>>();
+        foreach (var (category, id) in GetOrgans(species))
+        {
+            if (!_prototype.TryIndex(id, out var prototype) ||
+                !prototype.TryComp<VisualOrganMarkingsComponent>(out var markings, _component))
+                continue;
+
+            prototype.TryComp<VisualOrganComponent>(out var visual, _component);
+            foreach (var layer in markings.MarkingData.Layers)
+            {
+                if (visual?.Layer is HumanoidVisualLayers ownLayer && ownLayer == layer)
+                    result[layer] = category;
+                else
+                    result.TryAdd(layer, category);
+            }
+        }
+
+        return result;
+    }
+    // Arcane-End
 
     /// <summary>
     /// Recursively compares two markings dictionaries for equality.
