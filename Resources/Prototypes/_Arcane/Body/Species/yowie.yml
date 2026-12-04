@@ -154,6 +154,12 @@
   - type: VisualOrganMarkings
     markingData:
       layers:
+      - Chest
+      - Overlay
+      - TailOverlay
+      - UndergarmentTop
+      - UndergarmentBottom
+      - Special
       - Groin
 
 - type: entity

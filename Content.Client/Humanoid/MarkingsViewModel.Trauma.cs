@@ -19,7 +19,9 @@ public sealed partial class MarkingsViewModel
     private List<Color>? GetPreviousColors(ProtoId<OrganCategoryPrototype> organ, HumanoidVisualLayers layer, MarkingPrototype marking) // Arcane-Edit: public layer lookup > private organ and layer lookup
     {
         // Arcane-Start
-        if (layer is not (HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair
+        var isFelinidEars = layer == HumanoidVisualLayers.HeadTop
+            && _organData.TryGetValue(organ, out var data) && data.Group.Id == "Felinid";
+        if (!isFelinidEars && layer is not (HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair
             or HumanoidVisualLayers.HairSpecial or HumanoidVisualLayers.FacialHairSpecial))
             return null;
         // Arcane-End

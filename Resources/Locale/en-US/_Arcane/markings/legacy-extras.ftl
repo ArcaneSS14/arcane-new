@@ -1,10 +1,10 @@
 marking-dogEars = Dog Ears
-marking-dogEarsWag = Dog Ears(Wagging)
+marking-dogEarsWag = Dog Ears (Wagging)
 marking-LizardHornsEasternDragon = Dragon antlers
 marking-LizardHornsEasternDragon-dragon-antlers-left = Left Horn
 marking-LizardHornsEasternDragon-dragon-antlers-right = Right Horn
 marking-dogTail = Dog Tail
-marking-dogTailWag = Dog Tail(Wagging)
+marking-dogTailWag = Dog Tail (Wagging)
 marking-GoblinTusksSmall = Small Tusks
 marking-GoblinTusksSmall-goblin_tusks_small = Small Tusks
 marking-GoblinTusksBig = Long Tusks

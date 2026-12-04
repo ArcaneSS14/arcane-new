@@ -154,7 +154,8 @@ public sealed partial class RoleLoadout : IEquatable<RoleLoadout>
             }
             // Arcane-End
 
-            // Arcane-Edit-Start: Retain the normal effect order for preferred choices, then fill any free slots.
+            // Arcane-Edit-Start: Retain the normal effect order for unique preferred choices, then fill any free slots.
+            var applied = new HashSet<ProtoId<LoadoutPrototype>>();
             for (var i = loadouts.Count - 1; i >= 0; i--)
             {
                 if (!TryApplyChoice(loadouts[i]))
@@ -170,11 +171,13 @@ public sealed partial class RoleLoadout : IEquatable<RoleLoadout>
 
             bool TryApplyChoice(Loadout choice)
             {
-                if (!protoManager.TryIndex(choice.Prototype, out var loadoutProto)
+                if (applied.Contains(choice.Prototype)
+                    || !protoManager.TryIndex(choice.Prototype, out var loadoutProto)
                     || !allowedLoadouts.Contains(choice.Prototype)
                     || !IsValid(profile, session, choice.Prototype, collection, out _))
                     return false;
 
+                applied.Add(choice.Prototype);
                 Apply(loadoutProto);
                 return true;
             }
