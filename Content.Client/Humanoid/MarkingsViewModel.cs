@@ -186,7 +186,7 @@ public sealed partial class MarkingsViewModel
     /// </summary>
     public event Action? OrganDataChanged;
 
-    private readonly Dictionary<(ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers, ProtoId<MarkingPrototype>), List<Color>> _previousColors = new(); // Arcane-Edit: scope remembered colors to the marking slot
+    private readonly Dictionary<(ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers, ProtoId<MarkingPrototype>), List<Color>> _previousColors = new(); // Arcane-Edit: marking ID > organ, layer and marking ID
 
     public MarkingsViewModel()
     {
@@ -396,7 +396,7 @@ public sealed partial class MarkingsViewModel
             return;
 
         markings[markingIdx] = markings[markingIdx].WithColorAt(colorIndex, color);
-        _previousLayerColors[(organ, layer)] = markings[markingIdx].MarkingColors.ToList(); // Arcane-Edit: Keep the layer color on the same organ when switching hairstyles.
+        _previousLayerColors[(organ, layer)] = markings[markingIdx].MarkingColors.ToList(); // Arcane-Edit: layer > organ and layer for cached colors
         MarkingsChanged?.Invoke(organ, layer);
     }
 

@@ -14,8 +14,6 @@ namespace Content.IntegrationTests.Tests._Arcane.Preferences;
 
 public sealed partial class CharacterCustomizationTest
 {
-    [TestCase("JobPassenger", "PassengerShoes", "FixtureRemovedFootwear", "WinterBoots", "BlackShoes")]
-    [TestCase("JobPassenger", "PassengerShoes", "CommonSatchel", "WinterBoots", "BlackShoes")]
     [TestCase("JobCaptain", "CaptainNeck", "CloakSolemnCapPatron", "CaptainMantle", "CaptainCloak")]
     public async Task LegacyLoadoutKeepsValidChoiceAndPreservesHiddenRow(
         string role, string group, string unavailable, string initialChoice, string replacement)

@@ -111,7 +111,7 @@ public abstract partial class ServerDbBase
         var messages = await db.DbContext.RMCPatronLobbyMessages
             .Include(p => p.Patron)
             .ThenInclude(p => p.Player)
-            .Where(p => p.Patron.Tier != null && p.Patron.Tier.LobbyMessage) // Arcane-Edit: ignore tierless preferences.
+            .Where(p => p.Patron.Tier != null && p.Patron.Tier.LobbyMessage) // Arcane-Edit: tier flag > non-null tier and tier flag
             .Where(p => !string.IsNullOrWhiteSpace(p.Message))
             .Select(p => new { p.Message, p.Patron.Player.LastSeenUserName })
             .Select(p => new ValueTuple<string, string>(p.Message, p.LastSeenUserName))
@@ -125,7 +125,7 @@ public abstract partial class ServerDbBase
         await using var db = await GetDb();
         var ntNames = await db.DbContext.RMCPatronRoundEndNTShoutouts
             .Include(p => p.Patron)
-            .Where(p => p.Patron.Tier != null && p.Patron.Tier.RoundEndShoutout) // Arcane-Edit: ignore tierless preferences.
+            .Where(p => p.Patron.Tier != null && p.Patron.Tier.RoundEndShoutout) // Arcane-Edit: tier flag > non-null tier and tier flag
             .Where(p => !string.IsNullOrWhiteSpace(p.Name))
             .Select(p => p.Name)
             .ToListAsync();

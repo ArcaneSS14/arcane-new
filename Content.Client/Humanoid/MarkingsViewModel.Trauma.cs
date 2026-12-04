@@ -14,9 +14,9 @@ namespace Content.Client.Humanoid;
 /// </summary>
 public sealed partial class MarkingsViewModel
 {
-    private readonly Dictionary<(ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers), List<Color>> _previousLayerColors = new(); // Arcane-Edit: separate organs
+    private readonly Dictionary<(ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers), List<Color>> _previousLayerColors = new(); // Arcane-Edit: layer key > organ and layer key
 
-    private List<Color>? GetPreviousColors(ProtoId<OrganCategoryPrototype> organ, HumanoidVisualLayers layer, MarkingPrototype marking) // Arcane-Edit: separate organs
+    private List<Color>? GetPreviousColors(ProtoId<OrganCategoryPrototype> organ, HumanoidVisualLayers layer, MarkingPrototype marking) // Arcane-Edit: public layer lookup > private organ and layer lookup
     {
         // Arcane-Start
         if (layer is not (HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair
@@ -24,7 +24,7 @@ public sealed partial class MarkingsViewModel
             return null;
         // Arcane-End
 
-        if (!_previousLayerColors.TryGetValue((organ, layer), out var colors)) // Arcane-Edit: separate organs
+        if (!_previousLayerColors.TryGetValue((organ, layer), out var colors)) // Arcane-Edit: layer lookup > organ and layer lookup
             return null;
 
         if (colors.Count != marking.Sprites.Count)

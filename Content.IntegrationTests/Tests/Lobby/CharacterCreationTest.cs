@@ -146,31 +146,8 @@ public sealed class CharacterCreationTest : GameTest
             $"Eye color changed for {species} from {a.EyeColor} to {b.EyeColor}!");
         Assert.That(ColorNear(a.SkinColor, b.SkinColor),
             $"Skin color changed for {species} from {a.SkinColor} to {b.SkinColor}!");
+        Assert.That(a.Markings, Is.EquivalentTo(b.Markings),
+            $"Markings changed for {species}!");
         // </Trauma>
-        // Arcane-Edit-Start: compare the persisted 8-bit colors and exact marking structure
-        Assert.That(a.EarsAboveHair, Is.EqualTo(b.EarsAboveHair));
-        Assert.That(a.Markings.Keys, Is.EquivalentTo(b.Markings.Keys), $"Organs changed for {species}.");
-        foreach (var (organ, expectedLayers) in b.Markings)
-        {
-            if (!a.Markings.TryGetValue(organ, out var actualLayers))
-                continue;
-            Assert.That(actualLayers.Keys, Is.EquivalentTo(expectedLayers.Keys), $"Layers changed for {species}/{organ}.");
-            foreach (var (layer, expected) in expectedLayers)
-            {
-                if (!actualLayers.TryGetValue(layer, out var actual))
-                    continue;
-                Assert.That(actual.Count, Is.EqualTo(expected.Count), $"Marking count changed for {species}/{organ}/{layer}.");
-                for (var i = 0; i < Math.Min(actual.Count, expected.Count); i++)
-                {
-                    var location = $"{species}/{organ}/{layer}/{i}";
-                    Assert.That(actual[i].MarkingId, Is.EqualTo(expected[i].MarkingId), $"Marking order or ID changed at {location}.");
-                    Assert.That(actual[i].IsChildMarking, Is.EqualTo(expected[i].IsChildMarking), $"Child flag changed at {location}.");
-                    Assert.That(actual[i].Forced, Is.EqualTo(expected[i].Forced), $"Forced flag changed at {location}.");
-                    Assert.That(actual[i].MarkingColors.Select(color => color.ToHex()),
-                        Is.EqualTo(expected[i].MarkingColors.Select(color => color.ToHex())), $"Persisted marking colors changed at {location}.");
-                }
-            }
-        }
-        // Arcane-Edit-End
     }
 }

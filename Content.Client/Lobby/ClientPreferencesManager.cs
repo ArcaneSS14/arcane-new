@@ -73,7 +73,7 @@ namespace Content.Client.Lobby
             var msg = new MsgUpdateCharacter
             {
                 Profile = profile,
-                Slot = slot, // Arcane-Edit: Slot = slot > Slot = slot,
+                Slot = slot, // Arcane-Edit: final field > followed by BaselineToken
                 BaselineToken = baselineToken ?? GetProfileSaveToken(slot) // Arcane
             };
             _netManager.ClientSendMessage(msg);
@@ -113,7 +113,7 @@ namespace Content.Client.Lobby
             // Arcane-End
             var msg = new MsgDeleteCharacter
             {
-                Slot = slot, // Arcane-Edit: Slot = slot > Slot = slot,
+                Slot = slot, // Arcane-Edit: final field > followed by BaselineToken
                 BaselineToken = baselineToken // Arcane
             };
             _netManager.ClientSendMessage(msg);
