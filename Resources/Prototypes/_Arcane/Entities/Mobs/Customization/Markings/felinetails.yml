@@ -1,7 +1,7 @@
 - type: marking
   id: Felinetailstripes
   bodyPart: Tail
-  groupWhitelist: [ Human ]
+  groupWhitelist: [ Human, Felinid ]
   coloring:
     default:
       type:
