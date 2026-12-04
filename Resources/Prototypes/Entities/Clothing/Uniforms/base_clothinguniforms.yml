@@ -26,6 +26,9 @@
     slots: [innerclothing]
     equipSound:
       path: /Audio/Items/jumpsuit_equip.ogg
+  # Underwear is worn under the jumpsuit (Orion #208)
+  - type: SlotBlock
+    slots: UNDERSHIRT, UNDERWEAR, PLUG # Arcane-Edit: UNDERSHIRT, UNDERWEAR > UNDERSHIRT, UNDERWEAR, PLUG
   - type: ToolRefinable
     refineResult:
     - id: MaterialCloth1
@@ -45,7 +48,7 @@
     - ClothMade
     - Recyclable
     - WhitelistChameleon
-    - Skirt # Goobstation
+    # - Skirt # Arcane-Edit: enabled on all uniforms > skirt bases only
 
 - type: entity
   abstract: true
@@ -55,6 +58,19 @@
   - type: Clothing
     slots: [innerclothing]
     femaleMask: UniformTop
+  # The underwear stays reachable but hidden under a skirt
+  - type: SlotBlock
+    slots: UNDERSHIRT, PLUG # Arcane-Edit: UNDERSHIRT > UNDERSHIRT, PLUG
+    hiddenSlots: UNDERWEAR # Arcane
+  # Arcane-Start
+  # Skirt tags belong to skirt bases
+  - type: Tag
+    tags:
+    - ClothMade
+    - Recyclable
+    - WhitelistChameleon
+    - Skirt
+  # Arcane-End
 
 
 - type: entity
@@ -83,6 +99,10 @@
   - type: Clothing
     slots: [innerclothing]
     femaleMask: UniformTop
+  # The underwear stays reachable but hidden under a skirt
+  - type: SlotBlock
+    slots: UNDERSHIRT, PLUG # Arcane-Edit: UNDERSHIRT > UNDERSHIRT, PLUG
+    hiddenSlots: UNDERWEAR # Arcane
   - type: Tag # Goob - add Skirt tag
     tags:
     - Skirt

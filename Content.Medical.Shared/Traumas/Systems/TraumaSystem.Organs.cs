@@ -41,6 +41,16 @@ public partial class TraumaSystem
             args.NewSeverity < args.OldSeverity)
             return;
 
+        // Arcane-Start: Some organs remain in place so their dead tissue can be treated.
+        if (args.NewSeverity == OrganSeverity.Destroyed)
+        {
+            var attempt = new OrganDestructionAttemptEvent(body, ent.Owner);
+            RaiseLocalEvent(args.Organ.Owner, ref attempt);
+            if (attempt.Cancelled)
+                return;
+        }
+        // Arcane-End
+
         _popup.PopupEntity(Loc.GetString($"popup-trauma-OrganDamage-{args.NewSeverity.ToString()}", ("part", ent)),
             body,
             body,
@@ -136,9 +146,11 @@ public partial class TraumaSystem
 
         if (ent.Comp.IntegrityModifiers.Count > 0)
             ent.Comp.OrganIntegrity = FixedPoint2.Clamp(ent.Comp.IntegrityModifiers
-                .Aggregate(FixedPoint2.Zero, (current, modifier) => current + modifier.Value),
+                .Aggregate(ent.Comp.IntegrityCap, (current, modifier) => current - modifier.Value),
                 0,
                 ent.Comp.IntegrityCap);
+        else
+            ent.Comp.OrganIntegrity = ent.Comp.IntegrityCap;
 
         if (oldIntegrity == ent.Comp.OrganIntegrity)
             return;

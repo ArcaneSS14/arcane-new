@@ -1,0 +1,7 @@
+- type: loadoutGroup
+  id: Trinkets
+  loadouts:
+  - Clothwrap
+  - PokerChipsBox
+  - CardBoxBlack
+  - CardBoxNanotrasen

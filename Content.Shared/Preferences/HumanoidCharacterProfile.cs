@@ -27,6 +27,8 @@ using Robust.Shared.Serialization;
 using Robust.Shared.Utility;
 using Robust.Shared;
 using YamlDotNet.RepresentationModel;
+using Content.Arcane.Common.Preferences; // Arcane
+using Content.Arcane.Common.Sponsors; // Arcane
 
 namespace Content.Shared.Preferences
 {
@@ -208,9 +210,12 @@ namespace Content.Shared.Preferences
                 other.Knowledge)
                 // </Trauma>
         {
-            // Arcane-Start: Preserve scale settings when profiles are copied
-            Scale = other.Scale;
-            // Arcane-End
+            Scale = other.Scale; // Arcane
+            ExtendedFlavor = other.ExtendedFlavor; // Arcane
+            Customization = other.Customization; // Arcane
+            ErpPreference = other.ErpPreference; // Arcane
+            TtsVoice = other.TtsVoice; // Arcane
+            JobAlternateTitles = new(other.JobAlternateTitles); // Arcane
         }
 
         /// <summary>
@@ -238,9 +243,7 @@ namespace Content.Shared.Preferences
                 Species = species.Value,
                 Sex = sex.Value,
                 Appearance = HumanoidCharacterAppearance.DefaultWithSpecies(species.Value, sex.Value),
-                // Arcane-Start: Use species-specific default scale
-                Scale = IoCManager.Resolve<IPrototypeManager>().Index(species.Value).DefaultScale,
-                // Arcane-End
+                Scale = IoCManager.Resolve<IPrototypeManager>().Index(species.Value).DefaultScale, // Arcane
             };
         }
 
@@ -400,6 +403,7 @@ namespace Content.Shared.Preferences
             profile.BarkVoice = (randomizeCfg & RandomizeCfg.Barks) != 0 ? RandomBark(prototypeManager, profile.Species) : baseProfile.BarkVoice;
             profile.Knowledge = new(baseProfile.Knowledge); // no random lol
             // </Trauma>
+            profile.TtsVoice = (randomizeCfg & RandomizeCfg.Barks) != 0 ? RandomTtsVoice(profile.Sex, prototypeManager, IoCManager.Resolve<IRobustRandom>()) : baseProfile.TtsVoice; // Arcane
 
             profile.Appearance = HumanoidCharacterAppearance.Random(speciesProto, profile.Sex, randomizeCfg, baseProfile.Appearance);
 
@@ -479,6 +483,7 @@ namespace Content.Shared.Preferences
             {
                 Species = species,
                 Scale = speciesPrototype.DefaultScale,
+                Customization = CustomizationWithoutSpeciesName(),
             };
             // Arcane-Edit-End
         }
@@ -671,9 +676,7 @@ namespace Content.Shared.Preferences
 
         public bool MemberwiseEquals(HumanoidCharacterProfile other)
         {
-            // Arcane-Start: Include scale in profile comparisons
-            if (Scale != other.Scale) return false;
-            // Arcane-End
+            if (Scale != other.Scale) return false; // Arcane
             if (Name != other.Name) return false;
             if (Age != other.Age) return false;
             if (Sex != other.Sex) return false;
@@ -691,10 +694,15 @@ namespace Content.Shared.Preferences
             if (!_traitPreferences.SequenceEqual(other._traitPreferences)) return false;
             if (!Loadouts.SequenceEqual(other.Loadouts)) return false;
             if (FlavorText != other.FlavorText) return false;
+            if (!ExtendedFlavor.Equals(other.ExtendedFlavor)) return false; // Arcane
+            if (!Customization.Equals(other.Customization)) return false; // Arcane
+            if (ErpPreference != other.ErpPreference) return false; // Arcane
+            if (TtsVoice != other.TtsVoice) return false; // Arcane
+            if (!AltTitlesEqual(other)) return false; // Arcane
             return Appearance.Equals(other.Appearance);
         }
 
-        public void EnsureValid(ICommonSession session, IDependencyCollection collection)
+        public void EnsureValid(ICommonSession session, IDependencyCollection collection, string[]? sponsorPrototypes = null) // Arcane-Edit: Added sponsorPrototypes
         {
             var configManager = collection.Resolve<IConfigurationManager>();
             var prototypeManager = collection.Resolve<IPrototypeManager>();
@@ -705,11 +713,20 @@ namespace Content.Shared.Preferences
                 speciesPrototype = prototypeManager.Index(Species);
             }
 
+            // Arcane-Start: Reset sponsor-only species for non-sponsors
+            if (speciesPrototype.SponsorOnly && (sponsorPrototypes == null || !sponsorPrototypes.Contains(Species.Id)))
+            {
+                Species = HumanoidCharacterProfile.DefaultSpecies;
+                speciesPrototype = prototypeManager.Index(Species);
+            }
+            // Arcane-End
+
             var sex = Sex switch
             {
                 Sex.Male => Sex.Male,
                 Sex.Female => Sex.Female,
                 Sex.Unsexed => Sex.Unsexed,
+                Sex.Futanari => Sex.Futanari, // Arcane
                 _ => Sex.Male // Invalid enum values.
             };
 
@@ -767,18 +784,13 @@ namespace Content.Shared.Preferences
             }
 
 
-            string flavortext;
+            // Arcane-Edit-Start: Keep basic formatting, the examine window renders it
             var maxFlavorTextLength = configManager.GetCVar(CCVars.MaxFlavorTextLength);
-            if (FlavorText.Length > maxFlavorTextLength)
-            {
-                flavortext = FormattedMessage.RemoveMarkupOrThrow(FlavorText)[..maxFlavorTextLength];
-            }
-            else
-            {
-                flavortext = FormattedMessage.RemoveMarkupOrThrow(FlavorText);
-            }
+            var flavortext = ExtendedFlavorText.ValidateText(FlavorText, maxFlavorTextLength);
+            var extendedFlavor = ExtendedFlavor.Validated(configManager);
+            // Arcane-Edit-End
 
-            var appearance = HumanoidCharacterAppearance.EnsureValid(Appearance, Species, Sex);
+            var appearance = HumanoidCharacterAppearance.EnsureValid(Appearance, Species, Sex, sponsorPrototypes); // Arcane-Edit: Added sponsorPrototypes
 
             var prefsUnavailableMode = PreferenceUnavailable switch
             {
@@ -826,9 +838,14 @@ namespace Content.Shared.Preferences
 
             Name = name;
             FlavorText = flavortext;
+            ExtendedFlavor = extendedFlavor; // Arcane
+            Customization = ValidatedCustomization(prototypeManager, configManager); // Arcane
             Age = age;
+            ErpPreference = ValidatedErpPreference(age); // Arcane
             Sex = sex;
             Voice = voice;
+            TtsVoice = ValidatedTtsVoice(prototypeManager, sex); // Arcane
+            JobAlternateTitles = ValidatedAltTitles(session, collection, prototypeManager, configManager); // Arcane
             Gender = gender;
             Appearance = appearance;
             SpawnPriority = spawnPriority;
@@ -912,10 +929,11 @@ namespace Content.Shared.Preferences
             return result;
         }
 
-        public HumanoidCharacterProfile Validated(ICommonSession session, IDependencyCollection collection)
+        public HumanoidCharacterProfile Validated(ICommonSession session, IDependencyCollection collection, string[]? sponsorPrototypes = null) // Arcane-Edit: Added sponsorPrototypes
         {
             var profile = new HumanoidCharacterProfile(this);
-            profile.EnsureValid(session, collection);
+            profile._loadouts = _loadouts.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()); // Arcane: Validation must not mutate saved selections
+            profile.EnsureValid(session, collection, sponsorPrototypes);
             return profile;
         }
 
@@ -948,10 +966,12 @@ namespace Content.Shared.Preferences
             hashCode.Add(_loadouts);
             hashCode.Add(Name);
             hashCode.Add(FlavorText);
+            hashCode.Add(ExtendedFlavor); // Arcane
+            hashCode.Add(Customization); // Arcane
+            hashCode.Add((int) ErpPreference); // Arcane
+            hashCode.Add(TtsVoice); // Arcane
             hashCode.Add(Species);
-            // Arcane-Start: Hash character scale settings
-            hashCode.Add(Scale);
-            // Arcane-End
+            hashCode.Add(Scale); // Arcane
             hashCode.Add(Age);
             hashCode.Add((int)Sex);
             hashCode.Add(Voice);
@@ -1049,7 +1069,7 @@ namespace Content.Shared.Preferences
             }
 
             var collection = IoCManager.Instance;
-            profile.EnsureValid(session, collection!);
+            profile.EnsureValid(session, collection!, SponsorPrototypes.Get(session, collection)); // Arcane-Edit: Resolve sponsor prototypes on import
             return profile;
         }
     }

@@ -13,6 +13,7 @@ using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.Humanoid; // Arcane
 
 namespace Content.Client.Body;
 
@@ -94,6 +95,8 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         {
             _displacement.EnsureDisplacementIsNotOnSprite((target, Comp<SpriteComponent>(target)), ent.Comp.Layer);
         }
+
+        RaiseLayersChanged(target); // Arcane
     }
 
     private void RemoveVisual(Entity<VisualOrganComponent> ent, EntityUid target)
@@ -108,6 +111,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         _sprite.LayerSetRsiState(target, index, RSI.StateId.Invalid);
 
         _displacement.EnsureDisplacementIsNotOnSprite((target, Comp<SpriteComponent>(target)), ent.Comp.Layer);
+        RaiseLayersChanged(target); // Arcane
     }
 
     private void OnMarkingsGotInserted(Entity<VisualOrganMarkingsComponent> ent, ref OrganGotInsertedEvent args)
@@ -263,11 +267,19 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     // TODO: fix this when LayerSetShader is moved out of component
                     target.Comp.LayerSetShader(index + i + 1 + numDisplacements, shader);
                 }
+                // Arcane-Start: Hair gradient
+                if (proto.BodyPart == HumanoidVisualLayers.Hair)
+                {
+                    var hairLayer = new HairMarkingLayerAppliedEvent(layerId, rsi);
+                    RaiseLocalEvent(target.Owner, ref hairLayer);
+                }
+                // Arcane-End
             }
 
             applied.Add(marking);
         }
         ent.Comp.AppliedMarkings = applied;
+        RaiseLayersChanged(target.Owner); // Arcane
     }
 
     private void RemoveMarkings(Entity<VisualOrganMarkingsComponent> ent, Entity<SpriteComponent?> target)
@@ -302,7 +314,17 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                 _sprite.RemoveLayer(target, index);
             }
         }
+
+        RaiseLayersChanged(target.Owner); // Arcane
     }
+
+    // Arcane-Start
+    private void RaiseLayersChanged(EntityUid body)
+    {
+        var ev = new VisualBodyLayersChangedEvent();
+        RaiseLocalEvent(body, ref ev);
+    }
+    // Arcane-End
 
     private void OnMarkingsChangedVisibility(Entity<VisualOrganMarkingsComponent> ent, ref BodyRelayedEvent<HumanoidLayerVisibilityChangedEvent> args)
     {

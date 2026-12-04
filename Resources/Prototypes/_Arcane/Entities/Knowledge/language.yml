@@ -1,5 +1,12 @@
 - type: entity
   parent: BaseLanguageKnowledge
+  id: LanguageOldFastCodes
+  components:
+  - type: LanguageKnowledge
+    languageId: OldFastCodes
+
+- type: entity
+  parent: BaseLanguageKnowledge
   id: LanguageMarish
   components:
   - type: LanguageKnowledge
@@ -32,3 +39,17 @@
   components:
   - type: LanguageKnowledge
     languageId: Hydraspeak
+
+- type: entity
+  parent: BaseLanguageKnowledge
+  id: LanguageDwarvish
+  components:
+  - type: LanguageKnowledge
+    languageId: Dwarvish
+
+- type: entity
+  parent: BaseLanguageKnowledge
+  id: LanguageKarshan
+  components:
+  - type: LanguageKnowledge
+    languageId: Karshan

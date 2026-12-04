@@ -25,9 +25,11 @@
 - type: htnCompound
   id: MouseCompound
   branches:
-    - tasks:
-        - !type:HTNCompoundTask
-          task: FoodCompound
+    # Arcane-Edit-Start
+    #    - tasks: # Arcane-Remove
+    #        - !type:HTNCompoundTask
+    #          task: FoodCompound
+    # Arcane-Edit-End
     # Goobstation - for retaliation; yes, they care about food more
     - tasks:
         - !type:HTNCompoundTask
@@ -35,6 +37,11 @@
     - tasks:
         - !type:HTNCompoundTask
           task: MoveCallTargetCompound # Goobstation - move to mousecall target
+    # Arcane-Start: Keep existing task priorities and the disabled normal food search.
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GnawCorpseCompound
+    # Arcane-End
     - tasks:
         - !type:HTNCompoundTask
           task: IdleCompound
@@ -58,9 +65,11 @@
     - tasks:
         - !type:HTNCompoundTask
           task: InnateRangedCombatCompound
-    - tasks:
-        - !type:HTNCompoundTask
-          task: FoodCompound
+    # Arcane-Edit-Start
+    #    - tasks: # Arcane-Remove
+    #        - !type:HTNCompoundTask
+    #          task: FoodCompound
+    # Arcane-Edit-End
     - tasks:
         - !type:HTNCompoundTask
           task: IdleCompound

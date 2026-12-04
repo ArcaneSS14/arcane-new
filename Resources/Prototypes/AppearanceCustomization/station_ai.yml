@@ -34,6 +34,17 @@
   - StationAiIconWeird
   - StationAiIconInverted
   # </Trauma>
+  # Arcane-Start
+  - StationAiIconAnima
+  - StationAiIconBorb
+  - StationAiIconDarkMatter
+  - StationAiIconLamp
+  - StationAiIconLizard
+  - StationAiIconVox
+  - StationAiIconBingle
+  - StationAiIconBlank
+  - StationAiIconPerformer
+  # Arcane-End
 
 - type: stationAiCustomizationGroup
   id: StationAiHolograms
@@ -45,6 +56,24 @@
   - StationAiHologramFace
   - StationAiHologramCat
   - StationAiHologramDog
+  # Arcane-Start
+  - StationAiHologramAlgalone
+  - StationAiHologramFractalsnowflake
+  - StationAiHologramHensonsnode
+  - StationAiHologramLongrun
+  - StationAiHologramNtpaint
+  - StationAiHologramPuredata
+  - StationAiHologramRorschach
+  - StationAiHologramSeraphim
+  - StationAiHologramTripleaffirmative
+  - StationAiHologramAngel
+  - StationAiHologramBorb
+  - StationAiHologramCloudkat
+  - StationAiHologramPhoenix
+  - StationAiHologramHorror
+  - StationAiHologramQueen
+  - StationAiHologramPerformer
+  # Arcane-End
 
 # Iconography
 - type: stationAiCustomization
