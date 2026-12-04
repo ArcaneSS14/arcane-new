@@ -1,4 +1,3 @@
-# Two tiles wide, so every overlay layer is redirected to the 64x32 sprite.
 - type: entity
   parent: Airlock
   id: DoubleGlassAirlock
