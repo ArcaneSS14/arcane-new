@@ -217,7 +217,7 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.MoveStoredItem);
             AddButton(ContentKeyFunctions.RotateStoredItem);
             AddButton(ContentKeyFunctions.SaveItemLocation);
-            // Arcane-Start: posing
+            // Arcane-Start: Posing
             AddButton(ArcaneKeyFunctions.TogglePosing);
             AddButton(ArcaneKeyFunctions.PosingOffsetLeft);
             AddButton(ArcaneKeyFunctions.PosingOffsetRight);
@@ -225,6 +225,7 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ArcaneKeyFunctions.PosingOffsetDown);
             AddButton(ArcaneKeyFunctions.PosingRotateNegative);
             AddButton(ArcaneKeyFunctions.PosingRotatePositive);
+            AddButton(ArcaneKeyFunctions.OfferItem);
             // Arcane-End
 
             AddHeader("ui-options-header-interaction-adv");

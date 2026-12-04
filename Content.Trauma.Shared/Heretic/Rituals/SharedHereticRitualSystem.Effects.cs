@@ -253,6 +253,10 @@ public abstract partial class SharedHereticRitualSystem
 
     private void OnSacrifice(Entity<MindContainerComponent> ent, ref HereticRitualEffectEvent<SacrificeEffect> args)
     {
+        // Arcane-Start: Preserved victims can only be sacrificed once.
+        if (HasComp<Content.Arcane.Common.Antagonists.HereticSacrificedComponent>(ent))
+            return;
+        // Arcane-End
         if (!TryGetValue(args.Ritual, Mind, out EntityUid mind) ||
             !TryComp(mind, out HereticComponent? heretic))
             return;
@@ -287,7 +291,12 @@ public abstract partial class SharedHereticRitualSystem
             sideknowledgeGain += 1f;
         }
 
-        _gibbing.Gib(ent);
+        // Arcane-Start: Keep the native fallback when no safe destination exists.
+        var preserve = new Content.Arcane.Common.Antagonists.PreserveHereticVictimEvent();
+        RaiseLocalEvent(ent, ref preserve);
+        if (!preserve.Handled)
+        // Arcane-End
+            _gibbing.Gib(ent);
 
         if (otherHeretic != null)
             RemCompDeferred(otherMind, otherHeretic);
