@@ -26,6 +26,6 @@ internal static class LegacyHairStyleIds
     private static readonly Dictionary<string, string> CurrentToLegacy =
         LegacyToCurrent.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
 
-    public static string ToCurrent(string id) => LegacyToCurrent.GetValueOrDefault(id, id);
+    public static string ToCurrent(string? id) => id == null ? string.Empty : LegacyToCurrent.GetValueOrDefault(id, id);
     public static string ToLegacy(string id) => CurrentToLegacy.GetValueOrDefault(id, id);
 }
