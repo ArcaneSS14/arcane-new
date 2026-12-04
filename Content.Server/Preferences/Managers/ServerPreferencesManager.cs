@@ -135,9 +135,14 @@ namespace Content.Server.Preferences.Managers
                 speciesPrototype = _prototypeManager.Index<SpeciesPrototype>(species);
             }
 
-            ProtoId<EmoteSoundsPrototype> voice = profile.Voice ?? speciesPrototype.DefaultSoundsBySex[(int)sex]; // Arcane-Edit: var voice > ProtoId<EmoteSoundsPrototype> voice
-            if (!_prototypeManager.HasIndex(voice))
-                voice = speciesPrototype.DefaultSoundsBySex[(int)sex];
+            // Arcane-Edit-Start: legacy profiles can carry a sex without a default sound
+            ProtoId<EmoteSoundsPrototype> voice = profile.Voice ?? string.Empty;
+            if (string.IsNullOrEmpty(voice.Id) || !_prototypeManager.HasIndex(voice))
+            {
+                var defaults = speciesPrototype.DefaultSoundsBySex;
+                voice = (int) sex < defaults.Length ? defaults[(int) sex] : HumanoidCharacterProfile.DefaultVoice;
+            }
+            // Arcane-Edit-End
 
             if (profile.OrganMarkings?.RootElement is { } element)
             {

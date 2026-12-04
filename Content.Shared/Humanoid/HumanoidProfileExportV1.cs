@@ -91,17 +91,23 @@ public sealed partial class HumanoidCharacterProfileV1
 
     public HumanoidCharacterProfile ToV2()
     {
-        return new(Name, FlavorText, Species, Age, Sex, GetDefaultVoice(Species, Sex), Gender, Appearance.ToV2(Species), SpawnPriority, JobPriorities, PreferenceUnavailable, AntagPreferences, TraitPreferences, Loadouts,
-            BarkVoice, new()); // Trauma
-    }
+        // Arcane-Edit-Start: normalize before loading old appearance and voice
+        var prototypes = IoCManager.Resolve<IPrototypeManager>();
+        var species = Species;
+        if (string.IsNullOrEmpty(species.Id) || !prototypes.TryIndex(species, out var speciesPrototype))
+        {
+            species = HumanoidCharacterProfile.DefaultSpecies;
+            speciesPrototype = prototypes.Index(species);
+        }
 
-    // In V2 voices are stored as a separate database entry, this picks the default for the species and sex, which would give the same voice as pre-nubody.
-    private ProtoId<EmoteSoundsPrototype> GetDefaultVoice(ProtoId<SpeciesPrototype> species, Sex sex)
-    {
-        var prototypeManager = IoCManager.Resolve<IPrototypeManager>();
-
-        var speciesPrototye = prototypeManager.Index(species);
-        return speciesPrototye.DefaultSoundsBySex[(int)sex];
+        var sex = Enum.IsDefined(Sex) ? Sex : Sex.Unsexed;
+        var voice = (int) sex < speciesPrototype.DefaultSoundsBySex.Length
+            ? speciesPrototype.DefaultSoundsBySex[(int) sex]
+            : HumanoidCharacterProfile.DefaultVoice;
+        return new(Name, FlavorText, species, Age, sex, voice, Gender, Appearance.ToV2(species),
+            SpawnPriority, JobPriorities, PreferenceUnavailable, AntagPreferences, TraitPreferences, Loadouts,
+            BarkVoice, new());
+        // Arcane-Edit-End
     }
 }
 
@@ -135,9 +141,9 @@ public sealed partial class HumanoidCharacterAppearanceV1
         var markingManager = IoCManager.Resolve<MarkingManager>();
 
         var incomingMarkings = Markings.ShallowClone();
-        if (HairStyleId != string.Empty)
+        if (!string.IsNullOrEmpty(HairStyleId)) // Arcane-Edit
             incomingMarkings.Add(new(HairStyleId, new List<Color>() { HairColor }));
-        if (FacialHairStyleId != string.Empty)
+        if (!string.IsNullOrEmpty(FacialHairStyleId)) // Arcane-Edit
             incomingMarkings.Add(new(FacialHairStyleId, new List<Color>() { FacialHairColor }));
 
         return new HumanoidCharacterAppearance(EyeColor, SkinColor, markingManager.ConvertMarkings(incomingMarkings, species));
