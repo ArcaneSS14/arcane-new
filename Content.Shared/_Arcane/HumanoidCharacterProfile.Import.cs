@@ -53,6 +53,6 @@ public sealed partial class HumanoidCharacterProfile
         }
 
         if (selected != null)
-            choices.Add(to, [selected]);
+            choices.Add(to, new List<Loadout> { selected });
     }
 }
