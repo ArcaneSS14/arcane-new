@@ -343,6 +343,7 @@
   - IAAJumpsuit
 
 - type: loadoutGroup
+  parent: StationEngineerBackpack
   id: ChiefEngineerBackpack
   name: loadout-group-chief-engineer-backpack
   loadouts:
@@ -351,6 +352,7 @@
   - ChiefEngineerDuffel
 
 - type: loadoutGroup
+  parent: MedicalBackpack
   id: ChiefMedicalOfficerBackpack
   name: loadout-group-chief-medical-officer-backpack
   loadouts:
@@ -359,6 +361,7 @@
   - ChiefMedicalOfficerDuffel
 
 - type: loadoutGroup
+  parent: CargoTechnicianBackpack
   id: QuartermasterBackpack
   name: loadout-group-quartermaster-backpack
   loadouts:
@@ -367,6 +370,7 @@
   - QuartermasterDuffel
 
 - type: loadoutGroup
+  parent: ScientistBackpack
   id: ResearchDirectorBackpack
   name: loadout-group-research-director-backpack
   loadouts:

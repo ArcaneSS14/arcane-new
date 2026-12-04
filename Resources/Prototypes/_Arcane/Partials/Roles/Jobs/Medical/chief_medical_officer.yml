@@ -4,3 +4,8 @@
   - CMOMedicalDirector
   - CMOMedicalOfficeChief
   - CMOSeniorMedicalOfficer
+
+- type: startingGear
+  id: CMOGear
+  equipment:
+    eyes: !Remove ClothingEyesGlassesMed
