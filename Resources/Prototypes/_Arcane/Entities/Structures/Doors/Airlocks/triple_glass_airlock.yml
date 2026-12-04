@@ -4,6 +4,13 @@
   name: triple glass airlock
   description: A three-tile glass airlock with a lifting center panel and two sliding leaves.
   components:
+  - type: Door
+    closeTimeOne: 0.4675
+    closeTimeTwo: 0.255
+    openTimeOne: 0.4125
+    openTimeTwo: 0.31
+    openingAnimationTime: 0.68
+    closingAnimationTime: 0.68
   - type: Sprite
     sprite: _Arcane/Structures/Doors/Airlocks/triple_glass_airlock.rsi
     offset: 1,0
