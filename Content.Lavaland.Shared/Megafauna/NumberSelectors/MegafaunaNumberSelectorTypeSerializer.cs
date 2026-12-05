@@ -18,7 +18,7 @@ public sealed class MegafaunaNumberSelectorTypeSerializer :
         ISerializationContext? context = null)
     {
         // ConstantMegafaunaNumberSelector validation
-        if (float.TryParse(node.Value, out _))
+        if (float.TryParse(node.Value, CultureInfo.InvariantCulture, out _)) // Arcane-Edit: validate numbers with the same culture as Read
             return new ValidatedValueNode(node);
 
         // RangeMegafaunaNumberSelector validation

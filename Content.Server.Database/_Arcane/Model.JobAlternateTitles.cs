@@ -13,6 +13,15 @@ internal static class ModelJobAlternateTitles
     /// </summary>
     public static void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Arcane-Start
+        modelBuilder.Entity<DBJobAlternateTitle>()
+            .HasOne(title => title.Profile)
+            .WithMany(profile => profile.AltTitles)
+            .HasForeignKey(title => title.ProfileId)
+            .IsRequired();
+        modelBuilder.Entity<DBJobAlternateTitle>()
+            .HasIndex(title => new { title.ProfileId, title.RoleName });
+        // Arcane-End
         modelBuilder.Entity<Profile>()
             .Property(p => p.JobAlternateTitles)
             .HasColumnName("job_alternate_titles")

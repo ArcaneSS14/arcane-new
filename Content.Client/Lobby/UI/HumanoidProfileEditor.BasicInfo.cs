@@ -29,7 +29,7 @@ public sealed partial class HumanoidProfileEditor
         Profile = Profile == null
             ? HumanoidCharacterProfile.Random()
             : HumanoidCharacterProfile.Random(RandomizeLockButton.RandomizeCfg, Profile!);
-        SetProfile(Profile, CharacterSlot);
+        SetProfile(Profile, CharacterSlot, keepBaseline: true); // Arcane-Edit: (profile, CharacterSlot) > (profile, CharacterSlot, keepBaseline: true)
         SetDirty();
     }
 }

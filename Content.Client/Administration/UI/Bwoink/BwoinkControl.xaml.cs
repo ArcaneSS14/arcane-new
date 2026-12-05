@@ -296,6 +296,9 @@ namespace Content.Client.Administration.UI.Bwoink
                 var panel = AHelpHelper.EnsurePanel(ch.Value);
                 panel.Visible = true;
                 AHelpHelper.TryRequestHistory(ch.Value); // Arcane
+                // Arcane-Start
+                panel.AnimateChannelAppearance();
+                // Arcane-End
             }
         }
 

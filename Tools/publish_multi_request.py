@@ -10,12 +10,13 @@ VERSION = os.environ["GITHUB_SHA"]
 
 RELEASE_DIR = "release"
 
-#
-# CONFIGURATION PARAMETERS
-# Forks should change these to publish to their own infrastructure.
-#
-ROBUST_CDN_URL = "https://cdn.goobstation.com/"
-FORK_ID = "Trauma"
+# Arcane-Edit-Start
+ROBUST_CDN_URL = os.environ.get(
+    "ROBUST_CDN_URL",
+    "https://cdn.arcane-station.ru/",
+).rstrip("/") + "/"
+FORK_ID = os.environ.get("PUBLISH_FORK_ID", "arctrauma")
+# Arcane-Edit-End
 
 def main():
     session = requests.Session()

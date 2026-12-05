@@ -22,3 +22,8 @@
   id: SurvivalExtended
   loadouts:
   - EmergencySynth
+
+- type: loadoutGroup
+  id: CaptainBackpack
+  loadouts:
+  - CaptainDuffelWhite

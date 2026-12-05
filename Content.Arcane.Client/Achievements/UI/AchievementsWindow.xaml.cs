@@ -41,12 +41,6 @@ public sealed partial class AchievementsWindow : FancyWindow
             Tabs.CurrentTab = 0;
         Tabs.RemoveAllChildren();
 
-        var unlocked = achievements.Count(a => a.UnlockedAt != null);
-        SummaryLabel.Text = Loc.GetString("achievements-window-summary",
-            ("unlocked", unlocked),
-            ("total", achievements.Count));
-        SummaryBar.Value = achievements.Count == 0 ? 0f : unlocked / (float) achievements.Count;
-
         var sorted = achievements
             .OrderByDescending(a => a.UnlockedAt != null)
             .ThenByDescending(a => a.UnlockedAt)
@@ -54,7 +48,14 @@ public sealed partial class AchievementsWindow : FancyWindow
             .ThenByDescending(a => a.Target == 0 ? 0f : a.Progress / (float) a.Target)
             .ToList();
 
-        AddTab(Loc.GetString("achievements-window-tab-all"), sorted);
+        var active = sorted.Where(a => a.Category.Id != AchievementCategoryPrototype.Forgotten).ToList();
+        var unlocked = active.Count(a => a.UnlockedAt != null);
+        SummaryLabel.Text = Loc.GetString("achievements-window-summary",
+            ("unlocked", unlocked),
+            ("total", active.Count));
+        SummaryBar.Value = active.Count == 0 ? 0f : unlocked / (float) active.Count;
+
+        AddTab(Loc.GetString("achievements-window-tab-all"), active);
 
         var categories = _proto.EnumeratePrototypes<AchievementCategoryPrototype>()
             .OrderBy(c => c.Priority);

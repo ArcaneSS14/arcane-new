@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using Content.Arcane.Common.Preferences;
+using System.Text.Json.Serialization; // Arcane
 
 namespace Content.Server.Database;
 
@@ -9,6 +10,14 @@ namespace Content.Server.Database;
 /// </summary>
 public static class CharacterCustomizationDb
 {
+    // Arcane-Start
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+    // Arcane-End
+
     private sealed class GradientData
     {
         public List<string> Colors { get; set; } = [];
@@ -25,7 +34,7 @@ public static class CharacterCustomizationDb
             Colors = customization.HairGradientColors.Select(c => c.ToHex()).ToList(),
             Style = customization.HairGradientStyle,
             Offset = customization.HairGradientOffset,
-        });
+        }); // Arcane-Edit: string enum names > numeric values readable by previous builds.
     }
 
     public static CharacterCustomization Read(Profile profile)
@@ -41,16 +50,18 @@ public static class CharacterCustomizationDb
 
         try
         {
-            var data = JsonSerializer.Deserialize<GradientData>(profile.HairGradientData);
+            var data = JsonSerializer.Deserialize<GradientData>(profile.HairGradientData, JsonOptions); // Arcane-Edit: default options > JsonOptions
             if (data == null)
                 return customization;
 
             var colors = new List<Color>();
-            foreach (var hex in data.Colors)
+            // Arcane-Edit-Start: nullable input is possible in legacy JSON
+            foreach (var hex in data.Colors ?? [])
             {
-                if (Color.TryFromHex(hex.Trim(), out var color))
+                if (hex is not null && Color.TryFromHex(hex.Trim(), out var color))
                     colors.Add(color);
             }
+            // Arcane-Edit-End
 
             if (colors.Count > 0)
                 customization.HairGradientColors = colors;

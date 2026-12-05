@@ -477,26 +477,30 @@
   - type: Sprite
     sprite: Clothing/Uniforms/Jumpsuit/color.rsi
     layers:
-    - state: icon
-      color: "#ff8300"
+    # Arcane-Edit-Start: Prisoner jumpsuit appearance from GoobStation
     - state: prisoner-icon
+    # Arcane-Edit-End
   - type: Item
     inhandVisuals:
+    # Arcane-Edit-Start: Prisoner jumpsuit in hands
       left:
-      - state: inhand-left
-        color: "#ff8300"
       - state: prisoner-inhand-left
       right:
-      - state: inhand-right
-        color: "#ff8300"
       - state: prisoner-inhand-right
+    # Arcane-Edit-End
   - type: Clothing
     sprite: Clothing/Uniforms/Jumpsuit/color.rsi
     clothingVisuals:
+      # Arcane-Edit-Start: Prisoner jumpsuit appearance from GoobStation
       jumpsuit:
+      - state: prisoner-equipped-INNERCLOTHING
+      # Arcane-Edit-End
+      # Arcane-Start: Preserve the WizDen monkey layers
+      jumpsuit-monkey:
       - state: equipped-INNERCLOTHING
         color: "#ff8300"
-      - state: prisoner-equipped-INNERCLOTHING
+      - state: prisoner-equipped-INNERCLOTHING-monkey
+      # Arcane-End
   - type: SuitSensor
     controlsLocked: true
     randomMode: false

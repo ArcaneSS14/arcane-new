@@ -1,7 +1,7 @@
 - type: marking
   id: Felinetailstripes
   bodyPart: Tail
-  groupWhitelist: [ Human ]
+  groupWhitelist: [ Human, Felinid ]
   coloring:
     default:
       type:
@@ -20,7 +20,7 @@
 - type: marking
   id: FelinidTailBasic
   bodyPart: Tail
-  groupWhitelist: [ Human, Tajaran, IPC ]
+  groupWhitelist: [ Human, Tajaran, IPC, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/felinid_tails.rsi
     state: basic_tail_tip

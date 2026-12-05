@@ -53,3 +53,5 @@ loadout-group-chief-medical-officer-backpack = Chief Medical Officer backpack
 loadout-group-quartermaster-backpack = Quartermaster backpack
 loadout-group-research-director-backpack = Research Director backpack
 loadout-group-radiohost-microphone = Radio Host microphone
+
+loadout-group-station-engineer-eyes = Engineering eyewear
