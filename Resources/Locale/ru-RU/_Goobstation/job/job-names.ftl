@@ -34,3 +34,5 @@ JobPartyMaker = патимейкер
 JobRadioHost = управляющий радиостанцией
 JobSecurityClown = клоун СБ
 JobVirologist = вирусолог
+
+job-name-phonemerchant = Торговец телефонами

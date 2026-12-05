@@ -70,3 +70,7 @@ admin-verb-text-make-blob = Сделать носителем блоба
 language-Blob-name = Блоб
 chat-language-Blob-name = Блоб
 language-Blob-description = Блиб боб! Блоб блоб!
+
+ghost-role-information-blobbernaut-rules = Вы антагонист. Защищайте ядро блоба!
+ghost-role-information-blob-rules = Вы антагонист. Уничтожьте станцию!
+blob-round-end-agent-name = заражение блобом

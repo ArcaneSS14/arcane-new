@@ -129,3 +129,5 @@ loadout-group-zookeeper-jumpsuit = комбинезон зоотехника
 loadout-group-zookeeper-head = шляпа зоотехника
 loadout-group-boxer-envirohelm = Экошлем боксёра
 loadout-group-boxer-envirosuit = Экокостюм боксёра
+
+loadout-group-plasma-tank = Баллон с фороном
