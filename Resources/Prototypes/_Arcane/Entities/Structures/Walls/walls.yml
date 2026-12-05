@@ -59,8 +59,6 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: necropolis
-  - type: RustRequiresPathStage
-    pathStage: 10 # Ascension
   - type: CosmicCorruptible
     convertTo: WallCosmicCult
 
@@ -122,5 +120,5 @@
   - type: Icon
     sprite: _Arcane/Structures/Walls/binary.rsi
   - type: Destructible
-  - type: RustRequiresPathStage
-    pathStage: 11 # Can't rust
+  - type: RustableSurface
+    minPassiveLevel: 4
