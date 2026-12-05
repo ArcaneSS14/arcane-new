@@ -242,12 +242,18 @@ public sealed partial class HealingSystem
         else
         {
             var healed = _damageable.ChangeDamage(ent, healing.Damage * _damageable.UniversalTopicalsHealModifier, true, origin: args.User);
+            healedTotal -= healed; // Arcane
             healingLeft -= healed;
         }
 
+        // Arcane-Start: Partial treatment still consumes one dose and counts as practice.
+        var didTreat = healedTotal.GetTotal() > 0 || bloodRestored || modifiedBleedStopAbility != FixedPoint2.Zero ||
+            experienceBloodstream?.BleedAmountNotFromWounds < otherBleedBefore;
+        // Arcane-End
         var isAnyTypeFullyConsumed = healingLeft.DamageDict.Any(d => d.Value == 0);
 
-        if (!healedBleed && !isAnyTypeFullyConsumed && (leftoverHealAndTrauma || leftoverHealAndBleed))
+        var hasBlockedRemainder = !healedBleed && !isAnyTypeFullyConsumed && (leftoverHealAndTrauma || leftoverHealAndBleed); // Arcane
+        if (!didTreat && hasBlockedRemainder) // Arcane-Edit: reject a blocked remainder > still settle a dose that already treated a wound
         {
             if (leftoverHealAndTrauma)
                 _popupSystem.PopupClient(Loc.GetString("medical-item-requires-surgery-rebell", ("target", ent)), ent, args.User, PopupType.MediumCaution);
@@ -283,11 +289,10 @@ public sealed partial class HealingSystem
         _audio.PlayPredicted(healing.HealingEndSound, ent, ent, AudioParams.Default.WithVariation(0.125f).WithVolume(1f)); // Goob edit
 
         // Logic to determine whether or not to repeat the healing action
-        args.Repeat = !dontRepeat && IsAnythingToHeal(args.User, ent, (args.Used.Value, healing)); // Arcane-Edit: Repeat while wounds remain > stop when the last dose is consumed.
+        args.Repeat = !dontRepeat && !hasBlockedRemainder && IsAnythingToHeal(args.User, ent, (args.Used.Value, healing)); // Arcane-Edit: repeat while wounds remain > stop on last dose or a blocked remainder
         args.Handled = true;
         // Arcane-Start
-        if (healedTotal.GetTotal() > 0 || bloodRestored || modifiedBleedStopAbility != FixedPoint2.Zero ||
-            experienceBloodstream?.BleedAmountNotFromWounds < otherBleedBefore)
+        if (didTreat)
             RaiseAppliedHealing(args.User);
 
         if (args.Repeat)

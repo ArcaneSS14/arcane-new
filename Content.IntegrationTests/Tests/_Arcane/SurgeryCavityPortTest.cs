@@ -19,6 +19,32 @@ public sealed class SurgeryCavityPortTest : GameTest
     private static readonly EntProtoId Surgery = "SurgeryKnowledge";
 
     [Test]
+    public async Task SurgerySkillCanSpeedUpACappedStepWithoutChangingFailureRisk()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var surgeon = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var patient = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var torso = Server.System<BodySystem>().GetOrgan(patient, "Torso")!.Value;
+            var step = SSpawnAtPosition("SurgeryStepInsertItem", map.GridCoords);
+            var knowledge = Server.System<SharedKnowledgeSystem>();
+            var brain = knowledge.GetContainer(surgeon)!.Value;
+            var untrained = new SurgeryStepTimingEvent(surgeon, patient, torso, 1f, 10f);
+            SEntMan.EventBus.RaiseLocalEvent(step, ref untrained);
+
+            knowledge.EnsureKnowledge(brain, Surgery, 100);
+            var expert = new SurgeryStepTimingEvent(surgeon, patient, torso, 1f, 10f);
+            SEntMan.EventBus.RaiseLocalEvent(step, ref expert);
+
+            var cap = Server.System<SurgeryConditionsSystem>().GetCappedDuration(1f, 10f);
+            Assert.That(untrained.Duration, Is.EqualTo(cap).Within(0.001f));
+            Assert.That(expert.Duration, Is.EqualTo(cap * 0.7f).Within(0.001f));
+            Assert.That(expert.FailureChance, Is.EqualTo(untrained.FailureChance));
+        });
+    }
+
+    [Test]
     public async Task SwitchedOffItemCanBeImplantedWithoutActivatingIt()
     {
         var map = await Pair.CreateTestMap();

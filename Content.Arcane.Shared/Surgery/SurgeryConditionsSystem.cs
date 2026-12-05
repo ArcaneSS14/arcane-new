@@ -87,7 +87,9 @@ public sealed partial class SurgeryConditionsSystem : EntitySystem
         // Skill changes the duration, not the failure risk calculated from conditions.
         var skill = new GetSurgeryTimeMultiplierEvent(1f);
         RaiseLocalEvent(args.User, ref skill);
-        args.Duration = GetCappedDuration(idealDuration, duration * skill.Multiplier);
+        // A skilled surgeon can improve on capped conditions without lifting the hard duration limit.
+        var conditionsDuration = GetCappedDuration(idealDuration, duration);
+        args.Duration = GetCappedDuration(idealDuration, conditionsDuration * skill.Multiplier);
     }
 
     [SubscribeLocalEvent]

@@ -39,6 +39,13 @@ public sealed partial class CapoeiraFlowVisualsSystem : EntitySystem
         }
     }
 
+    [SubscribeLocalEvent]
+    private void OnFlipCompleted(Entity<CapoeiraFlowUserComponent> ent, ref AnimationCompletedEvent args)
+    {
+        if (args.Key == FlipKey && args.Finished && TryComp<SpriteComponent>(ent, out var sprite))
+            _appearance.OnChangeData(ent, sprite);
+    }
+
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);

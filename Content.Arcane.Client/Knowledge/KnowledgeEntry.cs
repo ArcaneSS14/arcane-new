@@ -40,6 +40,8 @@ public sealed class KnowledgeEntry : PanelContainer
     private readonly ProgressBar _experienceBar;
     private readonly Label _level = CreateValueLabel();
     private readonly Label _experience = CreateValueLabel();
+    private readonly Label? _levelCaption;
+    private readonly Label? _experienceCaption;
 
     private KnowledgeInfo? _info;
 
@@ -68,8 +70,10 @@ public sealed class KnowledgeEntry : PanelContainer
         details.AddChild(title);
         if (showProgress)
         {
-            details.AddChild(CreateBarRow("knowledge-entry-level-label", _levelBar, _level));
-            details.AddChild(CreateBarRow("knowledge-entry-experience-label", _experienceBar, _experience));
+            _levelCaption = CreateCaption();
+            _experienceCaption = CreateCaption();
+            details.AddChild(CreateBarRow(_levelCaption, _levelBar, _level));
+            details.AddChild(CreateBarRow(_experienceCaption, _experienceBar, _experience));
         }
 
         var row = new BoxContainer
@@ -85,10 +89,18 @@ public sealed class KnowledgeEntry : PanelContainer
         AddChild(row);
     }
 
-    public void SetInfo(KnowledgeInfo info)
+    public void SetInfo(KnowledgeInfo info, bool cultureChanged)
     {
-        if (_info == info)
+        if (!cultureChanged && _info == info)
             return;
+
+        if (_info == null || cultureChanged)
+        {
+            if (_levelCaption != null)
+                _levelCaption.Text = Loc.GetString("knowledge-entry-level-label");
+            if (_experienceCaption != null)
+                _experienceCaption.Text = Loc.GetString("knowledge-entry-experience-label");
+        }
 
         _info = info;
 
@@ -145,19 +157,20 @@ public sealed class KnowledgeEntry : PanelContainer
             BackgroundStyleBoxOverride = new StyleBoxFlat { BackgroundColor = BarBackgroundColor },
         };
 
-    private static BoxContainer CreateBarRow(LocId label, ProgressBar bar, Label value)
+    private static Label CreateCaption() => new()
+    {
+        MinWidth = 36,
+        StyleClasses = { "LabelSubText" },
+    };
+
+    private static BoxContainer CreateBarRow(Label caption, ProgressBar bar, Label value)
     {
         var row = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             SeparationOverride = 6,
         };
-        row.AddChild(new Label
-        {
-            Text = Loc.GetString(label),
-            MinWidth = 36,
-            StyleClasses = { "LabelSubText" },
-        });
+        row.AddChild(caption);
         row.AddChild(bar);
         row.AddChild(value);
         return row;

@@ -6,8 +6,10 @@ using Content.Arcane.Client.Knowledge;
 using Content.Trauma.Common.Knowledge;
 using Content.Trauma.Common.Knowledge.Prototypes;
 using Robust.Client.Player;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using System.Globalization;
 using System.Linq;
 // Arcane-End
 
@@ -19,6 +21,7 @@ public sealed partial class KnowledgeTab : Control
     [Dependency] private IEntitySystemManager _system = default!;
     // Arcane-Start
     [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     // Arcane-End
     private readonly KnowledgeSystem _knowledge;
@@ -33,6 +36,7 @@ public sealed partial class KnowledgeTab : Control
     private readonly Dictionary<(ProtoId<KnowledgeCategoryPrototype>, string), KnowledgeEntry> _entries = new();
     private readonly HashSet<(ProtoId<KnowledgeCategoryPrototype>, string)> _current = new();
     private List<(ProtoId<KnowledgeCategoryPrototype> Category, KnowledgeInfo Info)>? _previous;
+    private CultureInfo? _previousCulture;
     private float _nextRefresh;
     // Arcane-End
 
@@ -70,7 +74,7 @@ public sealed partial class KnowledgeTab : Control
     // Arcane-End
 
     /// <summary>
-    /// Updates the specificied knowledge tab with the player's current knowledge.
+    /// Updates the knowledge tab with the player's current knowledge.
     /// Existing controls are kept so that opened categories and the scroll position survive.
     /// </summary>
     public void UpdateKnowledgeTab(EntityUid player)
@@ -86,9 +90,15 @@ public sealed partial class KnowledgeTab : Control
     /// </summary>
     public void SetKnowledge(List<(ProtoId<KnowledgeCategoryPrototype> Category, KnowledgeInfo Info)>? knowledge)
     {
-        if (knowledge != null && _previous != null && _previous.SequenceEqual(knowledge))
+        var culture = _loc.DefaultCulture;
+        var cultureChanged = !Equals(_previousCulture, culture);
+        if (!cultureChanged && knowledge != null && _previous != null && _previous.SequenceEqual(knowledge))
             return;
 
+        if (cultureChanged)
+            KnowledgePlaceholder.PlaceholderText = Loc.GetString("ui-character-knowledge-placeholder-text");
+
+        _previousCulture = culture;
         _previous = knowledge;
         _current.Clear();
 
@@ -129,7 +139,7 @@ public sealed partial class KnowledgeTab : Control
                 stack.AddChild(entry);
             }
 
-            entry.SetInfo(info);
+            entry.SetInfo(info, cultureChanged);
             SetPosition(entry, entryIndex++);
 
             if (groupId == LanguageCategory)
