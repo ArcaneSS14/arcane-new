@@ -64,7 +64,6 @@ public sealed class EntitySpokeEvent : EntityEventArgs
     public readonly string Message;
     public readonly bool IsWhisper; // EE - replaces ObfuscatedMessage
     public readonly LanguagePrototype Language; // EE
-    public bool SuppressTts { get; init; } // Arcane
 
     /// <summary>
     /// If the entity was trying to speak into a radio, this was the channel they were trying to access. If a radio

@@ -16,8 +16,7 @@ public readonly record struct RadioReceiveEvent(
     ChatMessage OriginalChatMsg,
     ChatMessage LanguageObfuscatedChatMsg,
     LanguagePrototype Language,
-    EntityUid RadioSource,
-    bool SuppressTts = false // Arcane
+    EntityUid RadioSource
     );
 // </Trauma>
 

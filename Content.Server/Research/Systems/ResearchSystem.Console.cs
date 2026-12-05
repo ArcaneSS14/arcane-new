@@ -89,7 +89,7 @@ public sealed partial class ResearchSystem
 
             foreach (var channel in announceChannels)
             {
-                _radio.SendRadioMessage(uid, message, channel, uid, escapeMarkup: false, suppressTts: true);
+                _radio.SendRadioMessage(uid, message, channel, uid, escapeMarkup: false);
             }
             // Arcane-Edit-End
             SayTechnologyUnlocked(uid, technologyPrototype, costText, _identity.GetIdentityShortInfo(act, uid) ?? string.Empty); // Arcane

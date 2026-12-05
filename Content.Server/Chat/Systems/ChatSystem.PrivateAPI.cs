@@ -27,8 +27,7 @@ public sealed partial class ChatSystem
         LanguagePrototype language, // Trauma
         bool hideLog = false,
         bool ignoreActionBlocker = false,
-        Color? colorOverride = null, // Trauma
-        bool suppressTts = false // Arcane
+        Color? colorOverride = null // Trauma
         )
     {
         if (!_actionBlocker.CanSpeak(source) && !ignoreActionBlocker)
@@ -90,7 +89,7 @@ public sealed partial class ChatSystem
         SendInVoiceRange(ChatChannel.Local, name, message, wrappedMessage, obfuscated, wrappedObfuscated, source, range, // Trauma - added name and obfuscateds
             languageOverride: language, checkLOS: typeLOS, speech: speech, colorOverride: colorOverride); // Trauma
 
-        var ev = new EntitySpokeEvent(source, message, null, false, language) { SuppressTts = suppressTts }; // Arcane-Edit
+        var ev = new EntitySpokeEvent(source, message, null, false, language); // Trauma - changed second null to false, added language
         RaiseLocalEvent(source, ev, true);
 
         // To avoid logging any messages sent by entities that are not players, like vendors, cloning, etc.
@@ -125,8 +124,7 @@ public sealed partial class ChatSystem
         LanguagePrototype language, // Trauma
         bool hideLog = false,
         bool ignoreActionBlocker = false,
-        Color? colorOverride = null, // Trauma
-        bool suppressTts = false // Arcane
+        Color? colorOverride = null // Trauma
         )
     {
         if (!_actionBlocker.CanSpeak(source) && !ignoreActionBlocker)
@@ -222,7 +220,7 @@ public sealed partial class ChatSystem
         _replay.RecordServerMessage(new ChatMessage(ChatChannel.Whisper, message, replayWrap, GetNetEntity(source), null, MessageRangeHideChatForReplay(range)));
         // </Trauma>
 
-        var ev = new EntitySpokeEvent(source, message, channel, true, language) { SuppressTts = suppressTts }; // Arcane-Edit
+        var ev = new EntitySpokeEvent(source, message, channel, true, language); // Arcane-Edit: false > true for whispers
         RaiseLocalEvent(source, ev, true);
         if (!hideLog)
             if (originalMessage == message)
