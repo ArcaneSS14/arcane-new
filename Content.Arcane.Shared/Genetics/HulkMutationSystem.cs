@@ -27,6 +27,6 @@ public sealed partial class HulkMutationSystem : EntitySystem
             return;
 
         args.Cancel();
-        _popup.PopupPredicted(Loc.GetString("gun-disabled"), ent.Owner, ent.Owner);
+        _popup.PopupEntity(Loc.GetString("gun-disabled"), ent.Owner, ent.Owner);
     }
 }
