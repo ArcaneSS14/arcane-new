@@ -29,12 +29,15 @@
 - type: alertLevel
   parent: DeltaNuke
   id: DeltaBlob
+  announcement: alert-level-delta-catastrophe-announcement # Arcane
 
 - type: alertLevel
   parent: DeltaNuke
   id: DeltaDelam
+  announcement: alert-level-delta-catastrophe-announcement # Arcane
 
 - type: alertLevel
   parent: DeltaNuke
   id: DeltaSling
+  announcement: alert-level-delta-catastrophe-announcement # Arcane
   shuttleTime: 5m # shit bad
