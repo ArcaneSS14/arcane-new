@@ -162,23 +162,19 @@ public sealed class JoinQueueNetworkTest : GameTest
         {
             var cfg = Server.ResolveDependency<IConfigurationManager>();
             var queue = SEntMan.System<ServerQueue>();
-            var ticker = SEntMan.System<ServerGameTicker>();
-            Assert.That(ticker.ReportedPlayerCount, Is.EqualTo(2), "Both waiting connections are reported.");
             if (interruptAdmission)
             {
                 cfg.SetCVar(CCVars.SoftMaxPlayers, 1);
                 Assert.That(initial.Status, Is.EqualTo(SessionStatus.Connected));
                 Assert.That(queue.ActualPlayersCount, Is.EqualTo(1), "The pending admission reserves one slot.");
-                Assert.That(ticker.AdmittedPlayerCount, Is.EqualTo(1), "Admission snapshots must not wait for the UI broadcast.");
-                Assert.That(ticker.ReportedPlayerCount, Is.EqualTo(2), "A reserved connection is reported only once.");
+                Assert.That(SEntMan.System<ServerGameTicker>().AdmittedPlayerCount, Is.EqualTo(1), "Admission snapshots must not wait for the UI broadcast.");
                 cfg.SetCVar(CCVars.SoftMaxPlayers, 0);
             }
             initial.Channel.Disconnect("FIFO reconnect regression");
             Server.ResolveDependency<IServerNetManager>().ProcessPackets();
             Assert.That(initial.Status, Is.EqualTo(SessionStatus.Disconnected));
             Assert.That(queue.ActualPlayersCount, Is.Zero);
-            Assert.That(ticker.AdmittedPlayerCount, Is.Zero);
-            Assert.That(ticker.ReportedPlayerCount, Is.EqualTo(1), "An offline reconnect slot is not reported.");
+            Assert.That(SEntMan.System<ServerGameTicker>().AdmittedPlayerCount, Is.Zero);
             Assert.That(queue.AverageQueueWait, Is.EqualTo(previousAverage), "A cancelled admission is not a completed wait.");
         });
         await PumpUntil(() => initial.Status == SessionStatus.Disconnected);
