@@ -1,7 +1,7 @@
-accent-italian-words-7 = сыром
-accent-italian-words-26 = службы безопасности
-accent-italian-words-37 = пожать
-accent-italian-words-38 = страивать
+accent-italian-words-7 = сыр
+accent-italian-words-26 = охрана
+accent-italian-words-37 = используй
+accent-italian-words-38 = хочу
 accent-italian-words-43 = вино
 accent-italian-words-46 = i'm
 
@@ -92,3 +92,8 @@ accent-italian-words-replace-44 = goombah
 accent-italian-words-replace-45 = goombahs
 accent-italian-words-replace-47 = noi
 accent-italian-words-replace-48 = é
+
+accent-italian-words-replace-7 = parmigiano
+accent-italian-words-replace-26 = polizia
+accent-italian-words-replace-37 = usa
+accent-italian-words-replace-38 = voglio

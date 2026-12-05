@@ -16,3 +16,8 @@ station-ai-icon-matrix = Матрица
 station-ai-icon-database = База данных
 station-ai-icon-hades = Аид
 station-ai-icon-alien = Инопланетянин
+
+station-ai-icon-president = Господин Президент
+station-ai-icon-house = 2984
+station-ai-icon-glitchman = Сбой
+station-ai-icon-inverted = Вверх ногами

@@ -1,5 +1,5 @@
 accent-cowboy-words-26 = быстрый
-accent-cowboy-replacement-48 = возвращаться
+accent-cowboy-replacement-48 = целая прорва
 accent-cowboy-words-65 = страдать
 accent-cowboy-replacement-65 = приглашать
 accent-cowboy-words-76 = службы безопасности
@@ -190,3 +190,9 @@ accent-cowboy-words-98 = yelled
 accent-cowboy-replacement-98 = hollered
 accent-cowboy-words-99 = yelling
 accent-cowboy-replacement-99 = hollering
+
+accent-cowboy-replacement-26 = шустрый
+accent-cowboy-words-48 = много
+accent-cowboy-replacement-76 = шерифовой службы
+accent-cowboy-replacement-86 = конокрад
+accent-cowboy-replacement-95 = не в своей тарелке

@@ -55,8 +55,8 @@ chatsan-word-37 = хня+
 chatsan-replacement-37 = херня
 chatsan-word-38 = в+т+ф+
 chatsan-replacement-38 = жесть
-chatsan-word-39 = в+т+ф+
-chatsan-word-40 = у+жо*с+
+chatsan-word-39 = и тд
+chatsan-word-40 = и т\.[ ]*д\.
 chatsan-word-42 = бр[ау]+х+
 chatsan-replacement-42 = ну блин
 chatsan-word-43 = пох
@@ -129,3 +129,5 @@ chatsan-word-49 = хмм
 chatsan-word-52 = лол
 chatsan-word-55 = чсгр
 chatsan-replacement-55 = честно говоря
+
+chatsan-replacement-etcetera = и так далее
