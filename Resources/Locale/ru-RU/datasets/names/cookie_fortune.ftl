@@ -76,3 +76,5 @@ descriptions-cookie-fortune-dataset-76 = Не забудьте попробов�
 descriptions-cookie-fortune-dataset-77 = А вы знали, что более 70% сотрудников Nanotrasen исчезают в первые пару лет своего контракта? Теперь знаете!
 descriptions-cookie-fortune-dataset-78 = На этой смене вы покажете им всем какой вы робаст.
 descriptions-cookie-fortune-dataset-79 = Быть робастным это не только иметь хорошие навыки, но и быть хорошей персоной.
+
+descriptions-cookie-fortune-dataset-25 = Глава вашего отдела вами гордится!

@@ -38,3 +38,6 @@ names-dragon-title-dataset-36 = Неприятный
 names-dragon-title-dataset-37 = Неугасимый
 names-dragon-title-dataset-38 = Безрассудный
 names-dragon-title-dataset-39 = Незаметный
+
+names-dragon-title-dataset-35 = Бессмертный
+names-dragon-title-dataset-41 = Мстительный

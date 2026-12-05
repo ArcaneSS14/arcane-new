@@ -46,3 +46,8 @@ names-borg-dataset-38 = Робобот
 names-borg-dataset-48 = Близняшка
 names-borg-dataset-49 = Вектор
 names-borg-dataset-50 = Уитли
+
+names-borg-dataset-17 = Мем-Бот
+names-borg-dataset-18 = Пьёт-Масло
+names-borg-dataset-43 = Искра
+names-borg-dataset-44 = Болван

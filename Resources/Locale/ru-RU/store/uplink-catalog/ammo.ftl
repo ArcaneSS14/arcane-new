@@ -14,3 +14,11 @@ uplink-ammo-blast-name = Взрывная граната
 uplink-ammo-blast-desc = Запасная взрывная граната для вашей China Lake.
 
 uplink-pistol-magazine-caseless-name = Пистолетный магазин (9.5мм безгильзовые)
+
+uplink-pistol-magazine-name = Пистолетный магазин (9 мм)
+uplink-pistol-magazine-desc = Магазин на 12 патронов. Подходит для «Гадюки».
+uplink-pistol-magazine-c20r-name = Магазин для пистолета-пулемёта (9 мм)
+uplink-pistol-magazine-c20r-desc = Магазин на 30 патронов. Подходит для C-20r.
+uplink-magazine-bulldog-pellet-name = Барабанный магазин (12-й калибр, дробь)
+uplink-magazine-bulldog-slug-name = Барабанный магазин (12-й калибр, пуля)
+uplink-pistol-magazine-caseless-desc = Пистолетный магазин на 10 безгильзовых экспансивных патронов. Подходит для «Кобры».

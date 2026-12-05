@@ -51,3 +51,8 @@ spellbook-event-summon-ghosts-description =
     Не подлежит возврату.
 spellbook-upgrade-fireball-name = Улучшение Огненного шара
 spellbook-upgrade-jaunt-name = Улучшение Эфирного рывка
+
+spellbook-polymoprh-spider-name = Превращение в паука
+spellbook-wand-locker-description =
+    Стреляйте проклятыми шкафчиками и запирайте в них врагов!
+    Автоматически восстанавливает заряд раз в 10 секунд.

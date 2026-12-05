@@ -286,3 +286,30 @@ stack-cotton =
         [few] шарика
        *[other] шариков
     } хлопка
+
+stack-steel = сталь
+stack-bananium = бананиум
+stack-glass = стекло
+stack-plasteel = пласталь
+stack-brass = латунь
+stack-plastic = пластик
+stack-silver = серебро
+stack-gold = золото
+stack-reinforced-glass = бронестекло
+stack-plasma-glass = плазменное стекло
+stack-uranium = уран
+stack-uranium-glass = урановое стекло
+stack-clockwork-glass = заводное стекло
+stack-reinforced-plasma-glass = плазменное бронестекло
+stack-reinforced-uranium-glass = урановое бронестекло
+stack-gunpowder = порох
+stack-cardboard = картон
+stack-ground-tobacco = молотый табак
+stack-ground-cannabis = измельчённая конопля
+stack-ground-rainbow-cannabis = измельчённая радужная конопля
+stack-dried-tobacco-leaves = сушёные листья табака
+stack-dried-cannabis-leaves = сушёные листья конопли
+stack-dried-rainbow-cannabis-leaves = сушёные листья радужной конопли
+stack-plasma = плазма
+stack-sharkminnow-tooth = зуб карпоакулы
+stack-goliath-hide = шкура голиафа

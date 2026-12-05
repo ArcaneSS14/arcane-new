@@ -101,3 +101,5 @@ names-ai-dataset-103 = К.С.А.Н.А.
 names-ai-dataset-58 = Рыцарь
 names-ai-dataset-78 = С.Э.М.
 names-ai-dataset-95 = Аккурат
+
+names-ai-dataset-1 = 14-БИТ
