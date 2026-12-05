@@ -95,3 +95,9 @@
   id: ArcaneInvisibility
   kind: source
   path: "/Textures/_Arcane/Shaders/arcane_invisibility.swsl"
+
+- type: shader
+  id: UiMotionPremultiplied
+  kind: canvas
+  light_mode: unshaded
+  blend_mode: premultiplied

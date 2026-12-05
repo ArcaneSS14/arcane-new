@@ -10,7 +10,7 @@ namespace Content.Shared.Localizations
         [Dependency] private ILocalizationManager _loc = default!;
 
         // If you want to change your codebase's language, do it here.
-        private const string Culture = "ru-RU"; // Arcane-Edit: en-US > ru-RU
+        public const string DefaultCulture = "ru-RU"; // Arcane-Edit: private Culture > shared content and client default
 
         // Arcane-Start: register each loaded Fluent bundle once, including cultures selected at runtime.
         private const string EnglishCulture = "en-US";
@@ -31,7 +31,7 @@ namespace Content.Shared.Localizations
         // Arcane-Edit-Start: register content functions for every culture loaded at runtime.
         public void Initialize()
         {
-            var culture = CultureInfo.GetCultureInfo(Culture);
+            var culture = CultureInfo.GetCultureInfo(DefaultCulture);
             _loc.SetCulture(culture);
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             LoadCulture(culture);

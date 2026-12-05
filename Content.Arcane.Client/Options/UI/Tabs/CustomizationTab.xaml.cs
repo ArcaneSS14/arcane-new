@@ -25,6 +25,7 @@ public sealed partial class CustomizationTab : Control
     /// <summary>Refreshes text without changing pending settings.</summary>
     public void ReloadLocalization()
     {
+        ThemeDropDown.Title = Loc.GetString("ui-options-arcane-theme");
         UseRunechat.Text = Loc.GetString("ui-options-runechat");
         RunechatFontDropDown.Title = Loc.GetString("ui-options-runechat-font");
         RunechatFontSizeSlider.Title = Loc.GetString("ui-options-runechat-font-size");
@@ -213,13 +214,16 @@ public sealed partial class CustomizationTab : Control
         var themes = IoCManager.Resolve<IUserInterfaceManager>().GetUIController<ThemeUIController>();
         var options = new List<OptionDropDownCVar<string>.ValueOption>
         {
-            new(ThemeUIController.StockThemeId, Loc.GetString("ui-theme-nanotrasen")),
+            new(ThemeUIController.StockThemeId, () => Loc.GetString("ui-theme-nanotrasen")),
         };
 
         foreach (var theme in Palette.Themes)
         {
-            var name = Loc.GetString(theme.NameLocId);
-            options.Add(new(theme.Id, themes.CanUse(theme) ? name : Loc.GetString("ui-theme-locked", ("theme", name))));
+            options.Add(new(theme.Id, () =>
+            {
+                var name = Loc.GetString(theme.NameLocId);
+                return themes.CanUse(theme) ? name : Loc.GetString("ui-theme-locked", ("theme", name));
+            }));
         }
 
         return options;

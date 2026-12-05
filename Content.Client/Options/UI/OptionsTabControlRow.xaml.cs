@@ -52,6 +52,7 @@ public sealed partial class OptionsTabControlRow : Control
     [Dependency] private IConfigurationManager _cfg = default!;
 
     private ValueList<BaseOption> _options;
+    public event Action? ValuesReloaded; // Arcane
 
     public OptionsTabControlRow()
     {
@@ -164,15 +165,19 @@ public sealed partial class OptionsTabControlRow : Control
     /// <param name="options">
     /// The set of options that will be shown in the drop-down. Items are ordered as provided.
     /// </param>
+    /// <param name="valueComparer">Optional comparer for matching option keys to CVar values.</param> <!-- Arcane -->
     /// <typeparam name="T">The type of the CVar being controlled.</typeparam>
     /// <returns>The option instance backing the added option.</returns>
     public OptionDropDownCVar<T> AddOptionDropDown<T>(
         CVarDef<T> cVar,
         OptionDropDown dropDown,
-        IReadOnlyCollection<OptionDropDownCVar<T>.ValueOption> options)
+        // Arcane-Edit-Start: let callers compare keys such as culture names case-insensitively.
+        IReadOnlyCollection<OptionDropDownCVar<T>.ValueOption> options,
+        IEqualityComparer<T>? valueComparer = null)
+        // Arcane-Edit-End
         where T : notnull
     {
-        return AddOption(new OptionDropDownCVar<T>(this, _cfg, cVar, dropDown, options));
+        return AddOption(new OptionDropDownCVar<T>(this, _cfg, cVar, dropDown, options, valueComparer)); // Arcane-Edit: forward the optional comparer
     }
 
     /// <summary>
@@ -251,6 +256,7 @@ public sealed partial class OptionsTabControlRow : Control
         }
 
         UpdateButtonState();
+        ValuesReloaded?.Invoke(); // Arcane
     }
 
     private void DefaultButtonPressed(BaseButton.ButtonEventArgs obj)
@@ -261,6 +267,7 @@ public sealed partial class OptionsTabControlRow : Control
         }
 
         UpdateButtonState();
+        ValuesReloaded?.Invoke(); // Arcane
     }
 
     private string FormatPercent(OptionSliderFloatCVar slider, float value)
@@ -676,6 +683,7 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
     private readonly OptionDropDown _dropDown;
     private readonly ItemEntry[] _entries;
     private readonly ValueOption[] _localizedOptions; // Arcane
+    private readonly IEqualityComparer<T>? _valueComparer; // Arcane
 
     protected override T Value
     {
@@ -697,12 +705,16 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
     /// <param name="cVar">The CVar that is being controlled by this option.</param>
     /// <param name="dropDown">The UI control for the option.</param>
     /// <param name="options">The list of options shown to the user.</param>
+    /// <param name="valueComparer">Optional comparer for matching option keys to CVar values.</param> <!-- Arcane -->
     public OptionDropDownCVar(
         OptionsTabControlRow controller,
         IConfigurationManager cfg,
         CVarDef<T> cVar,
         OptionDropDown dropDown,
-        IReadOnlyCollection<ValueOption> options) : base(controller, cfg, cVar)
+        // Arcane-Edit-Start: accept an optional comparer without changing other drop-downs.
+        IReadOnlyCollection<ValueOption> options,
+        IEqualityComparer<T>? valueComparer = null) : base(controller, cfg, cVar)
+        // Arcane-Edit-End
     {
         if (options.Count == 0)
             throw new ArgumentException("Need at least one option!");
@@ -710,6 +722,7 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
         _dropDown = dropDown;
         _entries = new ItemEntry[options.Count];
         _localizedOptions = options.ToArray(); // Arcane
+        _valueComparer = valueComparer; // Arcane
 
         var button = dropDown.Button;
         var i = 0;
@@ -731,6 +744,11 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
             ValueChanged();
         };
     }
+
+    // Arcane-Start: use the same equality for lookup and dirty checking.
+    protected override bool IsValueEqual(T a, T b)
+        => _valueComparer?.Equals(a, b) ?? base.IsValueEqual(a, b);
+    // Arcane-End
 
     private int FindValueId(T value)
     {

@@ -36,6 +36,8 @@ public sealed partial class AudioTab : Control
         SliderVolumeInterface.Title = Loc.GetString("ui-options-interface-volume");
         SliderVolumeBarks.Title = Loc.GetString("ui-options-barks-volume");
         SliderVolumeSpecial.Title = Loc.GetString("ui-options-special-volume");
+        SliderVolumeRadioBarks.Title = Loc.GetString("ui-options-radio-bark-volume");
+        SliderVolumeStationRadio.Title = Loc.GetString("ui-options-station-radio-volume");
         SliderMaxAmbienceSounds.Title = Loc.GetString("ui-options-ambience-max-sounds");
         SliderHighlightVolume.Title = Loc.GetString("ui-options-highlight-volume");
         HearSelfCheckBox.Text = Loc.GetString("ui-options-hear-self");

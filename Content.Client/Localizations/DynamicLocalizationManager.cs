@@ -60,6 +60,8 @@ public sealed partial class DynamicLocalizationManager
     public void Initialize()
     {
         _sawmill = _logManager.GetSawmill("dynamic-localization");
+        // Change the fallback value only. An explicit config value, including en-US, still wins.
+        _configuration.OverrideDefault(CVars.LocCultureName, ContentLocalizationManager.DefaultCulture);
         _configuration.OnValueChanged(CVars.LocCultureName, OnCultureChanged, true);
         _uiReady = true;
     }

@@ -60,7 +60,7 @@ public sealed partial class MiscTab : Control
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         ShowOocPatronColor.Visible = _linkAccount.IsPatron(); // Trauma - use rmc patron system
 
-        Control.AddOptionDropDown(CVars.LocCultureName, DropDownLanguage, cultureEntries); // Arcane
+        Control.AddOptionDropDown(CVars.LocCultureName, DropDownLanguage, cultureEntries, StringComparer.OrdinalIgnoreCase); // Arcane
         Control.AddOptionDropDown(CVars.InterfaceTheme, DropDownHudTheme, themeEntries);
         Control.AddOptionDropDown(CCVars.UILayout, DropDownHudLayout, layoutEntries);
 

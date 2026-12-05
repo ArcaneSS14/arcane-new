@@ -27,6 +27,7 @@ public sealed partial class GraphicsTab : Control
         MaxFpsDisplayRateButton.Text = Loc.GetString("ui-options-max-fps-display-rate");
         QualityLabel.Text = Loc.GetString("ui-options-quality-label");
         DropDownLightingQuality.Title = Loc.GetString("ui-options-lighting-label");
+        DropDownLightingShaderQuality.Title = Loc.GetString("arcane-ui-options-lighting-shader-quality");
         DropDownParticleQuality.Title = Loc.GetString("ui-options-particles-label");
         ViewportLowResCheckBox.Text = Loc.GetString("ui-options-vp-low-res");
         ParallaxLowQualityCheckBox.Text = Loc.GetString("ui-options-parallax-low-quality");
@@ -295,9 +296,10 @@ public sealed partial class GraphicsTab : Control
             _dropDown = dropDown;
 
             var button = dropDown.Button;
-            button.AddItem(Loc.GetString("arcane-ui-options-lighting-shader-quality-none"), QualityNone);
-            button.AddItem(Loc.GetString("arcane-ui-options-lighting-shader-quality-silly"), QualitySilly);
-            button.AddItem(Loc.GetString("arcane-ui-options-lighting-shader-quality-strong"), QualityStrong);
+            button.AddItem(string.Empty, QualityNone);
+            button.AddItem(string.Empty, QualitySilly);
+            button.AddItem(string.Empty, QualityStrong);
+            ReloadLocalization();
             button.OnItemSelected += OnOptionSelected;
         }
 
@@ -305,6 +307,14 @@ public sealed partial class GraphicsTab : Control
         {
             _dropDown.Button.SelectId(args.Id);
             ValueChanged();
+        }
+
+        public override void ReloadLocalization()
+        {
+            var button = _dropDown.Button;
+            button.SetItemText(button.GetIdx(QualityNone), Loc.GetString("arcane-ui-options-lighting-shader-quality-none"));
+            button.SetItemText(button.GetIdx(QualitySilly), Loc.GetString("arcane-ui-options-lighting-shader-quality-silly"));
+            button.SetItemText(button.GetIdx(QualityStrong), Loc.GetString("arcane-ui-options-lighting-shader-quality-strong"));
         }
 
         public override void LoadValue()
