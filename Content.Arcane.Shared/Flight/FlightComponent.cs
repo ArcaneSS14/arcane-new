@@ -22,7 +22,7 @@ namespace Content.Arcane.Shared.Flight;
 ///     Adds an action that allows the user to become temporarily
 ///     weightless at the cost of hand usage.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true)]
 public sealed partial class FlightComponent : Component
 {
     [DataField]

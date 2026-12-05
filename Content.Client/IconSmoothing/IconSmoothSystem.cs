@@ -33,10 +33,10 @@ public sealed partial class IconSmoothSystem : EntitySystem
     [Dependency] private EntityQuery<IconSmoothGridComponent> _iconSmoothGridQuery;
     [Dependency] private EntityQuery<SpriteComponent> _spriteQuery;
 
-    // If there ever exists more than 256 compass directions I will kill someone.
+    // The direction count is stored as a byte.
     public static readonly byte Directions = (byte)DirectionExtensions.AllDirections.Length;
 
-    // Cannot access Chunk size in content even as read :P
+    // The smoothing cache uses its own 16-tile chunks, independently of the grid chunk size.
     private const ushort ChunkSize = MapGridComponent.DefaultChunkSize;
 
     private readonly Queue<Entity<IconSmoothComponent>> _dirtyEntities = new();
@@ -46,7 +46,6 @@ public sealed partial class IconSmoothSystem : EntitySystem
     [ViewVariables]
     private ValueList<KeyCache> _keyCaches;
 
-    // Allocation!!!
     private HashSet<string> _workingKeyRing = new(4);
     private readonly HashSet<string>?[] _adjacentKeys = new HashSet<string>[Directions];
 
@@ -352,7 +351,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
 
     private void AddTileKey(Entity<MapGridComponent> grid, Vector2i tile, string key)
     {
-        var (chunk, relative) = (_map.GridTileToChunkIndices(grid, grid.Comp, tile), SharedMapSystem.GetChunkRelative(tile, ChunkSize));
+        var (chunk, relative) = (SharedMapSystem.GetChunkIndices(tile, ChunkSize), SharedMapSystem.GetChunkRelative(tile, ChunkSize));
         if (!EnsureComp<IconSmoothGridComponent>(grid, out var cacheComp))
         {
             _workingKeyRing = new HashSet<string> {key};
@@ -406,7 +405,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
         if (!_iconSmoothGridQuery.TryComp(grid, out var cacheComp))
             return;
 
-        var (chunk, relative) = (_map.GridTileToChunkIndices(grid, grid.Comp, tile), SharedMapSystem.GetChunkRelative(tile, ChunkSize));
+        var (chunk, relative) = (SharedMapSystem.GetChunkIndices(tile, ChunkSize), SharedMapSystem.GetChunkRelative(tile, ChunkSize));
         if (!TryGetCache((grid, cacheComp), (chunk, relative), out var chunkData, out var tileEntry))
         {
             /*
