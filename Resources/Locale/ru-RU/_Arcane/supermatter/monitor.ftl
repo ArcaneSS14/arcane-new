@@ -1,5 +1,5 @@
 supermatter-console-window-normal-status = Нормально
-supermatter-console-window-emergency-status = Аварийное снаряжение
+supermatter-console-window-emergency-status = Аварийное состояние
 
 supermatter-console-window-title = Консоль мониторинга Суперматерии
 supermatter-console-window-inactive-status = Неактивно
