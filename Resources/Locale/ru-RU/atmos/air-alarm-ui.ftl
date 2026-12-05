@@ -64,3 +64,7 @@ air-alarm-ui-thresholds-upper-warning-bound = Верхний тревожный 
 air-alarm-ui-thresholds-lower-warning-bound = Нижний тревожный порог
 air-alarm-ui-thresholds-copy = Скопировать значение границы на все устройства
 air-alarm-ui-thresholds-copy-tooltip = Скопировать значение границы сенсора этого устройства на все устройства на этой вкладке воздушной сигнализации.
+
+air-alarm-ui-window-listing-title = { $address }: { -air-alarm-state-name(state: $state) }
+air-alarm-ui-window-alarm-state = [color={ $color }]{ -air-alarm-state-name(state: $state) }[/color]
+air-alarm-ui-window-alarm-state-indicator = Состояние: [color={ $color }]{ -air-alarm-state-name(state: $state) }[/color]

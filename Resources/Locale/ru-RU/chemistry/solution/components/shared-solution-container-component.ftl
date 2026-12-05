@@ -23,3 +23,12 @@ examinable-solution-on-examine-volume-puddle =
         [mostlyempty] [color=#A4A4A4]почти пустая[/color]
        *[empty] [color=gray]пустая[/color]
     }
+
+examinable-solution-on-examine-volume = Ёмкость с раствором { $fillLevel ->
+    [exact] содержит [color=white]{ $current }/{ $max } ед.[/color].
+   *[other] [bold]{ -solution-vague-fill-level(fillLevel: $fillLevel) }[/bold].
+}
+examinable-solution-on-examine-volume-no-max = Ёмкость с раствором { $fillLevel ->
+    [exact] содержит [color=white]{ $current } ед.[/color].
+   *[other] [bold]{ -solution-vague-fill-level(fillLevel: $fillLevel) }[/bold].
+}

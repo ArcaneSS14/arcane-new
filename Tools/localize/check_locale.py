@@ -1,11 +1,28 @@
 #!/usr/bin/env python3
 """Check Russian Fluent IDs, duplicates and coverage against Arcane's English catalog."""
 import argparse
+import re
 from collections import Counter
 from pathlib import Path
 import sys
 
 from fluent.syntax import FluentParser, ast
+
+
+def parsed_entries(parser, text):
+    # Linguini (the game's Fluent engine) accepts variable-valued named
+    # arguments that fluent.syntax rejects. Adapt them for static indexing
+    # only; the FTL bytes used by the game remain untouched.
+    for node in parser.parse(text).body:
+        if isinstance(node, ast.Junk) and {e.code for e in node.annotations} == {"E0014"}:
+            adapted, count = re.subn(r'(:[ \t]*)\$([A-Za-z][\w-]*)(?=[ \t]*[,\)])',
+                                     r'\1"__linguini_var_\2"', node.content)
+            if count:
+                recovered = parser.parse(adapted).body
+                if len(recovered) == 1 and isinstance(recovered[0], (ast.Message, ast.Term)):
+                    yield recovered[0]
+                    continue
+        yield node
 
 
 def catalog(root):
@@ -15,7 +32,7 @@ def catalog(root):
         if not path.is_file():
             continue
         rel = path.relative_to(root)
-        for node in parser.parse(path.read_text(encoding="utf-8-sig")).body:
+        for node in parsed_entries(parser, path.read_text(encoding="utf-8-sig")):
             if isinstance(node, ast.Junk):
                 syntax.extend(f"{rel}: {error.code} {error.message}" for error in node.annotations)
             if not isinstance(node, (ast.Message, ast.Term)):

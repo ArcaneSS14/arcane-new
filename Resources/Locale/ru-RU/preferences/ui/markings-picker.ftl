@@ -46,3 +46,18 @@ markings-layer-RFoot = Правая стопа
 markings-layer-LFoot = Левая стопа
 markings-layer-Overlay = Наложение
 markings-layer-TailOverlay = Наложение
+
+markings-limits = { $required ->
+    [true] { $count ->
+        [-1] Выберите хотя бы одну отметину.
+        [0] Нужно выбрать отметину, но ни одна недоступна. Это ошибка.
+        [one] Выберите одну отметину.
+       *[other] Выберите хотя бы одну отметину. Максимум: { $count }. { -markings-selection(selectable: $selectable) }
+    }
+   *[false] { $count ->
+        [-1] Можно выбрать любое количество отметин.
+        [0] Нельзя выбрать ни одной отметины.
+        [one] Можно выбрать не больше одной отметины.
+       *[other] Максимум отметин: { $count }. { -markings-selection(selectable: $selectable) }
+    }
+}

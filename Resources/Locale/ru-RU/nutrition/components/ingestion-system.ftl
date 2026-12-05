@@ -26,3 +26,8 @@ edible-verb-drink = пить
 edible-verb-pill = глотать
 edible-force-feed = { CAPITALIZE($user) } пытается заставить вас что-то { $verb }!
 edible-force-feed-success-user = Вы успешно накормили { $target }
+
+edible-nom = Ням. { $flavors }{ -edible-satiated(satiated: $satiated, verb: "есть") }
+edible-slurp = Хлюп. { $flavors }{ -edible-satiated(satiated: $satiated, verb: "пить") }
+edible-swallow = Вы проглатываете { $food }. { -edible-satiated(satiated: $satiated, verb: "глотать") }
+edible-force-feed-success = { CAPITALIZE($user) } заставляет вас { $verb } что-то! { $flavors }{ -edible-satiated(satiated: $satiated, verb: $verb) }

@@ -52,7 +52,7 @@ spellbook-animate-description = Bring an inanimate object to life!
 
 spellbook-smite-name = Smite
 # Goob - rewritten
-#spellbook-smite-desc = Don't like them? EXPLODE them into giblets! Requires Wizard Robe & Hat.
+# spellbook-smite-desc = Don't like them? EXPLODE them into giblets! Requires Wizard Robe & Hat.
 
 spellbook-cluwne-name = Cluwne's Curse
 spellbook-cluwne-desc = For when you really hate someone and Smite isn't enough. Requires Wizard Robe & Hat.

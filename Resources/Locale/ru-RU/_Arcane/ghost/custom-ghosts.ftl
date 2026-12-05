@@ -77,3 +77,16 @@ custom-ghost-gasperhornedghost-name = Gasper_Horned
 custom-ghost-gasperhornedghost-desc = Невероятный художник и невероятный гоблин.
 custom-ghost-sqerdustghost-name = SqerDust
 custom-ghost-sqerdustghost-desc = Посол мартини, лысый глобус, хайп-поезд.
+
+custom-ghost-fail-server-insufficient-playtime = Проведите на сервере { $requiredHours } { $requiredHours ->
+   *[one] ч
+    [other] ч
+  }. { -playtime(pH: $playtimeHours, pM: $playtimeMinutes) }
+custom-ghost-fail-job-insufficient-playtime = Проведите { $requiredHours } { $requiredHours ->
+   *[one] ч
+    [other] ч
+  } в роли «{ $job }». { -playtime(pH: $playtimeHours, pM: $playtimeMinutes) }
+custom-ghost-fail-department-insufficient-playtime = Проведите { $requiredHours } { $requiredHours ->
+   *[one] ч
+    [other] ч
+  } в отделе «{ $department }». { -playtime(pH: $playtimeHours, pM: $playtimeMinutes) }
