@@ -1,18 +1,18 @@
 <Document>
-  # Core Rule 10 - New Life Rule
+  # Основное правило 10: правило новой жизни
 
-  When you die, you don't remember who killed you or how, simple as.
+  После смерти ваш персонаж не помнит, кто его убил и как это случилось.
 
-  If you go into crit, but are revived, this does not apply.
+  Если вас вывели из критического состояния до смерти, это правило не применяется.
 
-  ## Examples
+  ## Примеры
 
-  ### Permitted
+  ### Разрешено
 
-  - Remembering someone crit you, if medbay revived you before you died.
+  - Помнить, кто довёл вас до критического состояния, если врачи спасли вас до смерти.
 
-  ### Not Permitted
+  ### Запрещено
 
-  - Giving details on who and how you died to security after you were revived.
-  - Hunting your killer down after you died, if not told about them by someone else.
+  - После оживления рассказывать СБ, кто и как вас убил.
+  - После смерти разыскивать своего убийцу, если никто другой о нём не рассказал.
 </Document>

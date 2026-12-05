@@ -7,9 +7,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-# Botanicals
+# Лекарственные растения
 
-Botany and Chemistry can often work together to produce better medicine (or recreational cocktails). It may be worthwhile to give them the fertilizers they need, and request some medicinal plants in return.
+Ботаники и химики могут вместе готовить более эффективные лекарства или коктейли для досуга. Предложите ботаникам нужные удобрения в обмен на лекарственные растения.
 
 <Box>
 <GuideEntityEmbed Entity="FoodGalaxythistle"/>

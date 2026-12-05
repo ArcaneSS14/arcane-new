@@ -7,22 +7,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-# Technologies
+# Технологии
 
-All technologies have a cost and a tier requirement in order to be researched. Unlocking them adds a variety of recipes that can be printed at various lathes.
+Для исследования технологии нужно потратить очки и достичь требуемого уровня. Открытая технология добавляет рецепты изготовления на разных станках.
 
-The different technologies and their respective discipline are listed below.
+Ниже технологии сгруппированы по направлениям.
 
-## Industrial
+## Промышленность
 <GuideTechDisciplineEmbed Discipline="Industrial"/>
 
-## Arsenal
+## Вооружение
 <GuideTechDisciplineEmbed Discipline="Arsenal"/>
 
-## Experimental
+## Экспериментальные технологии
 <GuideTechDisciplineEmbed Discipline="Experimental"/>
 
-## Civilian Services
+## Гражданские службы
 <GuideTechDisciplineEmbed Discipline="CivilianServices"/>
 
 </Document>
