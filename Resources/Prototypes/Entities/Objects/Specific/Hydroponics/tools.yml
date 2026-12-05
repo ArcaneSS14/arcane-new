@@ -192,7 +192,7 @@
 - type: entity
   name: plant bag
   id: PlantBag
-  parent: BaseStorageItem
+  parent: BaseStorageBag # Arcane-Edit: BaseStorageItem > BaseStorageBag
   description: A bag for botanists to easily move their huge harvests.
   components:
   # <Trauma>

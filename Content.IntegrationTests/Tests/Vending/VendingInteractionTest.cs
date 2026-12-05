@@ -157,14 +157,16 @@ public sealed class VendingInteractionTest : InteractionTest
         await RunSeconds((float) delay.TotalSeconds + 0.1f);
 
         Assert.That(stock.Amount, Is.Zero);
-        await AssertEntityLookup(("APCBasic", 1), ("Hookah", 1));
+        await AssertEntityLookup(("APCBasic", 1));
         var hookah = await FindEntity("Hookah");
+        await Server.WaitAssertion(() => Assert.That(HandSys.EnumerateHeld((SPlayer, Hands)), Is.EqualTo(new[] { hookah })));
         var pipe = await FindEntity("hookah-pipe");
         Assert.That(SComp<TransformComponent>(pipe).ParentUid, Is.EqualTo(hookah));
 
         await SendBui(VendingMachineUiKey.Key, new VendingMachineEjectMessage(InventoryType.Regular, "Hookah"));
         await RunSeconds((float) delay.TotalSeconds + 0.1f);
-        await AssertEntityLookup(("APCBasic", 1), ("Hookah", 1));
+        await AssertEntityLookup(("APCBasic", 1));
+        await Server.WaitAssertion(() => Assert.That(HandSys.EnumerateHeld((SPlayer, Hands)), Is.EqualTo(new[] { hookah })));
     }
     // Arcane-End
 

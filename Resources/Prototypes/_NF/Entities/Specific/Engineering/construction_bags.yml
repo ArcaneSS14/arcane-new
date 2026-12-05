@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 - type: entity
-  parent: BaseStorageItem
+  parent: BaseStorageBag # Arcane-Edit: BaseStorageItem > BaseStorageBag
   id: ConstructionBag
   name: construction bag
   description: A robust bag for construction specialists and engineers alike to carry large amounts of construction materials. Magnetises any nearby construction materials when attached to a belt.

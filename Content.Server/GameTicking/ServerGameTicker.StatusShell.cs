@@ -37,8 +37,8 @@ public sealed partial class ServerGameTicker
             jObject["round_id"] = RoundId;
             jObject["players"] = Cfg.GetCVar(CCVars.AdminsCountInReportedPlayerCount)
                 // Arcane-Edit-Start: Use main-thread snapshots; never raise content events on the status HTTP thread.
-                ? AdmittedPlayerCount
-                : AdmittedNonAdminPlayerCount;
+                ? ReportedPlayerCount
+                : ReportedNonAdminPlayerCount;
             // Arcane-Edit-End
             jObject["soft_max_players"] = Cfg.GetCVar(CCVars.SoftMaxPlayers);
             jObject["panic_bunker"] = Cfg.GetCVar(CCVars.PanicBunkerEnabled);

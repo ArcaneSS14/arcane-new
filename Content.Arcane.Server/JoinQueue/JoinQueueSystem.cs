@@ -123,8 +123,27 @@ public sealed partial class JoinQueueSystem : EntitySystem
 
     private void OnCountRequested(ref GetAdmittedPlayerCountEvent args)
     {
-        if (_enabled)
-            args.Count = ActualPlayersCount;
+        if (!_enabled)
+            return;
+
+        var admitted = 0;
+        var reported = 0;
+        var nonAdmins = 0;
+        foreach (var session in _players.Sessions)
+        {
+            if (IsAdmitted(session))
+                admitted++;
+            else if (session.Status != SessionStatus.Connected || !_queue.IsCurrent(session.UserId, session))
+                continue;
+
+            reported++;
+            if (!_admins.IsAdmin(session))
+                nonAdmins++;
+        }
+
+        args.Count = admitted;
+        args.ReportedCount = reported;
+        args.ReportedNonAdminCount = nonAdmins;
     }
 
     private void OnDataLoaded(ICommonSession session)

@@ -11,10 +11,9 @@ namespace Content.Arcane.Client.Options;
 [UsedImplicitly]
 public sealed class CustomizationUIController : UIController
 {
-    public override void Initialize()
+    // Register the static hooks once even when test clients start in parallel.
+    static CustomizationUIController()
     {
-        base.Initialize();
-        OptionsMenu.ConfigureExtensions -= ConfigureOptions;
         OptionsMenu.ConfigureExtensions += ConfigureOptions;
     }
 
@@ -22,7 +21,12 @@ public sealed class CustomizationUIController : UIController
     {
         var tab = new CustomizationTab();
         menu.Tabs.AddChild(tab);
-        menu.Tabs.SetTabTitle(menu.Tabs.ChildCount - 1, Loc.GetString("ui-options-tab-customization"));
+        Robust.Client.UserInterface.Controls.TabContainer.SetTabTitle(tab, Loc.GetString("ui-options-tab-customization"));
+        menu.ReloadExtensionLocalization += () =>
+        {
+            Robust.Client.UserInterface.Controls.TabContainer.SetTabTitle(tab, Loc.GetString("ui-options-tab-customization"));
+            tab.ReloadLocalization();
+        };
         menu.ReloadExtensions += tab.Control.ReloadValues;
     }
 }

@@ -112,26 +112,27 @@ public sealed partial class StorageSystem : SharedStorageSystem
 
     /// <inheritdoc />
     public override void PlayPickupAnimation(EntityUid uid, EntityCoordinates initialCoordinates, EntityCoordinates finalCoordinates,
-        Angle initialRotation, EntityUid? user = null)
+        Angle initialRotation, EntityUid? user = null, EntityUid? storage = null, bool fromInventory = false, int? visualStackCount = null) // Arcane-Edit: pickup contract > source context and transferred stack count
     {
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        PickupAnimation(uid, initialCoordinates, finalCoordinates, initialRotation);
+        PickupAnimation(uid, initialCoordinates, finalCoordinates, initialRotation, storage, fromInventory, visualStackCount); // Arcane-Edit: pickup arguments > source context and transferred stack count
     }
 
     private void HandlePickupAnimation(PickupAnimationEvent msg)
     {
-        PickupAnimation(GetEntity(msg.ItemUid), GetCoordinates(msg.InitialPosition), GetCoordinates(msg.FinalPosition), msg.InitialAngle);
+        PickupAnimation(GetEntity(msg.ItemUid), GetCoordinates(msg.InitialPosition), GetCoordinates(msg.FinalPosition), msg.InitialAngle, GetEntity(msg.Storage), msg.FromInventory, msg.VisualStackCount); // Arcane-Edit: pickup arguments > source context and transferred stack count
     }
 
-    public void PickupAnimation(EntityUid item, EntityCoordinates initialCoords, EntityCoordinates finalCoords, Angle initialAngle)
+    public void PickupAnimation(EntityUid item, EntityCoordinates initialCoords, EntityCoordinates finalCoords, Angle initialAngle, EntityUid? storage = null, bool fromInventory = false, int? visualStackCount = null) // Arcane-Edit: pickup contract > source context and transferred stack count
     {
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        if (TransformSystem.InRange(finalCoords, initialCoords, 0.1f) ||
-            !Exists(initialCoords.EntityId) || !Exists(finalCoords.EntityId))
+        // Arcane-Edit-Start: the profile decides whether same-cell pickup has an effect.
+        if (!Exists(initialCoords.EntityId) || !Exists(finalCoords.EntityId))
+        // Arcane-Edit-End
         {
             return;
         }
@@ -139,7 +140,7 @@ public sealed partial class StorageSystem : SharedStorageSystem
         var finalMapPos = TransformSystem.ToMapCoordinates(finalCoords).Position;
         var finalPos = Vector2.Transform(finalMapPos, TransformSystem.GetInvWorldMatrix(initialCoords.EntityId));
 
-        _entityPickupAnimation.AnimateEntityPickup(item, initialCoords, finalPos, initialAngle);
+        _entityPickupAnimation.AnimateEntityPickup(item, initialCoords, finalPos, initialAngle, storage, fromInventory: fromInventory, visualStackCount: visualStackCount); // Arcane-Edit: pickup arguments > source context and transferred stack count
     }
 
     /// <summary>
@@ -148,17 +149,27 @@ public sealed partial class StorageSystem : SharedStorageSystem
     /// <param name="msg"></param>
     public void HandleAnimatingInsertingEntities(AnimateInsertingEntitiesEvent msg)
     {
-        TryComp(GetEntity(msg.Storage), out TransformComponent? transformComp);
+        // Arcane-Start
+        if (!_timing.IsFirstTimePredicted)
+            return;
+        // Arcane-End
+        // Arcane-Edit-Start
+        if (!TryGetEntity(msg.Storage, out var storage) || !TryComp(storage, out TransformComponent? transformComp))
+            return;
+        var final = TransformSystem.GetMapCoordinates(storage.Value, transformComp);
+        // Arcane-Edit-End
 
         for (var i = 0; msg.StoredEntities.Count > i; i++)
         {
-            var entity = GetEntity(msg.StoredEntities[i]);
-
-            var initialPosition = msg.EntityPositions[i];
-            if (Exists(entity) && transformComp != null)
-            {
-                _entityPickupAnimation.AnimateEntityPickup(entity, GetCoordinates(initialPosition), transformComp.LocalPosition, msg.EntityAngles[i]);
-            }
+            // Arcane-Edit-Start
+            if (!TryGetEntity(msg.StoredEntities[i], out var entity))
+                continue;
+            var initial = GetCoordinates(msg.EntityPositions[i]);
+            if (!initial.IsValid(EntityManager) || TransformSystem.ToMapCoordinates(initial).MapId != final.MapId)
+                continue;
+            var end = Vector2.Transform(final.Position, TransformSystem.GetInvWorldMatrix(initial.EntityId));
+            _entityPickupAnimation.AnimateEntityPickup(entity.Value, initial, end, msg.EntityAngles[i], storage, inserting: true);
+            // Arcane-Edit-End
         }
     }
 

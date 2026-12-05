@@ -103,7 +103,7 @@ public sealed partial class OutfitSystem : EntitySystem
             foreach (var prototype in startingGear.Inhand)
             {
                 var inhandEntity = Spawn(prototype, coords);
-                _handSystem.TryPickup(target, inhandEntity, checkActionBlocker: false, handsComp: handsComponent);
+                _handSystem.TryPickup(target, inhandEntity, checkActionBlocker: false, animate: false, handsComp: handsComponent); // Arcane-Edit: animate outfit gear > equip silently
             }
         }
 

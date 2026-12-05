@@ -1,7 +1,7 @@
 - type: entity
   name: trash bag
   id: TrashBag
-  parent: BaseStorageItem
+  parent: BaseStorageBag # Arcane-Edit: BaseStorageItem > BaseStorageBag
   components:
   - type: Sprite
     sprite: Objects/Specific/Janitorial/trashbag.rsi

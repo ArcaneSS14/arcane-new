@@ -32,6 +32,8 @@ public sealed partial class TTSOptionsTab : Control
 
     private SpriteSystem? _sprites;
     private readonly List<(TextureRect Rect, ProtoId<JobIconPrototype> Icon)> _channelIcons = new();
+    private readonly List<(Label Label, LocId Key)> _channelLabels = new();
+    private readonly List<CheckBox> _channelToggles = new();
     private readonly TTSRadioMixerOption _mixer;
 
     private static readonly Color SeparatorColor = Color.FromHex("#3D4059");
@@ -56,6 +58,24 @@ public sealed partial class TTSOptionsTab : Control
         RefreshChannelIcons();
 
         Control.Initialize();
+    }
+
+    public void ReloadLocalization()
+    {
+        VolumeLabel.Text = _loc.GetString("ui-options-volume-label");
+        SliderVolumeTTS.Title = _loc.GetString("ui-options-tts-volume");
+        SliderVolumeRadioTTS.Title = _loc.GetString("ui-options-radio-tts-volume");
+        UseTTSCheckBox.Text = _loc.GetString("ui-options-use-tts");
+        RadioChannelsHeader.Text = _loc.GetString("ui-options-tts-radio-channels-header");
+
+        foreach (var (label, key) in _channelLabels)
+            label.Text = _loc.GetString(key);
+
+        var tooltip = _loc.GetString("ui-options-tts-radio-channel-toggle-tooltip");
+        foreach (var toggle in _channelToggles)
+            toggle.ToolTip = tooltip;
+
+        Control.ReloadLocalization();
     }
 
     protected override void EnteredTree()
@@ -127,11 +147,18 @@ public sealed partial class TTSOptionsTab : Control
         };
 
         header.AddChild(new Control { MinWidth = 36 });
-        header.AddChild(new Label { Text = _loc.GetString("ui-options-tts-radio-channel"), MinWidth = 170, StyleClasses = { "LabelHeading" } });
-        header.AddChild(new Label { Text = _loc.GetString("ui-options-tts-radio-channel-enabled"), MinWidth = 24, HorizontalAlignment = HAlignment.Center, StyleClasses = { "LabelHeading" } });
+        AddChannelLabel(header, new Label { MinWidth = 170, StyleClasses = { "LabelHeading" } }, "ui-options-tts-radio-channel");
+        AddChannelLabel(header, new Label { MinWidth = 24, HorizontalAlignment = HAlignment.Center, StyleClasses = { "LabelHeading" } }, "ui-options-tts-radio-channel-enabled");
         header.AddChild(new Control { HorizontalExpand = true });
-        header.AddChild(new Label { Text = _loc.GetString("ui-options-tts-radio-channel-volume"), StyleClasses = { "LabelHeading" } });
+        AddChannelLabel(header, new Label { StyleClasses = { "LabelHeading" } }, "ui-options-tts-radio-channel-volume");
         ChannelList.AddChild(header);
+    }
+
+    private void AddChannelLabel(BoxContainer parent, Label label, LocId key)
+    {
+        label.Text = _loc.GetString(key);
+        _channelLabels.Add((label, key));
+        parent.AddChild(label);
     }
 
     private void AddChannelRow(RadioChannelPrototype channel)
@@ -154,13 +181,11 @@ public sealed partial class TTSOptionsTab : Control
         _channelIcons.Add((icon, channel.Icon));
         row.AddChild(icon);
 
-        var nameLabel = new Label
+        AddChannelLabel(row, new Label
         {
-            Text = _loc.GetString(channel.Name),
             MinWidth = 170,
             VerticalAlignment = VAlignment.Center,
-        };
-        row.AddChild(nameLabel);
+        }, channel.Name);
 
         var enabledCheckBox = new CheckBox
         {
@@ -169,6 +194,7 @@ public sealed partial class TTSOptionsTab : Control
             MinWidth = 24,
             ToolTip = _loc.GetString("ui-options-tts-radio-channel-toggle-tooltip"),
         };
+        _channelToggles.Add(enabledCheckBox);
         row.AddChild(enabledCheckBox);
 
         var volumeSlider = new Slider

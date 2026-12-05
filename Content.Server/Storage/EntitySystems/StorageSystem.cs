@@ -23,9 +23,9 @@ public sealed partial class StorageSystem : SharedStorageSystem
 
     /// <inheritdoc />
     public override void PlayPickupAnimation(EntityUid uid, EntityCoordinates initialCoordinates, EntityCoordinates finalCoordinates,
-        Angle initialRotation, EntityUid? user = null)
+        Angle initialRotation, EntityUid? user = null, EntityUid? storage = null, bool fromInventory = false, int? visualStackCount = null) // Arcane-Edit: pickup contract > source context and transferred stack count
     {
         var filter = Filter.Pvs(uid).RemoveWhereAttachedEntity(e => e == user);
-        RaiseNetworkEvent(new PickupAnimationEvent(GetNetEntity(uid), GetNetCoordinates(initialCoordinates), GetNetCoordinates(finalCoordinates), initialRotation), filter);
+        RaiseNetworkEvent(new PickupAnimationEvent(GetNetEntity(uid), GetNetCoordinates(initialCoordinates), GetNetCoordinates(finalCoordinates), initialRotation, GetNetEntity(storage), fromInventory, visualStackCount), filter); // Arcane-Edit: pickup payload > source context and transferred stack count
     }
 }
