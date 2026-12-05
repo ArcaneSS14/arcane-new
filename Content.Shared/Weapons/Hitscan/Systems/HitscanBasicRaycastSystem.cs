@@ -17,7 +17,6 @@ using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.Weapons; // Arcane
 
 namespace Content.Shared.Weapons.Hitscan.Systems;
 
@@ -71,23 +70,13 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             if (dodged?.Contains(hit) == true)
                 continue;
 
-            var dodge = new HitscanDodgeAttemptEvent(hit);
+            var dodge = new HitscanDodgeAttemptEvent(hit, Shooter: args.Shooter); // Arcane-Edit: target only > include shooter for parry eligibility
             RaiseLocalEvent(hit, ref dodge);
             if (dodge.Dodged)
             {
                 (dodged ??= []).Add(hit);
                 continue;
             }
-
-            // Arcane-Start
-            var pass = new HitscanPassThroughAttemptEvent(args.Shooter);
-            RaiseLocalEvent(hit, ref pass);
-            if (pass.PassThrough)
-            {
-                (dodged ??= []).Add(hit);
-                continue;
-            }
-            // Arcane-End
 
             result = candidate;
             break;

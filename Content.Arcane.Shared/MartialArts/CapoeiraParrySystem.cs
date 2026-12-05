@@ -1,9 +1,9 @@
-using Content.Arcane.Common.Weapons;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Standing;
+using Content.Shared.Weapons.Hitscan.Events;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Trauma.Common.Weapons;
@@ -74,20 +74,17 @@ public sealed partial class CapoeiraParrySystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnProjectile(Entity<CapoeiraParryWindowComponent> ent, ref ProjectileReflectAttemptEvent args)
+    private void OnProjectile(Entity<CapoeiraParryWindowComponent> ent, ref ProjectileDodgeAttemptEvent args)
     {
-        if (args.Cancelled || !TryParry(ent, args.Component.Shooter))
-            return;
-
-        args.Cancelled = true;
-        args.PassThrough = true;
+        if (!args.Dodged && TryComp<ProjectileComponent>(args.Projectile, out var projectile) && TryParry(ent, projectile.Shooter))
+            args.Dodged = true;
     }
 
     [SubscribeLocalEvent]
-    private void OnHitscan(Entity<CapoeiraParryWindowComponent> ent, ref HitscanPassThroughAttemptEvent args)
+    private void OnHitscan(Entity<CapoeiraParryWindowComponent> ent, ref HitscanDodgeAttemptEvent args)
     {
-        if (!args.PassThrough && TryParry(ent, args.Shooter))
-            args.PassThrough = true;
+        if (!args.Dodged && TryParry(ent, args.Shooter))
+            args.Dodged = true;
     }
 
     private bool TryParry(Entity<CapoeiraParryWindowComponent> ent, EntityUid? attacker)
