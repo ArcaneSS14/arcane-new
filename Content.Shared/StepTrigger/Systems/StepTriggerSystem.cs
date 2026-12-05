@@ -195,7 +195,7 @@ public sealed partial class StepTriggerSystem : EntitySystem
             return;
 
         component.CurrentlySteppedOn.Remove(otherUid);
-        RemoveCleanupLink(otherUid, uid); // Arcane-Edit: Remove component > Remove only this trigger
+        RemoveCleanupLink(otherUid, uid); // Arcane-Edit: RemComp<StepTriggerCleanupComponent>(otherUid) > RemoveCleanupLink(otherUid, uid)
         Dirty(uid, component);
 
         if (component.StepOn)
@@ -274,7 +274,7 @@ public sealed partial class StepTriggerSystem : EntitySystem
     // Arcane-Edit-Start
     private void OnTerminating(EntityUid uid, StepTriggerCleanupComponent component, ref EntityTerminatingEvent args)
     {
-        // Older serialized cleanup components contain only the single trigger field.
+        // Fall back to the single trigger when loading legacy cleanup data.
         if (component.StepTriggers.Count == 0)
             component.StepTriggers.Add(component.StepTrigger);
 
