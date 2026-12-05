@@ -45,6 +45,7 @@ namespace Content.Server.Database
         public DbSet<ServerBanHit> ServerBanHit { get; set; } = default!;
 
         public DbSet<PlayTime> PlayTime { get; set; } = default!;
+        public DbSet<PlayTimeReceipt> PlayTimeReceipts { get; set; } = default!; // Arcane
         public DbSet<UploadedResourceLog> UploadedResourceLog { get; set; } = default!;
         public DbSet<AdminNote> AdminNotes { get; set; } = null!;
         public DbSet<AdminWatchlist> AdminWatchlists { get; set; } = null!;
@@ -171,6 +172,11 @@ namespace Content.Server.Database
             modelBuilder.Entity<PlayTime>()
                 .HasIndex(v => new { v.PlayerId, Role = v.Tracker })
                 .IsUnique();
+
+            // Arcane-Start
+            modelBuilder.Entity<PlayTimeReceipt>()
+                .HasKey(receipt => new { receipt.OperationId, receipt.Tracker });
+            // Arcane-End
 
             modelBuilder.Entity<AdminLogPlayer>()
                 .HasOne(player => player.Player)
@@ -360,6 +366,7 @@ namespace Content.Server.Database
                 .HasOne(p => p.Tier)
                 .WithMany(t => t.Patrons)
                 .HasForeignKey(p => p.TierId)
+                .IsRequired(this is SqliteServerDbContext) // Arcane
                 .HasPrincipalKey(p => p.Id)
                 .OnDelete(DeleteBehavior.Cascade);
 
@@ -486,7 +493,9 @@ namespace Content.Server.Database
         public int ErpPreference { get; set; } = 1; // Arcane
         public string TtsVoice { get; set; } = string.Empty; // Arcane
         public Dictionary<string, string> JobAlternateTitles { get; set; } = new(); // Arcane
+        public List<DBJobAlternateTitle> AltTitles { get; } = new(); // Arcane
         public string Sex { get; set; } = null!;
+        [Column("sound_voice")] // Arcane
         public string? Voice { get; set; } = null!; // If null, the voice gets defaulted to the sex associated value
         public string Gender { get; set; } = null!;
         public string Species { get; set; } = null!;

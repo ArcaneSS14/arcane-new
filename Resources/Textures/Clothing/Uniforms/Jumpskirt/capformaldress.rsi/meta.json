@@ -29,6 +29,10 @@
         {
             "name": "equipped-INNERCLOTHING-synth",
             "directions": 4
+        },
+        {
+            "name": "equipped-INNERCLOTHING-reptilian",
+            "directions": 4
         }
     ]
 }

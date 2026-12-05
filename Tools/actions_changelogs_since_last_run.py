@@ -26,7 +26,7 @@ DISCORD_SPLIT_LIMIT = 2000
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL")
 TRUNCATION_SUFFIX = " [...]"
 
-CHANGELOG_FILE = "Resources/Changelog/TraumaChangelog.yml"
+CHANGELOG_FILE = os.environ.get("CHANGELOG_FILE") or "Resources/Changelog/TraumaChangelog.yml" # Arcane-Edit: fixed path > configurable path
 
 TYPES_TO_EMOJI = {"Fix": "🐛", "Add": "🆕", "Remove": "❌", "Tweak": "⚒️"}
 
@@ -37,6 +37,13 @@ ChangelogEntry = dict[str, Any]
 
 
 def main():
+    # Arcane-Start
+    if "--publish-notification" in sys.argv:
+        if DISCORD_WEBHOOK_URL:
+            send_publish_notification()
+        return
+
+    # Arcane-End
     if not DEBUG and not DISCORD_WEBHOOK_URL:
         print("No discord webhook URL found, skipping discord send")
         return
@@ -179,10 +186,55 @@ def send_discord_webhook(lines: list[str]):
     content = "".join(lines)
     body = get_discord_body(content)
 
+    # Arcane-Edit-Start
+    post_discord_webhook(body)
+
+
+def post_discord_webhook(body: dict[str, Any]) -> None:
+    username = os.environ.get("CHANGELOG_WEBHOOK_USERNAME")
+    avatar_url = os.environ.get("CHANGELOG_WEBHOOK_AVATAR_URL")
+    if username:
+        body["username"] = username
+    if avatar_url:
+        body["avatar_url"] = avatar_url
+
     response = requests.post(DISCORD_WEBHOOK_URL, json=body)
     response.raise_for_status()
+    # Arcane-Edit-End
 
 
+# Arcane-Start
+def send_publish_notification() -> None:
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    sha = os.environ.get("GITHUB_SHA")
+    commit_url = f"https://github.com/{repository}/commit/{sha}" if repository and sha else None
+
+    description = "Новая версия успешно опубликована на сервере."
+    if sha:
+        version = f"`{sha[:7]}`"
+        if commit_url:
+            version = f"[{version}]({commit_url})"
+        description += f"\n\n**Версия:** {version}"
+
+    embed = {
+        "title": "✅ Сервер обновлён",
+        "description": description,
+        "color": int(os.environ.get("PUBLISH_EMBED_COLOR", "57F287"), 16),
+        "footer": {"text": "Arcane | Deploy"},
+    }
+    if commit_url:
+        embed["url"] = commit_url
+
+    body = {"embeds": [embed], "allowed_mentions": {"parse": []}}
+    role_id = os.environ.get("CHANGELOG_PUBLISH_ROLE_ID")
+    if role_id:
+        body["content"] = f"<@&{role_id}>"
+        body["allowed_mentions"]["roles"] = [role_id]
+
+    post_discord_webhook(body)
+
+
+# Arcane-End
 def truncate_to_limit(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text

@@ -730,13 +730,17 @@ namespace Content.Shared.Preferences
                 _ => Sex.Male // Invalid enum values.
             };
 
-            var voice = Voice;
-            if (!speciesPrototype.Voices.Contains(voice))
-                voice = speciesPrototype.DefaultSoundsBySex[(int)sex];
-
-            // ensure the species can be that sex and their age fits the founds
+            // Arcane-Edit-Start: validate the saved sex before selecting a default voice
             if (!speciesPrototype.Sexes.Contains(sex))
                 sex = speciesPrototype.Sexes[0];
+
+            var voice = Voice;
+            if (!speciesPrototype.Voices.Contains(voice))
+            {
+                var defaults = speciesPrototype.DefaultSoundsBySex;
+                voice = (int) sex < defaults.Length ? defaults[(int) sex] : DefaultVoice;
+            }
+            // Arcane-Edit-End
 
             var age = Math.Clamp(Age, speciesPrototype.MinAge, speciesPrototype.MaxAge);
 
@@ -790,7 +794,7 @@ namespace Content.Shared.Preferences
             var extendedFlavor = ExtendedFlavor.Validated(configManager);
             // Arcane-Edit-End
 
-            var appearance = HumanoidCharacterAppearance.EnsureValid(Appearance, Species, Sex, sponsorPrototypes); // Arcane-Edit: Added sponsorPrototypes
+            var appearance = HumanoidCharacterAppearance.EnsureValid(Appearance, Species, sex, sponsorPrototypes); // Arcane-Edit: Sex > normalized sex
 
             var prefsUnavailableMode = PreferenceUnavailable switch
             {
@@ -1069,6 +1073,8 @@ namespace Content.Shared.Preferences
             }
 
             var collection = IoCManager.Instance;
+            profile.FlavorText ??= string.Empty; // Arcane
+            profile.RestoreImportedLoadouts(collection!.Resolve<IPrototypeManager>()); // Arcane
             profile.EnsureValid(session, collection!, SponsorPrototypes.Get(session, collection)); // Arcane-Edit: Resolve sponsor prototypes on import
             return profile;
         }

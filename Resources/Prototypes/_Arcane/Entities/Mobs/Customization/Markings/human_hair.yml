@@ -900,3 +900,10 @@
   sprites:
   - sprite: _Arcane/Mobs/Customization/hair.rsi
     state: twilight
+
+- type: marking
+  id: HumanHairCloudy
+  bodyPart: Hair
+  sprites:
+    - sprite: _Arcane/Mobs/Customization/hair.rsi
+      state: cloudy

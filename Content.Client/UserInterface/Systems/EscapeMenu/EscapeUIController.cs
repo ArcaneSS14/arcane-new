@@ -86,6 +86,7 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
 
     public void OnStateEntered(GameplayState state)
     {
+        _preferencesManager.OnServerDataLoaded += OnServerPreferencesLoaded; // Arcane
         DebugTools.Assert(_escapeWindow == null);
 
         _escapeWindow = UIManager.CreateWindow<Options.UI.EscapeMenu>();
@@ -167,6 +168,7 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
 
     public void OnStateExited(GameplayState state)
     {
+        _preferencesManager.OnServerDataLoaded -= OnServerPreferencesLoaded; // Arcane
         _cfg.UnsubValueChanged(CCVars.SeeOwnNotes, OnSeeOwnNotesChanged);
 
         if (_escapeWindow != null)
@@ -332,14 +334,28 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
         _profileEditor = null;
     }
 
-    private void SaveCharacterProfile()
-    {
-        if (_profileEditor?.Profile == null || _profileEditor.CharacterSlot == null)
-            return;
+    private void SaveCharacterProfile() => TrySaveCharacterProfile(); // Arcane
 
-        _preferencesManager.UpdateCharacter(_profileEditor.Profile, _profileEditor.CharacterSlot.Value);
+    private bool TrySaveCharacterProfile()
+    {
+        if (_profileEditor?.Profile == null || _profileEditor.CharacterSlot == null
+            || _preferencesManager.IsProfileSavePending(_profileEditor.CharacterSlot.Value))
+            return false;
+
+        _preferencesManager.UpdateCharacter(_profileEditor.Profile, _profileEditor.CharacterSlot.Value, _profileEditor.BaselineToken); // Arcane-Edit: (profile, slot) > (profile, slot, baselineToken)
         ReloadCharacterSetup();
+        return true;
     }
+
+    // Arcane-Start
+    private void OnServerPreferencesLoaded()
+    {
+        if (_profileEditor is not { IsDirty: true })
+            ReloadCharacterSetup();
+        else
+            _characterSetup?.ReloadCharacterPickers();
+    }
+    // Arcane-End
 
     private void ReloadCharacterSetup()
     {
@@ -355,7 +371,8 @@ public sealed partial class EscapeUIController : UIController, IOnStateEntered<G
 
         savePanel.SaveButton.OnPressed += _ =>
         {
-            SaveCharacterProfile();
+            if (!TrySaveCharacterProfile())
+                return;
             savePanel.Close();
             onConfirm?.Invoke();
         };
