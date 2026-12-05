@@ -24,12 +24,11 @@ public static class UserInputParser
         }
     };
 
-    public static bool TryFloat(ReadOnlySpan<char> text, out float result, bool allowExponent = false) // Arcane-Edit: decimal only by default > opt-in scientific notation
+    public static bool TryFloat(ReadOnlySpan<char> text, out float result)
     {
-        var styles = NumberStyles.Integer | NumberStyles.AllowDecimalPoint | (allowExponent ? NumberStyles.AllowExponent : NumberStyles.None); // Arcane
         foreach (var format in StandardDecimalNumberFormats)
         {
-            if (float.TryParse(text, styles, format, out result)) // Arcane-Edit: fixed parse styles > opt-in exponent
+            if (float.TryParse(text, NumberStyles.Integer | NumberStyles.AllowDecimalPoint, format, out result))
             {
                 return true;
             }
