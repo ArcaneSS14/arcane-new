@@ -12,7 +12,10 @@ namespace Content.Client.Options.UI.Tabs;
 public sealed partial class AccessibilityTab : Control
 {
     // Arcane-Start
-    /// <summary>Refreshes text without changing pending settings.</summary>
+    /// <summary>
+    /// Updates accessibility labels and tooltips for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
     public void ReloadLocalization()
     {
         AccessibilityHeaderReducedMotionLabel.Text = Loc.GetString("ui-options-accessibility-header-reduced-motion");

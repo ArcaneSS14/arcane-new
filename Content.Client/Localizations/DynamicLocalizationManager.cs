@@ -15,7 +15,7 @@ using Content.Client.UserInterface.Systems.EscapeMenu;
 namespace Content.Client.Localizations;
 
 /// <summary>
-/// Applies the client's archived localization culture without requiring a restart.
+/// Applies the client's selected interface language and refreshes the UI without a restart.
 /// </summary>
 public sealed partial class DynamicLocalizationManager
 {

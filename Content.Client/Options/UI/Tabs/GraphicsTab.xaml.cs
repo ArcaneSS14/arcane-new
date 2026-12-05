@@ -16,7 +16,10 @@ public sealed partial class GraphicsTab : Control
     [Dependency] private IClyde _clyde = default!;
 
     // Arcane-Start
-    /// <summary>Refreshes text without changing pending settings.</summary>
+    /// <summary>
+    /// Updates display and graphics labels and tooltips for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
     public void ReloadLocalization()
     {
         DisplayLabel.Text = Loc.GetString("ui-options-display-label");

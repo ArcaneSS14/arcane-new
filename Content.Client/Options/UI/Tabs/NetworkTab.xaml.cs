@@ -16,7 +16,10 @@ namespace Content.Client.Options.UI.Tabs
         [Dependency] private IClientGameStateManager _stateMan = default!;
 
         // Arcane-Start
-        /// <summary>Refreshes text without changing pending settings.</summary>
+        /// <summary>
+        /// Updates network settings labels and tooltips for the current language.
+        /// Unapplied settings are preserved.
+        /// </summary>
         public void ReloadLocalization()
         {
             NetPredictCheckbox.Text = Loc.GetString("ui-options-net-predict");

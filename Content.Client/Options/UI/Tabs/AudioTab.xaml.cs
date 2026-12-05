@@ -23,7 +23,10 @@ public sealed partial class AudioTab : Control
     [Dependency] private IConfigurationManager _cfg = default!;
 
     // Arcane-Start
-    /// <summary>Refreshes text without changing pending settings.</summary>
+    /// <summary>
+    /// Updates audio controls and volume labels for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
     public void ReloadLocalization()
     {
         VolumeLabel.Text = Loc.GetString("ui-options-volume-label");

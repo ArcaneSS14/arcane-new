@@ -112,7 +112,10 @@ namespace Content.Client.Options.UI.Tabs
         }
 
         // Arcane-Start
-        /// <summary>Refreshes text without changing pending settings.</summary>
+        /// <summary>
+        /// Updates key-binding labels and reset buttons for the current language.
+        /// Unapplied settings are preserved.
+        /// </summary>
         public void ReloadLocalization()
         {
             BindsExplanationLabel.Text = Loc.GetString("ui-options-binds-explanation");

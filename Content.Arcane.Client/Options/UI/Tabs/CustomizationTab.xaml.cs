@@ -22,7 +22,10 @@ public sealed partial class CustomizationTab : Control
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IResourceCache _resources = default!;
 
-    /// <summary>Refreshes text without changing pending settings.</summary>
+    /// <summary>
+    /// Updates customization labels, examples, and font previews for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
     public void ReloadLocalization()
     {
         ThemeDropDown.Title = Loc.GetString("ui-options-arcane-theme");

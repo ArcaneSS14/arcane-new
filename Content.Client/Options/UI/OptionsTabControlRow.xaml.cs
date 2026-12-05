@@ -205,7 +205,9 @@ public sealed partial class OptionsTabControlRow : Control
     }
 
     // Arcane-Start
-    /// <summary>Refreshes presentation while preserving all pending option values.</summary>
+    /// <summary>
+    /// Updates the settings buttons and option labels without applying or resetting edits.
+    /// </summary>
     public void ReloadLocalization()
     {
         DefaultButton.Text = _loc.GetString("ui-options-default");
@@ -301,7 +303,9 @@ public sealed partial class OptionsTabControlRow : Control
 public abstract class BaseOption(OptionsTabControlRow controller)
 {
     // Arcane-Start
-    /// <summary>Refreshes localized presentation without loading or saving the option.</summary>
+    /// <summary>
+    /// Updates the option label for the current language without changing its value.
+    /// </summary>
     public virtual void ReloadLocalization() { }
     // Arcane-End
     /// <summary>

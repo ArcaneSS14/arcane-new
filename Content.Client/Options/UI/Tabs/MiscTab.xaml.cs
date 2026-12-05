@@ -103,7 +103,10 @@ public sealed partial class MiscTab : Control
     }
 
     // Arcane-Start
-    /// <summary>Refreshes text without changing pending settings.</summary>
+    /// <summary>
+    /// Updates general settings labels and drop-down entries for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
     public void ReloadLocalization()
     {
         GeneralUiStyleLabel.Text = Loc.GetString("ui-options-general-ui-style");

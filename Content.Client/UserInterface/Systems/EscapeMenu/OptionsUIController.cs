@@ -69,7 +69,9 @@ public sealed partial class OptionsUIController : UIController
     }
 
     // Arcane-Start
-    /// <summary>Refreshes the existing open window without loading or saving settings.</summary>
+    /// <summary>
+    /// Updates the settings window for the current language if it is already open.
+    /// </summary>
     public void ReloadLocalization()
     {
         if (_optionsWindow is { Disposed: false, IsOpen: true })

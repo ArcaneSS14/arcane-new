@@ -22,7 +22,10 @@ public sealed partial class AdminOptionsTab : Control
     private const int OverlayGhostHideMax = 5;
 
     // Arcane-Start
-    /// <summary>Refreshes text without changing pending settings.</summary>
+    /// <summary>
+    /// Updates admin settings labels and drop-down entries for the current language.
+    /// Unapplied settings are preserved.
+    /// </summary>
     public void ReloadLocalization()
     {
         AdminPlayerPanelLabel.Text = Loc.GetString("ui-options-admin-player-panel");

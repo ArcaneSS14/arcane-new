@@ -24,6 +24,10 @@ namespace Content.Client.Options.UI
         }
 
         // Arcane-Start
+        /// <summary>
+        /// Updates the window title, tab names, and settings text for the current language.
+        /// Unapplied edits are preserved.
+        /// </summary>
         public void ReloadLocalization()
         {
             Title = Loc.GetString("ui-options-title");
