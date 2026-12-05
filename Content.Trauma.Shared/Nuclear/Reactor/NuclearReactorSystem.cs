@@ -274,6 +274,11 @@ public abstract partial class NuclearReactorSystem : EntitySystem
 
     public bool SetTargetInsertion(Entity<NuclearReactorComponent> ent, float value)
     {
+        // Arcane-Start
+        if (!float.IsFinite(value))
+            return false;
+        // Arcane-End
+
         value = Math.Clamp(value, 0, 2);
         if (ent.Comp.ControlRodInsertion == value)
             return false;
