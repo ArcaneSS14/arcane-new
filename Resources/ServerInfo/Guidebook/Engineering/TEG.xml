@@ -12,18 +12,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Thermo-electric Engine (TEG)
+  # Термоэлектрический генератор (ТЭГ)
 
-  The TEG generates power by exchanging heat between hot and cold gasses.
-  On the station, hot gas is usually created by burning plasma, and an array of [textlink="heat-exchanging" link="Radiators"] pipes in space radiates away heat to cool down circulated gasses.
+  ТЭГ вырабатывает электроэнергию за счёт теплообмена между горячим и холодным газом.
+  На станции горячий газ обычно получают сжиганием плазмы. Тепло из холодного контура уходит через [textlink="теплообменные" link="Radiators"] трубы, вынесенные в открытый космос.
 
-  The TEG relies heavily on [textlink="atmospherics" link="Atmospherics"] [textlink="piping." link="Pipes"]
-  The only truly special component about it is the generator core and circulators; the rest is all off-the-shelf atmospherics equipment.
-  Note that while the exact layout may vary significantly depending on the station, the general components and setup are usually the same.
+  Для работы ТЭГ важны [textlink="атмосферные" link="Atmospherics"] [textlink="трубопроводы" link="Pipes"].
+  У ТЭГ свои генераторный блок и циркуляторы. Остальные части — обычное атмосферное оборудование.
+  Схема может различаться от станции к станции, но набор деталей и порядок настройки обычно одинаковы.
 
-  ## Generator
+  ## Генератор
 
-  The main generator itself is a machine made up of 3 major parts: the central generator and two "circulators", in this arrangement:
+  Три основные части ТЭГ — центральный генератор и два циркулятора. Они располагаются так:
 
   <Box>
     <GuideEntityEmbed Entity="TegCirculator" Rotation="180" Caption="" Margin="0"/>
@@ -31,42 +31,42 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="TegCirculator" Caption="" Margin="0"/>
   </Box>
 
-  The circulators take in either a hot or cold gas, and pass it through the machine to exchange heat.
-  The gas then gets output on the other end of the circulator. The generator produces the actual power and outputs it over an [color=orange]HV wire[/color].
+  Через один циркулятор идёт горячий газ, через другой — холодный. В генераторе они обмениваются теплом.
+  Газ выходит с другой стороны циркулятора. Генератор вырабатывает электричество и подаёт его по [color=orange]высоковольтному кабелю[/color].
 
-  Note that the circulators are [color=#a4885c]directional[/color]: they will only let gas through one way.
-  You can see this direction in-game by examining the circulator itself.
-  A pressure difference is required across the input and output, so pumps are generally provided and must be turned on.
+  Циркуляторы [color=#a4885c]однонаправленные[/color]: газ проходит только в одну сторону.
+  Осмотрите циркулятор в игре, чтобы узнать направление.
+  Между входом и выходом нужна разница давлений. Для этого обычно устанавливают насосы, которые нужно включить.
 
-  There is no preference for which side must be hot or cold, there need only be a difference in temperature between them.
-  The gasses in the two "loops" are never mixed, [color=#a4885c]only energy is exchanged between them[/color].
-  The hot side will cool down, the cold side will heat up.
+  Какую сторону сделать горячей, а какую холодной, неважно. Нужна только разница температур.
+  Газы в контурах не смешиваются: между ними [color=#a4885c]передаётся только тепло[/color].
+  Горячий газ остывает, холодный нагревается.
 
-  ## The Pipes
+  ## Трубы
 
-  There are 2 major [textlink="pipenets" link="PipeNetworks"] to worry about here: [color=red]The Hot Loop[/color] (where gas will be burnt for heat), and [color=cyan]The Cold Loop[/color] (where circulated, heated waste gas will either be removed into space or cooled back down).
-  Make sure that [color=#a4885c][bold]both [textlink="pipenets" link="PipeNetworks"] do NOT mix[/bold][/color], as only heat should be transferred between the two through the TEG.
+  Здесь два [textlink="трубопровода" link="PipeNetworks"]: [color=red]горячий контур[/color], где газ сжигают для получения тепла, и [color=cyan]холодный контур[/color], где нагревшийся газ охлаждают или сбрасывают в космос.
+  Убедитесь, что [color=#a4885c][bold]газы из двух [textlink="трубопроводов" link="PipeNetworks"] не смешиваются[/bold][/color]. Тепло должно передаваться только через ТЭГ.
 
-  # The Hot Loop
+  # Горячий контур
 
-  As I'm sure a wise person once said: the best way to make something hot is to light it on fire.
-  Well, depending on context, that may not be very wise, but luckily your engineering department has just what's needed to do it wisely after all.
+  Как сказал бы мудрец, лучший способ нагреть что-нибудь — поджечь.
+  Совет спорный, но у инженерного отдела есть всё, чтобы сделать это с умом.
 
-  As stated above, there are many different layouts one can follow to heat up (or cool down) gasses; this part of the guide will cover some common methods one will often see for the hot loop, involving [color=red]the Burn Chamber[/color].
+  Газ можно нагревать или охлаждать по разным схемам. Ниже разобраны распространённые варианты горячего контура с [color=red]камерой сгорания[/color].
 
-  Side note: Plasma fires burn relatively cool compared to, for example, Tritium fires.
-  It may be viable to extract Tritium from an extraction setup and react it with Oxygen to get truly hellish temperatures for power.
+  Примечание: плазма горит при сравнительно низкой температуре, если сравнивать её, например, с тритием.
+  В игре можно получить больше тепла, если взять тритий из установки отбора и сжечь его с кислородом.
 
-  ## The Burn Chamber
+  ## Камера сгорания
 
-  The burn chamber is the preferred method for heating up gasses, and it is commonly used for other purposes too. (see: Tritium production)
+  Камера сгорания лучше всего подходит для нагрева газов. Её также используют для других задач, например получения трития.
 
-  Most (if not all) stations have the burn chamber separated from the main atmospherics block by a 1-wide spaced grid, to prevent the flow of scalding hot gas to Atmos if there was a breach. The chambers consist of 3 important parts:
-  - The [textlink="Air Injector" link="AirInjector"]/[textlink="Passive Vent" link="PassiveVent"]
-  - The Space Vent
-  - The [textlink="scrubber" link="AirScrubber"] Array
+  На большинстве станций между камерой сгорания и атмосферным отсеком оставляют полосу открытого космоса шириной в одну клетку. При пробоине раскалённый газ не попадёт прямо в отсек. В камере есть три важных элемента:
+  - [textlink="Воздушный инжектор" link="AirInjector"] или [textlink="пассивная вентиляция" link="PassiveVent"].
+  - Гермозатвор для сброса газа в космос.
+  - Группа [textlink="скрубберов" link="AirScrubber"].
 
-  Here is one layer of an example setup:
+  Вот один ряд оборудования в примерной схеме:
   <Box>
     <GuideEntityEmbed Entity="WallReinforced" Rotation="0" Caption="" Margin="0"/>
     <GuideEntityEmbed Entity="WallReinforced" Rotation="0" Caption="" Margin="0"/>
@@ -96,38 +96,38 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="WallReinforced" Rotation="0" Caption="" Margin="0"/>
   </Box>
 
-  The [textlink="air injector" link="AirInjector"] (or [textlink="passive vent" link="PassiveVent"]) injects air (or allows air to flow) into the burn chamber.
-  Either should be supplemented with a pump before it, to keep pressures high.
+  [textlink="Воздушный инжектор" link="AirInjector"] подаёт воздух в камеру сгорания. Через [textlink="пассивную вентиляцию" link="PassiveVent"] он поступает сам.
+  В обоих случаях перед устройством нужен насос, чтобы поддерживать давление.
 
-  There is a notable difference between the [textlink="passive vent" link="PassiveVent"] and the [textlink="air injector" link="AirInjector"]; the [textlink="air injector" link="AirInjector"] can only keep injecting air up to [color=#a4885c]9MPa[/color], which can be reached very easily with a good burn.
-  Ideally, switch out the [textlink="air injector" link="AirInjector"] for a [textlink="passive vent" link="PassiveVent"] connected to a volume pump.
+  В отличие от [textlink="пассивной вентиляции" link="PassiveVent"], [textlink="воздушный инжектор" link="AirInjector"] прекращает подачу при давлении [color=#a4885c]9 МПа[/color]. При интенсивном горении [textlink="инжектор" link="AirInjector"] быстро достигнет этого порога.
+  Лучше заменить [textlink="инжектор" link="AirInjector"] [textlink="пассивной вентиляцией" link="PassiveVent"] с объёмным насосом.
 
-  The space vent (designated as a blast door to space on one side of the burn chamber) allows waste gasses to be expelled and destroyed.
-  Open this occasionally to keep the pressure under control, or to space excess input gas.
-  You even might find the pneumatic valve useful for occasionally spacing the gas.
+  Отработанные газы выпускают через гермозатвор в одной из стен камеры, который ведёт в космос.
+  Открывайте затвор время от времени, чтобы снизить давление или сбросить излишки входящего газа.
+  Для периодического сброса газа может пригодиться пневматический клапан.
 
-  The [textlink="scrubber" link="AirScrubber"] array filters out all the burnt gasses and sends them through the TEG.
-  Note that using default settings on the [textlink="scrubbers" link="AirScrubber"] is a bad idea, as valuable plasma will be filtered out too.
+  Группа [textlink="скрубберов" link="AirScrubber"] отбирает продукты горения и направляет их через ТЭГ.
+  Если оставить [textlink="скрубберы" link="AirScrubber"] с настройками по умолчанию, они будут отбирать и ценную плазму.
 
-  Instead, use a network configurator to connect all the [textlink="scrubbers" link="AirScrubber"] to a nearby air alarm, and set the air alarm's [textlink="scrubber" link="AirScrubber"] settings to scrub everything except Oxygen and Plasma, and to siphon air as well.
-  This ensures that as much heat as available can be collected and sent to the TEG.
+  Подключите [textlink="скрубберы" link="AirScrubber"] сетевым конфигуратором к ближайшей воздушной сигнализации. В её настройках [textlink="скрубберов" link="AirScrubber"] включите отбор всех газов, кроме кислорода и плазмы, а также откачку воздуха.
+  Так ТЭГ получит больше тепла.
 
-  Note that this is just one of many ways you can setup the hot loop; [color=#a4885c]feel free to mix and match setups as needed![/color]
-  [textlink="Volume pumps" link="Pumps"] in replacement of [textlink="pressure pumps" link="Pumps"], [textlink="radiator" link="Radiators"] loops for heat collection, or even a Pyroclastic anomaly to provide said heat!
-  The stars are the limit!
+  Это только одна схема горячего контура. [color=#a4885c]Можно комбинировать варианты по своему усмотрению![/color]
+  Используйте [textlink="объёмные насосы" link="Pumps"] вместо [textlink="насосов давления" link="Pumps"], [textlink="радиаторы" link="Radiators"] для сбора тепла или даже пирокластическую аномалию как источник.
+  Здесь есть где развернуться!
 
-  # The Cold Loop
+  # Холодный контур
 
-  As with the Hot Loop, the Cold Loop must also be setup to operate the TEG.
-  However, the Cold Loop is usually a lot more low-tech than the Hot Loop; in reality, the Cold Loop only has to be "relatively" cooler—hey, room temperature is technically cooler than the surface of the sun, right?
+  Без холодного контура ТЭГ тоже не заработает.
+  Холодный контур обычно проще горячего. От него требуется лишь быть холоднее: даже комнатная температура холоднее поверхности Солнца, верно?
 
-  There are 3 main methods you will see used for the Cold Loop: [color=#a4885c]The Water Cooler[/color] (see: Liltenhead's video on the TEG), [color=cyan]the Coolant Array[/color] and [color=#a4885c]the Freezer Loop[/color].
+  Три распространённых варианта: [color=#a4885c]водяное охлаждение[/color] (см. видео Liltenhead о ТЭГ), [color=cyan]массив радиаторов[/color] и [color=#a4885c]контур с охладителем[/color].
 
-  ## The Water Cooler
+  ## Водяное охлаждение
 
-  An equally naive method as the Pipe Burn, this simply involves taking some useless gas (in this case, Water Vapor) and flowing it through the TEG and into space. It's dirt-cheap and simple, at the cost of efficiency and permanent loss of gas.
+  Простейший вариант: пропускать через ТЭГ ненужный газ, например водяной пар, и выпускать его в космос. Это дёшево, но не очень эффективно, а газ теряется безвозвратно.
 
-  Setting this up is so simple, even Hamlet could manage it. Take an output of a gas (here, Water Vapor), send it through the Cold side of the TEG, and then vent it into space.
+  Подайте водяной пар или другой газ на холодную сторону ТЭГ и отведите выходную трубу в космос.
 
   <Box>
     <GuideEntityEmbed Entity="GasPressurePump" Rotation="90" Caption="" Margin="-1"/>
@@ -138,21 +138,21 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="GasPassiveVent" Rotation="270" Caption="" Margin="-1"/>
   </Box>
 
-  ## Coolant Array
+  ## Массив радиаторов
 
-  This is the default method for the Cold Loop you will see on a variety of stations.
-  Being of moderate complexity and having no losses of any resource, this [color=#a4885c]should[/color] be the main method of cooling down the TEG.
-  However, most stations at the moment somehow have their radiators hooked up wrong (or suggest incorrect piping), reducing efficiency greatly.
+  Это стандартная схема холодного контура на многих станциях.
+  Схема умеренно сложна и не расходует газ. Такой вариант [color=#a4885c]стоит[/color] использовать как основной.
+  Однако на многих станциях радиаторы подключены неправильно или предложенная схема труб неудачна. Это резко снижает эффективность.
 
-  To use heat-exchangers properly, they must be setup in [color=#a4885c]parallel[/color], not in series (like what you see on most stations).
-  A gas pump at max pressure should be placed after, and a volumetric pump before the heat-exchangers.
-  The flow-rate of the volumetric pump should be set using the following formula:
+  Теплообменники нужно подключать [color=#a4885c]параллельно[/color], а не последовательно, как они подключены на многих станциях.
+  После теплообменников поставьте газовый насос на максимальном давлении, перед ними — объёмный насос.
+  Производительность объёмного насоса задайте по формуле:
   <Box>
-    [color=cyan]( 200 / number of heat-exchangers )[/color] L/s.
+    [color=cyan]200 / количество теплообменников[/color] л/с.
   </Box>
 
-  Simply speaking, the Coolant Array consists of 3 major parts: An input connector port, a few pumps and the heat-exchanger array out in space.
-  It can be setup like so:
+  Три основные части системы: входной соединительный порт, несколько насосов и массив теплообменников в космосе.
+  Соберите её так:
 
   <Box>
     <GuideEntityEmbed Entity="GasPipeBend" Rotation="90" Caption="" Margin="-1"/>
@@ -199,17 +199,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="GasPort" Rotation="180" Caption="" Margin="-1"/>
   </Box>
 
-  - Connector Port: Use this to input a gas with high heat capacity; most of the time, Plasma or Frezon is used to do so, as they both have very high specific heat capacities (although almost any gas will do). (Yes, Plasma =/= Hot. You can cool it down, and it acts as a excellent heat exchange medium.)
-  - Input/Output Pumps: Used to make sure gas keeps flowing through both the Circulator and the radiator array. As the gas cools down and heats up (and as it flows through the Exchanger), pressure must be applied for it to keep flowing.
-  - Radiator: Basically, just a bunch of radiators in space. Not much to say, besides the fact that it cools down the gas inside it. Make sure the radiators are [color=#a4885c]placed on lattice, not plating[/color]! Otherwise, the heat-exchange efficiency will be greatly reduced, as the radiators aren't directly exposed to space below them.
+  - Соединительный порт: подайте через него газ с высокой теплоёмкостью. Обычно берут плазму или фрезон, но подойдёт почти любой газ. Теплоёмкость не означает, что плазма сама по себе горячая: охлаждённая плазма хорошо переносит тепло.
+  - Входной и выходной насосы: поддерживают движение газа через циркулятор и массив радиаторов. Когда газ нагревается или остывает при прохождении через теплообменник, насосы поддерживают нужную разницу давления.
+  - Радиаторы: охлаждают газ, проходящий по трубам в открытом космосе. Ставьте их [color=#a4885c]на решётку, а не на обшивку[/color]. Если закрыть им доступ к космосу снизу, теплообмен сильно ухудшится.
 
-  ## The Freezer Loop
+  ## Контур с охладителем
 
-  Most of the time, you will see this method being used in efficient TEG setups.
-  It's basically just the Coolant array, but replacing the radiators with a freezer.
-  Even though the freezer does use power, it is only a small fraction of what the TEG can generate, and it's better than the default Coolant array at the moment, so go fish.
+  Такой контур часто встречается в эффективных схемах ТЭГ.
+  Это та же схема, что у массива радиаторов, только вместо них ставят охладитель.
+  Охладитель расходует немного электричества по сравнению с тем, сколько может выдать ТЭГ. Сейчас эта схема эффективнее обычного массива радиаторов.
 
-  Follow the steps for the Coolant array, but use a freezer in place of the Heat-Exchangers. As so:
+  Соберите контур как для массива радиаторов, но замените теплообменники охладителем. Вот пример:
   <Box>
     <GuideEntityEmbed Entity="GasPort" Rotation="90" Caption="" Margin="-1"/>
     <GuideEntityEmbed Entity="GasPipeBend" Rotation="0" Caption="" Margin="-1"/>
@@ -230,18 +230,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="GasPipeBend" Rotation="270" Caption="" Margin="-1"/>
   </Box>
 
-  Once again, use Plasma or Frezon in the loop for max efficiency (although almost any gas will do).
+  Для лучшей эффективности в контур можно закачать плазму или фрезон, хотя подойдёт почти любой газ.
 
-  ## In the Pursuit of Greater Efficiency
-  Remember, Atmospherics is a science, and as such, it is always evolving.
-  The setups above are just the tip of the iceberg; there are many ways to setup the TEG and many ways to improve upon the setups above.
-  [color=#a4885c]Experiment![/color]
+  ## Как повысить эффективность
+  Атмосферика — наука, и она постоянно развивается.
+  Это лишь несколько схем ТЭГ. Можно придумать другие или доработать существующие.
+  [color=#a4885c]Экспериментируйте![/color]
 
-  Always seek to improve upon the designs you see and always seek to improve upon the designs you make.
-  The TEG is a powerful tool and with great power comes great responsibility.
-  Make sure to use it wisely and make sure to use it well.
+  Улучшайте чужие схемы и проверяйте, что можно сделать лучше в собственных.
+  С ТЭГ у инженера много возможностей, но и большая ответственность.
+  Используйте его с умом.
 
-  Space Station 14 atmospherics is a complex system and the TEG is just one part of it.
-  [bold]It's like a giant puzzle, so go out and solve it![/bold]
+  Атмосферика Space Station 14 — сложная система, и ТЭГ лишь одна из её частей.
+  [bold]Это большая головоломка. Попробуйте её решить![/bold]
 
 </Document>
