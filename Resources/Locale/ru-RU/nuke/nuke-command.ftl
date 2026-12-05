@@ -2,3 +2,5 @@ cmd-nukearm-desc = Переключение таймера ядерной бое
 cmd-nukearm-not-found = Не удалось найти сущность, имеющую NukeComponent.
 cmd-nukearm-1-help = Время (в секундах)
 cmd-nukearm-2-help = Боеголовка
+
+cmd-nukearm-help = nukearm <таймер> <uid>

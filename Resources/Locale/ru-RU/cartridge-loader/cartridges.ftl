@@ -78,3 +78,18 @@ wanted-list-unknown-initiator-label = неизвестный инициатор
 wanted-list-history-table-time-col = Время
 wanted-list-history-table-reason-col = Преступление
 wanted-list-history-table-initiator-col = Инициатор
+
+wanted-list-status-label = [color=darkgray]статус:[/color] { $status ->
+        [demote] [color=red]понизить в должности[/color]
+        [brutalize] [color=orange]применить силу[/color]
+        [search] [color=#008080]обыскать[/color]
+        [perma] [color=#b18644]пожизненное заключение[/color]
+        [suspected] [color=yellow]под подозрением[/color]
+        [wanted] [color=red]в розыске[/color]
+        [detained] [color=#b18644]задержан[/color]
+        [paroled] [color=green]условно освобождён[/color]
+        [discharged] [color=green]освобождён[/color]
+        [hostile] [color=darkred]враждебен[/color]
+        [eliminated] [color=gray]ликвидирован[/color]
+       *[other] не указан
+    }

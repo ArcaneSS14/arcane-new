@@ -56,3 +56,8 @@ ipintel-suspicious = Похоже, вы пытаетесь подключить�
 hwid-required = Ваш клиент отказался отправлять идентификатор оборудования (HWID). Пожалуйста, свяжитесь с администрацией для получения дальнейшей помощи.
 
 ban-banned-permanent = Этот бан можно снять только через апелляцию.
+
+cmd-whitelistadd-arg-player = [игрок]
+cmd-whitelistremove-arg-player = [игрок]
+cmd-blacklistadd-arg-player = [игрок]
+cmd-blacklistremove-arg-player = [игрок]

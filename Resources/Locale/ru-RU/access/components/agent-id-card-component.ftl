@@ -14,3 +14,5 @@ agent-id-ui-input-job = Должность:
 agent-id-ui-os-flavor = Когда возникают сомнения, никто не задает вопросов миму.
 agent-id-ui-footer-flavor-left = Просто обычная ID карта, тут не на что смотреть
 agent-id-ui-footer-flavor-right = v2.0
+
+agent-id-ui-os = Nuke#OS ™

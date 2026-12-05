@@ -53,3 +53,5 @@ barsign-prototype-description-whiskeyechoes = Элитный бар для эл�
 barsign-prototype-name-empbarsign = глючащая вывеска бара
 barsign-prototype-description-empbarsign = Что-то пошло совсем не так.
 barsign-prototype-description-sign-off = Эта вывеска, похоже, не включёна.
+
+barsign-prototype-name-lv426 = LV-426

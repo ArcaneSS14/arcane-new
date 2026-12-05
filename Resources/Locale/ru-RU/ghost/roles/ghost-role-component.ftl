@@ -245,3 +245,20 @@ ghost-role-information-pirate-irs-description = Конфискуйте ценн�
 ghost-role-information-pirate-irs-captain-description = Руководите раскулачиванием. Арестуйте капитана за уклонение от налоговой службы.
 ghost-role-information-pirate-irs-rules = Вы [color=red][bold]Командный антагонист[/bold][/color] вместе с другими пиратами.
 ghost-role-information-wizard-desc = ТЫ ВОЛШЕБНИК! Покажи станции, из чего сделана твоя магия.
+
+ghost-role-information-freeagent-rules =
+    Ваша роль: [color={ role-type-free-agent-color }][bold]{ role-type-free-agent-name }[/bold][/color]. Вы сами решаете, действовать ли как антагонист.
+    Вы не помните прошлую жизнь и ничего из того, что узнали, будучи призраком.
+    Можно помнить общие сведения об игре: например, как готовить и пользоваться предметами.
+    Помнить имя, внешность и другие подробности о прошлом персонаже [color=red]ЗАПРЕЩЕНО[/color].
+ghost-role-information-familiar-rules =
+    Ваша роль: [color={ role-type-familiar-color }][bold]{ role-type-familiar-name }[/bold][/color]. Служите интересам своего хозяина, какими бы они ни были.
+    Вы не помните прошлую жизнь и ничего из того, что узнали, будучи призраком.
+    Можно помнить общие сведения об игре: например, как готовить и пользоваться предметами.
+    Помнить имя, внешность и другие подробности о прошлом персонаже [color=red]ЗАПРЕЩЕНО[/color].
+ghost-role-information-silicon-rules =
+    Ваша роль: [color={ role-type-silicon-color }][bold]{ role-type-silicon-name }[/bold][/color]. Подчиняйтесь своим законам. Если у вас нет действующих законов, ваша роль: { role-type-free-agent-name }.
+    Вы не помните прошлую жизнь и ничего из того, что узнали, будучи призраком.
+    Можно помнить общие сведения об игре: например, как готовить и пользоваться предметами.
+    Помнить имя, внешность и другие подробности о прошлом персонаже [color=red]ЗАПРЕЩЕНО[/color].
+ghost-role-information-Death-Squad-rules = Ваша задача проста: [color=red][bold]ликвидировать[/bold][/color] всех, кроме сотрудников Центрального командования. Руководство может изменить приказ.

@@ -35,3 +35,8 @@ station-ai-icon-smiley = Улыбка
 station-ai-hologram-female = Женский образ
 station-ai-hologram-male = Мужской образ
 station-ai-hologram-face = Бестелесная голова
+
+station-ai-ghost-role-name = Станционный ИИ
+station-ai-ghost-role-description = Служите экипажу станции как её неусыпный ИИ.
+station-ai-hologram-cat = Облик кошки
+station-ai-hologram-dog = Облик корги

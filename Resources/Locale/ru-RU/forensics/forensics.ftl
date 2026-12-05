@@ -25,3 +25,5 @@ forensics-verb-text = Счистить улики
 forensics-verb-message = Счистить отпечатки пальцев и остатки ДНК с объекта!
 forensics-cleaning-user = Вы начинаете счищать улики с { $target }...
 forensics-cleaning-cannot-clean = Ничего нельзя счистить с { $target }!
+
+forensics-cleaning-others = { CAPITALIZE($user) } начинает стирать улики с объекта «{ $target }».

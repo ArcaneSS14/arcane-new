@@ -29,3 +29,5 @@ atmos-alerts-window-alerts-being-silenced = Отключение предупр�
 atmos-alerts-window-toggle-overlays = Переключение отображения сигнализации
 atmos-alerts-window-flavor-left = Обратитесь за помощью к атмосферному технику
 atmos-alerts-window-flavor-right = v1.8
+
+atmos-alerts-window-station-name = [color=white][font size=14]{ $stationName }[/font][/color]

@@ -29,3 +29,7 @@ guide-entry-rules-sl-crime-list = Список преступлений
 guide-entry-rules-sl-controlled-substances = Контролируемые вещества
 guide-entry-rules-sl-restricted-gear = Ограниченное снаряжение
 guide-entry-rules-sl-restricted-weapons = Ограниченное оружие
+
+guide-entry-rules-role-specific = Правила отдельных ролей
+guide-entry-rules-space-law = Корпоративный закон
+guide-entry-rules-sl-rights-charter = Хартия прав

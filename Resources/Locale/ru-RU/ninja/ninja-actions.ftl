@@ -11,3 +11,5 @@ ninja-research-steal-success =
         [few] новые технологии
        *[other] новых технологий
     } из { $server }.
+
+ninja-criminal-records-hack-announcement = ОШИБКА: в базе уголовных записей обнаружен сбой [ДАННЫЕ УДАЛЕНЫ] #*;"

@@ -27,3 +27,5 @@ cuffable-component-remove-cuffs-partial-success-message =
     } в наручниках.
 cuffable-component-remove-cuffs-fail-message = Вам не удалось снять наручники.
 uncuff-verb-get-data-text = Освободить
+
+cuffable-component-start-uncuffing-self-observer = { $user } пытается освободиться от наручников на себе ({ $target })!

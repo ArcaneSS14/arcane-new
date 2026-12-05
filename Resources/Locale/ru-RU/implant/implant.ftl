@@ -13,3 +13,8 @@ implanter-label-inject = [color=green]{ $implantName }[/color]
     Режим: [color=white]{ $modeString }[/color]
 implanter-label-draw = [color=red]{ $implantName }[/color]
     Режим: [color=white]{ $modeString }[/color]
+
+implanter-component-implanting-target = { CAPITALIZE($user) } пытается что-то вам имплантировать!
+implanter-component-draw-target = { CAPITALIZE($user) } пытается что-то извлечь из вашего тела!
+implanter-component-implant-already = У { $target } уже есть имплант «{ $implant }»!
+implanter-contained-implant-text = [color=green]{ $desc }[/color]

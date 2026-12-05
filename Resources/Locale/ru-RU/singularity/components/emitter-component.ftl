@@ -7,3 +7,5 @@ emitter-destroyed-broadcast = Включенный эмиттер { $location } 
 emitter-unlocked-broadcast = Включенный эмиттер  { $location } разблокирован.
 emitter-unpowered-broadcast = Включенный эмиттер  { $location } потерял питание.
 emitter-turn-off-broadcast = Включенный эмиттер { $location } был выключен.
+
+emitter-component-current-type = Текущий тип: [color=yellow]{ $type }[/color].

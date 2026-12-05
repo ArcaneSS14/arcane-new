@@ -352,3 +352,8 @@ ui-options-admin-strip-overlay-setting = Показывать админ-вид 
 arcane-ui-options-lighting-shader-quality-strong = Сильный
 
 ui-options-function-swap-hands-reverse = Поменять руки (другое направление)
+
+ui-options-general-discord = Discord
+arcane-ui-options-lighting-shader-quality = Качество шейдера освещения:
+arcane-ui-options-lighting-shader-quality-none = Выкл.
+arcane-ui-options-lighting-shader-quality-silly = Шуточное

@@ -53,3 +53,5 @@ trait-newyork-name = Нью-Йоркский акцент
 trait-newyork-desc = Разговаривай как крыса.
 trait-british-name = Британский акцент
 trait-british-desc = Изысканная речь, превозносящая вас над смердом.
+
+permanent-blindness-trait-examined = [color=lightblue]{ CAPITALIZE($target) }: взгляд стеклянный и расфокусированный. Похоже, { SUBJECT($target) } едва видит вас или не видит вовсе.[/color]

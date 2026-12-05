@@ -10,3 +10,8 @@ pointing-system-point-in-other-inventory-self = Вы указываете на {
 pointing-system-point-in-other-inventory-target = { CAPITALIZE($pointer) } указывает на ваш { $item }.
 pointing-system-point-in-other-inventory-others = { CAPITALIZE($pointer) } указывает на { $item } у { $wearer }.
 pointing-system-other-point-at-tile = { CAPITALIZE($otherName) } указывает на { $tileName }.
+
+pointing-system-point-at-self-others =
+    { CAPITALIZE($otherName) } указывает { GENDER($other) ->
+       *[other] на себя
+    }.

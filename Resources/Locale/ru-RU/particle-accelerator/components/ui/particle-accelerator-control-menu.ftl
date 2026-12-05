@@ -20,3 +20,5 @@ particle-accelerator-radio-message-num = Мощность УЧ установл�
 
 particle-accelerator-control-menu-on-button = ВКЛ
 particle-accelerator-control-menu-off-button = ВЫКЛ
+
+particle-accelerator-control-menu-draw-value = [font="Monospace"]{ $watts }/{ $lastReceive }[/font]

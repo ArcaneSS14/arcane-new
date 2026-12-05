@@ -21,3 +21,5 @@ name-format-ert-doctor = Врач { $part0 }
 name-format-ert-corpsman = Медик { $part0 }
 name-format-book = { $part0 } { $part1 }
 name-format-nuclear-operation = { $part0 } { $part1 }
+
+name-format-revenant = { $part0 } из { $part1 } { $part2 }

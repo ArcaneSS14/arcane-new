@@ -14,3 +14,6 @@ gas-nitrous-oxide = Оксид азота
 gas-nitrous-oxide-abbreviation = N₂O
 gas-frezon = Фрезон
 gas-frezon-abbreviation = F
+
+gas-carbon-dioxide-abbreviation = CO₂
+gas-ammonia-abbreviation = NH₃

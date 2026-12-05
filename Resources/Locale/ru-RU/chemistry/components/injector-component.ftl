@@ -38,3 +38,5 @@ injector-component-needle-drawing-target = { CAPITALIZE($user) } начинае�
 injector-component-spray-injecting-user = Вы начинаете вводить содержимое инъектора.
 injector-component-spray-injecting-target = { CAPITALIZE($user) } начинает вводить содержимое инъектора в вас!
 injector-component-feel-prick-message = Вы чувствуете лёгкий укол!
+
+injector-component-blocked-other = Броня цели «{ $target }» не даёт персонажу «{ $user }» сделать инъекцию!

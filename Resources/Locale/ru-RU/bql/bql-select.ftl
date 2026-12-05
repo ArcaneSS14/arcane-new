@@ -9,3 +9,5 @@ ui-bql-results-tp = ТП
 ui-bql-results-vv-tooltip = Просмотреть переменные сущности
 ui-bql-results-tp-tooltip = Телепортироваться к сущности
 ui-bql-results-status = { $count } сущностей
+
+ui-bql-results-vv = VV

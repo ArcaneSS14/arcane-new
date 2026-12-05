@@ -48,3 +48,8 @@ shell-argument-station-id-invalid = Аргумент { $index } должен б�
 shell-argument-map-id-invalid = Аргумент { $index } должен быть валидным map id!
 shell-argument-number-invalid = Аргумент { $index } должен быть валидным числом!
 shell-argument-chat-invalid = Аргумент { $index } должен быть существующим чатом!
+
+shell-argument-uid = EntityUid
+shell-argument-must-be-prototype = Аргумент { $index } должен быть прототипом типа «{ LOC($prototypeName) }»!
+shell-argument-username-hint = <имя пользователя>
+shell-argument-username-optional-hint = [имя пользователя]

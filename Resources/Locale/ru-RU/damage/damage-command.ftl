@@ -6,3 +6,7 @@ damage-command-error-quantity = { $arg } неправильное количес
 damage-command-error-bool = { $arg } неправильное логическое значение.
 damage-command-error-player = Нет сущности, привязанной к сессии. Вы должны указать UID цели.
 damage-command-error-args = Неправильное количество аргументов.
+
+damage-command-arg-type = <тип или группа урона>
+damage-command-arg-quantity = [количество]
+damage-command-arg-target = [EntityUid цели]

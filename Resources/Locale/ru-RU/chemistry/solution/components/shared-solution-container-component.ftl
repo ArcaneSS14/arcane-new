@@ -32,3 +32,5 @@ examinable-solution-on-examine-volume-no-max = Ёмкость с раствор�
     [exact] содержит [color=white]{ $current } ед.[/color].
    *[other] [bold]{ -solution-vague-fill-level(fillLevel: $fillLevel) }[/bold].
 }
+
+examinable-solution-recognized = [color={ $color }]{ $chemical }[/color]

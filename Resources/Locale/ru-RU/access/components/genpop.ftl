@@ -26,3 +26,5 @@ genpop-locket-ui-button-done = Готово
 genpop-locker-action-end-early = Досрочное освобождение от наказания
 genpop-locker-action-clear-id = Очистить ID
 genpop-locker-action-reset-sentence = Сброс времени приговора ({ NATURALFIXED($percent, 0) }% отбыто)
+
+genpop-prisoner-id-crime-default = [Данные удалены]

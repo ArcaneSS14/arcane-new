@@ -9,3 +9,5 @@ parcel-wrap-examine-detail-uses =
     }.
 
 parcel-wrap-popup-parcel-destroyed = Упаковка, содержащая { $contents }, уничтожена!
+
+parcel-wrap-popup-being-wrapped = { CAPITALIZE($user) } пытается завернуть вас в упаковку!

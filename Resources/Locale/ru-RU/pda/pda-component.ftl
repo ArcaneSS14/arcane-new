@@ -24,3 +24,6 @@ comp-pda-ui-unknown = Неизвестно
 comp-pda-ui-unassigned = Не назначено
 pda-notification-message = [font size=12][bold]КПК[/bold] { $header }: [/font]
     "{ $message }"
+
+comp-pda-ui = ID: [color=white]{ $owner }[/color], [color=yellow]{ $jobTitle }[/color]
+comp-pda-ui-blank = ID:

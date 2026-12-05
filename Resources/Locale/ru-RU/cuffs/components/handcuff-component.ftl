@@ -27,3 +27,10 @@ handcuff-component-cuff-interrupt-self-message = Вам помешали зак�
 handcuff-component-cuff-interrupt-buckled-message = Вы не можете пристегнуться в наручниках!
 handcuff-component-cuff-interrupt-unbuckled-message = Вы не можете отстегнуться в наручниках!
 handcuff-component-cannot-drop-cuffs = Вы не можете надеть наручники на { $target }.
+
+handcuff-component-start-cuffing-self-observer = { $user } пытается надеть наручники на себя ({ $target }).
+handcuff-component-cuff-self-observer-success-message = { $user } надевает наручники на себя ({ $target }).
+handcuff-component-cuff-interrupt-other-message =
+    Вы мешаете { $otherName } надеть на вас наручники { GENDER($otherEnt) ->
+       *[other] в последний момент
+    }!

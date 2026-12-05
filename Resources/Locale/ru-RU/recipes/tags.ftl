@@ -118,3 +118,5 @@ construction-graph-tag-centrifuge-compatible = пробирка
 
 construction-graph-tag-power-cell-small = маленькая батарея
 construction-graph-tag-super-compact-ai-chip = сверхкомпактный чип ИИ
+
+construction-graph-tag-plasma-glass-shard = осколок форонового стекла

@@ -6,3 +6,5 @@ limited-charges-recharging =
        *[other] осталось [color=yellow]{ $seconds }[/color] секунд.
     }
 limited-charges-no-charges = Не осталось зарядов!
+
+limited-charges-charges-remaining = Осталось зарядов: [color=fuchsia]{ $charges }[/color].

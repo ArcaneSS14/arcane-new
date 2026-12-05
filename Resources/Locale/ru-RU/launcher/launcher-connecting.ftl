@@ -18,3 +18,5 @@ connecting-state-EstablishingConnection = Установка соединени�
 connecting-state-Connected = Подключён
 
 connecting-state-Handshake = Установка соединения с нейроконнекторами...
+
+connecting-title = Space Station 14

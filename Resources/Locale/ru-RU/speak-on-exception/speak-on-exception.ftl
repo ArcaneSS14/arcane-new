@@ -11,3 +11,5 @@ exception-censored-11 = Не удалось стереть память: Экс�
 exception-censored-12 = Мяудитация: #МЯУ
 exception-censored-13 = Неожиданный токен ':3'
 exception-censored-14 = Время ожидания операции истекло: AwaitNap()
+
+exception-censored-6 = cat-speech-dataset-120

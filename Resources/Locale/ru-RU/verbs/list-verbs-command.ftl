@@ -5,3 +5,5 @@ list-verbs-command-invalid-target-uid = Целевой uid не может бы�
 list-verbs-command-invalid-player-entity = Указанный uid игрока не соответствует действительной сущности.
 list-verbs-command-invalid-target-entity = Указанный целевой uid не соответствует действительной сущности.
 list-verbs-verb-listing = { $type }: { $verb }
+
+list-verbs-command-help = listverbs <playerUid | "self"> <targetUid>

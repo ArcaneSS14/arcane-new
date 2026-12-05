@@ -176,3 +176,5 @@ instruments-component-menu-midi-channel-telephone-ring = Звонок телеф
 instruments-component-menu-midi-channel-helicopter = Вертолёт
 instruments-component-menu-midi-channel-applause = Аплодисменты
 instruments-component-menu-midi-channel-gunshot = Выстрел
+
+instruments-component-channels-percussion-channel-name = [Ударные]

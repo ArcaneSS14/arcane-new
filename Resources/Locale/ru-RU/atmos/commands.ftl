@@ -5,3 +5,5 @@ cmd-set-map-atmos-updated = Атмосфера была добавлена на 
 cmd-set-map-atmos-hint-space = <космос>
 cmd-set-map-atmos-hint-temp = <температура> (float)
 cmd-set-map-atmos-hint-gas = <{ $gas } моли> (float)
+
+cmd-set-map-atmos-hint-map = <ID карты>

@@ -27,3 +27,5 @@ fibers-gold = золотые
 
 fibers-nanomachines = изолирующие наномашинные
 fibers-chameleon = голографические хамелеонные
+
+fibers-kinetic = кинетические

@@ -5,3 +5,5 @@ cryostorage-ui-button-remove = Снять
 cryostorage-ui-filler-hand = в руке
 cryostorage-ui-label-no-bodies = В криохранилище нет тел
 cryostorage-popup-access-denied = Доступ запрещён!
+
+cryostorage-ui-label-slot-name = [bold]{ CAPITALIZE($slot) }:[/bold]
