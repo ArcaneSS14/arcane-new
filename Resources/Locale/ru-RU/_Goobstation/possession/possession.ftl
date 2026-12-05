@@ -13,3 +13,5 @@ possession-fail-target-polymorphed = Эта форма слишком неста
 possession-popup-self = Вашу душу силой вытаскивают из тела!
 possession-end-popup = { $target } бьётся в конвульсиях и падает на землю без сознания.
 possessed-component-examined = У вас осталось { $timeremaining } секунд в этом теле.
+
+possession-popup-others = { $target }: конечности странно выгибаются, глаза закатываются.

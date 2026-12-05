@@ -2,3 +2,10 @@ revolutionaries-lose-announcement-shuttle-call = По нашим данным, �
 revolutionaries-lose-announcement = По нашим данным, вражеские революционные ячейки на станции подавлены и нейтрализованы.
 revolutionaries-win-sender = Коммуникация Киберсан
 revolutionaries-sender-cc = Отдел лояльности НаноТрейзен
+
+revolutionaries-win-announcement-shuttle-call =
+    По докладам наших руководителей, корпоративное командование свергнуто, и станция под нашим контролем.
+    Да здравствует революция!
+revolutionaries-win-announcement =
+    По докладам наших руководителей, корпоративное командование свергнуто, и станция под нашим контролем.
+    Да здравствует революция!

@@ -100,3 +100,7 @@ ghost-role-information-clown-goblin-description = Ужасное создани�
 ghost-role-information-contractor-name = Контрактник
 ghost-role-information-contractor-description = Берите... ассистента?..
 contractor-role-greeting = Вы — [color=#611b2b]Контрактник[/color], охотник за головами. Вам необходимо похитить цель со станции, живой или мёртвой.
+
+ghost-role-information-skibidi-toilet-description = Устраняйте обитателей Огайо силой своего скибиди-ризза.
+ghost-role-information-skibidi-toilet-rules = Вы [color=red][bold]антагонист[/bold][/color]. Устраните как можно больше обитателей Огайо.
+ghost-role-information-Hecu-description = У Центрального командования есть для вас дело.

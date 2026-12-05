@@ -32,3 +32,5 @@ names-wraith-dataset-32 = Мирак
 names-wraith-dataset-33 = Менма
 names-wraith-dataset-34 = Макима
 names-wraith-dataset-35 = Шинобу
+
+names-wraith-dataset-2 = Опус

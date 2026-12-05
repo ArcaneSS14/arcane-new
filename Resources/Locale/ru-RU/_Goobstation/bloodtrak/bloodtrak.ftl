@@ -6,3 +6,5 @@ bloodtrak-target-lost = Цель для отслеживания потерян�
 bloodtrak-tracking-expired = Цикл отслеживания завершён.
 bloodtrak-no-match = Последовательность ДНК не найдена в базе данных!
 bloodtrak-sample-expired = Образец крови слишком сухой.
+
+bloodtrak-dna-saved = ДНК «{ $dna }» записана. Устройство готово к следующему циклу.

@@ -5,3 +5,6 @@ enchanter-cant-enchant = Вы не можете зачаровать это, и�
 enchanter-enchanted = Магическая аура мерцает вокруг { $item }!
 enchanting-tool-no-enchanter = Вам нужно поместить источник зачарования вместе с исходным предметом.
 enchanting-sacrifice-single = Душа { $target } наделяет силой { $item }!
+
+enchanter-no-skill = У вас нет нужного навыка!
+enchanting-sacrifice-multiple = Душа { $target } наделяет силой предметы поблизости!

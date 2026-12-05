@@ -15,3 +15,6 @@ trait-social-anxiety-name = Социофобия
 trait-social-anxiety-disc = У вас парализующая социальная тревожность. Вас пугают проявления привязанности, такие как объятия.
 trait-deaf-name = Глухой
 trait-deaf-disc = Вы полностью глухой. Не слышите ничего, даже самого себя!
+
+poor-vision-trait-examined = [color=lightblue]{ $target }: взгляд расфокусирован. Похоже, без очков вас плохо видно.[/color]
+movement-impaired-trait-examined = [color=yellow]{ CAPITALIZE($target) }, кажется, слегка прихрамывает. Похоже, без помощи { $target } ходит с трудом.[/color]

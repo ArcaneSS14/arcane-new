@@ -56,3 +56,14 @@ changeling-voidadapt-onfire = Наши адаптации становятся �
 changeling-hivemind-start = Мы настраиваем разум на частоту колониального сознания.
 changeling-lastresort-activate = ТЕКУЩЕЕ ТЕЛО БУДЕТ ПОТЕРЯНО! Используйте снова для подтверждения.
 changeling-rejuvenate = Странная энергия пульсирует в вашем теле, вылечивая ваши клетки и восстанавливая химикаты!
+
+changeling-transform-fail-generic = Мы не можем принять этот облик!
+changeling-stasis-enter-fail = Не удаётся войти в стазис!
+changeling-stasis-finished = Регенерация завершена. Мы готовы пробудиться.
+changeling-stasis-exit-fail = Мы не в стазисе!
+changeling-stasis-exit-fail-dead = Внутри… пустота. Всё кончено.
+changeling-stasis-exit-fail-time = Наше тело ещё восстанавливается!
+changeling-action-fail-lesserform = В форме обезьяны это невозможно!
+changeling-action-fail-absorbed = Нужно поглотить ещё { $number } организмов!
+changeling-chameleon-start = Мы меняем цвет кожи под окружение.
+changeling-chameleon-end = Наша кожа теряет прозрачность.

@@ -6,3 +6,6 @@ language-Revolutionary-description = Утончённый и замыслова�
 language-Carptongue-name = Карпишь
 chat-language-Carptongue-name = Карпишь
 language-Carptongue-description = Язык космических карпов и драконов, состоящий из рычания и резкого шипения через жабры.
+
+language-Revolutionary-name = Либере
+chat-language-Revolutionary-name = Либере

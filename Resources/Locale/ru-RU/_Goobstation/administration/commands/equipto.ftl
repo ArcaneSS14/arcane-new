@@ -6,3 +6,5 @@ cmd-equipto-bad-target = Невозможно найти энтити '{ $target
 cmd-equipto-success = Экипировать { $item } на { $target } в слот { $targetSlot }.
 cmd-equipto-failure = Невозможно экипировать { $item } на { $target } в слот { $targetSlot }.
 cmd-equipto-total-failure = Ошибка при экипировке { $item } в любом слот { $target }.
+
+cmd-equipto-bad-proto = Недопустимый UID или прототип предмета: «{ $proto }»

@@ -10,3 +10,5 @@ action-cheat-death-fail-not-dead = Ты не можешь обмануть см�
 action-cheat-death-holy-damage = Божественное вмешательство предотвращает ваше воскрешение.
 action-cheated-death-dead = { $name } резко просыпается. Кости срастаются, раны закрываются, органы идеально встают на места.
 action-cheated-death-alive = { $name } яростно трясется, все раны исчезают в вспышке огня.
+
+cheat-death-component-examined = [color=red]Что-то подсказывает, что { $target } не боится смерти.[/color]

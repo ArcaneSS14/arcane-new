@@ -17,3 +17,5 @@ time-transfer-panel-search-placeholder = Поиск ролей
 cmd-timetransferpanel-desc = Открыть меню передачи времени
 admin-player-actions-window-time-transfer = Передача времени
 time-transfer-panel-no-player-database-message = Игрок не найден в базе данных
+
+time-transfer-panel-author = Автор: BombasterDS, для Goobstation

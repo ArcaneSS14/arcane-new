@@ -26,3 +26,7 @@ invalid-possession-target = Вы не можете овладеть этой ц�
 devil-power-level-increase-weak = Из пальцев вырываются искры пламени. Ваша связь с адом усиливается.
 devil-power-level-increase-moderate = Вы чувствуете прилив сил. Ваша связь с адом усиливается.
 devil-power-level-increase-powerful = Все цели почти готовы. Осталось собрать ещё немного душ.
+
+devil-component-examined = [color=darkred]{ $target }: глаза тускло светятся красным.[/color]
+devil-true-name-heard = { $speaker } произносит в приказе истинное имя существа ({ $target }), и оно замирает.
+handshake-fail = Вы пожимаете руку персонажа ({ $user }), но ничего не происходит!
