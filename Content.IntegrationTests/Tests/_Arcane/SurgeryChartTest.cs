@@ -432,8 +432,9 @@ public sealed class SurgeryChartTest : InteractionTest
             Assert.That(GetWindow<SurgeryChartWindow>().Doll.Selected, Is.EqualTo(target)));
     }
 
-    [Test]
-    public async Task ConfirmedTargetFollowsHeadSlotAfterDetachment()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task HeadDetachmentFollowsServerTarget(bool confirmBeforeDetachment)
     {
         var patient = await OpenChart("MobHuman");
         var planChanges = 0;
@@ -446,21 +447,30 @@ public sealed class SurgeryChartTest : InteractionTest
             chart.OnPlanChanged += (_, _, _) => planChanges++;
         });
 
+        if (confirmBeforeDetachment)
+            await RunTicks(20);
+
+        var expectedTarget = confirmBeforeDetachment ? TargetBodyPart.Head : TargetBodyPart.Chest;
         await Server.WaitAssertion(() =>
         {
             var body = SEntMan.System<BodySystem>();
             var torso = body.GetOrgan(patient, Torso)!.Value;
             var head = body.GetOrgan(patient, Head)!.Value;
+            Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(expectedTarget));
+            if (confirmBeforeDetachment)
+                Assert.That(SEntMan.GetComponent<ArcaneSurgeryPlanComponent>(SPlayer).Part, Is.EqualTo(head));
+
             Assert.That(SEntMan.System<BodyPartSystem>().RemoveOrgan(torso, head), Is.True);
         });
         await Pair.RunSeconds(0.25f);
         await Client.WaitAssertion(() =>
-            Assert.That(GetWindow<SurgeryChartWindow>().Doll.Selected, Is.EqualTo(TargetBodyPart.Chest)));
+            Assert.That(GetWindow<SurgeryChartWindow>().Doll.Selected, Is.EqualTo(expectedTarget)));
 
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(TargetBodyPart.Chest));
-            SEntMan.System<SharedTargetingSystem>().SetTarget(SPlayer, TargetBodyPart.Head);
+            Assert.That(SEntMan.GetComponent<TargetingComponent>(SPlayer).Target, Is.EqualTo(expectedTarget));
+            if (!confirmBeforeDetachment)
+                SEntMan.System<SharedTargetingSystem>().SetTarget(SPlayer, TargetBodyPart.Head);
         });
         await Pair.RunSeconds(0.25f);
         await Client.WaitAssertion(() =>
@@ -472,6 +482,7 @@ public sealed class SurgeryChartTest : InteractionTest
             Assert.That(planChanges, Is.Zero);
         });
     }
+
 
     [Test]
     public async Task NativeGroinTargetRemainsUntilExplicitTorsoSelection()
