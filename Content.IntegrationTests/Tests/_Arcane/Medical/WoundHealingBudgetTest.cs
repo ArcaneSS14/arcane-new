@@ -95,7 +95,7 @@ public sealed class WoundHealingBudgetTest : InteractionTest
         });
 
         await RunSeconds(0.2f);
-        await Interact();
+        await Interact(awaitDoAfters: false);
         var started = TimeSpan.Zero;
         await Server.WaitPost(() =>
         {
