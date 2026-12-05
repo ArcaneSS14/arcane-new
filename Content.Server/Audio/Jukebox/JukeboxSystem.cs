@@ -35,6 +35,10 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
         // Arcane-End
         SubscribeLocalEvent<JukeboxComponent, ComponentInit>(OnComponentInit);
         SubscribeLocalEvent<JukeboxComponent, ComponentShutdown>(OnComponentShutdown);
+        // Arcane-Start
+        SubscribeLocalEvent<AudioComponent, EntityTerminatingEvent>(OnAudioTerminating);
+        SubscribeLocalEvent<AudioComponent, ComponentShutdown>(OnAudioShutdown);
+        // Arcane-End
 
         SubscribeLocalEvent<JukeboxComponent, PowerChangedEvent>(OnPowerChanged);
     }
@@ -141,6 +145,30 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
     {
         ent.Comp.AudioStream = Audio.Stop(ent.Comp.AudioStream);
     }
+
+    // Arcane-Start
+    private void OnAudioTerminating(Entity<AudioComponent> ent, ref EntityTerminatingEvent args)
+    {
+        ClearAudioReference(ent.Owner);
+    }
+
+    private void OnAudioShutdown(Entity<AudioComponent> ent, ref ComponentShutdown args)
+    {
+        ClearAudioReference(ent.Owner);
+    }
+
+    private void ClearAudioReference(EntityUid audio)
+    {
+        if (!TryComp<TransformComponent>(audio, out var transform) ||
+            TerminatingOrDeleted(transform.ParentUid) ||
+            !TryComp<JukeboxComponent>(transform.ParentUid, out var jukebox) ||
+            jukebox.AudioStream != audio)
+            return;
+
+        jukebox.AudioStream = null;
+        Dirty(transform.ParentUid, jukebox);
+    }
+    // Arcane-End
 
     private void DirectSetVisualState(EntityUid uid, JukeboxVisualState state)
     {

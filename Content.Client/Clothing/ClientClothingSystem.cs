@@ -266,7 +266,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
 
             // Use a path for the layer if specified, otherwise use the default.
             RSI? rsi;
-            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(layer.RsiPath, out var rsiResource))
+            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / layer.RsiPath, out var rsiResource)) // Arcane-Edit: Relative path > TextureRoot / layer.RsiPath
                 rsi = rsiResource.RSI;
             else
                 rsi = baseRSI;
