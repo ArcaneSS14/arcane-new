@@ -1,22 +1,22 @@
 <Document>
-  # Ranching
-  Ranching in trauma station is a near copy of the ranching for goon-station most things from that wiki are applicable to trauma with some modifications so keep in mind
+  # Птицеводство
+  Птицеводство на Trauma Station почти повторяет механику Goonstation. Большинство советов из их вики подходят и для Trauma Station, но есть отличия.
 
-  # Getting Started
-  You start your ranching journey buy hatching a white chicken egg that you have been supplied with in your ranching locker, in the incubator which should be on your farm.
+  # С чего начать
+  Возьмите из своего шкафчика яйцо белой курицы и положите его в инкубатор на ферме.
 
-  # Unlocking every chickens
-  To unlock every chicken in the game you can follow this guide, most chickens are unlocked by simplify feeding the previous chicken something but others are more complex.
+  # Как вывести все породы кур
+  Это руководство поможет вам вывести все породы кур. Обычно достаточно накормить курицу предыдущей породы определённым кормом, но иногда нужны более сложные условия.
 
 <Box>
-  <GuideEntityEmbed Entity="GuidebookRanchingGuide" Caption="The ranching field guide!"/>
+  <GuideEntityEmbed Entity="GuidebookRanchingGuide" Caption="Справочник птицевода!"/>
 </Box>
 
-  # Needs of your chickens
-  Chickens need to be fed and petted every so often, don't hurt them or the roosters will attack you, don't overcrowd them, or they'll become upset.
-  In order for a hen to lay eggs they must be sufficiently happy and fed, If you notice your hens not laying eggs try petting them or feeding them food if a chicken is unhappy enough it will not lay eggs.
-  Keep in mind some chickens have special effects whilst alive and some have obtuse methods to obtain them always keep in mind your safety
+  # Уход за курами
+  Кур нужно время от времени кормить и гладить. Не обижайте их: петухи нападут в ответ. Не держите слишком много кур в тесноте: они расстроятся.
+  Яйца несут только сытые и довольные куры. Если куры перестали нестись, попробуйте погладить или накормить их. Сильно расстроенная курица не несёт яиц.
+  Некоторые живые куры дают особые эффекты, а некоторые породы можно вывести только необычным способом. Не забывайте о своей безопасности.
 
-  # Eggs
-   Some chicken eggs have special effects when eaten, Not all eggs however have effects just try out on your own and see what kind of eggs do what
+  # Яйца
+   Некоторые яйца при употреблении дают особый эффект. Не все яйца обладают такими свойствами: попробуйте разные виды и узнайте, как они действуют.
 </Document>
