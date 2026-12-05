@@ -12,3 +12,8 @@ ent-OrganHumanoidXenoKidneys = почки
     .desc = Парные фильтры, безжалостно удаляющие всё лишнее.
 ent-OrganHumanoidXenoEyes = глаза
     .desc = Глаза. Они видят.
+
+ent-BaseHumanoidXenoOrganUnGibbable = { ent-BaseItem }
+    .desc = { ent-BaseItem.desc }
+ent-BaseHumanoidXenoOrgan = { ent-BaseHumanoidXenoOrganUnGibbable }
+    .desc = { ent-BaseHumanoidXenoOrganUnGibbable.desc }

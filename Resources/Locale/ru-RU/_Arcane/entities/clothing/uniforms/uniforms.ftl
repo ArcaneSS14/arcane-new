@@ -22,3 +22,12 @@ ent-ClothingUniformQMSkirtSleeveles = юбка-униформа квартирм
     .desc = "Проваливай отсюда и принеси мне денег!"
 ent-ClothingUniformQMSleeveles = униформа квартирмейстера без рукавов
     .desc = "Проваливай отсюда и принеси мне денег!"
+
+ent-ClothingUniformCEBlack = чёрная униформа старшего инженера
+    .desc = Признак мастерства и чувства стиля.
+ent-ClothingUniformCEBlackSkirt = чёрная униформа старшего инженера с юбкой
+    .desc = Признак мастерства и чувства стиля.
+ent-ClothingUniformCEWhiteSkirt = белая униформа старшего инженера с юбкой
+    .desc = Признак мастерства и чувства стиля.
+ent-ClothingUniformCEWhite = белая униформа старшего инженера
+    .desc = Признак мастерства и чувства стиля.
