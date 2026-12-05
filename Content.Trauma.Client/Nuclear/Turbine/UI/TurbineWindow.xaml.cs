@@ -133,7 +133,7 @@ public sealed partial class TurbineWindow : FancyWindow
             if (_turbine.Comp is not { } comp)
                 return;
 
-            SubmitSetting(TurbineFlowRateLabel, ref _suppressFlowUpdate, comp.FlowRate, 0, comp.FlowRateMax, OnChangeFlowRate);
+            SubmitSetting(TurbineFlowRateLabel, ref _suppressFlowUpdate, comp.FlowRate, OnChangeFlowRate);
         }
 
         void SubmitStatorLoad()
@@ -141,14 +141,13 @@ public sealed partial class TurbineWindow : FancyWindow
             if (_turbine.Comp is not { } comp)
                 return;
 
-            SubmitSetting(TurbineStatorLoadLabel, ref _suppressStatorUpdate, comp.StatorLoad, comp.MinStatorLoad,
-                comp.MaxStatorLoad, OnChangeStatorLoad);
+            SubmitSetting(TurbineStatorLoadLabel, ref _suppressStatorUpdate, comp.StatorLoad, OnChangeStatorLoad);
         }
         // Arcane-Edit-End
     }
 
     // Arcane-Start
-    private static void SubmitSetting(LineEdit field, ref bool editing, float current, float min, float max, Action<float>? send)
+    private static void SubmitSetting(LineEdit field, ref bool editing, float current, Action<float>? send)
     {
         if (!editing)
             return;
@@ -161,9 +160,8 @@ public sealed partial class TurbineWindow : FancyWindow
         if (!float.TryParse(text, out var requested) || !float.IsFinite(requested))
             return;
 
-        var effective = Math.Clamp(requested, min, max);
-        if (effective != current)
-            send?.Invoke(effective);
+        // A previous request may still be in flight, so leave clamping and no-op checks to the server.
+        send?.Invoke(requested);
     }
     // Arcane-End
 
