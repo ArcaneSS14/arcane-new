@@ -15,3 +15,6 @@ group-organ-status = { $organ } функционирует на { $capacity }%
 group-solution-name = { $solution }
 group-solution-unknown = Неизвестно
 group-solution-contents = { $reagent }: { $quantity }
+
+condition-body-trauma-Dismemberment = • Отсечено: { $source }!
+condition-body-part-bleeding = • Кровотечение у { $entity }, повреждённая часть тела: { $part }.

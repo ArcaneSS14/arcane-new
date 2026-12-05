@@ -6,3 +6,9 @@ abductors-weapon-restricted-4 = Вы нюхаете инопланетное о�
 abductors-gizmo-restricted-1 = Вы крутите гаджет в руках.
 abductors-gizmo-restricted-2 = Вы понятия не имеете, как эта штука работает.
 abductor-gun-restricted-1 = Вы пытаетесь нажать на спусковой крючок, но палец не влезает.
+
+abductors-gizmo-mode-changed = Текущий режим: { $mode }
+abductors-gizmo-mode-mark = Метка
+abductors-gizmo-mode-brainwash = Промывание мозгов
+abductor-console-ftl-to-station = Сначала совершите БСС-прыжок к станции!
+abductor-send-agent-not-buckled = На площадке пришельцев никто не закреплён!

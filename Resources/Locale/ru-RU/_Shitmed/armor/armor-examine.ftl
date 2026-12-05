@@ -8,3 +8,5 @@ armor-coverage-type-leg = ноги
 armor-coverage-type-wings = крылья
 armor-coverage-type-tail = хвост
 armor-coverage-type-other = другие части тела
+
+armor-coverage-type-torso = туловище

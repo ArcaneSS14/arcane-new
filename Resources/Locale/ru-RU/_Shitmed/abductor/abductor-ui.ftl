@@ -40,3 +40,14 @@ abductor-ui-target-found = цель: [color=green]{ $target }[/color]
 abductor-ui-victim-none = жертва: [color=red]ОТСУТСТВУЕТ[/color]
 abductor-ui-victim-found = жертва: [color=green]{ $victim }[/color]
 abductor-ui-armor-plug-in = [color=red][font size=16]Тебе нужно подключить броню захватчика![/font][/color]
+
+abductor-lone-ghost-role-desc = В одиночку похищайте людей, вживляйте им экспериментальные органы сомнительного происхождения, а затем промывайте им мозги.
+abductor-agent-ghost-role-desc = Похищайте людей и промывайте им мозги, чтобы напарник мог вживить им экспериментальные органы сомнительного происхождения.
+objective-condition-abduct-title = Проведите эксперименты: { $count }
+objective-condition-abduct-description = Проведите эксперименты над землянами с помощью планшета. Засчитывается каждый завершённый этап.
+abductor-role-greeting =
+    Вы опытный боевой учёный высокотехнологичной расы. Похищайте людей, промывайте им мозги, проводите эксперименты и возвращайте подопытных живыми ради чистоты эксперимента. Не разрушайте станцию, не убивайте и не помогайте экипажу.
+    Для общения через коллективный разум используйте + или +a в чате.
+roles-antag-abductor-objective = Похищайте членов экипажа, промывайте им мозги и проводите над ними эксперименты!
+abductor-ui-experimentator-connected = капсула возврата: [color=green]подключена[/color]
+abductor-ui-experimentator-not-found = капсула возврата: [color=red]не найдена[/color]

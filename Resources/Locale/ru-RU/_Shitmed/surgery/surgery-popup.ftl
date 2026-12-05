@@ -83,3 +83,5 @@ surgery-popup-step-SurgeryStepInsertPlasmaVessel = { $user } устанавли�
 surgery-popup-step-SurgeryStepInsertEggSack = { $user } устанавливает яйцевой мешок пациенту ({ $target }, { $part }).
 surgery-popup-step-SurgeryStepXenoTakeSample = { $user } осторожно берёт образец ткани пациента ({ $target }, { $part }).
 surgery-popup-step-SurgeryStepGraftXenoSample = { $user } прививает ксеноткань пациенту ({ $target }, { $part }).
+
+surgery-popup-step-SurgeryStepRemovePart-failed = Удалить часть тела не удалось…
