@@ -2,7 +2,8 @@
 # Client UI motion
 
 Options → Animations exposes a preset selector plus independent groups, timings and reset buttons.
-Preset and detail changes are staged until Apply is pressed. `ui.animations=false` disables all new effects.
+Preset and detail changes are staged until Apply is pressed. `ui.animations=false` disables all new effects
+without turning off the existing speech-bubble fade or stack movement.
 All preferences are archived client CVars defined in `UiMotionSettings.cs`.
 
 Animation-adjacent settings stay with their actual owner when moving them would make the menu less clear: general
@@ -32,7 +33,7 @@ and [motion specifications](https://m3.material.io/styles/motion/overview/specs)
 
 | Surface | Behaviour | Settings prefix |
 | --- | --- | --- |
-| Context menus | Stable entrance fade and local item sequence; no spatial or exit snapshot motion | `ui.motion_menu_*` |
+| Context menus | Stable entrance fade and local item sequence; closes immediately without capturing a snapshot | `ui.motion_menu_*` |
 | Main window root | Expressive spatial entrance with a faster fade; buttons sequence within their own parent | `ui.motion_windows`, `ui.motion_window_enter_ms`, `ui.motion_window_travel`, `ui.motion_button*` |
 | Buttons and machine switches | Effects-spring hover/press state plus local ON/OFF thumb feedback without changing hit geometry | `ui.motion_button_hover*`, `ui.motion_button_press*`, `ui.motion_checkbox*` |
 | Dropdown menus | Expressive spatial entrance, fast fade and ordered item reveal | `ui.motion_dropdown*` |
@@ -46,10 +47,10 @@ and [motion specifications](https://m3.material.io/styles/motion/overview/specs)
 | Chat | New unread message border indicator plus explicit channel-selector/filter popup entrance | `ui.motion_chat*`, `ui.motion_popups*` |
 | AHelp and changelog | Channel/tab transition and notification feedback; message history keeps its layout | `ui.motion_tabs*`, `ui.motion_notifications*` |
 | Power monitoring | Separate display interpolation; target value changes immediately | `ui.motion_progress*` |
-| Radial menus | Sector sequence and hover colour/outer-radius interpolation; close stays immediate | `ui.motion_radial*` |
+| Radial menus | Sector sequence and hover colour/outer-radius interpolation; closes immediately without a menu-level wrapper | `ui.motion_radial*` |
 | Player lists and guide navigation | Bounded sequence of rows, without moving their hit areas | `ui.motion_lists*` |
-| Speech bubbles | Entrance/exit, optional movement and text reveal | `ui.motion_bubble*`, `ui.motion_speech*` |
-| Inventory, PDA and machine lists | Inventory/storage panel transition; PDA only uses normal whole-window entrance; new ChemMaster, dispenser, mapping, outfit, lathe and queue rows | `ui.motion_windows*`, `ui.motion_lists*` |
+| Speech bubbles | Enhanced entrance/exit, optional movement and text reveal; Off keeps the original 250 ms fade and stack movement | `ui.motion_bubble*`, `ui.motion_speech*` |
+| Inventory, PDA and machine lists | Inventory/storage panel transition; PDA only uses normal whole-window entrance; new ChemMaster, dispenser, mapping, lathe and queue rows | `ui.motion_windows*`, `ui.motion_lists*` |
 | Concurrent votes | Only a newly-created vote enters; existing vote controls keep state and position | `ui.motion_votes*` |
 
 ### XAML audit
@@ -92,10 +93,10 @@ Appearance and severity scale use the larger active pulse, bounded to 135% of th
 
 - No RobustToolbox or networking changes. Windows close immediately because `BaseWindow.Close()` removes the live
   control before notifying content. Delaying that close would retain focus and BUI state; continuously caching all
-  windows would add unacceptable GPU cost. Existing inert snapshots remain limited to opt-in menus and radial surfaces.
+  windows would add unacceptable GPU cost. Radial and context menus do not capture exit snapshots.
 - OutputPanel stores private RichTextEntry values, not row controls. Chat uses a border indicator, not per-line fades.
-- Storage uses a conservative fade rather than layout scale. Radial and alert removal are immediate because
-  their prior render-target snapshots could show opaque backgrounds on some GPUs.
+- Storage uses a conservative fade rather than layout scale. Radial menus, context menus and alerts are
+  removed immediately; this also avoids the opaque backgrounds seen with menu snapshots on some GPUs.
 - Text reveal uses sandbox-permitted Rune APIs. Combining marks, common emoji sequences, flags and CRLF stay together;
   decomposed Hangul and Indic consonant conjuncts can reveal in multiple steps. This is not full UAX #29 segmentation.
   Text outlines are temporarily disabled during reveal because engine outlines ignore transparent text colour.
@@ -115,6 +116,7 @@ The headless process is a startup check: look for `Content.Client: Verified IL` 
 Use the existing local engine checkout; do not update the submodule as part of verification.
 
 Manual checks: rapidly replace/remove items, drag storage items, switch hotbar pages, open/close/reopen windows,
-change alert severity and disable groups during transitions. Check input, scrolling,
+change alert severity and disable groups during transitions. In Off, check that speech bubbles still fade
+and move smoothly when the stack shifts. Check input, scrolling,
 text readability, snapshot alignment and texture lifetime with real rendering.
 <!-- Arcane-End -->

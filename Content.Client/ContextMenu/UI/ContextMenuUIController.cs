@@ -44,6 +44,7 @@ namespace Content.Client.ContextMenu.UI
         public Action<ContextMenuElement, GUIBoundKeyEventArgs>? OnContextKeyEvent;
 
         private bool _setup;
+        private bool _closing; // Arcane
 
         public void OnStateEntered(GameplayState state)
         {
@@ -85,7 +86,6 @@ namespace Content.Client.ContextMenu.UI
             _setup = false;
 
             Close();
-            ClearExitVisuals(); // Arcane
             RootMenu.OnPopupHide -= Close;
             RootMenu.Orphan();
             Menus.Clear(); // Arcane
@@ -97,7 +97,7 @@ namespace Content.Client.ContextMenu.UI
         /// </summary>
         public void Close()
         {
-            // Arcane-Edit-Start: release modals and capture their images before clearing live controls.
+            // Arcane-Edit-Start: close the modal stack without reentrant cleanup.
             if (_closing || RootMenu == null)
                 return;
 

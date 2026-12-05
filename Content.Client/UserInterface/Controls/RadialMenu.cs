@@ -15,7 +15,7 @@ using Robust.Shared.Timing;
 namespace Content.Client.UserInterface.Controls;
 
 [Virtual]
-public partial class RadialMenu : BaseWindow // Arcane-Edit: class > partial class
+public class RadialMenu : BaseWindow
 {
     /// <summary>
     /// Contextual button used to traverse through previous layers of the radial menu
@@ -83,7 +83,6 @@ public partial class RadialMenu : BaseWindow // Arcane-Edit: class > partial cla
     /// </remarks>
     public RadialMenu()
     {
-        InitializeRadialMotion(); // Arcane
         // Hide all starting children (if any) except the first (this is the active layer)
         if (ChildCount > 1)
         {

@@ -139,21 +139,10 @@ namespace Content.Client.Chat.UI
                 return;
             }
 
-            // Arcane-Start
-            UpdateSpeechMotion(args.DeltaSeconds, timeLeft);
-            if (!BubbleMovementEnabled)
-                _verticalOffsetAchieved = VerticalOffset;
-            // Arcane-End
+            UpdateSpeechMotion(args.DeltaSeconds, timeLeft); // Arcane
 
             // Lerp to our new vertical offset if it's been modified.
-            if (MathHelper.CloseToPercent(_verticalOffsetAchieved - VerticalOffset, 0, 0.1))
-            {
-                _verticalOffsetAchieved = VerticalOffset;
-            }
-            else
-            {
-                _verticalOffsetAchieved = MathHelper.Lerp(_verticalOffsetAchieved, VerticalOffset, Math.Clamp(10 * args.DeltaSeconds * BubbleSpeed, 0, 1)); // Arcane-Edit: fixed lerp > bounded playback speed
-            }
+            _verticalOffsetAchieved = GetBubbleVerticalOffset(ConfigManager, _verticalOffsetAchieved, VerticalOffset, args.DeltaSeconds); // Arcane-Edit: fixed lerp > respect the selected motion profile
 
             if (!_entityManager.TryGetComponent<TransformComponent>(_senderEntity, out var xform) || xform.MapID != _eyeManager.CurrentEye.Position.MapId)
             {
@@ -161,9 +150,7 @@ namespace Content.Client.Chat.UI
                 return;
             }
 
-            // Arcane-Edit-Start: independently configurable entrance and exit, preserving the bubble lifetime.
-            Modulate = Color.White.WithAlpha(BubbleOpacity(timeLeft));
-            // Arcane-Edit-End
+            Modulate = Color.White.WithAlpha(GetBubbleOpacity(ConfigManager, _motionAge, timeLeft)); // Arcane-Edit: fixed fade > configurable entrance and exit with vanilla fallback
 
             var baseOffset = 0f;
 

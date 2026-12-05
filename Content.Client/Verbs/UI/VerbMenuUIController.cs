@@ -343,7 +343,6 @@ namespace Content.Client.Verbs.UI
                 _context.Close();
             else
                 Close();
-            _context.ClearExitVisuals();
         }
         // Arcane-End
     }

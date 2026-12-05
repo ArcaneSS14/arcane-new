@@ -178,6 +178,40 @@ public sealed partial class UiMotionTest : RobustUnitTest
     }
 
     [Test]
+    public void SpeechBubblesKeepVanillaFadeAndMovementWhenMotionIsOff()
+    {
+        Default(S.BubbleOpening);
+        Default(S.BubbleClosing);
+        Default(S.BubbleMovement);
+        Default(S.BubbleEnterMs);
+        Default(S.Reduce);
+
+        try
+        {
+            _configuration.SetCVar(S.BubbleClosing, false);
+            _configuration.SetCVar(S.BubbleMovement, false);
+            _configuration.SetCVar(S.Speed, 3f);
+
+            Assert.That(Content.Client.Chat.UI.SpeechBubble.GetBubbleFadeSeconds(_configuration), Is.Zero);
+            Assert.That(Content.Client.Chat.UI.SpeechBubble.GetBubbleVerticalOffset(_configuration, 0f, 100f, 0.02f),
+                Is.EqualTo(100f));
+
+            _configuration.SetCVar(S.Enabled, false);
+
+            Assert.That(Content.Client.Chat.UI.SpeechBubble.GetBubbleFadeSeconds(_configuration), Is.EqualTo(0.25f));
+            Assert.That(Content.Client.Chat.UI.SpeechBubble.GetBubbleOpacity(_configuration, 0f, 0.30f), Is.EqualTo(1f));
+            Assert.That(Content.Client.Chat.UI.SpeechBubble.GetBubbleOpacity(_configuration, 0f, 0.125f), Is.EqualTo(0.5f));
+            Assert.That(Content.Client.Chat.UI.SpeechBubble.GetBubbleVerticalOffset(_configuration, 0f, 100f, 0.02f),
+                Is.EqualTo(20f).Within(0.001f));
+        }
+        finally
+        {
+            Default(S.BubbleClosing);
+            Default(S.BubbleMovement);
+        }
+    }
+
+    [Test]
     public void TextRevealPreservesMarkupAndCompleteGraphemes()
     {
         var message = FormattedMessage.FromMarkupOrThrow("[bold]A\u0301👨‍👩‍👧‍👦[/bold][color=red]привет[/color]");

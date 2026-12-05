@@ -300,7 +300,15 @@ public sealed partial class UiMotionTest
         {
             context.RootMenu.Open();
             _controller.FrameUpdate(new FrameEventArgs(0));
-            Assert.That(context.RootMenu.Modulate, Is.EqualTo(Color.White));
+            var host = context.RootMenu.Children.OfType<UiMotionContainer>().Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(context.RootMenu.Modulate, Is.EqualTo(Color.White));
+                Assert.That(host.Profile.Fade, Is.True);
+                Assert.That(host.Profile.Sequence, Is.True);
+                Assert.That(host.GetStaggeredOpacity(3, 4), Is.LessThan(1f));
+                Assert.That(host.Profile.ExitDuration, Is.EqualTo(TimeSpan.Zero));
+            });
         }
         finally
         {

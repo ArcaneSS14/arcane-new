@@ -2,11 +2,13 @@
 using Content.Client.UserInterface.Motion;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Utility;
+using Robust.Shared.Configuration;
 
 namespace Content.Client.Chat.UI;
 
 public abstract partial class SpeechBubble
 {
+    private const float VanillaFadeSeconds = 0.25f;
     private RichTextLabel? _typingLabel;
     private UiTextReveal? _reveal;
     private float? _originalOutline;
@@ -52,29 +54,45 @@ public abstract partial class SpeechBubble
         _reveal = null;
     }
 
-    private bool BubbleMovementEnabled => ConfigManager.GetCVar(UiMotionSettings.Enabled)
-                                          && ConfigManager.GetCVar(UiMotionSettings.BubbleMovement)
-                                          && !ConfigManager.GetCVar(UiMotionSettings.Reduce);
-
-    private float BubbleSpeed => UiMotionSettings.PlaybackSpeed(ConfigManager);
-
-    private float BubbleFadeSeconds => ConfigManager.GetCVar(UiMotionSettings.Enabled)
-                                       && ConfigManager.GetCVar(UiMotionSettings.BubbleClosing)
-        ? Math.Min(ConfigManager.GetCVar(UiMotionSettings.Reduce) ? 100 : 1000,
-            UiMotionSettings.Read(ConfigManager, UiMotionSettings.BubbleExitMs, 0, 1000)) / 1000 / BubbleSpeed : 0;
-
-    private float BubbleOpacity(float timeLeft)
+    internal static float GetBubbleVerticalOffset(IConfigurationManager configuration, float achieved, float target, float delta)
     {
-        if (!ConfigManager.GetCVar(UiMotionSettings.Enabled))
-            return 1;
-        var duration = UiMotionSettings.Read(ConfigManager, UiMotionSettings.BubbleEnterMs, 0, 1000) / 1000;
-        if (ConfigManager.GetCVar(UiMotionSettings.Reduce))
+        var enabled = configuration.GetCVar(UiMotionSettings.Enabled);
+        if ((enabled && (!configuration.GetCVar(UiMotionSettings.BubbleMovement) || configuration.GetCVar(UiMotionSettings.Reduce)))
+            || MathHelper.CloseToPercent(achieved - target, 0, 0.1))
+            return target;
+
+        var weight = 10 * delta;
+        if (enabled)
+            weight = Math.Clamp(weight * UiMotionSettings.PlaybackSpeed(configuration), 0, 1);
+        return MathHelper.Lerp(achieved, target, weight);
+    }
+
+    private float BubbleFadeSeconds => GetBubbleFadeSeconds(ConfigManager);
+
+    internal static float GetBubbleFadeSeconds(IConfigurationManager configuration)
+    {
+        if (!configuration.GetCVar(UiMotionSettings.Enabled))
+            return VanillaFadeSeconds;
+        return configuration.GetCVar(UiMotionSettings.BubbleClosing)
+            ? Math.Min(configuration.GetCVar(UiMotionSettings.Reduce) ? 100 : 1000,
+                UiMotionSettings.Read(configuration, UiMotionSettings.BubbleExitMs, 0, 1000)) / 1000 /
+                UiMotionSettings.PlaybackSpeed(configuration)
+            : 0;
+    }
+
+    internal static float GetBubbleOpacity(IConfigurationManager configuration, float motionAge, float timeLeft)
+    {
+        if (!configuration.GetCVar(UiMotionSettings.Enabled))
+            return Math.Clamp(timeLeft / VanillaFadeSeconds, 0, 1);
+
+        var duration = UiMotionSettings.Read(configuration, UiMotionSettings.BubbleEnterMs, 0, 1000) / 1000;
+        if (configuration.GetCVar(UiMotionSettings.Reduce))
             duration = Math.Min(duration, 0.1f);
-        var speed = UiMotionSettings.PlaybackSpeed(ConfigManager);
-        var openingProgress = !ConfigManager.GetCVar(UiMotionSettings.BubbleOpening) || duration <= 0
-            ? 1 : Math.Clamp(_motionAge * speed / duration, 0, 1);
+        var speed = UiMotionSettings.PlaybackSpeed(configuration);
+        var openingProgress = !configuration.GetCVar(UiMotionSettings.BubbleOpening) || duration <= 0
+            ? 1 : Math.Clamp(motionAge * speed / duration, 0, 1);
         var opening = UiMotionEasing.Effects(openingProgress, duration);
-        var fadeDuration = BubbleFadeSeconds;
+        var fadeDuration = GetBubbleFadeSeconds(configuration);
         var closingProgress = fadeDuration > 0 ? 1 - Math.Clamp(timeLeft / fadeDuration, 0, 1) : 0;
         var closing = 1 - UiMotionEasing.Effects(closingProgress, fadeDuration);
         return opening * closing;
