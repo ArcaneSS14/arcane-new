@@ -311,7 +311,8 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         if (!TryGetIndex(ent, anchor, out _))
             return new List<object>();
 
-        var keys = new List<object> { wingLayer };
+        // Harpy wings are right-arm markings; the arm itself keeps its normal order.
+        var keys = profile.Species == HarpySpecies ? new List<object>() : new List<object> { wingLayer };
         AddMarkingLayerKeys(ent, wingLayer, keys);
         return FilterExisting(ent, keys, ears, tail);
     }
