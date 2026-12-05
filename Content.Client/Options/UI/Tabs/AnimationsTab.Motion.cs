@@ -12,6 +12,7 @@ public sealed partial class AnimationsTab
     [Dependency] private IConfigurationManager _motionConfiguration = default!;
 
     private readonly List<BaseOption> _motionOptions = [];
+    private readonly List<Action> _motionLocalization = [];
     private readonly Dictionary<CVarDef<bool>, CheckBox> _motionChecks = [];
     private readonly Dictionary<CVarDef<float>, MotionFloatOption> _motionSliders = [];
     private bool _profileReady;
@@ -54,15 +55,16 @@ public sealed partial class AnimationsTab
 
         var buttons = AddMotionGroup("buttons");
         MotionCheck(buttons, S.Buttons, "enabled");
-        var order = new OptionDropDown { Title = Loc.GetString("ui-motion-order") };
+        var order = new OptionDropDown();
+        BindMotionText("ui-motion-order", text => order.Title = text);
         buttons.Basic.AddChild(order);
         var orderOption = Control.AddOptionDropDown(S.ButtonOrder, order,
             new List<OptionDropDownCVar<int>.ValueOption>
             {
-                new(0, Loc.GetString("ui-motion-order-together")),
-                new(1, Loc.GetString("ui-motion-order-sequential")),
-                new(2, Loc.GetString("ui-motion-order-jitter")),
-                new(3, Loc.GetString("ui-motion-order-random"))
+                new(0, () => Loc.GetString("ui-motion-order-together")),
+                new(1, () => Loc.GetString("ui-motion-order-sequential")),
+                new(2, () => Loc.GetString("ui-motion-order-jitter")),
+                new(3, () => Loc.GetString("ui-motion-order-random"))
             });
         orderOption.ImmediateValueChanged += _ => RefreshProfileSelection();
         Track(buttons, orderOption);
@@ -175,15 +177,19 @@ public sealed partial class AnimationsTab
 
     private MotionGroup AddMotionGroup(string name)
     {
-        MotionOptions.AddChild(new Label { Text = Loc.GetString("ui-motion-group-" + name), StyleClasses = { "LabelKeyText" } });
+        var title = new Label { StyleClasses = { "LabelKeyText" } };
+        BindMotionText("ui-motion-group-" + name, text => title.Text = text);
+        MotionOptions.AddChild(title);
         var basic = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
         var details = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Visible = false };
         var row = new BoxContainer();
-        var expand = new Button { Text = Loc.GetString("ui-motion-details"), ToggleMode = true };
+        var expand = new Button { ToggleMode = true };
+        BindMotionText("ui-motion-details", text => expand.Text = text);
         expand.OnToggled += args => details.Visible = args.Pressed;
         row.AddChild(expand);
         var options = new List<BaseOption>();
-        var reset = new Button { Text = Loc.GetString("ui-motion-reset-group") };
+        var reset = new Button();
+        BindMotionText("ui-motion-reset-group", text => reset.Text = text);
         reset.OnPressed += _ =>
         {
             foreach (var option in options)
@@ -198,6 +204,13 @@ public sealed partial class AnimationsTab
         return new MotionGroup(basic, details, options);
     }
 
+    private void BindMotionText(string key, Action<string> setter)
+    {
+        void Refresh() => setter(Loc.GetString(key));
+        Refresh();
+        _motionLocalization.Add(Refresh);
+    }
+
     private void Track(MotionGroup group, BaseOption option)
     {
         group.Options.Add(option);
@@ -206,7 +219,8 @@ public sealed partial class AnimationsTab
 
     private void MotionCheck(MotionGroup group, CVarDef<bool> setting, string label)
     {
-        var checkbox = new CheckBox { Text = Loc.GetString("ui-motion-" + label) };
+        var checkbox = new CheckBox();
+        BindMotionText("ui-motion-" + label, text => checkbox.Text = text);
         group.Basic.AddChild(checkbox);
         _motionChecks.Add(setting, checkbox);
         var option = Control.AddOptionCheckBox(setting, checkbox);
@@ -216,7 +230,8 @@ public sealed partial class AnimationsTab
 
     private void MotionSlider(MotionGroup group, CVarDef<float> setting, string label, float min, float max, string unit)
     {
-        var slider = new OptionSlider { Title = Loc.GetString("ui-motion-" + label) };
+        var slider = new OptionSlider();
+        BindMotionText("ui-motion-" + label, text => slider.Title = text);
         group.Details.AddChild(slider);
         var option = Control.AddOption(new MotionFloatOption(Control, _motionConfiguration, setting, slider, min, max, unit));
         option.ImmediateValueChanged += _ => RefreshProfileSelection();
@@ -365,17 +380,19 @@ public sealed partial class AnimationsTab
         public void Set(float value) => Value = value;
         public float Current => Value;
 
+        public override void ReloadLocalization() => UpdateLabel();
+
         private void UpdateLabel()
         {
             if (_unit == "percent")
             {
                 _slider.ValueLabel.Text = Loc.GetString("ui-motion-value-percent",
-                    ("value", (Value * 100).ToString("0", CultureInfo.CurrentCulture)));
+                    ("value", (Value * 100).ToString("0", CultureInfo.CurrentUICulture)));
                 return;
             }
             var format = _unit is "seconds" or "multiplier" or "ratio" ? "0.00" : "0";
             _slider.ValueLabel.Text = Loc.GetString("ui-motion-value-" + _unit,
-                ("value", Value.ToString(format, CultureInfo.CurrentCulture)));
+                ("value", Value.ToString(format, CultureInfo.CurrentUICulture)));
         }
     }
 }
