@@ -74,6 +74,7 @@ def field_names(entries):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--engine-root", type=Path, help="Pinned engine Resources/Locale/en-US directory")
     parser.add_argument("--require-complete", action="store_true", help="Fail if any English field lacks Russian")
     parser.add_argument("--missing-report", type=Path, help="Write all missing Russian fields to a UTF-8 text file")
     args = parser.parse_args()
@@ -84,7 +85,23 @@ def main():
 
     source, en_duplicates, en_syntax, en_vars = catalog(base / "en-US")
     target, ru_duplicates, ru_syntax, ru_vars = catalog(base / "ru-RU")
+    content_fields = field_names(source)
+    engine_root = args.engine_root or args.root / "RobustToolbox" / "Resources" / "Locale" / "en-US"
+    engine_fields = set()
+    if (base / "ru-RU" / "_Engine").is_dir():
+        if not engine_root.is_dir():
+            parser.error("Engine locale overrides require the pinned RobustToolbox submodule or --engine-root")
+        engine, engine_duplicates, engine_syntax, engine_vars = catalog(engine_root)
+        engine_fields = field_names(engine)
+        collisions = sorted(source.keys() & engine.keys())
+        en_duplicates += engine_duplicates + [f"{key} in content and engine" for key in collisions]
+        en_syntax += engine_syntax
+        source |= engine
+        en_vars |= engine_vars
     en_fields, ru_fields = field_names(source), field_names(target)
+    if engine_fields:
+        print(f"Content coverage: {len(content_fields & ru_fields)}/{len(content_fields)}")
+        print(f"Engine coverage: {len(engine_fields & ru_fields)}/{len(engine_fields)}")
     missing = sorted(en_fields - ru_fields)
     stale = sorted((ru_fields - en_fields) | (target.keys() - source.keys()))
     wrong_vars = [f"{field}: EN={sorted(en_vars[field])}, RU={sorted(ru_vars[field])}"

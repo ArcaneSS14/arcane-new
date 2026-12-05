@@ -8,6 +8,11 @@ catalog; entries are grouped by their canonical Arcane resource paths.
 The controls guide was also adapted from Resources/ServerInfo/Guidebook/
 NewPlayer/Controls/Controls.xml at the same source revision.
 
+Engine Russian locale overrides use matching text from Space Syndicate
+Resources/Locale/ru-RU/robust-toolbox at the same reference revision and
+ArcaneSS14/arcane fccc709a1ee41d4471f081014218997f8b7c6548. Engine keys
+are validated against QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+
 MIT License
 
 Copyright (c) 2017-2026 Space Wizards Federation
