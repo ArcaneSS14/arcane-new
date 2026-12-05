@@ -26,3 +26,6 @@ rmc-ui-shoutout-info =
 rmc-ui-save = Сохранить
 rmc-ui-ghost-color = Цвет призрака
 rmc-ui-shoutout-nt = [bold]НаноТрейзен финансируется: [color=green]{ $name }[/color]![/bold]
+
+rmc-ui-discord = Discord
+rmc-ui-patreon = Patreon
