@@ -1,0 +1,9 @@
+# Arcane-Start
+ent-SkillChipNukie = чип IVYL (Горлекс)
+    .desc = Продвинутый чип навыков, которым пользуются ядерные оперативники.
+
+ent-SkillChipMagicalKnowledge = чип IVYL (магические знания)
+
+ent-BaseSkillChipIVYL = чип IVYL
+    .desc = Стерильный микрочип, который подключается напрямую к мозгу и меняет его работу, помогая носителю в тёмных делах.
+# Arcane-End

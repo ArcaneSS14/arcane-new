@@ -64,12 +64,13 @@ heretic-ritual-basic-phylactery-desc =
 heretic-ritual-fail-sacrifice-not-enough = Недостаточно тел.
 heretic-ritual-fail-reagent-blood = Здесь нет крови.
 heretic-ritual-fail-reagent-vomit = Здесь нет рвоты.
-heretic-ritual-fail-sacrifice-ash = Недостаточно горящих тел разумных существ.
-heretic-ritual-fail-sacrifice-blade = Недостаточно обезглавленных тел разумных существ.
-heretic-ritual-fail-sacrifice-rust = Недостаточно разлагающихся или кремниевых тел разумных существ.
-heretic-ritual-fail-sacrifice-cosmos = Недостаточно тел разумных существ со звёздной меткой.
-heretic-ritual-fail-sacrifice-lock = Недостаточно тел разумных существ без сердца.
-heretic-ritual-fail-sacrifice-soul = Недостаточно тел разумных существ.
+# Arcane-Start
+heretic-ritual-fail-sacrifice-ash = Недостаточно горящих тел.
+heretic-ritual-fail-sacrifice-blade = Недостаточно обезглавленных тел.
+heretic-ritual-fail-sacrifice-rust = Недостаточно разлагающихся тел или кремниевых останков.
+heretic-ritual-fail-sacrifice-cosmos = Недостаточно тел со звёздной меткой.
+heretic-ritual-fail-sacrifice-lock = Недостаточно тел без сердца.
+# Arcane-End
 heretic-ritual-fail-lookup-empty = На руне ничего нет.
 heretic-ritual-fail-ghoulify = Нет тела, которое можно превратить в упыря.
 heretic-ritual-fail-ghoul-limit = Достигнут предел числа упырей!
