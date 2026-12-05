@@ -1,15 +1,15 @@
 <Document>
-# Counterattack
+# Контратака
 
-Active counterattack is a sheathed weapon combat mechanic.
+Активная контратака — боевой приём с оружием в ножнах.
 
-When weapon is sheathed on your belt, you can [color=yellow]Alt-Click[/color] your opponent with empty hand while in [color=red]Combat Mode[/color] to prepare a counterattack against them.
+Когда оружие находится в ножнах на поясе, зажмите [color=yellow]Alt и щёлкните[/color] по противнику пустой рукой в [color=red]боевом режиме[/color], чтобы подготовить контратаку против него.
 
-After preparing counterattack, you will have one second long window, during which, if your opponent attempts to melee attack you, their attack will be blocked and you will deliver an empowered strike against them, with extra damage, wounding and armor penetration.
+После этого у вас есть одна секунда. Если за это время противник попытается ударить вас в ближнем бою, вы отразите его атаку и нанесёте усиленный удар, который причиняет больше урона, сильнее ранит и лучше пробивает броню.
 
-Preparing counterattack plays unique sound and shows popup.
+При подготовке контратаки звучит особый звук и появляется уведомление.
 
-If you fail to counterattack, this ability goes on cooldown - this does not happen if you have counterattacked successfully, which allows you to continue counterattacking.
+Если контратака не удалась, способность уходит на перезарядку. После успешной контратаки перезарядки нет, и можно сразу подготовить следующую.
 
 <Box>
   <GuideEntityEmbed Entity="ClothingBeltSheathKatanaFilled"/>
@@ -22,8 +22,8 @@ If you fail to counterattack, this ability goes on cooldown - this does not happ
   <GuideEntityEmbed Entity="ClothingBeltSheathHeadOfSecurityFilled"/>
 </Box>
 
-Different kind of sheaths/weapons have varying counterattack stats such as damage/wounding/armor penetration or cooldown on failed counterattack.
+Разные ножны и оружие дают разные показатели контратаки, в том числе урон, тяжесть ран, пробитие брони и время перезарядки после неудачи.
 
-You cannot counterattack NPCs as they are too unpredictable.
+Контратаковать НИП нельзя: они слишком непредсказуемы.
 
 </Document>

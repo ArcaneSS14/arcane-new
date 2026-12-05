@@ -1,17 +1,17 @@
 <Document>
-  # Ban Durations
+  # Сроки блокировок
 
   <!-- TODO: appeal information -->
 
-  ## Temporary
-  Temporary bans will be lifted automatically after a certain amount of time. If they are a game ban, they will tell you how much time is remaining when you try to connect.
+  ## Временная блокировка
+  Временная блокировка снимается автоматически по истечении срока. Если заблокирован вход на сервер, при попытке подключения будет показано, сколько времени осталось.
 
-  ## Indefinite
-  These bans will only be removed on a successful appeal. Any ban which doesn't tell you when it expires and doesn't specify otherwise can be presumed to be an indefinite ban.
+  ## Блокировка без срока
+  Такую блокировку снимают только при удовлетворении апелляции. Если срок окончания не указан и нет иных пояснений, считайте блокировку бессрочной.
 
-  ## Voucher
-  This is an indefinite ban which may only be appealed both with a successful appeal and which require a voucher of good behavior from the administrative team of a well-known or at least decently active SS13/SS14 server in order for the appeal to be considered. Voucher bans typically cannot be appealed for at least six months after being issued. Without a voucher, a player can only attempt to appeal a voucher ban once, and only if the ban was inappropriately placed. Voucher bans are typically only placed as a result of an unsuccessful appeal of an indefinite game ban by players with a history of bans and of causing issues.
+  ## Блокировка с поручительством
+  Это блокировка без срока. Чтобы апелляцию рассмотрели, нужно поручительство о хорошем поведении игрока от администрации известного или хотя бы достаточно активного сервера SS13/SS14. Блокировку снимут только при удовлетворении апелляции. Обычно подавать апелляцию нельзя в течение первых шести месяцев после блокировки. Без поручительства можно подать апелляцию только один раз и только если блокировку назначили неправомерно. Обычно эту меру применяют к игрокам, которых уже блокировали и которые неоднократно создавали проблемы, после того как их апелляцию на бессрочную блокировку отклонили.
 
-  ## Permanent
-  This is a ban that is only appealable if the ban was inappropriately placed, including if the ban should not have been permanent. If the result of the appeal is that the ban was appropriately placed, the ban may not be appealed again and will not be lifted. These bans are extremely rare, but are applied to players who continually cause problems even after a voucher ban or users who have completely unacceptable behavior may be permanently removed.
+  ## Постоянная блокировка
+  Обжаловать её можно, только если она назначена неправомерно, в том числе если её не следовало делать постоянной. Если по итогам апелляции установят, что блокировка была правомерной, подать апелляцию повторно нельзя и блокировку не снимут. Такие блокировки крайне редки. Их применяют к игрокам, которые продолжают создавать проблемы даже после блокировки с поручительством, или к игрокам с совершенно недопустимым поведением.
 </Document>

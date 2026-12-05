@@ -10,53 +10,53 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-# Station and Shifts
+# Станция и смены
 
-Every round of SS14 is a [bold]self-contained shift[/bold] that takes place on one of many different stations.
+Каждый раунд SS14 — [bold]отдельная смена[/bold] на одной из множества станций.
 
-Rounds typically last from [color=cyan]45 to 90 minutes[/color], but players are free to leave and join at any point during a round.
+Обычно раунд длится [color=cyan]от 45 до 90 минут[/color], но подключиться и выйти можно в любой момент.
 
-## Shuttle Terminal
-If you join in the middle of a shift, you will likely spawn on the [color=lime]shuttle terminal[/color].
-Here you can grab drinks, converse with other players, and wait for the shuttle to take you to the station.
+## Терминал шаттлов
+Если подключиться посреди смены, вы, скорее всего, появитесь в [color=lime]терминале шаттлов[/color].
+Здесь можно взять напиток, пообщаться и дождаться шаттла до станции.
 
-Screens on the walls will give you an ETA for the shuttle.
-When it arrives, simply walk on to be transported to the station.
+На настенных экранах указано время до прибытия шаттла.
+Когда он прибудет, поднимитесь на борт, и он доставит вас на станцию.
 
-Make sure to stay inside the terminal and to not stand in the shuttle landing zone. [color=#EB2D3A][bold]You can be crushed by shuttles flying in[/bold][/color]
+Оставайтесь внутри терминала и не стойте на посадочной площадке. [color=#EB2D3A][bold]Прибывающий шаттл может вас раздавить.[/bold][/color]
 
-## Navigation
-Every station has a wide variety of locations to visit.
-These range from specific departments where work happens to common areas where you can relax and chat with others.
+## Как ориентироваться
+На каждой станции есть множество мест, куда можно заглянуть.
+Это и рабочие отсеки отдельных отделов, и общие зоны для отдыха и общения.
 
 <Box>
   <GuideEntityEmbed Entity="StationMap"/>
-  <GuideEntityEmbed Entity="SignDirectionalDorms" Caption="Directional Signs"/>
-  <GuideEntityEmbed Entity="SignBridge" Caption="Marker Signs"/>
+  <GuideEntityEmbed Entity="SignDirectionalDorms" Caption="Указатели"/>
+  <GuideEntityEmbed Entity="SignBridge" Caption="Таблички"/>
 </Box>
 
-[color=cyan]Station maps[/color] give you an overview of the entire station with colored markers denoting locations of different things.
-Regular [color=cyan]signs[/color] on walls can point you to different departments.
+На [color=cyan]карте станции[/color] цветными отметками обозначены разные помещения и объекты.
+Настенные [color=cyan]указатели[/color] помогут найти нужный отдел.
 
-## Leaving the Station
-At the end of the shift [color=gray](barring a [color=red][bold]nuclear disaster[/bold][/color])[/color], you will leave the station via the [color=lime]evac shuttle[/color].
-When it's called, an announcement will play on the station alerting the crew and signaling its [color=cyan]arrival in 10 minutes.[/color]
-Once it arrives, you'll need to make your way over to it, board it, and then survive the trip to [bold]Central Command[/bold].
+## Как покинуть станцию
+В конце смены [color=gray](если не случится [color=red][bold]ядерная катастрофа[/bold][/color])[/color] экипаж покидает станцию на [color=lime]эвакуационном шаттле[/color].
+Когда шаттл вызовут, на станции прозвучит объявление: он [color=cyan]прибудет через 10 минут.[/color]
+Когда он пристыкуется, доберитесь до него, поднимитесь на борт и переживите перелёт на [bold]Центральное командование[/bold].
 
-The round doesn't officially end until you reach [bold]Central Command[/bold]
+Раунд официально закончится, только когда шаттл доберётся до [bold]Центрального командования[/bold].
 
 <Box>
   <GuideEntityEmbed Entity="CryogenicSleepUnit"/>
 </Box>
 
-If you need to leave a round early, you can do so through a [color=lime]cryogenic sleep unit[/color].
-Simply going inside and leaving the game will store your belongings and ensure that they are not stolen or misused.
+Чтобы выйти из раунда раньше, воспользуйтесь [color=lime]камерой криосна[/color].
+Лягте в камеру и выйдите из игры. Ваши вещи сохранятся, и никто не сможет их забрать или использовать.
 
-## More Info
-Learning the controls? [textlink="Click here to read about the different controls" link="Controls"]
+## Подробнее
+Осваиваете управление? [textlink="Открыть руководство по управлению" link="Controls"].
 
-Don't know how to perform a job? [textlink="Click here to jump to a list of departments" link="Jobs"]
+Не знаете, что делать на смене? [textlink="Открыть список отделов" link="Jobs"].
 
-Keep dying? [textlink="Click here to see a survival guide" link="Survival"]
+Часто погибаете? [textlink="Открыть руководство по выживанию" link="Survival"].
 
 </Document>
