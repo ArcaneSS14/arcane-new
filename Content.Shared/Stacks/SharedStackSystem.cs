@@ -31,6 +31,7 @@ public abstract partial class SharedStackSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!; // Goobstation - Custom stack splitting dialog
+    [Dependency] private SharedTransformSystem _pickupTransform = default!; // Arcane
 
     [Dependency] private EntityQuery<StackComponent> _stackQuery;
 
@@ -64,6 +65,10 @@ public abstract partial class SharedStackSystem : EntitySystem
         if (!_stackQuery.TryComp(args.Used, out var recipientStack))
             return;
 
+        // Arcane-Start
+        var animate = TryGetPickupOrigin(ent, args.User, out var initial, out var rotation, out var fromInventory)
+            && _storage.CanShowItemVisual(args.Used, args.User);
+        // Arcane-End
         // Transfer stacks from ground to hand
         if (!TryMergeStacks((ent.Owner, ent.Comp), (args.Used, recipientStack), out var transferred))
             return; // if nothing transferred, leave without a pop-up
@@ -99,11 +104,11 @@ public abstract partial class SharedStackSystem : EntitySystem
                 break;
         }
 
-        if (ent.Comp.AnimatePickup)
-        {
-            var localRotation = Transform(args.Used).LocalRotation;
-            _storage.PlayPickupAnimation(args.Used, popupPos, userCoords, localRotation, args.User);
-        }
+        // Arcane-Edit-Start: animate the confirmed transferred amount, including the acting client.
+        if (animate)
+            _storage.PlayPickupAnimation(args.Used, initial, userCoords, rotation,
+                fromInventory: fromInventory, visualStackCount: transferred);
+        // Arcane-Edit-End
     }
 
     [SubscribeLocalEvent]
@@ -247,14 +252,11 @@ public abstract partial class SharedStackSystem : EntitySystem
     /// <param name="stack"> Stack which is to be split from </param>
     /// <param name="user"> The user who is trying to split the stack </param>
     /// <param name="amount"> Amount to try and split the stack. Will not always be the amount moved </param>
-    /// <remarks>
-    ///     OnStackAlternativeInteract() was moved to shared in order to faciliate prediction of stack splitting verbs.
-    ///     However, prediction of interacitons with spawned entities is non-functional (or so i'm told)
-    ///     So, UserSplit() and Split() should remain on the server for the time being.
-    ///     This empty virtual method allows for UserSplit() to be called on the server from the client.
-    ///     When prediction is improved, those two methods should be moved to shared, in order to predict the splitting itself (not just the verbs)
-    /// </remarks>
-    public void UserSplit(Entity<StackComponent> stack, EntityUid user, int amount)
+    // Arcane-Edit-Start
+    /// <param name="animateUser">Include the actor when a server-only UI request cannot predict a whole-stack pickup.</param>
+    /// <remarks>Splitting spawns on the server; taking an existing whole stack can also be predicted by ordinary interaction.</remarks>
+    public void UserSplit(Entity<StackComponent> stack, EntityUid user, int amount, bool animateUser = false)
+    // Arcane-Edit-End
     {
         if (amount <= 0)
         {
@@ -262,28 +264,61 @@ public abstract partial class SharedStackSystem : EntitySystem
             return;
         }
 
+        // Arcane-Edit-Start
+        var userTransform = Transform(user);
+        var canAnimate = TryGetPickupOrigin(stack, user, out var initial, out var rotation, out var fromInventory);
+
         // Tries to merge stack with a stack in hand.
-        if (_hands.TryGetActiveItem(user, out var merger)
-            && TryMergeStacks(stack.AsNullable(), merger.Value, out _, amount: amount))
+        if (_hands.TryGetActiveItem(user, out var merger))
         {
-            _popup.PopupCursor(Loc.GetString("comp-stack-split"), user);
-            return;
+            var animate = canAnimate && _storage.CanShowItemVisual(merger.Value, user);
+            if (TryMergeStacks(stack.AsNullable(), merger.Value, out var transferred, amount: amount))
+            {
+                if (animate)
+                    _storage.PlayPickupAnimation(merger.Value, initial, userTransform.Coordinates, rotation,
+                        fromInventory: fromInventory, visualStackCount: transferred);
+                _popup.PopupCursor(Loc.GetString("comp-stack-split"), user);
+                return;
+            }
         }
+        // Arcane-Edit-End
 
         // If this is effectively just picking up the stack, it just picks up the stack.
         if (stack.Comp.Count <= amount)
         {
             // No AnimatePickup passed as this is a normal pickup.
-            _hands.PickupOrDrop(user, stack.Owner);
+            _hands.PickupOrDrop(user, stack.Owner, animateUser: animateUser); // Arcane-Edit: predicted default > include server-only UI actor when requested
             return;
         }
 
         if (Split(stack.AsNullable(), amount, new EntityCoordinates(user, Vector2.Zero), user: user) is not { } split)
             return;
 
-        _hands.PickupOrDrop(user, split, animate: stack.Comp.AnimatePickup);
+        _hands.PickupOrDrop(user, split, animateUser: true, animate: canAnimate, visualSource: stack.Owner, visualRotation: canAnimate ? rotation : null); // Arcane-Edit: actor-local split origin > donor position and rotation with server-only pickup feedback
         _popup.PopupCursor(Loc.GetString("comp-stack-split"), user);
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Capture the donor before a merge can delete it, in the same coordinates as the pickup flight.
+    /// </summary>
+    private bool TryGetPickupOrigin(Entity<StackComponent> stack, EntityUid user,
+        out EntityCoordinates initial, out Angle rotation, out bool fromInventory)
+    {
+        initial = EntityCoordinates.Invalid;
+        rotation = Angle.Zero;
+        fromInventory = false;
+        if (!stack.Comp.AnimatePickup || !_storage.CanAnimateStackPickup(stack, user))
+            return false;
+
+        var userTransform = Transform(user);
+        initial = _pickupTransform.ToCoordinates(userTransform.ParentUid.IsValid() ? userTransform.ParentUid : user,
+            _pickupTransform.GetMapCoordinates(stack));
+        rotation = _pickupTransform.GetWorldRotation(stack) - _pickupTransform.GetWorldRotation(initial.EntityId);
+        fromInventory = _storage.IsInUserInventory(stack, user);
+        return true;
+    }
+    // Arcane-End
 
     /// <summary>
     /// Spawns a new entity and moves an amount to it from the stack.

@@ -55,6 +55,12 @@ internal sealed class TTSRadioMixerOption(OptionsTabControlRow controller, IConf
 
     public override bool IsModifiedFromDefault() => DiffersFrom(ArcaneCVars.TTSRadioChannelMuted.DefaultValue, ArcaneCVars.TTSRadioChannelVolumes.DefaultValue);
 
+    public override void ReloadLocalization()
+    {
+        foreach (var row in _rows)
+            row.Label.Text = row.Format(row.Slider.Value);
+    }
+
     private bool DiffersFrom(string muted, string volumes)
     {
         return TTSRadioChannelSettings.FormatMuted(_muted) != TTSRadioChannelSettings.FormatMuted(TTSRadioChannelSettings.ParseMuted(muted))

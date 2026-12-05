@@ -10,7 +10,12 @@ namespace Content.Shared.Localizations
         [Dependency] private ILocalizationManager _loc = default!;
 
         // If you want to change your codebase's language, do it here.
-        private const string Culture = "ru-RU"; // Arcane-Edit: en-US > ru-RU
+        public const string DefaultCulture = "ru-RU"; // Arcane-Edit: private Culture > shared content and client default
+
+        // Arcane-Start: register each loaded Fluent bundle once, including cultures selected at runtime.
+        private const string EnglishCulture = "en-US";
+        private readonly HashSet<string> _initializedCultures = new(StringComparer.OrdinalIgnoreCase);
+        // Arcane-End
 
         /// <summary>
         /// Custom format strings used for parsing and displaying minutes:seconds timespans.
@@ -23,38 +28,44 @@ namespace Content.Shared.Localizations
             @"mm"
         };
 
+        // Arcane-Edit-Start: register content functions for every culture loaded at runtime.
         public void Initialize()
         {
-            var culture = new CultureInfo(Culture);
+            var culture = CultureInfo.GetCultureInfo(DefaultCulture);
+            _loc.SetCulture(culture);
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            LoadCulture(culture);
 
-            _loc.SetCulture(culture); // Arcane-Edit: LoadCulture(culture) > SetCulture(culture)
-            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; // Arcane
-            // Arcane-Edit-Start: share the active bundle's registrations with the English fallback.
+            var english = CultureInfo.GetCultureInfo(EnglishCulture);
+            if (!culture.Equals(english))
+            {
+                LoadCulture(english);
+                _loc.SetFallbackCulture(english);
+            }
+        }
+
+        public void LoadCulture(CultureInfo culture)
+        {
+            if (!_loc.HasCulture(culture))
+                _loc.LoadCulture(culture);
+
+            if (!_initializedCultures.Add(culture.Name))
+                return;
+
             RegisterContentFunctions(culture);
-            // Arcane-Edit-End
-
 
             /*
              * The following language functions are specific to the english localization. When working on your own
              * localization you should NOT modify these, instead add new functions specific to your language/culture.
              * This ensures the english translations continue to work as expected when fallbacks are needed.
              */
-            var cultureEn = new CultureInfo("en-US");
+            if (!culture.Name.Equals(EnglishCulture, StringComparison.OrdinalIgnoreCase))
+                return;
 
-            // Arcane-Start: load and register the English fallback when another locale is active.
-            if (!cultureEn.Equals(culture))
-            {
-                if (!_loc.HasCulture(cultureEn))
-                    _loc.LoadCulture(cultureEn);
-
-                _loc.SetFallbackCulture(cultureEn);
-                RegisterContentFunctions(cultureEn);
-            }
-            // Arcane-End
-
-            _loc.AddFunction(cultureEn, "MAKEPLURAL", FormatMakePlural);
-            _loc.AddFunction(cultureEn, "MANY", FormatMany);
+            _loc.AddFunction(culture, "MAKEPLURAL", FormatMakePlural);
+            _loc.AddFunction(culture, "MANY", FormatMany);
         }
+        // Arcane-Edit-End
 
         // Arcane-Start: both Fluent bundles must have the shared content functions.
         private void RegisterContentFunctions(CultureInfo culture)
