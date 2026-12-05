@@ -1,0 +1,1 @@
+arcane-guidebook-favorites = Избранное

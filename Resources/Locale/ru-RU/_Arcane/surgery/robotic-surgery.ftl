@@ -1,0 +1,1 @@
+surgery-tool-screwdriver = отвёртка

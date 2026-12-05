@@ -1,0 +1,1 @@
+directional-emote-button = Отправить

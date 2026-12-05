@@ -1,0 +1,1 @@
+escolorpicker-confirm = Подтвердить

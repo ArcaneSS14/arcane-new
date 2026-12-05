@@ -1,0 +1,17 @@
+accent-german-words-9 = женщина
+accent-german-words-15 = тут
+accent-german-words-19 = мой
+accent-german-words-25 = мыше
+accent-german-words-31 = привидение
+accent-german-words-replace-31 = полтергейст
+accent-german-words-34 = рюкзак
+accent-german-words-35 = мужчина
+accent-german-words-36 = мужчины
+accent-german-words-37 = женщина
+accent-german-words-38 = женщины
+accent-german-words-38-2 = леди
+accent-german-words-44 = и
+accent-german-words-45 = карпо
+accent-german-words-47 = пиво
+accent-german-words-55 = генокрад
+accent-german-words-57 = быстрый

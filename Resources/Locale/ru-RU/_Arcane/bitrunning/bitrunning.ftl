@@ -1,0 +1,11 @@
+bitrunning-console-redacted = ???
+bitrunning-console-disconnected = Отключено
+bitrunning-netpod-ui-search = Поиск
+bitrunning-disk-option-c4 = C-4
+bitrunning-disk-option-viper = Гадюка
+bitrunning-disk-option-fireball = Огненный шар
+bitrunning-ui-label-state = Состояние:
+bitrunning-ui-button-refresh = Обновить
+bitrunning-ui-button-random-short = Рандомизация
+bitrunning-ui-client-percent-perfect = 100%
+bitrunning-ui-state-ready = Готов

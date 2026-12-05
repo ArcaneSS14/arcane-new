@@ -1,0 +1,9 @@
+bsd-names-dataset-2 = Бак
+bsd-names-dataset-4 = Даллас
+bsd-names-dataset-7 = Джесси
+bsd-names-dataset-11 = Джаспер
+bsd-names-dataset-12 = Ларри
+bsd-names-dataset-17 = Чарли
+bsd-prefix-dataset-4 = Купер
+bsd-prefix-dataset-8 = Преступный
+bsd-prefix-dataset-15 = Виски

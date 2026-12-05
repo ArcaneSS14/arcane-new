@@ -1,0 +1,1 @@
+xenomorph-caste-drone = Дрон

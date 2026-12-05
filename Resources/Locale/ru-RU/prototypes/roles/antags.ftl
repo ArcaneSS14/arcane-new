@@ -1,0 +1,17 @@
+roles-antag-generic-solo-antagonist-name = Соло-антагонист
+roles-antag-generic-free-agent-name = Свободный агент
+roles-antag-generic-team-antagonist-name = Командный антагонист
+roles-antag-generic-silicon-antagonist-name = Синтетик антагонист
+roles-antag-syndicate-agent-objective = Выполните свои задачи и не попадитесь.
+roles-antag-initial-infected-name = Нулевой заражённый
+roles-antag-initial-infected-objective = После превращения заразите как можно больше других членов экипажа.
+roles-antag-zombie-name = Зомби
+roles-antag-zombie-objective = Превратите как можно больше членов экипажа в зомби.
+roles-antag-space-ninja-name = Космический ниндзя
+roles-antag-paradox-clone-name = Парадоксальный клон
+roles-antag-pirate-name = Пират
+roles-antag-thief-name = Вор
+roles-antag-dragon-name = Космический дракон
+roles-antag-dragon-objective = Создайте армию карпов для захвата квадранта.
+roles-antag-mothership-core-name = Ядро ксеноборгов
+roles-antag-xenoborg-name = Ксеноборг

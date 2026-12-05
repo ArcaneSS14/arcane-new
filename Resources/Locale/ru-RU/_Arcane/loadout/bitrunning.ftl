@@ -1,0 +1,12 @@
+loadout-bitrunneravatarengineergear = инженер
+loadout-bitrunneravatarsecurityofficergear = офицер СБ
+loadout-bitrunneravatarcargotechniciangear = грузчик
+loadout-bitrunneravatarsalvagespecialistgear = утилизатор
+loadout-bitrunneravatarengineerplasmamangear = инженер
+loadout-bitrunneravatarsecurityofficerplasmamangear = офицер СБ
+loadout-bitrunneravatarcargotechnicianplasmamangear = грузчик
+loadout-bitrunneravatarsalvagespecialistplasmamangear = утилизатор
+loadout-bitrunneravatarengineervoxgear = инженер
+loadout-bitrunneravatarsecurityofficervoxgear = офицер СБ
+loadout-bitrunneravatarcargotechnicianvoxgear = грузчик
+loadout-bitrunneravatarsalvagespecialistvoxgear = утилизатор

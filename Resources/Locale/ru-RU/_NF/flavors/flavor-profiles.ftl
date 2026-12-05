@@ -1,0 +1,1 @@
+flavor-complex-fast = быстрый

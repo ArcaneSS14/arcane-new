@@ -1,0 +1,3 @@
+ui-lobby-custom-ghosts-button = Призрак
+custom-ghost-category-misc = Разное
+custom-ghost-disappointment-name = ...

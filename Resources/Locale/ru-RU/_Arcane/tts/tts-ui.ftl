@@ -1,0 +1,9 @@
+ui-options-tts-volume = Громкость TTS:
+ui-options-tts-radio-channel-volume = Громкость
+humanoid-profile-editor-voice-tab = Голос
+humanoid-profile-editor-voice-placeholder = Поиск по голосам...
+humanoid-profile-editor-voice-sex-male = Мужской
+humanoid-profile-editor-voice-sex-female = Женский
+humanoid-profile-editor-voice-tooltip-play = Прослушать
+humanoid-profile-editor-voice-match = Найдено: { $filtered }/{ $all }
+tts-rate-limited = Вы генерируете TTS слишком быстро!

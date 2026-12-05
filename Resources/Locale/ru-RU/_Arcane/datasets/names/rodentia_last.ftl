@@ -1,0 +1,10 @@
+names-rodentia-last-dataset-1 = Быстрый
+names-rodentia-last-dataset-4 = Большой
+names-rodentia-last-dataset-10 = Смелый
+names-rodentia-last-dataset-12 = Яркий
+names-rodentia-last-dataset-19 = Восторженный
+names-rodentia-last-dataset-25 = Аккуратная
+names-rodentia-last-dataset-53 = Лохматые волосы
+names-rodentia-last-dataset-58 = Острые
+names-rodentia-last-dataset-67 = Убийца
+names-rodentia-last-dataset-81 = Стремительный

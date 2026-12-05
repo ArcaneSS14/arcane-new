@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Check Russian Fluent IDs, duplicates and coverage against Arcane's English catalog."""
+import argparse
+from collections import Counter
+from pathlib import Path
+import sys
+
+from fluent.syntax import FluentParser, ast
+
+
+def catalog(root):
+    parser = FluentParser(with_spans=False)
+    entries, duplicates, syntax = {}, [], []
+    for path in sorted(root.rglob("*.ftl")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root)
+        for node in parser.parse(path.read_text(encoding="utf-8-sig")).body:
+            if isinstance(node, ast.Junk):
+                syntax.extend(f"{rel}: {error.code} {error.message}" for error in node.annotations)
+            if not isinstance(node, (ast.Message, ast.Term)):
+                continue
+            key = ("-" if isinstance(node, ast.Term) else "") + node.id.name
+            attrs = [attr.id.name for attr in node.attributes]
+            if key in entries:
+                duplicates.append(f"{key}: {entries[key][0]} and {rel}")
+            for attr, count in Counter(attrs).items():
+                if count > 1:
+                    duplicates.append(f"{key}.{attr}: repeated in {rel}")
+            entries[key] = (rel, set(attrs) | ({""} if node.value is not None else set()))
+    return entries, duplicates, syntax
+
+
+def field_names(entries):
+    return {f"{key}.{attr}" if attr else key for key, (_, attrs) in entries.items() for attr in attrs}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--require-complete", action="store_true", help="Fail if any English field lacks Russian")
+    parser.add_argument("--missing-report", type=Path, help="Write all missing Russian fields to a UTF-8 text file")
+    args = parser.parse_args()
+    base = args.root / "Resources" / "Locale"
+    for name in ("en-US", "ru-RU"):
+        if not (base / name).is_dir():
+            parser.error(f"Required locale directory not found: {base / name}")
+
+    source, en_duplicates, en_syntax = catalog(base / "en-US")
+    target, ru_duplicates, ru_syntax = catalog(base / "ru-RU")
+    en_fields, ru_fields = field_names(source), field_names(target)
+    missing = sorted(en_fields - ru_fields)
+    stale = sorted((ru_fields - en_fields) | (target.keys() - source.keys()))
+    if args.missing_report:
+        args.missing_report.write_text("".join(f"{key}\n" for key in missing), encoding="utf-8")
+    print(f"Coverage: {len(en_fields & ru_fields)}/{len(en_fields)} fields; missing: {len(missing)}")
+    if en_syntax:
+        print(f"Warning: {len(en_syntax)} syntax diagnostics in the English source; coverage excludes unparsed source entries.")
+    for name, items in (("Duplicate English", en_duplicates), ("Duplicate Russian", ru_duplicates),
+                        ("Russian syntax", ru_syntax), ("Unexpected Russian", stale)):
+        print(f"{name}: {len(items)}")
+        for item in items[:30]:
+            print(f"  {item}")
+    return int(bool(en_duplicates or ru_duplicates or ru_syntax or stale
+                    or (args.require_complete and (missing or en_syntax))))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

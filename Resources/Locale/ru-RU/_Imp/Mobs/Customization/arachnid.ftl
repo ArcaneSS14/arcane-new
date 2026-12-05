@@ -1,0 +1,11 @@
+marking-ArachnidHeadSegments-segments1 = Голова
+marking-WhipSpiderMouth-whipspidermouth = Хелицеры
+marking-ArachnidEyesDefault = Глаза
+marking-SpiderEyesMulti-multi1 = Верх морды
+marking-UndergarmentTopBinderA = Бандаж
+marking-UndergarmentTopBinderA-binder = Бандаж
+marking-UndershirtDefaultA = Нижняя рубашка
+marking-UndershirtDefaultA-undershirt = Нижняя рубашка
+marking-UndershirtNanotrasenA-nanotrasen = Нижняя рубашка
+marking-UndershirtRolledA-rolledundershirt = Нижняя рубашка
+marking-ArachnidCheliceraeSmall-small = Хелицеры

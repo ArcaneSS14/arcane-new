@@ -1,0 +1,10 @@
+petting-success-generic = Вы гладите { $target } по голове.
+petting-failure-corrupted-corgi = Вы тянетесь погладить { $target }, но решаете, что лучше не надо.
+petting-failure-possum = Вы тянетесь погладить { $target }, но сталкиваетесь с шипением и рычанием!
+petting-failure-pig = Вы тянетесь погладить { $target }, но сталкиваетесь с раздражённым хрюканьем и визгом!
+petting-failure-dragon = Вы поднимаете руку, но { $target } издаёт рёв, и вы решаете, что не хотите стать кормом для карпов.
+fence-rattle-success = *бдзынь*
+hugging-success-generic = Вы обнимаете { $target }.
+hugging-success-generic-others = { CAPITALIZE($user) } обнимает { $target }.
+hugging-success-generic-target = { CAPITALIZE($user) } обнимает вас.
+petting-success-tesla = Вы гладите { $target }, попутно нарушая законы природы и физики.

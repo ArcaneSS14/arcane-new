@@ -1,0 +1,11 @@
+heretic-ritual-ingredient-paper = бумага
+heretic-ritual-ingredient-knife = нож
+heretic-ritual-ingredient-ash = пепел
+heretic-ritual-ingredient-stomach = желудком
+heretic-ritual-ingredient-trash = мусоро
+heretic-ritual-ingredient-liver = печенью
+heretic-ritual-ingredient-id-card = ID карта
+heretic-ritual-ingredient-sunglasses = солнцезащитные очки
+heretic-ritual-ingredient-pda = КПК
+heretic-ritual-ingredient-screwdriver = отвёртка
+heretic-ritual-ingredient-hand = продавать

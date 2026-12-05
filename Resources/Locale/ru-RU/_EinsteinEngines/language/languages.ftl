@@ -1,0 +1,10 @@
+language-Universal-name = универсальная
+language-Cat-description = Мяу
+language-Fox-name = Фокс
+language-Xeno-name = Ксено
+language-Mouse-name = Мышь
+language-Sheep-name = Овца
+language-Kangaroo-name = Кенгуру
+language-Kangaroo-description = Чууу!
+language-Kobold-name = Кобольд
+language-DroneTalk-name = Дрон

@@ -1,0 +1,12 @@
+guide-entry-sop = СРП
+guide-entry-sop-cargo = Отдел снабжения
+guide-entry-sop-command = Командование
+guide-entry-sop-engineering = Инженерный отдел
+guide-entry-sop-engineering-engineer = Инженер
+guide-entry-sop-legal = Юридический департамент
+guide-entry-sop-medical = Медицинский отдел
+guide-entry-sop-medical-intern = интерн
+guide-entry-sop-science-roboticist = робототехник
+guide-entry-sop-security = Служба безопасности
+guide-entry-sop-service = Сервисный отдел
+guide-entry-sop-service-librarian = библиотекарь

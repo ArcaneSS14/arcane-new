@@ -1,0 +1,1 @@
+recruitment-ui-accept = Табличка

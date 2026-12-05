@@ -1,0 +1,14 @@
+accent-bogan-words-1 = женщина
+accent-bogan-words-replace-18 = приобретать
+accent-bogan-words-38 = не могу
+accent-bogan-words-41 = решаться
+accent-bogan-words-44 = химик
+accent-bogan-words-replace-47 = грибами
+accent-bogan-words-49 = курицой
+accent-bogan-words-55 = счастливый
+accent-bogan-words-56 = вызывает грусть
+accent-bogan-words-63 = мыло
+accent-bogan-words-64 = фиолетовые
+accent-bogan-words-68 = горячий
+accent-bogan-words-72 = службы безопасности
+accent-bogan-words-74 = засмеяться

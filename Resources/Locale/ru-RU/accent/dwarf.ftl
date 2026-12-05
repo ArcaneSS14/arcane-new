@@ -1,0 +1,17 @@
+accent-dwarf-words-4 = женщина
+accent-dwarf-words-8 = i'm
+accent-dwarf-words-replace-8 = A'm
+accent-dwarf-words-12 = i
+accent-dwarf-words-25 = маленький
+accent-dwarf-words-28 = ага
+accent-dwarf-words-80 = сообщить
+accent-dwarf-words-93 = закладывать
+accent-dwarf-words-113 = нюко
+accent-dwarf-words-115 = ядерный оперативник
+accent-dwarf-words-125 = человека
+accent-dwarf-words-126 = дворф
+accent-dwarf-words-129 = арахнид
+accent-dwarf-words-130 = пауко
+accent-dwarf-words-134 = кто-то
+accent-dwarf-words-137 = зомби
+accent-dwarf-words-141 = карпо

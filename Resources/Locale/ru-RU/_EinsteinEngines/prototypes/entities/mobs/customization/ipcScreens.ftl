@@ -1,0 +1,14 @@
+marking-ScreenStatic = Статик
+marking-ScreenBlue = Синий
+marking-ScreenBreakout = Прорыв
+marking-ScreenEight = Восьмёрка
+marking-ScreenGoggles = Очки
+marking-ScreenHeart = Сердце
+marking-ScreenOrange = Оранжевый
+marking-ScreenPink = Розовый
+marking-ScreenShower = Душ
+marking-ScreenYellow = Жёлтый
+marking-ScreenScroll = Свиток
+marking-ScreenConsole = Консоль
+marking-ScreenEyes = Глаза
+marking-ScreenRing = Кольцо
