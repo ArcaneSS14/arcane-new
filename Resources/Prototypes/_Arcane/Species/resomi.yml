@@ -6,10 +6,9 @@
   dollPrototype: AppearanceResomi
   defaultSkinTone: "#faf7f7"
   skinColoration: Hues
-  averageHeight: 140
   averageWeight: 40
-  defaultScale: 0.95
-  minScale: 0.9
+  defaultScale: 0.9
+  minScale: 0.8
   maxScale: 1
   maleFirstNames: NamesResomiMale
   femaleFirstNames: NamesResomiFemale

@@ -7,9 +7,9 @@
   defaultSkinTone: "#747474"
   customName: true
   skinColoration: Hues
-  defaultScale: 0.9
-  minScale: 0.85
-  maxScale: 0.95
+  defaultScale: 0.8
+  minScale: 0.8
+  maxScale: 1.15
   naming: FirstLast
   maleFirstNames: NamesRodentiaMale
   femaleFirstNames: NamesRodentiaFemale

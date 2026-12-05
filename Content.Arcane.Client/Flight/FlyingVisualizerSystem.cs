@@ -35,7 +35,25 @@ public sealed partial class FlyingVisualizerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnShutdown(EntityUid uid, FlightVisualsComponent comp, ComponentShutdown args)
     {
-        AddShader(uid, null, comp.AnimateLayer, comp.TargetLayer);
+        AddShader(uid, null, comp.AnimateLayer, FindShaderLayer(uid, comp.Shader));
+    }
+
+    private int? FindShaderLayer(Entity<SpriteComponent?> entity, ShaderInstance shader)
+    {
+        if (!Resolve(entity, ref entity.Comp, false))
+            return null;
+
+        // Layer indices can change after takeoff.
+        var index = 0;
+        foreach (var layer in entity.Comp.AllLayers)
+        {
+            if (layer is SpriteComponent.Layer spriteLayer && ReferenceEquals(spriteLayer.Shader, shader))
+                return index;
+
+            index++;
+        }
+
+        return null;
     }
 
     private void AddShader(Entity<SpriteComponent?> entity, ShaderInstance? shader, bool animateLayer, int? layer)

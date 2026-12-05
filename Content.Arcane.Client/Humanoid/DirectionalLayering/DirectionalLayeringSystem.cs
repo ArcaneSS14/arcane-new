@@ -10,6 +10,7 @@ using Content.Shared.Clothing;
 using Robust.Shared.Prototypes;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Humanoid.Prototypes;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Map;
@@ -43,6 +44,7 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, LayeringState> _states = new();
     private readonly Dictionary<(string MarkingId, string RsiState), string> _markingKeys = new();
+    private static readonly ProtoId<SpeciesPrototype> HarpySpecies = "Harpy";
 
     private sealed class LayeringState
     {
@@ -266,7 +268,7 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
 
         var cloakAnchor = GetCloakAnchor(ent);
         var cloak = cloakAnchor != null ? GetSlotKeys(ent, "neck", ears, tail) : new List<object>();
-        var wings = GetMothWingKeys(ent, ears, tail);
+        var wings = GetWingKeys(ent, ears, tail, out var wingAnchor);
 
         var blocks = ExtractBlocks(ent, ears, tail, cloak, wings);
         var earLayers = blocks[0];
@@ -284,18 +286,33 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
             InsertBlock(ent, tailLayers, GetTailIndex(ent, state, view));
 
         if (blocks[3].Count > 0)
-            InsertBlock(ent, blocks[3], TryGetIndex(ent, "back", out var backIndex) ? backIndex : null);
+            InsertBlock(ent, blocks[3], TryGetIndex(ent, wingAnchor, out var wingIndex) ? wingIndex : null);
     }
 
-    private List<object> GetMothWingKeys(Entity<VisualBodyComponent, SpriteComponent> ent,
-        List<object> ears, List<object> tail)
+    private List<object> GetWingKeys(Entity<VisualBodyComponent, SpriteComponent> ent,
+        List<object> ears, List<object> tail, out string anchor)
     {
-        // Trauma still constructs and colours both wing parts; only the front part changes order.
-        if (!TryComp<HumanoidProfileComponent>(ent, out var profile) || profile.Species != "Moth" ||
-            !TryGetIndex(ent, "back", out _))
+        anchor = "back";
+        if (!TryComp<HumanoidProfileComponent>(ent, out var profile))
             return new List<object>();
-        var keys = new List<object> { HumanoidVisualLayers.Wings };
-        AddMarkingLayerKeys(ent, HumanoidVisualLayers.Wings, keys);
+
+        var wingLayer = HumanoidVisualLayers.Wings;
+        if (profile.Species == HarpySpecies)
+        {
+            // Harpy wings are stored as right-arm markings and sit over outerwear.
+            wingLayer = HumanoidVisualLayers.RArm;
+            anchor = "maskalt";
+        }
+        else if (profile.Species != "Moth")
+        {
+            return new List<object>();
+        }
+
+        if (!TryGetIndex(ent, anchor, out _))
+            return new List<object>();
+
+        var keys = new List<object> { wingLayer };
+        AddMarkingLayerKeys(ent, wingLayer, keys);
         return FilterExisting(ent, keys, ears, tail);
     }
 

@@ -6,6 +6,7 @@
   dollPrototype: AppearanceHydrakin
   defaultSkinTone: "#ffffff"
   skinColoration: Hues
+  minScale: 0.9
   averageWeight: 80
   maleFirstNames: NamesHydrakin
   femaleFirstNames: NamesHydrakin
