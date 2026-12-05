@@ -24,6 +24,7 @@
     minPlayers: 5
   - type: NestedRule
     rules: !type:GroupSelector
+      prob: 0.25 # Arcane
       children:
       - id: InsurgencyShipVariantTide
         weight: 0

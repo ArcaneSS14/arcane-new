@@ -40,8 +40,10 @@ alert-level-gamma-announcement = Central Command has ordered the Gamma security 
 alert-level-gamma-instructions = All civilians are to immediately seek their nearest head for transportation to a secure location.
 
 alert-level-delta = Delta
-alert-level-delta-nuke-announcement = The station is currently under threat of imminent destruction. Crewmembers are advised to listen to heads of staff for more information.
-alert-level-delta-instructions = Crewmembers are advised to listen to heads of staff for more information.
+# Arcane-Edit-Start: distinguish an activated self-destruct from other catastrophes
+alert-level-delta-nuke-announcement = The station's self-destruct mechanism has been activated.
+alert-level-delta-instructions = Evacuate immediately.
+# Arcane-Edit-End
 
 alert-level-epsilon = Epsilon
 alert-level-epsilon-announcement = Central Command has ordered the Epsilon security level on the station. Consider all contracts terminated.

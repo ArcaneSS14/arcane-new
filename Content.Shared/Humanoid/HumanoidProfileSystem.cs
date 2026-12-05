@@ -56,7 +56,12 @@ public sealed partial class HumanoidProfileSystem : EntitySystem
         var species = CharacterCustomization.GetSpeciesLongName(GetSpeciesRepresentation(ent.Comp.Species), ent.Comp.Customization.CustomSpeciesName).ToLower(); // Arcane-Edit: GetSpeciesRepresentation(...) > with the custom species name
         var age = GetAgeRepresentation(ent.Comp.Species, ent.Comp.Age);
 
-        args.PushText(Loc.GetString("humanoid-appearance-component-examine", ("user", identity), ("age", age), ("species", species)));
+        // Arcane-Edit-Start: match the classic examine block and its position above hands
+        var locale = args.Examiner == args.Examined
+            ? "humanoid-appearance-component-examine-selfaware"
+            : "humanoid-appearance-component-examine";
+        args.PushText(Loc.GetString(locale, ("user", identity), ("age", age), ("species", species)), 100);
+        // Arcane-Edit-End
     }
 
     /// <summary>
