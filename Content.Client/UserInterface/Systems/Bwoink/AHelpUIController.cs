@@ -451,6 +451,14 @@ public sealed class AdminAHelpUIHandler : IAHelpUIHandler
         if (Window == null)
             return;
 
+        // Arcane-Start
+        if (Window.IsOpen)
+        {
+            Window.MoveToFront();
+            return;
+        }
+        // Arcane-End
+
         if (EverOpened)
             Window.Open();
         else
@@ -606,7 +614,10 @@ public sealed class UserAHelpUIHandler : IAHelpUIHandler
         EnsureInit(_discordRelayActive);
         _chatPanel!.ReceiveLine(message);
         TryRequestHistory(); // Arcane
-        _window!.OpenCentered();
+        // Arcane-Edit-Start
+        if (!_window!.IsOpen)
+            _window.OpenCentered();
+        // Arcane-Edit-End
     }
 
     public void Close()
@@ -657,7 +668,10 @@ public sealed class UserAHelpUIHandler : IAHelpUIHandler
     {
         EnsureInit(relayActive);
         TryRequestHistory(); // Arcane
-        _window!.OpenCentered();
+        // Arcane-Edit-Start
+        if (!_window!.IsOpen)
+            _window.OpenCentered();
+        // Arcane-Edit-End
     }
 
     // Arcane-Start
@@ -700,7 +714,7 @@ public sealed class UserAHelpUIHandler : IAHelpUIHandler
 
         var introText = Loc.GetString("bwoink-system-introductory-message");
         var introMessage = new SharedBwoinkSystem.BwoinkTextMessage( _ownerId, SharedBwoinkSystem.SystemUserId, introText);
-        Receive(introMessage);
+        _chatPanel.ReceiveLine(introMessage); // Arcane-Edit: Receive(introMessage) > append without opening the window
         return true;
     }
 
