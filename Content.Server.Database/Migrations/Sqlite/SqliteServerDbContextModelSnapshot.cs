@@ -984,6 +984,37 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.ToTable("ipintel_cache", (string)null);
                 });
 
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.DBJobAlternateTitle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("dbjob_alternate_title_id");
+
+                    b.Property<string>("AlternateTitle")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("alternate_title");
+
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("profile_id");
+
+                    b.Property<string>("RoleName")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("role_name");
+
+                    b.HasKey("Id")
+                        .HasName("PK_dbjob_alternate_title");
+
+                    b.HasIndex("ProfileId", "RoleName");
+
+                    b.ToTable("dbjob_alternate_title", (string)null);
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Job", b =>
                 {
                     b.Property<int>("Id")
@@ -1047,6 +1078,40 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.ToTable("play_time", (string)null);
                 });
+
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.PlayTimeReceipt", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("operation_id");
+
+                    b.Property<string>("Tracker")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("tracker");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("player_id");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sequence");
+
+                    b.Property<long>("ValueTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("value_ticks");
+
+                    b.HasKey("OperationId", "Tracker")
+                        .HasName("PK_arcane_play_time_receipt");
+
+                    b.ToTable("arcane_play_time_receipt", (string)null);
+                });
+            // Arcane-End
 
             modelBuilder.Entity("Content.Server.Database.Player", b =>
                 {
@@ -1493,7 +1558,7 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.Property<string>("Voice")
                         .HasColumnType("TEXT")
-                        .HasColumnName("voice");
+                        .HasColumnName("sound_voice"); // Arcane-Edit: voice > sound_voice
 
                     b.HasKey("Id")
                         .HasName("PK_profile");
@@ -2435,6 +2500,20 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Navigation("Vote");
                 });
 
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.DBJobAlternateTitle", b =>
+                {
+                    b.HasOne("Content.Server.Database.Profile", "Profile")
+                        .WithMany("AltTitles")
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_dbjob_alternate_title_profile_profile_id");
+
+                    b.Navigation("Profile");
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Job", b =>
                 {
                     b.HasOne("Content.Server.Database.Profile", "Profile")
@@ -2901,6 +2980,8 @@ namespace Content.Server.Database.Migrations.Sqlite
 
             modelBuilder.Entity("Content.Server.Database.Profile", b =>
                 {
+                    b.Navigation("AltTitles"); // Arcane
+
                     b.Navigation("Antags");
 
                     b.Navigation("Jobs");

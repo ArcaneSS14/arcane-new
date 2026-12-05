@@ -19,6 +19,11 @@ public sealed partial class SandevistanAlertSystem : EntitySystem
         SubscribeLocalEvent<SandevistanUserComponent, GetGenericAlertCounterAmountEvent>(OnGetCounterAmount);
 
         _loc.AddFunction(new CultureInfo("en-US"), "SANDE_THRESHOLD", FormatSandeThreshold);
+        // Arcane-Start: share the threshold formatter with the Russian locale when loaded.
+        var russian = CultureInfo.GetCultureInfo("ru-RU");
+        if (_loc.HasCulture(russian))
+            _loc.AddFunction(russian, "SANDE_THRESHOLD", FormatSandeThreshold);
+        // Arcane-End
     }
 
     private void OnGetCounterAmount(Entity<SandevistanUserComponent> ent, ref GetGenericAlertCounterAmountEvent args)

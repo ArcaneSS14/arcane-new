@@ -136,6 +136,10 @@ public sealed partial class MarkingsViewModel
         get => _markings;
         set
         {
+            // Arcane-Start: Do not reuse colors when switching profiles.
+            _previousColors.Clear();
+            _previousLayerColors.Clear();
+            // Arcane-End
             _markings = value.ToDictionary(
                 kvp => kvp.Key,
                 kvp => kvp.Value.ToDictionary(
@@ -182,7 +186,7 @@ public sealed partial class MarkingsViewModel
     /// </summary>
     public event Action? OrganDataChanged;
 
-    private readonly Dictionary<ProtoId<MarkingPrototype>, List<Color>> _previousColors = new();
+    private readonly Dictionary<(ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers, ProtoId<MarkingPrototype>), List<Color>> _previousColors = new(); // Arcane-Edit: marking ID > organ, layer and marking ID
 
     public MarkingsViewModel()
     {
@@ -277,9 +281,11 @@ public sealed partial class MarkingsViewModel
         organMarkings[layer] = organMarkings.GetValueOrDefault(layer) ?? [];
         var layerMarkings = organMarkings[layer];
 
-        var colors = _previousColors.GetValueOrDefault(markingId) ??
-                     GetPreviousColors(layer, markingProto) ?? // Trauma
+        // Arcane-Edit-Start: Scope remembered colors to the organ and marking slot.
+        var colors = _previousColors.GetValueOrDefault((organ, layer, markingId)) ??
+                     GetPreviousColors(organ, layer, markingProto) ??
                      MarkingColoring.GetMarkingLayerColors(markingProto, profileData.SkinColor, profileData.EyeColor, layerMarkings);
+        // Arcane-Edit-End
         var newMarking = new Marking(markingId, colors) { Forced = AnyEnforcementsLifted };
 
         var limits = groupPrototype.Limits.GetValueOrDefault(layer);
@@ -356,8 +362,10 @@ public sealed partial class MarkingsViewModel
 
         if (layerMarkings.Find(marking => marking.MarkingId == markingId) is { } removingMarking)
         {
-            _previousColors[removingMarking.MarkingId] = removingMarking.MarkingColors.ToList();
-            _previousLayerColors[layer] = removingMarking.MarkingColors.ToList(); // Trauma - also store a copy for the layer
+            // Arcane-Edit-Start: Scope remembered colors to the organ and marking slot.
+            _previousColors[(organ, layer, markingId)] = removingMarking.MarkingColors.ToList();
+            _previousLayerColors[(organ, layer)] = removingMarking.MarkingColors.ToList();
+            // Arcane-Edit-End
         }
         layerMarkings.RemoveAll(marking => marking.MarkingId == markingId);
         MarkingsChanged?.Invoke(organ, layer);
@@ -388,7 +396,7 @@ public sealed partial class MarkingsViewModel
             return;
 
         markings[markingIdx] = markings[markingIdx].WithColorAt(colorIndex, color);
-        _previousLayerColors[layer] = markings[markingIdx].MarkingColors.ToList(); // Trauma - copy it for changing it for other markings of the same layer
+        _previousLayerColors[(organ, layer)] = markings[markingIdx].MarkingColors.ToList(); // Arcane-Edit: layer > organ and layer for cached colors
         MarkingsChanged?.Invoke(organ, layer);
     }
 

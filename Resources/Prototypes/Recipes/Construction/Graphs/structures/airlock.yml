@@ -14,7 +14,15 @@
         doAfter: 2
 
   - node: assembly
-    entity: AirlockAssembly
+    # Arcane-Edit-Start: Preserve the width of multi-tile airlocks during rebuilding.
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockAssembly
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlockAssembly
+        TripleGlassAirlock: TripleGlassAirlockAssembly
+        DoubleGlassAirlockAssembly: DoubleGlassAirlockAssembly
+        TripleGlassAirlockAssembly: TripleGlassAirlockAssembly
+    # Arcane-Edit-End
     actions:
     - !type:SnapToGrid {}
     - !type:SetAnchor {}
@@ -40,7 +48,15 @@
         doAfter: 3
 
   - node: wired
-    entity: AirlockAssembly
+    # Arcane-Edit-Start
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockAssembly
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlockAssembly
+        TripleGlassAirlock: TripleGlassAirlockAssembly
+        DoubleGlassAirlockAssembly: DoubleGlassAirlockAssembly
+        TripleGlassAirlockAssembly: TripleGlassAirlockAssembly
+    # Arcane-Edit-End
     edges:
     - to: electronics
       conditions:
@@ -96,7 +112,15 @@
         doAfter: 5
 
   - node: glassElectronics
-    entity: AirlockAssembly
+    # Arcane-Edit-Start
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockAssembly
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlockAssembly
+        TripleGlassAirlock: TripleGlassAirlockAssembly
+        DoubleGlassAirlockAssembly: DoubleGlassAirlockAssembly
+        TripleGlassAirlockAssembly: TripleGlassAirlockAssembly
+    # Arcane-Edit-End
     edges:
     - to: glassAirlock
       conditions:
@@ -229,7 +253,15 @@
 
 ## Glass airlock
   - node: glassAirlock
-    entity: AirlockGlass
+    # Arcane-Edit-Start
+    entity: !type:PrototypeMappedNodeEntity
+      fallback: AirlockGlass
+      replacements:
+        DoubleGlassAirlock: DoubleGlassAirlock
+        TripleGlassAirlock: TripleGlassAirlock
+        DoubleGlassAirlockAssembly: DoubleGlassAirlock
+        TripleGlassAirlockAssembly: TripleGlassAirlock
+    # Arcane-Edit-End
     doNotReplaceInheritingEntities: true
     actions:
     - !type:SetWiresPanelSecurity

@@ -1,16 +1,20 @@
-# Two tiles wide, so every overlay layer is redirected to the 64x32 sprite.
 - type: entity
   parent: Airlock
   id: DoubleGlassAirlock
   name: double glass airlock
   description: It opens, it closes, and maybe crushes you, but it's wider than a normal door.
   components:
-  - type: MultiTileAirlockAirtight # second tile is sealed too (Orion #466)
+  - type: MultiTileAirlockAirtight
+    phantom: PhantomAirtight
+    tileOffsets:
+    - 1,0
   - type: Door
-    closeTimeOne: 0.55
-    closeTimeTwo: 0.3
-    openTimeOne: 0.55
-    openTimeTwo: 0.3
+    closeTimeOne: 0.4125
+    closeTimeTwo: 0.225
+    openTimeOne: 0.4125
+    openTimeTwo: 0.225
+    openingAnimationTime: 0.6
+    closingAnimationTime: 0.6
     occludes: false
   - type: Occluder
     enabled: false
