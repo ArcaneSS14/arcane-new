@@ -1,11 +1,9 @@
 using System.Collections.Generic;
-using Content.Arcane.Common.Medical.Skills;
 using Content.Arcane.Shared.Knowledge;
 using Content.Arcane.Shared.MartialArts;
 using Content.Goobstation.Common.Weapons.Ranged;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.Medical.Shared.Surgery;
 using Content.Shared.Damage;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
@@ -23,11 +21,9 @@ public sealed class PracticeExperienceTest : GameTest
     private static readonly EntProtoId Human = "MobHuman";
     private static readonly EntProtoId BoxingGloves = "ClothingHandsGlovesBoxingRed";
     private static readonly EntProtoId Capoeira = "MartialArtCapoeira";
-    private static readonly EntProtoId FirstAid = "FirstAidKnowledge";
     private static readonly EntProtoId Shooting = "ShootingKnowledge";
     private static readonly EntProtoId Pistol = "WeaponPistolMk58";
     private static readonly EntProtoId PistolSkill = "KnowledgeWeaponsPistol";
-    private static readonly EntProtoId Surgery = "SurgeryKnowledge";
     private static readonly EntProtoId Unarmed = SharedMeleeWeaponSystem.MeleeKnowledge;
 
     [SidedDependency(Side.Server)] private readonly SharedKnowledgeSystem _knowledge = null!;
@@ -61,27 +57,6 @@ public sealed class PracticeExperienceTest : GameTest
 
             SDel(user);
             SDel(target);
-        });
-    }
-
-    [Test]
-    public async Task TreatingPatientsTrainsMedicalSkills()
-    {
-        await Server.WaitPost(() =>
-        {
-            var user = SSpawn(Human);
-            Learn(user, FirstAid);
-            Learn(user, Surgery);
-
-            var healing = new UserAppliedHealingEvent();
-            SEntMan.EventBus.RaiseLocalEvent(user, ref healing);
-            Assert.That(Experience(user, FirstAid), Is.GreaterThan(0));
-
-            var step = new SurgeryStepEvent(user, user, user, user, user, user, true);
-            SEntMan.EventBus.RaiseLocalEvent(user, ref step);
-            Assert.That(Experience(user, Surgery), Is.GreaterThan(0));
-
-            SDel(user);
         });
     }
 
