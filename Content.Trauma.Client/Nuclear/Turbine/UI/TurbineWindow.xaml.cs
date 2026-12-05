@@ -7,6 +7,7 @@ using Content.Shared.Lock;
 using Content.Shared.Rounding;
 using Content.Trauma.Shared.Nuclear.Turbine;
 using Robust.Shared.Timing;
+using Robust.Client.UserInterface.Controls; // Arcane
 
 namespace Content.Trauma.Client.Nuclear.Turbine.UI;
 
@@ -79,9 +80,11 @@ public sealed partial class TurbineWindow : FancyWindow
         InitRPMMeter();
 
         // Handle flow rate
-        TurbineFlowRateLabel.OnFocusEnter += _ => _suppressFlowUpdate = true;
-        TurbineFlowRateLabel.OnFocusExit += _ => FlowTextChanged();
-        TurbineFlowRateLabel.OnTextEntered += _ => FlowTextChanged(true);
+        // Arcane-Edit-Start: only suppress refreshes while the player has an unsubmitted edit.
+        TurbineFlowRateLabel.OnTextChanged += _ => _suppressFlowUpdate = true;
+        TurbineFlowRateLabel.OnFocusExit += _ => SubmitFlowRate();
+        TurbineFlowRateLabel.OnTextEntered += _ => SubmitFlowRate();
+        // Arcane-Edit-End
 
         TurbineFlowRateSlider.OnValueChanged += _ =>
         {
@@ -97,9 +100,11 @@ public sealed partial class TurbineWindow : FancyWindow
         FlowRateIncrease.OnButtonUp += _ => _repeatQueue.Remove(FlowRateIncrease);
 
         // Handle stator load
-        TurbineStatorLoadLabel.OnFocusEnter += _ => _suppressStatorUpdate = true;
-        TurbineStatorLoadLabel.OnFocusExit += _ => StatorTextChanged();
-        TurbineStatorLoadLabel.OnTextEntered += _ => StatorTextChanged(true);
+        // Arcane-Edit-Start
+        TurbineStatorLoadLabel.OnTextChanged += _ => _suppressStatorUpdate = true;
+        TurbineStatorLoadLabel.OnFocusExit += _ => SubmitStatorLoad();
+        TurbineStatorLoadLabel.OnTextEntered += _ => SubmitStatorLoad();
+        // Arcane-Edit-End
 
         StatorLoadDecreaseLarge.OnPressed += _ => OnChangeStatorLoad?.Invoke(_statorLoad - 1000);
         StatorLoadDecreaseLarge.OnButtonDown += _ => _repeatQueue.Add(StatorLoadDecreaseLarge, _repeatDelay);
@@ -122,20 +127,45 @@ public sealed partial class TurbineWindow : FancyWindow
 
         return;
 
-        void FlowTextChanged(bool suppress = false)
+        // Arcane-Edit-Start
+        void SubmitFlowRate()
         {
-            if (float.TryParse(TurbineFlowRateLabel.Text, out var num) && !float.IsNaN(num))
-                OnChangeFlowRate?.Invoke(num);
-            _suppressFlowUpdate = suppress;
+            if (_turbine.Comp is not { } comp)
+                return;
+
+            SubmitSetting(TurbineFlowRateLabel, ref _suppressFlowUpdate, comp.FlowRate, 0, comp.FlowRateMax, OnChangeFlowRate);
         }
 
-        void StatorTextChanged(bool suppress = false)
+        void SubmitStatorLoad()
         {
-            if (float.TryParse(TurbineStatorLoadLabel.Text, out var num) && !float.IsNaN(num))
-                OnChangeStatorLoad?.Invoke(num);
-            _suppressStatorUpdate = suppress;
+            if (_turbine.Comp is not { } comp)
+                return;
+
+            SubmitSetting(TurbineStatorLoadLabel, ref _suppressStatorUpdate, comp.StatorLoad, comp.MinStatorLoad,
+                comp.MaxStatorLoad, OnChangeStatorLoad);
         }
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    private static void SubmitSetting(LineEdit field, ref bool editing, float current, float min, float max, Action<float>? send)
+    {
+        if (!editing)
+            return;
+
+        editing = false;
+        var text = field.Text;
+        // Show the current setting until the server publishes the accepted value.
+        field.Text = Math.Round(current).ToString();
+
+        if (!float.TryParse(text, out var requested) || !float.IsFinite(requested))
+            return;
+
+        var effective = Math.Clamp(requested, min, max);
+        if (effective != current)
+            send?.Invoke(effective);
+    }
+    // Arcane-End
 
     #region Graphics
     public void SetEntity(Entity<TurbineComponent> turbine, EntityUid? monitor = null)
