@@ -159,14 +159,14 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void ClearAudioReference(EntityUid audio)
     {
-        if (!TryComp<TransformComponent>(audio, out var transform) ||
-            TerminatingOrDeleted(transform.ParentUid) ||
-            !TryComp<JukeboxComponent>(transform.ParentUid, out var jukebox) ||
+        var parent = Transform(audio).ParentUid;
+        if (TerminatingOrDeleted(parent) ||
+            !TryComp<JukeboxComponent>(parent, out var jukebox) ||
             jukebox.AudioStream != audio)
             return;
 
         jukebox.AudioStream = null;
-        Dirty(transform.ParentUid, jukebox);
+        Dirty(parent, jukebox);
     }
     // Arcane-End
 
