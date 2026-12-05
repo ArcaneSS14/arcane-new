@@ -272,7 +272,8 @@ public abstract partial class SharedRadioDeviceSystem : EntitySystem
             languageOverride: args.Language,
             // </Trauma>
             nameOverride: name,
-            checkRadioPrefix: false);
+            checkRadioPrefix: false,
+            suppressTts: args.SuppressTts); // Arcane
     }
 
     [SubscribeLocalEvent]

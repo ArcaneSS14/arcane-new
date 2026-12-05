@@ -414,7 +414,8 @@ public abstract partial class SharedChatSystem : EntitySystem
         bool checkRadioPrefix = true,
         bool ignoreActionBlocker = false,
         Color? colorOverride = null, // Goobstation
-        LanguagePrototype? languageOverride = null) // EE
+        LanguagePrototype? languageOverride = null, // EE
+        bool suppressTts = false) // Arcane
     { }
 
     /// <summary>

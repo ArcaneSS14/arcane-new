@@ -90,7 +90,7 @@ public sealed partial class TTSSystem : EntitySystem
 
     private void PlaySpeech(EntityUid uid, TTSComponent component, EntitySpokeEvent args, string? effect)
     {
-        if (!_isEnabled || args.Message.Length > MaxMessageChars || !args.Language.SpeechOverride.RequireSpeech)
+        if (!_isEnabled || args.SuppressTts || args.Message.Length > MaxMessageChars || !args.Language.SpeechOverride.RequireSpeech)
             return;
 
         if (!_prototypeManager.TryIndex(component.VoicePrototype, out var protoVoice))
@@ -125,7 +125,7 @@ public sealed partial class TTSSystem : EntitySystem
 
     private void OnIntrinsicRadioReceived(Entity<ActorComponent> ent, ref IntrinsicRadioReceivedEvent args)
     {
-        if (_prototypeManager.TryIndex<LanguagePrototype>(args.Language, out var language))
+        if (!args.SuppressTts && _prototypeManager.TryIndex<LanguagePrototype>(args.Language, out var language))
             PlayRadio(ent, args.MessageSource, args.Message, language, args.Frequency);
     }
 

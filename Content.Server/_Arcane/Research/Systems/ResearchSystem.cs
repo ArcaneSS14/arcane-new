@@ -25,6 +25,6 @@ public sealed partial class ResearchSystem
             ("amount", cost),
             ("approver", approver));
 
-        _chat.TrySendInGameICMessage(console, message, InGameICChatType.Speak, false);
+        _chat.TrySendInGameICMessage(console, message, InGameICChatType.Speak, ChatTransmitRange.Normal, suppressTts: true);
     }
 }

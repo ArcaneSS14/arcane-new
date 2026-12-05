@@ -86,14 +86,15 @@ public sealed partial class RadioSystem : SharedRadioSystem
             msg = args.LanguageObfuscatedChatMsg;
 
         _netMan.ServerSendMessage(new MsgChatMessage { Message = msg }, actor.PlayerSession.Channel);
-        var arcaneEv = new IntrinsicRadioReceivedEvent(args.MessageSource, args.OriginalChatMsg.Message, args.Language.ID, args.Channel.Frequency.Value, msg.Message, args.Language.SpeechOverride.RequireSpeech); // Arcane-Edit: frequency > frequency, audible message, speech requirement
+        var arcaneEv = new IntrinsicRadioReceivedEvent(args.MessageSource, args.OriginalChatMsg.Message, args.Language.ID, args.Channel.Frequency.Value, msg.Message, args.Language.SpeechOverride.RequireSpeech, args.SuppressTts); // Arcane-Edit: frequency > frequency, audible message, speech requirement
         RaiseLocalEvent(uid, ref arcaneEv); // Arcane
         // <Trauma>
     }
 
     /// <inheritdoc/>
     public override void SendRadioMessage(EntityUid messageSource, string message, RadioChannelPrototype channel, EntityUid radioSource, bool escapeMarkup = true,
-        LanguagePrototype? language = null) // Trauma)
+        LanguagePrototype? language = null, // Trauma
+        bool suppressTts = false) // Arcane
     {
         language ??= _language.GetLanguage(messageSource); // Trauma
 
@@ -158,7 +159,7 @@ public sealed partial class RadioSystem : SharedRadioSystem
             obfuscated = FormattedMessage.EscapeText(obfuscated);
         var obfuscatedWrapped = _chat.WrapMessage(null, null, channel, messageSource, name, obfuscated, speech, language, null, jobIcon, jobName);
         var notUdsMsg = new ChatMessage(ChatChannel.Radio, obfuscated, obfuscatedWrapped, GetNetEntity(messageSource), null);
-        var ev = new RadioReceiveEvent(messageSource, channel, msg, notUdsMsg, language, radioSource);
+        var ev = new RadioReceiveEvent(messageSource, channel, msg, notUdsMsg, language, radioSource, suppressTts); // Arcane-Edit
         // </Trauma>
 
         var sendAttemptEv = new RadioSendAttemptEvent(channel, radioSource);

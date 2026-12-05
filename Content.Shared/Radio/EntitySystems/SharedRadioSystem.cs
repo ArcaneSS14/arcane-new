@@ -20,10 +20,11 @@ public abstract partial class SharedRadioSystem : EntitySystem
         ProtoId<RadioChannelPrototype> channel,
         EntityUid radioSource,
         bool escapeMarkup = true,
-        LanguagePrototype? language = null) // Trauma
+        LanguagePrototype? language = null, // Trauma
+        bool suppressTts = false) // Arcane
     {
         SendRadioMessage(messageSource, message, ProtoMan.Index(channel), radioSource, escapeMarkup: escapeMarkup,
-            language: language); // Trauma
+            language: language, suppressTts: suppressTts); // Arcane-Edit
     }
 
     /// <summary>
@@ -40,7 +41,8 @@ public abstract partial class SharedRadioSystem : EntitySystem
         RadioChannelPrototype channel,
         EntityUid radioSource,
         bool escapeMarkup = true,
-        LanguagePrototype? language = null) // Trauma
+        LanguagePrototype? language = null, // Trauma
+        bool suppressTts = false) // Arcane
     {
 
     }
