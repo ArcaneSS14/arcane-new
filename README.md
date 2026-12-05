@@ -1,110 +1,68 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+    <img src="docs/readme/hero-light.svg" alt="Arcane Station — русскоязычный форк Space Station 14" width="100%">
+  </picture>
+</div>
+
 <p align="center">
-  <img alt="Space Station 14" width="500" height="145" src="https://github.com/user-attachments/assets/082b7cc8-5930-40ff-8bfa-9c2d36f6d1fb" />
+  <a href="https://github.com/ArcaneSS14/arcane-new"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/source-dark.svg"><img src="docs/readme/source-light.svg" alt="Исходный код ArcaneSS14/arcane-new" width="48%"></picture></a>
+  <a href="https://spacestation14.com/about/download/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/client-dark.svg"><img src="docs/readme/client-light.svg" alt="Официальные сборки клиента Space Station 14" width="48%"></picture></a>
 </p>
 
 <p align="center">
-  Ваш проводник в космический симулятор безумия!<br>
-  Основан на идеях <a href="https://github.com/tgstation/tgstation">/tg/station</a> и <a href="https://github.com/shiptest-ss13/Shiptest">Shiptest</a> из Space Station 13.
+  <a href="https://discord.gg/T7QnvQ5W7z">Discord Arcane (18+)</a>
+  · <a href="https://github.com/ArcaneSS14/arcane-new/issues">Ошибки и предложения</a>
+  · <a href="https://github.com/ArcaneSS14/arcane-new/pulls">Pull requests</a>
+  · <a href="https://github.com/ArcaneSS14/arcane-new/actions">GitHub Actions</a>
 </p>
 
-<div align="center">
+## О проекте
 
-  [![Steam](https://img.shields.io/badge/Steam-Скачать-blue?style=for-the-badge)](https://store.steampowered.com/app/1255460/Space_Station_14/)
-  [![Client](https://img.shields.io/badge/Клиент-Скачать-purple?style=for-the-badge)](https://spacestation14.io/about/nightlies/)
+**Arcane Station** — русскоязычная сборка [Space Station 14](https://spacestation14.com/) на базе [Trauma Station](https://github.com/Trauma-Station/Trauma-Station). На космической станции игроки берут на себя разные роли, поддерживают работу отделов и вместе разбираются с тем, что пошло не по плану.
 
-</div>
+Текущая ветка разработки следует за Trauma Station и использует движок [QuietToolbox](https://github.com/Trauma-Station/QuietToolbox), закреплённый как подмодуль `RobustToolbox`. Раньше Arcane развивался на базе [Orion Station 14](https://github.com/AtaraxiaSpaceFoundation/Orion-Station-14). Среди источников вдохновения — [/tg/station](https://github.com/tgstation/tgstation) и [Shiptest](https://github.com/shiptest-ss13/Shiptest) из Space Station 13.
 
----
+## Игрокам
 
-**Arcane Station** — это форк [Trauma Station](https://github.com/Trauma-Station/Trauma-Station), в свою очередь являющийся форком [WizDen](https://github.com/space-wizards/space-station-14) и [Goob Station](https://github.com/Goob-Station/Goob-Station), который стремится возродить дух классического геймплея Space Station 13, черпая вдохновение из таких проектов, как [/tg/station](https://github.com/tgstation/tgstation) и [Shiptest](https://github.com/shiptest-ss13/Shiptest).
+- [Сборки клиента Space Station 14](https://spacestation14.com/about/download/) — официальный лаунчер и загрузки проекта SS14.
+- [Space Station 14 в Steam](https://store.steampowered.com/app/1255460/Space_Station_14/) — страница игры.
+- [Discord Arcane (18+)](https://discord.gg/T7QnvQ5W7z) — сообщество проекта.
 
-Ранее проект являлся форком русскоязычного репозитория [Orion-Station-14](https://github.com/AtaraxiaSpaceFoundation/Orion-Station-14), в свою очередь являющийся форком [Goob Station](https://github.com/Goob-Station/Goob-Station).
+## Локальная сборка
 
-Учтите что мы используем нестандартный движок — [QuietToolbox](https://github.com/Trauma-Station/QuietToolbox).
+Понадобятся **Git** и [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). Версия SDK и правило выбора совместимой версии заданы в [`global.json`](https://github.com/ArcaneSS14/arcane-new/blob/master/global.json).
 
-<!-- ---
+Клонируйте основной репозиторий вместе с подмодулями и соберите решение в конфигурации `Tools`:
 
-<div align="center">
-
-## Ссылки
-
-</div>
-
-[<img src="https://github.com/AtaraxiaSpaceFoundation/asset-dump/blob/master/Misc/Discord/discord-banner.png" alt="Discord" width="150" align="left">](https://discord.gg/K48JujjjsC)
-**[Discord Server](https://discord.gg/K48JujjjsC)**<br>В космосе вас никто не услышит. -->
-
----
-<div align="center">
-
-## Активность репозитория
-
-![Активность PR](https://repobeats.axiom.co/api/embed/ed58486270846aa62ad2b577f1e6624a64d464b5.svg "Repobeats")
-
-</div>
-
----
-<div align="center">
-
-## Контрибуция
-
-</div>
-
-Мы всегда рады помощи в разработке, если вы хотите внести свой вклад, присоединяйтесь к [серверу разработки в Discord](https://discord.gg/T7QnvQ5W7z). Вы можете помочь нам, решая проблемы из [списка открытых проблем](https://github.com/ArcaneSS14/arcane-new/issues) или предлагая свои идеи. Не стесняйтесь задавать вопросы — мы всегда готовы помочь!
-
----
-<div align="center">
-
-## Сборка
-
-</div>
-
-</div>
-
-### Windows
-
-> 1. Клонируйте данный репозиторий.
-```shell
-git clone https://github.com/ArcaneSS14/arcane-station.git
+```bash
+git clone --recurse-submodules https://github.com/ArcaneSS14/arcane-new.git
+cd arcane-new
+dotnet build SpaceStation14.slnx -c Tools
 ```
-> 2. Откройте коммандную строку в папке репозитория и введите команду для того, чтобы скачать движок игры.
-```shell
-git submodule update --init --recursive
+
+Если клонировали репозиторий без подмодулей, перед сборкой выполните `git submodule update --init --recursive`.
+
+В первом терминале запустите сервер:
+
+```bash
+dotnet run --project Content.Server/Content.Server.csproj -c Tools
 ```
-> 3. Следующим этапом идёт билд-билда, для этого нужно ввести команду с указанием того, для чего вы билдите, для этого нужно написать Release, Tools или Debug.
-```shell
-dotnet build --configuration Release/Tools/Debug
+
+Во втором терминале запустите клиент и подключитесь к локальному серверу:
+
+```bash
+dotnet run --project Content.Client/Content.Client.csproj -c Tools -- --connect --connect-address localhost:1212
 ```
-> [!TIP]
-> К примеру **Release** - полная версия, **Tools** - урезаная версия, **Debug** - урезаная версия, но которая будет вылетать при любой ошибке. В большинстве случаев вам хватит **Tools**, что-бы не перенапрягать машину.
 
-> 4. Далее вам требуется запустить сервер с клиентом, для этого есть несколько способов.
-> - 4.1. Командами, в конце так же можно указать вместо Tools любой интересующий вас тип.
-```shell
-dotnet run --project Content.Server --configuration Tools
-```
-```shell
-dotnet run --project Content.Client --configuration Tools
-```
-> - 4.2. Запуск .bat файла, который автоматически выполнит те же команды.
-```shell
-Scripts/bat/runQuickAll.bat
-```
-> 5. Подключитесь к **localhost** в появившемся окне и играйте!
+Команды запускайте из корня репозитория.
 
----
-<div align="center">
+## Как помочь
 
-## Лицензия
+Перед первым PR загляните в [CONTRIBUTING.md](https://github.com/ArcaneSS14/arcane-new/blob/master/CONTRIBUTING.md). Об ошибках и идеях можно написать в [Issues](https://github.com/ArcaneSS14/arcane-new/issues). Изменения отправляйте в [основной репозиторий](https://github.com/ArcaneSS14/arcane-new/pulls), заполняя его [шаблон PR](https://github.com/ArcaneSS14/arcane-new/blob/master/.github/PULL_REQUEST_TEMPLATE.md).
 
-</div>
+## Лицензии
 
-All code in this codebase is released under the [AGPL-3.0](LICENSE-AGPLv3.TXT)-or-later license. Each file includes REUSE Specification headers or separate .license files that specify a dual license option. This dual licensing is provided to simplify the process for projects that are not using AGPL, allowing them to adopt the relevant portions of the code under an alternative license.
-
-Most media assets are licensed under [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) unless stated otherwise. Assets have their license and the copyright in the metadata file. [Example](https://github.com/space-wizards/space-station-14/blob/master/Resources/Textures/Objects/Tools/crowbar.rsi/meta.json).
-
-By submitting a pull request or making a commit to the Arcane Station, you agree to the terms of our [Contributor License Agreement](LICENSE-CLA.TXT). This agreement grants us the right to distribute your contributions under any license we choose, while you retain your copyright ownership.
-
-</div>
-
-> [!NOTE]
-> Some assets are licensed under the non-commercial [CC-BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) or similar non-commercial licenses and will need to be removed if you wish to use this project commercially.
+- **Код:** см. [AGPL-3.0](LICENSE-AGPLv3.TXT), [MIT](LICENSE-MIT.TXT) и указания SPDX в конкретных файлах.
+- **Ассеты:** лицензии и авторство указаны в метаданных или сопутствующих файлах лицензии. У отдельных материалов есть некоммерческие ограничения.
+- **Вклад в проект:** см. [Contributor License Agreement](LICENSE-CLA.TXT).

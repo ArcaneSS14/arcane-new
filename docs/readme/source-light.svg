@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="518" height="118" viewBox="0 0 518 118" role="img" aria-labelledby="title desc">
+<title id="title">Исходный код</title><desc id="desc">ArcaneSS14 / arcane-new</desc>
+<defs><linearGradient id="card"><stop stop-color="#f8f6ff"/><stop offset="1" stop-color="#e9e1fa"/></linearGradient></defs>
+<rect x="1" y="1" width="516" height="116" rx="19" fill="url(#card)" stroke="#c9bcdf" stroke-width="2"/>
+<rect x="20" y="27" width="61" height="61" rx="15" fill="#683caf" fill-opacity=".09" stroke="#683caf" stroke-opacity=".48"/>
+<path d="M43 40l-8 9 8 9m15-18l8 9-8 9m-3-24l-7 29" transform="translate(0 7)" fill="none" stroke="#683caf" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="100" y="33" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1.7" fill="#683caf" font-weight="700">01 / REPOSITORY</text>
+<text x="99" y="66" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="31" font-weight="760" fill="#22163c">Исходный код</text>
+<text x="101" y="91" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" fill="#574e70">ArcaneSS14 / arcane-new</text>
+<path d="M468 60h22m-8-8 8 8-8 8" fill="none" stroke="#683caf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
