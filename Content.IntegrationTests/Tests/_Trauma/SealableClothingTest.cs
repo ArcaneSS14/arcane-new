@@ -123,4 +123,47 @@ public sealed class SealableClothingTest : InteractionTest
             }
         });
     }
+
+    // Arcane-Start
+    [Test]
+    public async Task DeletedResearchDirectorModsuitPartIsNotReplicated()
+    {
+        var suitNet = await SpawnTarget("ClothingModsuitResearchDirectorPowerCell");
+        var suit = SEntMan.GetEntity(suitNet);
+        EntityUid[] parts = [];
+
+        await Server.WaitAssertion(() =>
+        {
+            var toggleable = SComp<MultiToggleableClothingComponent>(suit);
+            Assert.That(_inventory.TryEquip(SPlayer, suit, Back, silent: true), Is.True);
+            Assert.That(_toggleable.ToggleClothing(SPlayer, SPlayer, (suit, toggleable)), Is.True);
+            parts = toggleable.ClothingUids.Keys.ToArray();
+            Assert.That(parts.Length, Is.GreaterThan(1));
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+            Assert.That(CComp<MultiToggleableClothingComponent>(CEntMan.GetEntity(suitNet)).ClothingUids,
+                Has.Count.EqualTo(parts.Length)));
+
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.DeleteEntity(parts[0]);
+            var toggleable = SComp<MultiToggleableClothingComponent>(suit);
+            Assert.That(toggleable.ClothingUids.ContainsKey(parts[0]), Is.False);
+            Assert.That(toggleable.ClothingUids, Has.Count.EqualTo(parts.Length - 1));
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+            Assert.That(CComp<MultiToggleableClothingComponent>(CEntMan.GetEntity(suitNet)).ClothingUids,
+                Has.Count.EqualTo(parts.Length - 1)));
+
+        await Server.WaitPost(() => SEntMan.DeleteEntity(suit));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var part in parts)
+                Assert.That(SDeleted(part), Is.True);
+        });
+    }
+    // Arcane-End
 }
