@@ -1,175 +1,175 @@
 <Document>
-  # The Mansus Veil Weakens
-  So you're a Heretic? Well, get ready for magic and battle. Grab influences, complete sacrifices, accomplish rituals, and ascend to godhood.
+  # Завеса Мансуса ослабевает
+  Итак, вы еретик? Готовьтесь к колдовству и битвам. Собирайте влияния, приносите жертвы, проводите ритуалы и вознеситесь, чтобы стать божеством.
 
-  Your ultimate goal is to ascend and become all powerful, but to do that you must gain knowledge.
-  In order to ascend, you must complete your objectives, research final ascension knowledge and perform ascension ritual on transmutation rune.
+  Ваша главная цель — вознестись и обрести безграничную силу. Для этого нужны знания.
+  Чтобы вознестись, выполните свои задачи, изучите последнее знание о вознесении и проведите ритуал вознесения на руне трансмутации.
 
-  To start, you need to choose a path, currently there are six paths:
-  - The [textlink="Ashen Path" link="AshPath"]: Focuses on fire, damage over time, and early mobility. Great for new heretics.
-  - The [textlink="Path of Void" link="VoidPath"]: Focuses on cold, silence, and stealth. Also great for new heretics.
-  - The [textlink="Path of Flesh" link="FleshPath"]: Focuses on necromancy and summoning. Good for heretics that want friends.
-  - The [textlink="Path of Lock" link="LockPath"]: Focuses on mobility, access, and stealth. Good for heretics that want to be sneaky.
-  - The [textlink="Rusted Path" link="RustPath"]: Focuses on area control, and rapid healing. Good for heretics that want to be extremely tanky.
-  - The [textlink="Path of Blade" link="BladePath"]: Focuses on sheer melee power. Good for heretics that want a bloodbath.
-  - The [textlink="Path of Cosmos" link="CosmosPath"]: Focuses on teleportation and confusion! A very difficult heretic path to master.
+  Для начала выберите один из путей:
+  - [textlink="Путь пепла" link="AshPath"]: огонь, периодический урон и свобода передвижения уже в начале. Хороший выбор для новичков.
+  - [textlink="Путь пустоты" link="VoidPath"]: холод, немота и скрытность. Тоже хорош для новичков.
+  - [textlink="Путь плоти" link="FleshPath"]: некромантия и призыв существ. Для еретиков, которым не хватает компании.
+  - [textlink="Путь замка" link="LockPath"]: мобильность, доступ и скрытность. Для тех, кто предпочитает действовать незаметно.
+  - [textlink="Путь ржавчины" link="RustPath"]: контроль территории и быстрое исцеление. Для тех, кто хочет выдерживать множество ударов.
+  - [textlink="Путь клинка" link="BladePath"]: сокрушительная сила в ближнем бою. Для тех, кто хочет кровавой бойни.
+  - [textlink="Путь космоса" link="CosmosPath"]: телепортация и дезориентация! Один из самых сложных путей.
 
-  [textlink="Click here to see more information and list of starting and side knowledge" link="HereticRituals"]
+  [textlink="Подробнее: начальные и побочные знания" link="HereticRituals"]
 
-  After choosing your path; it's time to gather your first influences, this can be done in three ways.
-  - Sacrificing crew members your dark patrons hunger for.
-  - Automatically getting one knowledge point every 20 minutes.
-  - Draining influences that spawn randomly after you complete a sacrifice.
+  Выбрав путь, пора набирать силу. Есть три способа:
+  - Приносить в жертву членов экипажа, которых жаждут ваши тёмные покровители.
+  - Автоматически получать по одному очку знаний каждые 20 минут.
+  - Поглощать влияния, которые появляются в случайных местах после жертвоприношений.
 
 
-  ## Reality Shifts
+  ## Сдвиги реальности
 
   <Box>
-    <GuideEntityEmbed Entity="EldritchInfluence" Caption="Reality Shift"/>
+    <GuideEntityEmbed Entity="EldritchInfluence" Caption="Сдвиг реальности"/>
   </Box>
-  Reality shifts are the easy way to gain power points. Anytime a Heretic completes a sacrifice, shifts will randomly spawn across the station.
-  Coming near a Reality Shift will temporarily grant Heretic the ability to see them through walls, making it easier to locate them.
-  They are not visible to the naked eye of a crew member, however they [bold]will[/bold] become visible after harvesting, aside from suddenly changing colors.
-  Shifts give 1 knowledge point when harvested normally, and can be harvested with either [color=green]Codex Cicatrix[/color] or [color=green]Codex Morbus[/color] to get a knowledge point in addition to a side point.
+  Сдвиги реальности — простой способ получить очки знаний. Всякий раз, когда еретик завершает жертвоприношение, сдвиги появляются в случайных местах станции.
+  Подойдя ближе к сдвигу, еретик ненадолго начинает видеть его сквозь стены, так что его проще найти.
+  Обычные члены экипажа сдвигов не видят, но после поглощения те резко меняют цвет и [bold]становятся[/bold] видимыми.
+  При обычном поглощении сдвиг даёт 1 очко знаний. Если поглощать с помощью [color=green]Codex Cicatrix[/color] или [color=green]Codex Morbus[/color], вы получите очко знаний и одно очко побочных знаний.
   <Box>
-    <GuideEntityEmbed Entity="EldritchInfluenceSpent" Caption="Harvested Reality Fracture. Notice the glow."/>
+    <GuideEntityEmbed Entity="EldritchInfluenceSpent" Caption="Поглощённый разлом реальности. Обратите внимание на свечение."/>
   </Box>
 
-  Each reality shift can only be harvested once, so try to get them before other heretics, even if that means killing other heretics.
+  Каждый сдвиг можно поглотить лишь раз. Постарайтесь опередить других еретиков, даже если для этого придётся их убить.
 
 
-  ## Transmutation is Key
+  ## Трансмутация — ключ к успеху
 
-  Eventually, you'll need to start using proper magics. To draw a transmutation rune, you'll need a writing tool, such as a pen or crayon.
-  Activate [color=green]Mansus Grasp[/color] in your offhand and click on the floor to start drawing a rune.
-  These runes are highly noticeable and take up a 3x3 area.
-  You can freely remove runes by using your pen with the activated [color=green]Mansus Grasp[/color] on it, and you can also freely use other Heretic's runes.
+  Рано или поздно вам понадобится настоящая магия. Чтобы начертить руну трансмутации, возьмите ручку, мелок или другой инструмент для письма.
+  Активируйте [color=green]Хватку Мансуса[/color] в другой руке и нажмите на пол, чтобы начертить руну.
+  Руны хорошо заметны и занимают область 3×3 клетки.
+  Руну можно стереть ручкой, пока активна [color=green]Хватка Мансуса[/color]. Можно использовать и руны других еретиков.
 
-  To [bold]transmute[/bold], simply click the rune with your empty hand to choose the needed ritual, after that use your [color=green]Mansus Grasp[/color] on the rune to see what objects you require for the ritual.
-  You can always see your chosen ritual by [bold]inspecting[/bold] the rune.
+  Чтобы провести [bold]трансмутацию[/bold], нажмите на руну пустой рукой и выберите нужный ритуал. Затем примените к руне [color=green]Хватку Мансуса[/color], чтобы узнать, какие предметы понадобятся.
+  Чтобы сверить выбранный ритуал, [bold]осмотрите[/bold] руну.
 
-  Transmutation Rituals allow you to create powerful artifacts, demonic monsters, and many useful tools that will help you progress towards ultimate power.
-
-
-  ## Sacrifices
-
-  The primary method for getting knowledge is by sacrificing crewmates.
-  The Mansus desires only a select few Heathens (non-heretics) at any moment.
-
-  At the start of the round you will be assigned four-five sacrifice targets.
-
-  - One target will be a Head of Staff.
-  - One target will be a member of Security.
-  - Other targets will be completely random crewmembers.
-
-  Sacrificing a Head of Staff or member of security will reward you 3 knowledge points, sacrificing any other crewmember will reward 2. You cannot sacrifice regular non-target crewmembers.
-
-  Other heretics are an exception. You can always sacrifice another heretic and get 3 knowledge points for doing so.
-
-  Follow your [color=red]Living Heart[/color] to your target of choice and incapacitate them through any means necessary. If your target is incapacitated, they're ready to sacrifice.
-  Drag them over a transmutation rune and invoke the [color=yellow]Sacrifice[/color] to sacrifice them.
-
-  First, drag a body on the rune, then select the ritual by clicking the rune with an empty hand. Then click on the rune with your Mansus Grasp to invoke the ritual and sacrifice the body.
-
-  You can reroll your targets by invoking [color=yellow]Relentless Heartbeat[/color] ritual.
+  Ритуалы трансмутации позволяют создавать могущественные артефакты, демонических чудовищ и полезные инструменты, которые приблизят вас к безграничной силе.
 
 
-  ## Mansus Grasp
+  ## Жертвоприношения
 
-  A powerful spell that garbles target speech, knocks them down and deals 40 stamina damage. It has additional effects based on your chosen path.
-  [color=red]Important:[/color] Mansus Grasp cannot be used by clicking a mob using context menu. But it works in [color=red]Combat Mode[/color], Left click in combat mode only affects mobs, and right click acts like left click, but affects everything. Note that Mansus Grasp cannot miss.
+  Главный способ добыть знания — принести в жертву членов экипажа.
+  Мансусу нужны не любые язычники, то есть нееретики, а только избранные.
 
+  В начале раунда вам назначат четыре или пять целей для жертвоприношения.
 
-  ## The Heretic Blade
+  - Одна цель — кто-то из руководства станции.
+  - Одна цель — сотрудник службы безопасности.
+  - Остальные цели — случайные члены экипажа.
 
-  The Sickly Blade will be your first unlocked research. It can be created by transmuting a common knife (this includes even Shivs, which are made by wrapping Glass Shards with Cloth) with a secondary ingredient based on your path, and serves as a powerful melee weapon as well as a one time use escape tool.
+  За жертву из руководства или службы безопасности вы получите 3 очка знаний, за другого члена экипажа из списка — 2. Обычных членов экипажа вне списка принести в жертву нельзя.
 
-  All paths have their own kind of blade, which only differ in appearance and name without any additional research. As with the Mansus Grasp, your blade will be upgraded by your research over time. Said upgrades will differ depending on the path you choose.
+  Другие еретики — исключение. Вы можете пожертвовать любого из них и получить 3 очка знаний.
 
-  You are limited in the amounts of blades you can create at a time - most paths limit you to two blades, and Blade limits you to four.
+  Найдите выбранную цель с помощью [color=red]Живого сердца[/color] и выведите её из строя. Когда цель не сможет сопротивляться, она готова к жертвоприношению.
+  Перетащите её на руну трансмутации и проведите [color=yellow]Жертвоприношение[/color].
 
-  Additionally, you can break your blade by activating it in-hand to teleport to a random, (mostly) safe location in a pinch. Better to lose your weapon and live another day than die fighting. The ability to blade break is lost once your Path Robes are crafted or you acquire 10 knowledge points or research Blade upgrade.
+  Сначала перетащите тело на руну, затем нажмите на неё пустой рукой и выберите ритуал. Нажмите на руну Хваткой Мансуса, чтобы провести ритуал и принести тело в жертву.
 
-
-  ## The Heretic Robe
-
-  Heretic Robes are unlocked as you progress through the Research Tree, you can find them in [bold]Special Knowledge[/bold] tab when it is available.
-
-  To conjure them, you'll need to transmute various materials on a Transmutation Rune, namely: table or suit with sensors, any mask and extra step/ingredient that matches your path's blade creation ritual.
-  Each path has its own Robes, and each robes have their unique effects.
+  Чтобы получить новый список целей, проведите ритуал [color=yellow]Неумолимое сердцебиение[/color].
 
 
-  ## Passive Abilities
+  ## Хватка Мансуса
 
-  Upon selecting a path, the Heretic will receive a passive ability that can be upgraded a couple of times.
-
-  Crafting your robes upgrades your passive to Tier 2, which unlocks the Ritual of Knowledge. This ritual requires a set of random items; completing it grants 4 Knowledge Points and the final passive upgrade.
-
-
-  ## Heretical Research
-
-  Once you have some power points, it's time to research! Open up your knowledge store using the action button.
-  The research menu forms a branching tree, and your first selection will be to commit to a path that defines your abilities and Final Ascension.
-  You can learn side knowledge available to all paths, but overall your chosen path will heavily influence your play-style.
+  Это мощное заклинание искажает речь цели, сбивает её с ног и наносит 40 ед. урона выносливости. Дополнительные эффекты зависят от выбранного пути.
+  [color=red]Важно:[/color] Хватку Мансуса нельзя применить к существу через контекстное меню. Она работает в [color=red]боевом режиме[/color]. Левая кнопка мыши действует только на существ, правая — на любые цели. Хватка Мансуса не может промахнуться.
 
 
-  ## Focus is Necessary
+  ## Клинок еретика
 
-  To cast more advanced spells, you must focus by wearing an [color=orange]Amber Focus[/color].
-  You can acquire Amber Focus using the eponymous ritual.
-  Some more powerful heretical equipment also functions as a focus - namely, the Ominous Armor from the Armorer's Ritual (when the hood is flipped up).
-  [color=yellow]Ascension[/color] disables the need for a focus.
+  Болезненный клинок — ваше первое доступное исследование. Его можно изготовить трансмутацией обычного ножа, в том числе самодельного ножа из осколка стекла и ткани, и второго компонента, который зависит от пути. Клинок — мощное оружие ближнего боя и одноразовое средство спасения.
 
+  У каждого пути свой клинок. Без дополнительных исследований они различаются только названием и внешним видом. Как и Хватку Мансуса, клинок можно улучшать исследованиями. Улучшения зависят от выбранного пути.
 
-  ## Point of No Return: The Heretic Aura
+  Число клинков ограничено: для большинства путей можно создать два одновременно, для пути клинка — четыре.
 
-  This is the most important turning point for any Heretic. When you either craft your [bold]Path-Specific Robes[/bold] or acquire [bold]10 knowledge points[/bold] or researching [bold]Path-Specific Blade Upgrade[/bold] (whichever comes first), the following permanent changes occur:
-
-  - You lose the ability to Blade Break (emergency teleport by activating blade in-hand).
-  - You gain a permanent visible aura that identifies you as a Heretic to everyone. This makes you valid to kill.
-
-  If you choose [color=yellow]Feast of Owls[/color] (reject ascension for points) or pick the [color=purple]Lock Path[/color], you will not receive the aura.
-
-Once the aura appears, there is no hiding what you are. Plan accordingly.
+  В крайнем случае активируйте клинок в руке, чтобы сломать его и телепортироваться в случайное, по большей части безопасное место. Лучше потерять оружие, чем погибнуть в бою. Способность ломать клинок исчезнет, когда вы изготовите мантию своего пути, наберёте 10 очков знаний или изучите улучшение клинка.
 
 
-  ## Heretic Ascension
+  ## Мантия еретика
 
-  Ascension is unlocked when purchasing final path knowledge and completing the final ritual, after completing which, heretic becomes much more powerful, and their passive ability automatically levels up to level 3.
+  Мантии еретика открываются по мере продвижения по древу исследований. Ищите их на вкладке [bold]Особые знания[/bold], когда она станет доступной.
 
-  Ritual is different for every path, but it always requires 3-4 [bold]humanoid[/bold] bodies that had [color=yellow]soul[/color] at some point of time.
-
-  For example, decapitated body [bold]will[/bold] work if it was controlled by player at some point, but unidentified corpse from salvage wreck usually [bold]wont[/bold].
-
-  Most paths require bodies to be under certain condition, consult path specific guidebook page to learn more about it.
-
-  Remember that [color=yellow]Feast of Owls[/color] ritual disables ascension entirely.
+  Чтобы создать мантию, трансмутируйте на руне стол или костюм с датчиками, любую маску, а также выполните дополнительный шаг или добавьте компонент из ритуала создания клинка вашего пути.
+  У каждого пути своя мантия с уникальными эффектами.
 
 
-  ## The Chaplain
-  A powerful foe indeed, try to steer clear of the Chaplain! Their Null Rod and it's variants will block magic and deal holy damage to you while you're wielding heretical equipment!
+  ## Пассивные способности
 
-  Heretics can heal holy damage a few ways:
-  - Standing on a transmutation rune.
-  - Standing on rust as rusted path heretic.
-  - Being near raw prophets as flesh heretic.
-  - Drinking from the Eldritch Flask.
-  - Using Nightwatcher's Rebirth ashen path ability.
-  - Hitting living people with your blades as ascended blade heretic.
+  При выборе пути еретик получает пассивную способность, которую можно дважды улучшить.
+
+  Изготовление мантии поднимает пассивную способность до второго уровня и открывает Ритуал знаний. Для него нужен набор случайных предметов. За завершение вы получите 4 очка знаний и последнее улучшение пассивной способности.
 
 
-  ## Tips
-  - All heretic blades penetrate armor to some extent, trigger marks, and can be used in hand to teleport away from danger.
-  - Your Mansus Grasp will temporarily garble the speech of people who you use it on. This can let you get away with murder while comms are online. It also breaks their suit sensors temporarily, making them invisible on crew monitors.
-  - Your blade and your mark act as surgery tools. You can use them to extract organs from people or heal yourself as a last resort.
-  - Your blade creation ritual has a limited amount of blades you can create. 2 for most paths and 4 for blade path. Performing this ritual again, while limit is reached, will instead teleport one of your lost blades on the transmutation rune.
-  - Need vomit for rituals? Spin or do a flip multiple times in a quick succession to make yourself vomit.
-  - You can enchant items using your Codex Cicatrix and Transmutation rune. [textlink="For more info on enchanting, click here." link="Enchanting"]
-  - Codex has an unique feature of "compressing" various items into eldritch cards that can free up inventory space; Codex itself can also store some cards inside it.
-  - Be wary of other heretics. They worship false gods, and will sacrifice you for knowledge just as easily as they would any other heathen. However, you can sacrifice them to the Mansus as well. Let the strongest god win.
-  - As a [color=purple]Raw Prophet[/color], your [color=green]Mansus Link[/color] ability is extremely useful for communication. When you use it on someone, they gain a hivemind similar to changelings with +m key to talk privately.
-  - [color=purple]Influences[/color] can spawn in almost any location on the station, ranging from the main hallways and public restrooms to [color=cyan]Command staff offices[/color] and [color=red]restricted security areas[/color] in the Brig. It's best to check every area you can access, public and department.
-  - Monkeys and other animals make for great, usually non-suspicious sources of organs or corpses for your heretical rituals.
-  - Most summoned ghouls will drop organs on death. While having them to die is not ideal, you can easily grab the parts and summon another.
-  - [color=yellow]Eldritch Flask[/color], a Tier 1 side path knowledge acts like a cryostasis beaker and has a total capacity of 100 units, meaning you can create deadly mixes that are easily triggered.
+  ## Исследования еретика
+
+  Накопили очки? Пора изучать новое. Откройте меню знаний кнопкой на панели действий.
+  Знания образуют разветвлённое древо. Сначала выберите путь, который определит ваши способности и конечное вознесение.
+  Побочные знания доступны всем, но именно путь в значительной степени определяет ваш стиль игры.
+
+
+  ## Нужен фокус
+
+  Для продвинутых заклинаний необходимо носить [color=orange]Янтарный фокус[/color].
+  Его можно получить с помощью одноимённого ритуала.
+  Некоторые более мощные предметы еретика тоже служат фокусом: например, Зловещая броня из Ритуала бронника, если поднять капюшон.
+  После [color=yellow]вознесения[/color] фокус больше не требуется.
+
+
+  ## Точка невозврата: аура еретика
+
+  Это важнейший переломный момент. Как только вы создадите [bold]мантию своего пути[/bold], получите [bold]10 очков знаний[/bold] или изучите [bold]улучшение клинка своего пути[/bold], смотря что случится первым, произойдут необратимые изменения:
+
+  - Вы больше не сможете сломать клинок, чтобы экстренно телепортироваться, активировав его в руке.
+  - Появится постоянная видимая аура, которая выдаст в вас еретика. После этого вас можно убить по правилам игры.
+
+  Если вы выберете [color=yellow]Пир сов[/color], то есть откажетесь от вознесения в обмен на очки, или пойдёте по [color=purple]пути замка[/color], ауры не будет.
+
+Когда аура появится, скрыть свою сущность уже не получится. Учитывайте это в своих планах.
+
+
+  ## Вознесение еретика
+
+  Чтобы вознестись, купите последнее знание своего пути и завершите финальный ритуал. Еретик станет намного сильнее, а его пассивная способность автоматически достигнет третьего уровня.
+
+  Ритуал у каждого пути свой, но для любого нужны 3–4 тела [bold]гуманоидов[/bold], у которых когда-то была [color=yellow]душа[/color].
+
+  Например, обезглавленное тело [bold]подойдёт[/bold], если персонажем управлял игрок. А неопознанный труп с обломков, найденных утилизаторами, обычно [bold]не подойдёт[/bold].
+
+  Для большинства путей важно и состояние тел. Подробности смотрите на странице своего пути.
+
+  Помните: ритуал [color=yellow]Пир сов[/color] полностью лишает возможности вознестись.
+
+
+  ## Священник
+  Священник — опасный противник. Держитесь от него подальше! Его нуль-жезл и другие формы этого оружия блокируют магию и наносят вам священный урон, пока вы используете снаряжение еретика.
+
+  Еретик может исцелить священный урон несколькими способами:
+  - Встать на руну трансмутации.
+  - Встать на ржавчину, если выбран путь ржавчины.
+  - Находиться рядом с сырыми пророками, если выбран путь плоти.
+  - Выпить содержимое потусторонней фляги.
+  - Применить «Возрождение ночного дозорного» на пути пепла.
+  - Ударить живую цель клинком после вознесения на пути клинка.
+
+
+  ## Советы
+  - Все клинки еретика в некоторой степени пробивают броню и активируют метки. До определённого момента клинок можно активировать в руке, чтобы телепортироваться из опасной зоны.
+  - Хватка Мансуса ненадолго искажает речь цели. Это может помочь скрыть убийство, даже если связь работает. Кроме того, заклинание временно ломает датчики костюма, так что цель пропадает с мониторов экипажа.
+  - Клинок и метка служат хирургическими инструментами. Ими можно извлекать органы или в крайнем случае лечить себя.
+  - Ритуал создания клинка позволяет создать не больше двух клинков на большинстве путей и четырёх на пути клинка. Если достичь предела, ритуал вместо создания нового клинка перенесёт на руну один из потерянных.
+  - Для ритуала нужна рвота? Несколько раз подряд быстро покрутитесь или сделайте сальто.
+  - Codex Cicatrix и руна трансмутации позволяют зачаровывать предметы. [textlink="Подробнее о зачаровании" link="Enchanting"]
+  - Кодекс может «сжимать» предметы в потусторонние карты, освобождая место в инвентаре, а ещё в него можно убрать несколько карт.
+  - Остерегайтесь других еретиков. Они поклоняются ложным богам и пожертвуют вами ради знаний так же легко, как любым язычником. Но и вы можете принести их в жертву Мансусу. Пусть победит сильнейший бог.
+  - Если вы [color=purple]Сырой пророк[/color], для общения пригодится [color=green]Связь Мансуса[/color]. Примените её к другому персонажу, чтобы открыть ему доступ к коллективному разуму, похожему на канал генокрадов. Для скрытого общения используйте префикс +m.
+  - [color=purple]Влияния[/color] могут появиться почти где угодно: в главных коридорах, общественных туалетах, [color=cyan]кабинетах руководства[/color] и даже [color=red]закрытых зонах службы безопасности[/color] в бриге. Проверяйте все места, куда у вас есть доступ.
+  - Обезьяны и другие животные — хороший источник органов и тел для ритуалов, который обычно не вызывает подозрений.
+  - Из большинства призванных упырей после гибели выпадают органы. Если упырь всё-таки погиб, можно забрать органы и призвать нового.
+  - [color=yellow]Потусторонняя фляга[/color] относится к побочным знаниям первого уровня. Она действует как криостазисная мензурка и вмещает 100 ед. реагентов, позволяя хранить смертоносные смеси и легко запускать их реакцию.
 </Document>
