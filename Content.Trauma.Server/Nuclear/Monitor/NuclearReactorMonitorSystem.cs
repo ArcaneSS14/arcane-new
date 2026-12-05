@@ -34,9 +34,11 @@ public sealed partial class NuclearReactorMonitorSystem : EntitySystem
             if (now < comp.NextUpdate)
                 continue;
 
+            comp.NextUpdate = now + comp.UpdateDelay; // Arcane
+
             _monitor.CheckRange(uid);
             if (GetReactor(uid) is { } reactor)
-                _reactor.UpdateUI(reactor);
+                _reactor.UpdateUI(reactor, uid); // Arcane-Edit: UpdateUI(reactor) > UpdateUI(reactor, uid)
         }
     }
 }
