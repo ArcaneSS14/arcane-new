@@ -223,6 +223,11 @@ public sealed partial class EncryptionKeySystem : EntitySystem
                 ? SharedChatSystem.RadioCommonPrefix.ToString()
                 : $"{SharedChatSystem.RadioChannelPrefix}{proto.KeyCode}";
 
+            // Arcane-Start
+            if (proto.AlternateKeyCode != '\0')
+                key += $" / {SharedChatSystem.RadioChannelPrefix}{proto.AlternateKeyCode}";
+            // Arcane-End
+
             // <Trauma> - show whitelist info
             var restriction = string.Empty;
             if (HasComp<EncryptionKeyHolderComponent>(examineEvent.Examined))

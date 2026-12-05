@@ -47,3 +47,5 @@ global-antagonist-contractor-name = Contractor
 global-antagonist-contractor-description = Bounty hunter.
 global-antagonist-unknown-name = Unknown
 global-antagonist-unknown-description = Sus!!!
+
+location-emergency-shuttle = Emergency shuttle
