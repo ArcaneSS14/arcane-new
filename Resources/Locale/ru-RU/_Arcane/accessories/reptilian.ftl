@@ -18,3 +18,16 @@ marking-TailSnakeDual-snake_dual_secondary = Нижняя часть
 marking-TailSnakeUnder = Ящер, хвост змеи (Подхвостье)
 marking-TailSnakeUnder-snake_under = Верхняя часть
 marking-TailSnakeUnder-snake_under_secondary = Нижняя часть
+
+marking-LizardSnoutEasternDragon-eastern_dragon = Внешняя часть
+marking-LizardSnoutEasternDragon-eastern_dragon_overlay = Внутренняя часть
+marking-LizardSnoutEasternDragonUsiki = Морда восточного дракона с усами
+marking-LizardSnoutEasternDragonUsiki-eastern_dragon = Внешняя часть
+marking-LizardSnoutEasternDragonUsiki-eastern_dragon_overlay = Внутренняя часть
+marking-LizardSnoutEasternDragonUsiki-eastern_dragon_usiki = Усы
+marking-ReptilianTongue = Язык ящерицы
+marking-ReptilianTongue-reptilian_tongue = Язык
+marking-ReptilianTongueFast = Язык ящерицы (быстрая анимация)
+marking-ReptilianTongueFast-reptilian_tongue_fast = Язык
+marking-ReptilianTongueSlow = Язык ящерицы (медленная анимация)
+marking-ReptilianTongueSlow-reptilian_tongue_slow = Язык

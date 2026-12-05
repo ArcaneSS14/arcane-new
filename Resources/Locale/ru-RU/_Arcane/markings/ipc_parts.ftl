@@ -208,3 +208,12 @@ marking-AndroidDefaultLLeg = Андроид, левая нога
 marking-AndroidDefaultRLeg = Андроид, правая нога
 marking-AndroidDefaultLFoot = Андроид, левая стопа
 marking-AndroidDefaultRFoot = Андроид, правая стопа
+
+marking-IPCTailClawTailAnim = Хвост-клешня (анимация)
+marking-IPCTailClawTail = Хвост-клешня
+marking-IPCTailCordOutlet = Хвост-вилка
+marking-IPCTailCutWire = Оборванный провод
+marking-IPCTailJST = JST
+marking-IPCTailRat = Крысиный хвост
+marking-IPCTailSegmented = Сегментированный хвост
+marking-IPCTailUSB = USB
