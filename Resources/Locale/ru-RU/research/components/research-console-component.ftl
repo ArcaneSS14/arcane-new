@@ -12,3 +12,8 @@ research-console-unlocks-list-start = Открывает:
 research-console-prereqs-list-start = Требует:
 research-console-no-access-popup = Нет доступа!
 research-console-unlock-technology-radio-broadcast = Пользователь [bold]{ $approver }[/bold] исследовал [bold]{ $technology }[/bold], за [bold]{ $amount }[/bold] очков исследований.
+
+research-console-menu-research-points-text = Очки исследований: [color=orchid]{ $points }[/color]
+research-console-unlocks-list-entry = - [color=yellow]{ $name }[/color]
+research-console-unlocks-list-entry-generic = - [color=green]{ $text }[/color]
+research-console-prereqs-list-entry = - [color=orchid]{ $text }[/color]
