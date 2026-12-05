@@ -24,6 +24,8 @@ public sealed partial class MiscTab : Control
 {
     public static event Action<MiscTab, BoxContainer>? PopulateOptions; // Arcane
 
+    internal OptionDropDownCVar<string> LanguageOption { get; } // Arcane
+
     // Arcane-Start: the engine stores an empty string when no HUD theme was chosen.
     private const string DefaultHudThemeId = "SS14DefaultTheme";
 
@@ -72,7 +74,7 @@ public sealed partial class MiscTab : Control
         ShowOocPatronColor.Visible = _linkAccount.IsPatron(); // Trauma - use rmc patron system
 
         // Arcane-Start: use the same default as DynamicLocalizationManager.
-        Control.AddOptionDropDown(CVars.LocCultureName, DropDownLanguage, cultureEntries,
+        LanguageOption = Control.AddOptionDropDown(CVars.LocCultureName, DropDownLanguage, cultureEntries,
             StringComparer.OrdinalIgnoreCase, static () => ContentLocalizationManager.DefaultCulture);
         // Arcane-End
         Control.AddOptionDropDown(CVars.InterfaceTheme, DropDownHudTheme, themeEntries, HudThemeComparer); // Arcane-Edit: match the unset theme to the default entry.

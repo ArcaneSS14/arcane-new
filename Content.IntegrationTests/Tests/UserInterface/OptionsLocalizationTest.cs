@@ -87,18 +87,26 @@ public sealed class OptionsLocalizationTest : GameTest
 
                 Assert.That(cfg.GetCVar(CVars.InterfaceTheme), Is.Empty,
                     "An unset HUD theme must not make a clean settings tab dirty.");
-                foreach (var (saved, canonical) in new[] { ("ru-ru", "ru-RU"), ("en-us", "en-US") })
+                foreach (var (saved, canonical) in new[]
+                         {
+                             ("ru-RU", "ru-RU"),
+                             ("ru-ru", "ru-RU"),
+                             ("RU-RU", "ru-RU"),
+                             ("en-us", "en-US"),
+                         })
                 {
                     cfg.SetCVar(CVars.LocCultureName, saved);
                     misc.Control.ReloadValues();
                     Assert.That(language.SelectedMetadata, Is.EqualTo(canonical));
                     Assert.That(theme.SelectedMetadata, Is.EqualTo("SS14DefaultTheme"));
                     Assert.That(apply.Disabled, Is.True, "Casing alone is not a pending change.");
-                    Assert.That(defaults.Disabled, Is.EqualTo(canonical == "ru-RU"),
-                        "The defaults button must compare against the Russian client default.");
+                    // Defaults is shared by the entire tab, not just the language setting.
+                    Assert.That(misc.LanguageOption.IsModifiedFromDefault(), Is.EqualTo(canonical != "ru-RU"),
+                        "The language option must compare against the Russian client default.");
                     Assert.That(cfg.GetCVar(CVars.LocCultureName), Is.EqualTo(saved));
                 }
 
+                Assert.That(defaults.Disabled, Is.False, "Saved English differs from the client default.");
                 // Deliver a click directly to the control in the headless client.
                 defaults.Mode = BaseButton.ActionMode.Press;
             });
@@ -113,6 +121,7 @@ public sealed class OptionsLocalizationTest : GameTest
                 var misc = window.FindControl<MiscTab>("MiscTab");
                 var language = misc.FindControl<OptionDropDown>("DropDownLanguage").Button;
                 Assert.That(language.SelectedMetadata, Is.EqualTo("ru-RU"));
+                Assert.That(misc.LanguageOption.IsModifiedFromDefault(), Is.False);
                 Assert.That(misc.Control.FindControl<Button>("ApplyButton").Disabled, Is.False,
                     "Resetting saved English to Russian is a real pending change.");
                 Assert.That(cfg.GetCVar(CVars.LocCultureName), Is.EqualTo("en-us"),

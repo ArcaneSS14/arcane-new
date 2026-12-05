@@ -13,12 +13,10 @@ namespace Content.Arcane.Client.TTS;
 [UsedImplicitly]
 public sealed class TTSTabsUIController : UIController
 {
-    public override void Initialize()
+    // Register the static hooks once even when test clients start in parallel.
+    static TTSTabsUIController()
     {
-        base.Initialize();
-        OptionsMenu.ConfigureExtensions -= ConfigureOptions;
         OptionsMenu.ConfigureExtensions += ConfigureOptions;
-        HumanoidProfileEditor.ConfigureExtensions -= ConfigureEditor;
         HumanoidProfileEditor.ConfigureExtensions += ConfigureEditor;
     }
 

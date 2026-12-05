@@ -11,10 +11,9 @@ namespace Content.Arcane.Client.Options;
 [UsedImplicitly]
 public sealed class CustomizationUIController : UIController
 {
-    public override void Initialize()
+    // Register the static hooks once even when test clients start in parallel.
+    static CustomizationUIController()
     {
-        base.Initialize();
-        OptionsMenu.ConfigureExtensions -= ConfigureOptions;
         OptionsMenu.ConfigureExtensions += ConfigureOptions;
     }
 
