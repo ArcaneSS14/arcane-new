@@ -1,8 +1,5 @@
 using Content.Arcane.Common.Medical.Skills;
-using Content.Goobstation.Common.Chemistry;
 using Content.Medical.Shared.Surgery;
-using Content.Shared.Body.Components;
-using Content.Shared.Chemistry.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
@@ -46,14 +43,6 @@ public sealed partial class PracticeExperienceSystem : EntitySystem
 
         if (skill is { } id)
             AddExperience(args.User, id, WeaponExperience);
-    }
-
-    [SubscribeLocalEvent]
-    private void OnInjected(Entity<InjectorComponent> ent, ref AfterInjectedEvent args)
-    {
-        // injectors also fill beakers, that's not first aid
-        if (HasComp<BloodstreamComponent>(args.Target))
-            AddExperience(args.User, FirstAidKnowledge, FirstAidExperience);
     }
 
     [SubscribeLocalEvent]
