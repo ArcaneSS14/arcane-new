@@ -12,3 +12,6 @@ research-technology-unlock-surgery-tend-wounds-combo-femto = Операция: {
 research-technology-unlock-surgery-vein-threading = Операция: { ent-SurgeryVeinThreading }
 research-technology-unlock-surgery-nerve-splicing = Операция: { ent-SurgeryNerveSplicing }
 research-technology-unlock-surgery-nerve-grounding = Операция: { ent-SurgeryNerveGrounding }
+
+research-technology-fringe-artifact-methods = Нестандартные методы изучения артефактов
+research-technology-smart-weaponry-desc = Оружие, которое само выбирает и отслеживает цели.
