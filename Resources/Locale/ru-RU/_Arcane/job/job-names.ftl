@@ -28,3 +28,5 @@ job-description-bitrunner = Запускайте виртуальные доме
 job-name-bitrun-avatar = Аватар битрана
 job-description-bitrun-avatar = Проецируемое тело оператора, используемое битраннером внутри виртуальных доменов.
 job-name-adjutant = Адъютант
+
+JobAdjutant = { job-name-adjutant }

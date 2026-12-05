@@ -80,3 +80,6 @@ card-sc-jack-spades = валет пики
 card-sc-king-spades = король пики
 card-sc-queen-spades = дама пики
 card-sc-joker = джокер
+
+arcane-cards-hand-title = Ваши карты
+arcane-cards-convert-to-hand = Разложить карты веером

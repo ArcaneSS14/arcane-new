@@ -37,3 +37,5 @@ recruitment-member-list-time =
         [few] секунды
        *[other] секунд
     }
+
+recruitment-member-label = Участники

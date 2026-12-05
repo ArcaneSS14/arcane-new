@@ -19,3 +19,5 @@ cmd-stationaddjob-unlimited-adjust = Должность { $job } на { $station
 cmd-stationaddjob-no-slot = На { $station } нет должности { $job }.
 cmd-stationaddjob-result = { $job } на { $station }: слотов { $total }.
 cmd-stationaddjob-result-unlimited = { $job } на { $station }: бесконечно.
+
+cmd-stationaddjob-hint-mode = <set|add|remove>

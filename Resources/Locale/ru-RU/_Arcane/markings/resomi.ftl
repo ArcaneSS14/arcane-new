@@ -33,3 +33,5 @@ marking-HairResomiSpiky = Колючие
 marking-HairResomiTwies = Скрутки
 marking-HairResomiUpright = Стоячие
 marking-HairResomiLong = Длинные
+
+marking-HairResomiPointy = Остроконечный хохолок резоми

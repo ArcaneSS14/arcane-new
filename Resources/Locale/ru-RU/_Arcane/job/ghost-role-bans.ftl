@@ -7,3 +7,5 @@ job-name-ghost-role-syndicate = Подкрепления Синдиката
 job-name-ghost-role-wizard = Маги
 job-name-ghost-role-wraith = Призывы Фантома
 job-name-ghost-role-cosmic-cult = Космический культ
+
+job-name-ghost-role-inteq = Интек

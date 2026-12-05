@@ -48,3 +48,7 @@ thunderdome-revival-decline = Остаться на арене
 thunderdome-join = { $player } вошёл на Грозовой ринг!
 thunderdome-leave = { $player } покинул Грозовой ринг.
 thunderdome-leave-01 = { $user } исчезает, устав убивать.
+
+thunderdome-ghost-button-default = Тандердом
+thunderdome-warp-bingle-pit = Яма бинглов
+thunderdome-loadout-wt550 = WT-550

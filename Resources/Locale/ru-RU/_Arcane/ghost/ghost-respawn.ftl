@@ -12,3 +12,6 @@ ghost-respawn-log-character-almost-same =
     } в раунд после возвращения в лобби с похожим именем. Прошлое имя: { $oldName }, текущее: { $newName }.
 ghost-respawn-command-no-entity = Эту команду может использовать только игрок с привязанной сущностью.
 ghost-respawn-time-left = До возможности вернуться в раунд: { $time }
+
+cmd-returntoround-desc = Возвращает вашего призрака в лобби после истечения времени до возрождения.
+cmd-returntoround-help = Использование: returntoround

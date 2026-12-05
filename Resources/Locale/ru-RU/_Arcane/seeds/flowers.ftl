@@ -23,3 +23,6 @@ seeds-yellow-tulip-name = жёлтый тюльпан
 seeds-yellow-tulip-display-name = жёлтый тюльпан
 seeds-pink-tulip-name = розовый тюльпан
 seeds-pink-tulip-display-name = розовый тюльпан
+
+seeds-pomato-display-name = помат
+seeds-pomato-name = помат

@@ -32,3 +32,6 @@ medical-label-tricordrazine-10u = { reagent-name-tricordrazine } 10ед.
 medical-label-ebifin-10u = { reagent-name-ebifin } 10ед.
 medical-label-syriniver-10u = { reagent-name-syriniver } 10ед.
 medical-label-syriniver-3u = { reagent-name-syriniver } 3ед.
+
+medical-label-bicaridine-3u = { reagent-name-bicaridine } 3 ед.
+medical-label-dylovene-syriniver = { reagent-name-dylovene } 20 ед. ×5 / { reagent-name-syriniver } 3 ед.

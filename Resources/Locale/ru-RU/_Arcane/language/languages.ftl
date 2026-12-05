@@ -19,3 +19,5 @@ language-Karshan-description = Это язык аркан востока и се
 language-Dwarvish-name = Дварфийский
 chat-language-Dwarvish-name = Дварфийский
 language-Dwarvish-description = Грубый, твёрдый как камень язык дварфов. Чужаки слышат в нём лишь грохот умлаутов и ворчание согласных.
+
+language-Marish-description = Язык, на котором говорят только тенерождённые. Обычным языком эти звуки не воспроизвести.

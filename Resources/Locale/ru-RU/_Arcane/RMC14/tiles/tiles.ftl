@@ -25,3 +25,6 @@ tiles-rmc-orange-metal-tile = оранжевая металлическая пл
 tiles-rmc-red-metal-tile = красная металлическая плитка
 tiles-rmc-white-metal-tile = белая металлическая плитка
 tiles-rmc-yellow-metal-tile = жёлтая металлическая плитка
+
+tiles-rmc-shale = сланец
+tiles-rmc-dirt = грунт

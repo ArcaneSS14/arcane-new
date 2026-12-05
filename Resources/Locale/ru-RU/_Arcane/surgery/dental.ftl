@@ -13,3 +13,5 @@ dental-implant-action-name = Раскусить: { $pill }
 dental-implant-grind-self = Вы стискиваете зубы.
 dental-implant-grind-others = { CAPITALIZE($user) } скрипит зубами!
 dental-implant-burst = Вы раскусываете спрятанную таблетку: { $pill }!
+
+dental-implant-requires-pill = Чтобы имплантировать таблетку, возьмите её в руку.

@@ -133,3 +133,5 @@ marking-RodentiaFootRightBasic = Правая стопа
 marking-RodentiaFootRightBasic-r_foot = Основной
 marking-RodentiaHeadTopMouseEars2 = Мышь (альт)
 marking-RodentiaTailMouse2 = Мышь (альт)
+
+marking-RodentiaTailJerboa = Хвост тушканчика

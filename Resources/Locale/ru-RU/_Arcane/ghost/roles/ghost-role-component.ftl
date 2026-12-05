@@ -24,3 +24,7 @@ ghost-role-information-assistant-ert-description = Помогите станци
 ghost-role-information-skeleton-bartender-name = Скелет-бармен
 ghost-role-information-skeleton-bartender-description = Поддерживайте работу пляжного бара, подавайте напитки и следите, чтобы гостям было весело.
 ghost-role-information-skeleton-pirate-bitrunning-description = Вы пират, враждебный к битраннерам. Грабьте их и не давайте им спокойно завершить рейд.
+
+ghost-role-information-inteq-agent-name = Агент Интек
+ghost-role-information-inteq-agent-description = УГХ!? АГХ!! КРУШИ ЧЕРЕПА, КРУШИ ВСЁ!!!
+ghost-role-information-inteq-agent-rules = { ghost-role-information-antagonist-rules } Запрещено разрывать кого-либо на части. ДАЖЕ НЕ ПЫТАЙТЕСЬ!!!

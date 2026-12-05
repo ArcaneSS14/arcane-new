@@ -3,3 +3,5 @@ cmd-testahelp-default-message = Это тестовое сообщение ах�
 cmd-testahelp-player-not-found = Игрок "{ $player }" не найден.
 cmd-testahelp-sent = Тестовое сообщение ахелпа отправлено игроку { $player }.
 cmd-testahelp-sender = Тестовый админ
+
+cmd-testahelp-help = Использование: testahelp <игрок> [message]

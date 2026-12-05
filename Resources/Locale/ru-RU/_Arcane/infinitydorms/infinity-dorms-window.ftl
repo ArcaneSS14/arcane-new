@@ -8,3 +8,5 @@ infinity-dorm-name = [ { $category } ] { $name }
 infinity-dorm-desc =
     { $desc }
     За авторством: { $author }
+
+veco-corp-label = [color=#888888]Veco Corp.[/color]
