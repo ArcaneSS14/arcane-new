@@ -14,6 +14,7 @@ using Robust.Shared;
 using Robust.Shared.Prototypes;
 
 using Content.Client.Localizations; // Arcane
+using Content.Shared.Localizations; // Arcane
 using Robust.Client.UserInterface.Controls; // Arcane
 
 namespace Content.Client.Options.UI.Tabs;
@@ -22,6 +23,16 @@ namespace Content.Client.Options.UI.Tabs;
 public sealed partial class MiscTab : Control
 {
     public static event Action<MiscTab, BoxContainer>? PopulateOptions; // Arcane
+
+    // Arcane-Start: the engine stores an empty string when no HUD theme was chosen.
+    private const string DefaultHudThemeId = "SS14DefaultTheme";
+
+    private static readonly EqualityComparer<string> HudThemeComparer = EqualityComparer<string>.Create(
+        (left, right) => StringComparer.Ordinal.Equals(HudThemeId(left), HudThemeId(right)),
+        value => StringComparer.Ordinal.GetHashCode(HudThemeId(value)));
+
+    private static string HudThemeId(string? value) => string.IsNullOrEmpty(value) ? DefaultHudThemeId : value;
+    // Arcane-End
     // <Trauma>
     [Dependency] private ILinkAccountManager _linkAccount = default!;
     //[Dependency] private IPlayerManager _playerManager = default!; // no longer used
@@ -60,8 +71,11 @@ public sealed partial class MiscTab : Control
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         ShowOocPatronColor.Visible = _linkAccount.IsPatron(); // Trauma - use rmc patron system
 
-        Control.AddOptionDropDown(CVars.LocCultureName, DropDownLanguage, cultureEntries, StringComparer.OrdinalIgnoreCase); // Arcane
-        Control.AddOptionDropDown(CVars.InterfaceTheme, DropDownHudTheme, themeEntries);
+        // Arcane-Start: use the same default as DynamicLocalizationManager.
+        Control.AddOptionDropDown(CVars.LocCultureName, DropDownLanguage, cultureEntries,
+            StringComparer.OrdinalIgnoreCase, static () => ContentLocalizationManager.DefaultCulture);
+        // Arcane-End
+        Control.AddOptionDropDown(CVars.InterfaceTheme, DropDownHudTheme, themeEntries, HudThemeComparer); // Arcane-Edit: match the unset theme to the default entry.
         Control.AddOptionDropDown(CCVars.UILayout, DropDownHudLayout, layoutEntries);
 
         Control.AddOptionCheckBox(CVars.DiscordEnabled, DiscordRich);

@@ -3,6 +3,7 @@ using Content.Client.Options.UI;
 using Content.Arcane.Shared.TTS;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface.Controllers;
+using Robust.Client.UserInterface.Controls;
 
 namespace Content.Arcane.Client.TTS;
 
@@ -25,7 +26,12 @@ public sealed class TTSTabsUIController : UIController
     {
         var tab = new TTSOptionsTab();
         menu.Tabs.AddChild(tab);
-        menu.Tabs.SetTabTitle(menu.Tabs.ChildCount - 1, Loc.GetString("ui-options-tab-tts"));
+        TabContainer.SetTabTitle(tab, Loc.GetString("ui-options-tab-tts"));
+        menu.ReloadExtensionLocalization += () =>
+        {
+            TabContainer.SetTabTitle(tab, Loc.GetString("ui-options-tab-tts"));
+            tab.ReloadLocalization();
+        };
         menu.ReloadExtensions += () =>
         {
             tab.Control.ReloadValues();

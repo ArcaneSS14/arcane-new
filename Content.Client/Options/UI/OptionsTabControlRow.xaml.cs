@@ -166,6 +166,7 @@ public sealed partial class OptionsTabControlRow : Control
     /// The set of options that will be shown in the drop-down. Items are ordered as provided.
     /// </param>
     /// <param name="valueComparer">Optional comparer for matching option keys to CVar values.</param> <!-- Arcane -->
+    /// <param name="getDefaultValue">Optional effective default for this drop-down.</param> <!-- Arcane -->
     /// <typeparam name="T">The type of the CVar being controlled.</typeparam>
     /// <returns>The option instance backing the added option.</returns>
     public OptionDropDownCVar<T> AddOptionDropDown<T>(
@@ -173,11 +174,12 @@ public sealed partial class OptionsTabControlRow : Control
         OptionDropDown dropDown,
         // Arcane-Edit-Start: let callers compare keys such as culture names case-insensitively.
         IReadOnlyCollection<OptionDropDownCVar<T>.ValueOption> options,
-        IEqualityComparer<T>? valueComparer = null)
+        IEqualityComparer<T>? valueComparer = null,
+        Func<T>? getDefaultValue = null)
         // Arcane-Edit-End
         where T : notnull
     {
-        return AddOption(new OptionDropDownCVar<T>(this, _cfg, cVar, dropDown, options, valueComparer)); // Arcane-Edit: forward the optional comparer
+        return AddOption(new OptionDropDownCVar<T>(this, _cfg, cVar, dropDown, options, valueComparer, getDefaultValue)); // Arcane-Edit: forward the optional comparer and default
     }
 
     /// <summary>
@@ -391,9 +393,11 @@ public abstract class BaseOptionCVar<TValue> : BaseOption
         _cfg.SetCVar(_cVar, Value);
     }
 
+    protected virtual TValue DefaultValue => _cVar.DefaultValue; // Arcane
+
     public override void ResetToDefault()
     {
-        Value = _cVar.DefaultValue;
+        Value = DefaultValue; // Arcane-Edit: allow an effective default
     }
 
     public override bool IsModified()
@@ -403,7 +407,7 @@ public abstract class BaseOptionCVar<TValue> : BaseOption
 
     public override bool IsModifiedFromDefault()
     {
-        return !IsValueEqual(Value, _cVar.DefaultValue);
+        return !IsValueEqual(Value, DefaultValue); // Arcane-Edit: match ResetToDefault
     }
 
     protected virtual bool IsValueEqual(TValue a, TValue b)
@@ -684,6 +688,7 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
     private readonly ItemEntry[] _entries;
     private readonly ValueOption[] _localizedOptions; // Arcane
     private readonly IEqualityComparer<T>? _valueComparer; // Arcane
+    private readonly Func<T>? _getDefaultValue; // Arcane
 
     protected override T Value
     {
@@ -706,6 +711,7 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
     /// <param name="dropDown">The UI control for the option.</param>
     /// <param name="options">The list of options shown to the user.</param>
     /// <param name="valueComparer">Optional comparer for matching option keys to CVar values.</param> <!-- Arcane -->
+    /// <param name="getDefaultValue">Optional effective default for this drop-down.</param> <!-- Arcane -->
     public OptionDropDownCVar(
         OptionsTabControlRow controller,
         IConfigurationManager cfg,
@@ -713,7 +719,8 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
         OptionDropDown dropDown,
         // Arcane-Edit-Start: accept an optional comparer without changing other drop-downs.
         IReadOnlyCollection<ValueOption> options,
-        IEqualityComparer<T>? valueComparer = null) : base(controller, cfg, cVar)
+        IEqualityComparer<T>? valueComparer = null,
+        Func<T>? getDefaultValue = null) : base(controller, cfg, cVar)
         // Arcane-Edit-End
     {
         if (options.Count == 0)
@@ -723,6 +730,7 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
         _entries = new ItemEntry[options.Count];
         _localizedOptions = options.ToArray(); // Arcane
         _valueComparer = valueComparer; // Arcane
+        _getDefaultValue = getDefaultValue; // Arcane
 
         var button = dropDown.Button;
         var i = 0;
@@ -745,7 +753,11 @@ public sealed class OptionDropDownCVar<T> : BaseOptionCVar<T> where T : notnull
         };
     }
 
-    // Arcane-Start: use the same equality for lookup and dirty checking.
+    // Arcane-Start: share equality and the effective default between the settings buttons.
+    protected override T DefaultValue => _getDefaultValue is { } getDefaultValue
+        ? getDefaultValue()
+        : base.DefaultValue;
+
     protected override bool IsValueEqual(T a, T b)
         => _valueComparer?.Equals(a, b) ?? base.IsValueEqual(a, b);
     // Arcane-End

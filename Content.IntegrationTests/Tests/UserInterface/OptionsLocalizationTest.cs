@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Content.Client.Localizations;
 using Content.Arcane.Client.Options.UI.Tabs;
+using Content.Arcane.Client.TTS;
 using Content.Client.Gameplay;
 using Content.Client.Options.UI;
 using Content.Client.Options.UI.Tabs;
@@ -16,6 +17,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
 using Robust.Shared.Configuration;
+using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
@@ -65,31 +67,67 @@ public sealed class OptionsLocalizationTest : GameTest
     [PairConfig(nameof(CleanClientSettings))]
     public async Task LanguageDropdownMatchesSavedCultureIgnoringCase()
     {
-        await Client.WaitAssertion(() =>
+        var cfg = Client.CfgMan;
+        OptionsMenu window = null!;
+        Button defaults = null!;
+        var previous = "ru-RU";
+        try
         {
-            var cfg = Client.CfgMan;
-            var previous = cfg.GetCVar(CVars.LocCultureName);
-            var ui = Client.ResolveDependency<IUserInterfaceManager>();
-            cfg.SetCVar(CVars.LocCultureName, "en-US");
-            ui.GetUIController<OptionsUIController>().OpenWindow();
-            var window = ui.WindowRoot.Children.OfType<OptionsMenu>().Single();
-            try
+            await Client.WaitAssertion(() =>
             {
-                cfg.SetCVar(CVars.LocCultureName, "RU-RU");
+                previous = cfg.GetCVar(CVars.LocCultureName);
+                var ui = Client.ResolveDependency<IUserInterfaceManager>();
+                ui.GetUIController<OptionsUIController>().OpenWindow();
+                window = ui.WindowRoot.Children.OfType<OptionsMenu>().Single();
                 var misc = window.FindControl<MiscTab>("MiscTab");
-                misc.Control.ReloadValues();
-                var language = misc.FindControl<OptionDropDown>("DropDownLanguage");
-                Assert.That(language.Button.SelectedMetadata, Is.EqualTo("ru-RU"));
-                Assert.That(misc.Control.FindControl<Button>("ApplyButton").Disabled, Is.True,
-                    "Casing alone is not a pending change.");
-                Assert.That(cfg.GetCVar(CVars.LocCultureName), Is.EqualTo("RU-RU"));
-            }
-            finally
+                var language = misc.FindControl<OptionDropDown>("DropDownLanguage").Button;
+                var theme = misc.FindControl<OptionDropDown>("DropDownHudTheme").Button;
+                var apply = misc.Control.FindControl<Button>("ApplyButton");
+                defaults = misc.Control.FindControl<Button>("DefaultButton");
+
+                Assert.That(cfg.GetCVar(CVars.InterfaceTheme), Is.Empty,
+                    "An unset HUD theme must not make a clean settings tab dirty.");
+                foreach (var (saved, canonical) in new[] { ("ru-ru", "ru-RU"), ("en-us", "en-US") })
+                {
+                    cfg.SetCVar(CVars.LocCultureName, saved);
+                    misc.Control.ReloadValues();
+                    Assert.That(language.SelectedMetadata, Is.EqualTo(canonical));
+                    Assert.That(theme.SelectedMetadata, Is.EqualTo("SS14DefaultTheme"));
+                    Assert.That(apply.Disabled, Is.True, "Casing alone is not a pending change.");
+                    Assert.That(defaults.Disabled, Is.EqualTo(canonical == "ru-RU"),
+                        "The defaults button must compare against the Russian client default.");
+                    Assert.That(cfg.GetCVar(CVars.LocCultureName), Is.EqualTo(saved));
+                }
+
+                // Deliver a click directly to the control in the headless client.
+                defaults.Mode = BaseButton.ActionMode.Press;
+            });
+
+            await Client.DoGuiEvent(defaults, new GUIBoundKeyEventArgs(
+                EngineKeyFunctions.UIClick, BoundKeyState.Down, default, default, default, default));
+            await Client.DoGuiEvent(defaults, new GUIBoundKeyEventArgs(
+                EngineKeyFunctions.UIClick, BoundKeyState.Up, default, default, default, default));
+
+            await Client.WaitAssertion(() =>
+            {
+                var misc = window.FindControl<MiscTab>("MiscTab");
+                var language = misc.FindControl<OptionDropDown>("DropDownLanguage").Button;
+                Assert.That(language.SelectedMetadata, Is.EqualTo("ru-RU"));
+                Assert.That(misc.Control.FindControl<Button>("ApplyButton").Disabled, Is.False,
+                    "Resetting saved English to Russian is a real pending change.");
+                Assert.That(cfg.GetCVar(CVars.LocCultureName), Is.EqualTo("en-us"),
+                    "Resetting options does not save before Apply.");
+                Assert.That(cfg.GetCVar(CVars.InterfaceTheme), Is.Empty);
+            });
+        }
+        finally
+        {
+            await Client.WaitAssertion(() =>
             {
                 cfg.SetCVar(CVars.LocCultureName, previous);
-                window.Close();
-            }
-        });
+                window?.Close();
+            });
+        }
     }
 
     [Test]
@@ -106,6 +144,8 @@ public sealed class OptionsLocalizationTest : GameTest
             var graphics = window.FindControl<GraphicsTab>("GraphicsTab");
             var audio = window.FindControl<AudioTab>("AudioTab");
             var network = window.FindControl<NetworkTab>("NetworkTab");
+            var tts = window.Tabs.Children.OfType<TTSOptionsTab>().Single();
+            var ttsVolume = tts.FindControl<OptionSlider>("SliderVolumeTTS");
             var slider = graphics.FindControl<OptionSlider>("SharpnessSlider");
             var filter = graphics.FindControl<OptionDropDown>("DropDownFilterMode");
             var hearSelf = audio.FindControl<CheckBox>("HearSelfCheckBox");
@@ -116,6 +156,9 @@ public sealed class OptionsLocalizationTest : GameTest
                 filter.Button.SelectId(1);
                 hearSelf.Pressed = !hearSelf.Pressed;
                 prediction.Pressed = !prediction.Pressed;
+                ttsVolume.Slider.Value = ttsVolume.Slider.Value == 0 ? 10 : 0;
+                var ttsValue = ttsVolume.Slider.Value;
+                var ttsApply = tts.Control.FindControl<Button>("ApplyButton").Disabled;
                 var value = slider.Slider.Value;
                 var hear = hearSelf.Pressed;
                 var predict = prediction.Pressed;
@@ -130,6 +173,8 @@ public sealed class OptionsLocalizationTest : GameTest
                     Assert.That(filter.Button.SelectedMetadata, Is.EqualTo("bilinear"));
                     Assert.That(hearSelf.Pressed, Is.EqualTo(hear));
                     Assert.That(prediction.Pressed, Is.EqualTo(predict));
+                    Assert.That(ttsVolume.Slider.Value, Is.EqualTo(ttsValue));
+                    Assert.That(tts.Control.FindControl<Button>("ApplyButton").Disabled, Is.EqualTo(ttsApply));
                     Assert.That(graphics.Control.FindControl<Button>("ApplyButton").Disabled, Is.EqualTo(apply));
                     Assert.That(window.Tabs.CurrentTab, Is.EqualTo(selectedTab));
                     Assert.That(slider.ValueLabel.Text, Is.EqualTo(loc.GetString("ui-options-value-percent", ("value", value / 10f))));
@@ -231,6 +276,10 @@ public sealed class OptionsLocalizationTest : GameTest
         Assert.Multiple(() =>
         {
             Assert.That(window.Title, Is.EqualTo(loc.GetString("ui-options-title")));
+            var tts = window.Tabs.Children.OfType<TTSOptionsTab>().Single();
+            Assert.That(TabContainer.GetTabTitle(tts), Is.EqualTo(loc.GetString("ui-options-tab-tts")));
+            Assert.That(tts.FindControl<OptionSlider>("SliderVolumeTTS").Title, Is.EqualTo(loc.GetString("ui-options-tts-volume")));
+            Assert.That(tts.FindControl<Label>("RadioChannelsHeader").Text, Is.EqualTo(loc.GetString("ui-options-tts-radio-channels-header")));
             var animations = window.FindControl<AnimationsTab>("AnimationsTab");
             Assert.That(TabContainer.GetTabTitle(animations), Is.EqualTo(loc.GetString("ui-options-tab-animations")));
             Assert.That(animations.FindControl<OptionDropDown>("MotionProfile").Title, Is.EqualTo(loc.GetString("ui-motion-profile")));
