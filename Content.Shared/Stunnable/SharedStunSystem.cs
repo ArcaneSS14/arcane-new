@@ -89,6 +89,15 @@ public abstract partial class SharedStunSystem : EntitySystem
 
     private void OnMobStateChanged(EntityUid uid, MobStateComponent component, MobStateChangedEvent args)
     {
+        // Arcane-Start: Recalculate the cached crawl modifier on both sides of softcrit.
+        if (!GameTiming.ApplyingState &&
+            (args.NewMobState == MobState.SoftCrit || args.OldMobState == MobState.SoftCrit) &&
+            TryComp<KnockedDownComponent>(uid, out var knockedDown))
+        {
+            RefreshKnockedMovement((uid, knockedDown));
+        }
+        // Arcane-End
+
         switch (args.NewMobState)
         {
             case MobState.Alive:
