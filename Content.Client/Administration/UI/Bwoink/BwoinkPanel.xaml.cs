@@ -89,6 +89,7 @@ namespace Content.Client.Administration.UI.Bwoink
 
             AddLine(message.SentAt, message.Text, message.RoundId);
             // Arcane-End
+            AnimateIncomingMessage(); // Arcane
         }
 
         // Arcane-Start

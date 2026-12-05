@@ -14,11 +14,12 @@ using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using static Robust.Client.UserInterface.Controls.BoxContainer;
 using Direction = Robust.Shared.Maths.Direction;
+using Content.Client.UserInterface.Motion; // Arcane
 
 namespace Content.Client.UserInterface.Systems.Actions.Controls;
 
 [Virtual] // Arcane
-public class ActionButton : Control, IEntityControl // Arcane-Edit: sealed > extensible slot presentation
+public partial class ActionButton : Control, IEntityControl // Arcane-Edit: sealed > extensible slot presentation
 {
     public const string StyleClassActionHighlightRect = "ActionHighlightRect";
 
@@ -163,6 +164,7 @@ public class ActionButton : Control, IEntityControl // Arcane-Edit: sealed > ext
         OnKeyBindUp += OnUnpressed;
 
         TooltipSupplier = SupplyTooltip;
+        InitializeMotion(); // Arcane
     }
 
     protected override void OnThemeUpdated()
@@ -312,14 +314,23 @@ public class ActionButton : Control, IEntityControl // Arcane-Edit: sealed > ext
 
     public virtual void UpdateData(EntityUid? actionId, ActionsSystem system) // Arcane-Edit
     {
+        var previous = Action?.Owner; // Arcane
         Action = system.GetAction(actionId, logError: false); // Arcane-Edit: Unavailable slots may outlive their actions
 
         Label.Visible = Action != null;
         UpdateIcons();
+        // Arcane-Start
+        if (previous != Action?.Owner)
+        {
+            _motionCooling = null;
+            UserInterfaceManager.GetUIController<UiMotionUIController>().QueueAppearance(this);
+        }
+        // Arcane-End
     }
 
     public virtual void ClearData() // Arcane-Edit
     {
+        ResetMotion(); // Arcane
         Action = null;
         Cooldown.Visible = false;
         Cooldown.Progress = 1;
@@ -337,6 +348,8 @@ public class ActionButton : Control, IEntityControl // Arcane-Edit: sealed > ext
 
         if (action.Cooldown is {} cooldown)
             Cooldown.FromTime(cooldown.Start, cooldown.End);
+
+        UpdateMotion(args.DeltaSeconds); // Arcane
 
         if (_toggled != action.Toggled)
             _toggled = action.Toggled;
