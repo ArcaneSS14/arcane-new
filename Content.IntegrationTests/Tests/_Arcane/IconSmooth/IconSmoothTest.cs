@@ -102,6 +102,54 @@ public sealed class IconSmoothTest : GameTest
         await Pair.RunUntilSynced();
     }
 
+    [Test]
+    public async Task MiningWallsJoinAcrossSmallGridChunks()
+    {
+        await Pair.CreateTestMap();
+        await Pair.SyncTicks();
+
+        EntityUid west = default;
+        EntityUid east = default;
+        Entity<MapGridComponent> grid = default;
+        await Server.WaitPost(() =>
+        {
+            // Lavaland maps use 4x4 grid chunks, but the client smoothing cache uses 16x16.
+            grid = _map.CreateGridEntity(TestMap!.MapId, new GridCreateOptions(ChunkSize: 4));
+            var plating = new Tile(_tileDefMan[TileRef].TileId);
+            _map.SetTile(grid, grid, new Vector2i(3, 0), plating);
+            _map.SetTile(grid, grid, new Vector2i(4, 0), plating);
+            west = SEntMan.SpawnAttachedTo("WallMining", new EntityCoordinates(grid, 3.5f, 0.5f));
+            east = SEntMan.SpawnAttachedTo("WallMining", new EntityCoordinates(grid, 4.5f, 0.5f));
+            Assert.That(SComp<TransformComponent>(west).Anchored, Is.True);
+            Assert.That(SComp<TransformComponent>(east).Anchored, Is.True);
+        });
+
+        void AssertWestCorner(string state)
+        {
+            _iconSmooth.FrameUpdate(0f);
+            var uid = Pair.ToClientUid(west);
+            var sprite = CComp<SpriteComponent>(uid);
+            Assert.That(_sprite.LayerMapTryGet((uid, sprite), "cornerSouthEast", out var layer, false), Is.True);
+            Assert.That(sprite[layer].RsiState.Name, Is.EqualTo(state));
+        }
+
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() => AssertWestCorner("mining4"));
+
+        await Server.WaitPost(() => SEntMan.DeleteEntity(east));
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            AssertWestCorner("mining0");
+            var clientGrid = Pair.ToClientUid(grid.Owner);
+            var cache = CComp<IconSmoothGridComponent>(clientGrid);
+            Assert.That(_iconSmooth.GetCachedKeys((clientGrid, cache), new Vector2i(4, 0)), Is.Null);
+        });
+
+        await Server.WaitPost(() => SEntMan.DeleteEntity(grid.Owner));
+        await Pair.RunUntilSynced();
+    }
+
     private void AssertDiagonalStates(List<EntityUid> diagonals, string expected)
     {
         // Sprites are updated on frame updates, which integration tests don't run on their own.

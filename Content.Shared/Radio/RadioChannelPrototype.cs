@@ -27,6 +27,14 @@ public sealed partial class RadioChannelPrototype : IPrototype
     [DataField("keycode")]
     public char KeyCode { get; private set; } = '\0';
 
+    // Arcane-Start
+    /// <summary>
+    /// Optional alternate shortcut for the same channel.
+    /// </summary>
+    [DataField("alternateKeycode")]
+    public char AlternateKeyCode { get; private set; } = '\0';
+    // Arcane-End
+
     /// <summary>
     /// Frequency used by the channel.
     /// </summary>

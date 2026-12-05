@@ -87,8 +87,16 @@ public abstract partial class SharedChatSystem : EntitySystem
 
     private void CacheRadios()
     {
-        _keyCodes = ProtoMan.EnumeratePrototypes<RadioChannelPrototype>()
-            .ToFrozenDictionary(x => x.KeyCode);
+        // Arcane-Edit-Start: Preserve the old Arcane channel shortcuts alongside the primary keys.
+        var keys = new Dictionary<char, RadioChannelPrototype>();
+        foreach (var channel in ProtoMan.EnumeratePrototypes<RadioChannelPrototype>())
+        {
+            keys.Add(channel.KeyCode, channel);
+            if (channel.AlternateKeyCode != '\0')
+                keys.Add(channel.AlternateKeyCode, channel);
+        }
+        _keyCodes = keys.ToFrozenDictionary();
+        // Arcane-Edit-End
     }
 
     /// <summary>
