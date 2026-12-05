@@ -8,43 +8,43 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-# Врач
-Пора лечить. Или хотя бы попытаться. Врач отвечает за всё, от мелких царапин до тяжёлых ожогов.
+# Medical Doctor
+It's time to heal. Or at least, try to heal, anyway. Medical Doctors are the primary caretakers of every boo boo and ouchie crewmembers get on the station, be it a small scratch, or boiled skin.
 
-Здесь описаны основные способы лечения и порядок, в котором стоит помогать пострадавшим.
+This guide will give you a basic outline of the treatment options you have available, triage, and other avenues of care.
 
-## Основы
-Есть два способа диагностики: просканировать пациента анализатором здоровья или медицинским КПК либо осмотреть пациента, нажав Shift и левую кнопку мыши, а затем значок сердца.
+## The Basics
+There are two ways to tell what's ailing someone: Taking a scan (with a health analyzer or a medical PDA), or examining them, with a shift-click, and clicking the heart symbol.
 
-Анализатор обычно информативнее осмотра: при осмотре незаметны, например, отравление и облучение. Зато прибор шумит и расходует заряд батареи.
+Using a health analyzer is often more powerful than examination, as some things (such as poison, or radiation) don't show up on examination. However, using an analyzer has its drawbacks, as it makes noise and uses up a battery.
 <Box>
-<GuideEntityEmbed Entity="SignExamroom" Caption="осмотр пациента"/>
+<GuideEntityEmbed Entity="SignExamroom" Caption="examine patient"/>
 <GuideEntityEmbed Entity="MedicalPDA"/>
-<GuideEntityEmbed Entity="MedicalInternPDA" Caption="КПК интерна"/>
+<GuideEntityEmbed Entity="MedicalInternPDA" Caption="intern PDA"/>
 <GuideEntityEmbed Entity="HandheldHealthAnalyzer"/>
 </Box>
 
-## Лекарства и варианты лечения
-Ниже — распространённые виды повреждений и способы их лечить. Подробнее можно почитать на вики.
+## Medication and Treatment Options
+Before we go any further, it's probably a good idea to go over damage types, and what will heal them. The wiki has more extensive info available, but these are commonly used.
 
-У большинства лекарств есть порог передозировки: превышение может навредить пациенту. В таблетках препараты действуют не сразу. Если нужно быстрее, используйте шприц.
+An important note: Most medication has an overdose level, which will cause harm to your patient. Chemicals also take time to metabolise in pill form, if you want things to act quickly, use a syringe.
 
-- Механические повреждения: бикаридин или наборы от ушибов.
-- Ожоги: дермалин или мазь.
-- Отравление: диловен.
-- Радиационное поражение: хироналин или аритразин.
-- Кислородное голодание: дексалин или инапровалин.
-- Кровопотеря: дексалин. Если при осмотре пациент всё ещё бледен, ему нужна кровь или железо.
-- Кровотечение: транексамовая кислота и марля. Кровотечение также можно остановить прижиганием.
+- Brute Damage: Bicaridine or Bruise Packs
+- Burn Damage: Dermaline or Ointment
+- Toxin (Poison): Dylovene
+- Toxin (Radiation) Hyronalin or Arithrazine
+- Airloss: Dexaline or Inaprovaline
+- Bloodloss: Dexaline (Examine the patient, if pale, they still need blood or iron.)
+- Bleeding: Tranexamic acid and Gauze (Bleeding can also be cauterized with burn damage.)
 
-На многих станциях аптечки есть на складе, а часть оборудования медики получают вместе с поясом в начале смены.
+Many stations are stocked with kits in storage, and all medics have some equipment in their starting belt.
 
 <Box>
 <GuideEntityEmbed Entity="MedkitFilled"/>
-<GuideEntityEmbed Entity="MedkitBruteFilled" Caption="аптечка от механических повреждений"/>
-<GuideEntityEmbed Entity="MedkitRadiationFilled" Caption="противорадиационная аптечка"/>
-<GuideEntityEmbed Entity="MedkitBurnFilled" Caption="аптечка от ожогов"/>
-<GuideEntityEmbed Entity="MedkitToxinFilled" Caption="аптечка от токсинов"/>
+<GuideEntityEmbed Entity="MedkitBruteFilled" Caption="brute kit"/>
+<GuideEntityEmbed Entity="MedkitRadiationFilled" Caption="radiation kit"/>
+<GuideEntityEmbed Entity="MedkitBurnFilled" Caption="burn kit"/>
+<GuideEntityEmbed Entity="MedkitToxinFilled" Caption="toxin kit"/>
 </Box>
 
 <Box>
@@ -55,27 +55,27 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <GuideEntityEmbed Entity="Gauze"/>
 </Box>
 
-## Первичная помощь и сортировка
-Осмотрите пациента. Жив ли он? Есть ли кровотечение? Какие у него повреждения?
+## Basic Treatment and Triage
+Examine your patient, and note down the important details: Are they alive? Bleeding? What type of damage?
 
-Если пациент жив, начните лечение. При 100 единицах урона пациент в критическом состоянии, при 200 погибает. Учитывайте это, когда выбираете лечение. Для стабилизации часто используют экстренные медипены и эпинефрин.
+If alive, treat them as best as you can. Patients are in critical condition at 100 damage, and dead at 200. Keep this in mind when choosing how to treat them. Emergency Pens and Epinephrine are often used to keep patients stable.
 
-По возможности пристегните пациента к медицинской койке. Если нужно выиграть время, положите его на стазисную койку. В стазисе метаболизм и действие лекарств сильно замедляются. Чтобы лекарства подействовали, снимите пациента с койки. Пакеты крови, мазь и наборы от ушибов работают как обычно.
+If possible, buckle them to a medical bed, if you need time to treat them, strap them to a stasis bed instead. Just keep in mind that metabolism (and by extension, healing chemicals) are slowed to a crawl when on stasis, they'll need to be taken off of it for the medicine to be effective. (But Blood Packs, Ointment, and Brute packs all work as normal.)
 <Box>
 <GuideEntityEmbed Entity="MedicalBed"/>
 <GuideEntityEmbed Entity="StasisBed"/>
 </Box>
-## Осмотр тела
-Спасти всех не удастся. Что можно сделать после смерти, зависит от [color=#a4885c]состояния тела[/color].
+## Assessing Corpses
+You can't save them all, sometimes, death happens. Depending on the [color=#a4885c]status[/color] of the body, there are a few things that can be done.
 
-1. Осталась ли душа? При осмотре может появиться сообщение «Душа покинула тело». Если такого сообщения нет, игрока ещё можно реанимировать.
+1. Do they have a soul attached? You can tell if, when examining, the following phrase is displayed: "Their soul has departed." If this isn't displayed, there is still a player who can be revived.
 
-2. Началось ли разложение? Если да, дефибриллятор уже не поможет. Понадобится клонирование (см. раздел о клонировании).
+2. Is the body rotting? If it is, sadly, they'll have to be cloned. A rotting body can't be brought back with a defibrillator. (See Cloning)
 
-3. Если душа на месте и тело не разлагается, его можно реанимировать. Если сейчас нет времени, поместите тело в лоток морга, иначе оно начнёт разлагаться.
+3. If they have a soul, and aren't rotten, it's possible to revive them. Consider storing the body in a morgue tray if you don't have enough time to revive someone, as the body will rot if you wait too long.
 
-## Реанимация
-Дефибриллятор может оживить пациента, если суммарный урон без учёта кислородного голодания меньше 200. Лекарства в мёртвом теле не усваиваются, но наборы от ушибов и мазь всё ещё помогают. Уменьшите урон этими средствами до уровня, при котором возможна реанимация.
+## Revival
+Not counting airloss, Defibrillators can be used to revive patients under 200 total damage. Chemicals don't metabolise in the dead, but brute packs and ointment can still patch them up. Use them to bring their numbers down enough for revival.
 
 <Box>
 <GuideEntityEmbed Entity="Brutepack"/>

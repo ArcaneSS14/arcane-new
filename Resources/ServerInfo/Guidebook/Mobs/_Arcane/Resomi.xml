@@ -1,26 +1,26 @@
 <Document>
-  # Резоми
+  # Resomi
 
   <Box>
     <GuideEntityEmbed Entity="AppearanceResomi" Caption=""/>
   </Box>
 
-  Резоми — небольшие птицеподобные существа родом с ледяной планеты. В отличие от большинства видов, их организм устроен на основе аммиака.
+  Resomi are a small avian-like species that hail from an icy world. They have a set of ammonia-based biology unlike most other species.
 
-  ## Преимущества
+  ## Benefits
 
-  - Не получают урона от холода и не мёрзнут.
-  - Переваривают сырое мясо и другие животные белки без термической обработки.
+  - They are immune to all cold damage, and are unbothered by the cold.
+  - They can digest raw meat and other uncooked animal proteins.
 
-  ## Недостатки
+  ## Drawbacks
 
-  - Получают на 30% больше урона от жара и на 15% больше ушибающего, режущего и колющего урона.
-  - Температура, комфортная для большинства видов, кажется им невыносимо высокой, а на холоде они двигаются медленнее.
-  - Их кровь содержит аммиак.
+  - They take 30% more Heat and 15% more Blunt, Slash and Piercing damage.
+  - They find temperatures most other species find comfortable to be unbearably hot, and their movement becomes sluggish in the cold.
+  - They have ammonia-based blood.
 
-  ## Особенности
+  ## Special
 
-  - Благодаря небольшому размеру помещаются в вещмешок.
-  - Атаки без оружия наносят режущий урон.
+  - Due to their small size, they can be stuffed into duffelbags.
+  - Their unarmed attacks deal Slash damage.
 
 </Document>

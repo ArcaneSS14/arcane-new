@@ -1,80 +1,80 @@
 <Document>
 
-  # Капоэйра
+  # Capoeira
 
   <Box>
     <GuideEntityEmbed Entity="CapoeiraManual" Caption=""/>
   </Box>
 
-  Капоэйра, боевой танец Синдиката родом из Бразилии, — [textlink="боевое искусство" link="MartialArts"], скрывающее жестокость за красотой движений.
-  Быстрые удары сливаются в плавные комбо. Пока движение не прекращается, каждый следующий удар быстрее и сильнее предыдущего.
+  Capoeira, the Syndicate's dance of war originating in Brazil, is a [textlink="martial art" link="MartialArts"] that disguises violence as beauty.
+  Swift attacks link into flowing combos, each move faster and harder than the last one, fueled by relentless momentum.
 
-  ## Особые способности
+  ## Special abilities
 
-  ### Стойка капоэйры
+  ### Capoeira Stance
 
-  В джинге вы постоянно двигаетесь, сохраняя подвижность в бою.
+  You never stop moving while performing the ginga. This makes you very mobile while fighting.
 
-  Мастера капоэйры превращают скорость движений в силу: чем быстрее они двигаются, тем опаснее их комбо.
-  Остановите их, и преимущество исчезнет. Лёжа они не могут выполнять комбо с прежней силой.
+  Through swift motion, Capoeira masters channel speed into energy, with combos being more deadly the faster they are.
+  Halt their flow, and their strength will vanish. Their combos, powered by movement, falter when they are prone.
 
-  ### Инерция капоэйры
+  ### Capoeira Momentum
 
-  Непрерывное и плавное движение позволяет восстанавливать выносливость за каждое успешное комбо.
-  Каждый удар по цели даёт силы, чтобы сражаться дольше, быстрее и без передышки.
+  Through the flowing, relentless motion of Capoeira, each successful combo restores the user's stamina.
+  Every connected strike fuels their endurance, allowing them to fight longer, faster, and harder without pause.
 
-  Чем сильнее комбо, тем больше выносливости оно восстанавливает. Скорость на это не влияет.
+  The heavier the combo, the more it restores. This does not scale with speed.
 
-  ### Темп капоэйры
+  ### Capoeira Tempo
 
-  Попадание или промах — всё это часть танца! А самое интересное ещё впереди!
+  Hit or miss, it's just part of the dance! And the best part is about to start!
 
-  После промаха без оружия следующий удар наносит больше урона, а задержка после него сокращается.
+  A missed bare-handed attack sharpens the next, reducing its recovery and increasing the damage.
 
-  ## Комбо-атаки
+  ## Combo attacks
 
-  ### Толкающий удар
-
-  <Box>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
-  </Box>
-
-  Отбрасывает цель и пробивает её защиту, ненадолго делая её уязвимой к атакам ближнего боя.
-
-  ### Круговой удар
-
-  <Box>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
-  </Box>
-
-  Наносит дробящий урон и значительно замедляет противника.
-
-  ### Подсечка
-
-  <Box>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
-    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
-  </Box>
-
-  Сбивает с ног, наносит дробящий урон и истощает выносливость цели. Временно повышает скорость ваших атак.
-  Не сработает, если вы движетесь слишком медленно.
-
-  ### Удар с разворота
+  ### Push Kick
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
+  </Box>
+
+  Pushes the target back, breaking through their defenses temporarily making them vulnerable to melee attacks.
+
+  ### Circle Kick
+
+  <Box>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
   </Box>
 
-  Наносит большой урон, сбивает противника с ног и срывает любой захват, которым его удерживали. Вы совершаете кувырок,
-  а скорость ваших атак повышается. Работает только против стоящей цели.
-  Не сработает, если вы движетесь слишком медленно.
+  Deals Blunt damage and also slows down the opponent significantly.
+
+  ### Sweep Kick
+
+  <Box>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
+  </Box>
+
+  Knocks down and deals Blunt and Stamina damage. Temporarily increases the user's attack speed.
+  Cannot be performed if the user is moving too slow.
+
+  ### Spin Kick
+
+  <Box>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
+    <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
+  </Box>
+
+  Deals a lot of damage, knocks the opponent down and breaks any grab on them. Also makes the user flip,
+  and increases their attack speed. Only works on standing opponents.
+  Cannot be performed if the user is moving too slow.
 
 </Document>

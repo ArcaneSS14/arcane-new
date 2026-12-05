@@ -9,14 +9,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-# Химик
-Ну вот, вы выбрали единственную профессию, в которой без математики никак. Берите мензурку, устраивайтесь поудобнее и приступайте: пора варить реагенты.
+# Chemist
+Now you've done it. You picked the one job where -math- is mandatory. Grab your beaker, pull up a chair, and get cracking, it's time to cook up some chems.
 
-В основном химики готовят лекарства, но они умеют синтезировать и множество других веществ. Все они перечислены в разделе «Химические вещества».
+While chemists primarily make medications, there's a very wide variety of chemicals that can be made, all of which are showcased in the Chemicals entry of the Guidebook.
 
-[textlink="Открыть полный список веществ" link="Chemicals"]
+[textlink="Click here to see a complete list of chemicals." link="Chemicals"]
 
-## Оборудование
+## Equipment:
 
   <Box>
     <GuideEntityEmbed Entity="ChemDispenser"/>
@@ -32,25 +32,25 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="PillCanister"/>
   </Box>
 
-## С чего начать
-Освоить химию несложно, если знать порядок действий. Начните так:
+## The Basics:
+Chemistry is fairly straightforward once you know what to expect. Here's a simple, step-by-step process on how to begin.
 
-- Возьмите мензурку, баночку для таблеток и, если нужны, бутылочки.
-- Поставьте мензурку в раздатчик химикатов, а баночку или бутылочку — в ХимМастер.
-- Откройте интерфейс раздатчика и приготовьте смесь. Рецепты есть в других разделах справочника.
-- Щёлкните по раздатчику с зажатой клавишей Alt, чтобы достать мензурку, и поставьте её в ХимМастер.
-- Откройте интерфейс ХимМастера. На вкладке ввода перелейте смесь в буфер.
-- Перейдите на вкладку вывода, настройте таблетку и нажмите «Создать».
-- Чтобы забрать баночку, щёлкните по ХимМастеру с зажатой клавишей Alt. Возможно, сначала придётся достать мензурку.
-- Чтобы высыпать таблетки, щёлкните баночкой по столу, ящику или другой поверхности. Можно также убрать баночку на хранение или пересыпать таблетки в другой контейнер.
+- Grab a beaker, Pill Canister, and if desired, some Bottles.
+- Place the beaker in the Chemical Dispenser, and Pill Canister (or bottle) in the Chem Master.
+- Open the Chemical Dispenser UI, and make your mix. Recipes are in other sections of the guidebook.
+- Alt-click the dispenser to remove your beaker, and place it in the Chem Master.
+- Open the Chem Master UI. On the Input tab, move your mix into the buffer.
+- Move to the Output tab, customise your pill, and press the Create button.
+- Alt-click the Chem Master to get the pill bottle out. You may have to remove the beaker first.
+- Click on a table, crate, or another surface to empty the pill bottle if desired. Alternatively, store or empty it into another storage container.
 
-Готово: ваша первая партия таблеток! Спросите у врачей и экипажа, что ещё нужно, пополните аптечки на складе медотдела или просто поэкспериментируйте.
+That's it, you've made your first set of pills! Consider checking with Medical Doctors and other crew to see what else may be requested, refilling the medical kits in medbay storage, or just experimenting!
 
-Бутылочки и пакеты можно подписывать ручным этикетировщиком, не используя маркировку ХимМастера.
+You can also use the hand labeler to organize individual bottles or bags without using the Chem Master labeling system.
 
-## Дополнительные возможности
+## Extra Content:
 
-Для экспериментов у химика есть и другие приборы. Эта профессия требует проб и ошибок: что с ними делать, решать вам.
+Speaking of experimentation, there are a few more toy you can use when it comes to chemistry. This job requires a lot of trial and error, but it was worth mentioning that these things exist! It's up to you to figure out what to make with them.
 
   <Box>
     <GuideEntityEmbed Entity="ModularGrenade"/>

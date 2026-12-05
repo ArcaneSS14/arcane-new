@@ -8,9 +8,9 @@ SPDX-License-Identifier: MIT
 
 <Document>
 
-# Основные лекарства
+# Core Medications
 
-Эти лекарства почти всегда пригодятся в медицинском отделе.
+These medications are almost always useful to medbay in one way or another.
 
 <GuideReagentEmbed Reagent="Bicaridine"/>
 <GuideReagentEmbed Reagent="Kelotane"/>
@@ -21,9 +21,9 @@ SPDX-License-Identifier: MIT
 <GuideReagentEmbed Reagent="DexalinPlus"/>
 <GuideReagentEmbed Reagent="Iron"/>
 
-# Специализированные лекарства
+# Specialty Medications
 
-Эти препараты применяют в особых случаях.
+These medications tend to have specific use cases.
 
 <GuideReagentEmbed Reagent="Cryoxadone"/>
 <GuideReagentEmbed Reagent="Epinephrine"/>
@@ -35,9 +35,9 @@ SPDX-License-Identifier: MIT
 <GuideReagentEmbed Reagent="Ambuzol"/>
 <GuideReagentEmbed Reagent="Oculine"/>
 
-# Все лекарства
+# All Medications
 
-Полный список доступных лекарств, включая перечисленные выше.
+This is a list of -all- medications available, including ones previously listed.
 
 <GuideReagentGroupEmbed Group="Medicine"/>
 

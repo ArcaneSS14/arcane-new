@@ -5,11 +5,17 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.ContentPack;
 
+// Arcane-Start
+using Content.Client.Guidebook;
+using Robust.Shared.Utility;
+// Arcane-End
+
 namespace Content.Client.Info
 {
     public sealed partial class RulesAndInfoWindow : DefaultWindow
     {
         [Dependency] private IResourceManager _resourceManager = default!;
+        [Dependency] private DocumentParsingManager _parsingManager = default!; // Arcane
 
         public RulesAndInfoWindow()
         {
@@ -59,12 +65,12 @@ namespace Content.Client.Info
 
         private void AddSection(Info info, string title, string path, bool markup = false)
         {
-            AddSection(info, MakeSection(title, path, markup, _resourceManager));
+            AddSection(info, MakeSection(title, _parsingManager.ResolveDocumentPath(new ResPath($"/ServerInfo/{path}")), markup, _resourceManager)); // Arcane-Edit: path > localized resource path
         }
 
-        private static Control MakeSection(string title, string path, bool markup, IResourceManager res)
+        private static Control MakeSection(string title, ResPath path, bool markup, IResourceManager res) // Arcane-Edit: string path > ResPath path
         {
-            return new InfoSection(title, res.ContentFileReadAllText($"/ServerInfo/{path}"), markup);
+            return new InfoSection(title, res.ContentFileReadAllText(path), markup); // Arcane-Edit: "/ServerInfo/{path}" > resolved path
         }
 
     }

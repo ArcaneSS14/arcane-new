@@ -1,139 +1,139 @@
 <Document>
 
-# Твёрдые продукты
+# Solids
 
-Здесь собраны рецепты твёрдых предметов, которые получают с помощью игровой химии.
+Recipes here are solid items that are created using chemistry.
 
-## Крем с алоэ
+## Aloe Cream
   <Box>
-    <GuideEntityEmbed Entity="FoodAloe" Caption="Сырое алоэ"/>
-    <GuideEntityEmbed Entity="AloeCream" Caption="Крем с алоэ"/>
+    <GuideEntityEmbed Entity="FoodAloe" Caption="Raw Aloe"/>
+    <GuideEntityEmbed Entity="AloeCream" Caption="Aloe Cream"/>
   </Box>
 
-Чтобы приготовить крем с алоэ, нагревайте сырое алоэ в микроволновке 10 секунд.
+Aloe Cream can be created by microwaving raw aloe for 10 seconds.
 
-## Кристаллы
+## Crystals
   <Box>
-    <GuideEntityEmbed Entity="ShardCrystalBlue" Caption="Кристалл"/>
+    <GuideEntityEmbed Entity="ShardCrystalBlue" Caption="Crystal"/>
   </Box>
 
-Чтобы получить кристалл, смешайте следующие реагенты:
-- 15 единиц сахара
-- 15 единиц воды
-- 5 единиц этанола
+A crystal can be created by combining the following ingredients:
+- 15 Sugar
+- 15 Water
+- 5 Ethanol
 
-## ЭМИ
+## EMP
   <Box>
-    <GuideEntityEmbed Entity="EmpGrenade" Caption="ЭМИ"/>
+    <GuideEntityEmbed Entity="EmpGrenade" Caption="EMP"/>
   </Box>
 
-Для вызова ЭМИ в игре смешайте следующие реагенты:
-- 1 единица урана
-- 1 единица железа
-- 1 единица алюминия
+An EMP blast can be created by combining the following ingredients:
+- 1 Uranium
+- 1 Iron
+- 1 Aluminum
 
-## Пена
+## Foam
   <Box>
-    <GuideEntityEmbed Entity="CleanerGrenade" Caption="Пена"/>
+    <GuideEntityEmbed Entity="CleanerGrenade" Caption="Foam"/>
   </Box>
 
-Чтобы получить облако пены, смешайте следующие реагенты:
-- 1 единица воды
-- 1 единица фторсурфактанта
+A cloud of foam can be created by combining the following ingredients:
+- 1 Water
+- 1 Fluorosurfactant
 
-Пена действует так же, как дым: она удерживает реагенты в количествах, не превышающих полученный объём пены.
+Foam works the same as smoke, holding chems up to the limit it was made with.
 
-## Порох
+## Gunpowder
   <Box>
-    <GuideEntityEmbed Entity="MaterialGunpowder" Caption="Порох"/>
+    <GuideEntityEmbed Entity="MaterialGunpowder" Caption="Gunpowder"/>
   </Box>
 
-Чтобы получить порох в игре, используйте следующие реагенты:
-- 6 единиц калия
-- 2 единицы серы
-- 2 единицы древесного угля
-- Нагрейте раствор до 374 К.
+Gunpowder can be created by combining the following ingredients:
+- 6 Potassium
+- 2 Sulfur
+- 2 Charcoal
+- Heating the solution to 374K
 
-## Пластик
+## Plastic
   <Box>
-    <GuideEntityEmbed Entity="SheetPlastic" Caption="Листы пластика"/>
+    <GuideEntityEmbed Entity="SheetPlastic" Caption="Plastic Sheets"/>
   </Box>
 
-Пластик получают из этилена за два этапа.
+Plastic can be made in a 2-stage process using Ethylene.
 
-Сначала приготовьте этилен:
-- 10 единиц масла
-- 6 единиц пепла
-- 4 единицы серной кислоты
-- Нагрейте раствор до 374 К.
+First make ethylene with these ingredients:
+- 10 Oil
+- 6 Ash
+- 4 Sulfuric Acid
+- Heating the solution to 374K
 
-Затем смешайте этилен с кислородом и нагрейте до 453 К. Из одной партии получится 5 листов пластика.
+Then combine ethylene with oxygen and heat it to 453K, it will form 5 plastic sheets per batch.
 
-## Регенеративная сетка
+## Regenerative Mesh
   <Box>
-    <GuideEntityEmbed Entity="RegenerativeMesh" Caption="Сетка"/>
+    <GuideEntityEmbed Entity="RegenerativeMesh" Caption="Mesh"/>
   </Box>
 
-Чтобы изготовить сетку, нагревайте следующие компоненты в микроволновке 10 секунд:
+Meshes can be created by microwaving the following ingredients for 10 seconds:
 
   <Box>
-    <GuideEntityEmbed Entity="FoodAloe" Caption="Сырое алоэ"/>
-    <GuideEntityEmbed Entity="Ointment" Caption="Мазь"/>
-    <GuideEntityEmbed Entity="MaterialCloth" Caption="Ткань"/>
+    <GuideEntityEmbed Entity="FoodAloe" Caption="Raw Aloe"/>
+    <GuideEntityEmbed Entity="Ointment" Caption="Ointment"/>
+    <GuideEntityEmbed Entity="MaterialCloth" Caption="Cloth"/>
   </Box>
 
-- 1 сырое алоэ
-- 1 мазь
-- 1 ткань
-- 20 единиц сигината
-- 20 единиц дермалина
+- 1 Raw Aloe
+- 1 Ointment
+- 1 Cloth
+- 20 units of Sigynate
+- 20 units of Dermaline
 
 
-## Дым
+## Smoke
   <Box>
-    <GuideEntityEmbed Entity="SmokeGrenade" Caption="Дым"/>
+    <GuideEntityEmbed Entity="SmokeGrenade" Caption="Smoke"/>
   </Box>
 
-Чтобы получить облако дыма, смешайте следующие реагенты:
-- 1 единица сахара
-- 1 единица калия
-- 1 единица фосфора
+A cloud of smoke can be created by combining the following ingredients:
+- 1 Sugar
+- 1 Potassium
+- 1 Phosphorus
 
-Дым переносит дополнительные реагенты из смеси. Количество каждого из них ограничено объёмом полученного дыма.
+Smoke carries any extra chems in its reaction medium up to the amount of smoke you make, for example;
 
-Например, смесь из 5 единиц каждого компонента может перенести 5 единиц мутагена и передать его любому, кто войдёт в облако.
+a 5-5-5 mix can carry 5u of mutagen and pass it onto anyone who enters the smoke cloud.
 
-## Шовный материал
+## Suture
   <Box>
-    <GuideEntityEmbed Entity="MedicatedSuture" Caption="Шовный материал"/>
+    <GuideEntityEmbed Entity="MedicatedSuture" Caption="Suture"/>
   </Box>
 
-Чтобы изготовить шовный материал, нагревайте следующие компоненты в микроволновке 10 секунд:
+Sutures can be created by microwaving the following ingredients for 10 seconds:
 
   <Box>
-    <GuideEntityEmbed Entity="FoodPoppy" Caption="Мак"/>
-    <GuideEntityEmbed Entity="MaterialCloth" Caption="Ткань"/>
-    <GuideEntityEmbed Entity="Brutepack" Caption="Набор от физических повреждений"/>
+    <GuideEntityEmbed Entity="FoodPoppy" Caption="Poppy"/>
+    <GuideEntityEmbed Entity="MaterialCloth" Caption="Cloth"/>
+    <GuideEntityEmbed Entity="Brutepack" Caption="Brute Packs"/>
   </Box>
 
-- 1 мак
-- 1 набор от физических повреждений
-- 1 ткань
-- 20 единиц транексамовой кислоты
-- 20 единиц криптобиолина
+- 1 Poppy
+- 1 Brute Pack
+- 1 Cloth
+- 20 units of Tranexamic Acid
+- 20 units of Cryptobiolin
 
-  ## Синтмясо
+  ## Synthmeat
     <Box>
-      <GuideEntityEmbed Entity="FoodSynthMeat" Caption="Синтмясо"/>
+      <GuideEntityEmbed Entity="FoodSynthMeat" Caption="Synthmeat"/>
     </Box>
 
-  Чтобы изготовить синтмясо, смешайте следующие реагенты:
-  - 10 единиц полиакрилата натрия
-  - 5 единиц фенола
-  - 5 единиц крови
-  - 10 единиц углерода
+  Synthmeat can be created by combining the following ingredients
+  - 10 Sodium Polyacrylate
+  - 5 Phenol
+  - 5 Blood
+  - 10 Carbon
 
-  Синтмясо можно измельчить в синтплоть, а затем выделить из неё синтклетки центрифугированием. При распылении на пациента синтклетки очень эффективно лечат токсический урон.
+  Once created you can grind synthmeat into synthflesh to then be centrifuged into synthcells which are an extremely effective treatment for toxin damage when sprayed upon someone
 
   <GuideReagentGroupEmbed Group="Solids"/>
 

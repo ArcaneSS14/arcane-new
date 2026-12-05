@@ -6,66 +6,66 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Вентиляция
-  Обычные вентиляционные отверстия есть во всех помещениях, где нужно поддерживать пригодную для дыхания атмосферу.
-  Вентиляция подаёт газ в помещение до заданного давления.
+  # Air Vent
+  The air vent is a standard vent, found in all rooms that you want to pressurize with a breathable atmosphere.
+  Its primary job is to transfer gasses into the atmosphere it's exposed to until it reaches a set pressure.
 
   <Box>
     <GuideEntityEmbed Entity="GasVentPump"/>
   </Box>
 
-  Для работы вентиляции нужно [textlink="питание" link="Power"] от ближайшего [textlink="кабеля низкого напряжения" link="VoltageNetworks"].
+  The air vent requires [textlink="power" link="Power"] through a nearby [textlink="LV cable" link="VoltageNetworks"] to function.
 
-  Чтобы остановить вентиляцию, её можно заварить любым сварочным инструментом.
+  The air vent can be welded with any welding tool to stop it from functioning.
 
-  ## Работа по умолчанию
-  По умолчанию вентиляция нагнетает газ в помещение до давления [color=orange][protodata="GasVentPump" comp="GasVentPump" member="DefaultExternalBound"/] кПа[/color].
+  ## Default Operation
+  The default behavior of an air vent is to simply output gas to the exposed atmosphere at a pressure of [color=orange][protodata="GasVentPump" comp="GasVentPump" member="DefaultExternalBound"/] kPa[/color].
 
-  Скорость подачи зависит от разницы между удвоенным давлением в подключённом [textlink="трубопроводе" link="PipeNetworks"] и давлением в помещении.
-  Формула выглядит так:
+  The speed of the air vent scales with the difference between twice the connected [textlink="pipenet's" link="PipeNetworks"] pressure and the pressure of the exposed atmosphere.
+  To put it in a word equation:
   <Box>
-    [italic]Скорость = 2 × давление в трубопроводе − давление в помещении[/italic]
+    [italic]Speed = 2 × Pipenet Pressure - Exposed Atmosphere Pressure[/italic]
   </Box>
 
-  Например, вентиляция не сможет поднять давление до 101,3 кПа, если давление газа внутри неё меньше половины этого значения.
+  For example, this means that an air vent will be unable to pump to 101.3 kPa if the gas inside the vent goes below half that.
 
-  ## Блокировка по давлению
-  Вентиляция [color=red]блокируется по давлению[/color], когда давление в помещении падает ниже [color=orange][protodata="GasVentPump" comp="GasVentPump" member="UnderPressureLockoutThreshold"/] кПа[/color].
-  Так полезные газы не уходят в космос при разгерметизации.
-  При блокировке индикаторы вентиляции становятся [color=yellow]жёлтыми[/color].
+  ## Pressure Lockout
+  Air vents will enter [color=red]pressure lockout[/color] when the pressure of the atmosphere it's exposed to is below [color=orange][protodata="GasVentPump" comp="GasVentPump" member="UnderPressureLockoutThreshold"/] kPa[/color].
+  This is to prevent wasting useful gasses to space if a room is not sealed.
+  The lights on the air vent will turn [color=yellow]yellow[/color] to highlight this change.
 
-  Блокировку можно [color=green]снять[/color]: нажмите на вентиляцию правой кнопкой мыши и выберите «Сбросить блокировку из-за давления» либо включите режим «Заполнение» на подключённой [textlink="воздушной сигнализации" link="AirAlarms"].
+  This can be [color=green]overridden[/color] by right-clicking on the vent and selecting 'Release pressure lock out', or setting the mode to Fill on a connected [textlink="air alarm" link="AirAlarms"].
 
-  Даже при [color=red]блокировке по давлению[/color] через вентиляцию продолжает понемногу выходить газ.
-  Скорость утечки зависит от давления в подключённом трубопроводе.
+  It is important to note that air vents in [color=red]pressure lockout[/color] still very slowly leak out gas.
+  The amount of gas they leak out is relative to the current pressure of the pipenet they're connected to.
 
-  ## Настройки
-  После [textlink="подключения" link="Networking"] к [textlink="воздушной сигнализации" link="AirAlarms"] у вентиляции появляются дополнительные настройки.
+  ## Configuration Options
+  When [textlink="linked" link="Networking"] to an [textlink="air alarm" link="AirAlarms"], air vents gain more functionality.
 
-  В настройке направления вентиляции два варианта: «Выпуск» и «Откачка».
-  - При выпуске газ из подключённого трубопровода подаётся в помещение.
-  - При откачке воздух уходит из помещения в трубопровод. Индикаторы вентиляции при этом становятся [color=red]красными[/color].
+  Air vents have two "vent direction" options: Releasing and Siphoning.
+  - Releasing simply releases gasses into the atmosphere from the connected pipenet.
+  - Siphoning sucks the air out of the atmosphere and into the connected pipenet. The lights on the air vent will turn [color=red]red[/color] to highlight this change.
 
-  ## Пороги давления
-  Пороги давления определяют, до какого давления вентиляция наполняет помещение и при каком давлении перестаёт забирать газ из труб. Ограничения учитываются как при выпуске, так и при откачке.
+  ## Pressure Bounds
+  Air vents have a pressure bound system, which controls the pressure at which an air vent will pressurize an atmosphere, or draw from a connected pipenet. These limits are taken into account in both releasing and siphoning modes.
 
-  В настройке «Ограничение давления» четыре варианта:
-  - «Внешний порог»: учитывается значение в поле «Внешний порог».
-  - «Внутренний порог»: учитывается значение в поле «Внутренний порог».
-  - «Оба»: учитываются значения обоих порогов.
-  - «Без границы»: пороги не учитываются.
+  The "PressureBound" setting has four options:
+  - ExternalBound makes the air vent respect the pressure limits defined in the External bound entry.
+  - InternalBound makes the air vent respect the pressure limits defined in the Internal bound entry.
+  - Both makes the air vent respect the pressure limits defined in both the External and Internal bound entries.
+  - NoBound makes the air vent respect no limit.
 
-  При выпуске:
-  - Если внешний порог задан на 101,3 кПа, вентиляция не поднимет давление в помещении выше 101,3 кПа.
-  - Если внутренний порог задан на 50 кПа, вентиляция не будет забирать газ из трубы, когда давление в ней ниже 50 кПа.
+  When the vent is in releasing mode:
+  - If the External bound pressure is set to 101.3 kPa, the air vent will not pressurize the atmosphere above 101.3 kPa.
+  - If the Internal bound pressure is set to 50 kPa, the air vent will not draw gas from the connected pipe if its pressure is below 50 kPa.
 
-  При откачке:
-  - Если внешний порог задан на 101,3 кПа, вентиляция будет откачивать газ, пока давление в помещении не упадёт до 101,3 кПа.
-  - Если внутренний порог задан на 50 кПа, вентиляция не будет подавать газ в трубу, когда давление в ней выше 50 кПа.
+  When the vent is in siphoning mode:
+  - If the External bound pressure is set to 101.3 kPa, the air vent will siphon gasses until the atmosphere reaches 101.3 kPa.
+  - If the Internal bound pressure is set to 50 kPa, the air vent will not push gasses into the pipenet if its pressure is above 50 kPa.
 
-  Как проще запомнить, за что отвечают пороги:
-  - Внешний порог относится к помещению: «Не поднимаю давление в помещении выше этого значения и не откачиваю газ, если давление ниже него».
-  - Внутренний порог относится к трубопроводу: «Не забираю газ из трубы при давлении ниже этого значения и не подаю в неё газ при давлении выше него».
-  - «Ограничение давления» определяет, какие из этих порогов действуют.
+  If you're still confused about PressureBounds, here's a simple way to think about it:
+  - You can think of the External bound as the upper limit for the exposed atmosphere. "I will not pressurize the exposed atmosphere past this pressure, or draw from the atmosphere below this pressure."
+  - You can think of the Internal bound as the lower limit for the connected pipenet. "I will not draw from my source below this pressure, or push air into the pipenet above this pressure."
+  - The "Pressure bound" settings simply define which limits to respect or ignore.
 
 </Document>

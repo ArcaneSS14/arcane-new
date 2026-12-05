@@ -1,19 +1,19 @@
 <Document>
-  # Арахниды
+  # Arachnids
 
   <Box>
     <GuideEntityEmbed Entity="MobArachnid" Caption=""/>
   </Box>
 
-  У арахнидов есть два дополнительных кармана. Они спокойно едят сырое мясо, но шоколад и лук их отравляют.
-  Они задыхаются на 50% быстрее. Их голубая кровь вырабатывается из меди, а не из железа.
+  They have two additional Pocket slots in their inventory. They can eat raw meat without any ill effects, but some foods like chocolate and onion poisons them.
+  They suffocate 50% faster, and their Blue Blood can't be metabolised from Iron, being based on Copper instead.
 
-  Атаки без оружия наносят колющий урон вместо ударного.
+  Their unarmed attacks deal Piercing damage instead of Blunt.
 
   <!-- Trauma -->
-  Благодаря восьми глазам у арахнидов гораздо лучше боковое зрение, чем у других видов.
+  Since they have 8 eyes, their peripheral vision is far stronger than other species.
 
-  ## Паутинный шёлк
+  ## Sericulture
 
   <Box>
     <GuideEntityEmbed Entity="MaterialWebSilk" Caption=""/>
@@ -22,7 +22,7 @@
     <GuideEntityEmbed Entity="WallWeb" Caption=""/>
   </Box>
 
-  Арахниды могут создавать паутинный шёлк, расходуя сытость. Только они умеют делать из него разные вещи: от одежды и щитов до целых стен.
+  Arachnids can create Websilk at the cost of getting more hungry. They (and only they) can craft bundles of websilk into various items from clothing and shields to entire walls.
 
 
 </Document>

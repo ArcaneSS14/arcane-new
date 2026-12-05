@@ -15,36 +15,36 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-	# Атмосферный отдел
-	Атмосферный отдел — часть инженерного отдела, которая поддерживает безопасную и пригодную для дыхания атмосферу на станции.
+	# Atmospherics
+	Atmospherics is the engineering subdepartment responsible for maintaining the station's atmosphere, and ensuring that it is safe and breathable for the crew.
 
-	Здесь работают атмосферные техники под руководством старшего инженера.
+	Atmospherics is run by Atmospheric Technicians, who are overseen by the Chief Engineer.
 
 	<Box>
-		<GuideEntityEmbed Entity="ToyFigurineAtmosTech" Caption="атмосферный техник"/>
-		<GuideEntityEmbed Entity="ToyFigurineChiefEngineer" Caption="СИ"/>
+		<GuideEntityEmbed Entity="ToyFigurineAtmosTech" Caption="Atmosian"/>
+		<GuideEntityEmbed Entity="ToyFigurineChiefEngineer" Caption="CE"/>
 	</Box>
 	<Box>
 		[color=#999999][italic][italic][/color]
 	</Box>
 
-	## Обязанности
-	В основном вам придётся устранять [textlink="атмосферные аварии" link="AtmosphericUpsets"] по всей станции.
-	Это могут быть небольшие утечки, серьёзные [textlink="пожары" link="Fires"] или [textlink="разгерметизация" link="Spacing"].
+	## Responsibilities
+	Generally, you'll be responding to [textlink="atmospheric upsets" link="AtmosphericUpsets"] throughout the station.
+	These can range from minor leaks to full-on [textlink="fires" link="Fires"] or [textlink="spacing" link="Spacing"] incidents.
 
-	Другие отделы могут попросить [textlink="газ в канистрах" link="GasCanisters"] для работы: например, [textlink="плазму" link="Gasses"] для [textlink="научного отдела" link="Science"] или [textlink="углекислый газ" link="Gasses"] для [textlink="химии" link="Chemist"].
+	People from other departments may also request [textlink="canned gasses" link="GasCanisters"] for their department duties, such as [textlink="plasma" link="Gasses"] for the [textlink="Research Department" link="Science"] or [textlink="carbon dioxide" link="Gasses"] for [textlink="Chemistry" link="Chemist"].
 
-	Если срочных задач нет, помогайте инженерам станции и обучайте начинающих инженеров и атмосферных техников.
-	В свободное время можно оборудовать помещения с другой атмосферой для [textlink="воксов" link="Vox"] и других видов или наладить производство [textlink="экзотических газов" link="Gasses"] для нужд станции.
+	When there's no work to do, you may be expected to help regular Station Engineers with their tasks, and mentor new Station Engineers and Atmospheric Technicians.
+	In your downtime, you may seek to improve the station by setting up rooms with different atmospheres for [textlink="Voxes" link="Vox"] and other species, or by setting up production of [textlink="exotic gasses" link="Gasses"] for the station's needs.
 
-	## Справка
-	- Стандартная газовая смесь — [color=#a4885c]78% азота и 22% кислорода при 101,24 кПа.[/color]
-	- Газы подчиняются обычным физическим законам. Можно пользоваться формулой:
+	## Reference Sheet
+	- Standard atmospheric mix is [color=#a4885c]78% N2 and 22% O2 at 101.24kPa.[/color]
+	- Gas obeys real math. You can use the equation:
 	<Box>
 		[color=cyan]PV = nRT[/color]
 	</Box>
 	<Box>
-		([color=#a4885c]Давление (кПа) × объём (л) = количество вещества (моль) × R × температура (К)[/color])
-	</Box> По этой формуле можно рассчитать нужные параметры газа. R ≈ 8,31446.
+		([color=#a4885c]Pressure kPa * Volume L = Moles * R * Temperature K[/color])
+	</Box> to derive information you might need to know about a gas. R is approximately 8.31446.
 
 </Document>

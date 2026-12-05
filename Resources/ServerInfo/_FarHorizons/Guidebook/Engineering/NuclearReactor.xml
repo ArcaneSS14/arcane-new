@@ -1,178 +1,178 @@
 <Document>
-  # Ядерный генератор
+  # Nuclear Generator
 
-  Ядерный генератор вырабатывает электричество: реакции деления в ядерном реакторе нагревают газ, и этот газ вращает турбину.
+  The Nuclear Generator generates power by heating a gas through fission reactions in a Nuclear Reactor, which then spins a Gas Turbine.
 
-  ## Ядерный реактор
+  ## The Nuclear Reactor
   <Box>
     <GuideEntityEmbed Entity="NuclearReactorCrew"/>
   </Box>
 
-  Ядерный реактор — основной источник тепла для генератора.
+  The Nuclear Reactor is the primary source of heat the generator uses to make power.
 
-  В интерфейсе реактор представлен сеткой гнёзд для стержней. Инженеры могут вставлять в них стержни разных типов.
+  It is represented as a grid of Reactor Rod ports, which engineers can insert different fabricated rods into.
 
-  Реакции деления в топливных стержнях выделяют тепло, а газовые каналы передают его газу-теплоносителю.
+  Heat is generated through fission reactions inside fuel rods and transferred into the coolant gas by gas channels.
 
-  ## Реакторные стержни
+  ## Reactor Rods
   <Box>
     <GuideEntityEmbed Entity="NuclearFabricator"/>
   </Box>
   <Box>
-    <GuideEntityEmbed Entity="CerenkiteReactorFuelRod" Caption="топливный стержень"/>
-    <GuideEntityEmbed Entity="BohrumReactorReflector" Caption="отражатель нейтронов"/>
-    <GuideEntityEmbed Entity="SteelReactorGasChannel" Caption="газовый канал"/>
-    <GuideEntityEmbed Entity="SteelReactorHeatExchanger" Caption="теплообменник"/>
+    <GuideEntityEmbed Entity="CerenkiteReactorFuelRod" Caption="fuel rod"/>
+    <GuideEntityEmbed Entity="BohrumReactorReflector" Caption="neutron reflector"/>
+    <GuideEntityEmbed Entity="SteelReactorGasChannel" Caption="gas channel"/>
+    <GuideEntityEmbed Entity="SteelReactorHeatExchanger" Caption="heat exchanger"/>
   </Box>
 
-  Реакторные стержни — детали, которые устанавливают в сетку реактора для его работы.
+  Reactor Rods are the parts that go into the Reactor grid and cause it to function.
 
-  Они передают тепло и взаимодействуют с нейтронами внутри реактора.
+  They transfer heat and interact with neutrons within the Reactor.
 
-  Если [bold]температура[/bold] стержня достигнет 1426 °C (1700 К), он начнёт плавиться.
+  If a Reactor Rod's [bold]Temperature[/bold] reaches 1426C (1700k), it will begin to melt.
 
-  Расплавленный стержень становится намного активнее и отдаёт реактору больше тепла, из-за чего может расплавиться вся активная зона.
+  Once melted it will become much more active and able to transfer heat into the Reactor, which may cause a total meltdown.
 
-  Горячие реакторные стержни могут вызвать тяжёлые ожоги.
+  Handling hot Reactor Rods can cause serious burns.
 
-  При температуре выше 80 °C нужны перчатки. При 400 °C даже они не защитят.
+  If it is hotter than 80C you'll need gloves to be able to handle them. At 400C, not even gloves will protect you.
 
-  Из разных [textlink="материалов" link="NuclearMaterials"] можно изготовить четыре типа деталей и установить их в реактор: топливные стержни, отражатели нейтронов, газовые каналы и теплообменники.
+  There are four different types of Reactor Rods that can be manufactured from a variety of [textlink="materials" link="NuclearMaterials"] and placed into the Reactor grid: Fuel Rods, Neutron Reflectors, Gas Channels, and Heat Exchangers.
 
-  ### Топливные стержни
-  Топливные стержни — источник нейтронов и тепла в реакторе.
+  ### Fuel Rods
+  Fuel Rods are the source of neutrons and heat within the Reactor.
 
-  Стержни испускают нейтроны при самопроизвольном распаде или при взаимодействии с другими нейтронами. При этом выделяется тепло.
+  They can emit neutrons through spontaneous decay or from interacting with existing neutrons, creating heat.
 
-  Их эффективность и нестабильность определяют два показателя:
-  - [bold]Нейтронная радиоактивность[/bold]: создаёт высокоэнергетические нейтроны и выделяет много тепла. При распаде переходит в радиоактивность.
-  - [bold]Радиоактивность[/bold]: создаёт нейтроны и тепло. При распаде превращается в отработанное топливо.
+  They have two statistics that determine their effectiveness and volatility:
+  - [bold]Neutron Radioactivity[/bold]: Creates high-energy neutrons and large amounts of heat. Decays into Radioactivity.
+  - [bold]Radioactivity[/bold]: Creates neutrons and heat. Decays into Spent Fuel.
 
-  В каждом топливном блоке есть управляющие стержни. Изначально они введены до упора.
+  Every fuel rod assembly contains control rods which start out fully inserted.
 
-  При выдвижении управляющих стержней нейтроны проходят через делящееся топливо и запускают цепную реакцию.
+  Retracting the control rods allows neutrons to pass through the fissile fuel and start nuclear chain reactions.
 
-  Не выдвигайте стержни слишком быстро, если не хотите устроить второй Чернобыль.
+  Be careful to not retract them too quickly, lest you create another Chernobyl disaster.
 
-  Также отображается количество [bold]отработанного топлива[/bold]. Оно не влияет на производительность стержня, но подсказывает, когда его нужно заменить.
+  They also keep track of how much [bold]Spent Fuel[/bold] they contain, which does not affect the Fuel Rod's performance, but can indicate when it is time to replace it.
 
   <Box>
     <GuideEntityEmbed Entity="NuclearCentrifuge"/>
     <GuideEntityEmbed Entity="IngotPlutonium"/>
   </Box>
 
-  Когда в стержне накопится достаточно [bold]отработанного топлива[/bold], его можно отправить в ядерную центрифугу, чтобы получить плутоний для новых топливных стержней.
+  Once a Fuel Rod contains enough [bold]Spent Fuel[/bold], it can be reprocessed by a nuclear centrifuge to create plutonium, which can be used to make plutonium fuel rods.
 
-  ### Отражатели нейтронов
-  Отражатели нейтронов обычно направляют нейтроны обратно к источнику.
+  ### Neutron Reflectors
+  Neutron reflectors reflect neutrons usually in the direction they were emitted from.
 
-  Эффективность зависит от материала. [bold]Графитовые[/bold] отражатели задерживают почти все нейтроны.
+  Some materials are better than others, with [bold]graphite[/bold] reflectors reflecting almost all neutrons.
 
-  Отражатели снижают критическую массу топлива. Смотрите, чтобы отвёртка не соскользнула.
+  Reflectors allow you to decrease the critical mass for your fuel, so don't let your screwdriver slip.
 
-  ### Газовые каналы
-  Газовые каналы передают своё тепло проходящему через них газу-теплоносителю.
+  ### Gas Channels
+  Gas Channels transfer heat from themselves into the coolant gas that flows through them.
 
-  Каждый газовый канал повышает расход на [bold]100 л/с[/bold], поэтому реактор может пропускать больше газа.
+  Each Gas Channel will increase the flow rate by [bold]100 L/s[/bold], allowing the Reactor to process more gas at once.
 
-  ### Теплообменники
-  Теплообменники направляют потоки тепла внутри реактора.
+  ### Heat Exchangers
+  Heat Exchangers guide the spread of heat within the Reactor.
 
-  Они хорошо передают тепло и не взаимодействуют с нейтронами. Благодаря этому тепло можно отвести от топливного стержня к газовому каналу, не мешая реакции.
+  They are exceptionally good at transferring heat and don't interact with neutrons, making them ideal for getting heat from a Fuel Rod into a Gas Channel without interfering with the fission process.
 
-  ## Управление реактором
-  В интерфейсе можно управлять реактором, менять его конфигурацию и следить за его состоянием.
+  ## Controlling the Reactor
+  The Reactor is controlled and modified through its UI, which also provides information on the Reactor's status.
 
-  В интерфейсе три основные панели: выбор ячейки, сетка и панель состояния.
+  The Reactor UI has three major panels: Targeting, Grid View, Status Panel
 
-  ### Выбор ячейки
-  На панели выбора ячейки можно вставлять и извлекать стержни.
+  ### Targeting
+  The targeting panel has controls for inserting and removing rods into and out of the Reactor grid.
 
-  Ячейку выбирают кнопками со стрелками. Её точные координаты показаны в центре.
+  The position of the target are adjusted through the arrow buttons buttons, with the exact coordinate shown in the center.
 
-  Кнопки установки и извлечения стержней расположены под кнопками выбора ячейки.
+  Reactor Rods can be inserted or removed through the Insert/Remove button below the position buttons.
 
-  Если в выбранной ячейке находится стержень, отображаются его параметры:
-  - Название
-  - Температура (T)
-  - Нейтронная радиоактивность (N)
-  - Радиоактивность (R)
-  - Отработанное топливо (S)
+  If there is a Reactor Rod at the target position, it will show information on that Reactor Rod, including its:
+  - Name
+  - Temperature (T)
+  - Neutron Radioactivity (N)
+  - Radioactivity (R)
+  - Spent Fuel (S)
 
-  Внизу панели указано название детали в инвентаре реактора: её можно поставить в сетку или забрать из реактора.
+  The bottom of the panel displays the name of the part that in the Reactor's inventory, which is ready to be inserted into the grid or taken out of the Reactor.
 
-  ### Сетка
-  На сетке наглядно показано состояние ячеек реактора.
+  ### Grid View
+  The grid view gives a graphic visualization of the status of the Reactor grid.
 
-  Кнопка смены вида переключает режим отображения:
-  - Температура: показывает температуру деталей.
-  - Нейтроны: показывает количество нейтронов в каждой ячейке.
-  - Цель: показывает выбранную ячейку.
-  - Топливо: показывает остаток топлива в деталях.
+  The Change View button can be used to alternate between the different views:
+  - Temperature View: shows the temperature of the components
+  - Neutron View: shows the number of neutrons at any given position
+  - Target View: shows the current target location
+  - Fuel View: shows the fuel level of the components
 
-  ### Панель состояния
-  На панели состояния показаны общие показатели реактора и кнопки управления стержнями.
+  ### Status Panel
+  The status panel gives information on the Reactor as a whole and provides control of the control rods.
 
-  [bold]Индикатор температуры[/bold] показывает текущую температуру реактора в диапазоне от -273 °C до 1726 °C (от 0 К до 2000 К).
+  The [bold]Temperature Gauge[/bold] shows the current temperature of the Reactor, in a range between -273C and 1726C (0k to 2000k).
 
-  Если реактор нагреется до 1726 °C (2000 К), его [color=red]активная зона расплавится[/color].
+  If the Reactor ever reaches 1726C (2000k), it will [color=red]meltdown[/color].
 
-  [bold]Индикатор радиации[/bold] показывает текущий уровень излучения реактора в диапазоне от 0 до 50 рад.
+  The [bold]Radiation Gauge[/bold] shows the current radiation being emitted by the Reactor, in a range between 0 and 50 rads.
 
-  [bold]Индикатор тепловой мощности[/bold] показывает приблизительную тепловую мощность реактора в диапазоне от 0 до 10 000 000 Вт.
+  The [bold]Thermal Power Gauge[/bold] shows an estimation of the amount of thermal power being made by the Reactor, in a range between 0 and 10 000 000 thermal watts (Wt).
 
-  По тепловой мощности можно примерно оценить, сколько энергии [bold]турбина[/bold] сможет извлечь из газа.
+  Thermal Power is a decent estimation of how much power can be extracted from the gas by the [bold]Turbine[/bold].
 
-  Тепловая мощность в работающем реакторе колеблется и редко остаётся постоянной.
+  Thermal Power has a tendency to increase and decrease as the Reactor runs, rarely remaining stable.
 
-  [bold]Индикаторы управляющих стержней[/bold] показывают фактическую и заданную глубину их ввода. Здесь же находятся кнопки регулировки.
+  The [bold]Control Rod Gauges[/bold] show the actual and set insertion levels of the control rods within the Reactor, and provide buttons to change the insertion level.
 
-  При вводе на 100% стержни действуют с максимальной эффективностью, а при 0% не действуют вовсе.
+  100% insertion means the control rods are as effective as possible and 0% insertion means the control rods are functionally disabled.
 
-  ### Управление схемами
+  ### Circuit control
 
-  Реактором можно управлять с помощью интегральных схем.
+  Integrated circuits can work well with reactors.
 
-  В виде целых чисел можно считывать текущий процент ввода стержней, температуру корпуса и тепловую мощность.
+  You can read the current control rod insertion percentage, casing temperature and thermal power generation as integer inputs.
 
-  Можно также записать нужный процент ввода стержней, косвенно регулируя скорость реакции деления.
+  You can write the target control rod insertion percentage too, allowing you to indirectly control the fission rate.
 
-  ## Охлаждение реактора
-  Реактор охлаждается газом. Некоторые газы, если их достаточно, дополнительно влияют на реакцию:
+  ## Cooling the Reactor
+  The Reactor is cooled through the use of gasses, but some gasses have effects on the Reactor when in sufficient quantities:
 
   <Box>
     <GuideEntityEmbed Entity="PlasmaCanister" Caption=""/>
   </Box>
-  [color=#ff3300][bold]Плазма[/bold][/color] усиливает реакцию: она создаёт дополнительные нейтроны и распадается на [color=#13ff4b][bold]тритий[/bold][/color].
+  [color=#ff3300][bold]Plasma[/bold][/color] has a reactive effect, creating more neutrons and decaying into [color=#13ff4b][bold]Tritium[/bold][/color].
 
-  Если плазмы слишком много, реакция может выйти из-под контроля, и [color=red]активная зона расплавится[/color].
+  If there is enough plasma within the Reactor, it may end up going into a runaway reaction and [color=red]melting down[/color].
 
   <Box>
     <GuideEntityEmbed Entity="CarbonDioxideCanister" Caption=""/>
   </Box>
-  [color=#4e4e4e][bold]Углекислый газ[/bold][/color] замедляет реакцию, поглощая нейтроны при контакте.
+  [color=#4e4e4e][bold]Carbon Dioxide[/bold][/color] has a moderative effect, removing neutrons that come into contact with it.
 
-  Это можно использовать, чтобы регулировать плазменную реакцию или замедлять реактор.
+  This can be used to regulate a plasma reaction or slow down the Reactor.
 
   <Box>
     <GuideEntityEmbed Entity="TritiumCanister" Caption=""/>
   </Box>
-  [color=#13ff4b][bold]Тритий[/bold][/color] в реакторе распадается, случайным образом превращаясь в один из нескольких газов:
-  - [color=#2887e8][bold]кислород[/bold][/color]
-  - [color=#FF0000][bold]азот[/bold][/color]
-  - [color=#56941e][bold]аммиак[/bold][/color]
-  - [color=#8f00ff][bold]закись азота[/bold][/color]
-  - [color=#3a758c][bold]фрезон[/bold][/color]
+  [color=#13ff4b][bold]Tritium[/bold][/color] transmutes within a Reactor, randomly decaying into a wide variety of gasses:
+  - [color=#2887e8][bold]Oxygen[/bold][/color]
+  - [color=#FF0000][bold]Nitrogen[/bold][/color]
+  - [color=#56941e][bold]Ammonia[/bold][/color]
+  - [color=#8f00ff][bold]Nitrous Oxide[/bold][/color]
+  - [color=#3a758c][bold]Frezon[/bold][/color]
 
-  В присутствии [color=#2887e8][bold]кислорода[/bold][/color] при рабочей температуре реактора [color=#13ff4b][bold]тритий[/bold][/color] воспламеняется, [color=red]выделяя много тепла[/color].
+  In the presence of [color=#2887e8][bold]Oxygen[/bold][/color] and at the temperatures of the Reactor, [color=#13ff4b][bold]Tritium[/bold][/color] will begin to burn, [color=red]creating large amounts of heat[/color].
 
-  ## Излучение реактора
+  ## Reactor Radiation
   <Box>
     <GuideEntityEmbed Entity="SignRadiation" Caption=""/>
   </Box>
-  Из реактора иногда выходит излучение, опасное для экипажа без защиты.
+  The Reactor sometimes allows some radiation to leak out, which can pose a danger to unprotected crew.
 
-  Уровень излучения зависит от того, сколько нейтронов покидает сетку реактора.
+  The radiation level of the Reactor is determined by how many neutrons are escaping the Reactor grid.
 
   <Box>
     <GuideEntityEmbed Entity="ClosetRadiationSuit"/>
@@ -180,113 +180,113 @@
     <GuideEntityEmbed Entity="GeigerCounter"/>
   </Box>
 
-  При работе рядом с реактором настоятельно рекомендуется пользоваться защитным снаряжением и экранированием.
+  Proper protection and shielding are highly recommended when working near the Reactor.
 
 
-  ## Газовая турбина
+  ## The Gas Turbine
   <Box>
     <GuideEntityEmbed Entity="Turbine"/>
   </Box>
 
-  Электричество вырабатывается именно в газовой турбине.
+  The Gas Turbine is where the power actually gets made.
 
-  Турбина принимает горячий газ из реактора, вырабатывает электричество и возвращает остывший газ обратно.
+  It takes in hot gas from the Reactor and outputs electricity and sends colder gas back to the Reactor.
 
-  Количество вырабатываемой энергии зависит от оборотов турбины. Они регулируются расходом газа и нагрузкой статора.
+  The amount of energy made by the Turbine is affected by its RPM, which is adjusted through Flow Rate and Stator Load.
 
-  ### Расход газа
-  Расход определяет, сколько газа проходит через турбину за секунду.
+  ### Flow Rate
+  The Flow Rate determines how much gas goes through the Turbine every second.
 
-  Чем больше расход, тем выше обороты турбины.
+  The higher the Flow Rate, the higher the RPM of the Turbine.
 
-  Обычно выставляют максимальный поток через активную зону. Он рассчитывается так: 100 × число газовых каналов + 200.
+  Flow Rate is usually set to allow maximum flow through the Reactor core, which can be found by the following equation: 100 * number of gas channels + 200.
 
-  ### Нагрузка статора
-  От нагрузки статора зависит, сколько энергии вырабатывается за один оборот турбины.
+  ### Stator Load
+  The Stator Load determines how much power is made by each revolution of the Turbine.
 
-  Чем выше нагрузка, тем ниже обороты турбины.
+  The higher the Stator Load, the lower the RPM of the Turbine.
 
-  Нагрузку обычно подбирают так, чтобы турбина работала на оптимальных оборотах.
+  Stator Load is usually adjusted to ensure the Turbine stays at optimal RPM.
 
-  ### Обороты
-  Частота вращения показывает, сколько оборотов в минуту совершает турбина.
+  ### RPM
+  The RPM (Rotations Per Minute) represents how fast the Turbine is spinning.
 
-  На оптимальных оборотах турбина вырабатывает максимум энергии.
+  The Turbine has an optimal RPM, where it will produce the most power.
 
-  При отклонении в любую сторону производительность падает.
+  Going faster or slower than optimal will result in poor performance.
 
-  ### Управление схемами
+  ### Circuit control
 
-  Как и реактор, турбину можно контролировать интегральной схемой.
+  Like a reactor, turbines can be controlled by integrated circuits.
 
-  Расход газа и нагрузку статора можно задавать целыми числами.
+  Both the flow rate and stator load can be set to integer values.
 
-  Можно считывать текущие обороты, вырабатываемую и потребляемую мощность.
+  You can read the current speed as well as the power generated and being used.
 
-  ## Индикаторы состояния турбины
-  Индикаторы предупреждают оператора об опасных режимах и неисправностях.
+  ## Turbine Status Indicators
+  The Turbine has a set of status indicators to warn operators of dangerous conditions or faults.
 
-  ### Превышение оборотов
-  Обороты турбины слишком высоки.
+  ### Overspeed
+  The Turbine RPM is too high.
 
-  При превышении оборотов турбина начинает повреждаться.
+  If the Turbine RPM gets too high, it will start to take damage.
 
-  При длительном или чрезмерном превышении оборотов турбина [color=red]развалится[/color].
+  Prolonged time spent at overspeed or excessive overspeed will cause the Turbine to [color=red]tear itself apart[/color].
 
-  Повреждения можно устранить [color=yellow]сварочным аппаратом[/color], но для полного ремонта, вероятно, потребуется несколько подходов.
+  Damage to the Turbine can be repaired with a [color=yellow]welder[/color], though it will likely take multiple attempts to fully repair it.
 
-  ### Перегрев
-  На вход турбины поступает слишком горячий газ.
+  ### Overtemp
+  The gas going into the Turbine is too hot.
 
-  При температуре газа выше 2726 °C (3000 К) сработает аварийный клапан и выпустит газ в помещение.
+  If the gas coming into the Turbine is hotter than 2726C (3000k), it will trigger an emergency purge valve and dump the gas into the room.
 
-  Горячий газ может вызвать тяжёлые ожоги, а если он горючий, то и пожар.
+  This hot gas can cause serious burns to personnel or even a fire, if the gas is flammable.
 
-  ### Остановка турбины
-  Газ недостаточно горячий для установленной нагрузки статора.
+  ### Stalling
+  The gas is not hot enough for the set stator load.
 
-  Турбина останавливается, когда поступающий газ не может преодолеть сопротивление статора.
+  Stalling is where the gas going into the Turbine isn't "pushing" hard enough to overcome the stator load's resistance.
 
-  ### Недостаточная температура газа
-  Поступающий в турбину газ слишком холодный.
+  ### Undertemp
+  The gas going into the Turbine is too cold.
 
-  При комнатной температуре (20 °C) или ниже турбина не может извлечь из газа энергию.
+  If the gas is at or below room temperature (20C), there is no energy for the Turbine to take out of it.
 
-  ## Детали турбины
+  ## Turbine Parts
   <Box>
     <GuideEntityEmbed Entity="NuclearFabricator"/>
   </Box>
   <Box>
-    <GuideEntityEmbed Entity="SteelGasTurbineBlade" Caption="лопатка турбины"/>
-    <GuideEntityEmbed Entity="SteelGasTurbineStator" Caption="статор"/>
+    <GuideEntityEmbed Entity="SteelGasTurbineBlade" Caption="turbine blade"/>
+    <GuideEntityEmbed Entity="SteelGasTurbineStator" Caption="stator"/>
   </Box>
 
-  От деталей зависит, насколько хорошо работает турбина.
+  Turbine parts are what define how well the turbine functions.
 
-  Детали изготавливают в ядерном фабрикаторе из разных [textlink="материалов" link="NuclearMaterials"].
+  Turbine parts are made in the Nuclear Fabricator from a set of [textlink="materials" link="NuclearMaterials"].
 
-  В турбину устанавливаются два вида деталей: лопатки и статоры.
+  The Turbine is capable of accepting two different types of parts: Blades and Stators
 
-  ### Лопатки турбины
-  Лопатки определяют прочность и инерцию турбины.
+  ### Turbine Blades
+  Turbine blades govern the integrity and inertia of the turbine.
 
-  Чем выше прочность, тем больше урона выдержит турбина до поломки и тем безопаснее она в работе.
+  Higher integrity means it can take more damage before failing, making it generally safer.
 
-  При высокой инерции для изменения оборотов нужно больше энергии, поэтому турбина работает плавнее.
+  Higher inertia means it will take more energy to change the RPM, which leads to smoother operation.
 
-  ### Статоры
-  Статоры влияют на эффективность и выходную мощность турбины.
+  ### Stators
+  Stators affect the power efficiency and output of the Turbine.
 
 
-  # Запуск ядерного генератора
-  Чтобы запустить ядерный генератор, выполните следующие действия:
-  - Заполните контур охлаждения газом.
-  - Установите расход газа через турбину в соответствии с конфигурацией реактора.
-  - Установите топливные стержни в свободные ячейки реактора. Обычно их помещают рядом с управляющими стержнями, в окружении теплообменников и газовых каналов.
-  - Выдвиньте управляющие стержни, чтобы реактор начал нагреваться.
-  - Пока реактор прогревается, регулируйте нагрузку статора турбины, чтобы поддерживать оптимальные обороты.
-  - Когда турбина начнёт вырабатывать достаточно энергии для станции, введите управляющие стержни настолько, чтобы температура реактора стабилизировалась.
+  # Starting the Nuclear Generator
+  To start the Nuclear Generator, engineers must follow these steps:
+  - Fill the coolant loop with a gas.
+  - Set the Turbine's Flow Rate according to the Reactor setup.
+  - Insert the Fuel Rods into the empty spots in the Reactor grid, typically by a control rod(s) and surrounded by heat exchangers and gas channels.
+  - Retract the Control Rods to start warming up the Reactor.
+  - As the Reactor warms up, engineers will want to keep adjusting the Turbine's Stator Load to maintain optimal RPM.
+  - Once the Turbine is making enough power for the station, the Control Rods should be inserted to the point of maintaining Reactor temperature.
 
-  Со временем радиоактивность топливных стержней снижается. Тогда нужно сильнее выдвинуть управляющие стержни или заменить топливные.
+  Over time, the Fuel Rods will lose radioactivity, meaning the Control Rods should be retracted further or the fuel rods replaced.
 
 </Document>

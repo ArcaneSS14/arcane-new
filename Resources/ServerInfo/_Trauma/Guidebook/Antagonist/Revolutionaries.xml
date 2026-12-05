@@ -1,27 +1,27 @@
 <Document>
-  # Революционеры
+  # Revolutionaries
 
   <Box>
-    [color=#999999][italic]«Да здравствует революция!»[/italic][/color]
+    [color=#999999][italic]"Viva la revolución!!"[/italic][/color]
   </Box>
   <Box>
     <GuideEntityEmbed Entity="PosterContrabandRevolt" Caption=""/>
   </Box>
 
-  Революционеры — антагонисты из рабочего класса НаноТрейзен. Они обращают экипаж на свою сторону и строят огромные военные заводы, чтобы захватить станцию.
+  Revolutionaries are conversion antagonists composed of the Nanotrasen working class, they need to take control of the station by building giant war factories.
 
-  ## Самое важное!
-  Лидер революции должен командовать, а не сражаться в первом ряду. Распределяйте задачи между революционерами, иначе они не будут знать, что делать.
+  ## The Most Important Thing of All!
+  As a head Revolutionary, you are a leader, not a frontliner, delegate tasks to your revolutionaries or they will not know what to do.
 
-  ## Цели
-  Убейте, обратите или изгоните всех членов [textlink="командования" link="Command"] станции в любом порядке.
+  ## Objectives
+  You must kill, convert, or exile all of the [textlink="Command staff" link="Command"] on station in no particular order.
 
-  Ваша цель не уничтожить станцию, а [italic]захватить её[/italic]. По возможности не наносите ей лишнего ущерба.
+  Your objective is not to destroy the station, but [italic]take it over[/italic], so try to minimize damage where possible.
 
-  [bold]Революция потерпит поражение[/bold], если погибнут все [bold][color=#5e9cff]лидеры революции[/color][/bold]. В этом случае все [color=red]революционеры[/color] перестанут поддерживать ваше дело.
+  [bold]The revolution will fail[/bold] if all of the [bold][color=#5e9cff]Head Revolutionaries[/color][/bold] die, and all [color=red]Revolutionaries[/color] will de-convert if this happens.
 
-  ## Лидеры революции и обращение
-  [bold][color=#5e9cff]Лидеры революции[/color][/bold] выбираются в начале смены. Они начинают с [color=cyan]булавой[/color], [color=cyan]двумя агитационными листовками[/color], [color=cyan]наручниками[/color] и набором начальных [color=cyan]компонентов[/color].
+  ## Headrevs & Conversion
+  [bold][color=#5e9cff]Head Revolutionaries[/color][/bold] are chosen at the start of the shift and begin with a [color=cyan]mace[/color], [color=cyan]two propaganda pamphlets[/color], [color=cyan]handcuffs[/color] and some starting [color=cyan]components[/color].
 
   <Box>
     <GuideEntityEmbed Entity="RevMace"/>
@@ -30,38 +30,38 @@
     <GuideEntityEmbed Entity="RevGear"/>
   </Box>
 
-  У вас могут быть союзники среди других лидеров революции. Связывайтесь с ними через особый радиоимплант, используя канал [color=red]«Лидеры революции»[/color] с префиксом [bold]:j[/bold].
+  You may have other headrevs working with you, use your unique radio implant to communicate on the [color=red]Head Revolutionary[/color] channel using [bold]:j[/bold].
 
-  Чтобы обратить члена экипажа, оглушите его [color=#ff0000]булавой[/color], наденьте наручники и зачитайте ему [color=#ff0000]агитационную листовку[/color]: щёлкните по цели с листовкой в руке. Снимите с цели гарнитуру, иначе она может позвать на помощь!
+  You can convert crew members to your side by stunning them with the [color=#ff0000]mace[/color], cuffing them, and reading [color=#ff0000]propaganda[/color] to them (by clicking them with propaganda in hand.)Be sure to take off the targets headset, otherwise they could call for help!
 
-  Ещё одно препятствие — [color=cyan]имплантеры «Щит разума»[/color]. Они:
-  - Не позволяют обратить носителя импланта в [color=red]революционера[/color].
-  - Возвращают революционеров на сторону экипажа, лишая их верности вашему делу.
-  - Заметно меняют внешний вид после установки [bold][color=#5e9cff]лидеру революции[/color][/bold], раскрывая его прикрытие и лишая его способности к обращению.
+  Another hurdle in your way are [color=cyan]mindshield implanters[/color]. These will:
+  - Prevent the implanted person from being converted into a [color=red]Revolutionary[/color]
+  - De-convert Revolutionaries, and will make them no longer loyal to your cause
+  - Visibly change appearance upon being implanted into a [bold][color=#5e9cff]Head Revolutionary[/color][/bold], giving away his cover and disabling your convert ability
 
-  Считайте, что у всех сотрудников [color=#cb0000]службы безопасности[/color] и членов [color=#1b67a5]командования[/color] уже есть «Щит разума».
+  Assume all of [color=#cb0000]Security[/color] and [color=#1b67a5]Command[/color] are implanted with mindshields already.
 
-  После изучения [color=red]срывателей щита[/color] вы сможете удалять импланты «Щит разума».
+  You are able to remove mindshields with [color=red]Shield Rippers[/color] once you unlock them.
 
   <Box>
     <GuideEntityEmbed Entity="RevShieldRipper"/>
   </Box>
 
-  ## Заводы и технологии
+  ## Factory Building and Tech
 
-  [bold][color=red]Главная задача[/color][/bold] лидера революции — наладить производство. Это позволит развивать технологии и создавать более [color=red]опасное[/color] и мощное снаряжение для революционеров. Помните: революционные станки [color=red][bold]очень шумные[/bold][/color]. Выберите укромное место и как можно скорее укрепите его.
+  The [bold][color=red]most important part[/color][/bold] of being a headrev is making proper factories, this allows you to expand your tech tree and get more [color=red]dangerous[/color] and powerful items to arm your revs with. Keep in mind that rev buildings are [color=red][bold]very loud[/bold][/color], and you will need to be isolated and have defenses before long!
 
-  ### Промышленная кузня
+  ### Industrial Forge
 
-  [bold][color=red]ВСЕГДА[/color][/bold] начинайте с кузни, а если можете себе позволить — постройте несколько. На хорошей базе четыре-пять кузен постоянно выпускают детали.
+  You should [bold][color=red]ALWAYS[/color][/bold] start by making a forge, more than one if you can afford it. Good rev bases have 4-5 forges constantly producing parts.
 
   <Box>
     <GuideEntityEmbed Entity="RevForge"/>
   </Box>
 
-  Кузня [color=cyan]производит детали[/color] для других станков, а также простые доспехи и оружие. Среди них особенно важна булава — ваше основное средство оглушения.
+  It allows you to [color=cyan]create parts[/color] for other machines, as well as some basic armor and weaponry, this includes important items such as the mace, which is your primary stun weapon.
 
-  Вот что, например, можно изготовить в кузне:
+  Here are some example items it can make:
   <Box>
     <GuideEntityEmbed Entity="RevGear"/>
     <GuideEntityEmbed Entity="RevNut"/>
@@ -70,15 +70,15 @@
     <GuideEntityEmbed Entity="RevSwordBlade"/>
   </Box>
 
-  ### Печатный пресс
+  ### Printing Press
 
-  Печатный пресс — второй по важности станок революции: он [color=cyan]печатает агитационные листовки[/color], необходимые для обращения экипажа. Печать занимает много времени, поэтому стоит собрать больше одного пресса.
+  The printing press is the second most important rev building, it allows the [color=cyan]creation of propaganda[/color], your conversion item. However, it takes very long to produce, so you should create more than one.
 
  <Box>
     <GuideEntityEmbed Entity="RevPrintingPress"/>
   </Box>
 
-  Попросите революционеров печатать нанозадачи со своих КПК и делать из этих распечаток бумагу для пресса. Смело делегируйте!
+  To get paper, you can have your revs print nanotasks from their PDA, and then craft it into paper for the press, dont be afraid to delegate!
 
   <Box>
     <GuideEntityEmbed Entity="PaperNanoTaskItem"/>
@@ -86,9 +86,9 @@
     <GuideEntityEmbed Entity="RevPropaganda"/>
   </Box>
 
-  ### Технологии революции 2-го уровня
+  ### Tier 2 Rev Tech
 
-  После запуска основного производства можно развивать ветви технологий второго уровня.
+  After getting your basic factory setup, you can start branching out on the tech tree to get some T2 rev tech.
 
   <Box>
     <GuideEntityEmbed Entity="RevPrinter"/>
@@ -101,9 +101,9 @@
     <GuideEntityEmbed Entity="RevBulletPress"/>
   </Box>
 
-  Для каждого станка есть особое требование. Например, для телекоммуникационной мастерской нужен ключ шифрования службы безопасности. Получив нужные предметы, вы сможете собрать соответствующие станки.
+  All of these buildings have unique requirements to make, such as a security encryption key for the telecommmunications workshop. Once you get these items you can use them to construct the said devices.
 
-  Эти станки открывают доступ к уникальным и мощным предметам. Вот несколько примеров:
+  These buildings give access to unique and powerfull items, here are a few examples:
 
   <Box>
     <GuideEntityEmbed Entity="PinpointerCommand"/>
@@ -112,9 +112,9 @@
     <GuideEntityEmbed Entity="EncryptionKeyRev"/>
   </Box>
 
-  ### Технологии революции 3-го уровня
+  ### Tier 3 Rev Tech
 
-  Третий уровень — вершина технологий, доступных революционерам. Эти станки дают доступ к самому мощному снаряжению революции.
+  Tier 3 Rev tech is the best technology revs can scrap together. They all provide access to the strongest items avalible to the revolutionaries.
 
   <Box>
     <GuideEntityEmbed Entity="RevTelesphere"/>
@@ -122,7 +122,7 @@
     <GuideEntityEmbed Entity="RevPlasmaFoundry"/>
   </Box>
 
-  Чтобы собрать любой такой станок, нужно убить главу отдела: для каждого требуется уникальный предмет, доступный только руководителям.
+  However; to make any of these you need to kill a head of staff! They all require unique items that no one but the heads of staff have access to.
 
   <Box>
     <GuideEntityEmbed Entity="HandTeleporter"/>
@@ -130,9 +130,9 @@
     <GuideEntityEmbed Entity="BoxFolderQmClipboard"/>
   </Box>
 
-  Подумайте, не отправить ли группу революционеров устранить нужных глав отделов и забрать эти предметы. Каждый из них может изменить ход раунда.
+  Consider sending a strike team of revolutionaries to assassinate these heads of staff and retrieve the said items, any of them can be a gamechanger!
 
-  Вот несколько примеров предметов третьего уровня:
+  Here are a few T3 rev tech items:
 
   <Box>
     <GuideEntityEmbed Entity="RevCircuitBoard"/>
@@ -140,11 +140,11 @@
     <GuideEntityEmbed Entity="CartridgeRocketRPG2HE"/>
   </Box>
 
-  ## Революционер
-  [bold][color=red]Революционер[/color][/bold] — член экипажа, которого обратил [bold][color=#5e9cff]лидер революции[/color][/bold].
+  ## Revolutionary
+  A [bold][color=red]Revolutionary[/color][/bold] is a crew member that has been converted by a [bold][color=#5e9cff]Head Revolutionary[/color][/bold].
 
-  [bold][color=red]Революционеры[/color] не могут сами обращать других,[/bold] зато способны делать грязную работу и выполнять приказы.
+  [bold][color=red]Revolutionaries[/color] can't convert people themselves,[/bold] but they're more than capable of doing dirty work and carrying out orders.
 
-  Играя [bold][color=red]революционером[/color][/bold], слушайтесь лидеров!
+  As a [bold][color=red]Revolutionary[/color][/bold] listen to your headrevs!
 
 </Document>

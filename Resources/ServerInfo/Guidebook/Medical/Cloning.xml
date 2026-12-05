@@ -7,22 +7,22 @@ SPDX-License-Identifier: MIT
 -->
 
 <Document>
-# Клонирование
-Если спасти пациента не удаётся, его можно клонировать. Это крайняя мера на случай, когда восстановление невозможно: обычно если тело уже начало разлагаться или слишком сильно повреждено.
+# Cloning
+If all else fails, patients will need to be cloned. This should only be used as a last resort, if recovery is impossible. This is most often the case when the body has started to rot, or if they have excessive amounts of damage.
 
-Если сеть уже настроена, клонирование несложно: перетащите тело в сканер, проверьте данные на консоли и запустите процесс. При повреждении клеток или сильном разложении результат может оказаться... неприятным.
+Cloning itself is relatively simple. (Assuming the network is set.) Just drag a body into the scanner, check the cloning console, and clone! If they've taken cellular damage, or have rotted for too long, the results can be... less than pleasant.
 
-Клонирование доступно не всегда, поэтому не стоит на него рассчитывать.
+As a note: Cloning isn't always available, and it would be best not to rely on it.
 <Box>
-<GuideEntityEmbed Entity="ComputerCloningConsole" Caption="консоль клонирования"/>
+<GuideEntityEmbed Entity="ComputerCloningConsole" Caption="cloning console"/>
 <GuideEntityEmbed Entity="MedicalScanner"/>
 <GuideEntityEmbed Entity="CloningPod"/>
 <GuideEntityEmbed Entity="NetworkConfigurator"/>
 </Box>
-## Биомасса
-Для выращивания клона нужна биомасса. Её получают при переработке органики: например, тел членов экипажа, чьи души ушли, станционных питомцев или уже обезвреженных враждебных существ.
+## Biomass
+Creating a clone requires biomass, which, gruesomely, involves recycling organic material. Be it crew members without a soul, station pets, or hostile creatures that have been 'taken care of', things can often be recycled.
 
-Перетащите тело курсором на переработчик биомассы. Если это член экипажа, обычно сперва снимают с него экипировку и возвращают снаряжение в его отдел.
+Dragging a body onto the biomass reclaimer (with your cursor) will mulch it for re-use. If it's a crew member, it's common practice to strip the body and return departmental gear before doing such.
 <Box>
 <GuideEntityEmbed Entity="BiomassReclaimer"/>
 <GuideEntityEmbed Entity="MaterialBiomass"/>

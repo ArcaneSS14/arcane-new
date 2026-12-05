@@ -1,9 +1,9 @@
 <Document>
-  # Правило для отдельных ролей 2: ассистенты и класс D
+  # Specific Role Rule 2: Assistants/D-Class
 
-  - Ассистент — роль, на которой новички могут освоить игру.
-  - За использование любой из этих ролей для самоантагонизма следует блокировка на сервере.
-  - Если хотите свободно действовать как антагонист, включите роль мятежника в настройках персонажа. Это ассистент или представитель класса D с правом на самоантагонизм.
-  - Здесь речь только о представителях класса D на стороне экипажа, которые появляются из лобби. Появившиеся через роль призрака представители класса D — свободные агенты.
+  - Assistant is a role intended for new players to learn how to play the game.
+  - Hijacking either of these roles to self antag will result in a server ban.
+  - If you want to freely self antag, enable insurgent in your character settings. It is Assistant/D-Class with self-antag rights.
+  - D-Class only refers to crew-aligned D-Class, which are those who spawn from the lobby. D-Class who spawn from the ghostrole are free agents.
 
 </Document>

@@ -1,25 +1,25 @@
 <Document>
-  # Родентия
+  # Rodentia
 
   <Box>
     <GuideEntityEmbed Entity="AppearanceRodentia" Caption=""/>
   </Box>
 
-  Родентия — гуманоиды, похожие на грызунов. Они находчивые и юркие, но хрупкие.
+  Rodentia are a race of humanoid beings resembling rodents. Resourceful, evasive, and fragile.
 
-  ## Преимущества
+  ## Benefits
 
-  - Удары когтями наносят немного режущего и ударного урона.
-  - Могут поместиться в вещмешок.
+  - Uses their claws to do some Slashing and Blunt damage.
+  - Can fit in duffelbags.
 
-  ## Особенности
+  ## Special
 
-  - Могут рыться в мусоросбросах и иногда находят там еду.
-  - Мельче представителей большинства других видов.
+  - Can Rummage in disposal chutes, which can sometimes dig up food.
+  - Smaller than most other species.
 
-  ## Недостатки
+  ## Drawbacks
 
-  - Получают на 15% больше ударного, режущего и колющего урона.
-  - Голод наступает на 33% быстрее.
+  - Takes 15% more Blunt, Slash, and Piercing damage.
+  - Gets hungry 33% faster.
 
 </Document>

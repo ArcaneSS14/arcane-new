@@ -1,53 +1,53 @@
 <Document>
-# Живопись
-На станции рисовать может каждый. Возьмите холст и инструменты для рисования, чтобы украсить коридоры своими картинами.
+# Painting
+Anyone on the station can paint. Grab a canvas and something to paint with, and make some art for the halls.
 
-## Принадлежности
+## Supplies
   <Box>
     <GuideEntityEmbed Entity="PaintCanvas"/>
     <GuideEntityEmbed Entity="PaintCanvasLandscape"/>
     <GuideEntityEmbed Entity="PaintCanvasSmall"/>
     <GuideEntityEmbed Entity="PaintEasel"/>
   </Box>
-Холсты бывают трёх форматов: квадратный, горизонтальный и маленький. Сделайте холст из деревянной доски и ткани или закажите ящик художественных принадлежностей в отделе снабжения. Мольберт собирается из четырёх деревянных досок. На него можно поставить холст и рисовать стоя.
+Canvases come in three sizes: square, landscape and small. Craft them from a wood plank and some cloth, or order the art supplies crate from cargo. An easel, built from 4 wood planks, holds a canvas so you can paint it standing up.
 
-## Инструменты для рисования
+## Painting tools
   <Box>
     <GuideEntityEmbed Entity="CrayonRed"/>
     <GuideEntityEmbed Entity="Paintbrush"/>
     <GuideEntityEmbed Entity="PaintCan"/>
     <GuideEntityEmbed Entity="PaintCanRed"/>
   </Box>
-Мелок рисует своим цветом. Можно также напечатать на автолате пустую банку для краски и наполнить её любой жидкостью.
+You can paint using crayons in their own colour, or print an empty paint can at an autolathe and fill it with any liquid.
 
-Палитра художника позволяет смешивать любые цвета и рисовать самыми крупными кистями. Ластик доступен только с палитрой. Получить её можно только в отделе снабжения.
+The artist's palette mixes any colour, has the biggest brushes, and is the only tool that can erase. You can only get one from cargo.
 
-## Окно рисования
-Откройте окно, применив инструмент для рисования к холсту или к мольберту с холстом. Чтобы просто посмотреть на холст, активируйте его в руке или на полу.
+## The painting window
+Use a painting tool on a canvas, or on an easel holding one, to open the window. To look at a canvas without painting, use it in your hand or activate it on the floor.
 
-В верхнем ряду левой панели выберите инструмент: кисть, ластик, линия, прямоугольник, эллипс или пипетка.
-Пипетка берёт цвет с холста и работает только с палитрой или радужным мелком. Стирать нарисованное можно только с палитрой.
+Pick a tool from the top row of the left panel: brush, eraser, line, rectangle, ellipse or colour picker.
+The colour picker copies a colour off the canvas, but can ONLY be used with the palette or rainbow crayon. Once again, only the palette can erase.
 
-Под панелью инструментов находятся четыре формы кисти (круглая, квадратная, распылитель и каллиграфическая) и ползунок размера. Максимальный размер зависит от инструмента в руке: 3 пикселя для мелков, 6 для банок с краской и 12 для палитры.
+Below the tools are four brush styles (round, square, spray and calligraphy) and a size slider. How big you can go depends on what you're holding. Crayons are limited to 3 pixels, paint cans 6 and the palette 12.
 
-Ctrl+Z или кнопка отмены отменяет ваше последнее действие.
-## Завершение работы и оформление
+Ctrl+Z or the undo button takes back your own recent drawing.
+## Finishing and framing
   <Box>
     <GuideEntityEmbed Entity="PaintingFrameWood"/>
     <GuideEntityEmbed Entity="PaintingFrameIron"/>
     <GuideEntityEmbed Entity="PaintingFrameGold"/>
     <GuideEntityEmbed Entity="PaintingFrameDiamond"/>
   </Box>
-Когда закончите, дайте картине название и нажмите [bold]Завершить и подписать[/bold]. После подписания картину изменить нельзя, так что убедитесь, что она готова.
+When you're done, give your painting a title and press [bold]Finish and sign[/bold]. A signed painting CAN NOT be changed, so make sure you're finished.
 
-Чтобы оформить подписанную картину, примените к ней раму. Рамы можно изготовить из дерева, стали, кости, латуни, серебра, золота или алмаза.
-У клоуна и мима в шкафчиках есть по особой раме. Каждая существует в единственном экземпляре, так что приберегите их для чего-нибудь особенного!
+Use a frame on a signed painting to frame it. Frames can be crafted from wood, steel, bones, brass, silver, gold or diamond.
+The clown and the mime each get a unique frame in their lockers, only one of them exists at a time so use them for something special!
 
-## Копии
+## Copies
   <Box>
     <GuideEntityEmbed Entity="Photocopier"/>
   </Box>
-Копировальный аппарат переносит картину на чистый холст того же размера. Поместите в аппарат готовую картину и чистый холст, затем включите его.
+A photocopier copies a painting onto a blank canvas of the same size. Put a finished and blank canvas in and activate it.
 
-Чтобы собрать копировальный аппарат, напечатайте его плату на принтере схем.
+To build one, print a photocopier machine board at a circuit imprinter.
 </Document>

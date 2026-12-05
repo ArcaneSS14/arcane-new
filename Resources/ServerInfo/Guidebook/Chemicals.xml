@@ -1,37 +1,37 @@
 <Document>
-# Химические вещества
+# Chemicals
 
-Химические вещества при попадании в организм могут вызывать множество эффектов. Одни встречаются в растениях, другие можно заказать у отдела снабжения или получить, смешав реагенты.
+Chemicals are a powerful tool that can cause a variety of effects when consumed. Some can be found in plants, purchased from cargo, or be synthesized through combination with other chemicals.
 
-Чтобы справляться с травмами и другими опасностями, полезно знать свойства разных веществ.
+Knowing different types of chemicals and their effects is important for being able to manage injury and danger.
 
-## Элементы
+## Elements
 <GuideReagentGroupEmbed Group="Elements"/>
 
-## Лекарства
+## Medicine
 <GuideReagentGroupEmbed Group="Medicine"/>
 
-## Наркотические вещества
+## Narcotics
 <GuideReagentGroupEmbed Group="Narcotics"/>
 
-## Пиротехника
+## Pyrotechnics
 <GuideReagentGroupEmbed Group="Pyrotechnic"/>
 
-## Токсины
+## Toxins
 <GuideReagentGroupEmbed Group="Toxins"/>
 
-## Пищевые реагенты
+## Foods
 <GuideReagentGroupEmbed Group="Foods"/>
 
-## Растительные реагенты
+## Botanical
 <GuideReagentGroupEmbed Group="Botanical"/>
 
-## Биологические реагенты
+## Biological
 <GuideReagentGroupEmbed Group="Biological"/>
 
-## Особые реагенты
+## Special
 <GuideReagentGroupEmbed Group="Special"/>
 
-## Прочие реагенты
+## Other
 <GuideReagentGroupEmbed Group="Unknown"/>
 </Document>

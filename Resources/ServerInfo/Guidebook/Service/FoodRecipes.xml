@@ -18,53 +18,53 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <Document>
 
-# Рецепты для микроволновки
+# Microwave Recipes
 
-Обновлённый сборник рецептов кулинарной службы Центрального командования НаноТрейзен для поваров на борту судов корпорации.
+This is the latest published version of NanoTrasen Central Command Kitchen de Cuisine's recipe collection for chefs upon NanoTrasen vessels to prepare.
 
-## Пицца
+## Pizza Pies
 <GuideMicrowaveGroupEmbed Group="Pizza"/>
 
-## Несладкие блюда
+## Savory Cooking
 <GuideMicrowaveGroupEmbed Group="Savory"/>
 
-## Хлеб
+## Breads
 <GuideMicrowaveGroupEmbed Group="Breads"/>
 
-## Завтраки
+## Breakfast Foods
 <GuideMicrowaveGroupEmbed Group="Breakfast"/>
 
-## Блюда для ниан
+## Moth Foods
 <GuideMicrowaveGroupEmbed Group="Moth"/>
 
-## Паста и лапша
+## Pastas & Noodles
 <GuideMicrowaveGroupEmbed Group="Pasta"/>
 
-## Выпечка и десерты
+## Pastries & Desserts
 <GuideMicrowaveGroupEmbed Group="Dessert"/>
 
-## Супы и рагу
+## Soups & Stews
 <GuideMicrowaveGroupEmbed Group="Soup"/>
 
-## Пироги и тарты
+## Pies & Tarts
 <GuideMicrowaveGroupEmbed Group="Pie"/>
 
-## Печенье и батончики
+## Bars & Cookies
 <GuideMicrowaveGroupEmbed Group="BarsAndCookies"/>
 
-## Торты
+## Cakes
 <GuideMicrowaveGroupEmbed Group="Cake"/>
 
-## Салаты
+## Salads
 <GuideMicrowaveGroupEmbed Group="Salad"/>
 
-## Лечебные блюда
+## Medicinal
 <GuideMicrowaveGroupEmbed Group="Medicinal"/>
 
-## Прочие рецепты
+## Other
 <GuideMicrowaveGroupEmbed Group="Other"/>
 
-## Секретные рецепты
+## Secret
 <GuideMicrowaveGroupEmbed Group="Secret"/>
 
 </Document>

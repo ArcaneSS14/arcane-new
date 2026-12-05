@@ -1,14 +1,14 @@
 <Document>
-  # Правила для отдельных ролей
-  Соблюдайте правила, относящиеся к вашей должности.
+  # Role Specific Rules
+  You only have to follow rules that apply to your job.
 
-  Это относится и к должностям, которые вы получили уже в раунде, например по назначению главы персонала или после переноса в киборга.
+  This includes if you get promoted to said job via HoP, borging, etc.
 
-  - [textlink="1. Киборги и ИИ" link="RuleS1"]
-  - [textlink="2. Пассажиры" link="RuleS2"]
-  - [textlink="3. Служба безопасности" link="RuleS3"]
-  - [textlink="4. Командование" link="RuleS4"]
-  - [textlink="5. Мятежники" link="RuleS5"]
-  - [textlink="6. Антагонисты" link="RuleS6"]
+  - [textlink="1. Cyborg / AI" link="RuleS1"]
+  - [textlink="2. Passenger" link="RuleS2"]
+  - [textlink="3. Security" link="RuleS3"]
+  - [textlink="4. Command" link="RuleS4"]
+  - [textlink="5. Insurgents" link="RuleS5"]
+  - [textlink="6. Antagonists" link="RuleS6"]
 
 </Document>

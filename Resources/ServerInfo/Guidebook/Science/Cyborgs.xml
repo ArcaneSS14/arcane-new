@@ -1,65 +1,65 @@
 
 <Document>
-  # Киборги
-  Киборгов создаёт [textlink="отдел робототехники" link="Robotics"] инженерного отдела для разных работ на станции. Киборги обязаны строго соблюдать [color=cyan]законы кремниевых[/color] и безоговорочно служить экипажу. [italic](В большинстве случаев.)[italic] <!-- Trauma - sci -> engi -->
+  # Cyborgs
+  Cyborgs are man-machine hybrids, purpose-built by the [textlink="robotics"  link="Robotics"] division of engineering for various duties across the station. Bound by strictly-followed [color=cyan]silicon laws[/color], they serve the crew unconditionally. [italic](Most of the time.)[italic] <!-- Trauma - sci -> engi -->
 
-  ## Базовые составляющие
+  ## Basic Components
   <Box>
-    <GuideEntityEmbed Entity="CyborgEndoskeleton" Caption="эндоскелет киборга"/>
-    <GuideEntityEmbed Entity="ExosuitFabricator" Caption="фабрикатор экзокостюмов"/>
+    <GuideEntityEmbed Entity="CyborgEndoskeleton" Caption="Cyborg Endoskeleton"/>
+    <GuideEntityEmbed Entity="ExosuitFabricator" Caption="Exosuit Fabricator"/>
   </Box>
-  Основа каждого киборга — эндоскелет, который можно изготовить на [color=#a4885c]фабрикаторе экзокостюмов[/color]. Следующий шаг сборки можно узнать, [color=#a4885c]осмотрев[/color] эндоскелет. После сборки модули добавляют новые инструменты, а улучшенные батареи увеличивают время работы.
+  All cyborgs are built on an endoskeleton, which can be crafted at an [color=#a4885c]Exosuit Fabricator[/color]. Further assembly steps can be followed by [color=#a4885c]examining[/color] the endoskeleton. Once built, further upgrades like additional tools and a longer battery life can be unlocked with modules or improved power cells.
 
-  Свежесобранному киборгу нужен [color=#a4885c]мозг[/color], способный управлять электронным телом. Есть два основных типа. Оба сохраняют возможность разговаривать без корпуса: при списании, замене или внеплановом демонтаже.
-  - [color=#a4885c]Мозго-машинный интерфейс[/color], или сокращенно ММИ, - это устройство, способное поддерживать связь между биологическим мозгом и электронными компонентами. Оно позволяет членам экипажа, пострадавшим в результате несчастных случаев на работе, продолжать служить своей команде еще долго после того, как их тела не станет.
-  - [color=#a4885c]Позитронный мозг[/color] - это полностью искусственный мозг, способный к спонтанной нейронной активности. Время, за которое синтетические нейроны образуют рабочий мозг, может сильно варьироваться, но это позволяет создавать боргов без необходимости извлекать мозг из члена экипажа.
+  Newly built cyborgs need a [color=#a4885c]brain[/color] able to interface with the electronic body. There are two main types, both of which are able to speak independently, should the chassis be decommissioned, exchanged, or otherwise suffer an unscheduled disassembly.
+  - The [color=#a4885c]Man-Machine Interface[/color] or MMI for short, is an apparatus able to facilitate communication between a biological brain and electronic components, enabling those suffering from major workplace accidents to continue serving their crew, long after their body is gone.
+  - The [color=#a4885c]Positronic Brain[/color] is an entirely artificial brain, capable of spontaneous neural activity. The time for the synthetic neurons to descramble can wildly vary, but they allow for the creation of cyborgs without having to extract a brain from a crew member.
   <Box>
-    <GuideEntityEmbed Entity="MMIFilled" Caption="мозго-машинный интерфейс"/>
-    <GuideEntityEmbed Entity="PositronicBrain" Caption="позитронный мозг"/>
+    <GuideEntityEmbed Entity="MMIFilled" Caption="Man-Machine Interface"/>
+    <GuideEntityEmbed Entity="PositronicBrain" Caption="Positronic Brain"/>
   </Box>
-  Оба вида мозгов можно изготовить, не прибегая к дополнительным исследованиям.
+  Both brains can be fabricated without requiring any additional research.
 
-  ## Типы киборгов
-  После сборки нужно выбрать специализацию корпуса. От неё зависят начальные и доступные дополнительные модули, а также [color=#a4885c]радиоканал отдела[/color]. У всех киборгов есть [color=#D381C9]научный[/color] и [color=green]общий[/color] радиоканалы и [color=#a4885c]полный доступ[/color].
+  ## Cyborg types
+  Once created, a cyborg needs to specialize its chassis to a duty on the station. This determines what modules it starts with, which additional modules can be installed, and what [color=#a4885c]departmental radio channel[/color] it has access to. All cyborgs have access to the [color=#D381C9]Science[/color] and [color=green]station-wide[/color] radio channels. All cyborg types have [color=#a4885c]all-access[/color].
   <Box>
-    <GuideEntityEmbed Entity="BorgChassisGeneric" Caption="универсальный"/>
-    <GuideEntityEmbed Entity="BorgChassisEngineer" Caption="инженерный"/>
-    <GuideEntityEmbed Entity="BorgChassisMining" Caption="утилизационный"/>
-    <GuideEntityEmbed Entity="BorgChassisJanitor" Caption="уборочный"/>
-    <GuideEntityEmbed Entity="BorgChassisService" Caption="сервисный"/>
-    <GuideEntityEmbed Entity="BorgChassisMedical" Caption="медицинский"/>
+    <GuideEntityEmbed Entity="BorgChassisGeneric" Caption="Generic"/>
+    <GuideEntityEmbed Entity="BorgChassisEngineer" Caption="Engineering"/>
+    <GuideEntityEmbed Entity="BorgChassisMining" Caption="Salvage"/>
+    <GuideEntityEmbed Entity="BorgChassisJanitor" Caption="Janitor"/>
+    <GuideEntityEmbed Entity="BorgChassisService" Caption="Service"/>
+    <GuideEntityEmbed Entity="BorgChassisMedical" Caption="Medical"/>
   </Box>
   <Box>
-    [italic]Примеры различных оболочек боргов[/italic]
+    [italic]Examples of various cyborg types[/italic]
   </Box>
-  Назначенную специализацию корпуса нельзя сменить. Для другой специализации придётся изготовить новый корпус. Мозг, батарею и модули [italic](если они совместимы с новым корпусом)[/italic] можно перенести.
+  Once a cyborg chassis has been specialized, it cannot be changed. To change types, a new chassis must be constructed. The brain, power cell, and any modules [italic](if they are compatible with the new chassis)[/italic] can be carried over from the old chassis if desired.
 
-  ## Модули
+  ## Modules
   <Box>
-    <GuideEntityEmbed Entity="BorgModuleTool" Caption="инструментальный модуль"/>
+    <GuideEntityEmbed Entity="BorgModuleTool" Caption="Tool Cyborg Module"/>
   </Box>
-  У киборгов нет рук, поэтому они не могут подбирать предметы как большинство персонажей. Инструменты им дают [color=#a4885c]модули[/color]. У каждой специализации свой начальный набор модулей. Дополнительные можно напечатать на [color=#a4885c]фабрикаторе экзокостюмов[/color] и установить после сборки.
+  Cyborgs do not have hands, and therefore cannot pick things up like most other players. Instead, their equipment is provided by various [color=#a4885c]modules[/color]. Every cyborg type starts with its own specific set of modules, but additional modules can be inserted as upgrades. These additional modules can be printed at the [color=#a4885c]Exosuit Fabricator[/color].
 
-  [color=#a4885c]Базовые[/color] модули подходят к любому корпусу. Они добавляют, например, лом, GPS и инструменты для работы с кабелями. [bold]В универсальный корпус можно установить до пяти дополнительных модулей.[/bold]
+  [color=#a4885c]Generic[/color] modules add versatility. They can be fitted into any chassis, granting useful tools such as crowbars, GPS, and the ability to interact with cables. [bold]The generic cyborg chassis can fit up to five additional modules.[/bold]
   <Box>
-    <GuideEntityEmbed Entity="BorgModuleCable" Caption="кабели"/>
-    <GuideEntityEmbed Entity="BorgModuleFireExtinguisher" Caption="огнетушитель"/>
+    <GuideEntityEmbed Entity="BorgModuleCable" Caption="Cable"/>
+    <GuideEntityEmbed Entity="BorgModuleFireExtinguisher" Caption="Fire Extinguisher"/>
   </Box>
   <Box>
-    [italic]Примеры базовых модулей[/italic]
+    [italic]Examples of generic modules[/italic]
   </Box>
 
-  [color=#a4885c]Специализированные[/color] модули позволяют, например, сканировать аномалии, возводить стены, реанимировать членов экипажа и убирать лужи космической смазки. Их цвет обычно соответствует отделу [italic](или профессии)[/italic]. Модули подходят только к корпусу своей специализации [italic](кроме [color=#D381C9]научных[/color], которые подходят к любому корпусу)[/italic]. [bold]Инженерный, уборочный, сервисный, медицинский и шахтёрский корпуса вмещают до трёх дополнительных модулей.[/bold]
+  For more specific needs, [color=#a4885c]specialized[/color] modules are available, granting capabilities like scanning anomalies, constructing walls, reviving crew mates, or cleaning a space lube spill. These modules are typically colored with the same palette as the department [italic](or occupation)[/italic] they relate to. These modules [italic](with exception to [color=#D381C9]science[/color] modules, which can fit any chassis,)[/italic] can only be fitted in their associated borg chassis. [bold]The specialized borg chassis, being the engineering, janitorial, service, medical, and mining chassis, can fit up to three additional modules.[/bold]
   <Box>
-    <GuideEntityEmbed Entity="BorgModuleAnomaly" Caption="аномалии"/>
-    <GuideEntityEmbed Entity="BorgModuleRCD" Caption="РСУ"/>
-    <GuideEntityEmbed Entity="BorgModuleMining" Caption="добыча"/>
-    <GuideEntityEmbed Entity="BorgModuleCleaning" Caption="уборка"/>
-    <GuideEntityEmbed Entity="BorgModuleService" Caption="сервисный"/>
-    <GuideEntityEmbed Entity="BorgModuleChemical" Caption="химия"/>
+    <GuideEntityEmbed Entity="BorgModuleAnomaly" Caption="Anomaly"/>
+    <GuideEntityEmbed Entity="BorgModuleRCD" Caption="RCD"/>
+    <GuideEntityEmbed Entity="BorgModuleMining" Caption="Mining"/>
+    <GuideEntityEmbed Entity="BorgModuleCleaning" Caption="Cleaning"/>
+    <GuideEntityEmbed Entity="BorgModuleService" Caption="Service"/>
+    <GuideEntityEmbed Entity="BorgModuleChemical" Caption="Chemical"/>
   </Box>
   <Box>
-    [italic]Примеры специализированных модулей. Обратите внимание на цвета корпуса и печатной платы.
+    [italic]Examples of specialized modules. Note the housing and circuit board colors.
   </Box>
-  Дополнительные модули с расширенными или новыми возможностями могут быть получены благодаря изучению учёными новых [textlink="технологий" link="Technologies"].
+  Additional modules with advanced or novel capabilities can be acquired through new [textlink="technologies"  link="Technologies"] researched by scientists.
 </Document>

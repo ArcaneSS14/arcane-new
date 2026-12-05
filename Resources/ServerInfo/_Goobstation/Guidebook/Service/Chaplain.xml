@@ -1,9 +1,9 @@
 <Document>
-# Священник
-Что-то в бескрайнем космосе заставляет людей молиться… Особенно если их выбросили туда без скафандра.
+# Chaplain
+There's something about the vast infinity of space that turns men to prayer... Especially if they get thrown into it without a space suit.
 
 
-В идеале вы бы проповедовали по рации очередную безумную религию, которую придумали на этот раунд. Но вашу станцию, скорее всего, уже захлестнула нечисть, и только у вас есть прямая связь с небесами, чтобы её остановить.
+As a chaplain, you would ideally proselytize whatever crazy religion you've made up for that round over your headset. However, your station is probably getting overrun by the occult and you're the only one with the holy hotline to shut them down.
 
   <Box>
     <GuideEntityEmbed Entity="ChaplainUndeterminedBible"/>
@@ -11,62 +11,62 @@
     <GuideEntityEmbed Entity="ArmamentsBeacon"/>
   </Box>
 
-## Религии
-Можете проповедовать любую известную вам современную религию или придумать свою! Главное, чтобы она не противоречила ценностям НаноТрейзен, иначе рискуете угодить в бриг.
+## Religions:
+You are free to propagate any present day religions you know of, or even invent one of your own! Just make sure it doesn't go against NanoTrasen and its values, or you may well end up in the brig.
 
-## Обязанности
+## Duties
 
-- Богослужения: читайте проповеди и пойте гимны.
-- Проповедь: большинство членов экипажа — безбожные язычники. Покажите им, что бог их любит.
-- Погребальные обряды: служба безопасности или медотдел могут попросить кремировать кого-то… или что-то. Заранее освоитесь в часовне, чтобы не задерживать дело!
-- Расследование сверхъестественного: экипаж обычно не знает, чем опасна нечисть. Следите за всем подозрительным.
-- Разрешение на магию: своей обычной печатью вы можете разрешить членам экипажа практиковать магию в меру их способностей. Но помните: [color=red]вы не можете разрешать преступления с применением магии. По закону [color=purple]магическая контрабанда[/color] остаётся контрабандой.[/color]
+- Church Services: Give sermons and sing hymns.
+- Proselytizing: Most crew members are godless heathens, show them god's love.
+- Burial Services: Security or Medical may require someone, or something... to be cremated, familiarise yourself with your Chapel so you can make things quick!
+- Metaphysical Investigation: Most crew aren't aware of the threats posed by the unholy, be on the look out for anything suspicious.
+- Magic Approval: With the power vested in your regular stamp, you can give your fellow crewmembers permission to practice magic as much they are able. Beware though, [color=red]you can't permit magic-based crime, the law will always recognize [color=purple]magical contraband[/color] as contraband.[/color]
 
-## Сверхъестественные угрозы
-Вы первым встаёте на защиту от сверхъестественного. Нечисть может напасть в любой момент, так что готовьтесь к священной войне. А может и не напасть, так что готовьтесь и к разочарованию.
+## Metaphysical Threats
+As Chaplain you are the first line of defense against metaphysical threats. They could strike at any moment, so be ready for the holy war to come to town. They could also not strike at all, so be ready to be disappointed too.
 
-### Нуль-жезл
-Нуль-жезл — ваше главное оружие против магии. Пока вы держите его в руках, он блокирует любые магические атаки. Ударьте им нечисть, чтобы поразить её святой силой!
+### Null Rod
+Your Null Rod is your main arm against any magical threat, with the ability to block all magical offense as long as you're holding it. Whacking an unholy entity with a Null Rod will smite them with holy force!
 
-Положите нуль-жезл на алтарь, чтобы превратить его в орудие по духу вашей веры.
+The Null Rod can be transformed into a themed tool by placing it onto an altar.
 
-### Священное писание
-Блюспейс-маяк позволяет выбрать священное писание по вкусу. Какая именно книга у вас будет, на способности не влияет. А вот если вообще ничего не выбрать, это [italic]повлияет[/italic].
+### Holy Scripture
+Using your bluespace scripture beacon, you can select a holy scripture of your choosing. Which one you pick will not affect your abilities. Not picking one [italic]will[/italic] affect your abilities.
 
-Прикосновение писанием исцеляет живых, а удар им ошеломляет нечисть. Оно освящает воду, обращает кровь в вино и позволяет освящать тела усопших. Вот уж воистину универсальный инструмент любимого чада вашего бога.
+The scriptures can heal a living being if you touch it to them, they can daze an unholy entity if you whack them with it, they can turn water into holy water and blood into wine, and you can use them to consecrate corpses. Truly the omnitool of your god's favorite child.
 
-### Свечи духов
-Чтобы сделать свечу духов, поставьте обычную свечу на череп. Такие свечи полезны против невидимых духов, например фантомов.
+### Spirit Candles
+You can craft a spirit candle by putting a candle on a skull. Spirit Candles are useful against invisible spirits like Wraith.
 
-Зажжённая свеча обнаруживает злых духов в области 12×12 клеток. У неё также есть особое действие при использовании в руке.
-Если использовать свечу, [bold]когда злой дух находится внутри (!!) области 12×12 клеток[/bold], он обретёт телесную форму.
+When they are ignited, they create a 12x12 tile area that reveals evil spirits. It also has a special function when you use it in-hand.
+By using it [bold]when an evil spirit is within(!!) your 12x12 area[/bold], it will make them corporeal.
 
-В каждой свече по два заряда; [bold]заряд тратится, только если удалось обнаружить злого духа[/bold].
+It has 2 charges per spirit candle, and [bold]it only consumes a charge when you reveal the evil spirit[/bold].
 
-Когда свеча догорит, останется череп, на котором можно поставить новую.
+It drops the skull once the candle has melted, so you can craft another one.
 
-### Святая вода
-Освятите ёмкость с водой с помощью писания, чтобы получить святую воду. В отличие от обычной воды, она поджигает нечисть. Это помогает не только дать отпор противнику, но и выяснить, кто или что относится к нечисти.
+### Holy Water
+By blessing a container of water with your scripture, you can turn it to holy water. Holy water, unlike regular water, lights unholy beings on fire. Not only is this good for putting the pressure on adversaries, but it's good for figuring out who or what counts as unholy.
 
-По секрету: огнетушитель можно опустошить и заправить любым реагентом, в том числе святой водой. Дальше сами решайте, что с этим делать.
+Secretly, fire extinguishers can be emptied out and refilled with any reagent, including holy water. Do with this information as you will.
 
-[color=red]Если применить чрезмерную силу, не убедившись, что перед вами сверхъестественная угроза, можно нажить неприятности с законом. Действуйте осторожно и сначала всё проверьте.[/color]
+[color=red]Use of excessive force against targets which you cannot confirm are metaphysical threats may land you in trouble with the law, use caution and investigate carefully.[/color]
 
-## Зачарование
-У священника полно возможностей для зачарования. Это скорее развлечение, чем обязанность. Благодаря знанию магии вы можете получить [bold]случайные магические чернила[/bold], соединив обычный флакон с зачарованным катализатором, например осколками демонической души или святым пеплом.
+## Enchanting
+As a chaplain, you get ample opportunity to perform enchantment. It's a fun side activity than an actual duty. With your inherent magical literacy, you can craft [bold]random magic ink[/bold] by combining an ordinary bottle with an enchanted catalyst, including demonic soul fragments and holy ashes.
 
-Подробнее о том, как применять магические чернила, читайте в разделе [textlink="Зачарование" link="Enchanting"/].
+See the dedicated [textlink="Enchanting guidebook entry" link="Enchanting"/] for a comprehensive guide on how to put magic ink to use.
 
-Зачарование поможет вам подготовиться к следующей битве, улучшить экипировку товарищей или просто сотворить супертаракана забавы ради. Экспериментируйте!
+Enchanting can be used to power yourself up for your next battle, or to improve the equipment of your fellow crewmembers, or even just to screw around and create a super roach. It's a sandbox of magical enhancements!
 
-### Как получить святой пепел
-Большинство тел гуманоидов можно освятить, но есть и дополнительные условия. Проверьте с помощью Библии, подходит ли тело для обряда.
+### Obtaining Holy Ash
+Most humanoid corpses can be consecrated, but there may be extra criteria that you don't know about, so use your bible to check if the corpse is able to be consecrated.
 
-Чтобы завершить обряд, забальзамируйте тело, введя больше 10 ед. формальдегида. Со временем он расходуется, поэтому вводите с запасом.
+To complete a consecration you must embalm the corpse by injecting more than 10u of formaldehyde. The formaldehyde will be used up over time, so aim for a number above 10.
 
-Совет: если формальдегид кончился, попросите у химиков ещё или закажите принадлежности для морга в отделе снабжения.
+Tip: If you run out of formaldehyde, try asking chemists for a refill, or asking cargo for morgue supplies.
 
-После обряда тело засияет святым светом. Сожгите его в крематории, чтобы получить святой пепел и сделать из него магические чернила.
+Once complete, the corpse will sparkle with holy light, and can then be burnt up in the crematorium to obtain holy ash, with which you can craft a magic ink.
 
 
 </Document>

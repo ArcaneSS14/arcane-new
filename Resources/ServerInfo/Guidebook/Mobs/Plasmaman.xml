@@ -1,74 +1,74 @@
 <Document>
-  # Плазмамены
+  # Plasmamen
 
   <Box>
     <GuideEntityEmbed Entity="MobPlasmaman" Caption=""/>
   </Box>
 
-  Плазмамены дышат плазмой. Вдыхать кислород для них крайне опасно.
-  При контакте с кислородом их тело загорается.
+  They breathe plasma, and oxygen is highly toxic to them when inhaled.
+  Being exposed to oxygen sets them on fire.
 
-  Чтобы не загореться, они носят герметичный защитный комплект: костюм в слоте комбинезона и шлем, [bold]пригодный для космоса[/bold].
-  Обычные костюмы для выхода в открытый космос, вакуумные костюмы и скафандры тоже изолируют их от кислорода.
+  To prevent ignition, they wear sealed suits made up of an envirosuit (in the jumpsuit slot) and a [bold]spaceworthy[/bold] envirosuit helmet.
+  Other suits like EVA suits, vacsuits, and hardsuits will also seal them from oxygen exposure.
 
-  Они не испытывают голода и жажды.
-  У них нет крови, поэтому истечь кровью они не могут.
+  They don't experience hunger nor thirst.
+  They don't have blood and cannot bleed out.
 
-  Их тело состоит из костей. Молоко поднимает им настроение и постепенно лечит механические травмы и повреждения от жара, электричества и едких веществ.
-  Плазма сильнее поднимает настроение и быстрее лечит все виды урона, кроме клеточного.
+  Due to their skeleton body, they can consume Milk to gain a positive moodlet and slowly heal Brute, Heat, Shock, and Caustic damage.
+  They can also consume Plasma to gain a bigger positive moodlet and heal every damage type faster, except for Cellular damage.
 
   <Box>
     <GuideEntityEmbed Entity="DrinkCartonMilk" />
     <GuideEntityEmbed Entity="SheetPlasma1" />
   </Box>
 
-  При ударе кулаком плазменная пыль на руках воспламеняется и наносит цели [color=orange]5 урона жаром[/color] и [color=red]2,25 дробящего урона[/color]. Сам плазмамен при каждом попадании получает [color=orange]1 урона жаром[/color] по рукам.
+  They infuse their fists with plasma dust that combusts when they punch, dealing [color=orange]5 Heat[/color] and [color=red]2.25 Blunt[/color] damage. However, each successful punch deals [color=orange]1 Heat[/color] damage to their hands.
 
-  Плазмамены с чертами [bold]«Когти»[/bold], [bold]«Птичьи когти»[/bold] или [bold]«Удаление природного оружия»[/bold] наносят меньше урона без оружия, зато их удары не ранят их самих.
+  Plasmamen with the traits [bold]Claws[/bold], [bold]Talons[/bold] or [bold]Natural Weapons Removal[/bold] have less unarmed damage but don't take self-damage from unarmed attacks.
 
-  Они получают [color=#1e90ff]на 25% меньше колющего урона, на 20% меньше урона от ядов и на 15% меньше режущего урона[/color],
-  [color=#8658fc]невосприимчивы к радиации и холоду[/color],
-  но получают [color=#ffa500]на 50% больше дробящего урона и урона от жара[/color].
+  They take [color=#1e90ff]25% less Piercing, 20% less Poison, and 15% less Slash damage[/color],
+  and are [color=#8658fc]immune to Radiation and Cold damage[/color],
+  but take [color=#ffa500]50% more Blunt and 50% more Heat damage[/color].
 
-  Благодаря [color=#8658fc]невосприимчивости к холоду[/color] им не нужна зимняя куртка даже при низких температурах.
+  Due to their [color=#8658fc]Cold immunity[/color], they can live in cold environments without the need of a winter coat.
 
-  Плотность их тела немного ниже средней. Плазмамена легче толкнуть или поднять, его легче сносит потоком воздуха при разгерметизации, а ему самому труднее тащить тяжёлые предметы.
+  They have a slightly lower density than the average species. This results in weaknesses such as but not limited to: being slightly more vulnerable to being shoved, picked up, and thrown by Space Wind, and having a harder time pulling heavy objects.
 
-  ## Снаряжение
+  ## Equipment
   <Box>
-    <GuideEntityEmbed Entity="ClothingUniformEnvirosuit" Caption="защитный костюм"/>
-    <GuideEntityEmbed Entity="ClothingHeadEnvirohelm" Caption="герметичный шлем"/>
+    <GuideEntityEmbed Entity="ClothingUniformEnvirosuit" Caption="envirosuit"/>
+    <GuideEntityEmbed Entity="ClothingHeadEnvirohelm" Caption="envirosuit helmet"/>
     <GuideEntityEmbed Entity="DoubleEmergencyPlasmaTankFilled" />
   </Box>
 
-  Каждый плазмамен начинает смену с защитным костюмом, герметичным шлемом и дыхательным баллоном с плазмой.
+  All Plasmamen start with an envirosuit, an envirosuit helmet, and a plasma internals tank.
 
-  В костюм встроено [color=#1e90ff]устройство самотушения[/color] с ограниченным числом зарядов. Его можно включить, если плазмамен горит
-  и на нём надет шлем. Между применениями устройству нужно время на перезарядку.
+  Their envirosuits contain a [color=#1e90ff]self-extinguisher[/color] with limited charges, which they can activate when they are on fire
+  and wearing their envirosuit helmet. The self-extinguisher needs to recharge between uses.
 
   <Box HorizontalAlignment="Stretch">
-    Сменные картриджи для системы самотушения можно купить в разделе [bold]«Снаряжение»[/bold] или распечатать на медицинском фабрикаторе после исследования.
-    Сменный картридж позволяет сразу использовать систему снова, не дожидаясь перезарядки.
+    Cartridge refills of the envirosuit's self-extinguisher can be bought in [bold]Loadouts[/bold], or printed at the medical techfab after research.
+    A refill makes a recharging self-extinguisher immediately usable again.
     <GuideEntityEmbed Entity="EnvirosuitExtinguisherRefill" />
   </Box>
 
-  Шлемы [bold]пригодны для космоса[/bold] и защищают глаза при сварке. Подсветка визора работает как фонарь и питается от установленной батареи.
-  Чтобы есть или пить, шлем нужно снять.
+  Their envirosuit helmets are [bold]spaceworthy[/bold] and provide welding protection. The helmet's visor can be lit up like a flashlight, using the inserted power cell as a battery.
+  They cannot eat nor drink without taking off their envirosuit helmet.
 
-  Дыхательного баллона хватает примерно на час. После этого его нужно заменить или заправить.
+  The plasma internals tank lasts roughly an hour before needing to be replaced or refilled.
 
-  ## Медицинская помощь
+  ## Medical Treatment
   <Box>
     <GuideEntityEmbed Entity="StasisBed" />
   </Box>
 
-  Перед операцией защитный костюм придётся снять. В атмосфере с кислородом это опасно.
+  Before performing surgery on a Plasmaman, their envirosuit needs to be unequipped first, which is disastrous in an oxygenated environment.
 
-  Чтобы избежать возгорания, сначала пристегните плазмамена к [bold]стазисной койке[/bold], а затем снимите с него костюм.
-  На койке он не загорится во время операции.
+  To get around this, the Plasmaman can be buckled to a [bold]stasis bed[/bold] before removing their envirosuit
+  to prevent them from self-igniting throughout the surgical procedure.
 
   <Box HorizontalAlignment="Stretch">
-    Шлем не позволяет принимать таблетки, но вводить препараты шприцем можно прямо через костюм.
+    Their envirosuit helmets prevents them from eating pills, but their envirosuits allow chemicals to be injected through them.
     <GuideEntityEmbed Entity="Syringe" Caption=""/>
   </Box>
 

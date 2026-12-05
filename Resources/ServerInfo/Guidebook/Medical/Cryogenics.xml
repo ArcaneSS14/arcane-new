@@ -12,20 +12,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-# Криогеника
-Криогенная установка может показаться сложной. Рассмотрим схему и разберёмся, за что отвечает каждый элемент.
+# Cryogenics
+Cryogenics can be a bit daunting to understand, but hopefully, quick run through of this diagram, you'll learn how to work it! So, let's go over what each part does:
 
-- Ввод воздуха. Воздух поступает из распределительной сети или баллона. Он нужен пациенту для дыхания, а охладителю есть что охлаждать.
-- Газовый насос. Ограничивает давление в сети, чтобы не навредить пациенту.
-- Охладитель. Охлаждает воздух и пациента, чтобы подействовал криоксадон.
-- Газовые фильтры. Удаляют из контура отработанные газы: углекислый газ и закись азота.
-- Вывод воздуха. Отработанные газы поступают в канистру или в сеть отходов.
+- Air in: Air comes in here through the distro or an air tank, giving those inside something to breathe, and the freezer something to chill.
+- Gas pump: Limits the network pressure, so those in the tube aren't crushed.
+- Freezer: Chills the air, and by extension, patients in the tube, so Cryoxadone can activate.
+- Gas filters: Removes waste gas (Carbon Dioxide and Nitrous Oxide) from the loop.
+- Air out: Waste gasses go here, either into a storage tank, or into the waste network.
 <Box>
 <GuideEntityEmbed Entity="GasPipeBend" Rotation="90"/>
 <GuideEntityEmbed Entity="GasPipeStraight" Rotation="90"/>
 <GuideEntityEmbed Entity="GasPipeStraight" Rotation="90"/>
 <GuideEntityEmbed Entity="GasPipeBend" Rotation="0"/>
-<GuideEntityEmbed Entity="CryoPod" Caption="криокапсула" Rotation="0"/>
+<GuideEntityEmbed Entity="CryoPod" Caption="cryo pod" Rotation="0"/>
 <GuideEntityEmbed Entity="GasThermoMachineFreezerEnabled" Rotation="0"/>
 </Box>
 <Box>
@@ -37,26 +37,26 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <GuideEntityEmbed Entity="GasPipeTJunction" Rotation="270"/>
 </Box>
 <Box>
-<GuideEntityEmbed Entity="GasPort" Caption="вывод воздуха" Rotation="90"/>
+<GuideEntityEmbed Entity="GasPort" Caption="air out" Rotation="90"/>
 <GuideEntityEmbed Entity="GasPipeTJunction" Rotation="180"/>
 <GuideEntityEmbed Entity="GasPipeBend" Rotation="270"/>
-<GuideEntityEmbed Entity="GasPort" Caption="ввод воздуха" Rotation="90"/>
+<GuideEntityEmbed Entity="GasPort" Caption="air in" Rotation="90"/>
 <GuideEntityEmbed Entity="GasPressurePump" Rotation="90"/>
 <GuideEntityEmbed Entity="GasPipeBend" Rotation="270"/>
 </Box>
 
-На разных станциях схема может отличаться, но принцип работы тот же.
+Not every network will look like this, but hopefully, it's enough to give you the basic gist of how it's functioning.
 
-Зимняя одежда и скафандры снижают эффективность криотерапии, а иногда и вовсе не дают ей подействовать. Снимайте с пациента одежду, защищающую от холода, прежде чем поместить его в капсулу.
+An important thing to note, winter clothing (and hardsuits) will make cryogenic treatment less, or completely ineffective. Be sure to remove cold preventative clothing before placing people in the pod.
 
-## Как пользоваться капсулой
-  Когда установка будет готова, понадобятся криогенные препараты из списка ниже. Вставьте мензурку с лекарством прямо в капсулу. Препараты начинают лечить, только когда пациент охладится до нужной температуры, поэтому с установкой мензурки можно немного подождать.
+## Using the Pod
+  Once things have been set up, you're going to require cryogenic medications (all listed below). They each provide healing when a patient is chilled, and should be loaded into the pod directly with a beaker. Do note, patients won't begin to heal until they've chilled to the appropriate temperature, it may be worthwhile to wait a bit before placing a beaker inside.
 
-## Дополнительные сведения
+## Additional Information:
 
-  Стандартная настройка насоса — 100,325 кПа. Иногда давление увеличивают, чтобы ускорить лечение. Большинство препаратов действует при температуре ниже 213 К, а оппорозидон — ниже 150 К. Для быстрого охлаждения охладитель обычно выставляют на 100 К.
+  The standard pressure for a gas pump is 100.325 kpa, and sometimes increased for faster results. A majority of cryogenics medicines work at under 213K (150K for Opporozidone), but it is standard practice to set the freezer to 100K for faster freezing.
 
-  Капсула подаёт каждый реагент из мензурки отдельно, небольшими равномерными дозами. Так лекарства действуют вдвое эффективнее, чем при обычной инъекции или приёме внутрь.
+  Cryo pods separate out each reagent from the beaker in the pod, injecting a small, steady amount of each into the patient.  This allows for medicine to be administered twice as efficiently than with injection or oral administration.
 
 <GuideReagentEmbed Reagent="Aloxadone"/>
 <GuideReagentEmbed Reagent="Arcryox"/>

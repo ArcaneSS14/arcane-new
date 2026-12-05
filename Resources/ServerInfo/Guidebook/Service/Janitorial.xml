@@ -9,11 +9,11 @@ SPDX-License-Identifier: MIT
 -->
 
 <Document>
-# Уборщик
+# Janitorial
 
-Вы следите за чистотой. Работа порой тяжёлая, но кто-то должен её делать. Здесь описаны инструменты уборщика и порядок работы с ними.
+You keep things clean, it's a rough job sometimes, but someone's gotta do it. This will walk you through the tools of the trade, and how they're used.
 
-## Основной инвентарь
+## Basic Equipment
 <Box>
 <GuideEntityEmbed Entity="MopItem"/>
 <GuideEntityEmbed Entity="JanitorialTrolley"/>
@@ -28,54 +28,54 @@ SPDX-License-Identifier: MIT
 <GuideEntityEmbed Entity="Mousetrap"/>
 </Box>
 
-## Дополнительный инвентарь
+## Additional Equipment
 <Box>
 <GuideEntityEmbed Entity="WetFloorSign"/>
-<GuideEntityEmbed Entity="Holoprojector" Caption="голопроектор знаков"/>
+<GuideEntityEmbed Entity="Holoprojector" Caption="holosign projector"/>
 <GuideEntityEmbed Entity="LightReplacer"/>
 <GuideEntityEmbed Entity="WireBrush"/>
 </Box>
 <Box>
-<GuideEntityEmbed Entity="AdvMopItem" Caption="Улучшенная швабра, спросите в РнД"/>
+<GuideEntityEmbed Entity="AdvMopItem" Caption="Advanced mop, ask in R&D"/>
 </Box>
 
-## Набор и слив жидкости
+## Fluid Acquisition and Disposal
 <Box>
 <GuideEntityEmbed Entity="WaterTankFull"/>
 <GuideEntityEmbed Entity="Sink"/>
 <GuideEntityEmbed Entity="FloorDrain"/>
 </Box>
 
-## Как навести порядок
-Перейдём к делу. Для обычной уборки хватит швабры, мусорного пакета, космического очистителя и одного из трёх видов вёдер.
+## Tidying up.
+Now, onto the (figurative) meat and potatoes. We're here to clean, right? Lets keep it simple. The main tools you'll be putting to use are the trusty mop, a trash bag, space cleaner, and one of the three different buckets.
 
-Мытьё пола: наполните тележку водой и найдите лужу. Намочите швабру и вытрите её. Оставшаяся вода вскоре высохнет. Не забудьте расставить таблички «Мокрый пол»!
-- Чтобы слить жидкость, перетащите тележку курсором на слив в полу. Так выйдет всё её содержимое. Сливы обычно есть в медотделе, в кухонной морозилке и, конечно, в каморке уборщика.
+Mopping: Fill your cart up with water, then, find some puddles! Wet your mop, and wipe them up, the resulting water puddle will dry after a short time. Don't forget the wet floor signs!
+- To drain your cart, drag it (with your cursor) onto a floor drain. This will dump all the fluids inside! Floor drains can usually be found somewhere in medical, the kitchen freezer, and of course, the janitor closet.
 
-Мусор: складывайте его в пакет. С пакетом в руке можно щёлкнуть рядом с мусором, чтобы подобрать всё вокруг, или щёлкать по предметам по одному. Примените пакет к мусоросбросу, чтобы опустошить его.
-- Часть мусора может пригодиться снабжению. Иногда стоит спросить, нужно ли им что-нибудь.
+Trash: Place it in the bag directly, or hold it in your hand. Click -near- trash to scoop -all- nearby junk up, or click on each piece individually. Using the bag on a disposal will empty it.
+- Cargo might want some of your trash, it might be worthwhile to check in from time to time!
 
-Космический очиститель: этот чудо-спрей стирает граффити, а при необходимости помогает убрать и лужи.
-- Если очиститель закончился, попросите ещё у химиков.
+Space Cleaner: This miracle spray can do two things, clean graffiti, and in a pinch, clean up puddles!
+- You might be able to get more of this from chemistry.
 
-Заменитель ламп: наведите на разбитую лампу и щёлкните!
-- Замените достаточно разбитых ламп и получите одну бесплатно.
+Light Replacer: Just point at broken bulbs and click!
+- Replace enough broken ones, get a bulb for free!
 
-Связка ключей уборщика: сотни надёжных ключей на одном кольце. Если бы ещё вспомнить, какой к чему подходит...
-- В начале раунда связка получает случайные уровни доступа. Может открывать снабжение, может медотдел, заранее не угадаешь.
+Janitorial Keyring: Your trusty keys, hundreds of them on a single ring. If only you could remember which goes where...
+- At the start of the round, the keyring will spawn with a few randomized access levels. It could open cargo, it could open medical, who knows?
 
-## Следы и разводы
-Убирать [italic]каждый[/italic] след, оставленный неугомонными врачами, утомительно.
-Придётся немного потрудиться!
+## Dealing with footprints and trails.
+It gets a little tedious cleaning [italic]every[/italic] little footprint left behind by those pesky doctors.
+The solution? A little bit of elbow grease!
 
-Есть два способа:
-- Примените швабру к полу рядом со следами, чтобы убрать их и разводы вокруг. [bold]Это небыстро, зато швабра не загрязняется.[/bold]
-- Можно использовать мыло или влажную тряпку, но они справляются хуже.
+There's two ways of going about this:
+- Using a mop on the floor near footprints will scrub the area of footprints and trails. [bold]Although slow, this has the benefit of not gunking up your mop.[/bold]
+- You can use a bar of soap or a damp rag for the same effect, albeit worse.
 
-## Дополнительные обязанности
-Хороший уборщик всегда найдёт работу, а инструментов хватает. Меняйте разбитые лампы, помогайте шеф-повару бороться с мышами, а если очень хочется помочь экипажу — пополняйте торговые автоматы и аварийные шкафы.
+## Extra Duties
+A good janitor is always on the lookout for a bit more to do, and there are plenty of tools at your disposal. Keep an eye out for broken lights, help the chef take care of mice in the kitchen, and if you're feeling -really- generous, try to restock the vending machines and emergency closets around the station!
 
-## Дополнительные сведения
+##Additional Information:
 <GuideReagentEmbed Reagent="SpaceCleaner"/>
 <GuideReagentEmbed Reagent="Ammonia"/>
 

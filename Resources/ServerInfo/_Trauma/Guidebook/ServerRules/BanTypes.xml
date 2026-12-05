@@ -1,14 +1,14 @@
 <Document>
-  # Виды блокировок
+  # Ban Types
 
   <!-- TODO: appeal info -->
 
-  ## Запрет на роль
-  Этот запрет также называют «баном профессии». Он не даёт начать раунд или присоединиться к нему позже на одной или нескольких должностях либо ролях. Такие запреты часто выдают за проблемное поведение в конкретном отделе или за грубую некомпетентность на важной должности, например главы отдела. Запрет технически не мешает перейти на эту должность во время раунда или выполнять её обязанности, но это считается обходом блокировки.
+  ## Role Ban
+  Also called a "job ban", this ban prevents your character from joining or late-joining a round as one or more jobs or roles. These are often used in response to problematic behavior in particular departments or address gross inexperience in important roles such as heads of staff. These bans do not mechanically prevent you from switching to the role during a round or acting as that role, but doing so is considered ban evasion.
 
-  ## Запрет на роль антагониста
-  Такой запрет не даёт играть за определённый вид антагониста. Его могут выдать, например, антагонистам, которые вместо выполнения своей роли помогают экипажу.
+  ## Antag Ban
+  This ban prevents you from playing a type of antagonist. These may be given to e.g. friendly antags.
 
-  ## Блокировка на сервере
-  Этот запрет не даёт подключиться к Trauma Station.
+  ## Game Ban
+  Also called a "server ban", this ban prevents you from connecting to Trauma Station.
 </Document>

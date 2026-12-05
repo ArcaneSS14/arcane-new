@@ -1,24 +1,24 @@
 <Document>
-# Навыки
+# Skills
 
-У сложных существ навыки есть от природы. Они хранятся в мозге.
+Skills are a thing innate to non-simple mobs. They're stored on the brain.
 
-Навыки определяют разные свойства персонажа: например, насколько он вынослив или как хорошо изготавливает предметы. Навыки делятся на шесть категорий:
+Skills determine several aspects of your character, such as innate toughness or quality crafting. Skills can be broken down into six distinct categories:
 
 <GuideKnowledgeMasteryEmbed/>
 
-Чтобы развить своего персонажа, при его создании можно купить навыки на вкладке «Навыки».
+You can buy skills at character creation, found under the skills tab, to improve your character.
 
-Навыки можно развивать и в игре: выполняя соответствующие действия, вы получаете опыт. Когда его накопится достаточно, игра автоматически сделает бросок на повышение уровня.
+It goes without saying, but skills can also be improved. If you practice what that skill does, you will gain experience in that skill. When you get enough, the game will automatically roll a new level.
 
-Разные уровни мастерства дают свои преимущества и недостатки. Пробуйте разные варианты и выбирайте подходящий.
+Different masteries unlocks different benefits and maluses to gameplay. Experiment and see what works.
 
-Есть и чипы навыков:
+There are also skill chips:
 
 <Box>
   <GuideEntityEmbed Entity="SkillChipPassenger"/>
 </Box>
 
-У каждой профессии есть свой чип, который даёт навыки, нужные для этой работы. Вживить или удалить чип можно хирургическим путём.
+Every job has one and they provide job specific skills. They can be inserted or removed from the body through surgery.
 
 </Document>

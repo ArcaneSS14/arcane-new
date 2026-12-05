@@ -1,8 +1,8 @@
 <Document>
-  # Трикстер
+  # Trickster
   <Box>
     <GuideEntityEmbed Entity="MobWraithTrickster" Caption=""/>
-  </Box> «Величайшая хитрость дьявола — убедить мир, что его не существует».
+  </Box> "The greatest trick the devil ever pulled was convincing the world he didn't exist."
 
-  [textlink="Назад к эволюциям призрака" link="Wraiths"]
+  [textlink="Back to Wraith Evolutions" link="Wraiths"]
 </Document>

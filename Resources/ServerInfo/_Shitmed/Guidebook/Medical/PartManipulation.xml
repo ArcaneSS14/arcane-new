@@ -8,38 +8,38 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Операции на частях тела
-  Так можно превратить таярана в человека или, если вам особенно хочется жестокости, наоборот.
+  # Part Manipulation
+  This is how you will turn Tajaran into humans, or vice versa if you're feeling particularly cruel.
 
-  ## Анатомия
-  Обычно у тела 11 основных частей:
+  ## Anatomy
+  Normally a body has 11 main parts. Those being:
 
   <Box>
-<GuideEntityEmbed Entity="OrganHumanHead" Caption="голова"/>
+<GuideEntityEmbed Entity="OrganHumanHead" Caption="head"/>
 </Box>
 <Box>
-<GuideEntityEmbed Entity="OrganHumanHandRight" Caption="правая кисть"/>
-<GuideEntityEmbed Entity="OrganHumanArmRight" Caption="правая рука"/>
-<GuideEntityEmbed Entity="OrganHumanTorso" Caption="торс"/>
-<GuideEntityEmbed Entity="OrganHumanArmLeft" Caption="левая рука"/>
-<GuideEntityEmbed Entity="OrganHumanHandLeft" Caption="левая кисть"/>
+<GuideEntityEmbed Entity="OrganHumanHandRight" Caption="right hand"/>
+<GuideEntityEmbed Entity="OrganHumanArmRight" Caption="right arm"/>
+<GuideEntityEmbed Entity="OrganHumanTorso" Caption="torso"/>
+<GuideEntityEmbed Entity="OrganHumanArmLeft" Caption="left arm"/>
+<GuideEntityEmbed Entity="OrganHumanHandLeft" Caption="left hand"/>
 </Box>
 <Box>
-<GuideEntityEmbed Entity="OrganHumanFootRight" Caption="правая стопа"/>
-<GuideEntityEmbed Entity="OrganHumanLegRight" Caption="правая нога"/>
-<GuideEntityEmbed Entity="OrganHumanLegLeft" Caption="левая нога"/>
-<GuideEntityEmbed Entity="OrganHumanFootLeft" Caption="левая стопа"/>
+<GuideEntityEmbed Entity="OrganHumanFootRight" Caption="right foot"/>
+<GuideEntityEmbed Entity="OrganHumanLegRight" Caption="right leg"/>
+<GuideEntityEmbed Entity="OrganHumanLegLeft" Caption="left leg"/>
+<GuideEntityEmbed Entity="OrganHumanFootLeft" Caption="left foot"/>
 </Box>
 
-Это общий перечень: у некоторых видов частей тела больше или меньше, например из-за хвостов, крыльев или дополнительных конечностей.
-Чтобы отделить конечность, выберите на ней операцию «Удаление части тела». Она отделит конечность без дополнительного вреда для пациента.
+Certain species might have more or less parts, such as tails, wings, or extra limbs, but this is the rough outline of what you'll see.
+To detach a limb, you'll need to apply the Remove Part surgery on it, which will then remove it without harming the patient.
 
-Чтобы присоединить конечность, выберите операцию «Прикрепление части тела» на нужном участке.
-Кисти прикрепляются к рукам, стопы — к ногам. Всё остальное прикрепляется к торсу.
+However if you want to reattach the limb, you'll need to apply the Attach Part surgery where you want it attached.
+Hands are attached to the arms, feet are attached to the legs. And everything else is attached to the torso.
 
-## Почему присоединённая конечность не работает?
+## I reattached my patient's limb, but it's not working?
 
-Из-за тяжёлых травм у пациента серьёзно повреждены нервы конечности. Пока их не вылечат, конечность не заработает.
-Попробуйте провести операции «Лечение ран» либо дать пациенту наружные средства для обработки ран.
+Your patient has taken enough damage to the point that their limb's nerves were badly damaged, and they need to be healed properly before it can work again.
+For this you can try the Tend Wounds surgeries, or letting them use topicals on their wounds.
 
 </Document>

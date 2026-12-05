@@ -12,7 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Строительство
+  # Construction
 
   <Box>
     <GuideEntityEmbed Entity="Bed" Caption=""/>
@@ -22,17 +22,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   </Box>
 
 
-  В меню строительства можно возводить конструкции и изготавливать предметы.
-  Откройте его клавишей [color=yellow][bold][keybind="OpenCraftingMenu"][/bold][/color].
+  The Construction Menu is how you build and craft objects in the game.
+  It can be accessed by pressing [color=yellow][bold][keybind="OpenCraftingMenu"][/bold][/color].
 
-  При размещении объектов с привязкой к сетке удерживайте [color=yellow][bold][keybind="EditorLinePlace"][/bold][/color] для размещения целой линии либо [color=yellow][bold][keybind="EditorGridPlace"][/bold][/color] для размещения объектов по всей области сетки.
+  When placing objects that "snap" to the grid, you can hold [color=yellow][bold][keybind="EditorLinePlace"][/bold][/color] to place an entire line at a time, and [color=yellow][bold][keybind="EditorGridPlace"][/bold][/color] to place an entire grid at a time.
 
-  Не нужно держать все материалы в руках. Положите их на пол, на стол рядом или в рюкзак — при изготовлении они израсходуются как обычно.
+  When crafting objects with a lot of ingredients, keep in mind you don't have to hold everything at once; you can simply place the ingredients on the floor, in your backpack or on a table near you, and they'll be used up during crafting like normal.
 
-  При размещении контура постройки нажмите [color=yellow][bold][keybind="EditorRotateObject"][/bold][/color] чтобы повернуть его по часовой стрелке.
-  Если компонент допускает зеркальную установку, как газовый смеситель или фильтр, нажмите [color=yellow][bold][keybind="EditorFlipObject"][/bold][/color] чтобы отразить контур.
+  When placing a "building ghost" somewhere in the world, press [color=yellow][bold][keybind="EditorRotateObject"][/bold][/color] to rotate the ghost clockwise.
+  If you are building a mirrorable component (think: Gas Mixers/Filters), you can press [color=yellow][bold][keybind="EditorFlipObject"][/bold][/color] to flip the ghost.
 
-  Готовый объект можно повернуть клавишами [color=yellow][bold][keybind="RotateObjectClockwise"][/bold][/color] and [color=yellow][bold][keybind="RotateObjectCounterclockwise"][/bold][/color] по часовой стрелке или против, если объект не закреплён гаечным ключом.
+  You can also use [color=yellow][bold][keybind="RotateObjectClockwise"][/bold][/color] and [color=yellow][bold][keybind="RotateObjectCounterclockwise"][/bold][/color] to rotate an object clockwise or counterclockwise if it's already built, as long as it is unanchored (unwrenched).
 
 
 

@@ -1,16 +1,16 @@
 
-[color=#ffffff]Параметры размещения объектов[/color]
-[color=#a4885c]Default[/color] размещает небольшие объекты, например кружки, без привязки, а стены и другие объекты размером с плитку привязывает к сетке.
-[color=#a4885c]PlaceFree[/color] размещает все объекты без привязки.
-[color=#a4885c]PlaceNearby[/color] ограничивает радиус размещения примерно двумя плитками.
-[color=#a4885c]SnapgridCenter[/color] привязывает объект к центру плитки.
-[color=#a4885c]SnapgridBorder[/color] привязывает объект к границе плитки.
+[color=#ffffff]Entity spawn panel options[/color]
+[color=#a4885c]Default[/color] spawns small entities like mugs without aligning them to anything, while aligning block entities like walls to the grid.
+[color=#a4885c]PlaceFree[/color] spawns all entities without aligning them.
+[color=#a4885c]PlaceNearby[/color] limits the spawn radius to around 2 tiles.
+[color=#a4885c]SnapgridCenter[/color] aligns the entity to the middle of the tile.
+[color=#a4885c]SnapgridBorder[/color] aligns the entity to the border of the tile.
 
-[color=#ffffff]Параметры привязки к сетке[/color]
-[color=#a4885c]AlignSimilar[/color] привязывает объект к похожим объектам. Сейчас не работает.
-[color=#a4885c]AlignTileAny[/color] привязывает объект к сетке.
-[color=#a4885c]AlignTileEmpty[/color] требует, чтобы целевая плитка была пустой.
-[color=#a4885c]AlignTileNonDense[/color] требует, чтобы на целевой плитке не было объектов с коллизией.
-[color=#a4885c]AlignTileDense[/color] требует, чтобы на целевой плитке был объект с коллизией.
-[color=#a4885c]AlignWall[/color] привязывает объект к вертикальным полуплиткам.
-[color=#a4885c]AlignWallProper[/color] привязывает объект к середине края плитки.
+[color=#ffffff]Grid aligned options[/color]
+[color=#a4885c]AlignSimilar[/color] snaps the entity to similar entities. Currently broken.
+[color=#a4885c]AlignTileAny[/color] aligns the entity to the grid.
+[color=#a4885c]AlignTileEmpty[/color] target tile must be empty
+[color=#a4885c]AlignTileNonDense[/color] no colliders allowed in the target tile.
+[color=#a4885c]AlignTileDense[/color] colliders must be in the target tile.
+[color=#a4885c]AlignWall[/color] snaps to vertical halftiles.
+[color=#a4885c]AlignWallProper[/color] snaps the entity to the middle of the tile edges

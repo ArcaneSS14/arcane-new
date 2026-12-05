@@ -7,9 +7,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <Document>
 
-# Лечебные блюда
+# Medicinal Recipes
 
-Эти блюда обладают необычными лечебными свойствами, а некоторые из них — настоящие лекарства.
+These preparations have interesting medical effects, or are just straight-up medicines.
 
 <GuideMicrowaveGroupEmbed Group="Medicinal"/>
 

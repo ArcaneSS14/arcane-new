@@ -7,14 +7,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Газы
-  Без газов станция не сможет работать.
-  Они нужны не только для дыхания.
+  # Gasses
+  Gasses are a critical part of the station's operation.
+  You may know them as the stuff you breathe, but they are also used in many other ways.
 
-  Свойства каждого газа определяют, для чего он подходит.
-  Атмосферные техники могут синтезировать из обычных газов экзотические смеси для особых задач.
+  Gasses have certain properties that make them useful for different tasks.
+  Atmospherics can also synthesize exotic gasses from other gasses, which can be used for special purposes.
 
-  ## Кислород
+  ## Oxygen
   <Box>
     <GuideEntityEmbed Entity="OxygenCanister" Caption=""/>
     <GuideEntityEmbed Entity="OxygenTank" Caption=""/>
@@ -23,12 +23,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="EmergencyOxygenTank" Caption=""/>
   </Box>
 
-  Обычный газ, которым дышит большинство обитателей станции.
+  A common gas, used by most species on the station to breathe.
 
-  Кислород — окислитель: он поддерживает горение.
-  Поэтому он полезен при работе с газами в камере сгорания, но опасен в смеси с горючими газами.
+  Oxygen is an oxidizer, which means it supports combustion.
+  This makes it both useful when fusing gasses in a burn chamber, and dangerous when mixed with flammable gasses.
 
-  ## Азот
+  ## Nitrogen
   <Box>
     <GuideEntityEmbed Entity="NitrogenCanister" Caption=""/>
     <GuideEntityEmbed Entity="NitrogenTank" Caption=""/>
@@ -37,119 +37,119 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="EmergencyNitrogenTank" Caption=""/>
   </Box>
 
-  Инертный газ, который смешивают с кислородом для получения пригодного для дыхания воздуха.
+  An inert gas, used in part with oxygen to create a breathable atmosphere.
 
-  Азот очень стабилен и составляет большую часть обычной атмосферы станции.
+  Nitrogen is very stable and comprises most of a standard breathable atmosphere.
 
-  Некоторые виды, например слаймы, дышат азотом. Воксы могут дышать только азотом.
+  Some species like Slimes breathe nitrogen, with the Vox species requiring strictly nitrogen to breathe.
 
-  ## Воздушная смесь
+  ## Air Mix
   <Box>
     <GuideEntityEmbed Entity="AirCanister" Caption=""/>
     <GuideEntityEmbed Entity="AirTank" Caption=""/>
   </Box>
 
-  Смесь, пригодная для дыхания большинства обитателей станции.
-  Состоит из 21% кислорода и 79% азота.
+  A mixture of gasses that is breathable to most species on the station.
+  It consists of 21% oxygen and 79% nitrogen.
 
 
-  ## Углекислый газ
+  ## Carbon Dioxide
   <Box>
     <GuideEntityEmbed Entity="CarbonDioxideCanister" Caption=""/>
   </Box>
 
-  Его выдыхает большинство обитателей станции. Он также часто образуется при горении.
+  A waste gas produced by most species on the station. A common byproduct of combustion.
 
-  На первый взгляд это отход, но некоторым отделам углекислый газ нужен для работы.
+  Despite seeming useless, some departments use it in their line of work.
 
-  ## Водяной пар
+  ## Water Vapor
   <Box>
     <GuideEntityEmbed Entity="WaterVaporCanister" Caption=""/>
   </Box>
-  Распространённый газ, который образуется при горении плазмы и в других процессах.
+  A common gas, produced by the burning of plasma and other processes.
 
-  У водяного пара сравнительно высокая удельная теплоёмкость, поэтому он подходит для переноса тепла.
+  Water vapor has a good specific heat capacity compared to other gasses, making it useful for moving heat around.
 
-  ## Плазма
+  ## Plasma
   <Box>
     <GuideEntityEmbed Entity="PlasmaCanister" Caption=""/>
   </Box>
-  Легковоспламеняющийся газ, который используют во многих процессах на станции.
+  A highly flammable gas that is used in many processes on the station.
 
-  Инженеры используют плазму для выработки энергии и синтеза экзотических газов.
+  Engineering uses this gas to generate power and create exotic gasses.
 
-  При горении плазмы выделяется много тепла. В зависимости от эффективности горения побочными продуктами становятся углекислый газ, водяной пар и тритий.
+  Burning it generates a lot of heat, as well as gas byproducts such as carbon dioxide, water vapor, and tritium, depending on the efficiency of the burn.
 
-  У плазмы также высокая удельная теплоёмкость, поэтому она подходит для переноса тепла.
+  Plasma gas also has a good specific heat capacity, making it useful for moving heat around.
 
-  ## Тритий
+  ## Tritium
   <Box>
     <GuideEntityEmbed Entity="TritiumCanister" Caption=""/>
   </Box>
-  Крайне горючий радиоактивный газ, необходимый для получения фрезона.
+  An extremely flammable radioactive gas that is used in the creation of frezon.
 
-  В игре его получают, сжигая в камере сгорания смесь с 1% плазмы и не менее 96% кислорода. Оптимальная пропорция — 3% плазмы и 97% кислорода. Газ можно отобрать скрубберами.
+  It can be made by burning 1% Plasma and 96% or more Oxygen in the Burn Chamber (Ideal ratio is 3% Plasma to 97% Oxygen). You can extract this gas through scrubbers.
 
-  Затем из трития можно получить фрезон, если точно подобрать параметры смеси.
+  It can be used to create frezon gas in a complicated mixing process.
 
-  ## Плюоксий
+  ## Pluoxium
   <Box>
     <GuideEntityEmbed Entity="PluoxiumCanister" Caption=""/>
   </Box>
-  Плюоксий — инертный заменитель кислорода. Он доставляет в кровь в восемь раз больше кислорода, а дыхательному оборудованию достаточно давления 3 кПа.
+  Pluoxium is a non-reactive Oxygen substitute that delivers eight times as much O2 to the bloodstream, with as little 3 kPa minimum pressure required for internals.
 
-  Плюоксий образуется в экзотермической реакции кислорода, углекислого газа и трития при температуре от 50 до 273 К. Его также вырабатывает суперматерия в присутствии кислорода и углекислого газа.
+  Pluoxium may be created by exposing O2, CO2 and Tritium together in an exothermic reaction between 50 K and 273 K. Furthermore, Pluoxium is also created by the Supermatter, when Oxygen and CO2 are present.
 
-  ## Фрезон
+  ## Frezon
   <Box>
     <GuideEntityEmbed Entity="FrezonCanister" Caption=""/>
   </Box>
 
-  Ценный газ: его сложно получать, а применений у него много.
+  A highly sought after gas, due to the difficulty in creating it and its many properties.
 
-  Благодаря очень высокой удельной теплоёмкости фрезон хорошо переносит большое количество тепла.
+  It has an extremely high specific heat capacity, making it excellent for moving large amounts of heat around.
 
-  В воздухе фрезон может соединяться с азотом. При этом образуется закись азота, а воздух охлаждается намного ниже точки замерзания.
+  Frezon can combine in the air with nitrogen to create nitrous oxide, alongside cooling down the air significantly to below freezing temperatures.
 
-  Чтобы получить фрезон, нужно точно подобрать состав смеси трития, кислорода и азота.
-  Если хотите получить его самостоятельно, учитывайте следующее:
-  - Фрезон получается из кислорода, трития и азота.
-  - Тритий и кислород смешивают в пропорции примерно 1:50.
-  - Азот нужен как катализатор. Его расход зависит от эффективности реакции.
-  - Реакция идёт только при криогенной температуре ниже 73,15 К. Чем ближе температура к 73,15 К, тем больше получается фрезона и тем меньше расходуется азота.
+  Frezon is very complicated to create, requiring a mix of tritium, oxygen, and nitrogen, all tuned precisely to create the gas.
+  If you're looking to create this gas yourself, here's what you need to know:
+  - Frezon is produced by the combination of oxygen, tritium, and nitrogen.
+  - Tritium and oxygen are mixed at a ratio of around 1:50.
+  - Nitrogen is required as a catalyst for the reaction. The amount of nitrogen consumed is dependent on the efficiency of the reaction.
+  - The frezon reaction only occurs at cryogenic temperatures, below 73.15 K. The efficency of the reaction (how much frezon is produced) is dependent on the temperature. The closer to 73.15 K, the more frezon is produced, and the less nitrogen is consumed.
 
-  В атмосферике многое держится на опытах и настройке процессов. Пробуйте, пока не найдёте нужный режим!
+  Remember, atmospherics is all about experimentation and process optimization. Try it until you get it right!
 
-  ## Закись азота
+  ## Nitrous Oxide
   <Box>
     <GuideEntityEmbed Entity="NitrousOxideCanister" Caption=""/>
     <GuideEntityEmbed Entity="EmergencyFunnyOxygenTank" Caption=""/>
   </Box>
-  Веселящий газ. Его выделяют слаймы, а ещё он образуется при смешивании фрезона и азота.
+  A recreational and waste gas, produced by slimes and the combination of frezon and nitrogen.
 
-  ## Би-зет
+  ## BZ
   <Box>
     <GuideEntityEmbed Entity="BZCanister" Caption=""/>
   </Box>
-  Би-зет — сильный галлюциноген и снотворное для слаймов. В игре его получают из плазмы и закиси азота. Он токсичен при вдыхании, вызывает раздражение дыхательных путей и кашель. Его часто используют в более сложных газовых реакциях.
+  BZ gas is a potent hallucinogenic, as well as a sleeping agent for slimes. It's made from Plasma and Nitroux Oxide. It is toxic to breathe and causes respiratory irritation and coughing. BZ sees frequent use as an ingredient in more complex gas reactions.
 
-  ## Хилиум
+  ## Healium
   <Box>
     <GuideEntityEmbed Entity="HealiumCanister" Caption=""/>
   </Box>
-  Хилиум — красный газ, который образуется из би-зет и фрезона на холоде. Он сильно усыпляет, но лечит ожоги, ушибы и урон от токсинов. Избыток хилиума вызывает опьянение.
+  Healium is a red gas, formed by BZ and Frezon in cold environments, which acts as a strong sleeping agent, while healing burns, bruises, and toxin damage. Excessive use will lead to inebriation.
 
-  ## Аммиак
+  ## Ammonia
   <Box>
     <GuideEntityEmbed Entity="AmmoniaCanister" Caption=""/>
   </Box>
-  Газ, образующийся при разложении тел. Его можно сконденсировать, чтобы получить аммиак для космического очистителя.
+  A gas produced by the decomposition of bodies. Can be condensed to create ammonia, which can be used to make space cleaner.
 
-  ## Нитриум
+  ## Nitrium
   <Box>
     <GuideEntityEmbed Entity="NitriumCanister" Caption=""/>
   </Box>
-  Нитриум — газообразный стимулятор из трития, азота и би-зет. При вдыхании он повышает скорость и выносливость. При малой концентрации здоровый персонаж может бегать быстрее. При немного большей концентрации нитриум также подавляет сонливость. При высокой концентрации лёгкие начинают отказывать и персонаж задыхается.
-  При контакте с кислородом комнатной температуры нитриум распадается на азот и водяной пар. При этом выделяется много тепла, и утечка может сильно нагреть станцию.
+  Made from Tritium, Nitrogen and BZ, Nitrium is a gaseous stimulant that when inhaled can enhance speed and endurance. At lower concentrations Nitrium will increase your top running speed while healthy and unimpaired. Additionally, at slightly higher concentrations, breathing Nitrium will prevent drowsiness. At high concentrations breathing it will begin to shut down a person's lungs, causing asphyxiation.
+  Nitrium degrades into nitrogen and water vapor on contact with room temperature oxygen. This reaction can produce a good deal of heat, making the station uncomfortably warm in the event of a leak.
 
 </Document>

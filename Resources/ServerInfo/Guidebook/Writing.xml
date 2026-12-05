@@ -6,22 +6,22 @@ SPDX-License-Identifier: MIT
 -->
 
 <Document>
-# Письмо и разметка
+# Writing
 
-Ручкой можно писать на бумаге и в книгах. Запасная ручка есть в каждом КПК НаноТрейзен.
+Using a pen, you can write on paper or in books. Nanotrasen provides everyone with a spare pen in their PDA.
 
-## Форматирование
+## Formatting
 
-Используйте следующие теги:
+You can use the following sigils:
 
-- [color=tan]\[color=color\]\[\/color\][/color] — изменить цвет текста
-- [color=tan]\[head=n\]\[\/head\][/color] — где [italic]n[/italic] — уровень заголовка (1 – 3)
-- [color=tan]\[bullet\/\][/color] — вставить маркер списка
-- [color=tan][bold]\[bold\]\[\/bold\][/bold][/color], [color=tan][italic]\[italic\]\[\/italic\][/italic][/color] — выделить текст
+- [color=tan]\[color=color\]\[\/color\][/color] — to change the color of the text
+- [color=tan]\[head=n\]\[\/head\][/color] — where [italic]n[/italic] is the heading level (1 – 3)
+- [color=tan]\[bullet\/\][/color] — to insert a bullet point (useful for lists)
+- [color=tan][bold]\[bold\]\[\/bold\][/bold][/color], [color=tan][italic]\[italic\]\[\/italic\][/italic][/color] — for emphasis
 
-Теги [bold][italic]полужирного начертания и курсива[/italic][/bold] можно сочетать или использовать короткую запись [color=tan][bolditalic]\[bolditalic\][/bolditalic][/color].
+You can combine [bold][italic]bold and italic[/italic][/bold] tags, or use the shortcut [color=tan][bolditalic]\[bolditalic\][/bolditalic][/color].
 
-Цвет можно задать шестнадцатеричным значением или большинством английских названий цветов HTML. Например:
+Color supports either hexadecimal or most HTML color names. For example:
 
 - [color=#ff0000]\[color=#ff0000\]\[\/color\][/color]
 - [color=red]\[color=red\]\[\/color\][/color]

@@ -1,21 +1,22 @@
 <Document>
 
-  # Адский разрыв
+  # Hell Ripte
 
   <Box>
     <GuideEntityEmbed Entity="LegionnaireBonfire" Caption=""/>
   </Box>
 
-  Адский разрыв — это [textlink="боевое искусство" link="MartialArts"], сосредоточенное на стремительном истреблении толп демонов с беспощадной эффективностью. В совершенстве овладеть этим искусством способны лишь демоны резни, поскольку для его освоения требуется огромная физическая сила и мощь.
-  Овладев этим искусством, вы сможете перекрасить станцию в красный. Никто не будет в безопасности от вашей резни.
+  Hell Ripte, is a [textlink="martial art" link="MartialArts"] that focuses on ripping through crowds of demons with
+  brutal efficiency. This art can only be mastered by the slaughter demons of hell, as it requires an enormous amount of raw strength and power to master.
+  A full understanding of this art will allow you to paint the station red. None will be safe from your carnage.
 
-  ## Особые способности
+  ## Special abilities
 
-  Мастера Адского разрыва наносят колоссальный урон за короткое время, и в рукопашном бою им нет равных.
+  Hell Ripte masters do extreme amounts of damage in short windows, making them unmatched in hand to hand combat.
 
-  ## Комбо-атаки
+  ## Combo attacks
 
-  ### Срыв
+  ### Tear Down
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
@@ -23,9 +24,9 @@
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
   </Box>
 
-  Наносит мощный режущий урон и вызывает кровотечение у цели.
+  Deals massive slashing damage and bleeds the target.
 
-  ### Отвал башки
+  ### Head Rip
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
@@ -34,24 +35,24 @@
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
   </Box>
 
-  Отрывает голову у мёртвого противника — чрезвычайно смертоносно. Невозможно выполнить, если цель жива.
+  Rip off the head of an opponent who is dead, very lethal. Cannot be done while target is alive.
 
-  ### Адский удар
+  ### Hellish Slam
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
   </Box>
 
-  Сбивает противника с ног и наносит сильный урон по выносливости. Если вы лежите, приём поднимет вас на ноги.
+  Knocks an opponent down and deals heavy stamina damage. If you are downed you pull yourself up.
 
-  ### Удар с разворота
+  ### Drop Kick
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
   </Box>
 
-  Отбрасывает поверженного противника. Удобно, если хотите перекрасить станцию. Невозможно выполнить, находясь на земле.
+  Launch a downed opponent. Great for painting. Cannot be done while on the ground.
 
 </Document>

@@ -7,29 +7,29 @@ SPDX-License-Identifier: MIT
 
 <Document>
 
-  # Препараты от механических повреждений
+  # Specialized Brute Chemicals
 
-  Учёные НаноТрейзен синтезировали три специализированных препарата. Каждый лечит свой тип механических повреждений.
+  Nanotrasen's greatest scientists have synthesized three more specific brute chemicals! Each one heals a specific damage subtype.
 
   <GuideReagentEmbed Reagent="Bruizine"/>
   <GuideReagentEmbed Reagent="Puncturase"/>
   <GuideReagentEmbed Reagent="Lacerinol"/>
 
-  # Бритвиум
+  # Razorium
 
-  [color=red]БУДЬТЕ ОСТОРОЖНЫ[/color] с этими препаратами. Если смешать разные средства от механических повреждений, может образоваться опасный бритвиум.
+  [color=red]USE CAUTION[/color] when using the aforementioned specialized brute chemicals. Should one mix together with a different type of brute chemical, the resulting mixture will create a dangerous chemical known as Razorium!
   <GuideReagentEmbed Reagent="Razorium"/>
-  Прежде чем давать пациенту другое средство, дождитесь, пока организм полностью переработает предыдущее. Следите за изменением его состояния.
+  To avoid this, make sure the patient is done metabolizing one brute medication before giving them another. Keep an eye on the rate their health is changing.
 
-  [bold]Примеры сочетаний, при которых образуется бритвиум:[/bold]
+  [bold]Some examples of mixtures that create Razorium are as follows:[/bold]
 
-  Бикаридин и пунктураз
+  Bicaridine and Puncturase
 
-  Пунктураз и лацеринол
+  Puncturase and Lacerinol
 
-  Бруизин и бикаридин
+  Bruizine and Bicaridine
 
-  Лацеринол и бруизин
+  Lacerinol and Bruizine
 
-  [bold]Любое[/bold] сочетание этих четырёх веществ может дать бритвиум. При приготовлении этих препаратов используется бикаридин: его остатки тоже могут вступить в реакцию.
+  Please note that [bold]any[/bold] combination of these 4 chemicals will likely mix and create Razorium! Be careful when creating these chemicals, as they contain Bicaridine. Any leftover Bicaridine will likely mix to create Razorium!
 </Document>

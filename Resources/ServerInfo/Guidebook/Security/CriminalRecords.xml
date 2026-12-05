@@ -7,42 +7,42 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Криминальные записи
-  Консоль криминальных записей есть в службе безопасности каждой станции. В ней можно вести историю правонарушений и отслеживать статус любого, кто числится в списке экипажа.
+  # Criminal Records
+  The criminal records console is accessible in every station's security department, it serves the purpose of tracking and managing the criminal history and status of anybody part of the crew manifest.
 
   <Box>
   <GuideEntityEmbed Entity="ComputerCriminalRecords"/>
   </Box>
 
-  Открыть интерфейс может любой, но менять записи могут только обладатели доступа службы безопасности.
+  Anyone can open the console's UI, but only those with Security access can modify anything.
 
-  В интерфейсе есть:
-  - Строка поиска с фильтром: ищите по имени, отпечаткам пальцев или ДНК.
+  The UI is composed by the following elements:
+  - A search bar that has a filter next to it that lets you filter the crewmembers by their names, fingerprints or DNA.
 
-  - Список членов экипажа. Выберите имя, чтобы открыть его криминальную запись. Чтобы увидеть всех, очистите строку поиска.
+  - A list of all the crewmembers in the manifest, selecting one of the entries will make the criminal records of a crewmember appear. The list is filtered by the search bar so make sure it's empty if you want an overall overview!
 
-  - Сами криминальные записи.
+  - The criminal records themselves
 
-  - Кнопка под списком позволяет показать только разыскиваемых, задержанных или условно-досрочно освобождённых.
-  В разделе записей можно:
-    - Посмотреть имя, отпечатки пальцев и ДНК члена экипажа.
+  - The filter button below the crew list can be used to show only wanted, detained, or paroled crew.
+  In the record section you can:
+    - See security-related information about a crewmember like their name, fingerprints and DNA.
 
-    - Выбрать статус [color=gray]«Нет»[/color], [color=yellow]«Разыскивается»[/color] или [color=red]«Задержан»[/color]. Для розыска потребуется указать причину.
+    - Change the security status between [color=gray]None[/color], [color=yellow]Wanted[/color] and [color=red]Detained[/color]. When setting it to Wanted you will be asked to write a reason.
 
-    - Если персонаж в розыске, причина указана под выпадающим списком статусов.
+    - If they are wanted, you can see the reason given below the status dropdown.
 
-    - Задержав персонажа, обновите его статус, чтобы другим сотрудникам не пришлось его искать.
+    - Once someone has been arrested, update their status on the console so everyone knows they no longer need to be captured.
 
-    - Когда срок закончится, освободите персонажа и сбросьте статус на «Нет», чтобы его не приняли за беглеца.
+    - After they've done their time, release them and update their status to None so nobody thinks they are an escaped convict.
 
-    - Открыть окно «История преступлений», чтобы проверить или изменить записи.
+    - Open the Crime History window to check or modify it.
 
-  Окно «История преступлений» показывает правонарушения персонажа. Записи можно изменить несколькими способами:
-    - Автоматически: достаточно сменить статус на «Задержан». Причина появится после пометки «ЗАДЕРЖАН:», по которой легко узнать автоматическую запись.
+  The Crime History window lists someone's crimes and can be modified in multiple ways:
+    - Automatically, just by setting someone's status to arrested. The reason will be added to "ARRESTED:" so it's easy to see the automated entries.
 
-    - Вручную: нажмите «Добавить» и заполните поле. Укажите правонарушение и наказание. Время с начала смены консоль проставит сама.
+    - Adding a new line by clicking "Add" and writing something in the input box. When adding a record, remember to mention their crime and sentence, the console will automatically insert the shift's time so you don't need to!
 
-    - Чтобы убрать лишнюю запись, выделите строку и нажмите «Удалить». Удобно, если клоун пошалил с краденой ID-картой.
+    - Select a line of unwanted history and click "Delete" to remove it. Excellent for keeping records clean from the clown's stolen ID antics.
 
-  Теперь можно посвятить себя той бумажной работе, о которой вы всегда мечтали.
+  Now you can be the desk jockey you've always wanted to be.
 </Document>

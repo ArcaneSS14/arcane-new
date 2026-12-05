@@ -6,17 +6,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Пассивная вентиляция
-  Это простейшее вентиляционное устройство.
-  Оно напрямую соединяет трубопровод с окружающей атмосферой.
+  # Passive Vent
+  The passive vent is an extremely basic vent.
+  It serves as a direct connection between the pipenet it's connected to and the atmosphere it's exposed to.
   <Box>
     <GuideEntityEmbed Entity="GasPassiveVent"/>
   </Box>
-  Газ свободно движется между трубопроводом и атмосферой через вентиляцию.
-  Для работы не требуется [textlink="питание" link="Power"].
+  Gasses are free to move between the passive vent and the atmosphere it's connected to.
+  The passive vent requires no [textlink="power" link="Power"] to function.
 
-  Пассивная вентиляция обычно установлена в [textlink="газовых резервуарах" link="GasMiningAndStorage"] станции и подключена к контуру отработанных газов.
-  Это простой и надёжный способ отводить газ от добывающей установки или безопасно сбрасывать ненужный газ в космос.
+  This vent is commonly found in the station's [textlink="gas storage tanks" link="GasMiningAndStorage"] and connected to the station's wastenet.
+  It is a simple and reliable way to pull gasses from a gas miner, or to space unwanted gasses safely.
 
-  Чтобы перекрыть вентиляцию, заварите её любым сварочным инструментом.
+  The passive vent can be welded with any welding tool to stop it from functioning.
 </Document>

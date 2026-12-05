@@ -1,55 +1,58 @@
 <Document>
 
-  # Искусный ближний бой
+  # Close Quarters Combat
 
   <Box>
     <GuideEntityEmbed Entity="CQCManual" Caption=""/>
   </Box>
 
-  Искусный ближний бой — это [textlink="боевое искусство" link="MartialArts"], сосредоточенное на быстром и эффективном устранении цели при помощи простых, но мощных комбо, лишённых экзотических приёмов других боевых искусств.
-  Это в первую очередь агрессивный стиль боя, направленный на нанесение урона выносливости, созданный для быстрого подавления противников напором и сокрушительными ударами. Это искусство требует хорошего знания интентов.
+  Close Quarters Combat, or simply CQC, is a [textlink="martial art" link="MartialArts"] that focuses on swiftly and efficiently
+  dispatching your target, with simple but powerful combos that lack the more outlandish moves of other martial arts.
+  CQC is primarily an aggressive fighting style that focuses on dealing stamina damage to targets - designed to quickly subdue
+  opponents and overpower them with pressure technique and crushing blows. This art requires a thorough knowledge of intents.
 
-  Обычно CQC пользуются антагонисты Синдиката, но оно доступно и поварам. У поваров CQC, конечно же, означает Close Quarters Cooking — «готовка на ближней дистанции». За пределами кухни они не готовят и не могут применять CQC.
+  It is usually used by Syndicate antagonists, however Chefs also get access to it. In Chef's case, CQC obviously stands
+  for Close Quarters Cooking, and Chefs don't cook outside of kitchen, so they are unable to use CQC away from it.
 
-  ## Комбо-атаки
+  ## Combo attacks
 
-  ### Удар о землю
+  ### Slam
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
   </Box>
 
-  Швыряет противника о землю, сбивая с ног и нанося ушибы. Работает только на стоящих противников.
+  Slams the opponent, knocking them down while dealing Blunt damage. Only works on standing opponents.
 
-  ### Пинок
+  ### Kick
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
   </Box>
 
-  Отбрасывает противника и наносит как ушибы, так и урон выносливости. Если у противника закончилась выносливость, то отправляет его в нокаут.
+  Knocks the opponent away and deals both Blunt and Stamina damage. If opponent is out of stamina, puts them to sleep.
 
-  ### Удержание
+  ### Restrain
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
   </Box>
 
-  Фиксирует противника в удерживающей позиции, сбивая с ног и нанося урон выносливости.
+  Locks the opponent into a restraining position, knocking them down while dealing Stamina damage.
 
-  ### Давление
+  ### Pressure
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="grab"/>
   </Box>
 
-  Наносит урон выносливости и отбирает у противника предмет в активной руке.
+  Deals Stamina damage and steals whatever item the opponent is currently holding in their active hand.
 
-  ### Серия ударов
+  ### Consecutive
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="disarm"/>
@@ -57,14 +60,14 @@
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
   </Box>
 
-  Наносит много урона выносливости и немного ушибов противнику.
+  Deals a lot of Stamina damage and some Blunt damage to the opponent.
 
-  ### Подсечка
+  ### Leg Sweep
 
   <Box>
     <TextureEmbed Sprite="_Goobstation/Interface/Misc/intents.rsi" State="harm"/>
   </Box>
 
-  Может быть выполнена только лёжа. Сбивает противника с ног и автоматически поднимает пользователя, даже если он ползёт вручную.
+  Can only be performed while prone. Knocks the opponent down and forces the user back on their feet, even if they are manually crawling.
 
 </Document>
