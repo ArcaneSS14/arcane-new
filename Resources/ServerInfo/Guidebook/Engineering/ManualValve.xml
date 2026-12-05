@@ -6,17 +6,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Manual Valve
-  The manual valve is as simple as it gets.
-  Allows or blocks the flow of gasses depending on if it's open or closed.
+  # Ручной клапан
+  Это самый простой клапан.
+  Открытый клапан пропускает газ, закрытый — перекрывает его.
   <Box>
     <GuideEntityEmbed Entity="GasValve"/>
   </Box>
 
-  Gas can freely flow between both sides with no restrictions.
+  При открытом клапане газ свободно идёт в обоих направлениях.
 
-  Manual valves are used in a variety of applications, for example:
-  - Allowing or blocking the bypass of a recyclernet, to space waste gas directly
-  - Connecting or isolating heaters/coolers from the station's distro
+  Ручные клапаны применяют, например, чтобы:
+  - открывать или перекрывать обход контура переработки, чтобы сбрасывать отработанные газы прямо в космос;
+  - подключать нагреватели и охладители к распределительной сети станции или отсекать их от неё.
 
 </Document>

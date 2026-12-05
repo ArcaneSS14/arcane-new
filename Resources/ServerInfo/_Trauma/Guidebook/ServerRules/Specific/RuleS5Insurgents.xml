@@ -1,10 +1,10 @@
 <Document>
-  # Specific Role Rule 5: Insurgents
+  # Правило для отдельных ролей 5: мятежники
 
-  - You're just a tider with self antag rights.
-  - Wearing an insurgent bomb collar makes you valid to everyone.
-  - Unlike other antagonists, [bold]you still have to escalate in violence[/bold].
-  - Don't mass murder unless it is extremely justified or creative / funny.
-  - Don't AHelp about being killed, it's part of this role and will happen very often.
+  - Вы обычный ассистент с правом на самоантагонизм.
+  - Пока на вас ошейник мятежника, любой игрок вправе на вас напасть.
+  - В отличие от других антагонистов, [bold]вы должны повышать уровень насилия постепенно[/bold].
+  - Не устраивайте массовых убийств, если только для этого нет веских причин или это не часть необычного либо смешного замысла.
+  - Не жалуйтесь через ahelp, если вас убили: это часть роли, и такое случается часто.
 
 </Document>

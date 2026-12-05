@@ -10,13 +10,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-# Chef
-A fella has gotta eat, and it's the chef's job to make sure folks have something other than junk to munch on.
+# Шеф-повар
+Есть хочется всем, а задача шеф-повара — сделать так, чтобы экипаж питался не одним фастфудом.
 
 
-[textlink="Click here to see a list of food recipes." link="FoodRecipes"]
+[textlink="Открыть список рецептов." link="FoodRecipes"]
 
-First and foremost, you'll need to familiarize yourself with the kitchen, and the tools available to you.
+Для начала осмотритесь на кухне и разберитесь, каким оборудованием можете пользоваться.
 
 <Box>
 <GuideEntityEmbed Entity="KitchenKnife"/>
@@ -26,57 +26,57 @@ First and foremost, you'll need to familiarize yourself with the kitchen, and th
 <GuideEntityEmbed Entity="MobCow"/>
 </Box>
 <Box>
-<GuideEntityEmbed Entity="VendingMachineChefvend" Caption="Chef Vendor"/>
+<GuideEntityEmbed Entity="VendingMachineChefvend" Caption="Шефвенд"/>
 <GuideEntityEmbed Entity="KitchenMicrowave"/>
 <GuideEntityEmbed Entity="KitchenSpike"/>
-<GuideEntityEmbed Entity="VendingMachineDinnerware" Caption="Dinnerware Vend"/>
+<GuideEntityEmbed Entity="VendingMachineDinnerware" Caption="ПосудоМат"/>
 </Box>
 
-## Kitchen Prep:
+## Подготовка кухни
 
-It's hard to put into words how to play chef without feeling like you're being given orders, but here are some basics.
+У каждого шеф-повара свой подход. Вот несколько советов для начала:
 
-- Check what you have on hand when it comes to ingredients, most kitchens have some Flour, Rice, Eggs, Monkey Cubes, and a few other things to get started with.
-- Try your hand at mixing up some dough by putting water and flour together in a beaker. (Use the sinks!)
-- Check the Wiki (or Food Recipes) guidebook for things you can make, and put all the listed ingredients into a microwave to cook it into a meal.
-- Set up mouse traps. Yes, really. It's easy to see all your hard work disappear if you don't take precautions for mice infestations.
+- Проверьте запасы. Обычно на кухне есть мука, рис, яйца, обезьяньи кубики и несколько других продуктов для начала смены.
+- Попробуйте замесить тесто: смешайте воду и муку в мензурке. Воду можно набрать в раковине.
+- Выберите блюдо на вики или в разделе «Рецепты для микроволновки». Положите все указанные ингредиенты в микроволновку и приготовьте блюдо.
+- Расставьте мышеловки. Серьёзно: без них мыши могут съесть всё, что вы приготовили.
 
-Once you're a bit more experienced and familiar with what you can make, it might be best to put together a few menus, or a "cheat sheet" so you can give a list of ingredients to botany.
+Когда освоитесь с рецептами, составьте несколько меню или памятку. Так проще передать ботаникам список ингредиентов.
 
-## Mixing Dough:
-Add Flour and Water together in a beaker. (Use the sink for water!)
+## Как замесить тесто
+Смешайте муку и воду в мензурке. Воду можно взять из раковины.
 <Box>
 <GuideEntityEmbed Entity="LargeBeaker"/>
 <GuideEntityEmbed Entity="ReagentContainerFlour"/>
-<GuideEntityEmbed Entity="DrinkWaterBottleFull" Caption="water"/>
+<GuideEntityEmbed Entity="DrinkWaterBottleFull" Caption="вода"/>
 <GuideEntityEmbed Entity="FoodDough"/>
 </Box>
-## Making Flour:
-Place wheat in a grinder (with a beaker placed inside) and grind it up!
+## Как сделать муку
+Положите пшеницу в измельчитель. Установите в него мензурку и запустите измельчение.
 <Box>
 <GuideEntityEmbed Entity="KitchenReagentGrinder"/>
 <GuideEntityEmbed Entity="LargeBeaker"/>
 <GuideEntityEmbed Entity="WheatBushel"/>
 <GuideEntityEmbed Entity="ReagentContainerFlour"/>
 </Box>
-## Getting Plants:
-Ask Botany for what you need, without a botanist, you may need to grow more plants yourself.
+## Где брать растения
+Закажите нужное у ботаников. Если ботаника на смене нет, растения, возможно, придётся вырастить самостоятельно.
 <Box>
 <GuideEntityEmbed Entity="SignHydro1" Caption=" "/>
 <GuideEntityEmbed Entity="hydroponicsTray"/>
 <GuideEntityEmbed Entity="WheatBushel"/>
 </Box>
-## Gathering Milk:
-Alt-Click on a Cow with a container in your hand. (Beakers, Buckets, Milk Jugs, ect.)
+## Как надоить молоко
+Возьмите ёмкость, например мензурку, ведро или кувшин, и щёлкните по корове с зажатой клавишей Alt.
 <Box>
 <GuideEntityEmbed Entity="Bucket"/>
 <GuideEntityEmbed Entity="MobCow"/>
 <GuideEntityEmbed Entity="DrinkMilkCarton"/>
 </Box>
-## How to Butcher:
-In most cases, you should be able to use a knife directly on a creature that's dead. It's best to do this in the freezer, as the results are... messy.
+## Как разделать тушу
+В большинстве случаев достаточно применить нож к мёртвому животному. Лучше делать это в морозильной камере: разделка оставляет после себя беспорядок.
 
-Monkeys, however, (and other humanoids), need to be dragged onto a meatspike to be butchered.
+А вот обезьян и других гуманоидов для разделки нужно перетащить на мясной крюк.
 <Box>
 <GuideEntityEmbed Entity="KitchenSpike"/>
 <GuideEntityEmbed Entity="KitchenKnife"/>
