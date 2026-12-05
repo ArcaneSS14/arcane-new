@@ -29,7 +29,7 @@ public sealed partial class SoftCritSystem : EntitySystem
     /// <summary>
     /// Speed modifier for softcrit mobs, on top of being forced to crawl.
     /// </summary>
-    public float SoftCritSpeed = 0.5f;
+    public float SoftCritSpeed = TraumaCVars.SoftCritMoveSpeed.DefaultValue; // Arcane-Edit: fallback follows the CVar default
 
     /// <summary>
     /// Inhaled gas modifier for softcrit mobs, makes it harder to breathe.

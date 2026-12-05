@@ -65,7 +65,7 @@ public sealed partial class TraumaCVars
     /// Speed modifier for softcrit mobs, on top of being forced to crawl.
     /// </summary>
     public static readonly CVarDef<float> SoftCritMoveSpeed =
-        CVarDef.Create("trauma.softcrit_move_speed", 0.5f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("trauma.softcrit_move_speed", 0.25f, CVar.SERVER | CVar.REPLICATED); // Arcane-Edit: 0.5 > 0.25
 
     /// <summary>
     /// Inhaled gas modifier for softcrit mobs, makes it harder to breathe.
