@@ -5,9 +5,9 @@
   prototype: MobOni
   dollPrototype: AppearanceOni
   skinColoration: Hues
-  defaultScale: 1.1
-  minScale: 0.9
-  maxScale: 1.2
+  defaultScale: 1.2
+  minScale: 1.11
+  maxScale: 1.35
   naming: FirstLast
   maleFirstNames: NamesOniFirstMale
   femaleFirstNames: NamesOniFirstFemale
