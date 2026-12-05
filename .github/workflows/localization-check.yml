@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'Resources/Locale/ru-RU/**'
+      - 'Resources/Locale/en-US/**'
+      - 'RobustToolbox'
       - 'Tools/localize/**'
       - '.github/workflows/localization-check.yml'
   workflow_dispatch:

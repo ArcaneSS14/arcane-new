@@ -54,7 +54,8 @@ entity-effect-guidebook-remove-marking = { $chance ->
 
 entity-effect-guidebook-speak = Causes involuntary speech
 
-entity-effect-guidebook-scale-entity = Scales the target's size by ({$x}, {y})
+# Arcane-Edit: {y} > {$y}
+entity-effect-guidebook-scale-entity = Scales the target's size by ({$x}, {$y})
 
 entity-effect-guidebook-attack-self = {$chance ->
     [1] makes

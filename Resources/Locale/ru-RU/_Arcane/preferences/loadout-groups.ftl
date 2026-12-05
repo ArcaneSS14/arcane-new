@@ -53,3 +53,4 @@ loadout-group-chief-medical-officer-backpack = Рюкзак главного в�
 loadout-group-quartermaster-backpack = Рюкзак квартирмейстера
 loadout-group-research-director-backpack = Рюкзак научного руководителя
 loadout-group-radiohost-microphone = Микрофон управляющего радиостанцией
+loadout-group-station-engineer-eyes = Защитные очки инженера

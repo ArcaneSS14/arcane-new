@@ -12,11 +12,10 @@ from fluent.syntax import FluentParser, ast
 
 
 def parsed_entries(parser, text, *, english=False):
-    # Arcane-Start: inherit the English comments that omit Fluent's required
+    # Tolerate the English comments that omit Fluent's required
     # space after '#'. Only adapt standalone comments, not message content.
     if english:
         text = re.sub(r"(?m)^(#{1,3})(?=[^#\s])", r"\1 ", text)
-    # Arcane-End
     # Linguini (the game's Fluent engine) accepts variable-valued named
     # arguments that fluent.syntax rejects. Adapt them for static indexing
     # only; the FTL bytes used by the game remain untouched.
@@ -32,7 +31,6 @@ def parsed_entries(parser, text, *, english=False):
         yield node
 
 
-# Arcane-Start: compare parsed contracts, not translated wording.
 PLURAL_KEYS = {"zero", "one", "two", "few", "many", "other"}
 RUSSIAN_PLURAL_ADDITIONS = {"one", "few", "many", "other"}
 GENDER_KEYS = {"male", "female", "neuter", "epicene", "other"}
@@ -88,6 +86,7 @@ class PatternContract:
     formatters: set[str]
     random_calls: Counter[str]
     selectors: tuple[Select, ...]
+    references: set[str]
 
 
 def ast_nodes(node):
@@ -257,9 +256,15 @@ def compare_selectors(en, ru, source_vars, field, context=""):
 
 def pattern_contract(value, field, english, errors):
     variables, formatters, random_calls = set(), set(), Counter()
+    references = set()
     for node in ast_nodes(value):
         if (var := variable_name(node)) is not None:
             variables.add(var)
+        if isinstance(node, (ast.MessageReference, ast.TermReference)):
+            reference = ("-" if isinstance(node, ast.TermReference) else "") + node.id.name
+            if node.attribute is not None:
+                reference += "." + node.attribute.name
+            references.add(reference)
         if isinstance(node, ast.SelectExpression):
             keys = [variant_key(v.key) for v in node.variants]
             for key, count in Counter(keys).items():
@@ -290,20 +295,17 @@ def pattern_contract(value, field, english, errors):
             random_calls[call] += 1
         elif name not in GRAMMAR_ARITY:
             formatters.add(call)
-    return PatternContract(variables, formatters, random_calls, tuple(select_contracts(value)))
-# Arcane-End
+    return PatternContract(variables, formatters, random_calls, tuple(select_contracts(value)), references)
 
 
-def catalog(root, *, english=False, logical_prefix=Path()): # Arcane-Edit: catalog(root) > catalog with culture and logical path
+def catalog(root, *, english=False, logical_prefix=Path()):
     parser = FluentParser(with_spans=False)
-    entries, duplicates, syntax, contracts, calls = {}, [], [], {}, [] # Arcane-Edit: variables > contracts and calls
+    entries, duplicates, syntax, contracts, calls = {}, [], [], {}, []
     for path in sorted(root.rglob("*.ftl")):
         if not path.is_file():
             continue
-        # Arcane-Edit-Start: compare engine overrides under their logical _Engine prefix.
         rel = logical_prefix / path.relative_to(root)
         for node in parsed_entries(parser, path.read_text(encoding="utf-8-sig"), english=english):
-        # Arcane-Edit-End
             if isinstance(node, ast.Junk):
                 syntax.extend(f"{rel}: {error.code} {error.message}" for error in node.annotations)
             if not isinstance(node, (ast.Message, ast.Term)):
@@ -321,14 +323,24 @@ def catalog(root, *, english=False, logical_prefix=Path()): # Arcane-Edit: catal
                 patterns[""] = node.value
             for attr, value in patterns.items():
                 field = f"{key}.{attr}" if attr else key
-                # Arcane-Edit-Start: retain the per-field structural contract.
                 contracts[field] = pattern_contract(value, f"{rel}: {field}", english, calls)
     return entries, duplicates, syntax, contracts, calls
-    # Arcane-Edit-End
 
 
 def field_names(entries):
     return {f"{key}.{attr}" if attr else key for key, (_, attrs) in entries.items() for attr in attrs}
+
+
+def missing_references(contracts, available_fields):
+    return {(field, reference)
+            for field, contract in contracts.items()
+            for reference in contract.references - available_fields}
+
+
+def reference_label(entries, edge):
+    field, reference = edge
+    key = field.split(".", 1)[0]
+    return f"{entries[key][0].as_posix()}: {field} -> {reference}"
 
 
 def main():
@@ -343,36 +355,43 @@ def main():
         if not (base / name).is_dir():
             parser.error(f"Required locale directory not found: {base / name}")
 
-    # Arcane-Edit-Start: index Fluent selectors and function signatures, too.
     source, en_duplicates, en_syntax, en_contracts, en_calls = catalog(base / "en-US", english=True)
     target, ru_duplicates, ru_syntax, ru_contracts, ru_calls = catalog(base / "ru-RU")
-    # Arcane-Edit-End
     content_fields = field_names(source)
     engine_root = args.engine_root or args.root / "RobustToolbox" / "Resources" / "Locale" / "en-US"
     engine_fields = set()
-    # Arcane-Edit-Start: include the available engine even when all Russian overrides are missing.
     if not engine_root.is_dir() and (args.engine_root or (base / "ru-RU" / "_Engine").is_dir()):
         parser.error("Engine locale overrides require the pinned RobustToolbox submodule or --engine-root")
     if engine_root.is_dir():
-    # Arcane-Edit-End
-        # Arcane-Edit-Start: map the pinned English engine locale to its Russian override path.
         engine, engine_duplicates, engine_syntax, engine_contracts, engine_calls = catalog(
             engine_root, english=True, logical_prefix=Path("_Engine"))
-        # Arcane-Edit-End
         engine_fields = field_names(engine)
         collisions = sorted(source.keys() & engine.keys())
         en_duplicates += engine_duplicates + [f"{key} in content and engine" for key in collisions]
         en_syntax += engine_syntax
         source |= engine
-        en_contracts |= engine_contracts # Arcane-Edit: en_vars |= engine_vars > en_contracts |= engine_contracts
-        en_calls += engine_calls # Arcane
+        en_contracts |= engine_contracts
+        en_calls += engine_calls
     en_fields, ru_fields = field_names(source), field_names(target)
     if engine_fields:
         print(f"Content coverage: {len(content_fields & ru_fields)}/{len(content_fields)}")
         print(f"Engine coverage: {len(engine_fields & ru_fields)}/{len(engine_fields)}")
     missing = sorted(en_fields - ru_fields)
+    en_references = missing_references(en_contracts, en_fields)
+    # A missing RU translation is a coverage gap, not an unknown identifier.
+    # It still fails under --require-complete.
+    ru_references = missing_references(ru_contracts, en_fields | ru_fields)
+    baseline = args.root / "Tools" / "localize" / "legacy-english-references.txt"
+    baseline_labels = set()
+    if baseline.is_file():
+        baseline_labels = {line for line in baseline.read_text(encoding="utf-8").splitlines()
+                           if line and not line.startswith("#")}
+    inherited = {edge for edge in en_references if reference_label(source, edge) in baseline_labels}
+    en_reference_errors = sorted(reference_label(source, edge) for edge in en_references - inherited)
+    ru_reference_errors = sorted(reference_label(target, edge) for edge in ru_references - inherited)
+    inherited_en = sorted(reference_label(source, edge) for edge in inherited)
+    inherited_ru = sorted(reference_label(target, edge) for edge in ru_references & inherited)
     stale = sorted((ru_fields - en_fields) | (target.keys() - source.keys()))
-    # Arcane-Edit-Start: check placement, functional calls and branch structure.
     wrong_paths = [f"{key}: EN={source[key][0]}, RU={target[key][0]}"
                    for key in sorted(source.keys() & target.keys()) if source[key][0] != target[key][0]]
     wrong_vars, wrong_calls, wrong_selectors = [], [], []
@@ -387,7 +406,6 @@ def main():
                                   if en.random_calls != ru.random_calls else ""))
         wrong_selectors.extend(f"{field}: {issue}"
                                for issue in compare_selectors(en.selectors, ru.selectors, en.variables, field))
-    # Arcane-Edit-End
     if args.missing_report:
         args.missing_report.write_text("".join(f"{key}\n" for key in missing), encoding="utf-8")
     print(f"Coverage: {len(en_fields & ru_fields)}/{len(en_fields)} fields; missing: {len(missing)}")
@@ -395,19 +413,20 @@ def main():
         print(f"Warning: {len(en_syntax)} syntax diagnostics in the English source; coverage excludes unparsed source entries.")
     for name, items in (("Duplicate English", en_duplicates), ("Duplicate Russian", ru_duplicates),
                         ("Russian syntax", ru_syntax), ("Unexpected Russian", stale),
-                        # Arcane-Edit-Start: surface structural diagnostics separately.
                         ("Variable mismatches", wrong_vars), ("File path mismatches", wrong_paths),
                         ("English call errors", en_calls), ("Russian call errors", ru_calls),
+                        ("English reference errors", en_reference_errors),
+                        ("Russian reference errors", ru_reference_errors),
+                        ("Inherited English reference warnings", inherited_en),
+                        ("Russian copies of inherited English reference warnings", inherited_ru),
                         ("Function mismatches", wrong_calls), ("Selector mismatches", wrong_selectors)):
-                        # Arcane-Edit-End
         print(f"{name}: {len(items)}")
         for item in items[:30]:
             print(f"  {item}")
-    # Arcane-Edit-Start: structural errors fail even when incomplete coverage is allowed.
     return int(bool(en_duplicates or ru_duplicates or ru_syntax or stale or wrong_vars
                     or wrong_paths or en_calls or ru_calls or wrong_calls or wrong_selectors
+                    or en_reference_errors or ru_reference_errors
                     or (args.require_complete and (missing or en_syntax))))
-    # Arcane-Edit-End
 
 
 if __name__ == "__main__":

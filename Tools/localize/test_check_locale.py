@@ -12,7 +12,7 @@ VALIDATOR = Path(__file__).with_name("check_locale.py")
 
 class CheckLocaleTest(unittest.TestCase):
     def check_locale(self, en, ru, *, en_file="sample.ftl", ru_file="sample.ftl",
-                     engine=None, require_complete=True):
+                     engine=None, require_complete=True, reference_baseline=None):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             base = root / "Resources" / "Locale"
@@ -26,6 +26,10 @@ class CheckLocaleTest(unittest.TestCase):
                 engine_root.mkdir()
                 (engine_root / "command.ftl").write_text(engine, encoding="utf-8")
                 cmd += ["--engine-root", str(engine_root)]
+            if reference_baseline is not None:
+                baseline = root / "Tools" / "localize" / "legacy-english-references.txt"
+                baseline.parent.mkdir(parents=True)
+                baseline.write_text(reference_baseline, encoding="utf-8")
             if require_complete:
                 cmd.append("--require-complete")
             result = subprocess.run(cmd, capture_output=True, text=True)
@@ -147,6 +151,38 @@ class CheckLocaleTest(unittest.TestCase):
                                            "item = { CAPITALIZE(THE($target)) }")
         self.assertNotEqual(status, 0)
         self.assertIn("English-only grammar function THE($target)", output)
+
+    def test_a_variable_without_dollar_is_not_a_valid_message_reference(self):
+        message = "scale = ({ $x }, { y })"
+        status, output = self.check_locale(message, message)
+        self.assertNotEqual(status, 0)
+        self.assertIn("English reference errors: 1", output)
+        self.assertIn("Russian reference errors: 1", output)
+        self.assertIn("sample.ftl: scale -> y", output)
+        fixed = message.replace("{ y }", "{ $y }")
+        status, output = self.check_locale(fixed, fixed)
+        self.assertEqual(status, 0, output)
+
+    def test_known_english_reference_does_not_hide_new_russian_reference(self):
+        en = "item = { lost }\nnotice = Notice"
+        ru = "item = { lost }\nnotice = { lost }"
+        status, output = self.check_locale(en, ru, reference_baseline="sample.ftl: item -> lost\n")
+        self.assertNotEqual(status, 0)
+        self.assertIn("English reference errors: 0", output)
+        self.assertIn("Russian reference errors: 1", output)
+        self.assertIn("Inherited English reference warnings: 1", output)
+        self.assertIn("sample.ftl: notice -> lost", output)
+
+    def test_valid_engine_and_term_attribute_references(self):
+        item = "item = { command.title } { -label }"
+        en, ru = f"{item}\n-label = Subject", f"{item}\n-label = Подлежащее"
+        engine = "command = Command\n    .title = Title"
+        status, output = self.check_locale(en, ru, engine=engine, require_complete=False)
+        self.assertEqual(status, 0, output)
+        status, output = self.check_locale(en, ru.replace("command.title", "command.missing"),
+                                           engine=engine, require_complete=False)
+        self.assertNotEqual(status, 0)
+        self.assertIn("sample.ftl: item -> command.missing", output)
 
     def test_incomplete_coverage_and_english_comment_tolerance(self):
         en = "#Legacy comment\na = Hello\nb = World"

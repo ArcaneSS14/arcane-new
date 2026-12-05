@@ -19,19 +19,23 @@ public sealed partial class IonLawLocalizationSystem : EntitySystem
             return;
         }
 
-        // Arcane-Start: register the functions in the active bundle and both supported locale bundles.
-        RegisterFunctions(culture);
+        RegisterFunctions(culture); // Arcane-Edit: inline registration > register through the shared helper
+
+        // Arcane-Start: make the same functions available to the fallback bundle.
         foreach (var name in new[] { "en-US", "ru-RU" })
         {
             var otherCulture = CultureInfo.GetCultureInfo(name);
             if (!otherCulture.Equals(culture) && _loc.HasCulture(otherCulture))
                 RegisterFunctions(otherCulture);
         }
+        // Arcane-End
+
+    // Arcane-Start: reuse the original registrations without renaming any Fluent functions.
     }
 
     private void RegisterFunctions(CultureInfo culture)
     {
-        // Arcane-End
+    // Arcane-End
         Loc.AddFunction(culture, "ION-NUMBER-BASE", _ => GetIonLawValue("ION-NUMBER-BASE"));
         Loc.AddFunction(culture, "ION-NUMBER-MOD", _ => GetIonLawValue("ION-NUMBER-MOD"));
         Loc.AddFunction(culture, "ION-ADJECTIVE", _ => GetIonLawValue("ION-ADJECTIVE"));

@@ -217,3 +217,4 @@ marking-IPCTailJST = JST
 marking-IPCTailRat = Крысиный хвост
 marking-IPCTailSegmented = Сегментированный хвост
 marking-IPCTailUSB = USB
+marking-WingsRoboticRGB = Крылья с RGB-подсветкой

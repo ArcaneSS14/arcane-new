@@ -33,3 +33,4 @@ marking-HumanHairWolfcutM = Вульфкат (мужской)
 marking-HumanHairWolfcutF = Вульфкат (женский)
 
 marking-HumanHairBobWithTail = Каре с хвостиком
+marking-HumanHairCloudy = Облачко

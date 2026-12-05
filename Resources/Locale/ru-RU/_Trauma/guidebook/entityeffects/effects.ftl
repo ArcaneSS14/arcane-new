@@ -56,7 +56,7 @@ entity-effect-guidebook-remove-marking =
        *[other] удалить
     } у цели отметину «{ $marking }»
 entity-effect-guidebook-speak = Вызывает непроизвольную речь
-entity-effect-guidebook-scale-entity = Меняет размер цели с коэффициентом ({ $x }, { y })
+entity-effect-guidebook-scale-entity = Меняет размер цели с коэффициентом ({ $x }, { $y })
 entity-effect-guidebook-attack-self =
     { $chance ->
         [1] заставляет
