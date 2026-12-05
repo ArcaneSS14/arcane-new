@@ -1,0 +1,9 @@
+marking-HumanHairCotton = Cotton
+marking-HumanHairImpish = Impish
+marking-HumanHairGloomyLonger = Gloomy Longer
+marking-HumanHairLila = Lila
+marking-HumanHairLongTails = Long Tails
+marking-HumanHairStrictLong = Strict Long
+marking-HumanHairMermaid = Mermaid
+marking-HumanHairShy = Shy
+marking-HumanHairTwinTail = Twin Tail

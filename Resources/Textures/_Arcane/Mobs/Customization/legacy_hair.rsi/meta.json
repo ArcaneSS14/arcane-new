@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "copyright": "Cotton, Impish, Gloomy Longer, Lilam, Long Tails, Strict Long, Mermaid, Shy, Twintail sprited by aliko9680 on Discord, implemented by BeeRobyn",
+  "license": "CC-BY-SA-3.0",
+  "states": [
+    {
+      "name": "cotton",
+      "directions": 4
+    },
+    {
+      "name": "impish",
+      "directions": 4
+    },
+    {
+      "name": "gloomyLonger",
+      "directions": 4
+    },
+    {
+      "name": "lila",
+      "directions": 4
+    },
+    {
+      "name": "longTails",
+      "directions": 4
+    },
+    {
+      "name": "strictLong",
+      "directions": 4
+    },
+    {
+      "name": "mermaid",
+      "directions": 4
+    },
+    {
+      "name": "shy",
+      "directions": 4
+    },
+    {
+      "name": "twintail",
+      "directions": 4
+    }
+  ]
+}

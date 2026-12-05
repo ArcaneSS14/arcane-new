@@ -76,7 +76,7 @@
       FootLeft: OrganHumanoidXenoFootLeft
       FootRight: OrganHumanoidXenoFootRight
       Brain: OrganHumanoidXenoBrain
-      Eyes: OrganHumanEyes
+      Eyes: OrganHumanoidXenoEyes
       Tongue: OrganHumanoidXenoTongue
       Ears: OrganHumanEars
       Lungs: OrganHumanoidXenoLungs
@@ -261,6 +261,15 @@
   - type: Sprite
     sprite: _Arcane/Mobs/Species/HumanoidXeno/organs.rsi
     state: brain
+
+- type: entity
+  parent: OrganHumanEyes
+  id: OrganHumanoidXenoEyes
+  components:
+  - type: VisualOrgan
+    data:
+      sprite: _Trauma/empty.rsi
+      state: empty
 
 - type: entity
   parent: OrganHumanTongue
