@@ -1,12 +1,12 @@
 using Content.Arcane.Common.Medical.Skills;
 using Content.Goobstation.Common.Chemistry;
+using Content.Goobstation.Common.Weapons.Ranged;
 using Content.Medical.Shared.Surgery;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
-using Content.Shared.Weapons.Ranged.Systems;
 using Content.Trauma.Common.Knowledge.Components;
 using Content.Trauma.Shared.Knowledge.Systems;
 using Content.Trauma.Shared.Weapons.Classes;
@@ -50,10 +50,11 @@ public sealed partial class PracticeExperienceSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnGunShot(Entity<WeaponClassComponent> ent, ref GunShotEvent args)
+    private void OnGunShot(Entity<KnowledgeHolderComponent> ent, ref AmmoShotUserEvent args)
     {
-        if (args.User != ent.Owner && _weaponClass.GetKnowledge(ent) is { } skill)
-            AddExperience(args.User, skill, WeaponExperience);
+        if (args.Gun != ent.Owner && (args.FiredHitscan || args.FiredProjectiles.Count > 0) &&
+            _weaponClass.GetKnowledge(args.Gun) is { } skill)
+            AddExperience(ent, skill, WeaponExperience);
     }
 
     [SubscribeLocalEvent]

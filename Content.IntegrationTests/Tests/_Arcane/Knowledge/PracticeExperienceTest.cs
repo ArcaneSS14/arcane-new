@@ -22,6 +22,8 @@ public sealed class PracticeExperienceTest : GameTest
     private static readonly EntProtoId Human = "MobHuman";
     private static readonly EntProtoId FirstAid = "FirstAidKnowledge";
     private static readonly EntProtoId Shooting = "ShootingKnowledge";
+    private static readonly EntProtoId Pistol = "WeaponPistolMk58";
+    private static readonly EntProtoId PistolSkill = "KnowledgeWeaponsPistol";
     private static readonly EntProtoId Surgery = "SurgeryKnowledge";
     private static readonly EntProtoId Unarmed = SharedMeleeWeaponSystem.MeleeKnowledge;
 
@@ -81,17 +83,27 @@ public sealed class PracticeExperienceTest : GameTest
     }
 
     [Test]
-    public async Task ShootingHasNoLevelLimit()
+    public async Task ConfirmedShotTrainsGeneralAndWeaponClassSkillsAboveOldCap()
     {
         await Server.WaitPost(() =>
         {
             var user = SSpawn(Human);
+            var pistol = SSpawn(Pistol);
             Learn(user, Shooting, 50);
+            Learn(user, PistolSkill, 50);
 
-            var ev = new AmmoShotUserEvent(user, new List<EntityUid>());
+            var ev = new AmmoShotUserEvent(pistol, new List<EntityUid>());
+            SEntMan.EventBus.RaiseLocalEvent(user, ref ev);
+            Assert.That(Experience(user, Shooting), Is.Zero);
+            Assert.That(Experience(user, PistolSkill), Is.Zero);
+
+            ev.FiredProjectiles.Add(SSpawn(null));
             SEntMan.EventBus.RaiseLocalEvent(user, ref ev);
             Assert.That(Experience(user, Shooting), Is.EqualTo(2));
+            Assert.That(Experience(user, PistolSkill), Is.EqualTo(2));
 
+            SDel(ev.FiredProjectiles[0]);
+            SDel(pistol);
             SDel(user);
         });
     }

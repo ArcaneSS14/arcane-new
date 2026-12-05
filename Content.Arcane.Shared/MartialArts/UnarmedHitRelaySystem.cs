@@ -29,6 +29,6 @@ public sealed partial class UnarmedHitRelaySystem : EntitySystem
             || !_holderQuery.TryComp(args.User, out var holder))
             return;
 
-        _knowledge.RelayActiveEvent((args.User, holder), ref args);
+        _knowledge.RelayMartialArt((args.User, holder), ref args);
     }
 }

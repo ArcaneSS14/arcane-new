@@ -27,4 +27,17 @@ public sealed partial class MiniRecipeCardControl : Control
             Main.TooltipSupplier = _ => tooltip;
         }
     }
+
+    // Arcane-Start
+    public MiniRecipeCardControl(TechnologyPrototype technology, string name, SpriteSpecifier icon, IPrototypeManager prototypeManager, SpriteSystem sprite)
+    {
+        RobustXamlLoader.Load(this);
+        Background.ModulateSelfOverride = prototypeManager.Index(technology.Discipline).Color;
+        NameLabel.SetMessage(name);
+        var texture = sprite.Frame0(icon);
+        Showcase.Texture = texture;
+        var scale = 32f / Math.Max(texture.Width, texture.Height);
+        Showcase.TextureScale = new System.Numerics.Vector2(scale, scale);
+    }
+    // Arcane-End
 }

@@ -21,13 +21,22 @@ public sealed partial class CapoeiraFlowVisualsSystem : EntitySystem
     private const int SpinSteps = 4;
 
     private static readonly TimeSpan SpinTime = TimeSpan.FromSeconds(0.4);
-    private static readonly TimeSpan StaleTime = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan FlipTime = TimeSpan.FromSeconds(FlipSeconds);
 
     [SubscribeLocalEvent]
     private void OnShutdown(Entity<CapoeiraFlowUserComponent> ent, ref ComponentShutdown args)
     {
-        if (ent.Comp.Spinning && TryComp<SpriteComponent>(ent, out var sprite))
+        if (!TryComp<SpriteComponent>(ent, out var sprite))
+            return;
+
+        if (ent.Comp.Spinning)
             sprite.EnableDirectionOverride = false;
+
+        if (_animation.HasRunningAnimation(ent, FlipKey))
+        {
+            _animation.Stop(ent.Owner, FlipKey);
+            _appearance.OnChangeData(ent, sprite);
+        }
     }
 
     public override void FrameUpdate(float frameTime)
@@ -49,9 +58,9 @@ public sealed partial class CapoeiraFlowVisualsSystem : EntitySystem
         if (comp.Spins != comp.ShownSpins && now >= comp.SpinEnd)
         {
             comp.ShownSpins = comp.Spins;
-            if (now - comp.LastSpin <= StaleTime)
+            if (now - comp.LastSpin < SpinTime)
             {
-                comp.SpinEnd = now + SpinTime;
+                comp.SpinEnd = comp.LastSpin + SpinTime;
                 comp.SpinStart = _transform.GetWorldRotation(ent).GetCardinalDir();
                 comp.Spinning = true;
             }
@@ -95,33 +104,39 @@ public sealed partial class CapoeiraFlowVisualsSystem : EntitySystem
             return;
 
         comp.ShownFlips = comp.Flips;
-        if (now - comp.LastFlip <= StaleTime)
-            PlayFlip(ent, sprite.Rotation);
+        var elapsed = (float) (now - comp.LastFlip).TotalSeconds;
+        if (now - comp.LastFlip < FlipTime)
+            PlayFlip(ent, sprite.Rotation, Math.Clamp(elapsed, 0f, FlipSeconds));
     }
 
-    private void PlayFlip(EntityUid uid, Angle start)
+    private void PlayFlip(EntityUid uid, Angle start, float elapsed)
     {
-        var animation = new Animation
-        {
-            Length = TimeSpan.FromSeconds(FlipSeconds),
-            AnimationTracks =
-            {
-                new AnimationTrackComponentProperty
-                {
-                    ComponentType = typeof(SpriteComponent),
-                    Property = nameof(SpriteComponent.Rotation),
-                    InterpolationMode = AnimationInterpolationMode.Linear,
-                    KeyFrames =
-                    {
-                        new AnimationTrackProperty.KeyFrame(start, 0f),
-                        new AnimationTrackProperty.KeyFrame(start + Angle.FromDegrees(180), FlipSeconds / 2),
-                        new AnimationTrackProperty.KeyFrame(start + Angle.FromDegrees(360), FlipSeconds / 2),
-                        new AnimationTrackProperty.KeyFrame(start, 0f),
-                    },
-                },
-            },
-        };
+        var remaining = FlipSeconds - elapsed;
+        if (remaining <= 0f)
+            return;
 
+        var track = new AnimationTrackComponentProperty
+        {
+            ComponentType = typeof(SpriteComponent),
+            Property = nameof(SpriteComponent.Rotation),
+            InterpolationMode = AnimationInterpolationMode.Linear,
+        };
+        track.KeyFrames.Add(new AnimationTrackProperty.KeyFrame(start + Angle.FromDegrees(360 * elapsed / FlipSeconds), 0f));
+
+        // Angle interpolation follows the shortest arc, so keep each segment below a half-turn.
+        var previous = elapsed;
+        for (var quarter = 1; quarter <= 4; quarter++)
+        {
+            var time = FlipSeconds * quarter / 4;
+            if (time <= elapsed)
+                continue;
+
+            track.KeyFrames.Add(new AnimationTrackProperty.KeyFrame(start + Angle.FromDegrees(90 * quarter), time - previous));
+            previous = time;
+        }
+        track.KeyFrames.Add(new AnimationTrackProperty.KeyFrame(start, 0f));
+
+        var animation = new Animation { Length = TimeSpan.FromSeconds(remaining), AnimationTracks = { track } };
         _animation.Play(uid, animation, FlipKey);
     }
 

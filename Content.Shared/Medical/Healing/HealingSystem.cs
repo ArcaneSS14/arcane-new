@@ -68,7 +68,7 @@ public sealed partial class HealingSystem : EntitySystem
         }
 
         TryComp<BloodstreamComponent>(target, out var bloodstream);
-        var bleedBefore = bloodstream?.BleedAmount ?? 0f; // Arcane
+        var bleedBefore = bloodstream?.BleedAmountNotFromWounds ?? 0f; // Arcane
 
         // Heal some bloodloss damage.
         if (healing.BloodlossModifier != 0 && bloodstream != null)
@@ -85,12 +85,24 @@ public sealed partial class HealingSystem : EntitySystem
         }
 
         // Restores missing blood
-        var restoredBlood = false; // Arcane
+        // Arcane-Edit-Start: measure the change; the helper can return true without restoring any blood
+        var restoredBlood = false;
         if (healing.ModifyBloodLevel != 0 && bloodstream != null)
-            restoredBlood = _bloodstreamSystem.TryModifyBloodLevel((target.Owner, bloodstream), -healing.ModifyBloodLevel); // Arcane-Edit: result ignored > used for experience
+        {
+            var volume = GetBloodVolume(target, bloodstream);
+            _bloodstreamSystem.TryModifyBloodLevel((target.Owner, bloodstream), -healing.ModifyBloodLevel);
+            restoredBlood = GetBloodVolume(target, bloodstream) > volume;
+        }
+        // Arcane-Edit-End
 
         if (!_damageable.TryChangeDamage(target.Owner, healing.Damage * _damageable.UniversalTopicalsHealModifier, out var healed, true, origin: args.Args.User) && healing.BloodlossModifier != 0)
+        {
+            // Arcane-Start: the damage channel can be unchanged even when bleeding decreased
+            if (restoredBlood || bloodstream?.BleedAmountNotFromWounds < bleedBefore)
+                RaiseAppliedHealing(args.User);
+            // Arcane-End
             return;
+        }
 
         var total = healed.GetTotal();
 
@@ -128,7 +140,7 @@ public sealed partial class HealingSystem : EntitySystem
         args.Repeat = HasDamage((args.Used.Value, healing), target) && !dontRepeat;
         args.Handled = true;
         // Arcane-Start
-        if (total != 0 || restoredBlood || bloodstream?.BleedAmount < bleedBefore)
+        if (total < 0 || restoredBlood || bloodstream?.BleedAmountNotFromWounds < bleedBefore)
             RaiseAppliedHealing(args.User);
         // Arcane-End
 
@@ -138,8 +150,9 @@ public sealed partial class HealingSystem : EntitySystem
             return;
         }
 
-        // Update our delay so it shortens as we heal more damage and learn.
-        args.Args.Delay = GetHealingDelay((args.Used.Value, healing), target.Owner, args.User); // Arcane-Edit: self-heal only > every repeat
+        // Arcane-Edit-Start: recalculate every repeat because practice can change the user's skill
+        args.Args.Delay = GetHealingDelay((args.Used.Value, healing), target.Owner, args.User);
+        // Arcane-Edit-End
     }
 
     private bool HasDamage(Entity<HealingComponent> healing, Entity<DamageableComponent> target)

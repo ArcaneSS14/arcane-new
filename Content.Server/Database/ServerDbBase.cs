@@ -22,6 +22,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.Preferences; // Arcane
 
 namespace Content.Server.Database
 {
@@ -39,23 +40,32 @@ namespace Content.Server.Database
         }
 
         #region Preferences
-        public async Task<Preference?> GetPlayerPreferencesAsync(
+        // Arcane-Start
+        public async Task<Preference?> GetPlayerPreferencesAsync(NetUserId userId, CancellationToken cancel = default)
+        {
+            return (await GetProfileEditingDataAsync(userId, cancel))?.Preferences;
+        }
+        // Arcane-End
+
+        public async Task<ProfileEditingData?> GetProfileEditingDataAsync( // Arcane-Edit: GetPlayerPreferencesAsync > GetProfileEditingDataAsync
             NetUserId userId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
+            // Arcane-Start
+            await using var transaction = await db.DbContext.Database.BeginTransactionAsync(cancel);
+            await LockProfilePreferencesAsync(db.DbContext, userId, cancel);
+            // Arcane-End
 
-            return await db.DbContext
-                .Preference
-                .Include(p => p.Profiles).ThenInclude(h => h.Jobs)
-                .Include(p => p.Profiles).ThenInclude(h => h.Antags)
-                .Include(p => p.Profiles).ThenInclude(h => h.Traits)
-                .Include(p => p.Profiles)
-                    .ThenInclude(h => h.Loadouts)
-                    .ThenInclude(l => l.Groups)
-                    .ThenInclude(group => group.Loadouts)
-                .AsSplitQuery()
+            var preferences = await QueryProfilePreferences(db.DbContext) // Arcane-Edit: db.DbContext.Preference.Include(...) > QueryProfilePreferences(db.DbContext)
                 .SingleOrDefaultAsync(p => p.UserId == userId.UserId, cancel);
+            // Arcane-Start
+            var versions = preferences == null
+                ? new Dictionary<int, string>()
+                : await GetProfileVersionsAsync(db.DbContext, preferences.Id, cancel);
+            await transaction.CommitAsync(cancel);
+            return preferences == null ? null : new ProfileEditingData(preferences, versions);
+            // Arcane-End
         }
 
         public async Task SaveSelectedCharacterIndexAsync(NetUserId userId, int index)
@@ -94,11 +104,16 @@ namespace Content.Server.Database
         public async Task SaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile? humanoid, int slot)
         {
             await using var db = await GetDb();
+            // Arcane-Start
+            await using var transaction = await db.DbContext.Database.BeginTransactionAsync();
+            await LockProfilePreferencesAsync(db.DbContext, userId);
+            // Arcane-End
 
             if (humanoid is null)
             {
                 await DeleteCharacterSlot(db.DbContext, userId, slot);
                 await db.DbContext.SaveChangesAsync();
+                await transaction.CommitAsync(); // Arcane
                 return;
             }
 
@@ -108,6 +123,7 @@ namespace Content.Server.Database
                 .Include(p => p.Jobs)
                 .Include(p => p.Antags)
                 .Include(p => p.Traits)
+                .Include(p => p.AltTitles) // Arcane
                 .Include(p => p.Loadouts)
                     .ThenInclude(l => l.Groups)
                     .ThenInclude(group => group.Loadouts)
@@ -126,6 +142,7 @@ namespace Content.Server.Database
             }
 
             await db.DbContext.SaveChangesAsync();
+            await transaction.CommitAsync(); // Arcane
         }
 
         private static async Task DeleteCharacterSlot(ServerDbContext db, NetUserId userId, int slot)
@@ -167,11 +184,16 @@ namespace Content.Server.Database
         public async Task DeleteSlotAndSetSelectedIndex(NetUserId userId, int deleteSlot, int newSlot)
         {
             await using var db = await GetDb();
+            // Arcane-Start
+            await using var transaction = await db.DbContext.Database.BeginTransactionAsync();
+            await LockProfilePreferencesAsync(db.DbContext, userId);
+            // Arcane-End
 
             await DeleteCharacterSlot(db.DbContext, userId, deleteSlot);
             await SetSelectedCharacterSlotAsync(userId, newSlot, db.DbContext);
 
             await db.DbContext.SaveChangesAsync();
+            await transaction.CommitAsync(); // Arcane
         }
 
         public async Task SaveAdminOOCColorAsync(NetUserId userId, Color color)
@@ -214,7 +236,7 @@ namespace Content.Server.Database
 
             profile.CharacterName = humanoid.Name;
             profile.FlavorText = humanoid.FlavorText;
-            // Arcane-Start: extended flavor text
+            // Arcane-Start: Extended flavor text
             profile.CharacterFlavorText = humanoid.ExtendedFlavor.Character;
             profile.OocFlavorText = humanoid.ExtendedFlavor.Ooc;
             profile.TagsFlavorText = humanoid.ExtendedFlavor.Tags;
@@ -229,23 +251,36 @@ namespace Content.Server.Database
             // Arcane-End
             profile.Species = humanoid.Species;
             profile.Age = humanoid.Age;
-            // Arcane-Start: Save character scale settings
-            profile.Scale = humanoid.Scale;
+            profile.Scale = humanoid.Scale; // Arcane
+            CharacterCustomizationDb.Write(profile, humanoid.Customization); // Arcane
+            profile.ErpPreference = (int) humanoid.ErpPreference; // Arcane
+            profile.TtsVoice = humanoid.TtsVoice; // Arcane
+            profile.JobAlternateTitles = humanoid.JobAlternateTitles.ToDictionary(p => p.Key.Id, p => p.Value.Id); // Arcane
+            // Arcane-Start
+            profile.AltTitles.Clear();
+            foreach (var (role, title) in profile.JobAlternateTitles)
+            {
+                profile.AltTitles.Add(new DBJobAlternateTitle { RoleName = role, AlternateTitle = title });
+            }
             // Arcane-End
             profile.Sex = humanoid.Sex.ToString();
             profile.Voice = humanoid.Voice.ToString();
             profile.Gender = humanoid.Gender.ToString();
             profile.EyeColor = appearance.EyeColor.ToHex();
+            profile.EarsAboveHair = appearance.EarsAboveHair; // Arcane
             profile.SkinColor = appearance.SkinColor.ToHex();
             profile.SpawnPriority = (int) humanoid.SpawnPriority;
             profile.OrganMarkings = JsonSerializer.SerializeToDocument(dataNode.ToJsonNode());
 
             // support for downgrades - at some point this should be removed
+            // Arcane-Edit-Start: the old consumer loads hair from separate scalar fields
             var legacyMarkings = appearance.Markings
-                .SelectMany(organ => organ.Value.Values)
-                .SelectMany(i => i)
+                .SelectMany(organ => organ.Value)
+                .Where(layer => layer.Key is not (HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair))
+                .SelectMany(layer => layer.Value)
                 .Select(marking => marking.ToLegacyDbString())
                 .ToList();
+            // Arcane-Edit-End
             // <Trauma> - no linq fuck you, it throws for duplicate keys
             var flattenedMarkings = new Dictionary<HumanoidVisualLayers, List<Marking>>();
             foreach (var layers in appearance.Markings.Values)
@@ -263,7 +298,7 @@ namespace Content.Server.Database
             var facialHairMarking = flattenedMarkings.FirstOrNull(kvp => kvp.Key == HumanoidVisualLayers.FacialHair)?.Value.FirstOrNull();
             profile.Markings =
                 JsonSerializer.SerializeToDocument(legacyMarkings.Select(marking => marking.ToString()).ToList());
-            profile.HairName = hairMarking?.MarkingId ?? HairStyles.DefaultHairStyle;
+            profile.HairName = LegacyHairStyleIds.ToLegacy(hairMarking?.MarkingId.Id ?? HairStyles.DefaultHairStyle.Id); // Arcane
             profile.FacialHairName = facialHairMarking?.MarkingId ?? HairStyles.DefaultFacialHairStyle;
             // <Trauma> - don't assume MarkingColors isn't empty, use ElementAtOrDefault
             profile.HairColor = (hairMarking?.MarkingColors.ElementAtOrDefault(0) ?? Color.Black).ToHex();
@@ -502,46 +537,17 @@ namespace Content.Server.Database
                 .ToListAsync(cancel);
         }
 
-        public async Task UpdatePlayTimes(IReadOnlyCollection<PlayTimeUpdate> updates)
+        // Arcane-Edit-Start
+        /// <summary>
+        /// Legacy authoritative set API. Ordinary tracking uses ApplyPlayTimeWrites contributions.
+        /// </summary>
+        public Task UpdatePlayTimes(IReadOnlyCollection<PlayTimeUpdate> updates)
         {
-            await using var db = await GetDb();
-
-            // Ideally I would just be able to send a bunch of UPSERT commands, but EFCore is a pile of garbage.
-            // So... In the interest of not making this take forever at high update counts...
-            // Bulk-load play time objects for all players involved.
-            // This allows us to semi-efficiently load all entities we need in a single DB query.
-            // Then we can update & insert without further round-trips to the DB.
-
-            var players = updates.Select(u => u.User.UserId).Distinct().ToArray();
-            var dbTimes = (await db.DbContext.PlayTime
-                    .Where(p => players.Contains(p.PlayerId))
-                    .ToArrayAsync())
-                .GroupBy(p => p.PlayerId)
-                .ToDictionary(g => g.Key, g => g.ToDictionary(p => p.Tracker, p => p));
-
-            foreach (var (user, tracker, time) in updates)
-            {
-                if (dbTimes.TryGetValue(user.UserId, out var userTimes)
-                    && userTimes.TryGetValue(tracker, out var ent))
-                {
-                    // Already have a tracker in the database, update it.
-                    ent.TimeSpent = time;
-                    continue;
-                }
-
-                // No tracker, make a new one.
-                var playTime = new PlayTime
-                {
-                    Tracker = tracker,
-                    PlayerId = user.UserId,
-                    TimeSpent = time
-                };
-
-                db.DbContext.PlayTime.Add(playTime);
-            }
-
-            await db.DbContext.SaveChangesAsync();
+            var operation = Guid.NewGuid();
+            return ApplyPlayTimeWrites(updates.Select(update => new PlayTimeWrite(
+                update.User, update.Tracker, operation, PlayTimeWriteKind.Set, 0, update.Time)).ToArray());
         }
+        // Arcane-Edit-End
 
         #endregion
 
@@ -975,10 +981,31 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                 };
             }
 
+            // Arcane-Start
+            if (filter.Cursor is { } cursor)
+            {
+                var date = cursor.Date;
+                var round = cursor.RoundId;
+                var id = cursor.Id;
+                query = filter.DateOrder switch
+                {
+                    DateOrder.Ascending => query.Where(log => log.Date > date ||
+                        log.Date == date && log.RoundId > round ||
+                        log.Date == date && log.RoundId == round && log.Id > id),
+                    DateOrder.Descending => query.Where(log => log.Date < date ||
+                        log.Date == date && log.RoundId < round ||
+                        log.Date == date && log.RoundId == round && log.Id < id),
+                    _ => throw new ArgumentOutOfRangeException(nameof(filter))
+                };
+            }
+            // Arcane-End
+
             query = filter.DateOrder switch
             {
-                DateOrder.Ascending => query.OrderBy(log => log.Date),
-                DateOrder.Descending => query.OrderByDescending(log => log.Date),
+                // Arcane-Edit-Start: Order by date, round and log ID
+                DateOrder.Ascending => query.OrderBy(log => log.Date).ThenBy(log => log.RoundId).ThenBy(log => log.Id),
+                DateOrder.Descending => query.OrderByDescending(log => log.Date).ThenByDescending(log => log.RoundId).ThenByDescending(log => log.Id),
+                // Arcane-Edit-End
                 _ => throw new ArgumentOutOfRangeException(nameof(filter),
                     $"Unknown {nameof(DateOrder)} value {filter.DateOrder}")
             };
@@ -1021,7 +1048,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                     players[i] = log.Players[i].PlayerUserId;
                 }
 
-                yield return new SharedAdminLog(log.Id, log.Type, log.Impact, log.Date, log.Message, players);
+                yield return new SharedAdminLog(log.Id, log.Type, log.Impact, log.Date, log.Message, players, log.RoundId); // Arcane-Edit: players > players, log.RoundId
             }
         }
 

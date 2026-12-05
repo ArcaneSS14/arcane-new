@@ -354,8 +354,9 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         var meta = MetaData(ent);
         var name = meta.EntityName;
         var desc = meta.EntityDescription;
-        var levelStr = Loc.GetString("knowledge-info-description", ("level", ent.Comp.NetLevel), ("mastery", GetMasteryString(ent)));
-        var knowledgeInfo = new KnowledgeInfo(name, desc, levelStr, ent.Comp.Color, ent.Comp.Sprite, ent.Comp.LearnedLevel, ent.Comp.NetLevel, ent.Comp.Experience, ent.Comp.ExperienceCost, meta.EntityPrototype?.ID ?? name); // Arcane-Edit: no id > prototype id
+        // Arcane-Edit-Start: the UI formats a level once per changed row
+        var knowledgeInfo = new KnowledgeInfo(name, desc, ent.Comp.Color, ent.Comp.Sprite, ent.Comp.LearnedLevel, ent.Comp.NetLevel, ent.Comp.Experience, ent.Comp.ExperienceCost, meta.EntityPrototype?.ID ?? name);
+        // Arcane-Edit-End
         // TODO: make this an event raised on ent
         if (_langQuery.TryComp(ent, out var languageKnowledge))
         {
@@ -471,7 +472,6 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     {
         if (_timing.ApplyingState || // containers and KnowledgeDict are networked, state handling doesnt need to do anything
             GetContainer(target) is not { } ent ||
-            ent.Comp.Holder is not { } holder ||
             ent.Comp.Container is not { } container ||
             GetKnowledge(ent, id) is not { } unit ||
             unit.Comp.Unremoveable && !force ||
@@ -481,12 +481,22 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         ent.Comp.KnowledgeDict.Remove(id);
         DirtyField(ent, ent.Comp, nameof(KnowledgeContainerComponent.KnowledgeDict));
 
-        var ev = new KnowledgeRemovedEvent(ent, holder);
-        RaiseLocalEvent(unit, ref ev);
+        // Arcane-Edit-Start: A loose borg brain can lose temporary chassis knowledge.
+        if (ent.Comp.Holder is { } holder)
+        {
+            var ev = new KnowledgeRemovedEvent(ent, holder);
+            RaiseLocalEvent(unit, ref ev);
+            SkillPopup(Loc.GetString("knowledge-unit-forgotten-popup", ("knowledge", Name(unit))), holder);
+        }
+        else if (ent.Comp.ActiveMartialArt == unit.Owner)
+        {
+            ent.Comp.ActiveMartialArt = null;
+            DirtyField(ent, ent.Comp, nameof(KnowledgeContainerComponent.ActiveMartialArt));
+        }
+        // Arcane-Edit-End
 
         PredictedQueueDel(unit);
 
-        SkillPopup(Loc.GetString("knowledge-unit-forgotten-popup", ("knowledge", Name(unit))), holder);
         return target;
     }
 

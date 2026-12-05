@@ -48,12 +48,13 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         {"pocket1", "POCKET1"},
         {"pocket2", "POCKET2"},
         {"suitstorage", "SUITSTORAGE"},
-        // Arcane-Start: underwear slots (Orion #208)
+        // Arcane-Start: Underwear slots (Orion #208)
         {"earsright", "EARSRIGHT"},
         {"underwear", "UNDERWEAR"},
         {"undershirt", "UNDERSHIRT"},
         {"socks", "SOCKS"},
         {"wrists", "WRISTS"},
+        {"plug", "PLUG"},
         // Arcane-End
     };
 
@@ -361,6 +362,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                         displacementData = inventory.MaleDisplacements.GetValueOrDefault(slot);
                     break;
                 case Sex.Female:
+                case Sex.Futanari: // Arcane
                     if (inventory.FemaleDisplacements.Count > 0)
                         displacementData = inventory.FemaleDisplacements.GetValueOrDefault(slot);
                     break;

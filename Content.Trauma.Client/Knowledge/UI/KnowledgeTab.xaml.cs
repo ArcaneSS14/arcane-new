@@ -32,8 +32,11 @@ public sealed partial class KnowledgeTab : Control
     private readonly Dictionary<ProtoId<KnowledgeCategoryPrototype>, (Collapsible Group, BoxContainer Stack)> _groups = new();
     private readonly Dictionary<(ProtoId<KnowledgeCategoryPrototype>, string), KnowledgeEntry> _entries = new();
     private readonly HashSet<(ProtoId<KnowledgeCategoryPrototype>, string)> _current = new();
+    private List<(ProtoId<KnowledgeCategoryPrototype> Category, KnowledgeInfo Info)>? _previous;
     private float _nextRefresh;
     // Arcane-End
+
+    internal void RequestRefresh() => _nextRefresh = 0f; // Arcane
 
     public KnowledgeTab()
     {
@@ -83,6 +86,10 @@ public sealed partial class KnowledgeTab : Control
     /// </summary>
     public void SetKnowledge(List<(ProtoId<KnowledgeCategoryPrototype> Category, KnowledgeInfo Info)>? knowledge)
     {
+        if (knowledge != null && _previous != null && _previous.SequenceEqual(knowledge))
+            return;
+
+        _previous = knowledge;
         _current.Clear();
 
         KnowledgePlaceholder.Visible = knowledge == null;

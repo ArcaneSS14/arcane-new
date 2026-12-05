@@ -37,6 +37,11 @@ public sealed partial class RottingComponent : Component
     [DataField]
     public TimeSpan TotalRotTime = TimeSpan.Zero;
 
+    // Arcane-Start: Source-compatible expiry for rotten non-humanoid entities.
+    [DataField]
+    public TimeSpan DeleteAfter = TimeSpan.FromMinutes(10);
+    // Arcane-End
+
     /// <summary>
     /// The damage dealt by rotting.
     /// </summary>

@@ -132,10 +132,7 @@ public sealed partial class KnowledgeSystem : SharedKnowledgeSystem
 
         return knowledgeList
             .Select(ent => GetKnowledgeInfo(ent))
-            // Arcane-Edit-Start: sorted here > sorted once by KnowledgeTab.SetKnowledge, which also orders by id
-            // .OrderBy(data => data.Category)
-            // .ThenBy(data => data.Info.Name)
-            // Arcane-Edit-End
+            // Arcane-Edit: sort at enumeration > sort only when the displayed data changes
             .ToList();
     }
 
@@ -149,7 +146,16 @@ public sealed partial class KnowledgeSystem : SharedKnowledgeSystem
         if (_activeWindow is not { } || !_activeWindow.TryGetTarget(out var window))
             return;
 
-        EnsureKnowledgeTab(window);
+        // Arcane-Edit-Start: coalesce local experience events with the visible tab's refresh
+        foreach (var child in window.Tabs.Children)
+        {
+            if (child is not KnowledgeTab tab)
+                continue;
+
+            tab.RequestRefresh();
+            break;
+        }
+        // Arcane-Edit-End
     }
 
     [EventSubscription]

@@ -127,7 +127,11 @@ public sealed partial class RoleLoadout : IEquatable<RoleLoadout>
                 continue;
             }
 
-            var loadouts = groupProto.MaxLimit > 0 ? groupLoadouts[..Math.Min(groupLoadouts.Count, groupProto.MaxLimit)] : groupLoadouts;
+            // Arcane-Edit-Start: Preserve the selection order without losing valid choices after rejected entries.
+            var limit = groupProto.MaxLimit > 0 ? groupProto.MaxLimit : groupLoadouts.Count;
+            var preferredCount = Math.Min(groupLoadouts.Count, limit);
+            var loadouts = groupLoadouts[..preferredCount];
+            // Arcane-Edit-End
 
             // Arcane-Start: sponsor loadouts are injected into the inventory group
             var allowedLoadouts = groupProto.Loadouts;
@@ -150,38 +154,36 @@ public sealed partial class RoleLoadout : IEquatable<RoleLoadout>
             }
             // Arcane-End
 
-            // Validate first
+            // Arcane-Edit-Start: Retain the normal effect order for unique preferred choices, then fill any free slots.
+            var applied = new HashSet<ProtoId<LoadoutPrototype>>();
             for (var i = loadouts.Count - 1; i >= 0; i--)
             {
-                var loadout = loadouts[i];
-
-                // Old prototype or otherwise invalid.
-                if (!protoManager.TryIndex(loadout.Prototype, out var loadoutProto))
-                {
+                if (!TryApplyChoice(loadouts[i]))
                     loadouts.RemoveAt(i);
-                    continue;
-                }
-
-                // Malicious client maybe, check the group even has it.
-                if (!allowedLoadouts.Contains(loadout.Prototype)) // Arcane-Edit: groupProto.Loadouts > allowedLoadouts
-                {
-                    loadouts.RemoveAt(i);
-                    continue;
-                }
-
-                // Validate the loadout can be applied (e.g. points).
-                if (!IsValid(profile, session, loadout.Prototype, collection, out _))
-                {
-                    loadouts.RemoveAt(i);
-                    continue;
-                }
-
-                Apply(loadoutProto);
             }
 
+            for (var i = preferredCount; i < groupLoadouts.Count && loadouts.Count < limit; i++)
+            {
+                var choice = groupLoadouts[i];
+                if (TryApplyChoice(choice))
+                    loadouts.Add(choice);
+            }
+
+            bool TryApplyChoice(Loadout choice)
+            {
+                if (applied.Contains(choice.Prototype)
+                    || !protoManager.TryIndex(choice.Prototype, out var loadoutProto)
+                    || !allowedLoadouts.Contains(choice.Prototype)
+                    || !IsValid(profile, session, choice.Prototype, collection, out _))
+                    return false;
+
+                applied.Add(choice.Prototype);
+                Apply(loadoutProto);
+                return true;
+            }
+            // Arcane-Edit-End
+
             // Apply defaults if required
-            // Technically it's possible for someone to game themselves into loadouts they shouldn't have
-            // If you put invalid ones first but that's your fault for not using sensible defaults
             if (loadouts.Count < groupProto.MinLimit)
             {
                 foreach (var protoId in groupProto.Loadouts)

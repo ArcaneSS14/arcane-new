@@ -1,5 +1,7 @@
 // Arcane-Start
 using Content.Arcane.Common.Medical.Skills;
+using Content.Shared.Body.Components;
+using Content.Shared.FixedPoint;
 
 namespace Content.Shared.Medical.Healing;
 
@@ -20,6 +22,15 @@ public sealed partial class HealingSystem
         var ev = new GetHealingTimeMultiplierEvent(1f);
         RaiseLocalEvent(user, ref ev);
         return ev.Multiplier;
+    }
+
+    private FixedPoint2 GetBloodVolume(EntityUid target, BloodstreamComponent? bloodstream)
+    {
+        if (bloodstream == null ||
+            !_solutionContainerSystem.ResolveSolution(target, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var blood))
+            return FixedPoint2.Zero;
+
+        return blood.Volume;
     }
 
     private void RaiseAppliedHealing(EntityUid user)

@@ -70,7 +70,7 @@
 
 - type: latheRecipe
   id: ClothingHeadset
-  result: ClothingHeadset
+  result: ClothingHeadsetGrey
   categories:
   - Clothing
   completetime: 4
@@ -106,6 +106,18 @@
   materials:
     Steel: 200
     Plastic: 100
+
+- type: latheRecipe
+  id: DrinkShakerBluespace
+  result: DrinkShakerBluespace
+  categories:
+  - Service
+  completetime: 2
+  materials:
+    Steel: 500
+    Plastic: 500
+    Plasma: 150
+    Silver: 50
 
 - type: latheRecipe
   id: FishingRod

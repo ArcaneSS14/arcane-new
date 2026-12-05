@@ -12,6 +12,9 @@ public sealed partial class CapoeiraParryWindowComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public List<CapoeiraParryAttempt> Attempts = new();
+
+    [AutoNetworkedField]
+    public int AttemptSequence;
 }
 
 /// <summary>
@@ -29,6 +32,8 @@ public partial record struct CapoeiraParryAttempt
     /// The chance to deflect the attack.
     /// </summary>
     public float Chance;
+
+    public int Sequence;
 
     public CapoeiraParryAttempt()
     {

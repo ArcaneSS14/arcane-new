@@ -159,6 +159,11 @@ public sealed partial class HealingSystem
         FixedPoint2 modifiedBleedStopAbility = 0;
         // Heal some bleeds
         bool healedBleedLevel = false;
+        // Arcane-Start
+        TryComp<BloodstreamComponent>(ent, out var experienceBloodstream);
+        var otherBleedBefore = experienceBloodstream?.BleedAmountNotFromWounds ?? 0f;
+        var bloodRestored = false;
+        // Arcane-End
         if (healing.BloodlossModifier != 0)
         {
             // Goobstation start
@@ -180,8 +185,14 @@ public sealed partial class HealingSystem
             // Goobstation end
         }
 
+        // Arcane-Edit-Start: keep the original treatment flag, but use actual volume for practice
         if (healing.ModifyBloodLevel != 0)
+        {
+            var volume = GetBloodVolume(ent, experienceBloodstream);
             healedBleedLevel = _bloodstreamSystem.TryModifyBloodLevel(ent, -healing.ModifyBloodLevel);
+            bloodRestored = GetBloodVolume(ent, experienceBloodstream) > volume;
+        }
+        // Arcane-Edit-End
 
         //healedBleed = healedBleedWound || healedBleedLevel;
 
@@ -275,7 +286,8 @@ public sealed partial class HealingSystem
         args.Repeat = !dontRepeat && IsAnythingToHeal(args.User, ent, (args.Used.Value, healing)); // Arcane-Edit: Repeat while wounds remain > stop when the last dose is consumed.
         args.Handled = true;
         // Arcane-Start
-        if (healedTotal.GetTotal() > 0 || healedBleed || healedBleedLevel)
+        if (healedTotal.GetTotal() > 0 || bloodRestored || modifiedBleedStopAbility != FixedPoint2.Zero ||
+            experienceBloodstream?.BleedAmountNotFromWounds < otherBleedBefore)
             RaiseAppliedHealing(args.User);
 
         if (args.Repeat)

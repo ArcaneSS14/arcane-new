@@ -10,6 +10,7 @@ using Content.Trauma.Common.Weapons;
 using Content.Trauma.Shared.Knowledge.Systems;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Arcane.Shared.MartialArts;
@@ -32,7 +33,7 @@ public sealed partial class CapoeiraParrySystem : EntitySystem
     private void OnMeleeHit(Entity<CapoeiraParryComponent> ent, ref MeleeHitEvent args)
     {
         var level = _knowledge.GetLevel(ent.Owner);
-        if (level < ent.Comp.MinLevel || !args.IsHit || !HitLivingTarget(args))
+        if (level < ent.Comp.MinLevel || !args.IsHit || args.Handled || _standing.IsDown(args.User) || !HitLivingTarget(args))
             return;
 
         var range = Math.Max(ent.Comp.MaxLevel - ent.Comp.MinLevel, 1);
@@ -44,9 +45,20 @@ public sealed partial class CapoeiraParrySystem : EntitySystem
         window.Attempts.Add(new CapoeiraParryAttempt
         {
             End = now + ent.Comp.WindowTime,
+            Sequence = ++window.AttemptSequence,
             Chance = MathHelper.Lerp(ent.Comp.MinChance, ent.Comp.MaxChance, progress),
         });
         Dirty(args.User, window);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnArtDisabled(Entity<CapoeiraParryComponent> ent, ref KnowledgeDisabledEvent args)
+    {
+        if (!TryComp<CapoeiraParryWindowComponent>(args.Holder, out var window) || window.Attempts.Count == 0)
+            return;
+
+        window.Attempts.Clear();
+        Dirty(args.Holder, window);
     }
 
     [SubscribeLocalEvent]
@@ -90,11 +102,13 @@ public sealed partial class CapoeiraParrySystem : EntitySystem
             return false;
 
         // one strike is one attempt, whether it works or not
-        var chance = attempts[0].Chance;
+        var attempt = attempts[0];
         attempts.RemoveAt(0);
         Dirty(ent);
 
-        if (!SharedRandomExtensions.PredictedProb(_timing, chance, GetNetEntity(ent)))
+        var random = new RobustRandom();
+        random.SetSeed(SharedRandomExtensions.HashCodeCombine((int) _timing.CurTick.Value, GetNetEntity(ent).Id, attempt.Sequence));
+        if (!random.Prob(attempt.Chance))
             return false;
 
         _popup.PopupPredicted(Loc.GetString("capoeira-parry-popup"), ent, attacker);

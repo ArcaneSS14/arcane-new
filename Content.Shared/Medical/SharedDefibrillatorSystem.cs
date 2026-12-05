@@ -143,17 +143,16 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
     /// <param name="ent">The defbrillator being used.</param>
     /// <param name="target">Uid of the target getting defibbed.</param>
     /// <param name="user">Uid of the entity using the defibrillator.</param>
-    public void Zap(Entity<DefibrillatorComponent?> ent, EntityUid target, EntityUid user)
+    public EntityUid? Zap(Entity<DefibrillatorComponent?> ent, EntityUid target, EntityUid user, bool ignoreRot = false) // Arcane-Edit
     {
-        // Arcane-Start: Resolve the shock once on the server, including its treatment and outcome.
+        // Resolve the shock once on the server, including its treatment and outcome.
         if (_net.IsClient)
-            return;
-        // Arcane-End
+            return null; // Arcane-Edit: return > return null
         if (!Resolve(ent, ref ent.Comp))
-            return;
+            return null; // Arcane-Edit
 
         if (!_powerCell.TryUseActivatableCharge(ent.Owner, user: user))
-            return;
+            return null; // Arcane-Edit
 
         var selfEvent = new SelfBeforeDefibrillatorZapsEvent(user, ent.Owner, target);
         RaiseLocalEvent(user, selfEvent);
@@ -162,7 +161,7 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
 
         // Ensure thet new target is still valid.
         if (selfEvent.Cancelled || !CanZap(ent, target, user))
-            return;
+            return null; // Arcane-Edit
 
         var targetEvent = new TargetBeforeDefibrillatorZapsEvent(user, ent.Owner, target);
         RaiseLocalEvent(target, targetEvent);
@@ -170,7 +169,7 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
         target = targetEvent.DefibTarget;
 
         if (targetEvent.Cancelled || !CanZap(ent, target, user))
-            return;
+            return null; // Arcane-Edit
 
         if (TryComp<UseDelayComponent>(ent, out var useDelay))
         {
@@ -180,7 +179,7 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
 
         _audio.PlayPvs(ent.Comp.ZapSound, ent.Owner); // Arcane-Edit: PlayPredicted > PlayPvs
         Entity<DefibrillatorComponent> defibEnt = (ent, ent.Comp);
-        var failedRevive = TryRevive(defibEnt, user, target, true);
+        var failedRevive = TryRevive(defibEnt, user, target, true, ignoreRot); // Arcane-Edit
 
         _interaction.GetEntitiesInteractingWithTarget(target, _interactors);
         foreach (var interactor in _interactors)
@@ -199,17 +198,17 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
         // if we don't have enough power left for another shot, turn it off
         if (!_powerCell.HasActivatableCharge(ent.Owner))
             _toggle.TryDeactivate(ent.Owner);
+        return target; // Arcane-Edit: Report the patient actually shocked.
     }
 
-    private bool TryRevive(Entity<DefibrillatorComponent> ent, EntityUid user, EntityUid target, bool isOriginal)
+    private bool TryRevive(Entity<DefibrillatorComponent> ent, EntityUid user, EntityUid target, bool isOriginal, bool ignoreRot = false) // Arcane-Edit
     {
-        // Arcane-Start: Apply the delivered shock before checking whether the patient can be revived.
-        var treatment = new DefibrillatorTreatmentEvent(ent.Owner, user, isOriginal);
+        // Apply the delivered shock before checking whether the patient can be revived.
+        var treatment = new DefibrillatorTreatmentEvent(ent.Owner, user, isOriginal, ignoreRot); // Arcane-Edit: No ignoreRot argument > ignoreRot
         RaiseLocalEvent(target, ref treatment);
-        // Arcane-End
         bool failedRevive = true;
         string? message = null;
-        if (_rotting.IsRotten(target))
+        if (!ignoreRot && _rotting.IsRotten(target)) // Arcane-Edit
         {
             message = Loc.GetString("defibrillator-rotten");
         }

@@ -37,6 +37,11 @@ public sealed partial class ShootingKnowledgeSystem : EntitySystem
 
     private void OnAddShootingExperience(Entity<KnowledgeHolderComponent> ent, ref AmmoShotUserEvent args)
     {
+        // Arcane-Start
+        if (!args.FiredHitscan && args.FiredProjectiles.Count == 0)
+            return;
+        // Arcane-End
+
         if (_knowledge.GetContainer(ent.Owner) is not { } brain)
             return;
         // TODO: scale it based on the gun, pistols are easier to shoot than railguns

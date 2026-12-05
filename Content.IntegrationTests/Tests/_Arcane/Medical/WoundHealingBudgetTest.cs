@@ -9,6 +9,7 @@ using Content.Shared.Body;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Medical.Healing;
+using Content.Trauma.Shared.Knowledge.Systems;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Arcane.Medical;
@@ -18,9 +19,11 @@ public sealed class WoundHealingBudgetTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobHuman";
     private static readonly EntProtoId BluntWound = "Blunt";
+    private static readonly EntProtoId FirstAid = "FirstAidKnowledge";
     [SidedDependency(Side.Server)] private readonly BodySystem _body = null!;
     [SidedDependency(Side.Server)] private readonly WoundSystem _wounds = null!;
     [SidedDependency(Side.Server)] private readonly DamageableSystem _damage = null!;
+    [SidedDependency(Side.Server)] private readonly SharedKnowledgeSystem _knowledge = null!;
 
     [TestCase(false)]
     [TestCase(true)]
@@ -31,6 +34,8 @@ public sealed class WoundHealingBudgetTest : InteractionTest
         await Server.WaitPost(() =>
         {
             var patient = STarget!.Value;
+            var brain = _knowledge.GetContainer(SPlayer)!.Value;
+            _knowledge.EnsureKnowledge(brain, FirstAid);
             var selection = new GetTargetedPartEvent(patient);
             SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref selection);
             Assert.That(selection.Part, Is.Not.Null);
@@ -56,6 +61,8 @@ public sealed class WoundHealingBudgetTest : InteractionTest
         {
             Assert.That(_wounds.TryGetBodyWounds(STarget!.Value, out var wounds), Is.True);
             Assert.That(wounds.Where(w => w.Comp.DamageType == "Blunt").Sum(w => w.Comp.WoundSeverityPoint.Int()), Is.EqualTo(10));
+            var brain = _knowledge.GetContainer(SPlayer)!.Value;
+            Assert.That(_knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp.Experience, Is.EqualTo(4));
         });
     }
 }

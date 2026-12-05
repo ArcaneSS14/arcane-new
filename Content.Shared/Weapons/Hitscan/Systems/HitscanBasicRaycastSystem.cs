@@ -17,7 +17,7 @@ using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Utility;
-using System.Linq; // Arcane
+using Content.Arcane.Common.Weapons; // Arcane
 
 namespace Content.Shared.Weapons.Hitscan.Systems;
 
@@ -50,10 +50,6 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         var mapCords = _transform.ToMapCoordinates(args.FromCoordinates);
         var ray = new CollisionRay(mapCords.Position, args.ShotDirection, (int) ent.Comp.CollisionMask);
         var rayCastResults = _physics.IntersectRay(mapCords.MapId, ray, ent.Comp.MaxDistance, shooter, false);
-        // Arcane-Start
-        if (args.Ignored is { } ignored)
-            rayCastResults = rayCastResults.Where(hit => !ignored.Contains(hit.HitEntity));
-        // Arcane-End
 
         var target = args.Target;
         // If you are in a container, use the raycast result
@@ -61,20 +57,49 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         //  1.) Hit the first entity that you targeted.
         //  2.) Hit the first entity that doesn't require you to aim at it specifically to be hit.
         var targetCoords = args.TargetCoordinates; // Goob
-        var result = _container.IsEntityOrParentInContainer(shooter)
-            ? rayCastResults.FirstOrNull()
-            : rayCastResults.FirstOrNull(hit => hit.HitEntity == target
-                                                || CompOrNull<RequireProjectileTargetComponent>(hit.HitEntity)?.Active != true
-                                                || (_transform.GetMapCoordinates(hit.HitEntity).Position - targetCoords).LengthSquared() > _crawlHitzoneSquared); // Goob
+        // Arcane-Edit-Start: A dodging target does not block the beam or count as a hit.
+        var shooterContained = _container.IsEntityOrParentInContainer(shooter);
+        RayCastResults? result = null;
+        HashSet<EntityUid>? dodged = null;
+        foreach (var candidate in rayCastResults)
+        {
+            var hit = candidate.HitEntity;
+            if (!shooterContained && hit != target && CompOrNull<RequireProjectileTargetComponent>(hit)?.Active == true &&
+                (_transform.GetMapCoordinates(hit).Position - targetCoords).LengthSquared() <= _crawlHitzoneSquared)
+                continue;
+
+            if (dodged?.Contains(hit) == true)
+                continue;
+
+            var dodge = new HitscanDodgeAttemptEvent(hit);
+            RaiseLocalEvent(hit, ref dodge);
+            if (dodge.Dodged)
+            {
+                (dodged ??= []).Add(hit);
+                continue;
+            }
+
+            // Arcane-Start
+            var pass = new HitscanPassThroughAttemptEvent(args.Shooter);
+            RaiseLocalEvent(hit, ref pass);
+            if (pass.PassThrough)
+            {
+                (dodged ??= []).Add(hit);
+                continue;
+            }
+            // Arcane-End
+
+            result = candidate;
+            break;
+        }
+        // Arcane-Edit-End
 
         var distanceTried = result?.Distance ?? ent.Comp.MaxDistance;
 
-        // Arcane-Edit-Start: commented out
         // Do visuals without an event. They should always happen and putting it on the attempt event is weird!
         // If more stuff gets added here, it should probably be turned into an event.
         // Trauma - passed Shooter, no i will turn this into an event
-        // FireEffects(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), ent.Owner, args.Shooter);
-        // Arcane-Edit-End
+        FireEffects(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), ent.Owner, args.Shooter);
 
         // Admin logging
         if (result?.HitEntity != null)
@@ -91,19 +116,10 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             Hitscan = ent.Owner,
             Shooter = args.Shooter,
             HitEntity = result?.HitEntity,
-            Trace = args, // Arcane
         };
 
         var attemptEvent = new AttemptHitscanRaycastFiredEvent { Data = data };
         RaiseLocalEvent(ent, ref attemptEvent);
-
-        // Arcane-Start: effects and the next trace come after the reflection checks
-        if (!attemptEvent.SkipEffects)
-            FireEffects(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), ent.Owner, args.Shooter);
-
-        if (attemptEvent.NextTrace is { } nextTrace)
-            RaiseLocalEvent(ent, ref nextTrace);
-        // Arcane-End
 
         if (attemptEvent.Cancelled)
             return;

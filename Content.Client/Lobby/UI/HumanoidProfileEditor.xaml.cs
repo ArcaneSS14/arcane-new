@@ -50,6 +50,7 @@ namespace Content.Client.Lobby.UI
         /// The character slot for the current profile.
         /// </summary>
         public int? CharacterSlot;
+        internal Guid BaselineToken { get; private set; } // Arcane
 
         /// <summary>
         /// The work in progress profile being edited.
@@ -300,6 +301,11 @@ namespace Content.Client.Lobby.UI
 
             _markingsModel.MarkingsChanged += (_, _) => OnMarkingChange();
             _markingsModel.MarkingsReset += OnMarkingChange;
+            // Arcane-Start
+            _markingsModel.PreviewChanged += UpdateMarkingPreview;
+            Markings.ShowEarsAboveHairOption = true;
+            Markings.EarsAboveHairChanged += OnEarsAboveHairChanged;
+            // Arcane-End
 
             #endregion Markings
 
@@ -369,7 +375,7 @@ namespace Content.Client.Lobby.UI
             if (Profile == null)
                 return;
 
-            SpriteView.LoadPreview(Profile, JobOverride, ClothesModeButton.SelectedId == PreviewClothesAll, ClothesModeButton.SelectedId != PreviewClothesNone); // Arcane-Edit: ShowClothes.Pressed > preview mode
+            SpriteView.LoadPreview(GetMarkingPreviewProfile(), JobOverride, ClothesModeButton.SelectedId == PreviewClothesAll, ClothesModeButton.SelectedId != PreviewClothesNone); // Arcane-Edit: Profile/ShowClothes.Pressed > marking preview and clothes mode
             UpdateFlavorPreview(); // Arcane
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
@@ -389,9 +395,13 @@ namespace Content.Client.Lobby.UI
         /// <summary>
         /// Sets the editor to the specified profile with the specified slot.
         /// </summary>
-        public void SetProfile(HumanoidCharacterProfile? profile, int? slot)
+        public void SetProfile(HumanoidCharacterProfile? profile, int? slot, bool keepBaseline = false) // Arcane-Edit: (profile, slot) > (profile, slot, keepBaseline)
         {
             Profile = profile?.Clone();
+            // Arcane-Start
+            if (!keepBaseline || CharacterSlot != slot)
+                BaselineToken = slot is { } index ? _preferencesManager.GetProfileSaveToken(index) : Guid.Empty;
+            // Arcane-End
             CharacterSlot = slot;
             IsDirty = false;
             JobOverride = null;
@@ -432,7 +442,7 @@ namespace Content.Client.Lobby.UI
             if (Profile == null)
                 return;
 
-            SpriteView.ReloadProfilePreview(Profile);
+            UpdateMarkingPreview(); // Arcane-Edit: SpriteView.ReloadProfilePreview(Profile) > UpdateMarkingPreview()
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
             SetDirty();
