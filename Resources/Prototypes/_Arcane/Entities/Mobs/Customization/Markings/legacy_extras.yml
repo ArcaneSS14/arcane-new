@@ -1,0 +1,69 @@
+- type: marking
+  id: GoblinTusksSmall
+  bodyPart: Face
+  groupWhitelist: [ Oni ]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#d9d9d9"
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/goblin_tusks.rsi
+    state: goblin_tusks_small
+
+- type: marking
+  id: GoblinTusksBig
+  bodyPart: Face
+  groupWhitelist: [ Oni ]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#d9d9d9"
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/goblin_tusks.rsi
+    state: goblin_tusks_big
+
+- type: marking
+  id: dogEars
+  bodyPart: HeadTop
+  underHair: true
+  groupWhitelist: [ Human ]
+  sprites:
+    - sprite: _Arcane/Mobs/Customization/legacy_extras/dog_markings.rsi
+      state: dog_ears_standard
+
+- type: marking
+  id: dogEarsWag
+  bodyPart: HeadTop
+  underHair: true
+  groupWhitelist: [ Human ]
+  sprites:
+    - sprite: _Arcane/Mobs/Customization/legacy_extras/dog_markings.rsi
+      state: dog_ears_animated
+
+- type: marking
+  id: dogTail
+  bodyPart: Tail
+  groupWhitelist: [ Human ]
+  sprites:
+    - sprite: _Arcane/Mobs/Customization/legacy_extras/dog_markings.rsi
+      state: dog_tail_standard
+
+- type: marking
+  id: dogTailWag
+  bodyPart: Tail
+  groupWhitelist: [ Human ]
+  sprites:
+    - sprite: _Arcane/Mobs/Customization/legacy_extras/dog_markings.rsi
+      state: dog_tail_animated
+
+- type: marking
+  id: LizardHornsEasternDragon
+  bodyPart: HeadTop
+  groupWhitelist: [ Reptilian ]
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/reptilian.rsi
+    state: dragon-antlers-left
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/reptilian.rsi
+    state: dragon-antlers-right

@@ -136,6 +136,8 @@ public sealed class OptionsLocalizationTest : GameTest
                 var refreshed = loc.GetEntityData(prototype.ID);
                 Assert.That(refreshed, Is.Not.SameAs(cached));
                 Assert.That(refreshed.Name, Is.EqualTo(loc.GetString($"ent-{prototype.ID}")));
+                Assert.That(CultureInfo.CurrentCulture, Is.EqualTo(CultureInfo.InvariantCulture),
+                    "Switching UI language must not change the culture used for machine-readable numbers.");
                 Assert.That(notifications, Is.EqualTo(1));
             }
             finally

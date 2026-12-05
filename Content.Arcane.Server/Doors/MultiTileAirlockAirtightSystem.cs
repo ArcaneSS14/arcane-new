@@ -19,6 +19,7 @@ public sealed partial class MultiTileAirlockAirtightSystem : EntitySystem
 
         SubscribeLocalEvent<MultiTileAirlockAirtightComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<MultiTileAirlockAirtightComponent, AnchorStateChangedEvent>(OnAnchorChanged);
+        SubscribeLocalEvent<MultiTileAirlockAirtightComponent, MoveEvent>(OnMoved);
         SubscribeLocalEvent<MultiTileAirlockAirtightComponent, AirtightChanged>(OnAirtightChanged);
         SubscribeLocalEvent<MultiTileAirlockAirtightComponent, ComponentShutdown>(OnShutdown);
     }
@@ -30,6 +31,16 @@ public sealed partial class MultiTileAirlockAirtightSystem : EntitySystem
 
     private void OnAnchorChanged(Entity<MultiTileAirlockAirtightComponent> ent, ref AnchorStateChangedEvent args)
     {
+        // Initial placement is handled after all components are ready in MapInit.
+        if (LifeStage(ent.Owner) >= EntityLifeStage.MapInitialized)
+            Respawn(ent);
+    }
+
+    private void OnMoved(Entity<MultiTileAirlockAirtightComponent> ent, ref MoveEvent args)
+    {
+        if (LifeStage(ent.Owner) < EntityLifeStage.MapInitialized || !args.Component.Anchored)
+            return;
+
         Respawn(ent);
     }
 

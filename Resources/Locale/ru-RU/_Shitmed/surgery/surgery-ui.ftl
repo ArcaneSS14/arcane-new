@@ -1,0 +1,14 @@
+surgery-ui-window-title = Операция
+surgery-ui-window-parts = < Части
+surgery-ui-window-surgeries = < Операции
+surgery-ui-window-steps = < Этапы
+surgery-ui-window-steps-error-skills = У вас нет хирургических навыков.
+surgery-ui-window-steps-error-table = Для этого нужен операционный стол.
+surgery-ui-window-steps-error-armor = Необходимо снять обмундирование!
+surgery-ui-window-steps-error-tools = Отсутствуют инструменты.
+surgery-error-laying = Пациент должен лежать!
+surgery-error-self-surgery = Вы не можете оперировать себя!
+surgery-part-damage-evaded = { $user } едва увернулся!
+
+surgery-verb-text = Начать операцию
+surgery-verb-message = Начать операцию на этой цели.

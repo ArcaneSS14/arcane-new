@@ -135,6 +135,7 @@ public sealed partial class DynamicLocalizationManager
             SetFallbackCulture(selected, fallback);
 
             _localization.SetCulture(selected);
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             // SetCulture does not invalidate entity localization caches on this engine version.
             _localization.ReloadLocalizations();
             culture = selected;
@@ -149,6 +150,7 @@ public sealed partial class DynamicLocalizationManager
             if (previous != null)
             {
                 _localization.SetCulture(previous);
+                CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
                 SetFallbackCulture(previous, CultureInfo.GetCultureInfo(FallbackCultureName));
             }
 

@@ -15,6 +15,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.CCVar; // Arcane
 
 namespace Content.Server.Database
 {
@@ -36,6 +37,7 @@ namespace Content.Server.Database
             : base(opsLog, serialization)
         {
             var concurrency = cfg.GetCVar(CCVars.DatabasePgConcurrency);
+            var allowLegacyUpgrade = cfg.GetCVar(ArcaneCVars.AllowLegacySharedDatabaseUpgrade); // Arcane
 
             _options = options;
             _notifyLog = notifyLog;
@@ -43,20 +45,17 @@ namespace Content.Server.Database
 
             _dbReadyTask = Task.Run(async () =>
             {
-                await using var ctx = new PostgresServerDbContext(_options);
-                try
+                // Arcane-Edit-Start: start listening only after migration releases its connection
+                await using (var ctx = new PostgresServerDbContext(_options))
                 {
-                    await ctx.Database.MigrateAsync();
+                    await LegacySharedDatabaseUpgrade.MigrateAsync(ctx, allowLegacyUpgrade);
                 }
-                finally
-                {
-                    await ctx.DisposeAsync();
-                }
+
+                InitNotificationListener(connectionString);
+                // Arcane-Edit-End
             });
 
             cfg.OnValueChanged(CCVars.DatabasePgFakeLag, v => _msLag = v, true);
-
-            InitNotificationListener(connectionString);
         }
 
         #region Ban

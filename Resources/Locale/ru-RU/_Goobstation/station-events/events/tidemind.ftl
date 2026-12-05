@@ -1,0 +1,1 @@
+station-event-tidemind-message = [color=#AAAAAF]Вы чувствуете сильное единение с другими ассистентами. Теперь вы можете использовать [color=gray][bold]Tidemind[/bold][/color] с помощью [bold]+t[/bold].[/color]

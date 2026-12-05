@@ -1,0 +1,4 @@
+finger-guns-event-need-hand = Вам нужна свободная рука, чтобы стрелять из пальцев.
+finger-guns-event-shoot = стреляет из пальцев
+
+advanced-mimery-action-vow-broken-message = Вы нарушили обет!
