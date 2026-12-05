@@ -44,7 +44,9 @@ namespace Content.Client.Stack
         }
 
         // Arcane-Start
-        /// <summary>Draws a transferred amount on a temporary sprite without changing the real stack.</summary>
+        /// <summary>
+        /// Draws a transferred amount on a temporary sprite without changing the real stack.
+        /// </summary>
         public void ApplyPickupAppearance(Entity<StackComponent> source, EntityUid clone, SpriteComponent sprite, int count)
         {
             if (source.Comp.LayerStates.Count == 0)

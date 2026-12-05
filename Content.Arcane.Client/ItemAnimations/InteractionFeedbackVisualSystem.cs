@@ -9,7 +9,9 @@ using Robust.Shared.Containers;
 
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>Directional hand cues for confirmed pulls and grabs.</summary>
+/// <summary>
+/// Directional hand cues for confirmed pulls and grabs.
+/// </summary>
 public sealed partial class InteractionFeedbackVisualSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;

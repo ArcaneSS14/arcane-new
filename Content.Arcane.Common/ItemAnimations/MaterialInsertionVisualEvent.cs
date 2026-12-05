@@ -5,11 +5,15 @@ using Robust.Shared.Serialization;
 
 namespace Content.Arcane.Common.ItemAnimations;
 
-/// <summary>A successful material transfer, before its source is deleted.</summary>
+/// <summary>
+/// A successful material transfer, before its source is deleted.
+/// </summary>
 [ByRefEvent]
 public readonly record struct MaterialInsertionVisualEvent(EntityUid Receiver, EntityUid Item, EntityUid User);
 
-/// <summary>Independent of the consumed entity's lifetime; only its visual state is transmitted.</summary>
+/// <summary>
+/// Carries the sprite data needed to animate material that the server has already consumed.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class ConsumedMaterialAnimationEvent : EntityEventArgs
 {

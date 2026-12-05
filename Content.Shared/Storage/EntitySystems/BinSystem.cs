@@ -93,7 +93,7 @@ public sealed partial class BinSystem : EntitySystem
         if (!TryRemoveFromBin(uid, toGrab, component))
             return;
 
-        _hands.TryPickupAnyHand(args.User, toGrab.Value, visualSource: uid); // Arcane-Edit: retain the bin as the already-ejected source
+        _hands.TryPickupAnyHand(args.User, toGrab.Value, visualSource: uid); // Arcane-Edit: implicit pickup origin > bin after ejection
         _admin.Add(LogType.Pickup, LogImpact.Low,
             $"{ToPrettyString(uid):player} removed {ToPrettyString(toGrab.Value)} from bin {ToPrettyString(uid)}.");
         args.Handled = true;

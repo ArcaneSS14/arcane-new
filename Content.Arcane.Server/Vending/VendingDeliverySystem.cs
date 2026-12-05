@@ -8,7 +8,9 @@ using Content.Shared.VendingMachines.Components;
 
 namespace Content.Arcane.Server.Vending;
 
-/// <summary>Delivers purchased goods to reachable buyers, using hands when the product supports pickup.</summary>
+/// <summary>
+/// Delivers purchased goods to reachable buyers, using hands when the product supports pickup.
+/// </summary>
 public sealed partial class VendingDeliverySystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;

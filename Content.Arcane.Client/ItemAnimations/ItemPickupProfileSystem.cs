@@ -9,7 +9,9 @@ using Robust.Shared.Containers;
 
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>TG-style presentation using the existing pickup clone and its lifetime owner.</summary>
+/// <summary>
+/// Selects the TG-style trajectory and sprite tracks for the existing pickup animation.
+/// </summary>
 public sealed partial class ItemPickupProfileSystem : EntitySystem
 {
     [Dependency] private BagRustleSystem _bags = default!;

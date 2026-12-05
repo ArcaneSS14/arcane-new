@@ -2,7 +2,9 @@ using Robust.Shared.Map;
 
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>Owns only the short hand cue that follows a puller's current position.</summary>
+/// <summary>
+/// Tracks a hand animation relative to the moving player who started a pull.
+/// </summary>
 [RegisterComponent]
 [Access(typeof(InteractionFeedbackVisualSystem))]
 public sealed partial class PullHandVisualComponent : Component

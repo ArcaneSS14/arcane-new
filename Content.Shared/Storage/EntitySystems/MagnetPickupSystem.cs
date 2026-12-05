@@ -128,26 +128,20 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 if (near == parentUid)
                     continue;
 
-                // TODO: Probably move this to storage somewhere when it gets cleaned up
-                // TODO: This sucks but you need to fix a lot of stuff to make it better
-                // the problem is that stack pickups delete the original entity, which is fine, but due to
-                // game state handling we can't show a lerp animation for it.
                 var nearXform = Transform(near);
                 var animateItem = animate && !(TryComp<StealthComponent>(near, out var stealth) && stealth.Enabled); // Arcane
                 var nearMap = _transform.GetMapCoordinates(near, xform: nearXform);
-                var nearCoords = animateItem ? _transform.ToCoordinates(moverCoords.EntityId, nearMap) : default; // Arcane-Edit
+                var nearCoords = animateItem ? _transform.ToCoordinates(moverCoords.EntityId, nearMap) : default; // Arcane-Edit: always resolve origin > resolve only for animation
                 var initialRotation = nearXform.LocalRotation; // Arcane
 
-                if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound, playVisual: false)) // Arcane-Edit
+                if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound, playVisual: false)) // Arcane-Edit: per-item feedback > batch feedback
                     continue;
 
-                // Play pickup animation for either the stack entity or the original entity.
-                // <Trauma> - use ternary instead of if/else
                 // Arcane-Edit-Start
+                // A merge can consume the donor, so animate the surviving stack.
                 if (animateItem)
                     _storage.PlayPickupAnimation(stacked ?? near, nearCoords, finalCoords, initialRotation, parentUid);
                 // Arcane-Edit-End
-                // </Trauma>
 
                 playedSound = true;
             }

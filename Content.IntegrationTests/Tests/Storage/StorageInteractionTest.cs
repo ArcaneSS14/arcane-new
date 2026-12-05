@@ -906,7 +906,7 @@ public sealed class StorageInteractionTest : InteractionTest
   - type: Item
     size: Small
   - type: Storage
-    maxItemSize: Normal
+    maxItemSize: Small
     grid:
     - 0,0,3,3
 

@@ -6,7 +6,9 @@ using Robust.Shared.Map;
 
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>Reconstructs a consumed item's visual snapshot without retaining a server entity.</summary>
+/// <summary>
+/// Reconstructs a consumed item's visual snapshot without retaining a server entity.
+/// </summary>
 public sealed partial class ConsumedMaterialAnimationSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;

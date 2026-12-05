@@ -34,11 +34,15 @@ public sealed partial class VendingMachineEjectComponent : Component
     public TimeSpan? EjectEnd;
 
     // Arcane-Start
-    /// <summary>Optional item delivery delay, independent of the existing busy interval.</summary>
+    /// <summary>
+    /// Optional item delivery delay, independent of the existing busy interval.
+    /// </summary>
     [DataField]
     public TimeSpan? DispenseDelay;
 
-    /// <summary>Deadline for the queued item. It is not replicated: the server owns delivery.</summary>
+    /// <summary>
+    /// Deadline for the queued item. It is not replicated: the server owns delivery.
+    /// </summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan? DispenseEnd;
     // Arcane-End

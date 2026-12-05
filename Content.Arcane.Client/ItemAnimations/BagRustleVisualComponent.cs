@@ -1,6 +1,8 @@
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>Client-only deformation state; never restored by network prediction.</summary>
+/// <summary>
+/// Tracks a bag's sprite deformation on the client between render frames.
+/// </summary>
 [RegisterComponent]
 public sealed partial class BagRustleVisualComponent : Component
 {

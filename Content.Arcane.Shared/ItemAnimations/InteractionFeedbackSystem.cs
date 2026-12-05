@@ -10,7 +10,9 @@ using Content.Trauma.Common.MartialArts;
 
 namespace Content.Arcane.Shared.ItemAnimations;
 
-/// <summary>Cosmetic feedback from confirmed state changes, never from an attempted click.</summary>
+/// <summary>
+/// Broadcasts hand feedback after the server confirms the interaction.
+/// </summary>
 public sealed partial class InteractionFeedbackSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;

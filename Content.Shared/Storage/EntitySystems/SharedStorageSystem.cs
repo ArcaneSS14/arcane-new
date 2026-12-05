@@ -697,8 +697,7 @@ public abstract partial class SharedStorageSystem : EntitySystem
             }
         }
 
-        // If we picked up at least one thing, play a sound and do a cool animation!
-        if (insertedCount > 0) // Arcane-Edit
+        if (insertedCount > 0) // Arcane-Edit: animation count > successful insertion count
         {
             if (!_tag.HasTag(args.User, component.SilentStorageUserTag))
                 Audio.PlayPredicted(component.StorageInsertSound, uid, args.User, _audioParams);

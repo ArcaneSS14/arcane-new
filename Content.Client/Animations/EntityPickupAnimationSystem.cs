@@ -124,7 +124,9 @@ public sealed partial class EntityPickupAnimationSystem : EntitySystem
     }
 
     // Arcane-Start
-    /// <summary>Builds the pickup tracks without allocating a visual entity.</summary>
+    /// <summary>
+    /// Builds the pickup tracks without allocating a visual entity.
+    /// </summary>
     /// <param name="movementDuration">Flight duration in seconds.</param>
     public static Animation CreateAnimation(Vector2 start, Vector2 end, Vector2 scale, Angle rotation, Color color, float side,
         bool fadeOnArrival = false, float turnDegrees = 30f, bool settleGrowth = true, double movementDuration = 0.3)

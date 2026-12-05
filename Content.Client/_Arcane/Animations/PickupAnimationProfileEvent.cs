@@ -1,11 +1,12 @@
-// Arcane-Start
 using System.Numerics;
 using Robust.Client.Animations;
 using Robust.Shared.Map;
 
 namespace Content.Client.Animations;
 
-/// <summary>Content-side customization of the existing temporary pickup sprite.</summary>
+/// <summary>
+/// Lets client systems select an animation before the temporary pickup sprite is created.
+/// </summary>
 [ByRefEvent]
 public record struct PickupAnimationProfileEvent(
     EntityCoordinates Initial,
@@ -19,4 +20,3 @@ public record struct PickupAnimationProfileEvent(
     public bool Upright;
     public bool Suppress;
 }
-// Arcane-End

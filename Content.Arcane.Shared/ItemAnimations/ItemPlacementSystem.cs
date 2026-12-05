@@ -10,7 +10,9 @@ using Robust.Shared.Timing;
 
 namespace Content.Arcane.Shared.ItemAnimations;
 
-/// <summary>Routes presentation only after the ordinary placement checks have succeeded.</summary>
+/// <summary>
+/// Routes presentation only after the ordinary placement checks have succeeded.
+/// </summary>
 public sealed partial class ItemPlacementSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;

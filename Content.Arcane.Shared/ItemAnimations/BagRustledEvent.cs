@@ -1,6 +1,8 @@
 namespace Content.Arcane.Shared.ItemAnimations;
 
-/// <summary>A transient effect, not persistent state to replay on PVS entry.</summary>
+/// <summary>
+/// A transient effect, not persistent state to replay on PVS entry.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class BagRustledEvent(NetEntity storage, bool removing = false, bool opening = false) : EntityEventArgs
 {

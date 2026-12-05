@@ -10,7 +10,9 @@ using Robust.Shared.Random;
 
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>Brief deformation of only the bag's visible representation.</summary>
+/// <summary>
+/// Animates a bag's sprite while it opens or while items move in or out.
+/// </summary>
 public sealed partial class BagRustleVisualSystem : EntitySystem
 {
     [Dependency] private SpriteSystem _sprites = default!;
@@ -223,7 +225,9 @@ public sealed partial class BagRustleVisualSystem : EntitySystem
 
     private static float Smooth(float t) => t * t * (3 - 2 * t);
 
-    /// <summary>BlueMoon do_jiggle: +/-25 degrees in 0.2s, then an elastic 0.8s return.</summary>
+    /// <summary>
+    /// Builds the BlueMoon opening jiggle: a 25-degree turn over 0.2 seconds and an elastic return over 0.8 seconds.
+    /// </summary>
     public static Angle GetOpeningRotation(float elapsed, Angle start, Angle target)
     {
         elapsed = Math.Clamp(elapsed, 0, OpeningDuration);
@@ -232,7 +236,9 @@ public sealed partial class BagRustleVisualSystem : EntitySystem
             : target * (1 - Easings.OutElastic((elapsed - OpeningTurnDuration) / OpeningReturnDuration));
     }
 
-    /// <summary>Evaluates the deformation, including a restart from an unfinished effect.</summary>
+    /// <summary>
+    /// Calculates the current bag scale, starting from the previous effect's last scale when interrupted.
+    /// </summary>
     public static Vector2 GetScale(float elapsed, Vector2 startScale, bool removing = false)
     {
         elapsed = Math.Clamp(elapsed, 0, Duration);

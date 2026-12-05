@@ -100,7 +100,7 @@ public abstract partial class InventorySystem
             if (!TryUnequip(actor, ev.Slot, out var item, predicted: true, inventory: inventory, checkDoafter: true, triggerHandContact: true))
                 return;
 
-            _handsSystem.PickupOrDrop(actor, item.Value, visualSource: actor); // Arcane-Edit: retain own-slot origin after unequipping
+            _handsSystem.PickupOrDrop(actor, item.Value, visualSource: actor); // Arcane-Edit: implicit pickup origin > own slot after unequipping
             return;
         }
 

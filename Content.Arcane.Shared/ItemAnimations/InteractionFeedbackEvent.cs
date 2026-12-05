@@ -10,7 +10,9 @@ public enum InteractionFeedbackKind : byte
     Grab,
 }
 
-/// <summary>A confirmed action, sent only to nearby observers.</summary>
+/// <summary>
+/// A confirmed action, sent only to nearby observers.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class InteractionFeedbackEvent(NetEntity user, NetCoordinates target, InteractionFeedbackKind kind) : EntityEventArgs
 {

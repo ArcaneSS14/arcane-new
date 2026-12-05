@@ -26,7 +26,9 @@ public sealed partial class ItemSlotInteractionDoAfterEvent : DoAfterEvent
     public bool TryEject;
 
     // Arcane-Start
-    /// <summary>Includes the actor in pickup feedback when the caller does not predict it.</summary>
+    /// <summary>
+    /// Includes the actor in pickup feedback when the caller does not predict it.
+    /// </summary>
     public bool AnimateUser;
     // Arcane-End
 

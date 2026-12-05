@@ -1,4 +1,3 @@
-// Arcane-Start
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
@@ -23,4 +22,3 @@ public sealed partial class ItemSlotsSystem
         return (_slotVisualTransform.ToCoordinates(parent, position), itemXform.LocalRotation);
     }
 }
-// Arcane-End

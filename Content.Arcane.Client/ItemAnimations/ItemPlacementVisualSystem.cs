@@ -13,7 +13,9 @@ using static Robust.Client.Animations.AnimationTrackProperty;
 
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>Animates the placed sprite, leaving physics and the real position untouched.</summary>
+/// <summary>
+/// Animates the placed sprite, leaving physics and the real position untouched.
+/// </summary>
 public sealed partial class ItemPlacementVisualSystem : EntitySystem
 {
     private const string AnimationKey = "arcane-item-placement";
@@ -127,7 +129,9 @@ public sealed partial class ItemPlacementVisualSystem : EntitySystem
         };
     }
 
-    /// <summary>Restore before another effect or a pickup takes ownership of the sprite.</summary>
+    /// <summary>
+    /// Restore before another effect or a pickup takes ownership of the sprite.
+    /// </summary>
     public void Cancel(EntityUid uid)
     {
         if (!TryComp<ItemPlacementVisualComponent>(uid, out var state) || !state.Active)

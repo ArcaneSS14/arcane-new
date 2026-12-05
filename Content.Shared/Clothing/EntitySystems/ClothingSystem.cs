@@ -124,7 +124,7 @@ public abstract partial class ClothingSystem : EntitySystem
             return;
         args.Handled = _invSystem.TryUnequip(args.User, target, args.Slot, clothing: ent.Comp, predicted: true, checkDoafter: false, triggerHandContact: true);
         if (args.Handled)
-            _handsSystem.TryPickup(args.User, ent, visualSource: args.User == target ? target : null); // Arcane-Edit: retain own-inventory origin after a delayed unequip
+            _handsSystem.TryPickup(args.User, ent, visualSource: args.User == target ? target : null); // Arcane-Edit: implicit pickup origin > own inventory after delayed unequip
     }
 
     [SubscribeLocalEvent]

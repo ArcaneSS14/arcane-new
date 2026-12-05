@@ -1,6 +1,8 @@
 namespace Content.Arcane.Client.ItemAnimations;
 
-/// <summary>Original sprite values for cancellation; removed when the effect ends.</summary>
+/// <summary>
+/// Stores the sprite values to restore when the placement animation ends or is cancelled.
+/// </summary>
 [RegisterComponent]
 public sealed partial class ItemPlacementVisualComponent : Component
 {

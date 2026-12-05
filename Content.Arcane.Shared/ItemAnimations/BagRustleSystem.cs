@@ -48,7 +48,9 @@ public sealed partial class BagRustleSystem : EntitySystem
             EntityManager.RaiseSharedEvent(ev, user);
     }
 
-    /// <summary>Whether this storage is carried, including inside another carried container.</summary>
+    /// <summary>
+    /// Whether this storage is carried, including inside another carried container.
+    /// </summary>
     public bool OnPerson(EntityUid uid)
     {
         // Walk the containment chain, including a bag nested in another bag.

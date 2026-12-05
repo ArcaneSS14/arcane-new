@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -26,7 +25,6 @@ public abstract partial class SharedStorageSystem
         return AllowsInsertionFlight(storage, source);
     }
 
-    // The caller has checked prediction and visibility. Check the source map and carried policy.
     private bool AllowsInsertionFlight(EntityUid storage, EntityUid? source)
     {
         if (source is { } origin && Transform(origin).MapID != Transform(storage).MapID)
@@ -52,7 +50,9 @@ public abstract partial class SharedStorageSystem
             !(TryComp<StealthComponent>(item, out var stealth) && stealth.Enabled);
     }
 
-    /// <summary>Checks a server-confirmed pickup before a stack transfer can consume its source.</summary>
+    /// <summary>
+    /// Checks whether the server can animate a stack pickup before merging removes the source entity.
+    /// </summary>
     public bool CanAnimateStackPickup(EntityUid source, EntityUid actor)
     {
         if (!_visualNet.IsServer || !CanShowStorageVisual(source, actor) ||
@@ -70,7 +70,9 @@ public abstract partial class SharedStorageSystem
             (sourcePosition.Position - actorPosition.Position).LengthSquared() <= range * range;
     }
 
-    /// <summary>Whether a real container chain connects this entity to the specified user.</summary>
+    /// <summary>
+    /// Checks whether the entity is inside a container carried by the user, including nested containers.
+    /// </summary>
     public bool IsInUserInventory(EntityUid entity, EntityUid user)
     {
         while (ContainerSystem.TryGetContainingContainer(entity, out var container))
@@ -102,7 +104,6 @@ public abstract partial class SharedStorageSystem
         RaiseStorageFeedback(storage, actor, removing, opening, animateUser);
     }
 
-    // Dispatch only after the caller has validated visibility.
     private void RaiseStorageFeedback(EntityUid storage, EntityUid user, bool removing = false, bool opening = false, bool animateUser = false)
     {
         var ev = new StorageVisualFeedbackEvent(user, removing, opening, animateUser);
@@ -118,7 +119,6 @@ public abstract partial class SharedStorageSystem
         PublishVisibleInsertion(storage, user, item, initial, rotation, sourceStorage);
     }
 
-    // Item, actor and both containers have passed their visibility checks.
     private void PublishVisibleInsertion(EntityUid storage, EntityUid user, EntityUid item, EntityCoordinates initial, Angle rotation, EntityUid? sourceStorage = null, bool animateUser = false)
     {
         if (!_visualTiming.IsFirstTimePredicted || TerminatingOrDeleted(item) || !AllowsInsertionFlight(storage, sourceStorage))
@@ -131,7 +131,9 @@ public abstract partial class SharedStorageSystem
             new List<Angle> { rotation }), animateUser);
     }
 
-    /// <summary>Emits success-only feedback for dedicated slots and other item containers.</summary>
+    /// <summary>
+    /// Sends insertion feedback after an item has entered its container.
+    /// </summary>
     public void NotifyContainerInsertion(EntityUid owner, EntityUid item, EntityUid? user, EntityCoordinates initial, Angle rotation, bool animateUser = false)
     {
         if (user is not { } actor || !CanShowItemVisual(item, actor) || !CanShowStorageVisual(owner, actor))
@@ -141,7 +143,9 @@ public abstract partial class SharedStorageSystem
         PublishVisibleInsertion(owner, actor, item, initial, rotation, animateUser: animateUser);
     }
 
-    /// <summary>Captures a confirmed-server transfer that has no dedicated storage/slot visual owner.</summary>
+    /// <summary>
+    /// Captures the origin before a generic container insertion; containers with a dedicated visual path are excluded.
+    /// </summary>
     public (EntityCoordinates Initial, Angle Rotation) GetGenericInsertionOrigin(EntityUid owner, EntityUid item, EntityUid user)
     {
         if (!_visualNet.IsServer || !HasComp<ItemComponent>(item) || HasComp<BodyComponent>(item) ||
@@ -156,7 +160,9 @@ public abstract partial class SharedStorageSystem
         return (initial, TransformSystem.GetWorldRotation(item) - TransformSystem.GetWorldRotation(initial.EntityId));
     }
 
-    /// <summary>Captures manual consumption without relying on the deleted source reaching clients.</summary>
+    /// <summary>
+    /// Captures the item's appearance before a manual transfer consumes it.
+    /// </summary>
     public (EntityCoordinates Initial, Angle Rotation) GetConsumedInsertionOrigin(EntityUid owner, EntityUid item, EntityUid user)
     {
         if (!_visualNet.IsServer || owner == user || !HasComp<ItemComponent>(item) ||
@@ -169,7 +175,9 @@ public abstract partial class SharedStorageSystem
         return (initial, TransformSystem.GetWorldRotation(item) - TransformSystem.GetWorldRotation(initial.EntityId));
     }
 
-    /// <summary>Slot removal is complete even when the receiving hands are full.</summary>
+    /// <summary>
+    /// Sends feedback for a completed slot ejection even if the actor cannot pick up the item.
+    /// </summary>
     public void NotifyItemSlotRemoval(EntityUid owner, EntityUid item, EntityUid? user)
     {
         if (user is not { } actor || !CanShowItemVisual(item, actor) || !CanShowStorageVisual(owner, actor))
@@ -186,12 +194,12 @@ public abstract partial class SharedStorageSystem
         SendVisibleInsertion(storage, user, ev);
     }
 
-    // Caller owns the visibility and presentation-policy checks.
     private void SendVisibleInsertion(EntityUid storage, EntityUid user, AnimateInsertingEntitiesEvent ev, bool animateUser = false)
     {
         if (_visualNet.IsServer)
         {
             var recipients = Filter.Pvs(storage);
+            // The actor already plays predicted actions locally.
             if (!animateUser)
                 recipients.RemoveWhereAttachedEntity(e => e == user);
             RaiseNetworkEvent(ev, recipients);
@@ -208,7 +216,9 @@ public abstract partial class SharedStorageSystem
             TransformSystem.GetMapCoordinates(item));
     }
 
-    /// <summary>Retains a live visual source when insertion consumes the entire stack.</summary>
+    /// <summary>
+    /// Uses the surviving stack to animate an insertion that consumed the incoming stack.
+    /// </summary>
     private bool PlayerInsertEntityInWorld(Entity<StorageComponent?> storage, EntityUid user, EntityUid item,
         out EntityUid visualSource, bool playSound = true, bool playVisual = true)
     {
@@ -244,4 +254,3 @@ public abstract partial class SharedStorageSystem
         visual.EntityAngles.Add(rotation);
     }
 }
-// Arcane-End

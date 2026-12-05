@@ -299,7 +299,9 @@ public abstract partial class SharedStackSystem : EntitySystem
     }
 
     // Arcane-Start
-    /// <summary>Capture the donor before a merge can delete it, in the same coordinates as the pickup flight.</summary>
+    /// <summary>
+    /// Capture the donor before a merge can delete it, in the same coordinates as the pickup flight.
+    /// </summary>
     private bool TryGetPickupOrigin(Entity<StackComponent> stack, EntityUid user,
         out EntityCoordinates initial, out Angle rotation, out bool fromInventory)
     {

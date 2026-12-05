@@ -4,7 +4,9 @@ using Robust.Shared.Player;
 
 namespace Content.Arcane.Server.ItemAnimations;
 
-/// <summary>Success-only presentation for materials that are consumed instead of container-inserted.</summary>
+/// <summary>
+/// Captures a material's appearance after an accepted transfer and before the source is removed.
+/// </summary>
 public sealed partial class ConsumedMaterialAnimationSystem : EntitySystem
 {
     [Dependency] private SharedStorageSystem _storage = default!;
