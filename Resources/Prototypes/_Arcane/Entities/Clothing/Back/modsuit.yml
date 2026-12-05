@@ -6,7 +6,7 @@
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Back/Modsuits/suspicious.rsi
-  - type: ToggleableClothing
+  - type: MultiToggleableClothing
     clothingPrototypes:
       head: ClothingModsuitHelmetSuspicious
       gloves: ClothingModsuitGauntletsSuspicious
@@ -14,5 +14,5 @@
       shoes: ClothingModsuitBootsSuspicious
 
 - type: entity
-  parent: [ ClothingModsuitSuspicious, ClothingModsuitStandardPowerCell ]
+  parent: [ ClothingModsuitSuspicious, BaseModsuitBattery ]
   id: ClothingModsuitSuspiciousPowerCell

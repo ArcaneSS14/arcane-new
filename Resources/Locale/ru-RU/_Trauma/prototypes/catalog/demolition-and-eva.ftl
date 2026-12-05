@@ -9,8 +9,10 @@ ent-ClothingBackpackDuffelSyndicateChameleonEVABundle = комплект ВКД 
     .desc = Внутри всё необходимое для маскировки в открытом космосе.
 
 ent-ClothingOuterHardsuitEVAChameleon =
+    .desc = Лёгкий скафандр, обеспечивающий базовую защиту от космического вакуума.
     .suffix = Хамелеон
 
 ent-ClothingHeadHelmetEVAChameleon =
+    .desc = Старый, но проверенный шлем для работы в открытом космосе. Известен тем, что заставляет сотрудников СБ нервничать.
     .suffix = Хамелеон
 # Arcane-End

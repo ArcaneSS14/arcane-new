@@ -9,8 +9,10 @@ ent-ClothingBackpackDuffelSyndicateChameleonEVABundle = chameleon EVA bundle
     .desc = Contains all the space proof disguises you need.
 
 ent-ClothingOuterHardsuitEVAChameleon =
+    .desc = A lightweight space suit with the basic ability to protect the wearer from the vacuum of space.
     .suffix = Chameleon
 
 ent-ClothingHeadHelmetEVAChameleon =
+    .desc = An old-but-gold helmet designed for extravehicular activities. Infamous for making security officers paranoid.
     .suffix = Chameleon
 # Arcane-End

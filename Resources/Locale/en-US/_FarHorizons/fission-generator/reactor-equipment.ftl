@@ -15,5 +15,6 @@ ent-SmallGasTurbineFlatpack = small gas turbine flatpack
     .desc = A flatpack used for constructing a small gas turbine.
 
 ent-NuclearReactorEmptySmall =
+    .desc = A nuclear reactor vessel, with slots for fuel rods and other components. Hey wait, didn't one of these explode once?
     .suffix = Empty
 # Arcane-End

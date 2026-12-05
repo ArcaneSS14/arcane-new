@@ -2,7 +2,7 @@
 
 - type: entity
   abstract: true
-  parent: [ BaseItem, BasePistolWhip, BaseSidearmFlashlightMount ] # Arcane-Edit: preserve the flashlight mount
+  parent: [ BasePistolWhip, BaseSidearmFlashlightMount ] # Arcane-Edit: preserve the flashlight mount
   id: BaseWeaponRevolver
   components:
   - type: WeaponClass
