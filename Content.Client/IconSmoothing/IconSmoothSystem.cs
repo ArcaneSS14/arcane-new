@@ -33,7 +33,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
     [Dependency] private EntityQuery<IconSmoothGridComponent> _iconSmoothGridQuery;
     [Dependency] private EntityQuery<SpriteComponent> _spriteQuery;
 
-    // If there ever exists more than 256 compass directions I will kill someone.
+    // The direction count is stored as a byte.
     public static readonly byte Directions = (byte)DirectionExtensions.AllDirections.Length;
 
     // The smoothing cache uses its own 16-tile chunks, independently of the grid chunk size.
@@ -46,7 +46,6 @@ public sealed partial class IconSmoothSystem : EntitySystem
     [ViewVariables]
     private ValueList<KeyCache> _keyCaches;
 
-    // Allocation!!!
     private HashSet<string> _workingKeyRing = new(4);
     private readonly HashSet<string>?[] _adjacentKeys = new HashSet<string>[Directions];
 

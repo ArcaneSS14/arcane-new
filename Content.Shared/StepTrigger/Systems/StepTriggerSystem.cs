@@ -274,7 +274,7 @@ public sealed partial class StepTriggerSystem : EntitySystem
     // Arcane-Edit-Start
     private void OnTerminating(EntityUid uid, StepTriggerCleanupComponent component, ref EntityTerminatingEvent args)
     {
-        // Fall back to the single trigger when loading legacy cleanup data.
+        // Older cleanup components only store the single trigger.
         if (component.StepTriggers.Count == 0)
             component.StepTriggers.Add(component.StepTrigger);
 

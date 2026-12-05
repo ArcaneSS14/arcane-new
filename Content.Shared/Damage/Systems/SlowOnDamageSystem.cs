@@ -34,7 +34,7 @@ public sealed partial class SlowOnDamageSystem : EntitySystem
 
     private void OnRefreshMovespeed(EntityUid uid, SlowOnDamageComponent component, RefreshMovementSpeedModifiersEvent args)
     {
-        if (_mobState.IsSoftCrit(uid) || !TryComp<DamageableComponent>(uid, out var damage)) // Arcane-Edit: softcrit already has its own slowdown
+        if (_mobState.IsSoftCrit(uid) || !TryComp<DamageableComponent>(uid, out var damage)) // Arcane-Edit: missing Damageable > softcrit or missing Damageable
             return;
 
         var totalDamage = _damage.GetTotalDamage((uid, damage));
