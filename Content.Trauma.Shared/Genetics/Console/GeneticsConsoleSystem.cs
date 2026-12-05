@@ -37,6 +37,12 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private EntityQuery<MaterialStorageComponent> _materialQuery = default!;
 
+    // Arcane-Start
+    private static readonly EntProtoId<MutationComponent> HulkMutation = "MutationHulk";
+    private const float HulkCombineChance = 0.25f;
+    [Dependency] private IRobustRandom _random = default!;
+    // Arcane-End
+
     private StringBuilder _builder = new();
     private CompName _costName;
 
@@ -293,6 +299,20 @@ public sealed partial class GeneticsConsoleSystem : EntitySystem
             Speak(ent, "combine-none");
             return;
         }
+
+        // Arcane-Start
+        if (result == HulkMutation && !_mutation.HasMutation(mutatable.AsNullable(), result))
+        {
+            if (_net.IsClient)
+                return;
+
+            if (!_random.Prob(HulkCombineChance))
+            {
+                Speak(ent, "combine-failed");
+                return;
+            }
+        }
+        // Arcane-End
 
         // already present or couldn't add it
         if (!_mutation.AddMutation(mutatable.AsNullable(), result, user: args.User))
