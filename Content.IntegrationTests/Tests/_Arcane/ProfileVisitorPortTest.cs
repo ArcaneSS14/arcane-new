@@ -9,6 +9,10 @@ using Content.Shared.Body;
 using Content.Shared.Station.Systems;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Medical;
+// Arcane-Start
+using Content.Server.Preferences.Managers;
+using Content.Shared.Preferences;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -27,8 +31,19 @@ public sealed class ProfileVisitorPortTest : GameTest
         var map = await Pair.CreateTestMap();
         var previous = ServerSession!.AttachedEntity;
         EntityUid placeholder = default, control = default;
+        // Arcane-Start: exercise brain chips with a species that has a brain.
+        var preferencesManager = Server.ResolveDependency<IServerPreferencesManager>();
+        var user = ServerSession.UserId;
+        var preferences = preferencesManager.GetPreferences(user);
+        var slot = preferences.SelectedCharacterIndex;
+        var previousProfile = preferences.Characters[slot];
+        // Arcane-End
         try
         {
+            // Arcane-Start: both the native job and the visitor use the same human profile.
+            await Server.WaitPost(() => preferencesManager.SetProfile(user, slot,
+                HumanoidCharacterProfile.DefaultWithSpecies("Human")).GetAwaiter().GetResult());
+            // Arcane-End
             await Server.WaitAssertion(() =>
             {
                 var profile = Server.System<ServerGameTicker>().GetPlayerProfile(ServerSession);
@@ -62,6 +77,7 @@ public sealed class ProfileVisitorPortTest : GameTest
         finally
         {
             await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession, previous));
+            await Server.WaitPost(() => preferencesManager.SetProfile(user, slot, previousProfile).GetAwaiter().GetResult()); // Arcane
         }
     }
 
