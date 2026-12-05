@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Content.Arcane.Common.Medical.Skills;
 using Content.Arcane.Shared.Knowledge;
+using Content.Arcane.Shared.MartialArts;
 using Content.Goobstation.Common.Weapons.Ranged;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
@@ -20,6 +21,8 @@ namespace Content.IntegrationTests.Tests._Arcane.Knowledge;
 public sealed class PracticeExperienceTest : GameTest
 {
     private static readonly EntProtoId Human = "MobHuman";
+    private static readonly EntProtoId BoxingGloves = "ClothingHandsGlovesBoxingRed";
+    private static readonly EntProtoId Capoeira = "MartialArtCapoeira";
     private static readonly EntProtoId FirstAid = "FirstAidKnowledge";
     private static readonly EntProtoId Shooting = "ShootingKnowledge";
     private static readonly EntProtoId Pistol = "WeaponPistolMk58";
@@ -107,4 +110,36 @@ public sealed class PracticeExperienceTest : GameTest
             SDel(user);
         });
     }
+
+    [Test]
+    public async Task BoxingGlovesOpenParryOnHitWithoutForwardingMissEffects()
+    {
+        await Server.WaitPost(() =>
+        {
+            var user = SSpawn(Human);
+            var target = SSpawn(Human);
+            var gloves = SSpawn(BoxingGloves);
+            var brain = _knowledge.GetContainer(user)!.Value;
+            var art = _knowledge.EnsureKnowledge(brain, Capoeira, 95)!.Value;
+            _knowledge.ChangeMartialArts(brain, user, art.Owner);
+
+            var hands = SComp<MeleeWeaponComponent>(user);
+            var cooldown = hands.NextAttack;
+            var miss = new MeleeHitEvent([], user, gloves, new DamageSpecifier(), null, EntityCoordinates.Invalid);
+            SEntMan.EventBus.RaiseLocalEvent(gloves, miss, true);
+            Assert.That(hands.NextAttack, Is.EqualTo(cooldown), "glove misses must not refund the user's own cooldown");
+            Assert.That(SEntMan.HasComponent<CapoeiraParryWindowComponent>(user), Is.False, "a miss cannot open parry");
+
+            var hit = new MeleeHitEvent([target], user, gloves, new DamageSpecifier(), null, EntityCoordinates.Invalid);
+            SEntMan.EventBus.RaiseLocalEvent(gloves, hit, true);
+            var attempts = SComp<CapoeiraParryWindowComponent>(user).Attempts;
+            Assert.That(attempts, Has.Count.EqualTo(1));
+            Assert.That(attempts[0].Chance, Is.EqualTo(0.1f));
+
+            SDel(gloves);
+            SDel(target);
+            SDel(user);
+        });
+    }
+
 }

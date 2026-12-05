@@ -1,4 +1,3 @@
-// Arcane-Start
 using Content.Arcane.Common.Medical.Skills;
 using Content.Shared.Body.Components;
 using Content.Shared.FixedPoint;
@@ -39,4 +38,3 @@ public sealed partial class HealingSystem
         RaiseLocalEvent(user, ref ev);
     }
 }
-// Arcane-End

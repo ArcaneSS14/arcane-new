@@ -31,6 +31,13 @@ public sealed partial class CapoeiraParrySystem : EntitySystem
 
     [SubscribeLocalEvent]
     private void OnMeleeHit(Entity<CapoeiraParryComponent> ent, ref MeleeHitEvent args)
+        => TryOpenWindow(ent, args);
+
+    [SubscribeLocalEvent]
+    private void OnUnarmedWeaponHit(Entity<CapoeiraParryComponent> ent, ref CapoeiraUnarmedWeaponHitEvent args)
+        => TryOpenWindow(ent, args.Hit);
+
+    private void TryOpenWindow(Entity<CapoeiraParryComponent> ent, MeleeHitEvent args)
     {
         var level = _knowledge.GetLevel(ent.Owner);
         if (level < ent.Comp.MinLevel || !args.IsHit || args.Handled || _standing.IsDown(args.User) || !HitLivingTarget(args))

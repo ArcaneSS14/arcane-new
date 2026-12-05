@@ -151,7 +151,7 @@ public sealed partial class HealingSystem : EntitySystem
         }
 
         // Arcane-Edit-Start: recalculate every repeat because practice can change the user's skill
-        args.Args.Delay = GetHealingDelay((args.Used.Value, healing), target.Owner, args.User);
+        _doAfter.SetDelay(args.Args, GetHealingDelay((args.Used.Value, healing), target.Owner, args.User));
         // Arcane-Edit-End
     }
 

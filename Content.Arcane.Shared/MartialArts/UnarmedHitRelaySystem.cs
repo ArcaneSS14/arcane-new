@@ -6,8 +6,8 @@ using Content.Trauma.Shared.Weapons.Classes;
 namespace Content.Arcane.Shared.MartialArts;
 
 /// <summary>
-/// Gloves are weapons, so their hits never reach the wearer's knowledge the way bare hands do.
-/// They still count as fighting unarmed, so this gives the hit to the active martial art.
+/// Routes hits with unarmed-class weapons to the Capoeira parry handler without replaying
+/// the martial art's ordinary melee effects.
 /// </summary>
 public sealed partial class UnarmedHitRelaySystem : EntitySystem
 {
@@ -24,11 +24,16 @@ public sealed partial class UnarmedHitRelaySystem : EntitySystem
 
     private void OnMeleeHit(MeleeHitEvent args)
     {
-        if (args.Weapon == args.User
+        if (!args.IsHit || args.Handled || args.HitEntities.Count == 0
+            || args.Weapon == args.User
             || !_weaponClass.IsUnarmed(args.User, args.Weapon)
             || !_holderQuery.TryComp(args.User, out var holder))
             return;
 
-        _knowledge.RelayMartialArt((args.User, holder), ref args);
+        var hit = new CapoeiraUnarmedWeaponHitEvent(args);
+        _knowledge.RelayMartialArt((args.User, holder), ref hit);
     }
 }
+
+[ByRefEvent]
+internal readonly record struct CapoeiraUnarmedWeaponHitEvent(MeleeHitEvent Hit);

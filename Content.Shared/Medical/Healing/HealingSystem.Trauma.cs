@@ -291,7 +291,7 @@ public sealed partial class HealingSystem
             RaiseAppliedHealing(args.User);
 
         if (args.Repeat)
-            args.Args.Delay = GetHealingDelay((args.Used.Value, healing), ent, args.User);
+            _doAfter.SetDelay(args.Args, GetHealingDelay((args.Used.Value, healing), ent, args.User));
         // Arcane-End
 
         if (args.Repeat || dontRepeat)

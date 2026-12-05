@@ -4,10 +4,13 @@ using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Medical.Common.Targeting;
+using Content.Medical.Shared.DoAfter;
 using Content.Medical.Shared.Wounds;
 using Content.Shared.Body;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
+using Content.Shared.Medical;
 using Content.Shared.Medical.Healing;
 using Content.Trauma.Shared.Knowledge.Systems;
 using Robust.Shared.GameObjects;
@@ -65,4 +68,52 @@ public sealed class WoundHealingBudgetTest : InteractionTest
             Assert.That(_knowledge.GetKnowledge(brain, FirstAid)!.Value.Comp.Experience, Is.EqualTo(4));
         });
     }
+
+    [Test]
+    public async Task RepeatedHealingKeepsTheUsersDelayModifier()
+    {
+        await SpawnTarget("MobHuman");
+        var pack = await PlaceInHands("Brutepack", 3);
+        await Server.WaitPost(() =>
+        {
+            var patient = STarget!.Value;
+            var hand = _body.GetOrgan(SPlayer, "HandLeft")!.Value;
+            SEntMan.EnsureComponent<DoAfterDelayMultiplierComponent>(hand).Multiplier = 0.8f;
+            _knowledge.EnsureKnowledge(_knowledge.GetContainer(SPlayer)!.Value, FirstAid, 50);
+
+            var selection = new GetTargetedPartEvent(patient);
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref selection);
+            Assert.That(selection.Part, Is.Not.Null);
+            var part = selection.Part!.Value;
+            Assert.That(_wounds.TryInduceWound((part, SComp<WoundableComponent>(part)), BluntWound, 20, out _), Is.True);
+
+            var uid = SEntMan.GetEntity(pack);
+            var healing = SComp<HealingComponent>(uid);
+            healing.Damage = new DamageSpecifier { DamageDict = { ["Blunt"] = -5 } };
+            healing.Delay = TimeSpan.FromSeconds(1);
+            SEntMan.Dirty(uid, healing);
+        });
+
+        await RunSeconds(0.2f);
+        await Interact();
+        var started = TimeSpan.Zero;
+        await Server.WaitPost(() =>
+        {
+            var after = GetActiveHealing();
+            started = after.StartTime;
+            Assert.That(after.Args.Delay.TotalSeconds, Is.EqualTo(0.8).Within(0.001), "first dose");
+        });
+
+        await RunSeconds(0.9f);
+        await Server.WaitPost(() =>
+        {
+            var after = GetActiveHealing();
+            Assert.That(after.StartTime, Is.GreaterThan(started), "the first dose really completed");
+            Assert.That(after.Args.Delay.TotalSeconds, Is.EqualTo(0.8).Within(0.001), "repeated dose");
+        });
+
+        DoAfter GetActiveHealing() => SComp<DoAfterComponent>(SPlayer).DoAfters.Values
+            .Single(d => !d.Cancelled && !d.Completed && d.Args.Event is HealingDoAfterEvent);
+    }
+
 }
