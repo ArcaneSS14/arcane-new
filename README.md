@@ -43,36 +43,58 @@
 
 </div>
 
+### Требования
+
+- [Git](https://git-scm.com/downloads).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). В [`global.json`](https://github.com/ArcaneSS14/arcane-new/blob/master/global.json) указана базовая версия `10.0.100` и разрешено использовать более новые версии SDK в той же линейке .NET 10.
+
 ### Windows
 
-Понадобятся Git и [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Поддерживаемая версия SDK указана в [`global.json`](https://github.com/ArcaneSS14/arcane-new/blob/master/global.json).
-
-1. Клонируйте репозиторий с подмодулями:
+1. Откройте PowerShell, клонируйте репозиторий с подмодулями и соберите решение:
 
    ```powershell
    git clone --recurse-submodules https://github.com/ArcaneSS14/arcane-new.git
    cd arcane-new
-   ```
-
-   Если репозиторий уже клонирован без подмодулей, выполните `git submodule update --init --recursive`.
-
-2. Соберите решение:
-
-   ```powershell
    dotnet build SpaceStation14.slnx -c Tools
    ```
 
-3. Запустите сервер:
+2. Из папки `arcane-new` запустите сервер. Оставьте этот терминал открытым:
 
    ```powershell
    dotnet run --project Content.Server/Content.Server.csproj -c Tools
    ```
 
-4. В другом терминале запустите клиент и подключитесь к `localhost:1212`:
+3. Откройте второй терминал в той же папке и запустите клиент:
 
    ```powershell
    dotnet run --project Content.Client/Content.Client.csproj -c Tools -- --connect --connect-address localhost:1212
    ```
+
+### Linux
+
+1. Откройте терминал в графическом сеансе, клонируйте репозиторий с подмодулями и соберите решение:
+
+   ```bash
+   git clone --recurse-submodules https://github.com/ArcaneSS14/arcane-new.git
+   cd arcane-new
+   dotnet build SpaceStation14.slnx -c Tools
+   ```
+
+2. Из папки `arcane-new` запустите сервер. Оставьте этот терминал открытым:
+
+   ```bash
+   dotnet run --project Content.Server/Content.Server.csproj -c Tools
+   ```
+
+3. Откройте второй терминал в той же папке и запустите клиент:
+
+   ```bash
+   dotnet run --project Content.Client/Content.Client.csproj -c Tools -- --connect --connect-address localhost:1212
+   ```
+
+Клиент подключится к локальному серверу автоматически. Если сервер ещё не успел запуститься, дождитесь запуска и подключитесь в клиенте вручную по адресу `localhost:1212`.
+
+> Если репозиторий уже клонирован без подмодулей, перед сборкой выполните `git submodule update --init --recursive` из папки `arcane-new`.
 
 <div align="center">
 
