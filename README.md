@@ -20,59 +20,95 @@
 
 **Arcane Station** — форк [Trauma Station](https://github.com/Trauma-Station/Trauma-Station) на движке [QuietToolbox](https://github.com/Trauma-Station/QuietToolbox). В основе проекта лежат [Space Station 14](https://github.com/space-wizards/space-station-14) и [Goob Station](https://github.com/Goob-Station/Goob-Station). Arcane вырос из русскоязычного [Orion Station 14](https://github.com/AtaraxiaSpaceFoundation/Orion-Station-14) и вдохновлён [/tg/station](https://github.com/tgstation/tgstation) и [Shiptest](https://github.com/shiptest-ss13/Shiptest).
 
-## Быстрый старт
+<div align="center">
 
-Понадобятся [Git](https://git-scm.com/downloads) и [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (от 10.0.100 в линейке 10.0). См. [`global.json`](https://github.com/ArcaneSS14/arcane-new/blob/master/global.json).
+## Сборка и запуск
 
-### Windows (PowerShell)
+</div>
 
-1. Клонируйте репозиторий с подмодулями и соберите проект:
+### Требования
 
-   ```powershell
-   git clone --recurse-submodules https://github.com/ArcaneSS14/arcane-new.git
-   cd arcane-new
-   dotnet build SpaceStation14.slnx -c Tools
-   ```
+- [Git](https://git-scm.com/downloads).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) версии 10.0.100 или новее в линейке 10.0, как указано в [`global.json`](https://github.com/ArcaneSS14/arcane-new/blob/master/global.json).
 
-2. Запустите сервер и оставьте терминал открытым:
+После установки проверьте, что терминал видит Git и SDK: `git --version` и `dotnet --list-sdks`.
 
-   ```powershell
-   dotnet run --project Content.Server/Content.Server.csproj -c Tools
-   ```
+> [!TIP]
+> Для локального запуска используйте конфигурацию `Tools`, как в командах ниже. `Debug` пригодится для отладки, а `Release` включает оптимизации. Если меняете конфигурацию, укажите её и при сборке, и при запуске обоих проектов.
 
-3. В другом терминале из папки `arcane-new` запустите клиент:
+### Windows
 
-   ```powershell
-   dotnet run --project Content.Client/Content.Client.csproj -c Tools -- --connect --connect-address localhost:1212
-   ```
+Откройте PowerShell. Если установили Git или SDK только что, откройте новое окно, чтобы обновился `PATH`.
 
-### Linux
+> **1. Клонируйте Arcane Station.** Выполните команду в папке, где хотите сохранить исходники.
 
-Откройте терминал в графическом сеансе.
+```powershell
+git clone https://github.com/ArcaneSS14/arcane-new.git
+```
 
-1. Клонируйте репозиторий с подмодулями и соберите проект:
+> **2. Загрузите движок.** Перейдите в папку проекта и инициализируйте подмодули, включая QuietToolbox.
 
-   ```bash
-   git clone --recurse-submodules https://github.com/ArcaneSS14/arcane-new.git
-   cd arcane-new
-   dotnet build SpaceStation14.slnx -c Tools
-   ```
+```powershell
+cd arcane-new
+git submodule update --init --recursive
+```
 
-2. Запустите сервер и оставьте терминал открытым:
+> **3. Соберите проект.** Первый запуск команды также скачает зависимости NuGet.
 
-   ```bash
-   dotnet run --project Content.Server/Content.Server.csproj -c Tools
-   ```
+```powershell
+dotnet build SpaceStation14.slnx -c Tools
+```
 
-3. В другом терминале из папки `arcane-new` запустите клиент:
+> **4. Запустите сервер.** Оставьте терминал открытым и дождитесь завершения запуска.
 
-   ```bash
-   dotnet run --project Content.Client/Content.Client.csproj -c Tools -- --connect --connect-address localhost:1212
-   ```
+```powershell
+dotnet run --project Content.Trauma.Server/Content.Trauma.Server.csproj -c Tools
+```
 
-Клиент подключится автоматически. Если сервер ещё запускается, дождитесь его и подключитесь вручную к `localhost:1212`.
+> **5. Запустите клиент.** Откройте второй терминал в папке `arcane-new`. Команда запустит клиент и подключит его к локальному серверу.
 
-> Если репозиторий уже клонирован без подмодулей, перед сборкой выполните `git submodule update --init --recursive` из папки репозитория.
+```powershell
+dotnet run --project Content.Trauma.Client/Content.Trauma.Client.csproj -c Tools -- --connect --connect-address localhost:1212
+```
+
+### Linux / macOS
+
+**Linux:** установите SDK по [инструкции для своего дистрибутива](https://learn.microsoft.com/en-us/dotnet/core/install/linux). Для клиента откройте терминал в графическом сеансе.
+
+**macOS:** установите [SDK для macOS](https://learn.microsoft.com/en-us/dotnet/core/install/macos): Arm64 для Apple Silicon или x64 для Intel. Если при запуске `git` система предлагает установить инструменты командной строки Apple, установите их и снова откройте Terminal.
+
+> **1. Клонируйте Arcane Station.** Выполните команду в папке, где хотите сохранить исходники.
+
+```bash
+git clone https://github.com/ArcaneSS14/arcane-new.git
+```
+
+> **2. Загрузите движок.** Перейдите в папку проекта и инициализируйте подмодули, включая QuietToolbox.
+
+```bash
+cd arcane-new
+git submodule update --init --recursive
+```
+
+> **3. Соберите проект.** Первый запуск команды также скачает зависимости NuGet.
+
+```bash
+dotnet build SpaceStation14.slnx -c Tools
+```
+
+> **4. Запустите сервер.** Оставьте терминал открытым и дождитесь завершения запуска.
+
+```bash
+dotnet run --project Content.Trauma.Server/Content.Trauma.Server.csproj -c Tools
+```
+
+> **5. Запустите клиент.** Откройте второй терминал в папке `arcane-new`. Команда запустит клиент и подключит его к локальному серверу.
+
+```bash
+dotnet run --project Content.Trauma.Client/Content.Trauma.Client.csproj -c Tools -- --connect --connect-address localhost:1212
+```
+
+Если клиент открылся, но не подключился, дождитесь запуска сервера и подключитесь вручную к `localhost:1212`. Если исходники уже скачаны, повторно клонировать репозиторий не нужно: начните со второго шага.
 
 ## Как помочь
 
