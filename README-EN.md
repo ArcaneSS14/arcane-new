@@ -86,6 +86,9 @@ Discuss ideas on [Discord](https://discord.gg/T7QnvQ5W7z). Find open issues on [
 
 The code is licensed under [AGPL-3.0](./LICENSE-AGPLv3.TXT) or later. See each file’s SPDX header or its accompanying license file for the applicable terms.
 
-Most game assets are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Check asset metadata for the exact license and attribution. Some assets have non-commercial licenses and cannot be used commercially.
+Most game assets are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Check asset metadata for the exact license and attribution.
 
 By submitting changes, you agree to the [Contributor License Agreement (CLA)](./LICENSE-CLA.TXT).
+
+> [!NOTE]
+> Some assets are licensed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) or similar non-commercial licenses. Remove those assets before using the project commercially.
