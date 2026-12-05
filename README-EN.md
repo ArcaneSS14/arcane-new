@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <strong>A Russian-language fork of Space Station 14</strong>
+  Your guide to a space simulator of madness!<br>
+  Inspired by <a href="https://github.com/tgstation/tgstation">/tg/station</a> and <a href="https://github.com/shiptest-ss13/Shiptest">Shiptest</a> from Space Station 13.
 </p>
 
 <div align="center">
