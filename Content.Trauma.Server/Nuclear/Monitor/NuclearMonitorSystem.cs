@@ -7,6 +7,7 @@ using Content.Shared.UserInterface;
 using Content.Shared.Whitelist;
 using Content.Trauma.Shared.Nuclear;
 using Content.Trauma.Shared.Nuclear.Monitor;
+using Content.Shared.Lock; // Arcane
 
 namespace Content.Trauma.Server.Nuclear.Monitor;
 
@@ -18,6 +19,7 @@ public sealed partial class NuclearMonitorSystem : EntitySystem
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private EntityQuery<DeviceLinkSourceComponent> _sourceQuery = default!;
     [Dependency] private EntityQuery<NuclearMonitorComponent> _query = default!;
+    [Dependency] private LockSystem _lock = default!; // Arcane
 
     public override void Initialize()
     {
@@ -81,10 +83,15 @@ public sealed partial class NuclearMonitorSystem : EntitySystem
     /// </summary>
     public void RelayMessage(EntityUid uid, NuclearMonitorComponent comp, NuclearMachineBUIMessage args)
     {
+        // Arcane-Start
+        if (_lock.IsLocked(uid))
+            return;
+        // Arcane-End
+
         if (comp.Linked is { } linked)
         {
             args.Monitor = uid;
-            RaiseLocalEvent(linked, args);
+            RaiseLocalEvent(linked, (object) args); // Arcane-Edit: args > (object) args
         }
     }
 }
