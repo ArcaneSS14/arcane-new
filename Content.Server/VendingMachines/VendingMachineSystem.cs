@@ -12,6 +12,7 @@ using Content.Shared.VendingMachines.Components;
 using Content.Shared.Wall;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Content.Arcane.Common.Vending; // Arcane
 
 namespace Content.Server.VendingMachines;
 
@@ -35,10 +36,15 @@ public sealed partial class VendingMachineSystem : SharedVendingMachineSystem
 
         var uid = entity.Owner;
         var ejectComponent = entity.Comp2;
+        ejectComponent.DispenseEnd = null; // Arcane
 
         if (ejectComponent.NextItemToEject is not { } item)
         {
             ejectComponent.ThrowNextItem = false;
+            // Arcane-Start
+            var empty = new VendingDispenseFinishedEvent(null, false);
+            RaiseLocalEvent(uid, ref empty);
+            // Arcane-End
             return;
         }
 
@@ -54,6 +60,11 @@ public sealed partial class VendingMachineSystem : SharedVendingMachineSystem
         }
 
         var ent = Spawn(item, spawnCoordinates);
+
+        // Arcane-Start
+        var dispensed = new VendingDispenseFinishedEvent(ent, !forceEject && !ejectComponent.ThrowNextItem);
+        RaiseLocalEvent(uid, ref dispensed);
+        // Arcane-End
 
         if (ejectComponent.ThrowNextItem)
         {

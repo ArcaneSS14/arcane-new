@@ -167,7 +167,7 @@
 # bags
 
 - type: entity
-  parent: BaseStorageItem
+  parent: BaseStorageBag # Arcane-Edit: BaseStorageItem > BaseStorageBag
   id: DiceBag
   name: bag of dice
   description: Contains all the luck you'll ever need.

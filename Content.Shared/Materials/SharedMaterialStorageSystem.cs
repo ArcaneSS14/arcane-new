@@ -11,6 +11,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Content.Shared.Research.Components;
+using Robust.Shared.Network; // Arcane
 
 namespace Content.Shared.Materials;
 
@@ -23,6 +24,7 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private INetManager _net = default!; // Arcane
 
     /// <summary>
     /// Default volume for a sheet if the material's entity prototype has no material composition.
@@ -42,6 +44,11 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        // Arcane-Start
+        // Clients display the confirmed state; only the server expires it.
+        if (_net.IsClient)
+            return;
+        // Arcane-End
         var query = EntityQueryEnumerator<InsertingMaterialStorageComponent>();
         while (query.MoveNext(out var uid, out var inserting))
         {
@@ -408,15 +415,20 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
             TryChangeMaterialAmount(receiver, mat, vol * multiplier, storage);
         }
 
-        var insertingComp = EnsureComp<InsertingMaterialStorageComponent>(receiver);
-        insertingComp.EndTime = _timing.CurTime + storage.InsertionTime;
-        if (!storage.IgnoreColor)
+        // Arcane-Edit-Start: machine feedback starts only after authoritative acceptance.
+        if (_net.IsServer)
         {
-            ProtoMan.TryIndex<MaterialPrototype>(composition.MaterialComposition.Keys.First(), out var lastMat);
-            insertingComp.MaterialColor = lastMat?.Color;
+            var insertingComp = EnsureComp<InsertingMaterialStorageComponent>(receiver);
+            insertingComp.EndTime = _timing.CurTime + storage.InsertionTime;
+            if (!storage.IgnoreColor)
+            {
+                ProtoMan.TryIndex<MaterialPrototype>(composition.MaterialComposition.Keys.First(), out var lastMat);
+                insertingComp.MaterialColor = lastMat?.Color;
+            }
+            _appearance.SetData(receiver, MaterialStorageVisuals.Inserting, true);
+            Dirty(receiver, insertingComp);
         }
-        _appearance.SetData(receiver, MaterialStorageVisuals.Inserting, true);
-        Dirty(receiver, insertingComp);
+        // Arcane-Edit-End
 
         var ev = new MaterialEntityInsertedEvent(toInsert, material, multiplier); // Trauma - added toInsert/multiplier
         RaiseLocalEvent(receiver, ref ev);

@@ -220,7 +220,7 @@ public sealed partial class AmeControllerSystem : EntitySystem
         if (!Exists(controller.FuelSlot.Item))
             return;
 
-        _itemSlots.TryEjectToHands(uid, controller.FuelSlot, user);
+        _itemSlots.TryEjectToHands(uid, controller.FuelSlot, user, animateUser: true); // Arcane-Edit: server-only ejection > include the acting client
 
         UpdateUi(uid, controller);
     }
