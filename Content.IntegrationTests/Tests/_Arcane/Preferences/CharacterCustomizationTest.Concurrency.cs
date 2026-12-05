@@ -102,6 +102,51 @@ public sealed partial class CharacterCustomizationTest
 
     [Test]
     [PairConfig(nameof(ConcurrencyLobby))]
+    public async Task CyrillicNameSurvivesCreateAndReload()
+    {
+        const string name = "Алёна Соловьёва";
+        const int slot = 1;
+        var user = Client.User!.Value;
+        var clientPrefs = Client.Resolve<IClientPreferencesManager>();
+        var serverPrefs = Server.Resolve<IServerPreferencesManager>();
+        var database = Server.Resolve<IServerDbManager>();
+        var session = Server.PlayerMan.GetSessionById(user);
+        var restrictedNames = Content.Shared.CCVar.CCVars.RestrictedNames;
+        var wasRestricted = Server.CfgMan.GetCVar(restrictedNames);
+
+        await Server.WaitPost(() => Server.CfgMan.SetCVar(restrictedNames, true));
+        await Pair.RunTicksSync(5);
+        try
+        {
+            await Client.WaitPost(() => clientPrefs.CreateCharacter(clientPrefs.Preferences.Characters[0].WithName(name)));
+            await PoolManager.WaitUntil(Server, () => serverPrefs.GetPreferences(user).Characters.ContainsKey(slot), maxTicks: 60);
+
+            Assert.That(serverPrefs.GetPreferences(user).Characters[slot].Name, Is.EqualTo(name));
+            var stored = await database.GetPlayerPreferencesAsync(user, default);
+            Assert.That(stored!.Profiles.Single(profile => profile.Slot == slot).CharacterName, Is.EqualTo(name));
+
+            Task loading = Task.CompletedTask;
+            await Server.WaitPost(() => { loading = serverPrefs.LoadData(session, default); });
+            await loading;
+            await Server.WaitPost(() => serverPrefs.FinishLoad(session));
+            await Pair.RunTicksSync(5);
+
+            Assert.That(serverPrefs.GetPreferences(user).Characters[slot].Name, Is.EqualTo(name));
+            Assert.That(clientPrefs.Preferences.Characters[slot].Name, Is.EqualTo(name));
+        }
+        finally
+        {
+            if (clientPrefs.Preferences.Characters.ContainsKey(slot))
+            {
+                await Client.WaitPost(() => clientPrefs.DeleteCharacter(slot));
+                await PoolManager.WaitUntil(Server, () => !serverPrefs.GetPreferences(user).Characters.ContainsKey(slot), maxTicks: 60);
+            }
+            await Server.WaitPost(() => Server.CfgMan.SetCVar(restrictedNames, wasRestricted));
+        }
+    }
+
+    [Test]
+    [PairConfig(nameof(ConcurrencyLobby))]
     public async Task StaleDeleteRetainsConcurrentEditAndRequiresFreshIntent()
     {
         var pair = Pair;
