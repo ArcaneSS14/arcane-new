@@ -1,5 +1,5 @@
 arcane-traitor-job-5 = сервисная
-arcane-traitor-job-7 = улыбнуться
+arcane-traitor-job-7 = гп
 arcane-traitor-job-8 = уборщик
 arcane-traitor-job-10 = мим
 arcane-traitor-job-12 = бармен
@@ -19,3 +19,19 @@ arcane-traitor-job-29 = эвак
 arcane-traitor-job-31 = квартирмейстер
 arcane-traitor-job-33 = врач
 arcane-traitor-job-34 = парамедик
+
+arcane-traitor-job-1 = командование
+arcane-traitor-job-2 = мостик
+arcane-traitor-job-9 = клоун
+arcane-traitor-job-13 = шеф-повар
+arcane-traitor-job-14 = ассистент
+arcane-traitor-job-15 = грейтайдер
+arcane-traitor-job-16 = инженерный отдел
+arcane-traitor-job-18 = наука
+arcane-traitor-job-21 = научный руководитель
+arcane-traitor-job-22 = робототехник
+arcane-traitor-job-26 = офицер
+arcane-traitor-job-28 = бриг
+arcane-traitor-job-30 = снабжение
+arcane-traitor-job-32 = медотдел
+arcane-traitor-job-35 = главврач

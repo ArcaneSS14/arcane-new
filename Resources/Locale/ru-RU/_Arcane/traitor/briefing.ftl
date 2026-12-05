@@ -26,3 +26,8 @@ arcane-traitor-traitor-corporations-dataset-8-intro = Вы — внедрённ�
 arcane-traitor-traitor-corporations-dataset-8-uplink = Вам выдали аплинк Синдиката в КПК для выполнения задания.
 arcane-traitor-traitor-corporations-dataset-8-allies = Убивайте сотрудников Донк Ко. Им не место на станции, пока мы здесь.
 arcane-traitor-traitor-corporations-dataset-8-goal = Вы не здесь не для того, чтобы устраивать показательную резню. Может, другие агенты Ваффель Ко. и будут этим заниматься, но ваша задача — просто выполнить цели.
+
+arcane-traitor-generic-intro = Вы — агент, посланный [color=darkred]Синдикатом[/color] от имени организации «{ $corporation }».
+arcane-traitor-allegiances = Союзники
+arcane-traitor-notes = Заметки о задании
+arcane-traitor-more-info = Ваши цели и дополнительная информация находятся в меню персонажа.
