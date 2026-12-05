@@ -6,11 +6,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Solar Panels
-  Solar Panels are a low-maintenance passive power source that generates power from incoming sunlight.
+  # Солнечные панели
+  Солнечные панели — пассивный источник электричества. Они мало требуют обслуживания и работают от солнечного света.
 
-  They are a renewable source of power that can be used to supplement generators in the station's power grid.
-  This is extremely useful, as while most generators burn through some type of fuel in some form or fashion, solar panels generate power for free.
+  Они дополняют генераторы станции и работают на возобновляемой энергии.
+  Большинству генераторов нужно топливо, а солнечным панелям — только свет.
 
   <Box>
     <GuideEntityEmbed Entity="SolarPanel" Caption=""/>
@@ -18,62 +18,62 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="SolarPanel" Caption=""/>
   </Box>
 
-  ## Power Generation
-  Solar panels generate power based on their relative angle to the sun, and if they are occluded by other objects.
+  ## Генерация энергии
+  Мощность панели зависит от угла к солнцу и того, не затеняют ли её другие объекты.
 
-  Because of this, you might see some panels generating 0 W of power, while others generate a lot more.
-  This is because the station is occluding some panels, so don't worry about it too much.
-  Most stations have solar arrays placed at all sides of the station, so there's always some power being generated.
+  Из-за этого некоторые панели могут показывать 0 Вт, а другие вырабатывать значительно больше.
+  Часть панелей может находиться в тени станции. Это нормально.
+  На большинстве станций солнечные батареи размещены по всем сторонам, поэтому энергия вырабатывается постоянно.
 
-  When directly facing the sun with no object occlusion, regular solar panels can generate [color=orange][protodata="SolarPanel" comp="SolarPanel" member="MaxSupply" format="N0"] W[/color] of power.
+  Если направить обычную панель точно на солнце и не затенять её, она выдаст [color=orange][protodata="SolarPanel" comp="SolarPanel" member="MaxSupply" format="N0"] Вт[/color].
 
-  Solar panels generate [color=orange]HV power[/color], and as such require an [color=orange]HV wire[/color] running underneath them to connect to the station's power grid.
+  Панели выдают [color=orange]высоковольтное питание[/color]. Чтобы подключить их к сети станции, проложите под ними [color=orange]высоковольтный кабель[/color].
 
-  ## Power Bridge
-  Solar panels might seem like an unnecessary power source at first glance.
-  After all, we have this giant black hole in the center of the station.
-  Why bother setting up solars when we can use that?
+  ## Вспомогательное питание
+  Солнечные панели на первый взгляд могут показаться лишними.
+  Ведь у нас есть гигантская чёрная дыра в центре станции.
+  Зачем возиться с солнечными панелями, если есть чёрная дыра?
 
-  It's ideal to set up solars alongside the [textlink="AME" link="AME"] for a few reasons:
-  - Having active solar panels alongside the [textlink="AME" link="AME"] increases the runtime of the station's batteries significantly more than just the [textlink="AME" link="AME"] alone. This can buy engineers more time to setup bigger power sources.
-  - Having active solar panels can reduce load on other grid producers. For example, if the solar arrays are producing enough power to satisfy half the station's needs, that is reflected in a reduced load on other engines, which can reduce the amount of fuel they burn.
+  Панели полезно запускать вместе с [textlink="ДАМ" link="AME"] по двум причинам:
+  - С солнечными панелями и [textlink="ДАМ" link="AME"] накопители проработают дольше, чем с одним [textlink="ДАМ" link="AME"]. У инженеров будет больше времени, чтобы запустить мощный источник энергии.
+  - Активные солнечные панели могут снизить нагрузку на другие генераторы. Например, если солнечные батареи вырабатывают достаточно энергии для половины потребностей станции, это уменьшает нагрузку на другие двигатели и сокращает расход топлива.
 
 
-  ## Adjusting Panels
-  Because the station is orbiting a star, the sun's position in space changes over time.
-  Solar panels need to be pointing straight at the sun to generate power efficiently, and they need to move over time to keep up with the sun's position.
+  ## Настройка панелей
+  Станция движется по орбите звезды, поэтому положение солнца со временем меняется.
+  Солнечные панели должны быть направлены прямо на солнце для эффективной генерации энергии и постепенно подстраиваться под его движение.
 
-  The angle at which solar panels face to can be adjusted at a Solar Control Computer.
+  Угол наклона солнечных панелей можно настроить через Консоль контроля солнечных батарей.
   <Box>
     <GuideEntityEmbed Entity="ComputerSolarControl"/>
   </Box>
 
-  You can also adjust the rate at which the panels move to track the sun.
+  Также можно регулировать скорость, с которой панели следуют за солнцем.
 
-  The rate at which the sun moves around the station changes each shift, so time the sun's position and adjust the rate accordingly.
+  Скорость видимого движения солнца меняется от смены к смене. Замерьте, как быстро меняется его положение, и выставьте скорость поворота панелей.
 
-  The Solar Control Computer also reports on the total power generated by the solar panels.
+  Консоль также показывает суммарную мощность панелей.
 
-  ## Construction
+  ## Сборка
 
-  Solar panels can be constructed by using two glass sheets on a solar assembly.
+  Для сборки солнечной панели примените два листа стекла к её каркасу.
   <Box>
     <GuideEntityEmbed Entity="SolarAssembly" Caption=""/>
     <GuideEntityEmbed Entity="SheetGlass10" Caption=""/>
     <GuideEntityEmbed Entity="SolarPanel" Caption=""/>
   </Box>
 
-  You can purchase solar assemblies from Cargo.
+  Каркасы солнечных панелей можно заказать через снабжение.
 
-  ## Repairs
-  Solar panels can sometimes be damaged, and require repair.
+  ## Ремонт
+  Солнечные панели иногда повреждаются и требуют ремонта.
 
   <Box>
     <GuideEntityEmbed Entity="SolarPanelBroken"/>
   </Box>
 
-  To fix them, you can use a crowbar to pry the broken glass shards out of the panel.
-  Weld these glass shards into glass sheets, and then use them to make a new panel.
+  Выньте осколки разбитого стекла из панели ломом.
+  Сварите осколки в листы стекла и соберите из них новую панель.
 
   <Box>
     <GuideEntityEmbed Entity="SolarPanelBroken" Caption=""/>
@@ -87,33 +87,33 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="SolarPanel" Caption=""/>
   </Box>
 
-  ## Setting Up Solar Panel Arrays
-  Solar panel arrays are commonly found on the exterior of the station, and are used to generate large amounts of free power for the station.
+  ## Настройка массивов солнечных панелей
+  Солнечные массивы обычно расположены снаружи станции и используются для генерации большого количества бесплатной энергии.
 
-  You can either spacewalk to them from the outside or you can run a loop through the station's maintenance tunnels to reach them.
-  Solar array machine rooms are often marked with signs, and locked behind engineering access.
+  До панелей можно добраться через открытый космос или по техническим тоннелям станции.
+  Помещения солнечных массивов обычно обозначены табличками и требуют инженерного доступа.
   <Box>
     <GuideEntityEmbed Entity="SignDirectionalSolar" Caption=""/>
     <GuideEntityEmbed Entity="AirlockEngineering" Caption=""/>
   </Box>
 
-  At the start of the shift solar panels are misaligned and disconnected from the grid.
-  You will need to align them and connect them to the station's power grid to start generating power.
+  В начале смены панели не направлены на солнце и не подключены к сети.
+  Чтобы запустить выработку, подключите панели к сети станции и направьте на солнце.
 
-  This usually involves running a line of [color=orange]HV wire[/color] to the pannels from the solar array machine room, and then using a Solar Control Computer to align the panels.
+  Обычно для этого прокладывают [color=orange]высоковольтный кабель[/color] от машинного отделения до панелей, а затем выставляют угол на консоли управления.
 
-  Solar array machine rooms frequently have a Solar Control Computer nearby, as well as an [textlink="SMES" link="PowerStorage"] to store the power generated by the panels for later use.
+  Возле массива обычно есть консоль управления и [textlink="СМЭС" link="PowerStorage"], где можно накопить выработанную энергию.
 
-  ## Upgrading Solar Panels
-  Solar panels can be upgraded to increase their power output.
+  ## Улучшение солнечных панелей
+  Солнечные панели можно улучшить для увеличения их мощности.
 
   <Box>
     <GuideEntityEmbed Entity="SolarPanelPlasma" Caption=""/>
     <GuideEntityEmbed Entity="SolarPanelUranium" Caption=""/>
   </Box>
 
-  This can be done by replacing the glass sheets in the solar assembly with plasma or uranium glass sheets.
+  Для этого установите в каркас листы плазменного или уранового стекла вместо обычного.
 
-  Plasma and Uranium solar panels generate [color=orange][protodata="SolarPanelPlasma" comp="SolarPanel" member="MaxSupply" format="N0"] W[/color] and [color=orange][protodata="SolarPanelUranium" comp="SolarPanel" member="MaxSupply" format="N0"] W[/color] of power respectively.
-  They also are much tougher than regular solar panels.
+  Плазменные и урановые панели вырабатывают [color=orange][protodata="SolarPanelPlasma" comp="SolarPanel" member="MaxSupply" format="N0"] Вт[/color] и [color=orange][protodata="SolarPanelUranium" comp="SolarPanel" member="MaxSupply" format="N0"] Вт[/color] соответственно.
+  Они также гораздо прочнее обычных солнечных панелей.
 </Document>
