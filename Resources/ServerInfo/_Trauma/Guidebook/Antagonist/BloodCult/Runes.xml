@@ -1,104 +1,104 @@
 <Document>
-  # Runes List
+  # Список рун
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneOffering"/>
   </Box>
 
-  Probably the first rune you'll draw. It's needed to sacrifice the cult's target and convert new members.
+  Скорее всего, это первая руна, которую вы начертите. Она нужна, чтобы принести в жертву цель культа и обращать новых участников.
 
-  Requires 3 invokers to sacrifice a living person, but only 2 to convert and just 1 to sacrifice a corpse.
+  Для жертвоприношения живого существа нужны три участника ритуала, для обращения — два, а для жертвоприношения тела — один.
 
-  Constructs can help invoke runes, so you could recover from being the last cultist by sacrificing for a soul stone.
+  Конструкты тоже могут участвовать в активации рун. Если вы остались последним культистом, проведите жертвоприношение, чтобы заключить душу в камень.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneDimensionalRending"/>
   </Box>
 
-  Bring Nar'Sie into your realm over 45 seconds.
+  Призывает Нар'Си в ваш мир за 45 секунд.
 
-  Requires 9 invokers and it must be drawn in a ritual site.
+  Для активации нужны девять участников. Начертить руну можно только на месте ритуала.
 
-  This is it, prepare and make it count.
+  Это кульминация: подготовьтесь как следует и не упустите шанс.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneApocalypse"/>
   </Box>
 
-  A powerful single-use rune that will cause all manner of bad things to happen to the station.
+  Мощная одноразовая руна, которая обрушивает на станцию всевозможные бедствия.
 
-  It gets stronger when the cult is outnumbered by the crew.
+  Она становится сильнее, когда экипаж превосходит культ числом.
 
-  Requires 3 invokers and it must be drawn in a ritual site.
+  Для активации нужны три участника. Начертить руну можно только на месте ритуала.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneEmpower"/>
   </Box>
 
-  Strengthens the efficacy of your blood magic, letting you prepare spells and draw runes faster.
+  Усиливает магию крови, позволяя быстрее готовить заклинания и чертить руны.
 
-  It has a variety of smaller ability buffs too but doesn't last long.
+  Также ненадолго усиливает несколько других способностей.
 
-  Requires 1 invoker.
+  Для активации нужен один участник.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneTeleport"/>
   </Box>
 
-  Once give a name, lets you teleport to any other teleport rune of your choosing.
+  После того как вы дадите руне имя, через неё можно телепортироваться к любой другой руне телепортации по вашему выбору.
 
-  Can also be used with the teleportation spell.
+  Руну также можно использовать совместно с заклинанием телепортации.
 
-  Requires 1 invoker.
+  Для активации нужен один участник.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneRevive"/>
   </Box>
 
-  Heals and revives a crit or dead cultist, if the damage is low enough after healing.
+  Лечит культиста в критическом состоянии или оживляет погибшего, если после лечения осталось достаточно мало повреждений.
 
-  Every 3 sacrifices to Nar'Sie grants 1 revival charge, you get 3 charges for free.
+  Каждые три жертвоприношения Нар'Си дают один заряд оживления. Три заряда доступны изначально.
 
-  Use medicine if you can afford to and save these revival charges for emergencies.
+  Когда есть возможность, используйте лекарства и берегите заряды для экстренных случаев.
 
-  Requires 1 invoker.
+  Для активации нужен один участник.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneBarrier"/>
   </Box>
 
-  Summons a durable cult barrier. It can be seen through but nothing can pass, unless they destroy it.
+  Призывает прочный барьер культа. Сквозь него видно, но пройти нельзя, пока барьер не разрушен.
 
-  You can use this from 1.5 tiles so you don't have to be right on top of it.
+  Руну можно активировать с расстояния в полторы плитки: вставать на неё необязательно.
 
-  Requires 1 invoker and vanishes after being used.
+  Для активации нужен один участник. После активации руна исчезает.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneSummoning"/>
   </Box>
 
-  Summons another cultist to a teleport rune of your choice.
+  Призывает другого культиста к выбранной вами руне телепортации.
 
-  It will fail if the target is cuffed.
+  Если цель в наручниках, руна не сработает.
 
-  Requires 2 invokers.
+  Для активации нужны два участника.
 
 
   <Box>
     <GuideEntityEmbed Entity="CultRuneBloodBoil"/>
   </Box>
 
-  A powerful base defence rune, nonbelievers within 15 tiles will be set alight and shoot blood projectiles at eachother.
+  Мощная руна для защиты базы. Неверные в радиусе 15 плиток загораются и выплёскивают друг в друга снаряды из крови.
 
-  Completely harmless to the cult, assuming the fire doesn't spread to you.
+  Для культа руна безвредна, если только огонь не перекинется на вас.
 
-  Requires 3 invokers.
+  Для активации нужны три участника.
 
 </Document>
