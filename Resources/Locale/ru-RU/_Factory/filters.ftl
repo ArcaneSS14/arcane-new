@@ -27,5 +27,5 @@ mob-state-Dead = Мёртвый
 cuff-filter-examine-enabled = Настроено на пропуск существ только в наручниках.
 cuff-filter-examine-disabled = Настроено на пропуск существ только без наручников.
 
-combined-filter-examine = Фильтр сравнивает входные сигналы по условию: { INDEFINITE($gate) } [color=green]{ $gate }[/color].
+combined-filter-examine = Фильтр сравнивает входные сигналы по условию: [color=green]{ $gate }[/color].
 mob-state-SoftCrit = Предкритическое состояние

@@ -70,8 +70,8 @@ stack-canvas-tile =
     }
 ent-FloorTileItemCanvas = холстовый пол
 
-paint-tool-empty = Инструмент израсходован: { CAPITALIZE(THE($tool)) }.
-paint-frame-applied = Вы оформляете картину в раму: { THE($painting) }.
+paint-tool-empty = Инструмент израсходован: { CAPITALIZE($tool) }.
+paint-frame-applied = Вы оформляете картину в раму: { $painting }.
 cmd-paintloadurl-hint-target = <UID сущности>
 cmd-paintloadurl-hint-url = <адрес HTTP(S)>
 cmd-paintloadurl-busy = Импорт другого изображения ещё выполняется.

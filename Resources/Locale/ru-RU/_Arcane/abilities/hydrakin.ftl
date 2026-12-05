@@ -1,1 +1,1 @@
-hydrakin-cool-off-emote = От { THE($name) } начинает исходить тепло.
+hydrakin-cool-off-emote = От { $name } начинает исходить тепло.
