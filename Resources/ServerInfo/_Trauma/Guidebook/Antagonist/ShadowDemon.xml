@@ -1,47 +1,45 @@
 <Document>
-  # Shadow Demon
+  # Теневой демон
   <Box>
     <GuideEntityEmbed Entity="BaseMobShadowDemon" Caption=""/>
   </Box>
 
-  Shadow Demons are horrific monstrosities that rule the darkness.
-  They source their power from dark areas on station with the sole directive of using their special abilities to murder crew members.
-  However, these demons are highly vulnerable to light, if they spend too much time out of darkness they will very quickly die.
+  Теневые демоны — жуткие чудовища, властвующие во тьме.
+  Они черпают силу в тёмных уголках станции и пользуются особыми способностями, чтобы убивать членов экипажа.
+  Демоны крайне уязвимы к свету. Если они надолго покинут темноту, то быстро погибнут.
 
-  ## Playing Shadow Demon
+  ## Игра за теневого демона
 
-  Shadow Demons are frail but lethal ambush predators, striking quickly from the darkness to drag away lone crewmembers.
-  Shadow Demons do considerable damage with each strike, and are insulated so they can easily destroy lights around them with a single hit.
-  They can use Shadow Crawl to quickly reposition after a kill or during a chase.
+  Теневые демоны хрупки, но смертоносны. Они стремительно атакуют из темноты и утаскивают одиноких членов экипажа.
+  Каждый удар наносит немалый урон. Демоны защищены от электричества и могут одним ударом разбить источники света вокруг себя.
+  С помощью «Ползания в тени» можно быстро переместиться после убийства или во время погони.
 
-  Light is its worst enemy, however, and leaving the darkness for only a few seconds is fatal.
-  Being in Shadow Crawl will halve the damage dealt by light. Darkness, on the other hand,
-  will rapidly heal the Shadow Demon and increase its speed, so fighting on dark turf is preferable.
+  Свет — злейший враг демона: даже несколько секунд вне тьмы могут оказаться смертельными.
+  «Ползание в тени» вдвое уменьшает урон от света. В темноте же демон быстро исцеляется и движется быстрее, поэтому сражаться лучше в неосвещённых местах.
 
-  ## Abilities
+  ## Способности
 
-  - Shadow Grapple: Fire one of your hands, if it hits a person it pulls them in, immobilizing them for 2 seconds and dealing heavy damage in the process.
-  If you hit a structure you get pulled to the structure. Any light sources (like light bulbs) nearby that are hit with this will be destroyed.
+  - Теневой захват: выпустите вперёд одну из рук. Если она попадёт в персонажа, она притянет его, обездвижит на две секунды и нанесёт большой урон.
+  Если рука попадёт в сооружение, она притянет вас к нему. Задетые этой способностью источники света, например лампы, разрушаются.
 
-  - Shadow Crawl: Use darkness to phase out of existence. The Shadow Demon equivalent of Bloodcrawl.
-  Very useful for ambushing, rapid movement, and escaping danger. Will not work if near a light source. Halves damage taken from lights.
+  - Ползание в тени: пользуйтесь темнотой, чтобы исчезать из материального мира. Это теневой аналог «Ползания в крови».
+  Подходит для засад, быстрого перемещения и ухода от опасности. Рядом с источником света не работает. Вдвое уменьшает урон от света.
 
-  ## Shadow Cocoon
+  ## Теневой кокон
   <Box>
     <GuideEntityEmbed Entity="ShadowCocoon" Caption=""/>
   </Box>
 
-  To counter the light, you can also wrap your dead victims into a shadow cocoon by alt-clicking on them and waiting 4 seconds.
-  Shadow cocoons make an area of darkness and disable or extinguish any lights in their surroundings.
-  Shadow cocoons can be used as bait as well, by Alt-Clicking on them to produce noises.
+  Для защиты от света можно завернуть погибшую жертву в теневой кокон: щёлкните по телу с зажатой Alt и подождите четыре секунды.
+  Кокон создаёт область тьмы, отключая или гася источники света поблизости.
+  Кокон можно использовать и как приманку: щёлкните по нему с зажатой Alt, чтобы он издал шум.
 
-  ## Heart of Darkness
+  ## Сердце тьмы
   <Box>
     <GuideEntityEmbed Entity="OrganShadowDemonHeart" Caption=""/>
   </Box>
 
-  After a Shadow Demon has been slain, it will leave behind a Heart of Darkness for the slayer to implant on themselves and gain a fraction of the demon's power,
-  now being able to use the Shadow Grapple ability.
+  Убитый теневой демон оставляет после себя сердце тьмы. Победитель может установить его себе и получить часть силы демона: способность «Теневой захват».
 
-  This document was taken and modified from Paradise station wiki.
+  Статья основана на материалах вики Paradise Station и переработана.
 </Document>
