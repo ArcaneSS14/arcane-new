@@ -58,7 +58,10 @@ namespace Content.Server.Administration.Commands
                 return;
             }
 
-            if (!UserInputParser.TryFloat(args[3], out var quantityFloat)) // Arcane-Edit: accept either decimal separator in console input.
+            // Arcane-Edit-Start: restore scientific notation without overflowing FixedPoint2
+            if (!UserInputParser.TryFloat(args[3], out var quantityFloat, allowExponent: true) ||
+                !float.IsFinite(quantityFloat) || MathF.Abs(quantityFloat) >= (float) FixedPoint2.MaxValue)
+            // Arcane-Edit-End
             {
                 shell.WriteLine($"Failed to parse quantity");
                 return;
