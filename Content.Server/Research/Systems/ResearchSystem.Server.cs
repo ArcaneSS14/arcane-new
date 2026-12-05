@@ -72,7 +72,7 @@ public sealed partial class ResearchSystem
     }
     // Arcane-End
 
-    private void OnServerShutdown(EntityUid uid, ResearchServerComponent component, ComponentShutdown args)
+    private void OnServerShutdown(EntityUid uid, ResearchServerComponent component, ref ComponentShutdown args)
     {
         // Arcane-Start
         var survivingAuthority = GetNetworkServers(uid, component)

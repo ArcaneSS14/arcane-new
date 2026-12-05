@@ -66,3 +66,10 @@ heretic-ritual-ingredient-lantern-flashlight = фонарь
 heretic-ritual-ingredient-cartridge-ammo = патрон
 heretic-ritual-ingredient-grenade-casing = корпус гранаты
 heretic-ritual-ingredient-gold-silver = слиток золота или серебра
+
+# Arcane-Start
+heretic-ritual-ingredient-blood = лужа крови
+heretic-ritual-ingredient-insuls-any = изоляционные перчатки (подойдут и бюджетные)
+heretic-ritual-ingredient-unknown = неизвестный ингредиент
+heretic-ritual-ingredient-vomit = лужа рвоты
+# Arcane-End

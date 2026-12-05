@@ -8,7 +8,6 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Clothing.EntitySystems;
 using Robust.Client.GameObjects;
-using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -18,6 +17,7 @@ public sealed class ChameleonStainVisualTest : InteractionTest
     public async Task ChangingDisguiseKeepsStainAndDisguiseLayers()
     {
         const string disguise = "ClothingUniformJumpsuitColorRed";
+        var source = await Spawn(disguise);
         var netSuit = await SpawnTarget("ClothingUniformJumpsuitChameleon");
         var suit = ToServer(netSuit);
 
@@ -44,12 +44,11 @@ public sealed class ChameleonStainVisualTest : InteractionTest
 
         void AssertLayers()
         {
-            var proto = CProtoMan.Index<EntityPrototype>(disguise);
-            Assert.That(proto.TryComp(out SpriteComponent? sourceSprite, CEntMan.ComponentFactory), Is.True);
+            var sourceSprite = CEntMan.GetComponent<SpriteComponent>(ToClient(source));
             var sprite = CEntMan.GetComponent<SpriteComponent>(clientSuit);
             var stain = CEntMan.GetComponent<StainableComponent>(clientSuit);
             Assert.That(stain.RevealedIconVisuals, Has.Count.EqualTo(1));
-            Assert.That(sprite.AllLayers.Count(), Is.EqualTo(sourceSprite!.AllLayers.Count() + 1));
+            Assert.That(sprite.AllLayers.Count(), Is.EqualTo(sourceSprite.AllLayers.Count() + 1));
         }
 
         await Client.WaitAssertion(AssertLayers);

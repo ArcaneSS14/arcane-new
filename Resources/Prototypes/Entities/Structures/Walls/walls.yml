@@ -9,14 +9,6 @@
     snap:
     - Wall
   components:
-  # <Trauma>
-  - type: Penetratable
-    penetrateDamage: 50
-    damagePenalty: 0.1
-  - type: ExaminableDamage
-    messages: WindowMessages
-  - type: SoundBlocker
-  # </Trauma>
   - type: Anchorable
     flags:
     - Anchorable
@@ -64,11 +56,6 @@
   parent: BaseStructureWall
   id: BaseWall
   components:
-    # <Trauma>
-  - type: FreezableWall
-  - type: Appearance
-  - type: BulletHole
-    # </Trauma>
   - type: Occluder # Breaks on diagonal walls
   - type: PlacementReplacement
     key: walls
@@ -123,10 +110,6 @@
   id: WallBrick
   name: brick wall
   components:
-  # <Trauma>
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/brick.rsi
   - type: Icon
@@ -166,10 +149,6 @@
   id: WallBrass
   name: brass wall
   components:
-  # <Trauma>
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/brass.rsi
   - type: Icon
@@ -302,12 +281,6 @@
   id: WallGold
   name: gold wall
   components:
-  # <Trauma>
-  - type: RadiationBlocker
-    resistance: 10
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/gold.rsi
   - type: Icon
@@ -355,10 +328,6 @@
   id: WallPlasma
   name: plasma wall
   components:
-  # <Trauma>
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/plasma.rsi
   - type: Icon
@@ -398,13 +367,6 @@
   name: plastitanium wall
   suffix: indestructible
   components:
-  # <Trauma>
-  - type: RustRequiresPathStage
-    pathStage: 11 # Can't rust
-  - type: Penetratable
-    penetrateDamage: 1000
-    damagePenalty: 0.8
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/plastitanium.rsi
   - type: Icon
@@ -448,7 +410,7 @@
         - WallLayer
         density: 4000
   - type: RadiationBlocker
-    resistance: 10 # Trauma - was 5
+    resistance: 5
   - type: Tag
     tags:
     - SmeltingImmune
@@ -460,8 +422,6 @@
   suffix: ""
   components:
   # <Trauma>
-  - type: RustRequiresPathStage
-    pathStage: 10 # Ascension
   - type: Penetratable
     penetrateDamage: 200
     damagePenalty: 0.5
@@ -489,7 +449,7 @@
     sprite: Structures/Walls/plastitanium-diagonal.rsi
     state: state0
   - type: RadiationBlocker
-    resistance: 10 # Trauma - was 5
+    resistance: 5
   - type: Tag
     tags:
     - Diagonal
@@ -522,23 +482,6 @@
   id: WallReinforced
   name: reinforced wall
   components:
-  # <Trauma>
-  - type: RustRequiresPathStage
-    pathStage: 7 # Toxic blade
-  - type: Penetratable
-    penetrateDamage: 100
-    damagePenalty: 0.25
-  - type: Solution
-    id: food
-    solution:
-      reagents:
-      - ReagentId: Iron
-        Quantity: 33
-      - ReagentId: Carbon
-        Quantity: 7
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/solid-reinforced.rsi # Arcane-Edit: sprite: Structures/Walls/solid.rsi > sprite: Structures/Walls/solid-reinforced.rsi
   - type: Icon
@@ -621,11 +564,6 @@
   id: WallReinforcedRust
   suffix: rusted
   components:
-  # <Trauma>
-  - type: RustedWall
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/solid-reinforced-rust.rsi # Arcane-Edit: sprite: Structures/Walls/solid-rust.rsi > sprite: Structures/Walls/solid-reinforced-rust.rsi
   - type: Icon
@@ -669,13 +607,6 @@
   id: WallReinforcedDiagonal
   name: reinforced wall
   components:
-  # <Trauma>
-  - type: RustRequiresPathStage
-    pathStage: 7 # Toxic blade
-  - type: Tag
-    tags:
-    - Diagonal
-  # </Trauma>
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/reinforced-diagonal.rsi # Arcane-Edit: sprite: Structures/Walls/reinforced-diagonal.rsi; state: state0 > sprite: Structures/Walls/reinforced-diagonal.rsi
@@ -734,8 +665,6 @@
   name: marble wall
   suffix: ""
   components:
-  - type: RustRequiresPathStage
-    pathStage: 7 # Toxic blade
   - type: Penetratable
     penetrateDamage: 200
     damagePenalty: 0.5
@@ -798,13 +727,6 @@
   id: WallShuttleDiagonal
   name: shuttle wall
   components:
-  # <Trauma>
-  - type: RustRequiresPathStage
-    pathStage: 7 # Toxic blade
-  - type: Penetratable
-    penetrateDamage: 90
-    damagePenalty: 0.3
-  # </Trauma>
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/shuttle-diagonal.rsi # Arcane-Edit: sprite: Structures/Walls/shuttle-diagonal.rsi; state: state0 > sprite: Structures/Walls/shuttle-diagonal.rsi
@@ -855,15 +777,6 @@
   id: WallShuttle
   name: shuttle wall
   components:
-  # <Trauma>
-  - type: RustRequiresPathStage
-    pathStage: 7 # Toxic blade
-  - type: Penetratable
-    penetrateDamage: 90
-    damagePenalty: 0.3
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Damageable
     damageModifierSet: PlasteelStaticMod
   - type: Destructible
@@ -943,19 +856,6 @@
   id: WallSolid
   name: solid wall
   components:
-  # <Trauma>
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  - type: Solution
-    id: food
-    solution:
-      maxVol: 30
-      reagents:
-      - ReagentId: Iron
-        Quantity: 28
-      - ReagentId: Carbon
-        Quantity: 2
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/solid.rsi
   - type: WallReplacementMarker
@@ -1034,11 +934,6 @@
   id: WallSolidRust
   suffix: rusted
   components:
-  # <Trauma>
-  - type: RustedWall
-  - type: CosmicCorruptible
-    convertTo: WallCosmicCult
-  # </Trauma>
   - type: Sprite
     sprite: Structures/Walls/solid-rust.rsi
   - type: Icon
@@ -1301,9 +1196,7 @@
       base: uranium
     # Arcane-Edit-End
   - type: RadiationBlocker
-    resistance: 20 # Goobstation - Radiation Overhaul
-  - type: CosmicCorruptible # DeltaV - Cosmic Cult
-    convertTo: WallCosmicCult
+    resistance: 6
 
 - type: entity
   parent: [ BaseWall, StructureHealthBarrierStrong ]
@@ -1412,10 +1305,6 @@
       base: mining
     # Arcane-Edit-End
   - type: Appearance
-  - type: RustRequiresPathStage # Goobstation
-    pathStage: 7 # Toxic blade
-  - type: CosmicCorruptible # DeltaV - Cosmic Cult
-    convertTo: WallCosmicCult
 
 - type: entity
   parent: [ WallDiagonalBase, StructureHealthWall ]
@@ -1459,38 +1348,13 @@
         layer:
         - GlassLayer
   - type: Airtight
-  - type: RustRequiresPathStage # Goobstation
-    pathStage: 11 # Can't rust
 
 - type: entity
   id: WallForce
   name: force wall
   components:
-  # <Trauma>
-  - type: SpawnAnimation
-    animationLength: 1
-  - type: Appearance
-  - type: GenericVisualizer
-    visuals:
-      enum.SpawnAnimationVisuals.Spawned:
-        base:
-          True: { state: forcewall }
-          False: { state: forcewallspawn }
-  - type: RustRequiresPathStage
-    pathStage: 11 # Can't rust
-  - type: PreventCollide
-    whitelist:
-      components:
-      - Wizard
-      - Apprentice
-      - BibleUser
-  - type: Clickable
-  - type: Tag
-    tags:
-    - BlockLightning
-  # </Trauma>
   - type: TimedDespawn
-    lifetime: 15 # Trauma - was 10
+    lifetime: 10
   - type: Wall
   - type: Physics
     bodyType: Static
@@ -1507,14 +1371,10 @@
   - type: Airtight
   - type: Sprite
     sprite: Structures/Magic/forcewall.rsi
-    # <Trauma> - replace single state with a mapped layer, for animation to work
-    layers:
-    - state: forcewall
-      map: [ "base" ]
-    # </Trauma>
+    state: forcewall
   - type: Icon
     sprite: Structures/Magic/forcewall.rsi
-    state: forcewallspawn # Trauma - was forcewall # Arcane-Edit: TODO: Fill it
+    state: forcewallspawn # Trauma
 
 - type: entity
   parent: [ BaseWall, StructureHealthBarrierStrong ]

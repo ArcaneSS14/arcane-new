@@ -54,7 +54,7 @@
 
     <ColorBox><Box HorizontalAlignment="Center" VerticalAlignment="Center" Margin="5">Токсичный клинок</Box></ColorBox>
     <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Пассивная способность</Box></ColorBox>
-    <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Клинок наносит токсический урон и вызывает разложение тел, по которым попадает. Хватка теперь способна ломать укреплённые стены.</Box></ColorBox>
+    <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Клинок наносит токсический урон и вызывает разложение тел, по которым попадает.</Box></ColorBox>
 
     <ColorBox><Box HorizontalAlignment="Center" VerticalAlignment="Center" Margin="5">Ржавый рывок</Box></ColorBox>
     <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Активная способность</Box></ColorBox>
@@ -79,10 +79,10 @@
     <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">На ржавых плитках сопротивляемость гораздо выше, а захватом с разбега вас не сбить с ног.</Box></ColorBox>
 
     <ColorBox><Box HorizontalAlignment="Center" VerticalAlignment="Center" Margin="5">Пассивная способность 2-го уровня</Box></ColorBox>
-    <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Ржавчина исцеляет кости. Исцеление усиливается.</Box></ColorBox>
+    <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Ржавчина заживляет переломы. Скорость лечения повышается. Хватка Мансуса теперь позволяет покрывать ржавчиной укреплённые стены и стены шахт.</Box></ColorBox>
 
     <ColorBox><Box HorizontalAlignment="Center" VerticalAlignment="Center" Margin="5">Пассивная способность 3-го уровня</Box></ColorBox>
-    <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Ржавчина восстанавливает утраченные части тела. Исцеление усиливается.</Box></ColorBox>
+    <ColorBox><Box HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="5">Ржавчина восстанавливает утраченные части тела. Скорость лечения повышается. Хваткой Мансуса теперь можно покрыть ржавчиной почти любую поверхность.</Box></ColorBox>
   </Table>
 
 

@@ -6,7 +6,6 @@ cult-teleport-not-found = Руны не найдены.
 cult-revive-rune-no-charges = Нельзя провести обряд воскрешения: заряды закончились.
 cult-revive-rune-already-alive = Цель уже жива.
 cult-rending-drawing-finished = Последователи Геометра Крови закончили чертить руну конца рядом с зоной «{ $area }»!
-cult-rending-target-alive = Нельзя начать ритуал: цель жива.
 cult-rending-already-summoning = Нельзя начать ритуал: он уже идёт.
 cult-rending-started = Последователи Геометра Крови начали ритуал Разрыва измерений!
 cult-rending-prevented = Кто-то прервал ритуал.

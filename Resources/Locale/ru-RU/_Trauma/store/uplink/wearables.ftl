@@ -17,3 +17,8 @@ uplink-bomb-collar-name = Комплект взрывного ошейника
 uplink-bomb-collar-desc = Весомый аргумент, если вам нужна чья-то услуга. Сами понимаете почему. Бесполезен, пока его никто не надел.
 uplink-clothing-no-slips-shoes-name-trauma = Нескользящие туфли
 uplink-clothing-shoes-boots-mag-syndie-name-trauma = Кроваво-красные магнитные ботинки
+
+# Arcane-Start
+uplink-chameleon-eva-suit-desc = На случай, когда давление за бортом падает. Скафандр может принять вид любого скафандра или пальто!
+uplink-chameleon-eva-suit-name = Комплект ВКД «Хамелеон»
+# Arcane-End
