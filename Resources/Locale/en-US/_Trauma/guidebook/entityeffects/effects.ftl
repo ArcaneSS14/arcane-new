@@ -2,10 +2,11 @@ entity-effect-guidebook-delete-entity = {$chance ->
     [1] deletes
     *[other] delete
 } the target
+# Arcane-Edit: A($name) > INDEFINITE($item) followed by the supplied $item.
 entity-effect-guidebook-force-equip-clothing = force {$chance ->
     [1] equips
     *[other] equip
-} {A($name)} to the target's {$slot}
+} {INDEFINITE($item)} {$item} to the target's {$slot}
 
 entity-effect-guidebook-part-add-slot = {$chance ->
     [1] adds
@@ -53,7 +54,8 @@ entity-effect-guidebook-remove-marking = { $chance ->
 
 entity-effect-guidebook-speak = Causes involuntary speech
 
-entity-effect-guidebook-scale-entity = Scales the target's size by ({$x}, {y})
+# Arcane-Edit: {y} > {$y}
+entity-effect-guidebook-scale-entity = Scales the target's size by ({$x}, {$y})
 
 entity-effect-guidebook-attack-self = {$chance ->
     [1] makes

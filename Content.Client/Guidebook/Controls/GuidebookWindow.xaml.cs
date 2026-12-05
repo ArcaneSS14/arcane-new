@@ -149,7 +149,7 @@ public sealed partial class GuidebookWindow : FancyWindow, ILinkClickHandler, IA
         EntryContainer.Visible = true;
         SearchBar.Text = "";
         EntryContainer.RemoveAllChildren();
-        using var file = _resourceManager.ContentFileReadText(entry.Text);
+        using var file = _resourceManager.ContentFileReadText(_parsingMan.ResolveDocumentPath(entry.Text)); // Arcane-Edit: entry.Text > localized path with original fallback
 
         SearchContainer.Visible = entry.FilterEnabled;
 
