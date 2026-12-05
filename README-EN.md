@@ -10,7 +10,7 @@
 
 [![Steam](https://img.shields.io/badge/Steam-Store-blue?style=for-the-badge)](https://store.steampowered.com/app/1255460/Space_Station_14/)
 [![Download the client](https://img.shields.io/badge/Client-Download-purple?style=for-the-badge)](https://spacestation14.com/about/download/)
-[![RU: Читать по-русски](https://img.shields.io/badge/RU-1f6feb?style=for-the-badge)](./README.md)
+[![RU: Читать по-русски](https://img.shields.io/badge/LANGUAGE-RU-1a7f37?style=for-the-badge&labelColor=555555)](./README.md)
 
 [Discord](https://discord.gg/T7QnvQ5W7z) · [Repository](https://github.com/ArcaneSS14/arcane-new) · [License](./LICENSE-AGPLv3.TXT)
 
