@@ -167,6 +167,13 @@ public sealed class PainFlashTest : GameTest
         {
             oldBody = SSpawnAtPosition("MobHuman", TestMap!.GridCoords);
             currentBody = SSpawnAtPosition("MobVox", TestMap.GridCoords);
+
+            // Keep ambient damage from generating unrelated pain messages during the test.
+            // RaiseDamage injects a DamageChangedEvent directly, so the scripted hits still work.
+            var godmode = SEntMan.System<SharedGodmodeSystem>();
+            godmode.EnableGodmode(oldBody);
+            godmode.EnableGodmode(currentBody);
+
             oldBodyNet = SEntMan.GetNetEntity(oldBody);
             currentBodyNet = SEntMan.GetNetEntity(currentBody);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, oldBody);
