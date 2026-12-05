@@ -12,3 +12,5 @@ uplink-ammo-frag-name = Осколочная граната
 uplink-ammo-frag-desc = Запасная осколочная граната для вашей China Lake.
 uplink-ammo-blast-name = Взрывная граната
 uplink-ammo-blast-desc = Запасная взрывная граната для вашей China Lake.
+
+uplink-pistol-magazine-caseless-name = Пистолетный магазин (9.5мм безгильзовые)

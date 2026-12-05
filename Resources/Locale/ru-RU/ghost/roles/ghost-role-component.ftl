@@ -232,3 +232,16 @@ ghost-role-information-xenoborg-desc = Странный киборг, сдела
 ghost-role-information-wizard-name = Волшебник
 ghost-role-information-emotional-support-scurret-name = Слизенёк эмоциональной поддержки
 ghost-role-information-emotional-support-scurret-description = Поддерживайте экипаж, будьте очаровательными, часто говорите "ва".
+
+ghost-role-information-mouse-description = Голодная и озорная мышь.
+ghost-role-information-cburn-agent-description = Высококвалифицированный агент ЦК, способный справиться с любыми угрозами.
+ghost-role-information-centcom-official-name = Представитель ЦК
+ghost-role-information-centcom-official-description = Выполняйте обязанности, связанные с Центральным Командованием, такие как инспекция станций, составление служебных характеристик на руководителей и работа с факсом.
+ghost-role-information-Death-Squad-description = Один из лучших агентов внутренних дел НаноТрейзен. Ожидайте приказов от Центрального Командования.
+ghost-role-information-paradox-clone-description = Странная пространственно-временная аномалия телепортировала вас в другую реальность! Теперь вам предстоит найти своего двойника, убить и заменить его.
+ghost-role-information-syndicate-reinforcement-medic-name = Медик Синдиката
+ghost-role-information-syndie-disaster-victim-description = Вы - обычный пассажир со станции Синдиката. К несчастью, спасательная капсула закинула вас во вражеский сектор...
+ghost-role-information-pirate-irs-description = Конфискуйте ценные ресурсы станции. Арестуйте капитана за уклонение от налоговой службы.
+ghost-role-information-pirate-irs-captain-description = Руководите раскулачиванием. Арестуйте капитана за уклонение от налоговой службы.
+ghost-role-information-pirate-irs-rules = Вы [color=red][bold]Командный антагонист[/bold][/color] вместе с другими пиратами.
+ghost-role-information-wizard-desc = ТЫ ВОЛШЕБНИК! Покажи станции, из чего сделана твоя магия.

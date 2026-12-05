@@ -121,3 +121,8 @@ chat-speech-verb-wawa-1 = произносит
 chat-speech-verb-wawa-2 = заявляет
 chat-speech-verb-wawa-3 = объявляет
 chat-speech-verb-wawa-4 = размышляет
+
+chat-speech-verb-name-skeleton = Скелет
+chat-speech-verb-skeleton-2 = клацает
+chat-speech-verb-skeleton-3 = скрежещет
+chat-speech-verb-skeleton-5 = клацклацкает

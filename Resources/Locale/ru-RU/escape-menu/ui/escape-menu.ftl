@@ -8,3 +8,6 @@ ui-escape-feedback = Обратная связь
 ui-escape-bug-report = Сообщить об ошибках
 ui-escape-remarks = Админ заметки
 ui-escape-remarks-button-disabled = Данная функция отключена на сервере.
+
+ui-escape-character = Редактор персонажа
+ui-escape-wiki = Вики

@@ -3,3 +3,17 @@ inspect-wound-Caustic-moderate = растаявший
 inspect-wound-Caustic-severe = некротическое
 inspect-wound-Holy-minor = светящееся
 inspect-wound-Holy-moderate = растаявший
+
+inspect-wound-minor = лёгкие повреждения
+inspect-wound-severe = сильные повреждения
+inspect-wound-critical = увечья
+inspect-wound-loss = полное раздробление
+inspect-wound-Bleeding-minor = лёгкое кровотечение
+inspect-wound-Bleeding-moderate = кровотечение
+inspect-wound-Bleeding-severe = сильное кровотечение
+inspect-wound-Blunt-minor = синяк
+inspect-wound-Blunt-moderate = сильные ушибы
+inspect-wound-Blunt-severe = многочисленные раны
+inspect-wound-Ballistic-minor = стреляли
+inspect-wound-Burn-moderate = волдыри
+inspect-wound-Burn-severe = кожа отслаивается

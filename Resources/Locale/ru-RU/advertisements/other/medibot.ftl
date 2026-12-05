@@ -13,3 +13,6 @@ advertisement-medibot-13 = Хотел бы я иметь руки..
 advertisement-medibot-14 = Я здесь, чтобы помочь!
 advertisement-medibot-16 = Поправляйтесь скорее!
 advertisement-medibot-17 = Яблоко на ужин — и доктор не нужен!
+
+advertisement-medibot-7 = Почему мы ещё здесь? Что-бы страдать?
+advertisement-medibot-15 = Попросите у врача леденец!

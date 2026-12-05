@@ -115,3 +115,6 @@ construction-graph-tag-fire-helmet = пожарный шлем
 construction-graph-tag-spationaut-hardsuit = лёгкий скафандр утилизатора
 construction-graph-tag-backpack = рюкзак
 construction-graph-tag-centrifuge-compatible = пробирка
+
+construction-graph-tag-power-cell-small = маленькая батарея
+construction-graph-tag-super-compact-ai-chip = сверхкомпактный чип ИИ

@@ -22,3 +22,7 @@ highlights-librarian = библиотекар, библиотека
 highlights-mime = мим
 highlights-serviceworker = сервисный работник, сервисник
 highlights-psychologist = психолог
+
+highlights-stationengineer = Станционный Инженер, Инженер, Инженерия
+highlights-technicalassistant = Технический Ассистент, Тех Ассистент, "ТА", Инженер, Инженерия, "Инж"
+highlights-stationai = Станционный ИИ, "ИИ", "СИИ", Силикон, Закон 2, Закон 3

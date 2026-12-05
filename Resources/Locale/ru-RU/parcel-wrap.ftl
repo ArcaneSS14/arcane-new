@@ -7,3 +7,5 @@ parcel-wrap-examine-detail-uses =
         [few] использования
        *[other] использований
     }.
+
+parcel-wrap-popup-parcel-destroyed = Упаковка, содержащая { $contents }, уничтожена!

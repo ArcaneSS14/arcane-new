@@ -3,3 +3,5 @@ food-system-remove-mask = Сперва снимите { $entity }.
 food-system-cant-digest = Вы не сможете переварить { $entity }!
 food-system-verb-eat = Есть
 food-system-force-feed-success-user = Вы успешно накормили { $target }
+
+food-nom = Ням. { $flavors }

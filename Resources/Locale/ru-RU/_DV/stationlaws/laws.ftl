@@ -1,0 +1,1 @@
+laws-owner-curtaincall = Неизвестный

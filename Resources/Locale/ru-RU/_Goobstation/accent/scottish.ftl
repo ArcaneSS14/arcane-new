@@ -14,3 +14,5 @@ accent-scottish-words-130 = пауко
 accent-scottish-words-134 = кто-то
 accent-scottish-words-137 = зомби
 accent-scottish-words-141 = карпо
+
+accent-scottish-words-148 = a

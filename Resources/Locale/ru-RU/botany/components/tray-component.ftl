@@ -2,3 +2,6 @@ tray-component-nothing-planted-message = Здесь ничего не посаж
 tray-component-water-level-message = Вода: [color=cyan]{ $waterLevel }[/color]
 tray-component-nutrient-level-message = Питательные вещества: [color=orange]{ $nutritionLevel }[/color]
 tray-component-pest-high-level-warning = Он заполнен [color=gray]маленькими червячками[/color]!
+
+tray-component-weed-high-level-warning = Он заполнен [color=green]сорняками[/color]!
+tray-component-toxin-high-level-warning = Горит [color=red]предупреждение уровня токсичности[/color].

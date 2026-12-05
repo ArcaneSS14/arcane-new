@@ -350,3 +350,5 @@ ui-options-admin-overlay-ghost-hide-distance = Расстояние от кур�
 ui-options-admin-strip-overlay-title = Оверлей обыска
 ui-options-admin-strip-overlay-setting = Показывать админ-вид обыска по умолчанию
 arcane-ui-options-lighting-shader-quality-strong = Сильный
+
+ui-options-function-swap-hands-reverse = Поменять руки (другое направление)

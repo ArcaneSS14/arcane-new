@@ -11,3 +11,5 @@ command-description-xenoartifact-addedge = Создает связь между 
 command-spawnartifactwithnode-spawn-artifact-item-hint = использовать ручной артефакт
 command-spawnartifactwithnode-spawn-artifact-structure-hint = использовать полноразмерный артефакт
 command-xenoartifact-common-node-hint = глубина { $depth } узел { $nodeId } стимулятор: '{ $trigger }', 'эффект': '{ $effect }'
+
+command-description-xenoartifact-unlockallnodes = Разблокирует все узлы артефакта.

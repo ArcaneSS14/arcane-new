@@ -301,3 +301,14 @@ figurines-mech-generic-1 = Системы включены.
 figurines-mech-generic-2 = ВВВРРРРРР!!
 figurines-mech-generic-3 = ВРРРМММ ВУУРМММ!!
 figurines-mech-generic-4 = ДИНЬГ!!
+
+figurines-queen-1 = Наши владения должны расширяться.
+figurines-queen-2 = Улью нужен корм.
+figurines-queen-3 = Мы поглощаем всё.
+figurines-queen-4 = Мы — вершина.
+figurines-queen-5 = Ты всего лишь биомасса.
+figurines-queen-6 = Мы должны эволюционировать.
+figurines-space-dragon-2 = Вообще-то Змей Го... Ладно, не важно.
+figurines-space-dragon-3 = Вкусный экипаж.
+figurines-space-dragon-4 = Даже не смей делать суши.
+figurines-space-dragon-5 = Эта станция слишком мала для нас двоих.

@@ -262,3 +262,27 @@ stack-exo-corner-nw-floor = экзодермический угловой пол
 stack-exo-corner-se-floor = экзодермический угловой пол Юго-восток
 stack-exo-corner-sw-floor = экзодермический угловой пол Юго-запад
 stack-exo-borg-floor = мехадермический пол
+
+stack-cloth =
+    { $amount ->
+        [1] рулон
+        [few] рулона
+       *[other] рулонов
+    } ткани
+stack-durathread =
+    { $amount ->
+        [1] рулон
+        [few] рулона
+       *[other] рулонов
+    }  дюраткани
+stack-silk =
+    { $amount ->
+        [1] шёлк
+       *[other] шёлка
+    }
+stack-cotton =
+    { $amount ->
+        [1] шарик
+        [few] шарика
+       *[other] шариков
+    } хлопка

@@ -12,3 +12,5 @@ changelog-tab-title-Maps = Карты
 changelog-tab-title-Rules = Правила
 cmd-changelog-desc = Открыть историю обновлений.
 cmd-changelog-help = Использование: changelog
+
+changelog-tab-title-Changelog = Список изменений

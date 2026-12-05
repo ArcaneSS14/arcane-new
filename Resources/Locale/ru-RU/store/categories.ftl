@@ -18,3 +18,6 @@ store-caregory-spellbook-utility = Вспомогательные заклина
 store-caregory-spellbook-equipment = Волшебное снаряжение
 store-caregory-spellbook-events = Заклинания событий
 store-category-nukie-delivery = Предложения
+
+store-category-debug = дебаг категория
+store-category-debug2 = дебаг категория 2

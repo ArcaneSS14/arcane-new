@@ -9,3 +9,6 @@ mutation-plant-noun-scream = мандрагора
 mutation-plant-noun-unviable = нежизнеспособный
 mutation-plant-noun-seedless = бессемянный
 mutation-plant-noun-sampled = опустошённый
+
+mutation-plant-description-kudzu = Оно растёт необычайно быстро и тонко.
+mutation-plant-description-unviable = Оно увядает и выглядит болезненно.

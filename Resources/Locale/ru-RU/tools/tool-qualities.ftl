@@ -26,3 +26,6 @@ tool-quality-digging-name = копание
 tool-quality-digging-tool-name = лопата
 tool-quality-brushing-name = оттирание
 tool-quality-brushing-tool-name = проволочная щётка
+
+tool-quality-ignition-name = Зажигание
+tool-quality-ignition-tool-name = Спички

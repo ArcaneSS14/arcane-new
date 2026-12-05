@@ -111,3 +111,8 @@ JobStationEngineer = инженер
 JobTechnicalAssistant = технический ассистент
 JobVisitor = посетитель
 JobWarden = смотритель
+
+job-name-deathsquad = Элитный Отряд
+job-name-passenger = ассистент
+job-name-sus = Сас
+JobPassenger = ассистент

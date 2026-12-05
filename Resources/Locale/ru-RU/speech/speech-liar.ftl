@@ -52,3 +52,5 @@ liar-word-27 = здоров
 liar-word-replacement-27 = ранен
 liar-word-28 = здорова
 liar-word-replacement-28 = ранена
+
+liar-word-18-2 = ничто

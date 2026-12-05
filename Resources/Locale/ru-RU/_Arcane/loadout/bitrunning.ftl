@@ -10,3 +10,14 @@ loadout-bitrunneravatarengineervoxgear = инженер
 loadout-bitrunneravatarsecurityofficervoxgear = офицер СБ
 loadout-bitrunneravatarcargotechnicianvoxgear = грузчик
 loadout-bitrunneravatarsalvagespecialistvoxgear = утилизатор
+
+loadout-bitrunneravatargear = Битраннер
+loadout-bitrunneravatarpassengergear = Ассистент
+loadout-bitrunneravatarclowngear = Клоун
+loadout-bitrunneravatarmimegear = Мим
+loadout-bitrunneravatarcaptaingear = Капитан
+loadout-bitrunneravatarmedicaldoctorgear = Врач
+loadout-bitrunneravatarscientistgear = Учёный
+loadout-bitrunneravatarshaftminergear = Шахтёр
+loadout-bitrunneravatarplasmamangear = Битраннер
+loadout-bitrunneravatarvoxgear = Битраннер

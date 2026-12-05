@@ -16,3 +16,5 @@ connecting-state-NotConnecting = Не подключён
 connecting-state-ResolvingHost = Определение хоста
 connecting-state-EstablishingConnection = Установка соединения
 connecting-state-Connected = Подключён
+
+connecting-state-Handshake = Установка соединения с нейроконнекторами...

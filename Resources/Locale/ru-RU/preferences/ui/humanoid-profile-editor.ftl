@@ -65,3 +65,7 @@ humanoid-profile-editor-voice-masculine = Мужественный
 humanoid-profile-editor-voice-feminine = Женственный
 humanoid-profile-editor-voice-neutral = Нейтральный
 humanoid-profile-editor-voice-none = Безымянный голос
+
+humanoid-profile-editor-clothing-underwear = Нижнее бельё
+humanoid-profile-editor-height-label = Рост: { $height }см
+humanoid-profile-editor-weight-label = Вес: { $weight }кг

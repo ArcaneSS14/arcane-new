@@ -57,3 +57,9 @@ tts-voice-name-lina_dota_2 = Лина
 tts-voice-name-luna_dota_2 = Луна
 tts-voice-name-ursa_dota_2 = Урса
 tts-voice-name-space_marines_librarian_dow = библиотекарь
+
+tts-voice-name-alchemist_dota_2 = Алхимик
+tts-voice-name-broodmother_dota_2 = мать голиафов
+tts-voice-name-doom_dota_2 = Дум
+tts-voice-name-guard_commissar_dow = Комиссар
+tts-voice-name-tau_ethereal_dow = Эфирный

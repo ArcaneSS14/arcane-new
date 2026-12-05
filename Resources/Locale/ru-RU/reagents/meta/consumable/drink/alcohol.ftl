@@ -235,3 +235,7 @@ reagent-desc-whiskey-sour = Что за секретный ингредиент?
 reagent-name-zombiecocktail = Зомби
 reagent-name-bacchus-blessing = благословение бахуса
 reagent-desc-bacchus-blessing = Вы не думали, что жидкость может быть настолько отвратительной. Вы уверены в этом?...
+
+reagent-name-irish-car-bomb = Ирландская автомобильная бомба
+reagent-desc-irish-car-bomb = Тревожная смесь ирландских сливок и эля.
+reagent-desc-zombiecocktail = Оно пробирается в твои мозги. Твои ма-а-асхи.

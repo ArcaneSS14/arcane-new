@@ -41,3 +41,8 @@ names-borg-dataset-45 = Тургид-отрон
 names-borg-dataset-46 = Ириска
 names-borg-dataset-47 = Тостер
 names-borg-dataset-51 = Ксено
+
+names-borg-dataset-38 = Робобот
+names-borg-dataset-48 = Близняшка
+names-borg-dataset-49 = Вектор
+names-borg-dataset-50 = Уитли

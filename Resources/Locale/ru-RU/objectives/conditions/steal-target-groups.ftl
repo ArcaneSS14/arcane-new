@@ -56,3 +56,6 @@ steal-target-groups-animal-morty = Морти
 steal-target-groups-animal-renault = Алиса
 steal-target-groups-animal-shiva = Шива
 steal-target-groups-animal-tropico = Тропико
+
+steal-target-groups-weapon-launcher-singularity-buster = уничтожитель сингулярности
+steal-target-groups-clothing-outer-hardsuit-void-paramed = пустотный скафандр парамедика

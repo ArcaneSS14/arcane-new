@@ -18,3 +18,14 @@ accent-heckacious-words-76 = требовать
 accent-heckacious-words-77 = неправильный
 accent-heckacious-words-85 = быстрый
 accent-heckacious-words-88 = i'm
+
+accent-heckacious-words-11 = игра
+accent-heckacious-words-36 = курительная трубка
+accent-heckacious-words-40 = замечательно
+accent-heckacious-words-42 = бог
+accent-heckacious-words-50 = начос
+accent-heckacious-words-replace-60 = КУСОК ДЕРЬМА
+accent-heckacious-words-62 = серьезный
+accent-heckacious-words-75 = гей
+accent-heckacious-words-82 = лошадь
+accent-heckacious-words-replace-85 = скоро

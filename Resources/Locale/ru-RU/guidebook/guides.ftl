@@ -143,3 +143,5 @@ guide-entry-wizard = Волшебник
 guide-entry-xenoborgs = Ксеноборги
 guide-entry-writing = Разметка письма
 guide-entry-glossary = Словарь терминов
+
+guide-entry-plastic = Пластиковая продукция

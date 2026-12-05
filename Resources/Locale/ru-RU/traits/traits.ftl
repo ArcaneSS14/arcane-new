@@ -40,3 +40,16 @@ trait-hemophilia-name = Гемофилия
 trait-hemophilia-desc = Ваш организм не справляется со свёртыванием крови.
 trait-impaired-mobility-name = Нарушение подвижности
 trait-impaired-mobility-desc = Вам тяжело передвигаться без посторонней помощи.
+
+trait-pirate-accent-name = Пиратский акцент
+trait-pirate-accent-desc = Вы не можете перестать говорить как пират!
+trait-cowboy-name = Ковбойский акцент
+trait-cowboy-desc = Вы говорите с заметным ковбойским акцентом!
+trait-italian-name = Итальянский акцент
+trait-italian-desc = Мамма миа! Похоже, вы жили в Космической Италии!
+trait-dementia-name = Деменция
+trait-dementia-desc = Я... э-э, о чем это я? Ах да! Ты иногда многое забываешь
+trait-newyork-name = Нью-Йоркский акцент
+trait-newyork-desc = Разговаривай как крыса.
+trait-british-name = Британский акцент
+trait-british-desc = Изысканная речь, превозносящая вас над смердом.

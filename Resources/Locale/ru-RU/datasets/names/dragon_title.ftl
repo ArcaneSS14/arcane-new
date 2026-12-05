@@ -29,3 +29,12 @@ names-dragon-title-dataset-28 = Заметный
 names-dragon-title-dataset-29 = Заразный
 names-dragon-title-dataset-30 = Испепелитель
 names-dragon-title-dataset-40 = Неостановимый
+
+names-dragon-title-dataset-31 = Жгучий
+names-dragon-title-dataset-32 = Временный
+names-dragon-title-dataset-33 = Ужасный
+names-dragon-title-dataset-34 = Беззубый
+names-dragon-title-dataset-36 = Неприятный
+names-dragon-title-dataset-37 = Неугасимый
+names-dragon-title-dataset-38 = Безрассудный
+names-dragon-title-dataset-39 = Незаметный

@@ -9,3 +9,6 @@ power-charge-window-status-discharging = Разряжается
 power-charge-window-power-label = { $draw } / { $max } Вт
 power-charge-window-eta-none = Н/Д
 power-charge-window-eta-value = { TOSTRING($left, "m\\:ss") }
+
+power-charge-window-power-on = Вкл
+power-charge-window-power-off = Выкл

@@ -159,3 +159,12 @@ loadout-group-tramdriver-jumpsuit = Водитель трамвая, комби�
 loadout-group-tramdriver-outerclothing = Водитель трамвая, костюм
 loadout-group-tramdriver-hat = Водитель трамвая, голова
 loadout-group-tramdriver-gloves = Водитель трамвая, перчатки
+
+loadout-group-survival-basic = Аварийный запас
+loadout-group-survival-extended = Расширенный аварийный запас
+loadout-group-survival-clown = Клоунский аварийный запас
+loadout-group-survival-medical = Медицинский аварийный запас
+loadout-group-survival-security = Аварийный запас охраны
+loadout-group-survival-mime = Мимский аварийный запас
+loadout-group-atmospheric-technician-head = Атмосферный техник, голова
+loadout-group-security-belt = Офицер СБ, пояс

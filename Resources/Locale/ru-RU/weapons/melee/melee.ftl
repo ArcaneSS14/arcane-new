@@ -7,3 +7,5 @@ examine-battery-hits-left =
         [few] удара
        *[other] ударов
     }.
+
+melee-inject-failed-armor = { $weapon } не может вводить сквозь броню!

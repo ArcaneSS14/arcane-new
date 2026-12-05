@@ -42,3 +42,7 @@ accent-streetpunk-replacement-286 = продолжаться
 accent-streetpunk-replacement-309 = твёрдый
 accent-streetpunk-replacement-321 = железо
 accent-streetpunk-replacement-322 = железо
+
+accent-streetpunk-replacement-157 = 's
+accent-streetpunk-replacement-158 = 's
+accent-streetpunk-replacement-213 = o’

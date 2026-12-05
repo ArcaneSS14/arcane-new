@@ -1,0 +1,1 @@
+heretics-title = Еретики

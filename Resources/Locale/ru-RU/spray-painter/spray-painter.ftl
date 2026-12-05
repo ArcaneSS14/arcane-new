@@ -160,3 +160,5 @@ spray-painter-style-canisters-oxygen = Кислород
 spray-painter-style-canisters-storage = Хранение
 spray-painter-style-canisters-tritium = Тритий
 spray-painter-style-canisters-water-vapor = Водяной пар
+
+spray-painter-ammo-on-examine = В нём { $charges } заряда.

@@ -18,3 +18,8 @@ names-death-commando-first-dataset-42 = Рекс
 names-death-commando-first-dataset-56 = Росток
 names-death-commando-first-dataset-57 = Теодор
 names-death-commando-first-dataset-62 = Винс
+
+names-death-commando-first-dataset-9 = Мускулы
+names-death-commando-first-dataset-28 = Хэнк
+names-death-commando-first-dataset-49 = Утопец
+names-death-commando-first-dataset-51 = Слате

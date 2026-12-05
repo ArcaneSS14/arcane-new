@@ -5,3 +5,17 @@ arcane-traitor-job-10 = мим
 arcane-traitor-job-12 = бармен
 arcane-traitor-job-20 = учёный
 arcane-traitor-job-25 = службы безопасности
+
+arcane-traitor-job-3 = центком
+arcane-traitor-job-4 = центральное командование
+arcane-traitor-job-6 = персонал
+arcane-traitor-job-11 = бармен
+arcane-traitor-job-17 = инженер
+arcane-traitor-job-19 = изучение
+arcane-traitor-job-23 = токсины
+arcane-traitor-job-24 = ксенобио
+arcane-traitor-job-27 = кадет
+arcane-traitor-job-29 = эвак
+arcane-traitor-job-31 = квартирмейстер
+arcane-traitor-job-33 = врач
+arcane-traitor-job-34 = парамедик

@@ -25,3 +25,9 @@ rcd-component-vents = Вентиляции
 rcd-component-deconstruct = демонтаж
 rcd-component-floor-steel = стальной пол
 rcd-component-plating = корпусное покрытие
+
+rcd-component-deconstruct-target-no-access = У вас нет доступа чтобы демонтировать это!
+rcd-component-deconstruct-target-is-bolted = Болты препятствуют демонтированию!
+rcd-component-piping = Трубы
+rcd-component-atmosphericutility = Атмос
+rcd-component-pumps = Контроль труб

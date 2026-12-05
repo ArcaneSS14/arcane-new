@@ -97,3 +97,7 @@ names-ai-dataset-100 = Улисс
 names-ai-dataset-101 = В1к1
 names-ai-dataset-102 = ИКС-5
 names-ai-dataset-103 = К.С.А.Н.А.
+
+names-ai-dataset-58 = Рыцарь
+names-ai-dataset-78 = С.Э.М.
+names-ai-dataset-95 = Аккурат

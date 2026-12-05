@@ -1,0 +1,17 @@
+arcane-construction-graph-plushie-carp = плюшевый карп
+ent-ClothingOuterArmorDragon = костюм дракона
+    .desc = Чешуя была получена этичным способом, честно.
+ent-ClothingOuterArmorInquisitor = бронекуртка инквизитора
+    .desc = Широкая броня, украшенная золотыми цепями и узорами. Покажи ереси свою мощь!
+ent-ClothingHeadHatHelmetInquisitor = фуражка инквизитора
+    .desc = Великолепная позолоченная фуражка. Воплощение кары, которая постигнет еретиков!
+ent-ClothingNeckCloakInquisitor = плащ инквизитора
+    .desc = Широкий плащ, украшенный священными письменами и символикой Инквизиции.
+ent-SpawnArmamentsDraconic = костюм дракона
+ent-SpawnArmamentsInquisitor = бронекуртка инквизитора
+ent-DragonsTail = драконий хвост
+    .desc = Хвост дракона, насаженный на палку. Всё ещё хранит в себе неистовую огненную мощь.
+ent-InquisitorChainSword = цепной пиломеч
+    .desc = Идеальное оружие для очищения станции от всякой ереси! Активируется молитвой.
+ent-AltarDragon = драконий алтарь
+    .desc = Алтарь драконов.

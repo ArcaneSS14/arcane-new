@@ -22,3 +22,5 @@ construction-recipe-pinion-airlock = заводной шлюз
 construction-recipe-pinion-airlock-glass = стеклянный заводной шлюз
 construction-recipe-plastic-flaps-clear = пластиковые шторки (прозрачные)
 construction-recipe-plastic-flaps-opaque = пластиковые шторки (непрозрачные)
+
+construction-recipe-airlock-glass-shuttle = стеклянный шлюз шаттла

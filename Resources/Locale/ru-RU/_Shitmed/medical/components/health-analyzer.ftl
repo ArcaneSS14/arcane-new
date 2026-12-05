@@ -1,0 +1,17 @@
+condition-body-trauma-BoneDamage-Normal = • { CAPITALIZE($woundable) }: небольшие повреждения костей.
+condition-body-trauma-BoneDamage-Damaged = • { CAPITALIZE($woundable) }: повреждения костей.
+condition-body-trauma-BoneDamage-Cracked = • { CAPITALIZE($woundable) }: кость почти треснула...
+condition-body-trauma-BoneDamage-Broken = • { CAPITALIZE($woundable) }: кость сломана!
+condition-body-trauma-OrganDamage = • { CAPITALIZE($woundable) }: повреждения органов.
+condition-body-trauma-VeinsDamage = • { CAPITALIZE($woundable) }: повреждения вен.
+condition-body-unrevivable = • { $entity }: слабое здоровье, разряд дефибриллятора не выдержит.
+condition-body-bleeding = • У { $entity } кровотечение.
+condition-organ-damage-Normal = • { $organ } в основном в порядке.
+condition-organ-damage-Damaged = • { $organ } повреждён.
+condition-organ-damage-Destroyed = • { $organ } разрушен...
+condition-organ-rotting = • { $organ } гниёт!
+condition-none = • Нет обнаруженных состояний.
+group-organ-status = { $organ } функционирует на { $capacity }%
+group-solution-name = { $solution }
+group-solution-unknown = Неизвестно
+group-solution-contents = { $reagent }: { $quantity }

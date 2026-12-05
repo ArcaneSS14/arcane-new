@@ -1,1 +1,6 @@
 chat-speech-verb-oni-1 = кряхтит
+
+chat-speech-verb-name-oni = Ёкай
+chat-speech-verb-oni-2 = рычит
+chat-speech-verb-oni-3 = ревёт
+chat-speech-verb-oni-4 = грохочет
