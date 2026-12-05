@@ -138,8 +138,10 @@ public sealed partial class DynamicLocalizationManager
 
             _localization.SetCulture(selected);
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-            // SetCulture does not invalidate entity localization caches on this engine version.
-            _localization.ReloadLocalizations();
+            // The initial culture is already loaded. Only reparse the bundles to invalidate
+            // entity localization caches when we actually switch cultures.
+            if (!string.Equals(previous?.Name, selected.Name, StringComparison.OrdinalIgnoreCase))
+                _localization.ReloadLocalizations();
             culture = selected;
             return true;
         }
