@@ -5,6 +5,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Projectiles;
 using Content.Trauma.Common.Knowledge.Components;
 using Content.Trauma.Shared.Knowledge.Components;
+using Content.Trauma.Shared.Weapons.Classes; // Arcane
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -12,6 +13,8 @@ public sealed partial class ShootingKnowledgeSystem : EntitySystem
 {
     [Dependency] private SharedKnowledgeSystem _knowledge = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+
+    [Dependency] private WeaponClassSystem _weaponClass = default!; // Arcane
 
     private static readonly EntProtoId ShootingKnowledge = "ShootingKnowledge";
 
@@ -46,6 +49,10 @@ public sealed partial class ShootingKnowledgeSystem : EntitySystem
             return;
         // TODO: scale it based on the gun, pistols are easier to shoot than railguns
         _knowledge.AddExperience(brain, ShootingKnowledge, 1); // Arcane-Edit: limit 20 > no limit
+        // Arcane-Start
+        if (args.Gun != ent.Owner && _weaponClass.GetKnowledge(args.Gun) is { } skill)
+            _knowledge.AddExperience(brain, skill, 1);
+        // Arcane-End
     }
 
     private void OnHitShootingExperience(Entity<ProjectileComponent> ent, ref ProjectileHitEvent args)
