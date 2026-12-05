@@ -42,3 +42,9 @@ global-antagonist-contractor-name = Контрактник
 global-antagonist-contractor-description = Охотник за головами, в каком состоянии - не важно.
 global-antagonist-unknown-name = Неизвестно
 global-antagonist-unknown-description = Подозрительно!!!
+
+ghost-warp-section-places = Места
+ghost-warp-section-dead = Погибшие
+ghost-warp-section-left = Покинули игру
+ghost-warp-section-other = Прочие
+global-antagonist-devil-description = Хочет заполучить вашу душу. Перечитайте договор дважды.

@@ -31,3 +31,9 @@ response-force-honk-squad-name = Хонк Отряд
 response-force-honk-squad-call-title = Отдел Организации Праздничных Мероприятий
 response-force-assistant-name = Ассистенты
 response-force-assistant-call-title = Отдел Менеджмента Состояния Технических Туннелей
+
+response-force-command-unknown-team = Неизвестный отряд реагирования: { $team }.
+response-force-command-invalid-team = Отряд реагирования { $team } настроен неверно. См. журнал сервера.
+response-force-command-cooldown = Подождите { $time } перед следующим вызовом отряда реагирования.
+response-force-command-not-in-round = Вызвать отряд реагирования можно только во время раунда.
+response-force-command-shuttle-failed = Не удалось загрузить шаттл. Отряд реагирования не вызван.

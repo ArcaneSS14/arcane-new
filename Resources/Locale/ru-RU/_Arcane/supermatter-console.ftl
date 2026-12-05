@@ -20,3 +20,5 @@ supermatter-console-window-label-temperature-bar = { $temperature } К
 supermatter-console-window-label-waste = Множитель отходов:
 supermatter-console-window-label-waste-bar = { $waste } x
 supermatter-console-window-no-supermatters = [font size=16][color=white]Суперматерия не обнаружена[/font]
+
+supermatter-console-window-label-temperature-limit = Предел температуры:
