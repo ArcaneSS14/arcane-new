@@ -85,7 +85,7 @@ public sealed class WoundHealingBudgetTest : InteractionTest
             SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref selection);
             Assert.That(selection.Part, Is.Not.Null);
             var part = selection.Part!.Value;
-            Assert.That(_wounds.TryInduceWound((part, SComp<WoundableComponent>(part)), BluntWound, 20, out _), Is.True);
+            Assert.That(_wounds.TryInduceWound((part, SComp<WoundableComponent>(part)), BluntWound, 10, out _), Is.True);
 
             var uid = SEntMan.GetEntity(pack);
             var healing = SComp<HealingComponent>(uid);
@@ -112,7 +112,7 @@ public sealed class WoundHealingBudgetTest : InteractionTest
             Assert.That(after.Args.Delay.TotalSeconds, Is.EqualTo(0.8).Within(0.001), "repeated dose");
         });
 
-        DoAfter GetActiveHealing() => SComp<DoAfterComponent>(SPlayer).DoAfters.Values
+        Content.Shared.DoAfter.DoAfter GetActiveHealing() => SComp<DoAfterComponent>(SPlayer).DoAfters.Values
             .Single(d => !d.Cancelled && !d.Completed && d.Args.Event is HealingDoAfterEvent);
     }
 
