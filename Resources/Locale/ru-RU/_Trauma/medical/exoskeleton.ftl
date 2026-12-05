@@ -1,1 +1,1 @@
-exoskeleton-inject-fail = Вы пытаетесь сделать инъекцию: { CAPITALIZE($target) }. Игла не может проколоть { POSS-ADJ($target) } панцирь!
+exoskeleton-inject-fail = Вы пытаетесь сделать инъекцию персонажу { CAPITALIZE($target) }, но игла не пробивает панцирь!

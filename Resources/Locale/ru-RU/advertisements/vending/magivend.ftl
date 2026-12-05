@@ -5,3 +5,8 @@ advertisement-magivend-8 = Уничтожить станцию!
 advertisement-magivend-9 = Оборудование для сгибания пространства и времени!
 advertisement-magivend-10 = 1234 LOONIES ЛОЛ!
 advertisement-magivend-11 = НАР'СИ, ПРОБУДИСЬ!!!
+
+advertisement-magivend-3 = ФЙКЛФЙСД
+advertisement-magivend-4 = АЙКФЛБЙАКЛ
+advertisement-magivend-5 = >МОЁ ЛИЦО, КОГДА
+advertisement-magivend-7 = ЭЙ НАТХ

@@ -4,3 +4,9 @@ cmd-set-motd-desc = Устанавливает или очищает Сообщ�
 cmd-set-motd-cleared-motd-message = Сообщение дня очищено.
 cmd-set-motd-set-motd-message = Установлено следующее Сообщение дня: "{ $motd }".
 motd-wrap-message = Сообщение дня: { $motd }
+
+cmd-motd-help = motd [сообщение…]
+cmd-get-motd-help = get-motd
+cmd-set-motd-help = set-motd [сообщение…]
+cmd-set-motd-hint-head = [сообщение…]
+cmd-set-motd-hint-cont = […продолжение сообщения…]

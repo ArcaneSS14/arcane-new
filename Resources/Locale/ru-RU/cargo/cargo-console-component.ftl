@@ -78,3 +78,13 @@ cargo-acquisition-slip-body = [head=3]Детали актива[/head] { "[bold]
     { "[head=3]Детали покупки[/head]" }
     { "[bold]Заказчик:[/bold]" } { $orderer }
     { "[bold]Причина:[/bold]" } { $reason }
+
+cargo-console-menu-account-name-format = [bold][color={ $color }]{ $name }[/color][/bold] [font="Monospace"]\[{ $code }\][/font]
+cargo-console-paper-print-text = [head=2]Заказ №{ $orderNumber }[/head]
+    { "[bold]Товар:[/bold]" } { $itemName } (×{ $orderQuantity })
+    { "[bold]Заказал:[/bold]" } { $requester }
+
+    { "[head=3]Сведения о заказе[/head]" }
+    { "[bold]Плательщик[/bold]:" } { $account } [font="Monospace"]\[{ $accountcode }\][/font]
+    { "[bold]Одобрил:[/bold]" } { $approver }
+    { "[bold]Причина:[/bold]" } { $reason }

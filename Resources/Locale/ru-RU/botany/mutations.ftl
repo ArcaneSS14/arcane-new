@@ -12,3 +12,5 @@ mutation-plant-noun-sampled = опустошённый
 
 mutation-plant-description-kudzu = Оно растёт необычайно быстро и тонко.
 mutation-plant-description-unviable = Оно увядает и выглядит болезненно.
+
+mutation-plant-description-seedless = Собранные плоды не содержат семян.

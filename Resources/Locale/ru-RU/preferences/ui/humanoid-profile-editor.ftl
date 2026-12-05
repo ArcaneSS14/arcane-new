@@ -69,3 +69,8 @@ humanoid-profile-editor-voice-none = Безымянный голос
 humanoid-profile-editor-clothing-underwear = Нижнее бельё
 humanoid-profile-editor-height-label = Рост: { $height }см
 humanoid-profile-editor-weight-label = Вес: { $weight }кг
+
+humanoid-profile-editor-clothing-all = Всё
+humanoid-profile-editor-clothing-none = Ничего
+humanoid-profile-editor-jobs-amount-in-department-tooltip = Должности в отделе «{ $departmentName }»
+humanoid-profile-editor-department-jobs-label = Должности: { $departmentName }

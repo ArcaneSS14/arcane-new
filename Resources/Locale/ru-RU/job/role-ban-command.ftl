@@ -31,3 +31,7 @@ cmd-roleunban-hint-1 = <ID запрета на должность>
 cmd-rolebanlist-hint-1 = <имя или ID пользователя>
 cmd-rolebanlist-hint-2 = [включая снятые запреты]
 cmd-departmentban-help = Использование: departmentban <имя или ID пользователя> <отдел> <причина> [срок в минутах; 0 или пустое значение для бессрочного запрета] [серьёзность] [другая причина для вебхука]
+
+cmd-roleban-severity-parse =
+    Недопустимая степень серьёзности: «{ $severity }».
+    { $help }

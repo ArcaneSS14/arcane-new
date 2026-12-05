@@ -17,3 +17,5 @@ battery-menu-eta-value-na = Н/Д
 battery-menu-power-value = { POWERWATTS($value) }
 battery-menu-stored-percent-value = { TOSTRING($value, "P1") }
 battery-menu-stored-energy-value = { ENERGYWATTHOURS($value) }
+
+battery-menu-footer-right = 7.2 РЕД. 6

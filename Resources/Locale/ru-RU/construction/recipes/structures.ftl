@@ -24,3 +24,6 @@ construction-recipe-plastic-flaps-clear = пластиковые шторки (�
 construction-recipe-plastic-flaps-opaque = пластиковые шторки (непрозрачные)
 
 construction-recipe-airlock-glass-shuttle = стеклянный шлюз шаттла
+
+construction-recipe-plasma-window-diagonal = фороновое стекло (диагональное окно)
+construction-recipe-reinforced-plasma-window-diagonal = фороновое бронестекло (диагональное окно)

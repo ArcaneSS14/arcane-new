@@ -22,3 +22,13 @@ comp-light-bulb-orange = оранжевая
 comp-light-bulb-black = чёрная
 comp-light-bulb-red = красная
 comp-light-bulb-green = зелёная
+
+comp-light-replacer-missing-light = В устройстве «{ $light-replacer }» больше нет ламп типа «{ $light-name }».
+comp-light-replacer-eject-specified-lights = Извлечь все лампы типа «{ $light }».
+comp-light-replacer-select-lights = Выбрать лампы типа «{ $light }».
+comp-light-replacer-open-empty = Внутри устройства «{ $light-replacer }» пусто!
+comp-light-replacer-light-listing =
+    { $amount ->
+        [one] [color=yellow]{ $amount }[/color] [color=gray]{ $name }[/color]
+       *[other] [color=yellow]{ $amount }[/color] [color=gray]{ $name }[/color]
+    }

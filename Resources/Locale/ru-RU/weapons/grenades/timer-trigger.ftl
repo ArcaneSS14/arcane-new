@@ -26,3 +26,6 @@ popup-trigger-timer-set =
 verb-start-detonation = Начать детонацию
 verb-toggle-start-on-stick = Переключить автоактивацию
 trigger-activated = Вы активировали { $device }.
+
+popup-start-on-stick-off = Теперь устройство не сработает автоматически после установки.
+popup-start-on-stick-on = Теперь устройство сработает автоматически после установки.

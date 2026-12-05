@@ -11,3 +11,5 @@ reagent-name-nitrous-oxide = оксид азота
 reagent-desc-nitrous-oxide = Знаешь, как всё кажется смешнее, когда ты устал? Так вот...
 reagent-name-frezon = фрезон
 reagent-desc-frezon = Высокоэффективный хладагент... и галлюциноген.
+
+reagent-name-plasma = форон

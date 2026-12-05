@@ -13,3 +13,8 @@ cmd-dungen-hint-posy = Координата Y
 cmd-dungen_preset_vis-desc = Генерирует тайловое превью пресета подземелья.
 cmd-dungen_pack_vis-success = Успешно
 cmd-dungen_pack_vis-desc = Генерирует тайловое превью группы подземелий.
+
+cmd-dungen-help = dungen <MapId> <DungeonPreset> <PosX> <PosY> [seed]
+cmd-dungen-hint-seed = [зерно генерации]
+cmd-dungen_preset_vis-help = dungen_preset_vis <ID карты> <набор настроек>
+cmd-dungen_pack_vis-help = dungen_pack_vis <ID карты> <набор>

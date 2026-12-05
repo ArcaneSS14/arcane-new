@@ -21,3 +21,9 @@ cmd-cancelvote-help =
     Вы можете найти ID с помощью команды listvotes.
 cmd-cancelvote-error-invalid-vote-id = Неверный ID голосования
 cmd-cancelvote-error-missing-vote-id = Отсутствует ID
+
+cmd-createvote-arg-vote-type = <тип голосования>
+cmd-customvote-arg-title = <заголовок>
+cmd-customvote-arg-option-n = <вариант { $n }>
+cmd-vote-help = vote <ID голосования> <вариант>
+cmd-cancelvote-arg-id = <id>

@@ -3,3 +3,5 @@ defibrillator-no-mind = Не удалось обнаружить паттерн�
 defibrillator-not-living = Внимание: целью дефибрилляции был неодушевленный предмет!
 defibrillator-rotten = Обнаружено разложение тела: реанимация невозможна.
 defibrillator-unrevivable = Этот пациент не может быть оживлён из-за уникального телосложения.
+
+defibrillator-begin = { $name } прикладывает электроды дефибриллятора к цели «{ $target }».

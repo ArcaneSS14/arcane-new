@@ -5,3 +5,6 @@ tray-component-pest-high-level-warning = Он заполнен [color=gray]ма�
 
 tray-component-weed-high-level-warning = Он заполнен [color=green]сорняками[/color]!
 tray-component-toxin-high-level-warning = Горит [color=red]предупреждение уровня токсичности[/color].
+
+tray-component-water-low-warning = Уровень [color=cyan]воды[/color] [color=red]низкий[/color]!
+tray-component-nutrient-low-warning = Уровень [color=orange]питательных веществ[/color] [color=red]низкий[/color]!

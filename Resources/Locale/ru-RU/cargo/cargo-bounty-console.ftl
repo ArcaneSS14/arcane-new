@@ -19,3 +19,6 @@ bounty-console-tab-history-label = История
 bounty-console-history-empty-label = История запросов не найдена
 bounty-console-history-notice-completed-label = [color=limegreen]Выполнено[/color]
 bounty-console-history-notice-skipped-label = [color=red]Пропущено[/color] { $id }
+
+bounty-console-description-label = [color=gray]{ $description }[/color]
+bounty-console-id-label = ID №{ $id }

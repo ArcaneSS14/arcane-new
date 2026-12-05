@@ -30,3 +30,6 @@ cryo-pod-window-inject-20u = 20u
 cryo-pod-window-eject-beaker = Извлечь
 cryo-pod-window-eject-patient = Извлечь пациента
 cryo-pod-window-health-no-damage = Повреждения не обнаружены
+
+cryo-pod-window-product-name = Nanotrasen CRPX-229
+cryo-pod-window-product-subtitle = Капсула криовосстановления

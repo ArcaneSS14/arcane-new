@@ -7,3 +7,5 @@ upgradeaction-command-entity-does-not-exist = Этого объекта не с�
 upgradeaction-command-entity-is-not-action = Этот объект не имеет компонента улучшения действия, поэтому его нельзя улучшить.
 upgradeaction-command-cannot-level-up = Это действие нельзя повысить.
 upgradeaction-command-description = Повышает уровень действия на один или до указанного уровня, если это возможно.
+
+upgradeaction-command-help = Использование: upgradeaction <entityUid> [level]

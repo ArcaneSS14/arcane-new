@@ -3,3 +3,6 @@ construction-presenter-to-build = Чтобы построить это, снач
 construction-presenter-step-wrapper = { $step-number }. { $text }
 construction-presenter-tool-step = Используйте { LOC($tool) }.
 construction-presenter-temperature-step = Нагрейте до { $temperature }.
+
+construction-presenter-material-step = Добавьте { $material } (×{ $amount }).
+construction-presenter-arbitrary-step = Добавьте: { $name }.

@@ -7,3 +7,5 @@ construction-insert-info-examine-name-knife = нож
 construction-insert-info-examine-name-utensil = кухонный прибор
 construction-insert-info-examine-name-laser-cannon = высокомощное лазерное оружие
 construction-insert-info-examine-name-power-cell = батарея
+
+construction-insert-arbitrary-entity = Затем вставьте: [color=cyan]{ $stepName }[/color].
