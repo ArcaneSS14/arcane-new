@@ -19,12 +19,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
   У смесителя три порта: два входа и один выход, как показано ниже.
   <Box>
-    <GuideEntityEmbed Entity="GasPipeStraight" Caption="Primary" Rotation="90"/>
+    <GuideEntityEmbed Entity="GasPipeStraight" Caption="основной вход" Rotation="90"/>
     <GuideEntityEmbed Entity="GasMixer" Caption="" Rotation="90"/>
-    <GuideEntityEmbed Entity="GasPipeStraight" Caption="Output" Rotation="90"/>
+    <GuideEntityEmbed Entity="GasPipeStraight" Caption="выход" Rotation="90"/>
   </Box>
 <Box>
-  <GuideEntityEmbed Entity="GasPipeStraight" Caption="Side"/>
+  <GuideEntityEmbed Entity="GasPipeStraight" Caption="боковой вход"/>
 </Box>
 
   Смеситель соблюдает заданную пропорцию, даже если на одном входе нет газа. Например:
@@ -46,12 +46,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   Фильтр выделяет определённый газ из смеси в [textlink="трубопроводе" link="PipeNetworks"].
 
   <Box>
-    <GuideEntityEmbed Entity="GasPipeStraight" Caption="Input" Rotation="90"/>
+    <GuideEntityEmbed Entity="GasPipeStraight" Caption="вход" Rotation="90"/>
     <GuideEntityEmbed Entity="GasFilter" Caption="" Rotation="90"/>
-    <GuideEntityEmbed Entity="GasPipeStraight" Caption="Output" Rotation="90"/>
+    <GuideEntityEmbed Entity="GasPipeStraight" Caption="выход" Rotation="90"/>
   </Box>
   <Box>
-    <GuideEntityEmbed Entity="GasPipeStraight" Caption="Filtered Output"/>
+    <GuideEntityEmbed Entity="GasPipeStraight" Caption="выход фильтрата"/>
   </Box>
 
   Если заблокирован любой из выходов, фильтр перестаёт пропускать газ.

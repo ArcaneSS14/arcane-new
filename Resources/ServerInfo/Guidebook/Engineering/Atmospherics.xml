@@ -21,8 +21,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 	Здесь работают атмосферные техники под руководством старшего инженера.
 
 	<Box>
-		<GuideEntityEmbed Entity="ToyFigurineAtmosTech" Caption="Atmosian"/>
-		<GuideEntityEmbed Entity="ToyFigurineChiefEngineer" Caption="CE"/>
+		<GuideEntityEmbed Entity="ToyFigurineAtmosTech" Caption="атмосферный техник"/>
+		<GuideEntityEmbed Entity="ToyFigurineChiefEngineer" Caption="СИ"/>
 	</Box>
 	<Box>
 		[color=#999999][italic][italic][/color]
@@ -45,6 +45,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 	</Box>
 	<Box>
 		([color=#a4885c]Давление (кПа) × объём (л) = количество вещества (моль) × R × температура (К)[/color])
-	</Box> to derive information you might need to know about a gas. R is approximately 8.31446.
+	</Box> По этой формуле можно рассчитать нужные параметры газа. R ≈ 8,31446.
 
 </Document>

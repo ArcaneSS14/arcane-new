@@ -18,7 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   Если у вас много свободного времени и хочется испытания, попробуйте собрать свой шаттл.
 
   ## Начало работы
-  <Box>Required parts:</Box>
+  <Box>Необходимые детали:</Box>
   <Box>
   <GuideEntityEmbed Entity="Thruster"/>
   <GuideEntityEmbed Entity="Gyroscope"/>
@@ -33,7 +33,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <GuideEntityEmbed Entity="APCBasic"/>
   </Box>
 
-  <Box>Optional parts:</Box>
+  <Box>Дополнительные детали:</Box>
   <Box>
   <GuideEntityEmbed Entity="AirCanister"/>
   <GuideEntityEmbed Entity="LightTube" Caption="освещение"/>

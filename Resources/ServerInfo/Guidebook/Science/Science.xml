@@ -41,7 +41,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="WeaponXrayCannon" Caption="Вооружение"/>
   </Box>
 
-<GuideEntityEmbed Entity="ComputerResearchAndDevelopment"/> Use your nearest R&D console to take note of which kind of research is locked behind each Discipline tree.
+<GuideEntityEmbed Entity="ComputerResearchAndDevelopment"/> На ближайшей консоли РнД можно посмотреть, какие исследования доступны в каждой ветке.
 
 ## Уровни
 В каждом направлении до трёх уровней технологий. В начале открыт только первый.

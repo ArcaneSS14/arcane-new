@@ -39,25 +39,25 @@ SPDX-License-Identifier: MIT
 
   ## Оборудование
   <Box>
-    <GuideEntityEmbed Entity="MachineArtifactAnalyzer" Caption="Analyzer"/>
-    <GuideEntityEmbed Entity="ComputerAnalysisConsole" Caption="Analysis Console"/>
-    <GuideEntityEmbed Entity="NodeScanner" Caption="Node Scanner"/>
+    <GuideEntityEmbed Entity="MachineArtifactAnalyzer" Caption="анализатор артефактов"/>
+    <GuideEntityEmbed Entity="ComputerAnalysisConsole" Caption="консоль анализа"/>
+    <GuideEntityEmbed Entity="NodeScanner" Caption="сканер узлов"/>
   </Box>
   - [bold]Анализатор артефактов:[/bold] стационарное устройство, которое сканирует артефакты и передаёт данные на консоль.
   - [bold][textlink="Аналитическая консоль:" link="AnalysisConsole"][/bold] показывает дерево узлов. Соедините её с анализатором при помощи мультитула.
   - [bold]Сканер узлов:[/bold] ручной прибор, который показывает ID активируемого узла и готовность артефакта к срабатыванию. Даёт учёному основные сведения в испытательной камере и в других местах без доступа к консоли.
 
   <Box>
-    <GuideEntityEmbed Entity="CrateArtifactContainer" Caption="Artifact Container"/>
-    <GuideEntityEmbed Entity="HandheldArtifactContainer" Caption="Handheld Container"/>
+    <GuideEntityEmbed Entity="CrateArtifactContainer" Caption="контейнер для артефактов"/>
+    <GuideEntityEmbed Entity="HandheldArtifactContainer" Caption="переносной контейнер для артефактов"/>
   </Box>
   - [bold]Контейнеры для артефактов:[/bold] позволяют безопасно хранить и перевозить артефакты, не давая узлам сработать.
   <Box>
-    <GuideEntityEmbed Entity="MachineArtifactCrusher" Caption="Crusher"/>
+    <GuideEntityEmbed Entity="MachineArtifactCrusher" Caption="дробитель артефактов"/>
   </Box>
   - [bold]Дробилка артефактов:[/bold] разбивает артефакты на фрагменты. Из четырёх фрагментов можно собрать новый артефакт.
   <Box>
-    <GuideEntityEmbed Entity="ArtifactFragment" Caption="Artifact Fragment"/>
+    <GuideEntityEmbed Entity="ArtifactFragment" Caption="фрагмент артефакта"/>
   </Box>
   - [bold]Фрагменты артефактов:[/bold] осколки разрушенных артефактов. Из четырёх фрагментов можно собрать новый артефакт в меню изготовления.
 </Document>

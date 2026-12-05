@@ -50,7 +50,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <Box>
     <GuideEntityEmbed Entity="WeaponPistolViper" Caption="огнестрельное оружие"/>
     <GuideEntityEmbed Entity="FireAxe" State="icon" Caption="оружие ближнего боя"/>
-    <GuideEntityEmbed Entity="C4" Caption=" Explosives"/>
+    <GuideEntityEmbed Entity="C4" Caption="взрывчатка"/>
     <GuideEntityEmbed Entity="Syringe" Caption="импланты"/>
     <GuideEntityEmbed Entity="ClothingBackpackDuffelSyndicate" Caption="наборы"/>
   </Box>
