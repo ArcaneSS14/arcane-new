@@ -125,7 +125,7 @@ public sealed partial class UiMotionUIController : UIController
 
     private void Queue(Control control)
     {
-        if (control is AlertControl or ReagentButton || IsInsideMappingSearchList(control))
+        if (control is AlertControl or ReagentButton || IsInsideRebuiltList(control))
             return;
         if (control.VisibleInTree && (control is BaseWindow or BaseButton or Popup or ActionButton or ItemGridPiece
             || control.Parent is TabContainer
@@ -218,17 +218,25 @@ public sealed partial class UiMotionUIController : UIController
         return false;
     }
 
-    private static bool IsInsideMappingSearchList(Control control)
+    private static bool IsInsideRebuiltList(Control control)
     {
         for (var current = control; current != null; current = current.Parent)
         {
-            if (current is not MappingPrototypeList list)
-                continue;
-
-            for (var child = control; child != null && child != list; child = child.Parent)
+            if (current is MappingPrototypeList mappingList)
             {
-                if (child == list.SearchList)
-                    return true;
+                for (var child = control; child != null && child != mappingList; child = child.Parent)
+                {
+                    if (child == mappingList.SearchList)
+                        return true;
+                }
+            }
+            else if (current is PlayerListControl playerList)
+            {
+                for (var child = control; child != null && child != playerList; child = child.Parent)
+                {
+                    if (child == playerList.PlayerListContainer)
+                        return true;
+                }
             }
         }
         return false;
@@ -377,7 +385,7 @@ public sealed partial class UiMotionUIController : UIController
         foreach (var control in _pending)
         {
             if (!control.IsInsideTree || !control.VisibleInTree || control is ContextMenuPopup
-                || IsInsideMappingSearchList(control) || IsInsideAnimatedParent(control))
+                || IsInsideRebuiltList(control) || IsInsideAnimatedParent(control))
                 continue;
             var parent = control.Parent?.Parent is TreeItem tree && tree.Button == control
                 ? tree.Parent! : control.Parent!;
