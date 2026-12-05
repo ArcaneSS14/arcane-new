@@ -260,3 +260,4 @@ marking-IPCTailMiniJack = Jack
 marking-IPCTailRat = Rat Tail
 marking-IPCTailSegmented = Segmented
 marking-IPCTailUSB = USB
+marking-WingsRoboticRGB = RGB wings

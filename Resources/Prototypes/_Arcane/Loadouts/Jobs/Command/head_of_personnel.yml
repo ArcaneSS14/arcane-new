@@ -1,3 +1,4 @@
+
 # Back
 - type: loadout
   id: HeadOfPersonnelBackpack
@@ -15,3 +16,24 @@
   id: HeadOfPersonnelDuffel
   equipment:
     back: ClothingBackpackDuffellHoP
+
+- type: loadout # Goobstation - Ensembles
+  id: HeadOfPersonnelEnsemble
+  equipment:
+    neck: ClothingNeckEnsembleHeadOfPersonnel
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: GrandMasterHoP
+
+# Back
+
+- type: loadoutEffectGroup
+  id: GrandMasterHoP
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobHeadOfPersonnel
+      time: 360000 # 100 hrs
+
+# Professional HoP Time

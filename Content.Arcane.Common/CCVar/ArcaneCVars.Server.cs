@@ -5,6 +5,13 @@ namespace Content.Arcane.Common.CCVar;
 public sealed partial class ArcaneCVars
 {
     /// <summary>
+    /// Allows the new server to upgrade a restored copy of the old Arcane database.
+    /// Enable only for the first isolated start after restoring the old database.
+    /// </summary>
+    public static readonly CVarDef<bool> AllowLegacySharedDatabaseUpgrade =
+        CVarDef.Create("database.arcane_allow_legacy_upgrade", false, CVar.SERVERONLY);
+
+    /// <summary>
     /// Restart the server at the end of a round once <see cref="RoundsToRestart"/> rounds have been played.
     /// </summary>
     public static readonly CVarDef<bool> RestartServerOnRoundEnd =

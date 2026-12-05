@@ -1,3 +1,4 @@
+
 - type: playTimeTracker
   id: JobCentralCommandAdmiral
 
@@ -54,3 +55,6 @@
 
 - type: playTimeTracker
   id: JobIAA
+
+- type: playTimeTracker
+  id: JobOuterCommander

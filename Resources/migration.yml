@@ -124,7 +124,7 @@ RotaryPhoneStand: RotaryPhoneStandNoRot
 MaterialHideBear: MaterialHideCorgi
 
 # 2026-03-12 this being roundstart is slop
-MedicalBiofabricator: null
+# MedicalBiofabricator: null # Arcane-Edit: Deleted > Restored prototype
 MedicalBiofabMachineBoard: null
 
 # 2026-03-13 necrosol was removed
@@ -185,7 +185,7 @@ LightReplacerEmpty: LightReplacer
 SpawnMobPlantbot: null
 
 # 2026-09-19
-PoweredFloorLight: null
+# PoweredFloorLight: null # Arcane-Edit: Deleted > Restored prototype
 WallXenoMembrane: ResinMembrane
 WallXenoResin: WallResin
 WallXenoResinThick: WallResin
@@ -1625,7 +1625,7 @@ BackmenVendingMachineSovietSoda: RandomVending
 FloorHardCatwalkDarkIron: Catwalk
 
 PrinterDoc: null
-Shower: null
+# Shower: null # Arcane-Edit: Deleted > Restored prototype
 
 AntiPsychicKnife: null
 
@@ -1650,12 +1650,14 @@ LeftLegResomi: null
 RightArmResomi: null
 PosterVivaLaPivo: null
 RMCHybrisaProsperaMedicalSign: null
-RMCOverheadBillboard1B: null
-RMCOverheadBillboard3B: null
-RMCOverheadBillboard4C: null
-RMCOverheadBillboardBigger4: null
-RMCOverheadBillboardWallmount10: null
-RMCOverheadBillboardWallmount13: null
+# Arcane-Edit-Start: Preserve restored billboards.
+# RMCOverheadBillboard1B: null
+# RMCOverheadBillboard3B: null
+# RMCOverheadBillboard4C: null
+# RMCOverheadBillboardBigger4: null
+# RMCOverheadBillboardWallmount10: null
+# RMCOverheadBillboardWallmount13: null
+# Arcane-Edit-End
 RMCOverheadLatticeHorizontal5A: null
 RMCOverheadLatticeHorizontal6A: null
 RMCOverheadLatticeHorizontal6B: null

@@ -7,6 +7,10 @@
   components:
   - type: Transform
     anchored: true
+  - type: Sprite
+    visible: false
+  - type: IconSmooth
+    key: doors
   - type: Airtight
     noAirWhenFullyAirBlocked: false
     fixVacuum: false
