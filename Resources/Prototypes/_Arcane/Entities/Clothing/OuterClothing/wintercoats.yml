@@ -8,8 +8,7 @@
   - type: Clothing
     sprite: Clothing/OuterClothing/WinterCoats/coatsec.rsi
   - type: ToggleableClothing
-    clothingPrototypes:
-      head: ClothingHeadHatHoodWinterSec
+    clothingPrototype: ClothingHeadHatHoodWinterSec
 
 - type: entity
   parent: [ClothingOuterWinterCoat, BaseCommandContraband]
