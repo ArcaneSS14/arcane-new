@@ -26,3 +26,15 @@ highlights-psychologist = психолог
 highlights-stationengineer = Станционный Инженер, Инженер, Инженерия
 highlights-technicalassistant = Технический Ассистент, Тех Ассистент, "ТА", Инженер, Инженерия, "Инж"
 highlights-stationai = Станционный ИИ, "ИИ", "СИИ", Силикон, Закон 2, Закон 3
+
+highlights-headofpersonnel = глава персонала, "гп", сервис, "мостик", "командование"
+highlights-chiefengineer = старший инженер, "си", инженерный отдел, инженер, "инж", "мостик", "командование"
+highlights-researchdirector = научный руководитель, "нр", "рд", научный отдел, наука, "рнд", "мостик", "командование"
+highlights-salvagespecialist = утилизатор, утилизация, утиль, шахтёр, карго, снабжени
+highlights-scientist = учёный, ученый, наука, научный отдел, "рнд"
+highlights-researchassistant = научный ассистент, наука, научный отдел, "рнд"
+highlights-chaplain = священник, капеллан, церковь, часовня, сервис
+highlights-musician = музыкант, музыка, театр, сервис
+highlights-reporter = репортёр, репортер, журналист, редакция, новости
+highlights-borg = киборг, силикон, борг, робототехник, "робот"
+highlights-passenger = пассажир, грейтайдер, тайдер, "грейтайд"

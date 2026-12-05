@@ -72,3 +72,7 @@ admin-notes-new-message = Вы получили админ сообщение о
 admin-remarks-command-description = Открыть страницу админ замечаний
 admin-remarks-command-error = Админ замечания были отключены
 admin-remarks-title = Админ замечания
+
+admin-notes-id = ID: { $id }
+admin-notes-fallback-admin-name = [Система]
+system-user = [Система]

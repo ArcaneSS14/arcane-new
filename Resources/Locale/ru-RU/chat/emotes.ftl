@@ -70,3 +70,24 @@ chat-emote-msg-snarl = скалится.
 chat-emote-msg-whine = скулит.
 chat-emote-msg-howl = воет.
 chat-emote-msg-growl = рычит.
+
+chat-emote-msg-thump =
+    { GENDER($entity) ->
+       *[other] стучит хвостом.
+    }
+chat-emote-msg-snap =
+    { GENDER($entity) ->
+       *[other] щёлкает пальцами.
+    }
+chat-emote-msg-deathgasp =
+    { GENDER($entity) ->
+       *[other] вздрагивает и безвольно падает. Глаза безжизненно застывают…
+    }
+chat-emote-msg-deathgasp-monkey =
+    { GENDER($entity) ->
+       *[other] тихо вскрикивает, падает и замирает…
+    }
+chat-emote-msg-flap =
+    { GENDER($entity) ->
+       *[other] машет крыльями.
+    }

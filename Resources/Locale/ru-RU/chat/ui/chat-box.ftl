@@ -38,3 +38,10 @@ hud-chatbox-highlights-placeholder =
     @МакХэндс
     "Судья"
     Медблок
+
+hud-chatbox-select-channel-LOOC = LOOC
+hud-chatbox-select-channel-OOC = OOC
+hud-chatbox-select-channel-CollectiveMind = Коллективный разум
+hud-chatbox-channel-LOOC = LOOC
+hud-chatbox-channel-OOC = OOC
+hud-chatbox-channel-CollectiveMind = Коллективный разум

@@ -18,3 +18,9 @@ stat-item-values = Размеры предметов
 stat-item-price = Размер
 stat-drawrate-values = Уровень потребления ЛКП
 stat-drawrate-rate = Уровень потребления (Вт)
+
+stat-cargo-id = ID
+stat-melee-id = ID
+stat-lathe-id = ID
+stat-item-id = ID
+stat-drawrate-id = ID

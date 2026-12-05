@@ -40,3 +40,11 @@ gs-balanceui-admin-add-player = Имя игрока
 gs-balanceui-admin-add-value = Сумма
 gs-balanceui-shop-click-confirm = Нажмите ещё раз для подтверждения
 gs-balanceui-shop-purchased = Куплено { $item }
+
+server-currency-name-singular = Злая монета
+server-currency-name-plural = Злые монеты
+server-currency-gift-command = gift
+server-currency-add-command = balance:add
+server-currency-remove-command = balance:rem
+server-currency-set-command = balance:set
+server-currency-get-command = balance:get

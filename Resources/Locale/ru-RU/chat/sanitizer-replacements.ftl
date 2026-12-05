@@ -20,3 +20,8 @@ chatsan-tearfully-salutes = отдаёт честь со слезами на г�
 chatsan-shrugs = пожимает плечами
 chatsan-tearfully-smiles = улыбается со слезами на глазах
 chatsan-winks = подмигивает
+
+chatsan-stick-out-tongue =
+    { GENDER($ent) ->
+       *[other] высовывает язык
+    }

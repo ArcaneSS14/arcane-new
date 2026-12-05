@@ -10,3 +10,6 @@ self-extinguisher-extinguish-self = { $item } тушит вас!
 self-extinguisher-extinguish-other = { $item } тушит { $target }!
 self-extinguisher-refill = Вы заправляете само-тушитель костюма, используя картридж.
 self-extinguisher-refill-full = Само-тушитель полон.
+
+self-extinguisher-not-on-fire-other = { $target } не горит!
+self-extinguisher-not-immune-to-fire-other = { $target } без огнезащиты!

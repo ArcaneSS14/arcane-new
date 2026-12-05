@@ -12,3 +12,6 @@ cmd-jobwhitelistremove-desc = Отнимает право игрока игра�
 cmd-jobwhitelistremove-help = Использование: jobwhitelistremove <username> <job>
 cmd-jobwhitelistremove-was-not-whitelisted = { $player } не был в вайтлисте на игру в должности { $jobId } ({ $jobName }).
 cmd-jobwhitelistremove-removed = { $player } удалён из вайтлиста должности { $jobId } ({ $jobName }).
+
+cmd-jobwhitelist-hint-player = [игрок]
+cmd-jobwhitelist-hint-job = [должность]

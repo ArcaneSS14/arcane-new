@@ -20,3 +20,5 @@ thrall-briefing =
     Ты больше не связан своими прежними убеждениями.
     Помоги своему Кошмару вознестись любой ценой.
 objective-issuer-shadowling = Кошмар
+
+shadowling-list-name = [color=#880808]{ $name }[/color] ([color=gray]{ $user }[/color])

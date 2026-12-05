@@ -15,6 +15,6 @@ entity-effect-popup-ultimate-lifeform = Ваша ДНК мутирует, пре
 entity-effect-popup-dusted = { CAPITALIZE($entity) } обращается в пыль!
 entity-effect-popup-skeletonized = { CAPITALIZE($entity) } теряет кожу: та плавится и стекает!
 entity-effect-popup-look-up = ПОСМОТРИ ВВЕРХ!
-entity-effect-popup-eyes-melt = { CAPITALIZE($entity) } смотрит вверх, и { POSS-ADJ($entity) } глаза плавятся!
+entity-effect-popup-eyes-melt = { CAPITALIZE($entity) } смотрит вверх. Глаза плавятся!
 entity-effect-popup-martyrdom-blinded = Брызги крови ослепляют вас!
 entity-effect-popup-martyrdom-borg-disabled = Брызги крови выводят ваши датчики из строя!

@@ -7,3 +7,6 @@ admin-ui-atmos-grid-current = Текущий
 admin-ui-atmos-gas = Газ
 admin-ui-atmos-gas-amount = Кол-во
 admin-ui-atmos-temperature = Температура
+
+admin-ui-atmos-tile-x = Клетка X
+admin-ui-atmos-tile-y = Клетка Y

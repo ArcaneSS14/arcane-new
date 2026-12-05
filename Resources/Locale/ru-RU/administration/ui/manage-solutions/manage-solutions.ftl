@@ -11,3 +11,5 @@ admin-solutions-window-heat-capacity-label = Теплоёмкость: { $heatCa
 admin-solutions-window-temperature-label = Температура (К):
 admin-solutions-window-thermal-energy-label = Тепловая энергия (Дж):
 admin-solutions-window-thermals = Температуры
+
+admin-solutions-window-vv-button = VV

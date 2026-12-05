@@ -40,3 +40,12 @@ ghostrole-fire-shark-desc = Помогите вашему призывателю
 ghostrole-rustwalker-desc = Помогай своему призывателю достичь вознесения. Распространяйте ржавчину повсюду.
 ghostrole-stargazer-desc = Помогайте своему призывателю сеять хаос.
 ghostrole-ghoul-rules = Вы — [color=red][bold]Командный антагонист[/bold][/color] вместе с тем, кто вас призвал, и прочими древними силами.
+
+roundend-prepend-heretic-ascension-success = { $name } [color=green]возносится![/color]
+roundend-prepend-heretic-ascension-fail = { $name } [color=red]не смог вознестись![/color]
+roundend-prepend-heretic-ascension-fail-owls = { $name } [color=yellow]отказывается от вознесения![/color]
+roundend-prepend-heretic-knowledge-named = [color=white]{ $name }[/color] изучает больше всех знаний, всего [color=purple]{ $number }[/color].
+ghostrole-maid-name = Служанка в зеркале
+ghostrole-ash-spirit-name = Дух пепла
+ghostrole-maid-desc = Помогите призвавшему вас вознестись. Переходите между отражающими поверхностями, чтобы разведывать обстановку или устраивать засады на экипаж.
+ghostrole-ash-spirit-desc = Помогите призвавшему вас вознестись. Плавьте своих жертв.

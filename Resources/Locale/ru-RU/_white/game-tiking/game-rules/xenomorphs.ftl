@@ -18,3 +18,9 @@ xenomorphs-cond-xenotakeoverstation = Ксеноморфам удалось за
 xenomorphs-cond-xenoinfiltratedoncentcom = Ксеноморфы проникли на станцию Центрального Командования.
 xenomorphs-cond-allreproducexenodead = Экипаж уничтожил всех ксеноморфов, способных к размножению.
 xenomorphs-cond-allcrewdead = Все члены экипажа погибли.
+
+xenomorphs-xenomajor = Крупная победа ксеноморфов!
+xenomorphs-xenominor = Малая победа ксеноморфов!
+xenomorphs-neutral = Ничья!
+xenomorphs-crewminor = Малая победа экипажа!
+xenomorphs-crewmajor = Решительная победа экипажа!

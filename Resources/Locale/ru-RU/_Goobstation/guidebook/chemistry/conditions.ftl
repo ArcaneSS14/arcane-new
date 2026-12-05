@@ -25,3 +25,5 @@ reagent-effect-condition-guidebook-unique-bloodstream-chem-threshold =
                *[other] в организме от { $min } до { $max } реагентов
             }
     }
+
+reagent-effect-condition-guidebook-typed-damage-threshold = у цели не более { $changes } урона

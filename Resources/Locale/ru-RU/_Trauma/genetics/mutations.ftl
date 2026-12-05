@@ -23,14 +23,14 @@ MutationMindReader-popup-also-evil = Приятно встретить един�
 MutationMindReader-popup-not-evil = Что с этим человеком не так?
 MutationMindReader-popup-plunge = Вы погружаетесь в разум персонажа по имени { $target }...
 MutationMindReader-popup-alert = Вы чувствуете, как в ваш разум проникает что-то чужое.
-MutationMindReader-popup-messages = Вы улавливаете обрывки воспоминаний о { POSS-ADJ($target) } прошлых разговорах...
+MutationMindReader-popup-messages = Вы улавливаете обрывки воспоминаний персонажа { $target } о прошлых разговорах...
 MutationMindReader-popup-message-format = «{ $message }»
 MutationMindReader-popup-combat-mode =
-    Вы узнаёте, что { POSS-ADJ($target) } намерение — { $combat ->
+    Вы узнаёте о намерении персонажа { $target }: { $combat ->
         [true] навредить
        *[false] помочь
     }...
-MutationMindReader-popup-true-identity = Вы раскрываете { POSS-ADJ($target) } настоящую личность: { $name }!
+MutationMindReader-popup-true-identity = Вы раскрываете настоящую личность персонажа { $target }: { $name }!
 MutationAutotomy-mutated = Кажется, ваши суставы разболтались.
 MutationEpilepsy-mutated = У вас начинает болеть голова.
 MutationCough-mutated = Вы начинаете кашлять.
@@ -128,7 +128,7 @@ MutationTelepathy-window-message = Сообщение
 MutationTelepathy-window-placeholder = Я в твоих стенах
 MutationTongueSpike-mutated = Кажется, вы можете забросить свой голос далеко.
 MutationTongueSpike-popup-no-organ = Нечем выстрелить: у вас нет органа «{ $organ }»!
-MutationTongueSpike-popup-revert = { CAPITALIZE(THE($child)) } хрустит, изгибается и меняет форму!
+MutationTongueSpike-popup-revert = { CAPITALIZE($child) } хрустит, изгибается и меняет форму!
 MutationChemSpike-mutated = Кажется, забросив свой голос, вы сможете и вправду установить связь с другими.
 MutationChemSpike-target-set = Связь установлена! Используйте действие «Передать реагенты».
 MutationChemSpike-target-reset = Связь потеряна!

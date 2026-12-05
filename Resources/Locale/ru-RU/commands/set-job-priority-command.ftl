@@ -5,3 +5,7 @@ cmd-setjobpriority-job-not-found = Должность { $job } не сущест
 cmd-setjobpriority-invalid-priority = { $priority } некорректный приоритет должности. Используйте high, medium, low, или never.
 cmd-setjobpriority-preferences-not-loaded = Предпочтения { $player } ещё не загрузились.
 cmd-setjobpriority-success = Для игрока { $player } установлен { $priority } должности { $job }.
+
+cmd-setjobpriority-hint-player = [игрок]
+cmd-setjobpriority-hint-job = [должность]
+cmd-setjobpriority-hint-priority = [high|medium|low|never]

@@ -10,3 +10,9 @@ ban-list-view = Показать
 ban-list-permanent = НАВСЕГДА
 ban-list-unbanned = Разбанен: { $date }
 ban-list-unbanned-by = Разбанил { $unbanner }
+
+ban-list-header-ids = Идентификаторы
+ban-list-id = ID: { $id }
+ban-list-ip = IP: { $ip }
+ban-list-hwid = HWID: { $hwid }
+ban-list-guid = GUID: { $guid }

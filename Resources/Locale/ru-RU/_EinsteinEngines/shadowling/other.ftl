@@ -27,3 +27,5 @@ species-name-shadow = тень
 shadowling-examine-self = [color=#D22B2B]Ты получаешь { $damage } урона от света[/color]
 asc-broadcast-title = Вознесённое вещание
 asc-broadcast-prompt = Сообщение
+
+shadowling-thrall-other-examined = Взгляд { $target } словно устремлён в другую реальность…

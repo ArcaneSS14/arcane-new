@@ -13,3 +13,5 @@ command-spawnartifactwithnode-spawn-artifact-structure-hint = использов
 command-xenoartifact-common-node-hint = глубина { $depth } узел { $nodeId } стимулятор: '{ $trigger }', 'эффект': '{ $effect }'
 
 command-description-xenoartifact-unlockallnodes = Разблокирует все узлы артефакта.
+
+command-spawnartifactwithnode-spawn-artifact-type-hint = <ID прототипа артефакта>

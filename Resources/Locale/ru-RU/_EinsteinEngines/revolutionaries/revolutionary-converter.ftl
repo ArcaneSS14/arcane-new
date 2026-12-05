@@ -105,3 +105,7 @@ revolutionary-converter-speech-107 = Будущее пишут не правит
 revolutionary-converter-speech-108 = Пусть реет красное знамя! Пусть правит народ! Время угнетения прошло!
 revolutionary-converter-speech-109 = Товарищи, сегодня мы возвращаем не только наш труд, но и достоинство!
 revolutionary-converter-speech-110 = Мы больше не будем склоняться! Мы больше не будем умолять! Мы будем править — вместе!
+
+revolutionary-converter-speech-1 = Сила коммунизма повелевает тебе!
+revolutionary-converter-speech-39 = Преданность НаноТрейзен ведёт к собственной гибели! Очнитесь!
+revolutionary-converter-speech-55 = Хватка НаноТрейзен железная, но и железо ломается под достаточным натиском!

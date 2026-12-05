@@ -62,3 +62,7 @@ fracture-examine-message-15 = Мы готовились к этому?
 fracture-examine-message-16 =
     Мы думали, что мы хищники,
     но мы лишь добыча
+
+blade-arena-crit-message = Мансус доволен вашим выступлением. Можете уходить.
+blade-arena-crit-message-heretic = Вы хорошо справились. Можете уходить.
+influence-base-message = [textshader="{ $text }" font="DefaultBold" size={ $size } shader="Eldritch"]

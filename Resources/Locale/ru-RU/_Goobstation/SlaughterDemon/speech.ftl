@@ -32,3 +32,11 @@ accent-demonic-words-replace-15 = заклинающий червяк
 chat-speech-verb-name-demon = демон резни
 chat-speech-verb-demon-1 = воет
 chat-speech-verb-demon-2 = визжит
+
+accent-demonic-suffix-1 = { " " }ТЫ РОЖДЁН ИСТЕКАТЬ КРОВЬЮ.
+accent-demonic-suffix-2 = { " " }ПЛОТЬ СЛАБА.
+accent-demonic-suffix-3 = { " " }РВИ И ТЕРЗАЙ.
+accent-demonic-suffix-4 = { " " }УМРИ С КРИКОМ.
+accent-demonic-suffix-5 = { " " }Я СЛЫШУ ТВОЁ СЕРДЦЕ.
+accent-demonic-suffix-6 = { " " }ОТДАЙ СВОИ КОСТИ.
+accent-demonic-suffix-7 = { " " }ТЫ УТОНЕШЬ В КРОВИ.

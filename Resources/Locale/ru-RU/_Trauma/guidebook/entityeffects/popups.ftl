@@ -1,10 +1,10 @@
 entity-effect-popup-crucified = { CAPITALIZE($entity) }: распятие свершилось!
-entity-effect-popup-mothmaggot-matured = { CAPITALIZE(THE($entity)) } быстро меняет форму!
+entity-effect-popup-mothmaggot-matured = { CAPITALIZE($entity) } быстро меняет форму!
 entity-effect-popup-mothmaggot-maturing = Вы превратитесь в молетаракана через { $delay } с...
 entity-effect-popup-make-felinid = { CAPITALIZE($entity) } превращается в отвратительного фелинида!
 entity-effect-popup-revert-felinid = { CAPITALIZE($entity) } возвращается в прежнюю форму...
 entity-effect-popup-heart-stops = Ваше сердце останавливается!
-entity-effect-popup-convoke-void = { $entity } затягивает в пустоту. На { POSS-ADJ($entity) } месте остаётся дыра!
+entity-effect-popup-convoke-void = { $entity } затягивает в пустоту. На этом месте остаётся дыра!
 entity-condition-popup-not-vox-raider =
     { $self ->
         [true] Вы не вокс!

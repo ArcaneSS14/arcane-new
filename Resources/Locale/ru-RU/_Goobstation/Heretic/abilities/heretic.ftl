@@ -64,3 +64,23 @@ heretic-speech-realignment = СБР'С!
 heretic-speech-fuckoff = П'Ш'Л Н'Х'Й!!
 heretic-speech-ice-spear = Р'ССВ'Т Л'ДА!
 heretic-speech-shapeshft = Р'ВОК
+
+heretic-ability-fail-space-phase-not-space = Нужно находиться в открытом космосе или снаружи в зоне низкого давления!
+heretic-ability-fail-mirror-jaunt-no-mirrors = Поблизости нет отражающих поверхностей!
+heretic-ability-fail-not-enough-space = Слишком мало места для этого заклинания!
+heretic-ability-fail-arena-nearby = Поблизости уже есть другая арена!
+heretic-ability-fail-too-close = Цель слишком близко!
+heretic-ability-fail-cant-see = Место назначения не видно!
+heretic-ability-lose-focus-pale-cloak = Вы теряете фокус, и вас выталкивает из света!
+heretic-ability-lose-focus-last-refuge = Без фокуса ваше убежище слабеет и рассеивается!
+heretic-ability-fail-other-minds-nearby = Поблизости есть другие разумные существа!
+heretic-blade-break-fail-message = Вы больше не можете ломать клинки!
+heretic-blade-break-spell-recharge-message = Вы перезарядили способность «{ $spell }»!
+heretic-blade-break-ability-lost-message = Вы обрели великую силу, и Мансус больше не позволяет вам ломать клинки.
+heretic-aura-message = Свою сущность больше не скрыть. Через минуту у вас появится аура, которая выдаст в вас еретика.
+heretic-aura-message-immediate = Свою сущность больше не скрыть. У вас появилась аура, которая выдаёт в вас еретика.
+heretic-lock-unlocked = открыто!
+heretic-last-refuge-examine-message = [color=purple]{ CAPITALIZE($target) } окутан нечестивой дымкой![/color]
+heretic-speech-blade-sacraments = 'ДГ' Б'ССМ'РТ'Я!
+heretic-speech-blade-domain-expansion = Р'СШ'Р'Н'Е Т'РР'Т'Р'И!
+heretic-speech-bulglar-finesse = Ц'АП!

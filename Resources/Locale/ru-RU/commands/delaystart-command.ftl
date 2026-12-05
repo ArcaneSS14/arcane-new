@@ -3,3 +3,5 @@ delaystart-preround-only = Это можно выполнить только в 
 delaystart-paused = Обратный отсчёт приостановлен.
 delaystart-resumed = Обратный отсчёт возобновлен.
 delaystart-invalid-seconds = { $seconds } является недопустимым количеством секунд.
+
+cmd-delaystart-help = Использование: delaystart [seconds]

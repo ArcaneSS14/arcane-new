@@ -2,3 +2,5 @@ cmd-removeextracomponents-desc = Удаляет все компоненты у �
 cmd-removeextracomponents-invalid-prototype-id = Не удалось найти прототип сущности с id { $id }.
 cmd-removeextracomponents-success = Удалено { $count } компонентов у { $entities },
 cmd-removeextracomponents-success-with-id = Удалено { $count } компонентов у { $entities } с id { $id }.
+
+cmd-removeextracomponents-help = removeextracomponents / removeextracomponents <entityId>

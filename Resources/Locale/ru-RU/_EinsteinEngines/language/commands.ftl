@@ -21,3 +21,6 @@ command-description-translator-lsunderstood = Показывает все пон
 command-description-translator-lsrequired = Показывает все обязательные языки у выбранного переводчика. Пример: 'ent 1234 translator:lsrequired'
 command-language-error-this-will-not-work = Это не сработает.
 command-language-error-not-a-translator = Сущность { $entity } не является переводчиком.
+
+command-language-current-entry = { $id }. { $language } — { $name } (текущий)
+command-description-language-add = Добавляет язык сущности, переданной через конвейер. Два последних аргумента определяют, может ли она говорить на этом языке и понимать его. Пример: 'self language:add "SolCommon" true true'

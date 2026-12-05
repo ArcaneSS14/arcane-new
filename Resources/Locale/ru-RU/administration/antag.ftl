@@ -21,3 +21,5 @@ admin-verb-text-make-paradox-clone = Создать парадоксальног
 admin-verb-text-make-wizard = Сделать волшебником
 admin-verb-text-make-space-ninja = Сделать ниндзя
 admin-overlay-antag-classic = АНТАГ
+
+admin-verb-text-make-changeling = Сделать генокрадом (в разработке)

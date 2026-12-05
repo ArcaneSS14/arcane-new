@@ -47,3 +47,30 @@ heretic-ritual-flesh-stalker = Одинокий ритуал
 heretic-ritual-flesh-ascend = Последний гимн жреца
 heretic-ritual-void-blade = Мерцание зимы
 heretic-ritual-void-ascend = Вальс конца времён
+
+heretic-ritual-none = Нет
+heretic-ritual-knowledge-items = Для Ритуала знаний нужны: { $itemlist }
+heretic-ritual-basic-codex-desc =
+    Оккультное оставляет следы знания и силы повсюду. Codex Cicatrix — один из таких следов. За кожаным переплётом, на древних страницах, скрыт путь в Мансус.
+    Трансмутируйте книгу, любую ручку и орган из плоти или часть тела, чтобы создать Codex Cicatrix.
+    Codex Cicatrix позволяет извлекать больше силы из влияний, зачаровывать предметы, чертить и стирать руны трансмутации, а в крайнем случае служит фокусом для заклинаний.
+    Примените кодекс к предмету, чтобы превратить его в потустороннюю карту. Карты удобно хранить (в кодекс помещаются четыре), а чтобы вернуть предмет, достаточно сжечь карту.
+heretic-ritual-basic-phylactery = Филактерия проклятия
+heretic-ritual-basic-phylactery-desc =
+    Настойка, принявшая форму кровососущей твари.
+    Сама ли она выбрала этот облик или это шутка воспалённого разума, породившего мерзкий инструмент? Лучше об этом не думать.
+    Трансмутируйте мензурку и лужу крови, чтобы получить филактерию, которая мгновенно вытягивает кровь даже на большом расстоянии.
+    Учтите: цель всё равно может почувствовать укол.
+heretic-ritual-fail-sacrifice-not-enough = Недостаточно тел.
+heretic-ritual-fail-reagent-blood = Здесь нет крови.
+heretic-ritual-fail-reagent-vomit = Здесь нет рвоты.
+heretic-ritual-fail-sacrifice-ash = Недостаточно горящих тел разумных существ.
+heretic-ritual-fail-sacrifice-blade = Недостаточно обезглавленных тел разумных существ.
+heretic-ritual-fail-sacrifice-rust = Недостаточно разлагающихся или кремниевых тел разумных существ.
+heretic-ritual-fail-sacrifice-cosmos = Недостаточно тел разумных существ со звёздной меткой.
+heretic-ritual-fail-sacrifice-lock = Недостаточно тел разумных существ без сердца.
+heretic-ritual-fail-sacrifice-soul = Недостаточно тел разумных существ.
+heretic-ritual-fail-lookup-empty = На руне ничего нет.
+heretic-ritual-fail-ghoulify = Нет тела, которое можно превратить в упыря.
+heretic-ritual-fail-ghoul-limit = Достигнут предел числа упырей!
+heretic-ritual-fail-no-id-card = Для ритуала нужна ID-карта.

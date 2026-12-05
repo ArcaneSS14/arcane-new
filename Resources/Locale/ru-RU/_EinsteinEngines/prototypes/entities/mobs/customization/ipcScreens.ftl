@@ -37,3 +37,5 @@ marking-ScreenBlank = Битый пиксель
 marking-ScreenSmile = Улыбка
 marking-ScreenFrown = Грусть
 marking-ScreenL = Л
+
+marking-ScreenRgb = RGB

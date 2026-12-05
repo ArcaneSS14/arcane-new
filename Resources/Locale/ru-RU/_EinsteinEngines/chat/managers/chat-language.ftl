@@ -27,3 +27,12 @@ chat-language-Hissing-name = Шипящий
 chat-language-Monkey-name = Обезьяний
 chat-language-Penguin-name = Пингвинный
 chat-language-Pig-name = Свиной
+
+chat-language-Bubblish-name = Уб'Мола'Р-иен.
+chat-language-Draconic-name = Имперский драконовый
+chat-language-SolCommon-name = Эртген
+chat-language-NovuNederic-name = Терралингва
+chat-language-TauCetiBasic-name = Корпоративный стандарт
+chat-language-Freespeak-name = Пограничный жаргон
+chat-language-Elyran-name = Арабский Сунны
+chat-language-Moffic-name = Объединённый гудфик
