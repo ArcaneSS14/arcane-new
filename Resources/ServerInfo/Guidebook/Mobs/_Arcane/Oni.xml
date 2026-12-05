@@ -1,14 +1,14 @@
 <Document>
-  # Oni
+  # Ёкай
 
   <Box>
     <GuideEntityEmbed Entity="AppearanceOni" Caption=""/>
   </Box>
 
-  Large, horned people that come in a variety of colors. Their thick hides make them tougher than most.
+  Крупные рогатые существа самых разных цветов. Толстая кожа делает их крепче большинства других видов.
 
-  ## Benefits
+  ## Преимущества
 
-  - Takes 15% less Blunt, Slash, and Piercing damage.
+  - Получают на 15% меньше ушибающего, режущего и колющего урона.
 
 </Document>
