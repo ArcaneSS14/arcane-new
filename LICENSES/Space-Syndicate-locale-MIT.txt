@@ -5,6 +5,9 @@ https://github.com/space-syndicate/space-station-14/tree/417cf6346d1a8d25c479b86
 The import is limited to keys and attributes present in Arcane's en-US
 catalog; entries are grouped by their canonical Arcane resource paths.
 
+The controls guide was also adapted from Resources/ServerInfo/Guidebook/
+NewPlayer/Controls/Controls.xml at the same source revision.
+
 MIT License
 
 Copyright (c) 2017-2026 Space Wizards Federation

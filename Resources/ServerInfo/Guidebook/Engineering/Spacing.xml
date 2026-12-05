@@ -6,25 +6,25 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Spacing
-  Spacing is the most common form of atmospheric upset that can occur on the station.
+  # Разгерметизация
+  Разгерметизация — самая частая атмосферная авария на станции.
 
-  While the damage that caused the spacing is often time-consuming to [textlink="fix" link="ExpandingRepairingStation"], the actual spacing problem can be quickly resolved by simply repressurizing the area.
+  Ущерб, вызвавший разгерметизацию, нередко долго [textlink="устранять" link="ExpandingRepairingStation"], но после этого достаточно восстановить давление в отсеке.
 
-  Fixing spacing generally follows two simple steps:
+  Действуйте в два этапа:
 
-  1. Identify the area that has been spaced and [textlink="seal the hole." link="ExpandingRepairingStation"]
+  1. Определите, где произошла разгерметизация, и [textlink="заделайте пробоину" link="ExpandingRepairingStation"].
 
-  - If you're having trouble finding the hole, you can carefully listen for the flow of air rushing by you, if air is currently leaking to space.
-  - Look for any holes underneath girders that may be hard to see.
+  - Если пробоину не видно, прислушайтесь к свисту уходящего в космос воздуха.
+  - Проверьте пол под каркасами стен: там легко не заметить отверстие.
 
-  2. Repressurize the area.
+  2. Восстановите давление в отсеке.
 
-  - [textlink="Air vents" link="AirVent"] enter pressure lockout in order not to lose more air to spacing, so you'll need to override the vents to repressurize the area. You can do this by setting the connected [textlink="air alarm" link="AirAlarms"] to fill, or by right-clicking on the vent and selecting 'Release pressure lock out' to manually override it temporarily.
+  - [textlink="Вентиляционные устройства" link="AirVent"] блокируются, чтобы не терять воздух дальше. Для восстановления давления снимите блокировку. Переведите подключённую [textlink="атмосферную сигнализацию" link="AirAlarms"] в режим заполнения или щёлкните правой кнопкой по вентиляции и выберите «Снять блокировку по давлению», чтобы временно отключить её вручную.
 
-  ## Things to Avoid
-  - Keep in mind that while you have an infinite supply of [textlink="mined gas" link="GasMiningAndStorage"], it is not quick enough to fill up multiple rooms at once. Setting [textlink="air alarms" link="AirAlarms"] to fill first [italic]before[/italic] fixing the root problem will often lead to wasted time and gas.
+  ## Чего избегать
+  - Запас [textlink="добываемого газа" link="GasMiningAndStorage"] не ограничен, но подача не настолько быстра, чтобы заполнить несколько помещений сразу. Если включить заполнение на [textlink="атмосферной сигнализации" link="AirAlarms"] [italic]до[/italic] устранения причины утечки, вы потратите газ и время впустую.
 
-  - Leaving [textlink="air alarms" link="AirAlarms"] on the Fill mode unsupervised may lead to overpressuring a room, which can potentially harm crew if it gets out of hand.
+  - Не оставляйте [textlink="атмосферную сигнализацию" link="AirAlarms"] в режиме заполнения без присмотра. Избыточное давление может травмировать членов экипажа.
 
 </Document>

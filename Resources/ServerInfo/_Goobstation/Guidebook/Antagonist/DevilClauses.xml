@@ -1,224 +1,224 @@
 <Document>
-  ## Mortality
+  ## Смертность
   <Box>
-    [color=#999999][italic]-135 Weight[/italic][/color]
+    [color=#999999][italic]-135— вес[/italic][/color]
   </Box>
 
-  - Grants the target an unlimited amount of self revives.
+  - Позволяет контрагенту самостоятельно воскресать без ограничений.
 
-  ## Weakness
+  ## Слабость
   <Box>
-    [color=#999999][italic]-35 Weight[/italic][/color]
+    [color=#999999][italic]-35— вес[/italic][/color]
   </Box>
 
-  - Cuts all damage the contractee takes in half.
-  - Increases holy damage taken.
+  - Вдвое уменьшает весь урон, получаемый контрагентом.
+  - Увеличивает получаемый священный урон.
 
-  ## Fear of Death
+  ## Страх смерти
   <Box>
-    [color=#999999][italic]-25 Weight[/italic][/color]
+    [color=#999999][italic]-25— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee have no critical state. You stand, or you die.
+  - У контрагента больше не бывает критического состояния: либо на ногах, либо мёртв.
 
-  ## Death
+  ## Смерть
   <Box>
-    [color=#999999][italic]-25 Weight[/italic][/color]
+    [color=#999999][italic]-25— вес[/italic][/color]
   </Box>
 
-  - Allows the contractee to revive themselves exactly once on death.
-  - Default on every contract.
+  - Позволяет контрагенту самостоятельно воскреснуть ровно один раз.
+  - По умолчанию входит в каждый контракт.
 
-  ## Shadows
+  ## Тени
   <Box>
-    [color=#999999][italic]-25 Weight[/italic][/color]
+    [color=#999999][italic]-25— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee invisible.
+  - Делает контрагента невидимым.
 
-  ## Brokeness
+  ## Безденежье
   <Box>
-    [color=#999999][italic]-20 Weight[/italic][/color]
+    [color=#999999][italic]-20— вес[/italic][/color]
   </Box>
 
-  - Grants the contractee a pair of sick fucking jays, signed by Micheal Jordan himself.
+  - Даёт контрагенту охрененную пару «джорданов» с автографом самого Майкла Джордана.
 
-  ## Fear of Fire
+  ## Страх огня
   <Box>
-    [color=#999999][italic]-20 Weight[/italic][/color]
+    [color=#999999][italic]-20— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee immune to fire, and immune to being lit on fire.
+  - Контрагент не горит и не получает урон от огня.
 
-  ## Chance
+  ## Случайность
   <Box>
-    [color=#999999][italic]-15 Weight[/italic][/color]
+    [color=#999999][italic]-15— вес[/italic][/color]
   </Box>
 
-  - Grants the contractee a completely random clause. Want to try your luck?
+  - Даёт контрагенту совершенно случайное условие. Хотите испытать удачу?
 
-  ## Fear of Light
+  ## Страх света
   <Box>
-    [color=#999999][italic]-15 Weight[/italic][/color]
+    [color=#999999][italic]-15— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee immune to flashes.
+  - Даёт контрагенту иммунитет к вспышкам.
 
 
-  ## Fear of Electricity
+  ## Страх электричества
   <Box>
-    [color=#999999][italic]-15 Weight[/italic][/color]
+    [color=#999999][italic]-15— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee immune to electrical shocks.
+  - Даёт контрагенту иммунитет к ударам тока.
 
-  ## Gluttony
+  ## Обжорство
   <Box>
-    [color=#999999][italic]-10 Weight[/italic][/color]
+    [color=#999999][italic]-10— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee not need food or water.
+  - Контрагенту больше не нужны еда и вода.
 
-  ## Fear of Drowning
+  ## Страх утопления
   <Box>
-    [color=#999999][italic]-10 Weight[/italic][/color]
+    [color=#999999][italic]-10— вес[/italic][/color]
   </Box>
 
-  - Disables the contractees need to breathe.
+  - Контрагенту больше не нужно дышать.
 
-  ## Fear of Clowns
+  ## Страх клоунов
   <Box>
-    [color=#999999][italic]-10 Weight[/italic][/color]
+    [color=#999999][italic]-10— вес[/italic][/color]
   </Box>
 
-  - Disables the contractees ability to slip.
+  - Контрагент больше не может поскользнуться.
 
-  ## Fear of Crushing
+  ## Страх раздавливания
   <Box>
-    [color=#999999][italic]-10 Weight[/italic][/color]
+    [color=#999999][italic]-10— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee immune to pressure damage.
+  - Даёт контрагенту иммунитет к урону от давления.
 
-  ## Fear of Freezing
+  ## Страх замерзания
   <Box>
-    [color=#999999][italic]-10 Weight[/italic][/color]
+    [color=#999999][italic]-10— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee immune to low temperatures.
+  - Даёт контрагенту иммунитет к низким температурам.
 
-  ## Greed
+  ## Жадность
   <Box>
-    [color=#999999][italic]-10 Weight[/italic][/color]
+    [color=#999999][italic]-10— вес[/italic][/color]
   </Box>
 
-  - Grants the target a ton of cash-money.
+  - Даёт контрагенту кучу наличных.
 
-  ## Pain
+  ## Боль
   <Box>
-    [color=#999999][italic]-5 Weight[/italic][/color]
+    [color=#999999][italic]-5— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee feel no pain, and suffer no negatives from pain.
+  - Контрагент не чувствует боли и не страдает от её последствий.
 
-  ## Inner Peace
+  ## Внутренний покой
   <Box>
-    [color=#999999][italic]5 Weight[/italic][/color]
+    [color=#999999][italic]5— вес[/italic][/color]
   </Box>
 
-  - Grants the target peace. Everlasting.
+  - Дарует контрагенту покой. Вечный.
 
-  ## Voice
+  ## Голос
   <Box>
-    [color=#999999][italic]20 Weight[/italic][/color]
+    [color=#999999][italic]20— вес[/italic][/color]
   </Box>
 
-  - Permanently mutes the contractee.
+  - Навсегда лишает контрагента голоса.
 
-  ## A hand
+  ## Рука
   <Box>
-    [color=#999999][italic]20 Weight[/italic][/color]
+    [color=#999999][italic]20— вес[/italic][/color]
   </Box>
 
-  - Immediately severs one of the contractees hands.
+  - Немедленно отсекает контрагенту одну кисть.
 
-  ## A leg
+  ## Нога
   <Box>
-    [color=#999999][italic]20 Weight[/italic][/color]
+    [color=#999999][italic]20— вес[/italic][/color]
   </Box>
 
-  - Immediately severs one of the contractees legs.
+  - Немедленно отсекает контрагенту одну ногу.
 
-  ## Soul Ownership
+  ## Владение душой
   <Box>
-    [color=#999999][italic]25 Weight[/italic][/color]
+    [color=#999999][italic]25— вес[/italic][/color]
   </Box>
 
-  - Transfers ownership of a soul to the contractor.
-  - Default on every contract.
+  - Передаёт душу во владение составителя контракта.
+  - По умолчанию входит в каждый контракт.
 
-  ## Strength
+  ## Сила
   <Box>
-    [color=#999999][italic]30 Weight[/italic][/color]
+    [color=#999999][italic]30— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee take double damage.
+  - Контрагент получает двойной урон.
 
-  ## Coherence
+  ## Связность
   <Box>
-    [color=#999999][italic]30 Weight[/italic][/color]
+    [color=#999999][italic]30— вес[/italic][/color]
   </Box>
 
-  - Makes the contractee clumsy and messes up their speech.
+  - Делает контрагента неуклюжим и нарушает его речь.
 
-  ## Awake
+  ## Бодрствование
   <Box>
-    [color=#999999][italic]35 Weight[/italic][/color]
+    [color=#999999][italic]35— вес[/italic][/color]
   </Box>
 
-  - Turns the target narcoleptic.
+  - Вызывает у контрагента нарколепсию.
 
-  ## An organ
+  ## Орган
   <Box>
-    [color=#999999][italic]30 Weight[/italic][/color]
+    [color=#999999][italic]30— вес[/italic][/color]
   </Box>
 
-  - Dumps one of the contractees organs on the ground.
-  - This is most likely the heart.
+  - Выбрасывает на пол один из органов контрагента.
+  - Скорее всего, это будет сердце.
 
-  ## Legs
+  ## Ноги
   <Box>
-    [color=#999999][italic]40 Weight[/italic][/color]
+    [color=#999999][italic]40— вес[/italic][/color]
   </Box>
 
-  - Permanently paralyzes both of the contractees legs.
+  - Навсегда парализует обе ноги контрагента.
 
-  ## Sight
+  ## Зрение
   <Box>
-    [color=#999999][italic]60 Weight[/italic][/color]
+    [color=#999999][italic]60— вес[/italic][/color]
   </Box>
 
-  - Permanently blinds the contractee.
+  - Навсегда ослепляет контрагента.
 
-  ## Will to fight
+  ## Воля к борьбе
   <Box>
-    [color=#999999][italic]60 Weight[/italic][/color]
+    [color=#999999][italic]60— вес[/italic][/color]
   </Box>
 
-  - Permanently pacifies the contractee.
+  - Навсегда делает контрагента пацифистом.
 
-  ## Humanity
+  ## Человечность
   <Box>
-    [color=#999999][italic]80 Weight[/italic][/color]
+    [color=#999999][italic]80— вес[/italic][/color]
   </Box>
 
-  - Turns the contractee into a frog.
-  - This is permanent.
+  - Превращает контрагента в лягушку.
+  - Это необратимо.
 
-  ## Time
+  ## Время
   <Box>
-    [color=#999999][italic]150 Weight[/italic][/color]
+    [color=#999999][italic]150— вес[/italic][/color]
   </Box>
 
-  - Kills the contractee after five minutes.
+  - Убивает контрагента через пять минут.
 </Document>
