@@ -251,6 +251,12 @@ public abstract partial class SharedStunSystem : EntitySystem
             RaiseLocalEvent(modifierEv);
             time *= modifierEv.Modifier;
 
+            // Arcane-Start: Body modifications preserve native clothing resistance.
+            var bodyModifier = new Content.Arcane.Common.Surgery.ParalysisDurationModifierEvent(1f);
+            RaiseLocalEvent(entity.Owner, ref bodyModifier);
+            time *= bodyModifier.Multiplier;
+            // Arcane-End
+
             if (time <= TimeSpan.Zero)
                 return false;
         }
@@ -287,7 +293,11 @@ public abstract partial class SharedStunSystem : EntitySystem
         // If the entity can't crawl they also need to be stunned, and therefore we should be using paralysis status effect.
         // Also time shouldn't be null if we're and trying to add time but, we check just in case anyways.
         if (!Resolve(entity, ref entity.Comp, false))
-            return stunOnFail && (refresh || time == null ? TryUpdateParalyzeDuration(entity, time) : TryAddParalyzeDuration(entity, time.Value)); // Trauma - added stunOnFail
+            // Arcane-Edit-Start: CanKnockdown has already applied duration modifiers.
+            return stunOnFail && (refresh || time == null
+                ? UpdateParalysisDuration(entity, time, false)
+                : AddParalysisDuration(entity, time.Value, false));
+            // Arcane-Edit-End
 
         Knockdown(entity, time, refresh, autoStand, drop);
         return true;
@@ -349,7 +359,15 @@ public abstract partial class SharedStunSystem : EntitySystem
         if (duration == null)
             return TryUpdateParalyzeDuration(uid, duration);
 
-        if (!_status.TryAddStatusEffectDuration(uid, StunId, duration.Value))
+        // Arcane-Start: Shared core avoids applying the body modifier twice.
+        return AddParalysisDuration(uid, ModifyParalysisDuration(uid, duration)!.Value, visualized);
+    }
+
+    private bool AddParalysisDuration(EntityUid uid, TimeSpan duration, bool visualized)
+    {
+
+        // Arcane-End
+        if (!_status.TryAddStatusEffectDuration(uid, StunId, duration)) // Arcane-Edit: duration.Value > duration
         // </Goob>
             return false;
 
@@ -361,6 +379,21 @@ public abstract partial class SharedStunSystem : EntitySystem
     }
 
     public bool TryUpdateParalyzeDuration(EntityUid uid, TimeSpan? duration, bool visualized = false)
+        // Arcane-Start
+        => UpdateParalysisDuration(uid, ModifyParalysisDuration(uid, duration), visualized);
+
+    // Infinite durations remain infinite.
+    private TimeSpan? ModifyParalysisDuration(EntityUid uid, TimeSpan? duration)
+    {
+        if (duration == null)
+            return null;
+        var modifier = new Content.Arcane.Common.Surgery.ParalysisDurationModifierEvent(1f);
+        RaiseLocalEvent(uid, ref modifier);
+        return duration * modifier.Multiplier;
+    }
+
+    private bool UpdateParalysisDuration(EntityUid uid, TimeSpan? duration, bool visualized)
+    // Arcane-End
     {
         if (!_status.TryUpdateStatusEffectDuration(uid, StunId, duration))
             return false;

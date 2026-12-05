@@ -7,11 +7,12 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Map.Events;
+using Robust.Shared.Random;
 
 namespace Content.Arcane.Server.Maps;
 
 /// <summary>
-/// Checks saved tile variants once when a grid initializes.
+/// Checks saved tile variants when a grid initializes or a mapper requests it.
 /// </summary>
 public sealed partial class TileVariantNormalizationSystem : EntitySystem
 {
@@ -38,67 +39,95 @@ public sealed partial class TileVariantNormalizationSystem : EntitySystem
             return;
         }
 
-        var mapId = Transform(grid.Owner).MapID;
-        var issues = new Dictionary<int, (string Id, byte Variants, int Count, byte MaxVariant)>();
-        var changes = new List<(Vector2i, Tile)>();
-        var zeroVariants = new HashSet<int>();
+        ScanGrid(grid, apply: mode == "on", logDetails: mode == "log", logChanges: true);
+    }
+
+    /// <summary>
+    /// Counts out-of-range variants and, optionally, repairs them in-place without saving to disk.
+    /// </summary>
+    public (int Invalid, int InvalidDefinitions) NormalizeGrid(Entity<MapGridComponent?> grid, bool apply)
+    {
+        if (!Resolve(grid, ref grid.Comp))
+            return default;
+
+        return ScanGrid((grid.Owner, grid.Comp), apply, logDetails: false, logChanges: false);
+    }
+
+    private (int Invalid, int InvalidDefinitions) ScanGrid(
+        Entity<MapGridComponent> grid, bool apply, bool logDetails, bool logChanges)
+    {
+        Dictionary<int, (string Id, byte Variants, int Count, byte MaxVariant)>? issues = null;
+        List<(Vector2i, Tile)>? changes = null;
+        HashSet<int>? zeroVariants = null;
+        RobustRandom? random = null;
+        ContentTileDefinition? definition = null;
+        var lastType = -1;
         var count = 0;
 
+        // The enumerator already skips empty tiles. Adjacent floor tiles often share one definition.
         foreach (var tileRef in _maps.GetAllTiles(grid.Owner, grid.Comp))
         {
             var tile = tileRef.Tile;
-            if (tile.IsEmpty)
-                continue;
-
-            var definition = _turf.GetContentTileDefinition(tileRef);
-            if (definition.Variants == 0)
+            if (definition == null || lastType != tile.TypeId)
             {
-                zeroVariants.Add(tile.TypeId);
+                lastType = tile.TypeId;
+                definition = _turf.GetContentTileDefinition(tile);
+            }
+
+            var variants = definition.Variants;
+            if (variants == 0)
+            {
+                (zeroVariants ??= new()).Add(tile.TypeId);
                 continue;
             }
 
-            if (tile.Variant < definition.Variants)
+            if (tile.Variant < variants)
                 continue;
 
             count++;
-            if (issues.TryGetValue(tile.TypeId, out var issue))
+            if (logDetails)
             {
-                issues[tile.TypeId] = (
-                    issue.Id, issue.Variants, issue.Count + 1,
-                    tile.Variant > issue.MaxVariant ? tile.Variant : issue.MaxVariant);
-            }
-            else
-            {
-                issues.Add(tile.TypeId, (definition.ID, definition.Variants, 1, tile.Variant));
+                issues ??= new();
+                if (issues.TryGetValue(tile.TypeId, out var issue))
+                    issues[tile.TypeId] = (issue.Id, issue.Variants, issue.Count + 1, Math.Max(tile.Variant, issue.MaxVariant));
+                else
+                    issues.Add(tile.TypeId, (definition.ID, variants, 1, tile.Variant));
             }
 
-            if (mode == "log")
+            if (!apply)
                 continue;
 
             var indices = tileRef.GridIndices;
-            var seed = unchecked((indices.X * 397 ^ indices.Y) * 397 ^ tile.TypeId);
-            var variant = definition.Variants == 1
-                ? (byte) 0
-                : _tiles.GetVariantTile(definition, seed).Variant;
+            // Keep the original coordinate-based seed and the tile definition's variant weights.
+            var variant = (byte) 0;
+            if (variants > 1)
+            {
+                var seed = unchecked((indices.X * 397 ^ indices.Y) * 397 ^ tile.TypeId);
+                random ??= new RobustRandom();
+                random.SetSeed(seed);
+                variant = _tiles.PickVariant(definition, random);
+            }
 
-            changes.Add((indices, new Tile(tile.TypeId, tile.Flags, variant, tile.RotationMirroring)));
+            (changes ??= new()).Add((indices, new Tile(tile.TypeId, tile.Flags, variant, tile.RotationMirroring)));
         }
 
-        if (zeroVariants.Count > 0)
-            Log.Error($"Grid {grid.Owner} (map {mapId}) has tile definitions with zero variants: {string.Join(", ", zeroVariants)}. These tiles were not changed.");
+        if (zeroVariants != null)
+            Log.Error($"Grid {grid.Owner} (map {Transform(grid.Owner).MapID}) has tile definitions with zero variants: {string.Join(", ", zeroVariants)}. These tiles were not changed.");
 
-        if (count == 0)
-            return;
-
-        if (mode == "log")
+        if (issues != null)
         {
             var details = string.Join("; ", issues.OrderBy(pair => pair.Key)
                 .Select(pair => $"{pair.Value.Id}: {pair.Value.Count} cells, Variants={pair.Value.Variants}, max variant={pair.Value.MaxVariant}"));
-            Log.Warning($"Found {count} invalid tile variants on grid {grid.Owner} (map {mapId}). {details}");
-            return;
+            Log.Warning($"Found {count} invalid tile variants on grid {grid.Owner} (map {Transform(grid.Owner).MapID}). {details}");
         }
 
-        _maps.SetTiles(grid.Owner, grid.Comp, changes);
-        Log.Warning($"Normalized {changes.Count} invalid tile variants on grid {grid.Owner} (map {mapId}).");
+        if (changes != null)
+        {
+            _maps.SetTiles(grid.Owner, grid.Comp, changes);
+            if (logChanges)
+                Log.Warning($"Normalized {changes.Count} invalid tile variants on grid {grid.Owner} (map {Transform(grid.Owner).MapID}).");
+        }
+
+        return (count, zeroVariants?.Count ?? 0);
     }
 }

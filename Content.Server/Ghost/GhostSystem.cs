@@ -48,6 +48,9 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Content.Arcane.Common.Ghost; // Arcane
+
+using Robust.Shared.Network; // Arcane
 
 namespace Content.Server.Ghost
 {
@@ -498,7 +501,7 @@ namespace Content.Server.Ghost
         }
 
         public EntityUid? SpawnGhost(Entity<MindComponent?> mind, EntityCoordinates? spawnPosition = null,
-            bool canReturn = false)
+            bool canReturn = false, NetUserId? appearanceUser = null) // Arcane-Edit: Allow an unbound original mind to restore the player's appearance.
         {
             if (!Resolve(mind, ref mind.Comp))
                 return null;
@@ -518,10 +521,18 @@ namespace Content.Server.Ghost
                 }
             }
 
-            var ghost = SpawnAtPosition(ServerGameTicker.ObserverPrototypeName, spawnPosition.Value);
+            // Arcane-Start
+            var ghostProto = new GhostPrototypeEvent(appearanceUser ?? mind.Comp.UserId, ServerGameTicker.ObserverPrototypeName);
+            RaiseLocalEvent(ref ghostProto);
+            // Arcane-End
+            var ghost = SpawnAtPosition(ghostProto.Prototype, spawnPosition.Value); // Arcane-Edit
             var ghostComponent = Comp<GhostComponent>(ghost);
+            // Arcane-Start
+            var spawned = new GhostSpawnedEvent(ghost, appearanceUser ?? mind.Comp.UserId);
+            RaiseLocalEvent(ref spawned);
+            // Arcane-End
 
-            if (TryComp<GhostSpriteStateComponent>(ghost, out var state))  // If more TryComps are added this should be turned into an event
+            if (!ghostProto.Custom && TryComp<GhostSpriteStateComponent>(ghost, out var state)) // Arcane-Edit: TryComp > !ghostProto.Custom && TryComp, custom sprites lack death states  // If more TryComps are added this should be turned into an event
             {
                 _ghostState.SetGhostSprite((ghost, state), mind);
             }

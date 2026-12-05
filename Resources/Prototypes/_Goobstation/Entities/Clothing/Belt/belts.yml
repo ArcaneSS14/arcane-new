@@ -91,6 +91,10 @@
     experience:
       MartialArtCorporateJudo: 2
   - type: Storage
+    # Arcane-Start
+    grid:
+    - 0,0,1,1
+    # Arcane-End
     whitelist:
       tags:
       - CigPack
@@ -103,6 +107,7 @@
       - CombatKnife
       - Truncheon
       - BolaEnergy
+      - EnergyMagAmmo # Arcane
       - EnergySpeedloader
       - MilitaryPowerCell
       - HandGrenade

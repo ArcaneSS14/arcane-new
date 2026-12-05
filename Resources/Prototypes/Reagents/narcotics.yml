@@ -13,6 +13,11 @@
     Bloodstream:
       # Main effects
       effects:
+      # Arcane-Start: Temporary critical threshold scaling
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectCritThresholdLower30
+        time: 2
+      # Arcane-End
       # <Trauma>
       - !type:ModifyStatusEffect
         effectProto: StatusEffectAdrenaline
@@ -95,6 +100,11 @@
   metabolisms:
     Bloodstream:
       effects:
+      # Arcane-Start: Temporary critical threshold scaling
+      - !type:ModifyStatusEffect
+        effectProto: StatusEffectCritThresholdLower10
+        time: 2
+      # Arcane-End
       # <Trauma>
       - !type:ModifyStatusEffect
         effectProto: StatusEffectAdrenaline

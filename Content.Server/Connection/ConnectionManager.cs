@@ -19,6 +19,10 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
+using Content.Arcane.Common.Sponsors;
+
+using Content.Goobstation.Common.CCVar; // Arcane
+
 /*
  * TODO: Remove baby jail code once a more mature gateway process is established. This code is only being issued as a stopgap to help with potential tiding in the immediate future.
  */
@@ -29,6 +33,9 @@ namespace Content.Server.Connection
     {
         void Initialize();
         void PostInit();
+
+        /// <summary>Checks existing Trauma soft-cap exemptions. Other connection checks still apply.</summary>
+        Task<bool> HasPrivilegedJoin(NetUserId user); // Arcane
 
         /// <summary>
         /// Temporarily allow a user to bypass regular connection requirements.
@@ -63,6 +70,7 @@ namespace Content.Server.Connection
         [Dependency] private IHttpClientHolder _http = default!;
         [Dependency] private IAdminManager _adminManager = default!;
         [Dependency] private IEntityManager _entityManager = default!;
+        private ISharedSponsorsManager? _sponsorsMgr; // Arcane
 
         private ServerGameTicker? _ticker;
 
@@ -80,6 +88,8 @@ namespace Content.Server.Connection
             _sawmill = _logManager.GetSawmill("connections");
 
             _ipintel = new IPIntel.IPIntel(new IPIntelApi(_http, _cfg), _db, _cfg, _logManager, _chatManager, _gameTiming);
+
+            IoCManager.Instance!.TryResolveType(out _sponsorsMgr); // Arcane
 
             _netMgr.Connecting += NetMgrOnConnecting;
             _netMgr.AssignUserIdCallback = AssignUserIdCallback;
@@ -243,8 +253,12 @@ namespace Content.Server.Connection
             }
 
             var adminData = await _db.GetAdminDataForAsync(e.UserId);
+            // Arcane-Start
+            if (_sponsorsMgr != null)
+                await _sponsorsMgr.PreloadServer(userId);
+            // Arcane-End
 
-            if (_cfg.GetCVar(CCVars.PanicBunkerEnabled) && adminData == null)
+            if (_cfg.GetCVar(CCVars.PanicBunkerEnabled) && adminData == null && !(_sponsorsMgr?.HaveServerPriorityJoin(userId) ?? false)) // Arcane-Edit: Sponsor priority join bypasses the bunker
             {
                 var showReason = _cfg.GetCVar(CCVars.PanicBunkerShowReason);
                 var customReason = _cfg.GetCVar(CCVars.PanicBunkerCustomReason);
@@ -296,14 +310,22 @@ namespace Content.Server.Connection
                             _ticker.PlayerGameStatuses.TryGetValue(userId, out var status) &&
                             status == PlayerGameStatus.JoinedGame;
             var adminBypass = _cfg.GetCVar(CCVars.AdminBypassMaxPlayers) && adminData != null;
+            var sponsorPriorityJoin = _sponsorsMgr?.HaveServerPriorityJoin(userId) ?? false; // Arcane
             var softPlayerCount = _plyMgr.PlayerCount;
+            // Arcane-Start
+            if (_cfg.GetCVar(GoobCVars.QueueEnabled) && _ticker != null)
+                softPlayerCount = _ticker.AdmittedPlayerCount;
+            // Arcane-End
 
             if (!_cfg.GetCVar(CCVars.AdminsCountForMaxPlayers))
             {
                 softPlayerCount -= _adminManager.ActiveAdmins.Count();
             }
 
-            if ((softPlayerCount >= _cfg.GetCVar(CCVars.SoftMaxPlayers) && !adminBypass) && !wasInGame)
+            // Arcane-Edit-Start: Defer the player cap to the queue while preserving priority access.
+            if (softPlayerCount >= _cfg.GetCVar(CCVars.SoftMaxPlayers) && !adminBypass && !sponsorPriorityJoin
+                && !wasInGame && !_cfg.GetCVar(GoobCVars.QueueEnabled))
+            // Arcane-Edit-End
             {
                 return (ConnectionDenyReason.Full, Loc.GetString("soft-player-cap-full"), null);
             }

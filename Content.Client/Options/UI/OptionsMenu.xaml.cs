@@ -20,6 +20,7 @@ namespace Content.Client.Options.UI
             // Arcane-Edit-Start: consolidate the eight positional title assignments.
             ReloadLocalization();
             // Arcane-Edit-End
+            ConfigureExtensions?.Invoke(this); // Arcane
 
             UpdateTabs();
         }
@@ -35,7 +36,6 @@ namespace Content.Client.Options.UI
             TabContainer.SetTabTitle(AccessibilityTab, Loc.GetString("ui-options-tab-accessibility"));
             TabContainer.SetTabTitle(AdminOptionsTab, Loc.GetString("ui-options-tab-admin"));
             TabContainer.SetTabTitle(NetworkTab, Loc.GetString("ui-options-tab-network"));
-            TabContainer.SetTabTitle(CustomizationTab, Loc.GetString("ui-options-tab-customization"));
             MiscTab.ReloadLocalization();
             GraphicsTab.ReloadLocalization();
             KeyRebindTab.ReloadLocalization();
@@ -43,7 +43,7 @@ namespace Content.Client.Options.UI
             AccessibilityTab.ReloadLocalization();
             AdminOptionsTab.ReloadLocalization();
             NetworkTab.ReloadLocalization();
-            CustomizationTab.ReloadLocalization();
+            ReloadExtensionLocalization?.Invoke();
         }
         // Arcane-End
 
@@ -57,7 +57,7 @@ namespace Content.Client.Options.UI
             AccessibilityTab.Control.ReloadValues();
             AudioTab.Control.ReloadValues();
             AdminOptionsTab.Control.ReloadValues();
-            CustomizationTab.Control.ReloadValues(); // Arcane
+            ReloadExtensions?.Invoke(); // Arcane
         }
     }
 }

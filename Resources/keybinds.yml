@@ -1,5 +1,11 @@
 version: 1 # Not used right now, whatever.
 binds:
+# Arcane-Start
+- function: ToggleActionPin
+  type: State
+  key: MouseMiddle
+  canFocus: true
+# Arcane-End
 # <Trauma>
 - function: NetBandwidth
   type: State
@@ -685,4 +691,28 @@ binds:
 - function: NamePeek
   type: State
   key: Alt
+# Arcane-End
+# Arcane-Start: posing
+- function: TogglePosing
+  type: State
+  key: R
+  mod1: Control
+- function: PosingOffsetLeft
+  type: State
+  key: A
+- function: PosingOffsetRight
+  type: State
+  key: D
+- function: PosingOffsetUp
+  type: State
+  key: W
+- function: PosingOffsetDown
+  type: State
+  key: S
+- function: PosingRotateNegative
+  type: State
+  key: Q
+- function: PosingRotatePositive
+  type: State
+  key: E
 # Arcane-End

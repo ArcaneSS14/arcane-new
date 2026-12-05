@@ -8,6 +8,8 @@ using Robust.Shared.Player;
 using System.Text;
 using Content.Shared.Station.Components;
 
+using Robust.Shared.Enums; // Arcane
+
 namespace Content.Server.GameTicking;
 
 public sealed partial class ServerGameTicker
@@ -120,7 +122,7 @@ public sealed partial class ServerGameTicker
 
         return new GameInfoData(
             RoundId,
-            _playerManager.PlayerCount,
+            GetAdmittedPlayerCount(), // Arcane-Edit: connections > admitted players
             readyCount,
             stationNames.Length == 0 ? null : stationNames.ToString(),
             gameModeTitle,
@@ -151,6 +153,10 @@ public sealed partial class ServerGameTicker
     {
         foreach (var player in _playerManager.Sessions)
         {
+            // Arcane-Start
+            if (player.Status != SessionStatus.InGame)
+                continue;
+            // Arcane-End
             RaiseNetworkEvent(GetStatusMsg(player), player.Channel);
         }
     }
@@ -203,15 +209,19 @@ public sealed partial class ServerGameTicker
         var status = ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
         foreach (var playerUserId in _playerGameStatuses.Keys)
         {
-            _playerGameStatuses[playerUserId] = status;
-            if (!_playerManager.TryGetSessionById(playerUserId, out var playerSession))
+            if (!_playerManager.TryGetSessionById(playerUserId, out var playerSession) || playerSession.Status != SessionStatus.InGame) // Arcane-Edit: Only admitted sessions participate in round readiness.
                 continue;
+            _playerGameStatuses[playerUserId] = status; // Arcane-Edit: Moved after the admitted-session check.
             RaiseNetworkEvent(GetStatusMsg(playerSession), playerSession.Channel);
         }
     }
 
     public void ToggleReady(ICommonSession player, bool ready)
     {
+        // Arcane-Start
+        if (player.Status != SessionStatus.InGame)
+            return;
+        // Arcane-End
         if (!_playerGameStatuses.ContainsKey(player.UserId))
             return;
 

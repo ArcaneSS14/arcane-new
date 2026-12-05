@@ -1,6 +1,5 @@
 using Robust.Client.UserInterface.RichText; // Trauma
 using System.Numerics;
-using Content.Arcane.Common.CCVar; // Arcane
 using Content.Shared.CCVar;
 using Content.Shared.Chat;
 using Content.Shared.Speech;
@@ -10,6 +9,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.CCVar; // Arcane
 
 namespace Content.Client.Chat.UI
 {
@@ -81,8 +81,8 @@ namespace Content.Client.Chat.UI
         public static SpeechBubble CreateSpeechBubble(SpeechType type, ChatMessage message, EntityUid senderEntity)
         {
             // Arcane-Start
-            if (IoCManager.Resolve<IConfigurationManager>().GetCVar(ArcaneCVars.ChatRunechat))
-                return new RunechatSpeechBubble(message, senderEntity, type);
+            if (CustomBubbleFactory?.Invoke(type, message, senderEntity) is { } custom)
+                return custom;
             // Arcane-End
 
             switch (type)
@@ -240,7 +240,7 @@ namespace Content.Client.Chat.UI
             var label = new RichTextLabel
             {
                 MaxWidth = SpeechMaxWidth,
-                OutlineColorOverride = TextOutline.Default.Color,
+                OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
             };
 
             label.SetMessage(FormatSpeech(message.WrappedMessage, fontColor), AllowedTags); // Trauma - added AllowedTags
@@ -271,7 +271,7 @@ namespace Content.Client.Chat.UI
                 var label = new RichTextLabel
                 {
                     MaxWidth = SpeechMaxWidth,
-                    OutlineColorOverride = TextOutline.Default.Color,
+                    OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
                 };
 
                 label.SetMessage(ExtractAndFormatSpeechSubstring(message, "BubbleContent", fontColor), AllowedTags); // Trauma - added AllowedTags
@@ -289,7 +289,7 @@ namespace Content.Client.Chat.UI
             {
                 ModulateSelfOverride = Color.White.WithAlpha(ConfigManager.GetCVar(CCVars.SpeechBubbleSpeakerOpacity)),
                 Margin = new Thickness(2, 0, 2, 0),
-                OutlineColorOverride = TextOutline.Default.Color,
+                OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
             };
 
             var bubbleContent = new RichTextLabel
@@ -298,7 +298,7 @@ namespace Content.Client.Chat.UI
                 MaxWidth = SpeechMaxWidth,
                 Margin = new Thickness(2, 0, 2, 0),
                 StyleClasses = { "bubbleContent" },
-                OutlineColorOverride = TextOutline.Default.Color,
+                OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
             };
 
             //We'll be honest. *Yes* this is hacky. Doing this in a cleaner way would require a bottom-up refactor of how saycode handles sending chat messages. -Myr

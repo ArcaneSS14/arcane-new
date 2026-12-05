@@ -15,4 +15,10 @@ public sealed partial class SurgeryTargetComponent : Component
     /// </summary>
     [DataField]
     public bool SepsisImmune;
+
+    /// <summary>
+    /// Speed multiplier when operating on yourself. 2/3 means 1.5 times slower.
+    /// </summary>
+    [DataField]
+    public float SelfSurgerySpeedModifier = 2f / 3f; // Arcane-Edit: 1f / 3f > 2f / 3f
 }

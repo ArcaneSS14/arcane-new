@@ -41,7 +41,7 @@ public sealed partial class BatteryDrinkerSystem : EntitySystem
         if (!TryComp<BatteryDrinkerComponent>(args.User, out var drinkerComp) ||
             // Goobstation Start - Energycrit
             _whitelist.IsWhitelistPass(drinkerComp.Blacklist, uid) ||
-            !_powerCell.TryGetBatteryFromEntityOrSlot(args.User, out _) ||
+            !_powerCell.TryGetBatteryFromSlotOrEntity(args.User, out _) || // Arcane-Edit: Include implanted cells through FindBatteryEvent
             !_powerCell.TryGetBatteryFromEntityOrSlot(uid, out var battery) ||
             !HasComp<BatteryDrinkerSourceComponent>(battery.Value)) // can't eat literally any battery
             // Goobstation End - Energycrit
@@ -95,7 +95,7 @@ public sealed partial class BatteryDrinkerSystem : EntitySystem
 
         var sourceBattery = Comp<BatteryComponent>(source);
 
-        if (!_powerCell.TryGetBatteryFromEntityOrSlot(ent.Owner, out var drinkerBattery))
+        if (!_powerCell.TryGetBatteryFromSlotOrEntity(ent.Owner, out var drinkerBattery)) // Arcane-Edit: Include implanted cells through FindBatteryEvent
         {
             Log.Error($"{ToPrettyString(ent)} has no battery!");
             return;

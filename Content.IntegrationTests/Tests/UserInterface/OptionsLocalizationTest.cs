@@ -3,6 +3,7 @@
 using System.Globalization;
 using System.Linq;
 using Content.Client.Localizations;
+using Content.Arcane.Client.Options.UI.Tabs;
 using Content.Client.Gameplay;
 using Content.Client.Options.UI;
 using Content.Client.Options.UI.Tabs;
@@ -167,7 +168,7 @@ public sealed class OptionsLocalizationTest : GameTest
             Assert.That(window.FindControl<AccessibilityTab>("AccessibilityTab").FindControl<CheckBox>("ReducedMotionCheckBox").ToolTip, Is.EqualTo(loc.GetString("ui-options-reduced-motion-tooltip")));
             Assert.That(window.FindControl<AdminOptionsTab>("AdminOptionsTab").FindControl<OptionDropDown>("DropDownOverlayAntagFormat").Title, Is.EqualTo(loc.GetString("ui-options-admin-overlay-antag-format")));
             Assert.That(window.FindControl<NetworkTab>("NetworkTab").FindControl<CheckBox>("NetPredictCheckbox").Text, Is.EqualTo(loc.GetString("ui-options-net-predict")));
-            Assert.That(window.FindControl<CustomizationTab>("CustomizationTab").FindControl<OptionDropDown>("RunechatFontDropDown").Title, Is.EqualTo(loc.GetString("ui-options-runechat-font")));
+            Assert.That(window.Tabs.Children.OfType<CustomizationTab>().Single().FindControl<OptionDropDown>("RunechatFontDropDown").Title, Is.EqualTo(loc.GetString("ui-options-runechat-font")));
         });
     }
 }

@@ -26,6 +26,80 @@ namespace Content.Server.Database.Migrations.Postgres
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.AchievementProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("achievement_progress_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AchievementId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("achievement_id");
+
+                    b.Property<Guid>("PlayerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_user_id");
+
+                    b.Property<int>("Progress")
+                        .HasColumnType("integer")
+                        .HasColumnName("progress");
+
+                    b.Property<DateTime?>("UnlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unlocked_at");
+
+                    b.HasKey("Id")
+                        .HasName("PK_achievement_progress");
+
+                    b.HasIndex("AchievementId")
+                        .HasDatabaseName("IX_achievement_progress_achievement_id");
+
+                    b.HasIndex("PlayerUserId", "AchievementId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_achievement_progress_player_user_id_achievement_id");
+
+                    b.ToTable("achievement_progress", (string)null);
+                });
+            modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("achievement_progress_batch_id");
+
+                    b.Property<string>("AchievementId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("achievement_id");
+
+                    b.Property<int>("Delta")
+                        .HasColumnType("integer")
+                        .HasColumnName("delta");
+
+                    b.Property<bool>("MarksUnlocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("marks_unlocked");
+
+                    b.Property<Guid>("PlayerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_achievement_progress_batch");
+
+                    b.HasIndex("PlayerUserId");
+
+                    b.ToTable("achievement_progress_batch", (string)null);
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Admin", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -488,6 +562,27 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.ToTable("antag", (string)null);
                 });
+
+            // Arcane-Start: Discord role sponsorship
+            modelBuilder.Entity("Content.Server.Database.ArcaneDiscordAccountRole", b =>
+                {
+                    b.Property<decimal>("DiscordId")
+                        .HasColumnType("numeric(20,0)")
+                        .HasColumnName("discord_id");
+
+                    b.Property<decimal>("RoleId")
+                        .HasColumnType("numeric(20,0)")
+                        .HasColumnName("role_id");
+
+                    b.HasKey("DiscordId", "RoleId")
+                        .HasName("PK_rmc_discord_account_roles");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("IX_rmc_discord_account_roles_role_id");
+
+                    b.ToTable("rmc_discord_account_roles", (string)null);
+                });
+            // Arcane-End
 
             modelBuilder.Entity("Content.Server.Database.AssignedUserId", b =>
                 {
@@ -1162,6 +1257,42 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.ToTable("poll_options", (string)null);
                 });
 
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.PollSeen", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("poll_seen_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("PlayerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_user_id");
+
+                    b.Property<int>("PollId")
+                        .HasColumnType("integer")
+                        .HasColumnName("poll_id");
+
+                    b.Property<DateTime>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.HasKey("Id")
+                        .HasName("PK_poll_seen");
+
+                    b.HasIndex("PlayerUserId")
+                        .HasDatabaseName("IX_poll_seen_player_user_id");
+
+                    b.HasIndex("PollId", "PlayerUserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_poll_seen_poll_id_player_user_id");
+
+                    b.ToTable("poll_seen", (string)null);
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.PollVote", b =>
                 {
                     b.Property<int>("Id")
@@ -1258,6 +1389,29 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<float>("Scale")
                         .HasColumnType("real")
                         .HasColumnName("scale");
+                    // Custom species name, hair gradient
+                    b.Property<string>("CustomSpeciesName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("custom_species_name");
+                    b.Property<string>("HairGradientData")
+                        .HasColumnType("text")
+                        .HasColumnName("hair_gradient_data");
+
+                    b.Property<bool>("HairGradientEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hair_gradient_enabled");
+                    b.Property<int>("ErpPreference")
+                        .HasColumnType("integer")
+                        .HasColumnName("erp_preference");
+                    b.Property<string>("TtsVoice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tts_voice");
+                    b.Property<string>("JobAlternateTitles")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("job_alternate_titles");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
@@ -1269,6 +1423,12 @@ namespace Content.Server.Database.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("char_name");
+
+                    // Arcane-Start: Ear layering preference
+                    b.Property<bool>("EarsAboveHair")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ears_above_hair");
+                    // Arcane-End
 
                     b.Property<string>("EyeColor")
                         .IsRequired()
@@ -1289,6 +1449,63 @@ namespace Content.Server.Database.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("flavor_text");
+
+                    // Arcane-Start: Extended flavor text
+                    b.Property<string>("CharacterFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("character_flavor_text");
+
+                    b.Property<string>("OocFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ooc_flavor_text");
+
+                    b.Property<string>("TagsFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tags_flavor_text");
+
+                    b.Property<string>("LinksFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("links_flavor_text");
+
+                    b.Property<string>("GreenFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("green_flavor_text");
+
+                    b.Property<string>("YellowFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("yellow_flavor_text");
+
+                    b.Property<string>("RedFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("red_flavor_text");
+
+                    b.Property<string>("NsfwFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nsfw_flavor_text");
+
+                    b.Property<string>("NsfwOocFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nsfw_ooc_flavor_text");
+
+                    b.Property<string>("NsfwLinksFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nsfw_links_flavor_text");
+
+                    b.Property<string>("NsfwTagsFlavorText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nsfw_tags_flavor_text");
+                    // Arcane-End
 
                     b.Property<string>("Gender")
                         .IsRequired()
@@ -1454,6 +1671,12 @@ namespace Content.Server.Database.Migrations.Postgres
                         .ValueGeneratedOnAdd()
                         .HasColumnType("numeric(20,0)")
                         .HasColumnName("rmc_discord_accounts_id");
+
+                    // Arcane-Start: Discord role sponsorship
+                    b.Property<DateTime?>("RolesUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("roles_updated_at");
+                    // Arcane-End
 
                     b.HasKey("Id")
                         .HasName("PK_rmc_discord_accounts");
@@ -2105,6 +2328,20 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Navigation("Profile");
                 });
 
+            // Arcane-Start: Discord role sponsorship
+            modelBuilder.Entity("Content.Server.Database.ArcaneDiscordAccountRole", b =>
+                {
+                    b.HasOne("Content.Server.Database.RMCDiscordAccount", "Discord")
+                        .WithMany()
+                        .HasForeignKey("DiscordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_rmc_discord_account_roles_rmc_discord_accounts_discord_id");
+
+                    b.Navigation("Discord");
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Ban", b =>
                 {
                     b.HasOne("Content.Server.Database.Player", "CreatedBy")
@@ -2361,6 +2598,30 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.Navigation("Poll");
                 });
+
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.PollSeen", b =>
+                {
+                    b.HasOne("Content.Server.Database.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerUserId")
+                        .HasPrincipalKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_poll_seen_player_player_id");
+
+                    b.HasOne("Content.Server.Database.Poll", "Poll")
+                        .WithMany()
+                        .HasForeignKey("PollId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_poll_seen_polls_poll_id");
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Poll");
+                });
+            // Arcane-End
 
             modelBuilder.Entity("Content.Server.Database.PollVote", b =>
                 {
@@ -2789,6 +3050,33 @@ namespace Content.Server.Database.Migrations.Postgres
 
                     b.Navigation("Rounds");
                 });
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.AchievementProgress", b =>
+                {
+                    b.HasOne("Content.Server.Database.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerUserId")
+                        .HasPrincipalKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_achievement_progress_player_player_id");
+
+                    b.Navigation("Player");
+                });
+            modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
+                {
+                    b.HasOne("Content.Server.Database.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerUserId")
+                        .HasPrincipalKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_achievement_progress_batch_player_player_id");
+
+                    b.Navigation("Player");
+                });
+            // Arcane-End
+
 #pragma warning restore 612, 618
         }
     }

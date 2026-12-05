@@ -13,6 +13,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.ServerProtection; // Arcane
 
 namespace Content.Server.Chat.Systems;
 
@@ -170,6 +171,11 @@ public sealed partial class ChatSystem
             if (MessageRangeCheck(session, data, range) != MessageRangeCheckResult.Full)
                 continue; // Won't get logged to chat, and ghosts are too far away to see the pop-up, so we just won't send it to them.
 
+            // Arcane-Start
+            if (WhisperRespectsLOS && !data.Observer && !data.InLOS)
+                continue;
+            // Arcane-End
+
             // <Trauma> - fully rewrote for language and LOS checks
             if (language.SpeechOverride.RequireSpeech && HasComp<DeafComponent>(listener))
                 continue; // blocks anyone with the deaf component from hearing.
@@ -214,7 +220,7 @@ public sealed partial class ChatSystem
         _replay.RecordServerMessage(new ChatMessage(ChatChannel.Whisper, message, replayWrap, GetNetEntity(source), null, MessageRangeHideChatForReplay(range)));
         // </Trauma>
 
-        var ev = new EntitySpokeEvent(source, message, channel, false, language); // Trauma - changed second null to false, added language
+        var ev = new EntitySpokeEvent(source, message, channel, true, language); // Arcane-Edit: false > true for whispers
         RaiseLocalEvent(source, ev, true);
         if (!hideLog)
             if (originalMessage == message)
@@ -266,6 +272,10 @@ public sealed partial class ChatSystem
 
         // Trauma - add name, empty obfuscation strings and checkLOS
         SendInVoiceRange(ChatChannel.Emotes, name, action, wrappedMessage, "", "", source, range, author, checkLOS: EmoteRespectsLOS);
+        // Arcane-Start
+        var emoteSentEv = new EntityEmoteSentEvent(source);
+        RaiseLocalEvent(ref emoteSentEv);
+        // Arcane-End
         if (!hideLog)
             if (name != Name(source))
                 _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Emote from {source} as {name}: {action}");

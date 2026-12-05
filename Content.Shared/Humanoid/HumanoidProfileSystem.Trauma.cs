@@ -139,7 +139,7 @@ public sealed partial class HumanoidProfileSystem
         var eyeColor = GetEyeColor(organs) ?? Color.Black;
         var skinColor = GetSkinColor(organs) ?? Color.White; // curse of yakub
         var appearance = new HumanoidCharacterAppearance(eyeColor, skinColor, markings);
-        return new HumanoidCharacterProfile(
+        var profile = new HumanoidCharacterProfile( // Arcane-Edit: return directly > raise capture event first
             Name(ent),
             flavortext,
             ent.Comp.Species,
@@ -158,8 +158,14 @@ public sealed partial class HumanoidProfileSystem
             ent.Comp.BarkVoice,
             new(ent.Comp.Knowledge))
             // Arcane-Start
-            .WithScale(ent.Comp.Scale);
-            // Arcane-End
+            .WithScale(ent.Comp.Scale)
+            .WithExtendedFlavor(CompOrNull<DetailExaminableComponent>(ent)?.Extended ?? new())
+            .WithCustomization(ent.Comp.Customization.Clone());
+        // Extensions capture live state that is not stored in HumanoidProfileComponent
+        var capture = new HumanoidProfileCaptureEvent(profile);
+        RaiseLocalEvent(ent, ref capture);
+        return capture.Profile;
+        // Arcane-End
     }
 
     /// <summary>
