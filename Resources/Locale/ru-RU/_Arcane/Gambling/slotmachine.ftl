@@ -13,3 +13,13 @@ advertisement-slotmachine-6 = Единственная рука, которая 
 achievement-jackpot-name = Джекпот
 achievement-jackpot-desc = Удача улыбнулась вам.
 coinflipper-win = Победа! Вы выиграли { $amount } кредитов!
+
+slotmachine-win-minor = Вы выиграли 10 кредитов.
+slotmachine-win-small = Вы выиграли 100 кредитов!
+slotmachine-stake-returned = Ваша ставка возвращена.
+slotmachine-win-medium = Поздравляем! Вы выиграли 500 кредитов!
+slotmachine-win-large = Поздравляем! Вы выиграли 5000 кредитов!
+slotmachine-win-qm-minor = Вам вернули 100 000 кредитов.
+slotmachine-win-qm-jackpot = ПОЗДРАВЛЯЕМ! ВЫ ВЫИГРАЛИ 1 000 000 КРЕДИТОВ! ДЖЕКПОТ!
+slotmachine-win-qm-throngler = Если СБ попытается это отобрать, напомните им, что они смертны.
+arcane-coinflipper-stake-too-large = Этот автомат не принимает такую большую ставку.

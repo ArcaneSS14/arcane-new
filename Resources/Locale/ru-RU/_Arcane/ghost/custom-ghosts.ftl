@@ -55,3 +55,25 @@ custom-ghost-parrot-desc = Умом и сообразительностью не
 custom-ghost-discocat-name = Диско-кот
 custom-ghost-discocat-desc = Лучшая картинка с котом по мнению пользователей Одноклассников.
 custom-ghost-disappointment-desc = Сияй.
+
+-playtime =
+    Вы уже наиграли { $pH } { $pH ->
+       *[one] ч
+        [other] ч
+    } { $pM } { $pM ->
+       *[one] мин
+        [other] мин
+    }.
+custom-ghost-skeleton-desc = Он помнит, что вы — макскапы.
+custom-ghost-vecortysghost-name = Vecortys
+custom-ghost-vecortysghost-desc = Тише, тише.
+custom-ghost-sshvedghost-name = SShved
+custom-ghost-sshvedghost-desc = Создатель сервера.
+custom-ghost-arcanegodfaceghost-name = GodFace
+custom-ghost-arcanegodfaceghost-desc = Создатель сервера.
+custom-ghost-bulbo44kkeyghost-name = Bulbo44kkey
+custom-ghost-bulbo44kkeyghost-desc = Классная милашка, которая умеет рисовать.
+custom-ghost-gasperhornedghost-name = Gasper_Horned
+custom-ghost-gasperhornedghost-desc = Невероятный художник и невероятный гоблин.
+custom-ghost-sqerdustghost-name = SqerDust
+custom-ghost-sqerdustghost-desc = Посол мартини, лысый глобус, хайп-поезд.

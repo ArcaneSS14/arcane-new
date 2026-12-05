@@ -1,5 +1,5 @@
 paper-field-fill = Заполнение
-paper-field-sign = Табличка
+paper-field-sign = Подписать
 
 paper-field-save = Сохранить
 
