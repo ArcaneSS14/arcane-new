@@ -17,6 +17,7 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Content.Shared.Ghost.Components; // Arcane
+using Content.Arcane.Common.ItemAnimations; // Arcane
 
 namespace Content.Server.Materials;
 
@@ -118,6 +119,10 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
             return false;
         if (!base.TryInsertMaterialEntity(user, toInsert, receiver, storage, material, composition))
             return false;
+        // Arcane-Start
+        var visual = new MaterialInsertionVisualEvent(receiver, toInsert, user);
+        RaiseLocalEvent(ref visual);
+        // Arcane-End
         _audio.PlayPvs(storage.InsertingSound, receiver);
         if (user != receiver) // Trauma - for automation to not spam popups
             _popup.PopupEntity(Loc.GetString("machine-insert-item",

@@ -101,3 +101,8 @@
   kind: canvas
   light_mode: unshaded
   blend_mode: premultiplied
+
+- type: shader
+  id: ArcaneStorageContentsMask
+  kind: source
+  path: "/Textures/_Arcane/Shaders/storage_contents_mask.swsl"

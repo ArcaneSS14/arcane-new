@@ -21,16 +21,31 @@ public sealed partial class VendingMachineEjectComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
     public TimeSpan? DenyEnd;
 
+    // Arcane-Edit-Start
     /// <summary>
-    /// Used by the server to determine how long the vending machine stays in the "Eject" state.
-    /// The selected item is dispensed after this delay.
-    /// Used by the client to determine how long the eject animation should be played.
+    /// Minimum time the machine stays busy after accepting an order, including its eject animation.
+    /// Also determines when the item is dispensed unless <see cref="DispenseDelay"/> overrides it.
     /// </summary>
+    // Arcane-Edit-End
     [DataField]
     public TimeSpan EjectDelay = TimeSpan.FromSeconds(1.2);
 
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
     public TimeSpan? EjectEnd;
+
+    // Arcane-Start
+    /// <summary>
+    /// Optional item delivery delay, independent of the existing busy interval.
+    /// </summary>
+    [DataField]
+    public TimeSpan? DispenseDelay;
+
+    /// <summary>
+    /// Deadline for the queued item. It is not replicated: the server owns delivery.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan? DispenseEnd;
+    // Arcane-End
 
     [ViewVariables]
     public bool Ejecting => EjectEnd != null;

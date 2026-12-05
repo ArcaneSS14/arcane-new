@@ -175,8 +175,14 @@ public abstract partial class SharedHandsSystem
         if (!ContainerSystem.CanInsert(entity, targetContainer))
             return false;
 
+        // Arcane-Edit-Start
+        var (initial, rotation) = _storage.GetGenericInsertionOrigin(targetContainer.Owner, entity, ent);
         DoDrop(ent, hand, false);
-        ContainerSystem.Insert(entity, targetContainer);
+        if (!ContainerSystem.Insert(entity, targetContainer))
+            return false;
+        if (initial.IsValid(EntityManager))
+            _storage.NotifyContainerInsertion(targetContainer.Owner, entity, ent, initial, rotation, animateUser: true);
+        // Arcane-Edit-End
         return true;
     }
 

@@ -128,16 +128,26 @@ namespace Content.Shared.Hands
         public readonly NetCoordinates InitialPosition;
         public readonly NetCoordinates FinalPosition;
         public readonly Angle InitialAngle;
+        // Arcane-Start
+        public readonly NetEntity? Storage;
+        public readonly bool FromInventory;
+        public readonly int? VisualStackCount;
+        // Arcane-End
 
         public PickupAnimationEvent(NetEntity itemUid,
             NetCoordinates initialPosition,
             NetCoordinates finalPosition,
-            Angle initialAngle)
+            Angle initialAngle, NetEntity? storage = null, bool fromInventory = false, int? visualStackCount = null) // Arcane-Edit: pickup payload constructor > source context and transferred stack count
         {
             ItemUid = itemUid;
             FinalPosition = finalPosition;
             InitialPosition = initialPosition;
             InitialAngle = initialAngle;
+            // Arcane-Start
+            Storage = storage;
+            FromInventory = fromInventory;
+            VisualStackCount = visualStackCount;
+            // Arcane-End
         }
     }
 
