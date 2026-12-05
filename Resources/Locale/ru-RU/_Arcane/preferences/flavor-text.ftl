@@ -35,3 +35,11 @@ humanoid-profile-editor-gyr-red = Запрещённые темы
 humanoid-profile-editor-link-tooltip =
     Нажмите чтобы открыть: { $url }
     Примечание: Если ссылка содержит в себе вредоносные материалы — сообщите об этом администрации.
+
+flavor-tab-nsfw = NSFW
+flavor-tab-nsfw-ooc-flavor = NSFW вне роли
+links-flavor-text-placeholder = Ссылки на docs.google.com, disk.yandex, imgbb, gyazo, steamcommunity и вложения Discord. Другие ссылки будут отображаться как обычный текст.
+green-flavor-text-placeholder = Темы, которые вы хотели бы видеть в отыгрыше других игроков…
+red-flavor-text-placeholder = Темы, которые вы не хотите видеть в отыгрыше других игроков…
+humanoid-profile-editor-flavor-tags-label = Теги персонажа (через запятую)
+humanoid-profile-editor-flavor-nsfw-tags-label = NSFW-теги персонажа (через запятую)

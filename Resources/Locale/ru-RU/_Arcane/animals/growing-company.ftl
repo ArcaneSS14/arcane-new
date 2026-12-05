@@ -7,3 +7,15 @@ ent-MobMothroachCecropia = цекропиевая тараканомоль
     .desc = Очаровательный результат многочисленных попыток скрестить род крапивных с тараканами.
 ent-MobMothroachLunar = лунная тараканомоль
     .desc = Кто-то оставил мотылька под лунным светом.
+
+limb-gnaw-verb = Отгрызть конечность
+limb-gnaw-start = Вы начинаете грызть цель: { THE($target) }…
+limb-gnaw-finish = { CAPITALIZE(THE($user)) } отгрызает конечность: { THE($part) }!
+mouse-swarm-invalid = Эта мышь не присоединится к вашей стае.
+mouse-swarm-full = В вашей стае больше нет места!
+mouse-swarm-absorbed = { CAPITALIZE(THE($target)) } присоединяется к вашей стае!
+mouse-swarm-lost = Одна из мышей покидает вашу стаю!
+ent-ActionMouseSwarm = Пополнить стаю
+    .desc = Примите в свою стаю находящуюся рядом мышь.
+ent-SpaceshroomPlants = колония космогрибов
+ent-SpaceshroomSeeds = пакет спор космогриба

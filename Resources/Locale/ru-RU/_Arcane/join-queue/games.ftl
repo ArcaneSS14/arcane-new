@@ -20,3 +20,10 @@ queue-leaderboard-you = { $name } (вы)
 queue-leaderboard-time-seconds = { $seconds }с
 queue-leaderboard-time-minutes = { $minutes }м { $seconds }с
 queue-leaderboard-time-hours = { $hours }ч { $minutes }м
+
+queue-minigame-gyruss = Gyruss
+queue-minigame-gyruss-title = GYRUSS
+queue-minigame-gogo-shitcurity = GoGoShitcurity
+queue-minigame-gogo-shitcurity-title = GO GO SHITCURITY
+queue-minigame-space-invaders = Space Invaders
+queue-minigame-space-invaders-title = SPACE INVADERS
