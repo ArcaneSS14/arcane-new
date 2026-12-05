@@ -3,3 +3,5 @@
   parent: BasePlating
   name: tiles-brass-plating
   sprite: /Textures/_Arcane/Tiles/Misc/Clockwork/clockwork_floor.png
+  deconstructTools: [ Axing ]
+  deconstructTimeMultiplier: 5
