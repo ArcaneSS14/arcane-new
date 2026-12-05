@@ -20,14 +20,10 @@ public sealed partial class FlightSystem : SharedFlightSystem
     [SubscribeLocalEvent]
     private void OnToggleFlightVisuals(ToggleFlightVisualsEvent args)
     {
-        // Arcane-Edit-Start
-//        if (!TryGetEntity(args.Uid, out var uid)
-//            || !TryComp<FlightComponent>(uid, out var flight))
         if (!TryGetEntity(args.Uid, out var uid))
-        // Arcane-Edit-End
             return;
 
-        HandleFlightToggle(uid.Value, CompOrNull<FlightComponent>(uid), args.IsFlying, args.IsAnimated); // Arcane-Edit
+        HandleFlightToggle(uid.Value, CompOrNull<FlightComponent>(uid), args.IsFlying, args.IsAnimated);
     }
 
     [SubscribeLocalEvent]
@@ -35,20 +31,18 @@ public sealed partial class FlightSystem : SharedFlightSystem
         HandleFlightToggle(uid, component, args.IsFlying, component.IsAnimated);
 
     private void HandleFlightToggle(EntityUid uid,
-        FlightComponent? component, // Arcane-Edit
+        FlightComponent? component,
         bool isFlying,
         bool isAnimated)
     {
-        // Arcane-Start
         if (!isFlying)
         {
             RemComp<FlightVisualsComponent>(uid);
             return;
         }
-        // Arcane-End
 
         if (!TryComp<SpriteComponent>(uid, out var sprite)
-            || !isAnimated || component == null) // Arcane-Edit
+            || !isAnimated || component == null)
             return;
 
         int? targetLayer = null;
@@ -75,10 +69,6 @@ public sealed partial class FlightSystem : SharedFlightSystem
             };
             AddComp(uid, comp);
         }
-        // Arcane-Edit-Start
-//        if (!isFlying)
-//            RemComp<FlightVisualsComponent>(uid);
-        // Arcane-Edit-End
     }
 
     public int? GetAnimatedLayer(EntityUid uid, string targetLayer, SpriteComponent? sprite = null)

@@ -44,7 +44,7 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, LayeringState> _states = new();
     private readonly Dictionary<(string MarkingId, string RsiState), string> _markingKeys = new();
-    private static readonly ProtoId<SpeciesPrototype> HarpySpecies = "Harpy"; // Arcane
+    private static readonly ProtoId<SpeciesPrototype> HarpySpecies = "Harpy";
 
     private sealed class LayeringState
     {
@@ -268,7 +268,7 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
 
         var cloakAnchor = GetCloakAnchor(ent);
         var cloak = cloakAnchor != null ? GetSlotKeys(ent, "neck", ears, tail) : new List<object>();
-        var wings = GetWingKeys(ent, ears, tail, out var wingAnchor); // Arcane-Edit
+        var wings = GetWingKeys(ent, ears, tail, out var wingAnchor);
 
         var blocks = ExtractBlocks(ent, ears, tail, cloak, wings);
         var earLayers = blocks[0];
@@ -286,19 +286,12 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
             InsertBlock(ent, tailLayers, GetTailIndex(ent, state, view));
 
         if (blocks[3].Count > 0)
-            InsertBlock(ent, blocks[3], TryGetIndex(ent, wingAnchor, out var wingIndex) ? wingIndex : null); // Arcane-Edit
+            InsertBlock(ent, blocks[3], TryGetIndex(ent, wingAnchor, out var wingIndex) ? wingIndex : null);
     }
 
-    private List<object> GetWingKeys(Entity<VisualBodyComponent, SpriteComponent> ent, // Arcane-Edit
-        List<object> ears, List<object> tail, out string anchor) // Arcane-Edit
+    private List<object> GetWingKeys(Entity<VisualBodyComponent, SpriteComponent> ent,
+        List<object> ears, List<object> tail, out string anchor)
     {
-        // Arcane-Edit-Start
-//        // Trauma still constructs and colours both wing parts; only the front part changes order.
-//        if (!TryComp<HumanoidProfileComponent>(ent, out var profile) || profile.Species != "Moth" ||
-//            !TryGetIndex(ent, "back", out _))
-//            return new List<object>();
-//        var keys = new List<object> { HumanoidVisualLayers.Wings };
-//        AddMarkingLayerKeys(ent, HumanoidVisualLayers.Wings, keys);
         anchor = "back";
         if (!TryComp<HumanoidProfileComponent>(ent, out var profile))
             return new List<object>();
@@ -320,7 +313,6 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
 
         var keys = new List<object> { wingLayer };
         AddMarkingLayerKeys(ent, wingLayer, keys);
-        // Arcane-Edit-End
         return FilterExisting(ent, keys, ears, tail);
     }
 

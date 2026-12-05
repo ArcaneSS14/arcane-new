@@ -6,9 +6,7 @@
   defaultSkinTone: "#cdb369"
   dollPrototype: AppearanceDiona
   skinColoration: Hues
-  # Arcane-Start
-  averageWeight: 80
-  # Arcane-End
+  averageWeight: 80 # Arcane
   maleFirstNames: NamesDionaFirst
   femaleFirstNames: NamesDionaFirst
   lastNames: NamesDionaLast

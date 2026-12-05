@@ -35,10 +35,9 @@ public sealed partial class FlyingVisualizerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnShutdown(EntityUid uid, FlightVisualsComponent comp, ComponentShutdown args)
     {
-        AddShader(uid, null, comp.AnimateLayer, FindShaderLayer(uid, comp.Shader)); // Arcane-Edit
+        AddShader(uid, null, comp.AnimateLayer, FindShaderLayer(uid, comp.Shader));
     }
 
-    // Arcane-Start
     private int? FindShaderLayer(Entity<SpriteComponent?> entity, ShaderInstance shader)
     {
         if (!Resolve(entity, ref entity.Comp, false))
@@ -56,7 +55,6 @@ public sealed partial class FlyingVisualizerSystem : EntitySystem
 
         return null;
     }
-    // Arcane-End
 
     private void AddShader(Entity<SpriteComponent?> entity, ShaderInstance? shader, bool animateLayer, int? layer)
     {
