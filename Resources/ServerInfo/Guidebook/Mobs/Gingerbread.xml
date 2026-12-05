@@ -9,16 +9,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Gingerbread
+  # Пряничные человечки
 
   <Box>
     <GuideEntityEmbed Entity="MobGingerbread" Caption=""/>
   </Box>
 
-  Gingerbreads are a species of sentient confectionary. They have sugar for blood, and can be butchered for cookies. Being made of dough, they weigh half as much as species made of flesh.
+  Пряничные человечки — разумная выпечка. Вместо крови у них сахар, а при разделке из них получается печенье. Тело из теста весит вдвое меньше тела из плоти.
 
-  ## Damage stats
+  ## Урон и сопротивления
 
-  Gingerbreads take 3x less fire damage than Humans, do not take Asphyxiation (though they still breathe and are uncomfortable without oxygen), Bloodloss (though again, are uncomfortable without sugar) and Cold damage (though are slowed down by cold), but take 1.5x more Blunt damage and take a lot of Heat damage from being exposed to water externally.
+  Они получают втрое меньше урона от огня, чем люди, и не получают урон от удушья, кровопотери и холода. При этом они всё ещё дышат и плохо переносят нехватку кислорода или сахара, а холод их замедляет. Ударный урон по ним в полтора раза выше, а попадание воды на тело наносит большой урон жаром.
 
 </Document>
