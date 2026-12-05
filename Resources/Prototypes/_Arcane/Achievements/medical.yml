@@ -49,7 +49,7 @@
     onAttempt: true
     targetRequirements:
     - !type:SpeciesCondition
-      species: IPC
+      species: [IPC]
 
 - type: achievement
   id: ILiveAgain

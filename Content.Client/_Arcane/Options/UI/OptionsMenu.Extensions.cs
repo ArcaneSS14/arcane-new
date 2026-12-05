@@ -11,4 +11,9 @@ public sealed partial class OptionsMenu
     /// Reloads values in attached options tabs alongside the standard tabs.
     /// </summary>
     public event Action? ReloadExtensions;
+
+    /// <summary>
+    /// Raised when extension tabs need to update their text for the current language.
+    /// </summary>
+    public event Action? ReloadExtensionLocalization;
 }

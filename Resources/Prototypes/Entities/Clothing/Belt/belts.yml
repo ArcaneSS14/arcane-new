@@ -158,6 +158,10 @@
     size: Ginormous
     shape:
     - 0,0,4,1
+  # Arcane-Start
+  - type: BagRustle
+    animateCarriedInsertion: true
+  # Arcane-End
 
 - type: entity
   parent: [ClothingBeltHolster, BaseSyndicateContraband] # Goob - inherit from regular holster

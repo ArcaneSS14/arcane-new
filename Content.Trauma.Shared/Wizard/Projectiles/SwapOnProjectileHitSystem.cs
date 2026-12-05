@@ -34,7 +34,7 @@ public sealed partial class SwapOnProjectileHitSystem : EntitySystem
             comp.Sound,
             comp.Effect);
 
-        if (swapped && comp.DeleteProjectileOnSwap) // Arcane-Edit
-            PredictedDel(uid);
+        if (swapped && comp.DeleteProjectileOnSwap) // Arcane-Edit: delete only after a successful swap
+            Del(uid);
     }
 }

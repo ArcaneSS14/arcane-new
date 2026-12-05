@@ -41,6 +41,7 @@
     - NailgunStatic
     - NailsStatic
     - ReactorPartsBasic
+    - EngineeringExplosivesStatic
     # Arcane-Edit: the dynamicPacks list is merged into the one above
     - ConstructionBagOfHolding
     - AdvancedTools
@@ -133,6 +134,7 @@
   - type: EmagLatheRecipes
     emagStaticPacks:
     - SalvageExplosivesStatic # Seismic charges - they're pretty cheap in salvage vendor anyway so why not
+    - SecurityPreciseDemolitionStatic
     emagDynamicPacks:
     - SecurityExplosives
   - type: MaterialStorage
@@ -182,6 +184,7 @@
     - PowerCellsStatic
     - ElectronicsStatic
     - SurgeryStatic
+    - ScienceStatic
     - ScienceBoardsStatic
     - ScienceExplosives
     - GrenadeTriggersStatic
@@ -222,6 +225,8 @@
     - Translators
     - TranslatorImplanters
   - type: EmagLatheRecipes
+    emagStaticPacks:
+    - SecurityPreciseDemolitionStatic
     emagDynamicPacks:
     - MechBoardsSecurity
     - MechBoardsCargo

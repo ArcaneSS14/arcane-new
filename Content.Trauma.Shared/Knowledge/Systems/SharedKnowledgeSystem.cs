@@ -495,7 +495,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         }
         // Arcane-Edit-End
 
-        PredictedQueueDel(unit);
+        QueueDel(unit);
 
         return target;
     }
@@ -601,7 +601,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         {
             foreach (var entity in container.ContainedEntities)
             {
-                PredictedQueueDel(entity);
+                QueueDel(entity);
             }
         }
     }

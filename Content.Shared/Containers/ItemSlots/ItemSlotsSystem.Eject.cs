@@ -43,6 +43,8 @@ public sealed partial class ItemSlotsSystem
         if (slot.ContainerSlot == null || !_containers.Remove(item, slot.ContainerSlot))
             return false;
 
+        _slotVisualStorage.NotifyItemSlotRemoval(uid, item, user); // Arcane
+
         if (user != null)
         {
             _adminLogger.Add(LogType.Action,
@@ -114,17 +116,20 @@ public sealed partial class ItemSlotsSystem
     /// </summary>
     /// <returns>True if the item was ejected, even if it could not be placed in a hand.</returns>
     public bool TryEjectToHands(EntityUid uid, ItemSlot slot, EntityUid? user, bool excludeUserAudio = false,
-        bool doAfter = true) // Trauma
+        bool doAfter = true, bool animateUser = false) // Arcane-Edit: delayed ejection > optional feedback for server-only callers
     {
         // <Trauma>
         if (doAfter && slot.EjectDelay != null)
-            return TryStartEjectDoAfter(slot, uid, user);
+            return TryStartEjectDoAfter(slot, uid, user, animateUser); // Arcane-Edit: delayed ejection > preserve actor feedback
         // </Trauma>
         if (!TryEject(uid, slot, user, out var item, excludeUserAudio, doAfter: false))
             return false;
 
         if (user != null)
-            _handsSystem.PickupOrDrop(user.Value, item.Value);
+            // Arcane-Edit-Start: server-confirmed feedback must not also play at predicted DoAfter completion.
+            _handsSystem.PickupOrDrop(user.Value, item.Value, animateUser: animateUser,
+                animate: !animateUser || _slotVisualNet.IsServer, visualSource: uid);
+            // Arcane-Edit-End
 
         return true;
     }

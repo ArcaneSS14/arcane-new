@@ -5,7 +5,7 @@ meta:
   forkId: arcane
   forkVersion: 045e1f70c57558b76595316d8f399599f85bc753
   time: 11/08/2026 09:46:42
-  entityCount: 2158
+  entityCount: 2157
 maps: []
 grids:
 - 1
@@ -4912,14 +4912,6 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 17.5,-4.5
-- proto: DormNotifierMarker
-  entities:
-  - uid: 697
-    components:
-    - type: Transform
-      parent: 1
-      rot: 3.141592653589793 rad
-      pos: 0.5,0.5
 - proto: DrinkFitnessShakerBlack
   entities:
   - uid: 698

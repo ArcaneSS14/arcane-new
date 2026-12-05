@@ -19,6 +19,23 @@ public sealed partial class AnimationsTab : Control
         RefreshProfileSelection();
     }
 
+    public void ReloadLocalization()
+    {
+        MotionPageDescription.Text = Loc.GetString("ui-motion-page-description");
+        MotionProfile.Title = Loc.GetString("ui-motion-profile");
+        foreach (var preset in Enum.GetValues<MotionPreset>())
+        {
+            var key = "ui-motion-profile-" + preset.ToString().ToLowerInvariant();
+            MotionProfile.Button.SetItemText(MotionProfile.Button.GetIdx((int) preset), Loc.GetString(key));
+        }
+
+        foreach (var refresh in _motionLocalization)
+            refresh();
+
+        Control.ReloadLocalization();
+        RefreshProfileSelection();
+    }
+
     public void ReloadValues()
     {
         _profileReady = false;

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Hands; // Arcane
 using Content.Shared.Interaction;
 using Content.Shared.Random.Helpers;
 using Content.Shared.Storage;
@@ -69,11 +70,17 @@ public sealed partial class PlaceableSurfaceSystem : EntitySystem
         if (HasComp<DumpableComponent>(args.Used))
             return;
 
+        var initial = Transform(args.User).Coordinates; // Arcane
         if (!_handsSystem.TryDrop(args.User, args.Used))
             return;
 
         _transformSystem.SetCoordinates(args.Used,
             surface.PlaceCentered ? Transform(uid).Coordinates.Offset(surface.PositionOffset) : args.ClickLocation);
+
+        // Arcane-Start
+        var placedEvent = new DeliberateItemPlacementEvent(args.User, initial);
+        RaiseLocalEvent(args.Used, ref placedEvent);
+        // Arcane-End
 
         args.Handled = true;
     }

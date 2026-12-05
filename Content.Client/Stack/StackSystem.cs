@@ -40,29 +40,48 @@ namespace Content.Client.Stack
             if (!_appearanceSystem.TryGetData<bool>(uid, StackVisuals.Hide, out var hidden, args.Component))
                 hidden = false;
 
+            ApplyStackAppearance(ent, uid, args.Sprite, actual, maxCount, hidden); // Arcane-Edit: inline sprite update > shared stack visualizer
+        }
+
+        // Arcane-Start
+        /// <summary>
+        /// Draws a transferred amount on a temporary sprite without changing the real stack.
+        /// </summary>
+        public void ApplyPickupAppearance(Entity<StackComponent> source, EntityUid clone, SpriteComponent sprite, int count)
+        {
+            if (source.Comp.LayerStates.Count == 0)
+                return;
+
+            ApplyStackAppearance(source, clone, sprite, count, GetMaxCount(source.Comp), false);
+        }
+
+        private void ApplyStackAppearance(Entity<StackComponent> source, EntityUid target, SpriteComponent sprite, int actual, int maxCount, bool hidden)
+        {
+            var comp = source.Comp;
             if (comp.LayerFunction != StackLayerFunction.None)
-                ApplyLayerFunction((uid, comp), ref actual, ref maxCount);
+                ApplyLayerFunction(source, ref actual, ref maxCount);
 
             if (comp.IsComposite)
             {
-                _counterSystem.ProcessCompositeSprite(uid,
+                _counterSystem.ProcessCompositeSprite(target,
                                                     actual,
                                                     maxCount,
                                                     comp.LayerStates,
                                                     hidden,
-                                                    sprite: args.Sprite);
+                                                    sprite: sprite);
             }
             else
             {
-                _counterSystem.ProcessOpaqueSprite(uid,
+                _counterSystem.ProcessOpaqueSprite(target,
                                                 comp.BaseLayer,
                                                 actual,
                                                 maxCount,
                                                 comp.LayerStates,
                                                 hidden,
-                                                sprite: args.Sprite);
+                                                sprite: sprite);
             }
         }
+        // Arcane-End
 
         /// <summary>
         /// Adjusts the actual and maxCount to change how stack amounts are displayed.

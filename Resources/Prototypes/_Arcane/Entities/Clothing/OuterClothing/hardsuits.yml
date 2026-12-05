@@ -9,8 +9,7 @@
   - type: Clothing
     sprite: _Arcane/Clothing/OuterClothing/Hardsuits/elite_inteq_hardsuit.rsi
   - type: ToggleableClothing
-    clothingPrototypes: #goobstation change
-      head: ClothingHeadHelmetHardsuitInteQElite
+    clothingPrototype: ClothingHeadHelmetHardsuitInteQElite
 
 - type: entity
   parent: [ BaseMajorContraband, ClothingOuterHardsuitSyndie ]
@@ -23,8 +22,7 @@
   - type: Clothing
     sprite: _Arcane/Clothing/OuterClothing/Hardsuits/inteq_hardsuit.rsi
   - type: ToggleableClothing
-    clothingPrototypes: #goobstation change
-      head: ClothingHeadHelmetHardsuitInteQ
+    clothingPrototype: ClothingHeadHelmetHardsuitInteQ
 
 - type: entity
   parent: [ BaseMajorContraband, ClothingOuterHardsuitSyndie ]
@@ -37,8 +35,7 @@
   - type: Clothing
     sprite: _Arcane/Clothing/OuterClothing/Hardsuits/inteq_syn_hardsuit.rsi
   - type: ToggleableClothing
-    clothingPrototypes: #goobstation change
-      head: ClothingHeadHelmetHardsuitSyndicateInteQ
+    clothingPrototype: ClothingHeadHelmetHardsuitSyndicateInteQ
 
 - type: entity
   parent: ClothingOuterHardsuitSecurity
@@ -51,8 +48,7 @@
   - type: Clothing
     sprite: _Arcane/Clothing/OuterClothing/Hardsuits/OTA_alliance_hardsuit.rsi
   - type: ToggleableClothing
-    clothingPrototypes: #goobstation change
-      head: ClothingHeadHelmetHardsuitOTAAlliance
+    clothingPrototype: ClothingHeadHelmetHardsuitOTAAlliance
 
 - type: entity
   parent: ClothingOuterHardsuitCBURN
@@ -65,8 +61,7 @@
   - type: Clothing
     sprite: _Arcane/Clothing/OuterClothing/Hardsuits/cburn_leader.rsi
   - type: ToggleableClothing
-    clothingPrototypes:
-      head: ClothingHeadHelmetCBURNLeader
+    clothingPrototype: ClothingHeadHelmetCBURNLeader
 
 - type: entity
   parent: ClothingOuterHardsuitDeathsquad
