@@ -24,7 +24,7 @@ entity-effect-guidebook-force-equip-clothing =
     { $chance ->
         [1] принудительно надевает
        *[other] принудительно надеть
-    } { A($name) } на цель, в слот «{ $slot }»
+    } { $item } на цель, в слот «{ $slot }»
 entity-effect-guidebook-part-add-slot =
     { $chance ->
         [1] добавляет

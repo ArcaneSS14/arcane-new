@@ -37,13 +37,17 @@ public sealed class ProfileVisitorPortTest : GameTest
         var preferences = preferencesManager.GetPreferences(user);
         var slot = preferences.SelectedCharacterIndex;
         var previousProfile = preferences.Characters[slot];
+        async Task SetProfileAsync(Func<HumanoidCharacterProfile> createProfile)
+        {
+            // WaitPost accepts Action. Start the update on the server thread, then await it on the test thread.
+            Task? update = null;
+            await Server.WaitPost(() => { update = preferencesManager.SetProfile(user, slot, createProfile()); });
+            await update!;
+        }
         // Arcane-End
         try
         {
-            // Arcane-Start: both the native job and the visitor use the same human profile.
-            await Server.WaitPost(() => preferencesManager.SetProfile(user, slot,
-                HumanoidCharacterProfile.DefaultWithSpecies("Human")).GetAwaiter().GetResult());
-            // Arcane-End
+            await SetProfileAsync(() => HumanoidCharacterProfile.DefaultWithSpecies("Human")); // Arcane
             await Server.WaitAssertion(() =>
             {
                 var profile = Server.System<ServerGameTicker>().GetPlayerProfile(ServerSession);
@@ -77,7 +81,7 @@ public sealed class ProfileVisitorPortTest : GameTest
         finally
         {
             await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession, previous));
-            await Server.WaitPost(() => preferencesManager.SetProfile(user, slot, previousProfile).GetAwaiter().GetResult()); // Arcane
+            await SetProfileAsync(() => previousProfile); // Arcane
         }
     }
 

@@ -5,7 +5,7 @@ sensor-monitoring-value-display =
         [PowerW] { POWERWATTS($value) }
         [EnergyJ] { POWERJOULES($value) }
         [TemperatureK] { TOSTRING($value, "N3") } K
-        [Ratio] { NATURALPERCENT($value) }
+        [Ratio] { NATURALPERCENT($value, 1) }
         [Moles] { TOSTRING($value, "N3") } моль
        *[Other] { $value }
     }

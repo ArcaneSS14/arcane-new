@@ -4,5 +4,5 @@ workable-metal-examine =
         [true] Металл достаточно горячий, чтобы придать ему форму ударами
        *[false] Металл нужно ещё нагреть, прежде чем начать ковку
     }.
-workable-metal-overheat-popup = { THE($name) }: от перегрева материал стал хрупким!
-metal-melted-popup = { THE($name) } плавится и превращается в шлак!
+workable-metal-overheat-popup = { $name }: от перегрева материал стал хрупким!
+metal-melted-popup = { $name } плавится и превращается в шлак!

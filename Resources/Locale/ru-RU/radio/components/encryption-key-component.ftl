@@ -5,3 +5,5 @@ encryption-keys-no-keys = В этом устройстве нет ключей �
 encryption-keys-are-locked = Ячейка ключей шифрования заблокирована.
 encryption-keys-panel-locked = Сначала откройте техническую панель.
 examine-encryption-channels-prefix = Доступные частоты:
+examine-encryption-channel = [radiochannel="{$channelId}"]{$key} для {$id} ({$freq}) {$deviceType}[/radiochannel]
+examine-encryption-default-channel = Канал по умолчанию: [radiochannel="{$channelId}"]{$channel}[/radiochannel].

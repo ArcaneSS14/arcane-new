@@ -1,8 +1,11 @@
+using System.Globalization; // Arcane
+
 namespace Content.Server.Silicons.Laws;
 
 public sealed partial class IonLawLocalizationSystem : EntitySystem
 {
     [Dependency] private IonLawSystem _ionLaw = default!;
+    [Dependency] private ILocalizationManager _loc = default!; // Arcane
 
     public override void Initialize()
     {
@@ -16,6 +19,19 @@ public sealed partial class IonLawLocalizationSystem : EntitySystem
             return;
         }
 
+        // Arcane-Start: register the functions in the active bundle and both supported locale bundles.
+        RegisterFunctions(culture);
+        foreach (var name in new[] { "en-US", "ru-RU" })
+        {
+            var otherCulture = CultureInfo.GetCultureInfo(name);
+            if (!otherCulture.Equals(culture) && _loc.HasCulture(otherCulture))
+                RegisterFunctions(otherCulture);
+        }
+    }
+
+    private void RegisterFunctions(CultureInfo culture)
+    {
+        // Arcane-End
         Loc.AddFunction(culture, "ION-NUMBER-BASE", _ => GetIonLawValue("ION-NUMBER-BASE"));
         Loc.AddFunction(culture, "ION-NUMBER-MOD", _ => GetIonLawValue("ION-NUMBER-MOD"));
         Loc.AddFunction(culture, "ION-ADJECTIVE", _ => GetIonLawValue("ION-ADJECTIVE"));

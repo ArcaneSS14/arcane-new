@@ -7,4 +7,10 @@ limited-charges-recharging =
     }
 limited-charges-no-charges = Не осталось зарядов!
 
-limited-charges-charges-remaining = Осталось зарядов: [color=fuchsia]{ $charges }[/color].
+limited-charges-charges-remaining =
+    { $charges ->
+        [one] Остался [color=fuchsia]{ $charges }[/color] заряд.
+        [few] Осталось [color=fuchsia]{ $charges }[/color] заряда.
+        [many] Осталось [color=fuchsia]{ $charges }[/color] зарядов.
+       *[other] Осталось [color=fuchsia]{ $charges }[/color] заряда.
+    }

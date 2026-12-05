@@ -1,7 +1,7 @@
 counter-attack-verb = Контратаковать
 counter-attack-fail-npc-message = Цель слишком непредсказуема для контратаки!
 counter-attack-self-message = Вы готовитесь контратаковать персонажа { $target }...
-counter-attack-others-message = { $user } расширяет { POSS-ADJ($user) } стойку, { POSS-ADJ($user) } рука замирает над предметом «{ THE($sheath) }».
+counter-attack-others-message = { $user } расширяет { POSS-ADJ($user) } стойку, { POSS-ADJ($user) } рука замирает над предметом «{ $sheath }».
 alerts-counter-attacking-name = Контратака
 alerts-counter-attacking-desc = Вы готовы контратаковать...
 alerts-counter-attacking-blocked-name = Контратака недоступна

@@ -2,10 +2,11 @@ entity-effect-guidebook-delete-entity = {$chance ->
     [1] deletes
     *[other] delete
 } the target
+# Arcane-Edit: A($name) > INDEFINITE($item) followed by the supplied $item.
 entity-effect-guidebook-force-equip-clothing = force {$chance ->
     [1] equips
     *[other] equip
-} {A($name)} to the target's {$slot}
+} {INDEFINITE($item)} {$item} to the target's {$slot}
 
 entity-effect-guidebook-part-add-slot = {$chance ->
     [1] adds

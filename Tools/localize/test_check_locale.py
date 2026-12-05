@@ -1,0 +1,164 @@
+"""Regression tests for the locale validator's command-line entry point."""
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+VALIDATOR = Path(__file__).with_name("check_locale.py")
+
+
+class CheckLocaleTest(unittest.TestCase):
+    def check_locale(self, en, ru, *, en_file="sample.ftl", ru_file="sample.ftl",
+                     engine=None, require_complete=True):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            base = root / "Resources" / "Locale"
+            for locale, name, text in (("en-US", en_file, en), ("ru-RU", ru_file, ru)):
+                path = base / locale / name
+                path.parent.mkdir(parents=True)
+                path.write_text(text, encoding="utf-8")
+            cmd = [sys.executable, str(VALIDATOR), "--root", str(root)]
+            if engine is not None:
+                engine_root = root / "engine"
+                engine_root.mkdir()
+                (engine_root / "command.ftl").write_text(engine, encoding="utf-8")
+                cmd += ["--engine-root", str(engine_root)]
+            if require_complete:
+                cmd.append("--require-complete")
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            return result.returncode, result.stdout + result.stderr
+
+    def test_plural_extensions_and_removing_the(self):
+        en = """notice = { $count ->
+    [one] { THE($target) } counted once
+   *[other] { THE($target) } counted { $count } times
+    }"""
+        ru = """notice = { $count ->
+    [one] { $target } учтён { $count } раз
+    [few] { $target } учтён { $count } раза
+    [many] { $target } учтён { $count } раз
+   *[other] { $target } учтён { $count } раза
+    }"""
+        status, output = self.check_locale(en, ru)
+        self.assertEqual(status, 0, output)
+
+    def test_lost_selector_is_not_hidden_by_unchanged_variables(self):
+        en = """notice = { $count ->
+    [one] one item
+   *[other] { $count } items
+    }"""
+        status, output = self.check_locale(en, "notice = Предметы: { $count }")
+        self.assertNotEqual(status, 0)
+        self.assertIn("missing selector $count", output)
+
+    def test_moved_nested_selector(self):
+        en = """notice = { $enabled ->
+    [true] { $level ->
+        [basic] Basic
+       *[other] Advanced
+        }
+   *[false] Disabled
+    }"""
+        ru = """notice = { $enabled ->
+    [true] Включено
+   *[false] { $level ->
+        [basic] Базовый
+       *[other] Дополнительный
+        }
+    }"""
+        status, output = self.check_locale(en, ru)
+        self.assertNotEqual(status, 0)
+        self.assertIn("$enabled[true] / missing selector $level", output)
+
+    def test_explicit_numeric_variant_and_default_are_canonical(self):
+        en = """notice = { $count ->
+    [0] None
+    [one] One
+   *[other] { $count } left
+    }"""
+        ru = """notice = { $count ->
+    [one] Один
+   *[few] Осталось { $count }
+    [other] Осталось { $count }
+    }"""
+        status, output = self.check_locale(en, ru)
+        self.assertNotEqual(status, 0)
+        self.assertIn("missing ['0.0']", output)
+        self.assertIn("default EN=other, RU=few", output)
+
+    def test_file_placement_and_engine_prefix(self):
+        status, output = self.check_locale("notice = Hello", "notice = Привет",
+                                           en_file="moved/sample.ftl")
+        self.assertNotEqual(status, 0)
+        self.assertIn("EN=moved/sample.ftl, RU=sample.ftl", output)
+        status, output = self.check_locale("", "command = Команда", ru_file="_Engine/command.ftl",
+                                           engine="command = Command")
+        self.assertEqual(status, 0, output)
+
+    def test_strict_check_detects_missing_engine_catalog(self):
+        status, output = self.check_locale("notice = Hello", "notice = Привет",
+                                           engine="command = Command")
+        self.assertNotEqual(status, 0)
+        self.assertIn("Engine coverage: 0/1", output)
+
+    def test_named_arguments_can_reorder_but_not_rename(self):
+        en = 'notice = { LOC("inner", name: $subject, amount: 2) }'
+        ru = 'notice = { LOC("inner", amount: 2, name: $subject) }'
+        status, output = self.check_locale(en, ru)
+        self.assertEqual(status, 0, output)
+        status, output = self.check_locale(en, ru.replace("amount:", "quantity:"))
+        self.assertNotEqual(status, 0)
+        self.assertIn("Function mismatches: 1", output)
+
+    def test_function_argument_order_and_arity(self):
+        en = "item = { NATURALPERCENT($value, 1) }"
+        status, output = self.check_locale(en, "item = { NATURALPERCENT(1, $value) }")
+        self.assertNotEqual(status, 0)
+        self.assertIn("Function mismatches: 1", output)
+        status, output = self.check_locale(en, "item = { NATURALPERCENT($value) }")
+        self.assertNotEqual(status, 0)
+        self.assertIn("expected 2 positional argument(s)", output)
+
+    def test_function_calls_cannot_switch_branches(self):
+        en = """item = { $ratio ->
+    [true] { NATURALPERCENT($value, 1) }
+   *[false] { NATURALFIXED($value, 1) }
+    }"""
+        ru = """item = { $ratio ->
+    [true] { NATURALFIXED($value, 1) }
+   *[false] { NATURALPERCENT($value, 1) }
+    }"""
+        status, output = self.check_locale(en, ru)
+        self.assertNotEqual(status, 0)
+        self.assertIn("$ratio[true]: function calls differ", output)
+        self.assertIn("$ratio[false]: function calls differ", output)
+
+    def test_unknown_function_even_if_both_locales_use_it(self):
+        message = "item = { ION-SUBJET($value) }"
+        status, output = self.check_locale(message, message)
+        self.assertNotEqual(status, 0)
+        self.assertIn("unknown Fluent function ION-SUBJET($value)", output)
+
+    def test_the_not_permitted_in_russian(self):
+        status, output = self.check_locale("item = { THE($target) }",
+                                           "item = { CAPITALIZE(THE($target)) }")
+        self.assertNotEqual(status, 0)
+        self.assertIn("English-only grammar function THE($target)", output)
+
+    def test_incomplete_coverage_and_english_comment_tolerance(self):
+        en = "#Legacy comment\na = Hello\nb = World"
+        status, output = self.check_locale(en, "a = Привет", require_complete=False)
+        self.assertEqual(status, 0, output)
+        self.assertIn("missing: 1", output)
+        status, output = self.check_locale(en, "a = Привет")
+        self.assertNotEqual(status, 0)
+        status, output = self.check_locale("not-a-comment\na = Hello", "a = Привет")
+        self.assertNotEqual(status, 0)
+        self.assertIn("syntax diagnostics in the English source", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

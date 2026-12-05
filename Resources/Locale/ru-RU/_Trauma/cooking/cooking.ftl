@@ -1,5 +1,5 @@
 burned-name-text = { $name } (горелое)
-burned-popup-text = { THE($name) }: сгорело дотла!
+burned-popup-text = { $name }: сгорело дотла!
 heated-name-text = { $name }
-ingot-heated-popup-text = { THE($name) }: достаточно нагрето для ковки.
-ingot-cooled-popup-text = { THE($name) }: слишком остыло для ковки.
+ingot-heated-popup-text = { $name }: достаточно нагрето для ковки.
+ingot-cooled-popup-text = { $name }: слишком остыло для ковки.

@@ -3,14 +3,16 @@ genpop-prisoner-id-popup-not-served = Наказание ещё не отбыт�
 genpop-prisoner-id-examine-wait =
     Вы отбыли { $minutes } { $minutes ->
         [1] минуту
+        [one] минуту
         [few] минуты
        *[other] минут
     } { $seconds } { $seconds ->
         [1] секунду
+        [one] секунду
         [few] секунды
        *[other] секунд
     } из { $sentence } { $sentence ->
-        [1] минуты
+        [one] минуты
        *[other] минут
     } вашего приговора за "{ $crime }".
 genpop-prisoner-id-examine-wait-perm = Вы отбываете бессрочное наказание за "{ $crime }".

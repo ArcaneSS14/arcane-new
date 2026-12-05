@@ -23,13 +23,13 @@ guidebook-reagent-recipes-mix-info =
     { $minTemp ->
         [0]
             { $hasMax ->
-                [true] { CAPITALIZE($verb) } ниже { $maxTemp }K
+                [true] { CAPITALIZE($verb) } ниже { NATURALFIXED($maxTemp, 2) } К
                *[false] { CAPITALIZE($verb) }
             }
        *[other]
             { CAPITALIZE($verb) } { $hasMax ->
-                [true] между { $minTemp }K и { $maxTemp }K
-               *[false] выше { $minTemp }K
+                [true] между { NATURALFIXED($minTemp, 2) } К и { NATURALFIXED($maxTemp, 2) } К
+               *[false] выше { NATURALFIXED($minTemp, 2) } К
             }
     }
 

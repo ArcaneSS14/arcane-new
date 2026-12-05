@@ -27,4 +27,17 @@ lobby-state-playtime-comment-concerning = Сегодня вы наиграли {
 lobby-state-playtime-comment-grasstouchless = { $hours } часов. Подумайте о выходе из игры, чтобы заняться своими делами.
 lobby-state-playtime-comment-selfdestructive = { $hours } часов. Серьёзно?
 
-lobby-state-player-status-round-time = Раунд длится { $hours } ч { $minutes } мин.
+lobby-state-player-status-round-time =
+    Раунд длится { $hours } { $hours ->
+        [1] час
+        [one] час
+        [few] часа
+        [many] часов
+       *[other] часа
+    } { $minutes } { $minutes ->
+        [1] минуту
+        [one] минуту
+        [few] минуты
+        [many] минут
+       *[other] минуты
+    }.

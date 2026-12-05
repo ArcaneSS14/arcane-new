@@ -27,16 +27,9 @@ namespace Content.Shared.Localizations
         {
             var culture = new CultureInfo(Culture);
 
-            // Arcane-Edit-Start: initialize Russian and load the English fallback.
-            var cultureEn = new CultureInfo("en-US");
-            if (!_loc.HasCulture(cultureEn))
-                _loc.LoadCulture(cultureEn);
-
-            _loc.SetCulture(culture);
-            _loc.SetFallbackCulture(cultureEn);
-
+            _loc.SetCulture(culture); // Arcane-Edit: LoadCulture(culture) > SetCulture(culture)
+            // Arcane-Edit-Start: share the active bundle's registrations with the English fallback.
             RegisterContentFunctions(culture);
-            RegisterContentFunctions(cultureEn);
             // Arcane-Edit-End
 
 
@@ -45,6 +38,19 @@ namespace Content.Shared.Localizations
              * localization you should NOT modify these, instead add new functions specific to your language/culture.
              * This ensures the english translations continue to work as expected when fallbacks are needed.
              */
+            var cultureEn = new CultureInfo("en-US");
+
+            // Arcane-Start: load and register the English fallback when another locale is active.
+            if (!cultureEn.Equals(culture))
+            {
+                if (!_loc.HasCulture(cultureEn))
+                    _loc.LoadCulture(cultureEn);
+
+                _loc.SetFallbackCulture(cultureEn);
+                RegisterContentFunctions(cultureEn);
+            }
+            // Arcane-End
+
             _loc.AddFunction(cultureEn, "MAKEPLURAL", FormatMakePlural);
             _loc.AddFunction(cultureEn, "MANY", FormatMany);
         }
@@ -80,20 +86,20 @@ namespace Content.Shared.Localizations
             }
         }
 
-        private ILocValue FormatNaturalPercent(CultureInfo culture, LocArgs args) // Arcane-Edit: use the calling bundle culture
+        private ILocValue FormatNaturalPercent(CultureInfo culture, LocArgs args) // Arcane-Edit: (LocArgs args) > (CultureInfo culture, LocArgs args)
         {
             var number = ((LocValueNumber) args.Args[0]).Value * 100;
             var maxDecimals = (int)Math.Floor(((LocValueNumber) args.Args[1]).Value);
-            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(culture).Clone(); // Arcane-Edit: format with the calling bundle culture
+            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(culture).Clone(); // Arcane-Edit: GetInstance(CultureInfo.GetCultureInfo(Culture)) > GetInstance(culture)
             formatter.NumberDecimalDigits = maxDecimals;
             return new LocValueString(string.Format(formatter, "{0:N}", number).TrimEnd('0').TrimEnd(char.Parse(formatter.NumberDecimalSeparator)) + "%");
         }
 
-        private ILocValue FormatNaturalFixed(CultureInfo culture, LocArgs args) // Arcane-Edit: use the calling bundle culture
+        private ILocValue FormatNaturalFixed(CultureInfo culture, LocArgs args) // Arcane-Edit: (LocArgs args) > (CultureInfo culture, LocArgs args)
         {
             var number = ((LocValueNumber) args.Args[0]).Value;
             var maxDecimals = (int)Math.Floor(((LocValueNumber) args.Args[1]).Value);
-            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(culture).Clone(); // Arcane-Edit: format with the calling bundle culture
+            var formatter = (NumberFormatInfo)NumberFormatInfo.GetInstance(culture).Clone(); // Arcane-Edit: GetInstance(CultureInfo.GetCultureInfo(Culture)) > GetInstance(culture)
             formatter.NumberDecimalDigits = maxDecimals;
             return new LocValueString(string.Format(formatter, "{0:N}", number).TrimEnd('0').TrimEnd(char.Parse(formatter.NumberDecimalSeparator)));
         }
@@ -123,7 +129,7 @@ namespace Content.Shared.Localizations
 
         // TODO: allow fluent to take in lists of strings so this can be a format function like it should be.
         /// <summary>
-        /// Formats a list as per english grammar rules.
+        /// Formats a list using the active locale's conjunction. <!-- Arcane-Edit: English grammar > active locale conjunction -->
         /// </summary>
         public static string FormatList(List<string> list)
         {
@@ -131,13 +137,17 @@ namespace Content.Shared.Localizations
             {
                 <= 0 => string.Empty,
                 1 => list[0],
-                2 => $"{list[0]} and {list[1]}",
-                _ => $"{string.Join(", ", list.GetRange(0, list.Count - 1))}, and {list[^1]}"
+                // Arcane-Edit-Start: let the locale control the conjunction and punctuation.
+                2 => Loc.GetString("zzzz-fmt-list-and-pair", ("first", list[0]), ("last", list[1])),
+                _ => Loc.GetString("zzzz-fmt-list-and-end",
+                    ("head", string.Join(Loc.GetString("zzzz-fmt-list-separator"), list.GetRange(0, list.Count - 1))),
+                    ("last", list[^1]))
+                // Arcane-Edit-End
             };
         }
 
         /// <summary>
-        /// Formats a list as per english grammar rules, but uses or instead of and.
+        /// Formats a list of alternatives according to the active locale. <!-- Arcane-Edit: English grammar > active locale alternatives -->
         /// </summary>
         public static string FormatListToOr(List<string> list)
         {
@@ -145,8 +155,12 @@ namespace Content.Shared.Localizations
             {
                 <= 0 => string.Empty,
                 1 => list[0],
-                2 => $"{list[0]} or {list[1]}",
-                _ => $"{string.Join(", ", list.GetRange(0, list.Count - 1))}, or {list[^1]}"
+                // Arcane-Edit-Start: let the locale control the conjunction and punctuation.
+                2 => Loc.GetString("zzzz-fmt-list-or-pair", ("first", list[0]), ("last", list[1])),
+                _ => Loc.GetString("zzzz-fmt-list-or-end",
+                    ("head", string.Join(Loc.GetString("zzzz-fmt-list-separator"), list.GetRange(0, list.Count - 1))),
+                    ("last", list[^1]))
+                // Arcane-Edit-End
             };
         }
 
