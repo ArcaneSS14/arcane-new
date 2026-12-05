@@ -1,12 +1,9 @@
 - type: department
   id: Command
   roles:
-  - !Remove CommandMaid
-  - CommandMaid
   - Adjutant
 
 - type: department
   id: Civilian
   roles:
-  - !Remove CommandMaid
   - !Remove Lawyer # in the Legal department
