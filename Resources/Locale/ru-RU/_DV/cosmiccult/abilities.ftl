@@ -17,3 +17,17 @@ cosmicability-monument-spawn-error-grid = Недопустимое место! �
 cosmicability-monument-spawn-error-station = Недопустимое место! Монумент может быть призван только на станции.
 cosmicability-monument-spawn-error-intersection = Слишком тесно! Для призыва Монумента требуется свободная область 3x1.
 cosmicability-monument-spawn-error-space = Слишком близко к космосу! Монумент должен находиться как минимум в { $DISTANCE } м. отсюда.
+
+cosmicability-hibernate-confirm = Нажмите ещё раз, чтобы активировать «Спящую оболочку».
+cosmicability-chantry-spawn-error-grid = Неподходящее место! Пустотную часовню можно призвать только на устойчивой поверхности.
+cosmicability-chantry-spawn-error-station = Неподходящее место! Пустотную часовню можно призвать только на станции.
+cosmicability-chantry-active = Нельзя начать новый ритуал в часовне, пока идёт другой!
+cosmicability-ingress-not-empowered-door = Чтобы открыть заблокированный шлюз, нужно усилиться!
+cosmicability-transmute-not-empowered = Чтобы преобразовать это, нужно усилиться.
+cosmicability-transmute-not-transmutable = Этот предмет нельзя преобразовать.
+cosmicability-transmute-type-mismatch = Улучшите способность трансмутации, чтобы преобразовать этот предмет.
+cosmicability-transmute-no-item = Возьмите в руку предмет для преобразования.
+cosmicability-convert-mindshield = Имплант защиты разума не даёт Влиянию подействовать!
+cosmicability-convert-chaplain = Искра божественного света не даёт Влиянию подействовать!
+cosmicability-convert-mindless = У цели нет разума. Сила пропадёт впустую.
+cosmicability-convert-rotten = Влияние не действует на разлагающиеся тела!

@@ -12,3 +12,17 @@ influence-description-imposition = На короткое время ваша т�
 influence-name-stride = Астральный шаг
 influence-name-step = Безграничный шаг
 influence-description-step = Вы двигаетесь, подчиняясь лишь пустоте — гравитация больше не влияет на ваши шаги.
+
+influence-description-lapse = Временно выведите цель из реального пространства: её нельзя заметить, а сама она не сможет двигаться или действовать. Культисты могут выйти из этого состояния по желанию.
+influence-description-glare = Испустите жуткую вспышку космического света, которая замедлит и дезориентирует всех вокруг независимо от защиты. Не действует на других культистов.
+influence-description-glare-upgrade = После усиления вспышка охватывает большую область и ненадолго сбивает людей с ног.
+influence-description-ingress = Сосредоточьте силу, чтобы открыть любой замок: на двери, шкафчике или чём угодно ещё.
+influence-description-ingress-upgrade = После усиления вас не остановят даже заблокированные шлюзы.
+influence-description-imposition-upgrade = После усиления космическая сила дольше остаётся в вашем теле.
+influence-name-conversion = Разрушение сознания
+influence-description-conversion = Внушите заблудшему истинное знание, которое невозможно забыть. Ему останется лишь примкнуть к вам. Одно применение.
+influence-name-transmutation = Искажение материи
+influence-description-transmutation = Напитайте предмет в руке зловещей энергией, чтобы превратить его в другой.
+influence-description-transmutation-upgrade = После усиления можно создавать более сложные предметы.
+influence-description-stride = Астральная энергия ускоряет ваши движения, позволяя ненадолго разогнаться до невероятной скорости.
+influence-description-stride-upgrade = После усиления космическая сила дольше остаётся в вашем теле.

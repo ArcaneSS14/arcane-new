@@ -23,3 +23,5 @@ tape-recorder-menu-cassette-label = Кассета: { $cassetteName }
 tape-recorder-menu-no-cassette-label = Кассета не вставлена
 tape-recorder-print-start-text = [bold]Начало записи[/bold]
 tape-recorder-print-end-text = [bold]Конец записи[/bold]
+
+tape-recorder-print-message-text = [bold][{ $time }] { $source }: [/bold] { $message }

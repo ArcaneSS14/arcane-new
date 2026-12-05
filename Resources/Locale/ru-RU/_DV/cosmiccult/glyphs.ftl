@@ -16,3 +16,5 @@ cult-glyph-description-blades = Клинки. Преобразует и вытя
 cult-glyph-name-cessation = Согласие прекращения
 cult-glyph-name-truth = Согласие истины
 cult-glyph-description-truth = Истина. Прививает чистейшую, несмываемую истину. Может обратить абсолютно любого в наши ряды.
+
+cult-glyph-description-cessation = Прекращение. Превращает переносной атмосферный скруббер в Пустотный шпиль.

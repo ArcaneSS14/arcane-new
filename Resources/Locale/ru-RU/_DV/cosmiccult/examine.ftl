@@ -18,3 +18,15 @@ cosmic-examine-glyph-knowledge = [color=#4cabb3]Внушает искру неи
 cosmic-examine-glyph-projection = [color=#4cabb3]Позволяет нам вознестись во временную астральную форму, чтобы шпионить за окружающими.[/color]
 cosmic-examine-glyph-blades = [color=#4cabb3]Превращает и выдавливает острые предметы в более смертоносное оружие.[/color]
 cosmic-examine-glyph-warding = [color=#4cabb3]Превращает стойкую к давлению одежду в энтропийное облачение.[/color]
+
+cosmic-examine-text-basic = [color=#4cabb3]Этой вещи не должно существовать.[/color]
+cosmic-examine-text-subtle-mark = [color=#4cabb3]В глазах мерцают отблески потусторонней энергии.[/color]
+cosmic-examine-text-mote = [color=#4cabb3]На ощупь твёрдая, но податливая. Кажется, её можно раздавить голыми руками.[/color]
+cosmic-examine-text-sign = [color=#4cabb3]На инструктаже о таких предупреждениях ничего не говорили.[/color]
+cosmic-examine-text-cultentity = [color=#4cabb3]Могущественный союзник.[/color]
+cosmic-examine-text-culteffigy = [color=#4cabb3]Это может пригодиться.[/color]
+cosmic-examine-text-sign-cult = [color=#4cabb3]Знак предупреждает о нас. Мы и есть угроза.[/color]
+cosmic-examine-glyph-cessation = [color=#4cabb3]Превращает переносной газовый скруббер в Пустотный шпиль.[/color]
+cosmic-examine-transmutable = Можно преобразовать в [color=#4cabb3]{ $result }[/color].
+cosmic-examine-transmutable-empowerment = [color=#4cabb3]Преобразовать это могут только усиленные культисты.[/color]
+cosmic-examine-transmutable-verb-text = Возможность преобразования

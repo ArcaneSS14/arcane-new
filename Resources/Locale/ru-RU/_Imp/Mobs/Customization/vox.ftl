@@ -169,3 +169,8 @@ marking-VoxTailSpines = Шипы на хвосте
 marking-VoxTailSpines-spines = Шипы на хвосте
 marking-VoxSunAndMoon = Солнце и Луна
 marking-VoxSunAndMoon-sunandmoon = Солнце и Луна
+
+marking-VoxEmover = Эмо-чёлка
+marking-VoxEmover-hairemover = Эмо-чёлка
+marking-VoxTailBalled = Кисточка
+marking-VoxTailBalled-balled = Кисточка
