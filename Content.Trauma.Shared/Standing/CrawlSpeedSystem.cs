@@ -4,6 +4,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item;
 using Content.Shared.Stunnable;
+using Content.Shared.Mobs.Systems; // Arcane
 
 namespace Content.Trauma.Shared.Standing;
 
@@ -14,6 +15,7 @@ public sealed partial class CrawlSpeedSystem : EntitySystem
 {
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
+    [Dependency] private MobStateSystem _mobState = default!; // Arcane
 
     /// <summary>
     /// How many hands you need for 100% base crawling speed.
@@ -44,6 +46,21 @@ public sealed partial class CrawlSpeedSystem : EntitySystem
     private void OnKnockedDownRefresh(Entity<HandsComponent> ent, ref KnockedDownRefreshEvent args)
     {
         var totalHands = _hands.GetHandCount(ent.AsNullable());
+        // Arcane-Start: In softcrit use the classic free-hand penalty instead of item sizes.
+        if (_mobState.IsSoftCrit(ent))
+        {
+            var freeHands = _hands.CountFreeHands(ent.AsNullable());
+            if (totalHands == 0 || freeHands == totalHands)
+                return;
+
+            if (totalHands <= ExpectedHandCount)
+                args.SpeedModifier *= totalHands == 1 || freeHands == 1 ? 0.85f : 0.5f;
+            else if (freeHands <= 1)
+                args.SpeedModifier *= 1f - 0.5f * (totalHands - freeHands) / totalHands;
+            return;
+        }
+        // Arcane-End
+
         if (totalHands == 0)
         {
             args.SpeedModifier *= MinCrawlSpeed; // torsolo can still wiggle around, very slowly

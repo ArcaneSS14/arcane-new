@@ -173,6 +173,16 @@
     - enum.HumanoidVisualLayers.FacialHair
     - enum.HumanoidVisualLayers.HeadTop
     - enum.HumanoidVisualLayers.HeadSide
+    markingData:
+      layers:
+      - Head
+      - Face
+      - Snout
+      - SnoutCover
+      - HeadSide
+      - HeadTop
+      - Hair
+      - FacialHair
 
 - type: entity
   parent: [ OrganBaseArmLeft, OrganOniExternal ]
