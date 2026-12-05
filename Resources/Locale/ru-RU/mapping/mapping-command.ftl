@@ -12,3 +12,7 @@ cmd-mapping-failure-float = { $arg } это не допустимый float.
 cmd-mapping-failure-bool = { $arg } это не допустимый bool.
 cmd-mapping-nullspace = Вы не можете загрузиться на карту 0.
 cmd-mapping-exists = Карта { $mapId } уже существует.
+
+cmd-hint-mapping-id = [MapID]
+cmd-mapping-hint-grid = [сетка]
+cmd-hint-mapping-path = [путь]

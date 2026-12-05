@@ -27,3 +27,8 @@ role-subtype-wizard = Волшебник
 role-subtype-xenoborg = Ксеноборг
 role-subtype-xenoborg-core = Ядро ксеноборгов
 role-subtype-changeling = Генокрад
+
+role-type-crew-aligned-color = #eeeeee
+role-type-free-agent-color = #ffff00
+role-type-familiar-color = #6495ed
+role-type-silicon-color = #6495ed

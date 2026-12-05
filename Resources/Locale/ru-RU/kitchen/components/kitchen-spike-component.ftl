@@ -39,3 +39,8 @@ comp-kitchen-spike-unhook-verb = Снять с крюка
 comp-kitchen-spike-hooked = [color=red]На крюке { CAPITALIZE($victim) }![/color]
 comp-kitchen-spike-meat-name = { $name } ({ $victim })
 comp-kitchen-spike-deconstruct-occupied = Далее, [color=red]снимите тело с крюка[/color].
+
+comp-kitchen-spike-begin-hook-self-other = { CAPITALIZE($victim) } пытается залезть на крюк ({ $hook })!
+comp-kitchen-spike-butcher-empty = На { $victim } больше не осталось мяса!
+comp-kitchen-spike-need-tool-quality = Для разделки «{ $target }» требуется инструмент со свойством «{ $quality }».
+comp-kitchen-spike-victim-examine = [color=orange]{ CAPITALIZE($target) }: мяса, похоже, немного.[/color]

@@ -164,3 +164,6 @@ accent-bogan-words-78 = уйди
 accent-bogan-words-replace-78 = съеби
 accent-bogan-words-79 = быстрее
 accent-bogan-words-replace-79 = шевели булками
+
+accent-bogan-words-33 = косяк с табачным листом
+accent-bogan-words-replace-33 = косячина

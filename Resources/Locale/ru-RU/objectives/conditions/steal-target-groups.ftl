@@ -59,3 +59,6 @@ steal-target-groups-animal-tropico = Тропико
 
 steal-target-groups-weapon-launcher-singularity-buster = уничтожитель сингулярности
 steal-target-groups-clothing-outer-hardsuit-void-paramed = пустотный скафандр парамедика
+
+steal-target-groups-hypospray = прототип гипоспрея
+steal-target-groups-huds = визоры

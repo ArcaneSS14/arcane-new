@@ -4,3 +4,7 @@ cmd-addobjective-player-not-found = Не удалось найти игрока.
 cmd-addobjective-mind-not-found = Не удалось найти разум.
 cmd-addobjective-objective-not-found = Не удалось найти прототип цели { $obj }
 cmd-addobjective-adding-failed = Не удалось добавить цель. Возможно требования не позволяют добавить эту цель.
+
+cmd-addobjective-help = addobjective <имя игрока> <ID цели>
+cmd-addobjective-player-completion = <игрок>
+cmd-add-objective-obj-completion = <цель>

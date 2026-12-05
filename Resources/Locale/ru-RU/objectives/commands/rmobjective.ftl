@@ -6,3 +6,7 @@ cmd-rmobjective-success = Цель успешно удалена!
 cmd-rmobjective-failed = Не удалось удалить цель. Возможно индекс неверный? Проверьте lsobjectives!
 cmd-rmobjective-invalid-index = Не удалось распознать { $index } как целое число.
 cmd-rmobjective-invalid-objective-info = НЕВАЛИДНО
+
+cmd-rmobjective-help = rmobjective <имя игрока> <индекс>
+cmd-rmobjective-player-completion = <игрок>
+cmd-rmobjective-index-completion = <индекс>

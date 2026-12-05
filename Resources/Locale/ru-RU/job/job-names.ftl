@@ -116,3 +116,5 @@ job-name-deathsquad = Элитный Отряд
 job-name-passenger = ассистент
 job-name-sus = Сас
 JobPassenger = ассистент
+
+job-name-cburn = агент РХБЗЗ

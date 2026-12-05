@@ -11,3 +11,7 @@ objectives-objective-partial-success = { $objective } | [color=yellow]Части
 objectives-objective-partial-failure = { $objective } | [color=orange]Частичный провал![/color] ({ TOSTRING($progress, "P0") })
 objectives-objective-fail = { $objective } | [color=red]Провал![/color] ({ TOSTRING($progress, "P0") })
 objectives-in-custody = [bold][color=red]| АРЕСТОВАН | [/color][/bold]
+
+objectives-player-user-named = [color=White]{ $name }[/color] ([color=gray]{ $user }[/color])
+objectives-player-named = [color=White]{ $name }[/color]
+objectives-no-objectives = { $custody }{ $title }: роль — { $agent }.

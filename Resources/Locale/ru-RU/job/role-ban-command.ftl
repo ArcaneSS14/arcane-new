@@ -21,3 +21,13 @@ cmd-roleban-success = { $target } запрещено играть на роли 
 cmd-roleban-inf = навсегда
 cmd-roleban-until = до { $expires }
 cmd-departmentban-desc = Запрещает пользователю играть на ролях, входящих в отдел
+
+cmd-roleban-help = Использование: roleban <имя или ID пользователя> <должность> <причина> [срок в минутах; 0 или пустое значение для бессрочного запрета] [серьёзность] [другая причина для вебхука]
+cmd-roleban-hint-1 = <имя или ID пользователя>
+cmd-roleban-hint-2 = <должность>
+cmd-roleban-hint-3 = <причина>
+cmd-roleban-hint-5 = [серьёзность]
+cmd-roleunban-hint-1 = <ID запрета на должность>
+cmd-rolebanlist-hint-1 = <имя или ID пользователя>
+cmd-rolebanlist-hint-2 = [включая снятые запреты]
+cmd-departmentban-help = Использование: departmentban <имя или ID пользователя> <отдел> <причина> [срок в минутах; 0 или пустое значение для бессрочного запрета] [серьёзность] [другая причина для вебхука]

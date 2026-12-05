@@ -29,3 +29,14 @@ cmd-playtime_flush-help =
     Это вызывает запись только во внутреннее хранилище, при это не записывая немедленно в БД.
     Если пользователь передан, то только этот пользователь будет обработан.
 cmd-playtime_flush-error-args = Ожидается ноль или один аргумент
+
+cmd-playtime_addoverall-arg-user = <имя пользователя>
+cmd-playtime_addoverall-arg-minutes = <минуты>
+cmd-playtime_addrole-arg-user = <имя пользователя>
+cmd-playtime_addrole-arg-role = <роль>
+cmd-playtime_addrole-arg-minutes = <минуты>
+cmd-playtime_getoverall-arg-user = <имя пользователя>
+cmd-playtime_getrole-arg-user = <имя пользователя>
+cmd-playtime_getrole-arg-role = <роль|'Overall'>
+cmd-playtime_save-arg-user = <имя пользователя>
+cmd-playtime_flush-arg-user = [имя пользователя]
