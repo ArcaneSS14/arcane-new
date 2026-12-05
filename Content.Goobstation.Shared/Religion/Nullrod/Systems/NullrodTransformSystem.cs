@@ -57,7 +57,7 @@ public sealed partial class NullrodTransformSystem : EntitySystem
         // Arcane-End
 
         // Remove the nullrod
-        QueueDel(args.Used); // Arcane-Edit: PredictedQueueDel > QueueDel
+        QueueDel(args.Used);
         args.Handled = true;
     }
 }

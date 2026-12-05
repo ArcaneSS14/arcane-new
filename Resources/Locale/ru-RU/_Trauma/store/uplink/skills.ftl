@@ -30,3 +30,10 @@ uplink-skill-chip-weapons-heavy-name = Чип APTR (тяжёлое оружие)
 uplink-skill-chip-weapons-heavy-desc = Чип навыков, обучающий владению тяжёлым оружием.
 uplink-skill-chip-weapons-smg-name = Чип APTR (пистолеты-пулемёты)
 uplink-skill-chip-weapons-smg-desc = Чип навыков, обучающий владению пистолетами-пулемётами.
+
+# Arcane-Start
+uplink-skill-chip-gorlex-desc = Продвинутый чип навыков. Позволяет умело обращаться со всем оружием ближнего и дальнего боя.
+uplink-skill-chip-gorlex-name = Чип IVYL (Горлекс)
+uplink-skill-chip-magic-knowledge-desc = Чип навыков, раскрывающий тайны демонологии и обучающий мастерству призыва демонов.
+uplink-skill-chip-magic-knowledge-name = Чип IVYL (магические знания)
+# Arcane-End

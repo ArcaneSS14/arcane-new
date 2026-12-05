@@ -121,7 +121,7 @@ public partial class XenobiologySystem
         // Arcane-End
 
         _container.EmptyContainer(ent.Comp.Stomach);
-        PredictedQueueDel(ent);
+        QueueDel(ent);
     }
 
     // Arcane-Start

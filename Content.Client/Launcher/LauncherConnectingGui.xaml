@@ -8,7 +8,8 @@
         <PanelContainer StyleClasses="BackgroundPanel" />
         <BoxContainer Orientation="Vertical" MinSize="300 200">
             <BoxContainer Orientation="Horizontal">
-                <Label Margin="8 0 0 0" Text="{Loc 'connecting-title-trauma'}"
+                <!-- Arcane-Edit: connecting-title-trauma > connecting-title-arcane -->
+                <Label Margin="8 0 0 0" Text="{Loc 'connecting-title-arcane'}"
                        StyleClasses="LabelHeading" VAlign="Center" /> <!-- Trauma - custom text -->
                 <Button Name="ExitButton" Text="{Loc 'connecting-exit'}"
                         HorizontalAlignment="Right" HorizontalExpand="True" />
