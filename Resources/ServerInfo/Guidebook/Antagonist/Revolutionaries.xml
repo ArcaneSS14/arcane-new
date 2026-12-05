@@ -10,49 +10,49 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <Document>
-  # Revolutionaries
+  # Революционеры
 
   <Box>
-    [color=#999999][italic]"Viva la revolución!!"[/italic][/color]
+    [color=#999999][italic]«Да здравствует революция!»[/italic][/color]
   </Box>
   <Box>
     <GuideEntityEmbed Entity="PosterContrabandRevolt" Caption=""/>
   </Box>
 
-  Revolutionaries are conversion antagonists sponsored by the [color=#ff0000]Syndicate[/color] who are tasked with taking control of the station. They have no fancy gimmicks or cheap tricks, they only have a cause and strength in numbers.
+  Революционеры — антагонисты, которые вербуют членов экипажа. Их поддерживает [color=#ff0000]Синдикат[/color], а задача у них одна: захватить станцию. Никаких хитроумных приспособлений и дешёвых трюков: только общее дело и сила в числе сторонников.
 
 <Box>
-  <GuideEntityEmbed Entity="RevolutionaryManifesto" Caption="Revolutionary Manifesto"/>
+  <GuideEntityEmbed Entity="RevolutionaryManifesto" Caption="революционный манифест"/>
 </Box>
 
-  [color=#5e9cff]Head Revolutionaries[/color] are chosen at the start of the shift and are tasked with taking over the station by killing, exiling or cuffing all of the Command staff. Head Revolutionaries will be given a [color=#a4885c]Revolutionary Manifesto[/color] to aid them.
-  Your objective is [bold]not to destroy the station[/bold], but [italic]to take it over[/italic], so try to minimize damage where possible.
+  [color=#5e9cff]Глав революции[/color] выбирают в начале смены. Чтобы захватить станцию, они должны убить, изгнать или заковать в наручники всех членов командования. В помощь им выдают [color=#a4885c]революционный манифест[/color].
+  Ваша задача — [bold]не разрушить станцию[/bold], а [italic]взять её под контроль[/italic]. По возможности избегайте лишних разрушений.
 
-  [bold]The revolution will fail[/bold] if all of the [bold][color=#5e9cff]Head Revolutionaries[/color][/bold] die, and all [color=red]Revolutionaries[/color] will de-convert if this happens.
+  [bold]Революция провалится[/bold], если погибнут все [bold][color=#5e9cff]главы революции[/color][/bold]. Тогда все [color=red]революционеры[/color] перестанут поддерживать восстание.
 
-  ## Headrevs & Conversion
-  [bold][color=#5e9cff]Head Revolutionaries[/color][/bold] are chosen at the start of the shift and begin with a [color=cyan]flash[/color] and a pair of [color=cyan]sunglasses[/color].
+  ## Главы революции и вербовка
+  [bold][color=#5e9cff]Глав революции[/color][/bold] выбирают в начале смены. У них есть [color=cyan]вспышка[/color] и [color=cyan]солнцезащитные очки[/color].
 
   <Box>
-  <GuideEntityEmbed Entity="RevolutionaryManifesto" Caption="Revolutionary Manifesto"/>
+  <GuideEntityEmbed Entity="RevolutionaryManifesto" Caption="революционный манифест"/>
 </Box>
 
-  You can convert crew members by using a [color=#a4885c]Revolutionary Manifesto[/color] on them.
+  Чтобы завербовать члена экипажа, примените к нему [color=#a4885c]революционный манифест[/color].
 
-  Beware! A [color=#a4885c]MindShield Implant[/color] will prevent the implanted person from being converted into a revolutionary. Assume all of [color=#a4885c]Security[/color] and [color=#a4885c]Command[/color] are implanted already.
+  Осторожно! [color=#a4885c]Имплант «Щит разума»[/color] не даёт завербовать носителя. Считайте, что он уже есть у всех сотрудников [color=#a4885c]службы безопасности[/color] и [color=#a4885c]командования[/color].
 <Box>
-  <GuideEntityEmbed Entity="MindShieldImplanter" Caption="MindShield Implanter"/>
+  <GuideEntityEmbed Entity="MindShieldImplanter" Caption="имплантер «Щит разума»"/>
 </Box>
-  Another obstacle in your way are those pesky [color=cyan]mindshield implanters[/color]. These will:
-  - Prevent the implanted person from being converted into a [color=red]Revolutionary[/color]
-  - De-convert Revolutionaries, and will make them no longer loyal to your cause
-  - [bold]Visibly be destroyed upon being implanted into a [color=#5e9cff]Head Revolutionary[/color][/bold], giving you away
+  Ещё одна помеха — [color=cyan]имплантеры «Щит разума»[/color]. Что они делают:
+  - не дают носителю стать [color=red]революционером[/color];
+  - выводят завербованных из рядов революции;
+  - [bold]ломаются на глазах у окружающих при попытке имплантации [color=#5e9cff]главе революции[/color][/bold], выдавая его.
 
-  Assume all of [color=#cb0000]Security[/color] and [color=#1b67a5]Command[/color] are implanted with mindshields already, [bold]however they can be removed using an implant extractor, obtainable from the Medical department's MedFab.[/bold]
+  Считайте, что у сотрудников [color=#cb0000]службы безопасности[/color] и [color=#1b67a5]командования[/color] уже стоит «Щит разума». [bold]Его можно извлечь экстрактором имплантов, который печатается в медотделе на медицинском фабрикаторе.[/bold]
 
 
 
-  ## Revolutionary
-  A [color=#ff0000]Revolutionary[/color] is the result of being converted by a [color=#5e9cff]Head Revolutionary[/color]. Revolutionaries are underlings of the Head Revolutionaries and should follow orders given by them and prioritize their well-being over anything else, because if they die, you will lose.
-  Keep in mind that you can't convert others as a regular revolutionary, only your boss can do that.
+  ## Рядовой революционер
+  [color=#ff0000]Революционером[/color] становится тот, кого завербовал [color=#5e9cff]глава революции[/color]. Выполняйте приказы глав и берегите их в первую очередь: если они погибнут, революция проиграет.
+  Обычный революционер не может вербовать других. Это умеют только главы.
 </Document>

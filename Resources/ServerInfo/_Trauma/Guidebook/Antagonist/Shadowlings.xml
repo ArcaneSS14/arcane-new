@@ -1,157 +1,157 @@
 <Document>
-  # Shadowlings
+  # Тенеморфы
   <Box>
     <TextureEmbed Sprite="_EinsteinEngines/Shadowling/Guidebook/guidebook.rsi" State="icon"/>
   </Box>
-  They aren't gods. But they want to become one...
-  These enigmatic aliens have baffled even the most advanced research divisions.
+  Они ещё не боги. Но хотят ими стать…
+  Эти загадочные пришельцы поставили в тупик даже самые передовые исследовательские отделы.
 
-  Shadowlings are light-sensitive xenoform alien creatures that come from space.
-  Primarily [bold]defensive in nature[/bold], they possess the ability to [bold]enthrall[/bold] crew members, taking full control of their minds and loyalty.
+  Тенеморфы — светочувствительная инопланетная форма жизни, прибывшая из космоса.
+  По своей природе они в основном [bold]обороняются[/bold], но умеют [bold]порабощать[/bold] членов экипажа, полностью подчиняя их разум и завоёвывая их верность.
 
-  Shadowlings starts off disguised as a normal crew member.
-  After they awake, they must 'hatch' to unlock their powers.
+  Тенеморф начинает раунд под видом обычного члена экипажа.
+  Пробудившись, он должен вылупиться, чтобы раскрыть свои способности.
 
-  When hatched, shadowlings will resemble humans with black skin, small horns, red eyes, and claws.
+  После вылупления тенеморф похож на человека с чёрной кожей, небольшими рогами, красными глазами и когтями.
 
-  Shadowlings take damage in the light, heal in the dark, are clumsy with guns. They cannot wear clothes of any kind, but can still equip headsets and wear backpacks.
+  На свету тенеморфы получают урон, в темноте исцеляются, а с оружием обращаются неуклюже. Они не могут носить одежду, но могут пользоваться гарнитурой и рюкзаком.
 
-  ## Starting out as a Shadowling
+  ## Начало игры за тенеморфа
 
-  You gain power as you enthrall others, so staying undetected is important at your weakest point.
+  Подчиняя других персонажей, вы становитесь сильнее. Пока вы особенно уязвимы, важно оставаться незамеченным.
 
-  Start by finding an isolated location, and break nearby lights to create a safe territory. Doing this while still a human is good, as once you transform, there is no going back and lights start to hurt you!
+  Найдите укромное место и разбейте ближайшие источники света, чтобы обезопасить территорию. Лучше сделать это в человеческом облике: после превращения назад пути нет, а сам свет начнёт причинять урон.
 
-  Choose a hidden place to hatch that will keep your egg safe during your 15 second hatching period, and make sure you have the tools to get out when you are ready!
-  Upon hatching, pick up your ID for access, your backpack for belongings, and your headset, and to remain unknown, you must rehide your egg.
+  Выберите потайное место, где яйцо будет в безопасности все 15 секунд вылупления. Убедитесь, что у вас есть инструменты, чтобы потом выбраться.
+  Вылупившись, подберите удостоверение для доступа, рюкзак с вещами и гарнитуру. Чтобы вас не обнаружили, снова спрячьте яйцо.
 
-  You are now a Shadowling so you need to worry about lights! Toggling off [bold]night vision[/bold] can help you see lights, and your [bold]Veil[/bold] ability disables and breaks lights in a large range.
-  Your fists also work for hitting lights as you don't get shocked.
+  Теперь вы тенеморф, и вам нужно следить за светом! Если выключить [bold]ночное зрение[/bold], источники света легче заметить, а способность [bold]«Покров»[/bold] отключает и ломает их в большом радиусе.
+  Бить лампы можно и кулаками: током вас не ударит.
 
-  You now look like a demon, so if you are spotted by security, you are always [bold]vulnerable to being flashed[/bold], so your best option early on is to run while you gain abilities and allies.
-  You are very capable of fleeing if you use [bold]Icy Veins[/bold] to freeze everyone nearby and leave into the darkness.
+  Теперь вы похожи на демона. Если вас обнаружит СБ, вы [bold]уязвимы к вспышкам[/bold]. На раннем этапе лучше убегать, пока у вас не появятся способности и союзники.
+  [bold]«Ледяные вены»[/bold] помогают уйти: заморозьте всех поблизости и скройтесь во тьме.
 
-  ## Enthralling Others
+  ## Порабощение персонажей
 
-  Your general goal from here is to convert 20 people, so how do you do that? First of all you can't enthrall IPCs until you are empowered.
+  Ваша главная цель — обратить 20 персонажей. Как это сделать? Для начала учтите, что до усиления вы не можете подчинять КПБ.
 
-  Your conversion ability [bold]Enthrall[/bold] takes 10 seconds of standing near someone, so you need that person to stay still for you.
-  This is best achieved with [bold]Glare[/bold] followed up by makeshift handcuffs, which is a 6 second instant stun and mute, which works best at close range.
+  Чтобы сработало [bold]«Порабощение»[/bold], нужно 10 секунд находиться рядом с неподвижной целью.
+  Лучше всего сначала применить [bold]«Взгляд»[/bold], а затем надеть самодельные наручники. «Взгляд» сразу оглушает и лишает голоса на шесть секунд; лучше всего он действует вблизи.
 
-  You may need to [bold]Veil[/bold] to disable all nearby lights, to make sure you are uninterrupted by light damage during this time.
-  Conversions can be secured with makeshift handcuffs, but make sure to quickly take off their headset after they are restrained.
+  Возможно, вам понадобится [bold]«Покров»[/bold], чтобы отключить свет поблизости и не дать урону от света прервать обращение.
+  Цель можно удерживать самодельными наручниками. Сразу после того, как свяжете её, снимите с неё гарнитуру.
 
-  If you succeed, this thrall is now essentially mind controlled to you, but they also gain the ability to see in the dark, and temporarily turn invisible.
-  They are a normal crewmember, but can be identified as a thrall if they are not covering their eyes, so tell them to wear face or eyewear, and to start breaking lights to expand your territory.
+  Если всё удалось, вы контролируете разум нового трэлла. Взамен он получает возможность видеть в темноте и ненадолго становиться невидимым.
+  Трэлл выглядит как обычный член экипажа, но его можно распознать по открытым глазам. Велите ему носить маску или очки и разбивать лампы, расширяя вашу территорию.
 
-  ## Shadowling Progressive Abilities
+  ## Развитие способностей
 
-  Once you start gaining thralls, you gain access to more abilities. Use the ability [bold]Collective Mind[/bold] to see your progress, and reap the rewards.
+  По мере роста числа трэллов открываются новые способности. Применяйте [bold]«Коллективный разум»[/bold], чтобы увидеть свой прогресс и получить награды.
 
-  Your abilities are unlocked at set thresholds, being:
-  - At 3 thralls: Temporarily disorient nearby victims with [bold]Sonic Screech[/bold]
-  - At 5 thralls: Damage and disable APCs with [bold]Null Charge[/bold]
-  - At 7 thralls: Revive thralls and create up to 5 Lesser Shadowlings with [bold]Black Recuperation[/bold], at the permanent cost of your own light resistance!
-  - At 10 thralls: Create a smoke cloud that heals thralls and shadows, and blinds those who aren't
-  - At 12 thralls: Enthrall is replaced with [bold]Empowered Enthrall[/bold] that allows for converting IPCs, at a much quicker rate
-  - At 15 thralls: Gain full immunity to light damage with [bold]Nox Imperii[/bold]
-  - At 20 thralls: Form your ascension egg to begin your 5 minute ascension period
+  Способности открываются при следующем числе трэллов:
+  - 3 трэлла: ненадолго дезориентируйте ближайших жертв с помощью [bold]«Звукового визга»[/bold].
+  - 5 трэллов: повреждайте и отключайте ЛКП с помощью [bold]«Нулевого заряда»[/bold].
+  - 7 трэллов: воскрешайте трэллов и превращайте до пяти из них в младших тенеморфов при помощи [bold]«Чёрного восстановления»[/bold], навсегда жертвуя частью собственной защиты от света.
+  - 10 трэллов: создавайте дымовое облако, которое исцеляет трэллов и тенеморфов, а остальных ослепляет.
+  - 12 трэллов: «Порабощение» заменяется [bold]«Усиленным порабощением»[/bold], которое действует намного быстрее и позволяет подчинять КПБ.
+  - 15 трэллов: [bold]Nox Imperii[/bold] даёт полный иммунитет к урону от света.
+  - 20 трэллов: сформируйте яйцо вознесения, чтобы начать пятиминутное вознесение.
 
-  ## How do I Ascend?
+  ## Как вознестись?
 
-  Once you have 20 thralls, use your "Ascendance" ability to place your ascension egg.
-  Right-click the egg and select "Start Ascension".
+  Когда у вас будет 20 трэллов, примените «Вознесение», чтобы отложить яйцо вознесения.
+  Щёлкните по яйцу правой кнопкой мыши и выберите «Начать вознесение».
 
-  You will be immobile and vulnerable for 5 minutes during the process.
+  Во время процесса вы пять минут не можете двигаться и остаётесь уязвимым.
 
-  If the egg is destroyed, you become an Abomination. That means:
-    - No powers
-    - Extremely slow movement
-    - Practically useless
+  Если уничтожить яйцо, вы превратитесь в мерзость. Это значит:
+    - Способностей не останется.
+    - Вы будете двигаться крайне медленно.
+    - Вы станете практически бесполезны.
 
-  Protect your egg at all costs. Failure means humiliation.
+  Защищайте яйцо любой ценой. Провал означает унижение.
 
-  ## I'm a Thrall, What is my Purpose?
+  ## Я трэлл. Что мне делать?
 
-  You're similar to a revolutionary, but with time and obedience, you can become something far more powerful.
+  Вы похожи на революционера, но со временем и при должном послушании сможете стать гораздо сильнее.
 
-  As a thrall, your main purpose is to listen to your shadowling, the one that converted you.
-  You can be identified as a thrall through examination if you don't cover your eyes with a mask or glasses.
-  If your Shadowling demands that you suicide, you must suicide. It doesn't matter if you're a Wizard or a Nukie.
+  Главная задача трэлла — слушаться тенеморфа, который его обратил.
+  Если не закрыть глаза маской или очками, при осмотре вас могут распознать как трэлла.
+  Если ваш тенеморф прикажет вашему персонажу погибнуть, вы обязаны подчиниться, даже если играете волшебника или ядерного оперативника.
 
-  You also have a few abilities at your disposal, like Guise and Thrall Darksight.
+  Вам также доступны способности «Маскировка» и «Тёмное зрение трэлла».
 
-  - Guise: Grants temporary invisibility when used in the dark.
+  - Маскировка: при использовании в темноте ненадолго делает вас невидимым.
 
-  - Thrall Darksight: Grants night vision, allowing you to see in complete darkness.
+  - Тёмное зрение трэлла: позволяет видеть даже в полной темноте.
 
-  The more obedient and useful you are, the more valuable you become to your Shadowling.
+  Чем послушнее и полезнее вы окажетесь, тем ценнее будете для своего тенеморфа.
 
-  ## What Can I Do as Crew to Fight Against a Shadowling?
+  ## Как экипажу бороться с тенеморфом?
 
-  A Shadowling is a threat that should be taken care of early in the shift.
+  Тенеморф — угроза, с которой лучше справиться в начале смены.
 
-  - Never patrol maintenance alone. Stick to groups.
-  - Security should stay armed and alert.
+  - Никогда не патрулируйте техтоннели в одиночку. Держитесь группами.
+  - Сотрудникам СБ следует быть начеку и держать оружие наготове.
 
-  Nanotrasen has also issued the Station with a special device that essentially took several decades of researching this
-  strange alien species and its effects on living beings.
+  НаноТрейзен также снабдила станцию особым устройством, на разработку которого ушло несколько десятилетий изучения этого
+  инопланетного вида и его влияния на живых существ.
 
-  The [bold]anti-mind control device[/bold] can remove any mind control from any person, and apply further resistance to the Thrall
-  that is to be deconverted.
+  [bold]Устройство против контроля разума[/bold] снимает любой контроль разума с любого персонажа и даёт дополнительную устойчивость освобождённому
+  трэллу.
 
-  It exists in Tier 2 research through the prolathe and it has the same materials as a Flash, but with Gold required.
+  Устройство открывается на втором уровне исследований и печатается в протолате. Для него нужны те же материалы, что для вспышки, плюс золото.
 
-  Don't forget that it has only [bold]5 charges[/bold] per device.
+  Помните: у каждого устройства только [bold]пять зарядов[/bold].
 
-  Other than that, note that Lesser Shadowlings are not affected from it. Their mind is lost, and sadly unrecovable.
+  На младших тенеморфов оно не действует. Их разум потерян безвозвратно.
 
-  Additional Countemeasures:
-  - Mindshield implants offer temporary protection, though Shadowlings will gain abilities to bypass them.
+  Дополнительные меры:
+  - Импланты «Щит разума» дают временную защиту; позже тенеморф получит возможность обходить её.
 
-  In case of a Shadowling starting an ascension, all available crew should arm themselves and rush to destroy the ascension egg before the process completes.
-  Succeed, and you live. Fail... and witness a god!
+  Если тенеморф начал возноситься, всем свободным членам экипажа следует вооружиться и поспешить уничтожить яйцо до конца процесса.
+  Успеете — выживете. Не успеете — увидите бога!
 
-  ## What Happens If a Shadowling Ascends...
+  ## Что произойдёт, если тенеморф вознесётся…
 
-  If a Shadowling ascends, there's still a chance to win by killing the Shadowling. However, it has a good amount
-  of health and very strong abilities, including an instant ranged enthrallment, instant ranged gibbing, and a charged lightning frenzy.
+  Даже если тенеморф вознёсся, ещё можно победить, убив его. Однако у него много
+  здоровья и мощные способности: мгновенное порабощение на расстоянии, мгновенное расчленение на расстоянии и заряженная атака молниями.
 
-  Once an ascension completes all Thralls will be turned into Nightmares.
+  Когда вознесение завершится, все трэллы превратятся в кошмаров.
 
-  Nightmares have arm-blades that can ash lights, and they can phase through walls without a care in the world!
+  У кошмаров вместо рук клинки, превращающие лампы в пепел. Они также без труда проходят сквозь стены!
 
-  Nightmares also reflect all bullets when in the dark.
+  В темноте кошмары отражают все пули.
 
-  ## What is a Lesser Shadowling?
+  ## Кто такой младший тенеморф?
 
-  A lesser Shadowling is a thrall who got converted by the Black Recuperation ability.
-  Lesser Shadowlings can not be deconverted by the anti-mind control device.
+  Младший тенеморф — это трэлл, обращённый с помощью «Чёрного восстановления».
+  Устройство против контроля разума не может снять обращение младшего тенеморфа.
 
-  However, they do take damage from lights, similarly to a Shadowling. Much slower, though.
-  They also gain a weaker version of [bold]Veil[/bold], that stuns and mutes for less time, but long enough to cuff for conversions.
+  Однако свет наносит младшим тенеморфам урон, как и обычным тенеморфам, только гораздо медленнее.
+  Им также доступна ослабленная версия [bold]«Покрова»[/bold]: она оглушает и лишает голоса на меньший срок, но его хватает для наручников и обращения.
 
-  You can have up to 5 of them, so choose them carefully. Quality over quantity.
+  У вас может быть не более пяти младших тенеморфов; выбирайте их тщательно. Качество важнее количества.
 
-  ## Tips and more info
+  ## Советы и дополнительные сведения
 
-  - As a Shadowling, you can identify your thralls by examining them.
+  - Играя за тенеморфа, вы можете распознавать своих трэллов при осмотре.
 
-  - Your Collective Mind ability paralyzes your Thralls once you gain a new power. However, it also
-  informs you on how many thralls you need to ascend.
+  - «Коллективный разум» обездвиживает ваших трэллов, когда вы получаете новую силу. Он также
+  показывает, сколько трэллов нужно для вознесения.
 
-  - Examine yourself to see how much light resistance you have.
+  - Осмотрите себя, чтобы узнать свою текущую устойчивость к свету.
 
-  - Black Recuperation decreases your light resistance per use, so be careful when you use it.
+  - Каждое применение «Чёрного восстановления» снижает вашу устойчивость к свету. Пользуйтесь им осторожно.
 
-  - As crew, you do not have to ash or gib a Shadowling. They lose all thralls at death.
+  - Экипажу необязательно превращать тенеморфа в пепел или разрывать на части. После его смерти все трэллы освобождаются.
 
-  - [bold]This is a stealth antagonist[/bold], do not try to fight people as a Shadowling. Instead, play defensive and enthrall people.
+  - [bold]Это скрытный антагонист[/bold]. Не пытайтесь сражаться со всеми подряд. Играйте от обороны и подчиняйте других.
 
-  - The emergency shuttle can be delayed with your [bold]Destroy Engines[/bold] ability.
+  - Способность [bold]«Уничтожить двигатели»[/bold] позволяет задержать эвакуационный шаттл.
 
-  - All of your damage, internal and external, can be healed with [bold]Rapid Rehatch[/bold], but only when not critical.
+  - [bold]«Повторное вылупление»[/bold] лечит любой внутренний и внешний урон, но недоступно в критическом состоянии.
 
-  [bold][color=#000000]Become the darkness.[/color] [color=#702963]Embrace the void.[/color] [color=#D2042D]Ascend.[/color][/bold]
+  [bold][color=#000000]Станьте тьмой.[/color] [color=#702963]Примите пустоту.[/color] [color=#D2042D]Вознеситесь.[/color][/bold]
 
 </Document>
