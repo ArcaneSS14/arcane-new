@@ -1,36 +1,33 @@
 <Document>
-  # Corporate Law
-  This is the law by which Nanotrasen enforces order upon the station.
+  # Корпоративный закон
+  По этому закону НаноТрейзен поддерживает порядок на станции.
 
+  ## Эскалация
+  Ниже приведены общие правила эскалации. Грубое превышение допустимых мер может освободить нарушителя Корпоративного закона от наказания, которое иначе к нему применили бы.
+  - Задержание: прежде чем задержать нарушителя категории 3 или ниже, к нему необходимо обратиться. Если он подчиняется, силу при задержании применять нельзя, если только не назначено телесное наказание.
+  - Назначение телесного наказания: если нарушителю категории 1 приказали устранить нарушение и он отказался выполнить первый приказ, к нему можно применить телесное наказание. В остальных предусмотренных случаях наказание разрешено применить сразу.
+  - Разрешение применить смертоносную силу: если сотрудник СБ обоснованно опасается за свою жизнь или нарушитель совершил нарушение категории 4, 5 либо нестандартное нарушение и не подчиняется.
 
+  ## Особые наказания
+  - 1.1: Работника НаноТрейзен без обязательного корпоративного удостоверения следует держать под стражей, пока он не вернёт удостоверение или ему не выдадут новое. Если для удержания под стражей нужна сила, её следует применить.
+  - 3.1: За неисполнение служебных обязанностей не назначается срок в бриге. Сначала следует назначить телесное наказание либо, если сотрудник занимает должность, связанную с риском, ограничить доступ.
+  - 3.2: Если сотрудник СБ не соответствует этим требованиям, его следует немедленно понизить до кадета и тем самым ограничить доступ. При дальнейшем нарушении следует применить правила о нестандартных нарушениях, повысив его категорию до 4, и немедленно понизить сотрудника до класса D даже за одно повторное нарушение. Это в полной мере относится и к смотрителю, и к главе службы безопасности.
+  - 4.1: Любого члена командования, чья грубая некомпетентность подпадает под это нарушение, следует немедленно понизить до класса D.
+  - 4.2: Если глава отдела не прошёл оценку, ему назначают план лечения и ограничивают доступ до окончания лечения. Невыполнение плана может повлечь понижение до класса D.
 
-
-  ## Escalation
-  These are the general practices for escalation. Gross misconduct involving over-escalation may waive punishments that would otherwise go to a violator of Corporate Law.
-  - Arresting: A violator of a Type 3 or less Violation must be hailed before being arrested, and is not to be violently arrested if complying, unless corporal punishment is to be issued.
-  - Issuance of Corporal Punishment: If a violator of a Type 1 violation refuses to rectify the violation upon the first command to do so, and only if a command was issued, corporal punishment may then be applied. It is otherwise approved to do so immediately.
-  - Authorization of lethal force: If an officer feels reasonable concern for their life, or the entitiy has violated a Type 4, 5, or non-standard Violation and is not complying.
-
-  ## Special Punishments
-  - 1.1: Any Nanotrasen Employees without their company-mandated ID is to stay within custody until their ID is re-acquired or until a new ID is assigned. If forceful methods are needed to keep them in custody, they are to be applied.
-  - 3.1: Dereliction of Duty is not to be punished with brig time, and should first be met with corporal punishment, or reduction of access if the employee fills a dangerous occupation.
-  - 3.2: Any officers who fail to meet the standards such as described are to be immediately demoted to cadet as reduction of access. Further violations are to be punished through application of non-standard violations to escalate to a Type 4 Violation, and to result in immediate demotion to D-Class upon even a single further offense. This applies to both Warden and the Head of security in full.
-  - 4.1: Any grossly incompetent command as described in the violation are to be immediately demoted to D-Class.
-  - 4.2: If the Head of Staff fails the evaluation, a treatment plan shall be issued and the command member's access shall be reduced until said treatment is completed. Failure to comply with said treatment plan may result in demotion to D-Class.
-
-  ## Definitions
-  - Schedule A Narcotics - Minor and department restricted chemicals.
-  - Schedule B Narcotics - Major restricted chemicals.
-  - Pyrotechnic Chemicals - Flammable and explosive chemicals.
-  - Employee, Nanotrasen Employee - Sentient beings who have a contract with Nanotrasen to serve as an employee aboard the station.
-  - Foreign Agents - Any sentient humanoid which is not a violator of the Taboo Violations.
-  - Command - Sentient Employees with command access assigned by Nanotrasen or appointed by the Captain.
-  - Head of Staff - Members of command who reign over a specific department.
-  - Captain - The Nanotrasen dictated captain of the station. Acting captains are not awarded the same rights as the Nanotrasen appointed one.
-  - D-Class - Disposable Nanotrasen property to be utilized for experimentation, undesirable labor, and any other tasks.
-  - Chaplain - An employee who is capable of divination and supernatural healing via any holy scripture that is associated with an approved faith.
-  - Execution - A punishment of which the sentencing is dictated in the Mandate of the Captain Charter. Methods of execution always involve preventing revival through decapitation and collection of the head, incineration, or other methods that ultimately fully prevent revival.
-  - Trial - A Nanotrasen frontier station trial consists of the Head of Security as the Judge and Prosecutor of the case, against the defendant and legally appointed defender. If there is no Head of Security, the Warden and then Captain should act in their place.
-  - Magic Organs - Organs with abnormal and magical effects, such as those of a Space Cobra. Space Hearts and Space lungs are the sole exceptions to this, as how they function is understood to be scientific.
-  - Approved Faith - A supernatural entity or supernatural mechanism that is mentioned as beneficial within the standard scripture of the Holy Bible, the Quaran, the Tanakh Scrolls, or the Clockwork Slab.
+  ## Определения
+  - Наркотические вещества списка A — вещества с менее строгими ограничениями, доступные только отдельным отделам.
+  - Наркотические вещества списка B — вещества со строгими ограничениями.
+  - Пиротехнические вещества — легковоспламеняющиеся и взрывчатые вещества.
+  - Работник, работник НаноТрейзен — разумное существо, заключившее с НаноТрейзен договор о работе на станции.
+  - Иностранный агент — любой разумный гуманоид, не совершивший нарушения из категории табу.
+  - Командование — разумные работники, которым НаноТрейзен предоставила командный доступ или которых назначил капитан.
+  - Глава отдела — член командования, руководящий конкретным отделом.
+  - Капитан — назначенный НаноТрейзен капитан станции. Исполняющий обязанности не обладает всеми правами назначенного корпорацией капитана.
+  - Класс D — расходуемая собственность НаноТрейзен для экспериментов, нежелательной работы и прочих задач.
+  - Священник — работник, способный к прорицанию и сверхъестественному исцелению с помощью священного писания одобренной веры.
+  - Казнь — наказание, порядок назначения которого устанавливает Устав о полномочиях капитана. Способ исполнения должен полностью исключать оживление: например, обезглавливание с изъятием головы, сожжение или иная мера, делающая оживление невозможным.
+  - Суд — на пограничной станции НаноТрейзен глава службы безопасности выступает судьёй и обвинителем, а ему противостоят подсудимый и его законно назначенный защитник. В отсутствие главы службы безопасности его заменяет смотритель, а при отсутствии смотрителя — капитан.
+  - Магические органы — органы с аномальными или магическими свойствами, например органы космической кобры. Космические сердца и космические лёгкие составляют единственное исключение, поскольку их работа объясняется наукой.
+  - Одобренная вера — сверхъестественная сущность или механизм, описанные как благотворные в каноническом тексте Библии, Корана, свитков Танаха или Часовой скрижали.
 </Document>

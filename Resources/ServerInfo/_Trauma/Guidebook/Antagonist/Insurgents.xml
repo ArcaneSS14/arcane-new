@@ -1,28 +1,28 @@
 <Document>
-  # Insurgents
+  # Мятежники
 
   <Box>
     <GuideEntityEmbed Entity="ClothingMaskGas" Caption=""/>
     <GuideEntityEmbed Entity="ClothingNeckBombCollarBroken" Caption=""/>
   </Box>
 
-  Insurgents spawn in a small shuttle every round, their goal is just to be shitters and mess around.
+  В каждом раунде мятежники появляются на небольшом шаттле. Их цель проста: хулиганить и устраивать беспорядок.
 
-  There are currently no real objectives, so you have the freedom to be creative! Make a shotgun factory in maints, take science hostage, smash up the bar, etc.
+  Фиксированных целей пока нет, так что можно проявить фантазию. Устройте цех по выпуску дробовиков в техтоннелях, возьмите научный отдел в заложники или разгромите бар.
 
-  # Bomb collar
+  # Ошейник со взрывчаткой
 
   <Box>
     <GuideEntityEmbed Entity="ClothingNeckBombCollarBroken"/>
   </Box>
 
-  Insurgents are rebel D-class subjects who once had bomb collars. These collars are now disabled, but they cannot be removed.
-  Seeing a [color=red]bomb collar[/color] is [italic]usually[/italic] definitive proof someone is an [color=red]insurgent[/color]!
+  Мятежники — восставшие подопытные класса D, носившие ошейники со взрывчаткой. Теперь ошейники отключены, но снять их нельзя.
+  [color=red]Ошейник со взрывчаткой[/color] [italic]обычно[/italic] служит верным признаком того, что перед вами [color=red]мятежник[/color]!
 
-  # Special Rules
+  # Особые правила
 
-  Insurgents have to follow special rules, from [bold]Rule S5[/bold]:
-  - Unlike other antagonists, [bold]you still have to escalate in violence[/bold].
-  - Don't mass murder unless it is extremely justified or creative / funny.
-  - Don't AHelp about being killed, it's part of this role and will happen very often.
+  Мятежники обязаны соблюдать особые правила из [bold]правила S5[/bold]:
+  - В отличие от других антагонистов, [bold]вы должны повышать уровень насилия постепенно[/bold].
+  - Не устраивайте массовых убийств, если только для этого нет веских причин или это не часть необычного либо смешного замысла.
+  - Не жалуйтесь через ahelp, если вас убили: это часть роли, и такое случается часто.
 </Document>
