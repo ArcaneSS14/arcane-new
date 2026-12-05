@@ -28,6 +28,7 @@ namespace Content.Shared.Localizations
             var culture = new CultureInfo(Culture);
 
             _loc.SetCulture(culture); // Arcane-Edit: LoadCulture(culture) > SetCulture(culture)
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; // Arcane
             // Arcane-Edit-Start: share the active bundle's registrations with the English fallback.
             RegisterContentFunctions(culture);
             // Arcane-Edit-End
@@ -63,7 +64,7 @@ namespace Content.Shared.Localizations
             _loc.AddFunction(culture, "POWERJOULES", FormatPowerJoules);
             // NOTE: ENERGYWATTHOURS() still takes a value in joules, but formats as watt-hours.
             _loc.AddFunction(culture, "ENERGYWATTHOURS", FormatEnergyWattHours);
-            _loc.AddFunction(culture, "UNITS", FormatUnits);
+            _loc.AddFunction(culture, "UNITS", args => FormatUnits(culture, args));
             _loc.AddFunction(culture, "TOSTRING", args => FormatToString(culture, args));
             _loc.AddFunction(culture, "LOC", FormatLoc);
             _loc.AddFunction(culture, "NATURALFIXED", args => FormatNaturalFixed(culture, args));
@@ -245,7 +246,7 @@ namespace Content.Shared.Localizations
             return FormatUnitsGeneric(args, "zzzz-fmt-energy-watt-hours", joules => joules * joulesToWattHours);
         }
 
-        private static ILocValue FormatUnits(LocArgs args)
+        private static ILocValue FormatUnits(CultureInfo culture, LocArgs args) // Arcane-Edit: format with the calling bundle culture.
         {
             if (!Units.Types.TryGetValue(((LocValueString) args.Args[0]).Value, out var ut))
                 throw new ArgumentException($"Unknown unit type {((LocValueString) args.Args[0]).Value}");
@@ -277,6 +278,7 @@ namespace Content.Shared.Localizations
             // https://docs.microsoft.com/en-us/dotnet/standard/base-types/composite-formatting#escaping-braces
             // Note that the closing brace isn't replaced so that format specifiers can be applied.
             var res = String.Format(
+                culture, // Arcane
                 fmtstr.Replace("{UNIT", "{" + $"{fargs.Length - 1}"),
                 fargs
             );
