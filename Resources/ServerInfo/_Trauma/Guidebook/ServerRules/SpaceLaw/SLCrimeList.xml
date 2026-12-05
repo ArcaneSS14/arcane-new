@@ -1,496 +1,496 @@
 <Document>
-  # Violation Types
+  # Виды нарушений
 
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box>Type 1 Violations | Misdemeanors</Box></ColorBox>
+    <ColorBox Color="#000000"><Box>Нарушения категории 1 | Незначительные проступки</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      This level of violation is to be punished via corporal punishment. The infringing action must warrant the punishment given, and a warning must be issued first.
+      За нарушения этой категории применяется телесное наказание. Оно должно быть соразмерно проступку. Прежде чем наказывать, необходимо вынести предупреждение.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box>Type 2 Violations | Indictable Misdemeanors</Box></ColorBox>
+    <ColorBox Color="#000000"><Box>Нарушения категории 2 | Наказуемые проступки</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      This level of violation is to be punished by either up to three minutes in the brig or corporal punishment of a warranted level.
+      За нарушение этой категории назначается до трёх минут в бриге либо соразмерное телесное наказание.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box>Type 3 Violations | Indictable Felonies</Box></ColorBox>
+    <ColorBox Color="#000000"><Box>Нарушения категории 3 | Серьёзные правонарушения</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      This level of violation is to be punished by either up to five minutes in the brig, corporal punishment, or reduction of access.
+      За нарушение этой категории назначается до пяти минут в бриге, телесное наказание либо ограничение доступа.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box>Type 4 Violations | Terminable Felonies</Box></ColorBox>
+    <ColorBox Color="#000000"><Box>Нарушения категории 4 | Тяжкие преступления</Box></ColorBox>
     <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      This level of violation may void the rights given by Corporate Law, and is typically punished by demotion to D-Class, five minutes of brig time, \n and/or a substantial corporal punishment. It may include all three. There is a remote possibility for permanent confinement with parole on good behavior, \n but only upon the approval of the Head of Security or Captain.
+      Нарушение этой категории может повлечь утрату прав по Корпоративному закону. Обычно наказание включает понижение до класса D, пять минут в бриге, \n и/или строгое телесное наказание. Возможно применение всех трёх мер. В исключительных случаях допускается бессрочное заключение с возможностью условного освобождения за хорошее поведение, \n но только с разрешения главы службы безопасности или капитана.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box>Type 5 Violations | Capital Crimes</Box></ColorBox>
+    <ColorBox Color="#000000"><Box>Нарушения категории 5 | Особо тяжкие преступления</Box></ColorBox>
     <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-      This level of violation voids the rights given by Corporate Law, and immediately warrants a sentence of permanent confinement, \n to be escalated to execution if a Type 2 Violation or above is committed.
+      Нарушение этой категории лишает прав по Корпоративному закону и влечёт немедленное назначение бессрочного заключения. \n При совершении нарушения категории 2 или выше наказание заменяется казнью.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box>Non-Standard Violations</Box></ColorBox>
+    <ColorBox Color="#000000"><Box>Нестандартные нарушения</Box></ColorBox>
     <ColorBox Color="#756322"><Box HorizontalAlignment="Left" Margin="4">
-      Violations that relate primarily to other violations, as well as discharged prisoners and parolees.
+      Нарушения, связанные главным образом с другими нарушениями, а также с освобождёнными и условно освобождёнными заключёнными.
     </Box></ColorBox>
   </Table>
   \n
 
-  [bold]All specific violations are detailed below.[/bold]
+  [bold]Отдельные составы нарушений приведены ниже.[/bold]
 
-  ## Type 1 Violations
+  ## Нарушения категории 1
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Minor Contraband Possession</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение мелкой контрабанды</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      Possession of [bold]any[/bold] contraband that does not fall under any other violations.
+      Хранение [bold]любой[/bold] контрабанды, не подпадающей под другие составы нарушений.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Littering</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Засорение общественных мест</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      Improper disposal of waste via public dumping.
+      Неправильная утилизация отходов: выбрасывание мусора в общественном месте.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Public Nuisance</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Нарушение общественного порядка</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The disorderly conduct of an employee in a public area that is disruptive to the work of other employees, or otherwise damages the Nanotrasen™ brand.
+      Непристойное или буйное поведение работника в общественном месте, которое мешает работе других сотрудников либо иным образом вредит репутации НаноТрейзен™.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Harassment</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Домогательство</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of intentionally offending, verbally intimidating or humiliating another employee.
+      Умышленное оскорбление, словесное запугивание или унижение другого работника.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Trespass</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Несанкционированное проникновение</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      Entering a department you do not have access to through non-forceful means without approval from a member of the department. Department heads can retroactively waive approval given by their employees.
+      Вход без применения силы в отдел, к которому у вас нет доступа, без разрешения работника этого отдела. Глава отдела может задним числом отменить разрешение, выданное его подчинённым.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Unauthorized Possession of Department Contraband</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение контрабанды отдела без разрешения</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      Possession of department contraband without approval from a member of that department. Department heads can retroactively waive approval given by their employees.
+      Хранение контрабанды отдела без разрешения работника этого отдела. Глава отдела может задним числом отменить разрешение, выданное его подчинённым.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Public Smoking and Vaping</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Курение и вейпинг в общественных местах</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of smoking or vaping outside of designated hospitality areas such as bars, breakrooms, theaters, cafeterias or offices.
+      Курение или вейпинг вне отведённых для отдыха мест: баров, комнат отдыха, театров, столовых или кабинетов.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Departmental Impersonation</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Выдача себя за работника отдела</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of wearing a departmental uniform whilst not being a part of that department.
+      Ношение формы отдела, в котором нарушитель не работает.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Concealment of Identity</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Сокрытие личности</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of intentionally hiding one's identity through the use of masks, disguises, failing to show company-mandated ID/PDA. Refer to Special Punishments, clause 1.1
+      Умышленное сокрытие личности с помощью маски, переодевания или отказа предъявить обязательное корпоративное удостоверение либо КПК. См. пункт 1.1 раздела «Особые наказания».
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Public Intoxication</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Опьянение в общественном месте</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of being intoxicated, whether by alcohol or illicit substances, outside of designated hospitality areas such as bars, breakrooms, theaters, cafeterias or medbay if undergoing sobering treatment.
+      Нахождение в состоянии алкогольного или наркотического опьянения вне отведённых для отдыха мест: баров, комнат отдыха, театров, столовых. Если работник проходит лечение для вытрезвления, допускается также пребывание в медотсеке.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Attending an Unlawful Gathering</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Участие в незаконном собрании</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      Taking part in, but not organizing and inciting, an unlawful gathering.
+      Участие в незаконном собрании без его организации и подстрекательства к нему.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Insolence</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Дерзость</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of disrespecting or insulting security or one's superiors.
+      Проявление неуважения к сотрудникам СБ или своим руководителям либо их оскорбление.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Bribery</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Взяточничество</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of offering or accepting a bribe, which is any item, favor, or service offered in exchange for an illicit advantage. Both the one who offered the bribe and the one who accepted the bribe are liable for violations committed due to the bribe.
+      Предложение или принятие взятки: предмета, услуги или содействия в обмен на незаконное преимущество. За нарушения, совершённые из-за взятки, отвечают и предложивший, и принявший её.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Personal Possession of Schedule A Narcotics</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение наркотических веществ списка A для личного употребления</Box></ColorBox>
     <ColorBox Color="#1b5712"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing prohibited Schedule A narcotics that does not exceed 50 units with intent for personal use.
+      Хранение не более 50 единиц запрещённых наркотических веществ списка A с целью личного употребления.
     </Box></ColorBox>
   </Table>
   \n
 
-  ## Type 2 Violations
-  ### Violence and Compliance Violations
-  Type 2 violations that are violent or non-compliant with security.
+  ## Нарушения категории 2
+  ### Насилие и неповиновение
+  Нарушения категории 2, связанные с насилием или неповиновением службе безопасности.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Assault</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Нападение</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of intentionally causing physical harm to another employee.
+      Умышленное причинение физического вреда другому работнику.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Threatening Assault</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Угроза нападением</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of threatening an employee with immediate physical harm.
+      Угроза работнику немедленным причинением физического вреда.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Failure to Report</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Несообщение о нарушении</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of failing to report a violation that one has knowledge of to security or management.
+      Несообщение службе безопасности или руководству о нарушении, о котором вам известно.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Noncompliance</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Неповиновение</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of refusing to comply with a lawful order from a security officer, or any order that resolves a Type 1 Violation.
+      Отказ выполнить законный приказ сотрудника СБ либо любой приказ, направленный на прекращение нарушения категории 1.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Evasion</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Уклонение от задержания</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of fleeing or failing to stop when being pursued or hailed by security, without using force.
+      Бегство от СБ или отказ остановиться по её требованию без применения силы.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Aiding and Abetting</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Пособничество</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of assisting in the commission of a violation, or providing support to those committing a violation.
+      Помощь при совершении нарушения или содействие лицам, совершающим нарушение.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Contracting Murder</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Заказ убийства</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of compensating someone to murder another be it through monetary compensation, blackmail, or any other method. This also includes conspiracy to murder. If the contract is successful, the contractor faces the same charges as the whoever they paid for the service.
+      Поручение убить другого человека за деньги, под угрозой шантажа или иным способом. Сюда же относится сговор с целью убийства. Если заказ выполнен, заказчику вменяют те же нарушения, что и исполнителю.
     </Box></ColorBox>
   </Table>
-  ### Contraband Violations
-  Type 2 violations that involve contraband.
+  ### Нарушения, связанные с контрабандой
+  Нарушения категории 2, связанные с контрабандой.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Receiving and Handling Stolen Goods</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Получение и оборот краденого</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of receiving or handling items that have been stolen knowingly.
+      Получение или передача предметов, о которых известно, что они украдены.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Possession of Prohibited Weaponry</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение запрещённого оружия</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing prohibited weaponry that does not fall under any other sections or codes.
+      Хранение запрещённого оружия, не подпадающее под другие статьи или категории.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Personal Possession of Schedule B Narcotics</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение наркотических веществ списка B для личного употребления</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing prohibited Schedule B narcotics that does not exceed 50 units.
+      Хранение не более 50 единиц запрещённых наркотических веществ списка B.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Smuggling</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Незаконный ввоз или вывоз контрабанды</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of illegally importing or exporting contraband into the station. This includes unauthorized purchases of contraband through cargo, be it restricted vendor restocks or armory equipment.
+      Незаконный ввоз контрабанды на станцию или вывоз со станции. Сюда входят несанкционированные заказы через отдел снабжения, например закрытые наборы для пополнения торговых автоматов или оборудование из оружейной.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Sale of Contraband</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Продажа контрабанды</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of selling items classified as contraband, that does not fall under any other sections or codes.
+      Продажа предметов, признанных контрабандой, если деяние не подпадает под другие статьи или категории.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Drug Trafficking</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Торговля наркотиками</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of selling Schedule A or B narcotics.
+      Продажа наркотических веществ списка A или B.
     </Box></ColorBox>
   </Table>
-  ### Theft and Damages Violations
-  Type 2 violations that involve theft and damage to company property and interests.
+  ### Кражи и причинение ущерба
+  Нарушения категории 2, связанные с кражей или причинением ущерба имуществу и интересам корпорации.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Petty Larceny</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Мелкая кража</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of stealing any item that does not belong to the offender. That does not fall under any other sections or codes.
+      Кража любого чужого предмета, если деяние не подпадает под другие статьи или категории.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Breaking and Entering</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Проникновение со взломом</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of unlawfully entering an area one does not have access to through forceful means.
+      Незаконное проникновение с применением силы в зону, к которой у нарушителя нет доступа.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Tampering</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Вмешательство в работу оборудования</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of intentionally sabotaging or interfering with company property or electronic systems.
+      Умышленный саботаж или вмешательство в работу корпоративного имущества либо электронных систем.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Obstruction of Work</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Воспрепятствование работе</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of interfering with other employee's ability to work through forceful means, or otherwise impeding the work of other employees.
+      Помехи работе других сотрудников с применением силы или иное препятствование выполнению их обязанностей.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Destruction of Property</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Уничтожение имущества</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of intentionally destroying company or personal property.
+      Умышленное уничтожение корпоративного или личного имущества.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Looting</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Мародёрство</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of stealing items from a crime scene, or otherwise taking items that do not belong to the offender from an area that has recently been the site of a crime or catastrophe.
+      Кража предметов с места преступления или иное присвоение чужого имущества там, где недавно произошло преступление или катастрофа.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Money Laundering and Counterfeiting</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Отмывание денег и подделка валюты</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of concealing the origins of illegally obtained money through the use of legitimate businesses or financial transactions and/or generating counterfeit currency that may or may not be laundered through this route.
+      Сокрытие происхождения незаконно полученных денег с помощью легального бизнеса или финансовых операций и/или изготовление поддельной валюты независимо от того, отмывалась ли она этим способом.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Illegal Gambling</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Незаконные азартные игры</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of participating in gambling activities that are not sanctioned by the corporation.
+      Участие в азартных играх, не разрешённых корпорацией.
     </Box></ColorBox>
 
   </Table>
-  ### Incitement and Conspiracy Violations
-  Type 2 violations that involve incitement and conspiracy against the company.
+  ### Подстрекательство и сговор
+  Нарушения категории 2, связанные с подстрекательством и сговором против корпорации.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Conspiracy</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Сговор</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of forming an agreement with other employees to commit a violation.
+      Договорённость с другими работниками о совершении нарушения.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Incitement of Violence</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Подстрекательство к насилию</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of encouraging or threatening violence against another employee, group of employees or department.
+      Побуждение к насилию либо угроза насилия в отношении работника, группы работников или отдела.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Inciting a Riot</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Подстрекательство к беспорядкам</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of organizing or causing a riot or unlawful assembly.
+      Организация или провоцирование беспорядков либо незаконного собрания.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Reckless Endangerment</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Создание опасности по неосторожности</Box></ColorBox>
     <ColorBox Color="#262087"><Box HorizontalAlignment="Left" Margin="4">
-      The act of endangering the safety of other employees through reckless actions or inaction.
+      Создание угрозы безопасности других работников неосторожными действиями или бездействием.
     </Box></ColorBox>
   </Table>
   \n
 
-  ## Type 3 Violations
-  ### Violence and Compliance Violations
-  Type 3 violations that are violent or non-compliant with security.
+  ## Нарушения категории 3
+  ### Насилие и неповиновение
+  Нарушения категории 3, связанные с насилием или неповиновением службе безопасности.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Aggravated Assault</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Нападение при отягчающих обстоятельствах</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of intentionally causing physical harm to another employee by using a weapon or with the intent to cause serious bodily harm or death.
+      Умышленное причинение физического вреда другому работнику с применением оружия либо с намерением причинить тяжкий вред здоровью или смерть.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Threatening Aggravated Assault</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Угроза нападением при отягчающих обстоятельствах</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of threatening an employee with immediate physical harm by using a weapon or with the intent to cause serious bodily harm or death.
+      Угроза работнику немедленным причинением физического вреда с применением оружия либо с намерением причинить тяжкий вред здоровью или смерть.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Involuntary Manslaughter</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Причинение смерти по неосторожности</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of unintentionally causing the death of another employee through reckless actions or inaction.
+      Неумышленное причинение смерти другому работнику неосторожными действиями или бездействием.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Obstruction of Justice</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Воспрепятствование правосудию</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of interfering with security's ability to work through forceful means, or otherwise impeding the work of officers.
+      Силовое вмешательство в работу службы безопасности или иное создание помех сотрудникам СБ.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Resisting Arrest</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Сопротивление задержанию</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of using force to resist arrest by security personnel.
+      Применение силы при сопротивлении задержанию сотрудниками СБ.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Vigilantism</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Самосуд</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of taking the law into one's own hand and neglecting their own duties to do such.
+      Самовольное присвоение полномочий службы безопасности в ущерб своим обязанностям.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Dereliction of Duty</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Неисполнение служебных обязанностей</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of willfully disobeying or refusing to follow instructions from one's superior. In the case of security officers being insubordinate to the Head of Security, insubordination is considered much more severe and additional actions may be taken at the Head of Security's discretion.
+      Умышленное неповиновение руководителю или отказ выполнять его указания. Неподчинение сотрудников СБ главе службы безопасности считается значительно более тяжким нарушением. Глава службы безопасности вправе принять дополнительные меры.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Gross Failure of Standards</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Грубое несоответствие стандартам</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of, as a member of Security, grossly over-escalating, violating Corporate Law, and/or breaking the Rights Charter. Refer to Special Punishments, clause 3.2
+      Грубое превышение допустимых мер сотрудником СБ, нарушение Корпоративного закона и/или Хартии прав. См. пункт 3.2 раздела «Особые наказания».
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Abandonment of Occupation</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Оставление должности</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      Willful and verbally confirmed abandonment of role, or extensive use of the company time on non-productive work for 15 or more minutes.
+      Сознательный отказ от роли, подтверждённый словами, либо трата не менее 15 минут рабочего времени на дела, не приносящие пользы корпорации.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Inappropriate Use of Departmental Communication Systems</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Ненадлежащее использование средств связи отдела</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of using company communication systems for non-work related purposes. Not to be punished with brig time.
+      Использование корпоративных средств связи в нерабочих целях. Срок в бриге не назначается.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Breach of Silence</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Нарушение обета молчания</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of a mime breaking a vow of silence, and speaking.
+      Нарушение мимом обета молчания: использование устной речи.
     </Box></ColorBox>
   </Table>
-  ### Contraband Violations
-  Type 3 violations that involve contraband.
+  ### Нарушения, связанные с контрабандой
+  Нарушения категории 3, связанные с контрабандой.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Possession of Firearms</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение огнестрельного оружия</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing firearms without proper authorization.
+      Хранение огнестрельного оружия без надлежащего разрешения.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Manufacture of Prohibited Weaponry</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Изготовление запрещённого оружия</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of manufacturing firearms or other prohibited weapons without proper authorization, this includes growing illegal flora such as gatfruits or capfruits.
+      Изготовление огнестрельного или другого запрещённого оружия без надлежащего разрешения, в том числе выращивание запрещённых растений, таких как гатфруты или капфруты.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Weapon Trafficking</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Торговля оружием</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of selling firearms or other prohibited weapons.
+      Продажа огнестрельного или другого запрещённого оружия.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Manufacture of Restricted Chemicals</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Изготовление ограниченных веществ</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of producing Schedule A, B, and/or pyrotechnic substances, this includes growing fauna with intent to create narcotics.
+      Изготовление веществ списка A, списка B и/или пиротехнических веществ, в том числе разведение животных с целью получения наркотиков.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Production of Narcotics with intent to supply/sell</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Производство наркотиков для поставки или продажи</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of producing Schedule A or B substances for commercial gain.
+      Производство веществ списка A или B с целью получения прибыли.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Possession of a Traffickable Quantity of Narcotics</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение партии наркотиков, пригодной для сбыта</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing Schedule A or B substances in a quantity that exceeds 50 units.
+      Хранение более 50 единиц веществ списка A или B.
     </Box></ColorBox>
   </Table>
-  ### Theft and Damages Violations
-  Type 3 violations that involve theft and damage to company property and interests.
+  ### Кражи и причинение ущерба
+  Нарушения категории 3, связанные с кражей или причинением ущерба имуществу и интересам корпорации.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Secure Trespass</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Несанкционированный доступ в охраняемую зону</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of entering a command or security area one does not have access to without explicit approval from a member of that department.
+      Вход без допуска в зону командования или службы безопасности без явного разрешения сотрудника соответствующего отдела.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Grand Larceny</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Кража ценного имущества</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of stealing any unique or valuable item that does not belong to the offender, that does not fall under any other sections or codes.
+      Кража чужого уникального или ценного предмета, если деяние не подпадает под другие статьи или категории.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Grand Theft</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Крупная кража</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      Stealing any item of high value or importance.
+      Кража любого предмета высокой ценности или особой важности.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Unlawful Imprisonment</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Незаконное лишение свободы</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of holding an individual against their will without a justifiable basis. This includes but is not limited to: kidnapping, false arrest, and misconduct regarding incarceration.
+      Удержание лица против его воли без достаточных оснований. Сюда входят, в частности, похищение, незаконное задержание и нарушения при содержании под стражей.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Grave Robbery</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Обирание трупа</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of non-security stealing from a corpse in any situation.
+      Кража с тела умершего лицом, не работающим в службе безопасности, при любых обстоятельствах.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Extortion</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Вымогательство</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of using coercion, threats and/or intimidation to obtain money, property, services or other goods from another employee.
+      Получение денег, имущества, услуг или иных благ от другого работника путём принуждения, угроз и/или запугивания.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Loan Sharking</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Ростовщичество</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of offering loans or goods at extremely high interest rates, and using threats or violence to collect debts.
+      Предоставление займов или товаров под чрезмерно высокий процент с последующим взысканием долгов угрозами или насилием.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Operation of an Illegal Business</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Ведение незаконного бизнеса</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of operating an illegal business, this includes but is not limited to: illegal gambling rings, fight clubs, drug dens, black market shops, and other illicit commercial enterprises.
+      Ведение незаконного бизнеса, в том числе организация подпольных азартных игр, бойцовских клубов, наркопритонов, чёрных рынков и иных незаконных коммерческих предприятий.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Identity Theft</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Кража удостоверения личности</Box></ColorBox>
     <ColorBox Color="#734225"><Box HorizontalAlignment="Left" Margin="4">
-      The act of stealing the crew-mandated ID from another, regardless of if utilized or not. Not to be punished with brig time.
-    </Box></ColorBox>
-  </Table>
-  \n
-
-  ## Type 4 Violations
-  ### Standard Violations
-  Most type 4 violations fall within this category.
-  <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Grand Assault</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      Any assault on a member of security, the Captain, or the Nanotrasen Representative, whether the intent is to murder or not.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Threatened Grand Assault</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      Any threat of harm upon a member of security, the Captain, or the Nanotrasen Representative, whether the intent is to murder or not.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Attempted Homicide</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of attempting to kill another employee.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Sapient Trafficking</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of trading or otherwise exploiting other sapient employees for illegal purposes. This includes any form of mind control, be it based in technology, magic, or psychic abilities.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Possession of a Commercial Quantity of Narcotics</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing Schedule A or B substances in a quantity that exceeds 200 units.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Operation of a Criminal Enterprise</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of operating or participating in a criminal enterprise such as a gang, mafia, triad, yakuza or other criminal organization.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Fraud</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of intentionally deceiving others or the corporation for personal gain.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Forgery</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of creating a false document, signature, stamp or other imitation of an item of value used with the intent to deceive another employee or the corporation.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Production of Explosives and Incendiary Devices/Reagents</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of creating explosive or incendiary devices/reagents.
-    </Box></ColorBox>
-  </Table>
-  ### Managerial Violations
-  Type 4 violations that specifically involve command members aboard the station.
-  <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Managerial Incompetence</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of lacking the necessary skill, knowledge, quality or decorum to perform a job or duty. Refer to Special Punishments, clause 4.1
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Insanity</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of being irrational, mentally ill, extremely unreasonable or otherwise not of sound mind, such as engaging in excessively manic or bizarre behavior, they shall be required to submit to either the psychologist or the Chief Medical Officer for a psychological evaluation. Refer to Special Punishments, clause 4.2
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Embezzlement</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of stealing money that was entrusted to one's care by the corporation, such as taking money from a request computer for personal use. Heads reserve the right to offer bonuses that do not exceed 2500 spesos.
-    </Box></ColorBox>
-  </Table>
-  ### Foreign Violations
-  Type 4 violations that specifically involve Foreign Agents. Punishment is wholly up to the officer handling the violator, ranging from any punishment up to Type 4.
-  <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Fraternization</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      Socializing with, or attempting to befriend Nanotrasen Employees.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Corporate Espionage</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      Stealing proprietary Nanotrasen technology. Contractors should be searched before they get on the shuttle.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Solicitation</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of offering services to an employee for spesos or favors outside the scope of their contract.
-    </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Poaching</Box></ColorBox>
-    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
-      The act of attempting to get a Nanotrasen employee to join their company.
+      Кража обязательного удостоверения члена экипажа у другого лица, независимо от того, воспользовался ли им нарушитель. Срок в бриге не назначается.
     </Box></ColorBox>
   </Table>
   \n
 
-  ## Type 5 Violations
-  ### Destructive Violations
-  Type 5 violations that involve murder, destruction, and mass anti-Nanotrasen sentiments.
+  ## Нарушения категории 4
+  ### Стандартные нарушения
+  К этому разделу относится большинство нарушений категории 4.
   <Table Columns="2">
-  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Homicide</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Нападение на особо охраняемого работника</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Любое нападение на сотрудника СБ, капитана или представителя НаноТрейзен независимо от намерения убить.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Угроза нападением на особо охраняемого работника</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Любая угроза причинения вреда сотруднику СБ, капитану или представителю НаноТрейзен независимо от намерения убить.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Покушение на убийство</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Попытка убить другого работника.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Торговля разумными существами</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Торговля другими разумными работниками или их иная эксплуатация в незаконных целях. Сюда относится любой контроль разума, будь то с помощью технологий, магии или псионики.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хранение коммерческой партии наркотиков</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Хранение более 200 единиц веществ списка A или B.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Деятельность преступной организации</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Руководство преступной организацией или участие в её деятельности, например в банде, мафии, триаде, якудза или иной преступной группе.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Мошенничество</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Умышленный обман других лиц или корпорации ради личной выгоды.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Подделка</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Изготовление ложного документа, подписи, печати или иной имитации ценного предмета с целью обмануть другого работника или корпорацию.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Изготовление взрывчатых и зажигательных устройств либо реагентов</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Изготовление взрывчатых или зажигательных устройств либо реагентов.
+    </Box></ColorBox>
+  </Table>
+  ### Нарушения командования
+  Нарушения категории 4, относящиеся непосредственно к членам командования станции.
+  <Table Columns="2">
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Управленческая некомпетентность</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Отсутствие навыков, знаний, качеств или должного поведения, необходимых для работы или исполнения обязанностей. См. пункт 4.1 раздела «Особые наказания».
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Невменяемость</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Нерациональное, крайне неразумное, чрезмерно маниакальное или причудливое поведение либо иные признаки психического расстройства или невменяемости. Такого члена командования направляют на психологическую оценку к психологу или главному врачу. См. пункт 4.2 раздела «Особые наказания».
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Хищение вверенных средств</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Кража денег, вверенных корпорацией, например изъятие денег из компьютера заявок для личных нужд. Главы отделов вправе назначать премии не более 2500 спесо.
+    </Box></ColorBox>
+  </Table>
+  ### Нарушения иностранных агентов
+  Нарушения категории 4, касающиеся иностранных агентов. Сотрудник, рассматривающий нарушение, самостоятельно выбирает наказание, вплоть до наказания категории 4.
+  <Table Columns="2">
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Фамильяризация</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Общение с работниками НаноТрейзен или попытка подружиться с ними.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Корпоративный шпионаж</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Кража закрытых технологий НаноТрейзен. Подрядчиков следует обыскать перед посадкой на шаттл.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Предложение услуг вне договора</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Предложение работнику услуг за спесо или ответные услуги, выходящие за рамки договора.
+    </Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Переманивание сотрудников</Box></ColorBox>
+    <ColorBox Color="#5c1417"><Box HorizontalAlignment="Left" Margin="4">
+      Попытка склонить работника НаноТрейзен перейти в свою компанию.
+    </Box></ColorBox>
+  </Table>
+  \n
+
+  ## Нарушения категории 5
+  ### Разрушительные нарушения
+  Нарушения категории 5, связанные с убийствами, разрушениями и массовыми проявлениями враждебности к НаноТрейзен.
+  <Table Columns="2">
+  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Убийство</Box></ColorBox>
   <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-    The act of killing another employee, whether intentionally or unintentionally.
+    Причинение смерти другому работнику умышленно или неумышленно.
   </Box></ColorBox>
-  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Prevention of Revival</Box></ColorBox>
+  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Воспрепятствование оживлению</Box></ColorBox>
   <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-    The act of intentionally stopping, preventing or hindering the revival process of a deceased employee that does not have a do not resuscitate order through any means. This includes, but is not limited to: removing a corpse from medbay, hiding corpses, removing the corpse's brain or core, turning suit sensors off or otherwise disabling them.
+    Умышленное прекращение, предотвращение или затруднение оживления умершего работника любым способом, если у него нет распоряжения об отказе от реанимации. Сюда, в частности, относятся вынос тела из медотсека, сокрытие тела, извлечение из него мозга или ядра, а также выключение либо иное отключение датчиков костюма.
   </Box></ColorBox>
-  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Malicious Engine Sabotage</Box></ColorBox>
+  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Умышленный саботаж двигателя</Box></ColorBox>
   <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-    The act of attempting to sabotage the station's singularity or tesla engine to cause a station-wide catastrophe. To succeed to do so warrants immediate execution on the spot.
+    Попытка вывести из строя сингулярность или двигатель Теслы, чтобы вызвать катастрофу на станции. Если попытка удалась, нарушитель подлежит немедленной казни на месте.
   </Box></ColorBox>
-  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Unionization</Box></ColorBox>
+  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Создание профсоюза</Box></ColorBox>
   <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-    The act of conspiring with other employees to unionize, striking or asking for "workers rights", which are a violation of corporate rights.
+    Сговор работников с целью создания профсоюза, проведение забастовки или требования «прав работников». Такие действия нарушают права корпорации.
   </Box></ColorBox>
-  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Terrorism</Box></ColorBox>
+  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Терроризм</Box></ColorBox>
   <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-    The act of mass violence or destruction against the corporation for ideological or political purposes
+    Массовое насилие или разрушения, направленные против корпорации в идеологических или политических целях.
   </Box></ColorBox>
-  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Coup de'tat</Box></ColorBox>
+  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Государственный переворот</Box></ColorBox>
   <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-    The act of suddenly and illegally seizing power against the captain without a proper justification shall result in all command members involved being summarily executed.
+    Внезапный незаконный захват власти у капитана без надлежащих оснований. Все причастные члены командования подлежат немедленной казни без суда.
   </Box></ColorBox>
-  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Refusal of mindshield</Box></ColorBox>
+  <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Отказ от импланта «Щит разума»</Box></ColorBox>
   <ColorBox Color="#571d50"><Box HorizontalAlignment="Left" Margin="4">
-    Refusal of a mindshield that is being applied due to reasonable suspicion or great enough threat will open up to immediate execution if necessary. without the need for the approval of the captain.
+    Отказ от установки импланта «Щит разума» при наличии обоснованного подозрения или достаточно серьёзной угрозы может при необходимости повлечь немедленную казнь без разрешения капитана.
   </Box></ColorBox>
 </Table>
-  ### Taboo Violations
-  Type 5 Special violations that consist of very dangerous yet high-value targets and threats. All perpetrators of Taboo Violations are to be brought to Central Command alive, and not be executed unless proven impossible to contain.
+  ### Нарушения из категории табу
+  Особые нарушения категории 5, связанные с крайне опасными, но ценными целями и угрозами. Всех нарушителей следует доставлять живыми в Центральное командование. Казнь допускается, только если доказано, что удержать нарушителя невозможно.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Unholy Magic</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Нечестивая магия</Box></ColorBox>
     <ColorBox Color="#23401a"><Box HorizontalAlignment="Left" Margin="4">
-      The act of performing any magic that isn't directly associated with an approved faith or approved by a law-abiding chaplain. Possession of magical contraband does not constitute a Type 5 Unholy Magic Violation.
+      Применение магии, не связанной напрямую с одобренной верой и не разрешённой законопослушным священником. Одно лишь хранение магической контрабанды не считается нечестивой магией категории 5.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Conjuring</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Создание магической контрабанды</Box></ColorBox>
     <ColorBox Color="#23401a"><Box HorizontalAlignment="Left" Margin="4">
-      The act of aiding in or committing to the creation of magical contraband.
+      Создание магической контрабанды или содействие её созданию.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Possession of Psionic Capabilities</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Наличие псионических способностей</Box></ColorBox>
     <ColorBox Color="#23401a"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing powers that mimic magic through the mind itself.
+      Обладание способностями, позволяющими силой разума воспроизводить магические эффекты.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Possession of Illegal DNA Modification</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Наличие незаконных изменений ДНК</Box></ColorBox>
     <ColorBox Color="#23401a"><Box HorizontalAlignment="Left" Margin="4">
-      The act of possessing genetic mutations that are considered dangerous or otherwise taboo, mutations include: magic organs, hulk mutations, ork mutations and other dangerous modifications.
+      Наличие генетических мутаций, считающихся опасными или запретными, в том числе магических органов, мутаций халка или орка и других опасных изменений.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Unsanctioned Alien Species</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Присутствие неразрешённых инопланетных видов</Box></ColorBox>
     <ColorBox Color="#23401a"><Box HorizontalAlignment="Left" Margin="4">
-      The act of being or bringing unsanctioned alien species onto the station, such as Xenomorphs, Space Carp, Changelings, Shadowlings or any other dangerous fauna.
+      Нахождение на станции в качестве представителя неразрешённого инопланетного вида или доставка таких существ на станцию: например, ксеноморфов, космических карпов, генокрадов, тенеморфов и иной опасной фауны.
     </Box></ColorBox>
   </Table>
   \n
 
-  ## Type Non-Standard Violations
-  Non-Standard Violations are typically in regards to infractions by discharged prisoners, parolees, and reoffenders, but can also apply to certain, specifically defined violations, and typically raise the tier of any violations committed instead of going to a specific tier.
+  ## Нестандартные нарушения
+  Нестандартные нарушения обычно касаются проступков освобождённых заключённых, условно освобождённых и повторных нарушителей. Они также могут применяться к отдельным прямо указанным составам. Обычно они повышают категорию совершённых нарушений, а не образуют отдельную категорию.
   <Table Columns="2">
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Breach of Custody</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Освобождение из-под стражи</Box></ColorBox>
     <ColorBox Color="#756322"><Box HorizontalAlignment="Left" Margin="4">
-      The act of removing someone or oneself who has been arrested from a secure area with the intent to free them. The punishment typically entails upping the punishment by one tier.
+      Самовольный вывод себя или другого задержанного из охраняемой зоны с намерением освободиться или освободить задержанного. Как правило, наказание повышается на одну категорию.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Evasion of Surveillance</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Уклонение от наблюдения</Box></ColorBox>
     <ColorBox Color="#756322"><Box HorizontalAlignment="Left" Margin="4">
-      The act of a discharged or paroled entity intentionally avoiding security surveillance via turning coordinates off. Punishment may include corporal punishment, as well as a forced tracking implant.
+      Умышленное уклонение освобождённого или условно освобождённого лица от наблюдения СБ путём отключения передачи координат. Наказание может включать телесное наказание и принудительную установку импланта слежения.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Criminal Association</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Связь с преступниками</Box></ColorBox>
     <ColorBox Color="#756322"><Box HorizontalAlignment="Left" Margin="4">
-      The act of a discharged or paroled employee meeting or talking to known criminals, or otherwise associating with them. The typical punishment is elevation of punishment tier by either one or to whatever tier those they associated committed, stopping before execution.
+      Встреча, разговор или иное общение освобождённого или условно освобождённого работника с известными преступниками. Обычно наказание повышают на одну категорию или до категории их нарушения, но не до казни.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Reoffending</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Повторное нарушение</Box></ColorBox>
     <ColorBox Color="#756322"><Box HorizontalAlignment="Left" Margin="4">
-      The act of commiting any violation after being incarcerated for a previous violation. The typical punishment entails the increase of tier to one higher than the original violation, or to the new violation.
+      Совершение любого нарушения после заключения за предыдущее нарушение. Как правило, наказание повышают на одну категорию от первоначального нарушения либо до категории нового нарушения.
     </Box></ColorBox>
-    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Intoxication</Box></ColorBox>
+    <ColorBox Color="#000000"><Box HorizontalAlignment="Left" Margin="4">Опьянение</Box></ColorBox>
     <ColorBox Color="#756322"><Box HorizontalAlignment="Left" Margin="4">
-      The act of being under any mind-altering substance, prohibited or legal, while on parole. While not a crime in and of itself, if a discharged prisoner or parolee commit any crimes while intoxicated, the punishment tier is increased by one, stopping before execution.
+      Нахождение под воздействием любых веществ, изменяющих сознание, запрещённых или разрешённых, во время условного освобождения. Само по себе это не преступление. Но если освобождённый или условно освобождённый заключённый в таком состоянии совершает преступление, наказание повышается на одну категорию, но не до казни.
     </Box></ColorBox>
   </Table>
 </Document>
