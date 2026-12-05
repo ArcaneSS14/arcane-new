@@ -1,3 +1,6 @@
+# Russian localization of Resources/Locale/en-US/client-state-commands.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT. Russian wording: Space Syndicate / earlier Arcane.
+
 cmd-reset-ent-help = Использование: { $command } <Entity UID>
 cmd-reset-ent-desc = Сбрасывает сущность до последнего полученного от сервера состояния. Это также сбросит сущности, которые были удалены в null-space.
 cmd-reset-all-ents-help = Использование: { $command }

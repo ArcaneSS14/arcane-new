@@ -1,3 +1,6 @@
+# Russian localization of Resources/Locale/en-US/dev-window.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT. Russian wording: Space Syndicate / earlier Arcane.
+
 dev-window-tab-textures-title = Текстуры
 dev-window-tab-textures-reload = Перезагрузить
 dev-window-tab-textures-filter = Фильтр

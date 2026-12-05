@@ -1,4 +1,7 @@
-cmd-hint-float = [float]
+# Russian localization of Resources/Locale/en-US/commands.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT. Russian wording: Space Syndicate / earlier Arcane.
+
+cmd-hint-float = [дробное число]
 cmd-invalid-arg-number-error = Недопустимое число аргументов.
 cmd-parse-failure-integer = { $arg } не является допустимым integer.
 cmd-parse-failure-float = { $arg } не является допустимым float.
@@ -24,7 +27,7 @@ cmd-cvar-not-registered = CVar '{ $cvar }' не зарегистрирован. 
 cmd-cvar-parse-error = Введённое значение имеет неправильный формат для типа { $type }
 cmd-cvar-compl-list = Список доступных CVar-ов
 cmd-cvar-arg-name = <имя | ?>
-cmd-cvar-value-hidden = <value hidden>
+cmd-cvar-value-hidden = <значение скрыто>
 cmd-cvar_subs-desc = Выводит список OnValueChanged на которые подписал CVar.
 cmd-cvar_subs-help = Использование: { $command } <имя>
 cmd-cvar_subs-invalid-args = Должно быть представлено ровно один аргумент.
@@ -74,13 +77,13 @@ cmd-dump_event_tables-desc = cmd-dump_event_tables-desc = Выводит таб�
 cmd-dump_event_tables-help = Использование: { $command } <entityUid>
 cmd-dump_event_tables-missing-arg-entity = Отсутствует аргумент сущности
 cmd-dump_event_tables-error-entity = Недопустимая сущность
-cmd-dump_event_tables-arg-entity = <entityUid>
+cmd-dump_event_tables-arg-entity = <UID сущности>
 cmd-monitor-desc = cmd-monitor-desc = Переключение отладочного монитора в меню F3.
 cmd-monitor-help =
     Использование: { $command } <имя>
     Возможные мониторы: { $monitors }
     Вы также можете использовать специальные значения "-all" и "+all", чтобы соответственно скрыть или показать все мониторы.
-cmd-monitor-arg-monitor = <monitor>
+cmd-monitor-arg-monitor = <монитор>
 cmd-monitor-invalid-name = Недопустимое имя монитора
 cmd-monitor-arg-count = Отсутствует аргумент монитора
 cmd-monitor-minus-all-hint = Скрывает все мониторы
@@ -94,19 +97,19 @@ cmd-savemap-init-warning = Попытка сохранить карту посл
 cmd-savemap-attempt = Попытка сохранить карту { $mapId } в { $path }.
 cmd-savemap-success = Карта успешно сохранена.
 cmd-savemap-error = Не удалось сохранить карту! См. серверные логи для деталей.
-cmd-hint-savemap-id = <MapID>
+cmd-hint-savemap-id = <ID карты>
 cmd-hint-savemap-path = <Путь>
 cmd-hint-savemap-force = [bool]
-cmd-loadmap-desc = Loads a map from disk into the game.
+cmd-loadmap-desc = Загружает карту с диска в игру.
 cmd-loadmap-nullspace = Вы не можеге загрузить в карту 0.
 cmd-loadmap-exists = Карта { $mapId } уже существует.
 cmd-loadmap-success = Карта { $mapId } была загружена из { $path }.
 cmd-loadmap-error = При загрузке карты из { $path } произошла ошибка.
-cmd-hint-loadmap-x-position = [x-position]
-cmd-hint-loadmap-y-position = [y-position]
-cmd-hint-loadmap-rotation = [rotation]
+cmd-hint-loadmap-x-position = [координата X]
+cmd-hint-loadmap-y-position = [координата Y]
+cmd-hint-loadmap-rotation = [угол поворота]
 cmd-hint-loadmap-uids = [float]
-cmd-hint-savebp-id = <Grid EntityID>
+cmd-hint-savebp-id = <ID сущности сетки>
 cmd-flushcookies-desc = Сброс хранилища CEF-cookie на диск.
 cmd-flushcookies-help =
     Использование: { $command }
@@ -125,7 +128,7 @@ cmd-uitest-desc = Открыть UI окно для тестирования.
 cmd-uitest-help = Использование: { $command }
 cmd-uitest2-desc = Открывает UI контрольного тестирования ОС.
 cmd-uitest2-help = Использование: { $command } <tab>
-cmd-uitest2-arg-tab = <tab>
+cmd-uitest2-arg-tab = <вкладка>
 cmd-uitest2-error-args = Ожидается не более одного аргумента
 cmd-uitest2-error-tab = Недопустимая вкладка: '{ $value }'
 cmd-uitest2-title = UITest2
@@ -158,9 +161,9 @@ cmd-bind-help =
     Использование: { $command } { cmd-bind-arg-key } { cmd-bind-arg-mode } { cmd-bind-arg-command }
     Обратите внимание, что это НЕ сохраняет привязки автоматически.
     Используйте команду 'svbind', чтобы сохранить конфигурацию привязки.
-cmd-bind-arg-key = <KeyName>
-cmd-bind-arg-mode = <BindMode>
-cmd-bind-arg-command = <InputCommand>
+cmd-bind-arg-key = <название клавиши>
+cmd-bind-arg-mode = <режим привязки>
+cmd-bind-arg-command = <команда ввода>
 cmd-net-draw-interp-desc = Переключает отладочный рисунок сетевой интерполяции.
 cmd-net-draw-interp-help = Использование: { $command }
 cmd-net-watch-ent-desc = Выводит на консоль все сетевые обновления для EntityId..
@@ -391,6 +394,57 @@ cmd-pvs-override-info-global = У сущности { $nuid } есть глоба
 cmd-pvs-override-info-clients = У сущности { $nuid } есть сессионная перезапись для { $clients }.
 cmd-localization_set_culture-desc = Установить DefaultCulture для клиентского LocalizationManager.
 cmd-localization_set_culture-help = Использование: { $command } <cultureName>
-cmd-localization_set_culture-culture-name = <cultureName>
+cmd-localization_set_culture-culture-name = <код локали>
 cmd-localization_set_culture-changed = Локализация изменена на { $code } ({ $nativeName } / { $englishName })
 cmd-addmap-hint-2 = runMapInit [true / false]
+
+# Russian localization of Resources/Locale/en-US/commands.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT.
+
+cmd-parse-failure-session-guid = Сеанс с GUID { $guid } не найден.
+cmd-help-help =
+    Использование: { $command } [имя команды]
+    Без аргумента показывает общую справку. Если указать имя команды, показывает справку по ней.
+cmd-help-arg-cmdname = [имя команды]
+cmd-cvar-help =
+    Использование: { $command } <имя | ?> [значение]
+    Если указать значение, оно будет разобрано и сохранено как новое значение переменной CVar.
+    Иначе выводится текущее значение переменной.
+    Команда 'cvar ?' выводит список всех зарегистрированных переменных CVar.
+cmd-list-help =
+    Использование: { $command } [фильтр]
+    Выводит список доступных команд. Необязательный аргумент фильтрует команды по имени.
+cmd-list-arg-filter = [фильтр]
+cmd-gc-help =
+    Использование: { $command } [поколение]
+    Запускает сборку мусора через GC.Collect().
+    Если указан аргумент, он интерпретируется как номер поколения сборщика мусора и вызывается GC.Collect(int).
+    Для полной сборки мусора со сжатием кучи крупных объектов (LOH) используйте команду 'gfc'.
+cmd-gc-arg-generation = [поколение]
+cmd-gc_mode-arg-type = [тип]
+cmd-savemap-help = Использование: { $command } <MapID> <Path> [force]
+cmd-loadmap-help = Использование: { $command } <MapID> <Path> [x] [y] [rotation] [consistentUids]
+cmd-chunkentities-desc = Выводит список сущностей чанков в области просмотра клиента или в заданном радиусе.
+cmd-chunkentities-help = Использование: { $command } [<корневая сущность> <x> <y> <радиус>]
+cmd-chunkentities-error-invalid-root = Недопустимая корневая сущность: { $root }
+cmd-chunkentities-error-parse = Координаты x и y и радиус должны быть числами.
+cmd-chunkentities-error-nullspace = Текущая камера находится в нулевом пространстве.
+cmd-chunkentities-error-no-map = Сущность карты { $map }, которую сейчас показывает камера, не найдена.
+cmd-chunkentities-range-header = Сущности чанков для { $root } вокруг точки ({ $x }, { $y }) в радиусе { $range }:
+cmd-chunkentities-viewport-header = Сущности чанков в области просмотра клиента на карте { $map } ({ $viewport }):
+cmd-chunkentities-total = Всего: { $count }
+cmd-chunkentities-root-count = Корневая сущность { $root }: { $count }
+cmd-chunkentities-entry = { $netEntity } uid={ $uid } root={ $root } chunk={ $chunk } comps={ $componentCount } { $name }
+cmd-chunkentities-arg-root = <корневая сущность>
+cmd-chunkentities-arg-x = <x>
+cmd-chunkentities-arg-y = <y>
+cmd-chunkentities-arg-range = <радиус>
+cmd-loadgrid-help = Использование: { $command } <MapID> <Path> [x y] [rotation] [storeUids]
+cmd-pausemap-desc = Приостанавливает симуляцию на карте.
+cmd-pausemap-help = Использование: pausemap <ID карты>
+cmd-unpausemap-desc = Возобновляет симуляцию на карте.
+cmd-unpausemap-help = Использование: unpausemap <ID карты>
+cmd-querymappaused-desc = Проверяет, приостановлена ли симуляция на карте.
+cmd-querymappaused-help = Использование: querymappaused <ID карты>
+cmd-shutdown-hint-1 = Причина
+cmd-tpto-help = Использование: { $command } <username|uid> [username|NetEntity]...

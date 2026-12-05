@@ -1,3 +1,6 @@
+# Russian localization of Resources/Locale/en-US/color-naming.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT. Russian wording: Space Syndicate / earlier Arcane.
+
 color-hue-chroma-lightness = { $lightness } { $chroma } { $hue }
 color-hue-chroma = { $chroma } { $hue }
 color-hue-lightness = { $lightness } { $hue }

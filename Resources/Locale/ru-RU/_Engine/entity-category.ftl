@@ -1,6 +1,9 @@
-entity-category-name-debug = Debug
+# Russian localization of Resources/Locale/en-US/entity-category.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT. Russian wording: Space Syndicate / earlier Arcane.
+
+entity-category-name-debug = Отладка
 entity-category-desc-debug = Прототипы сущностей, предназначенные для отладки и тестирования.
-entity-category-suffix-debug = Debug
+entity-category-suffix-debug = Отладка
 entity-category-name-spawner = Спавнер
 entity-category-desc-spawner = Прототипы сущностей, спавнящие других сущностей.
 entity-category-name-hide = Скрытые

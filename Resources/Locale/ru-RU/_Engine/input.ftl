@@ -1,3 +1,6 @@
+# Russian localization of Resources/Locale/en-US/input.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT. Russian wording: Space Syndicate / earlier Arcane.
+
 input-key-Escape = Escape
 input-key-Control = Control
 input-key-Shift = Shift
@@ -76,3 +79,18 @@ input-key-RSystem-mac = Right Cmd
 input-key-LSystem-linux = Left Meta
 input-key-RSystem-linux = Right Meta
 input-key-unknown = <неизвестная клавиша>
+
+# Russian localization of Resources/Locale/en-US/input.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT.
+
+input-key-ScrollLock = Scroll Lock
+input-key-Help = Справка
+input-key-Stop = Стоп
+input-key-Again = Повторить
+input-key-Prop = Свойства
+input-key-Undo = Отменить
+input-key-Cut = Вырезать
+input-key-Copy = Копировать
+input-key-Open = Открыть
+input-key-Paste = Вставить
+input-key-Find = Найти

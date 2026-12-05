@@ -1,3 +1,6 @@
+# Russian localization of Resources/Locale/en-US/_engine_lib.ftl in QuietToolbox c27d61649ff94ae128d53ea1c10c67443df91b3c.
+# Original engine resources: MIT. Russian wording: Space Syndicate / earlier Arcane.
+
 # Used internally by the THE() function.
 zzzz-the =
     { PROPER($ent) ->
