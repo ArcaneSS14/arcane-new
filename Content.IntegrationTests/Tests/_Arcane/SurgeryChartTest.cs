@@ -72,7 +72,7 @@ public sealed class SurgeryChartTest : InteractionTest
             window.SelectDollPart(TargetBodyPart.Head);
             window.SelectOperation(RemoveBrain);
             row = Row(window, RemoveBrain);
-            Assert.That(row.NextLabel.Text, Does.Contain("scalpel").IgnoreCase);
+            Assert.That(row.NextLabel.Text, Does.Contain(Loc.GetString("arcane-surgery-chart-tool-scalpel")));
             Assert.That(row.BlockReason.Visible, Is.True, "An empty hand cannot do the first step.");
         });
 
@@ -94,7 +94,7 @@ public sealed class SurgeryChartTest : InteractionTest
                 "The incision must replicate while the chart stays open.");
             var window = GetWindow<SurgeryChartWindow>();
             row = Row(window, RemoveBrain);
-            Assert.That(row.NextLabel.Text, Does.Contain("retractor").IgnoreCase);
+            Assert.That(row.NextLabel.Text, Does.Contain(Loc.GetString("arcane-surgery-chart-tool-retractor")));
             Assert.That(row.BlockReason.Visible, Is.True, "The previous tool must not remain valid after an anatomy change.");
         });
 
@@ -124,6 +124,8 @@ public sealed class SurgeryChartTest : InteractionTest
     [Test]
     public async Task NativeTargetAndChartSyncExtendedAnatomyAndUseTheActualMissingSlot()
     {
+        // The anatomy test needs a conscious surgeon during the reattachment and cautery steps.
+        await AddAtmosphere();
         var patient = await OpenChart("MobDemon");
         var torso = EntityUid.Invalid;
         var tail = EntityUid.Invalid;
@@ -194,7 +196,7 @@ public sealed class SurgeryChartTest : InteractionTest
             var window = GetWindow<SurgeryChartWindow>();
             Assert.That(window.Doll.Selected, Is.EqualTo(TargetBodyPart.Tail));
             var row = Row(window, AttachTail);
-            Assert.That(row.NextLabel.Text, Does.Contain("cautery").IgnoreCase);
+            Assert.That(row.NextLabel.Text, Does.Contain(Loc.GetString("arcane-surgery-chart-tool-cautery")));
             Assert.That(row.BlockReason.Visible, Is.False);
         });
         await Server.WaitAssertion(() =>
@@ -791,7 +793,7 @@ public sealed class SurgeryChartTest : InteractionTest
         {
             var window = GetWindow<SurgeryChartWindow>();
             window.SelectOperation(CavityImplant);
-            Assert.That(Row(window, CavityImplant).NextLabel.Text, Does.Contain("No tool required"));
+            Assert.That(Row(window, CavityImplant).NextLabel.Text, Does.Contain(Loc.GetString("arcane-surgery-chart-no-tool")));
         });
 
         await PlaceInHands("Crowbar");
@@ -799,7 +801,7 @@ public sealed class SurgeryChartTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             var row = Row(GetWindow<SurgeryChartWindow>(), CavityImplant);
-            Assert.That(row.NextLabel.Text, Does.Contain("No tool required"));
+            Assert.That(row.NextLabel.Text, Does.Contain(Loc.GetString("arcane-surgery-chart-no-tool")));
             Assert.That(row.BlockReason.Visible, Is.False);
         });
     }
