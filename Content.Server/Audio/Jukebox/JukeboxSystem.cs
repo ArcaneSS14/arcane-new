@@ -146,7 +146,7 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
         ent.Comp.AudioStream = Audio.Stop(ent.Comp.AudioStream);
     }
 
-    // Arcane-Start
+    // Arcane-Start: clear the jukebox reference on audio entity deletion or component removal
     private void OnAudioTerminating(Entity<AudioComponent> ent, ref EntityTerminatingEvent args)
     {
         ClearAudioReference(ent.Owner);
@@ -159,14 +159,14 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void ClearAudioReference(EntityUid audio)
     {
-        var parent = Transform(audio).ParentUid;
-        if (TerminatingOrDeleted(parent) ||
-            !TryComp<JukeboxComponent>(parent, out var jukebox) ||
+        var jukeboxUid = Transform(audio).ParentUid;
+        if (TerminatingOrDeleted(jukeboxUid) ||
+            !TryComp<JukeboxComponent>(jukeboxUid, out var jukebox) ||
             jukebox.AudioStream != audio)
             return;
 
         jukebox.AudioStream = null;
-        Dirty(parent, jukebox);
+        Dirty(jukeboxUid, jukebox);
     }
     // Arcane-End
 

@@ -23,26 +23,38 @@ public sealed partial class FlightSystem : SharedFlightSystem
         if (!TryGetEntity(args.Uid, out var uid))
             return;
 
-        HandleFlightToggle(uid.Value, CompOrNull<FlightComponent>(uid), args.IsFlying, args.IsAnimated);
+        if (!TryComp<FlightComponent>(uid, out var flight))
+        {
+            if (!args.IsFlying)
+                RemComp<FlightVisualsComponent>(uid.Value);
+            return;
+        }
+
+        HandleFlightToggle(uid.Value, flight, args.IsFlying, args.IsAnimated);
     }
 
     [SubscribeLocalEvent]
     private void OnFlight(EntityUid uid, FlightComponent component, FlightEvent args) =>
         HandleFlightToggle(uid, component, args.IsFlying, component.IsAnimated);
 
+    [SubscribeLocalEvent]
+    private void OnFlightState(EntityUid uid, FlightComponent component, ref AfterAutoHandleStateEvent args) =>
+        HandleFlightToggle(uid, component, component.On, component.IsAnimated);
+
     private void HandleFlightToggle(EntityUid uid,
-        FlightComponent? component,
+        FlightComponent component,
         bool isFlying,
         bool isAnimated)
     {
-        if (!isFlying)
+        if (!isFlying || !isAnimated)
         {
             RemComp<FlightVisualsComponent>(uid);
             return;
         }
 
-        if (!TryComp<SpriteComponent>(uid, out var sprite)
-            || !isAnimated || component == null)
+        if (component.AnimationKey == "default"
+            || HasComp<FlightVisualsComponent>(uid)
+            || !TryComp<SpriteComponent>(uid, out var sprite))
             return;
 
         int? targetLayer = null;
@@ -53,22 +65,16 @@ public sealed partial class FlightSystem : SharedFlightSystem
                 return;
         }
 
-        if (isFlying
-            && isAnimated
-            && component.AnimationKey != "default"
-            && !HasComp<FlightVisualsComponent>(uid))
+        var comp = new FlightVisualsComponent
         {
-            var comp = new FlightVisualsComponent
-            {
-                AnimateLayer = component.IsLayerAnimated,
-                AnimationKey = component.AnimationKey,
-                Multiplier = component.ShaderMultiplier,
-                Offset = component.ShaderOffset,
-                Speed = component.ShaderSpeed,
-                TargetLayer = targetLayer,
-            };
-            AddComp(uid, comp);
-        }
+            AnimateLayer = component.IsLayerAnimated,
+            AnimationKey = component.AnimationKey,
+            Multiplier = component.ShaderMultiplier,
+            Offset = component.ShaderOffset,
+            Speed = component.ShaderSpeed,
+            TargetLayer = targetLayer,
+        };
+        AddComp(uid, comp);
     }
 
     public int? GetAnimatedLayer(EntityUid uid, string targetLayer, SpriteComponent? sprite = null)
