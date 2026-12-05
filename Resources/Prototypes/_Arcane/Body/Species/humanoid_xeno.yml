@@ -56,12 +56,42 @@
           32:
             sprite: _White/Mobs/Species/displacement.rsi
             state: jumpsuit-female
+      shoes:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
+      underwear:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: jumpsuit
+      socks:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
     displacements:
       jumpsuit:
         sizeMaps:
           32:
             sprite: _White/Mobs/Species/displacement.rsi
             state: jumpsuit
+      shoes:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
+      underwear:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: jumpsuit
+      socks:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
   - type: InitialBody
     organs:
       Torso: OrganHumanoidXenoTorso
@@ -76,7 +106,7 @@
       FootLeft: OrganHumanoidXenoFootLeft
       FootRight: OrganHumanoidXenoFootRight
       Brain: OrganHumanoidXenoBrain
-      Eyes: OrganHumanEyes
+      Eyes: OrganHumanoidXenoEyes
       Tongue: OrganHumanoidXenoTongue
       Ears: OrganHumanEars
       Heart: OrganHumanoidXenoHeart
@@ -324,6 +354,15 @@
   - type: Sprite
     sprite: _Arcane/Mobs/Species/HumanoidXeno/organs.rsi
     state: brain
+
+- type: entity
+  parent: OrganHumanEyes
+  id: OrganHumanoidXenoEyes
+  components:
+  - type: VisualOrgan
+    data:
+      sprite: _Trauma/empty.rsi
+      state: empty
 
 - type: entity
   parent: OrganHumanTongue

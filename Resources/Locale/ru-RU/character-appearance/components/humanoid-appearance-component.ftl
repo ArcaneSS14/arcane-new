@@ -1,3 +1,4 @@
 humanoid-appearance-component-unknown-species = гуманоид
 
-humanoid-appearance-component-examine = { CAPITALIZE($user) }: вид — { $species }, возраст — { $age }.
+# Arcane-Edit: restore the classic examine sentence
+humanoid-appearance-component-examine = { CAPITALIZE(SUBJECT($user)) } { $species } { $age }.
