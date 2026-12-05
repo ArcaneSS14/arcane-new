@@ -59,3 +59,16 @@ ban-panel-expiry-error = ошибка
 server-ban-string-no-pii = { $admin } установил серверный бан { $severity } тяжести, который истечёт { $expires } у { $name } с причиной: { $reason }
 server-ban-string-never = никогда
 ban-kick-reason = Вы были забанены
+
+cmd-ban-help = Использование: ban <имя или ID пользователя> <причина> [срок в минутах; 0 или пустое значение для бессрочной блокировки] [серьёзность] [другая причина для вебхука]
+cmd-ban-hint = <имя или ID пользователя>
+cmd-ban-hint-reason = <причина>
+cmd-ban-hint-duration = [срок]
+cmd-ban-hint-severity = [серьёзность]
+cmd-banlist-hint = <имя или ID пользователя>
+cmd-ban_exemption_update-arg-player = <игрок>
+cmd-ban_exemption_update-arg-flag = <флаг>
+cmd-ban_exemption_get-arg-player = <игрок>
+ban-panel-ip = IP
+ban-panel-hwid = HWID
+server-ban-string = { $admin }: блокировка на сервере для [{ $name }, { $ip }, { $hwid }]. Серьёзность: { $severity }. Истекает: { $expires }. Причина: { $reason }

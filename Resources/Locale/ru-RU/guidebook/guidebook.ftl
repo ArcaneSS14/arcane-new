@@ -5,3 +5,6 @@ guidebook-filter-placeholder-text = Фильтр
 guidebook-toc-header = Таблица содержимого
 guidebook-monkey-unspin = Отперевернуть обезьяну
 guidebook-monkey-disco = Диско обезьяна
+
+guidebook-parser-error = Ошибка разбора
+guidebook-error-message = Сообщение об ошибке

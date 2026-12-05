@@ -31,3 +31,5 @@ traitor-role-codewords-short =
     { $codewords }.
 traitor-role-uplink-code-short = Ваш код аплинка: { $code }. Установите его в качестве рингтона КПК для доступа к аплинку.
 traitor-role-uplink-implant-short = Ваш аплинк был имплантирован. Воспользуйтесь им из меню действий.
+
+traitor-role-no-uplink = Для этого задания аплинк не выдан.

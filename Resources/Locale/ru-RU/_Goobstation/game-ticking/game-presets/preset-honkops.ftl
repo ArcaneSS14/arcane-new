@@ -28,3 +28,6 @@ honkops-role-commander = Хонк Командир
 honkops-role-agent = Хонк Агент
 honkops-role-operator = Хонк Оператор
 loadout-group-honkops-mask = Маска Хонкопс
+
+honkops-list-name = - [color=White]{ $name }[/color]
+honkops-list-name-user = - [color=White]{ $name }[/color] ([color=gray]{ $user }[/color])

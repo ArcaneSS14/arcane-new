@@ -6,3 +6,5 @@ station-event-meteor-cow-start-announcement = Станция столкнула�
 station-event-meteor-clown-start-announcement = Станция столкнулась с неидентифицированным облаком обломков. ХОНК! Немедленно эвакуируйте запасы веселящего газа.
 station-event-meteor-potato-start-announcement = Станция столкнулась с неидентифицированным облаком обломков. Обнаружен высокое содержание крахмала.
 station-event-fun-swarm-start-announcement = Станция столкнулась с неидентифицированным облаком обломков. Пожалуйста, паникуйте соответствующе.
+
+station-event-bio-swarm-start-announcement = Обнаружены метеоры на курсе столкновения со станцией. Зафиксирована биологическая активность.

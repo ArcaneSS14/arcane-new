@@ -452,3 +452,113 @@ entity-effect-guidebook-plant-mutate-chemicals =
         [1] Мутирует
        *[other] мутируют
     } растение, чтобы то производило { $name }
+
+entity-effect-guidebook-spawn-entity =
+    { $chance ->
+        [1] Создаёт
+       *[other] Может создать
+    } объект { $amount ->
+        [1] «{ $entname }»
+       *[other] «{ $entname }», количество: { $amount }
+    }.
+entity-effect-guidebook-set-solution-temperature-effect =
+    { $chance ->
+        [1] Устанавливает
+       *[other] Может установить
+    } температуру раствора ровно на { NATURALFIXED($temperature, 2) } К.
+entity-effect-guidebook-adjust-solution-temperature-effect =
+    { $chance ->
+        [1]
+            { $deltasign ->
+                [1] Нагревает
+               *[-1] Охлаждает
+            }
+       *[other]
+            { $deltasign ->
+                [1] Может нагреть
+               *[-1] Может охладить
+            }
+    } раствор { $deltasign ->
+        [1] не выше
+       *[-1] не ниже
+    } { $deltasign ->
+        [1] { NATURALFIXED($maxtemp, 2) }
+       *[-1] { NATURALFIXED($mintemp, 2) }
+    } К.
+entity-effect-guidebook-electrocute =
+    { $chance ->
+        [1]
+            { $stuns ->
+                [true] Оглушает током
+               *[false] Бьёт током
+            }
+       *[other]
+            { $stuns ->
+                [true] Может оглушить током
+               *[false] Может ударить током
+            }
+    } организм, усваивающий реагент. Длительность: { NATURALFIXED($time, 3) } с.
+entity-effect-guidebook-flammable-reaction =
+    { $chance ->
+        [1]
+            { $direction ->
+                [decrease] Снижает
+               *[increase] Повышает
+            }
+       *[other]
+            { $direction ->
+                [decrease] Может снизить
+               *[increase] Может повысить
+            }
+    } горючесть.
+entity-effect-guidebook-area-reaction =
+    { $chance ->
+        [1] Вызывает
+       *[other] Может вызвать
+    } появление дыма или пены на { NATURALFIXED($duration, 3) } с.
+entity-effect-guidebook-status-effect-old =
+    { $type ->
+        [update]
+            { $chance ->
+                [1] Накладывает
+               *[other] Может наложить
+            } эффект «{ $key }» как минимум на { NATURALFIXED($time, 3) } с без накопления длительности
+        [add]
+            { $chance ->
+                [1] Накладывает
+               *[other] Может наложить
+            } эффект «{ $key }» как минимум на { NATURALFIXED($time, 3) } с (длительность накапливается)
+        [set]
+            { $chance ->
+                [1] Накладывает
+               *[other] Может наложить
+            } эффект «{ $key }» на { NATURALFIXED($time, 3) } с без накопления длительности
+       *[remove]
+            { $chance ->
+                [1] Сокращает
+               *[other] Может сократить
+            } длительность эффекта «{ $key }» на { NATURALFIXED($time, 3) } с
+    }
+entity-effect-guidebook-knockdown =
+    { $type ->
+        [update]
+            { $chance ->
+                [1] Сбивает
+               *[other] Может сбить
+            } с ног как минимум на { NATURALFIXED($time, 3) } с без накопления длительности
+        [add]
+            { $chance ->
+                [1] Сбивает
+               *[other] Может сбить
+            } с ног как минимум на { NATURALFIXED($time, 3) } с (длительность накапливается)
+       *[set]
+            { $chance ->
+                [1] Сбивает
+               *[other] Может сбить
+            } с ног как минимум на { NATURALFIXED($time, 3) } с (длительность накапливается)
+        [remove]
+            { $chance ->
+                [1] Сокращает
+               *[other] Может сократить
+            } время на земле на { NATURALFIXED($time, 3) } с
+    }

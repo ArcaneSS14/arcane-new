@@ -17,3 +17,5 @@ set-game-preset-preset-set-finite-with-decoy =
         [few] следующие { $rounds } раунда
        *[other] следующие { $rounds } раундов
     }, отображая в лобби { $decoy }.
+
+set-game-preset-command-hint-1 = <id>

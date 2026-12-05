@@ -32,3 +32,7 @@ guidebook-reagent-recipes-mix-info =
                *[false] выше { $minTemp }K
             }
     }
+
+guidebook-reagent-name = [bold][color={ $color }]{ CAPITALIZE($name) }[/color][/bold]
+guidebook-reagent-recipes-reagent-display = [bold]{ $reagent }[/bold] \[{ $ratio }\]
+guidebook-reagent-sources-ent-wrapper = [bold]{ $name }[/bold] \[1\]

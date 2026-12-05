@@ -30,3 +30,13 @@ delivery-fragile-examine = [color=red]{ $type } имеет хрупкое сод
 delivery-fragile-broken-examine = [color=red]{ $type } имеет хрупкое содержимое[/color]. Выглядит сильно поврежденно.
 delivery-bomb-examine = Это [color=purple]{ $type }-бомба[/color]. О нет.
 delivery-bomb-primed-examine = Это [color=purple]{ $type }-бомба[/color]. Читать это – пустая трата вашего времени.
+
+delivery-unlocked-others =
+    { CAPITALIZE($recipient) } { GENDER($recipient) ->
+        [female] открыла
+        [epicene] открыли
+        [male] открыл
+       *[neuter] открыло
+    } посылку «{ $delivery }» по { GENDER($possadj) ->
+       *[other] своему
+    } отпечатку пальца.

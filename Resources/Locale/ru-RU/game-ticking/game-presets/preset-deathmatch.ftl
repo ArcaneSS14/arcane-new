@@ -73,3 +73,6 @@ death-match-kill-callout-env-7 = { CAPITALIZE($victim) } недотрайхар�
 death-match-kill-callout-env-8 = { CAPITALIZE($victim) } вынес себя с мусором!
 death-match-kill-callout-env-9 = { CAPITALIZE($victim) } накринжил!
 death-match-kill-callout-env-10 = { CAPITALIZE($victim) } довыпендривался!
+
+death-match-name-player = [bold]{ $name }[/bold] ([italic]{ $username }[/italic])
+death-match-name-npc = [bold]{ $name }[/bold]

@@ -38,3 +38,6 @@ nukeops-role-commander = Командир
 nukeops-role-agent = Медик
 nukeops-role-operator = Оператор
 nukeops-roundend-name = ядерный оперативник
+
+nukeops-list-name = - [color=White]{ $name }[/color]
+nukeops-list-name-user = - [color=White]{ $name }[/color] ([color=gray]{ $user }[/color])

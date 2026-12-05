@@ -31,3 +31,6 @@ edible-nom = Ням. { $flavors }{ -edible-satiated(satiated: $satiated, verb: "
 edible-slurp = Хлюп. { $flavors }{ -edible-satiated(satiated: $satiated, verb: "пить") }
 edible-swallow = Вы проглатываете { $food }. { -edible-satiated(satiated: $satiated, verb: "глотать") }
 edible-force-feed-success = { CAPITALIZE($user) } заставляет вас { $verb } что-то! { $flavors }{ -edible-satiated(satiated: $satiated, verb: $verb) }
+
+ingestion-other-cannot-ingest-any-more = { CAPITALIZE($target) } больше не может это { $verb }!
+ingestion-cant-digest-other = { CAPITALIZE($target) } не может переварить: { $entity }!

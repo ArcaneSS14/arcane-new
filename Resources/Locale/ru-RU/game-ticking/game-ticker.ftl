@@ -40,3 +40,6 @@ preset-no-one-ready = Не удалось запустить режим { $prese
 game-run-level-PreRoundLobby = Предраундовое лобби
 game-run-level-InRound = В раунде
 game-run-level-PostRound = После раунда
+
+game-ticker-no-map-selected = [color=yellow]Карта ещё не выбрана![/color]
+latejoin-arrival-announcement = На станцию прибывает { $character } ({ $job })!

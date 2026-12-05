@@ -14,3 +14,5 @@ xenoborg-number-xenoborg-alive-end = Выжило ксеноборгов: { $cou
 xenoborg-number-crew-alive-end = Выжило экипажа: { $count }
 xenoborg-max-number = Наибольшее количество ксеноборгов: { $count }
 xenoborgs-list-start = Начальным составом команды ксеноборгов были:
+
+xenoborgs-list = - [color=White]{ $name }[/color] ([color=gray]{ $user }[/color])
