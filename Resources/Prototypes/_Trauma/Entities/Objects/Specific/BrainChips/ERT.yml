@@ -19,6 +19,7 @@
       WindowsKnowledge: 100
       LiteracyKnowledge: 100
       LanguageSolCommon: 100
+      LanguageTauCetiBasic: 100 # Arcane
       SurgeryKnowledge: 100
       FirstAidKnowledge: 100
       ChemistryKnowledge: 100
@@ -64,6 +65,7 @@
       WindowsKnowledge: 50
       LiteracyKnowledge: 100
       LanguageSolCommon: 100
+      LanguageTauCetiBasic: 100 # Arcane
       SurgeryKnowledge: 50
       FirstAidKnowledge: 50
       ChemistryKnowledge: 50
