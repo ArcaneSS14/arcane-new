@@ -153,7 +153,8 @@ public abstract partial class SharedStaminaSystem : EntitySystem
         entity.Comp.StaminaDamage = 0;
         entity.Comp.AfterCritical = false;
         AdjustStatus(entity.Owner);
-        RemComp<ActiveStaminaComponent>(entity);
+        if (entity.Comp.ActiveDrains.Count == 0)
+            RemComp<ActiveStaminaComponent>(entity);
         _status.TryRemoveStatusEffect(entity, StaminaLow);
         UpdateStaminaVisuals((entity.Owner, entity.Comp));
         Dirty(entity);
