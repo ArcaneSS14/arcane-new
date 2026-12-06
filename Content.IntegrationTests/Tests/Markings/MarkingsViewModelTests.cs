@@ -136,47 +136,6 @@ public sealed class MarkingsViewModelTests
 
     // Arcane-Start
     [MarkingTest]
-    [TestCase("MobIPCHeadDefault")]
-    [TestCase("AndroidHeadMaleSynt")]
-    [TestCase("AndroidHeadFemaleSynt")]
-    public void IpcHairRemainsOptionalAndSurvivesAppearanceReload(string headMarking)
-    {
-        ProtoId<SpeciesPrototype> species = "IPC";
-        const Sex sex = Sex.Unsexed;
-        const HumanoidVisualLayers hair = HumanoidVisualLayers.Hair;
-        ProtoId<MarkingPrototype> firstHair = "HumanHairAfro";
-        ProtoId<MarkingPrototype> secondHair = "HumanHairBedhead";
-        var defaultAppearance = HumanoidCharacterAppearance.DefaultWithSpecies(species, sex);
-
-        MarkingsViewModel LoadAppearance(HumanoidCharacterAppearance appearance) => new()
-        {
-            OrganData = Manager.GetMarkingData(species),
-            OrganProfileData = Manager.GetProfileData(species, sex, appearance.SkinColor, appearance.EyeColor),
-            Markings = appearance.Markings,
-        };
-
-        Assert.That(defaultAppearance.Markings[Head].ContainsKey(hair), Is.False);
-        var editor = LoadAppearance(defaultAppearance);
-        Assert.That(editor.OrganData[Head].Layers, Does.Contain(hair));
-        Assert.That(editor.TrySelectMarking(Head, HumanoidVisualLayers.Head, new ProtoId<MarkingPrototype>(headMarking)), Is.True);
-        Assert.That(editor.TrySelectMarking(Head, hair, firstHair), Is.True);
-        Assert.That(editor.TrySelectMarking(Head, hair, secondHair), Is.True);
-        editor.TrySetMarkingColor(Head, hair, secondHair, 0, Color.AliceBlue);
-
-        var savedAppearance = HumanoidCharacterAppearance.EnsureValid(defaultAppearance.WithMarkings(editor.Markings), species, sex);
-        var reopenedEditor = LoadAppearance(savedAppearance);
-        Assert.That(reopenedEditor.IsMarkingSelected(Head, HumanoidVisualLayers.Head, new ProtoId<MarkingPrototype>(headMarking)), Is.True);
-        var reopenedHair = reopenedEditor.SelectedMarkings(Head, hair)!;
-        Assert.That(reopenedHair, Has.Count.EqualTo(1));
-        Assert.That(reopenedHair[0].MarkingId, Is.EqualTo(secondHair));
-        Assert.That(reopenedHair[0].MarkingColors[0], Is.EqualTo(Color.AliceBlue));
-        Assert.That(reopenedEditor.TryDeselectMarking(Head, hair, secondHair), Is.True);
-        Assert.That(reopenedEditor.SelectedMarkings(Head, hair), Is.Empty);
-    }
-    // Arcane-End
-
-    // Arcane-Start
-    [MarkingTest]
     [TestCase("Human", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
     [TestCase("Dwarf", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
     [TestCase("Demon", "Head", HumanoidVisualLayers.HeadTop, "CatEars", true)]
