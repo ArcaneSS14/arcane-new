@@ -1,8 +1,5 @@
 - type: job
   id: TechnicalAssistant
-  requirements: !Clear
-  - !type:OverallPlaytimeRequirement
-    time: 1h
   alternateTitles:
   - TechnicalAssistantApprentice
   - TechnicalAssistantTrainee

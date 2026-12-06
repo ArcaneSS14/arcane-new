@@ -1,6 +1,5 @@
 - type: job
   id: ResearchAssistant
-  requirements: !Clear []
   alternateTitles:
   - ResearchAssistantLabIntern
   - ResearchAssistantScienceTrainee

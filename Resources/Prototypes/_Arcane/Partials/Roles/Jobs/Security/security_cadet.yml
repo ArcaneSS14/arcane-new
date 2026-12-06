@@ -1,8 +1,5 @@
 - type: job
   id: SecurityCadet
-  requirements: !Clear
-  - !type:OverallPlaytimeRequirement
-    time: 10h
   alternateTitles:
   - SecurityCadetTrainee
   - SecurityCadetRecruit

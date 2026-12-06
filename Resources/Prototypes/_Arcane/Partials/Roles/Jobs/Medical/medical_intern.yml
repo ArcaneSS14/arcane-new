@@ -1,6 +1,5 @@
 - type: job
   id: MedicalIntern
-  requirements: !Clear []
   alternateTitles:
   - MedicalInternJuniorDoctor
   - MedicalInternResident
