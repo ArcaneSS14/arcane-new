@@ -132,15 +132,14 @@ public sealed partial class ScramImplantSystem : SharedScramImplantSystem
         var preferredCount = 0;
         var alternativeCount = 0;
 
+        var originTile = _map.WorldToTile(uid, grid, origin);
         foreach (var tile in _map.GetAllTiles(uid, grid))
         {
-            if (_turf.IsSpace(tile))
+            if (tile.GridIndices == originTile || _turf.IsSpace(tile) || _turf.IsTileBlocked(tile, collisionMask))
                 continue;
 
             var coords = _turf.GetTileCenter(tile);
             var distance = System.Numerics.Vector2.DistanceSquared(origin, _transform.ToWorldPosition(coords));
-            if (distance <= 1f || _turf.IsTileBlocked(tile, collisionMask))
-                continue;
 
             // Prefer the implant's normal range, but use a different free tile on smaller grids.
             if (distance is >= MinTeleportDistance * MinTeleportDistance and <= MaxTeleportDistance * MaxTeleportDistance)

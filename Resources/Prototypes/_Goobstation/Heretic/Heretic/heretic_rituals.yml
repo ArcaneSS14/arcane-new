@@ -1478,6 +1478,11 @@
         whitelist:
           components:
           - HumanoidProfile
+        # Arcane-Start
+        blacklist:
+          components:
+          - HereticSacrificed
+        # Arcane-End
       - !type:MobStateCondition
         mobstate: Alive
         inverted: true

@@ -3,7 +3,6 @@ using Content.Medical.Common.Body;
 using Content.Medical.Common.Targeting;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Medical.SuitSensors;
-using Content.Shared.Atmos;
 using Content.Shared.Buckle;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -76,7 +75,7 @@ public sealed partial class HereticRitualSystem
             MetaData(area).EntityPrototype is { } prototype &&
             areas.Contains(prototype.ID) &&
             !_sacrificeTransform.InRange(origin, area.Comp.Coordinates, 1f) &&
-            HasBreathableAir(area));
+            HasSuitablePressure(area));
 
         if (candidates.Count == 0)
             return false;
@@ -85,10 +84,9 @@ public sealed partial class HereticRitualSystem
         return _teleport.Teleport(victim, _rand.Pick(candidates).Comp.Coordinates, Arrival, Departure, predicted: false);
     }
 
-    private bool HasBreathableAir(Entity<TransformComponent> area)
+    private bool HasSuitablePressure(Entity<TransformComponent> area)
     {
-        var air = _atmosphere.GetTileMixture(area.AsNullable());
-        return air != null && _atmosphere.IsMixtureProbablySafe(air) &&
-               air[(int) Gas.Oxygen] / air.TotalMoles * air.Pressure >= 16f;
+        var pressure = _atmosphere.GetTileMixture(area.AsNullable())?.Pressure;
+        return pressure is > 16f and <= 500f;
     }
 }
