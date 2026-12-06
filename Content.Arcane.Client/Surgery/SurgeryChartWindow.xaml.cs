@@ -147,9 +147,13 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private void Refresh()
     {
         _refreshElapsed = 0;
+        UpdateStaticLabels();
         if (_entities.Deleted(_patient) ||
             _player.LocalEntity is not { } user || _entities.Deleted(user))
+        {
+            UpdateWindowTitle(null);
             return;
+        }
 
         using var sample = _prof.Group("Surgery chart refresh");
 
@@ -164,7 +168,6 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         }
 
         Doll.Selected = _part?.Target;
-        UpdateStaticLabels();
         UpdateOtherParts();
         UpdatePartStatus();
 
@@ -172,14 +175,16 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         Warning.Visible = warning != null && _part != null;
         Warning.Text = warning ?? string.Empty;
         UpdateOperations(user, warning);
-        UpdateWindowTitle();
+        UpdateWindowTitle(_part);
     }
 
-    private void UpdateWindowTitle()
+    private void UpdateWindowTitle(ChartPart? selection)
     {
-        if (_part is not { } part)
+        if (selection is not { } part)
         {
-            Title = Loc.GetString("arcane-surgery-chart-title");
+            var genericTitle = Loc.GetString("arcane-surgery-chart-title");
+            if (Title != genericTitle)
+                Title = genericTitle;
             return;
         }
 

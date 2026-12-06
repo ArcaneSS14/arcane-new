@@ -33,7 +33,8 @@ public sealed partial class SurgeryToolValidationSystem : EntitySystem
             return;
         }
 
-        if (HasComp<SurgeryDefibrillatorComponent>(args.Tool) && !_defibrillator.CanZap(args.Tool, args.Body, args.User))
+        if (HasComp<SurgeryDefibrillatorComponent>(args.Tool) &&
+            !_defibrillator.CanZap(args.Tool, args.Body, args.DoPopup ? args.User : null))
             args.Invalid = StepInvalidReason.ToolInvalid;
     }
 

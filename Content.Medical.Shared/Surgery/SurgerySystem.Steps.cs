@@ -899,6 +899,7 @@ public sealed partial class SurgerySystem
         RaiseLocalEvent(step, ref tools);
         var check = new SurgeryCanPerformStepEvent(user, body, tool, slot) { Tools = tools.Tool };
         // Arcane-Edit-End
+        check.DoPopup = doPopup; // Arcane
         RaiseLocalEvent(step, ref check);
 
         popup = check.Popup;
