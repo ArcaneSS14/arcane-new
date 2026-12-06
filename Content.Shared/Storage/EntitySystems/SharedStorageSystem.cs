@@ -632,8 +632,8 @@ public abstract partial class SharedStorageSystem : EntitySystem
                     animateItem && CanShowItemVisual(visualSource, args.User))
                 {
                     SendInsertionAnimation(uid, args.User, new AnimateInsertingEntitiesEvent(GetNetEntity(uid),
-                        [GetInsertionVisual(visualSource, position, angle,
-                            GetInsertedStackCount(storageComp, target, countBefore))]));
+                        new(1) { GetInsertionVisual(visualSource, position, angle,
+                            GetInsertedStackCount(storageComp, target, countBefore)) }));
                 }
                 // Arcane-Edit-End
             }

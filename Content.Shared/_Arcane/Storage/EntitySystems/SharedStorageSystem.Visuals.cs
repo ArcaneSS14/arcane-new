@@ -126,7 +126,7 @@ public abstract partial class SharedStorageSystem
 
         SendVisibleInsertion(storage, user, new AnimateInsertingEntitiesEvent(
             GetNetEntity(storage),
-            [GetInsertionVisual(item, initial, rotation, stackCount)]), animateUser);
+            new(1) { GetInsertionVisual(item, initial, rotation, stackCount) }), animateUser);
     }
 
     /// <summary>
@@ -267,7 +267,7 @@ public abstract partial class SharedStorageSystem
     private void AppendInsertionVisual(ref AnimateInsertingEntitiesEvent? visual, EntityUid target,
         EntityUid visualSource, EntityCoordinates initial, Angle rotation, int? stackCount)
     {
-        visual ??= new AnimateInsertingEntitiesEvent(GetNetEntity(target), []);
+        visual ??= new AnimateInsertingEntitiesEvent(GetNetEntity(target), new());
         visual.Items.Add(GetInsertionVisual(visualSource, initial, rotation, stackCount));
     }
 }
