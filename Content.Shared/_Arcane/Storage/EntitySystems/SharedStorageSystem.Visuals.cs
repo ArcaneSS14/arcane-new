@@ -243,13 +243,13 @@ public abstract partial class SharedStorageSystem
         return item;
     }
 
-    private Angle GetInsertionRotation(EntityUid item, EntityCoordinates origin)
+    internal Angle GetInsertionRotation(EntityUid item, EntityCoordinates origin)
         => TransformSystem.GetWorldRotation(item) - TransformSystem.GetWorldRotation(origin.EntityId);
 
-    private int? GetInsertionStackCount(EntityUid item)
+    internal int? GetInsertionStackCount(EntityUid item)
         => _stackQuery.TryComp(item, out var stack) ? stack.Count : null;
 
-    private int? GetInsertedStackCount(StorageComponent storage, EntityUid source, int? before)
+    internal int? GetInsertedStackCount(StorageComponent storage, EntityUid source, int? before)
     {
         if (before is not { } count)
             return null;

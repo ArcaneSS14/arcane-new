@@ -13,7 +13,7 @@
       color: "#1dff00"
   - type: PhysicalComposition
     materialComposition:
-      Paper: 50
+      Paper: 25 # Arcane-Edit: 50 > match the paper the folder dispenses
   - type: SpawnItemsOnUse
     items:
     - id: NukeCodePaper

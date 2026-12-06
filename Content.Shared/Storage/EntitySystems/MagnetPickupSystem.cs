@@ -135,7 +135,8 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                     ? _transform.ToCoordinates(moverCoords.EntityId, _transform.GetMapCoordinates(near, xform: nearXform))
                     : default;
                 // Arcane-Edit-End
-                var initialRotation = animateItem ? nearXform.LocalRotation : default; // Arcane-Edit: always read rotation > read only when animated
+                var initialRotation = animateItem ? _storage.GetInsertionRotation(near, nearCoords) : default; // Arcane-Edit: item-local rotation > rotation relative to origin
+                var countBefore = animateItem ? _storage.GetInsertionStackCount(near) : null; // Arcane
 
                 if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound, playVisual: false)) // Arcane-Edit: per-item feedback > batch feedback
                     continue;
@@ -143,7 +144,8 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 // Arcane-Edit-Start
                 // A merge can consume the donor, so animate the surviving stack.
                 if (animateItem)
-                    _storage.PlayPickupAnimation(stacked ?? near, nearCoords, finalCoords, initialRotation, parentUid);
+                    _storage.PlayPickupAnimation(stacked ?? near, nearCoords, finalCoords, initialRotation, parentUid,
+                        visualStackCount: _storage.GetInsertedStackCount(storage, near, countBefore));
                 // Arcane-Edit-End
 
                 playedSound = true;

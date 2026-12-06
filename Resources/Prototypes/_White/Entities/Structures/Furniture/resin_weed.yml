@@ -104,6 +104,7 @@
     drawdepth: FloorTiles
     layers:
     - state: weed0
+      map: ["direction"] # Arcane
     - state: constructionnode
   - type: Icon
     state: weed0

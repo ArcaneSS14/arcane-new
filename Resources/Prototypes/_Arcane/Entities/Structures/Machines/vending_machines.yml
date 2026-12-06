@@ -165,6 +165,8 @@
   components:
   - type: VendingMachine
     pack: DressMateInventory
+  - type: TTS
+    voice: Adventure_core
   - type: VendingMachineVisuals
     offState: off
     brokenState: broken
