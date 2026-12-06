@@ -474,7 +474,8 @@ public sealed partial class ResearchSystem
             return uid;
 
         return GetNetworkServers(uid, component)
-            .OrderBy(ent => TryComp<ResearchServerComponent>(ent, out var comp) ? comp.Id : int.MaxValue)
+            .OrderBy(ent => CanRun(ent) ? 0 : 1)
+            .ThenBy(ent => TryComp<ResearchServerComponent>(ent, out var comp) ? comp.Id : int.MaxValue)
             .FirstOrDefault(uid);
     }
 
