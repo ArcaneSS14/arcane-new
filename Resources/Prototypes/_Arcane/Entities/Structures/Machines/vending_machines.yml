@@ -1,4 +1,4 @@
-﻿- type: entity
+- type: entity
   parent: VendingMachine
   id: VendingMachineInteQDrobe
   name: InteQDrobe
@@ -158,13 +158,16 @@
       - DroneUsable # Goobstation
 
 - type: entity
-  parent: VendingMachine
+  parent: BaseVendingMachine
   id: VendingMachineDressMate
   name: DressMate
   description: A vending machine stocked with elegant dresses and feminine clothing.
   components:
   - type: VendingMachine
     pack: DressMateInventory
+  - type: VendingMachineVisuals
+    offState: off
+    brokenState: broken
   - type: Sprite
     sprite: _Arcane/Structures/Machines/VendingMachines/dressmat.rsi
     layers:
