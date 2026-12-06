@@ -20,6 +20,7 @@ public sealed partial class ResearchSystem
         SubscribeLocalEvent<ResearchServerComponent, ComponentShutdown>(OnServerShutdown);
         SubscribeLocalEvent<ResearchServerComponent, TechnologyDatabaseModifiedEvent>(OnServerDatabaseModified);
         SubscribeLocalEvent<ResearchClientComponent, GotEmaggedEvent>(OnResearchClientEmagged); // Arcane
+        SubscribeLocalEvent<ResearchServerComponent, EntParentChangedMessage>(OnServerParentChanged); // Arcane
     }
 
     private void OnServerStartup(EntityUid uid, ResearchServerComponent component, ComponentStartup args)
@@ -41,6 +42,24 @@ public sealed partial class ResearchSystem
         Dirty(uid, component);
         ConnectUnregisteredClientsOnServerGrid(uid);
         Timer.Spawn(0, () => SyncServerClients(uid));
+    }
+
+    private void OnServerParentChanged(Entity<ResearchServerComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (ent.Comp.Clients.Count == 0)
+            return;
+
+        var grid = args.Transform.GridUid;
+        if (TryComp(args.OldParent, out TransformComponent? oldParent) && oldParent.GridUid == grid)
+            return;
+
+        foreach (var client in ent.Comp.Clients.ToArray())
+        {
+            if (grid.HasValue && TryComp(client, out TransformComponent? transform) && transform.GridUid == grid)
+                continue;
+
+            UnregisterClient(client, ent, serverComponent: ent.Comp);
+        }
     }
 
     private void SyncServerClients(EntityUid uid)
