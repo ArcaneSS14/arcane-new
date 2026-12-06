@@ -25,6 +25,7 @@ public sealed partial class HereticRitualSystem
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private StationSystem _station = default!;
     [Dependency] private TeleportSystem _teleport = default!;
+    [Dependency] private SharedTransformSystem _sacrificeTransform = default!;
 
     private static readonly ProtoId<DamageTypePrototype> Cellular = "Cellular";
     private static readonly ProtoId<DamageGroupPrototype> Genetic = "Genetic";
@@ -37,11 +38,13 @@ public sealed partial class HereticRitualSystem
             _station.GetLargestGrid(station) is { } grid && _teleport.CanTeleport(victim, predicted: false) &&
             !_containers.IsEntityInContainer(victim))
         {
+            var origin = Transform(victim).Coordinates;
             var candidates = new List<Entity<TransformComponent>>();
             _areas.AddOpenAreas(Transform(grid).MapID, candidates, area =>
                 area.Comp.GridUid == grid &&
                 MetaData(area).EntityPrototype is { } prototype &&
                 areas.Contains(prototype.ID) &&
+                !_sacrificeTransform.InRange(origin, area.Comp.Coordinates, 1f) &&
                 HasBreathableAir(area));
 
             if (candidates.Count > 0)
