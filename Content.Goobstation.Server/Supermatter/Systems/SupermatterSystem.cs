@@ -157,7 +157,7 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
     {
         var mix = _atmosphere.GetContainingMixture(uid, true, true);
 
-        if (mix is not { Immutable: false }) // Arcane-Edit: require a writable gas mixture
+        if (mix is not { })
             return false; // Arcane-Edit: No gas sample
 
         var absorbedGas = mix.Remove(sm.EffectiveGasEfficiency * mix.TotalMoles); // Arcane-Edit: Apply the active surge
