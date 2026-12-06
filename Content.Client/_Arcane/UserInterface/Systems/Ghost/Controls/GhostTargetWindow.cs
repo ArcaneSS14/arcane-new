@@ -5,6 +5,7 @@ using Content.Client.UserInterface.Controls;
 using Content.Shared.Roles;
 using Content.Shared.StatusIcon;
 using Robust.Client.GameObjects;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
@@ -31,6 +32,8 @@ public sealed partial class GhostTargetWindow
     private void AddGroupedButtons()
     {
         var prototypes = IoCManager.Resolve<IPrototypeManager>();
+        var resources = IoCManager.Resolve<IResourceCache>();
+        var buttonStyles = new Dictionary<Color, WarpButtonStyle>();
         var sprites = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
         var players = _players!;
         var antagonists = _antagonists!;
@@ -49,7 +52,7 @@ public sealed partial class GhostTargetWindow
             if (_warpPoints.Contains(antagonist.Entity))
                 continue;
 
-            var group = new WarpGroupKey(antagonist.AntagonistName, antagonist.AntagonistName, Color.Red, antagonist.Weight);
+            var group = new WarpGroupKey(antagonist.AntagonistName, antagonist.AntagonistName, AntagonistWarpColor, antagonist.Weight);
             entries.Add(new WarpEntry(WarpSectionKind.Antagonists, group, antagonist.DisplayName, antagonist.Entity, antagonist.Description));
         }
 
@@ -67,7 +70,7 @@ public sealed partial class GhostTargetWindow
             };
 
             var department = player.DepartmentId is { } id && prototypes.TryIndex<DepartmentPrototype>(id, out var dept)
-                ? new WarpGroupKey(dept.ID, Loc.GetString(dept.Name), dept.Color, -dept.Weight)
+                ? new WarpGroupKey(dept.ID, Loc.GetString(dept.Name), GetDepartmentWarpColor(dept), -dept.Weight)
                 : new WarpGroupKey(null, null, null, int.MaxValue);
 
             entries.Add(new WarpEntry(kind, department, player.DisplayName, player.Entity, player.JobName, player.JobIconId));
@@ -95,9 +98,17 @@ public sealed partial class GhostTargetWindow
                 var grid = new GridContainer { Columns = GetWarpColumns(), HSeparationOverride = WarpButtonGap };
                 var buttons = new List<WarpButton>();
 
+                var color = section.Key == WarpSectionKind.Places ? LocationWarpColor : group.Key.Color;
+                WarpButtonStyle? style = null;
+                if (color is { } tint && !buttonStyles.TryGetValue(tint, out style))
+                {
+                    style = WarpButtonStyle.Create(resources, tint);
+                    buttonStyles.Add(tint, style);
+                }
+
                 foreach (var entry in group.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
                 {
-                    var button = CreateGroupButton(entry, prototypes, sprites);
+                    var button = CreateGroupButton(entry, prototypes, sprites, style);
                     grid.AddChild(button);
                     buttons.Add(new WarpButton(button, entry.Name, entry.Tooltip, entry.Group.Name));
                 }
@@ -115,20 +126,15 @@ public sealed partial class GhostTargetWindow
         UpdateGroupedVisibility();
     }
 
-    private Button CreateGroupButton(WarpEntry entry, IPrototypeManager prototypes, SpriteSystem sprites)
+    private Button CreateGroupButton(WarpEntry entry, IPrototypeManager prototypes, SpriteSystem sprites, WarpButtonStyle? style)
     {
-        var button = new Button
-        {
-            SetWidth = WarpButtonWidth,
-            MinHeight = 24,
-            ClipText = true,
-            ToolTip = entry.Tooltip,
-            TooltipDelay = 0.1f,
-        };
+        var button = style == null ? new Button() : new ColoredWarpButton(style);
+        button.SetWidth = WarpButtonWidth;
+        button.MinHeight = 24;
+        button.ClipText = true;
+        button.ToolTip = entry.Tooltip;
+        button.TooltipDelay = 0.1f;
         button.OnPressed += _ => WarpClicked?.Invoke(entry.Target);
-
-        if (entry.Group.Color is { } color)
-            button.ModulateSelfOverride = Color.InterpolateBetween(Color.White, color, 0.35f);
 
         if (entry.JobIcon is not { } iconId || !prototypes.TryIndex<JobIconPrototype>(iconId, out var icon))
         {
