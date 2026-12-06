@@ -352,7 +352,7 @@ namespace Content.Client.Inventory
                 if (!EntMan.TryGetComponent<SlotBlockComponent>(item, out var block))
                     continue;
 
-                blocked |= block.Slots;
+                blocked |= SlotBlockSystem.GetBlockedSlots(block, _player.LocalEntity == Owner);
                 hidden |= block.HiddenSlots;
             }
 
