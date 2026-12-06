@@ -344,8 +344,10 @@ public sealed partial class MedigunSystem : EntitySystem
         var comp = ent.Comp;
         foreach (var healed in comp.HealedEntities)
         {
-            if (!TryComp<MediGunHealedComponent>(healed, out var mediGunned))
-                return;
+            // Arcane-Edit-Start: a deleted or relinked target must not interrupt beam cleanup.
+            if (!TryComp<MediGunHealedComponent>(healed, out var mediGunned) || mediGunned.Source != ent.Owner)
+                continue;
+            // Arcane-Edit-End
 
             RemComp(healed, mediGunned);
         }
