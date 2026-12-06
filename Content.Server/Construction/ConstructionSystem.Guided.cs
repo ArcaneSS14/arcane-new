@@ -129,6 +129,7 @@ namespace Content.Server.Construction
             args.Verbs.Add(new InteractionVerb
             {
                 Text = text,
+                DoContactInteraction = false,
                 Act = () => _interactionSystem.InteractUsing(user, used, uid, Transform(uid).Coordinates),
             });
         }

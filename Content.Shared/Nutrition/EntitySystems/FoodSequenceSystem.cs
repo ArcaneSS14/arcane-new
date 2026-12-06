@@ -30,6 +30,7 @@ public sealed partial class FoodSequenceSystem : SharedFoodSequenceSystem
     [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TagSystem _tag = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!; // Arcane
 
     public override void Initialize()
     {
@@ -119,16 +120,11 @@ public sealed partial class FoodSequenceSystem : SharedFoodSequenceSystem
         args.Verbs.Add(new InteractionVerb
         {
             Text = Loc.GetString("food-sequence-verb-add-item", ("item", Name(used))),
+            DoContactInteraction = false,
             Act = () =>
             {
-                if (Deleted(ent) || Deleted(used) || !CanAcceptSequenceItem(ent, used))
-                    return;
-
-                if (ent.Comp.AcceptAll)
-                    EnsureComp<FoodSequenceElementComponent>(used);
-
-                if (TryComp<FoodSequenceElementComponent>(used, out var element))
-                    TryAddFoodElement(ent, (used, element), user);
+                if (!Deleted(ent) && !Deleted(used) && CanAddFoodElementForVerb(ent, used))
+                    _interaction.InteractUsing(user, used, ent, Transform(ent).Coordinates);
             },
         });
     }
