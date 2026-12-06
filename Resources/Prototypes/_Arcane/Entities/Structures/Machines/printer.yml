@@ -45,6 +45,9 @@
         layer:
         - MachineLayer
   - type: MaterialStorage
+    compositionWhitelist:
+      components:
+      - Paper
     whitelist:
       tags:
       - Document
