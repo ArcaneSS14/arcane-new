@@ -26,6 +26,9 @@ public partial class CornerSpriteSmoothing : ISpriteSmoothState
     public int? Index { get; set; }
 
     [DataField]
+    public bool LegacyFrameOrder { get; set; }
+
+    [DataField]
     public ProtoId<ShaderPrototype>? Shader { get; set; }
 
     public virtual void InitializeStates(Entity<SpriteComponent> entity, SpriteSystem sprite)
@@ -109,7 +112,10 @@ public partial class CornerSpriteSmoothing : ISpriteSmoothState
         // Rotate the direction mask so each corner can reuse the same three-bit calculation.
         var appendix = Offset(directions, offset);
         DebugTools.Assert(appendix < 8, $"Calculated appendix of {appendix} went above the maximum of 8, directions: {directions}, offset {offset}");
-        return appendix;
+        // Legacy atlases number the two cardinal neighbors in the opposite order.
+        return LegacyFrameOrder
+            ? (byte)(((appendix & 1) << 2) | (appendix & 2) | ((appendix & 4) >> 2))
+            : appendix;
     }
 
     protected byte Offset(byte directions, byte offset)

@@ -15,3 +15,10 @@
     actions:
     - ActionTTSVoiceChange
     - ActionOpenRadioChannels
+
+- type: entity
+  id: BaseBorgChassisSyndicate
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageCodespeak: 100

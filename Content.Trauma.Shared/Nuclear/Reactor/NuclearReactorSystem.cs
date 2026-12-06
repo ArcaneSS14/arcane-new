@@ -181,15 +181,16 @@ public abstract partial class NuclearReactorSystem : EntitySystem
         }
     }
 
-    public void UpdateUI(Entity<NuclearReactorComponent> ent)
+    public void UpdateUI(Entity<NuclearReactorComponent> ent, EntityUid? target = null) // Arcane-Edit: UpdateUI(Entity<NuclearReactorComponent> ent) > add optional target
     {
+        var uiTarget = target ?? ent.Owner; // Arcane
         // client doesnt have the data to predict the detailed slot state
-        if (_net.IsClient || !_ui.IsUiOpen(ent.Owner, NuclearReactorUiKey.Key))
+        if (_net.IsClient || !_ui.IsUiOpen(uiTarget, NuclearReactorUiKey.Key)) // Arcane-Edit: ent.Owner > uiTarget
             return;
 
         if (ent.Comp.Melted)
         {
-            _ui.CloseUi(ent.Owner, NuclearReactorUiKey.Key);
+            _ui.CloseUi(uiTarget, NuclearReactorUiKey.Key); // Arcane-Edit: ent.Owner > uiTarget
             return;
         }
 
@@ -223,7 +224,7 @@ public abstract partial class NuclearReactorSystem : EntitySystem
             };
         }
 
-        _ui.SetUiState(ent.Owner, NuclearReactorUiKey.Key, new NuclearReactorBuiState(array));
+        _ui.SetUiState(uiTarget, NuclearReactorUiKey.Key, new NuclearReactorBuiState(array)); // Arcane-Edit: ent.Owner > uiTarget
     }
 
     protected void UpdateVisuals(Entity<NuclearReactorComponent> ent)
@@ -273,6 +274,11 @@ public abstract partial class NuclearReactorSystem : EntitySystem
 
     public bool SetTargetInsertion(Entity<NuclearReactorComponent> ent, float value)
     {
+        // Arcane-Start
+        if (!float.IsFinite(value))
+            return false;
+        // Arcane-End
+
         value = Math.Clamp(value, 0, 2);
         if (ent.Comp.ControlRodInsertion == value)
             return false;

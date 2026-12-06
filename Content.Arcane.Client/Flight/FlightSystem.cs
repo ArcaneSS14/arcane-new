@@ -20,9 +20,15 @@ public sealed partial class FlightSystem : SharedFlightSystem
     [SubscribeLocalEvent]
     private void OnToggleFlightVisuals(ToggleFlightVisualsEvent args)
     {
-        if (!TryGetEntity(args.Uid, out var uid)
-            || !TryComp<FlightComponent>(uid, out var flight))
+        if (!TryGetEntity(args.Uid, out var uid))
             return;
+
+        if (!TryComp<FlightComponent>(uid, out var flight))
+        {
+            if (!args.IsFlying)
+                RemComp<FlightVisualsComponent>(uid.Value);
+            return;
+        }
 
         HandleFlightToggle(uid.Value, flight, args.IsFlying, args.IsAnimated);
     }

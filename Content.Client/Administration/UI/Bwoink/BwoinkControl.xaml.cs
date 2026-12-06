@@ -290,6 +290,12 @@ namespace Content.Client.Administration.UI.Bwoink
         {
             UpdateButtons();
 
+            // Arcane-Start
+            var wasVisible = ch != null
+                && AHelpHelper.TryGetChannel(ch.Value, out var existing)
+                && existing.Visible;
+            // Arcane-End
+
             AHelpHelper.HideAllPanels();
             if (ch != null)
             {
@@ -297,7 +303,8 @@ namespace Content.Client.Administration.UI.Bwoink
                 panel.Visible = true;
                 AHelpHelper.TryRequestHistory(ch.Value); // Arcane
                 // Arcane-Start
-                panel.AnimateChannelAppearance();
+                if (!wasVisible)
+                    panel.AnimateChannelAppearance();
                 // Arcane-End
             }
         }

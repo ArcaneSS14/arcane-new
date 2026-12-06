@@ -1,4 +1,7 @@
-ghost-warp-section-places = Places
+ghost-warp-section-places = Locations and objects
+ghost-warp-section-alive = Alive
+ghost-warp-group-count = { $name }: { $count }
+ghost-warp-section-count = Total: { $count }
 ghost-warp-section-antagonists = Antagonists
 ghost-warp-section-dead = Dead
 ghost-warp-section-left = Left the game

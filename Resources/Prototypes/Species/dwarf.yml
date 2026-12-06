@@ -6,9 +6,9 @@
   dollPrototype: AppearanceDwarf
   skinColoration: HumanToned
   # Arcane-Start
-  averageHeight: 130
-  minScale: 0.95
-  maxScale: 1.2
+  minScale: 0.75
+  defaultScale: 0.8
+  maxScale: 0.9
   # Arcane-End
   knowledge: Dwarf # Trauma
   defaultSoundsBySex:

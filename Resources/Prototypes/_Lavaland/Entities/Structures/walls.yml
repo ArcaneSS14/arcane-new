@@ -17,6 +17,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: hierophant
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: SyncSprite
   - type: PointLight
@@ -45,6 +46,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ hierofield ]
       base: hierotemp
+      legacyFrameOrder: true
       shader: unshaded
     # Arcane-Edit-End
   - type: Occluder
@@ -69,6 +71,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: necropolis
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: Destructible
   - type: RustableSurface
