@@ -22,6 +22,7 @@ public sealed partial class SupermatterEntryContainer : BoxContainer
     public NetEntity NetEntity;
 
     private readonly AtmosphereSystem _atmosphere;
+    private readonly float[] _gasPercentages = new float[Atmospherics.TotalNumberOfGases];
     private readonly Dictionary<string, EngineBarEntry> _engineDictionary;
 
     public SupermatterEntryContainer(NetEntity uid)
@@ -121,19 +122,18 @@ public sealed partial class SupermatterEntryContainer : BoxContainer
 
     private void UpdateGasBars(SupermatterMonitorGas[] readings)
     {
-        Span<float> percentages = stackalloc float[Atmospherics.TotalNumberOfGases];
-        percentages.Clear();
+        Array.Clear(_gasPercentages);
         foreach (var reading in readings)
-            percentages[(int) reading.Gas] = Math.Clamp(reading.Proportion * 100f, 0f, 100f);
+            _gasPercentages[(int) reading.Gas] = Math.Clamp(reading.Proportion * 100f, 0f, 100f);
 
-        for (var index = 0; index < percentages.Length; index++)
+        for (var index = 0; index < _gasPercentages.Length; index++)
         {
             if (index >= GasTable.ChildCount)
                 GasTable.AddChild(new SupermatterGasBarContainer());
 
             var gas = _atmosphere.GetGas(index);
             var row = (SupermatterGasBarContainer) GasTable.GetChild(index);
-            row.UpdateEntry(gas.Name, gas.Color, percentages[index]);
+            row.UpdateEntry(gas.Name, gas.Color, _gasPercentages[index]);
         }
     }
 
