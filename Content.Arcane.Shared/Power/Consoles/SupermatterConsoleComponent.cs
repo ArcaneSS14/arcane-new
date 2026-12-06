@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Arcane.Shared.Power.Consoles;
-using Content.Shared.Atmos;
+using Content.Arcane.Shared.Power;
 using Robust.Shared.GameStates;
-using Robust.Shared.Map;
 using Robust.Shared.Serialization;
 
 namespace Content.Arcane.Shared.Power.Consoles;
@@ -19,110 +17,6 @@ public sealed partial class SupermatterConsoleComponent : Component
 }
 
 [Serializable, NetSerializable]
-public struct SupermatterNavMapData
-{
-    /// <summary>
-    /// The entity in question
-    /// </summary>
-    public NetEntity NetEntity;
-
-    /// <summary>
-    /// Location of the entity
-    /// </summary>
-    public NetCoordinates NetCoordinates;
-
-    /// <summary>
-    /// Populate the supermatter console nav map with a single entity
-    /// </summary>
-    public SupermatterNavMapData(NetEntity netEntity, NetCoordinates netCoordinates)
-    {
-        NetEntity = netEntity;
-        NetCoordinates = netCoordinates;
-    }
-}
-
-[Serializable, NetSerializable]
-public struct SupermatterFocusData
-{
-    /// <summary>
-    /// Focus entity
-    /// </summary>
-    public NetEntity NetEntity;
-
-    /// <summary>
-    /// The supermatter's integrity, from 0 to 100
-    /// </summary>
-    public float Integrity;
-
-    /// <summary>
-    /// The supermatter's power
-    /// </summary>
-    public float Power;
-
-    /// <summary>
-    /// The supermatter's emitted radiation
-    /// </summary>
-    public float Radiation;
-
-    /// <summary>
-    /// The supermatter's total absorbed moles
-    /// </summary>
-    public float AbsorbedMoles;
-
-    /// <summary>
-    /// The supermatter's temperature
-    /// </summary>
-    public float Temperature;
-
-    /// <summary>
-    /// The supermatter's temperature limit
-    /// </summary>
-    public float TemperatureLimit;
-
-    /// <summary>
-    /// The supermatter's waste multiplier
-    /// </summary>
-    public float WasteMultiplier;
-
-    /// <summary>
-    /// The supermatter's absorption ratio
-    /// </summary>
-    public float AbsorptionRatio;
-
-    /// <summary>
-    /// The supermatter's gas storage
-    /// </summary>
-    public Dictionary<Gas, float> GasStorage;
-
-    /// <summary>
-    /// Populates the supermatter console focus entry with supermatter data
-    /// </summary>
-    public SupermatterFocusData
-        (NetEntity netEntity,
-        float integrity,
-        float power,
-        float radiation,
-        float absorbedMoles,
-        float temperature,
-        float temperatureLimit,
-        float wasteMultiplier,
-        float absorptionRatio,
-        Dictionary<Gas, float> gasStorage)
-    {
-        NetEntity = netEntity;
-        Integrity = integrity;
-        Power = power;
-        Radiation = radiation;
-        AbsorbedMoles = absorbedMoles;
-        Temperature = temperature;
-        TemperatureLimit = temperatureLimit;
-        WasteMultiplier = wasteMultiplier;
-        AbsorptionRatio = absorptionRatio;
-        GasStorage = gasStorage;
-    }
-}
-
-[Serializable, NetSerializable]
 public sealed class SupermatterConsoleBoundInterfaceState : BoundUserInterfaceState
 {
     /// <summary>
@@ -133,12 +27,12 @@ public sealed class SupermatterConsoleBoundInterfaceState : BoundUserInterfaceSt
     /// <summary>
     /// Data for the UI focus (if applicable)
     /// </summary>
-    public SupermatterFocusData? FocusData;
+    public SupermatterMonitorReading? FocusData;
 
     /// <summary>
     /// Sends data from the server to the client to populate the supermatter monitoring console UI
     /// </summary>
-    public SupermatterConsoleBoundInterfaceState(SupermatterConsoleEntry[] supermatters, SupermatterFocusData? focusData)
+    public SupermatterConsoleBoundInterfaceState(SupermatterConsoleEntry[] supermatters, SupermatterMonitorReading? focusData)
     {
         Supermatters = supermatters;
         FocusData = focusData;
