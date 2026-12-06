@@ -48,5 +48,6 @@
     whitelist:
       tags:
       - Document
+      - Sheet
 #    storage:
 #      SheetPaper: 0

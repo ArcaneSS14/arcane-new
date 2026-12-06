@@ -111,6 +111,7 @@
       map: ["enum.PaperVisualLayers.Stamp"]
       visible: false
   - type: Paper
+  - type: Material # Arcane: accept writable paper in the document printer
   - type: PaperLabelType
   - type: ActivatableUI
     key: enum.PaperUiKey.Key
