@@ -23,6 +23,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
         {
             RobustXamlLoader.Load(this);
             SearchBar.OnTextChanged += OnSearchTextChanged;
+            ButtonContainer.OnResized += ResizeWarpGrids; // Arcane
 
             GhostnadoButton.OnPressed += _ => OnGhostnadoClicked?.Invoke();
             WarpToRandomFollowedButton.OnPressed += _ => OnWarpToRandomFollowedClicked?.Invoke();
@@ -51,6 +52,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
         public void Populate()
         {
             ButtonContainer.RemoveAllChildren();
+            _warpSections.Clear(); // Arcane
             AddButtons();
         }
 

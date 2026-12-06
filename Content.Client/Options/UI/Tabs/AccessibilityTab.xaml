@@ -57,7 +57,6 @@
                 <!-- <Trauma> -->
                 <CheckBox Name="HighlightSoundCheckBox" Text="{Loc 'ui-options-highlight-sound'}" />
                 <CheckBox Name="SkillPopupsCheckBox" Text="{Loc 'ui-options-show-skill-popups'}" />
-                <CheckBox Name="MovieCreditsCheckBox" Text="{Loc 'round-end-credits-trauma-show-credits'}" />
                 <!-- </Trauma> -->
                 <!-- Arcane-Edit-Start: localize the existing grain scale setting -->
                 <ui:OptionSlider Name="VisionGrainScaleSlider" Title="{Loc 'ui-options-vision-grain-scale'}"/>

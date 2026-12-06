@@ -7,7 +7,7 @@
     <Button Name="FocusButton" VerticalExpand="True" HorizontalExpand="True" StyleClasses="OpenLeft" Access="Public">
         <BoxContainer HorizontalExpand="True" VerticalExpand="True" Orientation="Horizontal">
             <!-- Supermatter sprite -->
-            <TextureRect Name="SupermatterSprite" SetWidth="32" SetHeight="48" TexturePath="/Textures/Interface/Supermatter/supermatter.png" Margin="6 2" />
+            <TextureRect Name="SupermatterSprite" SetWidth="32" SetHeight="48" Margin="6 2" />
             <!-- Supermatter name -->
             <Label Name="SupermatterNameLabel" Text="???" HorizontalExpand="True" HorizontalAlignment="Left" Margin="5 0" />
 
@@ -78,7 +78,7 @@
                 <!-- Temperature limit display -->
                 <BoxContainer HorizontalExpand="True" Orientation="Horizontal" Margin="0 1">
                     <Label Name="TemperatureLimitLabel" Text="{Loc 'supermatter-console-window-label-temperature-limit'}" HorizontalExpand="True" HorizontalAlignment="Left" />
-                    <Label Name="TemperatureLimitBarLabel" HorizontalAlignment="Left" SetWidth="150" />
+                    <Label Name="TemperatureLimitBarLabel" HorizontalAlignment="Left" SetWidth="150" Margin="4 0 0 0" />
                 </BoxContainer>
 
                 <!-- Waste multiplier display -->
@@ -94,7 +94,7 @@
                 <!-- Absorption ratio display -->
                 <BoxContainer HorizontalExpand="True" Orientation="Horizontal" Margin="0 1">
                     <Label Name="AbsorptionLabel" Text="{Loc 'supermatter-console-window-label-absorption'}" HorizontalExpand="True" HorizontalAlignment="Left" />
-                    <Label Name="AbsorptionBarLabel" HorizontalAlignment="Left" SetWidth="150" />
+                    <Label Name="AbsorptionBarLabel" HorizontalAlignment="Left" SetWidth="150" Margin="4 0 0 0" />
                 </BoxContainer>
             </BoxContainer>
 

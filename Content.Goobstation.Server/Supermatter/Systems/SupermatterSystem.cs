@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System;
-using System.Linq;
 using System.Text;
 using Content.Goobstation.Shared.Supermatter;
 using Content.Goobstation.Shared.Supermatter.Components;
@@ -59,6 +58,7 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
     [Dependency] private DoAfterSystem _doAfter = default!;
     [Dependency] private SharedRadiationSystem _radiation = default!;
     [Dependency] private SharedToolSystem _tool = default!;
+    [Dependency] private TagSystem _tags = default!; // Arcane
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private EntityQuery<ActorComponent> _actorQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobQuery = default!;
@@ -71,8 +71,24 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
     private static readonly ProtoId<AlertLevelPrototype> YellowAlert = "Yellow";
     private static readonly ProtoId<ToolQualityPrototype> Slicing = "Slicing";
 
-    // TODO: die
-    private DelamType _delamType = DelamType.Explosion;
+    // Arcane-Start: share gas coefficients instead of building dictionaries per crystal.
+    private static readonly (Gas Gas, float TransmitModifier, float HeatPenalty, float PowerMixRatio)[] GasProperties =
+    [
+        (Gas.Oxygen, 1.5f, 1f, 1f),
+        (Gas.Nitrogen, 0f, -1.5f, -1f),
+        (Gas.CarbonDioxide, 0f, 0.1f, 1f),
+        (Gas.Plasma, 4f, 15f, 1f),
+        (Gas.Tritium, 30f, 10f, 1f),
+        (Gas.WaterVapor, 2f, 12f, 1f),
+        (Gas.Frezon, 3f, -10f, -1f),
+        (Gas.Ammonia, 0f, .5f, 1f),
+        (Gas.NitrousOxide, 0f, -5f, -1f),
+        (Gas.BZ, 0f, 5f, 1f),
+        (Gas.Healium, 2.4f, 4f, 1f),
+        (Gas.Pluoxium, 0f, -2.5f, -1f),
+        (Gas.Fungalin, 2f, 3.5f, 0.6f),
+    ];
+    // Arcane-End
 
     public override void Update(float frameTime)
     {
@@ -107,8 +123,10 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
         var hasGasSample = ProcessAtmos(uid, sm); // Arcane-Edit: Track whether the cycle sampled gas
         HandleDamage(uid, sm);
 
-        if (sm.Damage >= sm.DelaminationPoint || sm.Delamming)
-            HandleDelamination(uid, sm);
+        // Arcane-Edit-Start
+        if ((sm.Damage >= sm.DelaminationPoint || sm.Delamming) && HandleDelamination(uid, sm))
+            return;
+        // Arcane-Edit-End
 
         HandleSoundLoop(uid, sm);
 
@@ -148,27 +166,21 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
         if (!(moles > 0f))
             return false; // Arcane-Edit: No gas sample
 
-        var gases = sm.GasStorage;
-        var facts = sm.GasDataFields;
+        // Arcane-Edit-Start: accumulate gas contributions once without per-cycle allocations.
+        var powerRatio = 0f;
+        var heatModifier = 0f;
+        var transmissionBonus = 0f;
+        foreach (var (gas, transmit, heat, power) in GasProperties)
+        {
+            var fraction = absorbedGas.GetMoles(gas) / moles;
+            powerRatio += fraction * power;
+            heatModifier += fraction * heat;
+            transmissionBonus += fraction * transmit;
+        }
 
-        // TODO: use array storage and kill linq jesus christ
-        //Lets get the proportions of the gasses in the mix for scaling stuff later
-        //They range between 0 and 1
-        gases = gases.ToDictionary(
-            gas => gas.Key,
-            gas => Math.Clamp(absorbedGas.GetMoles(gas.Key) / moles, 0, 1)
-        );
-
-        //No less then zero, and no greater then one, we use this to do explosions and heat to power transfer.
-        var powerRatio = gases.Sum(gas => gases[gas.Key] * facts[gas.Key].PowerMixRatio);
-
-        // Minimum value of -10, maximum value of 23. Affects plasma, o2 and heat output.
-        var heatModifier = gases.Sum(gas => gases[gas.Key] * facts[gas.Key].HeatPenalty);
-
-        // Minimum value of -10, maximum value of 23. Affects plasma, o2 and heat output.
-        var transmissionBonus = gases.Sum(gas => gases[gas.Key] * facts[gas.Key].TransmitModifier);
-
-        var h2OBonus = 1 - gases[Gas.WaterVapor] * 0.25f;
+        var h2OBonus = 1 - absorbedGas.GetMoles(Gas.WaterVapor) / moles * 0.25f;
+        var carbonDioxideFraction = absorbedGas.GetMoles(Gas.CarbonDioxide) / moles;
+        // Arcane-Edit-End
 
         powerRatio = Math.Clamp(powerRatio, 0, 1);
         heatModifier = Math.Max(heatModifier, 0.5f);
@@ -182,16 +194,12 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
         // Effects the damage heat does to the crystal
         sm.DynamicHeatResistance = 1f;
 
-        // more moles of gases are harder to heat than fewer,
-        // so let's scale heat damage around them
-        sm.MoleHeatPenaltyThreshold = (float) Math.Max(moles * sm.MoleHeatPenalty, 0.25);
-
         // Ramps up or down in increments of 0.02 up to the proportion of co2
         // Given infinite time, powerloss_dynamic_scaling = co2comp
         // Some value between 0 and 1
-        if (moles > sm.PowerlossInhibitionMoleThreshold && gases[Gas.CarbonDioxide] > sm.PowerlossInhibitionGasThreshold)
+        if (moles > sm.PowerlossInhibitionMoleThreshold && carbonDioxideFraction > sm.PowerlossInhibitionGasThreshold)
         {
-            var co2powerloss = Math.Clamp(gases[Gas.CarbonDioxide] - sm.PowerlossDynamicScaling, -0.02f, 0.02f);
+            var co2powerloss = Math.Clamp(carbonDioxideFraction - sm.PowerlossDynamicScaling, -0.02f, 0.02f);
             sm.PowerlossDynamicScaling = Math.Clamp(sm.PowerlossDynamicScaling + co2powerloss, 0f, 1f);
         }
         else
@@ -305,16 +313,14 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
             return;
         }
 
-        // Absorbed gas from surrounding area
-        var absorbedGas = mix.Remove(sm.EffectiveGasEfficiency * mix.TotalMoles); // Arcane-Edit: Apply the active surge
-        var moles = absorbedGas.TotalMoles;
+        var moles = sm.EffectiveGasEfficiency * mix.TotalMoles; // Arcane-Edit: measure damage without removing and returning an unchanged sample
 
         var totalDamage = sm.Damage; // Arcane-Edit: 0f > accumulate current damage
 
         var tempThreshold = Atmospherics.T0C + sm.HeatPenaltyThreshold;
 
         // Temperature start to have a positive effect on damage after 350
-        var tempDamage = Math.Max(Math.Clamp(moles / 200f, .5f, 1f) * absorbedGas.Temperature - tempThreshold * sm.DynamicHeatResistance, 0f) * sm.MoleHeatThreshold / 150f * sm.DamageIncreaseMultiplier;
+        var tempDamage = Math.Max(Math.Clamp(moles / 200f, .5f, 1f) * mix.Temperature - tempThreshold * sm.DynamicHeatResistance, 0f) * sm.MoleHeatThreshold / 150f * sm.DamageIncreaseMultiplier;
         totalDamage += tempDamage;
 
         // Power only starts affecting damage when it is above 5000
@@ -329,7 +335,7 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
         if (moles < sm.MolePenaltyThreshold)
         {
             // left there a very small float value so that it doesn't eventually divide by 0.
-            var healHeatDamage = Math.Min(absorbedGas.Temperature - tempThreshold, 0.001f) / 150;
+            var healHeatDamage = Math.Min(mix.Temperature - tempThreshold, 0.001f) / 150;
             totalDamage += healHeatDamage;
         }
 
@@ -359,9 +365,6 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
         }
 
         sm.Damage = Math.Max(Math.Min(sm.DamageArchived + sm.DamageHardcap * sm.DelaminationPoint, totalDamage), 0f); // Arcane-Edit: Clamp damage at zero
-
-        // Return the manipulated gas back to the mix
-        _atmosphere.Merge(mix, absorbedGas);
     }
 
     /// <summary>
@@ -389,7 +392,7 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
             var loc = string.Empty;
             var alertLevel = YellowAlert;
 
-            switch (_delamType)
+            switch (sm.CurrentDelamType) // Arcane-Edit: use this crystal's selected outcome
             {
                 case DelamType.Explosion:
                 default:
@@ -478,7 +481,6 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
 
         if (mix is { })
         {
-            // var absorbedGas = mix.Remove(sm.GasEfficiency * mix.TotalMoles);
             var moles = mix.TotalMoles;
 
             if (moles >= sm.MolePenaltyThreshold)
@@ -496,14 +498,13 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
     /// <summary>
     ///     Handle the end of the station.
     /// </summary>
-    private void HandleDelamination(EntityUid uid, SupermatterComponent sm)
+    private bool HandleDelamination(EntityUid uid, SupermatterComponent sm) // Arcane-Edit: return whether this crystal delaminated
     {
         var xform = Transform(uid);
 
-        _delamType = ChooseDelamType(uid, sm);
-
         if (!sm.Delamming)
         {
+            sm.CurrentDelamType = ChooseDelamType(uid, sm); // Arcane: keep the outcome announced at the start
             sm.Delamming = true;
             HandleAnnouncements(uid, sm);
         }
@@ -513,18 +514,18 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
             HandleAnnouncements(uid, sm);
             sm.Delamming = false;
             sm.DelamTimerAccumulator = 0f;
-            return;
+            return false;
             // Arcane-Edit-End
         }
 
         sm.DelamTimerAccumulator++;
 
         if (sm.DelamTimer > sm.DelamTimerAccumulator)
-            return;
+            return false;
 
         RaiseLocalEvent(new Content.Goobstation.Shared.Supermatter.Events.SupermatterDelaminatedEvent(uid)); // Arcane
 
-        switch (_delamType)
+        switch (sm.CurrentDelamType) // Arcane-Edit: use this crystal's selected outcome
         {
             case DelamType.Explosion:
             default:
@@ -544,6 +545,11 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
                 Spawn(sm.TeslaPrototypeId, xform.Coordinates);
                 break;
         }
+
+        // Arcane-Start
+        QueueDel(uid);
+        return true;
+        // Arcane-End
     }
 
     private void HandleSoundLoop(EntityUid uid, SupermatterComponent sm)
@@ -604,8 +610,10 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
         var target = args.OtherEntity;
 
         // ignore non-hard fixture collisions, or the wrong event target
-        if (args.OurEntity != ent.Owner || !args.OtherFixture.Hard)
+        // Arcane-Edit-Start: emitter beams are handled once by the projectile hit pipeline.
+        if (args.OurEntity != ent.Owner || !args.OtherFixture.Hard || _tags.HasTag(target, ent.Comp.IdTag))
             return;
+        // Arcane-Edit-End
 
         // Stop immune entities from activating the sm.
         if (args.OtherBody.BodyType == BodyType.Static ||
@@ -614,21 +622,7 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
             return;
 
         var isMob = _mobQuery.HasComp(target);
-        if (!ent.Comp.Activated)
-        {
-            // Extra logging for supermatter
-            var impact = isMob ? LogImpact.Extreme : LogImpact.High;
-
-            // Original log entry
-            _adminLog.Add(LogType.Supermatter, impact,
-                $"{target:actor} activated Supermatter {ent.Owner:subject}");
-
-            // New admin alert
-            _adminLog.Add(LogType.AdminMessage, LogImpact.Extreme,
-                $"SUPERMATTER ACTIVATED BY {Name(target)} AT {Transform(ent).Coordinates}");
-
-            ent.Comp.Activated = true;
-        }
+        Activate(ent, target, isMob ? LogImpact.Extreme : LogImpact.High); // Arcane-Edit: share activation with emitter hits
 
         var added = 1f;
         var isProjectile = _projQuery.TryComp(target, out var projectile);
@@ -651,6 +645,37 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
         // Arcane-End
         QueueDel(target);
     }
+
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnEmitterHit(Entity<SupermatterProjectileComponent> bolt, ref ProjectileHitEvent args)
+    {
+        if (!TryComp<SupermatterComponent>(args.Target, out var sm) || !_tags.HasTag(bolt.Owner, sm.IdTag) ||
+            TerminatingOrDeleted(args.Target) || EntityManager.IsQueuedForDeletion(args.Target) ||
+            EntityManager.IsQueuedForDeletion(bolt.Owner) ||
+            _immuneQuery.HasComp(bolt.Owner) || _container.IsEntityInContainer(args.Target) ||
+            !_projQuery.TryComp(bolt.Owner, out var projectile))
+            return;
+
+        var source = args.Shooter is { } shooter && !TerminatingOrDeleted(shooter) ? shooter : bolt.Owner;
+        Activate((args.Target, sm), source, LogImpact.High);
+        sm.Damage = Math.Max(0f, sm.Damage + bolt.Comp.IntegrityDamage);
+        sm.Power = Math.Max(0f, sm.Power + (float) projectile.Damage.GetTotal() + bolt.Comp.EnergyDamage);
+        Dirty(args.Target, sm);
+        QueueDel(bolt.Owner);
+    }
+
+    private void Activate(Entity<SupermatterComponent> crystal, EntityUid source, LogImpact impact)
+    {
+        if (crystal.Comp.Activated)
+            return;
+
+        crystal.Comp.Activated = true;
+        _adminLog.Add(LogType.Supermatter, impact, $"{source:actor} activated Supermatter {crystal.Owner:subject}");
+        _adminLog.Add(LogType.AdminMessage, LogImpact.Extreme,
+            $"SUPERMATTER ACTIVATED BY {Name(source)} AT {Transform(crystal).Coordinates}");
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnHandInteract(Entity<SupermatterComponent> ent, ref InteractHandEvent args)

@@ -93,6 +93,11 @@ public abstract partial class SharedHereticRitualSystem
     [SubscribeLocalEvent]
     private void OnSacrifice(Entity<MindContainerComponent> ent, ref ComplexEffectEvent<SacrificeEffect> args)
     {
+        // Arcane-Start
+        if (HasComp<HereticSacrificedComponent>(ent))
+            return;
+        // Arcane-End
+
         if (!_raiser.TryGetValue(args.Raiser, Mind, out EntityUid mind) ||
             !TryComp(mind, out HereticComponent? heretic))
             return;
@@ -127,7 +132,15 @@ public abstract partial class SharedHereticRitualSystem
             sideknowledgeGain += 1f;
         }
 
-        _gibbing.Gib(ent);
+        // Arcane-Start
+        if (args.Effect.TeleportAreas.Count == 0)
+            _gibbing.Gib(ent);
+        else
+        {
+            EnsureComp<HereticSacrificedComponent>(ent);
+            RelocateSacrifice(ent, args.Effect.TeleportAreas);
+        }
+        // Arcane-End
 
         if (otherHeretic != null)
             RemCompDeferred(otherMind, otherHeretic);

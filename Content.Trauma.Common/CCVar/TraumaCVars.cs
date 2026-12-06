@@ -106,16 +106,6 @@ public sealed partial class TraumaCVars
 
     #endregion
 
-    #region EndCredits
-
-    /// <summary>
-    /// Whether to play the cool end credits.
-    /// </summary>
-    public static readonly CVarDef<bool> PlayMovieEndCredits =
-        CVarDef.Create("trauma.play_credits", true, CVar.ARCHIVE | CVar.CLIENTONLY);
-
-    #endregion
-
     #region Decals
 
     /// <summary>
