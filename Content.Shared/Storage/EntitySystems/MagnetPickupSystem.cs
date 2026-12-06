@@ -130,9 +130,13 @@ public sealed partial class MagnetPickupSystem : EntitySystem
 
                 var nearXform = Transform(near);
                 var animateItem = animate && !(TryComp<StealthComponent>(near, out var stealth) && stealth.Enabled); // Arcane
-                var nearMap = _transform.GetMapCoordinates(near, xform: nearXform);
-                var nearCoords = animateItem ? _transform.ToCoordinates(moverCoords.EntityId, nearMap) : default; // Arcane-Edit: always resolve origin > resolve only for animation
-                var initialRotation = nearXform.LocalRotation; // Arcane
+                // Arcane-Edit-Start: avoid computing a flight origin when the bag suppresses the effect.
+                var nearCoords = animateItem
+                    ? _transform.ToCoordinates(moverCoords.EntityId, _transform.GetMapCoordinates(near, xform: nearXform))
+                    : default;
+                // Arcane-Edit-End
+                var initialRotation = animateItem ? _storage.GetInsertionRotation(near, nearCoords) : default; // Arcane-Edit: item-local rotation > rotation relative to origin
+                var countBefore = animateItem ? _storage.GetInsertionStackCount(near) : null; // Arcane
 
                 if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound, playVisual: false)) // Arcane-Edit: per-item feedback > batch feedback
                     continue;
@@ -140,7 +144,8 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                 // Arcane-Edit-Start
                 // A merge can consume the donor, so animate the surviving stack.
                 if (animateItem)
-                    _storage.PlayPickupAnimation(stacked ?? near, nearCoords, finalCoords, initialRotation, parentUid);
+                    _storage.PlayPickupAnimation(stacked ?? near, nearCoords, finalCoords, initialRotation, parentUid,
+                        visualStackCount: _storage.GetInsertedStackCount(storage, near, countBefore));
                 // Arcane-Edit-End
 
                 playedSound = true;

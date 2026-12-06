@@ -2,6 +2,7 @@ using Content.Arcane.Shared.ItemAnimations;
 using Content.Shared.Clothing;
 using Content.Shared.Hands;
 using Content.Shared.Inventory.Events;
+using Robust.Client.ComponentTrees;
 using Robust.Shared.Timing;
 using Content.Arcane.Common.CCVar;
 using Robust.Shared.Configuration;
@@ -16,6 +17,7 @@ namespace Content.Arcane.Client.ItemAnimations;
 public sealed partial class BagRustleVisualSystem : EntitySystem
 {
     [Dependency] private SpriteSystem _sprites = default!;
+    [Dependency] private SpriteTreeSystem _spriteTree = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private ItemPlacementVisualSystem _placement = default!;
@@ -130,10 +132,15 @@ public sealed partial class BagRustleVisualSystem : EntitySystem
 
     private void StopOpening(EntityUid uid, BagRustleVisualComponent state)
     {
+        var rotated = state.OpeningRotation != Angle.Zero;
         ApplyOpeningRotation(uid, state, Angle.Zero);
         state.OpeningElapsed = OpeningDuration;
-        if (state.Elapsed >= Duration)
-            _active.Remove(uid);
+        if (state.Elapsed < Duration)
+            return;
+
+        _active.Remove(uid);
+        if (rotated)
+            RefreshBounds(uid);
     }
 
     private void ApplyOpeningRotation(EntityUid uid, BagRustleVisualComponent state, Angle rotation)
@@ -216,11 +223,20 @@ public sealed partial class BagRustleVisualSystem : EntitySystem
             }
 
             if (state.Elapsed >= Duration && state.OpeningElapsed >= OpeningDuration)
+            {
+                RefreshBounds(uid);
                 _finished.Add(uid);
+            }
         }
 
         foreach (var uid in _finished)
             _active.Remove(uid);
+    }
+
+    private void RefreshBounds(EntityUid uid)
+    {
+        if (!TerminatingOrDeleted(uid) && TryComp<SpriteComponent>(uid, out var sprite))
+            _spriteTree.QueueTreeUpdate((uid, sprite));
     }
 
     private static float Smooth(float t) => t * t * (3 - 2 * t);
@@ -254,8 +270,11 @@ public sealed partial class BagRustleVisualSystem : EntitySystem
         {
             StopOpening(ent, state);
             RestoreLayers(state);
-            if (TryComp<SpriteComponent>(ent, out var sprite))
+            if (state.Scale != Vector2.One && TryComp<SpriteComponent>(ent, out var sprite))
+            {
                 _sprites.SetScale((ent.Owner, sprite), sprite.Scale / state.Scale);
+                RefreshBounds(ent);
+            }
             if (!TerminatingOrDeleted(ent))
                 RemCompDeferred<BagRustleVisualComponent>(ent);
         }
