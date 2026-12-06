@@ -134,18 +134,31 @@ public abstract partial class SharedStaminaSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnRejuvenate(Entity<StaminaComponent> entity, ref RejuvenateEvent args)
     {
-        if (entity.Comp.StaminaDamage >= entity.Comp.CritThreshold)
+        // Arcane-Edit-Start: share full stamina reset with callers like CnsRebooterSystem.
+        ResetStamina(entity.AsNullable());
+        // Arcane-Edit-End
+    }
+
+    // Arcane-Start
+    public void ResetStamina(Entity<StaminaComponent?> entity)
+    {
+        if (!Resolve(entity, ref entity.Comp, false))
+            return;
+
+        if (entity.Comp.Critical || entity.Comp.StaminaDamage >= entity.Comp.CritThreshold)
         {
             ExitStamCrit(entity, entity.Comp);
         }
 
         entity.Comp.StaminaDamage = 0;
+        entity.Comp.AfterCritical = false;
         AdjustStatus(entity.Owner);
         RemComp<ActiveStaminaComponent>(entity);
         _status.TryRemoveStatusEffect(entity, StaminaLow);
-        UpdateStaminaVisuals(entity);
+        UpdateStaminaVisuals((entity.Owner, entity.Comp));
         Dirty(entity);
     }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnIncapCuffCheck(Entity<StaminaComponent> ent, ref CheckIncapacitatedCuffEvent args)

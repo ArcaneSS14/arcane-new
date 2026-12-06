@@ -47,6 +47,11 @@
     sprite: _Arcane/Mobs/Species/Cybernetics/organs.rsi
     layers:
     - state: brain_implant_antidrop
+      map: ["enum.ActionVisuals.Icon"]
+    - state: brain_implant_antidrop
+      color: "#6EE7FF"
+      visible: false
+      map: ["enum.ActionVisuals.IconToggled"]
   - type: InstantAction
     event: !type:ToggleActionEvent
 

@@ -1,7 +1,9 @@
 using Content.Medical.Common.Body;
 using Content.Shared.Body;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Events;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.StatusEffectNew;
@@ -14,6 +16,7 @@ public sealed partial class CnsRebooterSystem : EntitySystem
 {
     [Dependency] private BodySystem _body = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedStaminaSystem _stamina = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
@@ -24,10 +27,12 @@ public sealed partial class CnsRebooterSystem : EntitySystem
     {
         SubscribeLocalEvent<CnsRebooterComponent, OrganEnabledEvent>(OnEnabled);
         SubscribeLocalEvent<CnsRebooterComponent, OrganDisabledEvent>(OnDisabled);
+        SubscribeLocalEvent<CnsRebooterComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<CnsRebooterUserComponent, StunnedEvent>(OnStunned);
         SubscribeLocalEvent<CnsRebooterUserComponent, KnockedDownEvent>(OnKnockedDown);
         SubscribeLocalEvent<CnsRebooterUserComponent, KnockDownAttemptEvent>(OnKnockdownAttempt);
         SubscribeLocalEvent<CnsRebooterUserComponent, BeforeStatusEffectAddedEvent>(OnBeforeStatus);
+        SubscribeLocalEvent<CnsRebooterUserComponent, BeforeStaminaDamageEvent>(OnBeforeStaminaDamage);
         SubscribeLocalEvent<CnsRebooterUserComponent, ModifySlowOnDamageSpeedEvent>(OnModifySlowdown);
     }
 
@@ -36,6 +41,15 @@ public sealed partial class CnsRebooterSystem : EntitySystem
 
     private void OnDisabled(Entity<CnsRebooterComponent> ent, ref OrganDisabledEvent args)
         => SetBodyEnabled(ent, args.Body, false);
+
+    private void OnShutdown(Entity<CnsRebooterComponent> ent, ref ComponentShutdown args)
+    {
+        if (_timing.ApplyingState)
+            return;
+
+        if (_body.GetBody(ent) is { } body && !TerminatingOrDeleted(body))
+            SetBodyEnabled(ent, body, false);
+    }
 
     private void SetBodyEnabled(Entity<CnsRebooterComponent> ent, EntityUid body, bool enabled)
     {
@@ -73,6 +87,7 @@ public sealed partial class CnsRebooterSystem : EntitySystem
     private void ScheduleReboot(Entity<CnsRebooterUserComponent> ent)
     {
         if (_timing.ApplyingState
+            || !_mobState.IsAlive(ent)
             || !TryComp<CnsRebooterComponent>(ent.Comp.Implant, out var implant)
             || implant.RebootAt != null)
             return;
@@ -96,6 +111,12 @@ public sealed partial class CnsRebooterSystem : EntitySystem
     private void OnBeforeStatus(Entity<CnsRebooterUserComponent> ent, ref BeforeStatusEffectAddedEvent args)
     {
         if (args.Effect == SharedStunSystem.StunId && IsProtected(ent))
+            args.Cancelled = true;
+    }
+
+    private void OnBeforeStaminaDamage(Entity<CnsRebooterUserComponent> ent, ref BeforeStaminaDamageEvent args)
+    {
+        if (args.Value > 0f && IsProtected(ent))
             args.Cancelled = true;
     }
 
@@ -132,7 +153,17 @@ public sealed partial class CnsRebooterSystem : EntitySystem
                 Dirty(uid, implant);
             }
 
-            if (implant.RebootAt is not {} rebootAt || now < rebootAt)
+            if (implant.RebootAt is not {} rebootAt)
+                continue;
+
+            if (!_mobState.IsAlive(body))
+            {
+                implant.RebootAt = null;
+                Dirty(uid, implant);
+                continue;
+            }
+
+            if (now < rebootAt)
                 continue;
 
             implant.RebootAt = null;
@@ -156,10 +187,6 @@ public sealed partial class CnsRebooterSystem : EntitySystem
 
     private void RestoreStamina(EntityUid body)
     {
-        if (!TryComp<StaminaComponent>(body, out var stamina))
-            return;
-
-        _stamina.ExitStamCrit(body, stamina);
-        _stamina.TakeStaminaDamage(body, -stamina.StaminaDamage, stamina, visual: false, ignoreResist: true);
+        _stamina.ResetStamina(body);
     }
 }
