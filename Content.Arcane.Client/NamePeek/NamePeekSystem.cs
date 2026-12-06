@@ -12,6 +12,7 @@ namespace Content.Arcane.Client.NamePeek;
 
 public sealed partial class NamePeekSystem : EntitySystem
 {
+    [Dependency] private ILightManager _lighting = default!;
     [Dependency] private IOverlayManager _overlayManager = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IUserInterfaceManager _userInterface = default!;
@@ -27,7 +28,7 @@ public sealed partial class NamePeekSystem : EntitySystem
         base.Initialize();
         UpdatesOutsidePrediction = true;
 
-        _overlay = new NamePeekOverlay(this, EntityManager, _playerManager, _userInterface, _resources, _prototypes);
+        _overlay = new NamePeekOverlay(this, EntityManager, _playerManager, _userInterface, _resources, _prototypes, _lighting, _overlayManager);
         _overlayManager.AddOverlay(_overlay);
 
         SubscribeLocalEvent<LocalPlayerAttachedEvent>(OnPlayerAttached);
