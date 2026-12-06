@@ -229,7 +229,7 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
     }
 
     /// <summary>
-    /// Returns the Effects/text.rsi state string based on <paramref name="character"/>, or null if none available.
+    /// Returns a supported glyph state for <paramref name="character"/>, or null if none is available. <!-- Arcane-Edit: include Cyrillic glyphs -->
     /// </summary>
     public static string? GetStateFromChar(char? character)
     {
@@ -240,9 +240,11 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
         if (CharStatePairs.TryGetValue(character.Value, out var value))
             return value;
 
-        // Or else it checks if its a normal letter or digit
-        if (char.IsLetterOrDigit(character.Value))
-            return character.Value.ToString().ToLower();
+        // Arcane-Edit-Start: only emit states present in the two glyph atlases.
+        var lower = char.ToLowerInvariant(character.Value);
+        if (lower is >= 'a' and <= 'z' or >= '0' and <= '9' || IsCyrillicGlyph(lower))
+            return lower.ToString();
+        // Arcane-Edit-End
 
         return null;
     }
@@ -317,7 +319,7 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
             // Ensure our string's length is within our limits.
             var maxLength = component.ScrollEnabled ? MaxScrollingCharacters : component.RowLength;
             if (line.Length > maxLength)
-                line = line.Substring(0, MaxScrollingCharacters);
+                line = line[..maxLength]; // Arcane-Edit: respect the configured width on non-scrolling screens
 
             // If the text will scroll, ensure that we have a buffer between lines.
             if (line.Length > component.RowLength)
@@ -447,7 +449,7 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
             return;
 
         foreach (var (key, state) in layerStates.Where(pairs => pairs.Value != null))
-            SpriteSystem.LayerSetRsiState(ent, key, state);
+            DrawGlyph(ent, key, state); // Arcane-Edit: select the atlas that contains the glyph
     }
 
     /// <summary>
@@ -491,11 +493,7 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
             for (int j = 0; j <= screen.RowLength; j++)
             {
                 var chr = (textOffset + j) % screen.TextToDraw[i]!.Length;
-                SpriteSystem.LayerSetRsiState(
-                    sprite,
-                    TextMapKey + i + j,
-                    GetStateFromChar(screen.TextToDraw[i]![chr])
-                );
+                DrawGlyph(sprite, TextMapKey + i + j, GetStateFromChar(screen.TextToDraw[i]![chr])); // Arcane-Edit: select the atlas that contains the glyph
             }
         }
     }
