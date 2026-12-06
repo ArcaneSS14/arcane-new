@@ -25,8 +25,14 @@ public sealed partial class SurgeryToolValidationSystem : EntitySystem
         if (args.IsInvalid || args.Tools is not { Count: > 0 })
             return;
         var ignore = CompOrNull<SurgeryToolComponent>(args.Tool)?.IgnoreToggle ?? false;
-        if (!ignore && TryComp<ItemToggleComponent>(args.Tool, out var toggle) && toggle.OnUse && !toggle.Activated
-            || HasComp<SurgeryDefibrillatorComponent>(args.Tool) && !_defibrillator.CanZap(args.Tool, args.Body, args.User))
+        if (!ignore && TryComp<ItemToggleComponent>(args.Tool, out var toggle) && toggle.OnUse && !toggle.Activated)
+        {
+            args.Invalid = StepInvalidReason.ToolInvalid;
+            args.Popup = Loc.GetString("surgery-tool-turn-on");
+            return;
+        }
+
+        if (HasComp<SurgeryDefibrillatorComponent>(args.Tool) && !_defibrillator.CanZap(args.Tool, args.Body, args.User))
             args.Invalid = StepInvalidReason.ToolInvalid;
     }
 
