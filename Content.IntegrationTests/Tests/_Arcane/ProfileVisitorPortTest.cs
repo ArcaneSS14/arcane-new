@@ -44,17 +44,17 @@ public sealed class ProfileVisitorPortTest : GameTest
 
             await Server.WaitAssertion(() =>
             {
-                var profile = Server.System<ServerGameTicker>().GetPlayerProfile(ServerSession);
+                var profile = Server.System<ServerGameTicker>().GetPlayerProfile(session);
                 control = Server.System<StationSpawningSystem>().SpawnPlayerMob(
                     map.GridCoords, "MedicalDoctor", profile, null);
                 placeholder = SSpawnAtPosition("RandomHumanoidVisitorMedicalDoctor", map.GridCoords);
-                Assert.That(Server.System<GhostRoleSystem>().Takeover(ServerSession,
+                Assert.That(Server.System<GhostRoleSystem>().Takeover(session,
                     SComp<GhostRoleComponent>(placeholder).Identifier), Is.True);
             });
             await Pair.RunTicksSync(5);
             await Server.WaitAssertion(() =>
             {
-                var body = ServerSession.AttachedEntity;
+                var body = session.AttachedEntity;
                 Assert.That(body, Is.Not.Null.And.Not.EqualTo(placeholder));
                 Assert.That(SEntMan.Deleted(placeholder), Is.True);
                 Assert.That(SComp<SurgerySpeedModifierComponent>(body!.Value).SpeedModifier,
