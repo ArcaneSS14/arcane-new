@@ -87,16 +87,13 @@ public sealed partial class SupermatterConsoleSystem : EntitySystem
 
     private void Refresh(Entity<SupermatterConsoleComponent> ent, EntityUid grid, SupermatterConsoleEntry[] entries)
     {
-        SupermatterFocusData? focus = null;
+        SupermatterMonitorReading? focus = null;
         if (ent.Comp.FocusSupermatter is { } net && TryGetEntity(net, out var uid) &&
             uid is { Valid: true } crystal && !TerminatingOrDeleted(crystal) &&
             !EntityManager.IsQueuedForDeletion(crystal) && HasComp<SupermatterComponent>(crystal) &&
             Transform(crystal) is { Anchored: true } transform && transform.GridUid == grid)
         {
-            var r = _monitor.GetReading(crystal, net);
-            focus = new SupermatterFocusData(r.Crystal, r.Integrity, r.Power, r.Radiation,
-                r.Moles, r.Temperature, r.TemperatureLimit, r.Waste, r.Absorption,
-                r.Gases.ToDictionary(g => g.Gas, g => g.Proportion * r.Moles));
+            focus = _monitor.GetReading(crystal, net);
         }
         else
         {
