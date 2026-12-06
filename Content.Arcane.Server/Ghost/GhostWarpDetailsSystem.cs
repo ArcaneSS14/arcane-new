@@ -10,6 +10,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Roles.Jobs;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.SSDIndicator;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Server.Ghost;
