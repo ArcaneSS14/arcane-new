@@ -30,6 +30,11 @@
         whitelist:
           components:
           - HumanoidProfile
+        # Arcane-Start
+        blacklist:
+          components:
+          - HereticSacrificed
+        # Arcane-End
       - !type:SpeciesCondition
         inverted: true
         species: [Monkey, Kobold, Scurret]
