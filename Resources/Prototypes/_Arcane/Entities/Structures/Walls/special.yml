@@ -37,6 +37,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: bananium
+      legacyFrameOrder: true
   - type: Fixtures
     fixtures:
       fix1:
@@ -83,6 +84,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: cult
+      legacyFrameOrder: true
 
 - type: entity
   parent: [ BaseWall, StructureHealthWallWeak ]
@@ -118,3 +120,4 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: diamond
+      legacyFrameOrder: true

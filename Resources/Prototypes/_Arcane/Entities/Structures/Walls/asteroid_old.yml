@@ -70,6 +70,13 @@
     state: full
   - type: Sprite
     sprite: _Arcane/Structures/Walls/basalt.rsi
+  - type: IconSmooth
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ stone, doors ]
+      base: stone
+      index: 0
+      legacyFrameOrder: true
 
 - type: entity
   parent: [BaseVeinCoal, WallRockBasalt]
@@ -128,6 +135,13 @@
     state: full
   - type: Sprite
     sprite: _Arcane/Structures/Walls/andesite.rsi
+  - type: IconSmooth
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ stone, doors ]
+      base: stone
+      index: 0
+      legacyFrameOrder: true
 
 - type: entity
   parent: [BaseVeinCoal, WallRockAndesite]

@@ -20,6 +20,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: resin
+      legacyFrameOrder: true
 # Arcane-Edit-End
   - type: Damageable
     damageModifierSet: Resin
