@@ -1,12 +1,14 @@
 using Content.Medical.Common.Body;
 using Content.Medical.Common.Targeting;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Medical.SuitSensors;
 using Content.Shared.Atmos;
 using Content.Shared.Buckle;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
+using Content.Shared.Medical.SuitSensors;
 using Content.Shared.Station.Systems;
 using Content.Trauma.Shared.Areas;
 using Content.Trauma.Shared.Teleportation;
@@ -25,6 +27,7 @@ public sealed partial class HereticRitualSystem
     [Dependency] private SharedBuckleSystem _buckle = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private StationSystem _station = default!;
+    [Dependency] private SuitSensorSystem _sensors = default!;
     [Dependency] private TeleportSystem _teleport = default!;
     [Dependency] private SharedTransformSystem _sacrificeTransform = default!;
 
@@ -55,6 +58,7 @@ public sealed partial class HereticRitualSystem
             }
         }
 
+        _sensors.SetAllSensors(victim, SuitSensorMode.SensorCords);
         _damageable.TryChangeDamage(victim, new DamageSpecifier { DamageDict = { ["Heat"] = _rand.Next(50, 201) } },
             ignoreResistances: true, targetPart: TargetBodyPart.All, canMiss: false);
 

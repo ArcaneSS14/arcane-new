@@ -88,6 +88,14 @@
       - AreaHallwayCentral
       - AreaMedicalLobby
       - AreaBridgeHall
+      - AreaKitchen
+      - AreaCafeteria
+      - AreaBar
+      - AreaBotany
+      - AreaEngineering
+      - AreaEngine
+      - AreaEngineControl
+      - AreaEngineMonitor
       # Arcane-End
       conditions:
       - !type:InputCountCondition
