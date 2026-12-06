@@ -56,7 +56,7 @@
         conditions:
         - !type:MetabolizerTypeCondition
           inverted: true # bloodsuckers shouldnt take damage...
-          type: [ Bloodsucker, Vampire ]
+          type: [ Bloodsucker, Vampire, Slime ] # Arcane-Edit: [ Bloodsucker, Vampire ] > [ Bloodsucker, Vampire, Slime ]
         # </Trauma>
         damage:
           types:
