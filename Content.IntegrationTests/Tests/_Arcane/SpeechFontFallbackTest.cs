@@ -44,6 +44,11 @@ public sealed class SpeechFontFallbackTest : GameTest
 
             handler.PopDrawContext(markup[0], context);
             Assert.That(context.Font, Is.Empty);
+
+            handler.PushDrawContext(markup[0], context);
+            Assert.That(context.Font.Peek(), Is.SameAs(font), $"Expected cached stacked font for {fontId}.");
+            handler.PopDrawContext(markup[0], context);
+            Assert.That(context.Font, Is.Empty);
         });
     }
 }

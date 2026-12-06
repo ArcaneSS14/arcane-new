@@ -2,6 +2,7 @@ using Content.Arcane.Client.IoC;
 using Content.Arcane.Client.JoinQueue;
 using Content.Arcane.Client.Serialization;
 using Content.Client.Resources;
+using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface.RichText;
 using Robust.Shared.ContentPack;
@@ -13,6 +14,9 @@ namespace Content.Arcane.Client.Entry;
 public sealed class EntryPoint : GameClient
 {
     private JoinQueueManager? _queue;
+    private FontTagHijackHolder? _fontTags;
+    private FontTagHijack? _previousFontTagHijack;
+    private readonly Dictionary<(string Id, int Size), Font> _speechFontFallbacks = new();
 
     public override void PreInit()
     {
@@ -44,6 +48,8 @@ public sealed class EntryPoint : GameClient
         var prototypes = Dependencies.Resolve<IPrototypeManager>();
         var resources = Dependencies.Resolve<IResourceCache>();
         var previous = fontTags.Hijack;
+        _fontTags = fontTags;
+        _previousFontTagHijack = previous;
 
         fontTags.Hijack = (id, size) =>
         {
@@ -56,7 +62,16 @@ public sealed class EntryPoint : GameClient
 
             // Keep Comic Sans styling for supported glyphs; bundled Comic Sans has no Cyrillic.
             if (fallback is not null && prototypes.TryIndex(id, out var primary))
-                return resources.GetFont(new[] { primary.Path, new ResPath(fallback) }, size);
+            {
+                var key = (id.Id, size);
+                if (!_speechFontFallbacks.TryGetValue(key, out var font))
+                {
+                    font = resources.GetFont(new[] { primary.Path, new ResPath(fallback) }, size);
+                    _speechFontFallbacks[key] = font;
+                }
+
+                return font;
+            }
 
             return previous?.Invoke(id, size);
         };
@@ -65,7 +80,17 @@ public sealed class EntryPoint : GameClient
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
+            if (_fontTags is not null)
+            {
+                _fontTags.Hijack = _previousFontTagHijack;
+                _fontTags = null;
+            }
+
+            _previousFontTagHijack = null;
+            _speechFontFallbacks.Clear();
             _queue?.Shutdown();
+        }
         base.Dispose(disposing);
     }
 }
