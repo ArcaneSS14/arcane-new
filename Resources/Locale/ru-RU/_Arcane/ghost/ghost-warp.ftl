@@ -43,8 +43,11 @@ global-antagonist-contractor-description = Охотник за головами,
 global-antagonist-unknown-name = Неизвестно
 global-antagonist-unknown-description = Подозрительно!!!
 
-ghost-warp-section-places = Места
+ghost-warp-section-places = Локации и объекты
+ghost-warp-section-alive = Живые
+ghost-warp-group-count = { $name }: { $count }
+ghost-warp-section-count = Количество: { $count }
 ghost-warp-section-dead = Погибшие
-ghost-warp-section-left = Покинули игру
+ghost-warp-section-left = Вышедшие из тела
 ghost-warp-section-other = Прочие
 global-antagonist-devil-description = Хочет заполучить вашу душу. Перечитайте договор дважды.

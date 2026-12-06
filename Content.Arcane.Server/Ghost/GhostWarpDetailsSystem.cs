@@ -124,9 +124,11 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
 
             var jobName = Loc.GetString("generic-unknown-title");
             string? department = null;
+            string? jobIcon = null;
             if (_jobs.MindTryGetJob(mind, out var job))
             {
                 jobName = Loc.GetString(job.Name);
+                jobIcon = job.Icon.Id;
                 if (_jobs.TryGetPrimaryDepartment(job.ID, out var dept) || _jobs.TryGetDepartment(job.ID, out dept))
                     department = dept.ID;
             }
@@ -139,7 +141,7 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             else if (mind != null && TryComp<SSDIndicatorComponent>(uid, out var ssd) && ssd.IsSSD)
                 state = GhostWarpPlayerState.Left;
 
-            players.Add(new GhostWarpPlayerDetail(GetNetEntity(uid), jobName, department, state));
+            players.Add(new GhostWarpPlayerDetail(GetNetEntity(uid), jobName, department, state, jobIcon));
         }
 
         RaiseNetworkEvent(new GhostWarpDetailsEvent(players, antagonists), args.SenderSession.Channel);
