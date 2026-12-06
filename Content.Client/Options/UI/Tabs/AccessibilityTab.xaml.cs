@@ -50,7 +50,6 @@ public sealed partial class AccessibilityTab : Control
         AutoFillHighlightsCheckBox.Text = Loc.GetString("ui-options-auto-fill-highlights");
         HighlightSoundCheckBox.Text = Loc.GetString("ui-options-highlight-sound");
         SkillPopupsCheckBox.Text = Loc.GetString("ui-options-show-skill-popups");
-        MovieCreditsCheckBox.Text = Loc.GetString("round-end-credits-trauma-show-credits");
         HighlightsColorSlider.Title = Loc.GetString("ui-options-highlights-color");
         HighlightsColorSlider.Example = Loc.GetString("ui-options-highlights-color-example");
         AccessibilityHeaderContentLabel.Text = Loc.GetString("ui-options-accessibility-header-content");
@@ -89,7 +88,6 @@ public sealed partial class AccessibilityTab : Control
         Control.AddOptionCheckBox(TraumaCVars.NoRadiationNoise, DisableRadiationNoiseCheckBox);
         Control.AddOptionCheckBox(TraumaCVars.ChatHighlightSound, HighlightSoundCheckBox);
         Control.AddOptionCheckBox(TraumaCVars.SkillPopups, SkillPopupsCheckBox);
-        Control.AddOptionCheckBox(TraumaCVars.PlayMovieEndCredits, MovieCreditsCheckBox);
         Control.AddOptionPercentSlider(TraumaCVars.VisionGrainScale, VisionGrainScaleSlider);
         // </Trauma>
 
