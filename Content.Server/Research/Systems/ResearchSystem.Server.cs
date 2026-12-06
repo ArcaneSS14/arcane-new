@@ -173,11 +173,14 @@ public sealed partial class ResearchSystem
             return;
         // Arcane-End
 
-        if (!CanRun(uid))
-            return;
+        // Arcane-Edit-Start: keep the cadence and balance on the authority, even when a peer powers generation.
+        var generator = CanRun(uid)
+            ? uid
+            : GetNetworkServers(uid, component).FirstOrDefault(CanRun, uid);
+        // Arcane-Edit-End
 
         // Arcane-Edit-Start
-        foreach (var generation in GetPointGenerationPerSecond(uid, component))
+        foreach (var generation in GetPointGenerationPerSecond(generator))
         {
             ModifyServerPoints(uid, generation.Type, generation.Amount * time, component);
         }
@@ -474,8 +477,7 @@ public sealed partial class ResearchSystem
             return uid;
 
         return GetNetworkServers(uid, component)
-            .OrderBy(ent => CanRun(ent) ? 0 : 1)
-            .ThenBy(ent => TryComp<ResearchServerComponent>(ent, out var comp) ? comp.Id : int.MaxValue)
+            .OrderBy(ent => TryComp<ResearchServerComponent>(ent, out var comp) ? comp.Id : int.MaxValue)
             .FirstOrDefault(uid);
     }
 
