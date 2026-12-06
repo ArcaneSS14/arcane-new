@@ -12,10 +12,10 @@ public enum GhostWarpPlayerState : byte
 }
 
 [Serializable, NetSerializable]
-public readonly record struct GhostWarpPlayerDetail(NetEntity Entity, string JobName, string? DepartmentId, GhostWarpPlayerState State, string? JobIconId);
+public readonly record struct GhostWarpPlayerDetail(NetEntity Entity, string DisplayName, string JobName, string? DepartmentId, GhostWarpPlayerState State, string? JobIconId);
 
 [Serializable, NetSerializable]
-public readonly record struct GhostWarpAntagonist(NetEntity Entity, string AntagonistName, string Description, int Weight);
+public readonly record struct GhostWarpAntagonist(NetEntity Entity, string DisplayName, string AntagonistName, string Description, int Weight);
 
 /// <summary>
 /// Sent to a ghost along with the vanilla warp list: who the players are and which entities are public antagonists,

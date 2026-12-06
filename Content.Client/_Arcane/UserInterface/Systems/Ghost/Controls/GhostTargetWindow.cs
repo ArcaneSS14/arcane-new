@@ -32,28 +32,31 @@ public sealed partial class GhostTargetWindow
     {
         var prototypes = IoCManager.Resolve<IPrototypeManager>();
         var sprites = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
-        var entries = new List<WarpEntry>(_warps.Count);
+        var players = _players!;
+        var antagonists = _antagonists!;
+        var entries = new List<WarpEntry>(_warpPoints.Count + players.Count + antagonists.Count);
 
         foreach (var (name, target) in _warps)
         {
             if (_warpPoints.Contains(target))
-            {
                 entries.Add(new WarpEntry(WarpSectionKind.Places, default, name, target));
-                continue;
-            }
-
-            if (_antagonists!.TryGetValue(target, out var antagonist))
-            {
-                var group = new WarpGroupKey(antagonist.AntagonistName, antagonist.AntagonistName, Color.Red, antagonist.Weight);
-                entries.Add(new WarpEntry(WarpSectionKind.Antagonists, group, name, target, antagonist.Description));
-                continue;
-            }
-
-            if (!_players!.TryGetValue(target, out var player))
-            {
+            else if (!players.ContainsKey(target) && !antagonists.ContainsKey(target))
                 entries.Add(new WarpEntry(WarpSectionKind.Other, default, name, target));
+        }
+
+        foreach (var antagonist in antagonists.Values)
+        {
+            if (_warpPoints.Contains(antagonist.Entity))
                 continue;
-            }
+
+            var group = new WarpGroupKey(antagonist.AntagonistName, antagonist.AntagonistName, Color.Red, antagonist.Weight);
+            entries.Add(new WarpEntry(WarpSectionKind.Antagonists, group, antagonist.DisplayName, antagonist.Entity, antagonist.Description));
+        }
+
+        foreach (var player in players.Values)
+        {
+            if (_warpPoints.Contains(player.Entity) || antagonists.ContainsKey(player.Entity))
+                continue;
 
             var kind = player.State switch
             {
@@ -67,7 +70,7 @@ public sealed partial class GhostTargetWindow
                 ? new WarpGroupKey(dept.ID, Loc.GetString(dept.Name), dept.Color, -dept.Weight)
                 : new WarpGroupKey(null, null, null, int.MaxValue);
 
-            entries.Add(new WarpEntry(kind, department, name, target, player.JobName, player.JobIconId));
+            entries.Add(new WarpEntry(kind, department, player.DisplayName, player.Entity, player.JobName, player.JobIconId));
         }
 
         foreach (var section in entries.GroupBy(entry => entry.Section).OrderBy(section => section.Key))
@@ -92,7 +95,7 @@ public sealed partial class GhostTargetWindow
                 var grid = new GridContainer { Columns = GetWarpColumns(), HSeparationOverride = WarpButtonGap };
                 var buttons = new List<WarpButton>();
 
-                foreach (var entry in group)
+                foreach (var entry in group.OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
                 {
                     var button = CreateGroupButton(entry, prototypes, sprites);
                     grid.AddChild(button);
