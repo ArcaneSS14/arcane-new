@@ -1,0 +1,78 @@
+using Content.Medical.Common.Body;
+using Content.Medical.Common.Targeting;
+using Content.Server.Atmos.EntitySystems;
+using Content.Shared.Atmos;
+using Content.Shared.Buckle;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
+using Content.Shared.Station.Systems;
+using Content.Trauma.Shared.Areas;
+using Content.Trauma.Shared.Teleportation;
+using Robust.Shared.Audio;
+using Robust.Shared.Containers;
+
+namespace Content.Trauma.Server.Heretic.Systems;
+
+public sealed partial class HereticRitualSystem
+{
+    [Dependency] private AreaSystem _areas = default!;
+    [Dependency] private AtmosphereSystem _atmosphere = default!;
+    [Dependency] private CommonBodyPartSystem _bodyParts = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private SharedBuckleSystem _buckle = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private StationSystem _station = default!;
+    [Dependency] private TeleportSystem _teleport = default!;
+
+    private static readonly ProtoId<DamageTypePrototype> Cellular = "Cellular";
+    private static readonly ProtoId<DamageGroupPrototype> Genetic = "Genetic";
+    private static readonly SoundSpecifier Arrival = new SoundPathSpecifier("/Audio/Effects/teleport_arrival.ogg");
+    private static readonly SoundSpecifier Departure = new SoundPathSpecifier("/Audio/Effects/teleport_departure.ogg");
+
+    protected override void RelocateSacrifice(EntityUid victim, HashSet<EntProtoId> areas)
+    {
+        if (_station.GetOwningStation(victim) is { } station &&
+            _station.GetLargestGrid(station) is { } grid && _teleport.CanTeleport(victim, predicted: false) &&
+            !_containers.IsEntityInContainer(victim))
+        {
+            var candidates = new List<Entity<TransformComponent>>();
+            _areas.AddOpenAreas(Transform(grid).MapID, candidates, area =>
+                area.Comp.GridUid == grid &&
+                MetaData(area).EntityPrototype is { } prototype &&
+                areas.Contains(prototype.ID) &&
+                HasBreathableAir(area));
+
+            if (candidates.Count > 0)
+            {
+                _buckle.Unbuckle(victim, null);
+                _teleport.Teleport(victim, _rand.Pick(candidates).Comp.Coordinates, Arrival, Departure, predicted: false);
+            }
+        }
+
+        _damageable.TryChangeDamage(victim, new DamageSpecifier { DamageDict = { ["Heat"] = _rand.Next(50, 201) } },
+            ignoreResistances: true, targetPart: TargetBodyPart.All, canMiss: false);
+
+        if (!_rand.Prob(0.5f))
+            return;
+
+        _damageable.GetDamagePerGroup(victim).TryGetValue(Genetic, out var existing);
+        var genetic = FixedPoint2.Min(_rand.Next(25, 126), _rand.Next(140, 171) - existing);
+        if (genetic <= FixedPoint2.Zero)
+            return;
+
+        // Apply directly to a vital part so global damage scaling cannot breach the cap.
+        var torsos = _bodyParts.GetBodyParts(victim, BodyPartType.Torso);
+        if (torsos.Count > 0)
+            _damageable.TryChangeDamage(torsos[0], new DamageSpecifier { DamageDict = { [Cellular] = genetic } },
+                ignoreResistances: true, ignoreGlobalModifiers: true);
+    }
+
+    private bool HasBreathableAir(Entity<TransformComponent> area)
+    {
+        var air = _atmosphere.GetTileMixture(area.AsNullable());
+        return air != null && _atmosphere.IsMixtureProbablySafe(air) &&
+               air[Gas.Oxygen] / air.TotalMoles * air.Pressure >= 16f;
+    }
+}

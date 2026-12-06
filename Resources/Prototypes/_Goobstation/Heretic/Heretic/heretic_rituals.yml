@@ -62,6 +62,11 @@
         whitelist:
           components:
           - HumanoidProfile
+        # Arcane-Start
+        blacklist:
+          components:
+          - HereticSacrificed
+        # Arcane-End
       - !type:MobStateCondition
         mobstate: Alive
         inverted: true
@@ -77,6 +82,13 @@
             - HereticBody
     - !type:SacrificeEffect
       applyOn: Targets
+      # Arcane-Start
+      teleportAreas:
+      - AreaHallway
+      - AreaHallwayCentral
+      - AreaMedicalLobby
+      - AreaBridgeHall
+      # Arcane-End
       conditions:
       - !type:InputCountCondition
         applyOn: Targets
