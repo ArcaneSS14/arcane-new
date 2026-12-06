@@ -6,6 +6,11 @@ using Content.Shared.Examine;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Utility;
+// Arcane-Start
+using Content.Shared.Interaction;
+using Content.Shared.Tools;
+using Robust.Shared.Prototypes;
+// Arcane-End
 
 namespace Content.Server.Construction
 {
@@ -19,6 +24,7 @@ namespace Content.Server.Construction
         {
             SubscribeNetworkEvent<RequestConstructionGuide>(OnGuideRequested);
             SubscribeLocalEvent<ConstructionComponent, GetVerbsEvent<Verb>>(AddDeconstructVerb);
+            SubscribeLocalEvent<ConstructionComponent, GetVerbsEvent<InteractionVerb>>(AddInteractionVerbs); // Arcane
             SubscribeLocalEvent<ConstructionComponent, ExaminedEvent>(HandleConstructionExamined);
         }
 
@@ -75,6 +81,88 @@ namespace Content.Server.Construction
 
             args.Verbs.Add(verb);
         }
+
+        // Arcane-Start
+        private void AddInteractionVerbs(EntityUid uid, ConstructionComponent component, GetVerbsEvent<InteractionVerb> args)
+        {
+            if (!args.CanAccess || !args.CanInteract || args.Using is not { } used)
+                return;
+
+            if (!ProtoMan.TryIndex(component.Graph, out ConstructionGraphPrototype? graph))
+                return;
+
+            var probe = new InteractUsingEvent(args.User, used, uid, Transform(uid).Coordinates);
+            var addedTexts = new HashSet<string>();
+
+            if (GetCurrentEdge(uid, component) is { } currentEdge)
+            {
+                TryAddConstructionInteractionVerb(uid, component, graph, currentEdge, component.StepIndex, used, args, probe, addedTexts);
+                return;
+            }
+
+            if (GetCurrentNode(uid, component) is not { } currentNode)
+                return;
+
+            foreach (var edge in currentNode.Edges)
+            {
+                if (component.StepIndex != 0)
+                    break;
+
+                TryAddConstructionInteractionVerb(uid, component, graph, edge, 0, used, args, probe, addedTexts);
+            }
+        }
+
+        private void TryAddConstructionInteractionVerb(
+            EntityUid uid,
+            ConstructionComponent component,
+            ConstructionGraphPrototype graph,
+            ConstructionGraphEdge edge,
+            int stepIndex,
+            EntityUid used,
+            GetVerbsEvent<InteractionVerb> args,
+            InteractUsingEvent probe,
+            HashSet<string> addedTexts)
+        {
+            var step = GetStepFromEdge(edge, stepIndex);
+            if (step is not ToolConstructionGraphStep && step is not EntityInsertConstructionGraphStep)
+                return;
+
+            if (HandleEdge(uid, probe, edge, validation: true, component) != HandleResult.Validated)
+                return;
+
+            var text = GetConstructionInteractionVerbText(uid, args.User, used, graph, edge, step);
+            if (!addedTexts.Add(text))
+                return;
+
+            var user = args.User;
+            args.Verbs.Add(new InteractionVerb
+            {
+                Text = text,
+                Act = () => _interactionSystem.InteractUsing(user, used, uid, Transform(uid).Coordinates),
+            });
+        }
+
+        private string GetConstructionInteractionVerbText(
+            EntityUid uid,
+            EntityUid user,
+            EntityUid used,
+            ConstructionGraphPrototype graph,
+            ConstructionGraphEdge edge,
+            ConstructionGraphStep step)
+        {
+            if (graph.Nodes.TryGetValue(edge.Target, out var targetNode))
+            {
+                var targetProtoId = targetNode.Entity.GetId(uid, user, new(EntityManager));
+                if (targetProtoId != null && ProtoMan.TryIndex(targetProtoId, out var targetProto) && !string.IsNullOrEmpty(targetProto.Name))
+                    return Loc.GetString("construction-verb-make-target", ("target", targetProto.Name));
+            }
+
+            if (step is ToolConstructionGraphStep toolStep && ProtoMan.Resolve(toolStep.Tool, out ToolQualityPrototype? quality))
+                return Loc.GetString("construction-verb-use-tool", ("tool", Loc.GetString(quality.Name)));
+
+            return Loc.GetString("construction-verb-use-item", ("item", Name(used)));
+        }
+        // Arcane-End
 
         private void HandleConstructionExamined(EntityUid uid, ConstructionComponent component, ExaminedEvent args)
         {

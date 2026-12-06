@@ -16,6 +16,7 @@ using Content.Shared.Storage.Components;
 using Content.Shared.Tag;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Content.Shared.Verbs; // Arcane
 
 namespace Content.Shared.Nutrition.EntitySystems;
 
@@ -35,6 +36,7 @@ public sealed partial class FoodSequenceSystem : SharedFoodSequenceSystem
         base.Initialize();
 
         SubscribeLocalEvent<FoodSequenceStartPointComponent, InteractUsingEvent>(OnInteractUsing);
+        SubscribeLocalEvent<FoodSequenceStartPointComponent, GetVerbsEvent<InteractionVerb>>(OnGetInteractionVerbs); // Arcane
 
         SubscribeLocalEvent<FoodMetamorphableByAddingComponent, FoodSequenceIngredientAddedEvent>(OnIngredientAdded);
     }
@@ -43,12 +45,10 @@ public sealed partial class FoodSequenceSystem : SharedFoodSequenceSystem
     {
         // <Trauma>
         var item = args.Used;
-        if (HasComp<EntityStorageComponent>(item) ||
-            HasComp<StorageComponent>(item) ||
-            HasComp<UnremoveableComponent>(item) ||
-            !HasComp<ItemComponent>(item) ||
-            HasComp<FoodSequenceStartPointComponent>(item))
+        // Arcane-Edit-Start: share item eligibility checks with interaction verb gathering.
+        if (!CanAcceptSequenceItem(ent, item))
             return; // Prevent Backpacks/Pet Carriers/Non items/Other burgers
+        // Arcane-Edit-End
 
         if (ent.Comp.AcceptAll) // make sure the item can be added if it's an anythingburger
             EnsureComp<FoodSequenceElementComponent>(item);
@@ -57,6 +57,82 @@ public sealed partial class FoodSequenceSystem : SharedFoodSequenceSystem
         if (TryComp<FoodSequenceElementComponent>(args.Used, out var sequenceElement))
             args.Handled = TryAddFoodElement(ent, (args.Used, sequenceElement), args.User);
     }
+
+    // Arcane-Start
+    private bool CanAcceptSequenceItem(Entity<FoodSequenceStartPointComponent> ent, EntityUid item)
+    {
+        return !HasComp<EntityStorageComponent>(item)
+            && !HasComp<StorageComponent>(item)
+            && !HasComp<UnremoveableComponent>(item)
+            && HasComp<ItemComponent>(item)
+            && !HasComp<FoodSequenceStartPointComponent>(item);
+    }
+
+    private bool CanAddFoodElementForVerb(Entity<FoodSequenceStartPointComponent> ent, EntityUid item)
+    {
+        if (ent.Comp.Finished || !CanAcceptSequenceItem(ent, item))
+            return false;
+
+        if (TryComp<SecretStashComponent>(item, out var stash) && stash.ItemContainer.Count != 0)
+            return false;
+
+        ProtoId<FoodSequenceElementPrototype> elementProto;
+        if (TryComp<FoodSequenceElementComponent>(item, out var sequenceElement))
+        {
+            if (!ent.Comp.AcceptAll)
+            {
+                if (!TryComp<EdibleComponent>(item, out var edible) || (edible.RequireDead && _mobState.IsAlive(item)))
+                    return false;
+            }
+
+            if (!sequenceElement.Entries.TryGetValue(ent.Comp.Key, out elementProto))
+            {
+                if (Prototype(item)?.ID == null)
+                    return false;
+                elementProto = FallbackElement;
+            }
+        }
+        else if (ent.Comp.AcceptAll && Prototype(item)?.ID != null)
+        {
+            elementProto = FallbackElement;
+        }
+        else
+        {
+            return false;
+        }
+
+        if (!ProtoMan.Resolve(elementProto, out var elementIndexed))
+            return false;
+
+        return ent.Comp.FoodLayers.Count < ent.Comp.MaxLayers || elementIndexed.Final;
+    }
+
+    private void OnGetInteractionVerbs(Entity<FoodSequenceStartPointComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || args.Using is not { } used)
+            return;
+
+        if (!CanAddFoodElementForVerb(ent, used))
+            return;
+
+        var user = args.User;
+        args.Verbs.Add(new InteractionVerb
+        {
+            Text = Loc.GetString("food-sequence-verb-add-item", ("item", Name(used))),
+            Act = () =>
+            {
+                if (Deleted(ent) || Deleted(used) || !CanAcceptSequenceItem(ent, used))
+                    return;
+
+                if (ent.Comp.AcceptAll)
+                    EnsureComp<FoodSequenceElementComponent>(used);
+
+                if (TryComp<FoodSequenceElementComponent>(used, out var element))
+                    TryAddFoodElement(ent, (used, element), user);
+            },
+        });
+    }
+    // Arcane-End
 
     private void OnIngredientAdded(Entity<FoodMetamorphableByAddingComponent> ent, ref FoodSequenceIngredientAddedEvent args)
     {
