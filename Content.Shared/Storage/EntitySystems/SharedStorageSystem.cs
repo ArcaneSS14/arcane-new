@@ -685,9 +685,7 @@ public abstract partial class SharedStorageSystem : EntitySystem
             ) : default;
             // Arcane-Edit-End
 
-            // Arcane-Edit-Start
-            var angle = animateItem ? GetInsertionRotation(entity, position) : default;
-            // Arcane-Edit-End
+            var angle = animateItem ? GetInsertionRotation(entity, position) : default; // Arcane-Edit: item-local rotation > rotation relative to the animation origin
             var countBefore = animateItem ? GetInsertionStackCount(entity) : null; // Arcane
 
             if (PlayerInsertEntityInWorld((uid, component), args.Args.User, entity, out var visualSource, playSound: false, playVisual: false)) // Arcane-Edit: original item > surviving source; batch feedback below

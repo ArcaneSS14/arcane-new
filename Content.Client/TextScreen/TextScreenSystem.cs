@@ -228,8 +228,9 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
         return firstString + ':' + lastString;
     }
 
+    // Arcane-Edit: Latin glyph states > Latin and Cyrillic glyph states
     /// <summary>
-    /// Returns a supported glyph state for <paramref name="character"/>, or null if none is available. <!-- Arcane-Edit: include Cyrillic glyphs -->
+    /// Returns a supported glyph state for <paramref name="character"/>, or null if none is available.
     /// </summary>
     public static string? GetStateFromChar(char? character)
     {
@@ -319,7 +320,7 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
             // Ensure our string's length is within our limits.
             var maxLength = component.ScrollEnabled ? MaxScrollingCharacters : component.RowLength;
             if (line.Length > maxLength)
-                line = line[..maxLength]; // Arcane-Edit: respect the configured width on non-scrolling screens
+                line = line[..maxLength]; // Arcane-Edit: scrolling limit for all screens > limit based on screen mode
 
             // If the text will scroll, ensure that we have a buffer between lines.
             if (line.Length > component.RowLength)
@@ -449,7 +450,7 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
             return;
 
         foreach (var (key, state) in layerStates.Where(pairs => pairs.Value != null))
-            DrawGlyph(ent, key, state); // Arcane-Edit: select the atlas that contains the glyph
+            DrawGlyph(ent, key, state); // Arcane-Edit: keep the current atlas > select the glyph's atlas
     }
 
     /// <summary>
@@ -493,7 +494,7 @@ public sealed partial class TextScreenSystem : VisualizerSystem<TextScreenVisual
             for (int j = 0; j <= screen.RowLength; j++)
             {
                 var chr = (textOffset + j) % screen.TextToDraw[i]!.Length;
-                DrawGlyph(sprite, TextMapKey + i + j, GetStateFromChar(screen.TextToDraw[i]![chr])); // Arcane-Edit: select the atlas that contains the glyph
+                DrawGlyph(sprite, TextMapKey + i + j, GetStateFromChar(screen.TextToDraw[i]![chr])); // Arcane-Edit: keep the current atlas > select the glyph's atlas
             }
         }
     }

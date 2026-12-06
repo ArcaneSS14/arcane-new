@@ -135,7 +135,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
                     ? _transform.ToCoordinates(moverCoords.EntityId, _transform.GetMapCoordinates(near, xform: nearXform))
                     : default;
                 // Arcane-Edit-End
-                var initialRotation = animateItem ? nearXform.LocalRotation : default; // Arcane
+                var initialRotation = animateItem ? nearXform.LocalRotation : default; // Arcane-Edit: always read rotation > read only when animated
 
                 if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound, playVisual: false)) // Arcane-Edit: per-item feedback > batch feedback
                     continue;

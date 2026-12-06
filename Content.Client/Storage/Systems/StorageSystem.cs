@@ -130,7 +130,7 @@ public sealed partial class StorageSystem : SharedStorageSystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        if (!Exists(initialCoords.EntityId) || !Exists(finalCoords.EntityId)) // Arcane-Edit: allow same-cell flights selected by the profile
+        if (!Exists(initialCoords.EntityId) || !Exists(finalCoords.EntityId)) // Arcane-Edit: reject same-cell flights > let the animation profile decide
         {
             return;
         }
