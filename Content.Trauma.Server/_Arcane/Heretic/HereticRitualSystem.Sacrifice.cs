@@ -12,6 +12,7 @@ using Content.Trauma.Shared.Areas;
 using Content.Trauma.Shared.Teleportation;
 using Robust.Shared.Audio;
 using Robust.Shared.Containers;
+using Robust.Shared.Random;
 
 namespace Content.Trauma.Server.Heretic.Systems;
 
@@ -76,6 +77,6 @@ public sealed partial class HereticRitualSystem
     {
         var air = _atmosphere.GetTileMixture(area.AsNullable());
         return air != null && _atmosphere.IsMixtureProbablySafe(air) &&
-               air[Gas.Oxygen] / air.TotalMoles * air.Pressure >= 16f;
+               air[(int) Gas.Oxygen] / air.TotalMoles * air.Pressure >= 16f;
     }
 }
