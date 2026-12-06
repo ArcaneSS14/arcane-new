@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Globalization;
 using Content.Client.Message;
 using Content.Client.UserInterface.Controls;
 using Content.Arcane.Shared.Power;
@@ -15,6 +16,8 @@ namespace Content.Arcane.Client.Power.Consoles;
 public sealed partial class SupermatterConsoleWindow : FancyWindow
 {
     private readonly IEntityManager _entManager;
+    private readonly ILocalizationManager _localization;
+    private CultureInfo? _emptyLabelCulture;
 
     private EntityUid? _owner;
     private NetEntity? _trackedEntity;
@@ -25,6 +28,7 @@ public sealed partial class SupermatterConsoleWindow : FancyWindow
     {
         RobustXamlLoader.Load(this);
         _entManager = IoCManager.Resolve<IEntityManager>();
+        _localization = IoCManager.Resolve<ILocalizationManager>();
 
         _owner = owner;
 
@@ -40,11 +44,16 @@ public sealed partial class SupermatterConsoleWindow : FancyWindow
         _trackedEntity = focusData?.Crystal;
 
         var supermattersCount = supermatters.Length;
-        if (SupermattersTable.ChildCount == 1 && SupermattersTable.GetChild(0) is RichTextLabel)
+        if (SupermattersTable.ChildCount == 1 && SupermattersTable.GetChild(0) is RichTextLabel emptyLabel)
         {
             if (supermattersCount == 0)
+            {
+                if (!Equals(_emptyLabelCulture, _localization.DefaultCulture))
+                    UpdateEmptyLabel(emptyLabel);
                 return;
-            SupermattersTable.RemoveChild(SupermattersTable.GetChild(0));
+            }
+
+            SupermattersTable.RemoveChild(emptyLabel);
         }
 
         while (SupermattersTable.ChildCount > supermattersCount)
@@ -65,11 +74,15 @@ public sealed partial class SupermatterConsoleWindow : FancyWindow
                 VerticalAlignment = VAlignment.Center,
             };
 
-            label.SetMarkup(Loc.GetString("supermatter-console-window-no-supermatters"));
-
+            UpdateEmptyLabel(label);
             SupermattersTable.AddChild(label);
         }
+    }
 
+    private void UpdateEmptyLabel(RichTextLabel label)
+    {
+        label.SetMarkup(Loc.GetString("supermatter-console-window-no-supermatters"));
+        _emptyLabelCulture = _localization.DefaultCulture;
     }
 
     private void UpdateUIEntry(SupermatterConsoleEntry entry, int index, Control table, SupermatterMonitorReading? focusData = null)

@@ -657,7 +657,8 @@ public sealed partial class SupermatterSystem : SharedSupermatterSystem
             !_projQuery.TryComp(bolt.Owner, out var projectile))
             return;
 
-        Activate((args.Target, sm), args.Shooter ?? bolt.Owner, LogImpact.High);
+        var source = args.Shooter is { } shooter && !TerminatingOrDeleted(shooter) ? shooter : bolt.Owner;
+        Activate((args.Target, sm), source, LogImpact.High);
         sm.Damage = Math.Max(0f, sm.Damage + bolt.Comp.IntegrityDamage);
         sm.Power = Math.Max(0f, sm.Power + (float) projectile.Damage.GetTotal() + bolt.Comp.EnergyDamage);
         Dirty(args.Target, sm);

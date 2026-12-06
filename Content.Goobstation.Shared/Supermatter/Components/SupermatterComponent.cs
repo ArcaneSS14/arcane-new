@@ -191,7 +191,10 @@ public sealed partial class SupermatterComponent : Component
     [DataField]
     public float DelamTimerAccumulator;
 
-    public SharedSupermatterSystem.DelamType CurrentDelamType; // Arcane
+    // Arcane-Start
+    [DataField]
+    public SharedSupermatterSystem.DelamType CurrentDelamType;
+    // Arcane-End
 
     /// <summary>
     ///     Time until delam
