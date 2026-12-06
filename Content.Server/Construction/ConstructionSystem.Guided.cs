@@ -92,54 +92,58 @@ namespace Content.Server.Construction
                 return;
 
             var probe = new InteractUsingEvent(args.User, used, uid, Transform(uid).Coordinates);
-            var addedTexts = new HashSet<string>();
-
+            ConstructionGraphEdge? matchedEdge = null;
+            ConstructionGraphStep? matchedStep = null;
+            var ambiguous = false;
             if (GetCurrentEdge(uid, component) is { } currentEdge)
             {
-                TryAddConstructionInteractionVerb(uid, component, graph, currentEdge, component.StepIndex, used, args, probe, addedTexts);
-                return;
+                matchedEdge = currentEdge;
+                matchedStep = GetValidConstructionInteractionStep(uid, component, currentEdge, probe);
             }
-
-            if (GetCurrentNode(uid, component) is not { } currentNode)
-                return;
-
-            foreach (var edge in currentNode.Edges)
+            else if (component.StepIndex == 0 && GetCurrentNode(uid, component) is { } currentNode)
             {
-                if (component.StepIndex != 0)
-                    break;
+                foreach (var edge in currentNode.Edges)
+                {
+                    if (GetValidConstructionInteractionStep(uid, component, edge, probe) is not { } step)
+                        continue;
 
-                TryAddConstructionInteractionVerb(uid, component, graph, edge, 0, used, args, probe, addedTexts);
+                    if (matchedStep != null)
+                    {
+                        ambiguous = true;
+                        break;
+                    }
+
+                    matchedEdge = edge;
+                    matchedStep = step;
+                }
             }
-        }
 
-        private void TryAddConstructionInteractionVerb(
-            EntityUid uid,
-            ConstructionComponent component,
-            ConstructionGraphPrototype graph,
-            ConstructionGraphEdge edge,
-            int stepIndex,
-            EntityUid used,
-            GetVerbsEvent<InteractionVerb> args,
-            InteractUsingEvent probe,
-            HashSet<string> addedTexts)
-        {
-            var step = GetStepFromEdge(edge, stepIndex);
-            if (step is not ToolConstructionGraphStep && step is not EntityInsertConstructionGraphStep)
+            if (matchedEdge == null || matchedStep == null)
                 return;
 
-            if (HandleEdge(uid, probe, edge, validation: true, component) != HandleResult.Validated)
-                return;
-
-            var text = GetConstructionInteractionVerbText(uid, args.User, used, graph, edge, step);
-            if (!addedTexts.Add(text))
-                return;
-
+            // InteractUsing follows graph order instead of selecting a destination from the menu.
+            var text = ambiguous
+                ? Loc.GetString("construction-verb-use-item", ("item", Name(used)))
+                : GetConstructionInteractionVerbText(uid, args.User, used, graph, matchedEdge, matchedStep);
             var user = args.User;
             args.Verbs.Add(new InteractionVerb
             {
                 Text = text,
                 Act = () => _interactionSystem.InteractUsing(user, used, uid, Transform(uid).Coordinates),
             });
+        }
+
+        private ConstructionGraphStep? GetValidConstructionInteractionStep(
+            EntityUid uid,
+            ConstructionComponent component,
+            ConstructionGraphEdge edge,
+            InteractUsingEvent probe)
+        {
+            var step = GetStepFromEdge(edge, component.StepIndex);
+            if (step is not ToolConstructionGraphStep && step is not EntityInsertConstructionGraphStep)
+                return null;
+
+            return HandleEdge(uid, probe, edge, validation: true, component) == HandleResult.Validated ? step : null;
         }
 
         private string GetConstructionInteractionVerbText(
