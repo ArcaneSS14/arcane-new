@@ -125,6 +125,7 @@ public sealed partial class RechargeableBlockingSystem : EntitySystem
                 ? ent.Comp.DischargedRechargeRate
                 : ent.Comp.ChargedRechargeRate;
             Dirty(ent, recharger);
+            _battery.RefreshChargeRate(ent.Owner); // Arcane
         }
     }
 }

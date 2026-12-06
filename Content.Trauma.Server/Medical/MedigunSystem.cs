@@ -163,7 +163,7 @@ public sealed partial class MedigunSystem : EntitySystem
             return;
 
         // Handle disabling
-        DisableAllConnections(ent);
+        DisableAllConnections(ent, deactivate: false); // Arcane-Edit: avoid re-entrant TryDeactivate recursion on shutdown/toggle
     }
 
     [SubscribeLocalEvent]
@@ -339,7 +339,7 @@ public sealed partial class MedigunSystem : EntitySystem
     /// Handles removing all connections from medigun when it's disabling.
     /// Also does the full job with disabling medigun.
     /// </summary>
-    private void DisableAllConnections(Entity<MediGunComponent> ent)
+    private void DisableAllConnections(Entity<MediGunComponent> ent, bool deactivate = true) // Arcane-Edit: add deactivate flag
     {
         var comp = ent.Comp;
         foreach (var healed in comp.HealedEntities)
@@ -351,12 +351,15 @@ public sealed partial class MedigunSystem : EntitySystem
         }
 
         comp.HealedEntities.Clear();
-        ClearJoints(ent);
+        ClearJoints(ent, deactivate); // Arcane-Edit: pass deactivate flag
     }
 
-    private void ClearJoints(Entity<MediGunComponent> ent)
+    private void ClearJoints(Entity<MediGunComponent> ent, bool deactivate = true) // Arcane-Edit: add deactivate flag
     {
-        _toggle.TryDeactivate(ent.Owner, ent.Comp.ParentEntity);
+        // Arcane-Edit-Start: skip TryDeactivate when already deactivating or terminating to avoid stack overflow.
+        if (deactivate && !TerminatingOrDeleted(ent))
+            _toggle.TryDeactivate(ent.Owner, ent.Comp.ParentEntity);
+        // Arcane-Edit-End
 
         _joint.ClearBeamJoints(ent.Owner, ent.Comp.JointKey);
 
