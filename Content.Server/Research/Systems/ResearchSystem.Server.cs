@@ -432,18 +432,15 @@ public sealed partial class ResearchSystem
         if (!Resolve(uid, ref component, false))
             return [uid];
 
-        // Arcane-Start: Server discovery is grid-local; a remote server with the default ID is not a peer.
+        // Server discovery is grid-local; a remote server with the default ID is not a peer.
         if (Transform(uid).GridUid is not { } grid)
             return [uid];
-        // Arcane-End
 
         var servers = new List<EntityUid>();
-        // Arcane-Edit-Start
         var query = EntityQueryEnumerator<ResearchServerComponent, TransformComponent>();
         while (query.MoveNext(out var serverUid, out var serverComp, out var transform))
-        // Arcane-Edit-End
         {
-            if (transform.GridUid != grid || serverComp.NetworkId != component.NetworkId) // Arcane-Edit
+            if (transform.GridUid != grid || serverComp.NetworkId != component.NetworkId)
                 continue;
 
             servers.Add(serverUid);
