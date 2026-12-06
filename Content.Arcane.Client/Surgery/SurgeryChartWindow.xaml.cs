@@ -78,6 +78,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private CultureInfo? _shownSectionCulture;
     private (ChartPart, PartStatus)? _shownPart;
     private CultureInfo? _shownPartCulture;
+    private CultureInfo? _shownStaticCulture;
 
     public event Action<EntityUid?, EntProtoId?, EntProtoId?>? OnPlanChanged;
     public event Action<ArcaneSurgeryClearPlanBuiMsg>? OnPlanClearRequested;
@@ -163,6 +164,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         }
 
         Doll.Selected = _part?.Target;
+        UpdateStaticLabels();
         UpdateOtherParts();
         UpdatePartStatus();
 
@@ -188,6 +190,19 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             : Loc.GetString("arcane-surgery-chart-part-title", ("part", partName));
         if (Title != title)
             Title = title;
+    }
+
+    private void UpdateStaticLabels()
+    {
+        var culture = _loc.DefaultCulture;
+        if (_shownStaticCulture == culture)
+            return;
+
+        _shownStaticCulture = culture;
+        IntegrityLabel.Text = Loc.GetString("arcane-surgery-chart-integrity-label");
+        BleedingLabel.Text = Loc.GetString("arcane-surgery-chart-bleeding-label");
+        PartStatesLabel.Text = Loc.GetString("arcane-surgery-chart-part-states");
+        ToolsHint.Text = Loc.GetString("arcane-surgery-chart-tools-hint");
     }
 
     private void FollowTarget(EntityUid user)

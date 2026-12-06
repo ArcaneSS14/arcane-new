@@ -52,6 +52,6 @@ void fragment() {
 
     // The base pass already draws the sprite, including the missing-part tint.
     highp float alpha = outline_color.a * max(maxa - col.a, 0.0) * (1.0 - step(0.01, col.a));
-    COLOR = vec4(outline_color.rgb * alpha, alpha);
+    COLOR = vec4(outline_color.rgb, alpha);
     lightSample = vec3(1.0);
 }
