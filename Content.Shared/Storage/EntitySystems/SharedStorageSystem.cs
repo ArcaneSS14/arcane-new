@@ -626,14 +626,14 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
                 args.Handled = true;
                 // Arcane-Edit-Start
-                var angle = transformEnt.LocalRotation;
+                var angle = animateItem ? GetInsertionRotation(target, position) : default;
+                var countBefore = animateItem ? GetInsertionStackCount(target) : null;
                 if (PlayerInsertEntityInWorld((uid, storageComp), args.User, target, out var visualSource) &&
                     animateItem && CanShowItemVisual(visualSource, args.User))
                 {
                     SendInsertionAnimation(uid, args.User, new AnimateInsertingEntitiesEvent(GetNetEntity(uid),
-                        new List<NetEntity> { GetNetEntity(visualSource) },
-                        new List<NetCoordinates> { GetNetCoordinates(position) },
-                        new List<Angle> { angle }));
+                        [GetInsertionVisual(visualSource, position, angle,
+                            GetInsertedStackCount(storageComp, target, countBefore))]));
                 }
                 // Arcane-Edit-End
             }
@@ -685,14 +685,18 @@ public abstract partial class SharedStorageSystem : EntitySystem
             ) : default;
             // Arcane-Edit-End
 
-            var angle = targetXform.LocalRotation;
+            // Arcane-Edit-Start
+            var angle = animateItem ? GetInsertionRotation(entity, position) : default;
+            // Arcane-Edit-End
+            var countBefore = animateItem ? GetInsertionStackCount(entity) : null; // Arcane
 
             if (PlayerInsertEntityInWorld((uid, component), args.Args.User, entity, out var visualSource, playSound: false, playVisual: false)) // Arcane-Edit: original item > surviving source; batch feedback below
             {
                 // Arcane-Edit-Start
                 insertedCount++;
                 if (animateItem && CanShowItemVisual(visualSource, args.Args.User))
-                    AppendInsertionVisual(ref visual, uid, visualSource, position, angle);
+                    AppendInsertionVisual(ref visual, uid, visualSource, position, angle,
+                        GetInsertedStackCount(component, entity, countBefore));
                 // Arcane-Edit-End
             }
         }
@@ -832,7 +836,7 @@ public abstract partial class SharedStorageSystem : EntitySystem
         // Arcane-Start
         // Capture the source before the temporary hand transfer changes its coordinates.
         var initial = GetInsertionStart(sourceStorage.Value.Owner, itemUid.Value);
-        var rotation = Transform(itemUid.Value).LocalRotation;
+        var rotation = GetInsertionRotation(itemUid.Value, initial);
         // Arcane-End
         if (!TryComp(localPlayer, out HandsComponent? handsComp) || !_sharedHandsSystem.TryPickup(localPlayer.Value, itemEnt, handsComp: handsComp, animate: false))
             return;
@@ -873,7 +877,7 @@ public abstract partial class SharedStorageSystem : EntitySystem
             $"{ToPrettyString(player):player} is inserting {ToPrettyString(item):item} into {ToPrettyString(storage):storage}");
         // Arcane-Edit-Start
         var initial = GetInsertionStart(storage, item);
-        var rotation = Transform(item).LocalRotation;
+        var rotation = GetInsertionRotation(item, initial);
         if (InsertAt(storage!, item!, msg.Location, out _, player, stackAutomatically: false))
             NotifyInsertVisuals(storage, player, item, initial, rotation);
         // Arcane-Edit-End
@@ -1057,7 +1061,8 @@ public abstract partial class SharedStorageSystem : EntitySystem
             // Arcane-Edit-Start
             var animateItem = animate && CanShowItemVisual(entity, user.GetValueOrDefault());
             var initial = animateItem ? GetInsertionStart(target, entity) : default;
-            var rotation = animateItem ? Transform(entity).LocalRotation : default;
+            var rotation = animateItem ? GetInsertionRotation(entity, initial) : default;
+            var countBefore = animateItem ? GetInsertionStackCount(entity) : null;
             if (!Insert(target, entity, out var merged, user: user, targetComp, playSound: false, playVisual: false))
                 continue;
             transferred = true;
@@ -1065,7 +1070,8 @@ public abstract partial class SharedStorageSystem : EntitySystem
             {
                 var visualSource = GetInsertionVisualSource(entity, merged);
                 if (CanShowItemVisual(visualSource, user.GetValueOrDefault()))
-                    AppendInsertionVisual(ref visual, target, visualSource, initial, rotation);
+                    AppendInsertionVisual(ref visual, target, visualSource, initial, rotation,
+                        GetInsertedStackCount(targetComp, entity, countBefore));
             }
             // Arcane-Edit-End
         }
@@ -1343,13 +1349,15 @@ public abstract partial class SharedStorageSystem : EntitySystem
         }
 
         // Arcane-Edit-Start
-        var visibleItem = CanShowItemVisual(toInsert.Value, player);
-        var initial = visibleItem ? GetInsertionStart(ent, toInsert.Value) : default;
-        var rotation = Transform(toInsert.Value).LocalRotation;
+        var animateItem = CanShowItemVisual(toInsert.Value, player) && CanAnimateInsertion(ent, player);
+        var initial = animateItem ? GetInsertionStart(ent, toInsert.Value) : default;
+        var rotation = animateItem ? GetInsertionRotation(toInsert.Value, initial) : default;
+        var countBefore = animateItem ? GetInsertionStackCount(toInsert.Value) : null;
         if (!PlayerInsertEntityInWorld((ent, ent.Comp), player, toInsert.Value, out var visualSource))
             return false;
-        if (visibleItem)
-            NotifyInsertVisuals(ent, player, visualSource, initial, rotation);
+        if (animateItem)
+            NotifyInsertVisuals(ent, player, visualSource, initial, rotation,
+                stackCount: GetInsertedStackCount(ent.Comp, toInsert.Value, countBefore));
         return true;
         // Arcane-Edit-End
     }

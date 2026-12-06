@@ -130,9 +130,7 @@ public sealed partial class StorageSystem : SharedStorageSystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        // Arcane-Edit-Start: the profile decides whether same-cell pickup has an effect.
-        if (!Exists(initialCoords.EntityId) || !Exists(finalCoords.EntityId))
-        // Arcane-Edit-End
+        if (!Exists(initialCoords.EntityId) || !Exists(finalCoords.EntityId)) // Arcane-Edit: allow same-cell flights selected by the profile
         {
             return;
         }
@@ -159,16 +157,17 @@ public sealed partial class StorageSystem : SharedStorageSystem
         var final = TransformSystem.GetMapCoordinates(storage.Value, transformComp);
         // Arcane-Edit-End
 
-        for (var i = 0; msg.StoredEntities.Count > i; i++)
+        foreach (var visual in msg.Items) // Arcane-Edit: parallel lists > item visuals
         {
             // Arcane-Edit-Start
-            if (!TryGetEntity(msg.StoredEntities[i], out var entity))
+            if (!TryGetEntity(visual.Item, out var entity))
                 continue;
-            var initial = GetCoordinates(msg.EntityPositions[i]);
+            var initial = GetCoordinates(visual.Origin);
             if (!initial.IsValid(EntityManager) || TransformSystem.ToMapCoordinates(initial).MapId != final.MapId)
                 continue;
             var end = Vector2.Transform(final.Position, TransformSystem.GetInvWorldMatrix(initial.EntityId));
-            _entityPickupAnimation.AnimateEntityPickup(entity.Value, initial, end, msg.EntityAngles[i], storage, inserting: true);
+            _entityPickupAnimation.AnimateEntityPickup(entity.Value, initial, end, visual.Rotation, storage,
+                inserting: true, visualStackCount: visual.StackCount);
             // Arcane-Edit-End
         }
     }

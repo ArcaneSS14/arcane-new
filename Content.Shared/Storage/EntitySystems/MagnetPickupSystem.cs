@@ -130,9 +130,12 @@ public sealed partial class MagnetPickupSystem : EntitySystem
 
                 var nearXform = Transform(near);
                 var animateItem = animate && !(TryComp<StealthComponent>(near, out var stealth) && stealth.Enabled); // Arcane
-                var nearMap = _transform.GetMapCoordinates(near, xform: nearXform);
-                var nearCoords = animateItem ? _transform.ToCoordinates(moverCoords.EntityId, nearMap) : default; // Arcane-Edit: always resolve origin > resolve only for animation
-                var initialRotation = nearXform.LocalRotation; // Arcane
+                // Arcane-Edit-Start: avoid computing a flight origin when the bag suppresses the effect.
+                var nearCoords = animateItem
+                    ? _transform.ToCoordinates(moverCoords.EntityId, _transform.GetMapCoordinates(near, xform: nearXform))
+                    : default;
+                // Arcane-Edit-End
+                var initialRotation = animateItem ? nearXform.LocalRotation : default; // Arcane
 
                 if (!_storage.Insert(uid, near, out var stacked, user: parentUid, storageComp: storage, playSound: !playedSound, playVisual: false)) // Arcane-Edit: per-item feedback > batch feedback
                     continue;
