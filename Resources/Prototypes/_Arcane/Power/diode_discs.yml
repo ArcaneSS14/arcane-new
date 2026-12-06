@@ -45,7 +45,7 @@
       types:
         Heat: 14
         Blunt: 6
-  - type: DiodeProjectile
+  - type: SupermatterProjectile
     integrityDamage: -1
     energyDamage: -60
 
@@ -63,6 +63,6 @@
       types:
         Heat: -5
         Blunt: -2
-  - type: DiodeProjectile
+  - type: SupermatterProjectile
     integrityDamage: 1
     energyDamage: 100

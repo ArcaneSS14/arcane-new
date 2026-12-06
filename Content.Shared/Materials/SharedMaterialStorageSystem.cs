@@ -361,7 +361,9 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
         PhysicalCompositionComponent? composition = null)
     {
         if (!Resolve(receiver, ref storage, false) ||
-            !Resolve(toInsert, ref material, ref composition, false) ||
+            !Resolve(toInsert, ref composition, false) ||
+            composition.MaterialComposition.Count == 0 ||
+            !ResolveMaterialInput(toInsert, storage, ref material) ||
             _whitelistSystem.IsWhitelistFail(storage.Whitelist, toInsert) ||
             HasComp<UnremoveableComponent>(toInsert))
             return false;
@@ -378,6 +380,13 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
 
         return CanTakeVolume(receiver, totalVolume, storage, localOnly: true);
     }
+
+    private bool ResolveMaterialInput(EntityUid item, MaterialStorageComponent storage, ref MaterialComponent? material)
+    {
+        material ??= CompOrNull<MaterialComponent>(item);
+        return material != null || storage.CompositionWhitelist is { } whitelist &&
+            _whitelistSystem.IsWhitelistPass(whitelist, item);
+    }
     // Arcane-End
 
     /// <summary>
@@ -393,8 +402,10 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
         if (!Resolve(receiver, ref storage))
             return false;
 
-        if (!Resolve(toInsert, ref material, ref composition, false))
+        // Arcane-Edit-Start
+        if (!Resolve(toInsert, ref composition, false) || !ResolveMaterialInput(toInsert, storage, ref material))
             return false;
+        // Arcane-Edit-End
 
         // <Trauma>
         var attemptEv = new MaterialStorageInsertAttemptEvent(toInsert, user);
@@ -430,8 +441,13 @@ public abstract partial class SharedMaterialStorageSystem : EntitySystem
         }
         // Arcane-Edit-End
 
-        var ev = new MaterialEntityInsertedEvent(toInsert, material, multiplier); // Trauma - added toInsert/multiplier
-        RaiseLocalEvent(receiver, ref ev);
+        // Arcane-Edit-Start: this event describes raw materials, not composition-only inputs.
+        if (material != null)
+        {
+            var ev = new MaterialEntityInsertedEvent(toInsert, material, multiplier);
+            RaiseLocalEvent(receiver, ref ev);
+        }
+        // Arcane-Edit-End
         return true;
     }
 

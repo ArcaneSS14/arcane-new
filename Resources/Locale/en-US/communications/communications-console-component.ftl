@@ -20,6 +20,8 @@ comms-console-station-broadcast-header = Station Broadcast
 comms-console-announce-tab-title = Radio
 comms-console-broadcast-tab-title = Screen
 comms-console-char-limit = {$count}/{$max}
+comms-console-screen-line-one = Line 1:
+comms-console-screen-line-two = Line 2:
 
 # Popup
 comms-console-permission-denied = Permission denied

@@ -113,7 +113,7 @@ public sealed partial class MaterialStorageSystem : SharedMaterialStorageSystem
         MaterialComponent? material = null,
         PhysicalCompositionComponent? composition = null)
     {
-        if (!Resolve(receiver, ref storage) || !Resolve(toInsert, ref material, ref composition, false))
+        if (!Resolve(receiver, ref storage)) // Arcane-Edit: defer input eligibility to the shared storage logic
             return false;
         if (TryComp<ApcPowerReceiverComponent>(receiver, out var power) && !power.Powered)
             return false;

@@ -143,6 +143,7 @@
     state: shield_0
     layers:
     - state: shield_0
+      map: ["direction"] # Arcane: reuse the shield below its core and glow
     - state: core
       map: ["core"]
       visible: false
@@ -192,6 +193,7 @@
     - !type:DirectionSpriteSmoothing
       mask: [ ame_shield ]
       base: shield_
+      legacyFrameOrder: true
     # Arcane-End
   - type: AmeShield
   - type: NodeContainer

@@ -148,6 +148,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ decay ]
       base: decay
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: Tag
     tags:
@@ -183,6 +184,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ floor ]
       base: void
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: Tag
     tags:

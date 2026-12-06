@@ -110,25 +110,23 @@ public abstract partial class SharedStorageSystem
         RaiseLocalEvent(storage, ref ev);
     }
 
-    private void NotifyInsertVisuals(EntityUid storage, EntityUid user, EntityUid item, EntityCoordinates initial, Angle rotation, EntityUid? sourceStorage = null)
+    private void NotifyInsertVisuals(EntityUid storage, EntityUid user, EntityUid item, EntityCoordinates initial, Angle rotation, EntityUid? sourceStorage = null, int? stackCount = null)
     {
         if (!CanShowItemVisual(item, user) || !CanShowStorageVisual(storage, user) ||
             (sourceStorage is { } source && !CanShowStorageVisual(source, user)))
             return;
 
-        PublishVisibleInsertion(storage, user, item, initial, rotation, sourceStorage);
+        PublishVisibleInsertion(storage, user, item, initial, rotation, sourceStorage, stackCount: stackCount);
     }
 
-    private void PublishVisibleInsertion(EntityUid storage, EntityUid user, EntityUid item, EntityCoordinates initial, Angle rotation, EntityUid? sourceStorage = null, bool animateUser = false)
+    private void PublishVisibleInsertion(EntityUid storage, EntityUid user, EntityUid item, EntityCoordinates initial, Angle rotation, EntityUid? sourceStorage = null, bool animateUser = false, int? stackCount = null)
     {
         if (!_visualTiming.IsFirstTimePredicted || TerminatingOrDeleted(item) || !AllowsInsertionFlight(storage, sourceStorage))
             return;
 
         SendVisibleInsertion(storage, user, new AnimateInsertingEntitiesEvent(
             GetNetEntity(storage),
-            new List<NetEntity> { GetNetEntity(item) },
-            new List<NetCoordinates> { GetNetCoordinates(initial) },
-            new List<Angle> { rotation }), animateUser);
+            new(1) { GetInsertionVisual(item, initial, rotation, stackCount) }), animateUser);
     }
 
     /// <summary>
@@ -245,12 +243,31 @@ public abstract partial class SharedStorageSystem
         return item;
     }
 
-    private void AppendInsertionVisual(ref AnimateInsertingEntitiesEvent? visual, EntityUid target,
-        EntityUid visualSource, EntityCoordinates initial, Angle rotation)
+    internal Angle GetInsertionRotation(EntityUid item, EntityCoordinates origin)
+        => TransformSystem.GetWorldRotation(item) - TransformSystem.GetWorldRotation(origin.EntityId);
+
+    internal int? GetInsertionStackCount(EntityUid item)
+        => _stackQuery.TryComp(item, out var stack) ? stack.Count : null;
+
+    internal int? GetInsertedStackCount(StorageComponent storage, EntityUid source, int? before)
     {
-        visual ??= new AnimateInsertingEntitiesEvent(GetNetEntity(target), new(), new(), new());
-        visual.StoredEntities.Add(GetNetEntity(visualSource));
-        visual.EntityPositions.Add(GetNetCoordinates(initial));
-        visual.EntityAngles.Add(rotation);
+        if (before is not { } count)
+            return null;
+
+        // The entire donor moved if it reached storage or was fully merged.
+        if (storage.Container.Contains(source) || !_stackQuery.TryComp(source, out var remaining))
+            return count;
+
+        return count - remaining.Count;
+    }
+
+    private StorageInsertionVisual GetInsertionVisual(EntityUid item, EntityCoordinates initial, Angle rotation, int? stackCount)
+        => new(GetNetEntity(item), GetNetCoordinates(initial), rotation, stackCount);
+
+    private void AppendInsertionVisual(ref AnimateInsertingEntitiesEvent? visual, EntityUid target,
+        EntityUid visualSource, EntityCoordinates initial, Angle rotation, int? stackCount)
+    {
+        visual ??= new AnimateInsertingEntitiesEvent(GetNetEntity(target), new());
+        visual.Items.Add(GetInsertionVisual(visualSource, initial, rotation, stackCount));
     }
 }
