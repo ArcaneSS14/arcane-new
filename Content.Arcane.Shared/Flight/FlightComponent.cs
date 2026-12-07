@@ -73,6 +73,8 @@ public sealed partial class FlightComponent : Component
     [DataField, AutoNetworkedField]
     public float StaminaDrainMultiplier = 1f;
 
+    public float ClothingStaminaDrainModifier = 1f;
+
     [DataField, AutoNetworkedField]
     public string StaminaDrainKey = "flight";
 
