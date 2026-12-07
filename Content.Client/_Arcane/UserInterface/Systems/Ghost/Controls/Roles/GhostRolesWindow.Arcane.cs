@@ -27,6 +27,7 @@ public sealed partial class GhostRolesWindow
     ];
 
     private const float PortraitSize = 44;
+    private const float CardActionsWidth = 302;
     private const int IconsPerFrame = 3;
     private readonly Dictionary<EntProtoId, Texture?> _roleIcons = new();
     private readonly List<PendingRoleIcon> _pendingRoleIcons = new();
@@ -194,7 +195,6 @@ public sealed partial class GhostRolesWindow
                 : Loc.GetString("ghost-role-menu-group-title", ("name", key.Name), ("count", roles.Length)),
             ToolTip = key.Name,
             ClipText = true,
-            StyleClasses = { StyleClass.LabelKeyText },
         });
         caption.AddChild(new Label { Text = GetCategoryLabel(key.Category), StyleClasses = { StyleClass.LabelWeak } });
 
@@ -209,7 +209,7 @@ public sealed partial class GhostRolesWindow
         if (roles.Length == 1)
         {
             var buttons = MakeRoleButtons(key, roles, sprites);
-            buttons.MinWidth = 210;
+            buttons.MinWidth = CardActionsWidth;
             buttons.VerticalAlignment = VAlignment.Center;
             header.AddChild(buttons);
             return panel;
@@ -221,7 +221,7 @@ public sealed partial class GhostRolesWindow
             ToggleMode = true,
             Pressed = _expandedRoleGroups.Contains(key),
             VerticalAlignment = VAlignment.Center,
-            MinWidth = 210,
+            MinWidth = CardActionsWidth,
         };
         header.AddChild(expand);
 
