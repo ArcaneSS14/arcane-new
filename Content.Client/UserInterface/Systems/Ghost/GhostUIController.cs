@@ -10,6 +10,7 @@ using Robust.Client.UserInterface.Controllers;
 // Arcane-Start
 using Content.Arcane.Common.Thunderdome;
 using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 // Arcane-End
 
 namespace Content.Client.UserInterface.Systems.Ghost;
@@ -20,6 +21,12 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
     [Dependency] private IEntityNetworkManager _net = default!;
     [Dependency] private IConfigurationManager _configuration = default!; // Arcane
     [UISystemDependency] private readonly GhostSystem? _system = default;
+    // Arcane-Start: pace rapid close/reopen without leaving an empty window.
+    [Dependency] private IGameTiming _warpTiming = default!;
+    private static readonly TimeSpan WarpRequestSpacing = TimeSpan.FromMilliseconds(850);
+    private TimeSpan _nextWarpRequest;
+    private int _warpRequestGeneration;
+    // Arcane-End
 
     private GhostGui? Gui => UIManager.GetActiveUIWidgetOrNull<GhostGui>();
 
@@ -186,7 +193,21 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         if (!alreadyOpen)
         {
             window.Populate();
-            _system?.RequestWarps();
+            var generation = ++_warpRequestGeneration;
+            var delay = _nextWarpRequest - _warpTiming.RealTime;
+            if (delay > TimeSpan.Zero)
+                Timer.Spawn(delay, RequestIfOpen);
+            else
+                RequestIfOpen();
+
+            void RequestIfOpen()
+            {
+                if (generation != _warpRequestGeneration || !window.IsOpen || Gui?.TargetWindow != window || _system == null)
+                    return;
+
+                _nextWarpRequest = _warpTiming.RealTime + WarpRequestSpacing;
+                _system.RequestWarps();
+            }
         }
         // Arcane-End
     }

@@ -2,9 +2,10 @@ using System.Linq;
 using Content.Arcane.Common.Ghost;
 using Content.Arcane.Shared.Ghost;
 using Content.Lavaland.Common.Mobs;
+using Content.Server.Ghost;
 using Content.Shared.Body;
 using Content.Shared.Ghost.Components;
-using Content.Shared.Ghost.Systems;
+using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
@@ -17,6 +18,7 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.SSDIndicator;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Ghost;
 
@@ -25,6 +27,12 @@ namespace Content.Arcane.Server.Ghost;
 /// </summary>
 public sealed partial class GhostWarpDetailsSystem : EntitySystem
 {
+    private const int MaxTargets = 384;
+    private const int MaxOrgans = 24;
+    private const int MaxMarkingsPerOrgan = 24;
+    private const int MaxMarkingColors = 8;
+    private static readonly TimeSpan SnapshotLifetime = TimeSpan.FromSeconds(1);
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private BodySystem _body = default!;
     [Dependency] private InventorySystem _inventory = default!;
@@ -37,13 +45,16 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
     private List<(GlobalAntagonistPrototype Antag, List<Type> Components)>? _antagonists;
     private readonly Dictionary<string, HashSet<GlobalAntagonistPrototype>> _antagonistsByPrototype = new();
     private readonly Dictionary<string, GhostWarpTargetKind> _kindsByPrototype = new();
+    private GhostWarpDetailsEvent? _snapshot;
+    private TimeSpan _refreshSnapshotAt;
 
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
-        SubscribeNetworkEvent<GhostWarpsRequestEvent>(OnWarpsRequest);
+        SubscribeLocalEvent<GhostWarpSnapshotRequestedEvent>(OnWarpsRequest);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _snapshot = null);
         SubscribeLocalEvent<MindContainerComponent, MindRemovedMessage>(OnMindRemoved);
     }
 
@@ -63,6 +74,7 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
         _antagonists = null;
         _antagonistsByPrototype.Clear();
         _kindsByPrototype.Clear();
+        _snapshot = null;
     }
 
     private List<(GlobalAntagonistPrototype Antag, List<Type> Components)> GetAntagonists()
@@ -106,29 +118,47 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
         return matches;
     }
 
-    private void OnWarpsRequest(GhostWarpsRequestEvent msg, EntitySessionEventArgs args)
+    private void OnWarpsRequest(GhostWarpSnapshotRequestedEvent args)
     {
-        if (args.SenderSession.AttachedEntity is not { Valid: true } ghost || !HasComp<GhostComponent>(ghost))
-            return;
+        // Reopening, or multiple observers opening at once, doesn't rescan the map for every request.
+        var now = _timing.RealTime;
+        if (_snapshot == null || now >= _refreshSnapshotAt)
+        {
+            _snapshot = BuildSnapshot();
+            _refreshSnapshotAt = now + SnapshotLifetime;
+        }
+        RaiseNetworkEvent(_snapshot, args.Session.Channel);
+    }
 
+    private GhostWarpDetailsEvent BuildSnapshot()
+    {
         var players = new List<GhostWarpPlayerDetail>();
         var antagonists = new List<GhostWarpAntagonist>();
         var globalAntagonists = GetAntagonists();
 
-        var candidates = new HashSet<EntityUid>();
+        var visited = new HashSet<EntityUid>();
         var minds = EntityQueryEnumerator<MindContainerComponent>();
-        while (minds.MoveNext(out var uid, out _))
-            candidates.Add(uid);
-
-        // Ordinary animals and inactive synthetics do not necessarily have a mind.
-        var mobs = EntityQueryEnumerator<MobStateComponent>();
-        while (mobs.MoveNext(out var uid, out _))
-            candidates.Add(uid);
-
-        foreach (var uid in candidates)
+        while (players.Count + antagonists.Count < MaxTargets && minds.MoveNext(out var uid, out var container))
         {
-            if (uid == ghost || TerminatingOrDeleted(uid))
-                continue;
+            // Prioritize current and former players before ordinary fauna.
+            if (container.Mind != null || HasComp<LastMindComponent>(uid) || HasComp<ActorComponent>(uid))
+                AddTarget(uid);
+        }
+
+        var mobs = EntityQueryEnumerator<MobStateComponent>();
+        while (players.Count + antagonists.Count < MaxTargets && mobs.MoveNext(out var uid, out _))
+            AddTarget(uid);
+
+        minds = EntityQueryEnumerator<MindContainerComponent>();
+        while (players.Count + antagonists.Count < MaxTargets && minds.MoveNext(out var uid, out _))
+            AddTarget(uid);
+
+        return new GhostWarpDetailsEvent(players, antagonists);
+
+        void AddTarget(EntityUid uid)
+        {
+            if (!visited.Add(uid) || TerminatingOrDeleted(uid))
+                return;
 
             var meta = MetaData(uid);
             var mind = CompOrNull<MindContainerComponent>(uid)?.Mind ?? CompOrNull<LastMindComponent>(uid)?.Mind;
@@ -137,12 +167,12 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             {
                 antagonists.Add(new GhostWarpAntagonist(GetNetEntity(uid), meta.EntityName, Loc.GetString(antag.Name),
                     Loc.GetString(antag.Description), antag.Weight, kind, GetPortrait(uid, meta)));
-                continue;
+                return;
             }
 
             var hasPlayer = HasComp<ActorComponent>(uid);
             if (mind == null && !hasPlayer && kind is not (GhostWarpTargetKind.Fauna or GhostWarpTargetKind.Synthetic or GhostWarpTargetKind.Ghost))
-                continue;
+                return;
 
             var jobName = Loc.GetString("generic-unknown-title");
             string? department = null;
@@ -169,7 +199,6 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             players.Add(new GhostWarpPlayerDetail(GetNetEntity(uid), meta.EntityName, jobName, jobId, department, state, kind, jobIcon, GetPortrait(uid, meta)));
         }
 
-        RaiseNetworkEvent(new GhostWarpDetailsEvent(players, antagonists), args.SenderSession.Channel);
     }
 
     private GhostWarpTargetKind GetKind(EntityUid uid, MetaDataComponent meta)
@@ -218,6 +247,8 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
         var organs = new List<GhostWarpOrganPortrait>();
         foreach (var organ in _body.GetOrgans<VisualOrganComponent>(uid))
         {
+            if (organs.Count >= MaxOrgans)
+                break;
             if (_body.GetCategory(organ.Owner) is not { } category)
                 continue;
 
@@ -225,9 +256,15 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             if (TryComp<VisualOrganMarkingsComponent>(organ.Owner, out var visualMarkings))
             {
                 foreach (var (layer, values) in visualMarkings.Markings)
-                foreach (var marking in values)
-                    markings.Add(new GhostWarpMarkingPortrait((byte) layer, marking.MarkingId.Id,
-                        marking.MarkingColors.ToList(), marking.IsChildMarking));
+                {
+                    foreach (var marking in values)
+                    {
+                        if (markings.Count >= MaxMarkingsPerOrgan)
+                            break;
+                        markings.Add(new GhostWarpMarkingPortrait((byte) layer, marking.MarkingId.Id,
+                            marking.MarkingColors.Take(MaxMarkingColors).ToList(), marking.IsChildMarking));
+                    }
+                }
             }
 
             var organProfile = organ.Comp.Profile;

@@ -5,10 +5,11 @@ using Content.Client.Stylesheets;
 using Content.Shared.Roles;
 using Content.Shared.StatusIcon;
 using Robust.Client.GameObjects;
-using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls;
 
@@ -24,9 +25,10 @@ public sealed partial class GhostTargetWindow
     private readonly Dictionary<WarpCategory, WarpMenuButton> _categoryButtons = new();
     private readonly HashSet<WarpSectionKind> _collapsed = new();
     private readonly List<WarpSection> _warpSections = new();
-    private readonly Dictionary<NetEntity, IRenderTexture> _portraits = new();
+    private readonly GhostWarpPortraitCache _portraits = new();
     private WarpCategory _selectedCategory = All;
     private Label? _empty;
+    private bool _needsRebuild;
 
     public void SetDetails(GhostWarpDetailsEvent details) => _details = details;
 
@@ -38,6 +40,7 @@ public sealed partial class GhostTargetWindow
         _warpSections.Clear();
         _collapsed.Clear();
         _empty = null;
+        _needsRebuild = false;
         _warps.Clear();
         _warpPoints.Clear();
         _details = null;
@@ -46,8 +49,6 @@ public sealed partial class GhostTargetWindow
         _searchText = string.Empty;
         CategoryScroll.SetScrollValue(Vector2.Zero);
         GhostScroll.SetScrollValue(Vector2.Zero);
-        foreach (var portrait in _portraits.Values)
-            portrait.Dispose();
         _portraits.Clear();
     }
 
@@ -55,6 +56,19 @@ public sealed partial class GhostTargetWindow
     {
         ResetWarpMenu();
         base.ExitedTree();
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        _portraits.BeginFrame();
+        if (_needsRebuild)
+        {
+            _needsRebuild = false;
+            ButtonContainer.RemoveAllChildren();
+            _warpSections.Clear();
+            BuildWarpMenu();
+        }
+        base.FrameUpdate(args);
     }
 
     private void BuildWarpMenu()
@@ -65,6 +79,9 @@ public sealed partial class GhostTargetWindow
 
         var entries = new List<WarpEntry>();
         var known = new HashSet<NetEntity>();
+        var playerEntity = IoCManager.Resolve<IPlayerManager>().LocalEntity;
+        if (playerEntity is { } local)
+            known.Add(IoCManager.Resolve<IEntityManager>().GetNetEntity(local));
         if (_details is { } details)
         {
             foreach (var antag in details.Antagonists.OrderBy(antag => antag.Weight))

@@ -38,23 +38,12 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
                 .OrderBy(w => w.IsWarpPoint)
                 .ThenBy(w => w.DisplayName, Comparer<string>.Create(
                     (x, y) => string.Compare(x, y, StringComparison.Ordinal)))
-                .Select(w =>
-                {
-                    var name = w.IsWarpPoint
-                        ? Loc.GetString("ghost-target-window-current-button", ("name", w.DisplayName))
-                        : w.DisplayName;
-
-                    return (name, w.Entity);
-                })
+                .Select(w => (w.DisplayName, w.Entity)) // Arcane: the section already names these as warp points.
                 .ToList();
         }
 
-        public void Populate()
-        {
-            ButtonContainer.RemoveAllChildren();
-            _warpSections.Clear(); // Arcane
-            BuildWarpMenu(); // Arcane
-        }
+        // Arcane: coalesce the stock targets and portrait details received in the same frame.
+        public void Populate() => _needsRebuild = true;
 
         private void OnSearchTextChanged(LineEdit.LineEditEventArgs args)
         {

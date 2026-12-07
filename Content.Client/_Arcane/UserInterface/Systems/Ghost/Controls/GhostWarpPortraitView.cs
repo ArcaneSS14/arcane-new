@@ -20,7 +20,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls;
 internal sealed class GhostWarpPortraitView : Control
 {
     private static readonly Vector2i RenderSize = new(64, 64);
-    private readonly Dictionary<NetEntity, IRenderTexture> _cache;
+    private readonly GhostWarpPortraitCache _cache;
     private readonly Control _viewport;
     private readonly NetEntity _netEntity;
     private readonly GhostWarpPortrait _portrait;
@@ -34,7 +34,7 @@ internal sealed class GhostWarpPortraitView : Control
     private EntityUid? _sprite;
     private EntityUid? _doll;
 
-    public GhostWarpPortraitView(Dictionary<NetEntity, IRenderTexture> cache, Control viewport, NetEntity entity, GhostWarpPortrait portrait,
+    public GhostWarpPortraitView(GhostWarpPortraitCache cache, Control viewport, NetEntity entity, GhostWarpPortrait portrait,
         Texture? fallback, bool dead)
     {
         _cache = cache;
@@ -52,7 +52,7 @@ internal sealed class GhostWarpPortraitView : Control
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        if (!_requested || _sourceReady || _cache.ContainsKey(_netEntity))
+        if (!_requested || _sourceReady || _cache.Contains(_netEntity) || !_cache.TryPrepare())
             return;
 
         _sourceReady = true;
@@ -125,7 +125,7 @@ internal sealed class GhostWarpPortraitView : Control
         _requested = true;
         // Leave the cached pixels transparent so changing UI themes also changes existing portrait backgrounds.
         handle.DrawRect(PixelSizeBox, GhostWarpPalettes.Resolve(this).Primary.BackgroundDark);
-        if (_cache.TryGetValue(_netEntity, out var texture))
+        if (_cache.TryGet(_netEntity, out var texture))
             handle.DrawTextureRect(texture.Texture, PixelSizeBox);
         else if (_fallback != null)
         {
@@ -136,8 +136,8 @@ internal sealed class GhostWarpPortraitView : Control
 
     protected override void PreRenderChildren(ref ControlRenderArguments args)
     {
-        if (!_requested || !GlobalPixelRect.Intersects(_viewport.GlobalPixelRect) || _cache.ContainsKey(_netEntity) ||
-            _sprite is not { } source || !_entities.TryGetComponent<SpriteComponent>(source, out var sprite))
+        if (!_requested || !GlobalPixelRect.Intersects(_viewport.GlobalPixelRect) || _cache.Contains(_netEntity) ||
+            _sprite is not { } source || !_entities.TryGetComponent<SpriteComponent>(source, out var sprite) || !_cache.TryCapture())
             return;
 
         var renderHandle = args.Handle;
@@ -185,5 +185,29 @@ internal sealed class GhostWarpPortraitView : Control
         _requested = false;
         _sourceReady = false;
         base.ExitedTree();
+    }
+}
+
+/// <summary>Budget portrait creation separately from drawing the already-cached cards.</summary>
+internal sealed class GhostWarpPortraitCache
+{
+    private const int WorkPerFrame = 3;
+    private int _prepareLeft;
+    private int _captureLeft;
+    private readonly Dictionary<NetEntity, IRenderTexture> _textures = new();
+
+    public void BeginFrame() => _prepareLeft = _captureLeft = WorkPerFrame;
+    public bool TryPrepare() => _prepareLeft > 0 && _prepareLeft-- > 0;
+    public bool TryCapture() => _captureLeft > 0 && _captureLeft-- > 0;
+    public bool Contains(NetEntity entity) => _textures.ContainsKey(entity);
+    public bool TryGet(NetEntity entity, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IRenderTexture? texture) =>
+        _textures.TryGetValue(entity, out texture);
+    public void Add(NetEntity entity, IRenderTexture texture) => _textures.Add(entity, texture);
+
+    public void Clear()
+    {
+        foreach (var texture in _textures.Values)
+            texture.Dispose();
+        _textures.Clear();
     }
 }
