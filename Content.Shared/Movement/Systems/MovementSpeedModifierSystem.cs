@@ -116,13 +116,15 @@ namespace Content.Shared.Movement.Systems
             if (MathHelper.CloseTo(ev.WeightlessAcceleration, ent.Comp.WeightlessAcceleration) &&
                 MathHelper.CloseTo(ev.WeightlessModifier, ent.Comp.WeightlessModifier) &&
                 MathHelper.CloseTo(ev.WeightlessFriction, ent.Comp.WeightlessFriction) &&
-                MathHelper.CloseTo(ev.WeightlessFrictionNoInput, ent.Comp.WeightlessFrictionNoInput))
+                MathHelper.CloseTo(ev.WeightlessFrictionNoInput, ent.Comp.WeightlessFrictionNoInput) &&
+                ev.WalkOnlySpeedCap == ent.Comp.WeightlessWalkOnlySpeedCap) // Arcane-Edit
             {
                 return;
             }
 
             ent.Comp.WeightlessAcceleration = ev.WeightlessAcceleration * ev.WeightlessAccelerationMod;
             ent.Comp.WeightlessModifier = ev.WeightlessModifier * ev.WeightlessModifierMod;
+            ent.Comp.WeightlessWalkOnlySpeedCap = ev.WalkOnlySpeedCap; // Arcane
             ent.Comp.WeightlessFriction = _airDamping * ev.WeightlessFriction * ev.WeightlessFrictionMod;
             ent.Comp.WeightlessFrictionNoInput = _airDamping * ev.WeightlessFrictionNoInput * ev.WeightlessFrictionNoInputMod;
             Dirty(ent);
@@ -264,6 +266,7 @@ namespace Content.Shared.Movement.Systems
 
         public float WeightlessModifier;
         public float WeightlessModifierMod;
+        public float? WalkOnlySpeedCap; // Arcane
 
         public float WeightlessFriction;
         public float WeightlessFrictionMod;

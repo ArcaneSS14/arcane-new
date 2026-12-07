@@ -24,6 +24,7 @@ public sealed partial class MechSystem
     {
         SubscribeLocalEvent<MechComponent, EntRemovedFromContainerMessage>(OnMechBatteryRemoved);
         SubscribeLocalEvent<MechComponent, BeforeMovespeedModifierAppliedEvent>(OnMechEmergencySpeed);
+        SubscribeLocalEvent<MechComponent, RefreshWeightlessModifiersEvent>(OnMechEmergencyWeightlessSpeed);
         SubscribeLocalEvent<MechPilotComponent, AttemptMeleeEvent>(OnEmergencyMeleeAttempt);
         SubscribeLocalEvent<BatteryComponent, ChargeChangedEvent>(OnMechCellChargeChanged);
         SubscribeLocalEvent<BatteryComponent, BatteryStateChangedEvent>(OnMechCellStateChanged);
@@ -77,7 +78,7 @@ public sealed partial class MechSystem
             else if (!mech.Broken && mech.Integrity > 0)
                 EnsureComp<MechEmergencyDriveComponent>(uid).ExpiresAt = _timing.CurTime + EmergencyDriveDuration;
 
-            _moveSpeed.RefreshMovementSpeedModifiers(uid);
+            _moveSpeed.RefreshMovementModifiers(uid);
             _actionBlocker.UpdateCanMove(uid);
         }
 
@@ -96,11 +97,19 @@ public sealed partial class MechSystem
         if (!HasEmergencyDrive(ent) || !TryComp<MovementSpeedModifierComponent>(ent, out var move))
             return;
 
-        if (move.BaseWalkSpeed > 0f)
-            args.WalkModifier = MathF.Min(args.WalkModifier, EmergencyDriveSpeed / move.BaseWalkSpeed);
+        if (move.BaseWalkSpeed <= 0f || move.BaseSprintSpeed <= 0f)
+            return;
 
-        if (move.BaseSprintSpeed > 0f)
-            args.SprintModifier = MathF.Min(args.SprintModifier, EmergencyDriveSpeed / move.BaseSprintSpeed);
+        var speed = MathF.Min(EmergencyDriveSpeed,
+            MathF.Min(args.WalkModifier * move.BaseWalkSpeed, args.SprintModifier * move.BaseSprintSpeed));
+        args.WalkModifier = speed / move.BaseWalkSpeed;
+        args.SprintModifier = speed / move.BaseSprintSpeed;
+    }
+
+    private void OnMechEmergencyWeightlessSpeed(Entity<MechComponent> ent, ref RefreshWeightlessModifiersEvent args)
+    {
+        if (HasEmergencyDrive(ent))
+            args.WalkOnlySpeedCap = MathF.Min(args.WalkOnlySpeedCap ?? EmergencyDriveSpeed, EmergencyDriveSpeed);
     }
 
     private void OnEmergencyMeleeAttempt(Entity<MechPilotComponent> ent, ref AttemptMeleeEvent args)
@@ -120,7 +129,7 @@ public sealed partial class MechSystem
                 continue;
 
             RemComp<MechEmergencyDriveComponent>(uid);
-            _moveSpeed.RefreshMovementSpeedModifiers(uid);
+            _moveSpeed.RefreshMovementModifiers(uid);
             _actionBlocker.UpdateCanMove(uid);
         }
     }

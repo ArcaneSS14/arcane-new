@@ -263,13 +263,10 @@ public sealed partial class MechSystem : SharedMechSystem
         args.Handled = true;
     }
     //goobstation
-    private void OnEmpPulse(EntityUid uid, MechComponent component, EmpPulseEvent args)
+    private void OnEmpPulse(Entity<MechComponent> ent, ref EmpPulseEvent args) // Arcane-Edit: update the routed pulse without debiting its battery twice.
     {
         args.Affected = true;
         args.Disabled = true;
-        // Arcane-Edit-Start: Discharge the cell that controls emergency drive.
-        TryChangeEnergy(uid, -FixedPoint2.Min(component.Energy, args.EnergyConsumption), component);
-        // Arcane-Edit-End
     }
 
     private void OnDamageChanged(EntityUid uid, MechComponent component, DamageChangedEvent args)
