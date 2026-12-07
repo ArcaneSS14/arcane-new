@@ -9,6 +9,7 @@ using Content.Trauma.Common.Language.Components;
 using Content.Trauma.Shared.Language.Components;
 using Content.Trauma.Shared.Language.Events;
 using Content.Trauma.Shared.Language.Systems;
+using Content.Medical.Common.Body; // Arcane
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -24,6 +25,7 @@ public abstract partial class SharedKnowledgeSystem
             after: [ typeof(InitialBodySystem) ]); // great engine
         SubscribeLocalEvent<LanguageSpeakerComponent, MapInitEvent>(OnSpeakerMapInit,
             after: [ typeof(InitialBodySystem) ]);
+        SubscribeLocalEvent<LanguageSpeakerComponent, BodyInitEvent>(OnSpeakerBodyInit); // Arcane
     }
 
     private void OnLanguageInit(Entity<LanguageKnowledgeComponent> ent, ref MapInitEvent args)
@@ -199,7 +201,19 @@ public abstract partial class SharedKnowledgeSystem
         UpdateEntityLanguages(ent);
     }
 
+    // Arcane-Start
+    private void OnSpeakerBodyInit(Entity<LanguageSpeakerComponent> ent, ref BodyInitEvent args)
+    {
+        InitSpeakerLanguages(ent);
+    }
+
     private void OnSpeakerMapInit(Entity<LanguageSpeakerComponent> ent, ref MapInitEvent args)
+    {
+        InitSpeakerLanguages(ent);
+    }
+    // Arcane-End
+
+    private void InitSpeakerLanguages(Entity<LanguageSpeakerComponent> ent) // Arcane-Edit: OnSpeakerMapInit > InitSpeakerLanguages helper
     {
         // always start with spoken language regardless of knowledge
         _language.EnsureValidLanguage(ent.AsNullable());
