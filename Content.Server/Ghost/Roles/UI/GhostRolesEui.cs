@@ -22,6 +22,12 @@ namespace Content.Server.Ghost.Roles.UI
         {
             base.HandleMessage(msg);
 
+            // Arcane-Start
+            if (msg is RequestGhostRoleMessage or FollowGhostRoleMessage or LeaveGhostRoleRaffleMessage &&
+                !_ghostRoleSystem.TryBeginGhostRoleMenuAction(Player))
+                return;
+            // Arcane-End
+
             switch (msg)
             {
                 case RequestGhostRoleMessage req:

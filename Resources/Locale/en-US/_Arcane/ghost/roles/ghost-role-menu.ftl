@@ -1,0 +1,13 @@
+ghost-role-menu-search = Search roles…
+ghost-role-menu-category-all = All
+ghost-role-menu-category-animals = Animals
+ghost-role-menu-category-antagonists = Antagonists
+ghost-role-menu-category-silicon = Silicons
+ghost-role-menu-category-station = Station
+ghost-role-menu-category-independent = Independent
+ghost-role-menu-category-other = Other
+ghost-role-menu-no-results = No roles match these filters.
+ghost-role-menu-group-title = { $name } ×{ $count }
+ghost-role-menu-details = Details
+ghost-role-menu-description = Description
+ghost-role-menu-rules = Rules

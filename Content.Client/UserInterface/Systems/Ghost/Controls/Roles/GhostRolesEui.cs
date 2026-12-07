@@ -1,10 +1,8 @@
 using System.Linq;
 using Content.Client.Eui;
-using Content.Client.Players.PlayTimeTracking;
 using Content.Shared.Eui;
 using Content.Shared.Ghost.Roles;
 using JetBrains.Annotations;
-using Robust.Client.GameObjects;
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
 {
@@ -67,6 +65,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
         {
             base.Closed();
             _window.Close();
+            _window.CloseRoleDetails(); // Arcane
             _windowRules?.Close();
         }
 
@@ -77,42 +76,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
             if (state is not GhostRolesEuiState ghostState)
                 return;
 
-            // We must save BodyVisible state, so all Collapsible boxes will not close
-            // on adding new ghost role.
-            // Save the current state of each Collapsible box being visible or not
-            _window.SaveCollapsibleBoxesStates();
-
-            // Clearing the container before adding new roles
-            _window.ClearEntries();
-
-            var entityManager = IoCManager.Resolve<IEntityManager>();
-            var sysManager = entityManager.EntitySysManager;
-            var spriteSystem = sysManager.GetEntitySystem<SpriteSystem>();
-            var requirementsManager = IoCManager.Resolve<JobRequirementsManager>();
-
-            // Grouping roles
-            var groupedRoles = ghostState.GhostRoles.GroupBy(
-                role => (
-                    role.Name,
-                    role.Description,
-                    //  Check the prototypes for role requirements and bans
-                    requirementsManager.IsAllowed(role.RolePrototypes.Item1, role.RolePrototypes.Item2, null, out var reason),
-                    reason));
-
-            // Add a new entry for each role group
-            foreach (var group in groupedRoles)
-            {
-                var reason = group.Key.reason;
-                var name = group.Key.Name;
-                var description = group.Key.Description;
-                var prototypesAllowed = group.Key.Item3;
-
-                // Adding a new role
-                _window.AddEntry(name, description, prototypesAllowed, reason, group, spriteSystem);
-            }
-
-            // Restore the Collapsible box state if it is saved
-            _window.RestoreCollapsibleBoxesStates();
+            _window.SetRoles(ghostState.GhostRoles); // Arcane-Edit: rebuild grouped entries > update the role browser
 
             // Close the rules window if it is no longer needed
             var closeRulesWindow = ghostState.GhostRoles.All(role => role.Identifier != _windowRulesId);
