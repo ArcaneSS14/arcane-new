@@ -358,18 +358,20 @@ public sealed partial class JoinQueueSystem : EntitySystem
         var countAdmins = _cfg.GetCVar(CCVars.AdminsCountForMaxPlayers);
         var slots = AvailableSlots(countAdmins);
         var firstWaiting = 0;
-        // Pending privilege checks and available FIFO slots do not require a queue screen.
+        // Match TryReserve: an unfinished privilege check blocks everyone behind it.
         for (; firstWaiting < entries.Length; firstWaiting++)
         {
             var entry = entries[firstWaiting];
-            if (slots == 0)
-            {
-                if (entry.Ready)
-                    break;
-            }
-            else if (CountsTowardsLimit(entry.Session!, countAdmins))
+            if (!entry.Ready || slots == 0)
+                break;
+
+            if (CountsTowardsLimit(entry.Session!, countAdmins))
                 slots--;
         }
+
+        // Entries still being checked do not receive queue UI updates.
+        while (firstWaiting < entries.Length && !entries[firstWaiting].Ready)
+            firstWaiting++;
 
         if (firstWaiting == entries.Length)
             return;

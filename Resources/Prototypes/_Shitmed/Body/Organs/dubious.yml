@@ -15,9 +15,10 @@
     layers:
     - state: health
   - type: AbductorOrgan
-  # The gland remains viable before implantation.
+  # Arcane-Start: The gland remains viable before implantation.
   - type: HeartRate
     canStopOutsideBody: false
+  # Arcane-End
 
 - type: entity
   parent: OrganDubiousBase

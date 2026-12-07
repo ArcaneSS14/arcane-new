@@ -32,7 +32,11 @@ public sealed partial class AntagLoadProfileRuleSystem : GameRuleSystem<AntagLoa
         // Arcane-Start: Preserve the appearance of the forced species instead of loading the crew profile.
         if (ent.Comp.SpeciesHardOverride is { } hardOverride)
         {
-            args.Entity = Spawn(ProtoMan.Index(hardOverride).Prototype, args.Coords);
+            var forcedEntity = Spawn(ProtoMan.Index(hardOverride).Prototype, args.Coords);
+            if (TryComp<HumanoidProfileComponent>(forcedEntity, out var forcedProfile))
+                _humanoidProfile.SetKnowledgeProfile((forcedEntity, forcedProfile), forcedProfile.Knowledge);
+
+            args.Entity = forcedEntity;
             return;
         }
         // Arcane-End
