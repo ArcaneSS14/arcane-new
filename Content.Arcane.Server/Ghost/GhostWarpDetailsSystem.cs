@@ -10,6 +10,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Roles.Jobs;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.SSDIndicator;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Server.Ghost;
@@ -108,38 +109,44 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
         var query = EntityQueryEnumerator<MindContainerComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out var container, out var meta))
         {
+            if (uid == ghost || TerminatingOrDeleted(uid))
+                continue;
+
             var mind = container.Mind ?? CompOrNull<LastMindComponent>(uid)?.Mind;
 
             if (FindAntagonist(uid, meta, mind, globalAntagonists) is { } antag)
             {
-                antagonists.Add(new GhostWarpAntagonist(GetNetEntity(uid), Loc.GetString(antag.Name), Loc.GetString(antag.Description), antag.Weight));
+                antagonists.Add(new GhostWarpAntagonist(GetNetEntity(uid), meta.EntityName, Loc.GetString(antag.Name), Loc.GetString(antag.Description), antag.Weight));
                 continue;
             }
 
-            if (!HasComp<HumanoidProfileComponent>(uid)
-                && !HasComp<GhostComponent>(uid)
-                && !HasComp<BorgChassisComponent>(uid)
-                && !HasComp<BorgBrainComponent>(uid))
+            var isGhost = HasComp<GhostComponent>(uid);
+            var hasPlayer = HasComp<ActorComponent>(uid);
+            if ((mind == null && !hasPlayer) ||
+                (!isGhost && !HasComp<HumanoidProfileComponent>(uid) &&
+                 !HasComp<BorgChassisComponent>(uid) && !HasComp<BorgBrainComponent>(uid)))
                 continue;
 
             var jobName = Loc.GetString("generic-unknown-title");
             string? department = null;
+            string? jobIcon = null;
             if (_jobs.MindTryGetJob(mind, out var job))
             {
                 jobName = Loc.GetString(job.Name);
+                jobIcon = job.Icon.Id;
                 if (_jobs.TryGetPrimaryDepartment(job.ID, out var dept) || _jobs.TryGetDepartment(job.ID, out dept))
                     department = dept.ID;
             }
 
             var state = GhostWarpPlayerState.Alive;
-            if (HasComp<GhostComponent>(uid))
+            if (isGhost)
                 state = GhostWarpPlayerState.Ghost;
             else if (_mobState.IsDead(uid))
                 state = GhostWarpPlayerState.Dead;
-            else if (mind != null && TryComp<SSDIndicatorComponent>(uid, out var ssd) && ssd.IsSSD)
+            else if (!hasPlayer || TryComp<SSDIndicatorComponent>(uid, out var ssd) && ssd.IsSSD)
                 state = GhostWarpPlayerState.Left;
 
-            players.Add(new GhostWarpPlayerDetail(GetNetEntity(uid), jobName, department, state));
+            players.Add(new GhostWarpPlayerDetail(GetNetEntity(uid), meta.EntityName, jobName, department, state, jobIcon));
         }
 
         RaiseNetworkEvent(new GhostWarpDetailsEvent(players, antagonists), args.SenderSession.Channel);

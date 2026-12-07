@@ -31,7 +31,11 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: walls
-    base: plastic
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: plastic
+      legacyFrameOrder: true
 
 - type: entity
   parent: BaseWall
@@ -52,9 +56,11 @@
         acts: [ "Destruction" ]
   - type: IconSmooth
     key: walls
-    base: necropolis
-  - type: RustRequiresPathStage
-    pathStage: 10 # Ascension
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: necropolis
+      legacyFrameOrder: true
   - type: CosmicCorruptible
     convertTo: WallCosmicCult
 
@@ -96,7 +102,11 @@
     node: wallPaper
   - type: IconSmooth
     key: walls
-    base: paperwall
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ walls ]
+      base: paperwall
+      legacyFrameOrder: true
 
 - type: entity
   parent: BaseWall
@@ -113,5 +123,5 @@
   - type: Icon
     sprite: _Arcane/Structures/Walls/binary.rsi
   - type: Destructible
-  - type: RustRequiresPathStage
-    pathStage: 11 # Can't rust
+  - type: RustableSurface
+    minPassiveLevel: 4

@@ -55,9 +55,6 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.ToTable("achievement_progress", (string)null);
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -536,6 +533,27 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.ToTable("antag", (string)null);
                 });
 
+            // Arcane-Start: Discord role sponsorship
+            modelBuilder.Entity("Content.Server.Database.ArcaneDiscordAccountRole", b =>
+                {
+                    b.Property<ulong>("DiscordId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("discord_id");
+
+                    b.Property<ulong>("RoleId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("role_id");
+
+                    b.HasKey("DiscordId", "RoleId")
+                        .HasName("PK_rmc_discord_account_roles");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("IX_rmc_discord_account_roles_role_id");
+
+                    b.ToTable("rmc_discord_account_roles", (string)null);
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.AssignedUserId", b =>
                 {
                     b.Property<int>("Id")
@@ -966,6 +984,37 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.ToTable("ipintel_cache", (string)null);
                 });
 
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.DBJobAlternateTitle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("dbjob_alternate_title_id");
+
+                    b.Property<string>("AlternateTitle")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("alternate_title");
+
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("profile_id");
+
+                    b.Property<string>("RoleName")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("role_name");
+
+                    b.HasKey("Id")
+                        .HasName("PK_dbjob_alternate_title");
+
+                    b.HasIndex("ProfileId", "RoleName");
+
+                    b.ToTable("dbjob_alternate_title", (string)null);
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Job", b =>
                 {
                     b.Property<int>("Id")
@@ -1029,6 +1078,40 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.ToTable("play_time", (string)null);
                 });
+
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.PlayTimeReceipt", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("operation_id");
+
+                    b.Property<string>("Tracker")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("tracker");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("player_id");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sequence");
+
+                    b.Property<long>("ValueTicks")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("value_ticks");
+
+                    b.HasKey("OperationId", "Tracker")
+                        .HasName("PK_arcane_play_time_receipt");
+
+                    b.ToTable("arcane_play_time_receipt", (string)null);
+                });
+            // Arcane-End
 
             modelBuilder.Entity("Content.Server.Database.Player", b =>
                 {
@@ -1296,6 +1379,29 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<float>("Scale")
                         .HasColumnType("REAL")
                         .HasColumnName("scale");
+                    // Custom species name, hair gradient
+                    b.Property<string>("CustomSpeciesName")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("custom_species_name");
+                    b.Property<string>("HairGradientData")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("hair_gradient_data");
+
+                    b.Property<bool>("HairGradientEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("hair_gradient_enabled");
+                    b.Property<int>("ErpPreference")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("erp_preference");
+                    b.Property<string>("TtsVoice")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("tts_voice");
+                    b.Property<string>("JobAlternateTitles")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("job_alternate_titles");
                     // Arcane-End
 
                     b.Property<string>("BarkVoice")
@@ -1334,7 +1440,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("flavor_text");
 
-                    // Arcane-Start: extended flavor text
+                    // Arcane-Start: Extended flavor text
                     b.Property<string>("CharacterFlavorText")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -1452,7 +1558,7 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.Property<string>("Voice")
                         .HasColumnType("TEXT")
-                        .HasColumnName("voice");
+                        .HasColumnName("sound_voice"); // Arcane-Edit: voice > sound_voice
 
                     b.HasKey("Id")
                         .HasName("PK_profile");
@@ -1549,6 +1655,12 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasColumnName("rmc_discord_accounts_id");
+
+                    // Arcane-Start: Discord role sponsorship
+                    b.Property<DateTime?>("RolesUpdatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("roles_updated_at");
+                    // Arcane-End
 
                     b.HasKey("Id")
                         .HasName("PK_rmc_discord_accounts");
@@ -2184,6 +2296,20 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Navigation("Profile");
                 });
 
+            // Arcane-Start: Discord role sponsorship
+            modelBuilder.Entity("Content.Server.Database.ArcaneDiscordAccountRole", b =>
+                {
+                    b.HasOne("Content.Server.Database.RMCDiscordAccount", "Discord")
+                        .WithMany()
+                        .HasForeignKey("DiscordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_rmc_discord_account_roles_rmc_discord_accounts_discord_id");
+
+                    b.Navigation("Discord");
+                });
+            // Arcane-End
+
             modelBuilder.Entity("Content.Server.Database.Ban", b =>
                 {
                     b.HasOne("Content.Server.Database.Player", "CreatedBy")
@@ -2373,6 +2499,20 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.Navigation("Vote");
                 });
+
+            // Arcane-Start
+            modelBuilder.Entity("Content.Server.Database.DBJobAlternateTitle", b =>
+                {
+                    b.HasOne("Content.Server.Database.Profile", "Profile")
+                        .WithMany("AltTitles")
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_dbjob_alternate_title_profile_profile_id");
+
+                    b.Navigation("Profile");
+                });
+            // Arcane-End
 
             modelBuilder.Entity("Content.Server.Database.Job", b =>
                 {
@@ -2840,6 +2980,8 @@ namespace Content.Server.Database.Migrations.Sqlite
 
             modelBuilder.Entity("Content.Server.Database.Profile", b =>
                 {
+                    b.Navigation("AltTitles"); // Arcane
+
                     b.Navigation("Antags");
 
                     b.Navigation("Jobs");
@@ -2905,9 +3047,6 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.Navigation("Player");
                 });
-            // Arcane-End
-
-            // Arcane-Start
             modelBuilder.Entity("Content.Server.Database.AchievementProgressBatch", b =>
                 {
                     b.HasOne("Content.Server.Database.Player", "Player")

@@ -171,10 +171,12 @@ namespace Content.Server.Lathe
             return ev.Recipes.ToList();
         }
 
-        public bool TryAddToQueue(EntityUid uid, LatheRecipePrototype recipe, int quantity, LatheComponent? component = null)
+        public bool TryAddToQueue(EntityUid uid, LatheRecipePrototype recipe, int quantity, LatheComponent? component = null, EntityUid? queuedBy = null) // Arcane-Edit: No actor > Optional queue actor
         {
             if (!Resolve(uid, ref component))
                 return false;
+
+            queuedBy = component.TrackQueueActors ? queuedBy : null; // Arcane
 
             if (quantity <= 0)
                 return false;
@@ -186,10 +188,10 @@ namespace Content.Server.Lathe
             foreach (var (mat, amount) in GetAdjustedAmount(component, recipe))
                 _materialStorage.TryChangeMaterialAmount(uid, mat, -amount * quantity);
 
-            if (component.Queue.Last is { } node && node.ValueRef.Recipe == recipe.ID)
+            if (component.Queue.Last is { } node && node.ValueRef.Recipe == recipe.ID && node.ValueRef.QueuedBy == queuedBy) // Arcane-Edit: Recipe > Recipe and actor
                 node.ValueRef.ItemsRequested += quantity;
             else
-                component.Queue.AddLast(new LatheRecipeBatch(recipe.ID, 0, quantity));
+                component.Queue.AddLast(new LatheRecipeBatch(recipe.ID, 0, quantity, queuedBy)); // Arcane-Edit: No actor > Queued by actor
 
             return true;
         }
@@ -223,6 +225,7 @@ namespace Content.Server.Lathe
             lathe.StartTime = _timing.CurTime;
             lathe.ProductionLength = time;
             component.CurrentRecipe = recipe;
+            component.CurrentRecipeActor = batch.QueuedBy; // Arcane
 
             var ev = new LatheStartPrintingEvent(recipe);
             RaiseLocalEvent(uid, ref ev);
@@ -258,6 +261,10 @@ namespace Content.Server.Lathe
                     var ev = new ProducedByLatheEvent();
                     RaiseLocalEvent(result, ref ev);
                     // </Trauma>
+                    // Arcane-Start
+                    var produced = new LatheItemProducedEvent(result, comp.CurrentRecipeActor);
+                    RaiseLocalEvent(uid, ref produced);
+                    // Arcane-End
                 }
 
                 if (currentRecipe.ResultReagents is { } resultReagents &&
@@ -497,9 +504,9 @@ namespace Content.Server.Lathe
                 {
                     // Batch abandoned while printing last item, need to create a one-item batch
                     var batch = component.Queue.First();
-                    if (batch.Recipe != component.CurrentRecipe)
+                    if (batch.Recipe != component.CurrentRecipe || batch.QueuedBy != component.CurrentRecipeActor) // Arcane-Edit: Recipe > Recipe and actor
                     {
-                        var newBatch = new LatheRecipeBatch(component.CurrentRecipe.Value, 0, 1);
+                        var newBatch = new LatheRecipeBatch(component.CurrentRecipe.Value, 0, 1, component.CurrentRecipeActor); // Arcane-Edit: No actor > Preserve current actor
                         component.Queue.AddFirst(newBatch);
                     }
                     else if (batch.ItemsPrinted > 0)
@@ -526,7 +533,7 @@ namespace Content.Server.Lathe
         {
             if (ProtoMan.TryIndex(args.ID, out LatheRecipePrototype? recipe))
             {
-                if (TryAddToQueue(uid, recipe, args.Quantity, component))
+                if (TryAddToQueue(uid, recipe, args.Quantity, component, args.Actor)) // Arcane-Edit: No actor > Authenticated UI actor
                 {
                     _adminLogger.Add(LogType.Action,
                         LogImpact.Low,

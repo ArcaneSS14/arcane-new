@@ -19,6 +19,7 @@ modsuit-ui-core = Core: {$core}
 modsuit-ui-core-none = Core: none
 modsuit-ui-modules = Modules
 modsuit-ui-module-use = Use
+modsuit-ui-module-targeted = Use from the action bar
 modsuit-ui-module-on = Turn on
 modsuit-ui-module-off = Turn off
 modsuit-ui-module-pin = Pin action

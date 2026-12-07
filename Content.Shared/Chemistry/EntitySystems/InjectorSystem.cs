@@ -24,6 +24,7 @@ using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee.Events;
 using JetBrains.Annotations;
 using Robust.Shared.Audio.Systems;
+using Content.Arcane.Common.Medical.Skills; // Arcane
 
 namespace Content.Shared.Chemistry.EntitySystems;
 
@@ -494,7 +495,7 @@ public sealed partial class InjectorSystem : EntitySystem
         if (usedEv.Cancelled)
         {
             if (usedEv.OverrideMessage is {} msg)
-                _popup.PopupPredicted(msg, user, user);
+                _popup.PopupEntity(msg, user, user);
             return true;
         }
         // </Trauma>
@@ -575,6 +576,14 @@ public sealed partial class InjectorSystem : EntitySystem
         var injectedEv = new AfterInjectedEvent(user, target);
         RaiseLocalEvent(injector, ref injectedEv);
         // </Trauma>
+
+        // Arcane-Start: transferring reagents into a container is not First Aid
+        if (!asRefill && removedSolution.Volume > FixedPoint2.Zero && HasComp<BloodstreamComponent>(target))
+        {
+            var practice = new UserAppliedHealingEvent();
+            RaiseLocalEvent(user, ref practice);
+        }
+        // Arcane-End
 
         // Log what happened.
         _adminLogger.Add(LogType.ForceFeed, $"{ToPrettyString(user):user} injected {ToPrettyString(target):target} with a solution {SharedSolutionContainerSystem.ToPrettyString(removedSolution):removedSolution} using a {ToPrettyString(injector):using}");
@@ -682,7 +691,7 @@ public sealed partial class InjectorSystem : EntitySystem
         if (ProtoMan.Resolve(injector.Comp.ActiveModeProtoId, out var activeMode))
         {
             if (activeMode.DrawPopupTarget != null && target.Owner != user)
-                _popup.PopupClient(Loc.GetString(activeMode.DrawPopupTarget), target, target);
+                _popup.PopupEntity(Loc.GetString(activeMode.DrawPopupTarget), target, target);
 
             _audio.PlayPredicted(activeMode.DrawSound, target, user);
         }

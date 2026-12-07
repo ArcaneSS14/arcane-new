@@ -65,7 +65,7 @@ public partial class SharedDiseaseSystem
             return;
 
         var sound = ent.Comp.Sound;
-        if (ent.Comp.SoundFemale != null && TryComp<HumanoidProfileComponent>(args.Ent, out var humanoid) && humanoid.Sex == Sex.Female)
+        if (ent.Comp.SoundFemale != null && TryComp<HumanoidProfileComponent>(args.Ent, out var humanoid) && humanoid.Sex is Sex.Female or Sex.Futanari) // Arcane-Edit: == Sex.Female > is Female or Futanari
             sound = ent.Comp.SoundFemale;
 
         _audio.PlayPvs(sound, args.Ent);
@@ -275,7 +275,7 @@ public partial class SharedDiseaseSystem
         if (!Resolve(ent, ref ent.Comp) || !_container.Remove(effect, ent.Comp.Effects))
             return false;
 
-        PredictedQueueDel(effect);
+        QueueDel(effect);
         return true;
     }
 
@@ -322,7 +322,7 @@ public partial class SharedDiseaseSystem
         if (TryAddEffect(ent, effectUid, out effect))
             return true;
 
-        PredictedDel(effectUid);
+        Del(effectUid);
         return false;
     }
 

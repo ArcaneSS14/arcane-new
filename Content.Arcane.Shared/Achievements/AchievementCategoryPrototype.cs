@@ -5,6 +5,8 @@ namespace Content.Arcane.Shared.Achievements;
 [Prototype]
 public sealed partial class AchievementCategoryPrototype : IPrototype
 {
+    public const string Forgotten = "Forgotten";
+
     [IdDataField]
     public string ID { get; private set; } = default!;
 

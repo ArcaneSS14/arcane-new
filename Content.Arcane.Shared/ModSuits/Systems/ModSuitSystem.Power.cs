@@ -182,12 +182,13 @@ public sealed partial class ModSuitSystem : EntitySystem
 
     private const float NinjaCloakDrain = 3.6f;
 
-    public float GetTotalDrain(Entity<ModSuitComponent> suit) => suit.Comp.State switch
+    public float GetTotalDrain(Entity<ModSuitComponent> suit)
     {
-        ModSuitState.Inactive => 0f,
-        ModSuitState.Active => _prototypes.Index(suit.Comp.Theme).ChargeDrain + GetModuleDrain(suit),
-        _ => _prototypes.Index(suit.Comp.Theme).ChargeDrain,
-    };
+        var suitDrain = suit.Comp.State == ModSuitState.Inactive
+            ? 0f
+            : _prototypes.Index(suit.Comp.Theme).ChargeDrain;
+        return suitDrain + GetModuleDrain(suit);
+    }
 
     private bool TryGetSuit(EntityUid core, out Entity<ModSuitComponent> suit)
     {

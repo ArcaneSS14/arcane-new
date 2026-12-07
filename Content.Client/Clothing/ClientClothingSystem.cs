@@ -48,12 +48,13 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         {"pocket1", "POCKET1"},
         {"pocket2", "POCKET2"},
         {"suitstorage", "SUITSTORAGE"},
-        // Arcane-Start: underwear slots (Orion #208)
+        // Arcane-Start: Underwear slots (Orion #208)
         {"earsright", "EARSRIGHT"},
         {"underwear", "UNDERWEAR"},
         {"undershirt", "UNDERSHIRT"},
         {"socks", "SOCKS"},
         {"wrists", "WRISTS"},
+        {"plug", "PLUG"},
         // Arcane-End
     };
 
@@ -263,9 +264,9 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             if (layer.State == null || layer.State.EndsWith(speciesId))
                 continue;
 
-            // Use a path for the layer if specified, otherwise use the default.
+            // Resolve layer overrides from the texture root; fall back to the base RSI.
             RSI? rsi;
-            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(layer.RsiPath, out var rsiResource))
+            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / layer.RsiPath, out var rsiResource)) // Arcane-Edit: layer.RsiPath > SpriteSpecifierSerializer.TextureRoot / layer.RsiPath
                 rsi = rsiResource.RSI;
             else
                 rsi = baseRSI;
@@ -361,6 +362,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                         displacementData = inventory.MaleDisplacements.GetValueOrDefault(slot);
                     break;
                 case Sex.Female:
+                case Sex.Futanari: // Arcane
                     if (inventory.FemaleDisplacements.Count > 0)
                         displacementData = inventory.FemaleDisplacements.GetValueOrDefault(slot);
                     break;

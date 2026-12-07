@@ -8,6 +8,8 @@ namespace Content.Shared.Electrocution
 
         public readonly EntityUid TargetUid;
         public readonly EntityUid? SourceUid;
+        public bool Grounded; // Arcane-Edit: Grounded nerves take heat damage without paralysis.
+
         public float SiemensCoefficient = 1f;
 
         public ElectrocutionAttemptEvent(EntityUid targetUid, EntityUid? sourceUid, float siemensCoefficient, SlotFlags targetSlots)

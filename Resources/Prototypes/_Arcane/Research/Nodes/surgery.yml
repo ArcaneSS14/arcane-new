@@ -12,8 +12,12 @@
     amount: 2500
   technologyPrerequisites:
   - MedicalEquipment
-  # There should be surgery operations
   position: 4,10
+  genericUnlocks:
+  - unlockDescription: research-technology-unlock-surgery-experimental-dissection
+    icon:
+      sprite: _Arcane/Objects/Specific/Research/experi_scanner.rsi
+      state: icon
 
 - type: technology
   id: Surgery
@@ -31,8 +35,16 @@
     amount: 2500
   technologyPrerequisites:
   - MedicalEquipment
-  # There should be surgery operations
   position: 4,11
+  genericUnlocks:
+  - unlockDescription: research-technology-unlock-surgery-tend-wounds-brute-upgraded
+    icon:
+      sprite: Objects/Specific/Medical/medical.rsi
+      state: brutepack
+  - unlockDescription: research-technology-unlock-surgery-tend-wounds-burn-upgraded
+    icon:
+      sprite: Objects/Specific/Medical/medical.rsi
+      state: ointment
 
 - type: technology
   id: AdvancedSurgery
@@ -50,8 +62,20 @@
     amount: 5000
   technologyPrerequisites:
   - Surgery
-  # There should be surgery operations
   position: 4,12
+  genericUnlocks:
+  - unlockDescription: research-technology-unlock-surgery-tend-wounds-brute-femto
+    icon:
+      sprite: Objects/Specific/Medical/medical.rsi
+      state: brutepack
+  - unlockDescription: research-technology-unlock-surgery-tend-wounds-burn-femto
+    icon:
+      sprite: Objects/Specific/Medical/medical.rsi
+      state: ointment
+  - unlockDescription: research-technology-unlock-surgery-tend-wounds-combo
+    icon:
+      sprite: Objects/Specific/Medical/firstaidkits.rsi
+      state: firstaid
 
 - type: technology
   id: ExperimentalSurgery
@@ -69,8 +93,24 @@
     amount: 7500
   technologyPrerequisites:
   - AdvancedSurgery
-  # There should be surgery operations
   position: 4,13
+  genericUnlocks:
+  - unlockDescription: research-technology-unlock-surgery-tend-wounds-combo-upgraded
+    icon:
+      sprite: Objects/Specific/Medical/firstaidkits.rsi
+      state: firstaid
+  - unlockDescription: research-technology-unlock-surgery-vein-threading
+    icon:
+      sprite: Objects/Specific/Medical/medical.rsi
+      state: bloodpack
+  - unlockDescription: research-technology-unlock-surgery-nerve-splicing
+    icon:
+      sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
+      state: insertion
+  - unlockDescription: research-technology-unlock-surgery-nerve-grounding
+    icon:
+      sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
+      state: insertion
 
 - type: technology
   id: SurgeryTools
@@ -94,6 +134,11 @@
   - AdvancedRetractor
   - AutodocCircuitboard
   position: 4,14
+  genericUnlocks:
+  - unlockDescription: research-technology-unlock-surgery-tend-wounds-combo-femto
+    icon:
+      sprite: Objects/Specific/Medical/firstaidkits.rsi
+      state: firstaid
 
 - type: technology
   id: SurgeryToolsAdvanced

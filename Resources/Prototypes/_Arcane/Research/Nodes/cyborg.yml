@@ -232,6 +232,7 @@
   - AugmentSurgeryPanelElectronics
   - AugmentStrengthCasing
   - AugmentStrengthElectronics
+  - AugmentPaperworkPanelElectronics
   position: -7,3
 
 - type: technology

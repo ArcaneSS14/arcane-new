@@ -27,8 +27,14 @@
   - type: Icon
     state: full
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: state
-    base: state_
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ state ]
+      base: state_
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Climbable
   - type: Bonkable
     bonkDamage:

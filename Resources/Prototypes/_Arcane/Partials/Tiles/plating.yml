@@ -1,0 +1,19 @@
+- type: tile
+  id: Plating
+  deconstructTools: [ Axing ]
+  deconstructTimeMultiplier: 5
+
+- type: tile
+  id: PlatingDamaged
+  deconstructTools: [ Axing ]
+  deconstructTimeMultiplier: 5
+
+- type: tile
+  id: PlatingAsteroid
+  deconstructTools: [ Axing ]
+  deconstructTimeMultiplier: 5
+
+- type: tile
+  id: PlatingSnow
+  deconstructTools: [ Axing ]
+  deconstructTimeMultiplier: 5

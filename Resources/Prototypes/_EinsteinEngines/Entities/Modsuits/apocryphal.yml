@@ -13,9 +13,11 @@
       - ModsuitCoreVortexCell
   - type: Sprite
     sprite: _EinsteinEngines/Clothing/NanoTrasen/Modsuits/apocryphal.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeApocryphal
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetApocryphal
       gloves: ClothingModsuitGauntletsApocryphal
       outerClothing: ClothingModsuitChestplateApocryphal

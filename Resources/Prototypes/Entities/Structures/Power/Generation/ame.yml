@@ -143,6 +143,7 @@
     state: shield_0
     layers:
     - state: shield_0
+      map: ["direction"] # Arcane: reuse the shield below its core and glow
     - state: core
       map: ["core"]
       visible: false
@@ -182,9 +183,18 @@
   - type: Transform
     anchored: true
   - type: IconSmooth
-    mode: CardinalFlags
-    base: shield_
+    # Arcane-Edit-Start
+    # mode: CardinalFlags
+    # base: shield_
+    # Arcane-Edit-End
     key: ame_shield
+    # Arcane-Start
+    states:
+    - !type:DirectionSpriteSmoothing
+      mask: [ ame_shield ]
+      base: shield_
+      legacyFrameOrder: true
+    # Arcane-End
   - type: AmeShield
   - type: NodeContainer
     nodes:

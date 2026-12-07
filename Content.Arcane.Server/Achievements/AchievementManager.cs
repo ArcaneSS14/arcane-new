@@ -122,6 +122,9 @@ public sealed partial class AchievementManager : EntitySystem
         {
             if (entry.UnlockedAt == null || !_proto.TryIndex<AchievementPrototype>(id, out var proto))
                 continue;
+            if (category == null && proto.Condition is ArchivedAchievementCondition)
+                continue;
+
             if (category == null || proto.Category == category)
                 count++;
         }
@@ -152,7 +155,7 @@ public sealed partial class AchievementManager : EntitySystem
     private bool TryGetEntry(ICommonSession session, AchievementPrototype proto, out AchievementEntry entry)
     {
         entry = default!;
-        if (!IsLoaded(session))
+        if (proto.Condition is ArchivedAchievementCondition || !IsLoaded(session))
             return false;
         var entries = _players[session.UserId].Entries;
         if (!entries.TryGetValue(proto.ID, out var found))

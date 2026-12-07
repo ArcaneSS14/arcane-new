@@ -43,9 +43,7 @@ public sealed partial class OutfitSystem : EntitySystem
         if (TryComp(target, out ActorComponent? actorComponent))
         {
             session = actorComponent.PlayerSession;
-            var userId = actorComponent.PlayerSession.UserId;
-            var prefs = _preferenceManager.GetPreferences(userId);
-            profile = prefs.SelectedCharacter;
+            profile = _preferenceManager.GetValidatedSelectedCharacter(session); // Arcane-Edit: Revalidate permissions before equipping
         }
 
         if (_invSystem.TryGetSlots(target, out var slots))
@@ -105,7 +103,7 @@ public sealed partial class OutfitSystem : EntitySystem
             foreach (var prototype in startingGear.Inhand)
             {
                 var inhandEntity = Spawn(prototype, coords);
-                _handSystem.TryPickup(target, inhandEntity, checkActionBlocker: false, handsComp: handsComponent);
+                _handSystem.TryPickup(target, inhandEntity, checkActionBlocker: false, animate: false, handsComp: handsComponent); // Arcane-Edit: animate outfit gear > equip silently
             }
         }
 

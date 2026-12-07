@@ -1,5 +1,8 @@
 using System.Linq;
+using System.Threading;
+using Timer = Robust.Shared.Timing.Timer;
 using Content.Arcane.Shared.JoinQueue;
+using Content.Arcane.Shared.DiscordRoles;
 using Content.Goobstation.Common.CCVar;
 using Content.Server.Administration;
 using Content.Server.Administration.Managers;
@@ -34,6 +37,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
     [Dependency] private IAdminManager _admins = default!;
     [Dependency] private IGameMapManager _maps = default!;
     [Dependency] private ServerGameTicker _ticker = default!;
+    [Dependency] private ISharedDiscordRoleManager _roles = default!;
 
     private static readonly TimeSpan ReconnectGrace = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan InfoInterval = TimeSpan.FromSeconds(30);
@@ -54,6 +58,8 @@ public sealed partial class JoinQueueSystem : EntitySystem
     private bool _queueDirty;
     private bool _enabled;
     private bool _shutdown;
+    private int _roleUpdateVersion;
+    private int _roleRefreshScheduled;
 
     internal int PlayerInQueueCount => _queue.Entries.Count(e => e.Session != null && !e.Reserved);
     internal int ActualPlayersCount => _players.Sessions.Count(IsAdmitted);
@@ -69,6 +75,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
         _userDb.AddOnFinishLoad(OnDataLoaded);
         _players.PlayerStatusChanged += OnStatusChanged;
         _admins.OnPermsChanged += OnPermissionsChanged;
+        _roles.RolesUpdated += OnRolesUpdated;
         Subs.CVar(_cfg, GoobCVars.QueueEnabled, OnEnabled, true);
         Subs.CVar(_cfg, CCVars.SoftMaxPlayers, _ => ProcessQueue());
         Subs.CVar(_cfg, CCVars.AdminsCountForMaxPlayers, _ => ProcessQueue());
@@ -81,6 +88,7 @@ public sealed partial class JoinQueueSystem : EntitySystem
         _shutdown = true;
         _players.PlayerStatusChanged -= OnStatusChanged;
         _admins.OnPermsChanged -= OnPermissionsChanged;
+        _roles.RolesUpdated -= OnRolesUpdated;
         _queue.Clear();
         _pending.Clear();
         base.Shutdown();
@@ -115,8 +123,27 @@ public sealed partial class JoinQueueSystem : EntitySystem
 
     private void OnCountRequested(ref GetAdmittedPlayerCountEvent args)
     {
-        if (_enabled)
-            args.Count = ActualPlayersCount;
+        if (!_enabled)
+            return;
+
+        var admitted = 0;
+        var reported = 0;
+        var nonAdmins = 0;
+        foreach (var session in _players.Sessions)
+        {
+            if (IsAdmitted(session))
+                admitted++;
+            else if (session.Status != SessionStatus.Connected || !_queue.IsCurrent(session.UserId, session))
+                continue;
+
+            reported++;
+            if (!_admins.IsAdmin(session))
+                nonAdmins++;
+        }
+
+        args.Count = admitted;
+        args.ReportedCount = reported;
+        args.ReportedNonAdminCount = nonAdmins;
     }
 
     private void OnDataLoaded(ICommonSession session)
@@ -128,23 +155,46 @@ public sealed partial class JoinQueueSystem : EntitySystem
         });
     }
 
+    private void OnRolesUpdated()
+    {
+        Interlocked.Increment(ref _roleUpdateVersion);
+        if (Interlocked.Exchange(ref _roleRefreshScheduled, 1) != 0)
+            return;
+
+        _tasks.RunOnMainThread(() =>
+        {
+            Interlocked.Exchange(ref _roleRefreshScheduled, 0);
+            if (_shutdown || !_enabled)
+                return;
+
+            foreach (var entry in _queue.Entries.ToArray())
+            {
+                if (!entry.Reserved && entry.Session is { } session && IsCurrentConnected(session)
+                    && _userDb.IsLoadComplete(session))
+                    LoadPrivileges(session);
+            }
+        });
+    }
+
     private async void LoadPrivileges(ICommonSession session)
     {
+        var roleVersion = Volatile.Read(ref _roleUpdateVersion);
         try
         {
             var privileged = await _connection.HasPrivilegedJoin(session.UserId);
-            _tasks.RunOnMainThread(() => FinishDataLoaded(session, privileged));
+            _tasks.RunOnMainThread(() => FinishDataLoaded(session, privileged, roleVersion));
         }
         catch (Exception exception)
         {
             Log.Error($"Failed to determine queue admission for {session.UserId}: {exception}");
-            _tasks.RunOnMainThread(() => FinishDataLoaded(session, false));
+            _tasks.RunOnMainThread(() => FinishDataLoaded(session, false, roleVersion));
         }
     }
 
-    private void FinishDataLoaded(ICommonSession session, bool privileged)
+    private void FinishDataLoaded(ICommonSession session, bool privileged, int roleVersion)
     {
-        if (_shutdown || !_queue.IsCurrent(session.UserId, session) || !IsCurrentConnected(session))
+        if (_shutdown || roleVersion != Volatile.Read(ref _roleUpdateVersion)
+            || !_queue.IsCurrent(session.UserId, session) || !IsCurrentConnected(session))
             return;
         if (!_queue.MarkReady(session.UserId, session))
             return;

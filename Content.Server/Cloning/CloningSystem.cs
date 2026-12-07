@@ -1,14 +1,9 @@
 // <Trauma>
-using Content.Goobstation.Common.Cloning;
-using Content.Goobstation.Shared.Clothing.Components;
-using Content.Goobstation.Shared.Clothing.Systems;
-using Content.Shared.Clothing.Components;
-using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Radio.Components;
 using Content.Shared.Radio.EntitySystems;
-using Robust.Shared.Utility;
+using Content.Trauma.Common.Cloning;
 // </Trauma>
 using Content.Shared.Administration.Logs;
 using Content.Shared.Body;
@@ -40,11 +35,6 @@ namespace Content.Server.Cloning;
 /// </summary>
 public sealed partial class CloningSystem : SharedCloningSystem
 {
-    // <Trauma>
-    [Dependency] private ToggleableClothingSystem _toggleable = default!;
-    // TODO: decouple this shitcode
-    [Dependency] private SealableClothingSystem _sealable = default!;
-    // </Trauma>
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
@@ -277,7 +267,7 @@ public sealed partial class CloningSystem : SharedCloningSystem
             // Arcane-End
             var cloneItem = CopyItem(item, coords, whitelist, blacklist, copyStorage); // Trauma - pass copyStorage
 
-            // Goob edit start
+            // <Trauma>
             if (cloneItem == null)
                 return; // Arcane-Edit: continue > return
 
@@ -287,75 +277,13 @@ public sealed partial class CloningSystem : SharedCloningSystem
                 return; // Arcane-Edit: continue > return
             }
 
-            // Arcane-Edit-Start: defer copy protection until after deployment.
+            // Arcane-Edit-Start: notify ordinary equipment, then restore linked MOD deployment after the slot pass.
             copiedEquipment.Add((item, cloneItem.Value));
             equippedCopies.Add(cloneItem.Value);
+            var ev = new EquipmentCopiedEvent(item, original, clone, internalContentsUnremoveable);
+            RaiseLocalEvent(cloneItem.Value, ref ev);
             // Arcane-Edit-End
-            if (internalContentsUnremoveable && TryComp(cloneItem.Value, out ContainerManagerComponent? manager))
-            {
-                foreach (var container in manager.Containers.Values)
-                {
-                    foreach (var contained in container.ContainedEntities)
-                    {
-                        // Arcane-Start: linked MOD parts are managed by their control unit.
-                        var resolve = new ResolveEquipmentCopyItemEvent(contained);
-                        RaiseLocalEvent(contained, ref resolve);
-                        if (resolve.Item != contained)
-                            continue;
-                        // Arcane-End
-                        if (!HasComp<AttachedClothingComponent>(contained))
-                            EnsureComp<UnremoveableComponent>(contained);
-                    }
-                }
-            }
-
-            if (!TryComp(item, out ToggleableClothingComponent? toggleable) || toggleable.ClothingUids.Count == 0 ||
-                !TryComp(cloneItem.Value, out ToggleableClothingComponent? clonedToggleable))
-                return; // Arcane-Edit: continue > return
-
-            var allEquipped = true;
-            List<EntityUid> equipped = new();
-            foreach (var (clothing, toggleSlot) in toggleable.ClothingUids)
-            {
-                if (!_toggleable.IsToggled((item, toggleable), clothing))
-                {
-                    allEquipped = false;
-                    continue;
-                }
-
-                if (clonedToggleable.ClothingUids.FirstOrNull(kvp => kvp.Value == toggleSlot) is not
-                    { } newClothing)
-                {
-                    allEquipped = false;
-                    continue;
-                }
-
-                if (_toggleable.EquipClothing(clone.Owner,
-                        (cloneItem.Value, clonedToggleable),
-                        newClothing.Key,
-                        newClothing.Value,
-                        true))
-                    equipped.Add(newClothing.Key);
-            }
-
-            if (!allEquipped || !TryComp(item, out SealableClothingControlComponent? sealable) ||
-                !sealable.IsCurrentlySealed ||
-                !TryComp(cloneItem.Value, out SealableClothingControlComponent? clonedSealable))
-                return; // Arcane-Edit: continue > return
-
-            var success = true;
-            foreach (var toSeal in equipped)
-            {
-                if (!_sealable.SealPart(toSeal, (cloneItem.Value, clonedSealable), true))
-                {
-                    success = false;
-                    break;
-                }
-            }
-
-            if (success)
-                _sealable.EndSealProcess((cloneItem.Value, clonedSealable), true);
-            // Goob edit end
+            // </Trauma>
         }
     }
 

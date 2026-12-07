@@ -23,4 +23,13 @@ public sealed class BorgBrainRelaySystem : EntitySystem
         if (ent.Comp.BrainSlot.ContainerSlot?.ContainedEntity is {} brain)
             RaiseLocalEvent(brain, ref args);
     }
+
+    // Arcane-Start
+    internal EntityUid? ResolveBrain(EntityUid brain)
+    {
+        return TryComp<MMIComponent>(brain, out var mmi)
+            ? mmi.BrainSlot.ContainerSlot?.ContainedEntity
+            : brain;
+    }
+    // Arcane-End
 }

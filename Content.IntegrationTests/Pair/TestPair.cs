@@ -63,7 +63,10 @@ public sealed partial class TestPair : RobustIntegrationTest.TestPair
     protected override async Task ApplySettings(IIntegrationInstance instance, PairSettings n)
     {
         var next = (PoolSettings)n;
-        await base.ApplySettings(instance, next);
+        // Arcane-Edit-Start: The inherited setting is client-only; applying it on the server emits a warning.
+        if (instance == Client)
+            await base.ApplySettings(instance, next);
+        // Arcane-Edit-End
         var cfg = instance.CfgMan;
         await instance.WaitPost(() =>
         {

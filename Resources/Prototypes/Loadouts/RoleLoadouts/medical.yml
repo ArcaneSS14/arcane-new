@@ -7,11 +7,11 @@
   - ChiefMedicalOfficerHead
   - MedicalMask
   - ChiefMedicalOfficerJumpsuit
-  - MedicalBackpack
+  - ChiefMedicalOfficerBackpack # Arcane-Edit: MedicalBackpack > ChiefMedicalOfficerBackpack
   - ChiefMedicalOfficerOuterClothing
   - ChiefMedicalOfficerNeck
   - ChiefMedicalOfficerShoes
-  - Glasses
+  - ChiefMedicalOfficerEyes # Arcane-Edit: Glasses > ChiefMedicalOfficerEyes
   - AssistiveItems
   - SurvivalMedical
   - Trinkets

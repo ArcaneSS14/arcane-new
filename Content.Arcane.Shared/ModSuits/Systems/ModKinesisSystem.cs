@@ -194,18 +194,21 @@ public sealed partial class ModKinesisSystem : VirtualController
         if (!TryComp<PhysicsComponent>(held, out var body))
             return;
 
-        var velocity = PhysicsSystem.GetMapLinearVelocity(held, body);
-        var speed = velocity.Length();
-        if (fling && speed >= ent.Comp.ThrowThreshold
-            && _throwing.TryThrow(held, velocity * ThrowDistanceFactor, speed, ent.Comp.User,
-                pushbackRatio: 0f, recoil: false, doSpin: true, predicted: false))
+        if (!_container.IsEntityInContainer(held))
         {
-            _audio.PlayPvs(ent.Comp.ThrowSound, held);
-            return;
+            var velocity = fling ? PhysicsSystem.GetMapLinearVelocity(held, body) : Vector2.Zero;
+            // Keep the intended throw vector, but don't add the throw impulse to the hold velocity.
+            PhysicsSystem.SetLinearVelocity(held, Vector2.Zero, body: body);
+            var speed = velocity.Length();
+            if (fling && speed >= ent.Comp.ThrowThreshold
+                && _throwing.TryThrow(held, velocity * ThrowDistanceFactor, speed, ent.Comp.User,
+                    pushbackRatio: 0f, recoil: false, doSpin: true, predicted: false))
+            {
+                _audio.PlayPvs(ent.Comp.ThrowSound, held);
+                return;
+            }
         }
 
-        if (!_container.IsEntityInContainer(held))
-            PhysicsSystem.SetLinearVelocity(held, Vector2.Zero, body: body);
         PhysicsSystem.SetBodyStatus(held, body, ent.Comp.PreviousStatus);
     }
 

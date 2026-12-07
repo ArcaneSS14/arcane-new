@@ -47,6 +47,17 @@
   components:
   - type: Inventory
     speciesId: moth
+    displacements:
+      shoes:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Moth/displacement.rsi
+            state: shoes
+      socks:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Moth/displacement.rsi
+            state: shoes
   - type: InitialBody
     organs:
       Torso: OrganChitinidTorso

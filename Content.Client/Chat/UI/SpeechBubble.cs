@@ -50,7 +50,7 @@ namespace Content.Client.Chat.UI
         /// <summary>
         ///     The amount of time at the end of the bubble's life at which it starts fading.
         /// </summary>
-        private static readonly TimeSpan FadeTime = TimeSpan.FromSeconds(0.25f);
+        private TimeSpan FadeTime => TimeSpan.FromSeconds(BubbleFadeSeconds); // Arcane-Edit: fixed 250 ms > configured exit duration
 
         /// <summary>
         ///     The distance in world space to offset the speech bubble from the center of the entity.
@@ -139,15 +139,10 @@ namespace Content.Client.Chat.UI
                 return;
             }
 
+            UpdateSpeechMotion(args.DeltaSeconds, timeLeft); // Arcane
+
             // Lerp to our new vertical offset if it's been modified.
-            if (MathHelper.CloseToPercent(_verticalOffsetAchieved - VerticalOffset, 0, 0.1))
-            {
-                _verticalOffsetAchieved = VerticalOffset;
-            }
-            else
-            {
-                _verticalOffsetAchieved = MathHelper.Lerp(_verticalOffsetAchieved, VerticalOffset, 10 * args.DeltaSeconds);
-            }
+            _verticalOffsetAchieved = GetBubbleVerticalOffset(ConfigManager, _verticalOffsetAchieved, VerticalOffset, args.DeltaSeconds); // Arcane-Edit: fixed lerp > respect the selected motion profile
 
             if (!_entityManager.TryGetComponent<TransformComponent>(_senderEntity, out var xform) || xform.MapID != _eyeManager.CurrentEye.Position.MapId)
             {
@@ -155,16 +150,7 @@ namespace Content.Client.Chat.UI
                 return;
             }
 
-            if (timeLeft <= FadeTime.TotalSeconds)
-            {
-                // Update alpha if we're fading.
-                Modulate = Color.White.WithAlpha(timeLeft / (float)FadeTime.TotalSeconds);
-            }
-            else
-            {
-                // Make opaque otherwise, because it might have been hidden before
-                Modulate = Color.White;
-            }
+            Modulate = Color.White.WithAlpha(GetBubbleOpacity(ConfigManager, _motionAge, timeLeft)); // Arcane-Edit: fixed fade > configurable entrance and exit with vanilla fallback
 
             var baseOffset = 0f;
 
@@ -240,10 +226,10 @@ namespace Content.Client.Chat.UI
             var label = new RichTextLabel
             {
                 MaxWidth = SpeechMaxWidth,
-                OutlineColorOverride = TextOutline.Default.Color,
+                OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
             };
 
-            label.SetMessage(FormatSpeech(message.WrappedMessage, fontColor), AllowedTags); // Trauma - added AllowedTags
+            InitializeTyping(label, FormatSpeech(message.WrappedMessage, fontColor)); // Arcane-Edit: SetMessage > configurable text reveal
 
             var panel = new PanelContainer
             {
@@ -271,10 +257,10 @@ namespace Content.Client.Chat.UI
                 var label = new RichTextLabel
                 {
                     MaxWidth = SpeechMaxWidth,
-                    OutlineColorOverride = TextOutline.Default.Color,
+                    OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
                 };
 
-                label.SetMessage(ExtractAndFormatSpeechSubstring(message, "BubbleContent", fontColor), AllowedTags); // Trauma - added AllowedTags
+                InitializeTyping(label, ExtractAndFormatSpeechSubstring(message, "BubbleContent", fontColor)); // Arcane-Edit: SetMessage > configurable text reveal
 
                 var unfanciedPanel = new PanelContainer
                 {
@@ -289,7 +275,7 @@ namespace Content.Client.Chat.UI
             {
                 ModulateSelfOverride = Color.White.WithAlpha(ConfigManager.GetCVar(CCVars.SpeechBubbleSpeakerOpacity)),
                 Margin = new Thickness(2, 0, 2, 0),
-                OutlineColorOverride = TextOutline.Default.Color,
+                OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
             };
 
             var bubbleContent = new RichTextLabel
@@ -298,12 +284,12 @@ namespace Content.Client.Chat.UI
                 MaxWidth = SpeechMaxWidth,
                 Margin = new Thickness(2, 0, 2, 0),
                 StyleClasses = { "bubbleContent" },
-                OutlineColorOverride = TextOutline.Default.Color,
+                OutlineThicknessOverride = 0, // Arcane-Edit: OutlineColorOverride = TextOutline.Default.Color > OutlineThicknessOverride = 0
             };
 
             //We'll be honest. *Yes* this is hacky. Doing this in a cleaner way would require a bottom-up refactor of how saycode handles sending chat messages. -Myr
             bubbleHeader.SetMessage(ExtractAndFormatSpeechSubstring(message, "BubbleHeader", fontColor), AllowedTags); // Trauma - added AllowedTags
-            bubbleContent.SetMessage(ExtractAndFormatSpeechSubstring(message, "BubbleContent", fontColor), AllowedTags); // Trauma - added AllowedTags
+            InitializeTyping(bubbleContent, ExtractAndFormatSpeechSubstring(message, "BubbleContent", fontColor)); // Arcane-Edit: SetMessage > configurable text reveal
 
             //As for below: Some day this could probably be converted to xaml. But that is not today. -Myr
             var mainPanel = new PanelContainer

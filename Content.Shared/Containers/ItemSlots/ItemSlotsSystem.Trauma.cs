@@ -115,14 +115,14 @@ public sealed partial class ItemSlotsSystem
         });
     }
 
-    private bool TryStartEjectDoAfter(ItemSlot slot, EntityUid item, EntityUid? user)
+    private bool TryStartEjectDoAfter(ItemSlot slot, EntityUid item, EntityUid? user, bool animateUser = false) // Arcane-Edit: delayed ejection > preserve actor feedback
     {
         if (slot.EjectDelay != null && user != null)
         {
             return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager,
                 user.Value,
                 slot.EjectDelay.Value,
-                new ItemSlotInteractionDoAfterEvent(slot.ID!, true, false),
+                new ItemSlotInteractionDoAfterEvent(slot.ID!, true, false, animateUser), // Arcane-Edit: ejection event > retain actor feedback through completion
                 item)
             {
                 BreakOnHandChange = true,
@@ -154,7 +154,7 @@ public sealed partial class ItemSlotsSystem
             return;
 
         if (args.TryEject && slot.HasItem)
-            TryEjectToHands(ent, slot, args.User, true, doAfter: false);
+            TryEjectToHands(ent, slot, args.User, true, doAfter: false, animateUser: args.AnimateUser); // Arcane-Edit: completed ejection > restore actor feedback policy
         else if (args.TryInsert && !slot.HasItem && args.Used is { } item)
             TryInsertWithConditions(ent, args.User, item, doAfter: false);
     }

@@ -1,4 +1,5 @@
-﻿- type: entity
+
+- type: entity
   parent: IDCardStandard
   id: InteQVanguardLeaderIDCard
   name: InteQ ID card
@@ -80,3 +81,51 @@
       state: bitrun-avatar
   - type: PresetIdCard
     job: BitrunAvatar
+
+- type: entity
+  parent: IDCardStandard
+  id: NTInternIDCard
+  name: CentComm intern ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: centcom
+    - state: idcentcom
+  - type: Item
+    heldPrefix:
+  - type: IdCard
+    jobTitle: job-title-nt-intern
+    jobIcon: JobIconNanotrasen
+  - type: Access
+    tags:
+    - Security
+    - Brig
+    - External
+    - Cryogenics
+    - Maintenance
+    - Engineering
+    - Medical
+    - Research
+    - Command
+    - CentralCommand
+    - Service
+    - Hydroponics
+    - Kitchen
+    - Cargo
+    - Theatre
+    - NanotrasenRepresentative
+
+- type: entity
+  parent: CentcomIDCardNavyCaptain
+  id: OuterCommandIDCard
+  name: Outer Command ID card
+  components:
+    - type: Sprite
+      sprite: Objects/Misc/id_cards.rsi
+      layers:
+        - state: ert_security
+    - type: IdCard
+      jobTitle: job-name-outercommander
+      jobIcon: JobIconNanotrasen
+    - type: PresetIdCard
+      job: OuterCommander

@@ -3,6 +3,7 @@ using Content.Arcane.Shared.ModSuits;
 using Content.Arcane.Shared.ModSuits.Components;
 using Content.Arcane.Shared.ModSuits.Systems;
 using Content.Client.UserInterface.Controls;
+using Content.Shared.Actions.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Wires;
 using Robust.Client.Player;
@@ -13,6 +14,7 @@ namespace Content.Arcane.Client.ModSuits;
 [GenerateTypedNameReferences]
 public sealed partial class ModSuitWindow : FancyWindow
 {
+    [Dependency] private IComponentFactory _componentFactory = default!;
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IPlayerManager _players = default!;
@@ -162,9 +164,18 @@ public sealed partial class ModSuitWindow : FancyWindow
         Button? pin = null;
         if (module.Type != ModModuleType.Passive)
         {
-            use = new Button { MinWidth = 50 };
-            use.OnPressed += _ => OnUseModule?.Invoke(net);
-            row.AddChild(use);
+            if (module.Action is { } action && _prototypes.TryIndex(action, out var prototype)
+                && prototype.TryGetComponent<TargetActionComponent>(out _, _componentFactory))
+            {
+                row.AddChild(new Label { Text = Loc.GetString("modsuit-ui-module-targeted") });
+            }
+            else
+            {
+                use = new Button { MinWidth = 50 };
+                use.OnPressed += _ => OnUseModule?.Invoke(net);
+                row.AddChild(use);
+            }
+
             if (module.Action != null)
             {
                 pin = new Button { MinWidth = 50 };

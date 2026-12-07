@@ -8,6 +8,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Wires;
+using Content.Trauma.Shared.Clothing.Sealable;
 
 namespace Content.Arcane.Shared.ModSuits.Systems;
 

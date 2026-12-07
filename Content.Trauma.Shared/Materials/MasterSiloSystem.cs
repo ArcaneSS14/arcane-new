@@ -7,6 +7,7 @@ using Content.Shared.Power.EntitySystems;
 using Content.Shared.Stacks;
 using Content.Shared.Whitelist;
 using Content.Trauma.Common.Materials;
+using Content.Arcane.Common.ItemAnimations; // Arcane
 
 namespace Content.Trauma.Shared.Materials;
 
@@ -37,6 +38,13 @@ public sealed partial class MasterSiloSystem : EntitySystem
             return;
 
         args.Handled = TryDistribute(ent, args.Used, args.User);
+        // Arcane-Start: feeder transfers are presented by their original material receiver instead.
+        if (args.Handled && _net.IsServer)
+        {
+            var visual = new MaterialInsertionVisualEvent(ent, args.Used, args.User);
+            RaiseLocalEvent(ref visual);
+        }
+        // Arcane-End
     }
 
     private void OnFeedAttempt(Entity<MasterSiloFeederComponent> ent, ref MaterialStorageInsertAttemptEvent args)
@@ -84,7 +92,7 @@ public sealed partial class MasterSiloSystem : EntitySystem
         var multiplier = _stackQuery.CompOrNull(item)?.Count ?? 1;
 
         // now add material to all the silos
-        PredictedQueueDel(item);
+        QueueDel(item);
         var count = _silos.Count;
         foreach (var (material, volume) in composition.MaterialComposition)
         {

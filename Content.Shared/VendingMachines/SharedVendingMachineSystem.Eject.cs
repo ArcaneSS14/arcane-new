@@ -6,6 +6,7 @@ using Content.Shared.Emag.Components;
 using Content.Shared.Emp;
 using Content.Shared.VendingMachines.Components;
 using Robust.Shared.Audio;
+using Content.Arcane.Common.Vending; // Arcane
 
 namespace Content.Shared.VendingMachines;
 
@@ -42,15 +43,26 @@ public abstract partial class SharedVendingMachineSystem
     private void UpdateEjectState(Entity<VendingMachineComponent, VendingMachineEjectComponent> entity, TimeSpan curTime)
     {
         var eject = entity.Comp2;
-        if (eject.EjectEnd is { } ejectEnd && curTime > ejectEnd)
+        // Arcane-Edit-Start
+        var intervalFinished = eject.EjectEnd is { } ejectEnd && curTime > ejectEnd;
+        if (intervalFinished)
         {
             eject.EjectEnd = null;
             Dirty(entity.Owner, eject);
+        }
 
+        if (eject.DispenseEnd is { } dispenseEnd && curTime > dispenseEnd)
+        {
+            eject.DispenseEnd = null;
             EjectItem((entity.Owner, entity.Comp1, eject));
+        }
+
+        if (intervalFinished)
+        {
             UpdateUI((entity.Owner, entity.Comp1));
             OnEjectStateChanged((entity.Owner, entity.Comp1), eject);
         }
+        // Arcane-Edit-End
 
         if (eject.DenyEnd is not { } denyEnd || curTime <= denyEnd)
             return;
@@ -153,10 +165,22 @@ public abstract partial class SharedVendingMachineSystem
             return;
         }
 
-        // Start Ejecting and prevent users from ordering while anim playing
-        ejectComponent.EjectEnd = Timing.CurTime + ejectComponent.EjectDelay;
+        // Arcane-Edit-Start
+        var dispenseDelay = ejectComponent.DispenseDelay ?? ejectComponent.EjectDelay;
+        if (dispenseDelay < TimeSpan.Zero)
+            dispenseDelay = TimeSpan.Zero;
+        // A configured delivery must never outlive the lock and be overwritten by the next order.
+        var interval = dispenseDelay > ejectComponent.EjectDelay ? dispenseDelay : ejectComponent.EjectDelay;
+        ejectComponent.EjectEnd = Timing.CurTime + interval;
+        ejectComponent.DispenseEnd = dispenseDelay > TimeSpan.Zero ? Timing.CurTime + dispenseDelay : null;
+        // Arcane-Edit-End
         ejectComponent.NextItemToEject = entry.ID;
         ejectComponent.ThrowNextItem = throwItem;
+
+        // Arcane-Start
+        var accepted = new VendingOrderAcceptedEvent(throwItem ? null : user);
+        RaiseLocalEvent(uid, ref accepted);
+        // Arcane-End
 
         if (TryComp(uid, out SpeakOnUIClosedComponent? speakComponent))
             _speakOn.TrySetFlag((uid, speakComponent));
@@ -167,6 +191,11 @@ public abstract partial class SharedVendingMachineSystem
         UpdateUI((uid, vendComponent));
         OnEjectStateChanged((uid, vendComponent), ejectComponent);
         Audio.PlayPredicted(ejectComponent.SoundVend, uid, user);
+
+        // Arcane-Start
+        if (dispenseDelay == TimeSpan.Zero)
+            EjectItem((uid, vendComponent, ejectComponent));
+        // Arcane-End
     }
 
     public void Deny(Entity<VendingMachineComponent?> entity, EntityUid? user = null, VendingMachineEjectComponent? ejectComponent = null)

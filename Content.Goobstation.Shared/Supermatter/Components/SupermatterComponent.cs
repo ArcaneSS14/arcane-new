@@ -125,14 +125,7 @@ public sealed partial class SupermatterComponent : Component
     public float DynamicHeatResistance = 1;
 
     /// <summary>
-    /// Multiplier on damage the core takes from absorbing hot gas
-    /// Default is ~1/350
-    /// </summary>
-    [DataField]
-    public float MoleHeatPenalty = 0.00286f;
-
-    /// <summary>
-    /// Inverse of MoleHeatPenalty
+    /// Scales heat damage. // Arcane-Edit: describe the multiplier directly
     /// </summary>
     [DataField]
     public float MoleHeatThreshold = 350f;
@@ -198,6 +191,11 @@ public sealed partial class SupermatterComponent : Component
     [DataField]
     public float DelamTimerAccumulator;
 
+    // Arcane-Start
+    [DataField]
+    public SharedSupermatterSystem.DelamType CurrentDelamType;
+    // Arcane-End
+
     /// <summary>
     ///     Time until delam
     /// </summary>
@@ -252,13 +250,6 @@ public sealed partial class SupermatterComponent : Component
     /// </summary>
     [DataField]
     public float MolePenaltyThreshold = 900f;
-
-    /// <summary>
-    /// more moles of gases are harder to heat than fewer,
-    /// so let's scale heat damage around them
-    /// </summary>
-    [DataField]
-    public float MoleHeatPenaltyThreshold;
 
     /// <summary>
     /// The cutoff on power properly doing damage, pulling shit around,
@@ -331,46 +322,6 @@ public sealed partial class SupermatterComponent : Component
 
     #endregion SM Delamm
 
-    #region SM Gas
-    /// <summary>
-    /// Is used to store gas
-    /// </summary>
-    // TODO: USE AN ARRAY YOU SHITTER
-    [DataField]
-    public Dictionary<Gas, float> GasStorage = new Dictionary<Gas, float>()
-    {
-        {Gas.Oxygen, 0f},
-        {Gas.Nitrogen, 0f},
-        {Gas.CarbonDioxide, 0f},
-        {Gas.Plasma, 0f},
-        {Gas.Tritium, 0f},
-        {Gas.WaterVapor, 0f},
-        {Gas.BZ, 0f},
-        {Gas.Healium, 0f},
-        {Gas.Pluoxium, 0f}
-    };
-
-    // TODO: WHAT THE FUCK IS A PROTOTYPE
-    /// <summary>
-    ///     Stores each gas facts
-    /// </summary>
-    public readonly Dictionary<Gas, (float TransmitModifier, float HeatPenalty, float PowerMixRatio)> GasDataFields = new()
-    {
-        [Gas.Oxygen] = (TransmitModifier: 1.5f, HeatPenalty: 1f, PowerMixRatio: 1f),
-        [Gas.Nitrogen] = (TransmitModifier: 0f, HeatPenalty: -1.5f, PowerMixRatio: -1f),
-        [Gas.CarbonDioxide] = (TransmitModifier: 0f, HeatPenalty: 0.1f, PowerMixRatio: 1f),
-        [Gas.Plasma] = (TransmitModifier: 4f, HeatPenalty: 15f, PowerMixRatio: 1f),
-        [Gas.Tritium] = (TransmitModifier: 30f, HeatPenalty: 10f, PowerMixRatio: 1f),
-        [Gas.WaterVapor] = (TransmitModifier: 2f, HeatPenalty: 12f, PowerMixRatio: 1f),
-        [Gas.Frezon] = (TransmitModifier: 3f, HeatPenalty: -10f, PowerMixRatio: -1f),
-        [Gas.Ammonia] = (TransmitModifier: 0f, HeatPenalty: .5f, PowerMixRatio: 1f),
-        [Gas.NitrousOxide] = (TransmitModifier: 0f, HeatPenalty: -5f, PowerMixRatio: -1f),
-        [Gas.BZ] = (TransmitModifier: 0f, HeatPenalty: 5f, PowerMixRatio: 1f),
-        [Gas.Healium] = (TransmitModifier: 2.4f, HeatPenalty: 4f, PowerMixRatio: 1f),
-        [Gas.Pluoxium] = (TransmitModifier: 0f, HeatPenalty: -2.5f, PowerMixRatio: -1f),
-    };
-
-    #endregion SM Gas
 }
 
 [Serializable, NetSerializable]

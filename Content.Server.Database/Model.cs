@@ -45,6 +45,7 @@ namespace Content.Server.Database
         public DbSet<ServerBanHit> ServerBanHit { get; set; } = default!;
 
         public DbSet<PlayTime> PlayTime { get; set; } = default!;
+        public DbSet<PlayTimeReceipt> PlayTimeReceipts { get; set; } = default!; // Arcane
         public DbSet<UploadedResourceLog> UploadedResourceLog { get; set; } = default!;
         public DbSet<AdminNote> AdminNotes { get; set; } = null!;
         public DbSet<AdminWatchlist> AdminWatchlists { get; set; } = null!;
@@ -171,6 +172,11 @@ namespace Content.Server.Database
             modelBuilder.Entity<PlayTime>()
                 .HasIndex(v => new { v.PlayerId, Role = v.Tracker })
                 .IsUnique();
+
+            // Arcane-Start
+            modelBuilder.Entity<PlayTimeReceipt>()
+                .HasKey(receipt => new { receipt.OperationId, receipt.Tracker });
+            // Arcane-End
 
             modelBuilder.Entity<AdminLogPlayer>()
                 .HasOne(player => player.Player)
@@ -360,6 +366,7 @@ namespace Content.Server.Database
                 .HasOne(p => p.Tier)
                 .WithMany(t => t.Patrons)
                 .HasForeignKey(p => p.TierId)
+                .IsRequired(this is SqliteServerDbContext) // Arcane
                 .HasPrincipalKey(p => p.Id)
                 .OnDelete(DeleteBehavior.Cascade);
 
@@ -429,6 +436,8 @@ namespace Content.Server.Database
             ModelPollSeen.OnModelCreating(modelBuilder); // Arcane
             ModelCustomVoteLog.OnModelCreating(modelBuilder);
             ModelAchievements.OnModelCreating(modelBuilder); // Arcane
+            ModelDiscordRoles.OnModelCreating(modelBuilder); // Arcane
+            ModelJobAlternateTitles.OnModelCreating(modelBuilder); // Arcane
         }
 
         public virtual IQueryable<AdminLog> SearchLogs(IQueryable<AdminLog> query, string searchText)
@@ -460,7 +469,7 @@ namespace Content.Server.Database
         public int Slot { get; set; }
         [Column("char_name")] public string CharacterName { get; set; } = null!;
         public string FlavorText { get; set; } = null!;
-        // Arcane-Start: extended flavor text
+        // Arcane-Start: Extended flavor text
         public string CharacterFlavorText { get; set; } = string.Empty;
         public string OocFlavorText { get; set; } = string.Empty;
         public string TagsFlavorText { get; set; } = string.Empty;
@@ -474,11 +483,19 @@ namespace Content.Server.Database
         public string NsfwTagsFlavorText { get; set; } = string.Empty;
         // Arcane-End
         public int Age { get; set; }
-        // Arcane-Start: Persist character scale settings
-        public float Scale { get; set; } = 1f;
-        // Arcane-End
+        public float Scale { get; set; } = 1f; // Arcane
         public bool EarsAboveHair { get; set; } // Arcane
+        // Arcane-Start: Custom species name, hair gradient
+        public string CustomSpeciesName { get; set; } = string.Empty;
+        public bool HairGradientEnabled { get; set; }
+        public string? HairGradientData { get; set; }
+        // Arcane-End
+        public int ErpPreference { get; set; } = 1; // Arcane
+        public string TtsVoice { get; set; } = string.Empty; // Arcane
+        public Dictionary<string, string> JobAlternateTitles { get; set; } = new(); // Arcane
+        public List<DBJobAlternateTitle> AltTitles { get; } = new(); // Arcane
         public string Sex { get; set; } = null!;
+        [Column("sound_voice")] // Arcane
         public string? Voice { get; set; } = null!; // If null, the voice gets defaulted to the sex associated value
         public string Gender { get; set; } = null!;
         public string Species { get; set; } = null!;

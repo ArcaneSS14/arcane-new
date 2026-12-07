@@ -15,10 +15,12 @@
   name: Corporate modsuit control unit
   description: The main controller for a Corporate modsuit.
   components:
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeCorporate
-    inbuiltModules: [ ModsuitModuleBuiltinSphereTransformCorporate, ModsuitModuleBuiltinInstrument, ModsuitModuleBuiltinGrip ] # Arcane
+    inbuiltModules: [ ModsuitModuleBuiltinSphereTransformCorporate, ModsuitModuleBuiltinInstrument, ModsuitModuleBuiltinGrip ]
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetCorporate
       gloves: ClothingModsuitGauntletsCorporate
       outerClothing: ClothingModsuitChestplateCorporate

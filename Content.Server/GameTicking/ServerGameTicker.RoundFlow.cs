@@ -360,9 +360,9 @@ public sealed partial class ServerGameTicker
 
             readyPlayers.Add(session);
             HumanoidCharacterProfile profile;
-            if (_prefsManager.TryGetCachedPreferences(userId, out var preferences))
+            if (_prefsManager.TryGetCachedPreferences(userId, out _)) // Arcane-Edit: Validate the cached profile below
             {
-                profile = preferences.SelectedCharacter;
+                profile = _prefsManager.GetValidatedSelectedCharacter(session); // Arcane-Edit: Revalidate permissions at spawn
             }
             else
             {
@@ -818,7 +818,7 @@ public sealed partial class ServerGameTicker
                 return;
 
             var mapName = _gameMapManager.GetSelectedMap()?.MapName ?? Loc.GetString("discord-round-notifications-unknown-map");
-            // Arcane-Edit-Start: show the game mode (decoy title for secret modes, like the lobby)
+            // Arcane-Edit-Start: Show the game mode (decoy title for secret modes, like the lobby)
             var preset = Decoy ?? CurrentPreset;
             var gameMode = preset != null ? Loc.GetString(preset.ModeTitle) : Loc.GetString("discord-round-notifications-unknown-gamemode");
             var content = Loc.GetString("discord-round-notifications-started-gamemode", ("id", RoundId), ("map", mapName), ("mode", gameMode));

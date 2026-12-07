@@ -41,6 +41,16 @@ public partial class TraumaSystem
             args.NewSeverity < args.OldSeverity)
             return;
 
+        // Arcane-Start: Some organs remain in place so their dead tissue can be treated.
+        if (args.NewSeverity == OrganSeverity.Destroyed)
+        {
+            var attempt = new OrganDestructionAttemptEvent(body, ent.Owner);
+            RaiseLocalEvent(args.Organ.Owner, ref attempt);
+            if (attempt.Cancelled)
+                return;
+        }
+        // Arcane-End
+
         _popup.PopupEntity(Loc.GetString($"popup-trauma-OrganDamage-{args.NewSeverity.ToString()}", ("part", ent)),
             body,
             body,
@@ -62,7 +72,7 @@ public partial class TraumaSystem
 
         _audio.PlayPvs(args.Organ.Comp.OrganDestroyedSound, body);
         _part.RemoveOrgan(ent.Owner, args.Organ.Owner);
-        PredictedQueueDel(args.Organ);
+        QueueDel(args.Organ);
     }
 
     #endregion

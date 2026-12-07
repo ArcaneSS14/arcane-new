@@ -25,13 +25,19 @@
     sprite: _RMC14/Structures/Xenos/xeno_weeds.rsi
     layers:
     - state: weed0
+      map: ["direction"] # Arcane: reuse the existing weed layer
   - type: Icon
     sprite: _RMC14/Structures/Xenos/xeno_weeds.rsi
     state: weed0
   - type: IconSmooth
+    # Arcane-Edit-Start
     key: cm_xeno_weeds
-    base: weed_dir
-    mode: CardinalFlags
+    states:
+    - !type:DirectionSpriteSmoothing
+      mask: [ cm_xeno_weeds ]
+      base: weed_dir
+      legacyFrameOrder: true
+    # Arcane-Edit-End
   - type: Damageable
     damageModifierSet: Resin
   - type: Injurable
@@ -98,6 +104,7 @@
     drawdepth: FloorTiles
     layers:
     - state: weed0
+      map: ["direction"] # Arcane
     - state: constructionnode
   - type: Icon
     state: weed0

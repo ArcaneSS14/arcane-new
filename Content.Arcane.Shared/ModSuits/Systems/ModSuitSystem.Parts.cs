@@ -283,8 +283,16 @@ public sealed partial class ModSuitSystem
         if (_net.IsClient)
             return;
 
-        if (part.Comp.Suit is { } uid && !TerminatingOrDeleted(uid) && TryComp(uid, out ModSuitComponent? suit))
+        if (part.Comp.Suit is { } uid && !TerminatingOrDeleted(uid)
+            && TryComp(uid, out ModSuitComponent? suit)
+            && suit.PartEntities.TryGetValue(part.Comp.Slot, out var registeredPart)
+            && registeredPart == part.Owner)
+        {
+            suit.PartEntities.Remove(part.Comp.Slot);
+            CancelDeployment((uid, suit));
             StopActivation((uid, suit));
+            Dirty(uid, suit);
+        }
 
         if (part.Comp.StoredClothing is not { ContainedEntity: { } saved } storage || TerminatingOrDeleted(saved)
             || TryComp<ModSuitComponent>(part.Comp.Suit, out var owner) && owner.Wearer is { } wearer

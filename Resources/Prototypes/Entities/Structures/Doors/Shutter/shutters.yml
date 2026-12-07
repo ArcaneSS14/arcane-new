@@ -53,7 +53,7 @@
     tags:
     - ForceNoFixRotations # Don't want the fixrotations command to target these
   - type: Door
-    openDrawDepth: BlastDoors
+    openDrawDepth: WallTops # Arcane-Edit: BlastDoors > WallTops
     closedDrawDepth: BlastDoors
     bumpOpen: false
     clickOpen: false
@@ -110,8 +110,9 @@
   - type: PlacementReplacement
     key: shutters
   - type: IconSmooth
-    key: walls
-    mode: NoSprite
+    # Arcane-Edit-Start
+    key: doors
+    # Arcane-Edit-End
   - type: StructureAligner
   - type: StructureAlignerPylon
 

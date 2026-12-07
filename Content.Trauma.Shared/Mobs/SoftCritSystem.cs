@@ -29,7 +29,7 @@ public sealed partial class SoftCritSystem : EntitySystem
     /// <summary>
     /// Speed modifier for softcrit mobs, on top of being forced to crawl.
     /// </summary>
-    public float SoftCritSpeed = 0.5f;
+    public float SoftCritSpeed = TraumaCVars.SoftCritMoveSpeed.DefaultValue; // Arcane-Edit: 0.5f > TraumaCVars.SoftCritMoveSpeed.DefaultValue
 
     /// <summary>
     /// Inhaled gas modifier for softcrit mobs, makes it harder to breathe.
@@ -41,9 +41,6 @@ public sealed partial class SoftCritSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<SoftCritMobComponent, ComponentStartup>(RefreshSpeed);
-        SubscribeLocalEvent<SoftCritMobComponent, ComponentShutdown>(RefreshSpeed);
-
         Subs.CVar(_cfg, TraumaCVars.SoftCritMoveSpeed, x => SoftCritSpeed = x, true);
         Subs.CVar(_cfg, TraumaCVars.SoftCritInhaleModifier, x => InhaleVolumeModifier = x, true);
     }
@@ -54,7 +51,22 @@ public sealed partial class SoftCritSystem : EntitySystem
         args.Handled = true; // shush
     }
 
-    private void RefreshSpeed(EntityUid uid, SoftCritMobComponent ent, EntityEventArgs args)
+    [SubscribeLocalEvent]
+    private void OnStartup(Entity<SoftCritMobComponent> ent, ref ComponentStartup args)
+    {
+        RefreshSpeed(ent);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnShutdown(Entity<SoftCritMobComponent> ent, ref ComponentShutdown args)
+    {
+        if (args.LifeStage >= EntityLifeStage.Terminating)
+            return;
+
+        RefreshSpeed(ent);
+    }
+
+    private void RefreshSpeed(EntityUid uid)
     {
         _movement.RefreshMovementSpeedModifiers(uid);
     }

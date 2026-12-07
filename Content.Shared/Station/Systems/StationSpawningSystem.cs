@@ -173,7 +173,7 @@ public sealed partial class StationSpawningSystem : EntitySystem
 
                 if (_handsSystem.TryGetEmptyHand((entity, handsComponent), out var emptyHand))
                 {
-                    _handsSystem.TryPickup(entity, inhandEntity, emptyHand, checkActionBlocker: false, handsComp: handsComponent);
+                    _handsSystem.TryPickup(entity, inhandEntity, emptyHand, checkActionBlocker: false, animate: false, handsComp: handsComponent); // Arcane-Edit: animate starting gear > equip silently
                 }
             }
         }

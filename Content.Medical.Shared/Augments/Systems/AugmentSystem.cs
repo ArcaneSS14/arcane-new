@@ -80,7 +80,7 @@ public sealed class AugmentSystem : EntitySystem
     /// Gets the installed augments for a mob, or an empty one if it has no augments.
     /// </summary>
     public HashSet<EntityUid> GetAugments(Entity<InstalledAugmentsComponent?> ent)
-        => _installedQuery.Resolve(ent, ref ent.Comp)
+        => _installedQuery.Resolve(ent, ref ent.Comp, false) // Arcane-Edit: an empty set is valid while the first augment is being inserted.
             ? ent.Comp.InstalledAugments
             : new();
 

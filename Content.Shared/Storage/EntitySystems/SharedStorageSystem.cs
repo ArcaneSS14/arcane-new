@@ -432,8 +432,13 @@ public abstract partial class SharedStorageSystem : EntitySystem
         if (!CanInteract(entity, (uid, storageComp), silent: silent))
             return;
 
+        var wasOpen = UI.IsUiOpen(uid, StorageComponent.StorageUiKey.Key, entity); // Arcane
         if (!UI.TryOpenUi(uid, StorageComponent.StorageUiKey.Key, entity))
             return;
+        // Arcane-Start
+        if (!wasOpen)
+            NotifyStorageVisuals(uid, entity, opening: true);
+        // Arcane-End
 
         if (!silent && !_tag.HasTag(entity, storageComp.SilentStorageUserTag))
         {
@@ -609,21 +614,28 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
             if (TryComp(uid, out TransformComponent? transformOwner) && TryComp(target, out TransformComponent? transformEnt))
             {
+                // Arcane-Edit-Start
+                var animateItem = CanShowItemVisual(target, args.User) &&
+                    transformEnt.MapID == transformOwner.MapID && CanAnimateInsertion(uid, args.User);
                 var parent = transformOwner.ParentUid;
-
-                var position = TransformSystem.ToCoordinates(
+                var position = animateItem ? TransformSystem.ToCoordinates(
                     parent.IsValid() ? parent : uid,
                     TransformSystem.GetMapCoordinates(transformEnt)
-                );
+                ) : default;
+                // Arcane-Edit-End
 
                 args.Handled = true;
-                if (PlayerInsertEntityInWorld((uid, storageComp), args.User, target))
+                // Arcane-Edit-Start
+                var angle = animateItem ? GetInsertionRotation(target, position) : default;
+                var countBefore = animateItem ? GetInsertionStackCount(target) : null;
+                if (PlayerInsertEntityInWorld((uid, storageComp), args.User, target, out var visualSource) &&
+                    animateItem && CanShowItemVisual(visualSource, args.User))
                 {
-                    EntityManager.RaiseSharedEvent(new AnimateInsertingEntitiesEvent(GetNetEntity(uid),
-                        new List<NetEntity> { GetNetEntity(target) },
-                        new List<NetCoordinates> { GetNetCoordinates(position) },
-                        new List<Angle> { transformOwner.LocalRotation }), args.User);
+                    SendInsertionAnimation(uid, args.User, new AnimateInsertingEntitiesEvent(GetNetEntity(uid),
+                        new(1) { GetInsertionVisual(visualSource, position, angle,
+                            GetInsertedStackCount(storageComp, target, countBefore)) }));
                 }
+                // Arcane-Edit-End
             }
         }
     }
@@ -634,9 +646,11 @@ public abstract partial class SharedStorageSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var successfullyInserted = new List<EntityUid>();
-        var successfullyInsertedPositions = new List<EntityCoordinates>();
-        var successfullyInsertedAngles = new List<Angle>();
+        // Arcane-Edit-Start: carried bags need rustle, but no flight payload or coordinate work.
+        var animate = CanAnimateInsertion(uid, args.Args.User);
+        var insertedCount = 0;
+        AnimateInsertingEntitiesEvent? visual = null;
+        // Arcane-Edit-End
 
         if (!_xformQuery.TryGetComponent(uid, out var xform))
         {
@@ -663,31 +677,37 @@ public abstract partial class SharedStorageSystem : EntitySystem
                 continue;
             }
 
-            var position = TransformSystem.ToCoordinates(
+            // Arcane-Edit-Start
+            var animateItem = animate && CanShowItemVisual(entity, args.Args.User);
+            var position = animateItem ? TransformSystem.ToCoordinates(
                 xform.ParentUid.IsValid() ? xform.ParentUid : uid,
                 new MapCoordinates(TransformSystem.GetWorldPosition(targetXform), targetXform.MapID)
-            );
+            ) : default;
+            // Arcane-Edit-End
 
-            var angle = targetXform.LocalRotation;
+            var angle = animateItem ? GetInsertionRotation(entity, position) : default; // Arcane-Edit: item-local rotation > rotation relative to the animation origin
+            var countBefore = animateItem ? GetInsertionStackCount(entity) : null; // Arcane
 
-            if (PlayerInsertEntityInWorld((uid, component), args.Args.User, entity, playSound: false))
+            if (PlayerInsertEntityInWorld((uid, component), args.Args.User, entity, out var visualSource, playSound: false, playVisual: false)) // Arcane-Edit: original item > surviving source; batch feedback below
             {
-                successfullyInserted.Add(entity);
-                successfullyInsertedPositions.Add(position);
-                successfullyInsertedAngles.Add(angle);
+                // Arcane-Edit-Start
+                insertedCount++;
+                if (animateItem && CanShowItemVisual(visualSource, args.Args.User))
+                    AppendInsertionVisual(ref visual, uid, visualSource, position, angle,
+                        GetInsertedStackCount(component, entity, countBefore));
+                // Arcane-Edit-End
             }
         }
 
-        // If we picked up at least one thing, play a sound and do a cool animation!
-        if (successfullyInserted.Count > 0)
+        if (insertedCount > 0) // Arcane-Edit: animation count > successful insertion count
         {
             if (!_tag.HasTag(args.User, component.SilentStorageUserTag))
                 Audio.PlayPredicted(component.StorageInsertSound, uid, args.User, _audioParams);
-            EntityManager.RaiseSharedEvent(new AnimateInsertingEntitiesEvent(
-                GetNetEntity(uid),
-                GetNetEntityList(successfullyInserted),
-                GetNetCoordinatesList(successfullyInsertedPositions),
-                successfullyInsertedAngles), args.User);
+            // Arcane-Edit-Start
+            NotifyStorageVisuals(uid, args.Args.User);
+            if (visual != null)
+                SendInsertionAnimation(uid, args.Args.User, visual);
+            // Arcane-Edit-End
         }
 
         args.Handled = true;
@@ -724,8 +744,11 @@ public abstract partial class SharedStorageSystem : EntitySystem
                 LogImpact.Low,
                 $"{ToPrettyString(player):player} is attempting to take {ToPrettyString(item):item} out of {ToPrettyString(storage):storage}");
 
-            if (_sharedHandsSystem.TryPickupAnyHand(player, item, handsComp: player.Comp)
+            // Arcane-Edit-Start
+            var pickedUp = _sharedHandsSystem.TryPickupAnyHand(player, item, handsComp: player.Comp);
+            if (pickedUp
                 && storage.Comp.StorageRemoveSound != null
+                // Arcane-Edit-End
                 && !_tag.HasTag(player, storage.Comp.SilentStorageUserTag)
                 && !_thieving.IsStealthy(player)) // Trauma - Stealthy thieves take items silently
             {
@@ -808,18 +831,37 @@ public abstract partial class SharedStorageSystem : EntitySystem
             return;
         }
 
+        // Arcane-Start
+        // Capture the source before the temporary hand transfer changes its coordinates.
+        var initial = GetInsertionStart(sourceStorage.Value.Owner, itemUid.Value);
+        var rotation = GetInsertionRotation(itemUid.Value, initial);
+        // Arcane-End
         if (!TryComp(localPlayer, out HandsComponent? handsComp) || !_sharedHandsSystem.TryPickup(localPlayer.Value, itemEnt, handsComp: handsComp, animate: false))
             return;
 
+        NotifyStorageVisuals(sourceStorage.Value.Owner, localPlayer.Value, removing: true); // Arcane: extraction already succeeded
+
         // Validate the target storage
         if (!ValidateInput(args, msg.StorageEnt, msg.ItemEnt, out var player, out var storage, out var item, held: true))
+        // Arcane-Edit-Start
+        {
+            AnimateFailedStorageTransfer(sourceStorage.Value.Owner, localPlayer.Value, itemUid.Value, initial, rotation);
             return;
+        }
+        // Arcane-Edit-End
 
         _adminLog.Add(
             LogType.Storage,
             LogImpact.Low,
             $"{ToPrettyString(player):player} is inserting {ToPrettyString(item):item} into {ToPrettyString(storage):storage}");
-        InsertAt(storage!, item!, msg.Location, out _, player, stackAutomatically: false);
+        // Arcane-Edit-Start
+        if (InsertAt(storage!, item!, msg.Location, out _, player, stackAutomatically: false))
+        {
+            NotifyInsertVisuals(storage, player, item, initial, rotation, sourceStorage.Value.Owner);
+        }
+        else
+            AnimateFailedStorageTransfer(sourceStorage.Value.Owner, player, item, initial, rotation);
+        // Arcane-Edit-End
     }
 
     private void OnInsertItemIntoLocation(StorageInsertItemIntoLocationEvent msg, EntitySessionEventArgs args)
@@ -831,7 +873,12 @@ public abstract partial class SharedStorageSystem : EntitySystem
             LogType.Storage,
             LogImpact.Low,
             $"{ToPrettyString(player):player} is inserting {ToPrettyString(item):item} into {ToPrettyString(storage):storage}");
-        InsertAt(storage!, item!, msg.Location, out _, player, stackAutomatically: false);
+        // Arcane-Edit-Start
+        var initial = GetInsertionStart(storage, item);
+        var rotation = GetInsertionRotation(item, initial);
+        if (InsertAt(storage!, item!, msg.Location, out _, player, stackAutomatically: false))
+            NotifyInsertVisuals(storage, player, item, initial, rotation);
+        // Arcane-Edit-End
     }
 
     private void OnSaveItemLocation(StorageSaveItemLocationEvent msg, EntitySessionEventArgs args)
@@ -1001,11 +1048,40 @@ public abstract partial class SharedStorageSystem : EntitySystem
             || Resolve(target, ref targetLock, false) && targetLock.Locked)
             return;
 
+        var transferred = false; // Arcane: aggregate successful transfers, including partial stack merges
+        // Arcane-Start
+        var animate = user is { } actor && CanAnimateInsertion(target, actor, source);
+        AnimateInsertingEntitiesEvent? visual = null;
+        // Arcane-End
         // TODO: Remove OrderBy when this issue is fixed in RT https://github.com/space-wizards/RobustToolbox/issues/6241
         foreach (var entity in entities.ToArray().OrderBy(e => GetNetEntity(e)))
         {
-            Insert(target, entity, out _, user: user, targetComp, playSound: false);
+            // Arcane-Edit-Start
+            var animateItem = animate && CanShowItemVisual(entity, user.GetValueOrDefault());
+            var initial = animateItem ? GetInsertionStart(target, entity) : default;
+            var rotation = animateItem ? GetInsertionRotation(entity, initial) : default;
+            var countBefore = animateItem ? GetInsertionStackCount(entity) : null;
+            if (!Insert(target, entity, out var merged, user: user, targetComp, playSound: false, playVisual: false))
+                continue;
+            transferred = true;
+            if (animateItem)
+            {
+                var visualSource = GetInsertionVisualSource(entity, merged);
+                if (CanShowItemVisual(visualSource, user.GetValueOrDefault()))
+                    AppendInsertionVisual(ref visual, target, visualSource, initial, rotation,
+                        GetInsertedStackCount(targetComp, entity, countBefore));
+            }
+            // Arcane-Edit-End
         }
+        // Arcane-Start
+        if (transferred)
+        {
+            NotifyStorageVisuals(source, user, removing: true);
+            NotifyStorageVisuals(target, user);
+        }
+        if (visual != null && user is { } recipient)
+            SendInsertionAnimation(target, recipient, visual);
+        // Arcane-End
         if (user != null
             && (!_tag.HasTag(user.Value, sourceComp.SilentStorageUserTag)
                 || !_tag.HasTag(user.Value, targetComp.SilentStorageUserTag)))
@@ -1148,9 +1224,10 @@ public abstract partial class SharedStorageSystem : EntitySystem
         EntityUid? user = null,
         StorageComponent? storageComp = null,
         bool playSound = true,
-        bool stackAutomatically = true)
+        bool stackAutomatically = true,
+        bool playVisual = true) // Arcane
     {
-        return Insert(uid, insertEnt, out stackedEntity, out _, user: user, storageComp: storageComp, playSound: playSound, stackAutomatically: stackAutomatically);
+        return Insert(uid, insertEnt, out stackedEntity, out _, user: user, storageComp: storageComp, playSound: playSound, stackAutomatically: stackAutomatically, playVisual: playVisual); // Arcane
     }
 
     /// <summary>
@@ -1166,7 +1243,8 @@ public abstract partial class SharedStorageSystem : EntitySystem
         EntityUid? user = null,
         StorageComponent? storageComp = null,
         bool playSound = true,
-        bool stackAutomatically = true)
+        bool stackAutomatically = true,
+        bool playVisual = true) // Arcane
     {
         stackedEntity = null;
         reason = null;
@@ -1199,6 +1277,10 @@ public abstract partial class SharedStorageSystem : EntitySystem
             if (canPlaySound)
                 Audio.PlayPredicted(storageComp.StorageInsertSound, uid, user, _audioParams);
 
+            // Arcane-Start
+            if (playVisual)
+                NotifyStorageVisuals(uid, user);
+            // Arcane-End
             return true;
         }
 
@@ -1230,6 +1312,10 @@ public abstract partial class SharedStorageSystem : EntitySystem
         if (canPlaySound)
             Audio.PlayPredicted(storageComp.StorageInsertSound, uid, user, _audioParams);
 
+        // Arcane-Start
+        if (playVisual)
+            NotifyStorageVisuals(uid, user);
+        // Arcane-End
         return true;
     }
 
@@ -1260,7 +1346,18 @@ public abstract partial class SharedStorageSystem : EntitySystem
             return false;
         }
 
-        return PlayerInsertEntityInWorld((ent, ent.Comp), player, toInsert.Value);
+        // Arcane-Edit-Start
+        var animateItem = CanShowItemVisual(toInsert.Value, player) && CanAnimateInsertion(ent, player);
+        var initial = animateItem ? GetInsertionStart(ent, toInsert.Value) : default;
+        var rotation = animateItem ? GetInsertionRotation(toInsert.Value, initial) : default;
+        var countBefore = animateItem ? GetInsertionStackCount(toInsert.Value) : null;
+        if (!PlayerInsertEntityInWorld((ent, ent.Comp), player, toInsert.Value, out var visualSource))
+            return false;
+        if (animateItem)
+            NotifyInsertVisuals(ent, player, visualSource, initial, rotation,
+                stackCount: GetInsertedStackCount(ent.Comp, toInsert.Value, countBefore));
+        return true;
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -1273,15 +1370,9 @@ public abstract partial class SharedStorageSystem : EntitySystem
     /// <returns>true if inserted, false otherwise</returns>
     public bool PlayerInsertEntityInWorld(Entity<StorageComponent?> uid, EntityUid player, EntityUid toInsert, bool playSound = true)
     {
-        if (!Resolve(uid, ref uid.Comp) || !_interactionSystem.InRangeUnobstructed(player, uid.Owner))
-            return false;
-
-        if (!Insert(uid, toInsert, out _, user: player, uid.Comp, playSound: playSound))
-        {
-            _popupSystem.PopupEntity(Loc.GetString("comp-storage-cant-insert"), uid, player);
-            return false;
-        }
-        return true;
+        // Arcane-Edit-Start
+        return PlayerInsertEntityInWorld(uid, player, toInsert, out _, playSound);
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -1917,7 +2008,7 @@ public abstract partial class SharedStorageSystem : EntitySystem
     /// Plays a clientside pickup animation for the specified uid.
     /// </summary>
     public abstract void PlayPickupAnimation(EntityUid uid, EntityCoordinates initialCoordinates,
-        EntityCoordinates finalCoordinates, Angle initialRotation, EntityUid? user = null);
+        EntityCoordinates finalCoordinates, Angle initialRotation, EntityUid? user = null, EntityUid? storage = null, bool fromInventory = false, int? visualStackCount = null); // Arcane-Edit: pickup contract > source context and transferred stack count
 
     private bool ValidateInput(
         EntitySessionEventArgs args,

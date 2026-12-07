@@ -15,6 +15,7 @@
       sprite: Structures/Doors/Airlocks/Effects/airlock-effects.rsi
       map: ["enum.WeldableLayers.BaseWelded"]
   - type: Door
+    openDrawDepth: BlastDoors # Arcane
     closeTimeOne: 0.4
     closeTimeTwo: 0.4
     openTimeOne: 0.4
@@ -65,8 +66,9 @@
   - type: SoundBlocker # Trauma
     soundBlockPercent: 0.8
   - type: IconSmooth
-    key: walls
-    mode: NoSprite
+    # Arcane-Edit-Start
+    key: doors
+    # Arcane-Edit-End
   - type: PlacementReplacement
     key: blastdoors
   # Arcane-Start
@@ -148,6 +150,7 @@
       sprite: Structures/Doors/Airlocks/Effects/airlock-effects.rsi
       map: ["enum.WeldableLayers.BaseWelded"]
   - type: Door
+    openDrawDepth: BlastDoors # Arcane
     closeTimeOne: 0.4
     closeTimeTwo: 0.7
     openTimeOne: 0.4
@@ -201,6 +204,7 @@
       map: ["enum.WeldableLayers.BaseWelded"]
       visible: true
   - type: Door
+    openDrawDepth: BlastDoors # Arcane
     closeTimeOne: 0.4
     closeTimeTwo: 0.7
     openTimeOne: 0.4

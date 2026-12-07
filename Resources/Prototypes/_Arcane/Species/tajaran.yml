@@ -6,10 +6,11 @@
   dollPrototype: AppearanceTajaran
   defaultSkinTone: "#b99464"
   skinColoration: Hues
-  defaultScale: 0.95
-  minScale: 0.9
-  maxScale: 1.05
+  defaultScale: 0.9
+  minScale: 0.85
+  maxScale: 1.15
   naming: First
+  customName: true
   maleFirstNames: NamesTajaranFirst
   femaleFirstNames: NamesTajaranFirst
   lastNames: NamesTajaranLast

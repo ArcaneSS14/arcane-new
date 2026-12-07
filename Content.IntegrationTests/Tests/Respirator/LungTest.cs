@@ -10,6 +10,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Shared.Atmos.Components;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Utility;
+using Content.Shared.Mobs.Systems; // Arcane
 
 namespace Content.IntegrationTests.Tests.Respirator;
 
@@ -187,4 +188,44 @@ public sealed class LungTest : GameTest
             });
         }
     }
+
+    // Arcane-Start
+    [TestCase("MobHuman")]
+    [TestCase("MobArachnid")]
+    [PairConfig(nameof(PsDisconnected))]
+    public async Task SpeciesSustainBreathingInStationAir(string prototype)
+    {
+        EntityUid map = default;
+        EntityUid subject = default;
+        RespiratorComponent respirator = default!;
+        var tickrate = Server.CfgMan.GetCVar(CVars.NetTickrate);
+
+        await Server.WaitAssertion(() =>
+        {
+            map = Server.System<SharedMapSystem>().CreateMap(out var mapId);
+            Assert.That(Server.System<MapLoaderSystem>().TryLoadGrid(mapId,
+                new ResPath("Maps/Test/Breathing/3by3-20oxy-80nit.yml"), out var grid), Is.True);
+            subject = SSpawnAtPosition(prototype, new EntityCoordinates(grid!.Value.Owner, new Vector2(0.5f, 0.5f)));
+            respirator = SComp<RespiratorComponent>(subject);
+            Assert.That(Server.System<AtmosphereSystem>().GetContainingMixture(subject)!.TotalMoles, Is.GreaterThan(0));
+        });
+
+        try
+        {
+            for (var second = 0; second < 120; second++)
+            {
+                await Server.WaitRunTicks(tickrate);
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(Server.System<MobStateSystem>().IsAlive(subject), Is.True, $"{prototype} at {second + 1}s");
+                    Assert.That(respirator.SuffocationCycles, Is.Zero, $"{prototype} at {second + 1}s");
+                });
+            }
+        }
+        finally
+        {
+            await Server.WaitPost(() => SDel(map));
+        }
+    }
+    // Arcane-End
 }

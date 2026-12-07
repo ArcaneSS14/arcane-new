@@ -24,7 +24,7 @@
     layers:
     - state: control
   - type: Item
-    size: Ginormous
+    size: Colossal
   - type: Clothing
     quickEquip: false
     slots:
@@ -55,9 +55,11 @@
     delay: 0.5
   - type: ExplosionResistance
     damageCoefficient: 0.9
-  - type: ModSuit # Arcane: migration to modular controls
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeStandard
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetStandard
       gloves: ClothingModsuitGauntletsStandard
       outerClothing: ClothingModsuitChestplateStandard
@@ -110,6 +112,13 @@
     clothingVisuals:
       back:
       - state: equipped-BACKPACK-sealed
+  - type: ActionGrant
+    actions:
+    - ActionClothingSeal
+    - ActionToggleSuitPiece
+  - type: ItemActionGrant
+    activeIfWorn: true
+    restrictedSlots: Back
 
 - type: entity
   abstract: true
@@ -133,9 +142,11 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Back/Modsuits/security.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeSecurity
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetSecurity
       gloves: ClothingModsuitGauntletsSecurity
       outerClothing: ClothingModsuitChestplateSecurity
@@ -160,12 +171,14 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Back/Modsuits/headofsecurity.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeSafeguard
     inbuiltModules:
     - ModsuitModuleBuiltinInsulation
     - ModsuitModuleBuiltinAutoInjector
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetHeadOfSecurity
       gloves: ClothingModsuitGauntletsHeadOfSecurity
       outerClothing: ClothingModsuitChestplateHeadOfSecurity
@@ -190,9 +203,11 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Back/Modsuits/paramedic.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeMedical
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetParamedic
       gloves: ClothingModsuitGauntletsParamedic
       outerClothing: ClothingModsuitChestplateParamedic
@@ -217,10 +232,12 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Back/Modsuits/engineer.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeEngineering
     inbuiltModules: [ ModsuitModuleBuiltinInsulation ]
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetEngineer
       gloves: ClothingModsuitGauntletsEngineer
       outerClothing: ClothingModsuitChestplateEngineer
@@ -245,10 +262,12 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Back/Modsuits/atmostech.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeAtmospheric
     inbuiltModules: [ ModsuitModuleBuiltinInsulation ]
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetAtmostech
       gloves: ClothingModsuitGauntletsAtmostech
       outerClothing: ClothingModsuitChestplateAtmostech
@@ -273,10 +292,12 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Back/Modsuits/researchdirector.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeResearch
     inbuiltModules: [ ModsuitModuleBuiltinInsulation ]
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetResearchDirector
       gloves: ClothingModsuitGauntletsResearchDirector
       outerClothing: ClothingModsuitChestplateResearchDirector
@@ -307,10 +328,12 @@
   components:
   - type: Sprite
     sprite: _Goobstation/Clothing/Back/Modsuits/captain.rsi
-  - type: ModSuit # Arcane
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
     theme: ModThemeMagnate
     inbuiltModules: [ ModsuitModuleBuiltinInsulation ]
     parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetCaptain
       gloves: ClothingModsuitGauntletsCaptain
       outerClothing: ClothingModsuitChestplateCaptain

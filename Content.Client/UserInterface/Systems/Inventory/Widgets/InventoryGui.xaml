@@ -6,6 +6,7 @@ SPDX-FileCopyrightText: 2025 Aiden <28298836+Aidenkrz@users.noreply.github.com>
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
+<!-- Arcane-Edit: Orientation Horizontal > Vertical -->
 <widgets:InventoryGui
     xmlns="https://spacestation14.io"
     xmlns:inventory="clr-namespace:Content.Client.UserInterface.Systems.Inventory.Controls"
@@ -14,18 +15,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     Name="InventoryInterface"
     VerticalExpand="True"
     VerticalAlignment="Bottom"
-    Orientation="Horizontal"
+    Orientation="Vertical"
     HorizontalAlignment="Center">
     <!-- Arcane-Start: extra hotbar for underwear slots -->
-    <Control HorizontalAlignment="Center">
-        <controls:SlotButton
-            Name="ExtraButton"
-            Access="Public"
-            Visible="False"
-            VerticalAlignment="Bottom"
-            HorizontalExpand="False"
-            VerticalExpand="False"
-            ButtonTexturePath="Slots/toggle-alt"/>
+    <Control HorizontalAlignment="Left">
         <inventory:ItemSlotButtonContainer
             Name="ExtraHotbar"
             Access="Public"
@@ -36,18 +29,19 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             VerticalExpand="True"
             HorizontalAlignment="Center"
         />
-    </Control>
-    <!-- Arcane-End -->
-    <Control HorizontalAlignment="Center">
-        <!-- Needs to default to invisible because if we attach to a non-slots entity this will never get unset -->
         <controls:SlotButton
-            Name="InventoryButton"
+            Name="ExtraButton"
             Access="Public"
             Visible="False"
             VerticalAlignment="Bottom"
             HorizontalExpand="False"
             VerticalExpand="False"
-            ButtonTexturePath="Slots/toggle"/>
+            HorizontalAlignment="Left"
+            ButtonTexturePath="Slots/toggle-alt"/>
+    </Control>
+    <!-- Arcane-End -->
+    <!-- Arcane-Edit-Start: place the toggle on top of its slots -->
+    <Control HorizontalAlignment="Center">
         <inventory:ItemSlotButtonContainer
             Name="InventoryHotbar"
             Access="Public"
@@ -58,5 +52,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             VerticalExpand="True"
             HorizontalAlignment="Center"
         />
+        <!-- Needs to default to invisible because if we attach to a non-slots entity this will never get unset -->
+        <controls:SlotButton
+            Name="InventoryButton"
+            Access="Public"
+            Visible="False"
+            VerticalAlignment="Bottom"
+            HorizontalExpand="False"
+            VerticalExpand="False"
+            HorizontalAlignment="Left"
+            ButtonTexturePath="Slots/toggle"/>
     </Control>
+    <!-- Arcane-Edit-End -->
 </widgets:InventoryGui>

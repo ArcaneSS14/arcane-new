@@ -68,7 +68,10 @@ public abstract partial class SharedDisposalUnitSystem
             Category = VerbCategory.Insert,
             Act = () =>
             {
-                _hands.TryDropIntoContainer((verbData.User, verbData.Hands), verbData.Using.Value, ent.Comp.Container, checkActionBlocker: false);
+                // Arcane-Edit-Start
+                if (!_hands.TryDropIntoContainer((verbData.User, verbData.Hands), verbData.Using.Value, ent.Comp.Container, checkActionBlocker: false))
+                    return;
+                // Arcane-Edit-End
                 _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(verbData.User):player} inserted {ToPrettyString(verbData.Using.Value)} into {ToPrettyString(ent)}");
                 Insert(ent, verbData.Using.Value, verbData.User);
             }
@@ -155,6 +158,14 @@ public abstract partial class SharedDisposalUnitSystem
             args.Cancel();
             return;
         }
+
+        // Arcane-Start: Anchored objects must be detached before entering disposal.
+        if (Transform(args.EntityUid).Anchored)
+        {
+            args.Cancel();
+            return;
+        }
+        // Arcane-End
 
         if (_whitelist.IsWhitelistPass(ent.Comp.Blacklist, args.EntityUid) ||
             _whitelist.IsWhitelistFail(ent.Comp.Whitelist, args.EntityUid))

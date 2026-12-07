@@ -307,9 +307,11 @@ public sealed partial class ModSuitSystem
         if (suit.Comp.ModulesContainer is not { } modules)
             return drain;
 
+        var suitActive = suit.Comp.State == ModSuitState.Active;
         foreach (var uid in modules.ContainedEntities)
         {
-            if (!TryComp(uid, out ModModuleComponent? module) || module.Suit != suit.Owner)
+            if (!TryComp(uid, out ModModuleComponent? module) || module.Suit != suit.Owner
+                || !suitActive && !module.AllowFlags.HasFlag(ModModuleAllowFlags.Inactive))
                 continue;
 
             drain += module.IdlePower + (module.Active ? module.ActivePower : 0f);

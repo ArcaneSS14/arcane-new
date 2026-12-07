@@ -23,6 +23,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 using LogLevel = Robust.Shared.Log.LogLevel;
 using MSLogLevel = Microsoft.Extensions.Logging.LogLevel;
+using System.Linq; // Arcane
 
 namespace Content.Server.Database
 {
@@ -95,6 +96,12 @@ namespace Content.Server.Database
         Task MakeCharacterSlotLegacyAsync(NetUserId userId, int slot);
 
         Task SaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile? profile, int slot);
+        // Arcane-Start
+        ProfileEditBaseline CreateProfileEditBaseline(Profile stored, HumanoidCharacterProfile presented, HumanoidCharacterProfile canonical, int slot, string? version = null);
+        Task<ProfileSaveOutcome> TrySaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile profile, int slot, ProfileEditBaseline? baseline, Func<Profile, HumanoidCharacterProfile> projectCurrent, Func<Profile, bool>? validateMergedTraits = null);
+        Task<ProfileEditingData?> GetProfileEditingDataAsync(NetUserId userId, CancellationToken cancel = default);
+        Task<ProfileSaveOutcome> TryDeleteCharacterSlotAsync(NetUserId userId, int slot, ProfileEditBaseline baseline);
+        // Arcane-End
 
         Task SaveAdminOOCColorAsync(NetUserId userId, Color color);
 
@@ -199,6 +206,14 @@ namespace Content.Server.Database
         /// </summary>
         /// <param name="updates">The list of all updates to apply to the database.</param>
         Task UpdatePlayTimes(IReadOnlyCollection<PlayTimeUpdate> updates);
+
+        // Arcane-Start
+        /// <summary>
+        /// Apply session contributions or explicitly identified administrative actions atomically.
+        /// Retry the same payload, including its operation ID, after an uncertain result.
+        /// </summary>
+        Task<IReadOnlyList<PlayTimeUpdate>> ApplyPlayTimeWrites(IReadOnlyCollection<PlayTimeWrite> updates);
+        // Arcane-End
 
         #endregion
 
@@ -545,6 +560,37 @@ namespace Content.Server.Database
             return RunDbCommand(() => _db.SaveCharacterSlotAsync(userId, profile, slot));
         }
 
+        // Arcane-Start
+        public Task<ProfileEditingData?> GetProfileEditingDataAsync(NetUserId userId, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetProfileEditingDataAsync(userId, cancel));
+        }
+        // Arcane-End
+
+        // Arcane-Start
+        public ProfileEditBaseline CreateProfileEditBaseline(Profile stored, HumanoidCharacterProfile presented,
+            HumanoidCharacterProfile canonical, int slot, string? version = null)
+        {
+            return _db.CreateProfileEditBaseline(stored, presented, canonical, slot, version);
+        }
+
+        public Task<ProfileSaveOutcome> TrySaveCharacterSlotAsync(NetUserId userId, HumanoidCharacterProfile profile,
+            int slot, ProfileEditBaseline? baseline, Func<Profile, HumanoidCharacterProfile> projectCurrent, Func<Profile, bool>? validateMergedTraits = null)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.TrySaveCharacterSlotAsync(userId, profile, slot, baseline, projectCurrent, validateMergedTraits));
+        }
+        // Arcane-End
+
+        // Arcane-Start
+        public Task<ProfileSaveOutcome> TryDeleteCharacterSlotAsync(NetUserId userId, int slot, ProfileEditBaseline baseline)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.TryDeleteCharacterSlotAsync(userId, slot, baseline));
+        }
+        // Arcane-End
+
         public Task DeleteSlotAndSetSelectedIndex(NetUserId userId, int deleteSlot, int newSlot)
         {
             DbWriteOpsMetric.Inc();
@@ -648,11 +694,27 @@ namespace Content.Server.Database
             return RunDbCommand(() => _db.GetPlayTimes(player, cancel));
         }
 
+        // Arcane-Edit-Start
         public Task UpdatePlayTimes(IReadOnlyCollection<PlayTimeUpdate> updates)
         {
-            DbWriteOpsMetric.Inc();
-            return RunDbCommand(() => _db.UpdatePlayTimes(updates));
+            // Receipts use an operation and tracker key, so each player needs a separate operation ID.
+            var writes = updates.GroupBy(update => update.User).SelectMany(group =>
+            {
+                var operation = Guid.NewGuid();
+                return group.Select(update => new PlayTimeWrite(
+                    update.User, update.Tracker, operation, PlayTimeWriteKind.Set, 0, update.Time));
+            }).ToArray();
+            return ApplyPlayTimeWrites(writes);
         }
+        // Arcane-Edit-End
+
+        // Arcane-Start
+        public Task<IReadOnlyList<PlayTimeUpdate>> ApplyPlayTimeWrites(IReadOnlyCollection<PlayTimeWrite> updates)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.ApplyPlayTimeWrites(updates));
+        }
+        // Arcane-End
 
         #endregion
 
@@ -1311,6 +1373,27 @@ namespace Content.Server.Database
     }
 
     public sealed record PlayTimeUpdate(NetUserId User, string Tracker, TimeSpan Time);
+
+    // Arcane-Start
+    public enum PlayTimeWriteKind
+    {
+        Contribution,
+        Add,
+        Set,
+    }
+
+    /// <summary>
+    /// Immutable playtime write. Contributions use one operation ID per session and monotonic
+    /// sequence/cumulative values per tracker. Add and Set use one ID per administrative action.
+    /// </summary>
+    public sealed record PlayTimeWrite(
+        NetUserId User,
+        string Tracker,
+        Guid OperationId,
+        PlayTimeWriteKind Kind,
+        long Sequence,
+        TimeSpan Value);
+    // Arcane-End
 
     internal sealed class SyncAsyncEnumerable<T> : IAsyncEnumerable<T>
     {
