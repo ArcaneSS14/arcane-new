@@ -13,6 +13,7 @@ public sealed partial class CustomOutputPanel
     private TextPosition _selectionEnd;
     private TextPosition? _shiftAnchor;
     private Vector2? _dragPosition;
+    private bool _followAfterDrag;
 
     internal readonly record struct TextGlyph(int Entry, int Offset, int Length, UIBox2 Bounds);
 
@@ -50,6 +51,13 @@ public sealed partial class CustomOutputPanel
             }
 
             _selectionEnd = position;
+            if (_dragPosition == null)
+            {
+                _followAfterDrag = ScrollFollowing && _scrollBar.IsAtEnd;
+                if (_followAfterDrag)
+                    _scrollBar.ValueTarget = _scrollBar.Value;
+            }
+
             _dragPosition = args.RelativePixelPosition;
             GrabKeyboardFocus();
             args.Handle();
@@ -75,9 +83,7 @@ public sealed partial class CustomOutputPanel
             (args.Function == EngineKeyFunctions.UIClick || args.Function == EngineKeyFunctions.TextCursorSelect))
         {
             UpdateSelection(args.RelativePixelPosition);
-            _dragPosition = null;
-            if (_selectionAnchor == _selectionEnd && HasKeyboardFocus())
-                ReleaseKeyboardFocus();
+            FinishPointerSelection();
         }
     }
 
@@ -92,6 +98,29 @@ public sealed partial class CustomOutputPanel
         UpdateSelection(args.RelativePixelPosition);
     }
 
+    protected override void ControlFocusExited()
+    {
+        base.ControlFocusExited();
+        if (_dragPosition != null)
+            FinishPointerSelection();
+    }
+
+    private void FinishPointerSelection()
+    {
+        FinishSelectionDrag();
+        if (_selectionAnchor == _selectionEnd && HasKeyboardFocus())
+            ReleaseKeyboardFocus();
+    }
+
+    private void FinishSelectionDrag()
+    {
+        _dragPosition = null;
+        var follow = _followAfterDrag;
+        _followAfterDrag = false;
+        if (follow && ScrollFollowing)
+            ScrollToBottom();
+    }
+
     protected override void KeyboardFocusExited()
     {
         base.KeyboardFocusExited();
@@ -102,9 +131,13 @@ public sealed partial class CustomOutputPanel
     {
         _selectionAnchor = default;
         _selectionEnd = default;
-        _dragPosition = null;
         if (clearAnchor)
+        {
             _shiftAnchor = null;
+            _followAfterDrag = false;
+        }
+
+        FinishSelectionDrag();
     }
 
     private void OnEntryRemoved(int entryIndex)

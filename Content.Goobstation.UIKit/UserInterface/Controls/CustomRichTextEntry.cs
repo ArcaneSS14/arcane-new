@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Text;
 using Content.Goobstation.UIKit.UserInterface.RichText;
+using Robust.Client.Console; // Arcane
 using Robust.Client.UserInterface.RichText;
 using Robust.Shared.Collections;
 
@@ -105,8 +106,10 @@ public struct CustomRichTextEntry
             // Arcane-Start
             if (control is Label label && node.Name == "cmdlink" &&
                 node.Attributes.TryGetValue("square", out var squareParam) &&
-                (!squareParam.TryGetLong(out var squareValue) || squareValue != 0))
-                control = new SquareCommandLink(label);
+                (!squareParam.TryGetLong(out var squareValue) || squareValue != 0) &&
+                node.Attributes.TryGetValue("command", out var commandParam) &&
+                commandParam.TryGetString(out var command))
+                control = new SquareCommandLink(label, command);
 
             control.ReservesSpace = true;
             // Arcane-End
@@ -510,20 +513,32 @@ public struct CustomRichTextEntry
         return text.ToString();
     }
 
-    private sealed partial class SquareCommandLink : Control
+    private sealed partial class SquareCommandLink : BaseButton
     {
         private readonly Label _label;
 
-        public SquareCommandLink(Label label)
+        public SquareCommandLink(Label label, string command)
         {
             _label = label;
             _label.VerticalAlignment = VAlignment.Stretch;
             _label.Align = Label.AlignMode.Center;
             _label.VAlign = Label.VAlignMode.Center;
-            MouseFilter = MouseFilterMode.Ignore;
+            _label.MouseFilter = MouseFilterMode.Ignore;
+            Mode = ActionMode.Release;
+            MuteSounds = true;
+            DefaultCursorShape = _label.DefaultCursorShape;
+            ToolTip = _label.ToolTip;
             RectClipContent = true;
+            OnMouseEntered += _ => _label.FontColorOverride = Color.Blue;
+            OnMouseExited += _ => _label.FontColorOverride = Color.LightBlue;
+
+            var console = IoCManager.Resolve<IClientConsoleHost>();
+            OnPressed += _ => console.ExecuteCommand(command);
             AddChild(_label);
         }
+
+        protected override bool HasPoint(Vector2 point)
+            => point.X >= 0 && point.X < Size.X && point.Y >= 0 && point.Y < Size.Y;
 
         protected override Vector2 MeasureOverride(Vector2 availableSize)
         {

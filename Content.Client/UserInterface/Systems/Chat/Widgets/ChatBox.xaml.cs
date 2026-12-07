@@ -130,9 +130,10 @@ public partial class ChatBox : UIWidget
         }
         else
         {
-            _lastLineRepeatCount = 0;
-            _lastLine = (msg.WrappedMessage, color);
-            AddLine(msg.WrappedMessage, color, _lastLineRepeatCount);
+            // Arcane-Edit-Start: start a new group only after appending the message.
+            AddLine(msg.WrappedMessage, color);
+            _lastLine = tup;
+            // Arcane-Edit-End
         } // WD EDIT END
     }
 
@@ -191,6 +192,7 @@ public partial class ChatBox : UIWidget
     // Arcane-Start
     public void AddLine(string message, Color color, int repeat = 0)
     {
+        ResetCoalescing();
         Contents.AddMessage(FormatLine(message, color, repeat), tagsAllowed: null);
     }
     // Arcane-End

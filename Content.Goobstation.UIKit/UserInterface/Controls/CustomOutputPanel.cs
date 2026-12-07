@@ -70,7 +70,7 @@ public sealed partial class CustomOutputPanel : Control
 
         _totalContentHeight += newEnt.Height - oldHeight;
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing)
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: defer automatic scrolling during selection
         {
             _scrollBar.MoveToEnd();
         }
@@ -157,7 +157,7 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing)
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: defer automatic scrolling during selection
         {
             _scrollBar.MoveToEnd();
         }
@@ -242,6 +242,11 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.ValueTarget -= _getScrollSpeed() * args.Delta.Y;
+
+        // Arcane-Start: respect explicit scrolling rather than snapping back at the end of selection.
+        if (_dragPosition != null)
+            _followAfterDrag = ScrollFollowing && _scrollBar.IsAtEnd;
+        // Arcane-End
     }
 
     protected override void Resized()
@@ -279,7 +284,7 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing)
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: defer automatic scrolling during selection
         {
             _scrollBar.MoveToEnd();
         }
