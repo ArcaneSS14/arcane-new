@@ -44,27 +44,14 @@ public sealed partial class CustomOutputPanel : Control
 
     public int EntryCount => _entries.Count;
 
-    public void UpdateLastMessage(FormattedMessage message)
+    // Arcane-Edit-Start: a repeat updates the existing last line without shortening its text.
+    public void UpdateLastRepeat(FormattedMessage message)
     {
-        // Arcane-Edit-Start: delegate to the tagsAllowed overload so callers can preserve markup tags and selection.
-        UpdateLastMessage(message, CustomRichTextEntry.DefaultTags);
-        // Arcane-Edit-End
-    }
-
-    // Arcane-Start
-    public void UpdateLastMessage(FormattedMessage message, Type[]? tagsAllowed)
-    {
-        if (_entries.Count == 0)
-        {
-            AddMessage(message, tagsAllowed);
-            return;
-        }
-
         var lastIndex = _entries.Count - 1;
         var oldEntry = _entries[lastIndex];
         var oldHeight = oldEntry.Height;
         oldEntry.RemoveControls();
-        var newEnt = new CustomRichTextEntry(message, this, _tagManager, _entManager, tagsAllowed);
+        var newEnt = new CustomRichTextEntry(message, this, _tagManager, _entManager, tagsAllowed: null);
         newEnt.Update(_tagManager, _getFont(), _getContentBox().Width, UIScale);
         _entries[lastIndex] = newEnt;
 
@@ -75,9 +62,9 @@ public sealed partial class CustomOutputPanel : Control
             _scrollBar.MoveToEnd();
         }
 
-        OnLastEntryUpdated(newEnt);
+        _visibleGlyphs.Clear();
     }
-    // Arcane-End
+    // Arcane-Edit-End
 
     public StyleBox? StyleBoxOverride
     {
@@ -107,23 +94,6 @@ public sealed partial class CustomOutputPanel : Control
         _totalContentHeight = 0;
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
         _scrollBar.Value = 0;
-    }
-
-    public void RemoveEntry(Index index)
-    {
-        var entry = _entries[index];
-        OnEntryRemoved(index.GetOffset(_entries.Count)); // Arcane
-        entry.RemoveControls();
-        _entries.RemoveAt(index.GetOffset(_entries.Count));
-
-        var font = _getFont();
-        _totalContentHeight -= entry.Height + font.GetLineSeparation(UIScale);
-        if (_entries.Count == 0)
-        {
-            Clear();
-        }
-
-        _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
     }
 
     public void AddText(string text)

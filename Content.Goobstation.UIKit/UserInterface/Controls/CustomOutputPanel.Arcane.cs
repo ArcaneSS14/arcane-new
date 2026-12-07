@@ -140,55 +140,6 @@ public sealed partial class CustomOutputPanel
         FinishSelectionDrag();
     }
 
-    private void OnEntryRemoved(int entryIndex)
-    {
-        _visibleGlyphs.Clear();
-        if (_shiftAnchor is { } anchor)
-        {
-            if (entryIndex < anchor.Entry)
-                _shiftAnchor = anchor with { Entry = anchor.Entry - 1 };
-            else if (entryIndex == anchor.Entry)
-                _shiftAnchor = null;
-        }
-
-        var (start, end) = OrderedSelection;
-        if (entryIndex < start.Entry)
-        {
-            _selectionAnchor = _selectionAnchor with { Entry = _selectionAnchor.Entry - 1 };
-            _selectionEnd = _selectionEnd with { Entry = _selectionEnd.Entry - 1 };
-        }
-        else if (entryIndex <= end.Entry)
-        {
-            ClearSelection();
-            ReleaseKeyboardFocus();
-        }
-    }
-
-    private void OnLastEntryUpdated(in CustomRichTextEntry entry)
-    {
-        _visibleGlyphs.Clear();
-        var lastIndex = _entries.Count - 1;
-        var selectionInLastEntry = _selectionAnchor != _selectionEnd &&
-            (_selectionAnchor.Entry == lastIndex || _selectionEnd.Entry == lastIndex);
-        if (!selectionInLastEntry && _shiftAnchor?.Entry != lastIndex)
-            return;
-
-        var newTextLength = entry.GetSelectableTextLength(_tagManager);
-        if (_shiftAnchor is { } anchor && anchor.Entry == lastIndex)
-            _shiftAnchor = anchor with { Offset = Math.Min(anchor.Offset, newTextLength) };
-
-        if (!selectionInLastEntry)
-            return;
-
-        if (_selectionAnchor.Entry == lastIndex)
-            _selectionAnchor = _selectionAnchor with { Offset = Math.Min(_selectionAnchor.Offset, newTextLength) };
-        if (_selectionEnd.Entry == lastIndex)
-            _selectionEnd = _selectionEnd with { Offset = Math.Min(_selectionEnd.Offset, newTextLength) };
-
-        if (_selectionAnchor == _selectionEnd && HasKeyboardFocus())
-            ReleaseKeyboardFocus();
-    }
-
     private void UpdateSelection(Vector2 position)
     {
         if (FindTextPosition(position) is { } end)

@@ -518,27 +518,14 @@ public struct CustomRichTextEntry
     {
         var text = new StringBuilder();
         foreach (var node in Message)
-            text.Append(GetSelectableNodeText(tagManager, node));
+        {
+            if (node.Name == null)
+                text.Append(node.Value.StringValue);
+            else if (tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var tag))
+                text.Append(node.Closing ? tag.TextAfter(node) : tag.TextBefore(node));
+        }
 
         return text.ToString();
-    }
-
-    internal readonly int GetSelectableTextLength(MarkupTagManager tagManager)
-    {
-        var length = 0;
-        foreach (var node in Message)
-            length += GetSelectableNodeText(tagManager, node)?.Length ?? 0;
-        return length;
-    }
-
-    private readonly string? GetSelectableNodeText(MarkupTagManager tagManager, MarkupNode node)
-    {
-        if (node.Name is null)
-            return node.Value.StringValue;
-        if (!tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var tag))
-            return null;
-
-        return node.Closing ? tag.TextAfter(node) : tag.TextBefore(node);
     }
 
     private sealed partial class SquareCommandLink : Label
