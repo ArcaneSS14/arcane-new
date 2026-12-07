@@ -437,22 +437,11 @@
     soundHit:
       path: "/Audio/Items/drill_hit.ogg"
 
+# Arcane-Start
 - type: entity
-  id: RCD
-  parent: [ BaseItem, BaseEngineeringContraband ]
-  name: RCD
-  description: The rapid construction device can be used to quickly place and remove various station structures and fixtures. Requires compressed matter to function.
+  abstract: true
+  id: BaseRcdCore
   components:
-  # <Trauma>
-  - type: DamageOtherOnHit
-    damage:
-      types:
-        Blunt: 5 # ow
-  - type: Tag
-    tags:
-    - DroneUsable
-    - RCD # specifically not using the component for that because RPD also uses it
-  # </Trauma>
   - type: RCD
     availablePrototypes:
     - WallSolid
@@ -476,6 +465,24 @@
     - Deconstruct
   - type: LimitedCharges
     maxCharges: 45 # Trauma - was 30
+# Arcane-End
+
+- type: entity
+  id: RCD
+  parent: [ BaseItem, BaseEngineeringContraband, BaseRcdCore ] # Arcane-Edit
+  name: RCD
+  description: The rapid construction device can be used to quickly place and remove various station structures and fixtures. Requires compressed matter to function.
+  components:
+  # <Trauma>
+  - type: DamageOtherOnHit
+    damage:
+      types:
+        Blunt: 5 # ow
+  - type: Tag
+    tags:
+    - DroneUsable
+    - RCD # specifically not using the component for that because RPD also uses it
+  # </Trauma>
   - type: Sprite
     sprite: Objects/Tools/rcd.rsi
     state: icon

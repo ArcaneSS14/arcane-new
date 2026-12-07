@@ -1,5 +1,9 @@
 using Content.Client.Popups;
 using Content.Client.UserInterface.Controls;
+// Arcane-Start
+using Content.Shared._Arcane.Mech;
+using Content.Shared.Mech.Components;
+// Arcane-End
 using Content.Shared.RCD;
 using Content.Shared.RCD.Components;
 using Content.Shared.RCD.Systems;
@@ -42,6 +46,8 @@ public sealed partial class RCDMenuBoundUserInterface : BoundUserInterface
 
     private SimpleRadialMenu? _menu;
 
+    private EntityUid? _mountedModule; // Arcane
+
     public RCDMenuBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
     }
@@ -50,7 +56,17 @@ public sealed partial class RCDMenuBoundUserInterface : BoundUserInterface
     {
         base.Open();
 
-        if (!EntMan.TryGetComponent<RCDComponent>(Owner, out var rcd))
+        // Arcane-Start
+        if (UiKey is MountedRcdUiKey.Blueprints)
+        {
+            if (!EntMan.TryGetComponent<MechComponent>(Owner, out var mech) ||
+                mech.CurrentSelectedEquipment is not { } module || !EntMan.HasComponent<MountedRcdComponent>(module))
+                return;
+            _mountedModule = module;
+        }
+        // Arcane-End
+
+        if (!EntMan.TryGetComponent<RCDComponent>(_mountedModule ?? Owner, out var rcd)) // Arcane-Edit
             return;
 
         _menu = this.CreateWindow<SimpleRadialMenu>();
@@ -125,7 +141,12 @@ public sealed partial class RCDMenuBoundUserInterface : BoundUserInterface
     {
         // A predicted message cannot be used here as the RCD UI is closed immediately
         // after this message is sent, which will stop the server from receiving it
-        SendMessage(new RCDSystemMessage(proto.ID));
+        // Arcane-Start
+        if (_mountedModule is { } module)
+            SendMessage(new MountedRcdBlueprintMessage(EntMan.GetNetEntity(module), proto.ID));
+        else
+        // Arcane-End
+            SendMessage(new RCDSystemMessage(proto.ID));
 
 
         if (_playerManager.LocalSession?.AttachedEntity == null)

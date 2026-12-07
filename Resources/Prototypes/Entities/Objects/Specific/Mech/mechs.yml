@@ -41,6 +41,10 @@
     interfaces:
       enum.MechUiKey.Key:
         type: MechBoundUserInterface
+      # Arcane-Start
+      enum.MountedRcdUiKey.Blueprints:
+        type: RCDMenuBoundUserInterface
+      # Arcane-End
   - type: MeleeWeapon
     hidden: true
     attackRate: 0.75
