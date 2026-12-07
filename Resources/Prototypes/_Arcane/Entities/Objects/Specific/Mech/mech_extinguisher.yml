@@ -1,0 +1,22 @@
+- type: entity
+  id: ArcaneMechEquipmentExtinguisher
+  parent: BaseMechEquipment
+  name: exosuit extinguisher
+  description: A refillable exosuit module that sprays water in eight directions.
+  components:
+  - type: Sprite
+    state: mecha_exting
+  - type: MechExtinguisher
+  - type: Solution
+    id: water
+    solution:
+      maxVol: 400
+      reagents:
+      - ReagentId: Water
+        Quantity: 400
+  - type: UseDelay
+    delay: 0.5
+  - type: UIFragment
+    ui: !type:MechExtinguisherUi
+  - type: Tag
+    tags: [ArcaneMechUtilityEquipment, IndustrialMech, CombatMech, SpecialMech]

@@ -45,6 +45,7 @@
   - MechThruster
   - MechEquipmentGrabber
   - ArcaneMechEquipmentRepairDroid
+  - ArcaneMechEquipmentExtinguisher
   - RipleyUpgradeKit
   - RipleyMKIIHarness
   position: -9,5
