@@ -34,6 +34,7 @@ public sealed partial class ModSuitSystem
         SubscribeLocalEvent<ModSuitComponent, MapInitEvent>(OnSuitMapInit);
         SubscribeLocalEvent<ModSuitComponent, ClothingGotEquippedEvent>(OnSuitEquipped);
         SubscribeLocalEvent<ModSuitComponent, ClothingGotUnequippedEvent>(OnSuitUnequipped);
+        SubscribeLocalEvent<ModSuitComponent, BeingUnequippedAttemptEvent>(OnSuitUnequipAttempt);
         SubscribeLocalEvent<ModSuitComponent, EntityTerminatingEvent>(OnSuitTerminating);
         SubscribeLocalEvent<InventoryComponent, InventoryTransferStartingEvent>(OnInventoryTransfer);
         SubscribeLocalEvent<ModPartComponent, ComponentInit>(OnPartInit);
@@ -207,6 +208,15 @@ public sealed partial class ModSuitSystem
         UpdateModuleWearer(suit, args.Wearer, equipped: true);
         RefreshWearerPower(suit);
         Dirty(suit);
+    }
+
+    private void OnSuitUnequipAttempt(Entity<ModSuitComponent> suit, ref BeingUnequippedAttemptEvent args)
+    {
+        if (suit.Comp.State == ModSuitState.Inactive)
+            return;
+
+        args.Reason = "sealable-clothing-sealed-toggle-fail";
+        args.Cancel();
     }
 
     private void OnSuitUnequipped(Entity<ModSuitComponent> suit, ref ClothingGotUnequippedEvent args)

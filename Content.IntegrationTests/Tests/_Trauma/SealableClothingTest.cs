@@ -3,13 +3,10 @@
 using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Body;
-using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Inventory;
-using Content.Trauma.Common.Clothing;
 using Content.Trauma.Common.Inventory;
-using Content.Trauma.Shared.Clothing;
-using Content.Trauma.Shared.Clothing.MultiToggleable;
-using Content.Trauma.Shared.Clothing.Sealable;
+using Content.Arcane.Shared.ModSuits.Components; // Arcane
+using Content.Arcane.Shared.ModSuits.Systems; // Arcane
 
 namespace Content.IntegrationTests.Tests._Trauma;
 
@@ -30,9 +27,7 @@ public sealed class SealableClothingTest : InteractionTest
     protected override string PlayerPrototype => Urist;
 
     [SidedDependency(Side.Server)] private InventorySystem _inventory = default!;
-    [SidedDependency(Side.Server)] private MultiToggleableClothingSystem _toggleable = default!;
-    [SidedDependency(Side.Server)] private SealableClothingSystem _sealable = default!;
-    [SidedDependency(Side.Server)] private ClothingSystem _clothing = default!;
+    [SidedDependency(Side.Server)] private ModSuitSystem _modsuits = default!; // Arcane-Edit: Trauma toggle-and-seal systems > modular controls
     [SidedDependency(Side.Server)] private BodySystem _body = default!;
 
     /// <summary>
@@ -41,86 +36,80 @@ public sealed class SealableClothingTest : InteractionTest
     [Test]
     public async Task ModsuitTest()
     {
+        // Arcane-Edit-Start: check the same equipment lifecycle on the modular suit.
         var coords = SEntMan.GetCoordinates(PlayerCoords);
         var mob = SPlayer;
         var harness = EntityUid.Invalid;
         var tank = EntityUid.Invalid;
+        var head = EntityUid.Invalid;
+        var helmet = EntityUid.Invalid;
 
         var modsuit = SEntMan.GetEntity(await SpawnTarget(Modsuit));
-        var toggleable = SComp<MultiToggleableClothingComponent>(modsuit);
-        var control = SComp<SealableClothingControlComponent>(modsuit);
+        var control = SComp<ModSuitComponent>(modsuit);
+        var suit = (modsuit, control);
+        var parts = control.PartEntities.ToArray();
+        Assert.That(parts, Has.Length.EqualTo(4));
 
         await Server.WaitPost(() =>
         {
-            // Equip everything and toggle modsuit pieces
-            Assert.That(_inventory.TryEquip(mob, modsuit, Back, silent: true), "Failed to equip modsuit.");
+            Assert.That(_inventory.TryEquip(mob, modsuit, Back, silent: true), Is.True);
 
             harness = SSpawn(TankHarness, coords);
-            Assert.That(_inventory.TryEquip(mob, harness, OuterClothing, silent: true), "Failed to equip tank harness.");
+            Assert.That(_inventory.TryEquip(mob, harness, OuterClothing, silent: true), Is.True);
 
             tank = SSpawn(OxygenTank, coords);
-            Assert.That(_inventory.TryEquip(mob, tank, SuitStorage, silent: true), "Failed to equip oxygen tank.");
+            Assert.That(_inventory.TryEquip(mob, tank, SuitStorage, silent: true), Is.True);
 
-            Assert.That(_toggleable.ToggleClothing(mob, mob, (modsuit, toggleable)), "Failed to toggle clothing after equipping modsuit");
-
-            // Test that toggle message actually works
-            foreach (var uid in toggleable.ClothingUids.Keys)
+            foreach (var (slot, uid) in parts)
             {
-                Assert.That(_clothing.IsEquipped(uid), $"Failed to equip {SToPrettyString(uid)}");
+                Assert.That(_modsuits.TryDeployPart(suit, slot, mob), Is.True, slot);
+                Assert.That(_inventory.TryGetSlotEntity(mob, slot, out var equipped) && equipped == uid, Is.True, slot);
             }
 
-            // Test overslotting over tank harness and preserving o2 tank in suit storage after toggling modsuit pieces
-            Assert.That(_inventory.TryGetSlotEntity(mob, OuterClothing, out var outerClothing), "Failed to locate outer clothing on mob");
-            STryComp<MultiAttachedClothingComponent>(outerClothing, out var attached);
-            Assert.That(attached, Is.Not.Null, "Outer clothing does not have MultiAttachedClothingComponent");
-            Assert.That(attached.ClothingContainer.Contains(harness), "Failed to overslot modsuit piece over outer clothing");
-            Assert.That(_inventory.TryGetSlotEntity(mob, SuitStorage, out var suitStorage) && suitStorage == tank, "Failed to preserve suit storage item after toggling modsuit piece");
-
-            // Run seal process normally and wait until it is done
-            Assert.That(_sealable.TryStartSealToggleProcess((modsuit, control), mob, mob), "Failed to start modsuit seal process");
+            var chestplate = control.PartEntities[OuterClothing.Id];
+            Assert.That(SComp<ModPartComponent>(chestplate).StoredClothing?.ContainedEntity, Is.EqualTo(harness));
+            Assert.That(_inventory.TryGetSlotEntity(mob, SuitStorage, out var suitStorage) && suitStorage == tank, Is.True);
+            Assert.That(_modsuits.TryToggleActivation(suit, mob), Is.True);
         });
 
-        await RunSeconds(3);
+        await RunSeconds(5.2f);
 
         await Server.WaitPost(() =>
         {
-            // Check if everything sealed correctly, also try unequipping parts and modsuit itself, should fail
-            Assert.That(control.IsCurrentlySealed, "Failed to seal modsuit");
-            Assert.That(_inventory.TryUnequip(mob, Back, silent: true), Is.False, "Managed to unequip sealed modsuit");
-            foreach (var (uid, slot) in toggleable.ClothingUids)
+            Assert.That(control.State, Is.EqualTo(ModSuitState.Active));
+            Assert.That(_inventory.TryUnequip(mob, Back, silent: true), Is.False);
+            foreach (var (slot, uid) in parts)
             {
-                var sealable = SComp<SealableClothingComponent>(uid);
-                Assert.That(sealable.IsSealed, $"Failed to seal modsuit part {SToPrettyString(uid)}");
-                Assert.That(_inventory.TryUnequip(mob, slot, silent: true), Is.False, $"Managed to unequip sealed modsuit part {SToPrettyString(uid)}");
+                Assert.That(SComp<ModPartComponent>(uid).Sealed, Is.True, slot);
+                Assert.That(_inventory.TryUnequip(mob, slot, silent: true), Is.False, slot);
+                Assert.That(_modsuits.TryRetractPart(suit, slot, mob), Is.False, slot);
             }
 
-            // Toggle clothing shouldn't work either
-            Assert.That(_toggleable.ToggleClothing(mob, mob, (modsuit, toggleable)), Is.False, "Managed to toggle sealed modsuit parts");
+            helmet = control.PartEntities[Head.Id];
+            var headOrgan = _body.GetOrgan(mob, HeadOrgan);
+            Assert.That(headOrgan, Is.Not.Null);
+            head = headOrgan.Value;
+            _body.RemoveOrgan(mob, head);
+        });
 
-            var clothingUids = toggleable.ClothingUids.Keys.ToList();
+        // A forced unequip returns the part after the inventory has finished clearing its slot.
+        await RunSeconds(0.2f);
 
-            Assert.That(_inventory.TryGetSlotEntity(mob, Head, out var helmet), "Failed to locate helmet on mob");
+        await Server.WaitPost(() =>
+        {
+            Assert.That(control.PartEntities, Has.Count.EqualTo(parts.Length));
+            Assert.That(control.State, Is.EqualTo(ModSuitState.Inactive));
+            var partsContainer = control.PartsContainer;
+            Assert.That(partsContainer!.Contains(helmet), Is.True);
+            Assert.That(_modsuits.TryToggleActivation(suit, mob), Is.False, "An incomplete suit must not seal.");
 
-            // Remove mob's head - seals should break
-            var head = _body.GetOrgan(mob, HeadOrgan);
-            Assert.That(head, Is.Not.Null, "Failed to find head on mob");
-            _body.RemoveOrgan(mob, head.Value);
-
-            Assert.That(toggleable.ClothingUids, Has.Count.EqualTo(clothingUids.Count), "Modsuit piece count changed, helmet was deleted after removing head?");
-            Assert.That(control.IsCurrentlySealed, Is.False, "Modsuit seals failed to break after body part was removed");
-
-            // Removing head should break seals but shouldn't prevent from sealing modsuit again
-            Assert.That(_sealable.EndSealProcess((modsuit, control), mob, true, true), "Failed to seal modsuit after removing body part");
-            Assert.That(toggleable.Container.Contains(helmet.Value), "Helmet is outside of modsuit container after removing head");
-
-            SDel(head.Value);
+            SDel(head);
             SDel(tank);
             SDel(harness);
             SDel(modsuit);
-            foreach (var uid in clothingUids)
-            {
-                Assert.That(SDeleted(uid) || SEntMan.IsQueuedForDeletion(uid), $"{SToPrettyString(uid)} didn't get deleted after modsuit deletion");
-            }
+            foreach (var (_, uid) in parts)
+                Assert.That(SDeleted(uid) || SEntMan.IsQueuedForDeletion(uid), Is.True, SToPrettyString(uid));
         });
+        // Arcane-Edit-End
     }
 }
