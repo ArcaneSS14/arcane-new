@@ -68,7 +68,12 @@
   components:
   - type: Action
     checkCanInteract: true
-    itemIconStyle: BigItem
+    itemIconStyle: NoItem
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    layers:
+    - state: shell-chestplate
+      map: [ "enum.ActionVisuals.Icon" ]
   - type: InstantAction
     event: !type:ModSuitDeployActionEvent
 
