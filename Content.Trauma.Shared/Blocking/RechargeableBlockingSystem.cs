@@ -27,6 +27,7 @@ public sealed partial class RechargeableBlockingSystem : EntitySystem
         SubscribeLocalEvent<RechargeableBlockingComponent, DamageChangedEvent>(OnDamageChanged);
         SubscribeLocalEvent<RechargeableBlockingComponent, ItemToggleActivateAttemptEvent>(AttemptToggle);
         SubscribeLocalEvent<RechargeableBlockingComponent, ChargeChangedEvent>(CheckCharge);
+        SubscribeLocalEvent<RechargeableBlockingComponent, BatteryStateChangedEvent>(CheckCharge); // Arcane
         SubscribeLocalEvent<RechargeableBlockingComponent, PowerCellChangedEvent>(CheckCharge);
         SubscribeLocalEvent<RechargeableBlockingComponent, EmpPulseEvent>(OnEmpPulse,
             after: [typeof(SharedBatterySystem)]); // need to override its value
@@ -96,8 +97,13 @@ public sealed partial class RechargeableBlockingSystem : EntitySystem
             return;
         }
 
-        if (MathF.Round(charge / battery.Comp.MaxCharge, 2) < ent.Comp.RechargePercentage)
+        // Arcane-Edit-Start: a full-charge requirement must not round a partial charge up to 100%.
+        var belowThreshold = ent.Comp.RechargePercentage == 1f
+            ? charge < battery.Comp.MaxCharge
+            : MathF.Round(charge / battery.Comp.MaxCharge, 2) < ent.Comp.RechargePercentage;
+        if (belowThreshold)
             return;
+        // Arcane-Edit-End
 
         SetDischarged(ent, user, false);
     }
