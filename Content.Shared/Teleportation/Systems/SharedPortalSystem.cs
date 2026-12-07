@@ -139,15 +139,10 @@ public abstract partial class SharedPortalSystem : EntitySystem
             // pick a target and teleport there
             var target = _random.Pick(link.LinkedEntities);
 
-            if (HasComp<PortalComponent>(target))
-            {
-                // if target is a portal, signal that they shouldn't be immediately teleported back
-                var timeout = EnsureComp<PortalTimeoutComponent>(subject);
-                timeout.EnteredPortal = ent;
-                Dirty(subject, timeout);
-            }
-
-            TeleportEntity(ent, subject, Transform(target).Coordinates, target);
+            // Arcane-Edit-Start: Create the anti-bounce timeout only when the traversal is accepted.
+            TeleportEntity(ent, subject, Transform(target).Coordinates, target,
+                preventBounce: HasComp<PortalComponent>(target));
+            // Arcane-Edit-End
             return;
         }
 
@@ -214,7 +209,10 @@ public abstract partial class SharedPortalSystem : EntitySystem
     /// <param name="subject"> The entity getting teleported. </param>
     /// <param name="target"> The location to teleport to. </param>
     /// <param name="targetEntity"> The portal on the other side of the teleport. </param>
-    private void TeleportEntity(Entity<PortalComponent> ent, EntityUid subject, EntityCoordinates target, EntityUid? targetEntity = null, bool playSound = true)
+    // Arcane-Edit-Start
+    private void TeleportEntity(Entity<PortalComponent> ent, EntityUid subject, EntityCoordinates target,
+        EntityUid? targetEntity = null, bool playSound = true, bool preventBounce = false)
+    // Arcane-Edit-End
     {
         var ourCoords = Transform(ent).Coordinates;
         var onSameMap = _transform.GetMapId(ourCoords) == _transform.GetMapId(target);
@@ -253,6 +251,15 @@ public abstract partial class SharedPortalSystem : EntitySystem
         var departureSound = ent.Comp.DepartureSound;
 
         LogTeleport(ent, subject, Transform(subject).Coordinates, target);
+
+        // Arcane-Start
+        if (preventBounce && !HasComp<PortalTimeoutComponent>(subject))
+        {
+            var timeout = EnsureComp<PortalTimeoutComponent>(subject);
+            timeout.EnteredPortal = ent;
+            Dirty(subject, timeout);
+        }
+        // Arcane-End
 
         _transform.SetCoordinates(subject, target);
         // <Trauma>

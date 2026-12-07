@@ -11,6 +11,7 @@
     - NutrimentPumpImplant
     - SmokeImplant
     - BinaryImplant
+    - BluespaceGroundingImplant # Arcane
   - type: PhysicalComposition
     materialComposition:
       Steel: 125
