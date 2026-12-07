@@ -50,18 +50,17 @@ public sealed partial class CustomOutputPanel : Control
 
     public int EntryCount => _entries.Count;
 
-    // Arcane-Edit-Start: a repeat updates the existing last line without shortening its text.
-    public void UpdateLastRepeat(FormattedMessage message)
+    // Arcane-Edit-Start: a repeat replaces only the counter suffix on the last line.
+    public void UpdateLastRepeat(FormattedMessage suffix)
     {
         var lastIndex = _entries.Count - 1;
-        var oldEntry = _entries[lastIndex];
-        var oldHeight = oldEntry.Height;
-        oldEntry.RemoveControls();
-        var newEnt = new CustomRichTextEntry(message, this, _tagManager, _entManager, tagsAllowed: null);
-        newEnt.Update(_tagManager, _getFont(), _getContentBox().Width, UIScale);
-        _entries[lastIndex] = newEnt;
+        var entry = _entries[lastIndex];
+        var oldHeight = entry.Height;
+        entry.SetRepeatSuffix(suffix, _tagManager);
+        entry.Update(_tagManager, _getFont(), _getContentBox().Width, UIScale);
+        _entries[lastIndex] = entry;
 
-        _totalContentHeight += newEnt.Height - oldHeight;
+        _totalContentHeight += entry.Height - oldHeight;
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
         if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: defer automatic scrolling during selection
         {
@@ -150,7 +149,7 @@ public sealed partial class CustomOutputPanel : Control
         base.Draw(handle);
         // Arcane-Start
         var entryIndex = -1;
-        var (start, end) = OrderedSelection;
+        var highlights = _selectionHighlights;
         // Arcane-End
 
         var style = _getStyleBox();
@@ -188,16 +187,9 @@ public sealed partial class CustomOutputPanel : Control
                 continue;
             }
 
-            // Arcane-Edit-Start: paint the selection with the rendered glyphs.
-            System.Range? selection = null;
-            if (start != end && entryIndex >= start.Entry && entryIndex <= end.Entry)
-            {
-                var from = entryIndex == start.Entry ? start.Offset : 0;
-                var to = entryIndex == end.Entry ? end.Offset : int.MaxValue;
-                selection = from..to;
-            }
+            // Arcane-Edit-Start: draw only the spans already prepared outside the rendering pass.
             entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale,
-                selection: selection);
+                selection: highlights?.GetValueOrDefault(entryIndex));
             // Arcane-Edit-End
 
             entryOffset += entry.Height + lineSeparation;

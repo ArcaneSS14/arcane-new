@@ -1,5 +1,6 @@
 // Arcane-Start
 using System.Text;
+using Robust.Client.UserInterface.RichText;
 using Robust.Shared.Input;
 
 namespace Content.Goobstation.UIKit.UserInterface.Controls;
@@ -13,6 +14,62 @@ public sealed partial class CustomOutputPanel
     private TextPosition? _shiftAnchor;
     private Vector2? _dragPosition;
     private bool _followAfterDrag;
+    private EntrySelectionCache? _selectionLayoutCache;
+    private Dictionary<int, IReadOnlyList<UIBox2>>? _selectionHighlights;
+
+    // Bounded by recent selection work, not the size of the chat history.
+    private sealed class EntrySelectionCache
+    {
+        private const int Capacity = 64;
+        private const int GeometryBudget = 16384;
+        private readonly Dictionary<int, LinkedListNode<CachedLayout>> _entries = new();
+        private readonly LinkedList<CachedLayout> _recency = new();
+        private int _geometrySize;
+
+        private readonly record struct CachedLayout(int Index, FormattedMessage Message, uint Revision, Font Font,
+            float Scale, CustomRichTextEntry.SelectionLayout Layout);
+
+        internal CustomRichTextEntry.SelectionLayout Get(int index, in CustomRichTextEntry entry,
+            MarkupTagManager tagManager, Font font, float scale)
+        {
+            if (_entries.TryGetValue(index, out var existing))
+            {
+                var cached = existing.Value;
+                if (ReferenceEquals(cached.Message, entry.Message) && cached.Revision == entry.SelectionLayoutRevision &&
+                    ReferenceEquals(cached.Font, font) && cached.Scale == scale)
+                {
+                    _recency.Remove(existing);
+                    _recency.AddLast(existing);
+                    return cached.Layout;
+                }
+
+                Remove(existing);
+            }
+
+            var layout = new CustomRichTextEntry.SelectionLayout(entry, tagManager, font, scale);
+            var size = layout.GeometrySize;
+            if (size > GeometryBudget)
+                return layout;
+
+            while (_entries.Count >= Capacity || _geometrySize + size > GeometryBudget)
+                Remove(_recency.First!);
+
+            _entries.Add(index, _recency.AddLast(new CachedLayout(index, entry.Message, entry.SelectionLayoutRevision,
+                font, scale, layout)));
+            _geometrySize += size;
+            return layout;
+        }
+
+        private void Remove(LinkedListNode<CachedLayout> node)
+        {
+            _entries.Remove(node.Value.Index);
+            _geometrySize -= node.Value.Layout.GeometrySize;
+            _recency.Remove(node);
+        }
+    }
+
+    private CustomRichTextEntry.SelectionLayout GetSelectionLayout(int index, in CustomRichTextEntry entry, Font font)
+        => (_selectionLayoutCache ??= new EntrySelectionCache()).Get(index, entry, _tagManager, font, UIScale);
 
     private readonly record struct TextPosition(int Entry, int Offset) : IComparable<TextPosition>
     {
@@ -57,6 +114,7 @@ public sealed partial class CustomOutputPanel
 
             _dragPosition = args.RelativePixelPosition;
             GrabKeyboardFocus();
+            RefreshSelectionHighlights();
             args.Handle();
         }
         else if (args.Function == EngineKeyFunctions.TextCopy && HasKeyboardFocus())
@@ -125,8 +183,10 @@ public sealed partial class CustomOutputPanel
     {
         _selectionAnchor = default;
         _selectionEnd = default;
+        _selectionHighlights = null;
         if (clearAnchor)
         {
+            _selectionLayoutCache = null;
             _shiftAnchor = null;
             _followAfterDrag = false;
         }
@@ -147,6 +207,47 @@ public sealed partial class CustomOutputPanel
     {
         if (_dragPosition is { } position && FindTextPosition(position) is { } end)
             _selectionEnd = end;
+
+        RefreshSelectionHighlights();
+    }
+
+    private void RefreshSelectionHighlights()
+    {
+        if (_selectionAnchor == _selectionEnd)
+        {
+            _selectionHighlights = null;
+            return;
+        }
+
+        var (start, end) = OrderedSelection;
+        var highlights = _selectionHighlights ??= new Dictionary<int, IReadOnlyList<UIBox2>>();
+        highlights.Clear();
+
+        var box = _getContentBox();
+        var font = _getFont();
+        var separation = font.GetLineSeparation(UIScale);
+        var entryOffset = -_scrollBar.Value;
+        var index = -1;
+        foreach (ref var entry in _entries)
+        {
+            index++;
+            if (index > end.Entry || entryOffset > box.Height)
+                break;
+
+            if (index >= start.Entry && entryOffset + entry.Height >= 0)
+            {
+                var from = index == start.Entry ? start.Offset : 0;
+                var to = index == end.Entry ? end.Offset : int.MaxValue;
+                if (from < to)
+                {
+                    var spans = GetSelectionLayout(index, entry, font).GetHighlights(from, to);
+                    if (spans.Count != 0)
+                        highlights.Add(index, spans);
+                }
+            }
+
+            entryOffset += entry.Height + separation;
+        }
     }
 
     private TextPosition? FindTextPosition(Vector2 position)
@@ -168,11 +269,15 @@ public sealed partial class CustomOutputPanel
             if (top > box.Bottom || top - position.Y > bestVerticalDistance)
                 break;
 
-            if (entryOffset + entry.Height >= 0 &&
-                entry.FindTextOffset(_tagManager, font, box, entryOffset, _scrollBar.PixelSize.X, UIScale, position,
-                    ref bestVerticalDistance, ref bestHorizontalDistance) is { } offset)
+            if (entryOffset + entry.Height >= 0)
             {
-                best = new TextPosition(index, offset);
+                var layout = GetSelectionLayout(index, entry, font);
+                var origin = entry.GetSelectionOrigin(box, entryOffset, _scrollBar.PixelSize.X, UIScale);
+                if (layout.FindOffset(origin, box, position, ref bestVerticalDistance,
+                    ref bestHorizontalDistance) is { } offset)
+                {
+                    best = new TextPosition(index, offset);
+                }
             }
 
             entryOffset += entry.Height + separation;

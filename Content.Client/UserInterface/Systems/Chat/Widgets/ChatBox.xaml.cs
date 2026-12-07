@@ -117,7 +117,7 @@ public partial class ChatBox : UIWidget
         if (_coalescence && msg.CanCoalesce && _lastLine == tup)
         {
             _lastLineRepeatCount++;
-            Contents.UpdateLastRepeat(FormatLine(msg.WrappedMessage, color, _lastLineRepeatCount));
+            Contents.UpdateLastRepeat(FormatRepeatCount(_lastLineRepeatCount));
         }
         else
         {
@@ -187,23 +187,25 @@ public partial class ChatBox : UIWidget
     }
     // Arcane-End
 
-    private FormattedMessage FormatLine(string message, Color color, int repeat = 0) // Arcane-Edit: public void AddLine > private FormattedMessage FormatLine
+    private FormattedMessage FormatLine(string message, Color color) // Arcane-Edit: public void AddLine > private FormattedMessage FormatLine
     {
         var formatted = new FormattedMessage(4); // WD EDIT // specifying size beforehand smells like a useless microoptimisation, but i'll give them the benefit of doubt
         formatted.PushColor(color);
         formatted.AddMarkupOrThrow(message);
         formatted.Pop();
-        if(repeat != 0) // WD EDIT START
-        {
-            int displayRepeat = repeat + 1;
-            int sizeIncrease = Math.Min(displayRepeat / 6, 5);
-            formatted.AddMarkupOrThrow(_loc.GetString("chat-system-repeated-message-counter",
-                                ("count", displayRepeat),
-                                ("size", 8+sizeIncrease)
-                                ));
-        } // WD EDIT END
         return formatted; // Arcane-Edit: Contents.AddMessage(formatted, tagsAllowed: null) > return formatted
     }
+
+    // Arcane-Start: format only the suffix; the message body is unchanged during coalescence.
+    private FormattedMessage FormatRepeatCount(int repeat)
+    {
+        var displayRepeat = repeat + 1;
+        var sizeIncrease = Math.Min(displayRepeat / 6, 5);
+        return FormattedMessage.FromMarkupOrThrow(_loc.GetString("chat-system-repeated-message-counter",
+            ("count", displayRepeat),
+            ("size", 8 + sizeIncrease)));
+    }
+    // Arcane-End
 
     public void Focus(ChatSelectChannel? channel = null)
     {
