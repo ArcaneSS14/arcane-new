@@ -8,6 +8,7 @@ using Content.Medical.Common.Targeting;
 using Content.Medical.Shared.Targeting;
 using Robust.Client.UserInterface.Controllers;
 using Robust.Client.Player;
+using Robust.Shared.Timing; // Arcane
 
 namespace Content.Medical.Client.UserInterface.Systems.Targeting;
 
@@ -19,6 +20,7 @@ public sealed partial class TargetingUIController : UIController, IOnStateEntere
 
     private TargetingComponent? _targetingComponent;
     private TargetingControl? TargetingControl;
+    private TargetBodyPart? _lastReplicatedTarget; // Arcane
 
     public override void Initialize()
     {
@@ -96,15 +98,30 @@ public sealed partial class TargetingUIController : UIController, IOnStateEntere
         UpdateVisibility();
     }
 
+    // Arcane-Start: native target updates can originate from the surgery chart, not just this HUD.
+    public override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+
+        var target = _targetingComponent?.Target;
+        if (target == _lastReplicatedTarget)
+            return;
+
+        _lastReplicatedTarget = target;
+        if (target is { } current)
+            TargetingControl?.SetBodyPartsVisible(current);
+    }
+    // Arcane-End
+
     public void CycleTarget(TargetBodyPart bodyPart)
     {
         if (_player.LocalEntity is not {} user
             || !_entMan.TryGetComponent<TargetingComponent>(user, out var comp)
             || comp.Target == bodyPart
-            || TargetingControl is not {} control)
+            || TargetingControl == null) // Arcane-Edit: The replicated target drives highlighting.
             return;
 
         _entNet.SendSystemNetworkMessage(new ChangeTargetMessage(bodyPart));
-        control.SetBodyPartsVisible(bodyPart);
+//        control.SetBodyPartsVisible(bodyPart); // Arcane-Edit
     }
 }
