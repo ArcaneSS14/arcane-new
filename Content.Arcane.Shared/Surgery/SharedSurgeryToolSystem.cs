@@ -96,7 +96,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
 
         var options = planned is { } selected
             ? new List<SurgeryToolOption> { selected }
-            : scanner ? new List<SurgeryToolOption>() : GetToolOptions(ent, part, user, tool, missing);
+            : scanner || HasChartOperation(ent, part, user) ? new List<SurgeryToolOption>() : GetToolOptions(ent, part, user, tool, missing);
 
         // Surgery tools may have their own use on a patient, so a click with nothing to do is left to them.
         if (options.Count == 0)
@@ -107,7 +107,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
                 args.Handled = true;
                 if (_timing.IsFirstTimePredicted)
                 {
-                    _popup.PopupClient(fits ? GetHint(ent, part, user) : Loc.GetString("surgery-tool-wrong-part", ("part", tool)),
+                    _popup.PopupClient(fits ? GetHint(ent, part, missing, user) : Loc.GetString("surgery-tool-wrong-part", ("part", tool)),
                         ent,
                         user);
                 }
@@ -116,7 +116,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
             }
 
             if (surgical && _timing.IsFirstTimePredicted)
-                _popup.PopupClient(GetHint(ent, part, user), ent, user);
+                _popup.PopupClient(GetHint(ent, part, missing, user), ent, user);
             return;
         }
 
@@ -369,8 +369,20 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         EntityUid part,
         (BodyPartType Type, BodyPartSymmetry Symmetry)? missing,
         EntityUid user,
-        EntityUid tool)
+        EntityUid? tool)
     {
+        if (TryComp(user, out ArcaneSurgeryPlanComponent? chart) &&
+            chart.Patient == body && chart.Part == part && chart.Surgery is { } selected)
+        {
+            if (!GetValidSurgeries(body, part, user).Contains(selected)
+                || _surgery.GetSingleton(selected) is not { } chartSurgery
+                || missing is { } chartSlot && !AttachesPart(chartSurgery, chartSlot.Type, chartSlot.Symmetry)
+                || GetNextStep(body, part, chartSurgery, user, tool, fromPlan: true, fromChart: true, selectedStep: chart.Step) is not { } chartNext)
+                return null;
+
+            return new SurgeryToolOption(chartNext.OwnerId, chartNext.Step, selected);
+        }
+
         if (!TryComp(user, out SurgeryPlanComponent? plan)
             || plan.Part != part
             || plan.Surgery is not { } planned
@@ -383,6 +395,10 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         return new SurgeryToolOption(next.OwnerId, next.Step, planned);
     }
 
+    private bool HasChartOperation(EntityUid body, EntityUid part, EntityUid user)
+        => TryComp(user, out ArcaneSurgeryPlanComponent? chart) &&
+            chart.Patient == body && chart.Part == part && chart.Surgery != null;
+
     // Checked against the owning surgery directly, since merged options may name any of the surgeries sharing the step.
     private bool IsToolOption(EntityUid body, EntityUid part, EntityUid user, EntityUid tool, SurgeryToolOption option)
     {
@@ -393,24 +409,24 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
             && next.Step == option.Step;
     }
 
-    private string GetHint(EntityUid body, EntityUid part, EntityUid user)
+    private string GetHint(EntityUid body, EntityUid part,
+        (BodyPartType Type, BodyPartSymmetry Symmetry)? missing, EntityUid user)
     {
-        if (TryComp(user, out SurgeryPlanComponent? plan)
-            && plan.Part == part
-            && plan.Surgery is { } planned
-            && _surgery.GetSingleton(planned) is { } surgery
-            && GetNextStep(body, part, surgery, user) is { } next)
+        // Use the same patient, slot and step as a tool click, without filtering by the wrong tool.
+        if (GetPlannedOption(body, part, missing, user, tool: null) is { } next
+            && _surgery.GetSingleton(next.Target ?? next.Surgery) is { } surgery
+            && _surgery.GetSingleton(next.Step) is { } step)
         {
-            if (GetToolName(next.StepEnt, part) is not { } tool)
+            if (GetToolName(step, part) is not { } tool)
             {
                 return Loc.GetString("surgery-tool-next-step-no-tool",
                     ("surgery", Name(surgery)),
-                    ("step", _roboticSurgery.GetStepName(next.StepEnt, part)));
+                    ("step", _roboticSurgery.GetStepName(step, part)));
             }
 
             return Loc.GetString("surgery-tool-next-step",
                 ("surgery", Name(surgery)),
-                ("step", _roboticSurgery.GetStepName(next.StepEnt, part)),
+                ("step", _roboticSurgery.GetStepName(step, part)),
                 ("tool", tool));
         }
 
@@ -435,7 +451,9 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         EntityUid surgery,
         EntityUid user,
         EntityUid? tool = null,
-        bool fromPlan = false)
+        bool fromPlan = false,
+        bool fromChart = false,
+        EntProtoId? selectedStep = null)
     {
         if (_surgery.GetNextStep(body, part, surgery, user) is not { } next
             || Prototype(next.Surgery)?.ID is not { } ownerId)
@@ -444,10 +462,14 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         // In any order a negative index marks the last incomplete step, and earlier ones may be open too.
         var steps = next.Surgery.Comp.Steps;
         var anyOrder = next.Step < 0;
+        if (anyOrder && fromChart && (selectedStep == null || next.Surgery.Owner != surgery))
+            return null;
+
         var (first, last) = anyOrder ? (0, -next.Step - 1) : (next.Step, next.Step);
         for (var i = first; i <= last; i++)
         {
-            if (anyOrder && _surgery.IsStepComplete(body, part, steps[i], next.Surgery)
+            if (anyOrder && selectedStep != null && steps[i] != selectedStep
+                || anyOrder && _surgery.IsStepComplete(body, part, steps[i], next.Surgery)
                 || _surgery.GetSingleton(steps[i]) is not { } stepEnt
                 || tool is { } held && !CanPerformWith(next.Surgery, stepEnt, part, held, fromPlan))
                 continue;

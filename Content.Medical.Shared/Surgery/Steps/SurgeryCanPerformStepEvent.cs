@@ -17,6 +17,7 @@ public record struct SurgeryCanPerformStepEvent(
 ) : IInventoryRelayEvent
 {
     public ComponentRegistry? Tools; // Arcane
+    public bool DoPopup; // Arcane
     public bool IsValid => Invalid == StepInvalidReason.None;
     public bool IsInvalid => !IsValid;
 }
