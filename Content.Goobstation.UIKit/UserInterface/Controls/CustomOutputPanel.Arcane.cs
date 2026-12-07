@@ -8,14 +8,11 @@ public sealed partial class CustomOutputPanel
 {
     [Dependency] private IClipboardManager _clipboard = default!;
 
-    private readonly List<TextGlyph> _visibleGlyphs = new();
     private TextPosition _selectionAnchor;
     private TextPosition _selectionEnd;
     private TextPosition? _shiftAnchor;
     private Vector2? _dragPosition;
     private bool _followAfterDrag;
-
-    internal readonly record struct TextGlyph(int Entry, int Offset, int Length, UIBox2 Bounds);
 
     private readonly record struct TextPosition(int Entry, int Offset) : IComparable<TextPosition>
     {
@@ -82,7 +79,7 @@ public sealed partial class CustomOutputPanel
         if (_dragPosition != null &&
             (args.Function == EngineKeyFunctions.UIClick || args.Function == EngineKeyFunctions.TextCursorSelect))
         {
-            UpdateSelection(args.RelativePixelPosition);
+            MoveSelection(args.RelativePixelPosition);
             FinishPointerSelection();
         }
     }
@@ -91,11 +88,8 @@ public sealed partial class CustomOutputPanel
     {
         base.MouseMove(args);
 
-        if (_dragPosition == null)
-            return;
-
-        _dragPosition = args.RelativePixelPosition;
-        UpdateSelection(args.RelativePixelPosition);
+        if (_dragPosition != null)
+            MoveSelection(args.RelativePixelPosition);
     }
 
     protected override void ControlFocusExited()
@@ -140,35 +134,48 @@ public sealed partial class CustomOutputPanel
         FinishSelectionDrag();
     }
 
-    private void UpdateSelection(Vector2 position)
+    private void MoveSelection(Vector2 position)
     {
-        if (FindTextPosition(position) is { } end)
+        if (_dragPosition == position)
+            return;
+
+        _dragPosition = position;
+        RefreshDraggedSelection();
+    }
+
+    private void RefreshDraggedSelection()
+    {
+        if (_dragPosition is { } position && FindTextPosition(position) is { } end)
             _selectionEnd = end;
     }
 
     private TextPosition? FindTextPosition(Vector2 position)
     {
-        if (_visibleGlyphs.Count == 0)
-            return null;
-
-        var y = Math.Clamp(position.Y, 0, PixelSize.Y);
+        var box = _getContentBox();
+        position.Y = Math.Clamp(position.Y, 0, PixelSize.Y);
+        var font = _getFont();
+        var separation = font.GetLineSeparation(UIScale);
+        var entryOffset = -_scrollBar.Value;
         var bestVerticalDistance = float.PositiveInfinity;
         var bestHorizontalDistance = float.PositiveInfinity;
-        var best = default(TextPosition);
+        TextPosition? best = null;
 
-        foreach (var glyph in _visibleGlyphs)
+        var index = -1;
+        foreach (ref var entry in _entries)
         {
-            var bounds = glyph.Bounds;
-            var verticalDistance = Math.Max(0, Math.Max(bounds.Top - y, y - bounds.Bottom));
-            var after = position.X >= (bounds.Left + bounds.Right) / 2;
-            var horizontalDistance = Math.Abs(position.X - (after ? bounds.Right : bounds.Left));
-            if (verticalDistance > bestVerticalDistance ||
-                (verticalDistance == bestVerticalDistance && horizontalDistance >= bestHorizontalDistance))
-                continue;
+            index++;
+            var top = box.Top + entryOffset;
+            if (top > box.Bottom || top - position.Y > bestVerticalDistance)
+                break;
 
-            bestVerticalDistance = verticalDistance;
-            bestHorizontalDistance = horizontalDistance;
-            best = new TextPosition(glyph.Entry, glyph.Offset + (after ? glyph.Length : 0));
+            if (entryOffset + entry.Height >= 0 &&
+                entry.FindTextOffset(_tagManager, font, box, entryOffset, _scrollBar.PixelSize.X, UIScale, position,
+                    ref bestVerticalDistance, ref bestHorizontalDistance) is { } offset)
+            {
+                best = new TextPosition(index, offset);
+            }
+
+            entryOffset += entry.Height + separation;
         }
 
         return best;

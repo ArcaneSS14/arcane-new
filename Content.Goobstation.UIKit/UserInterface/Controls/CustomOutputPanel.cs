@@ -39,7 +39,13 @@ public sealed partial class CustomOutputPanel : Control
             HorizontalAlignment = Control.HAlignment.Right
         };
         AddChild(_scrollBar);
-        _scrollBar.OnValueChanged += _ => _isAtBottom = _scrollBar.IsAtEnd;
+        // Arcane-Edit-Start
+        _scrollBar.OnValueChanged += _ =>
+        {
+            _isAtBottom = _scrollBar.IsAtEnd;
+            RefreshDraggedSelection();
+        };
+        // Arcane-Edit-End
     }
 
     public int EntryCount => _entries.Count;
@@ -62,7 +68,7 @@ public sealed partial class CustomOutputPanel : Control
             _scrollBar.MoveToEnd();
         }
 
-        _visibleGlyphs.Clear();
+        RefreshDraggedSelection();
     }
     // Arcane-Edit-End
 
@@ -82,7 +88,6 @@ public sealed partial class CustomOutputPanel : Control
         // Arcane-Start
         ClearSelection(clearAnchor: true);
         ReleaseKeyboardFocus();
-        _visibleGlyphs.Clear();
         // Arcane-End
         _firstLine = true;
         foreach (var entry in _entries)
@@ -131,6 +136,7 @@ public sealed partial class CustomOutputPanel : Control
         {
             _scrollBar.MoveToEnd();
         }
+        RefreshDraggedSelection(); // Arcane
     }
 
     public void ScrollToBottom()
@@ -143,7 +149,6 @@ public sealed partial class CustomOutputPanel : Control
     {
         base.Draw(handle);
         // Arcane-Start
-        _visibleGlyphs.Clear();
         var entryIndex = -1;
         var (start, end) = OrderedSelection;
         // Arcane-End
@@ -183,23 +188,20 @@ public sealed partial class CustomOutputPanel : Control
                 continue;
             }
 
-            // Arcane-Edit-Start: collect text positions and paint the selection with the rendered glyphs.
-            var selectedFrom = entryIndex == start.Entry ? start.Offset : 0;
-            var selectedTo = entryIndex == end.Entry ? end.Offset : int.MaxValue;
-            if (entryIndex < start.Entry || entryIndex > end.Entry)
-                selectedTo = 0;
-
+            // Arcane-Edit-Start: paint the selection with the rendered glyphs.
+            System.Range? selection = null;
+            if (start != end && entryIndex >= start.Entry && entryIndex <= end.Entry)
+            {
+                var from = entryIndex == start.Entry ? start.Offset : 0;
+                var to = entryIndex == end.Entry ? end.Offset : int.MaxValue;
+                selection = from..to;
+            }
             entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale,
-                entryIndex, _visibleGlyphs, selectedFrom, selectedTo);
+                selection: selection);
             // Arcane-Edit-End
 
             entryOffset += entry.Height + lineSeparation;
         }
-
-        // Arcane-Start: follow the pointer when the viewport scrolls during a drag.
-        if (_dragPosition is { } position)
-            UpdateSelection(position);
-        // Arcane-End
     }
 
     protected override void MouseWheel(GUIMouseWheelEventArgs args)
@@ -258,6 +260,7 @@ public sealed partial class CustomOutputPanel : Control
         {
             _scrollBar.MoveToEnd();
         }
+        RefreshDraggedSelection(); // Arcane
     }
 
     [System.Diagnostics.Contracts.Pure]
