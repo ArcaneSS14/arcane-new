@@ -53,6 +53,10 @@
   - GygaxRLeg
   - RipleyUpgradeKit
   - RipleyMKIIHarness
+  # Arcane-Start
+  - ArcanePaddyConversionKit
+  - ArcanePaddyClaw
+  # Arcane-End
 
 - type: latheRecipePack
   id: MechWeaponsSalvage

@@ -156,6 +156,8 @@
   recipeUnlocks:
   - WeaponMechCombatDisabler
   - WeaponMechCombatFlashbangLauncher
+  - ArcanePaddyConversionKit
+  - ArcanePaddyClaw
   position: -9,6
 
 - type: technology

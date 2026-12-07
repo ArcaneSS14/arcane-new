@@ -1,0 +1,18 @@
+- type: latheRecipe
+  id: ArcanePaddyConversionKit
+  result: ArcanePaddyConversionKit
+  categories: [MechEquipment]
+  completetime: 8
+  materials:
+    Steel: 3500
+    Plastic: 1000
+    Silver: 500
+
+- type: latheRecipe
+  id: ArcanePaddyClaw
+  result: ArcanePaddyClaw
+  categories: [MechEquipment]
+  completetime: 5
+  materials:
+    Steel: 1500
+    Plastic: 500

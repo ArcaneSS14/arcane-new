@@ -140,6 +140,10 @@
     fireCost: 10
   - type: Appearance
   - type: AmmoCounter
+  # Arcane-Start
+  - type: Tag
+    tags: [CombatMech, ArcanePaddyEquipment]
+  # Arcane-End
 
 - type: entity
   id: WeaponMechCombatTaser
