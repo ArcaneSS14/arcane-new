@@ -54,6 +54,15 @@ public sealed partial class MedigunSystem : EntitySystem
     [SubscribeLocalEvent]
     private void UpdateBeams(Entity<MediGunComponent> ent, ref ComplexJointUpdateEvent args)
     {
+        // Arcane-Start
+        if (HasComp<MountedMediGunComponent>(ent))
+        {
+            UpdateMountedBeam(ent, ref args);
+            return;
+        }
+
+        // Arcane-End
+
         // Arcane-Edit-Start: beam checks run faster than healing ticks.
         var comp = ent.Comp;
         if (!comp.IsActive)
@@ -96,8 +105,9 @@ public sealed partial class MedigunSystem : EntitySystem
 
         var comp = ent.Comp;
 
+        var mounted = HasComp<MountedMediGunComponent>(ent); // Arcane
         var batteryToWithdraw = comp.UberActivated ? comp.UberBatteryWithdraw: comp.BatteryWithdraw;
-        if (_batteryQuery.TryComp(ent.Owner, out var batteryComp)
+        if (!mounted && _batteryQuery.TryComp(ent.Owner, out var batteryComp) // Arcane-Edit: mounted beam pays through its mech
             && !_battery.TryUseCharge((ent.Owner, batteryComp), batteryToWithdraw))
         {
             _battery.SetCharge((ent, batteryComp), 0); // Trigger recharging & cooldown
@@ -110,7 +120,7 @@ public sealed partial class MedigunSystem : EntitySystem
 
         var healing = comp.UberActivated ? comp.UberHealing : comp.Healing;
         healing *= ent.Comp.Frequency;
-        var originalDamage = _damage.GetTotalDamage((healed, damageable));
+        var originalDamage = mounted ? default : _damage.GetTotalDamage((healed, damageable)); // Arcane-Edit: mounted beam has no Uber meter
 
         _damage.ChangeDamage(
             (healed, damageable),
@@ -125,6 +135,11 @@ public sealed partial class MedigunSystem : EntitySystem
             canMiss: false);
 
         _bloodstreamSystem.TryModifyBloodLevel(healed, comp.BleedingAmountModifier);
+
+        // Arcane-Start
+        if (mounted)
+            return true;
+        // Arcane-End
 
         var afterDamage = _damage.GetTotalDamage((healed, damageable));
         var healedAmount = originalDamage - afterDamage;
@@ -141,6 +156,15 @@ public sealed partial class MedigunSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnToggled(Entity<MediGunComponent> ent, ref ItemToggledEvent args)
     {
+        // Arcane-Start
+        if (HasComp<MountedMediGunComponent>(ent))
+        {
+            if (!args.Activated)
+                StopMountedBeam(ent);
+            return;
+        }
+
+        // Arcane-End
         if (ent.Comp.ParentEntity != null)
             UpdateAlert(ent.Comp.ParentEntity.Value, ent);
 
@@ -155,41 +179,41 @@ public sealed partial class MedigunSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnActivate(Entity<MediGunComponent> ent, ref AfterInteractEvent args)
     {
+        // Arcane-Edit-Start: share connection setup with the selected mounted beam
+        if (!HasComp<MountedMediGunComponent>(ent) && args.Target is { } target &&
+            TryConnect(ent, args.User, target))
+            args.Handled = true;
+    }
+
+    private bool TryConnect(Entity<MediGunComponent> ent, EntityUid user, EntityUid target,
+        bool mounted = false, EntityUid? toggleUser = null)
+    {
         var (uid, comp) = ent;
+        if (target == user || _useDelay.IsDelayed(uid) || comp.HealedEntities.Count >= comp.MaxLinksAmount ||
+            !_whitelist.IsWhitelistPass(comp.HealAbleWhitelist, target) || comp.HealedEntities.Contains(target))
+            return false;
 
-        if (args.Target == null
-            || args.Target.Value == args.User)
-            return;
-
-        if (_useDelay.IsDelayed(uid))
-            return;
-
-        if (comp.HealedEntities.Count >= comp.MaxLinksAmount)
-            return;
-
-        var target = args.Target.Value;
-
-        if (!_whitelist.IsWhitelistPass(comp.HealAbleWhitelist, target) ||
-            comp.HealedEntities.Contains(target))
-            return;
-
-        if (HasComp<MediGunHealedComponent>(target))
+        if (TryComp<MediGunHealedComponent>(target, out var existing))
         {
+            if (mounted || HasComp<MountedMediGunComponent>(existing.Source))
+                return false;
+
             // boom
-            _explosion.QueueExplosion(uid, "Default", 20, 3, 3.4f, 1f, 0, false, args.User);
+            _explosion.QueueExplosion(uid, "Default", 20, 3, 3.4f, 1f, 0, false, user);
             QueueDel(uid);
-            return;
+            return false;
         }
 
-        if (!_toggle.TryActivate(uid, args.User))
-            return;
+        if (!_toggle.TryActivate(uid, toggleUser ?? user, predicted: !mounted, showPopup: !mounted))
+            return false;
+        // Arcane-Edit-End
 
         _audio.PlayPvs(comp.SoundOnTarget, uid);
 
         // Medigun component
         comp.HealedEntities.Add(target);
         comp.IsActive = true;
-        comp.ParentEntity = args.User;
+        comp.ParentEntity = user; // Arcane-Edit: use the calling entity, including a mounted beam's mech
         comp.NextTick = _timing.CurTime + TimeSpan.FromSeconds(comp.Frequency);
         Dirty(uid, comp);
 
@@ -200,6 +224,7 @@ public sealed partial class MedigunSystem : EntitySystem
         {
             Color = color,
             CollisionIgnoreParent = true,
+            ShouldCollide = !mounted, // Arcane: line of sight for a mount is traced from the mech.
         };
         _joint.CreateJoint(target, ent, visuals);
 
@@ -209,9 +234,10 @@ public sealed partial class MedigunSystem : EntitySystem
         mediGunned.LineColor = comp.UberActivated ? comp.UberLineColor : comp.DefaultLineColor;
         Dirty(target, mediGunned);
 
-        UpdateAlert(target, ent);
+        if (!mounted) // Arcane
+            UpdateAlert(target, ent); // Arcane-Edit: keep the handheld Uber meter only
         _useDelay.TryResetDelay(uid);
-        args.Handled = true;
+        return true; // Arcane-Edit: report successful connection to both callers
     }
 
     private void UpdateAlert(EntityUid target, Entity<MediGunComponent> medigun)
@@ -243,6 +269,14 @@ public sealed partial class MedigunSystem : EntitySystem
         if (args.Transform.ParentUid == ent.Comp.ParentEntity)
             return;
 
+        // Arcane-Start
+        if (HasComp<MountedMediGunComponent>(ent))
+        {
+            StopMountedBeam(ent);
+            return;
+        }
+
+        // Arcane-End
         if (args.OldParent != null)
             UpdateAlert(args.OldParent.Value, ent);
 
@@ -259,6 +293,11 @@ public sealed partial class MedigunSystem : EntitySystem
     /// </summary>
     private void EnableUber(Entity<MediGunComponent> ent)
     {
+        // Arcane-Start
+        if (HasComp<MountedMediGunComponent>(ent))
+            return;
+
+        // Arcane-End
         var comp = ent.Comp;
 
         _audio.PlayPvs(comp.SoundOnTarget, ent);

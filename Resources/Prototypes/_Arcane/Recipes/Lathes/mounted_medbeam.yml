@@ -1,0 +1,11 @@
+- type: latheRecipe
+  id: ArcaneMountedMedicalBeam
+  result: ArcaneMountedMedicalBeam
+  categories: [MechEquipment]
+  completetime: 10
+  materials:
+    Steel: 2500
+    Glass: 1500
+    Plasma: 600
+    Gold: 1000
+    Diamond: 100
