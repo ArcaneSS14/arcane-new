@@ -73,6 +73,21 @@ public sealed partial class MedigunSystem
     }
 
     [SubscribeLocalEvent]
+    private void OnMountedPilotRemoved(Entity<MountedMediGunHostComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (!TryComp<MechComponent>(ent, out var mech) || args.Container != mech.PilotSlot)
+            return;
+
+        // Selection can change before the next beam update. Disconnect every beam linked to this chassis.
+        foreach (var item in mech.EquipmentContainer.ContainedEntities)
+        {
+            if (HasComp<MountedMediGunComponent>(item) && TryComp<MediGunComponent>(item, out var gun) &&
+                gun.ParentEntity == ent.Owner)
+                StopMountedBeam((item, gun));
+        }
+    }
+
+    [SubscribeLocalEvent]
     private void OnMountedRemoved(Entity<MountedMediGunComponent> ent, ref MechEquipmentRemovedEvent args)
     {
         if (TryComp<MediGunComponent>(ent, out var gun))

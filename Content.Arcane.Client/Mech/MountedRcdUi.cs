@@ -1,10 +1,9 @@
-// Arcane-Start
 using Content.Client.UserInterface.Fragments;
 using Content.Shared._Arcane.Mech;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
-namespace Content.Client.Mech.Ui.Equipment;
+namespace Content.Arcane.Client.Mech;
 
 public sealed partial class MountedRcdUi : UIFragment
 {
@@ -22,9 +21,16 @@ public sealed partial class MountedRcdUi : UIFragment
             return;
 
         var module = IoCManager.Resolve<IEntityManager>().GetNetEntity(owner);
-        _fragment = new BoxContainer { SeparationOverride = 6 };
-        var blueprint = new Button { Text = Loc.GetString("arcane-mech-rcd-blueprints") };
-        var rotate = new Button { Text = Loc.GetString("arcane-mech-rcd-rotate") };
+        var blueprint = new Button();
+        var rotate = new Button();
+        void RefreshText()
+        {
+            blueprint.Text = Loc.GetString("arcane-mech-rcd-blueprints");
+            rotate.Text = Loc.GetString("arcane-mech-rcd-rotate");
+        }
+
+        _fragment = new LocalizedMechPanel(RefreshText) { SeparationOverride = 6 };
+        RefreshText();
         _fragment.AddChild(blueprint);
         _fragment.AddChild(rotate);
         blueprint.OnPressed += _ => userInterface.SendMessage(
@@ -32,4 +38,3 @@ public sealed partial class MountedRcdUi : UIFragment
         rotate.OnPressed += _ => userInterface.SendMessage(new MountedRcdControlMessage(module, MountedRcdControl.Rotate));
     }
 }
-// Arcane-End
