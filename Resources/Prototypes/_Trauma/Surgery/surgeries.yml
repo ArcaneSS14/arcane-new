@@ -137,3 +137,4 @@
   components:
   - type: SurgeryPartRemovedCondition
     category: Wings
+    part: Wings # Arcane

@@ -113,6 +113,7 @@
   id: SurgeryStepWeldShell
   name: Weld the shell seams
   components:
+  - type: SurgeryToolValidation
   - type: SurgeryStep
     tool:
     - type: SurgeryWelder

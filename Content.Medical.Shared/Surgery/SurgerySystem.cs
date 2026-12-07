@@ -117,7 +117,7 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnMapInit(Entity<SurgeryTargetComponent> ent, ref MapInitEvent args)
     {
-        var data = new InterfaceData("SurgeryBui");
+        var data = new InterfaceData("ArcaneSurgeryBui"); // Arcane-Edit: SurgeryBui > ArcaneSurgeryBui
         _ui.SetUi(ent.Owner, SurgeryUIKey.Key, data);
     }
 
@@ -138,7 +138,7 @@ public sealed partial class SurgerySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnTargetDoAfter(Entity<SurgeryTargetComponent> ent, ref SurgeryDoAfterEvent args)
     {
-        if (args.Cancelled)
+        if (args.Cancelled || args.RequireAttachedPart && args.Target is { } attached && _body.GetBody(attached) != ent.Owner) // Arcane-Edit: a detached or transferred part interrupts the step
         {
             var failEv = new SurgeryStepFailedEvent(args.User, ent, args.Surgery, args.Step);
             RaiseLocalEvent(args.User, ref failEv);

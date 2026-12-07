@@ -102,19 +102,31 @@ public abstract partial class SharedChameleonClothingSystem : EntitySystem
             _metaData.SetEntityDescription(uid, proto.Description, meta);
         }
 
+        var visualsChanged = false; // Arcane
         // item sprite logic
         if (TryComp(uid, out ItemComponent? item) &&
             proto.TryComp(out ItemComponent? otherItem, Factory))
         {
-            _itemSystem.CopyVisuals(uid, otherItem, item);
+            // Arcane-Edit-Start: defer VisualsChanged until both item and clothing visuals match the new sprite RSI.
+            _itemSystem.CopyVisuals(uid, otherItem, item, updateVisuals: false);
+            visualsChanged = true;
+            // Arcane-Edit-End
         }
 
         // clothing sprite logic
         if (TryComp(uid, out ClothingComponent? clothing) &&
             proto.TryComp(out ClothingComponent? otherClothing, Factory))
         {
-            _clothingSystem.CopyVisuals(uid, otherClothing, clothing);
+            // Arcane-Edit-Start
+            _clothingSystem.CopyVisuals(uid, otherClothing, clothing, updateVisuals: false);
+            visualsChanged = true;
+            // Arcane-Edit-End
         }
+
+        // Arcane-Start
+        if (visualsChanged)
+            _itemSystem.VisualsChanged(uid);
+        // Arcane-End
 
         // appearance data logic
         if (TryComp(uid, out AppearanceComponent? appearance) &&
