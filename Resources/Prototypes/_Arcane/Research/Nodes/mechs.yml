@@ -44,6 +44,7 @@
   - MechAirTank
   - MechThruster
   - MechEquipmentGrabber
+  - ArcaneMechEquipmentRepairDroid
   - RipleyUpgradeKit
   - RipleyMKIIHarness
   position: -9,5

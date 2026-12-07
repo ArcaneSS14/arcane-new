@@ -1,0 +1,31 @@
+- type: entity
+  id: ArcaneMechEquipmentRepairDroid
+  parent: BaseMechEquipment
+  name: exosuit repair droid
+  description: An exosuit module that slowly repairs the hull using power from the installed battery.
+  components:
+  - type: Sprite
+    state: repair_droid
+  - type: MechRepairDroid
+  - type: Tag
+    tags: [ArcaneMechUtilityEquipment, IndustrialMech, CombatMech, SpecialMech]
+
+- type: entity
+  id: ActionMechRepairDroid
+  parent: BaseMechAction
+  name: Toggle repair droid
+  description: Start or stop repairing the exosuit hull.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Action
+    useDelay: 1
+  - type: Sprite
+    sprite: Objects/Specific/Mech/mecha_equipment.rsi
+    layers:
+    - state: repair_droid
+      map: ["enum.ActionVisuals.Icon"]
+    - state: repair_droid_a
+      map: ["enum.ActionVisuals.IconToggled"]
+      visible: false
+  - type: InstantAction
+    event: !type:ToggleMechRepairDroidEvent
