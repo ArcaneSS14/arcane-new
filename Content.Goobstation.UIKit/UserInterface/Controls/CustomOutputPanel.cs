@@ -75,7 +75,7 @@ public sealed partial class CustomOutputPanel : Control
             _scrollBar.MoveToEnd();
         }
 
-        OnLastEntryUpdated(newEnt.GetSelectableText(_tagManager).Length);
+        OnLastEntryUpdated(newEnt);
     }
     // Arcane-End
 

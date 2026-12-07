@@ -164,14 +164,20 @@ public sealed partial class CustomOutputPanel
         }
     }
 
-    private void OnLastEntryUpdated(int newTextLength)
+    private void OnLastEntryUpdated(in CustomRichTextEntry entry)
     {
         _visibleGlyphs.Clear();
         var lastIndex = _entries.Count - 1;
+        var selectionInLastEntry = _selectionAnchor != _selectionEnd &&
+            (_selectionAnchor.Entry == lastIndex || _selectionEnd.Entry == lastIndex);
+        if (!selectionInLastEntry && _shiftAnchor?.Entry != lastIndex)
+            return;
+
+        var newTextLength = entry.GetSelectableTextLength(_tagManager);
         if (_shiftAnchor is { } anchor && anchor.Entry == lastIndex)
             _shiftAnchor = anchor with { Offset = Math.Min(anchor.Offset, newTextLength) };
 
-        if (_selectionAnchor == _selectionEnd)
+        if (!selectionInLastEntry)
             return;
 
         if (_selectionAnchor.Entry == lastIndex)

@@ -3,9 +3,12 @@
 using System.Linq;
 using System.Text;
 using Content.Goobstation.UIKit.UserInterface.RichText;
-using Robust.Client.Console; // Arcane
 using Robust.Client.UserInterface.RichText;
 using Robust.Shared.Collections;
+// Arcane-Start
+using Robust.Client.Console;
+using Robust.Shared.Input;
+// Arcane-End
 
 namespace Content.Goobstation.UIKit.UserInterface.Controls;
 
@@ -96,23 +99,33 @@ public struct CustomRichTextEntry
             if (node.Name == ExamineBorderTag.TagName)
                 IsInBox = true;
 
-            if (!tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var handler) || !handler.TryCreateControl(node, out var control))
+            // Arcane-Edit-Start: create marked command links directly, without a nested label.
+            if (!tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var handler))
                 continue;
 
-            // Markup tag handler instances are shared across controls. We need to ensure that the handler doesn't
-            // store state information and return the same control for each rich text entry.
-            DebugTools.Assert(handler.TryCreateControl(node, out var other) && other != control);
-
-            // Arcane-Start
-            if (control is Label label && node.Name == "cmdlink" &&
+            Control control;
+            if (handler is CommandLinkTag &&
                 node.Attributes.TryGetValue("square", out var squareParam) &&
                 (!squareParam.TryGetLong(out var squareValue) || squareValue != 0) &&
+                node.Value.TryGetString(out var label) &&
                 node.Attributes.TryGetValue("command", out var commandParam) &&
                 commandParam.TryGetString(out var command))
-                control = new SquareCommandLink(label, command);
+            {
+                var tooltip = node.Attributes.TryGetValue("title", out var title) ? title.StringValue : null;
+                control = new SquareCommandLink(label, command, tooltip);
+            }
+            else
+            {
+                if (!handler.TryCreateControl(node, out var tagControl))
+                    continue;
 
-            control.ReservesSpace = true;
-            // Arcane-End
+                // Handlers are shared and must return a new control for each entry.
+                DebugTools.Assert(handler.TryCreateControl(node, out var other) && other != tagControl);
+                control = tagControl;
+            }
+            // Arcane-Edit-End
+
+            control.ReservesSpace = true; // Arcane
             parent.Children.Add(control);
 
             tagControls ??= new Dictionary<int, Control>();
@@ -354,6 +367,8 @@ public struct CustomRichTextEntry
         var ascent = defaultFont.GetAscent(uiScale);
         var defaultLineHeight = GetLineHeight(defaultFont, uiScale, lineHeightScale);
         var baseLine = drawBox.TopLeft + new Vector2(margin - sPixelWidth, ascent + verticalOffset);
+        var selectionTop = baseLine.Y - ascent;
+        var selectionLineHeight = defaultLineHeight + _firstLineExtraHeight;
         // Arcane-Edit-End
         var baseLineBase = baseLine;
 
@@ -380,25 +395,25 @@ public struct CustomRichTextEntry
                     if (lineBreakIndex == 0)
                         lineHeight += _firstLineExtraHeight;
                     baseLine = new Vector2(drawBox.Left + margin - sPixelWidth, baseLine.Y + lineHeight);
+                    selectionTop = baseLine.Y - ascent;
+                    selectionLineHeight = defaultLineHeight;
                     // Arcane-Edit-End
                     lineBreakIndex += 1;
                 }
 
                 // Arcane-Start
-                var top = baseLine.Y - ascent;
-                var selectionLineHeight = defaultLineHeight + (lineBreakIndex == 0 ? _firstLineExtraHeight : 0);
                 if (globalBreakCounter >= selectedFrom && globalBreakCounter < selectedTo &&
                     rune.Value != '\n' && font.TryGetCharMetrics(rune, uiScale, out var metrics))
                 {
-                    screenHandle.DrawRect(UIBox2.FromDimensions(baseLine.X, top, metrics.Advance, selectionLineHeight), SelectionColor);
+                    screenHandle.DrawRect(UIBox2.FromDimensions(baseLine.X, selectionTop, metrics.Advance, selectionLineHeight), SelectionColor);
                 }
                 // Arcane-End
                 var advance = font.DrawChar(handle, rune, baseLine, uiScale, color);
                 // Arcane-Start
                 if (visibleGlyphs != null && advance > 0 && rune.Value != '\n' &&
-                    top < drawBox.Bottom && top + selectionLineHeight > drawBox.Top)
+                    selectionTop < drawBox.Bottom && selectionTop + selectionLineHeight > drawBox.Top)
                 {
-                    var bounds = UIBox2.FromDimensions(baseLine.X, top, advance, selectionLineHeight);
+                    var bounds = UIBox2.FromDimensions(baseLine.X, selectionTop, advance, selectionLineHeight);
                     visibleGlyphs.Add(new(entryIndex, globalBreakCounter, rune.Utf16SequenceLength, bounds));
                 }
                 // Arcane-End
@@ -456,7 +471,7 @@ public struct CustomRichTextEntry
         var boxPadding = (BoxPadding * uiScale);
 
         var topLeft = new Vector2(drawBox.Left + (margin - boxPadding) - sPixelWidth, baseLineBase.Y - boxPadding);
-        var bottomRight = new Vector2(drawBox.Right - (margin - boxPadding) - sPixelWidth, baseLine.Y - GetLineHeight(defaultFont, uiScale, lineHeightScale) + boxPadding);
+        var bottomRight = new Vector2(drawBox.Right - (margin - boxPadding) - sPixelWidth, baseLine.Y - defaultLineHeight + boxPadding); // Arcane-Edit: reuse line height
         if (topLeft.X > bottomRight.X)
             topLeft.X = bottomRight.X;
         if (topLeft.Y > bottomRight.Y)
@@ -503,38 +518,72 @@ public struct CustomRichTextEntry
     {
         var text = new StringBuilder();
         foreach (var node in Message)
-        {
-            if (node.Name == null)
-                text.Append(node.Value.StringValue);
-            else if (tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var tag))
-                text.Append(node.Closing ? tag.TextAfter(node) : tag.TextBefore(node));
-        }
+            text.Append(GetSelectableNodeText(tagManager, node));
 
         return text.ToString();
     }
 
-    private sealed partial class SquareCommandLink : BaseButton
+    internal readonly int GetSelectableTextLength(MarkupTagManager tagManager)
     {
-        private readonly Label _label;
+        var length = 0;
+        foreach (var node in Message)
+            length += GetSelectableNodeText(tagManager, node)?.Length ?? 0;
+        return length;
+    }
 
-        public SquareCommandLink(Label label, string command)
+    private readonly string? GetSelectableNodeText(MarkupTagManager tagManager, MarkupNode node)
+    {
+        if (node.Name is null)
+            return node.Value.StringValue;
+        if (!tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var tag))
+            return null;
+
+        return node.Closing ? tag.TextAfter(node) : tag.TextBefore(node);
+    }
+
+    private sealed partial class SquareCommandLink : Label
+    {
+        private readonly string _command;
+        private bool _pressed;
+
+        public SquareCommandLink(string text, string command, string? tooltip)
         {
-            _label = label;
-            _label.VerticalAlignment = VAlignment.Stretch;
-            _label.Align = Label.AlignMode.Center;
-            _label.VAlign = Label.VAlignMode.Center;
-            _label.MouseFilter = MouseFilterMode.Ignore;
-            Mode = ActionMode.Release;
-            MuteSounds = true;
-            DefaultCursorShape = _label.DefaultCursorShape;
-            ToolTip = _label.ToolTip;
+            _command = command;
+            Text = text;
+            VerticalAlignment = VAlignment.Stretch;
+            Align = AlignMode.Center;
+            VAlign = VAlignMode.Center;
+            MouseFilter = MouseFilterMode.Stop;
+            FontColorOverride = Color.LightBlue;
+            DefaultCursorShape = CursorShape.Hand;
+            ToolTip = tooltip;
             RectClipContent = true;
-            OnMouseEntered += _ => _label.FontColorOverride = Color.Blue;
-            OnMouseExited += _ => _label.FontColorOverride = Color.LightBlue;
+            OnMouseEntered += _ => FontColorOverride = Color.Blue;
+            OnMouseExited += _ => FontColorOverride = Color.LightBlue;
+        }
 
-            var console = IoCManager.Resolve<IClientConsoleHost>();
-            OnPressed += _ => console.ExecuteCommand(command);
-            AddChild(_label);
+        protected override void KeyBindDown(GUIBoundKeyEventArgs args)
+        {
+            base.KeyBindDown(args);
+            if (args.Function == EngineKeyFunctions.UIClick)
+                _pressed = HasPoint(args.RelativePixelPosition / UIScale);
+        }
+
+        protected override void KeyBindUp(GUIBoundKeyEventArgs args)
+        {
+            base.KeyBindUp(args);
+            if (args.Function != EngineKeyFunctions.UIClick || !_pressed)
+                return;
+
+            _pressed = false;
+            if (HasPoint(args.RelativePixelPosition / UIScale))
+                IoCManager.Resolve<IClientConsoleHost>().ExecuteCommand(_command);
+        }
+
+        protected override void ControlFocusExited()
+        {
+            base.ControlFocusExited();
+            _pressed = false;
         }
 
         protected override bool HasPoint(Vector2 point)
@@ -542,8 +591,8 @@ public struct CustomRichTextEntry
 
         protected override Vector2 MeasureOverride(Vector2 availableSize)
         {
-            _label.Measure(availableSize);
-            return new Vector2(Math.Max(_label.DesiredSize.X, _label.DesiredSize.Y));
+            var size = base.MeasureOverride(availableSize);
+            return new Vector2(Math.Max(size.X, size.Y));
         }
     }
     // Arcane-End
