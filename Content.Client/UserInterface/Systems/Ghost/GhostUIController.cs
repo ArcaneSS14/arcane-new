@@ -112,6 +112,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         if (Gui?.TargetWindow is not { IsOpen: true } window) // Arcane-Edit: { } > { IsOpen: true }
             return;
 
+        _warpRequestGeneration++; // Arcane: the reply cancels retries for this opening.
         window.UpdateWarps(msg.Warps);
         window.Populate();
     }
@@ -202,11 +203,15 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
             void RequestIfOpen()
             {
-                if (generation != _warpRequestGeneration || !window.IsOpen || Gui?.TargetWindow != window || _system == null)
+                if (generation != _warpRequestGeneration || !window.IsOpen || Gui?.TargetWindow != window ||
+                    _system is not { IsGhost: true } system)
                     return;
 
                 _nextWarpRequest = _warpTiming.RealTime + WarpRequestSpacing;
-                _system.RequestWarps();
+                system.RequestWarps();
+
+                // An early request can be dropped by the server's cooldown. Keep one retry pending until a reply.
+                Timer.Spawn(WarpRequestSpacing, RequestIfOpen);
             }
         }
         // Arcane-Edit-End

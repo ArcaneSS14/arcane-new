@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Arcane.Common.Ghost;
 using Content.Arcane.Shared.Ghost;
 using Content.Lavaland.Common.Mobs;
+using Content.Server.Clothing.Systems;
 using Content.Server.Ghost;
 using Content.Shared.Body;
 using Content.Shared.Ghost.Components;
@@ -35,6 +36,7 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private BodySystem _body = default!;
+    [Dependency] private ChameleonClothingSystem _chameleon = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedJobSystem _jobs = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -210,15 +212,26 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             HasComp<StationAiCoreComponent>(uid) || HasComp<StationAiHeldComponent>(uid))
             return GhostWarpTargetKind.Synthetic;
 
-        if (TryComp<HumanoidProfileComponent>(uid, out var humanoid))
-            return humanoid.Species.Id == "IPC" ? GhostWarpTargetKind.Synthetic : GhostWarpTargetKind.Crew;
+        var humanoid = CompOrNull<HumanoidProfileComponent>(uid);
+        if (humanoid?.Species.Id == "IPC")
+            return GhostWarpTargetKind.Synthetic;
 
         if (HasComp<FaunaComponent>(uid))
             return GhostWarpTargetKind.Fauna;
 
-        if (meta.EntityPrototype is not { } proto)
-            return GhostWarpTargetKind.Other;
+        // Monkeys and kobolds can have a humanoid appearance without being crew.
+        if (meta.EntityPrototype is { } proto)
+        {
+            var kind = GetPrototypeKind(proto);
+            if (kind != GhostWarpTargetKind.Other)
+                return kind;
+        }
 
+        return humanoid != null ? GhostWarpTargetKind.Crew : GhostWarpTargetKind.Other;
+    }
+
+    private GhostWarpTargetKind GetPrototypeKind(EntityPrototype proto)
+    {
         if (_kindsByPrototype.TryGetValue(proto.ID, out var cached))
             return cached;
 
@@ -245,12 +258,17 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             return new GhostWarpPortrait(meta.EntityPrototype?.ID, null);
 
         var organs = new List<GhostWarpOrganPortrait>();
+        var hasCompleteOrganList = true;
         foreach (var organ in _body.GetOrgans<VisualOrganComponent>(uid))
         {
-            if (organs.Count >= MaxOrgans)
-                break;
             if (_body.GetCategory(organ.Owner) is not { } category)
                 continue;
+
+            if (organs.Count >= MaxOrgans)
+            {
+                hasCompleteOrganList = false;
+                break;
+            }
 
             var markings = new List<GhostWarpMarkingPortrait>();
             if (TryComp<VisualOrganMarkingsComponent>(organ.Owner, out var visualMarkings))
@@ -279,12 +297,16 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
         var slots = _inventory.GetSlotEnumerator(uid, visibleClothing);
         while (slots.MoveNext(out var container, out var slot))
         {
-            if (container.ContainedEntity is { } item && MetaData(item).EntityPrototype is { } proto)
-                clothing[slot.Name] = proto.ID;
+            if (container.ContainedEntity is not { } item)
+                continue;
+
+            var displayedPrototype = _chameleon.GetDisplayedPrototypeId(item) ?? MetaData(item).EntityPrototype?.ID;
+            if (displayedPrototype != null)
+                clothing[slot.Name] = displayedPrototype;
         }
 
         return new GhostWarpPortrait(meta.EntityPrototype?.ID,
-            new GhostWarpHumanoidPortrait(profile.Species.Id, visualBody.EarsAboveHair, organs, clothing));
+            new GhostWarpHumanoidPortrait(profile.Species.Id, visualBody.EarsAboveHair, hasCompleteOrganList, organs, clothing));
     }
 
     private GlobalAntagonistPrototype? FindAntagonist(EntityUid uid,

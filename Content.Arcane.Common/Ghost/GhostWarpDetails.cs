@@ -38,8 +38,14 @@ public readonly record struct GhostWarpPlayerDetail(
 [Serializable, NetSerializable]
 public readonly record struct GhostWarpPortrait(string? Prototype, GhostWarpHumanoidPortrait? Humanoid);
 
+/// <summary>
+/// Describes the visible organs and clothing of a humanoid.
+/// </summary>
+/// <remarks>
+/// When the list is incomplete, omitted organs may still be present.
+/// </remarks>
 [Serializable, NetSerializable]
-public sealed record GhostWarpHumanoidPortrait(string Species, bool EarsAboveHair,
+public sealed record GhostWarpHumanoidPortrait(string Species, bool EarsAboveHair, bool HasCompleteOrganList,
     List<GhostWarpOrganPortrait> Organs, Dictionary<string, string> Clothing);
 
 [Serializable, NetSerializable]

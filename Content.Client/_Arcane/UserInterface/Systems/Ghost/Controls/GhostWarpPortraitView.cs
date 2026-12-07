@@ -101,6 +101,18 @@ internal sealed class GhostWarpPortraitView : Control
             }
             markings[category] = layers;
         }
+        if (humanoid.HasCompleteOrganList)
+        {
+            var body = _entities.System<BodySystem>();
+            foreach (var organ in body.GetOrgans<VisualOrganComponent>(doll))
+            {
+                if (body.GetCategory(organ.Owner) is { } category &&
+                    !profiles.ContainsKey(category) &&
+                    body.RemoveOrgan(doll, organ.Owner))
+                    _entities.QueueDeleteEntity(organ.Owner);
+            }
+        }
+
         visuals.ApplyProfiles(doll, profiles);
         visuals.ApplyMarkings(doll, markings);
 
