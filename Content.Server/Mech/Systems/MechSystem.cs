@@ -53,6 +53,7 @@ public sealed partial class MechSystem : SharedMechSystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeEmergencyDrive(); // Arcane
 
         SubscribeLocalEvent<MechComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<MechComponent, EntInsertedIntoContainerMessage>(OnInsertBattery);
@@ -86,7 +87,7 @@ public sealed partial class MechSystem : SharedMechSystem
 
     private void OnMechCanMoveEvent(EntityUid uid, MechComponent component, UpdateCanMoveEvent args)
     {
-        if (component.Broken || component.Integrity <= 0 || component.Energy <= 0)
+        if (component.Broken || component.Integrity <= 0 || component.Energy <= 0 && !HasEmergencyDrive(uid)) // Arcane-Edit
             args.Cancel();
     }
 
@@ -116,14 +117,10 @@ public sealed partial class MechSystem : SharedMechSystem
 
     private void OnInsertBattery(EntityUid uid, MechComponent component, EntInsertedIntoContainerMessage args)
     {
-        if (args.Container != component.BatterySlot || !TryComp<BatteryComponent>(args.Entity, out var battery))
+        if (args.Container != component.BatterySlot || !HasComp<BatteryComponent>(args.Entity)) // Arcane-Edit
             return;
 
-        component.Energy = _battery.GetCharge((args.Entity, battery));
-        component.MaxEnergy = battery.MaxCharge;
-
-        Dirty(uid, component);
-        _actionBlocker.UpdateCanMove(uid);
+        SyncMechBattery(uid, component); // Arcane-Edit
     }
 
     private void OnRemoveBattery(EntityUid uid, MechComponent component, RemoveBatteryEvent args)
@@ -149,7 +146,7 @@ public sealed partial class MechSystem : SharedMechSystem
 
         // TODO: this should just be damage and battery
         component.Integrity = component.MaxIntegrity;
-        component.Energy = component.MaxEnergy;
+        SyncMechBattery(uid, component); // Arcane-Edit
 
         _actionBlocker.UpdateCanMove(uid);
         Dirty(uid, component);
@@ -270,12 +267,9 @@ public sealed partial class MechSystem : SharedMechSystem
     {
         args.Affected = true;
         args.Disabled = true;
-        component.Energy -= args.EnergyConsumption;
-        if (component.Energy < 0)
-            component.Energy = 0;
-        Dirty(uid, component);
-        UpdateUserInterface(uid, component);
-        _actionBlocker.UpdateCanMove(uid);
+        // Arcane-Edit-Start: Discharge the cell that controls emergency drive.
+        TryChangeEnergy(uid, -FixedPoint2.Min(component.Energy, args.EnergyConsumption), component);
+        // Arcane-Edit-End
     }
 
     private void OnDamageChanged(EntityUid uid, MechComponent component, DamageChangedEvent args)
@@ -309,6 +303,11 @@ public sealed partial class MechSystem : SharedMechSystem
 
     private void ReceiveEquipmentUiMesssages<T>(EntityUid uid, MechComponent component, T args) where T : MechEquipmentUiMessage
     {
+        // Arcane-Start
+        if (HasEmergencyDrive(uid))
+            return;
+
+        // Arcane-End
         var ev = new MechEquipmentUiMessageRelayEvent(args);
         var allEquipment = new List<EntityUid>(component.EquipmentContainer.ContainedEntities);
         var argEquip = GetEntity(args.Equipment);
@@ -353,26 +352,18 @@ public sealed partial class MechSystem : SharedMechSystem
         if (!Resolve(uid, ref component))
             return false;
 
-        if (!base.TryChangeEnergy(uid, delta, component))
+        // Arcane-Edit-Start: Use the installed battery as the power source.
+        if (component.BatterySlot.ContainedEntity is not { } battery ||
+            !TryComp<BatteryComponent>(battery, out var cell))
             return false;
 
-        var battery = component.BatterySlot.ContainedEntity;
-        if (battery == null)
+        var charge = _battery.GetCharge((battery, cell));
+        if (charge + delta.Float() < 0f)
             return false;
 
-        if (!TryComp<BatteryComponent>(battery, out var batteryComp))
-            return false;
-
-        _battery.SetCharge((battery.Value, batteryComp), _battery.GetCharge((battery.Value, batteryComp)) + delta.Float());
-        // TODO: Power cells are predicted now, so no need to duplicate the charge level
-        var charge = _battery.GetCharge((battery.Value, batteryComp));
-        if (charge != component.Energy) //if there's a discrepency, we have to resync them
-        {
-            Log.Debug($"Battery charge was not equal to mech charge. Battery {charge}. Mech {component.Energy}");
-            component.Energy = charge;
-            Dirty(uid, component);
-        }
-        _actionBlocker.UpdateCanMove(uid);
+        _battery.SetCharge((battery, cell), charge + delta.Float());
+        SyncMechBattery(uid, component);
+        // Arcane-Edit-End
         return true;
     }
 
@@ -384,14 +375,7 @@ public sealed partial class MechSystem : SharedMechSystem
         if (!Resolve(toInsert, ref battery, false))
             return;
 
-        _container.Insert(toInsert, component.BatterySlot);
-        component.Energy = _battery.GetCharge((toInsert, battery));
-        component.MaxEnergy = battery.MaxCharge;
-
-        _actionBlocker.UpdateCanMove(uid);
-
-        Dirty(uid, component);
-        UpdateUserInterface(uid, component);
+        _container.Insert(toInsert, component.BatterySlot); // Arcane-Edit: The slot event synchronizes power.
     }
 
     public void RemoveBattery(EntityUid uid, MechComponent? component = null)
@@ -399,14 +383,7 @@ public sealed partial class MechSystem : SharedMechSystem
         if (!Resolve(uid, ref component))
             return;
 
-        _container.EmptyContainer(component.BatterySlot);
-        component.Energy = 0;
-        component.MaxEnergy = 0;
-
-        _actionBlocker.UpdateCanMove(uid);
-
-        Dirty(uid, component);
-        UpdateUserInterface(uid, component);
+        _container.EmptyContainer(component.BatterySlot); // Arcane-Edit: The slot event synchronizes power.
     }
 
     #region Atmos Handling
