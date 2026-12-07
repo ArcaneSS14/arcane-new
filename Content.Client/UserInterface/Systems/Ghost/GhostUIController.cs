@@ -102,7 +102,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
     private void OnWarpsResponse(GhostWarpsResponseEvent msg)
     {
-        if (Gui?.TargetWindow is not { } window)
+        if (Gui?.TargetWindow is not { IsOpen: true } window) // Arcane
             return;
 
         window.UpdateWarps(msg.Warps);
@@ -177,9 +177,18 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
     private void RequestWarps()
     {
-        _system?.RequestWarps();
-        Gui?.TargetWindow.Populate();
-        Gui?.TargetWindow.OpenCentered();
+        // Arcane-Start: one snapshot per menu opening.
+        if (Gui?.TargetWindow is not { } window)
+            return;
+
+        var alreadyOpen = window.IsOpen;
+        window.OpenCentered();
+        if (!alreadyOpen)
+        {
+            window.Populate();
+            _system?.RequestWarps();
+        }
+        // Arcane-End
     }
 
     private void GhostRolesPressed()

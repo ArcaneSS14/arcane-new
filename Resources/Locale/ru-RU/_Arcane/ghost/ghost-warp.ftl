@@ -51,3 +51,13 @@ ghost-warp-section-dead = Погибшие
 ghost-warp-section-left = Вышедшие из тела
 ghost-warp-section-other = Прочие
 global-antagonist-devil-description = Хочет заполучить вашу душу. Перечитайте договор дважды.
+
+ghost-warp-quick-warp-title = Быстрый телепорт
+ghost-warp-search = Поиск по имени, должности или месту…
+ghost-warp-category-all = Все
+ghost-warp-visible-count = { $title } · { $count }
+ghost-warp-no-results = Ничего не найдено.
+ghost-warp-category-places = Точки
+ghost-warp-category-synthetics = Синтеки
+ghost-warp-category-fauna = Фауна
+ghost-warp-loading = Загружаем цели телепорта…

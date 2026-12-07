@@ -53,61 +53,13 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
         {
             ButtonContainer.RemoveAllChildren();
             _warpSections.Clear(); // Arcane
-            AddButtons();
-        }
-
-        private void AddButtons()
-        {
-            // Arcane-Start: grouped list when the server sent player details
-            if (_players != null && _antagonists != null)
-            {
-                AddGroupedButtons();
-                return;
-            }
-            // Arcane-End
-
-            foreach (var (name, warpTarget) in _warps)
-            {
-                var currentButtonRef = new Button
-                {
-                    Text = name,
-                    TextAlign = Label.AlignMode.Right,
-                    HorizontalAlignment = HAlignment.Center,
-                    VerticalAlignment = VAlignment.Center,
-                    SizeFlagsStretchRatio = 1,
-                    MinSize = new Vector2(340, 20),
-                    ClipText = true,
-                };
-
-                currentButtonRef.OnPressed += _ => WarpClicked?.Invoke(warpTarget);
-                currentButtonRef.Visible = ButtonIsVisible(currentButtonRef);
-
-                ButtonContainer.AddChild(currentButtonRef);
-            }
-        }
-
-        private bool ButtonIsVisible(Button button)
-        {
-            return string.IsNullOrEmpty(_searchText) || button.Text == null || button.Text.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private void UpdateVisibleButtons()
-        {
-            foreach (var child in ButtonContainer.Children)
-            {
-                if (child is Button button)
-                    button.Visible = ButtonIsVisible(button);
-            }
-
-            UpdateGroupedVisibility(); // Arcane
+            BuildWarpMenu(); // Arcane
         }
 
         private void OnSearchTextChanged(LineEdit.LineEditEventArgs args)
         {
-            _searchText = args.Text;
-
-            UpdateVisibleButtons();
-            // Reset scroll bar so they can see the relevant results.
+            _searchText = args.Text.Trim(); // Arcane
+            UpdateWarpVisibility(); // Arcane
             GhostScroll.SetScrollValue(Vector2.Zero);
         }
     }

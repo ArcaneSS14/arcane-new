@@ -12,10 +12,38 @@ public enum GhostWarpPlayerState : byte
 }
 
 [Serializable, NetSerializable]
-public readonly record struct GhostWarpPlayerDetail(NetEntity Entity, string DisplayName, string JobName, string? DepartmentId, GhostWarpPlayerState State, string? JobIconId);
+public enum GhostWarpTargetKind : byte
+{
+    Crew,
+    Synthetic,
+    Fauna,
+    Ghost,
+    Other,
+}
 
 [Serializable, NetSerializable]
-public readonly record struct GhostWarpAntagonist(NetEntity Entity, string DisplayName, string AntagonistName, string Description, int Weight);
+public readonly record struct GhostWarpPlayerDetail(
+    NetEntity Entity, string DisplayName, string JobName, string? JobId, string? DepartmentId,
+    GhostWarpPlayerState State, GhostWarpTargetKind Kind, string? JobIconId, GhostWarpPortrait Portrait);
+
+/// <summary>Visible appearance only, so a ghost can draw a portrait even if the actor is outside its PVS.</summary>
+[Serializable, NetSerializable]
+public readonly record struct GhostWarpPortrait(string? Prototype, GhostWarpHumanoidPortrait? Humanoid);
+
+[Serializable, NetSerializable]
+public sealed record GhostWarpHumanoidPortrait(string Species, bool EarsAboveHair,
+    List<GhostWarpOrganPortrait> Organs, Dictionary<string, string> Clothing);
+
+[Serializable, NetSerializable]
+public sealed record GhostWarpOrganPortrait(string Category, byte Sex, Color SkinColor, Color EyeColor,
+    List<GhostWarpMarkingPortrait> Markings);
+
+[Serializable, NetSerializable]
+public sealed record GhostWarpMarkingPortrait(byte Layer, string Id, List<Color> Colors, bool IsChild);
+
+
+[Serializable, NetSerializable]
+public readonly record struct GhostWarpAntagonist(NetEntity Entity, string DisplayName, string AntagonistName, string Description, int Weight, GhostWarpTargetKind Kind, GhostWarpPortrait Portrait);
 
 /// <summary>
 /// Sent to a ghost along with the vanilla warp list: who the players are and which entities are public antagonists,
