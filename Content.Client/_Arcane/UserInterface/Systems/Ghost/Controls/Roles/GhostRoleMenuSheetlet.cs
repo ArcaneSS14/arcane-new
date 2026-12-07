@@ -23,6 +23,7 @@ public sealed class GhostRoleMenuSheetlet : Sheetlet<PalettedStylesheet>
         return
         [
             E<GhostRoleMenuButton>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
+            E<GhostRoleActionButton>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
             E<GhostRoleCardPanel>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
         ];
     }
@@ -42,6 +43,23 @@ internal readonly record struct GhostRoleMenuPalettes(
     internal static GhostRoleMenuPalettes Resolve(Control control)
     {
         return control.TryGetStyleProperty<GhostRoleMenuPalettes>(StyleProperty, out var palettes) ? palettes : Stock;
+    }
+
+    internal (Color Fill, Color Outline) ButtonColors(
+        GhostRoleMenuCategory? category,
+        BaseButton.DrawModeEnum mode,
+        bool selected)
+    {
+        var accent = Accent(category);
+        var blend = mode switch
+        {
+            BaseButton.DrawModeEnum.Disabled => 0.06f,
+            BaseButton.DrawModeEnum.Pressed => selected ? 0.32f : 0.40f,
+            BaseButton.DrawModeEnum.Hover => 0.22f,
+            _ => selected ? 0.32f : 0.10f,
+        };
+        return (Color.InterpolateBetween(Primary.BackgroundDark, accent, blend),
+            selected ? accent : Color.InterpolateBetween(Primary.Element, accent, 0.48f));
     }
 
     internal Color Accent(GhostRoleMenuCategory? category)
@@ -108,16 +126,7 @@ internal sealed class GhostRoleMenuButton : Button
             return;
 
         var palettes = GhostRoleMenuPalettes.Resolve(this);
-        var accent = palettes.Accent(_category);
-        var fill = DrawMode switch
-        {
-            DrawModeEnum.Disabled => 0.06f,
-            DrawModeEnum.Pressed => Pressed ? 0.32f : 0.40f,
-            DrawModeEnum.Hover => 0.22f,
-            _ => Pressed ? 0.32f : 0.10f,
-        };
-        _box.BackgroundColor = Color.InterpolateBetween(palettes.Primary.BackgroundDark, accent, fill);
-        _box.BorderColor = Pressed ? accent : Color.InterpolateBetween(palettes.Primary.Element, accent, 0.48f);
+        (_box.BackgroundColor, _box.BorderColor) = palettes.ButtonColors(_category, DrawMode, Pressed);
     }
 }
 

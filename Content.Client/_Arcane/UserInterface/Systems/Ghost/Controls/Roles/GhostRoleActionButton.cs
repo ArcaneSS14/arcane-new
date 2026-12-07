@@ -1,0 +1,93 @@
+using Content.Shared.Ghost.Roles;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface.Controls;
+
+namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles;
+
+/// <summary>
+/// Keeps the theme's open-ended button silhouette and uses the role browser's fill and outline.
+/// </summary>
+public sealed class GhostRoleActionButton : Button
+{
+    private GhostRoleMenuCategory _category = GhostRoleMenuCategory.Other;
+    private StyleBoxTexture? _template;
+    private OutlinedActionBox? _box;
+
+    public GhostRoleActionButton()
+    {
+        ModulateSelfOverride = Color.White;
+    }
+
+    /// <summary>
+    /// Matches the request action to the same category accent as the availability button.
+    /// </summary>
+    public void SetCategory(GhostRoleMenuCategory category)
+    {
+        _category = category;
+        UpdateColors();
+    }
+
+    protected override void StylePropertiesChanged()
+    {
+        base.StylePropertiesChanged();
+
+        if (!TryGetStyleProperty<StyleBox>(StylePropertyStyleBox, out var style) || style is not StyleBoxTexture template)
+        {
+            _template = null;
+            _box = null;
+            StyleBoxOverride = null;
+            return;
+        }
+
+        if (!ReferenceEquals(_template, template))
+        {
+            _template = template;
+            _box = new OutlinedActionBox(template);
+            StyleBoxOverride = _box;
+            InvalidateMeasure();
+        }
+
+        UpdateColors();
+    }
+
+    protected override void DrawModeChanged()
+    {
+        base.DrawModeChanged();
+        UpdateColors();
+    }
+
+    private void UpdateColors()
+    {
+        if (_box == null)
+            return;
+
+        var palettes = GhostRoleMenuPalettes.Resolve(this);
+        (_box.Fill, _box.Outline) = palettes.ButtonColors(_category, DrawMode, Pressed);
+    }
+
+    private sealed class OutlinedActionBox : StyleBoxTexture
+    {
+        public Color Fill;
+        public Color Outline;
+
+        public OutlinedActionBox(StyleBoxTexture texture) : base(texture)
+        {
+            Mode = texture.Mode;
+        }
+
+        protected override void DoDraw(DrawingHandleScreen handle, UIBox2 box, float uiScale)
+        {
+            // The stock texture is the mask for both layers, so hover never changes the slants or layout.
+            Modulate = Outline;
+            base.DoDraw(handle, box, uiScale);
+
+            var border = MathF.Max(1f, MathF.Round(uiScale));
+            if (box.Width <= 2 * border || box.Height <= 2 * border)
+                return;
+
+            Modulate = Fill;
+            var inner = new UIBox2(box.Left + border, box.Top + border, box.Right - border, box.Bottom - border);
+            base.DoDraw(handle, inner, uiScale);
+        }
+    }
+}
