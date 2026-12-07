@@ -142,7 +142,9 @@
   - type: AmmoCounter
   # Arcane-Start
   - type: Tag
-    tags: [CombatMech, ArcanePaddyEquipment]
+    tags:
+    - CombatMech
+    - ArcanePaddyEquipment
   # Arcane-End
 
 - type: entity

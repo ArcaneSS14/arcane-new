@@ -103,7 +103,10 @@ public sealed partial class PaddySystem : EntitySystem
         };
 
         if (!_doAfter.TryStartDoAfter(capture, out ent.Comp.Capture))
+        {
+            ent.Comp.Capture = null;
             return;
+        }
 
         args.Handled = true;
         _audio.PlayPvs(ent.Comp.CaptureSound, args.User);
@@ -160,8 +163,13 @@ public sealed partial class PaddySystem : EntitySystem
             MultiplyDelay = false,
         };
 
-        if (_doAfter.TryStartDoAfter(breakout, out ent.Comp.Breakout))
-            _popup.PopupEntity(Loc.GetString("paddy-breakout-start"), args.Entity, args.Entity);
+        if (!_doAfter.TryStartDoAfter(breakout, out ent.Comp.Breakout))
+        {
+            ent.Comp.Breakout = null;
+            return;
+        }
+
+        _popup.PopupEntity(Loc.GetString("paddy-breakout-start"), args.Entity, args.Entity);
     }
 
     private void OnBreakout(Entity<PaddyClawComponent> ent, ref PaddyBreakoutEvent args)
@@ -317,8 +325,8 @@ public sealed partial class PaddySystem : EntitySystem
 
     private void OnConvert(Entity<PaddyConversionKitComponent> kit, ref PaddyConversionEvent args)
     {
-        if (args.Handled || args.Cancelled || args.Args.Target is not { } target ||
-            MetaData(target).EntityPrototype is not { } proto || !kit.Comp.Sources.Contains(proto.ID) ||
+        if (args.Handled || args.Cancelled || EntityManager.IsQueuedForDeletion(kit) ||
+            args.Args.Target is not { } target || MetaData(target).EntityPrototype is not { } proto || !kit.Comp.Sources.Contains(proto.ID) ||
             !CanConvert(target, out var source))
             return;
 
