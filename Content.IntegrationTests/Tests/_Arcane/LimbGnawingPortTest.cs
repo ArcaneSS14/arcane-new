@@ -21,14 +21,15 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class LimbGnawingPortTest : InteractionTest
 {
     private static readonly ProtoId<SatiationTypePrototype> Hunger = "Hunger";
-    protected override string PlayerPrototype => "TestArcaneGnawMouse";
+    protected override string PlayerPrototype => "TestArcaneGnawer";
 
     [TestPrototypes]
     private const string Prototypes = """
 - type: entity
   parent: MobMouse
-  id: TestArcaneGnawMouse
+  id: TestArcaneGnawer
   components:
+  - type: LimbGnawer
   - type: Respirator
     updateInterval: 1000
   - type: Godmode
@@ -40,7 +41,34 @@ public sealed class LimbGnawingPortTest : InteractionTest
     updateInterval: 1000
 """;
 
+    [Test]
+    public async Task MouseCompoundAnimalsCannotGnaw()
+    {
+        var corpse = ToServer(await Spawn("TestArcaneGnawHuman"));
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.System<MobStateSystem>().ChangeMobState(corpse, MobState.Dead);
+            Assert.That(SEntMan.HasComponent<GnawableCorpseComponent>(corpse), Is.True);
+
+            var prototypes = Server.ResolveDependency<IPrototypeManager>();
+            var verbs = SEntMan.System<SharedVerbSystem>();
+            var gnawVerb = Loc.GetString("limb-gnaw-verb");
+            foreach (var id in new[] { "MobMouse", "MobMouse2", "MobMousePlague", "MobSnail", "MobClownGoblin" })
+            {
+                var animal = SEntMan.SpawnAtPosition(id, SEntMan.GetCoordinates(PlayerCoords));
+                Assert.That(SEntMan.HasComponent<LimbGnawerComponent>(animal), Is.False, id);
+                var animalVerbs = verbs.GetLocalVerbs(corpse, animal, typeof(AlternativeVerb), force: true);
+                Assert.That(animalVerbs.Select(verb => verb.Text), Does.Not.Contain(gnawVerb), id);
+
+                var root = SEntMan.GetComponent<HTNComponent>(animal).RootTask.Task;
+                var tasks = prototypes.Index(root).Branches.SelectMany(branch => branch.Tasks).OfType<HTNCompoundTask>();
+                Assert.That(tasks.Select(task => task.Task.Id), Does.Not.Contain("GnawCorpseCompound"), id);
+            }
+        });
+    }
+
     [TestCase(false)]
+    [TestCase(true)]
     public async Task CompetingGnawersCannotDuplicateTheLastPartAndRemovedAbilitiesCannotAct(bool removeAbilities)
     {
         var corpse = ToServer(await Spawn("TestArcaneGnawHuman"));
@@ -55,8 +83,8 @@ public sealed class LimbGnawingPortTest : InteractionTest
             SEntMan.System<MobStateSystem>().ChangeMobState(corpse, MobState.Dead);
             Assert.That(Parts(corpse), Has.Length.EqualTo(1));
 
-            var first = SEntMan.SpawnAtPosition("TestArcaneGnawMouse", SEntMan.GetCoordinates(PlayerCoords));
-            var second = SEntMan.SpawnAtPosition("TestArcaneGnawMouse", SEntMan.GetCoordinates(PlayerCoords));
+            var first = SEntMan.SpawnAtPosition("TestArcaneGnawer", SEntMan.GetCoordinates(PlayerCoords));
+            var second = SEntMan.SpawnAtPosition("TestArcaneGnawer", SEntMan.GetCoordinates(PlayerCoords));
             SEntMan.RemoveComponent<HTNComponent>(first);
             SEntMan.RemoveComponent<HTNComponent>(second);
             StartGnaw(first, corpse);
