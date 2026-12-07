@@ -1,6 +1,5 @@
 using System.Numerics;
 using Content.Arcane.Common.Ghost;
-using Content.Client.Stylesheets.Palette;
 using Content.Shared.Body;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -118,49 +117,57 @@ internal sealed class GhostWarpPortraitView : Control
         }
     }
 
-    protected override void Draw(IRenderHandle renderHandle)
+    protected override void Draw(DrawingHandleScreen handle)
     {
         if (!GlobalPixelRect.Intersects(_viewport.GlobalPixelRect))
             return;
 
-        var handle = renderHandle.DrawingHandleScreen;
         _requested = true;
-        if (!_cache.TryGetValue(_netEntity, out var texture) && _sprite is { } source &&
-            _entities.TryGetComponent<SpriteComponent>(source, out var sprite))
-        {
-            texture = _clyde.CreateRenderTarget(RenderSize, RenderTargetColorFormat.Rgba8Srgb,
-                new TextureSampleParameters { Filter = false }, name: nameof(GhostWarpPortraitView));
-            try
-            {
-                renderHandle.RenderInRenderTarget(texture, () =>
-                {
-                    // The surrounding scroller is clipped in screen coordinates, not portrait coordinates.
-                    renderHandle.SetScissor(null);
-                    handle.SetTransform(Matrix3x2.Identity);
-                    handle.DrawRect(UIBox2.FromDimensions(Vector2.Zero, RenderSize), Palettes.Navy.BackgroundDark);
-                    handle.DrawEntity(source, new Vector2(32), new Vector2(1.35f), _doll == null ? null : Angle.Zero,
-                        _dead && _doll != null ? new Angle(Math.PI / 2) : Angle.Zero,
-                        overrideDirection: Direction.South, sprite: sprite);
-                }, null);
-                _cache.Add(_netEntity, texture);
-            }
-            catch
-            {
-                texture.Dispose();
-                throw;
-            }
-            finally
-            {
-                ReleaseSource();
-            }
-        }
-
-        if (texture != null)
+        // Leave the cached pixels transparent so changing UI themes also changes existing portrait backgrounds.
+        handle.DrawRect(PixelSizeBox, GhostWarpPalettes.Resolve(this).Primary.BackgroundDark);
+        if (_cache.TryGetValue(_netEntity, out var texture))
             handle.DrawTextureRect(texture.Texture, PixelSizeBox);
         else if (_fallback != null)
         {
             var size = new Vector2(22 * UIScale);
             handle.DrawTextureRect(_fallback, UIBox2.FromDimensions((PixelSize - size) / 2, size));
+        }
+    }
+
+    protected override void PreRenderChildren(ref ControlRenderArguments args)
+    {
+        if (!_requested || !GlobalPixelRect.Intersects(_viewport.GlobalPixelRect) || _cache.ContainsKey(_netEntity) ||
+            _sprite is not { } source || !_entities.TryGetComponent<SpriteComponent>(source, out var sprite))
+            return;
+
+        var renderHandle = args.Handle;
+        var handle = renderHandle.DrawingHandleScreen;
+        var texture = _clyde.CreateRenderTarget(RenderSize, RenderTargetColorFormat.Rgba8Srgb,
+            new TextureSampleParameters { Filter = false }, name: nameof(GhostWarpPortraitView));
+        var transform = handle.GetTransform();
+        // Clear the offscreen target without clipping based on the outer scroller's screen coordinates.
+        renderHandle.SetScissor(null);
+        try
+        {
+            renderHandle.RenderInRenderTarget(texture, () =>
+            {
+                handle.SetTransform(Matrix3x2.Identity);
+                handle.DrawEntity(source, new Vector2(32), new Vector2(1.35f), _doll == null ? null : Angle.Zero,
+                    _dead && _doll != null ? new Angle(Math.PI / 2) : Angle.Zero,
+                    overrideDirection: Direction.South, sprite: sprite);
+            }, Color.Transparent);
+            _cache.Add(_netEntity, texture);
+        }
+        catch
+        {
+            texture.Dispose();
+            throw;
+        }
+        finally
+        {
+            renderHandle.SetScissor(args.ScissorBox);
+            handle.SetTransform(transform);
+            ReleaseSource();
         }
     }
 

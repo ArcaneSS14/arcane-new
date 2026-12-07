@@ -2,7 +2,6 @@ using System.Linq;
 using System.Numerics;
 using Content.Arcane.Common.Ghost;
 using Content.Client.Stylesheets;
-using Content.Client.Stylesheets.Palette;
 using Content.Shared.Roles;
 using Content.Shared.StatusIcon;
 using Robust.Client.GameObjects;
@@ -74,7 +73,7 @@ public sealed partial class GhostTargetWindow
                     continue;
 
                 entries.Add(new WarpEntry(antag.Entity, antag.DisplayName, antag.AntagonistName, null, null, null,
-                    WarpSectionKind.Antagonists, antag.Kind, Palettes.Red.Text, antag.Portrait, antag.Description));
+                    WarpSectionKind.Antagonists, antag.Kind, new(Kind: GhostWarpAccentKind.Negative), antag.Portrait, antag.Description));
             }
 
             foreach (var player in details.Players)
@@ -98,7 +97,7 @@ public sealed partial class GhostTargetWindow
                         GhostWarpPlayerState.Left => WarpSectionKind.Left,
                         GhostWarpPlayerState.Ghost => WarpSectionKind.Ghosts,
                         _ => WarpSectionKind.Alive,
-                    }, player.Kind, department?.Color ?? Palettes.Navy.Text, player.Portrait));
+                    }, player.Kind, new(department?.Color, GhostWarpAccentKind.Primary), player.Portrait));
             }
         }
 
@@ -110,14 +109,14 @@ public sealed partial class GhostTargetWindow
             var place = _warpPoints.Contains(target);
             entries.Add(new WarpEntry(target, name, null, null, null, null,
                 place ? WarpSectionKind.Places : WarpSectionKind.Other,
-                GhostWarpTargetKind.Other, place ? Palettes.Cyan.Text : Palettes.Slate.Text));
+                GhostWarpTargetKind.Other, new(Kind: place ? GhostWarpAccentKind.Primary : GhostWarpAccentKind.Secondary)));
         }
 
         foreach (var group in entries.GroupBy(entry => entry.Section).OrderBy(section => section.Key))
         {
             var kind = group.Key;
             var box = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6 };
-            var header = new WarpMenuButton(Palettes.Slate.Text) { MinHeight = 30 };
+            var header = new WarpMenuButton(default) { MinHeight = 30 };
             var title = new Label { StyleClasses = { StyleClass.FontLarge }, MouseFilter = MouseFilterMode.Ignore };
             var chevron = new WarpChevron { VerticalAlignment = VAlignment.Center, Expanded = !_collapsed.Contains(kind) };
             var row = new BoxContainer { MouseFilter = MouseFilterMode.Ignore, SeparationOverride = 8 };
@@ -161,8 +160,8 @@ public sealed partial class GhostTargetWindow
         var scroll = CategoryScroll.HScroll;
         CategoryBar.RemoveAllChildren();
         _categoryButtons.Clear();
-        AddCategory(All, Loc.GetString("ghost-warp-category-all"), Palettes.Gold.Text);
-        AddCategory(new(WarpCategoryKind.Places), Loc.GetString("ghost-warp-category-places"), Palettes.Cyan.Text);
+        AddCategory(All, Loc.GetString("ghost-warp-category-all"), new(Kind: GhostWarpAccentKind.Highlight));
+        AddCategory(new(WarpCategoryKind.Places), Loc.GetString("ghost-warp-category-places"), new(Kind: GhostWarpAccentKind.Primary));
 
         foreach (var id in MainDepartments)
         {
@@ -170,11 +169,11 @@ public sealed partial class GhostTargetWindow
                 AddDepartment(dep);
         }
 
-        AddCategory(new(WarpCategoryKind.Antagonists), Loc.GetString("ghost-warp-section-antagonists"), Palettes.Red.Text);
-        AddCategory(new(WarpCategoryKind.Synthetics), Loc.GetString("ghost-warp-category-synthetics"), Palettes.Cyan.Text);
-        AddCategory(new(WarpCategoryKind.Fauna), Loc.GetString("ghost-warp-category-fauna"), Palettes.Green.Text);
-        AddCategory(new(WarpCategoryKind.Ghosts), Loc.GetString("ghost-warp-section-ghosts"), Palettes.Navy.Text);
-        AddCategory(new(WarpCategoryKind.Other), Loc.GetString("ghost-warp-section-other"), Palettes.Slate.Text);
+        AddCategory(new(WarpCategoryKind.Antagonists), Loc.GetString("ghost-warp-section-antagonists"), new(Kind: GhostWarpAccentKind.Negative));
+        AddCategory(new(WarpCategoryKind.Synthetics), Loc.GetString("ghost-warp-category-synthetics"), new(Kind: GhostWarpAccentKind.Primary));
+        AddCategory(new(WarpCategoryKind.Fauna), Loc.GetString("ghost-warp-category-fauna"), new(Kind: GhostWarpAccentKind.Positive));
+        AddCategory(new(WarpCategoryKind.Ghosts), Loc.GetString("ghost-warp-section-ghosts"), new(Kind: GhostWarpAccentKind.Primary));
+        AddCategory(new(WarpCategoryKind.Other), Loc.GetString("ghost-warp-section-other"), default);
 
         // Extra departments only need a tab when they're represented in the current snapshot.
         foreach (var id in _details?.Players.Select(player => player.DepartmentId).Distinct() ?? [])
@@ -189,10 +188,10 @@ public sealed partial class GhostTargetWindow
         return;
 
         void AddDepartment(DepartmentPrototype department) => AddCategory(new(WarpCategoryKind.Department, department),
-            Loc.GetString(department.Name), department.Color);
+            Loc.GetString(department.Name), new(department.Color));
     }
 
-    private void AddCategory(WarpCategory category, string label, Color accent)
+    private void AddCategory(WarpCategory category, string label, GhostWarpAccent accent)
     {
         var button = new WarpMenuButton(accent) { MinHeight = 30 };
         button.AddChild(new Label { Text = label, MouseFilter = MouseFilterMode.Ignore });
@@ -332,7 +331,7 @@ public sealed partial class GhostTargetWindow
     private enum WarpSectionKind : byte { Alive, Dead, Left, Ghosts, Antagonists, Places, Other }
     private readonly record struct WarpCategory(WarpCategoryKind Kind, DepartmentPrototype? Department = null);
     private readonly record struct WarpEntry(NetEntity Target, string Name, string? Subtitle, string? JobId, string? IconId,
-        DepartmentPrototype? Department, WarpSectionKind Section, GhostWarpTargetKind Kind, Color Accent,
+        DepartmentPrototype? Department, WarpSectionKind Section, GhostWarpTargetKind Kind, GhostWarpAccent Accent,
         GhostWarpPortrait? Portrait = null, string? Detail = null);
     private sealed record WarpSection(WarpSectionKind Kind, Control Container, Label Title, WarpChevron Chevron, GridContainer Grid,
         List<(WarpEntry Entry, WarpMenuButton Button)> Cards);

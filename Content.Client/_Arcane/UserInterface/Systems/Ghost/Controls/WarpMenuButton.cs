@@ -1,5 +1,4 @@
 using System.Numerics;
-using Content.Client.Stylesheets.Palette;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -9,7 +8,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls;
 
 internal sealed class WarpMenuButton : ContainerButton
 {
-    private readonly Color _accent;
+    private readonly GhostWarpAccent _accent;
     private readonly StyleBoxFlat _panel = new()
     {
         ContentMarginLeftOverride = 9,
@@ -19,7 +18,7 @@ internal sealed class WarpMenuButton : ContainerButton
     };
     private bool _selected;
 
-    public WarpMenuButton(Color accent)
+    public WarpMenuButton(GhostWarpAccent accent)
     {
         _accent = accent;
         StyleBoxOverride = _panel;
@@ -39,8 +38,17 @@ internal sealed class WarpMenuButton : ContainerButton
             UpdateColors();
     }
 
+    protected override void StylePropertiesChanged()
+    {
+        base.StylePropertiesChanged();
+        if (StyleBoxOverride == _panel && _panel != null)
+            UpdateColors();
+    }
+
     private void UpdateColors()
     {
+        var palettes = GhostWarpPalettes.Resolve(this);
+        var accent = _accent.Resolve(palettes);
         var blend = DrawMode switch
         {
             DrawModeEnum.Pressed => 0.46f,
@@ -48,8 +56,8 @@ internal sealed class WarpMenuButton : ContainerButton
             DrawModeEnum.Disabled => 0f,
             _ => _selected ? 0.37f : 0.14f,
         };
-        _panel.BackgroundColor = Color.InterpolateBetween(Palettes.Navy.BackgroundDark, _accent, blend);
-        _panel.BorderColor = _selected ? _accent : Color.InterpolateBetween(Palettes.Navy.Element, _accent, 0.32f);
+        _panel.BackgroundColor = Color.InterpolateBetween(palettes.Primary.BackgroundDark, accent, blend);
+        _panel.BorderColor = _selected ? accent : Color.InterpolateBetween(palettes.Primary.Element, accent, 0.32f);
         _panel.BorderThickness = new Thickness(2, 1, 1, 1);
     }
 }
@@ -70,7 +78,8 @@ internal sealed class WarpChevron : Control
         var points = Expanded
             ? (new Vector2(2, 4), new Vector2(6, 8), new Vector2(10, 4))
             : (new Vector2(4, 2), new Vector2(8, 6), new Vector2(4, 10));
-        handle.DrawLine(points.Item1 * UIScale, points.Item2 * UIScale, Palettes.Gold.Text);
-        handle.DrawLine(points.Item2 * UIScale, points.Item3 * UIScale, Palettes.Gold.Text);
+        var color = GhostWarpPalettes.Resolve(this).Highlight.Text;
+        handle.DrawLine(points.Item1 * UIScale, points.Item2 * UIScale, color);
+        handle.DrawLine(points.Item2 * UIScale, points.Item3 * UIScale, color);
     }
 }
