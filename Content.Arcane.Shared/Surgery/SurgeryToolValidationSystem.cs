@@ -17,16 +17,24 @@ public sealed partial class SurgeryToolValidationSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<SurgeryDefibrillatorComponent, SurgeryToolExaminedEvent>(_examine.OnExamined);
+        SubscribeLocalEvent<SurgeryToolValidationComponent, SurgeryCanPerformStepEvent>(OnCheck,
+            after: [typeof(SurgerySystem)]);
     }
 
-    [SubscribeLocalEvent]
     private void OnCheck(Entity<SurgeryToolValidationComponent> ent, ref SurgeryCanPerformStepEvent args)
     {
-        if (args.IsInvalid || args.Tools is not { Count: > 0 })
+        if (args.IsInvalid || args.ValidTool == null || args.Tools is not { Count: > 0 })
             return;
         var ignore = CompOrNull<SurgeryToolComponent>(args.Tool)?.IgnoreToggle ?? false;
-        if (!ignore && TryComp<ItemToggleComponent>(args.Tool, out var toggle) && toggle.OnUse && !toggle.Activated
-            || HasComp<SurgeryDefibrillatorComponent>(args.Tool) && !_defibrillator.CanZap(args.Tool, args.Body, args.User))
+        if (!ignore && TryComp<ItemToggleComponent>(args.Tool, out var toggle) && toggle.OnUse && !toggle.Activated)
+        {
+            args.Invalid = StepInvalidReason.ToolInvalid;
+            args.Popup = Loc.GetString("surgery-tool-turn-on");
+            return;
+        }
+
+        if (HasComp<SurgeryDefibrillatorComponent>(args.Tool) &&
+            !_defibrillator.CanZap(args.Tool, args.Body, args.DoPopup ? args.User : null))
             args.Invalid = StepInvalidReason.ToolInvalid;
     }
 

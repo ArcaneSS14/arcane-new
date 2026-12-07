@@ -94,7 +94,10 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
 
         if (!_toggle.IsActivated(ent.Owner))
         {
-            _popup.PopupEntity(Loc.GetString("defibrillator-not-on"), ent.Owner, user);
+            // Arcane-Edit-Start: Omit feedback without a recipient.
+            if (user is { } recipient)
+                _popup.PopupEntity(Loc.GetString("defibrillator-not-on"), ent.Owner, recipient);
+            // Arcane-Edit-End
             return false;
         }
 
