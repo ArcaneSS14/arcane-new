@@ -43,6 +43,7 @@
   recipeUnlocks:
   - MechAirTank
   - MechThruster
+  - ArcaneMechChargingDockCircuitboard
   - MechEquipmentGrabber
   - RipleyUpgradeKit
   - RipleyMKIIHarness

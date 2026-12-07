@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "Original artwork for ArcaneSS14",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "dock",
+      "directions": 4
+    },
+    {
+      "name": "ready"
+    },
+    {
+      "name": "charging"
+    },
+    {
+      "name": "charged",
+      "delays": [
+        [
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ]
+      ]
+    }
+  ]
+}
