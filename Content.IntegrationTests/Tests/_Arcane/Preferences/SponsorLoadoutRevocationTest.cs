@@ -67,7 +67,8 @@ public sealed class SponsorLoadoutRevocationTest : GameTest
             Task saved = Task.CompletedTask;
             await Server.WaitPost(() =>
             {
-                var current = preferences.GetValidatedSelectedCharacter(session);
+                // Use a human so the bartender uniform is not replaced by species-specific gear.
+                var current = HumanoidCharacterProfile.DefaultWithSpecies();
                 var edited = current.WithLoadout(selected);
                 staleProfile = current.WithLoadout(selected);
                 saved = preferences.SetProfile(session.UserId, 0, edited);

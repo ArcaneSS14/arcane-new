@@ -1,6 +1,10 @@
 - type: markingsGroup
   id: IPC
   limits:
+    enum.HumanoidVisualLayers.Hair:
+      limit: 1
+      required: false
+      weight: 0 # Preserve the existing appearance of randomly generated IPCs.
     enum.HumanoidVisualLayers.Groin:
       limit: 1
       required: true
@@ -19,6 +23,22 @@
     organs:
       Tail: OrganIPCTail
       Wings: OrganIPCRGBWings
+
+- type: entity
+  id: OrganIPCHead
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: IPC
+      # Keep the existing bald-head layers, adding only optional scalp hair.
+      layers:
+      - Head
+      - Face
+      - Snout
+      - SnoutCover
+      - HeadSide
+      - HeadTop
+      - Hair
 
 - type: entity
   id: OrganIPCTorso

@@ -28,11 +28,12 @@
     state: full
   - type: IconSmooth
     # Arcane-Edit-Start
-    key: table
+    key: state
     states:
     - !type:CornerSpriteSmoothing
-      mask: [ table ]
+      mask: [ state ]
       base: state_
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: Climbable
   - type: Bonkable
@@ -66,11 +67,3 @@
         - BulletImpassable # Trauma
         - TableLayer
         - LowImpassable
-  # Arcane-Start
-  - type: IconSmooth
-    key: counter
-    states:
-    - !type:CornerSpriteSmoothing
-      mask: [ counter ]
-      base: state_
-  # Arcane-End

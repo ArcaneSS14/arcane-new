@@ -3,6 +3,7 @@ using Content.Arcane.Shared.ItemAnimations;
 using Content.Client.Animations;
 using Content.Shared.Throwing;
 using Robust.Client.Animations;
+using Robust.Client.ComponentTrees;
 using Robust.Client.Graphics;
 using Robust.Shared.Animations;
 using Robust.Shared.Configuration;
@@ -22,6 +23,7 @@ public sealed partial class ItemPlacementVisualSystem : EntitySystem
 
     [Dependency] private AnimationPlayerSystem _animations = default!;
     [Dependency] private SpriteSystem _sprites = default!;
+    [Dependency] private SpriteTreeSystem _spriteTree = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -149,7 +151,12 @@ public sealed partial class ItemPlacementVisualSystem : EntitySystem
         _sprites.SetScale((uid, sprite), state.Scale);
         _sprites.SetRotation((uid, sprite), state.Rotation);
         _sprites.SetColor((uid, sprite), state.Color);
-        if (!TerminatingOrDeleted(uid) && state.LifeStage == ComponentLifeStage.Running)
+        if (TerminatingOrDeleted(uid))
+            return;
+
+        // A position update can index the sprite while it is still shifted and scaled.
+        _spriteTree.QueueTreeUpdate((uid, sprite));
+        if (state.LifeStage == ComponentLifeStage.Running)
             RemCompDeferred<ItemPlacementVisualComponent>(uid);
     }
 

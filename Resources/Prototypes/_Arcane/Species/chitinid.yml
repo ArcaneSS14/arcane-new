@@ -7,9 +7,6 @@
   defaultSkinTone: "#ffda93"
   skinColoration: Hues
   averageWeight: 70
-  defaultScale: 0.95
-  minScale: 0.9
-  maxScale: 1
   naming: First
   maleFirstNames: NamesChitinidFirstMale
   femaleFirstNames: NamesChitinidFirstFemale

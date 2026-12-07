@@ -42,29 +42,16 @@ public sealed partial class HumanoidProfileEditor
     }
 
     // Arcane-Start: Keep slider, profile value, labels, and preview in sync
-    /// <summary>
-    /// The slider works in centimetres. The sprite scale grows 1.2 times slower than the announced height,
-    /// so a 20% taller character only becomes ~16.7% bigger on screen.
-    /// </summary>
-    private const float GrowthDamping = 1.2f;
-
     private bool _updatingGrowth;
-
-    private static float BaseScale(SpeciesPrototype species)
-        => species.DefaultScale > 0f ? species.DefaultScale : 1f;
 
     private static float BaseHeight(SpeciesPrototype species)
         => MathF.Max(species.AverageHeight, 1f);
 
-    /// <remarks>
-    /// The species average height corresponds to its default scale, so every deviation from it is divided by
-    /// <see cref="GrowthDamping"/> before it reaches the sprite.
-    /// </remarks>
     private static float HeightToScale(SpeciesPrototype species, float height)
-        => BaseScale(species) * (1f + (height / BaseHeight(species) - 1f) / GrowthDamping);
+        => height / BaseHeight(species);
 
     private static float ScaleToHeight(SpeciesPrototype species, float scale)
-        => BaseHeight(species) * (1f + GrowthDamping * (scale / BaseScale(species) - 1f));
+        => BaseHeight(species) * scale;
 
     private static float MinGrowthHeight(SpeciesPrototype species)
         => ScaleToHeight(species, species.MinScale);
@@ -106,15 +93,10 @@ public sealed partial class HumanoidProfileEditor
             return;
 
         var species = _prototypeManager.Index<SpeciesPrototype>(Profile.Species);
-        var height = MathF.Round(Math.Clamp(ScaleSlider.Value, MinGrowthHeight(species), MaxGrowthHeight(species)));
-        var scale = Math.Clamp(HeightToScale(species, height), species.MinScale, species.MaxScale);
-        height = ScaleToHeight(species, scale);
+        var scale = Math.Clamp(HeightToScale(species, ScaleSlider.Value), species.MinScale, species.MaxScale);
 
         Profile = Profile.WithScale(scale);
-        _updatingGrowth = true;
-        ScaleSlider.SetValueWithoutEvent(height);
-        _updatingGrowth = false;
-        UpdateGrowthLabels(species, height);
+        UpdateGrowthLabels(species, ScaleToHeight(species, scale));
         UpdateMarkingPreview(); // Arcane-Edit: SpriteView.ReloadProfilePreview(Profile) > UpdateMarkingPreview()
         SetDirty();
     }

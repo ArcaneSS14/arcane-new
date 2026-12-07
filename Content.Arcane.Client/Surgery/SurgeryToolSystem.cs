@@ -1,13 +1,11 @@
 using System.Linq;
 using Content.Arcane.Shared.Surgery;
 using Content.Medical.Shared.Surgery;
-using Robust.Client.UserInterface;
 
 namespace Content.Arcane.Client.Surgery;
 
 public sealed partial class SurgeryToolSystem : SharedSurgeryToolSystem
 {
-    [Dependency] private IUserInterfaceManager _ui = default!;
     [Dependency] private RoboticSurgerySystem _roboticSurgery = default!;
     [Dependency] private SurgerySystem _surgery = default!;
 
@@ -38,13 +36,11 @@ public sealed partial class SurgeryToolSystem : SharedSurgeryToolSystem
         popup.OnPicked += option => RaisePredictiveEvent(new SurgeryToolOptionPickedEvent(msg.Part, option));
         popup.OnPopupHide += () =>
         {
-            popup.Orphan();
             if (_popup == popup)
                 _popup = null;
         };
 
         _popup = popup;
-        _ui.ModalRoot.AddChild(popup);
         popup.OpenAtMouse();
     }
 

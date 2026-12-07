@@ -48,7 +48,7 @@ public sealed partial class AddToLimitRitualEffect : BaseComplexEffect<AddToLimi
 }
 
 /// <summary>
-/// Gibs the target, and adds knowledge and objective progress to heretic
+/// Sacrifices the target and advances the heretic's knowledge and objectives.
 /// </summary>
 public sealed partial class SacrificeEffect : BaseComplexEffect<SacrificeEffect>
 {
@@ -57,6 +57,11 @@ public sealed partial class SacrificeEffect : BaseComplexEffect<SacrificeEffect>
 
     [DataField]
     public EntProtoId SacrificeHeadObjective = "HereticSacrificeHeadObjective";
+
+    // Arcane-Start
+    [DataField]
+    public HashSet<EntProtoId> TeleportAreas = [];
+    // Arcane-End
 }
 
 /// <summary>

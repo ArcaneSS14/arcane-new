@@ -172,6 +172,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ cosmictable ]
       base: state_
+      legacyFrameOrder: true
     # Arcane-Edit-End
 
 

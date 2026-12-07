@@ -9,12 +9,14 @@ using Content.Trauma.Common.Silicons.Borgs;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Knowledge.Components;
 using Content.Trauma.Shared.MartialArts.Components;
+using Content.Trauma.Shared.Silicons.Borgs; // Arcane
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
 public abstract partial class SharedKnowledgeSystem
 {
     [Dependency] private SharedEntityConditionsSystem _conditions = default!;
+    [Dependency] private BorgBrainRelaySystem _borgBrainRelay = default!; // Arcane
 
     private void InitializeOnWear()
     {
@@ -62,7 +64,8 @@ public abstract partial class SharedKnowledgeSystem
     private void OnBrainInsertedIntoBorg(Entity<KnowledgeGrantOnWearComponent> ent, ref BrainInsertedIntoBorgEvent args)
     // Arcane-Edit-Start
     {
-        ApplyKnowledgeModifiers(args.Brain, ent);
+        if (_borgBrainRelay.ResolveBrain(args.Brain) is { } brain)
+            ApplyKnowledgeModifiers(brain, ent);
         RefreshBorgLanguages(ent.Owner);
     }
     // Arcane-Edit-End
@@ -71,8 +74,11 @@ public abstract partial class SharedKnowledgeSystem
     private void OnBrainRemovedFromBorg(Entity<KnowledgeGrantOnWearComponent> ent, ref BrainRemovedFromBorgEvent args)
     // Arcane-Edit-Start
     {
-        RemoveKnowledgeModifiers(args.Brain, ent);
-        RefreshBorgLanguages(args.Brain);
+        if (_borgBrainRelay.ResolveBrain(args.Brain) is { } brain)
+        {
+            RemoveKnowledgeModifiers(brain, ent);
+            RefreshBorgLanguages(brain);
+        }
         RefreshBorgLanguages(ent.Owner);
     }
     // Arcane-Edit-End

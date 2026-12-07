@@ -7,9 +7,9 @@
   defaultSkinTone: "#FFFFFF"
   skinColoration: Hues
   averageWeight: 70
-  defaultScale: 0.9
+  defaultScale: 0.85
   minScale: 0.8
-  maxScale: 0.95
+  maxScale: 1.15
   naming: First
   maleFirstNames: NamesShadowkin
   femaleFirstNames: NamesShadowkin

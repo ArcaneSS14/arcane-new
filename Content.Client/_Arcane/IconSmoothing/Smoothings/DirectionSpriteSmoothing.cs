@@ -5,8 +5,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Client.IconSmoothing.Smoothings;
 
 /// <summary>
-/// Calculates a sprite state from Cardinal Direction flags.
-/// Shrimple as that.
+/// Selects a sprite state using the four cardinal neighbors.
 /// </summary>
 public sealed partial class DirectionSpriteSmoothing : ISpriteSmoothState
 {
@@ -23,10 +22,16 @@ public sealed partial class DirectionSpriteSmoothing : ISpriteSmoothState
     public int? Index { get; set; }
 
     [DataField]
+    public bool LegacyFrameOrder { get; set; }
+
+    [DataField]
     public ProtoId<ShaderPrototype>? Shader { get; set; }
 
     public void InitializeStates(Entity<SpriteComponent> entity, SpriteSystem sprite)
     {
+        if (sprite.LayerMapTryGet(entity.AsNullable(), LayerKey, out _, false))
+            return;
+
         sprite.LayerMapSet(entity.AsNullable(), LayerKey, sprite.AddRsiLayer(entity.AsNullable(), Base + 0, index: Index));
     }
 
@@ -44,6 +49,11 @@ public sealed partial class DirectionSpriteSmoothing : ISpriteSmoothState
                 match |= (DirectionFlag)(1 << i);
         }
 
-        yield return new SpriteLayer(LayerKey, Base + (byte)match);
+        var index = (byte)match;
+        // Legacy cardinal states use north, south, east, west, instead of south, east, north, west.
+        if (LegacyFrameOrder)
+            index = (byte)(((index & 4) >> 2) | ((index & 3) << 1) | (index & 8));
+
+        yield return new SpriteLayer(LayerKey, Base + index);
     }
 }

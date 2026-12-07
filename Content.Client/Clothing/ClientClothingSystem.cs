@@ -264,9 +264,9 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             if (layer.State == null || layer.State.EndsWith(speciesId))
                 continue;
 
-            // Use a path for the layer if specified, otherwise use the default.
+            // Resolve layer overrides from the texture root; fall back to the base RSI.
             RSI? rsi;
-            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(layer.RsiPath, out var rsiResource))
+            if (layer.RsiPath != null && _cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / layer.RsiPath, out var rsiResource)) // Arcane-Edit: layer.RsiPath > SpriteSpecifierSerializer.TextureRoot / layer.RsiPath
                 rsi = rsiResource.RSI;
             else
                 rsi = baseRSI;

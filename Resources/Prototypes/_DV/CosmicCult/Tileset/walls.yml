@@ -27,6 +27,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ cultwalls ]
       base: malign
+      legacyFrameOrder: true
     # Arcane-Edit-End
 
 - type: entity
@@ -49,6 +50,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ cultwalls ]
       base: malign
+      legacyFrameOrder: true
     - !type:EdgeSpriteSmoothing
       mask: [ cultwalls ]
       base: trim_
@@ -94,6 +96,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ windows ]
       base: malign
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: Appearance
   - type: DamageVisuals
@@ -124,6 +127,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ windows ]
       base: cosDwindow
+      legacyFrameOrder: true
     # Arcane-Edit-End
 
 - type: entity

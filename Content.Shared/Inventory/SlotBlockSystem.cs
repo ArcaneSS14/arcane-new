@@ -24,7 +24,7 @@ public sealed partial class SlotBlockSystem : EntitySystem
         if (HasComp<BypassInteractionChecksComponent>(args.Args.User)) // Arcane: admin ghosts reach blocked slots
             return;
 
-        args.Args.Reason = Loc.GetString("slot-block-component-blocked", ("item", ent));
+        args.Args.Reason = Loc.GetString("slot-block-component-blocked", ("item", ent.Owner)); // Arcane-Edit: ent > ent.Owner
         args.Args.Cancel();
     }
 
@@ -36,7 +36,7 @@ public sealed partial class SlotBlockSystem : EntitySystem
         if (HasComp<BypassInteractionChecksComponent>(args.Args.User)) // Arcane: admin ghosts reach blocked slots
             return;
 
-        args.Args.Reason = Loc.GetString("slot-block-component-blocked", ("item", ent));
+        args.Args.Reason = Loc.GetString("slot-block-component-blocked", ("item", ent.Owner)); // Arcane-Edit: ent > ent.Owner
         args.Args.Cancel();
     }
 }

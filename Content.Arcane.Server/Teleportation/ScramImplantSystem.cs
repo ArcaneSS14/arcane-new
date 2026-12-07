@@ -46,6 +46,12 @@ public sealed partial class ScramImplantSystem : SharedScramImplantSystem
     [Dependency] private IRobustRandom _random = default!;
 
     protected override bool TryEscapeTeleport(EntityUid user, SoundSpecifier teleportSound)
+        => TryEscapeTeleport(user, teleportSound, exhaustiveSearch: false);
+
+    /// <summary>
+    /// Finds a destination even if random sampling misses, when used as a fallback for a ritual.
+    /// </summary>
+    public bool TryEscapeTeleport(EntityUid user, SoundSpecifier teleportSound, bool exhaustiveSearch)
     {
         // No teleport when the user is in space (no grid underneath), and no free-tile check without a body.
         var gridUid = Transform(user).GridUid;
@@ -56,6 +62,8 @@ public sealed partial class ScramImplantSystem : SharedScramImplantSystem
         // Find a valid destination first so a failed search has no side effects (and spends no charge).
         var userWorldPos = _transform.GetWorldPosition(user);
         var collisionMask = (CollisionGroup) physics.CollisionMask;
+        if (exhaustiveSearch)
+            collisionMask |= CollisionGroup.MobMask;
 
         // Sample uniformly random spots in the teleport range until one satisfies every condition: on the
         // same grid, not space, not blocked. Candidates that fail the conditions are skipped; if no
@@ -80,12 +88,19 @@ public sealed partial class ScramImplantSystem : SharedScramImplantSystem
             break;
         }
 
+        if (targetCoords == null && exhaustiveSearch)
+            targetCoords = FindFallbackDestination(uid, grid, userWorldPos, collisionMask);
+
         if (targetCoords is not { } coords)
             return false;
 
-        if (TryComp<BuckleComponent>(user, out var buckle) && buckle.Buckled
-            && !_buckle.TryUnbuckle(user, null, buckle, false))
-            return false;
+        if (TryComp<BuckleComponent>(user, out var buckle) && buckle.Buckled)
+        {
+            if (exhaustiveSearch)
+                _buckle.Unbuckle((user, buckle), null);
+            else if (!_buckle.TryUnbuckle(user, null, buckle, false))
+                return false;
+        }
 
         if (TryComp<PullableComponent>(user, out var pull) && _pulling.IsPulled(user, pull))
             _pulling.TryStopPull(user, pull, ignoreGrab: true);
@@ -96,7 +111,8 @@ public sealed partial class ScramImplantSystem : SharedScramImplantSystem
         if (_container.TryGetContainingContainer(user, out var container))
         {
             // Yank the user out of a locker/container in one step, placing them at the destination.
-            _container.Remove((user, Transform(user), MetaData(user)), container, force: true, destination: coords);
+            if (!_container.Remove((user, Transform(user), MetaData(user)), container, force: true, destination: coords))
+                return false;
         }
         else
         {
@@ -106,5 +122,35 @@ public sealed partial class ScramImplantSystem : SharedScramImplantSystem
         // A single arrival sound at the destination, only once the user has actually been teleported.
         _audio.PlayPvs(teleportSound, coords);
         return true;
+    }
+
+    private EntityCoordinates? FindFallbackDestination(EntityUid uid, MapGridComponent grid,
+        System.Numerics.Vector2 origin, CollisionGroup collisionMask)
+    {
+        EntityCoordinates? preferred = null;
+        EntityCoordinates? alternative = null;
+        var preferredCount = 0;
+        var alternativeCount = 0;
+
+        var originTile = _map.WorldToTile(uid, grid, origin);
+        foreach (var tile in _map.GetAllTiles(uid, grid))
+        {
+            if (tile.GridIndices == originTile || _turf.IsSpace(tile) || _turf.IsTileBlocked(tile, collisionMask))
+                continue;
+
+            var coords = _turf.GetTileCenter(tile);
+            var distance = System.Numerics.Vector2.DistanceSquared(origin, _transform.ToWorldPosition(coords));
+
+            // Prefer the implant's normal range, but use a different free tile on smaller grids.
+            if (distance is >= MinTeleportDistance * MinTeleportDistance and <= MaxTeleportDistance * MaxTeleportDistance)
+            {
+                if (_random.Next(++preferredCount) == 0)
+                    preferred = coords;
+            }
+            else if (_random.Next(++alternativeCount) == 0)
+                alternative = coords;
+        }
+
+        return preferred ?? alternative;
     }
 }

@@ -96,6 +96,7 @@
     - !type:CornerSpriteSmoothing
       mask: [ walls ]
       base: state
+      legacyFrameOrder: true
     # Arcane-Edit-End
   - type: Appearance
   - type: Reflect

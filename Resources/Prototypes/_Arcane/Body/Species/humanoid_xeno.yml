@@ -56,12 +56,42 @@
           32:
             sprite: _White/Mobs/Species/displacement.rsi
             state: jumpsuit-female
+      shoes:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
+      underwear:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: jumpsuit
+      socks:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
     displacements:
       jumpsuit:
         sizeMaps:
           32:
             sprite: _White/Mobs/Species/displacement.rsi
             state: jumpsuit
+      shoes:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
+      underwear:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: jumpsuit
+      socks:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
   - type: InitialBody
     organs:
       Torso: OrganHumanoidXenoTorso
@@ -76,10 +106,9 @@
       FootLeft: OrganHumanoidXenoFootLeft
       FootRight: OrganHumanoidXenoFootRight
       Brain: OrganHumanoidXenoBrain
-      Eyes: OrganHumanEyes
+      Eyes: OrganHumanoidXenoEyes
       Tongue: OrganHumanoidXenoTongue
       Ears: OrganHumanEars
-      Lungs: OrganHumanoidXenoLungs
       Heart: OrganHumanoidXenoHeart
       Stomach: OrganHumanoidXenoStomach
       Liver: OrganHumanoidXenoLiver
@@ -90,10 +119,81 @@
 - type: entity
   parent:
   - AppearanceHumanoidXeno
-  - BaseSpeciesMobOrganic
+  - MobBloodstream
+  - MobAtmosStandard
+  - MobFlammable
+  - BaseSpeciesMob
+  - BaseHungerThirstSlowdown
   id: MobHumanoidXeno
   name: Urist McXeno
   components:
+  - type: Absorbable
+  - type: WraithAbsorbable
+  - type: DiseaseCarrier
+  - type: Scent
+  - type: Mutatable
+  - type: Immunity
+    affectedTypes:
+    - Viral
+    - Bacterial
+    - Parasite
+  - type: VampireDrainable
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTypeTrigger
+        damageType: Heat
+        damage: 1500
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawnInContainer: true
+        spawn:
+          Ash:
+            min: 1
+            max: 1
+      - !type:BurnBodyBehavior
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MeatLaserImpact
+  - type: Satiation
+    satiations:
+      Hunger:
+        prototype: NormalSatiationHunger
+      Thirst:
+        prototype: NormalSatiationThirst
+  - type: Barotrauma
+    damage:
+      types:
+        Blunt: 0.50
+        Heat: 0.1
+  - type: Fingerprint
+  - type: Blindable
+  - type: Temperature
+    specificHeat: 300
+  - type: TemperatureDamage
+    heatDamageThreshold: 316.15
+    coldDamageThreshold: 273.15
+    coldDamage:
+      types:
+        Cold: 0
+    heatDamage:
+      types:
+        Heat: 3
+  - type: TemperatureSpeed
+    thresholds:
+      293: 0.9
+      280: 0.8
+      260: 0.7
+  - type: ThermalRegulator
+    metabolismHeat: 800
+    radiatedHeat: 100
+    implicitHeatRegulation: 500
+    sweatHeatRegulation: 2000
+    shiveringHeatRegulation: 2000
+    normalBodyTemperature: 310.15
+    thermalRegulationTemperatureThreshold: 2
+  - type: FireVisuals
+    alternateState: Standing
+  - type: StunVisuals
   - type: Damageable
     damageModifierSet: HumanoidXenomorph
   - type: LanguageSpeaker
@@ -108,13 +208,6 @@
     - StatusEffectPressureImmunity
   - type: TypingIndicator
     proto: alien
-  - type: TemperatureDamage
-    coldDamage:
-      types:
-        Cold: 0
-    heatDamage:
-      types:
-        Heat: 3
   - type: Speech
     speechVerb: LargeMob
     allowedEmotes: [ 'Hiss', 'Roars', 'Rumbles', 'Growl', 'Scream' ]
@@ -263,22 +356,21 @@
     state: brain
 
 - type: entity
+  parent: OrganHumanEyes
+  id: OrganHumanoidXenoEyes
+  components:
+  - type: VisualOrgan
+    data:
+      sprite: _Trauma/empty.rsi
+      state: empty
+
+- type: entity
   parent: OrganHumanTongue
   id: OrganHumanoidXenoTongue
   components:
   - type: Sprite
     sprite: _Arcane/Mobs/Species/HumanoidXeno/organs.rsi
     state: tongue
-
-- type: entity
-  parent: OrganHumanLungs
-  id: OrganHumanoidXenoLungs
-  components:
-  - type: Sprite
-    sprite: _Arcane/Mobs/Species/HumanoidXeno/organs.rsi
-    state: lung-l
-  - type: Metabolizer
-    metabolizerTypes: [ HumanoidXeno ]
 
 - type: entity
   parent: OrganHumanHeart

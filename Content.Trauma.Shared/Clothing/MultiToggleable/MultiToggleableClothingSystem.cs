@@ -316,13 +316,15 @@ public sealed partial class MultiToggleableClothingSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnAttachedShutdown(Entity<MultiAttachedClothingComponent> ent, ref ComponentShutdown args)
     {
-        if (!TerminatingOrDeleted(ent.Comp.AttachedUid) ||
+        // Arcane-Edit-Start: stop replicating a removed piece while its parent suit is still active
+        if (_net.IsClient || TerminatingOrDeleted(ent.Comp.AttachedUid) ||
             !_multiToggleableQuery.TryComp(ent.Comp.AttachedUid, out var toggleComp) ||
             toggleComp.LifeStage > ComponentLifeStage.Running)
             return;
 
-        toggleComp.ClothingUids.Remove(ent.Owner);
-        Dirty(ent.Comp.AttachedUid, toggleComp);
+        if (toggleComp.ClothingUids.Remove(ent.Owner))
+            Dirty(ent.Comp.AttachedUid, toggleComp);
+        // Arcane-Edit-End
     }
 
     [SubscribeLocalEvent]
