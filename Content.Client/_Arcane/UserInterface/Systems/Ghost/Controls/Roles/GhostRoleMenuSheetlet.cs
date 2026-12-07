@@ -1,0 +1,155 @@
+using Content.Client.Stylesheets;
+using Content.Client.Stylesheets.Palette;
+using Content.Shared.Ghost.Roles;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Graphics;
+using static Content.Client.Stylesheets.StylesheetHelpers;
+
+namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles;
+
+/// <summary>
+/// Supplies the active UI palettes to the ghost role controls.
+/// </summary>
+[CommonSheetlet]
+public sealed class GhostRoleMenuSheetlet : Sheetlet<PalettedStylesheet>
+{
+    public override StyleRule[] GetRules(PalettedStylesheet sheet, object config)
+    {
+        var palettes = new GhostRoleMenuPalettes(sheet.PrimaryPalette, sheet.SecondaryPalette, sheet.PositivePalette,
+            sheet.NegativePalette, sheet.HighlightPalette);
+
+        return
+        [
+            E<GhostRoleMenuButton>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
+            E<GhostRoleCardPanel>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
+        ];
+    }
+}
+
+internal readonly record struct GhostRoleMenuPalettes(
+    ColorPalette Primary,
+    ColorPalette Secondary,
+    ColorPalette Positive,
+    ColorPalette Negative,
+    ColorPalette Highlight)
+{
+    internal const string StyleProperty = "ghost-role-menu-palettes";
+    private static readonly GhostRoleMenuPalettes Stock =
+        new(Palettes.Navy, Palettes.Slate, Palettes.Green, Palettes.Red, Palettes.Gold);
+
+    internal static GhostRoleMenuPalettes Resolve(Control control)
+    {
+        return control.TryGetStyleProperty<GhostRoleMenuPalettes>(StyleProperty, out var palettes) ? palettes : Stock;
+    }
+
+    internal Color Accent(GhostRoleMenuCategory? category)
+    {
+        return category switch
+        {
+            null => Highlight.Text,
+            GhostRoleMenuCategory.Animals => Positive.Text,
+            GhostRoleMenuCategory.Antagonists => Negative.Text,
+            GhostRoleMenuCategory.Silicon => Primary.Text,
+            GhostRoleMenuCategory.Independent => Highlight.Text,
+            _ => Secondary.Text,
+        };
+    }
+}
+
+/// <summary>
+/// Paints hover, pressed and selected states on the same style box so the control never changes size.
+/// </summary>
+internal sealed class GhostRoleMenuButton : Button
+{
+    private readonly GhostRoleMenuCategory? _category;
+    private readonly StyleBoxFlat _box = new()
+    {
+        ContentMarginLeftOverride = 10,
+        ContentMarginRightOverride = 10,
+        ContentMarginTopOverride = 4,
+        ContentMarginBottomOverride = 4,
+        BorderThickness = new Thickness(1),
+    };
+
+    public GhostRoleMenuButton(GhostRoleMenuCategory? category)
+    {
+        _category = category;
+        StyleBoxOverride = _box;
+        ModulateSelfOverride = Color.White;
+        UpdateColors();
+    }
+
+    /// <summary>
+    /// Updates the selected state even when the pointer is already over the button.
+    /// </summary>
+    public void SetSelected(bool selected)
+    {
+        Pressed = selected;
+        UpdateColors();
+    }
+
+    protected override void DrawModeChanged()
+    {
+        base.DrawModeChanged();
+        UpdateColors();
+    }
+
+    protected override void StylePropertiesChanged()
+    {
+        base.StylePropertiesChanged();
+        UpdateColors();
+    }
+
+    private void UpdateColors()
+    {
+        if (_box == null || StyleBoxOverride != _box)
+            return;
+
+        var palettes = GhostRoleMenuPalettes.Resolve(this);
+        var accent = palettes.Accent(_category);
+        var fill = DrawMode switch
+        {
+            DrawModeEnum.Disabled => 0.06f,
+            DrawModeEnum.Pressed => Pressed ? 0.32f : 0.40f,
+            DrawModeEnum.Hover => 0.22f,
+            _ => Pressed ? 0.32f : 0.10f,
+        };
+        _box.BackgroundColor = Color.InterpolateBetween(palettes.Primary.BackgroundDark, accent, fill);
+        _box.BorderColor = Pressed ? accent : Color.InterpolateBetween(palettes.Primary.Element, accent, 0.48f);
+    }
+}
+
+/// <summary>
+/// Gives each role a small category accent without overriding the active theme's backgrounds.
+/// </summary>
+internal sealed class GhostRoleCardPanel : PanelContainer
+{
+    private readonly GhostRoleMenuCategory _category;
+    private readonly StyleBoxFlat _box = new() { BorderThickness = new Thickness(3, 0, 0, 0) };
+
+    public GhostRoleCardPanel(GhostRoleMenuCategory category)
+    {
+        _category = category;
+        PanelOverride = _box;
+        UpdateColors();
+    }
+
+    protected override void StylePropertiesChanged()
+    {
+        base.StylePropertiesChanged();
+        UpdateColors();
+    }
+
+    private void UpdateColors()
+    {
+        if (_box == null)
+            return;
+
+        var palettes = GhostRoleMenuPalettes.Resolve(this);
+        var accent = palettes.Accent(_category);
+        _box.BackgroundColor = Color.InterpolateBetween(palettes.Secondary.BackgroundDark, accent, 0.07f);
+        _box.BorderColor = Color.InterpolateBetween(palettes.Secondary.Element, accent, 0.65f);
+    }
+}

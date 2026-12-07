@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client._Arcane.UserInterface.Systems.Ghost.Controls.Roles;
 using Content.Client.Players.PlayTimeTracking;
 using Content.Client.Stylesheets;
 using Content.Shared.Ghost.Roles;
@@ -7,7 +8,6 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -26,16 +26,18 @@ public sealed partial class GhostRolesWindow
         GhostRoleMenuCategory.Other,
     ];
 
-    private const float PortraitSize = 44;
+    private const float PortraitSize = 48;
+    private const float WideCardThreshold = 675;
+    private static readonly EntProtoId DefaultRoleIcon = "MobObserver";
     private const float CardActionsWidth = 302;
     private const int IconsPerFrame = 3;
     private readonly Dictionary<EntProtoId, Texture?> _roleIcons = new();
     private readonly List<PendingRoleIcon> _pendingRoleIcons = new();
     private readonly List<RoleCard> _roleCards = new();
-    private readonly List<(GhostRoleMenuCategory? Category, Button Button)> _roleTabs = new();
+    private readonly List<(GhostRoleMenuCategory? Category, GhostRoleMenuButton Button)> _roleTabs = new();
     private readonly HashSet<RoleKey> _expandedRoleGroups = new();
     private GhostRoleMenuCategory? _roleCategory;
-    private DefaultWindow? _roleDetails;
+    private GhostRoleDetailsWindow? _roleDetails;
     private bool _hasRoleState;
     private bool _refreshRoleIcons;
 
@@ -43,12 +45,35 @@ public sealed partial class GhostRolesWindow
     {
         RoleSearch.OnTextChanged += _ => FilterRoles(resetScroll: true);
         RoleScroll.OnScrolled += InvalidateRoleIcons;
-        RoleScroll.OnResized += InvalidateRoleIcons;
+        RoleScroll.OnResized += UpdateCardLayouts;
+        CategoryScroll.OnResized += FitCategoryBar;
         AddRoleTab(null, Loc.GetString("ghost-role-menu-category-all"));
         foreach (var category in CategoryOrder)
             AddRoleTab(category, GetCategoryLabel(category));
 
+        FitCategoryBar();
         RefreshRoleTabs();
+    }
+
+    private void FitCategoryBar()
+    {
+        CategoryBar.MinWidth = CategoryScroll.Width;
+    }
+
+    private void UpdateCardLayouts()
+    {
+        var orientation = GetCardOrientation();
+        foreach (var card in _roleCards)
+            card.Row.Orientation = orientation;
+
+        InvalidateRoleIcons();
+    }
+
+    private BoxContainer.LayoutOrientation GetCardOrientation()
+    {
+        return RoleScroll.Width >= WideCardThreshold
+            ? BoxContainer.LayoutOrientation.Horizontal
+            : BoxContainer.LayoutOrientation.Vertical;
     }
 
     /// <summary>
@@ -75,8 +100,8 @@ public sealed partial class GhostRolesWindow
         {
             present.Add(group.Key);
             var card = MakeRoleCard(group.Key, group.OrderBy(role => role.Identifier).ToArray(), sprites);
-            _roleCards.Add(new RoleCard(group.Key, card));
-            EntryContainer.AddChild(card);
+            _roleCards.Add(card);
+            EntryContainer.AddChild(card.Panel);
         }
 
         _expandedRoleGroups.IntersectWith(present);
@@ -95,11 +120,13 @@ public sealed partial class GhostRolesWindow
 
     private void AddRoleTab(GhostRoleMenuCategory? category, string label)
     {
-        var button = new Button { Text = label, ToggleMode = true, MinHeight = 28 };
-        if (category is GhostRoleMenuCategory.Animals)
-            button.AddStyleClass(StyleClass.Positive);
-        else if (category is GhostRoleMenuCategory.Antagonists)
-            button.AddStyleClass(StyleClass.Negative);
+        var button = new GhostRoleMenuButton(category)
+        {
+            Text = label,
+            ToggleMode = true,
+            MinHeight = 30,
+            HorizontalExpand = true,
+        };
 
         button.OnPressed += _ =>
         {
@@ -114,7 +141,7 @@ public sealed partial class GhostRolesWindow
     private void RefreshRoleTabs()
     {
         foreach (var (category, button) in _roleTabs)
-            button.Pressed = category == _roleCategory;
+            button.SetSelected(category == _roleCategory);
     }
 
     private void FilterRoles(bool resetScroll)
@@ -141,22 +168,30 @@ public sealed partial class GhostRolesWindow
             RoleScroll.SetScrollValue(Vector2.Zero);
     }
 
-    private PanelContainer MakeRoleCard(
+    private RoleCard MakeRoleCard(
         RoleKey key,
         GhostRoleInfo[] roles,
         SpriteSystem sprites)
     {
-        var panel = new PanelContainer { StyleClasses = { StyleClass.PanelInsetDark } };
+        var panel = new GhostRoleCardPanel(key.Category);
         var body = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
-            SeparationOverride = 5,
-            Margin = new Thickness(9, 6),
+            SeparationOverride = 7,
+            Margin = new Thickness(10, 7),
         };
         panel.AddChild(body);
 
-        var header = new BoxContainer { SeparationOverride = 8, MinHeight = PortraitSize };
-        body.AddChild(header);
+        var row = new BoxContainer { Orientation = GetCardOrientation(), SeparationOverride = 8 };
+        body.AddChild(row);
+
+        var header = new BoxContainer
+        {
+            SeparationOverride = 9,
+            MinHeight = PortraitSize,
+            HorizontalExpand = true,
+        };
+        row.AddChild(header);
 
         var preview = new PanelContainer
         {
@@ -165,21 +200,19 @@ public sealed partial class GhostRolesWindow
             VerticalAlignment = VAlignment.Center,
         };
         header.AddChild(preview);
-        if (roles[0].IconPrototype is { } prototype)
+        var iconPrototype = roles[0].IconPrototype ?? DefaultRoleIcon;
+        var image = new TextureRect
         {
-            var image = new TextureRect
-            {
-                Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                SetSize = new Vector2(PortraitSize - 6),
-                HorizontalAlignment = HAlignment.Center,
-                VerticalAlignment = VAlignment.Center,
-            };
-            preview.AddChild(image);
-            if (_roleIcons.TryGetValue(prototype, out var cached))
-                image.Texture = cached;
-            else
-                _pendingRoleIcons.Add(new PendingRoleIcon(prototype, panel, image));
-        }
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            SetSize = new Vector2(PortraitSize - 8),
+            HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Center,
+        };
+        preview.AddChild(image);
+        if (_roleIcons.TryGetValue(iconPrototype, out var cached))
+            image.Texture = cached;
+        else
+            _pendingRoleIcons.Add(new PendingRoleIcon(iconPrototype, panel, image));
 
         var caption = new BoxContainer
         {
@@ -190,32 +223,51 @@ public sealed partial class GhostRolesWindow
         header.AddChild(caption);
         caption.AddChild(new Label
         {
-            Text = roles.Length == 1
-                ? key.Name
-                : Loc.GetString("ghost-role-menu-group-title", ("name", key.Name), ("count", roles.Length)),
+            Text = key.Name,
             ToolTip = key.Name,
             ClipText = true,
         });
-        caption.AddChild(new Label { Text = GetCategoryLabel(key.Category), StyleClasses = { StyleClass.LabelWeak } });
+        var metadata = new BoxContainer { SeparationOverride = 7 };
+        metadata.AddChild(new Label { Text = GetCategoryLabel(key.Category), StyleClasses = { StyleClass.LabelSubText } });
+        if (roles.Length > 1)
+        {
+            var badge = new PanelContainer { StyleClasses = { StyleClass.PanelLight } };
+            badge.AddChild(new Label
+            {
+                Text = Loc.GetString("ghost-role-menu-count-badge", ("count", roles.Length)),
+                Margin = new Thickness(5, 0),
+                StyleClasses = { StyleClass.FontSmall },
+            });
+            metadata.AddChild(badge);
+        }
+        caption.AddChild(metadata);
 
-        var details = new Button
+        var actions = new BoxContainer
+        {
+            SeparationOverride = 6,
+            HorizontalAlignment = HAlignment.Right,
+            VerticalAlignment = VAlignment.Center,
+        };
+        row.AddChild(actions);
+
+        var details = new GhostRoleMenuButton(GhostRoleMenuCategory.Other)
         {
             Text = Loc.GetString("ghost-role-menu-details"),
             VerticalAlignment = VAlignment.Center,
         };
-        details.OnPressed += _ => ShowRoleDetails(key);
-        header.AddChild(details);
+        details.OnPressed += _ => ShowRoleDetails(key, iconPrototype);
+        actions.AddChild(details);
 
         if (roles.Length == 1)
         {
             var buttons = MakeRoleButtons(key, roles, sprites);
             buttons.MinWidth = CardActionsWidth;
             buttons.VerticalAlignment = VAlignment.Center;
-            header.AddChild(buttons);
-            return panel;
+            actions.AddChild(buttons);
+            return new RoleCard(key, panel, row);
         }
 
-        var expand = new Button
+        var expand = new GhostRoleMenuButton(key.Category)
         {
             Text = Loc.GetString("ghost-roles-window-available-button", ("rolesCount", roles.Length)),
             ToggleMode = true,
@@ -223,7 +275,7 @@ public sealed partial class GhostRolesWindow
             VerticalAlignment = VAlignment.Center,
             MinWidth = CardActionsWidth,
         };
-        header.AddChild(expand);
+        actions.AddChild(expand);
 
         GhostRoleButtonsBox? choices = null;
         if (expand.Pressed)
@@ -252,7 +304,7 @@ public sealed partial class GhostRolesWindow
                     choices.Visible = false;
             }
         };
-        return panel;
+        return new RoleCard(key, panel, row);
     }
 
     private GhostRoleButtonsBox MakeRoleButtons(RoleKey key, GhostRoleInfo[] roles, SpriteSystem sprites)
@@ -295,14 +347,7 @@ public sealed partial class GhostRolesWindow
                     break;
                 }
 
-                var prototypes = IoCManager.Resolve<IPrototypeManager>();
-                if (prototypes.TryIndex(pending.Prototype, out var prototype))
-                {
-                    var sprites = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
-                    texture = sprites.GetPrototypeIcon(prototype).Default;
-                }
-
-                _roleIcons[pending.Prototype] = texture;
+                texture = GetRoleIcon(pending.Prototype);
             }
 
             pending.Image.Texture = texture;
@@ -310,42 +355,28 @@ public sealed partial class GhostRolesWindow
         }
     }
 
-    private void ShowRoleDetails(RoleKey key)
+    private Texture? GetRoleIcon(EntProtoId id)
     {
-        CloseRoleDetails();
-        var window = new DefaultWindow { Title = key.Name, MinSize = new Vector2(360, 240), SetSize = new Vector2(520, 390) };
-        _roleDetails = window;
-        var scroll = new ScrollContainer { HScrollEnabled = false, VerticalExpand = true };
-        window.Contents.AddChild(scroll);
-        var text = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            SeparationOverride = 8,
-            HorizontalExpand = true,
-            Margin = new Thickness(12, 8),
-        };
-        scroll.AddChild(text);
+        if (_roleIcons.TryGetValue(id, out var icon))
+            return icon;
 
-        if (!string.IsNullOrWhiteSpace(key.Description))
+        var prototypes = IoCManager.Resolve<IPrototypeManager>();
+        if (prototypes.TryIndex(id, out var prototype) || prototypes.TryIndex(DefaultRoleIcon, out prototype))
         {
-            text.AddChild(new Label
-            {
-                Text = Loc.GetString("ghost-role-menu-description"),
-                StyleClasses = { StyleClass.LabelKeyText },
-            });
-            var description = new RichTextLabel();
-            description.SetMessage(key.Description);
-            text.AddChild(description);
+            var sprites = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
+            icon = sprites.GetPrototypeIcon(prototype).Default;
         }
 
-        text.AddChild(new Label
-        {
-            Text = Loc.GetString("ghost-role-menu-rules"),
-            StyleClasses = { StyleClass.LabelKeyText },
-        });
-        var rules = new RichTextLabel();
-        rules.SetMessage(FormattedMessage.FromMarkupPermissive(key.Rules));
-        text.AddChild(rules);
+        _roleIcons[id] = icon;
+        return icon;
+    }
+
+    private void ShowRoleDetails(RoleKey key, EntProtoId iconPrototype)
+    {
+        CloseRoleDetails();
+        var window = new GhostRoleDetailsWindow(key.Name, GetCategoryLabel(key.Category),
+            key.Description, key.Rules, GetRoleIcon(iconPrototype));
+        _roleDetails = window;
         window.OnClose += () => _roleDetails = null;
         window.OpenCentered();
     }
@@ -366,7 +397,7 @@ public sealed partial class GhostRolesWindow
     private readonly record struct RoleKey(
         string Name, string Description, string Rules, GhostRoleMenuCategory Category, bool CanRequest, FormattedMessage? Reason);
 
-    private readonly record struct RoleCard(RoleKey Key, PanelContainer Panel);
+    private readonly record struct RoleCard(RoleKey Key, PanelContainer Panel, BoxContainer Row);
 
     private readonly record struct PendingRoleIcon(EntProtoId Prototype, PanelContainer Panel, TextureRect Image);
 }
