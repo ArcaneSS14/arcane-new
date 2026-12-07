@@ -8,7 +8,7 @@ namespace Content.Shared.Mech.Components;
 /// <remarks>
 /// Get in the robot, Shinji
 /// </remarks>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true)] // Arcane-Edit
 public sealed partial class MechPilotComponent : Component
 {
     /// <summary>

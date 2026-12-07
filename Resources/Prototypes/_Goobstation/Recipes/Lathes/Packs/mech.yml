@@ -56,6 +56,12 @@
   # Arcane-Start
   - ArcanePaddyConversionKit
   - ArcanePaddyClaw
+  - ArcaneOdysseusHarness
+  - ArcaneOdysseusHead
+  - ArcaneOdysseusLArm
+  - ArcaneOdysseusRArm
+  - ArcaneOdysseusLLeg
+  - ArcaneOdysseusRLeg
   # Arcane-End
 
 - type: latheRecipePack
@@ -101,3 +107,7 @@
   recipes:
   - HamtrCentralElectronics
   - HamtrPeripheralsElectronics
+  # Arcane-Start
+  - ArcaneOdysseusCentralElectronics
+  - ArcaneOdysseusPeripheralsElectronics
+  # Arcane-End

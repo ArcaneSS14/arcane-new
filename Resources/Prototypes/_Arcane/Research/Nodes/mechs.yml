@@ -103,7 +103,15 @@
   technologyPrerequisites:
   - MechAssembly
   - ChemSynthesis
-  # TODO
+  recipeUnlocks:
+  - ArcaneOdysseusHarness
+  - ArcaneOdysseusHead
+  - ArcaneOdysseusLArm
+  - ArcaneOdysseusRArm
+  - ArcaneOdysseusLLeg
+  - ArcaneOdysseusRLeg
+  - ArcaneOdysseusCentralElectronics
+  - ArcaneOdysseusPeripheralsElectronics
   position: -7,6
 
 - type: technology

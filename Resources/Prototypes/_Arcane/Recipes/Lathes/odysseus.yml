@@ -1,0 +1,65 @@
+- type: latheRecipe
+  id: ArcaneOdysseusHarness
+  result: ArcaneOdysseusHarness
+  categories: [Mech]
+  completetime: 8
+  materials:
+    Steel: 2400
+    Glass: 600
+
+- type: latheRecipe
+  id: ArcaneOdysseusHead
+  result: ArcaneOdysseusHead
+  categories: [Mech]
+  completetime: 8
+  materials:
+    Steel: 1350
+    Glass: 400
+
+- type: latheRecipe
+  id: ArcaneOdysseusLArm
+  result: ArcaneOdysseusLArm
+  categories: [Mech]
+  completetime: 8
+  materials:
+    Steel: 1250
+    Glass: 350
+
+- type: latheRecipe
+  id: ArcaneOdysseusRArm
+  result: ArcaneOdysseusRArm
+  categories: [Mech]
+  completetime: 8
+  materials:
+    Steel: 1250
+    Glass: 350
+
+- type: latheRecipe
+  id: ArcaneOdysseusLLeg
+  result: ArcaneOdysseusLLeg
+  categories: [Mech]
+  completetime: 8
+  materials:
+    Steel: 1200
+    Glass: 300
+
+- type: latheRecipe
+  id: ArcaneOdysseusRLeg
+  result: ArcaneOdysseusRLeg
+  categories: [Mech]
+  completetime: 8
+  materials:
+    Steel: 1200
+    Glass: 300
+
+- type: latheRecipe
+  id: ArcaneOdysseusCentralElectronics
+  parent: [BaseGoldCircuitboardRecipe, BaseMechRecipeCategory]
+  categories: [Mech]
+  result: ArcaneOdysseusCentralElectronics
+
+- type: latheRecipe
+  id: ArcaneOdysseusPeripheralsElectronics
+  parent: [BaseGoldCircuitboardRecipe, BaseMechRecipeCategory]
+  categories: [Mech]
+  result: ArcaneOdysseusPeripheralsElectronics
