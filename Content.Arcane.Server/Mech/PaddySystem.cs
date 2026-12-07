@@ -91,7 +91,7 @@ public sealed partial class PaddySystem : EntitySystem
 
     private void OnClawActivate(Entity<PaddyClawComponent> ent, ref UserActivateInWorldEvent args)
     {
-        if (args.Handled || !args.Complex || ent.Comp.Capture != null ||
+        if (args.Handled || ent.Comp.Capture != null ||
             !CanCapture(ent, args.User, args.Target, out _))
             return;
 
@@ -133,7 +133,8 @@ public sealed partial class PaddySystem : EntitySystem
         comp = host.Comp;
         return comp.CurrentSelectedEquipment == claw.Owner &&
             !comp.Broken &&
-            comp.PilotSlot.ContainedEntity is { } pilot &&
+            comp.PilotSlot.ContainedEntity is { } pilot && _mobs.IsAlive(pilot) &&
+            _actionBlocker.CanComplexInteract(pilot) &&
             target != mech && target != pilot &&
             comp.Energy >= claw.Comp.CaptureEnergy &&
             claw.Comp.HoldingCell.ContainedEntities.Count < claw.Comp.Capacity &&

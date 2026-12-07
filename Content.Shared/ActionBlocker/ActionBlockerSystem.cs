@@ -70,12 +70,14 @@ namespace Content.Shared.ActionBlocker
         ///     check other blockers like <see cref="CanPickup(EntityUid)"/>
         /// </remarks>
         /// <returns></returns>
-        public bool CanInteract(EntityUid user, EntityUid? target)
+        public bool CanInteract(EntityUid user, EntityUid? target) => CanInteract(user, target, null); // Arcane-Edit
+
+        internal bool CanInteract(EntityUid user, EntityUid? target, EntityUid? relay) // Arcane
         {
             if (!CanConsciouslyPerformAction(user))
                 return false;
 
-            var ev = new InteractionAttemptEvent(user, target);
+            var ev = new InteractionAttemptEvent(user, target, relay); // Arcane-Edit
             RaiseLocalEvent(user, ref ev);
 
             if (ev.Cancelled)
