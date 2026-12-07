@@ -6,6 +6,9 @@ using Robust.Shared.Graphics;
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls;
 
+/// <summary>
+/// Uses the active theme for selection and pointer feedback without changing the card layout.
+/// </summary>
 internal sealed class WarpMenuButton : ContainerButton
 {
     private readonly GhostWarpAccent _accent;
@@ -25,6 +28,9 @@ internal sealed class WarpMenuButton : ContainerButton
         UpdateColors();
     }
 
+    /// <summary>
+    /// Keeps the active category highlighted independently of the pointer state.
+    /// </summary>
     public void SetSelected(bool selected)
     {
         _selected = selected;
@@ -62,7 +68,9 @@ internal sealed class WarpMenuButton : ContainerButton
     }
 }
 
-/// <summary>Theme-tinted disclosure arrow, without needing a font glyph or a raster icon.</summary>
+/// <summary>
+/// Theme-tinted disclosure arrow, without needing a font glyph or a raster icon.
+/// </summary>
 internal sealed class WarpChevron : Control
 {
     public bool Expanded { get; set; }

@@ -16,7 +16,9 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls;
 
-/// <summary>Renders once when a card is first drawn, then reuses that texture until the warp menu closes.</summary>
+/// <summary>
+/// Renders once when a card is first drawn, then reuses that texture until the warp menu closes.
+/// </summary>
 internal sealed class GhostWarpPortraitView : Control
 {
     private static readonly Vector2i RenderSize = new(64, 64);
@@ -188,7 +190,9 @@ internal sealed class GhostWarpPortraitView : Control
     }
 }
 
-/// <summary>Budget portrait creation separately from drawing the already-cached cards.</summary>
+/// <summary>
+/// Budget portrait creation separately from drawing the already-cached cards.
+/// </summary>
 internal sealed class GhostWarpPortraitCache
 {
     private const int WorkPerFrame = 3;

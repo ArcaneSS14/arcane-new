@@ -30,6 +30,9 @@ public sealed partial class GhostTargetWindow
     private Label? _empty;
     private bool _needsRebuild;
 
+    /// <summary>
+    /// Stores the server details for the next warp list rebuild.
+    /// </summary>
     public void SetDetails(GhostWarpDetailsEvent details) => _details = details;
 
     private void ResetWarpMenu()

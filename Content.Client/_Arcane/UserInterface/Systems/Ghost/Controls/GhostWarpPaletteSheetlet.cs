@@ -5,7 +5,9 @@ using static Robust.Client.UserInterface.StylesheetHelpers;
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls;
 
-/// <summary>Bind the menu controls to the same palettes as the rest of the active UI.</summary>
+/// <summary>
+/// Bind the menu controls to the same palettes as the rest of the active UI.
+/// </summary>
 [CommonSheetlet]
 public sealed class GhostWarpPaletteSheetlet : Sheetlet<PalettedStylesheet>
 {

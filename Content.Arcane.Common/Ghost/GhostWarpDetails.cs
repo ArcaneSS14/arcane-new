@@ -11,6 +11,9 @@ public enum GhostWarpPlayerState : byte
     Ghost,
 }
 
+/// <summary>
+/// Classifies warp targets independently of their life state and job.
+/// </summary>
 [Serializable, NetSerializable]
 public enum GhostWarpTargetKind : byte
 {
@@ -21,12 +24,17 @@ public enum GhostWarpTargetKind : byte
     Other,
 }
 
+/// <summary>
+/// Describes a warp target for the crew list and its filters.
+/// </summary>
 [Serializable, NetSerializable]
 public readonly record struct GhostWarpPlayerDetail(
     NetEntity Entity, string DisplayName, string JobName, string? JobId, string? DepartmentId,
     GhostWarpPlayerState State, GhostWarpTargetKind Kind, string? JobIconId, GhostWarpPortrait Portrait);
 
-/// <summary>Visible appearance only, so a ghost can draw a portrait even if the actor is outside its PVS.</summary>
+/// <summary>
+/// Visible appearance only, so a ghost can draw a portrait even if the actor is outside its PVS.
+/// </summary>
 [Serializable, NetSerializable]
 public readonly record struct GhostWarpPortrait(string? Prototype, GhostWarpHumanoidPortrait? Humanoid);
 
@@ -41,7 +49,9 @@ public sealed record GhostWarpOrganPortrait(string Category, byte Sex, Color Ski
 [Serializable, NetSerializable]
 public sealed record GhostWarpMarkingPortrait(byte Layer, string Id, List<Color> Colors, bool IsChild);
 
-
+/// <summary>
+/// Describes an antagonist that observers are allowed to see in the warp menu.
+/// </summary>
 [Serializable, NetSerializable]
 public readonly record struct GhostWarpAntagonist(NetEntity Entity, string DisplayName, string AntagonistName, string Description, int Weight, GhostWarpTargetKind Kind, GhostWarpPortrait Portrait);
 

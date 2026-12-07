@@ -289,14 +289,14 @@ namespace Content.Server.Ghost
 
         private void OnGhostWarpsRequest(GhostWarpsRequestEvent msg, EntitySessionEventArgs args)
         {
-            // Arcane-Start: share one authorized request path with the richer warp snapshot.
+            // Arcane-Edit-Start: share one authorized request path with the richer warp snapshot.
             if (!CanGhostWarp(args.SenderSession, out var entity) || !CanRequestWarpSnapshot(args.SenderSession))
                 return;
 
             var response = new GhostWarpsResponseEvent(GetPlayerWarps(entity).Concat(GetCachedWarpLocations()).ToList());
+            // Arcane-Edit-End
             RaiseNetworkEvent(response, args.SenderSession.Channel);
-            RaiseLocalEvent(new GhostWarpSnapshotRequestedEvent(args.SenderSession));
-            // Arcane-End
+            RaiseLocalEvent(new GhostWarpSnapshotRequestedEvent(args.SenderSession)); // Arcane
         }
 
         public void GhostWarpRequest(ICommonSession player, NetEntity target)
@@ -307,13 +307,13 @@ namespace Content.Server.Ghost
                 return;
             }
 
-            // Arcane-Start: targets can disappear while an open menu still lists them.
+            // Arcane-Edit-Start: targets can disappear while an open menu still lists them.
             if (!TryGetEntity(target, out var realTarget) || TerminatingOrDeleted(realTarget.Value) ||
                 Transform(realTarget.Value).MapID == MapId.Nullspace)
                 return;
 
             WarpTo(attached, realTarget.Value);
-            // Arcane-End
+            // Arcane-Edit-End
         }
 
         private void OnGhostWarpToTargetRequest(GhostWarpToTargetRequestEvent msg, EntitySessionEventArgs args)

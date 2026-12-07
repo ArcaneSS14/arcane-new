@@ -40,7 +40,9 @@ public sealed partial class GhostSystem
     }
 }
 
-/// <summary>Raised after GhostSystem has authorized and rate-limited a menu request.</summary>
+/// <summary>
+/// Raised after GhostSystem has authorized and rate-limited a menu request.
+/// </summary>
 public sealed class GhostWarpSnapshotRequestedEvent(ICommonSession session) : EntityEventArgs
 {
     public readonly ICommonSession Session = session;

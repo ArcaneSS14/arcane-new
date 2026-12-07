@@ -38,17 +38,23 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
                 .OrderBy(w => w.IsWarpPoint)
                 .ThenBy(w => w.DisplayName, Comparer<string>.Create(
                     (x, y) => string.Compare(x, y, StringComparison.Ordinal)))
-                .Select(w => (w.DisplayName, w.Entity)) // Arcane: the section already names these as warp points.
+                .Select(w => (w.DisplayName, w.Entity)) // Arcane-Edit: prefixed warp point label > display name
                 .ToList();
         }
 
-        // Arcane: coalesce the stock targets and portrait details received in the same frame.
+        // Arcane-Edit-Start
+        /// <summary>
+        /// Schedules a single rebuild after the stock targets and portrait details arrive.
+        /// </summary>
         public void Populate() => _needsRebuild = true;
+        // Arcane-Edit-End
 
         private void OnSearchTextChanged(LineEdit.LineEditEventArgs args)
         {
-            _searchText = args.Text.Trim(); // Arcane
-            UpdateWarpVisibility(); // Arcane
+            // Arcane-Edit-Start
+            _searchText = args.Text.Trim();
+            UpdateWarpVisibility();
+            // Arcane-Edit-End
             GhostScroll.SetScrollValue(Vector2.Zero);
         }
     }
