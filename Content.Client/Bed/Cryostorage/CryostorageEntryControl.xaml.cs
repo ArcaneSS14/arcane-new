@@ -30,7 +30,12 @@ public sealed partial class CryostorageEntryControl : BoxContainer
         ItemsContainer.Children.Clear();
         foreach (var (slotId, slotName, itemName) in data.ItemSlots)
         {
-            var control = new CryostorageSlotControl(slotName, itemName);
+            // Arcane-Edit-Start: use a localized slot label when one exists.
+            var displayName = Loc.TryGetString($"cryostorage-ui-slot-{slotId}", out var localizedName)
+                ? localizedName
+                : slotName;
+            var control = new CryostorageSlotControl(displayName, itemName);
+            // Arcane-Edit-End
             control.Button.OnPressed += _ => SlotRemoveButtonPressed?.Invoke(slotId);
             ItemsContainer.AddChild(control);
         }
