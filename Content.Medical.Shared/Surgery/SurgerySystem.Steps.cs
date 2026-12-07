@@ -728,7 +728,7 @@ public sealed partial class SurgerySystem
         // We need to check for nullability because of surgeries that dont require a tool, like Cavity Implants
         var speed = data?.Speed ?? 0.5f; // Arcane-Edit: Hand steps are slower
         var toolUsed = data?.Used ?? false; // if no tool is being used you can't consume it
-        var ev = new SurgeryDoAfterEvent(surgeryId, stepId, toolUsed);
+        var ev = new SurgeryDoAfterEvent(surgeryId, stepId, toolUsed, _body.GetBody(part) == body); // Arcane-Edit: remember whether the part was attached
         var duration = GetSurgeryDuration(step, user, body, speed);
         // Arcane-Start: Conditions may cap duration and add failure risk
         var idealDuration = (_stepQuery.CompOrNull(step)?.Duration ?? duration) / (data == null ? speed : 1f);
@@ -899,6 +899,7 @@ public sealed partial class SurgerySystem
         RaiseLocalEvent(step, ref tools);
         var check = new SurgeryCanPerformStepEvent(user, body, tool, slot) { Tools = tools.Tool };
         // Arcane-Edit-End
+        check.DoPopup = doPopup; // Arcane
         RaiseLocalEvent(step, ref check);
 
         popup = check.Popup;
