@@ -65,7 +65,8 @@
     state: savannah_ivanov_0_0
   - type: ContainerContainer
     containers:
-      battery-container: !type:ContainerSlot
+      battery-container: !type:Container
+        ents: [ ]
   - type: Construction
     graph: ArcaneSavannah
     node: start

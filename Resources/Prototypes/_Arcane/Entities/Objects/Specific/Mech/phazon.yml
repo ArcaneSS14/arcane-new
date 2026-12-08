@@ -62,7 +62,8 @@
     state: phazon-open
   - type: ContainerContainer
     containers:
-      battery-container: !type:ContainerSlot
+      battery-container: !type:Container
+        ents: [ ]
   - type: Construction
     graph: ArcanePhazon
     node: start

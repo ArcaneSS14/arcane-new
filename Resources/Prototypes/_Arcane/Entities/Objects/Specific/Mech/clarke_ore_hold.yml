@@ -4,6 +4,10 @@
   description: Internal storage for unprocessed ore.
   categories: [HideSpawnMenu]
   components:
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+        ents: [ ]
   - type: ClarkeOreBox
   - type: MechCockpitCompartment
   - type: Sprite
