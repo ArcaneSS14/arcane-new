@@ -7,7 +7,7 @@
     <!-- Arcane-Edit-Start: Show the full scan in two independent columns and retain the targeted doll. -->
     <Label Name="NoPatientDataText" Text="{Loc health-analyzer-window-no-patient-data-text}" Margin="8"/>
     <BoxContainer Name="ScanDashboard" Orientation="Horizontal" VerticalExpand="True" SeparationOverride="6" Visible="False">
-        <ScrollContainer Name="PatientScroll" SetWidth="310" VerticalExpand="True" HScrollEnabled="False">
+        <ScrollContainer Name="PatientScroll" SetWidth="310" VerticalExpand="True" SizeFlagsStretchRatio="0.85" HScrollEnabled="False">
             <BoxContainer Orientation="Vertical" SeparationOverride="5">
                 <PanelContainer Name="PatientPanel" StyleClasses="BackgroundPanelDark">
                     <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="5">

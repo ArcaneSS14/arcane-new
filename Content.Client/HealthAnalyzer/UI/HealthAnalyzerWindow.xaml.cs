@@ -10,6 +10,7 @@ using Robust.Client.UserInterface.XAML;
 using System.Numerics;
 using Content.Client._Arcane.Medical;
 using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 // Arcane-End
 
@@ -25,6 +26,8 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
     // Arcane-Start
     public event Action? OnPrintRequested;
     private readonly MedicalChartButton _printButton;
+    private static readonly Vector2 MinimumChartSize = new(360, 320);
+    private Control? _chartViewport;
     // Arcane-End
 
     public HealthAnalyzerWindow()
@@ -63,7 +66,7 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
         }
 
         HealthAnalyzer.UseMedicalChartStyle();
-        OnResized += ClampChartPosition;
+        OnResized += OnChartResized;
         // Arcane-End
         // <Trauma>
         HealthAnalyzer.OnBodyPartSelected += (part, target) => OnBodyPartSelected?.Invoke(part, target);
@@ -71,12 +74,53 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
     }
 
     // Arcane-Start
-    private void ClampChartPosition()
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _chartViewport = Parent;
+        if (_chartViewport is not { } viewport)
+            return;
+
+        viewport.OnResized += FitChartToViewport;
+        FitChartToViewport();
+    }
+
+    protected override void ExitedTree()
+    {
+        if (_chartViewport is { } viewport)
+            viewport.OnResized -= FitChartToViewport;
+
+        _chartViewport = null;
+        base.ExitedTree();
+    }
+
+    private void FitChartToViewport()
+    {
+        if (_chartViewport is not { Size: { X: > 0, Y: > 0 } } viewport)
+            return;
+
+        MinSize = Vector2.Min(MinimumChartSize, viewport.Size);
+        MaxSize = viewport.Size;
+        SetSize = Vector2.Clamp(SetSize, MinSize, MaxSize);
+        ClampChartPosition(SetSize);
+    }
+
+    private void OnChartResized()
+    {
+        HealthAnalyzer.SetMedicalChartWidth(Size.X);
+        // BaseWindow can request a size larger than its viewport during an edge drag.
+        if (SetSize.X > MaxWidth || SetSize.Y > MaxHeight)
+            SetSize = Vector2.Min(SetSize, MaxSize);
+
+        ClampChartPosition(Size);
+    }
+
+    private void ClampChartPosition(Vector2 size)
     {
         if (Parent is not { } parent)
             return;
 
-        var position = Vector2.Clamp(Position, Vector2.Zero, Vector2.Max(parent.Size - Size, Vector2.Zero));
+        var position = Vector2.Clamp(Position, Vector2.Zero, Vector2.Max(parent.Size - size, Vector2.Zero));
         if (position != Position)
             LayoutContainer.SetPosition(this, position);
     }

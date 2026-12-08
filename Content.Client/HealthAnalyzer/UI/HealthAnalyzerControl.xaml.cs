@@ -22,6 +22,7 @@ using Robust.Shared.Utility;
 // Arcane-Start
 using Content.Client.Stylesheets;
 using Content.Client._Arcane.Medical;
+using Content.Client.UserInterface.Controls;
 // Arcane-End
 namespace Content.Client.HealthAnalyzer.UI;
 
@@ -228,9 +229,6 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
     public void UseMedicalChartStyle()
     {
-        PatientScroll.ReturnMeasure = DetailsScroll.ReturnMeasure = true;
-        PatientScroll.MaxHeight = DetailsScroll.MaxHeight = 355;
-
         ReturnButton.UseMedicalChartStyle();
 
         ChartDivider.ColorOverride = MedicalChartPalette.Divider;
@@ -242,6 +240,16 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
         foreach (var heading in new[] { ConditionsHeading, ChemicalsHeading, DamageHeading, OrgansHeading })
             heading.FontColorOverride = MedicalChartPalette.Accent;
+    }
+
+    public void SetMedicalChartWidth(float windowWidth)
+    {
+        var stacked = windowWidth < 620;
+        ScanDashboard.Orientation = stacked ? LayoutOrientation.Vertical : LayoutOrientation.Horizontal;
+        ChartDivider.Orientation = stacked ? Separator.OrientationMode.Horizontal : Separator.OrientationMode.Vertical;
+        ChartDivider.VerticalExpand = !stacked;
+        PatientScroll.SetWidth = stacked ? float.NaN : Math.Clamp(windowWidth * 0.43f, 310, 420);
+        PatientScroll.HScrollEnabled = windowWidth < 340;
     }
     // Arcane-End
 
