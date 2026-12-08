@@ -16,9 +16,15 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
     public event Action<ProtoId<OrganCategoryPrototype>?, EntityUid>? OnBodyPartSelected;
     // </Trauma>
 
+    public event Action? OnPrintRequested; // Arcane
+
     public HealthAnalyzerWindow()
     {
         RobustXamlLoader.Load(this);
+        // Arcane-Start
+        HealthAnalyzer.EnablePrinting();
+        HealthAnalyzer.OnPrintRequested += () => OnPrintRequested?.Invoke();
+        // Arcane-End
         // <Trauma>
         HealthAnalyzer.OnBodyPartSelected += (part, target) => OnBodyPartSelected?.Invoke(part, target);
         // </Trauma>

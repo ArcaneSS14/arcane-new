@@ -3,22 +3,25 @@
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     VerticalExpand="True"
     Orientation="Vertical">
-    <!-- <Shitmed> - multimodal health analyzer, buttons to select each mode -->
-    <BoxContainer Orientation="Horizontal" Margin="8 10 8 10">
-        <Button Name="BodyButton" Text="Body" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenRight"/>
-        <Button Name="OrgansButton" Text="Organs" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenBoth"/>
-        <Button Name="ChemicalsButton" Text="Chemicals" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenLeft"/>
+    <!-- Arcane-Edit-Start: Use two views and keep the targeted doll in a stable patient sidebar. -->
+    <BoxContainer Orientation="Horizontal" Margin="0 0 0 8" SeparationOverride="8">
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="0">
+            <Button Name="BodyButton" Text="{Loc 'arcane-health-analyzer-overview'}" MinHeight="32"
+                    HorizontalExpand="True" ToggleMode="True" StyleClasses="OpenRight"/>
+            <Button Name="OrgansButton" Text="{Loc 'arcane-health-analyzer-details'}" MinHeight="32"
+                    HorizontalExpand="True" ToggleMode="True" StyleClasses="OpenLeft"/>
+        </BoxContainer>
+        <Button Name="PrintButton" Text="{Loc 'arcane-health-analyzer-print'}" MinHeight="32"
+                Visible="False" Disabled="True" StyleClasses="positive"/>
     </BoxContainer>
-    <!-- </Shitmed> -->
-    <PanelContainer StyleClasses="LowDivider"/>
-    <BoxContainer Orientation="Horizontal" VerticalExpand="True">
-        <BoxContainer VerticalExpand="True" Orientation="Vertical">
-            <Label Name="NoPatientDataText" Text="{Loc health-analyzer-window-no-patient-data-text}" />
-            <Button Name="ReturnButton" Text="{Loc 'health-analyzer-window-return-button-text'}" Margin="0 0 0 10" HorizontalExpand="False"/> <!-- Shitmed -->
 
-            <BoxContainer Name="PatientDataContainer" Margin="0 0 0 5" Orientation="Vertical">
-                <BoxContainer Orientation="Horizontal" Margin="0 0 0 5">
-                    <BoxContainer Orientation="Horizontal" Margin="0 0 0 5">
+    <Label Name="NoPatientDataText" Text="{Loc health-analyzer-window-no-patient-data-text}" Margin="8"/>
+    <BoxContainer Name="ScanDashboard" Orientation="Horizontal" VerticalExpand="True" SeparationOverride="8" Visible="False">
+        <ScrollContainer SetWidth="326" VerticalExpand="True" HScrollEnabled="False">
+            <BoxContainer Orientation="Vertical" SeparationOverride="8">
+                <PanelContainer StyleClasses="BackgroundPanelDark">
+                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="7">
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
                         <PanelContainer>
                             <SpriteView OverrideDirection="South" Name="SpriteView" Access="Public" SetSize="96 96" /> <!-- Shitmed - 96x96, remove scale due to shitcode -->
                             <!-- <Shitmed> - targeting doll (holy shit fuck you mocho) -->
@@ -48,60 +51,78 @@
                             </PanelContainer>
                             <!-- </Shitmed> -->
                         </PanelContainer>
+                            <TextureRect Name="NoDataTex" Access="Public" SetSize="96 96" Visible="False"
+                                         Stretch="KeepAspectCentered" TexturePath="/Textures/Interface/Misc/health_analyzer_out_of_range.png"/>
+                            <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center" SeparationOverride="4">
+                                <RichTextLabel Name="NameLabel" SetWidth="180" />
+                                <Label Name="SpeciesLabel" StyleClasses="LabelWeak" />
+                                <Label Name="ScanModeLabel" Text="{Loc 'health-analyzer-window-entity-unknown-text'}"/>
+                                <Label Name="PartNameLabel" Visible="False" StyleClasses="LabelWeak"/>
+                            </BoxContainer>
+                        </BoxContainer>
+                        <Button Name="ReturnButton" Text="{Loc 'health-analyzer-window-return-button-text'}" Visible="False"/>
+                        <controls:Separator StyleClasses="LowDivider"/>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                            <BoxContainer Orientation="Vertical" SeparationOverride="3">
+                                <Label Text="{Loc 'health-analyzer-window-entity-status-text'}" StyleClasses="LabelWeak"/>
+                                <Label Text="{Loc 'health-analyzer-window-entity-temperature-text'}" StyleClasses="LabelWeak"/>
+                                <Label Text="{Loc 'health-analyzer-window-entity-blood-level-text'}" StyleClasses="LabelWeak"/>
+                                <Label Text="{Loc 'health-analyzer-window-entity-damage-total-text'}" StyleClasses="LabelWeak"/>
+                                <Label Text="{Loc 'health-analyzer-window-entity-damage-vital-text'}" StyleClasses="LabelWeak"/>
+                                <Label Text="{Loc 'health-analyzer-window-entity-bpm-text'}" StyleClasses="LabelWeak"/>
+                            </BoxContainer>
+                            <BoxContainer Orientation="Vertical" SeparationOverride="3">
+                                <Label Name="StatusLabel"/>
+                                <Label Name="TemperatureLabel"/>
+                                <Label Name="BloodLabel"/>
+                                <Label Name="DamageLabel"/>
+                                <Label Name="DamageLabelVital"/>
+                                <Label Name="BpmLabel"/>
+                            </BoxContainer>
+                        </BoxContainer>
+                        <controls:Separator Name="AlertsDivider" Visible="False" StyleClasses="LowDivider"/>
+                        <BoxContainer Name="AlertsContainer" Visible="False" Orientation="Vertical"/>
                     </BoxContainer>
-                    <TextureRect Name="NoDataTex" Access="Public" SetSize="96 96" Visible="false" Stretch="KeepAspectCentered" TexturePath="/Textures/Interface/Misc/health_analyzer_out_of_range.png"/>
-                    <BoxContainer Margin="5 0 0 0" Orientation="Vertical" VerticalAlignment="Top">
-                        <RichTextLabel Name="NameLabel" SetWidth="150" />
-                        <Label Name="SpeciesLabel" VerticalAlignment="Top" StyleClasses="LabelSubText" />
-                        <Label Name="PartNameLabel" VerticalAlignment="Bottom" StyleClasses="LabelSubText"/> <!-- Shitmed -->
-                    </BoxContainer>
-                    <Label Margin="0 0 5 0" HorizontalExpand="True" HorizontalAlignment="Right" VerticalExpand="True"
-                       VerticalAlignment="Top" Name="ScanModeLabel"
-                       Text="{Loc 'health-analyzer-window-entity-unknown-text'}" />
-                </BoxContainer>
+                </PanelContainer>
 
-                <PanelContainer StyleClasses="LowDivider" />
-                <GridContainer Margin="0 5 0 0" Columns="2">
-                    <Label Text="{Loc 'health-analyzer-window-entity-status-text'}" />
-                    <Label Name="StatusLabel" />
-                    <Label Text="{Loc 'health-analyzer-window-entity-temperature-text'}" />
-                    <Label Name="TemperatureLabel" />
-                    <Label Text="{Loc 'health-analyzer-window-entity-blood-level-text'}" />
-                    <Label Name="BloodLabel" />
-                    <Label Name="DamageLabelHeading" Text="{Loc 'health-analyzer-window-entity-damage-total-text'}" /> <!-- Shitmed - added Name -->
-                    <Label Name="DamageLabel" />
-                    <!-- <Goob> - vital damage readout -->
-                    <Label Name="DamageLabelHeadingVital" Text="{Loc 'health-analyzer-window-entity-damage-vital-text'}"/>
-                    <Label Name="DamageLabelVital"/>
-                    <!-- </Goob> -->
-                    <!-- Arcane-Start -->
-                    <Label Text="{Loc 'health-analyzer-window-entity-bpm-text'}" />
-                    <Label Name="BpmLabel"/>
-                    <!-- Arcane-End -->
-                </GridContainer>
+                <PanelContainer Name="ChemicalsSection" StyleClasses="BackgroundPanelDark">
+                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
+                        <Label Text="{Loc 'arcane-health-analyzer-chemicals'}" StyleClasses="LabelHeading"/>
+                        <BoxContainer Name="ChemicalsContainer" Orientation="Vertical"/>
+                        <Label Name="NoChemicalsLabel" Text="{Loc 'arcane-health-analyzer-no-chemicals'}" StyleClasses="LabelWeak"/>
+                    </BoxContainer>
+                </PanelContainer>
             </BoxContainer>
+        </ScrollContainer>
 
-            <controls:Separator Name="AlertsDivider" Visible="False" StyleClasses="LowDivider"/>
+        <ScrollContainer VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
+            <BoxContainer Orientation="Vertical" SeparationOverride="8">
+                <PanelContainer StyleClasses="BackgroundPanelDark">
+                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
+                        <Label Text="{Loc 'arcane-health-analyzer-conditions'}" StyleClasses="LabelHeading"/>
+                        <BoxContainer Name="ConditionsListContainer" Orientation="Vertical"/>
+                        <controls:Separator Name="DiseasesDivider" Visible="False" StyleClasses="LowDivider"/>
+                        <BoxContainer Name="DiseasesContainer" Visible="False" Orientation="Vertical"/>
+                    </BoxContainer>
+                </PanelContainer>
 
-            <BoxContainer Name="AlertsContainer" Visible="False" Margin="0 5" Orientation="Vertical" HorizontalAlignment="Center"/>
+                <PanelContainer Name="DamageSection" StyleClasses="BackgroundPanelDark" Visible="False">
+                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
+                        <Label Text="{Loc 'arcane-health-analyzer-damage'}" StyleClasses="LabelHeading"/>
+                        <BoxContainer Name="GroupsContainer" Orientation="Vertical"/>
+                        <Label Name="NoDamageLabel" Text="{Loc 'arcane-health-analyzer-no-damage'}" StyleClasses="LabelWeak"/>
+                    </BoxContainer>
+                </PanelContainer>
 
-            <controls:Separator StyleClasses="LowDivider"/>
-
-            <BoxContainer Name="GroupsContainer" Margin="0 5 0 5" Orientation="Vertical"/>
-            <!-- <Goob> - diseases -->
-            <PanelContainer Name="DiseasesDivider" Visible="False" StyleClasses="LowDivider"/>
-            <BoxContainer Name="DiseasesContainer" Visible="False" Margin="0 5" Orientation="Vertical"/>
-            <!-- </Goob> -->
-        </BoxContainer>
-        <controls:Separator VerticalExpand="True" StyleClasses="LowDivider" Orientation="Vertical"/>
-        <!-- <Shitmed> - conditions readout -->
-        <ScrollContainer Margin="16 16 16 16" ReturnMeasure="True" VerticalExpand="True" HorizontalExpand="True">
-            <BoxContainer Name="ConditionsContainer" Orientation="Vertical" VerticalExpand="True" HorizontalExpand="True">
-                <!-- TODO SHITMED: loc string for Text -->
-                <RichTextLabel Name="ConditionsLabel" Text="Conditions" HorizontalAlignment="Left" VerticalAlignment="Center" HorizontalExpand="True"/>
-                <BoxContainer Name="ConditionsListContainer" Orientation="Vertical" HorizontalExpand="True" HorizontalAlignment="Left"/>
+                <PanelContainer Name="OrgansSection" StyleClasses="BackgroundPanelDark" Visible="False">
+                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
+                        <Label Text="{Loc 'arcane-health-analyzer-organs'}" StyleClasses="LabelHeading"/>
+                        <BoxContainer Name="OrgansContainer" Orientation="Vertical" SeparationOverride="4"/>
+                        <Label Name="NoOrgansLabel" Text="{Loc 'arcane-health-analyzer-no-organs'}" StyleClasses="LabelWeak"/>
+                    </BoxContainer>
+                </PanelContainer>
             </BoxContainer>
         </ScrollContainer>
     </BoxContainer>
-    <!-- </Shitmed> -->
+    <!-- Arcane-Edit-End -->
 </BoxContainer>

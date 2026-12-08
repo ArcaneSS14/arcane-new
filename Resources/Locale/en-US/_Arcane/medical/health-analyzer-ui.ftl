@@ -1,0 +1,11 @@
+arcane-health-analyzer-overview = Overview
+arcane-health-analyzer-details = Organs and injuries
+arcane-health-analyzer-print = Print report
+arcane-health-analyzer-chemicals = Chemicals
+arcane-health-analyzer-no-chemicals = No reagents detected.
+arcane-health-analyzer-conditions = Conditions
+arcane-health-analyzer-damage = Damage by type
+arcane-health-analyzer-no-damage = No damage detected.
+arcane-health-analyzer-organs = Internal organs
+arcane-health-analyzer-no-organs = No internal organs detected.
+arcane-health-analyzer-blood-sample = Blood

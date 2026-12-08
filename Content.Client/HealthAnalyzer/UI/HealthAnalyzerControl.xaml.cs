@@ -19,6 +19,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Client.Stylesheets; // Arcane
 namespace Content.Client.HealthAnalyzer.UI;
 
 // Health analyzer UI is split from its window because it's used by both the
@@ -44,20 +45,24 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         _cache = dependencies.Resolve<IResourceCache>();
         _damageable = _entityManager.System<DamageableSystem>();
         InitializeTrauma(); // Trauma
+        PrintButton.OnPressed += _ => OnPrintRequested?.Invoke(); // Arcane
     }
 
     public void Populate(HealthAnalyzerUiState state)
     {
         var target = _entityManager.GetEntity(state.TargetEntity);
 
-        if (target == null
-            || !_entityManager.TryGetComponent<DamageableComponent>(target, out var damageable))
+        // Arcane-Edit-Start: Hide stale data and disable printing when the scanner has no patient.
+        var hasPatient = target is not null && _entityManager.HasComponent<DamageableComponent>(target);
+        NoPatientDataText.Visible = !hasPatient;
+        ScanDashboard.Visible = hasPatient;
+        PrintButton.Disabled = !hasPatient || state.ScanMode != true;
+        if (!hasPatient || target is not { } patient)
         {
-            NoPatientDataText.Visible = true;
+            _target = null;
             return;
         }
-
-        NoPatientDataText.Visible = false;
+        // Arcane-Edit-End
 
         // Scan Mode
 
@@ -67,11 +72,18 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 : Loc.GetString("health-analyzer-window-scan-mode-inactive")
             : Loc.GetString("health-analyzer-window-entity-unknown-text");
 
-        ScanModeLabel.FontColorOverride = state.ScanMode.HasValue && state.ScanMode.Value ? Color.Green : Color.Red;
+        // Arcane-Edit-Start: Inherit the active palette instead of fixing red and green in code.
+        ScanModeLabel.SetOnlyStyleClass(state.ScanMode switch
+        {
+            true => StyleClass.Positive,
+            false => StyleClass.Negative,
+            _ => StyleClass.LabelWeak,
+        });
+        // Arcane-Edit-End
 
         // Patient Information
 
-        SpriteView.SetEntity(target.Value);
+        SpriteView.SetEntity(patient); // Arcane-Edit: target.Value > validated patient
         SpriteView.Visible = state.ScanMode.HasValue && state.ScanMode.Value;
         NoDataTex.Visible = !SpriteView.Visible;
 
@@ -133,18 +145,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 MaxWidth = 300
             });
 
-        // Damage Groups
-
-        var damageSortedGroups =
-            _damageable.GetDamagePerGroup(target.Value)
-                .OrderByDescending(damage => damage.Value)
-                .ToDictionary(x => x.Key, x => x.Value);
-
-        var damagePerType = _damageable.GetAllDamage(target.Value).DamageDict;
-
-        DrawDiagnosticGroups(damageSortedGroups, damagePerType);
-
-        PopulateTrauma(target.Value, ref state); // Trauma
+        PopulateTrauma(patient, ref state); // Arcane-Edit: Populate each damage group only once.
     }
 
     private static string GetStatus(MobState mobState)
@@ -204,6 +205,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             }
         }
     }
+
+    // Arcane-Start
+    public event Action? OnPrintRequested;
+
+    public void EnablePrinting() => PrintButton.Visible = true;
+    // Arcane-End
 
     private Texture GetTexture(string texture)
     {
