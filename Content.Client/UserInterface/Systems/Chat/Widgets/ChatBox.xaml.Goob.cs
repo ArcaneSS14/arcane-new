@@ -8,7 +8,17 @@ public partial class ChatBox
     private void UpdateCoalescence(bool value)
     {
         _coalescence = value;
-        Repopulate(); // Arcane-Edit: keep the inline controls created by repopulation.
+        Repopulate();
+
+        /* // Arcane-Edit-Start: Keep the inline controls created by repopulation.
+        foreach (var child in Contents.Children.ToArray())
+        {
+            if (child.Name != "_v_scroll")
+            {
+                Contents.RemoveChild(child);
+            }
+        }
+        */ // Arcane-Edit-End
     }
 
         public void Repopulate()

@@ -113,7 +113,7 @@ public partial class ChatBox : UIWidget
         }
         // Arcane-End
 
-        // Arcane-Edit-Start: update a repeat in place to preserve the scroll position and selection.
+        // Arcane-Edit-Start: Update a repeat in place to preserve the scroll position and selection.
         if (_coalescence && msg.CanCoalesce && _lastLine == tup)
         {
             _lastLineRepeatCount++;
@@ -193,10 +193,21 @@ public partial class ChatBox : UIWidget
         formatted.PushColor(color);
         formatted.AddMarkupOrThrow(message);
         formatted.Pop();
+        /* // Arcane-Edit-Start: Move repeat counter formatting to FormatRepeatCount.
+        if(repeat != 0) // WD EDIT START
+        {
+            int displayRepeat = repeat + 1;
+            int sizeIncrease = Math.Min(displayRepeat / 6, 5);
+            formatted.AddMarkupOrThrow(_loc.GetString("chat-system-repeated-message-counter",
+                                ("count", displayRepeat),
+                                ("size", 8+sizeIncrease)
+                                ));
+        } // WD EDIT END
+        */ // Arcane-Edit-End
         return formatted; // Arcane-Edit: Contents.AddMessage(formatted, tagsAllowed: null) > return formatted
     }
 
-    // Arcane-Start: format only the suffix; the message body is unchanged during coalescence.
+    // Arcane-Start: Format only the suffix; the message body is unchanged during coalescence.
     private FormattedMessage FormatRepeatCount(int repeat)
     {
         var displayRepeat = repeat + 1;

@@ -104,7 +104,7 @@ public struct CustomRichTextEntry
             if (node.Name == ExamineBorderTag.TagName)
                 IsInBox = true;
 
-            // Arcane-Edit-Start: create marked command links directly, without a nested label.
+            // Arcane-Edit-Start: Create marked command links directly, without a nested label.
             if (!tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var handler))
                 continue;
 
@@ -256,7 +256,7 @@ public struct CustomRichTextEntry
             control.Measure(new Vector2(Math.Max(0, maxSizeX) / uiScale, float.PositiveInfinity)); // Arcane-Edit: pixel width > virtual width
 
             var desiredSize = control.DesiredPixelSize;
-            // Arcane-Start: reserve the height of the follow square above the next line.
+            // Arcane-Start: Reserve the height of the follow square above the next line.
             if (control is SquareCommandLink && LineBreaks.Count == 0)
             {
                 var extraHeight = Math.Max(_firstLineExtraHeight, desiredSize.Y - defaultFont.GetHeight(uiScale));
@@ -334,10 +334,25 @@ public struct CustomRichTextEntry
         IReadOnlyList<UIBox2>? selection = null)
         // Arcane-Edit-End
     {
+        /* // Arcane-Edit-Start: Measure box content only when IsInBox is true.
+        var screenHandle = (DrawingHandleScreen) handle;
+        // TODO: It should precalculate, instead of drawing, calculate and draw again
+        var bounds = DrawBoxContent(
+                tagManager,
+                handle,
+                defaultFont,
+                drawBox,
+                verticalOffset,
+                scrollBarPixelSize,
+                context,
+                uiScale,
+                lineHeightScale);
+        */ // Arcane-Edit-End
+
         // Draw background box
         if (IsInBox)
         {
-            // Arcane-Edit-Start: measure the decorated box before the pass that paints the selection.
+            // Arcane-Edit-Start: Measure the decorated box before the pass that paints the selection.
             var screenHandle = (DrawingHandleScreen) handle;
             var bounds = DrawBoxContent(tagManager, handle, defaultFont, drawBox, verticalOffset,
                 scrollBarPixelSize, context, uiScale, lineHeightScale);
@@ -355,7 +370,7 @@ public struct CustomRichTextEntry
             );
         }
 
-        // Arcane-Start: spans are prepared by the panel when input, scroll, or layout changes.
+        // Arcane-Start: Spans are prepared by the panel when input, scroll, or layout changes.
         if (selection is { Count: > 0 })
         {
             DrawSelection((DrawingHandleScreen) handle, selection, drawBox,
@@ -392,11 +407,7 @@ public struct CustomRichTextEntry
 
         var globalBreakCounter = 0;
         var lineBreakIndex = 0;
-        // Arcane-Edit-Start
-        var ascent = defaultFont.GetAscent(uiScale);
-        var defaultLineHeight = GetLineHeight(defaultFont, uiScale, lineHeightScale);
-        var baseLine = drawBox.TopLeft + new Vector2(margin - sPixelWidth, ascent + verticalOffset);
-        // Arcane-Edit-End
+        var baseLine = drawBox.TopLeft + new Vector2(margin - sPixelWidth, defaultFont.GetAscent(uiScale) + verticalOffset);
         var baseLineBase = baseLine;
 
         var screenHandle = (DrawingHandleScreen) handle;
@@ -417,10 +428,7 @@ public struct CustomRichTextEntry
                 if (lineBreakIndex < LineBreaks.Count &&
                     LineBreaks[lineBreakIndex] == globalBreakCounter)
                 {
-                    // Arcane-Edit-Start
-                    var lineHeight = GetWrappedLineHeight(font, uiScale, lineHeightScale, lineBreakIndex);
-                    baseLine = new Vector2(drawBox.Left + margin - sPixelWidth, baseLine.Y + lineHeight);
-                    // Arcane-Edit-End
+                    baseLine = new Vector2(drawBox.Left + margin - sPixelWidth, baseLine.Y + GetWrappedLineHeight(font, uiScale, lineHeightScale, lineBreakIndex)); // Arcane-Edit: GetLineHeight > GetWrappedLineHeight
                     lineBreakIndex += 1;
                 }
 
@@ -439,7 +447,7 @@ public struct CustomRichTextEntry
 
             var invertedScale = 1f / uiScale;
             var pos = new Vector2(baseLine.X * invertedScale, (baseLine.Y - defaultFont.GetAscent(uiScale)) * invertedScale);
-            // Arcane-Edit-Start: re-measure if invalidated by UI scale changes and arrange to measured bounds.
+            // Arcane-Edit-Start: Re-measure if invalidated by UI scale changes and arrange to measured bounds.
             if (!control.IsMeasureValid)
                 control.Measure(new Vector2(Math.Max(0, drawBox.Width) / uiScale, float.PositiveInfinity));
             control.Arrange(UIBox2.FromDimensions(pos, control.DesiredSize));
@@ -479,7 +487,7 @@ public struct CustomRichTextEntry
         var boxPadding = (BoxPadding * uiScale);
 
         var topLeft = new Vector2(drawBox.Left + (margin - boxPadding) - sPixelWidth, baseLineBase.Y - boxPadding);
-        var bottomRight = new Vector2(drawBox.Right - (margin - boxPadding) - sPixelWidth, baseLine.Y - defaultLineHeight + boxPadding); // Arcane-Edit: reuse line height
+        var bottomRight = new Vector2(drawBox.Right - (margin - boxPadding) - sPixelWidth, baseLine.Y - GetLineHeight(defaultFont, uiScale, lineHeightScale) + boxPadding);
         if (topLeft.X > bottomRight.X)
             topLeft.X = bottomRight.X;
         if (topLeft.Y > bottomRight.Y)

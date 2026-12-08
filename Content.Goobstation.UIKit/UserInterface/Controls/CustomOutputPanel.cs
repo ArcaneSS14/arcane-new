@@ -50,7 +50,7 @@ public sealed partial class CustomOutputPanel : Control
 
     public int EntryCount => _entries.Count;
 
-    // Arcane-Edit-Start: a repeat replaces only the counter suffix on the last line.
+    // Arcane-Edit-Start: A repeat replaces only the counter suffix on the last line.
     public void UpdateLastRepeat(FormattedMessage suffix)
     {
         var lastIndex = _entries.Count - 1;
@@ -100,6 +100,24 @@ public sealed partial class CustomOutputPanel : Control
         _scrollBar.Value = 0;
     }
 
+    /* // Arcane-Edit-Start: Remove unused upstream entry deletion helper.
+    public void RemoveEntry(Index index)
+    {
+        var entry = _entries[index];
+        entry.RemoveControls();
+        _entries.RemoveAt(index.GetOffset(_entries.Count));
+
+        var font = _getFont();
+        _totalContentHeight -= entry.Height + font.GetLineSeparation(UIScale);
+        if (_entries.Count == 0)
+        {
+            Clear();
+        }
+
+        _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
+    }
+    */ // Arcane-Edit-End
+
     public void AddText(string text)
     {
         var msg = new FormattedMessage();
@@ -131,7 +149,7 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: defer automatic scrolling during selection
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: _isAtBottom && ScrollFollowing > _isAtBottom && ScrollFollowing && _dragPosition == null
         {
             _scrollBar.MoveToEnd();
         }
@@ -187,7 +205,7 @@ public sealed partial class CustomOutputPanel : Control
                 continue;
             }
 
-            // Arcane-Edit-Start: draw only the spans already prepared outside the rendering pass.
+            // Arcane-Edit-Start: Draw only the spans already prepared outside the rendering pass.
             entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale,
                 selection: highlights?.GetValueOrDefault(entryIndex));
             // Arcane-Edit-End
@@ -207,7 +225,7 @@ public sealed partial class CustomOutputPanel : Control
 
         _scrollBar.ValueTarget -= _getScrollSpeed() * args.Delta.Y;
 
-        // Arcane-Start: respect explicit scrolling rather than snapping back at the end of selection.
+        // Arcane-Start: Respect explicit scrolling rather than snapping back at the end of selection.
         if (_dragPosition != null)
             _followAfterDrag = ScrollFollowing && _scrollBar.IsAtEnd;
         // Arcane-End
@@ -228,7 +246,7 @@ public sealed partial class CustomOutputPanel : Control
         return _getStyleBox()?.MinimumSize ?? Vector2.Zero;
     }
 
-    // Arcane-Start: inline controls get their own measured bounds in CustomRichTextEntry.
+    // Arcane-Start: Inline controls get their own measured bounds in CustomRichTextEntry.
     protected override Vector2 ArrangeOverride(Vector2 finalSize)
     {
         _scrollBar.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
@@ -248,7 +266,7 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: defer automatic scrolling during selection
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: _isAtBottom && ScrollFollowing > _isAtBottom && ScrollFollowing && _dragPosition == null
         {
             _scrollBar.MoveToEnd();
         }
