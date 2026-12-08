@@ -176,12 +176,24 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
 
     private int BringForegroundForward(Entity<SpriteComponent?> target, string key, int index)
     {
-        if (index == target.Comp!.LayerData.Count - 1 ||
-            !_sprite.RemoveLayer(target, index, out var layer))
+        var top = target.Comp!.LayerData.Count - 1;
+        const string goldHalo = "MiliraHalo-nimbus_base";
+        const string coloredHalo = "MiliraHaloColor-nimbus_color";
+        var haloKey = _sprite.LayerMapTryGet(target, goldHalo, out var halo, false) ? goldHalo :
+            _sprite.LayerMapTryGet(target, coloredHalo, out halo, false) ? coloredHalo : null;
+        if (haloKey == null && index == top || haloKey != null && halo == top && index == top - 1)
+            return index;
+
+        if (!_sprite.RemoveLayer(target, index, out var layer))
             return index;
 
         index = _sprite.AddLayer(target, layer);
         _sprite.LayerMapSet(target, key, index);
+        if (haloKey != null && _sprite.RemoveLayer(target, haloKey, out var haloLayer, false))
+        {
+            _sprite.LayerMapSet(target, haloKey, _sprite.AddLayer(target, haloLayer));
+            index--;
+        }
         return index;
     }
 

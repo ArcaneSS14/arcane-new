@@ -28,7 +28,7 @@ public sealed partial class ModifyMarkingsStatusEffectSystem : EntitySystem
             if (!_markingStatusQuery.TryComp(effect, out var markingStatus) || markingStatus.Organ != category)
                 continue;
 
-            ToggleMarkings(ent, (effect, markingStatus), false, args.Organ); // Arcane-Edit
+            ToggleMarkings(ent, (effect, markingStatus), false, args.Organ); // Arcane-Edit: search body for organ > use removed organ
             markingStatus.CachedMarkings.Clear();
             QueueDel(effect);
         }
@@ -46,7 +46,7 @@ public sealed partial class ModifyMarkingsStatusEffectSystem : EntitySystem
         ToggleMarkings(args.Target, ent, false);
     }
 
-    private void ToggleMarkings(EntityUid uid, Entity<ModifyMarkingStatusEffectComponent> status, bool apply, EntityUid? removedOrgan = null) // Arcane-Edit
+    private void ToggleMarkings(EntityUid uid, Entity<ModifyMarkingStatusEffectComponent> status, bool apply, EntityUid? removedOrgan = null) // Arcane-Edit: body lookup only > optional removed organ
     {
         if (!apply && status.Comp.CachedMarkings.Count == 0)
             return;

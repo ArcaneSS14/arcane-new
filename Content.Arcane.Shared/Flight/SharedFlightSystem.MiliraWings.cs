@@ -2,6 +2,8 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.DoAfter;
+using Content.Shared.Gravity;
+using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 
 namespace Content.Arcane.Shared.Flight;
@@ -24,6 +26,7 @@ public abstract partial class SharedFlightSystem
 {
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
 
     [SubscribeLocalEvent]
     private void OnMiliraCuffed(Entity<FlightComponent> ent, ref CuffedStateChangeEvent args)
@@ -34,10 +37,14 @@ public abstract partial class SharedFlightSystem
             cuffs.CanStillInteract)
             return;
 
-        if (ent.Comp.On)
-            ToggleActive(ent, false, ent.Comp, gracefulStop: false);
-        else if (ent.Comp.MiliraWingOpening is { } opening)
-            _doAfter.Cancel(opening);
+        InterruptFlight(ent, ent.Comp);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnMiliraContained(Entity<FlightComponent> ent, ref EntGotInsertedIntoContainerMessage args)
+    {
+        if (_net.IsServer && ent.Comp.ToggleMiliraWingsAction != null)
+            InterruptFlight(ent, ent.Comp, gracefulStop: true);
     }
 
     [SubscribeLocalEvent]
@@ -69,11 +76,13 @@ public abstract partial class SharedFlightSystem
     {
         if (component.On)
         {
+            if (component.HoldMiliraWingsOpen)
+                component.MiliraNextTakeoff = _timing.CurTime + TimeSpan.FromSeconds(0.75);
             ToggleActive(uid, false, component);
             return true;
         }
 
-        if (!CanUseMiliraWings(uid))
+        if (_timing.CurTime < component.MiliraNextTakeoff || !CanUseMiliraWings(uid) || !CanMiliraTakeOff(uid))
             return false;
 
         if (component.MiliraWingOpening != null)
@@ -92,7 +101,30 @@ public abstract partial class SharedFlightSystem
         return TryStartMiliraWingOpening(uid, component, holdOpen: false);
     }
 
-    private bool CanUseMiliraWings(EntityUid uid) => CanFly(uid) && _actionBlocker.CanInteract(uid, null);
+    private bool CanUseMiliraWings(EntityUid uid) =>
+        !_containers.IsEntityInContainer(uid) && CanFly(uid) && _actionBlocker.CanInteract(uid, null);
+
+    private bool CanMiliraTakeOff(EntityUid uid)
+    {
+        var gravityOverride = new IsWeightlessEvent();
+        RaiseLocalEvent(uid, ref gravityOverride);
+        return !gravityOverride.Handled || gravityOverride.IsWeightless;
+    }
+
+    private void InterruptFlight(EntityUid uid, FlightComponent component, bool gracefulStop = false)
+    {
+        if (component.ToggleMiliraWingsAction != null)
+        {
+            if (!_net.IsServer)
+                return;
+
+            _doAfter.Cancel(component.MiliraWingOpening);
+            SetMiliraWingsHeldOpen(component, false);
+            SetMiliraWingPose(uid, component, MiliraWingPose.Folded);
+        }
+
+        ToggleActive(uid, false, component, gracefulStop);
+    }
 
     private bool TryStartMiliraWingOpening(EntityUid uid, FlightComponent component, bool holdOpen)
     {
@@ -106,15 +138,24 @@ public abstract partial class SharedFlightSystem
             BreakOnMove = true,
             BreakOnDamage = true,
         };
-        if (!_doAfter.TryStartDoAfter(opening, out DoAfterId? id))
-            return false;
-
-        component.MiliraWingOpening = id;
-        component.MiliraWingOpeningStarted = _timing.CurTime;
+        // Instant do-afters raise completion before TryStartDoAfter returns.
         component.ActivationPending = true;
         component.MiliraTakeoffQueued = !holdOpen;
         SetMiliraWingsHeldOpen(component, holdOpen);
-        SetMiliraWingPose(uid, component, MiliraWingPose.Opening);
+        if (!_doAfter.TryStartDoAfter(opening, out component.MiliraWingOpening))
+        {
+            component.MiliraWingOpening = null;
+            component.ActivationPending = false;
+            component.MiliraTakeoffQueued = false;
+            SetMiliraWingsHeldOpen(component, false);
+            return false;
+        }
+
+        if (component.MiliraWingOpening != null)
+        {
+            component.MiliraWingOpeningStarted = _timing.CurTime;
+            SetMiliraWingPose(uid, component, MiliraWingPose.Opening);
+        }
         return true;
     }
 
@@ -128,13 +169,14 @@ public abstract partial class SharedFlightSystem
         component.MiliraWingOpening = null;
         component.ActivationPending = false;
         component.MiliraTakeoffQueued = false;
-        if (!args.Cancelled && takeoff && CanUseMiliraWings(uid))
+        var canUseWings = !args.Cancelled && CanUseMiliraWings(uid);
+        if (canUseWings && takeoff && CanMiliraTakeOff(uid))
         {
             ToggleActive(uid, true, component);
             return;
         }
 
-        var stayOpen = !args.Cancelled && component.HoldMiliraWingsOpen;
+        var stayOpen = canUseWings && component.HoldMiliraWingsOpen;
         SetMiliraWingsHeldOpen(component, stayOpen);
         SetMiliraWingPose(uid, component, stayOpen ? MiliraWingPose.Open : MiliraWingPose.Folded);
     }

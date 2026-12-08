@@ -19,8 +19,13 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Inventory;
+using Content.Shared.Item.ItemToggle;
 using Content.Shared.Light.Components;
+using Content.Shared.Mech.EntitySystems;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.StatusEffectNew;
+using Content.Shared.Tag;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -29,6 +34,7 @@ namespace Content.IntegrationTests.Tests._Arcane.Species;
 public sealed class MiliraTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobMilira";
+    private static readonly ProtoId<TagPrototype> InstantDoAfters = "InstantDoAfters";
 
     [TestCase("MiliraHalo", "nimbus_base", "ClothingHeadHatBeret")]
     [TestCase("MiliraHaloColor", "nimbus_color", "ClothingHeadHelmetBasic")]
@@ -45,6 +51,8 @@ public sealed class MiliraTest : InteractionTest
 
         await PlaceInHands(headgear, enableToggleable: false);
         await UseInHand();
+        await TriggerGroundWings();
+        await AwaitDoAfters();
         await RunUntilSynced();
 
         await Client.WaitAssertion(() =>
@@ -54,6 +62,8 @@ public sealed class MiliraTest : InteractionTest
             var haloKey = $"{marking}-{state}";
             Assert.That(sprite.LayerMapTryGet(target, haloKey, out var haloIndex, false), Is.True);
             Assert.That(target.Item2.LayerData[haloIndex].Visible, Is.True);
+            Assert.That(sprite.LayerMapTryGet(target, "MiliraWingsOpen-milira_wings", out var wings, false), Is.True);
+            Assert.That(haloIndex, Is.GreaterThan(wings));
             var headLayers = CComp<InventorySlotsComponent>(CPlayer).VisualLayerKeys["head"];
             Assert.That(headLayers, Is.Not.Empty);
             foreach (var key in headLayers)
@@ -72,7 +82,7 @@ public sealed class MiliraTest : InteractionTest
         {
             var flight = CComp<FlightComponent>(CPlayer);
             Assert.That(flight.StaminaDrainRate, Is.EqualTo(8.5f));
-            Assert.That(flight.OpenWingsEffect?.Id, Is.EqualTo("StatusEffectMiliraWingsOpen"));
+            Assert.That(flight.OpenWingsEffect?.Id, Is.EqualTo("StatusEffectWingsOpen"));
         });
         for (var i = 0; i < 2; i++)
         {
@@ -133,6 +143,67 @@ public sealed class MiliraTest : InteractionTest
         await AssertClientGroundWings();
         await TriggerGroundWings();
         await AssertLanded();
+    }
+
+    [Test]
+    public async Task LandingPreventsImmediateTakeoffWithOpenWings()
+    {
+        await TriggerGroundWings();
+        await AwaitDoAfters();
+        await TriggerFlight();
+        await TriggerFlight();
+        await TriggerFlight();
+        await AssertClientGroundWings();
+        await Server.WaitAssertion(() => Assert.That(SComp<FlightComponent>(SPlayer).On, Is.False));
+
+        await RunSeconds(0.75f);
+        await TriggerFlight();
+        await Server.WaitAssertion(() => Assert.That(SComp<FlightComponent>(SPlayer).On, Is.True));
+    }
+
+    [Test]
+    public async Task FlightKeepsMovementPenaltiesFromHeavyClothing()
+    {
+        await TriggerFlight();
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
+            Assert.That(movement.ApplyGroundSpeedPenaltiesInWeightlessness, Is.True);
+            var unarmoredSpeed = movement.WeightlessSprintSpeed;
+            var suit = SSpawnAtPosition("ClothingOuterSuitBomb", MapData.GridCoords);
+            var inventory = SEntMan.System<InventorySystem>();
+            Assert.That(inventory.TryEquip(SPlayer, suit, "outerClothing", force: false), Is.True);
+            Assert.That(movement.SprintSpeedModifier, Is.LessThan(1f));
+            Assert.That(movement.WeightlessSprintSpeed, Is.EqualTo(unarmoredSpeed * movement.SprintSpeedModifier).Within(0.001f));
+            Assert.That(inventory.TryUnequip(SPlayer, "outerClothing", out _), Is.True);
+            Assert.That(movement.WeightlessSprintSpeed, Is.EqualTo(unarmoredSpeed).Within(0.001f));
+        });
+    }
+
+    [Test]
+    public async Task ActiveJetpackAndWingFlightDoNotMultiplyMovementBonuses()
+    {
+        var acceleration = 0f;
+        var speedModifier = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var jetpack = SSpawnAtPosition("JetpackBlueFilled", MapData.GridCoords);
+            SEntMan.System<SharedJetpackSystem>().SetEnabled(jetpack, SComp<JetpackComponent>(jetpack), true, SPlayer);
+            Assert.That(SEntMan.HasComponent<JetpackUserComponent>(SPlayer), Is.True);
+            var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
+            acceleration = movement.WeightlessAcceleration;
+            speedModifier = movement.WeightlessModifier;
+        });
+        await TriggerFlight();
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            var movement = SComp<MovementSpeedModifierComponent>(SPlayer);
+            Assert.That(SComp<FlightComponent>(SPlayer).On, Is.True);
+            Assert.That(movement.WeightlessAcceleration, Is.EqualTo(acceleration));
+            Assert.That(movement.WeightlessModifier, Is.EqualTo(speedModifier));
+        });
     }
 
     [Test]
@@ -248,7 +319,7 @@ public sealed class MiliraTest : InteractionTest
             {
                 Assert.That(flight.On, Is.True);
                 Assert.That(CEntMan.System<StatusEffectsSystem>()
-                    .HasStatusEffect(CPlayer, "StatusEffectMiliraWingsOpen"), Is.False);
+                    .HasStatusEffect(CPlayer, "StatusEffectWingsOpen"), Is.False);
                 Assert.That(ClientWingLayers().Select(layer => layer.State.Name),
                     Is.EquivalentTo(new[] { "milira_wings", "milira_wings_behind" }));
             }
@@ -257,6 +328,72 @@ public sealed class MiliraTest : InteractionTest
                 system.ToggleActive(CPlayer, false, flight);
             }
         });
+    }
+
+    [Test]
+    public async Task InstantOpeningCompletesAndStillAllowsFolding()
+    {
+        await Server.WaitAssertion(() => SEntMan.System<TagSystem>().AddTag(SPlayer, InstantDoAfters));
+        await TriggerGroundWings();
+        await AssertClientGroundWings();
+        await Server.WaitAssertion(() =>
+        {
+            var flight = SComp<FlightComponent>(SPlayer);
+            Assert.That(flight.ActivationPending, Is.False);
+            Assert.That(flight.MiliraWingOpening, Is.Null);
+        });
+        await TriggerGroundWings();
+        await AssertLanded();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task EnteringMechFoldsWings(bool takeOff)
+    {
+        await TriggerGroundWings();
+        await AwaitDoAfters();
+        if (takeOff)
+            await TriggerFlight();
+
+        await Server.WaitAssertion(() =>
+        {
+            var mech = SSpawnAtPosition("MechRipleyBattery", MapData.GridCoords.Offset(new Vector2(1f, 0f)));
+            var flight = SComp<FlightComponent>(SPlayer);
+            Assert.That(flight.MiliraWingPose, Is.EqualTo(takeOff ? MiliraWingPose.Flying : MiliraWingPose.Open));
+            Assert.That(SEntMan.System<SharedMechSystem>().TryInsert(mech, SPlayer), Is.True);
+            Assert.That(flight.On, Is.False);
+            Assert.That(flight.MiliraWingPose, Is.EqualTo(MiliraWingPose.Folded));
+            Assert.That(SComp<StaminaComponent>(SPlayer).ActiveDrains.ContainsKey("flight"), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task ActiveMagbootsPreventFlightAndEndItWhenSwitchedOn()
+    {
+        await AddGravity();
+        EntityUid boots = default;
+        await Server.WaitAssertion(() =>
+        {
+            boots = SSpawnAtPosition("ClothingShoesBootsMag", MapData.GridCoords);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(SPlayer, boots, "shoes"), Is.True);
+            Assert.That(SEntMan.System<ItemToggleSystem>().TrySetActive(boots, true, SPlayer), Is.True);
+        });
+        await TriggerFlight();
+        Assert.That(ActiveDoAfters, Is.Empty);
+        await AssertLanded();
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<ItemToggleSystem>().TrySetActive(boots, false, SPlayer), Is.True));
+        await TriggerFlight();
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<FlightComponent>(SPlayer).On, Is.True);
+            Assert.That(SEntMan.System<ItemToggleSystem>().TrySetActive(boots, true, SPlayer), Is.True);
+        });
+        await RunTicks(2);
+        await RunUntilSynced();
+        await AssertLanded();
     }
 
     [Test]

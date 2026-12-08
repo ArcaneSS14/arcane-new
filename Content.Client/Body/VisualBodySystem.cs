@@ -50,7 +50,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             if (organComp.Body is not { } body)
                 continue;
 
-            RemoveMarkings((ent, markingsComp), body, notify: false); // Arcane-Edit
+            RemoveMarkings((ent, markingsComp), body, notify: false); // Arcane-Edit: default notification > notify: false
             ApplyMarkings((ent, markingsComp), body);
         }
     }
@@ -129,7 +129,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (Comp<OrganComponent>(ent).Body is not { } body)
             return;
 
-        RemoveMarkings(ent, body, notify: false); // Arcane-Edit
+        RemoveMarkings(ent, body, notify: false); // Arcane-Edit: default notification > notify: false
         ApplyMarkings(ent, body);
     }
 
@@ -151,7 +151,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (Comp<OrganComponent>(ent).Body is not { } body)
             return;
 
-        RemoveMarkings(ent, body, notify: false); // Arcane-Edit
+        RemoveMarkings(ent, body, notify: false); // Arcane-Edit: default notification > notify: false
         ApplyMarkings(ent, body);
     }
 
@@ -235,7 +235,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                 if (!_sprite.LayerMapTryGet(target, layerId, out var spriteLayer, false))
                 {
                     // Having three separate indices and a magic +1 is cursed, but:
-                    // - index refers to the layer the marking is anchored to // Arcane-Edit
+                    // - index refers to the layer the marking is anchored to // Arcane-Edit: organ index > layer index
                     // - i is the current sprite of the marking that is being applied
                     // - numDisplacements tracks how many displacements have been applied, and is
                     //   an additional offset to ensure that the order of the base sprites is correct
@@ -287,7 +287,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         RaiseLayersChanged(target.Owner); // Arcane
     }
 
-    private void RemoveMarkings(Entity<VisualOrganMarkingsComponent> ent, Entity<SpriteComponent?> target, bool notify = true) // Arcane-Edit
+    private void RemoveMarkings(Entity<VisualOrganMarkingsComponent> ent, Entity<SpriteComponent?> target, bool notify = true) // Arcane-Edit: fixed notification > optional notification
     {
         if (!Resolve(target, ref target.Comp, false)) // Trauma - no shit test fails
             return;
@@ -320,10 +320,10 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             }
         }
 
-        // Arcane-Start
+        // Arcane-Edit-Start
         if (notify)
             RaiseLayersChanged(target.Owner);
-        // Arcane-End
+        // Arcane-Edit-End
     }
 
     // Arcane-Start

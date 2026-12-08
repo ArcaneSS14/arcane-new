@@ -194,15 +194,10 @@
     onAdd:
     - type: Flight
       isAnimated: false
-      openWingsEffect: StatusEffectMiliraWingsOpen
+      openWingsEffect: StatusEffectWingsOpen
       toggleMiliraWingsAction: ActionToggleMiliraWings
       blockHands: false
       speedModifier: 2.6
       staminaDrainRate: 8.5
       staminaRegenMultiplier: 0.25
       staminaDrainMultiplier: 1.0
-
-- type: entity
-  parent: StatusEffectWingsOpen
-  id: StatusEffectMiliraWingsOpen
-  name: spread milira wings

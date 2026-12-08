@@ -25,10 +25,11 @@ using Content.Shared.Gravity;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Components;
+using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Mech.Components;
-using Content.Shared.Mech.EntitySystems;
 using Content.Shared.Mobs;
+using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Physics;
@@ -60,6 +61,12 @@ public abstract partial class SharedFlightSystem : EntitySystem
     [Dependency] private SharedStaminaSystem _stamina = default!;
     [Dependency] private SharedSprintingSystem _sprinting = default!;
 
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<FlightComponent, IsWeightlessEvent>(OnIsWeightless, after: [typeof(InventorySystem)]);
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -69,6 +76,18 @@ public abstract partial class SharedFlightSystem : EntitySystem
         {
             if (!component.On)
                 continue;
+
+            if (component.ToggleMiliraWingsAction != null)
+            {
+                if (!_net.IsServer)
+                    continue;
+
+                if (!_gravity.IsWeightless(uid))
+                {
+                    InterruptFlight(uid, component);
+                    continue;
+                }
+            }
 
             if (TryComp<StaminaComponent>(uid, out var stamina) && stamina.Critical)
             {
@@ -96,8 +115,17 @@ public abstract partial class SharedFlightSystem : EntitySystem
                 _stamina.ModifyStaminaDrain(uid, component.StaminaDrainKey, rate);
             }
 
-            component.TimeUntilFlap -= frameTime;
+            if (component.ToggleMiliraWingsAction != null)
+            {
+                if (_timing.CurTime >= component.MiliraNextFlap)
+                {
+                    _audio.PlayPvs(component.FlapSound, uid);
+                    component.MiliraNextFlap = _timing.CurTime + TimeSpan.FromSeconds(component.FlapInterval);
+                }
+                continue;
+            }
 
+            component.TimeUntilFlap -= frameTime;
             if (component.TimeUntilFlap <= 0f)
             {
                 _audio.PlayPredicted(component.FlapSound, uid, uid);
@@ -142,6 +170,12 @@ public abstract partial class SharedFlightSystem : EntitySystem
         {
             if (component.ToggleMiliraWingsAction != null)
             {
+                if (TryComp<MovementSpeedModifierComponent>(uid, out var movement))
+                {
+                    movement.ApplyGroundSpeedPenaltiesInWeightlessness = active;
+                    Dirty(uid, movement);
+                }
+
                 if (!active && !gracefulStop)
                     SetMiliraWingsHeldOpen(component, false);
 
@@ -205,10 +239,12 @@ public abstract partial class SharedFlightSystem : EntitySystem
             BreakOnDamage = true,
         };
 
-        if (!_doAfter.TryStartDoAfter(doAfter))
-            return;
-
         component.ActivationPending = true;
+        if (!_doAfter.TryStartDoAfter(doAfter))
+        {
+            component.ActivationPending = false;
+            return;
+        }
         args.Handled = true;
     }
 
@@ -321,6 +357,9 @@ public abstract partial class SharedFlightSystem : EntitySystem
         if (!component.On)
             return;
 
+        if (component.ToggleMiliraWingsAction != null && HasComp<JetpackUserComponent>(uid))
+            return;
+
         args.ModifyAcceleration(component.SpeedModifier);
         args.ModifyFriction(component.FrictionModifier, component.FrictionNoInputModifier);
     }
@@ -397,58 +436,39 @@ public abstract partial class SharedFlightSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnMobStateChangedEvent(EntityUid uid, FlightComponent component, MobStateChangedEvent args)
     {
-        if (!component.On || args.NewMobState is not (MobState.Critical or MobState.Dead))
+        if (args.NewMobState is not (MobState.Critical or MobState.Dead))
             return;
 
-        ToggleActive(args.Target, false, component, gracefulStop: false);
+        InterruptFlight(args.Target, component);
     }
     [SubscribeLocalEvent]
     private void OnSleep(EntityUid uid, FlightComponent component, ref SleepStateChangedEvent args)
     {
-        if (!component.On
-            || !args.FellAsleep)
-            return;
-
-        ToggleActive(uid, false, component, gracefulStop: false);
+        if (args.FellAsleep)
+            InterruptFlight(uid, component);
     }
 
     [SubscribeLocalEvent]
     private void OnDowned(EntityUid uid, FlightComponent component, ref DownedEvent args)
     {
-        if (!component.On)
-            return;
-
-        ToggleActive(uid, false, component, gracefulStop: false);
+        var wasFlying = component.On;
+        InterruptFlight(uid, component);
         // We need this crap because standingsys only raises shit on server lmao
-        RaiseNetworkEvent(new ToggleFlightVisualsEvent(GetNetEntity(uid), false, component.IsAnimated));
+        if (wasFlying && component.ToggleMiliraWingsAction == null)
+            RaiseNetworkEvent(new ToggleFlightVisualsEvent(GetNetEntity(uid), false, component.IsAnimated));
     }
 
     [SubscribeLocalEvent]
     private void OnEntityZombified(EntityUid uid, FlightComponent component, ref EntityZombifiedEvent args)
-    {
-        if (!component.On)
-            return;
-
-        ToggleActive(uid, false, component, gracefulStop: false);
-    }
+        => InterruptFlight(uid, component);
 
     [SubscribeLocalEvent]
     private void OnKnockedDown(EntityUid uid, FlightComponent component, ref KnockedDownEvent args)
-    {
-        if (!component.On)
-            return;
-
-        ToggleActive(uid, false, component, gracefulStop: false);
-    }
+        => InterruptFlight(uid, component);
 
     [SubscribeLocalEvent]
     private void OnStunned(EntityUid uid, FlightComponent component, ref StunnedEvent args)
-    {
-        if (!component.On)
-            return;
-
-        ToggleActive(uid, false, component, gracefulStop: false);
-    }
+        => InterruptFlight(uid, component);
 
     [SubscribeLocalEvent]
     private void OnAttemptClimb(EntityUid uid, FlightComponent component, AttemptClimbEvent args)
@@ -461,23 +481,8 @@ public abstract partial class SharedFlightSystem : EntitySystem
 
     [SubscribeLocalEvent]
     private void OnBuckled(EntityUid uid, FlightComponent component, ref BuckledEvent args)
-    {
-        if (!component.On)
-            return;
+        => InterruptFlight(uid, component, gracefulStop: true);
 
-        ToggleActive(uid, false, component);
-    }
-
-    [SubscribeLocalEvent]
-    private void OnMechEntry(EntityUid uid, FlightComponent component, ref MechEntryEvent args)
-    {
-        if (!component.On)
-            return;
-
-        ToggleActive(uid, false, component);
-    }
-
-    [SubscribeLocalEvent]
     private void OnIsWeightless(Entity<FlightComponent> ent, ref IsWeightlessEvent args)
     {
         if (args.Handled || !ent.Comp.On)

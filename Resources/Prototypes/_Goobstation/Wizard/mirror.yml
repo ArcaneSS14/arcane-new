@@ -29,8 +29,10 @@
     - BananaMen
     - Kobold
     - Monkey
-    - Feroxi # Arcane
-    - Milira # Arcane
+    # Arcane-Start
+    - Feroxi
+    - Milira
+    # Arcane-End
   - type: ActivatableUI
     key: enum.WizardMirrorUiKey.Key
     singleUser: true

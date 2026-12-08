@@ -45,7 +45,7 @@ public sealed partial class FlightComponent : Component
     [DataField, AutoNetworkedField]
     public EntProtoId? ToggleMiliraWingsAction;
 
-    [AutoNetworkedField]
+    [DataField, AutoNetworkedField]
     public EntityUid? ToggleMiliraWingsActionEntity;
 
     // Presentation follows the server pose, not predicted movement.
@@ -58,6 +58,8 @@ public sealed partial class FlightComponent : Component
     public DoAfterId? MiliraWingOpening;
     public bool HoldMiliraWingsOpen;
     public bool MiliraTakeoffQueued;
+    public TimeSpan MiliraNextFlap;
+    public TimeSpan MiliraNextTakeoff;
 
     [DataField, AutoNetworkedField]
     public bool BlockHands = true;
