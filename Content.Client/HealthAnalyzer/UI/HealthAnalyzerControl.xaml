@@ -104,7 +104,7 @@
                         <Label Name="DamageHeading" Text="{Loc 'arcane-health-analyzer-damage'}" StyleClasses="LabelKeyText"/>
                         <RichTextLabel Name="PartDamageLabel" Visible="False"/>
                         <BoxContainer Name="GroupsContainer" Orientation="Vertical" SeparationOverride="4"/>
-                        <Label Name="NoDamageLabel" Text="{Loc 'arcane-health-analyzer-no-damage'}" StyleClasses="LabelWeak"/>
+                        <RichTextLabel Name="NoDamageLabel" Text="{Loc 'arcane-health-analyzer-no-damage'}" StyleClasses="LabelWeak"/>
                     </BoxContainer>
                 </PanelContainer>
 
