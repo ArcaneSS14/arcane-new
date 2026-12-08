@@ -7,7 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         Title="{Loc 'ghost-character-window-title'}"
         SetSize="600 500">
     <BoxContainer Orientation="Vertical">
-        <Label Text="{Loc 'ghost-character-window-info'}" Margin="4" Align="Center"/>
+        <!-- Arcane-Edit: fixed-width label > wrapping help text -->
+        <RichTextLabel Name="Instructions" HorizontalExpand="True" Margin="20 8 20 0"/>
         <ScrollContainer Name="ScrollContainer" HorizontalExpand="True" VerticalExpand="True" Margin="20"/>
     </BoxContainer>
 </controls:FancyWindow>

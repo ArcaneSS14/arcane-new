@@ -30,6 +30,7 @@ public sealed partial class GhostCharacterWindow : FancyWindow
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
+        Instructions.SetMessage(Loc.GetString("ghost-character-window-info")); // Arcane
 
         ScrollContainer.AddChild(Buttons);
         Buttons.GenerateItem = CreateCharacterButton; // Arcane
