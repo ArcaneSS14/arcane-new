@@ -267,11 +267,12 @@ public sealed partial class GhostRolesWindow
             return new RoleCard(key, panel, row);
         }
 
+        var initiallyExpanded = _expandedRoleGroups.Contains(key);
         var expand = new GhostRoleMenuButton(key.Category)
         {
-            Text = Loc.GetString("ghost-roles-window-available-button", ("rolesCount", roles.Length)),
+            Text = GetGroupButtonLabel(initiallyExpanded),
             ToggleMode = true,
-            Pressed = _expandedRoleGroups.Contains(key),
+            Pressed = initiallyExpanded,
             VerticalAlignment = VAlignment.Center,
             MinWidth = CardActionsWidth,
         };
@@ -286,6 +287,7 @@ public sealed partial class GhostRolesWindow
 
         expand.OnPressed += _ =>
         {
+            expand.Text = GetGroupButtonLabel(expand.Pressed);
             InvalidateRoleIcons();
             if (expand.Pressed)
             {
@@ -305,6 +307,11 @@ public sealed partial class GhostRolesWindow
             }
         };
         return new RoleCard(key, panel, row);
+    }
+
+    private static string GetGroupButtonLabel(bool expanded)
+    {
+        return Loc.GetString(expanded ? "ghost-role-menu-collapse" : "ghost-role-menu-available");
     }
 
     private GhostRoleButtonsBox MakeRoleButtons(RoleKey key, GhostRoleInfo[] roles, SpriteSystem sprites)

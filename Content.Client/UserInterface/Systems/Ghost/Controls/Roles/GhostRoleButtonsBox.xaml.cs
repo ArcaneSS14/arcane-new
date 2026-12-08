@@ -6,6 +6,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Utility;
+using Content.Client.Stylesheets; // Arcane
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
 {
@@ -16,7 +17,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
         public event Action<GhostRoleInfo>? OnRoleSelected;
         public event Action<GhostRoleInfo>? OnRoleFollow;
 
-        public GhostRoleButtonsBox(bool hasAccess, FormattedMessage? reason, IEnumerable<GhostRoleInfo> roles, SpriteSystem spriteSystem)
+        public GhostRoleButtonsBox(bool hasAccess, FormattedMessage? reason, IReadOnlyList<GhostRoleInfo> roles, SpriteSystem spriteSystem) // Arcane-Edit: enumerable > list with a count
         {
             RobustXamlLoader.Load(this);
             _spriteSystem = spriteSystem;
@@ -48,8 +49,36 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
                     });
                 }
 
-                Buttons.AddChild(button);
+                Buttons.AddChild(roles.Count > 1 ? CreateInstanceRow(role, button) : button); // Arcane-Edit: anonymous actions > labeled rows for groups
             }
         }
+
+        // Arcane-Start
+        private static PanelContainer CreateInstanceRow(GhostRoleInfo role, GhostRoleEntryButtons buttons)
+        {
+            var title = Loc.GetString("ghost-role-menu-instance", ("name", role.Name), ("id", role.Identifier));
+            var row = new BoxContainer
+            {
+                Orientation = LayoutOrientation.Horizontal,
+                Margin = new Thickness(8, 4),
+                SeparationOverride = 8,
+            };
+            row.AddChild(new Label
+            {
+                Text = title,
+                ToolTip = title,
+                ClipText = true,
+                HorizontalExpand = true,
+                VerticalAlignment = VAlignment.Center,
+            });
+            buttons.MinWidth = 280;
+            buttons.VerticalAlignment = VAlignment.Center;
+            row.AddChild(buttons);
+
+            var panel = new PanelContainer { StyleClasses = { StyleClass.PanelInsetDark } };
+            panel.AddChild(row);
+            return panel;
+        }
+        // Arcane-End
     }
 }
