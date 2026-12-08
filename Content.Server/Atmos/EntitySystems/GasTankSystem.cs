@@ -141,8 +141,16 @@ public sealed partial class GasTankSystem : SharedGasTankSystem
     }
 
     public GasMixture RemoveAirOutput(Entity<GasTankComponent> gasTank, float volume)
+        => GetAirOutput(gasTank.Comp.Air, volume, gasTank.Comp.ReleasePressure); // Arcane-Edit
+
+    // Arcane-Start
+    internal GasMixture SampleAirOutput(Entity<GasTankComponent> gasTank, float volume)
+        => GetAirOutput(gasTank.Comp.Air.Clone(), volume, gasTank.Comp.ReleasePressure);
+
+    private GasMixture GetAirOutput(GasMixture air, float volume, float releasePressure)
+    // Arcane-End
     {
-        var mixture = _atmosphereSystem.RemoveVolumeAtPressure(gasTank.Comp.Air, volume, gasTank.Comp.ReleasePressure);
+        var mixture = _atmosphereSystem.RemoveVolumeAtPressure(air, volume, releasePressure); // Arcane-Edit
         // We resize the volume because lungs breathe in volume rather than being pressure based atm.
         // If we don't do this, they won't consume all of the outputted gas or will consume way too much.
         mixture.Volume = volume;

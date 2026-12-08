@@ -50,6 +50,13 @@ public sealed partial class InternalsSystem : SharedInternalsSystem
         if (AreInternalsWorking(ent))
         {
             var gasTank = Comp<GasTankComponent>(ent.Comp.GasTankEntity!.Value);
+            // Arcane-Start
+            if (args.SampleOnly)
+            {
+                args.Gas = _gasTank.SampleAirOutput((ent.Comp.GasTankEntity.Value, gasTank), args.Respirator.BreathVolume);
+                return;
+            }
+            // Arcane-End
             // TODO ATMOS: TODO BODY: This is an incredibly stupid workaround to stop Urist McHands from horfing all 5 litres of the gas tank in 10 seconds.
             args.Gas = _gasTank.RemoveAirOutput((ent.Comp.GasTankEntity.Value, gasTank), args.Respirator.BreathVolume);
             // TODO ATMOS: Should listen to gas tank updates instead I guess?

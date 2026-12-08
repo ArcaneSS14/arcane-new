@@ -242,10 +242,11 @@ public sealed partial class RespiratorSystem : EntitySystem
         var ev = new InhaleLocationEvent
         {
             Respirator = ent.Comp,
+            SampleOnly = true, // Arcane
         };
         RaiseLocalEvent(ent, ref ev);
 
-        ev.Gas ??= _atmosSys.GetContainingMixture(ent.Owner, excite: true);
+        ev.Gas ??= _atmosSys.GetContainingMixture(ent.Owner); // Arcane-Edit
 
         // If there's no air to breathe or we can't metabolize it then internals should be on.
         return ev.Gas is not null && CanMetabolizeInhaledAir(ent, ev.Gas);
@@ -451,7 +452,13 @@ public sealed partial class RespiratorSystem : EntitySystem
 /// <param name="Gas">The gas that gets returned, null if there is none.</param>
 /// <param name="Respirator">The Respirator component of the entity attempting to inhale</param>
 [ByRefEvent]
-public record struct InhaleLocationEvent(GasMixture? Gas, RespiratorComponent Respirator);
+public record struct InhaleLocationEvent(GasMixture? Gas, RespiratorComponent Respirator)
+{
+    // Arcane-Start
+    /// <summary>A breathability check must not consume gas or affect its source.</summary>
+    public bool SampleOnly { get; init; }
+    // Arcane-End
+}
 
 /// <summary>
 /// Event raised when an entity first tries to exhale a gas, determines where the gas they're exhaling will be sent.

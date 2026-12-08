@@ -80,7 +80,7 @@ public sealed partial class MechExtinguisherSystem : EntitySystem
             !TryComp<MechComponent>(host, out var mech) ||
             mech.Broken || mech.Integrity <= 0 ||
             !mech.EquipmentContainer.Contains(ent) ||
-            mech.PilotSlot.ContainedEntity != message.Actor ||
+            _mechs.GetEquipmentOperator((host, mech)) != message.Actor ||
             !_mobs.IsAlive(message.Actor) || !_actionBlocker.CanComplexInteract(message.Actor) ||
             !_solutions.TryGetSolution(ent.Owner, ent.Comp.Solution, out var receiver, out var solution))
             return;
