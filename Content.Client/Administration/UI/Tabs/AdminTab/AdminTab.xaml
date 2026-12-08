@@ -26,10 +26,10 @@
                 <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/shuttle.png" />
             </cc:UICommandButton>
             <cc:CommandButton Command="responseforceui" Text="{Loc admin-player-actions-window-response-force}">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/Misc/job_icons.rsi/ERTLeader.png" />
+                <arcane:AdminActionIcon Asset="/Textures/Interface/Misc/job_icons.rsi" State="ERTLeader" />
             </cc:CommandButton> <!-- Arcane -->
             <cc:CommandButton Command="eventlog" Text="{Loc admin-player-actions-window-event-log}">
-                <arcane:AdminActionIcon Asset="/Textures/Objects/Misc/bureaucracy.rsi/paper_dotmatrix_words.png" />
+                <arcane:AdminActionIcon Asset="/Textures/Objects/Misc/bureaucracy.rsi" State="paper_dotmatrix_words" />
             </cc:CommandButton>
             <cc:CommandButton Command="adminlogs" Text="{Loc admin-player-actions-window-admin-logs}">
                 <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/admin-logs.png" />
