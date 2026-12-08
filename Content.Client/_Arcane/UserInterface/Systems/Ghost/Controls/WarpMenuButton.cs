@@ -14,6 +14,7 @@ internal sealed class WarpMenuButton : ContainerButton
     private readonly GhostWarpAccent _accent;
     private readonly StyleBoxFlat _panel = new()
     {
+        BorderThickness = new Thickness(1),
         ContentMarginLeftOverride = 9,
         ContentMarginRightOverride = 9,
         ContentMarginTopOverride = 4,
@@ -64,7 +65,6 @@ internal sealed class WarpMenuButton : ContainerButton
         };
         _panel.BackgroundColor = Color.InterpolateBetween(palettes.Primary.BackgroundDark, accent, blend);
         _panel.BorderColor = _selected ? accent : Color.InterpolateBetween(palettes.Primary.Element, accent, 0.32f);
-        _panel.BorderThickness = new Thickness(2, 1, 1, 1);
     }
 }
 

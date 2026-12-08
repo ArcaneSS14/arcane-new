@@ -78,7 +78,6 @@ public sealed partial class GhostTargetWindow
     {
         var prototypes = IoCManager.Resolve<IPrototypeManager>();
         var sprites = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
-        BuildCategories(prototypes);
 
         var entries = new List<WarpEntry>();
         var known = new HashSet<NetEntity>();
@@ -132,6 +131,8 @@ public sealed partial class GhostTargetWindow
                 GhostWarpTargetKind.Other, new(Kind: place ? GhostWarpAccentKind.Primary : GhostWarpAccentKind.Secondary)));
         }
 
+        BuildCategories(prototypes, entries);
+
         foreach (var group in entries.GroupBy(entry => entry.Section).OrderBy(section => section.Key))
         {
             var kind = group.Key;
@@ -175,13 +176,13 @@ public sealed partial class GhostTargetWindow
         UpdateWarpVisibility();
     }
 
-    private void BuildCategories(IPrototypeManager prototypes)
+    private void BuildCategories(IPrototypeManager prototypes, List<WarpEntry> entries)
     {
         var scroll = CategoryScroll.HScroll;
         CategoryBar.RemoveAllChildren();
         _categoryButtons.Clear();
         AddCategory(All, Loc.GetString("ghost-warp-category-all"), new(Kind: GhostWarpAccentKind.Highlight));
-        AddCategory(new(WarpCategoryKind.Places), Loc.GetString("ghost-warp-category-places"), new(Kind: GhostWarpAccentKind.Primary));
+        AddIfPresent(new(WarpCategoryKind.Places), Loc.GetString("ghost-warp-category-places"), new(Kind: GhostWarpAccentKind.Primary));
 
         foreach (var id in MainDepartments)
         {
@@ -189,25 +190,38 @@ public sealed partial class GhostTargetWindow
                 AddDepartment(dep);
         }
 
-        AddCategory(new(WarpCategoryKind.Antagonists), Loc.GetString("ghost-warp-section-antagonists"), new(Kind: GhostWarpAccentKind.Negative));
-        AddCategory(new(WarpCategoryKind.Synthetics), Loc.GetString("ghost-warp-category-synthetics"), new(Kind: GhostWarpAccentKind.Primary));
-        AddCategory(new(WarpCategoryKind.Fauna), Loc.GetString("ghost-warp-category-fauna"), new(Kind: GhostWarpAccentKind.Positive));
-        AddCategory(new(WarpCategoryKind.Ghosts), Loc.GetString("ghost-warp-section-ghosts"), new(Kind: GhostWarpAccentKind.Primary));
-        AddCategory(new(WarpCategoryKind.Other), Loc.GetString("ghost-warp-section-other"), default);
+        AddIfPresent(new(WarpCategoryKind.Antagonists), Loc.GetString("ghost-warp-section-antagonists"), new(Kind: GhostWarpAccentKind.Negative));
+        AddIfPresent(new(WarpCategoryKind.Synthetics), Loc.GetString("ghost-warp-category-synthetics"), new(Kind: GhostWarpAccentKind.Primary));
+        AddIfPresent(new(WarpCategoryKind.Fauna), Loc.GetString("ghost-warp-category-fauna"), new(Kind: GhostWarpAccentKind.Positive));
+        AddIfPresent(new(WarpCategoryKind.Ghosts), Loc.GetString("ghost-warp-section-ghosts"), new(Kind: GhostWarpAccentKind.Primary));
+        AddIfPresent(new(WarpCategoryKind.Other), Loc.GetString("ghost-warp-section-other"), default);
 
         // Extra departments only need a tab when they're represented in the current snapshot.
-        foreach (var id in _details?.Players.Select(player => player.DepartmentId).Distinct() ?? [])
+        foreach (var department in entries.Select(entry => entry.Department).Distinct())
         {
-            if (id != null && !MainDepartments.Contains(id) && prototypes.TryIndex<DepartmentPrototype>(id, out var dep))
-                AddDepartment(dep);
+            if (department != null && !MainDepartments.Contains(department.ID))
+                AddDepartment(department);
         }
 
         if (!_categoryButtons.ContainsKey(_selectedCategory))
+        {
             _selectedCategory = All;
-        CategoryScroll.HScroll = scroll;
+            CategoryScroll.HScroll = 0;
+            GhostScroll.SetScrollValue(Vector2.Zero);
+        }
+        else
+        {
+            CategoryScroll.HScroll = scroll;
+        }
         return;
 
-        void AddDepartment(DepartmentPrototype department) => AddCategory(new(WarpCategoryKind.Department, department),
+        void AddIfPresent(WarpCategory category, string label, GhostWarpAccent accent)
+        {
+            if (entries.Any(entry => MatchesCategory(entry, category)))
+                AddCategory(category, label, accent);
+        }
+
+        void AddDepartment(DepartmentPrototype department) => AddIfPresent(new(WarpCategoryKind.Department, department),
             Loc.GetString(department.Name), new(department.Color));
     }
 
@@ -281,7 +295,7 @@ public sealed partial class GhostTargetWindow
         var any = false;
         foreach (var section in _warpSections)
         {
-            var cards = section.Cards.Where(card => MatchesCategory(card.Entry) && MatchesSearch(card.Entry))
+            var cards = section.Cards.Where(card => MatchesCategory(card.Entry, _selectedCategory) && MatchesSearch(card.Entry))
                 .Select(card => card.Button).ToList();
             // GridContainer keeps space for hidden children; detach filtered cards so section rows stay compact.
             if (!section.Grid.Children.SequenceEqual(cards))
@@ -303,7 +317,7 @@ public sealed partial class GhostTargetWindow
             _empty.Visible = !any;
     }
 
-    private bool MatchesCategory(WarpEntry entry) => _selectedCategory.Kind switch
+    private static bool MatchesCategory(WarpEntry entry, WarpCategory category) => category.Kind switch
     {
         WarpCategoryKind.All => true,
         WarpCategoryKind.Places => entry.Section == WarpSectionKind.Places,
@@ -314,7 +328,7 @@ public sealed partial class GhostTargetWindow
         WarpCategoryKind.Other => (entry.Kind == GhostWarpTargetKind.Other ||
                                    entry.Kind == GhostWarpTargetKind.Crew && entry.Department == null && entry.JobId == null) &&
             entry.Section is not (WarpSectionKind.Places or WarpSectionKind.Antagonists),
-        WarpCategoryKind.Department => _selectedCategory.Department is { } dept &&
+        WarpCategoryKind.Department => category.Department is { } dept &&
             (entry.Department == dept || entry.JobId is { } job && dept.Roles.Any(role => role.Id == job)),
         _ => false,
     };

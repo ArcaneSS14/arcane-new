@@ -53,7 +53,6 @@ global-antagonist-unknown-description = Sus!!!
 
 location-emergency-shuttle = Emergency shuttle
 
-ghost-warp-quick-warp-title = Quick Warp
 ghost-warp-search = Search names, jobs, or locations…
 ghost-warp-category-all = All
 ghost-warp-category-places = Places

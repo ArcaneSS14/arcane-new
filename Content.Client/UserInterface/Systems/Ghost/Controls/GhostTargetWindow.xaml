@@ -3,7 +3,6 @@
                SetSize="960 640"> <!-- Arcane-Edit: 450x450 minimum and 950x550 default > 470x450 minimum and 960x640 default -->
     <!-- Arcane-Edit-Start -->
     <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="8" Margin="10 6 10 8">
-        <Label Text="{Loc 'ghost-warp-quick-warp-title'}" StyleClasses="LabelHeading" HorizontalAlignment="Center" />
         <BoxContainer Orientation="Horizontal" Align="Center" SeparationOverride="4">
             <Button Name="GhostnadoButton" Text="{Loc 'ghost-target-window-warp-to-most-followed'}"
                     ToolTip="{Loc 'ghost-target-window-warp-to-most-followed-tooltip'}" StyleClasses="OpenRight" />
