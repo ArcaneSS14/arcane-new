@@ -4,6 +4,7 @@ using Content.Shared.Body;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.StatusEffectNew.Components;
+using Content.Shared.Humanoid; // Arcane
 
 namespace Content.Trauma.Shared.Body.Markings;
 
@@ -27,7 +28,7 @@ public sealed partial class ModifyMarkingsStatusEffectSystem : EntitySystem
             if (!_markingStatusQuery.TryComp(effect, out var markingStatus) || markingStatus.Organ != category)
                 continue;
 
-            ToggleMarkings(ent, (effect, markingStatus), false);
+            ToggleMarkings(ent, (effect, markingStatus), false, args.Organ); // Arcane-Edit
             markingStatus.CachedMarkings.Clear();
             QueueDel(effect);
         }
@@ -45,16 +46,31 @@ public sealed partial class ModifyMarkingsStatusEffectSystem : EntitySystem
         ToggleMarkings(args.Target, ent, false);
     }
 
-    private void ToggleMarkings(EntityUid uid, Entity<ModifyMarkingStatusEffectComponent> status, bool apply)
+    private void ToggleMarkings(EntityUid uid, Entity<ModifyMarkingStatusEffectComponent> status, bool apply, EntityUid? removedOrgan = null) // Arcane-Edit
     {
         if (!apply && status.Comp.CachedMarkings.Count == 0)
             return;
 
-        if (!_visualBody.TryGatherMarkingsData(uid, [status.Comp.Layer], out _, out _, out var applied))
-            return;
+        // Arcane-Edit-Start: handle organs already removed from the body container
+        Dictionary<HumanoidVisualLayers, List<Marking>> markingsSet;
+        if (removedOrgan is { } organ)
+        {
+            // The removal event runs after the organ has left the body's container.
+            if (!TryComp<VisualOrganMarkingsComponent>(organ, out var visual) ||
+                !visual.Markings.TryGetValue(status.Comp.Layer, out var markings))
+                return;
 
-        if (!applied.TryGetValue(status.Comp.Organ, out var markingsSet))
-            return;
+            markingsSet = new() { [status.Comp.Layer] = markings };
+        }
+        else
+        {
+            if (!_visualBody.TryGatherMarkingsData(uid, [status.Comp.Layer], out _, out _, out var applied) ||
+                !applied.TryGetValue(status.Comp.Organ, out var appliedMarkings))
+                return;
+
+            markingsSet = appliedMarkings;
+        }
+        // Arcane-Edit-End
 
         markingsSet = markingsSet.ShallowClone();
 
@@ -98,6 +114,17 @@ public sealed partial class ModifyMarkingsStatusEffectSystem : EntitySystem
 
         if (apply)
             Dirty(status);
+
+        // Arcane-Start
+        if (removedOrgan is { } removed)
+        {
+            var ev = new BodyRelayedEvent<ApplyOrganMarkingsEvent>(
+                (uid, Comp<BodyComponent>(uid)),
+                new(new() { [status.Comp.Organ] = markingsSet }));
+            RaiseLocalEvent(removed, ref ev);
+            return;
+        }
+        // Arcane-End
 
         _visualBody.ApplyMarkings(uid,
             new()

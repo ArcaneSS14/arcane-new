@@ -17,6 +17,8 @@ using Content.Arcane.Client.Flight.Components;
 namespace Content.Arcane.Client.Flight;
 public sealed partial class FlightSystem : SharedFlightSystem
 {
+    [Dependency] private MiliraWingAnimationSystem _miliraWings = default!;
+
     [SubscribeLocalEvent]
     private void OnToggleFlightVisuals(ToggleFlightVisualsEvent args)
     {
@@ -38,8 +40,11 @@ public sealed partial class FlightSystem : SharedFlightSystem
         HandleFlightToggle(uid, component, args.IsFlying, component.IsAnimated);
 
     [SubscribeLocalEvent]
-    private void OnFlightState(EntityUid uid, FlightComponent component, ref AfterAutoHandleStateEvent args) =>
+    private void OnFlightState(EntityUid uid, FlightComponent component, ref AfterAutoHandleStateEvent args)
+    {
         HandleFlightToggle(uid, component, component.On, component.IsAnimated);
+        _miliraWings.SyncWingVisuals((uid, component));
+    }
 
     private void HandleFlightToggle(EntityUid uid,
         FlightComponent component,

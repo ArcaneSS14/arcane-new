@@ -11,18 +11,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Damage;
+using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Arcane.Shared.Flight;
 
 /// <summary>
 ///     Adds an action that allows the user to become temporarily
-///     weightless at the cost of hand usage.
+///     weightless, optionally occupying the user's hands.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true)]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true), AutoGenerateComponentPause]
 public sealed partial class FlightComponent : Component
 {
     [DataField]
@@ -36,6 +38,41 @@ public sealed partial class FlightComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public bool On;
+
+    [DataField, AutoNetworkedField]
+    public EntProtoId? OpenWingsEffect;
+
+    [DataField, AutoNetworkedField]
+    public EntProtoId? ToggleMiliraWingsAction;
+
+    [AutoNetworkedField]
+    public EntityUid? ToggleMiliraWingsActionEntity;
+
+    // Presentation follows the server pose, not predicted movement.
+    [AutoNetworkedField]
+    public MiliraWingPose MiliraWingPose;
+
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField, AutoNetworkedField]
+    public TimeSpan MiliraWingOpeningStarted;
+
+    public DoAfterId? MiliraWingOpening;
+    public bool HoldMiliraWingsOpen;
+    public bool MiliraTakeoffQueued;
+
+    [DataField, AutoNetworkedField]
+    public bool BlockHands = true;
+
+    [DataField, AutoNetworkedField]
+    public float StaminaDrainRate;
+
+    [DataField, AutoNetworkedField]
+    public float StaminaRegenMultiplier = 1f;
+
+    [DataField, AutoNetworkedField]
+    public float StaminaDrainMultiplier = 1f;
+
+    [DataField, AutoNetworkedField]
+    public string StaminaDrainKey = "flight";
 
     /// <summary>
     ///     DoAfter delay until the user becomes weightless.
