@@ -18,11 +18,11 @@ public sealed partial class GhostRolesWindow
 {
     private static readonly GhostRoleMenuCategory[] CategoryOrder =
     [
-        GhostRoleMenuCategory.Animals,
         GhostRoleMenuCategory.Antagonists,
-        GhostRoleMenuCategory.Silicon,
         GhostRoleMenuCategory.Station,
         GhostRoleMenuCategory.Independent,
+        GhostRoleMenuCategory.Silicon,
+        GhostRoleMenuCategory.Animals,
         GhostRoleMenuCategory.Other,
     ];
 
@@ -77,7 +77,7 @@ public sealed partial class GhostRolesWindow
     }
 
     /// <summary>
-    /// Updates the browser from the authoritative EUI snapshot without resetting the search or active tab.
+    /// Updates the browser from the authoritative EUI snapshot, preserving the search and any active tab with available roles.
     /// </summary>
     public void SetRoles(IReadOnlyList<GhostRoleInfo> roles)
     {
@@ -96,18 +96,22 @@ public sealed partial class GhostRolesWindow
         _roleCards.Clear();
         _pendingRoleIcons.Clear();
         var present = new HashSet<RoleKey>();
+        var availableCategories = new HashSet<GhostRoleMenuCategory>();
         foreach (var group in groups.OrderBy(group => group.Key.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             present.Add(group.Key);
+            if (group.Key.CanRequest)
+                availableCategories.Add(group.Key.Category);
             var card = MakeRoleCard(group.Key, group.OrderBy(role => role.Identifier).ToArray(), sprites);
             _roleCards.Add(card);
             EntryContainer.AddChild(card.Panel);
         }
 
         _expandedRoleGroups.IntersectWith(present);
-        RefreshRoleTabs();
-        FilterRoles(resetScroll: false);
-        RoleScroll.SetScrollValue(scroll);
+        var switchedToAll = UpdateRoleTabVisibility(availableCategories);
+        FilterRoles(resetScroll: switchedToAll);
+        if (!switchedToAll)
+            RoleScroll.SetScrollValue(scroll);
     }
 
     /// <summary>
@@ -126,6 +130,7 @@ public sealed partial class GhostRolesWindow
             ToggleMode = true,
             MinHeight = 30,
             HorizontalExpand = true,
+            Visible = category == null,
         };
 
         button.OnPressed += _ =>
@@ -136,6 +141,22 @@ public sealed partial class GhostRolesWindow
         };
         _roleTabs.Add((category, button));
         CategoryBar.AddChild(button);
+    }
+
+    private bool UpdateRoleTabVisibility(HashSet<GhostRoleMenuCategory> availableCategories)
+    {
+        var switchedToAll = _roleCategory is { } active && !availableCategories.Contains(active);
+        if (switchedToAll)
+        {
+            _roleCategory = null;
+            CategoryScroll.HScroll = 0;
+        }
+
+        foreach (var (category, button) in _roleTabs)
+            button.Visible = category is not { } value || availableCategories.Contains(value);
+
+        RefreshRoleTabs();
+        return switchedToAll;
     }
 
     private void RefreshRoleTabs()
