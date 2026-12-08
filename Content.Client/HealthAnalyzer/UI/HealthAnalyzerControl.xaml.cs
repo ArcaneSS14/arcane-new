@@ -69,11 +69,14 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
         // Scan Mode
 
-        ScanModeLabel.Text = state.ScanMode.HasValue
-            ? state.ScanMode.Value
-                ? Loc.GetString("health-analyzer-window-scan-mode-active")
-                : Loc.GetString("health-analyzer-window-scan-mode-inactive")
-            : Loc.GetString("health-analyzer-window-entity-unknown-text");
+        // Arcane-Edit-Start: Fit the patient's status and scanner activity on the same line.
+        ScanModeLabel.Text = Loc.GetString(state.ScanMode switch
+        {
+            true => "arcane-health-analyzer-scan-active",
+            false => "arcane-health-analyzer-scan-inactive",
+            _ => "arcane-health-analyzer-status-unknown",
+        });
+        // Arcane-Edit-End
 
         // Arcane-Edit-Start: Inherit the active palette instead of fixing red and green in code.
         ScanModeLabel.SetOnlyStyleClass(state.ScanMode switch
@@ -109,14 +112,27 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             ? $"{state.Temperature - Atmospherics.T0C:F1} °C ({state.Temperature:F1} K)"
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
-        BloodLabel.Text = !float.IsNaN(state.BloodLevel)
-            ? $"{state.BloodLevel * 100:F1} %"
-            : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
+        // Arcane-Edit-Start: The native blood volume belongs with vitals, not the reagent list.
+        var bloodVolume = PopulateChemicals(patient);
+        BloodLabel.Text = float.IsNaN(state.BloodLevel)
+            ? Loc.GetString("health-analyzer-window-entity-unknown-value-text")
+            : bloodVolume is { } volume
+                ? Loc.GetString("arcane-health-analyzer-blood-readout",
+                    ("percent", $"{state.BloodLevel * 100:0.#}"), ("volume", volume.ToString()))
+                : $"{state.BloodLevel * 100:0.#}%";
 
-        StatusLabel.Text =
-            _entityManager.TryGetComponent<MobStateComponent>(target.Value, out var mobStateComponent)
-                ? GetStatus(mobStateComponent.CurrentState)
-                : Loc.GetString("health-analyzer-window-entity-unknown-text");
+        var mobState = _entityManager.TryGetComponent<MobStateComponent>(patient, out var mobStateComponent)
+            ? mobStateComponent.CurrentState
+            : (MobState?) null;
+        StatusLabel.Text = GetStatus(mobState);
+        StatusLabel.SetOnlyStyleClass(mobState switch
+        {
+            MobState.Alive => StyleClass.Positive,
+            MobState.Dead => StyleClass.Negative,
+            MobState.SoftCrit or MobState.Critical => StyleClass.LabelKeyText,
+            _ => StyleClass.LabelWeak,
+        });
+        // Arcane-Edit-End
 
         // Total Damage
 
@@ -151,17 +167,18 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         PopulateTrauma(patient, ref state); // Arcane-Edit: Populate each damage group only once.
     }
 
-    private static string GetStatus(MobState mobState)
+    // Arcane-Edit-Start: Use short, localized status badges.
+    private static string GetStatus(MobState? mobState)
     {
-        return mobState switch
+        return Loc.GetString(mobState switch
         {
-            MobState.Alive => Loc.GetString("health-analyzer-window-entity-alive-text"),
-            MobState.SoftCrit => Loc.GetString("health-analyzer-window-entity-critical-text"), // Trauma - include softcrit
-            MobState.Critical => Loc.GetString("health-analyzer-window-entity-critical-text"),
-            MobState.Dead => Loc.GetString("health-analyzer-window-entity-dead-text"),
-            _ => Loc.GetString("health-analyzer-window-entity-unknown-text"),
-        };
+            MobState.Alive => "arcane-health-analyzer-status-alive",
+            MobState.SoftCrit or MobState.Critical => "arcane-health-analyzer-status-critical",
+            MobState.Dead => "arcane-health-analyzer-status-dead",
+            _ => "arcane-health-analyzer-status-unknown",
+        });
     }
+    // Arcane-Edit-End
 
     // Arcane-Edit-Start: Preserve measured rows across scan ticks; only update their values and visibility.
     private sealed record DiagnosticGroup(

@@ -126,7 +126,6 @@ public sealed partial class HealthAnalyzerControl
         ConditionsListContainer.RemoveAllChildren();
         PopulateBody(target, ref state, bloodLevelLow, populate.DiagnosticDamage);
         PopulateOrgans(target);
-        PopulateChemicals(target);
 
         BpmLabel.Text = populate.Pulse ?? Loc.GetString("health-analyzer-window-entity-unknown-value-text");
         // Arcane-Edit-End
@@ -287,13 +286,23 @@ public sealed partial class HealthAnalyzerControl
         NoOrgansLabel.Visible = current.Count == 0;
     }
 
-    private void PopulateChemicals(EntityUid body)
+    private FixedPoint2? PopulateChemicals(EntityUid body)
     {
         ChemicalsContainer.RemoveAllChildren();
+        FixedPoint2? bloodVolume = null;
         if (_entityManager.TryGetComponent<BloodstreamComponent>(body, out var blood) &&
             _solution.ResolveSolution(body, blood.BloodSolutionName, ref blood.BloodSolution, out var bloodSolution))
         {
-            DrawSolutionDiagnostics(Loc.GetString("arcane-health-analyzer-blood-sample"), bloodSolution);
+            var nativeReagents = blood.BloodReferenceSolution.Contents.Select(reagent => reagent.Reagent.Prototype).ToHashSet();
+            var volume = FixedPoint2.Zero;
+            foreach (var reagent in bloodSolution.Contents)
+            {
+                if (nativeReagents.Contains(reagent.Reagent.Prototype))
+                    volume += reagent.Quantity;
+            }
+
+            bloodVolume = nativeReagents.Count > 0 ? volume : null;
+            DrawSolutionDiagnostics(Loc.GetString("arcane-health-analyzer-blood-sample"), bloodSolution, nativeReagents);
         }
 
         foreach (var stomach in _body.GetOrgans<StomachComponent>(body))
@@ -303,6 +312,7 @@ public sealed partial class HealthAnalyzerControl
         }
 
         NoChemicalsLabel.Visible = ChemicalsContainer.ChildCount == 0;
+        return bloodVolume;
     }
     // Arcane-Edit-End
 
@@ -406,7 +416,7 @@ public sealed partial class HealthAnalyzerControl
         OrgansContainer.AddChild(row);
     }
 
-    private void DrawSolutionDiagnostics(string name, Solution solution)
+    private void DrawSolutionDiagnostics(string name, Solution solution, HashSet<ProtoId<ReagentPrototype>>? excluded = null)
     {
         if (solution.Contents.Count == 0)
             return;
@@ -416,7 +426,7 @@ public sealed partial class HealthAnalyzerControl
         group.AddChild(CreateDiagnosticGroupTitle(title, "metaphysical"));
         foreach (var reagent in solution.Contents)
         {
-            if (reagent.Quantity <= 0)
+            if (reagent.Quantity <= 0 || excluded?.Contains(reagent.Reagent.Prototype) == true)
                 continue;
 
             var reagentName = _prototypes.Resolve<ReagentPrototype>(reagent.Reagent.Prototype, out var proto)
@@ -426,7 +436,8 @@ public sealed partial class HealthAnalyzerControl
             group.AddChild(CreateDiagnosticItemLabel(" · " + entry));
         }
 
-        ChemicalsContainer.AddChild(group);
+        if (group.ChildCount > 1)
+            ChemicalsContainer.AddChild(group);
     }
     // Arcane-Edit-End
 

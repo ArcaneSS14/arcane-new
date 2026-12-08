@@ -11,9 +11,11 @@
             <BoxContainer Orientation="Vertical" SeparationOverride="5">
                 <PanelContainer Name="PatientPanel" StyleClasses="BackgroundPanelDark">
                     <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="5">
-                        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
-                        <PanelContainer>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                        <PanelContainer Margin="0 0 -12 0">
                             <SpriteView OverrideDirection="South" Name="SpriteView" Access="Public" SetSize="96 96" /> <!-- Shitmed - 96x96, remove scale due to shitcode -->
+                            <TextureRect Name="NoDataTex" Access="Public" SetSize="96 96" Visible="False"
+                                         Stretch="KeepAspectCentered" TexturePath="/Textures/Interface/Misc/health_analyzer_out_of_range.png"/>
                             <!-- <Shitmed> - targeting doll (holy shit fuck you mocho) -->
                             <PanelContainer Name="PartView" SetSize="57 96" Margin="18 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Left">
                                 <PanelContainer SetSize="15 33" Margin="4 0 0 0" HorizontalAlignment="Left">
@@ -41,12 +43,14 @@
                             </PanelContainer>
                             <!-- </Shitmed> -->
                         </PanelContainer>
-                            <TextureRect Name="NoDataTex" Access="Public" SetSize="96 96" Visible="False"
-                                         Stretch="KeepAspectCentered" TexturePath="/Textures/Interface/Misc/health_analyzer_out_of_range.png"/>
                             <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center" SeparationOverride="4">
-                                <RichTextLabel Name="NameLabel" SetWidth="180" />
+                                <RichTextLabel Name="NameLabel" />
                                 <Label Name="SpeciesLabel" StyleClasses="LabelWeak" />
-                                <Label Name="ScanModeLabel" Text="{Loc 'health-analyzer-window-entity-unknown-text'}"/>
+                                <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                                    <Label Name="StatusLabel"/>
+                                    <Label Text="·" StyleClasses="LabelWeak"/>
+                                    <Label Name="ScanModeLabel"/>
+                                </BoxContainer>
                                 <Label Name="PartNameLabel" Visible="False" StyleClasses="LabelWeak"/>
                             </BoxContainer>
                         </BoxContainer>
@@ -54,7 +58,6 @@
                         <controls:Separator StyleClasses="LowDivider"/>
                         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
                             <BoxContainer Orientation="Vertical" SeparationOverride="3">
-                                <Label Text="{Loc 'health-analyzer-window-entity-status-text'}" StyleClasses="LabelWeak"/>
                                 <Label Text="{Loc 'health-analyzer-window-entity-temperature-text'}" StyleClasses="LabelWeak"/>
                                 <Label Text="{Loc 'health-analyzer-window-entity-blood-level-text'}" StyleClasses="LabelWeak"/>
                                 <Label Text="{Loc 'health-analyzer-window-entity-damage-total-text'}" StyleClasses="LabelWeak"/>
@@ -62,7 +65,6 @@
                                 <Label Text="{Loc 'health-analyzer-window-entity-bpm-text'}" StyleClasses="LabelWeak"/>
                             </BoxContainer>
                             <BoxContainer Orientation="Vertical" SeparationOverride="3">
-                                <Label Name="StatusLabel"/>
                                 <Label Name="TemperatureLabel"/>
                                 <Label Name="BloodLabel"/>
                                 <Label Name="DamageLabel"/>
