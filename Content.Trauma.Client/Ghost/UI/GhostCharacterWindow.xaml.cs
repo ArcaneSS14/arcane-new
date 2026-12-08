@@ -70,8 +70,8 @@ public sealed partial class GhostCharacterWindow : FancyWindow
 
         var portrait = new ProfilePreviewSpriteView
         {
-            MinSize = new Vector2(56, 56),
-            Scale = new Vector2(1.75f, 1.75f),
+            SetSize = new Vector2(44, 44),
+            Scale = new Vector2(1.5f, 1.5f),
             OverrideDirection = Direction.South,
             MouseFilter = MouseFilterMode.Ignore,
         };
@@ -107,8 +107,8 @@ public sealed partial class GhostCharacterWindow : FancyWindow
                 new BoxContainer
                 {
                     Orientation = BoxContainer.LayoutOrientation.Horizontal,
-                    SeparationOverride = 10,
-                    Margin = new Thickness(0, 3),
+                    SeparationOverride = 6,
+                    Margin = new Thickness(0, 2),
                     MouseFilter = MouseFilterMode.Ignore,
                     Children = { portrait, info },
                 },
