@@ -1,0 +1,33 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-ChemistryBottleTramadol =
+    .suffix = Трамадол
+    .desc = Маленькая бутылочка.
+ent-ChemistryBottleOxycodone =
+    .suffix = Оксикодон
+    .desc = Маленькая бутылочка.
+ent-ChemistryBottleIbuprofen =
+    .suffix = Ибупрофен
+    .desc = Маленькая бутылочка.
+ent-JugHolyWater =
+    .suffix = Святая вода
+    .desc = { ent-Jug.desc }
+ent-MiningVoucher = шахтёрская карта
+    .desc = Специальный талон на получение любого базового утилизаторского набора из Утильмага.
+ent-ExperimentalCircuitBoard = экспериментальная плата законов
+    .desc = Электронная плата, содержащая экспериментальный набор законов. При установке начнёт генерировать исследовательские очки спустя некоторое время.
+ent-ExperimentalCircuitBoardDebug = экспериментально экспериментальная плата законов
+    .desc = Электронная плата, содержащая экспериментальный набор законов. При установке начнёт генерировать исследовательские очки спустя некоторое время.
+    .suffix = ДЕБАГ
+ent-Telecrystal50 =
+    .suffix = 50 ТК, Телекристалл
+    .desc = { ent-Telecrystal.desc }
+ent-HumanCube = человеческий кубик
+ent-DionaCube = дионный кубик
+ent-GingerbreadCube = пряничный кубик
+ent-MothCube = молевый кубик
+ent-DwarfCube = дворфийский кубик
+ent-ReptilianCube = ящеролюдовый кубик
+ent-SlimePersonCube = слаймолюдовый кубик
+ent-VoxCube = воксный кубик
+ent-FeroxiCube = ферокси кубик

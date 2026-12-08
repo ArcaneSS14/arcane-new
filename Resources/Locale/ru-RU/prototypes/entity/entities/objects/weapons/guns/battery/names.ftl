@@ -1,0 +1,34 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-WeaponLaserGun = старомодный лазерный бластер
+    .desc = Оружие, использующее свет, усиленный посредством излучения.
+ent-WeaponMakeshiftLaser = самодельный лазерный пистолет
+    .desc = Молитесь, чтобы он не обжёг вам руки.
+ent-WeaponTeslaGun = Тесла-пушка
+    .desc = Сила первородной стихии молнии в ваших руках.
+ent-WeaponPulsePistol = импульсный пистолет
+ent-WeaponPulseCarbine = импульсный карабин
+ent-WeaponPulseRifle = импульсная винтовка
+    .desc = Оружие, почти столь же печально известное, как и его пользователи.
+ent-WeaponParticleDecelerator = портативный замедлитель частиц
+    .desc = Портативный замедлитель частиц, способный разложить Теслу или сингулярность.
+ent-WeaponXrayCannon = рентгеновская пушка
+ent-WeaponDisablerPractice = тренировочный станнер
+ent-WeaponDisabler = станнер
+    .desc = Оружие для самозащиты, которое изнуряет органические цели, пока они не свалятся с ног.
+ent-WeaponDisablerSMG = станнер-пулемёт
+ent-WeaponTaser = тазер
+ent-WeaponTaserSuper = элитный тазер
+    .desc = Электрошокер малой ёмкости, используемый элитной службой безопасности для обезвреживания даже самых стойких целей.
+    .suffix = Адмем
+ent-WeaponAntiqueLaser = антикварный лазерный пистолет
+ent-WeaponAdvancedLaser = продвинутый лазерный пистолет
+ent-WeaponPistolCHIMP = излучатель М.А.Р.Т.Ы.Х.
+    .desc = То, что это маленький М.А.Р.Т.Ы.Х., не означает, что он не может бить как М.А.К.А.К.
+ent-WeaponPistolCHIMPUpgraded =
+    .suffix = Синдикат
+    .desc = { ent-WeaponPistolCHIMP.desc }
+ent-WeaponBehonkerLaser = око бехонкера
+    .desc = Глаз бехонкера, при сжатии выстреливает лазером.
+ent-WeaponEnergyShotgun = энергетический дробовик
+ent-WeaponTemperatureGun = термопушка

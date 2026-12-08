@@ -1,0 +1,35 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-WeaponLauncherChinaLake =
+    .desc = БЛУП.
+ent-WeaponLauncherHydra = гидра
+    .desc = БЛУП... ПШШШШШШ
+ent-WeaponLauncherRocket = РПГ-7
+    .desc = Древний ручной реактивный гранатомёт.
+ent-WeaponLauncherMultipleRocket = система залпового пуска
+    .desc = Модифицированный древний ручной реактивный гранатомёт.
+ent-WeaponLauncherPirateCannon = пиратская пушка
+    .desc = Кабум!
+ent-WeaponGrapplingGun = крюк-пушка
+ent-WeaponLauncherAdmemeMeteorLarge = пускатель метеоритов
+    .desc = Стреляет большими метеоритами.
+    .suffix = Адмемы
+ent-WeaponLauncherAdmemeImmovableRodSlow = пускатель неподвижного жезла
+    .desc = Стреляет неподвижными жезлами.
+    .suffix = Адмемы
+ent-WeaponTetherGun = гравипушка
+    .desc = Манипулирует гравитацией вокруг объектов, чтобы бросать их с высокой скоростью.
+ent-WeaponTetherGunEmpty =
+    .suffix = Пустой
+    .desc = { ent-WeaponTetherGun.desc }
+ent-WeaponForceGun = силовая пушка
+    .desc = Манипулирует гравитацией вокруг объектов, чтобы бросать их с высокой скоростью.
+ent-WeaponForceGunEmpty =
+    .suffix = Пустой
+    .desc = { ent-WeaponForceGun.desc }
+ent-WeaponTetherGunAdmin = гравипушка
+    .desc = Манипулирует гравитацией вокруг объектов, чтобы бросать их с высокой скоростью.
+    .suffix = Адмемы
+ent-WeaponForceGunAdmin = силовая пушка
+    .desc = Манипулирует гравитацией вокруг объектов, чтобы бросать их с высокой скоростью.
+    .suffix = Адмемы

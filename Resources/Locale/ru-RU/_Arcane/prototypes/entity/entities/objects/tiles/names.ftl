@@ -1,0 +1,30 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-FloorTileItemGrayConcrete = серая бетонная плитка
+ent-FloorTileItemGrayConcreteSmooth = серый бетонный пол
+ent-FloorTileItemOldConcrete = старая бетонная плитка
+ent-FloorTileItemOldConcreteSmooth = старый бетонный пол
+ent-FloorTileItemBrassFilled = заполненная латунная плитка
+ent-FloorTileItemBrassReebe = гладкая латунная плитка
+ent-FloorTileItemDirty = грязная плитка
+ent-FloorTileItemHydro = гидро плитка
+ent-FloorTileItemMono = моно плитка
+ent-FloorTileItemSteelDiagonal = стальная диагональная плитка
+ent-FloorTileItemSteelOffset = смещённая стальная плитка
+ent-FloorTileItemSteelDiagonalMini = стальная диагональная мини плитка
+ent-FloorTileItemWhiteDiagonal = белая стальная диагональная плитка
+ent-FloorTileItemWhiteOffset = cмещённая белая стальная плитка
+ent-FloorTileItemWhiteDiagonalMini = белая стальная диагональная мини плитка
+ent-FloorTileItemDarkDiagonal = тёмная стальная диагональная плитка
+ent-FloorTileItemDarkOffset = тёмная смещённая стальная плитка
+ent-FloorTileItemDarkDiagonalMini = тёмная стальная диагональная мини плитка
+ent-FloorTileItemElevatorShaft = плитка шахты лифта
+ent-FloorTileItemRockVault = каменная плитка хранилища
+ent-FloorTileItemMining = шахтёрская плитка
+ent-FloorTileItemMiningDark = тёмная шахтёрская плитка
+ent-FloorTileItemMiningLight = светлая шахтёрская плитка
+ent-FloorTileItemShowroom = плитка выставочного зала
+ent-FloorTileItemArcadeBlue2 = синий пол аркады
+ent-FloorTileItemEighties = пол восьмидесятых
+ent-FloorTileItemPlasmaMarble = плитка плазма мрамора
+ent-FloorTileItemUraniumMarble = плитка уранового мрамора

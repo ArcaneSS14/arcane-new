@@ -1,0 +1,29 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-PonderingOrbRadioactive =
+    .desc = Если вы видите это, то вы вероятно мертвы.
+    .suffix = ДЕБАГ
+ent-PonderingOrbRadioactiveM =
+    .desc = Во славу Ричарда.
+    .suffix = ДЕБАГ
+ent-PonderingOrbRadioactiveS =
+    .desc = Локальный артефакт.
+    .suffix = ДЕБАГ
+ent-GasMinerNitrogenSM = газодобытчик N2
+    .suffix = СМ ДЕБАГ, 4500кПа
+    .desc = { ent-GasMinerNitrogen.desc }
+ent-MeleeDebugGibHoly100 =
+    .suffix = ДЕБАГ
+    .desc = Behold, the power of GOD!!
+ent-MeleeDebugGibHoly200 =
+    .suffix = ДЕБАГ
+    .desc = Behold, the power of GOD!!
+ent-MeleeDebugGibHoly200000 =
+    .suffix = ДЕБАГ
+    .desc = BEGONE SINNER
+ent-ClothingOuterHardsuitSyndieStealthDebug = стелс скафандр Синдиката
+    .desc = Пластинчатый скафандр для стелс-операций, однако защита не работает во время движения! Для активации стелс режима необходим шлем.
+    .suffix = ДЕБАГ, НЕ МАППИТЬ, Стелс
+ent-ClothingHeadHelmetHardsuitSyndieStealthDebug = шлем стелс скафандра Синдиката
+    .desc = Шлем с пластинами для стелс скафандра.
+    .suffix = ДЕБАГ, НЕ МАППИТЬ, Стелс

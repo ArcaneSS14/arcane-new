@@ -1,0 +1,35 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-BluespaceRapidPartExchangerFilled =
+    .suffix = Уровень 4
+    .desc = { ent-BluespaceRapidPartExchanger.desc }
+ent-WaterVaporTankFilled =
+    .suffix = Заполненный
+    .desc = { ent-WaterVaporTank.desc }
+ent-EmergencyWaterVaporTankFilled =
+    .suffix = Заполненный
+    .desc = { ent-EmergencyWaterVaporTank.desc }
+ent-ExtendedEmergencyWaterVaporTankFilled =
+    .suffix = Заполненный
+    .desc = { ent-ExtendedEmergencyWaterVaporTank.desc }
+ent-DoubleEmergencyWaterVaporTankFilled =
+    .suffix = Заполненный
+    .desc = { ent-DoubleEmergencyWaterVaporTank.desc }
+ent-EmergencyNitriumTankFilled =
+    .suffix = Заполненный
+    .desc = { ent-EmergencyNitriumTank.desc }
+ent-EmergencyHealiumTankFilled =
+    .suffix = Заполненный
+    .desc = { ent-EmergencyHealiumTank.desc }
+ent-SurgerykitFilled =
+    .suffix = Заполненный
+    .desc = { ent-Surgerykit.desc }
+ent-MedkitEmergencyFilled =
+    .suffix = Заполненный
+    .desc = { ent-MedkitEmergency.desc }
+ent-MedkitCombatStandardFilled =
+    .suffix = Заполненный
+    .desc = { ent-MedkitCombatStandard.desc }
+ent-MedkitCombatAdvancedFilled =
+    .suffix = Заполненный
+    .desc = { ent-MedkitCombatAdvanced.desc }

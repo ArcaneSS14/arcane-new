@@ -1,0 +1,45 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-TintedWindow = тонированное окно
+ent-WindowFrostedDirectional = направленное матовое окно
+    .desc = Смотри не заляпай.
+ent-WindowFrostedDirectionalCorner =
+    .suffix = Угловой
+    .desc = { ent-WindowFrostedDirectional.desc }
+ent-WindowDiagonal =
+    .suffix = Диагональ
+    .desc = Смотри не заляпай.
+ent-ShuttleWindow = окно шаттла
+ent-ShuttleWindowDiagonal =
+    .suffix = Диагональ
+    .desc = Смотри не заляпай.
+ent-ReinforcedWindow = бронеокно
+ent-WindowReinforcedDirectional = направленное бронеокно
+ent-ReinforcedWindowDiagonal =
+    .suffix = Диагональ
+    .desc = Смотри не заляпай.
+ent-UraniumWindow = урановое окно
+ent-UraniumWindowDirectional = направленное урановое окно
+ent-UraniumWindowDiagonal =
+    .suffix = Диагональ
+    .desc = Смотри не заляпай.
+ent-ReinforcedUraniumWindow = урановое бронеокно
+ent-UraniumReinforcedWindowDirectional = направленное урановое бронеокно
+ent-ReinforcedUraniumWindowDiagonal =
+    .suffix = Диагональ
+    .desc = Смотри не заляпай.
+ent-ReinforcedPlasmaWindowDiagonal =
+    .suffix = Диагональ
+    .desc = Смотри не заляпай.
+ent-PlastitaniumWindowIndestructible = пластитановое окно
+    .suffix = Неразрушимое
+    .desc = Смотри, не заляпай.
+ent-PlastitaniumWindow = пластитановое окно
+ent-PlastitaniumWindowDiagonalIndestructible = пластитановое окно
+    .suffix = Дигональ, Неразрушимое
+    .desc = Смотри, не заляпай.
+ent-PlastitaniumWindowDiagonal = пластитановое окно
+    .suffix = Дигональ
+    .desc = Смотри, не заляпай.
+
+ent-XenoborgWindow = окно из мечадермиса

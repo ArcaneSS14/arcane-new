@@ -1,0 +1,35 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-ClothingBeltMilitaryWebbingCMOFilled =
+    .suffix = Заполненный, НЕ ДЛЯ КАРТЫ
+    .desc = { ent-ClothingBeltMilitaryWebbingCMO.desc }
+ent-ClothingBeltDeathsquadWebbingFilled = РПС Эскадрона Смерти
+    .desc = Прочная и надёжная разгрузка, содержащая всё необходимое для боя. Возможно, тебе она даже не пригодится.
+    .suffix = Заполненный, НЕ ДЛЯ КАРТЫ
+ent-ClothingBeltHolsterFilledCentComm =
+    .suffix = Заполненный, N1984
+    .desc = { ent-ClothingBeltHolster.desc }
+ent-ClothingBeltSecurityWebbingFilledMedical =
+    .suffix = Заполненный
+    .desc = { ent-ClothingBeltSecurityWebbingMedical.desc }
+ent-ClothingBeltSheathFilledNavyOfficer =
+    .suffix = Заполненный, Офицер флота
+    .desc = { ent-ClothingBeltSheath.desc }
+ent-ClothingBeltSheathHeadOfSecurityFilled =
+    .suffix = Заполненный, Начальник службы безопасности
+    .desc = { ent-ClothingBeltSheathHeadOfSecurity.desc }
+ent-ClothingBeltCorporateJudoFilled =
+    .suffix = Заполненный
+    .desc = { ent-ClothingBeltCorporateJudo.desc }
+ent-ClothingBeltHolsterFilledChaplain = кобура капеллана
+    .desc = Плечевая кобура от богов. Внутри пара пистолетов.
+    .suffix = Заполненная, Капеллан
+ent-ChemBagFilled =
+    .suffix = Заполненная
+    .desc = { ent-ChemBag.desc }
+ent-ClothingBeltChemBagSyndiFilled =
+    .suffix = Заполненная
+    .desc = { ent-ClothingBeltChemBagSyndi.desc }
+ent-ClothingBeltMilitaryRigGrenadierFilled =
+    .suffix = Комплект гренадёра, заполненный
+    .desc = { ent-ClothingBeltMilitaryRigGrenadier.desc }

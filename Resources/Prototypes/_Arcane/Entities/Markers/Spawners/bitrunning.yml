@@ -263,7 +263,7 @@
   parent: SpawnMobDeathSquadPhoronSabre
   id: SpawnMobDeathSquadPhoronSabreBitrunning
   name: Death Squad spawner
-  suffix: AI, Phoron Sabre, Bitrunning
+  suffix: AI, Plasma Sabre, Bitrunning
   categories: [ Spawner ]
   components:
   - type: Sprite

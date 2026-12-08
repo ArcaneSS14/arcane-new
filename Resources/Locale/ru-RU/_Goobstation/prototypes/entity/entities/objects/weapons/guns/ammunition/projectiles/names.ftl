@@ -1,0 +1,36 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-BulletSmart = пуля (.160)
+ent-BulletG8Demolishing = пуля (G8 разрушительный)
+ent-BulletG8Hypercharged = пуля (G8 перегруженный)
+ent-HighCaliberPelletShotgun = дробь (8 калибр карповая)
+ent-HighCaliberPelletShotgunIncendiary = дробь (8 калибр зажигательный)
+ent-HighCaliberPelletShotgunPractice = дробь (8 калибр учебный)
+ent-HighCaliberPelletShotgunUranium = дробь (8 калибр урановая)
+ent-PelletShotgunSlugHighCaliber = пуля (.8)
+ent-BulletSlugEnsnaring = пуля (.8 ловушка)
+ent-BulletSlugEMP = пуля (.8 ЭМИ)
+ent-BulletSlugFlash = пуля (.8 светошумовой)
+ent-BulletSlugBeanbagHighCaliber = пуля (.8 травматический)
+ent-BulletShotgunHeavySlugSarin = пуля (.8 газовый)
+ent-BulletPelletHeavyHighExplosive = дробь (.2 разрывной)
+ent-BulletShrapnelHeavyHighExplosive = осколки взрывного снаряда
+ent-BulletSlugHeavyHighExplosive = пуля (2 калибр)
+ent-HighCaliberPelletGrenade = дробь (MP-APERS)
+ent-PelletClusterLethalWeak = дробь (шар, летальная)
+ent-BulletLowCaliber = пуля (5x23-мм)
+ent-BulletRocketLAW = кумулятивная ракета 84мм
+ent-BulletRocketShmel = термобарическая ракета 93мм
+ent-RifleBulletEnergyGunIon = ионный заряд винтовки
+ent-RifleBulletEnergyGunAsh = озоляющий энергетический заряд
+    .suffix = ДЕБАГ
+    .desc = Если вы можете видеть это, вы, вероятно, мертвы!
+ent-RifleBulletEnergyGunOverchargeLethal = перегруженный энергетический заряд винтовки
+ent-BulletMagnumNeurotoxin = пуля (.45 нейротоксин)
+ent-BulletClownshot = клоунский заряд
+ent-BulletPulse = импульсный заряд
+ent-BulletDetain = удерживающий заряд
+ent-BulletExecute = карающий заряд
+ent-BulletHotshot = зажигательный заряд
+ent-BulletSleepshot = усыпляющий заряд
+ent-BulletBigshot = мощный заряд

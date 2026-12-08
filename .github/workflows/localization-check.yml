@@ -5,6 +5,7 @@ on:
     paths:
       - 'Resources/Locale/ru-RU/**'
       - 'Resources/Locale/en-US/**'
+      - 'Resources/Prototypes/**'
       - 'RobustToolbox'
       - 'Tools/localize/**'
       - '.github/workflows/localization-check.yml'

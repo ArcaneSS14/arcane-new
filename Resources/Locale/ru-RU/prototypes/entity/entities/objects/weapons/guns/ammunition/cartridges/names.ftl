@@ -1,0 +1,21 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-ShellTranquilizer = ружейный патрон (.50 транквилизатор)
+ent-ShellShotgunBeanbag = ружейный патрон (.50 травматический)
+ent-ShellShotgunSlug = ружейный патрон (.50 пуля)
+ent-ShellShotgunFlare = ружейный патрон (.50 фальшфейер)
+ent-ShellShotgun = ружейный патрон (.50 дробь)
+ent-ShellShotgunIncendiary = ружейный патрон (.50 зажигательный)
+ent-ShellShotgunPractice = ружейный патрон (.50 учебный)
+ent-ShellShotgunImprovised = самодельный ружейный патрон (.50)
+ent-ShellShotgunUranium = ружейный патрон (.50 урановый)
+ent-CartridgeCap = пистон
+ent-CartridgeCaselessRifle = патрон (9.5мм безгильзовый)
+ent-CartridgeCaselessRiflePractice = патрон (9.5мм безгильзовый учебный)
+ent-CartridgeAntiMateriel = патрон (.60 крупнокалиберный)
+ent-CartridgeMagnum = патрон (.45 магнум)
+ent-CartridgeMagnumPractice = патрон (.45 магнум учебный)
+ent-CartridgeMagnumIncendiary = патрон (.45 магнум зажигательный)
+ent-CartridgeMagnumAP = патрон (.45 магнум бронебойный)
+ent-CartridgeMagnumUranium = патрон (.45 магнум урановый)
+ent-CartridgeMinigun = патрон (.10 винтовочный)

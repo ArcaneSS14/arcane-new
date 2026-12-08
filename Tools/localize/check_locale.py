@@ -9,6 +9,9 @@ from pathlib import Path
 import sys
 
 from fluent.syntax import FluentParser, ast
+from yaml import YAMLError
+
+from prototype_fields import yaml_entity_fields
 
 
 def parsed_entries(parser, text, *, english=False):
@@ -391,7 +394,18 @@ def main():
     ru_reference_errors = sorted(reference_label(target, edge) for edge in ru_references - inherited)
     inherited_en = sorted(reference_label(source, edge) for edge in inherited)
     inherited_ru = sorted(reference_label(target, edge) for edge in ru_references & inherited)
-    stale = sorted((ru_fields - en_fields) | (target.keys() - source.keys()))
+    # YAML fallback is a source for entity display fields, not a Fluent
+    # message. Do not let it satisfy a reference from another FTL pattern.
+    ru_only = ru_fields - en_fields
+    yaml_backed = set()
+    try:
+        if ru_only:
+            yaml_backed = ru_only & yaml_entity_fields(args.root / "Resources" / "Prototypes")
+    except (OSError, ValueError, YAMLError) as error:
+        parser.error(f"Cannot index entity localization sources: {error}")
+    stale = sorted(ru_only - yaml_backed)
+    yaml_variables = [f"{field}: YAML source supplies no variables"
+                      for field in sorted(yaml_backed) if ru_contracts[field].variables]
     wrong_paths = [f"{key}: EN={source[key][0]}, RU={target[key][0]}"
                    for key in sorted(source.keys() & target.keys()) if source[key][0] != target[key][0]]
     wrong_vars, wrong_calls, wrong_selectors = [], [], []
@@ -409,11 +423,12 @@ def main():
     if args.missing_report:
         args.missing_report.write_text("".join(f"{key}\n" for key in missing), encoding="utf-8")
     print(f"Coverage: {len(en_fields & ru_fields)}/{len(en_fields)} fields; missing: {len(missing)}")
+    print(f"Russian fields backed by entity YAML: {len(yaml_backed)}")
     if en_syntax:
         print(f"Warning: {len(en_syntax)} syntax diagnostics in the English source; coverage excludes unparsed source entries.")
     for name, items in (("Duplicate English", en_duplicates), ("Duplicate Russian", ru_duplicates),
                         ("Russian syntax", ru_syntax), ("Unexpected Russian", stale),
-                        ("Variable mismatches", wrong_vars), ("File path mismatches", wrong_paths),
+                        ("Variable mismatches", wrong_vars + yaml_variables), ("File path mismatches", wrong_paths),
                         ("English call errors", en_calls), ("Russian call errors", ru_calls),
                         ("English reference errors", en_reference_errors),
                         ("Russian reference errors", ru_reference_errors),
@@ -424,7 +439,7 @@ def main():
         for item in items[:30]:
             print(f"  {item}")
     return int(bool(en_duplicates or ru_duplicates or ru_syntax or stale or wrong_vars
-                    or wrong_paths or en_calls or ru_calls or wrong_calls or wrong_selectors
+                    or yaml_variables or wrong_paths or en_calls or ru_calls or wrong_calls or wrong_selectors
                     or en_reference_errors or ru_reference_errors
                     or (args.require_complete and (missing or en_syntax))))
 

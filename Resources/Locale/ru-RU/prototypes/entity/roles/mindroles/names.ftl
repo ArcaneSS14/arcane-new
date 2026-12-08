@@ -1,0 +1,31 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-MindRoleObserver = Роль наблюдатель
+ent-MindRoleGhostRoleNeutral = Роль призрака
+ent-MindRoleGhostRoleFamiliar = Роль призрака (Фамильяр)
+ent-MindRoleGhostRoleFreeAgent = Роль призрака (Свободный агент)
+ent-MindRoleGhostRoleFreeAgentHarmless = Роль призрака (Свободный агент)
+ent-MindRoleGhostRoleSilicon = Роль призрака (Синтетик)
+ent-MindRoleGhostRoleSiliconAntagonist = Роль призрака (Синтетик антагонист)
+ent-MindRoleGhostRoleSoloAntagonist = Роль призрака (Соло-антагонист)
+ent-MindRoleGhostRoleTeamAntagonist = Роль призрака (Командный антагонист)
+ent-MindRoleGhostRoleTeamAntagonistFlock = Роль призрака (Командный антагонист)
+ent-MindRoleJob = Роль работа
+ent-MindRoleSiliconBrain = Роль мозг борга
+ent-MindRoleSubvertedSilicon = Роль дефектный синтетик
+ent-MindRoleDragon = Роль дракон
+ent-MindRoleNinja = Роль космический ниндзя
+ent-MindRoleParadoxClone = Роль парадоксальный клон
+ent-MindRoleNukeops = Роль ядерный оперативник
+ent-MindRoleNukeopsMedic = Роль медик ядерных оперативников
+ent-MindRoleNukeopsCommander = Роль командир ядерных оперативников
+ent-MindRoleLoneops = Роль одиночного ядерного оперативника
+ent-MindRoleHeadRevolutionary = Роль глава революции
+ent-MindRoleRevolutionary = Роль революционер
+ent-MindRoleThief = Роль вор
+ent-MindRoleTraitor = Роль предатель
+ent-MindRoleTraitorSleeper = Роль спящий агент
+ent-MindRoleTraitorReinforcement = Роль подкрепление Синдикат
+ent-MindRoleInitialInfected = Роль нулевой пациент
+ent-MindRoleZombie = Роль зомби
+ent-MindRoleChangeling = Роль Генокрада

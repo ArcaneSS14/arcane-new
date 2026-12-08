@@ -12,7 +12,8 @@ VALIDATOR = Path(__file__).with_name("check_locale.py")
 
 class CheckLocaleTest(unittest.TestCase):
     def check_locale(self, en, ru, *, en_file="sample.ftl", ru_file="sample.ftl",
-                     engine=None, require_complete=True, reference_baseline=None):
+                     engine=None, require_complete=True, reference_baseline=None,
+                     prototypes=None):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             base = root / "Resources" / "Locale"
@@ -30,10 +31,79 @@ class CheckLocaleTest(unittest.TestCase):
                 baseline = root / "Tools" / "localize" / "legacy-english-references.txt"
                 baseline.parent.mkdir(parents=True)
                 baseline.write_text(reference_baseline, encoding="utf-8")
+            for name, text in (prototypes or {}).items():
+                path = root / "Resources" / "Prototypes" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
             if require_complete:
                 cmd.append("--require-complete")
             result = subprocess.run(cmd, capture_output=True, text=True)
             return result.returncode, result.stdout + result.stderr
+
+    def test_yaml_fields_accept_variants_inheritance_and_partial_overrides(self):
+        prototypes = {
+            "entities.yml": """- type: entity
+  id: BaseFixture
+  abstract: true
+  name: Fixture
+  description: Default description
+- type: entity
+  parent: !type:CreateVariants
+    sequences: [[BaseFixture], [BaseFixture]]
+  id: !type:CreateVariants
+    values: [Fixture, FixtureAlt]
+  localizationId: !type:CreateVariants
+    values: [ent-Fixture, fixture-custom-id]
+""",
+            "_Arcane/Partials/entities.yml": """- type: entity
+  id: FixtureAlt
+  suffix: Alternate
+""",
+        }
+        status, output = self.check_locale("", """ent-Fixture = Предмет
+    .desc = Описание
+fixture-custom-id = Другой предмет
+    .desc = Другое описание
+    .suffix = Вариант
+""", prototypes=prototypes)
+        self.assertEqual(status, 0, output)
+        self.assertIn("Russian fields backed by entity YAML: 5", output)
+
+    def test_yaml_does_not_hide_typo_missing_field_or_wrong_kind(self):
+        prototypes = {
+            "entities.yml": """- type: entity
+  id: Fixture
+  localizationId: fixture-display
+  name: Fixture
+  description: Removed description
+- type: construction
+  id: Unrelated
+  name: Not an entity
+""",
+            "_Arcane/Partials/entities.yml": """- type: entity
+  id: Fixture
+  description: !Remove
+""",
+        }
+        status, output = self.check_locale("", """ent-Fixture = Неверный ключ
+fixture-display = Предмет
+    .desc = Неверное описание
+    .gender = masculine
+ent-Unrelated = Не сущность
+ordinary-ui-typo = Опечатка
+""", prototypes=prototypes)
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("Unexpected Russian: 5", output)
+        self.assertIn("fixture-display.desc", output)
+
+    def test_yaml_fields_are_not_fluent_references_or_variable_sources(self):
+        status, output = self.check_locale(
+            "message = { ent-Fixture }",
+            "message = Сообщение\nent-Fixture = { $name }",
+            prototypes={"entities.yml": "- type: entity\n  id: Fixture\n  name: Fixture\n"})
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("message -> ent-Fixture", output)
+        self.assertIn("ent-Fixture: YAML source supplies no variables", output)
 
     def test_plural_extensions_and_removing_the(self):
         en = """notice = { $count ->

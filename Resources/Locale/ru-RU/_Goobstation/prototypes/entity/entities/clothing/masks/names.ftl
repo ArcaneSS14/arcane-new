@@ -1,0 +1,20 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-ClothingMaskGasChrono = футуристическая противогазовая маска
+    .desc = Футуристическая противогазовая маска неизвестного дизайна с невероятным количеством фильтровальных систем.
+ent-ClothingMaskGasChronoUnremoveable =
+    .suffix = Неснимаемый
+    .desc = { ent-ClothingMaskGasChrono.desc }
+ent-ClothingMaskClownUnremoveable = неснимаемая маска и парик бананового клоуна
+ent-ClothingMaskGasVoiceCraftable = маска-модулятор голоса
+    .desc = Плохо собранный голосовой модулятор из противогаза и голосового триггера.
+    .suffix = Маска голоса, создаваемая
+ent-ClothingMaskGasHalf = респиратор
+    .desc = Противогаз... Но только его половина.
+ent-ClothingMaskMuzzleSecure = намордник Службы Безопасности
+    .desc = Может предотвратить укусы вампиров или помешать назойливым людям говорить.
+ent-ClothingMaskMuzzleShock = шоковый намордник
+    .desc = Намордник, предназначенный для предотвращения укусов. Оснащён системой коррекции поведения.
+ent-ClothingMaskGasUnremoveable =
+    .suffix = Неснимаемый
+    .desc = { ent-ClothingMaskGas.desc }

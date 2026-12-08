@@ -1,0 +1,35 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-FitnessWeightsBench1 = скамья для жима
+ent-FitnessWeightLifter = скамья со штангой
+ent-FitnessPunchingBagBopClown = боксерская груша
+    .desc = Боксерская груша с принтом клоуна.
+ent-FitnessPunchingBag = боксерская груша
+    .desc = Боксерская груша.
+ent-FitnessPunchingBagCaptain =
+    .desc = Боксерская груша с принтом капитана.
+    .suffix = Капитан
+ent-FitnessPunchingBagSyndicate =
+    .desc = Боксерская груша с принтом агента синдиката.
+    .suffix = Синдикат
+ent-FitnessPunchingBagWizard =
+    .desc = Боксерская груша с принтом мага.
+    .suffix = Маг
+ent-ContrabandDetector = детектор контрабанды
+    .desc = Заходи с уверенностью, выходи с охраной за спиной.
+ent-ContrabandDetectorSecure =
+    .suffix = СБ
+    .desc = { ent-ContrabandDetector.desc }
+ent-ContrabandDetectorFrame = каркас детектора контрабанды
+ent-ContrabandDetectorCircuitboard = детектор контрабанды (машинная плата)
+    .desc = Машинная плата для детектора контрабанды.
+ent-ChairBarber = кресло парикмахера
+ent-BarberSignPole = парикмахерский столб
+    .desc = Гипнотизирует.
+ent-BarberSignThesnip = стрижка
+    .desc = Будем надеяться, что это не медицинская практика...
+ent-BinglePit = бинглпит
+    .desc = Выглядит голодным.
+ent-BinglePitBingleless =
+    .suffix = Без начального
+    .desc = { ent-BinglePit.desc }

@@ -1,0 +1,22 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-BoxBeanbag = коробка ружейных патронов (.50 травматические)
+ent-BoxLethalshot = коробка ружейных патронов (.50 дробь)
+ent-BoxShotgunSlug = коробка ружейных патронов (.50 пуля)
+ent-BoxShotgunFlare = коробка ружейных патронов (.50 фальшфейеры)
+ent-BoxShotgunIncendiary = коробка ружейных патронов (.50 зажигательные)
+ent-BoxShotgunUranium = коробка ружейных патронов (.50 урановые)
+ent-BoxShotgunPractice = коробка ружейных патронов (.50 учебные)
+ent-BoxShellTranquilizer = коробка ружейных патронов (.50 транквилизаторы)
+ent-BoxCartridgeCap = коробка пистонов
+ent-MagazineBoxCaselessRifle10x24 = коробка патронов (9.5мм безгильзовые)
+ent-MagazineBoxCaselessRifleBig = коробка патронов (9.5мм безгильзовые)
+ent-MagazineBoxCaselessRifle = коробка патронов (9.5мм безгильзовые)
+ent-MagazineBoxCaselessRiflePractice = коробка патронов (9.5мм безгильзовые учебные)
+ent-MagazineBoxAntiMaterielBig = ящик патрон (.60 крупнокалиберные)
+ent-MagazineBoxAntiMateriel = коробка патронов (.60 крупнокалиберные)
+ent-MagazineBoxMagnum = коробка патронов (.45 магнум)
+ent-MagazineBoxMagnumPractice = коробка патронов (.45 магнум учебные)
+ent-MagazineBoxMagnumIncendiary = коробка патронов (.45 магнум зажигательные)
+ent-MagazineBoxMagnumUranium = коробка патронов (.45 магнум урановые)
+ent-MagazineBoxMagnumAP = коробка патронов (.45 магнум бронебойные)
