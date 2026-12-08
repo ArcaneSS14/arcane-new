@@ -245,11 +245,19 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     public void SetMedicalChartWidth(float windowWidth)
     {
         var stacked = windowWidth < 620;
-        ScanDashboard.Orientation = stacked ? LayoutOrientation.Vertical : LayoutOrientation.Horizontal;
-        ChartDivider.Orientation = stacked ? Separator.OrientationMode.Horizontal : Separator.OrientationMode.Vertical;
-        ChartDivider.VerticalExpand = !stacked;
-        PatientScroll.SetWidth = stacked ? float.NaN : Math.Clamp(windowWidth * 0.43f, 310, 420);
-        PatientScroll.HScrollEnabled = windowWidth < 340;
+        var orientation = stacked ? LayoutOrientation.Vertical : LayoutOrientation.Horizontal;
+        if (ScanDashboard.Orientation != orientation)
+        {
+            ScanDashboard.Orientation = orientation;
+            ChartDivider.Orientation = stacked ? Separator.OrientationMode.Horizontal : Separator.OrientationMode.Vertical;
+            ChartDivider.VerticalExpand = !stacked;
+        }
+
+        var patientWidth = stacked ? float.NaN : Math.Clamp(windowWidth * 0.43f, 310, 420);
+        if (!patientWidth.Equals(PatientScroll.SetWidth))
+            PatientScroll.SetWidth = patientWidth;
+        if (PatientScroll.HScrollEnabled != (windowWidth < 340))
+            PatientScroll.HScrollEnabled = windowWidth < 340;
     }
     // Arcane-End
 

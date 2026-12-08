@@ -10,7 +10,6 @@ using Robust.Client.UserInterface.XAML;
 using System.Numerics;
 using Content.Client._Arcane.Medical;
 using Robust.Client.Graphics;
-using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 // Arcane-End
 
@@ -27,7 +26,6 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
     public event Action? OnPrintRequested;
     private readonly MedicalChartButton _printButton;
     private static readonly Vector2 MinimumChartSize = new(360, 320);
-    private Control? _chartViewport;
     // Arcane-End
 
     public HealthAnalyzerWindow()
@@ -66,7 +64,6 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
         }
 
         HealthAnalyzer.UseMedicalChartStyle();
-        OnResized += OnChartResized;
         // Arcane-End
         // <Trauma>
         HealthAnalyzer.OnBodyPartSelected += (part, target) => OnBodyPartSelected?.Invoke(part, target);
@@ -74,55 +71,43 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
     }
 
     // Arcane-Start
-    protected override void EnteredTree()
+    protected override void ArrangeCore(UIBox2 finalRect)
     {
-        base.EnteredTree();
-        _chartViewport = Parent;
-        if (_chartViewport is not { } viewport)
+        // Parent.Size still describes the previous layout while a scale or viewport change is being arranged.
+        if (Root?.Window is not { } window)
+        {
+            base.ArrangeCore(finalRect);
             return;
+        }
 
-        viewport.OnResized += FitChartToViewport;
-        FitChartToViewport();
-    }
-
-    protected override void ExitedTree()
-    {
-        if (_chartViewport is { } viewport)
-            viewport.OnResized -= FitChartToViewport;
-
-        _chartViewport = null;
-        base.ExitedTree();
-    }
-
-    private void FitChartToViewport()
-    {
-        if (_chartViewport is not { Size: { X: > 0, Y: > 0 } } viewport)
+        var viewport = (Vector2) window.RenderTarget.Size / UIScale;
+        if (viewport.X <= 0 || viewport.Y <= 0)
+        {
+            base.ArrangeCore(finalRect);
             return;
+        }
 
-        MinSize = Vector2.Min(MinimumChartSize, viewport.Size);
-        MaxSize = viewport.Size;
-        SetSize = Vector2.Clamp(SetSize, MinSize, MaxSize);
-        ClampChartPosition(SetSize);
-    }
+        var minimum = Vector2.Min(MinimumChartSize, viewport);
+        var size = Vector2.Clamp(SetSize, minimum, viewport);
+        if (MinSize != minimum)
+            MinSize = minimum;
+        if (MaxSize != viewport)
+            MaxSize = viewport;
+        if (SetSize != size)
+            SetSize = size;
 
-    private void OnChartResized()
-    {
-        HealthAnalyzer.SetMedicalChartWidth(Size.X);
-        // BaseWindow can request a size larger than its viewport during an edge drag.
-        if (SetSize.X > MaxWidth || SetSize.Y > MaxHeight)
-            SetSize = Vector2.Min(SetSize, MaxSize);
+        var position = Vector2.Clamp(finalRect.TopLeft, Vector2.Zero, viewport - size);
+        if (position != finalRect.TopLeft)
+        {
+            // BaseWindow positions the chart using absolute margins with zero anchors.
+            LayoutContainer.SetMarginLeft(this, position.X);
+            LayoutContainer.SetMarginRight(this, position.X);
+            LayoutContainer.SetMarginTop(this, position.Y);
+            LayoutContainer.SetMarginBottom(this, position.Y);
+        }
 
-        ClampChartPosition(Size);
-    }
-
-    private void ClampChartPosition(Vector2 size)
-    {
-        if (Parent is not { } parent)
-            return;
-
-        var position = Vector2.Clamp(Position, Vector2.Zero, Vector2.Max(parent.Size - size, Vector2.Zero));
-        if (position != Position)
-            LayoutContainer.SetPosition(this, position);
+        HealthAnalyzer.SetMedicalChartWidth(size.X);
+        base.ArrangeCore(UIBox2.FromDimensions(position, size));
     }
     // Arcane-End
 
