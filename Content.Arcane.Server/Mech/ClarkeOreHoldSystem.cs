@@ -1,12 +1,15 @@
 using Content.Arcane.Shared.Mech;
+using Content.Server.Mining;
 using Content.Shared._Arcane.Mech;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Interaction;
 using Content.Shared.Mech.Components;
+using Content.Shared.Mech.Equipment.Components;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Tag;
 using Robust.Shared.Containers;
 
 namespace Content.Arcane.Server.Mech;
@@ -32,7 +35,9 @@ public sealed partial class ClarkeOreHoldSystem : EntitySystem
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private TagSystem _tags = default!;
 
+    private static readonly ProtoId<TagPrototype> Pickaxe = "Pickaxe";
     private static readonly EntProtoId Box = "ArcaneClarkeOreBox";
     private static readonly EntProtoId OpenAction = "ArcaneActionClarkeOpenOreHold";
     private static readonly EntProtoId DumpAction = "ArcaneActionClarkeDumpOreHold";
@@ -50,6 +55,7 @@ public sealed partial class ClarkeOreHoldSystem : EntitySystem
         SubscribeLocalEvent<ClarkeOreBoxComponent, AccessibleOverrideEvent>(OnBoxAccess);
         SubscribeLocalEvent<ClarkeOreBoxComponent, BoundUserInterfaceMessageAttempt>(OnBoxUiAttempt);
         SubscribeLocalEvent<ClarkeOreBoxComponent, EntityTerminatingEvent>(OnBoxTerminating);
+        SubscribeLocalEvent<MechEquipmentComponent, MinedOreDropEvent>(OnMinedOreDrop);
     }
 
     private void OnMapInit(Entity<ClarkeOreHoldComponent> ent, ref MapInitEvent args)
@@ -154,6 +160,18 @@ public sealed partial class ClarkeOreHoldSystem : EntitySystem
         }
 
         args.Handled = _storage.Insert(box, args.Target, out _, pilot, box.Comp);
+    }
+
+    private void OnMinedOreDrop(Entity<MechEquipmentComponent> tool, ref MinedOreDropEvent args)
+    {
+        if (tool.Comp.EquipmentOwner is not { } host || !HasComp<ClarkeOreHoldComponent>(host) ||
+            !TryComp<MechComponent>(host, out var mech) || mech.CurrentSelectedEquipment != tool.Owner ||
+            !mech.EquipmentContainer.Contains(tool.Owner) || !IsPilot(host, args.Miner) ||
+            !_tags.HasTag(tool.Owner, Pickaxe) || !TryGetBox(host, out var box) || TerminatingOrDeleted(box) ||
+            !_storage.CanInsert(box, args.Ore, out _, box.Comp))
+            return;
+
+        _storage.Insert(box, args.Ore, out _, args.Miner, box.Comp, playSound: false, playVisual: false);
     }
 
     private void OnBroken(Entity<ClarkeOreHoldComponent> ent, ref MechBrokenEvent args)

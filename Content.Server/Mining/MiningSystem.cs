@@ -38,7 +38,14 @@ public sealed partial class MiningSystem : EntitySystem
         var toSpawn = (int) _random.NextFloat((float) proto.MinOreYield * modifier, (float) (proto.MaxOreYield+1) * modifier); // Goobstation - Apply fortune
         for (var i = 0; i < toSpawn; i++)
         {
-            Spawn(proto.OreEntity, coords.Offset(_random.NextVector2(0.2f)));
+            var ore = Spawn(proto.OreEntity, coords.Offset(_random.NextVector2(0.2f))); // Arcane-Edit: expose the exact drop
+            // Arcane-Start
+            if (args.Gathering is { } gathering)
+            {
+                var dropped = new MinedOreDropEvent(gathering.Actor, ore);
+                RaiseLocalEvent(gathering.Tool, ref dropped);
+            }
+            // Arcane-End
         }
     }
 
@@ -50,3 +57,9 @@ public sealed partial class MiningSystem : EntitySystem
         component.CurrentOre = ProtoMan.Index<WeightedRandomOrePrototype>(component.OreRarityPrototypeId).Pick(_random);
     }
 }
+
+// Arcane-Start
+/// <summary>Raised on the melee tool that mined a vein, carrying the exact entity spawned by the vein.</summary>
+[ByRefEvent]
+public readonly record struct MinedOreDropEvent(EntityUid Miner, EntityUid Ore);
+// Arcane-End

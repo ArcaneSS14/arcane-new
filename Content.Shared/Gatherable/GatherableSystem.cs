@@ -35,7 +35,7 @@ public sealed partial class GatherableSystem : EntitySystem
         if (_whitelistSystem.IsWhitelistFailOrNull(gatherable.Comp.ToolWhitelist, args.Used))
             return;
 
-        Gather(gatherable.AsNullable(), args.User);
+        Gather(gatherable.AsNullable(), args.User, args.Used); // Arcane-Edit: actor only > retain the melee tool
     }
 
     /// <summary>
@@ -90,7 +90,8 @@ public sealed partial class GatherableSystem : EntitySystem
     /// </summary>
     /// <param name="gathered">The entity that was gathered.</param>
     /// <param name="gatherer">The entity that gathered it.</param>
-    public void Gather(Entity<GatherableComponent?> gathered, EntityUid? gatherer = null)
+    /// <param name="usedTool">The melee tool used to gather the entity, if any.</param> // Arcane
+    public void Gather(Entity<GatherableComponent?> gathered, EntityUid? gatherer = null, EntityUid? usedTool = null) // Arcane-Edit: retain tool attribution
     {
         if (!Resolve(gathered, ref gathered.Comp))
             return;
@@ -110,7 +111,7 @@ public sealed partial class GatherableSystem : EntitySystem
         RaiseLocalEvent(gathered, ref gatheredEvent);
         // Arcane-End
 
-        _destructible.DestroyEntity(gathered);
+        _destructible.DestroyEntity(gathered, cause: null, gathering: gatherer is { } actor && usedTool is { } tool ? (actor, tool) : null); // Arcane-Edit: keep gathering distinct from destruction credit
 
         if (gathered.Comp.Loot is null)
             return;
