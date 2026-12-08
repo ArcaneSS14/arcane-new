@@ -36,7 +36,6 @@
   - !type:BuyerJobCondition
     whitelist:
     - Roboticist
-    - ResearchDirector
 
 - type: listing
   id: UplinkAutosurgeonRightLaserArm
@@ -52,4 +51,3 @@
   - !type:BuyerJobCondition
     whitelist:
     - Roboticist
-    - ResearchDirector
