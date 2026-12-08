@@ -31,12 +31,21 @@ public sealed class AdminActionIcon : TextureRect
         MouseFilter = MouseFilterMode.Ignore;
     }
 
-    protected override void EnteredTree()
-    {
-        base.EnteredTree();
+    private (float Height, bool Expand, HAlignment Alignment, Thickness Margin)? _compactStyle;
 
-        if (Parent is not Button button)
+    internal void ApplyStyle(Button button, bool showIcon)
+    {
+        _compactStyle ??= (button.MinHeight, button.HorizontalExpand, button.Label.HorizontalAlignment, button.Label.Margin);
+        var compact = _compactStyle.Value;
+        Visible = showIcon;
+        if (!showIcon)
+        {
+            button.MinHeight = compact.Height;
+            button.HorizontalExpand = compact.Expand;
+            button.Label.HorizontalAlignment = compact.Alignment;
+            button.Label.Margin = compact.Margin;
             return;
+        }
 
         if (Texture == null && Asset is { } asset)
         {

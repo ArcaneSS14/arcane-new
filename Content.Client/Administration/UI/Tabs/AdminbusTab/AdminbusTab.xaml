@@ -7,7 +7,7 @@
     Margin="4"
     MinSize="50 50">
     <!-- Arcane-Edit-Start: Add compact icons to the existing action buttons. -->
-    <GridContainer Columns="2" HSeparationOverride="6" VSeparationOverride="5" VerticalAlignment="Top">
+    <arcane:AdminActionGrid>
         <Button Name="SpawnEntitiesButton" Text="{Loc 'sandbox-window-spawn-entities-button'}">
             <arcane:AdminActionIcon Asset="/Textures/Interface/sandbox.svg.192dpi.png" />
         </Button>
@@ -18,7 +18,7 @@
             <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/spawn-decals.png" />
         </Button>
         <Button Name="LoadGamePrototypeButton" Text="{Loc 'load-game-prototype'}">
-            <arcane:AdminActionIcon Asset="/Textures/Objects/Tools/emag.rsi" State="icon" />
+            <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/load-prototype.png" />
         </Button>
         <cc:UICommandButton Name="LoadBlueprintsButton" Command="loadbp" Text="{Loc 'load-blueprints'}"
                             WindowType="{x:Type abt:LoadBlueprintsWindow}">
@@ -27,6 +27,6 @@
         <cc:CommandButton Command="deleteewc Singularity" Name="DeleteSingulos" Text="{Loc 'delete-singularities'}">
             <arcane:AdminActionIcon Asset="/Textures/Objects/Fun/toy_singularity.rsi" State="icon" />
         </cc:CommandButton>
-    </GridContainer>
+    </arcane:AdminActionGrid>
     <!-- Arcane-Edit-End -->
 </Control>

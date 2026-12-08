@@ -5,7 +5,7 @@
     Margin="4"
     MinSize="50 50">
     <!-- Arcane-Edit-Start: Add compact icons to the existing action buttons. -->
-    <GridContainer Columns="2" HSeparationOverride="6" VSeparationOverride="5" VerticalAlignment="Top">
+    <arcane:AdminActionGrid>
         <!-- <Trauma> - they're all dangerous -->
         <cc:CommandButton Command="startround" Text="{Loc administration-ui-round-tab-start-round}" Dangerous="True">
             <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/play.png" />
@@ -20,6 +20,6 @@
             <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/bolt.png" />
         </cc:CommandButton>
         <!-- </Trauma> -->
-    </GridContainer>
+    </arcane:AdminActionGrid>
     <!-- Arcane-Edit-End -->
 </Control>

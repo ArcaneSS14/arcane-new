@@ -7,7 +7,7 @@
     Margin="4"
     MinSize="50 50">
     <!-- Arcane-Edit-Start: Use existing game sprites for the Atmos action buttons. -->
-    <GridContainer Columns="2" HSeparationOverride="6" VSeparationOverride="5" VerticalAlignment="Top">
+    <arcane:AdminActionGrid CompactColumns="4">
         <cc:UICommandButton Text="{Loc admin-ui-atmos-add}" Command="addatmos"
                             WindowType="{x:Type at:AddAtmosWindow}">
             <arcane:AdminActionIcon Asset="/Textures/Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi" State="icon" />
@@ -24,6 +24,6 @@
                             WindowType="{x:Type at:SetTemperatureWindow}">
             <arcane:AdminActionIcon Asset="/Textures/Structures/Piping/Atmospherics/thermomachine.rsi" State="freezerOff" />
         </cc:UICommandButton>
-    </GridContainer>
+    </arcane:AdminActionGrid>
     <!-- Arcane-Edit-End -->
 </Control>

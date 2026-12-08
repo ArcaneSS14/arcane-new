@@ -8,7 +8,7 @@
     MinSize="50 50">
     <!-- Arcane-Edit-Start: Add compact icons to the existing action buttons. -->
     <ScrollContainer HScrollEnabled="False">
-        <GridContainer Columns="2" HSeparationOverride="6" VSeparationOverride="5" VerticalAlignment="Top">
+        <arcane:AdminActionGrid>
             <cc:CommandButton Command="banpanel" Text="{Loc admin-player-actions-window-ban}">
                 <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/ban-panel.png" />
             </cc:CommandButton>
@@ -41,9 +41,9 @@
                 <arcane:AdminActionIcon Asset="/Textures/Interface/VerbIcons/clock.svg.192dpi.png" />
             </cc:CommandButton>
             <cc:CommandButton Command="achatwindow" Text="{Loc admin-player-actions-window-admin-chat}">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/AdminNotes/message.png" />
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/admin-chat.png" />
             </cc:CommandButton>
-        </GridContainer>
+        </arcane:AdminActionGrid>
     </ScrollContainer>
     <!-- Arcane-Edit-End -->
 </Control>
