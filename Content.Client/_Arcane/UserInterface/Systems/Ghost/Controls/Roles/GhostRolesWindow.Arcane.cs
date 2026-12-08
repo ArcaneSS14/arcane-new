@@ -196,7 +196,7 @@ public sealed partial class GhostRolesWindow
         var preview = new PanelContainer
         {
             MinSize = new Vector2(PortraitSize),
-            StyleClasses = { StyleClass.PanelDeep },
+            StyleClasses = { GhostRoleMenuSheetlet.InsetOutline },
             VerticalAlignment = VAlignment.Center,
         };
         header.AddChild(preview);
@@ -244,17 +244,17 @@ public sealed partial class GhostRolesWindow
 
         var actions = new BoxContainer
         {
-            SeparationOverride = 6,
             HorizontalAlignment = HAlignment.Right,
             VerticalAlignment = VAlignment.Center,
         };
         row.AddChild(actions);
 
-        var details = new GhostRoleMenuButton(GhostRoleMenuCategory.Other)
+        var details = new GhostRoleActionButton
         {
             Text = Loc.GetString("ghost-role-menu-details"),
-            VerticalAlignment = VAlignment.Center,
+            StyleClasses = { StyleClass.ButtonOpenRight },
         };
+        details.SetCategory(key.Category);
         details.OnPressed += _ => ShowRoleDetails(key, iconPrototype);
         actions.AddChild(details);
 
@@ -262,20 +262,20 @@ public sealed partial class GhostRolesWindow
         {
             var buttons = MakeRoleButtons(key, roles, sprites);
             buttons.MinWidth = CardActionsWidth;
-            buttons.VerticalAlignment = VAlignment.Center;
             actions.AddChild(buttons);
             return new RoleCard(key, panel, row);
         }
 
         var initiallyExpanded = _expandedRoleGroups.Contains(key);
-        var expand = new GhostRoleMenuButton(key.Category)
+        var expand = new GhostRoleActionButton
         {
             Text = GetGroupButtonLabel(initiallyExpanded),
             ToggleMode = true,
             Pressed = initiallyExpanded,
-            VerticalAlignment = VAlignment.Center,
+            StyleClasses = { StyleClass.ButtonOpenLeft },
             MinWidth = CardActionsWidth,
         };
+        expand.SetCategory(key.Category);
         actions.AddChild(expand);
 
         GhostRoleButtonsBox? choices = null;

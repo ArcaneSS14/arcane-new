@@ -25,6 +25,14 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
             foreach (var role in roles)
             {
                 var button = new GhostRoleEntryButtons(role);
+                // Arcane-Start: share the outer bevels with the neighboring actions.
+                button.FollowButton.SetCategory(role.Category);
+                if (roles.Count == 1)
+                {
+                    button.RequestButton.StyleClasses.Remove(StyleClass.ButtonOpenRight);
+                    button.RequestButton.StyleClasses.Add(StyleClass.ButtonOpenBoth);
+                }
+                // Arcane-End
                 button.RequestButton.OnPressed += _ => OnRoleSelected?.Invoke(role);
                 button.FollowButton.OnPressed += _ => OnRoleFollow?.Invoke(role);
 
@@ -75,7 +83,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
             buttons.VerticalAlignment = VAlignment.Center;
             row.AddChild(buttons);
 
-            var panel = new PanelContainer { StyleClasses = { StyleClass.PanelInsetDark } };
+            var panel = new PanelContainer { StyleClasses = { GhostRoleMenuSheetlet.InsetOutline } };
             panel.AddChild(row);
             return panel;
         }

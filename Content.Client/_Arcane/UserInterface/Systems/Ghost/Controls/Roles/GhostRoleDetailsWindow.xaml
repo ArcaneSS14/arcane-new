@@ -4,7 +4,7 @@
                MinSize="440 260"
                SetSize="640 400">
     <BoxContainer Orientation="Horizontal" Margin="14 12" SeparationOverride="14">
-        <PanelContainer StyleClasses="PanelInsetDark" MinSize="110 110" VerticalAlignment="Top">
+        <PanelContainer StyleClasses="GhostRoleInsetOutline" MinSize="110 110" VerticalAlignment="Top">
             <TextureRect Name="RolePortrait"
                          SetSize="88 88"
                          Stretch="KeepAspectCentered"

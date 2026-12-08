@@ -5,7 +5,7 @@ using Robust.Client.UserInterface.Controls;
 namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles;
 
 /// <summary>
-/// Keeps the theme's open-ended button silhouette and uses the role browser's fill and outline.
+/// Draws an outlined action segment with the same spacing in every theme.
 /// </summary>
 public sealed class GhostRoleActionButton : Button
 {
@@ -19,7 +19,7 @@ public sealed class GhostRoleActionButton : Button
     }
 
     /// <summary>
-    /// Matches the request action to the same category accent as the availability button.
+    /// Sets the shared category accent for the action group.
     /// </summary>
     public void SetCategory(GhostRoleMenuCategory category)
     {
@@ -62,7 +62,7 @@ public sealed class GhostRoleActionButton : Button
             return;
 
         var palettes = GhostRoleMenuPalettes.Resolve(this);
-        (_box.Fill, _box.Outline) = palettes.ButtonColors(_category, DrawMode, Pressed);
+        (_box.Fill, _box.Outline) = palettes.ButtonColors(_category, DrawMode, Pressed, continuousOutline: true);
     }
 
     private sealed class OutlinedActionBox : StyleBoxTexture
@@ -73,6 +73,8 @@ public sealed class GhostRoleActionButton : Button
         public OutlinedActionBox(StyleBoxTexture texture) : base(texture)
         {
             Mode = texture.Mode;
+            // Stock and sponsor textures use different padding. Keep the gaps consistent.
+            PaddingLeft = PaddingRight = 1;
         }
 
         protected override void DoDraw(DrawingHandleScreen handle, UIBox2 box, float uiScale)

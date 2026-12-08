@@ -15,16 +15,26 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles;
 [CommonSheetlet]
 public sealed class GhostRoleMenuSheetlet : Sheetlet<PalettedStylesheet>
 {
+    internal const string InsetOutline = "GhostRoleInsetOutline";
+
     public override StyleRule[] GetRules(PalettedStylesheet sheet, object config)
     {
         var palettes = new GhostRoleMenuPalettes(sheet.PrimaryPalette, sheet.SecondaryPalette, sheet.PositivePalette,
             sheet.NegativePalette, sheet.HighlightPalette);
+
+        var inset = new StyleBoxFlat
+        {
+            BackgroundColor = sheet.SecondaryPalette.BackgroundDark,
+            BorderColor = Color.InterpolateBetween(sheet.SecondaryPalette.Element, sheet.SecondaryPalette.TextDark, 0.40f),
+            BorderThickness = new Thickness(1),
+        };
 
         return
         [
             E<GhostRoleMenuButton>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
             E<GhostRoleActionButton>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
             E<GhostRoleCardPanel>().Prop(GhostRoleMenuPalettes.StyleProperty, palettes),
+            E<PanelContainer>().Class(InsetOutline).Panel(inset),
         ];
     }
 }
@@ -48,7 +58,8 @@ internal readonly record struct GhostRoleMenuPalettes(
     internal (Color Fill, Color Outline) ButtonColors(
         GhostRoleMenuCategory? category,
         BaseButton.DrawModeEnum mode,
-        bool selected)
+        bool selected,
+        bool continuousOutline = false)
     {
         var accent = Accent(category);
         var blend = mode switch
@@ -59,7 +70,7 @@ internal readonly record struct GhostRoleMenuPalettes(
             _ => selected ? 0.32f : 0.10f,
         };
         return (Color.InterpolateBetween(Primary.BackgroundDark, accent, blend),
-            selected ? accent : Color.InterpolateBetween(Primary.Element, accent, 0.48f));
+            selected && !continuousOutline ? accent : Color.InterpolateBetween(Primary.Element, accent, 0.60f));
     }
 
     internal Color Accent(GhostRoleMenuCategory? category)
@@ -131,12 +142,12 @@ internal sealed class GhostRoleMenuButton : Button
 }
 
 /// <summary>
-/// Gives each role a small category accent without overriding the active theme's backgrounds.
+/// Outlines the role card with its category accent in the active theme.
 /// </summary>
 internal sealed class GhostRoleCardPanel : PanelContainer
 {
     private readonly GhostRoleMenuCategory _category;
-    private readonly StyleBoxFlat _box = new() { BorderThickness = new Thickness(3, 0, 0, 0) };
+    private readonly StyleBoxFlat _box = new() { BorderThickness = new Thickness(1) };
 
     public GhostRoleCardPanel(GhostRoleMenuCategory category)
     {
