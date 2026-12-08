@@ -14,7 +14,10 @@ public sealed partial class CustomOutputPanel
     private Vector2? _dragPosition;
     private bool _followAfterDrag;
     private EntrySelectionCache? _selectionLayoutCache;
-    private Dictionary<int, IReadOnlyList<UIBox2>>? _selectionHighlights;
+    private Dictionary<int, PreparedSelection>? _selectionHighlights;
+
+    private readonly record struct PreparedSelection(int From, int To, IReadOnlyList<UIBox2> Spans,
+        CustomRichTextEntry.InlineControlWidth[] ControlWidths);
 
     // Bounded by recent selection work, not the size of the chat history.
     private sealed class EntrySelectionCache
@@ -35,7 +38,8 @@ public sealed partial class CustomOutputPanel
             {
                 var cached = existing.Value;
                 if (ReferenceEquals(cached.Message, entry.Message) && cached.Revision == entry.SelectionLayoutRevision &&
-                    ReferenceEquals(cached.Font, font) && cached.Scale == scale)
+                    ReferenceEquals(cached.Font, font) && cached.Scale == scale &&
+                    CustomRichTextEntry.InlineControlWidth.Matches(cached.Layout.ControlWidths))
                 {
                     _recency.Remove(existing);
                     _recency.AddLast(existing);
@@ -69,6 +73,45 @@ public sealed partial class CustomOutputPanel
 
     private CustomRichTextEntry.SelectionLayout GetSelectionLayout(int index, in CustomRichTextEntry entry, Font font)
         => (_selectionLayoutCache ??= new EntrySelectionCache()).Get(index, entry, _tagManager, font, UIScale);
+
+    private void MeasureSelectionControls(in CustomRichTextEntry entry, float availableWidth)
+    {
+        if (entry.Controls is not { Count: > 0 } controls)
+            return;
+
+        var size = new Vector2(Math.Max(0, availableWidth) / UIScale, float.PositiveInfinity);
+        foreach (var control in controls.Values)
+        {
+            control.Visible = true;
+            if (!control.IsMeasureValid)
+                control.Measure(size);
+        }
+    }
+
+    private PreparedSelection PrepareSelection(int index, in CustomRichTextEntry entry, Font font, int from, int to)
+    {
+        var layout = GetSelectionLayout(index, entry, font);
+        return new PreparedSelection(from, to, layout.GetHighlights(from, to), layout.ControlWidths);
+    }
+
+    private IReadOnlyList<UIBox2>? GetPreparedHighlights(int index, in CustomRichTextEntry entry, Font font, float width)
+    {
+        if (_selectionHighlights == null || !_selectionHighlights.TryGetValue(index, out var prepared))
+            return null;
+
+        if (prepared.ControlWidths.Length == 0)
+            return prepared.Spans;
+
+        // An inline control can change width while the pointer and message stay unchanged.
+        MeasureSelectionControls(entry, width);
+        if (!CustomRichTextEntry.InlineControlWidth.Matches(prepared.ControlWidths))
+        {
+            prepared = PrepareSelection(index, entry, font, prepared.From, prepared.To);
+            _selectionHighlights[index] = prepared;
+        }
+
+        return prepared.Spans;
+    }
 
     private readonly record struct TextPosition(int Entry, int Offset) : IComparable<TextPosition>
     {
@@ -219,7 +262,7 @@ public sealed partial class CustomOutputPanel
         }
 
         var (start, end) = OrderedSelection;
-        var highlights = _selectionHighlights ??= new Dictionary<int, IReadOnlyList<UIBox2>>();
+        var highlights = _selectionHighlights ??= new Dictionary<int, PreparedSelection>();
         highlights.Clear();
 
         var box = _getContentBox();
@@ -239,9 +282,10 @@ public sealed partial class CustomOutputPanel
                 var to = index == end.Entry ? end.Offset : int.MaxValue;
                 if (from < to)
                 {
-                    var spans = GetSelectionLayout(index, entry, font).GetHighlights(from, to);
-                    if (spans.Count != 0)
-                        highlights.Add(index, spans);
+                    MeasureSelectionControls(entry, box.Width);
+                    var prepared = PrepareSelection(index, entry, font, from, to);
+                    if (prepared.Spans.Count != 0)
+                        highlights.Add(index, prepared);
                 }
             }
 
@@ -270,6 +314,7 @@ public sealed partial class CustomOutputPanel
 
             if (entryOffset + entry.Height >= 0)
             {
+                MeasureSelectionControls(entry, box.Width);
                 var layout = GetSelectionLayout(index, entry, font);
                 var origin = entry.GetSelectionOrigin(box, entryOffset, _scrollBar.PixelSize.X, UIScale);
                 if (layout.FindOffset(origin, box, position, ref bestVerticalDistance,

@@ -50,7 +50,10 @@ public sealed partial class CustomOutputPanel : Control
 
     public int EntryCount => _entries.Count;
 
-    // Arcane-Edit-Start: A repeat replaces only the counter suffix on the last line.
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Replaces the last entry's repeat counter, preserving inline controls for formatting-only counters.
+    /// </summary>
     public void UpdateLastRepeat(FormattedMessage suffix)
     {
         var lastIndex = _entries.Count - 1;
@@ -165,10 +168,7 @@ public sealed partial class CustomOutputPanel : Control
     protected override void Draw(DrawingHandleScreen handle)
     {
         base.Draw(handle);
-        // Arcane-Start
-        var entryIndex = -1;
-        var highlights = _selectionHighlights;
-        // Arcane-End
+        var entryIndex = -1; // Arcane
 
         var style = _getStyleBox();
         var font = _getFont();
@@ -205,9 +205,9 @@ public sealed partial class CustomOutputPanel : Control
                 continue;
             }
 
-            // Arcane-Edit-Start: Draw only the spans already prepared outside the rendering pass.
+            // Arcane-Edit-Start
             entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale,
-                selection: highlights?.GetValueOrDefault(entryIndex));
+                selection: GetPreparedHighlights(entryIndex, entry, font, contentBox.Width));
             // Arcane-Edit-End
 
             entryOffset += entry.Height + lineSeparation;

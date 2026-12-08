@@ -554,6 +554,20 @@ public struct CustomRichTextEntry
     private readonly record struct SelectionGlyph(int Start, int End, int Left, int Right);
     private readonly record struct SelectionRow(int First, int End, int Top, int Height);
 
+    internal readonly record struct InlineControlWidth(Control Control, int Width)
+    {
+        internal static bool Matches(InlineControlWidth[] widths)
+        {
+            foreach (var width in widths)
+            {
+                if (width.Control.DesiredPixelSize.X != width.Width)
+                    return false;
+            }
+
+            return true;
+        }
+    }
+
     internal sealed class SelectionLayout
     {
         private readonly SelectionGlyph[] _glyphs;
@@ -562,13 +576,17 @@ public struct CustomRichTextEntry
         private int _highlightStart = -1;
         private int _highlightEnd = -1;
 
-        internal int GeometrySize => _glyphs.Length + _rows.Length;
+        internal InlineControlWidth[] ControlWidths { get; }
+        internal int GeometrySize => _glyphs.Length + _rows.Length + ControlWidths.Length;
 
         internal SelectionLayout(in CustomRichTextEntry entry, MarkupTagManager tagManager, Font defaultFont,
             float scale)
         {
             var glyphs = new List<SelectionGlyph>();
             var rows = new List<SelectionRow>(entry.LineBreaks.Count + 1);
+            var controlWidths = entry.Controls is { Count: > 0 } controls
+                ? new List<InlineControlWidth>(controls.Count)
+                : null;
             var context = new MarkupDrawingContext(entry._parent);
             context.Font.Push(defaultFont);
             context.Color.Push(entry._defaultColor);
@@ -613,8 +631,12 @@ public struct CustomRichTextEntry
                     rowX = right;
                 }
 
-                if (entry.Controls != null && entry.Controls.TryGetValue(nodeIndex, out var control))
-                    rowX += control.DesiredPixelSize.X;
+                if (controlWidths != null && entry.Controls!.TryGetValue(nodeIndex, out var control))
+                {
+                    var width = control.DesiredPixelSize.X;
+                    controlWidths.Add(new InlineControlWidth(control, width));
+                    rowX += width;
+                }
             }
 
             if (rowFirst < glyphs.Count)
@@ -622,8 +644,12 @@ public struct CustomRichTextEntry
 
             _glyphs = glyphs.ToArray();
             _rows = rows.ToArray();
+            ControlWidths = controlWidths?.ToArray() ?? [];
         }
 
+        /// <summary>
+        /// Finds the text offset nearest the pointer, using the best distance already found in other entries.
+        /// </summary>
         public int? FindOffset(Vector2 origin, UIBox2 box, Vector2 position, ref float bestVerticalDistance,
             ref float bestHorizontalDistance)
         {
