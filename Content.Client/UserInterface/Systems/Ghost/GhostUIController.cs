@@ -26,6 +26,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
     private static readonly TimeSpan WarpRequestSpacing = TimeSpan.FromMilliseconds(850);
     private TimeSpan _nextWarpRequest;
     private int _warpRequestGeneration;
+    private bool _awaitingWarpResponse;
     // Arcane-End
 
     private GhostGui? Gui => UIManager.GetActiveUIWidgetOrNull<GhostGui>();
@@ -112,7 +113,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         if (Gui?.TargetWindow is not { IsOpen: true } window) // Arcane-Edit: { } > { IsOpen: true }
             return;
 
-        _warpRequestGeneration++; // Arcane: the reply cancels retries for this opening.
+        _awaitingWarpResponse = false; // Arcane: stop retries, but preserve an unsent first request.
         window.UpdateWarps(msg.Warps);
         window.Populate();
     }
@@ -197,21 +198,22 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
             var generation = ++_warpRequestGeneration;
             var delay = _nextWarpRequest - _warpTiming.RealTime;
             if (delay > TimeSpan.Zero)
-                Timer.Spawn(delay, RequestIfOpen);
+                Timer.Spawn(delay, () => RequestIfOpen(isRetry: false));
             else
-                RequestIfOpen();
+                RequestIfOpen(isRetry: false);
 
-            void RequestIfOpen()
+            void RequestIfOpen(bool isRetry)
             {
                 if (generation != _warpRequestGeneration || !window.IsOpen || Gui?.TargetWindow != window ||
-                    _system is not { IsGhost: true } system)
+                    (isRetry && !_awaitingWarpResponse) || _system is not { IsGhost: true } system)
                     return;
 
                 _nextWarpRequest = _warpTiming.RealTime + WarpRequestSpacing;
+                _awaitingWarpResponse = true;
                 system.RequestWarps();
 
                 // An early request can be dropped by the server's cooldown. Keep one retry pending until a reply.
-                Timer.Spawn(WarpRequestSpacing, RequestIfOpen);
+                Timer.Spawn(WarpRequestSpacing, () => RequestIfOpen(isRetry: true));
             }
         }
         // Arcane-Edit-End
