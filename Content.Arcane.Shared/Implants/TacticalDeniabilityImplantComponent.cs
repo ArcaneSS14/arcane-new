@@ -8,6 +8,9 @@ namespace Content.Arcane.Shared.Implants;
 [RegisterComponent]
 public sealed partial class TacticalDeniabilityImplantComponent : Component
 {
+    /// <summary>
+    /// Maximum configured timer delay after absorbing another explosive implant.
+    /// </summary>
     [DataField]
     public TimeSpan MaxDelay = TimeSpan.FromSeconds(30);
 }

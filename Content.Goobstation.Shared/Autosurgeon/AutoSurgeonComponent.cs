@@ -58,6 +58,10 @@ public sealed partial class AutoSurgeonEntry
     public EntProtoId<OrganComponent>? NewOrganProto;
 
     // Arcane-Start: augmentation-specific devices may create the cavity they install into.
+    /// <summary>
+    /// Allow creating the new organ's missing slot in the targeted body part before installation.
+    /// Only applies when <see cref="NewOrganProto"/> is specified.
+    /// </summary>
     [DataField]
     public bool CreateMissingSlot;
     // Arcane-End
