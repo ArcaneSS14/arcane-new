@@ -36,10 +36,9 @@ public struct CustomRichTextEntry
     private readonly Control _parent;
 
     private readonly IEntityManager _entManager;
-    private int _firstLineExtraHeight; // Arcane
-    internal uint SelectionLayoutRevision { get; private set; } // Arcane
-
     // Arcane-Start
+    private int _firstLineExtraHeight;
+    internal uint SelectionLayoutRevision { get; private set; }
     private FormattedMessage? _repeatBaseMessage;
     private bool _repeatSuffixNeedsControlRebuild;
     // Arcane-End
@@ -210,8 +209,10 @@ public struct CustomRichTextEntry
         // I am so deeply sorry for the person adding stuff to this in the future.
 
         Height = defaultFont.GetHeight(uiScale);
-        _firstLineExtraHeight = 0; // Arcane
-        SelectionLayoutRevision++; // Arcane
+        // Arcane-Start
+        _firstLineExtraHeight = 0;
+        SelectionLayoutRevision++;
+        // Arcane-End
         LineBreaks.Clear();
 
         if (IsInBox && maxSizeX > 0)
@@ -363,8 +364,7 @@ public struct CustomRichTextEntry
         // Arcane-End
 
         // And draw actual content
-        DrawBoxContent(tagManager, handle, defaultFont, drawBox, verticalOffset, scrollBarPixelSize, context,
-            uiScale, lineHeightScale);
+        DrawBoxContent(tagManager, handle, defaultFont, drawBox, verticalOffset, scrollBarPixelSize, context, uiScale, lineHeightScale);
     }
 
     private readonly UIBox2 DrawBoxContent(
@@ -376,7 +376,7 @@ public struct CustomRichTextEntry
         Vector2i scrollBarPixelSize,
         MarkupDrawingContext context,
         float uiScale,
-        float lineHeightScale)
+        float lineHeightScale = 1)
     {
         context.Clear();
         context.Color.Push(_defaultColor);

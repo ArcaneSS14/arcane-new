@@ -62,7 +62,7 @@ public sealed partial class CustomOutputPanel : Control
 
         _totalContentHeight += entry.Height - oldHeight;
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: defer automatic scrolling during selection
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null)
         {
             _scrollBar.MoveToEnd();
         }

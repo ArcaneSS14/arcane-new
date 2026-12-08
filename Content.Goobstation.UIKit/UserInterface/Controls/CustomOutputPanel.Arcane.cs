@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Text;
 using Robust.Client.UserInterface.RichText;
 using Robust.Shared.Input;
@@ -308,4 +307,3 @@ public sealed partial class CustomOutputPanel
             _clipboard.SetText(selection.ToString());
     }
 }
-// Arcane-End
