@@ -290,13 +290,13 @@ public sealed partial class GhostRolesWindow
         var initiallyExpanded = _expandedRoleGroups.Contains(key);
         var expand = new GhostRoleActionButton
         {
-            Text = GetGroupButtonLabel(initiallyExpanded),
             ToggleMode = true,
             Pressed = initiallyExpanded,
             StyleClasses = { StyleClass.ButtonOpenLeft },
             MinWidth = CardActionsWidth,
         };
         expand.SetCategory(key.Category);
+        expand.SetDisclosure(initiallyExpanded, GetGroupButtonLabel(initiallyExpanded));
         actions.AddChild(expand);
 
         GhostRoleButtonsBox? choices = null;
@@ -308,7 +308,7 @@ public sealed partial class GhostRolesWindow
 
         expand.OnPressed += _ =>
         {
-            expand.Text = GetGroupButtonLabel(expand.Pressed);
+            expand.SetDisclosure(expand.Pressed, GetGroupButtonLabel(expand.Pressed));
             InvalidateRoleIcons();
             if (expand.Pressed)
             {

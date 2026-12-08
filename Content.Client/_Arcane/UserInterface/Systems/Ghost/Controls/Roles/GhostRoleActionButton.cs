@@ -1,3 +1,5 @@
+using System.Numerics;
+using Content.Client.UserInterface.Controls.FancyTree;
 using Content.Shared.Ghost.Roles;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
@@ -12,6 +14,7 @@ public sealed class GhostRoleActionButton : Button
     private GhostRoleMenuCategory _category = GhostRoleMenuCategory.Other;
     private StyleBoxTexture? _template;
     private OutlinedActionBox? _box;
+    private TextureRect? _disclosureIcon;
 
     public GhostRoleActionButton()
     {
@@ -25,6 +28,35 @@ public sealed class GhostRoleActionButton : Button
     {
         _category = category;
         UpdateColors();
+    }
+
+    internal void SetDisclosure(bool expanded, string label)
+    {
+        if (_disclosureIcon == null)
+        {
+            _disclosureIcon = new TextureRect
+            {
+                SetSize = new Vector2(12),
+                Stretch = TextureRect.StretchMode.KeepAspectCentered,
+                VerticalAlignment = VAlignment.Center,
+                MouseFilter = MouseFilterMode.Ignore,
+            };
+
+            var caption = new BoxContainer
+            {
+                HorizontalAlignment = HAlignment.Center,
+                VerticalAlignment = VAlignment.Center,
+                SeparationOverride = 6,
+                MouseFilter = MouseFilterMode.Ignore,
+            };
+            RemoveChild(Label);
+            caption.AddChild(_disclosureIcon);
+            caption.AddChild(Label);
+            AddChild(caption);
+        }
+
+        Text = label;
+        _disclosureIcon.TexturePath = expanded ? FancyTree.DefaultIconExpanded : FancyTree.DefaultIconCollapsed;
     }
 
     protected override void StylePropertiesChanged()
