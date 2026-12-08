@@ -112,6 +112,8 @@ public sealed class WoundDiagnosticsTest : GameTest
                 var selected = new HealthAnalyzerPopulateEvent(CEntMan.GetEntity(torsoNet));
                 CEntMan.EventBus.RaiseLocalEvent(patient, ref selected);
                 Assert.That(selected.DiagnosticDamage!.GetTotal().Int(), Is.EqualTo(10));
+                Assert.That(selected.BodyDiagnosticDamage!.GetTotal().Int(), Is.EqualTo(15),
+                    "Selecting a part does not change the summary, even with no raw damage.");
                 Assert.That(selected.Pulse, Is.EqualTo(whole.Pulse));
             });
 
@@ -134,6 +136,8 @@ public sealed class WoundDiagnosticsTest : GameTest
                 var selected = new HealthAnalyzerPopulateEvent(CEntMan.GetEntity(headNet));
                 CEntMan.EventBus.RaiseLocalEvent(patient, ref selected);
                 Assert.That(selected.DiagnosticDamage!.GetTotal().Int(), Is.EqualTo(10), "Raw damage remains visible after wounds heal.");
+                Assert.That(selected.BodyDiagnosticDamage!.GetTotal().Int(), Is.EqualTo(30),
+                    "The selected part and the total remain separate after damage changes.");
 
                 var whole = new HealthAnalyzerPopulateEvent();
                 CEntMan.EventBus.RaiseLocalEvent(patient, ref whole);

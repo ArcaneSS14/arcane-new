@@ -16,6 +16,11 @@ public struct HealthAnalyzerPopulateEvent(EntityUid? part = null, bool includeWo
     /// Damage for display, taking the larger of raw damage and wounds per part and damage type.
     /// </summary>
     public DamageSpecifier? DiagnosticDamage;
+
+    /// <summary>
+    /// Diagnostic damage of the entire patient, independent of the selected part.
+    /// </summary>
+    public DamageSpecifier? BodyDiagnosticDamage;
     public string? Pulse;
     public readonly List<string> Conditions = new();
 }

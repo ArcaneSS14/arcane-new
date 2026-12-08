@@ -134,9 +134,11 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         });
         // Arcane-Edit-End
 
+        /* // Arcane-Edit-Start: PopulateTrauma now supplies the wound-aware patient total.
         // Total Damage
 
         DamageLabel.Text = _damageable.GetTotalDamage(target.Value).ToString();
+        */ // Arcane-Edit-End
 
         // Alerts
 

@@ -11,6 +11,7 @@ using Content.Shared.Atmos;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
@@ -207,10 +208,11 @@ public sealed partial class HealthAnalyzerSystem
 
         foreach (var stomach in _body.GetOrgans<StomachComponent>(target))
         {
-            if (stomach.Comp.Solution is not { } stored)
+            if (!_solutionContainerSystem.ResolveSolution(stomach.Owner, StomachSystem.DefaultSolutionName,
+                    ref stomach.Comp.Solution, out var contents))
                 continue;
 
-            AppendSolutionReport(report, ReportOrganName(stomach.Owner), stored.Comp.Solution);
+            AppendSolutionReport(report, ReportOrganName(stomach.Owner), contents);
             hasSolutions = true;
         }
 

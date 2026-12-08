@@ -123,6 +123,7 @@ public sealed partial class HealthAnalyzerControl
         // Arcane-Edit-Start: All diagnostic sections stay available in the same chart.
         var populate = new HealthAnalyzerPopulateEvent(_entityManager.GetEntity(state.Part));
         _entityManager.EventBus.RaiseLocalEvent(target, ref populate);
+        DamageLabel.Text = (populate.BodyDiagnosticDamage?.GetTotal() ?? _damageable.GetTotalDamage(target)).ToString();
         ConditionsListContainer.RemoveAllChildren();
         PopulateBody(target, ref state, bloodLevelLow, populate.DiagnosticDamage);
         PopulateOrgans(target);
