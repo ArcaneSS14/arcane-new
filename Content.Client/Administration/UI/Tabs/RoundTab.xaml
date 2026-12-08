@@ -4,25 +4,22 @@
     xmlns:arcane="clr-namespace:Content.Client._Arcane.Administration.UI"
     Margin="4"
     MinSize="50 50">
-    <!-- Arcane-Edit-Start: Keep existing controls and present them as a scrollable tool grid. -->
-    <ScrollContainer HScrollEnabled="False">
-        <GridContainer Columns="2" HSeparationOverride="8" VSeparationOverride="8"
-                       Margin="8" VerticalAlignment="Top">
-            <!-- <Trauma> - they're all dangerous -->
-            <cc:CommandButton Command="startround" Text="{Loc administration-ui-round-tab-start-round}" Dangerous="True">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/play.png" />
-            </cc:CommandButton>
-            <cc:CommandButton Command="endround" Text="{Loc administration-ui-round-tab-end-round}" Dangerous="True">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/halt.png" />
-            </cc:CommandButton>
-            <cc:CommandButton Command="restartround" Text="{Loc administration-ui-round-tab-restart-round}" Dangerous="True">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/flip.png" />
-            </cc:CommandButton>
-            <cc:CommandButton Command="restartroundnow" Text="{Loc administration-ui-round-tab-restart-round-now}" Dangerous="True">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/bolt.png" />
-            </cc:CommandButton>
-            <!-- </Trauma> -->
-        </GridContainer>
-    </ScrollContainer>
+    <!-- Arcane-Edit-Start: Add compact icons to the existing action buttons. -->
+    <GridContainer Columns="2" HSeparationOverride="6" VSeparationOverride="5" VerticalAlignment="Top">
+        <!-- <Trauma> - they're all dangerous -->
+        <cc:CommandButton Command="startround" Text="{Loc administration-ui-round-tab-start-round}" Dangerous="True">
+            <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/play.png" />
+        </cc:CommandButton>
+        <cc:CommandButton Command="endround" Text="{Loc administration-ui-round-tab-end-round}" Dangerous="True">
+            <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/halt.png" />
+        </cc:CommandButton>
+        <cc:CommandButton Command="restartround" Text="{Loc administration-ui-round-tab-restart-round}" Dangerous="True">
+            <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/flip.png" />
+        </cc:CommandButton>
+        <cc:CommandButton Command="restartroundnow" Text="{Loc administration-ui-round-tab-restart-round-now}" Dangerous="True">
+            <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/bolt.png" />
+        </cc:CommandButton>
+        <!-- </Trauma> -->
+    </GridContainer>
     <!-- Arcane-Edit-End -->
 </Control>

@@ -2,55 +2,33 @@
     xmlns="https://spacestation14.io"
     xmlns:cc="clr-namespace:Content.Client.Administration.UI.CustomControls"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
-    xmlns:arcane="clr-namespace:Content.Client._Arcane.Administration.UI"
     Margin="4"
     MinSize="50 50">
-    <!-- Arcane-Edit-Start: Separate chat, inactivity settings, and shutdown. -->
-    <ScrollContainer HScrollEnabled="False">
-        <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="8">
-            <PanelContainer StyleClasses="PanelInsetDark">
-                <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="10">
-                    <Label Text="{Loc arcane-admin-menu-server-chat}" StyleClasses="LabelHeading" />
-                    <GridContainer Columns="3" HSeparationOverride="6">
-                        <cc:CommandButton Name="SetOocButton" Command="togglechat OOC" Text="{Loc server-ooc-toggle}"
-                                          ToggleMode="True" HorizontalExpand="True" MinHeight="30" />
-                        <cc:CommandButton Name="SetLoocButton" Command="togglechat LOOC" Text="{Loc server-looc-toggle}"
-                                          ToggleMode="True" HorizontalExpand="True" MinHeight="30" />
-                        <cc:CommandButton Name="SetDeadChatButton" Command="togglechat Dead" Text="{Loc server-dead-chat-toggle}"
-                                          ToggleMode="True" HorizontalExpand="True" MinHeight="30" />
-                    </GridContainer>
-                </BoxContainer>
-            </PanelContainer>
+    <BoxContainer Orientation="Vertical" SeparationOverride="8">
+        <GridContainer Columns="4">
+            <controls:ConfirmButton Name="ServerShutdownButton" Text="{Loc server-shutdown}" />
+            <cc:CommandButton Name="SetOocButton" Command="togglechat OOC" Text="{Loc server-ooc-toggle}" ToggleMode="True" />
+            <cc:CommandButton Name="SetLoocButton" Command="togglechat LOOC" Text="{Loc server-looc-toggle}" ToggleMode="True" />
+            <cc:CommandButton Name="SetDeadChatButton" Command="togglechat Dead" Text="{Loc server-dead-chat-toggle}" ToggleMode="True" />
+        </GridContainer>
 
-            <PanelContainer StyleClasses="PanelInsetDark">
-                <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="10">
-                    <Label Text="{Loc server-afk-timers}" StyleClasses="LabelHeading" />
-                    <GridContainer Columns="3" HSeparationOverride="8" VSeparationOverride="5">
-                        <Label Text="{Loc server-afk-time}" MinWidth="205" />
-                        <LineEdit Name="AfkTime" MinWidth="88" PlaceHolder="300" />
-                        <Label Text="{Loc generic-seconds}" />
-
-                        <Label Text="{Loc server-admin-afk-time}" MinWidth="205" />
-                        <LineEdit Name="AdminAfkTime" MinWidth="88" PlaceHolder="600" />
-                        <Label Text="{Loc generic-seconds}" />
-
-                        <Label Text="{Loc server-afk-confirm-timeout}" MinWidth="205" />
-                        <LineEdit Name="AfkConfirmTimeout" MinWidth="88" PlaceHolder="60" />
-                        <Label Text="{Loc generic-seconds}" />
-                    </GridContainer>
-                </BoxContainer>
-            </PanelContainer>
-
-            <PanelContainer StyleClasses="PanelInsetDark">
-                <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="10">
-                    <Label Text="{Loc arcane-admin-menu-server-lifecycle}" StyleClasses="LabelHeading" />
-                    <controls:ConfirmButton Name="ServerShutdownButton" Text="{Loc server-shutdown}" StyleClasses="Negative"
-                                            HorizontalAlignment="Left" MinWidth="245">
-                        <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/halt.png" />
-                    </controls:ConfirmButton>
-                </BoxContainer>
-            </PanelContainer>
+        <BoxContainer Orientation="Vertical">
+            <Label Text="{Loc server-afk-timers}" />
+            <BoxContainer Orientation="Horizontal" Margin="2">
+                <Label Text="{Loc server-afk-time}" MinWidth="175" />
+                <LineEdit Name="AfkTime" MinWidth="70" Margin="0 0 5 0" PlaceHolder="300" />
+                <Label Text="{Loc generic-seconds}" />
+            </BoxContainer>
+            <BoxContainer Orientation="Horizontal" Margin="2">
+                <Label Text="{Loc server-admin-afk-time}" MinWidth="175" />
+                <LineEdit Name="AdminAfkTime" MinWidth="70" Margin="0 0 5 0" PlaceHolder="600" />
+                <Label Text="{Loc generic-seconds}" />
+            </BoxContainer>
+            <BoxContainer Orientation="Horizontal" Margin="2">
+                <Label Text="{Loc server-afk-confirm-timeout}" MinWidth="175" />
+                <LineEdit Name="AfkConfirmTimeout" MinWidth="70" Margin="0 0 5 0" PlaceHolder="60" />
+                <Label Text="{Loc generic-seconds}" />
+            </BoxContainer>
         </BoxContainer>
-    </ScrollContainer>
-    <!-- Arcane-Edit-End -->
+    </BoxContainer>
 </Control>

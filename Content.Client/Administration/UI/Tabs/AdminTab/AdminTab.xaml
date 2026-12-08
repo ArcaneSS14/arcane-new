@@ -6,36 +6,36 @@
     xmlns:arcane="clr-namespace:Content.Client._Arcane.Administration.UI"
     Margin="4"
     MinSize="50 50">
-    <!-- Arcane-Edit-Start: Keep existing controls and present them as a scrollable tool grid. -->
+    <!-- Arcane-Edit-Start: Add compact icons to the existing action buttons. -->
     <ScrollContainer HScrollEnabled="False">
-        <GridContainer Columns="2" HSeparationOverride="8" VSeparationOverride="8"
-                       Margin="8" VerticalAlignment="Top">
+        <GridContainer Columns="2" HSeparationOverride="6" VSeparationOverride="5" VerticalAlignment="Top">
             <cc:CommandButton Command="banpanel" Text="{Loc admin-player-actions-window-ban}">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/gavel.svg.192dpi.png" />
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/ban-panel.png" />
             </cc:CommandButton>
             <cc:CommandButton Command="aghost" Text="{Loc admin-player-actions-window-admin-ghost}">
-                <arcane:AdminActionIcon Asset="/Textures/Mobs/Ghosts/ghost_human.rsi/icon.png" />
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/admin-ghost.png" />
             </cc:CommandButton>
             <cc:CommandButton Command="permissions" Text="{Loc admin-player-actions-window-permissions}">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/Misc/job_icons.rsi/Admin.png" />
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/permissions.png" />
             </cc:CommandButton>
             <cc:CommandButton Command="announceui" Text="{Loc admin-player-actions-window-announce}">
-                <arcane:AdminActionIcon Asset="/Textures/Objects/Fun/bananiumhorn.rsi/icon.png" />
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/announcement.png" />
             </cc:CommandButton>
-            <cc:UICommandButton Command="callshuttle" Text="{Loc admin-player-actions-window-shuttle}" WindowType="{x:Type at:AdminShuttleWindow}">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/Alerts/shuttle.rsi/piloting.png" />
+            <cc:UICommandButton Command="callshuttle" Text="{Loc admin-player-actions-window-shuttle}"
+                                WindowType="{x:Type at:AdminShuttleWindow}">
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/shuttle.png" />
             </cc:UICommandButton>
             <cc:CommandButton Command="responseforceui" Text="{Loc admin-player-actions-window-response-force}">
-                <arcane:AdminActionIcon Asset="/Textures/Interface/AdminActions/emergency_access.png" />
+                <arcane:AdminActionIcon Asset="/Textures/Interface/Misc/job_icons.rsi/ERTLeader.png" />
             </cc:CommandButton> <!-- Arcane -->
             <cc:CommandButton Command="eventlog" Text="{Loc admin-player-actions-window-event-log}">
                 <arcane:AdminActionIcon Asset="/Textures/Objects/Misc/bureaucracy.rsi/paper_dotmatrix_words.png" />
             </cc:CommandButton>
             <cc:CommandButton Command="adminlogs" Text="{Loc admin-player-actions-window-admin-logs}">
-                <arcane:AdminActionIcon Asset="/Textures/Objects/Misc/clipboard.rsi/clipboard.png" />
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/admin-logs.png" />
             </cc:CommandButton>
             <cc:CommandButton Command="faxui" Text="{Loc admin-player-actions-window-admin-fax}">
-                <arcane:AdminActionIcon Asset="/Textures/_Goobstation/Objects/Tools/official_fax.rsi/icon.png" />
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/admin-fax.png" />
             </cc:CommandButton>
             <cc:CommandButton Command="timetransferpanel" Text="{Loc admin-player-actions-window-time-transfer}">
                 <arcane:AdminActionIcon Asset="/Textures/Interface/VerbIcons/clock.svg.192dpi.png" />
