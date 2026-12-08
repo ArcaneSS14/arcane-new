@@ -22,9 +22,9 @@ namespace Content.Server.Ghost.Roles.UI
         {
             base.HandleMessage(msg);
 
-            // Arcane-Start
+            // Arcane-Start: Validate all role actions, but never drop a raffle withdrawal due to the action cooldown.
             if (msg is RequestGhostRoleMessage or FollowGhostRoleMessage or LeaveGhostRoleRaffleMessage &&
-                !_ghostRoleSystem.TryBeginGhostRoleMenuAction(Player))
+                !_ghostRoleSystem.TryBeginGhostRoleMenuAction(Player, rateLimit: msg is not LeaveGhostRoleRaffleMessage))
                 return;
             // Arcane-End
 

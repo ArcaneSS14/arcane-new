@@ -50,12 +50,15 @@ public sealed partial class GhostRoleSystem
     }
 
     /// <summary>
-    /// Bounds actionable requests across EUI instances without throttling the close message.
+    /// Requires an eligible ghost with an open menu and optionally applies the shared request/follow cooldown.
     /// </summary>
-    internal bool TryBeginGhostRoleMenuAction(ICommonSession player)
+    internal bool TryBeginGhostRoleMenuAction(ICommonSession player, bool rateLimit)
     {
         if (!_openUis.ContainsKey(player) || !CanUseGhostRoleMenu(player, out _))
             return false;
+
+        if (!rateLimit)
+            return true;
 
         var cooldown = _ghostRoleMenuCooldowns.GetValue(player, static _ => new GhostRoleMenuCooldown());
         var now = _timing.RealTime;
