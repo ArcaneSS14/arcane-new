@@ -3,7 +3,6 @@ using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
 using Content.Shared.Mech.Components;
 using Content.Shared.Mech.Equipment.Components;
-using Content.Shared.Whitelist;
 
 namespace Content.Server.Mech.Systems;
 
@@ -15,7 +14,6 @@ public sealed partial class MechEquipmentSystem : EntitySystem
     [Dependency] private MechSystem _mech = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private PopupSystem _popup = default!;
-    [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -33,16 +31,8 @@ public sealed partial class MechEquipmentSystem : EntitySystem
         if (!TryComp<MechComponent>(mech, out var mechComp))
             return;
 
-        if (mechComp.Broken)
-            return;
-
-        if (args.User == mechComp.PilotSlot.ContainedEntity)
-            return;
-
-        if (mechComp.EquipmentContainer.ContainedEntities.Count >= mechComp.MaxEquipmentAmount)
-            return;
-
-        if (_whitelistSystem.IsWhitelistFail(mechComp.EquipmentWhitelist, args.Used))
+        if (_mech.IsCrewMember((mech, mechComp), args.User) ||
+            !_mech.CanInsertEquipment((mech, mechComp), (uid, component))) // Arcane
             return;
 
         _popup.PopupEntity(Loc.GetString("mech-equipment-begin-install", ("item", uid)), mech);
@@ -60,8 +50,10 @@ public sealed partial class MechEquipmentSystem : EntitySystem
         if (args.Handled || args.Cancelled || args.Args.Target == null)
             return;
 
-        _popup.PopupEntity(Loc.GetString("mech-equipment-finish-install", ("item", uid)), args.Args.Target.Value);
-        _mech.InsertEquipment(args.Args.Target.Value, uid);
+        // Arcane-Start: Another installation may have filled the last mount during the do-after.
+        if (_mech.InsertEquipment(args.Args.Target.Value, uid, equipmentComponent: component))
+            _popup.PopupEntity(Loc.GetString("mech-equipment-finish-install", ("item", uid)), args.Args.Target.Value);
+        // Arcane-End
 
         args.Handled = true;
     }

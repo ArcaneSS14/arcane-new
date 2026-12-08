@@ -1,4 +1,5 @@
 using Content.Shared.Mech;
+using Content.Shared._Arcane.Mech; // Arcane
 using Content.Shared.Mech.Components;
 using Content.Shared.Mech.EntitySystems;
 using Robust.Client.GameObjects;
@@ -35,6 +36,26 @@ public sealed partial class MechSystem : SharedMechSystem
             state = component.BrokenState;
             drawDepth = DrawDepth.SmallMobs;
         }
+        // Arcane-Start: Savannah has a sprite for each real seat occupancy.
+        else if (TryComp<MechCrewComponent>(uid, out var crewVisual) && crewVisual.StatePrefix is { } prefix &&
+            _appearance.TryGetData<MechCrewOccupancy>(uid, MechVisuals.CrewOccupancy, out var crew, args.Component))
+        {
+            state = crew switch
+            {
+                MechCrewOccupancy.Driver => prefix + "_0_1",
+                MechCrewOccupancy.Gunner => prefix + "_1_0",
+                (MechCrewOccupancy.Driver | MechCrewOccupancy.Gunner) => prefix + "_1_1",
+                _ => prefix + "_0_0",
+            };
+            if ((crew & MechCrewOccupancy.Driver) != 0 &&
+                _appearance.TryGetData<bool>(uid, MechVisuals.SkyfallPose, out var posed, args.Component) && posed)
+            {
+                state = (crew & MechCrewOccupancy.Gunner) != 0 ? prefix + "_leap_1_1" : prefix + "_leap_0_1";
+            }
+            else if (crew == MechCrewOccupancy.Empty)
+                drawDepth = DrawDepth.SmallMobs;
+        }
+        // Arcane-End
         else if (component.OpenState != null && _appearance.TryGetData<bool>(uid, MechVisuals.Open, out var open, args.Component) && open)
         {
             state = component.OpenState;

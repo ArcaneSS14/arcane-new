@@ -15,11 +15,23 @@ public sealed partial class MechEquipmentComponent : Component
     /// </summary>
     [DataField("installDuration")] public float InstallDuration = 5;
 
+    [DataField] // Arcane
+    public MechEquipmentMount Mount;
+
     /// <summary>
     /// The mech that the equipment is inside of.
     /// </summary>
     [ViewVariables] public EntityUid? EquipmentOwner;
 }
+
+// Arcane-Start
+public enum MechEquipmentMount : byte
+{
+    Tool,
+    Utility,
+    Power,
+}
+// Arcane-End
 
 /// <summary>
 /// Raised on the equipment when the installation is finished successfully

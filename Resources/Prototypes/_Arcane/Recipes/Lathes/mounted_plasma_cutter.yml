@@ -1,0 +1,9 @@
+- type: latheRecipe
+  id: ArcaneMechPlasmaCutter
+  result: ArcaneMechPlasmaCutter
+  categories: [MechEquipment]
+  completetime: 8
+  materials:
+    Steel: 1250
+    Glass: 400
+    Plasma: 250

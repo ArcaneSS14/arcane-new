@@ -1,0 +1,64 @@
+- type: entity
+  id: ArcaneReticenceSupplyPod
+  categories: [ HideSpawnMenu ]
+  # This pod lands on the occupied mech tile. Keep it free of impact, explosive, and other damaging effects.
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/DropPod/landingpod.rsi
+    state: landing
+    offset: -1.7, 4.3
+    drawdepth: FloorObjects
+  - type: TimedDespawn
+    lifetime: 1.8
+  - type: SpawnOnDespawn
+    prototype: SpawnSupplypodLandedOpening
+  - type: SpawnTableOnDespawn
+    table: !type:AllSelector
+      children:
+      - id: ArcaneReticenceCarbine
+      - id: ArcaneMechEquipmentRcd
+      - id: PowerCellBluespace
+      - id: ArcaneReticencePlasmaGenerator
+      - id: ArcaneMechAirReserve
+      - id: ArcaneMechIonThruster
+      - id: ArcaneMechRadio
+
+- type: entity
+  id: ArcaneReticenceCarbine
+  parent: [BaseMechWeaponRange, BaseSyndicateContraband]
+  name: S.H.H. carbine
+  description: A suppressed carbine mounted on a Reticence exosuit.
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Mech/mecha_equipment.rsi
+    state: mecha_carbine
+  - type: Gun
+    fireRate: 2
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/silenced.ogg
+  - type: BatteryAmmoProvider
+    proto: CartridgeCaselessRifle
+    fireCost: 15
+  - type: AmmoCounter
+  - type: Tag
+    tags: [ArcaneReticenceEquipment]
+
+- type: entity
+  id: ArcaneReticencePlasmaGenerator
+  parent: [BaseMechEquipment, BaseSyndicateContraband]
+  name: exosuit plasma generator
+  description: Charges the installed exosuit battery by burning solid plasma.
+  components:
+  - type: Sprite
+    state: tesla
+  - type: MechEquipment
+    mount: Power
+  - type: MechPlasmaGenerator
+    fuel: 1600
+  - type: UIFragment
+    ui: !type:MechPlasmaGeneratorUi
+  - type: Tag
+    tags: [ArcaneReticenceEquipment]

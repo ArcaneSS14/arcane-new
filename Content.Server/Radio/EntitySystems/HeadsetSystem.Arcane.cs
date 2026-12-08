@@ -61,4 +61,15 @@ public sealed partial class HeadsetSystem
                && TryComp<ActiveRadioComponent>(wearing.Headset, out var main)
                && main.Channels.Contains(channel.ID);
     }
+
+    public bool HasActiveWornReceiver(EntityUid wearer, RadioChannelPrototype channel)
+    {
+        foreach (var headset in GetWornHeadsets(wearer))
+        {
+            if (TryComp<ActiveRadioComponent>(headset, out var radio) && radio.Channels.Contains(channel.ID))
+                return true;
+        }
+
+        return false;
+    }
 }

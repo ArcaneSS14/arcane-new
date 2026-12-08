@@ -3,6 +3,7 @@
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mech.Components; // Arcane
 using Robust.Shared.Containers;
+using Content.Shared._Arcane.Mech; // Arcane
 
 namespace Content.Trauma.Shared.Interaction;
 
@@ -34,6 +35,13 @@ public sealed partial class ContainerInteractionSystem : EntitySystem
             return;
 
         // Arcane-End
+
+        // Arcane-Start
+        if (theirContainer?.Owner == ourContainer.Owner && HasComp<MechCockpitCompartmentComponent>(target) &&
+            TryComp<MechComponent>(ourContainer.Owner, out var chassis) && chassis.PilotSlot == ourContainer)
+            return;
+        // Arcane-End
+
         // if they are different containers, allow it if one entity is contained by the other, directly or indirectly
         args.Cancelled = !_transform.ContainsEntity(ent, target) && !_transform.ContainsEntity(target, ent.AsNullable());
     }

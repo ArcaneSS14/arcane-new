@@ -64,7 +64,15 @@ public sealed partial class MiningScannerSystem : EntitySystem // Frontier: part
 
         if (_net.IsServer)
         {
-            if (scannerEnt == null)
+            // Arcane-Start
+            var external = new MiningScannerExternalRangeEvent();
+            RaiseLocalEvent(uid, ref external);
+            var range = MathF.Max(scannerEnt?.Comp.Range ?? 0f, external.Range);
+            if (external.Range > 0 && TryComp<InnateMiningScannerViewerComponent>(uid, out var innate))
+                range = MathF.Max(range, innate.ViewRange);
+            // Arcane-End
+
+            if (range <= 0) // Arcane-Edit: Inventory scanner missing > no active scanner coverage
             {
                 if (TryComp<MiningScannerViewerComponent>(uid, out var viewer))
                     viewer.QueueRemoval = true;
@@ -72,7 +80,11 @@ public sealed partial class MiningScannerSystem : EntitySystem // Frontier: part
             else
             {
                 var viewer = EnsureComp<MiningScannerViewerComponent>(uid);
-                viewer.ViewRange = scannerEnt.Value.Comp.Range;
+                // Arcane-Edit-Start: Preserve the ping schedule when coverage stays the same.
+                if (!viewer.QueueRemoval && viewer.ViewRange == range)
+                    return;
+                viewer.ViewRange = range;
+                // Arcane-Edit-End
                 viewer.QueueRemoval = false;
                 viewer.NextPingTime = _timing.CurTime + viewer.PingDelay;
                 Dirty(uid, viewer);

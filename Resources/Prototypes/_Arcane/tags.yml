@@ -203,3 +203,15 @@
 
 - type: Tag
   id: ArcaneMechUtilityEquipment
+
+- type: Tag
+  id: ArcaneReticenceEquipment
+
+- type: Tag
+  id: ArcaneMechCabinEquipment
+
+- type: Tag
+  id: ArcaneDarkHonkerEquipment
+
+- type: Tag
+  id: ArcaneDeathRipleyCombatEquipment

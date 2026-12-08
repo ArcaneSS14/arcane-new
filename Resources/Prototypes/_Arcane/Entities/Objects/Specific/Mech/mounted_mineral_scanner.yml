@@ -1,0 +1,11 @@
+- type: entity
+  id: ArcaneMechMineralScanner
+  parent: [BaseMechEquipment, IndustrialMechEquipment]
+  name: mounted mineral scanner
+  description: Shows nearby mineral deposits to the pilot of a powered industrial exosuit.
+  components:
+  - type: Sprite
+    state: mecha_analyzer
+  - type: MechEquipment
+    mount: Utility
+  - type: MechMineralScanner

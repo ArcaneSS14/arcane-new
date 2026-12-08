@@ -1,0 +1,85 @@
+- type: entity
+  id: ArcaneClarkeOreBox
+  name: built-in ore box
+  description: Internal storage for unprocessed ore.
+  categories: [HideSpawnMenu]
+  components:
+  - type: ClarkeOreBox
+  - type: MechCockpitCompartment
+  - type: Sprite
+    sprite: Structures/Storage/orebox.rsi
+    state: orebox
+  - type: Storage
+    grid:
+    - 0,0,19,9
+    maxItemSize: Normal
+    clickInsert: false
+    openOnActivate: false
+    showVerb: false
+    storageOpenSound: /Audio/Effects/closetopen.ogg
+    storageCloseSound: /Audio/Effects/closetclose.ogg
+    whitelist:
+      tags:
+      - ArtifactFragment
+      - Ore
+  - type: UserInterface
+    interfaces:
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
+        interactionRange: 0 # The box is only accessible from the pilot seat.
+
+- type: entity
+  id: ArcaneActionClarkeOpenOreHold
+  parent: BaseMechAction
+  name: Ore Hold
+  description: Open the ore hold. With no other tool selected, click loose ore to load it.
+  components:
+  - type: Action
+    useDelay: 0.5
+    icon:
+      sprite: Structures/Storage/orebox.rsi
+      state: orebox
+  - type: InstantAction
+    event: !type:ClarkeOpenOreHoldEvent
+
+- type: entity
+  id: ArcaneActionClarkeDumpOreHold
+  parent: BaseMechAction
+  name: Empty Ore Hold
+  description: Release all stored ore onto the ground.
+  components:
+  - type: Action
+    useDelay: 1
+    icon:
+      sprite: Structures/Storage/orebox.rsi
+      state: orebox-top
+  - type: InstantAction
+    event: !type:ClarkeDumpOreHoldEvent
+
+- type: entity
+  id: ArcaneActionClarkeLoadRescueSeat
+  parent: BaseMechAction
+  name: Load Rescue Seat
+  description: Pick up the nearest incapacitated person. The seat does not give medical treatment.
+  components:
+  - type: Action
+    useDelay: 1
+    icon:
+      sprite: _Goobstation/Objects/Specific/Mech/mecha_equipment.rsi
+      state: mecha_sleeper
+  - type: InstantAction
+    event: !type:ClarkeLoadRescueSeatEvent
+
+- type: entity
+  id: ArcaneActionClarkeUnloadRescueSeat
+  parent: BaseMechAction
+  name: Empty Rescue Seat
+  description: Lower the occupant of the rescue seat to the ground.
+  components:
+  - type: Action
+    useDelay: 1
+    icon:
+      sprite: Interface/Actions/actions_mecha.rsi
+      state: mech_eject
+  - type: InstantAction
+    event: !type:ClarkeUnloadRescueSeatEvent

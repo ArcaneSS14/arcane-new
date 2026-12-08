@@ -115,6 +115,7 @@
   - ArcaneOdysseusCentralElectronics
   - ArcaneOdysseusPeripheralsElectronics
   - ArcaneMountedMedicalBeam
+  - ArcaneMountedSleeper
   position: -7,6
 
 - type: technology
@@ -145,6 +146,8 @@
   - ClarkePeripheralsElectronics
   - MechEquipmentDrill
   - MechEquipmentKineticAccelerator
+  - ArcaneMechPlasmaCutter
+  - ArcaneMechMineralScanner
   position: -7,7
 
 - type: technology
@@ -189,6 +192,7 @@
   technologyPrerequisites:
   - MechCombat
   recipeUnlocks:
+  - ArcaneSavannahChassis
   - DurandArmor
   - DurandHarness
   - DurandHead
@@ -254,8 +258,8 @@
   name: research-technology-mech-infiltrator-name
   description: research-technology-mech-infiltrator-desc
   icon:
-    sprite: Interface/Misc/research_disciplines.rsi
-    state: experimental
+    sprite: Objects/Specific/Mech/mecha.rsi
+    state: phazon
   discipline: Robotics
   tier: 4
   announceChannels:
@@ -266,7 +270,8 @@
   technologyPrerequisites:
   - MechLight
   - AnomalyResearch
-  # TODO
+  recipeUnlocks:
+  - ArcanePhazonChassis
   position: -7,11
 
 - type: technology

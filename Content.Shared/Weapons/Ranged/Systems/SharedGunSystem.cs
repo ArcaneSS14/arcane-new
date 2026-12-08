@@ -3,6 +3,7 @@ using Content.Goobstation.Common.Weapons.Multishot;
 using Content.Goobstation.Common.Weapons.Ranged;
 using Content.Lavaland.Common.Weapons.Ranged;
 using Content.Shared.Mech.Components;
+using Content.Shared._Arcane.Mech; // Arcane
 using Content.Shared.Weapons.Hitscan.Events;
 using Content.Trauma.Common.Projectiles;
 // </Trauma>
@@ -160,7 +161,12 @@ public abstract partial class SharedGunSystem : EntitySystem
             return;
 
         if (TryComp<MechPilotComponent>(user.Value, out var mechPilot))
+        {
+            if (!CanControlMountedGun(user.Value, mechPilot)) // Arcane
+                return;
+
             user = mechPilot.Mech;
+        }
 
         if (!TryGetGun(user.Value, out var gun))
             return;
@@ -187,7 +193,12 @@ public abstract partial class SharedGunSystem : EntitySystem
             return;
 
         if (TryComp<MechPilotComponent>(user, out var mechPilot))
+        {
+            if (!CanControlMountedGun(user, mechPilot)) // Arcane
+                return;
+
             user = mechPilot.Mech;
+        }
 
         if (!TryGetGun(user, out var userGun))
             return;
@@ -198,6 +209,12 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         StopShooting(userGun);
     }
+
+    // Arcane-Start: Validate the actual caller before replacing them with the mech as the gun user.
+    protected bool CanControlMountedGun(EntityUid user, MechPilotComponent seat)
+        => !TryComp<MechCrewComponent>(seat.Mech, out var crew) ||
+            !crew.EquipmentSuspended && crew.GunnerSlot?.ContainedEntity == user;
+    // Arcane-End
 
     public bool CanShoot(GunComponent component)
     {

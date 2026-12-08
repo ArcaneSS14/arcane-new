@@ -1,5 +1,6 @@
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mech.Components;
+using Content.Shared._Arcane.Mech; // Arcane
 
 using Content.Shared.Weapons.Ranged.Events; // Arcane
 
@@ -10,8 +11,24 @@ public abstract partial class SharedMechSystem
     private void InitializeRelay()
     {
         SubscribeLocalEvent<MechComponent, GettingAttackedAttemptEvent>(RelayRefToPilot);
-        SubscribeLocalEvent<MechComponent, ShotAttemptedEvent>(RelayRefToPilot); // Arcane - let pilot-specific ranged restrictions apply.
+        SubscribeLocalEvent<MechComponent, ShotAttemptedEvent>(RelayShotToOperator); // Arcane
     }
+
+    // Arcane-Start
+    private void RelayShotToOperator(Entity<MechComponent> mech, ref ShotAttemptedEvent args)
+    {
+        if (GetEquipmentOperator(mech) is not { } operatorUid)
+        {
+            if (HasComp<MechCrewComponent>(mech))
+                args.Cancel();
+            return;
+        }
+
+        var ev = new MechPilotRelayedEvent<ShotAttemptedEvent>(args);
+        RaiseLocalEvent(operatorUid, ref ev);
+        args = ev.Args;
+    }
+    // Arcane-End
 
     private void RelayToPilot<T>(Entity<MechComponent> uid, T args) where T : class
     {

@@ -1,5 +1,6 @@
 // Arcane-Start
 using Content.Server.Mech.Components;
+using Content.Shared._Arcane.Mech;
 using Content.Shared.Mech.Components;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -25,7 +26,7 @@ public sealed partial class MechSystem
         SubscribeLocalEvent<MechComponent, EntRemovedFromContainerMessage>(OnMechBatteryRemoved);
         SubscribeLocalEvent<MechComponent, BeforeMovespeedModifierAppliedEvent>(OnMechEmergencySpeed);
         SubscribeLocalEvent<MechComponent, RefreshWeightlessModifiersEvent>(OnMechEmergencyWeightlessSpeed);
-        SubscribeLocalEvent<MechPilotComponent, AttemptMeleeEvent>(OnEmergencyMeleeAttempt);
+        SubscribeLocalEvent<MechPilotComponent, AttemptMeleeEvent>(OnMechMeleeAttempt);
         SubscribeLocalEvent<BatteryComponent, ChargeChangedEvent>(OnMechCellChargeChanged);
         SubscribeLocalEvent<BatteryComponent, BatteryStateChangedEvent>(OnMechCellStateChanged);
     }
@@ -87,6 +88,12 @@ public sealed partial class MechSystem
             Dirty(uid, mech);
             UpdateUserInterface(uid, mech);
         }
+
+        if (oldEnergy != mech.Energy)
+        {
+            var changed = new MechEnergyChangedEvent(mech.Energy);
+            RaiseLocalEvent(uid, ref changed);
+        }
     }
 
     private bool HasEmergencyDrive(EntityUid uid)
@@ -112,9 +119,9 @@ public sealed partial class MechSystem
             args.WalkOnlySpeedCap = MathF.Min(args.WalkOnlySpeedCap ?? EmergencyDriveSpeed, EmergencyDriveSpeed);
     }
 
-    private void OnEmergencyMeleeAttempt(Entity<MechPilotComponent> ent, ref AttemptMeleeEvent args)
+    private void OnMechMeleeAttempt(Entity<MechPilotComponent> ent, ref AttemptMeleeEvent args)
     {
-        if (HasEmergencyDrive(ent.Comp.Mech))
+        if (TryComp<MechComponent>(ent.Comp.Mech, out var mech) && mech.Energy <= 0)
             args.Cancelled = true;
     }
 

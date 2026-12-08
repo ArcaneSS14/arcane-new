@@ -1,0 +1,8 @@
+- type: latheRecipe
+  id: ArcaneMechMineralScanner
+  result: ArcaneMechMineralScanner
+  categories: [MechEquipment]
+  completetime: 6
+  materials:
+    Steel: 1250
+    Glass: 600

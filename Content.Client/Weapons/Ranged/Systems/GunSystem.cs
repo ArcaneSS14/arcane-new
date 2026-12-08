@@ -185,7 +185,12 @@ public sealed partial class GunSystem : SharedGunSystem
 
         // <Trauma>
         if (TryComp<MechPilotComponent>(entity, out var mechPilot))
+        {
+            if (!CanControlMountedGun(entity, mechPilot)) // Arcane
+                return;
+
             entity = mechPilot.Mech;
+        }
         // </Trauma>
 
         if (!TryGetGun(entity, out var gun))

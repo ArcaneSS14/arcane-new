@@ -63,3 +63,12 @@
   parent: [BaseGoldCircuitboardRecipe, BaseMechRecipeCategory]
   categories: [Mech]
   result: ArcaneOdysseusPeripheralsElectronics
+
+- type: latheRecipe
+  id: ArcaneMountedSleeper
+  result: ArcaneMountedSleeper
+  categories: [MechEquipment]
+  completetime: 8
+  materials:
+    Steel: 1250
+    Glass: 2500

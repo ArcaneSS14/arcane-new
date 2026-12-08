@@ -1,0 +1,36 @@
+- type: entity
+  id: ArcaneMechPlasmaCutter
+  parent: [BaseMechWeaponRange, IndustrialMechEquipment]
+  name: 217-D heavy plasma cutter
+  description: A short-range exosuit cutter for excavating rock without closing in with a drill.
+  components:
+  - type: Sprite
+    state: mecha_plasmacutter
+  - type: WeaponClass
+    class: Mining
+  - type: Gun
+    fireRate: 1
+    selectedMode: SemiAuto
+    availableModes: [SemiAuto]
+    projectileSpeed: 24
+    soundGunshot:
+      path: /Audio/_Goobstation/Weapons/Guns/Gunshots/plasma_cutter.ogg
+  - type: BatteryAmmoProvider
+    proto: ArcaneMechPlasmaCutterBolt
+    fireCost: 20
+  - type: AmmoCounter
+
+- type: entity
+  id: ArcaneMechPlasmaCutterBolt
+  parent: BulletPlasmaCutter
+  categories: [HideSpawnMenu]
+  components:
+  - type: GatheringProjectile
+    amount: 1
+  - type: Projectile
+    deleteOnCollide: true
+    damage:
+      types:
+        Heat: 5
+  - type: TimedDespawn
+    lifetime: 0.25

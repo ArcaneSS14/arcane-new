@@ -1,0 +1,9 @@
+- type: latheRecipe
+  id: ArcaneReticenceChassis
+  parent: BaseMechPartRecipe
+  result: ArcaneReticenceChassis
+  completetime: 15
+  materials:
+    Steel: 5000
+    Glass: 2000
+    Plasteel: 1500

@@ -1,0 +1,20 @@
+- type: entity
+  id: ArcaneMountedSleeper
+  parent: BaseMechEquipment
+  name: mounted medical sleeper
+  description: A single-patient module for the Odysseus. It provides respiratory support while the mech has power and the patient has breathable air.
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/Mech/mecha_equipment.rsi
+    state: mecha_sleeper
+  - type: MechSleeper
+    treatment:
+      types:
+        Asphyxiation: -4
+  - type: Tag
+    tags: [ArcaneMedicalMechEquipment]
+  - type: UIFragment
+    ui: !type:MechGrabberUi
+  - type: ContainerContainer
+    containers:
+      patient: !type:ContainerSlot

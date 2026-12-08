@@ -1,0 +1,129 @@
+- type: entity
+  id: ArcaneMechSavannah
+  parent: [BaseMech, CombatMech, BaseSecurityContraband]
+  name: Savannah-Ivanov
+  description: A heavily armored exosuit with separate seats for the driver and gunner.
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    sprite: _Arcane/Objects/Specific/Mech/savannah_ivanov.rsi
+    layers:
+    - state: savannah_ivanov_0_0
+      map: ["enum.MechVisualLayers.Base"]
+  - type: Mech
+    baseState: savannah_ivanov_0_0
+    brokenState: savannah_ivanov-broken
+    maxIntegrity: 450
+    airtight: true
+    mechToPilotDamageMultiplier: 0
+    pilotWhitelist:
+      components: [HumanoidProfile]
+  - type: MechCrew
+    statePrefix: savannah_ivanov
+  - type: SavannahStrike
+  - type: SavannahSkyfall
+  - type: AccessReader
+    access: [["Security"]]
+  - type: MechPilotAccess
+  - type: FootstepModifier
+    footstepSoundCollection:
+      path: /Audio/Mecha/sound_mecha_powerloader_step.ogg
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 1.25
+    baseSprintSpeed: 1.25
+  - type: Damageable
+    damageModifierSet: MediumArmorNT
+  - type: MeleeWeapon
+    hidden: true
+    attackRate: 0.75
+    damage:
+      types:
+        Blunt: 30
+        Structural: 160
+
+- type: entity
+  id: ArcaneMechSavannahBattery
+  parent: ArcaneMechSavannah
+  suffix: Battery
+  components:
+  - type: ContainerFill
+    containers:
+      mech-battery-slot:
+      - PowerCellHigh
+
+- type: entity
+  id: ArcaneSavannahChassis
+  parent: BaseMechPart
+  name: Savannah-Ivanov chassis
+  description: The reinforced frame of a two-seat combat exosuit.
+  components:
+  - type: Sprite
+    drawdepth: Items
+    noRot: true
+    sprite: _Arcane/Objects/Specific/Mech/savannah_ivanov.rsi
+    state: savannah_ivanov_0_0
+  - type: ContainerContainer
+    containers:
+      battery-container: !type:ContainerSlot
+  - type: Construction
+    graph: ArcaneSavannah
+    node: start
+    defaultTarget: savannah
+
+- type: entity
+  id: ArcaneActionMechChangeSeat
+  parent: BaseMechAction
+  name: Change crew seat
+  description: Switch to the other seat if it is empty.
+  components:
+  - type: Action
+    useDelay: 0.5
+    icon:
+      sprite: Interface/Actions/actions_mecha.rsi
+      state: mech_seat_swap
+  - type: InstantAction
+    event: !type:MechChangeSeatEvent
+
+- type: entity
+  id: ArcaneActionSavannahStrike
+  parent: BaseMechAction
+  name: Ivanov Strike
+  description: Mark up to three distinct tiles for delayed impacts.
+  components:
+  - type: Action
+    icon:
+      sprite: Interface/Actions/actions_mecha.rsi
+      state: mech_ivanov
+  - type: TargetAction
+    range: 8
+    repeat: true
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:SavannahStrikeActionEvent
+
+- type: entity
+  id: ArcaneSavannahStrikeMarker
+  name: marked impact site
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/DropPod/marker.rsi
+    state: marker
+    drawdepth: FloorObjects
+  - type: SavannahStrikeMarker
+  - type: Tag
+    tags: [ HideContextMenu ]
+
+- type: entity
+  id: ArcaneActionSavannahSkyfall
+  parent: BaseMechAction
+  name: Skyfall
+  description: Charge a leap to cross obstacles and land with a shockwave.
+  components:
+  - type: Action
+    icon:
+      sprite: Interface/Actions/actions_mecha.rsi
+      state: mech_savannah
+  - type: InstantAction
+    event: !type:SavannahSkyfallActionEvent

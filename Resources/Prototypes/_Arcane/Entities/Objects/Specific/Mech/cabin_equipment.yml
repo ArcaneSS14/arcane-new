@@ -1,0 +1,76 @@
+- type: entity
+  id: ArcaneMechAirReserve
+  parent: [BaseMechEquipment, BaseSyndicateContraband]
+  name: exosuit reserve oxygen tank
+  description: Keeps a sealed exosuit cabin pressurized when the intake cannot supply air. Detach it to refill it from an oxygen canister.
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/Mech/mecha_equipment.rsi
+    state: mecha_air_tank
+  - type: Item
+    sprite: _Goobstation/Objects/Specific/Mech/mecha_equipment.rsi
+    size: Ginormous
+  - type: UseDelay
+    delays:
+      gasTank:
+        length: 1
+  - type: ActivatableUI
+    key: enum.SharedGasTankUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.SharedGasTankUiKey.Key:
+        type: GasTankBoundUserInterface
+  - type: AtmosDevice
+    requireAnchored: false
+    joinSystem: true
+  - type: GasTank
+    releasePressure: 21.3
+    air:
+      volume: 70
+      moles:
+        Oxygen: 14.4
+      temperature: 293.15
+  - type: MechEquipment
+    mount: Utility
+  - type: MechReserveAir
+  - type: Tag
+    tags: [ArcaneMechCabinEquipment]
+
+- type: entity
+  id: ArcaneMechIonThruster
+  parent: [BaseMechEquipment, BaseSyndicateContraband]
+  name: exosuit ion thrusters
+  description: Lets an exosuit steer in zero gravity using its installed battery.
+  components:
+  - type: Sprite
+    state: mecha_ion
+  - type: MechEquipment
+    mount: Utility
+  - type: MechIonThruster
+  - type: UIFragment
+    ui: !type:MechIonThrusterUi
+  - type: Tag
+    tags: [ArcaneMechCabinEquipment]
+
+- type: entity
+  id: ArcaneMechRadio
+  parent: [BaseMechEquipment, BaseSyndicateContraband]
+  name: exosuit radio
+  description: Lets the pilot transmit and receive radio messages from inside the cockpit.
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/Mech/mecha_equipment.rsi
+    state: mecha_radio
+  - type: MechEquipment
+    mount: Utility
+  - type: MechRadio
+  - type: EncryptionKeyHolder
+    keySlots: 4
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyCommon
+  - type: UIFragment
+    ui: !type:MechRadioUi
+  - type: Tag
+    tags: [ArcaneMechCabinEquipment]
