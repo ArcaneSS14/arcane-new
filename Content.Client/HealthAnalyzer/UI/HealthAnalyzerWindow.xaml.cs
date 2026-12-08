@@ -88,13 +88,12 @@ public sealed partial class HealthAnalyzerWindow : FancyWindow
         }
 
         var minimum = Vector2.Min(MinimumChartSize, viewport);
+        // SetSize is the preferred (or manually dragged) size; only the arranged size is viewport-limited.
         var size = Vector2.Clamp(SetSize, minimum, viewport);
         if (MinSize != minimum)
             MinSize = minimum;
         if (MaxSize != viewport)
             MaxSize = viewport;
-        if (SetSize != size)
-            SetSize = size;
 
         var position = Vector2.Clamp(finalRect.TopLeft, Vector2.Zero, viewport - size);
         if (position != finalRect.TopLeft)

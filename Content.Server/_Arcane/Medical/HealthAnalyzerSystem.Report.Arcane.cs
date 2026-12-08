@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Linq;
 using System.Text;
 using Content.Arcane.Common.Medical.HealthAnalyzer;
@@ -49,9 +48,10 @@ public sealed partial class HealthAnalyzerSystem
     private void OnPrintReport(Entity<HealthAnalyzerComponent> analyzer, ref HealthAnalyzerPrintReportMessage args)
     {
         var user = args.Actor;
+        var coolingDown = _timing.CurTime < analyzer.Comp.NextReportPrint;
         if (args.UiKey is not HealthAnalyzerUiKey.Key ||
             !_uiSystem.IsUiOpen(analyzer.Owner, HealthAnalyzerUiKey.Key, user) ||
-            _timing.CurTime < analyzer.Comp.NextReportPrint ||
+            (coolingDown && analyzer.Comp.ReportCooldownNotified) ||
             !_reportHands.IsHolding(user, analyzer.Owner) ||
             !_reportBlocker.CanInteract(user, analyzer.Owner) ||
             !_reportBlocker.CanUseHeldEntity(user, analyzer.Owner) ||
@@ -61,11 +61,21 @@ public sealed partial class HealthAnalyzerSystem
             (analyzer.Comp.MaxScanRange is { } range && !_transformSystem.InRange(analyzer.Owner, target, range)) ||
             !_reportInteraction.IsAccessible(user, target) ||
             !_reportInteraction.InRangeUnobstructed(user, target, analyzer.Comp.MaxScanRange ?? 0) ||
-            !_cell.HasDrawCharge(analyzer.Owner, user: user) ||
-            !_cell.TryUseActivatableCharge(analyzer.Owner, user: user))
+            !_cell.HasDrawCharge(analyzer.Owner, user: user))
+            return;
+
+        if (coolingDown)
+        {
+            analyzer.Comp.ReportCooldownNotified = true;
+            _popupSystem.PopupCursor(Loc.GetString("health-analyzer-report-print-cooldown"), user);
+            return;
+        }
+
+        if (!_cell.TryUseActivatableCharge(analyzer.Owner, user: user))
             return;
 
         analyzer.Comp.NextReportPrint = _timing.CurTime + ReportPrintDelay;
+        analyzer.Comp.ReportCooldownNotified = false;
         var state = GetHealthAnalyzerUiState((EntityUid?) target, null);
         var report = BuildReport(target, state);
         var paper = SpawnAtPosition(ReportPaperPrototype, Transform(user).Coordinates);
@@ -75,7 +85,7 @@ public sealed partial class HealthAnalyzerSystem
     }
 
     /// <summary>
-    /// Produces a full server-side snapshot, independent of the selected tab or body part.
+    /// Produces a full server-side snapshot, independent of the selected body part.
     /// </summary>
     private string BuildReport(EntityUid target, HealthAnalyzerUiState state)
     {
@@ -173,7 +183,7 @@ public sealed partial class HealthAnalyzerSystem
         foreach (var organ in _body.GetInternalOrgans(target))
         {
             hasOrgans = true;
-            var name = Name(organ.Owner).ReplaceLineEndings(" ");
+            var name = ReportOrganName(organ.Owner);
             var capacity = organ.Comp.IntegrityCap == 0 ? unknown :
                 $"{100 * organ.Comp.OrganIntegrity / organ.Comp.IntegrityCap}%";
             AppendReportLine(report, Loc.GetString("health-analyzer-report-organ", ("name", name), ("capacity", capacity)));
@@ -200,7 +210,7 @@ public sealed partial class HealthAnalyzerSystem
             if (stomach.Comp.Solution is not { } stored)
                 continue;
 
-            AppendSolutionReport(report, Name(stomach.Owner).ReplaceLineEndings(" "), stored.Comp.Solution);
+            AppendSolutionReport(report, ReportOrganName(stomach.Owner), stored.Comp.Solution);
             hasSolutions = true;
         }
 
@@ -210,10 +220,21 @@ public sealed partial class HealthAnalyzerSystem
         return report.ToString();
     }
 
+    private string ReportOrganName(EntityUid organ) =>
+        _body.GetCategory(organ) is { } category &&
+        ProtoMan.TryIndex(category, out var prototype) &&
+        Loc.TryGetString(prototype.NameLoc, out var name)
+            ? name
+            : Name(organ).ReplaceLineEndings(" ");
+
     private void AppendDamageReport(StringBuilder report, DamageSpecifier damage)
     {
+        var types = damage.DamageDict.Where(entry => entry.Value > 0)
+            .OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key.Id, StringComparer.Ordinal).ToArray();
+        var groupedTypes = new HashSet<ProtoId<DamageTypePrototype>>();
         var hasDamage = false;
-        foreach (var (group, amount) in damage.GetDamagePerGroup(ProtoMan).OrderByDescending(entry => entry.Value))
+        foreach (var (group, amount) in damage.GetDamagePerGroup(ProtoMan).OrderByDescending(entry => entry.Value)
+                     .ThenBy(entry => entry.Key.Id, StringComparer.Ordinal))
         {
             if (amount <= 0 || !ProtoMan.TryIndex(group, out var groupPrototype))
                 continue;
@@ -221,15 +242,25 @@ public sealed partial class HealthAnalyzerSystem
             hasDamage = true;
             AppendReportLine(report, Loc.GetString("health-analyzer-window-damage-group-text",
                 ("damageGroup", groupPrototype.LocalizedName), ("amount", amount)));
+
+            foreach (var (type, quantity) in types)
+            {
+                if (!groupPrototype.DamageTypes.Contains(type))
+                    continue;
+
+                groupedTypes.Add(type);
+                AppendReportLine(report, "  " + Loc.GetString("health-analyzer-window-damage-type-text",
+                    ("damageType", DamageTypeName(type)), ("amount", quantity)));
+            }
         }
 
-        foreach (var (type, amount) in damage.DamageDict.OrderByDescending(entry => entry.Value))
+        foreach (var (type, amount) in types)
         {
-            if (amount <= 0)
+            if (groupedTypes.Contains(type))
                 continue;
 
             hasDamage = true;
-            AppendReportLine(report, "  " + Loc.GetString("health-analyzer-window-damage-type-text",
+            AppendReportLine(report, Loc.GetString("health-analyzer-window-damage-type-text",
                 ("damageType", DamageTypeName(type)), ("amount", amount)));
         }
 
@@ -346,4 +377,3 @@ public sealed partial class HealthAnalyzerSystem
     private static void AppendReportLine(StringBuilder report, string text)
         => report.AppendLine(FormattedMessage.EscapeText(text.ReplaceLineEndings(" ")));
 }
-// Arcane-End

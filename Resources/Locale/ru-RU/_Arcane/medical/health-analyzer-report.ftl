@@ -24,8 +24,9 @@ health-analyzer-report-severity =
         [moderate] Умеренная
         [severe] Тяжёлая
         [critical] Критическая
-        [mangled] Изувечена
+        [mangled] Тяжёлое разрушение тканей
         [severed] Отсутствует
         [loss] Разрушена
        *[other] Неизвестно
     }
+health-analyzer-report-print-cooldown = Сканер пока не готов печатать следующий отчёт.

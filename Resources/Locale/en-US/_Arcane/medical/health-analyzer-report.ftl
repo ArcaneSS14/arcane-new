@@ -29,3 +29,4 @@ health-analyzer-report-severity =
         [loss] Destroyed
        *[other] Unknown
     }
+health-analyzer-report-print-cooldown = The scanner is not ready to print another report yet.

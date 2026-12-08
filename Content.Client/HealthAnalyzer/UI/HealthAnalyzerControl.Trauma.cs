@@ -167,9 +167,13 @@ public sealed partial class HealthAnalyzerControl
         ReturnButton.Visible = isPart;
         PartNameLabel.Visible = isPart;
         var damage = diagnosticDamage ?? _damageable.GetAllDamage(target);
-        DamageLabel.Text = damage.GetTotal().ToString();
+        PartDamageLabel.Visible = isPart;
         if (isPart)
-            PartNameLabel.Text = Identity.Name(target, _entityManager);
+        {
+            PartNameLabel.Text = GetDiagnosticOrganName(target);
+            PartDamageLabel.SetMessage(Loc.GetString("arcane-health-analyzer-part-damage",
+                ("damage", damage.GetTotal())));
+        }
 
         var hasDamage = DrawDiagnosticGroups(damage.GetDamagePerGroup(_prototypes), damage.DamageDict);
         NoDamageLabel.Visible = !hasDamage;
@@ -254,6 +258,13 @@ public sealed partial class HealthAnalyzerControl
     private readonly record struct OrganReadout(EntityUid Entity, string Title, string? Severity, string? Rot);
     private readonly List<OrganReadout> _organReadouts = new();
 
+    private string GetDiagnosticOrganName(EntityUid organ) =>
+        _body.GetCategory(organ) is { } category &&
+        _prototypes.TryIndex(category, out var prototype) &&
+        Loc.TryGetString(prototype.NameLoc, out var localized)
+            ? localized
+            : Identity.Name(organ, _entityManager);
+
     private void PopulateOrgans(EntityUid body)
     {
         var current = new List<OrganReadout>();
@@ -262,14 +273,15 @@ public sealed partial class HealthAnalyzerControl
             if (organ.Comp.IntegrityCap == 0)
                 continue;
 
+            var name = GetDiagnosticOrganName(organ.Owner);
             var title = Loc.GetString("group-organ-status",
-                ("organ", Identity.Name(organ.Owner, _entityManager)),
+                ("organ", name),
                 ("capacity", 100 * organ.Comp.OrganIntegrity / organ.Comp.IntegrityCap));
             var severity = organ.Comp.OrganSeverity == OrganSeverity.Normal
                 ? null
-                : Loc.GetString($"condition-organ-damage-{organ.Comp.OrganSeverity}", ("organ", organ));
+                : Loc.GetString($"condition-organ-damage-{organ.Comp.OrganSeverity}", ("organ", name));
             var rot = _entityManager.HasComponent<RottingComponent>(organ)
-                ? Loc.GetString("condition-organ-rotting", ("organ", organ))
+                ? Loc.GetString("condition-organ-rotting", ("organ", name))
                 : null;
             current.Add(new OrganReadout(organ.Owner, title, severity, rot));
         }

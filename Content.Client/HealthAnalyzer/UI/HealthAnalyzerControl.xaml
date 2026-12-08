@@ -88,7 +88,7 @@
         </ScrollContainer>
 
         <controls:Separator Name="ChartDivider" Orientation="Vertical" Thickness="1" VerticalExpand="True" StyleClasses="LowDivider"/>
-        <ScrollContainer Name="DetailsScroll" VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
+        <ScrollContainer Name="DetailsScroll" MinWidth="250" VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
             <BoxContainer Orientation="Vertical" SeparationOverride="5">
                 <PanelContainer Name="ConditionsPanel" StyleClasses="BackgroundPanelDark">
                     <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
@@ -102,6 +102,7 @@
                 <PanelContainer Name="DamageSection" StyleClasses="BackgroundPanelDark" RectClipContent="True">
                     <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
                         <Label Name="DamageHeading" Text="{Loc 'arcane-health-analyzer-damage'}" StyleClasses="LabelKeyText"/>
+                        <RichTextLabel Name="PartDamageLabel" Visible="False"/>
                         <BoxContainer Name="GroupsContainer" Orientation="Vertical" SeparationOverride="4"/>
                         <Label Name="NoDamageLabel" Text="{Loc 'arcane-health-analyzer-no-damage'}" StyleClasses="LabelWeak"/>
                     </BoxContainer>

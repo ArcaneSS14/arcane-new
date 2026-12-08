@@ -181,10 +181,25 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     // Arcane-Edit-End
 
     // Arcane-Edit-Start: Preserve measured rows across scan ticks; only update their values and visibility.
+    private sealed class DiagnosticLine
+    {
+        public readonly RichTextLabel Label = new() { HorizontalExpand = true };
+        private string? _text;
+
+        public void SetText(string text)
+        {
+            if (_text == text)
+                return;
+
+            _text = text;
+            Label.SetMessage(text);
+        }
+    }
+
     private sealed record DiagnosticGroup(
         BoxContainer Container,
-        Label Title,
-        Dictionary<ProtoId<DamageTypePrototype>, Label> Rows);
+        DiagnosticLine Title,
+        Dictionary<ProtoId<DamageTypePrototype>, DiagnosticLine> Rows);
 
     private readonly Dictionary<ProtoId<DamageGroupPrototype>, DiagnosticGroup> _diagnosticGroups = new();
 
@@ -195,28 +210,26 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         foreach (var (groupId, view) in _diagnosticGroups)
             view.Container.Visible = groups.TryGetValue(groupId, out var amount) && amount > 0;
 
-        var hasDamage = false;
-        foreach (var (groupId, amount) in groups)
+        var rank = 0;
+        foreach (var (groupId, amount) in groups.OrderByDescending(pair => pair.Value)
+                     .ThenBy(pair => pair.Key.Id, StringComparer.Ordinal))
         {
             if (amount <= 0)
                 continue;
 
-            hasDamage = true;
             var group = _prototypes.Index(groupId);
             if (!_diagnosticGroups.TryGetValue(groupId, out var view))
             {
                 var container = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 2 };
-                var title = CreateDiagnosticItemLabel(string.Empty);
-                title.HorizontalExpand = true;
-                container.AddChild(CreateDiagnosticGroupTitle(title, groupId));
+                var title = new DiagnosticLine();
+                container.AddChild(CreateDiagnosticGroupTitle(title.Label, groupId));
 
-                var rows = new Dictionary<ProtoId<DamageTypePrototype>, Label>();
+                var rows = new Dictionary<ProtoId<DamageTypePrototype>, DiagnosticLine>();
                 foreach (var type in group.DamageTypes)
                 {
-                    var row = CreateDiagnosticItemLabel(string.Empty);
-                    row.ClipText = true;
-                    row.MinHeight = 19;
-                    container.AddChild(row);
+                    var row = new DiagnosticLine();
+                    row.Label.MinHeight = 19;
+                    container.AddChild(row.Label);
                     rows.Add(type, row);
                 }
 
@@ -225,19 +238,26 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 GroupsContainer.AddChild(container);
             }
 
-            view.Title.Text = Loc.GetString("health-analyzer-window-damage-group-text",
-                ("damageGroup", group.LocalizedName), ("amount", amount));
+            if (view.Container.GetPositionInParent() != rank)
+            {
+                view.Container.SetPositionInParent(rank);
+                GroupsContainer.InvalidateArrange();
+            }
+
+            rank++;
+            view.Title.SetText(Loc.GetString("health-analyzer-window-damage-group-text",
+                ("damageGroup", group.LocalizedName), ("amount", amount)));
 
             foreach (var (type, row) in view.Rows)
             {
-                row.Visible = damageDict.TryGetValue(type, out var value) && value > 0;
-                if (row.Visible)
-                    row.Text = " · " + Loc.GetString("health-analyzer-window-damage-type-text",
-                        ("damageType", _prototypes.Index(type).LocalizedName), ("amount", value));
+                row.Label.Visible = damageDict.TryGetValue(type, out var value) && value > 0;
+                if (row.Label.Visible)
+                    row.SetText(" · " + Loc.GetString("health-analyzer-window-damage-type-text",
+                        ("damageType", _prototypes.Index(type).LocalizedName), ("amount", value)));
             }
         }
 
-        return hasDamage;
+        return rank > 0;
     }
     // Arcane-Edit-End
 
@@ -246,6 +266,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
     public void UseMedicalChartStyle()
     {
+        DetailsScroll.MinWidth = 0; // The handheld's responsive layout supplies its own width.
         ReturnButton.UseMedicalChartStyle();
 
         ChartDivider.ColorOverride = MedicalChartPalette.Divider;
@@ -304,7 +325,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     private BoxContainer CreateDiagnosticGroupTitle(string text, string id)
         => CreateDiagnosticGroupTitle(CreateDiagnosticItemLabel(text), id);
 
-    private BoxContainer CreateDiagnosticGroupTitle(Label title, string id)
+    private BoxContainer CreateDiagnosticGroupTitle(Robust.Client.UserInterface.Control title, string id)
     // Arcane-Edit-End
     {
         var rootContainer = new BoxContainer
