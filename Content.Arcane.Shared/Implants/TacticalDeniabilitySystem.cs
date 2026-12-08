@@ -89,8 +89,15 @@ public sealed partial class TacticalDeniabilitySystem : EntitySystem
 
         if (TryComp<TimerTriggerComponent>(ent, out var timer))
         {
-            var delay = timer.Delay + (CompOrNull<TimerTriggerComponent>(other)?.Delay ?? TimeSpan.Zero);
+            var oldDelay = timer.Delay;
+            var delay = oldDelay + (CompOrNull<TimerTriggerComponent>(other)?.Delay ?? TimeSpan.Zero);
             timer.Delay = delay < ent.Comp.MaxDelay ? delay : ent.Comp.MaxDelay;
+
+            // Preserve time already elapsed if the timer is active.
+            var extension = timer.Delay - oldDelay;
+            if (extension > TimeSpan.Zero)
+                _trigger.TryDelay((ent.Owner, timer), extension);
+
             Dirty(ent, timer);
         }
 
