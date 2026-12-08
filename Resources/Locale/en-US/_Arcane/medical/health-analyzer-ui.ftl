@@ -1,5 +1,3 @@
-arcane-health-analyzer-overview = Overview
-arcane-health-analyzer-details = Organs and injuries
 arcane-health-analyzer-print = Print report
 arcane-health-analyzer-chemicals = Chemicals
 arcane-health-analyzer-no-chemicals = No reagents detected.

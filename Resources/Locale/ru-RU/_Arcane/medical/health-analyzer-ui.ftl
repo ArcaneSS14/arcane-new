@@ -1,5 +1,3 @@
-arcane-health-analyzer-overview = Обзор
-arcane-health-analyzer-details = Органы и повреждения
 arcane-health-analyzer-print = Печатать отчёт
 arcane-health-analyzer-chemicals = Химикаты
 arcane-health-analyzer-no-chemicals = Реагенты не обнаружены.

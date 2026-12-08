@@ -2,9 +2,9 @@
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:ui="clr-namespace:Content.Client.HealthAnalyzer.UI"
-    MinWidth="800"
-    MinHeight="525">
+    SetWidth="720"
+    MinHeight="112">
     <!-- Arcane-Edit-Start: Each diagnostic column scrolls independently. -->
-    <ui:HealthAnalyzerControl Name="HealthAnalyzer" Margin="10"/>
+    <ui:HealthAnalyzerControl Name="HealthAnalyzer" Margin="8"/>
     <!-- Arcane-Edit-End -->
 </controls:FancyWindow>

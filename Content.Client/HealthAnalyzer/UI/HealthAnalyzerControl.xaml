@@ -1,26 +1,16 @@
 <BoxContainer
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+    xmlns:chart="clr-namespace:Content.Client._Arcane.Medical"
     VerticalExpand="True"
     Orientation="Vertical">
-    <!-- Arcane-Edit-Start: Use two views and keep the targeted doll in a stable patient sidebar. -->
-    <BoxContainer Orientation="Horizontal" Margin="0 0 0 8" SeparationOverride="8">
-        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="0">
-            <Button Name="BodyButton" Text="{Loc 'arcane-health-analyzer-overview'}" MinHeight="32"
-                    HorizontalExpand="True" ToggleMode="True" StyleClasses="OpenRight"/>
-            <Button Name="OrgansButton" Text="{Loc 'arcane-health-analyzer-details'}" MinHeight="32"
-                    HorizontalExpand="True" ToggleMode="True" StyleClasses="OpenLeft"/>
-        </BoxContainer>
-        <Button Name="PrintButton" Text="{Loc 'arcane-health-analyzer-print'}" MinHeight="32"
-                Visible="False" Disabled="True" StyleClasses="positive"/>
-    </BoxContainer>
-
+    <!-- Arcane-Edit-Start: Show the full scan in two independent columns and retain the targeted doll. -->
     <Label Name="NoPatientDataText" Text="{Loc health-analyzer-window-no-patient-data-text}" Margin="8"/>
-    <BoxContainer Name="ScanDashboard" Orientation="Horizontal" VerticalExpand="True" SeparationOverride="8" Visible="False">
-        <ScrollContainer SetWidth="326" VerticalExpand="True" HScrollEnabled="False">
-            <BoxContainer Orientation="Vertical" SeparationOverride="8">
-                <PanelContainer StyleClasses="BackgroundPanelDark">
-                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="7">
+    <BoxContainer Name="ScanDashboard" Orientation="Horizontal" VerticalExpand="True" SeparationOverride="6" Visible="False">
+        <ScrollContainer Name="PatientScroll" SetWidth="310" VerticalExpand="True" HScrollEnabled="False">
+            <BoxContainer Orientation="Vertical" SeparationOverride="5">
+                <PanelContainer Name="PatientPanel" StyleClasses="BackgroundPanelDark">
+                    <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="5">
                         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
                         <PanelContainer>
                             <SpriteView OverrideDirection="South" Name="SpriteView" Access="Public" SetSize="96 96" /> <!-- Shitmed - 96x96, remove scale due to shitcode -->
@@ -60,7 +50,7 @@
                                 <Label Name="PartNameLabel" Visible="False" StyleClasses="LabelWeak"/>
                             </BoxContainer>
                         </BoxContainer>
-                        <Button Name="ReturnButton" Text="{Loc 'health-analyzer-window-return-button-text'}" Visible="False"/>
+                        <chart:MedicalChartButton Name="ReturnButton" Text="{Loc 'health-analyzer-window-return-button-text'}" Visible="False"/>
                         <controls:Separator StyleClasses="LowDivider"/>
                         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
                             <BoxContainer Orientation="Vertical" SeparationOverride="3">
@@ -86,8 +76,8 @@
                 </PanelContainer>
 
                 <PanelContainer Name="ChemicalsSection" StyleClasses="BackgroundPanelDark">
-                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
-                        <Label Text="{Loc 'arcane-health-analyzer-chemicals'}" StyleClasses="LabelHeading"/>
+                    <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
+                        <Label Name="ChemicalsHeading" Text="{Loc 'arcane-health-analyzer-chemicals'}" StyleClasses="LabelKeyText"/>
                         <BoxContainer Name="ChemicalsContainer" Orientation="Vertical"/>
                         <Label Name="NoChemicalsLabel" Text="{Loc 'arcane-health-analyzer-no-chemicals'}" StyleClasses="LabelWeak"/>
                     </BoxContainer>
@@ -95,28 +85,29 @@
             </BoxContainer>
         </ScrollContainer>
 
-        <ScrollContainer VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
-            <BoxContainer Orientation="Vertical" SeparationOverride="8">
-                <PanelContainer StyleClasses="BackgroundPanelDark">
-                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
-                        <Label Text="{Loc 'arcane-health-analyzer-conditions'}" StyleClasses="LabelHeading"/>
+        <controls:Separator Name="ChartDivider" Orientation="Vertical" Thickness="1" VerticalExpand="True" StyleClasses="LowDivider"/>
+        <ScrollContainer Name="DetailsScroll" VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
+            <BoxContainer Orientation="Vertical" SeparationOverride="5">
+                <PanelContainer Name="ConditionsPanel" StyleClasses="BackgroundPanelDark">
+                    <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
+                        <Label Name="ConditionsHeading" Text="{Loc 'arcane-health-analyzer-conditions'}" StyleClasses="LabelKeyText"/>
                         <BoxContainer Name="ConditionsListContainer" Orientation="Vertical"/>
                         <controls:Separator Name="DiseasesDivider" Visible="False" StyleClasses="LowDivider"/>
                         <BoxContainer Name="DiseasesContainer" Visible="False" Orientation="Vertical"/>
                     </BoxContainer>
                 </PanelContainer>
 
-                <PanelContainer Name="DamageSection" StyleClasses="BackgroundPanelDark" Visible="False">
-                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
-                        <Label Text="{Loc 'arcane-health-analyzer-damage'}" StyleClasses="LabelHeading"/>
-                        <BoxContainer Name="GroupsContainer" Orientation="Vertical"/>
+                <PanelContainer Name="DamageSection" StyleClasses="BackgroundPanelDark" RectClipContent="True">
+                    <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
+                        <Label Name="DamageHeading" Text="{Loc 'arcane-health-analyzer-damage'}" StyleClasses="LabelKeyText"/>
+                        <BoxContainer Name="GroupsContainer" Orientation="Vertical" SeparationOverride="4"/>
                         <Label Name="NoDamageLabel" Text="{Loc 'arcane-health-analyzer-no-damage'}" StyleClasses="LabelWeak"/>
                     </BoxContainer>
                 </PanelContainer>
 
-                <PanelContainer Name="OrgansSection" StyleClasses="BackgroundPanelDark" Visible="False">
-                    <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="4">
-                        <Label Text="{Loc 'arcane-health-analyzer-organs'}" StyleClasses="LabelHeading"/>
+                <PanelContainer Name="OrgansSection" StyleClasses="BackgroundPanelDark">
+                    <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
+                        <Label Name="OrgansHeading" Text="{Loc 'arcane-health-analyzer-organs'}" StyleClasses="LabelKeyText"/>
                         <BoxContainer Name="OrgansContainer" Orientation="Vertical" SeparationOverride="4"/>
                         <Label Name="NoOrgansLabel" Text="{Loc 'arcane-health-analyzer-no-organs'}" StyleClasses="LabelWeak"/>
                     </BoxContainer>
