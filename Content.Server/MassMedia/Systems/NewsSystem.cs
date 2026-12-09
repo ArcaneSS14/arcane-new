@@ -28,6 +28,7 @@ using Robust.Shared.Utility;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
+using Content.Shared._Arcane.MassMedia; // Arcane
 using Content.Shared.MassMedia; // Arcane
 
 namespace Content.Server.MassMedia.Systems;
@@ -56,6 +57,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeDiscussions(); // Arcane
 
         // Discord hook
         _cfg.OnValueChanged(CCVars.DiscordNewsWebhook,
@@ -86,6 +88,10 @@ public sealed partial class NewsSystem : SharedNewsSystem
             subs.Event<NewsWriterPublishMessage>(OnWriteUiPublishMessage);
             subs.Event<NewsWriterSaveDraftMessage>(OnNewsWriterDraftUpdatedMessage);
             subs.Event<NewsWriterRequestDraftMessage>(OnRequestArticleDraftMessage);
+            // Arcane-Start
+            subs.Event<NewsWriterDiscussionMessage>(OnWriterDiscussion);
+            subs.Event<BoundUIClosedEvent>(OnDiscussionWriterClosed);
+            // Arcane-End
         });
 
         // News reader
@@ -126,7 +132,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
         if (!TryGetArticles(ent, out var articles))
             return;
 
-        if (msg.ArticleNum >= articles.Count)
+        if ((uint)msg.ArticleNum >= (uint)articles.Count || articles[msg.ArticleNum].DiscussionId != msg.DiscussionId) // Arcane-Edit: validate index and stable article identity
             return;
 
         var article = articles[msg.ArticleNum];
@@ -137,6 +143,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
                 $"{ToPrettyString(msg.Actor):actor} deleted news article {article.Title} by {article.Author}: {article.Content}"
             );
 
+            RemoveDiscussion(article.DiscussionId); // Arcane
             articles.RemoveAt(msg.ArticleNum);
             _audio.PlayPvs(ent.Comp.ConfirmSound, ent);
         }
@@ -281,6 +288,14 @@ public sealed partial class NewsSystem : SharedNewsSystem
 
     private void OnReaderUiMessage(Entity<NewsReaderCartridgeComponent> ent, ref CartridgeMessageEvent args)
     {
+        // Arcane-Start
+        if (args is NewsReaderDiscussionMessage discussion)
+        {
+            OnReaderDiscussion(ent, discussion);
+            return;
+        }
+        // Arcane-End
+
         if (args is not NewsReaderUiMessageEvent message)
             return;
 
@@ -327,12 +342,23 @@ public sealed partial class NewsSystem : SharedNewsSystem
         if (!TryGetArticles(ent, out var articles))
             return;
 
+        // Arcane-Start
+        for (var index = 0; index < articles.Count; index++)
+            EnsureDiscussionId(articles, index);
+        // Arcane-End
+
         var state = new NewsWriterBoundUserInterfaceState(articles.ToArray(), ent.Comp.PublishEnabled, ent.Comp.NextPublish, ent.Comp.DraftTitle, ent.Comp.DraftContent);
         _ui.SetUiState(ent.Owner, NewsWriterUiKey.Key, state);
     }
 
     private void UpdateReaderUi(Entity<NewsReaderCartridgeComponent> ent, EntityUid loaderUid)
     {
+        // Arcane-Start: leave inactive programs and closed PDAs alone
+        if (!TryComp<CartridgeLoaderComponent>(loaderUid, out var loader) ||
+            loader.ActiveProgram != ent.Owner || !_ui.IsUiOpen(loaderUid, loader.UiKey))
+            return;
+        // Arcane-End
+
         if (!TryGetArticles(ent, out var articles))
             return;
 
@@ -345,7 +371,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
         }
 
         var state = new NewsReaderBoundUserInterfaceState(
-            articles[ent.Comp.ArticleNumber],
+            EnsureDiscussionId(articles, ent.Comp.ArticleNumber), // Arcane-Edit: raw article > assigned stable discussion ID
             ent.Comp.ArticleNumber + 1,
             articles.Count,
             ent.Comp.NotificationOn);

@@ -16,7 +16,13 @@ public sealed partial class NewsReaderUi : UIFragment
 
     public override void Setup(BoundUserInterface userInterface, EntityUid? fragmentOwner)
     {
+        // Arcane-Start: a loader state refresh must not replace an already attached news fragment
+        if (_fragment is { Disposed: false } && ReferenceEquals(_discussionUi, userInterface))
+            return;
+        // Arcane-End
+
         _fragment = new NewsReaderUiFragment();
+        AttachDiscussion(userInterface); // Arcane
 
         _fragment.OnNextButtonPressed += () =>
         {
@@ -38,9 +44,14 @@ public sealed partial class NewsReaderUi : UIFragment
         {
             case NewsReaderBoundUserInterfaceState cast:
                 _fragment?.UpdateState(cast.Article, cast.TargetNum, cast.TotalNum, cast.NotificationOn);
+                // Arcane-Start
+                if (_fragment is { } fragment && fragment.Discussion.ArticleId != cast.Article.DiscussionId)
+                    fragment.Discussion.Open(cast.Article.DiscussionId, false);
+                // Arcane-End
                 break;
             case NewsReaderEmptyBoundUserInterfaceState empty:
                 _fragment?.UpdateEmptyState(empty.NotificationOn);
+                _fragment?.Discussion.Close(); // Arcane
                 break;
         }
     }

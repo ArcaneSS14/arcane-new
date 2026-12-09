@@ -24,7 +24,8 @@ SPDX-License-Identifier: MIT
                     <graphics:StyleBoxFlat BackgroundColor="#202023" />
                 </PanelContainer.PanelOverride>
             </PanelContainer>
-            <ScrollContainer Name="ArticleListScrollbar" HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="True">
+            <!-- Arcane-Edit: horizontal scrolling > wrap discussion messages at the window width -->
+            <ScrollContainer Name="ArticleListScrollbar" HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False">
                 <BoxContainer Name="ArticlesContainer" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="6 6 6 6">
                 </BoxContainer>
             </ScrollContainer>

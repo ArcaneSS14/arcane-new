@@ -1,0 +1,22 @@
+<PanelContainer xmlns="https://spacestation14.io"
+                StyleClasses="PanelInsetDark">
+    <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="6">
+        <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+            <Label Name="Heading" StyleClasses="LabelHeading" HorizontalExpand="True"/>
+            <Button Name="LockButton" StyleClasses="ButtonSmall" Visible="False"/>
+        </BoxContainer>
+        <BoxContainer Name="Reactions" Orientation="Horizontal" SeparationOverride="2"/>
+        <RichTextLabel Name="ThreadStatus"/>
+        <BoxContainer Name="Comments" Orientation="Vertical" SeparationOverride="4"/>
+        <BoxContainer Name="Pager" Orientation="Horizontal" SeparationOverride="4" Visible="False">
+            <Button Name="Newer" StyleClasses="ButtonSmall"/>
+            <Label Name="PageNumber" HorizontalExpand="True" Align="Center"/>
+            <Button Name="Older" StyleClasses="ButtonSmall"/>
+        </BoxContainer>
+        <BoxContainer Name="Composer" Orientation="Horizontal" SeparationOverride="4" Visible="False">
+            <LineEdit Name="CommentField" HorizontalExpand="True"/>
+            <Button Name="PostButton" MinHeight="26" MinWidth="72"/>
+        </BoxContainer>
+        <RichTextLabel Name="PostStatus" Visible="False"/>
+    </BoxContainer>
+</PanelContainer>

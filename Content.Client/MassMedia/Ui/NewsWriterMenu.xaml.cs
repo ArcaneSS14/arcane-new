@@ -36,6 +36,7 @@ public sealed partial class NewsWriterMenu : FancyWindow
 
     public void UpdateUI(NewsArticle[] articles, bool publishEnabled, TimeSpan nextPublish, string draftTitle, string draftContent)
     {
+        ClearDiscussionCards(articles); // Arcane
         ArticlesContainer.Children.Clear();
         ArticleCount.Text = Loc.GetString("news-write-ui-article-count-text", ("count", articles.Length));
 
@@ -51,6 +52,7 @@ public sealed partial class NewsWriterMenu : FancyWindow
                 ArtcileNumber = i
             };
             control.OnDeletePressed += () => DeleteButtonPressed?.Invoke(control.ArtcileNumber);
+            AddDiscussionButton(control, article.DiscussionId, i); // Arcane
 
             ArticlesContainer.AddChild(control);
         }
