@@ -68,9 +68,10 @@ public sealed partial class ChatSystem
         bool playDefaultSound = true,
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null,
-        LocId? senderLocId = null)
+        LocId? senderLocId = null,
+        ArrivalPortraitSnapshot? arrivalPortrait = null)
     {
-        var announcement = new ChatAnnouncement(kind, sender, senderLocId);
+        var announcement = new ChatAnnouncement(kind, sender, senderLocId, arrivalPortrait);
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
         var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", FormattedMessage.EscapeText(sender)), ("message", FormattedMessage.EscapeText(message)));

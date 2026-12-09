@@ -28,6 +28,7 @@ using Content.Arcane.Common.GameTicking;
 
 // Arcane-Start
 using Content.Arcane.Common.Thunderdome;
+using Content.Shared.Chat;
 using Robust.Shared.Enums;
 using Content.Arcane.Common.CCVar;
 // Arcane-End
@@ -294,27 +295,22 @@ namespace Content.Server.GameTicking
                     arrivalJobName = title.LocalizedName(character.Gender);
                 // Arcane-End
 
-                if (jobPrototype.JoinNotifyCrew)
-                {
-                    _chatSystem.DispatchStationAnnouncement(station,
-                        Loc.GetString("latejoin-arrival-announcement-special",
-                            ("character", MetaData(mob).EntityName),
-                            ("entity", mob),
-                            ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(arrivalJobName))), // Arcane-Edit: jobName > arrivalJobName
-                        Loc.GetString("latejoin-arrival-sender"),
-                        playDefaultSound: false,
-                        colorOverride: Color.Gold);
-                }
-                else
-                {
-                    _chatSystem.DispatchStationAnnouncement(station,
-                        Loc.GetString("latejoin-arrival-announcement",
-                            ("character", MetaData(mob).EntityName),
-                            ("entity", mob),
-                            ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(arrivalJobName))), // Arcane-Edit: jobName > arrivalJobName
-                        Loc.GetString("latejoin-arrival-sender"),
-                        playDefaultSound: false);
-                }
+                // Arcane-Edit-Start: share the arrival card and include only public appearance data.
+                var arrivalText = jobPrototype.JoinNotifyCrew
+                    ? "latejoin-arrival-announcement-special"
+                    : "latejoin-arrival-announcement";
+                var portrait = new ArrivalPortraitSnapshot(character.Species, character.Sex, character.Appearance, jobId);
+                _chatSystem.DispatchStationAnnouncement(AnnouncementKind.Station, station,
+                    Loc.GetString(arrivalText,
+                        ("character", MetaData(mob).EntityName),
+                        ("entity", mob),
+                        ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(arrivalJobName))),
+                    Loc.GetString("latejoin-arrival-sender"),
+                    playDefaultSound: false,
+                    colorOverride: jobPrototype.JoinNotifyCrew ? Color.Gold : null,
+                    senderLocId: "latejoin-arrival-sender",
+                    arrivalPortrait: portrait);
+                // Arcane-Edit-End
             }
 
             _stationJobs.TryAssignJob(station, jobPrototype, player.UserId);

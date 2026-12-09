@@ -1,0 +1,77 @@
+using System.Numerics;
+using Content.Client.Lobby.UI.ProfileEditorControls;
+using Content.Shared.Chat;
+using Content.Shared.Preferences;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+
+namespace Content.Client._Arcane.Chat.UI;
+
+/// <summary>
+/// Shows a station arrival from its public appearance snapshot instead of relying on PVS.
+/// Creates the preview only while the card is visible.
+/// </summary>
+internal sealed class ArrivalAnnouncementPortrait : PanelContainer
+{
+    private readonly ArrivalPortraitSnapshot _portrait;
+    private readonly IPrototypeManager _prototypes = IoCManager.Resolve<IPrototypeManager>();
+    private readonly ProfilePreviewSpriteView _preview;
+    private bool _loaded;
+
+    public ArrivalAnnouncementPortrait(ArrivalPortraitSnapshot portrait, Color accent)
+    {
+        _portrait = portrait;
+        MouseFilter = MouseFilterMode.Ignore;
+        RectClipContent = true;
+        PanelOverride = new StyleBoxFlat
+        {
+            BackgroundColor = Color.InterpolateBetween(Color.FromHex("#121823"), accent, 0.1f),
+            BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.4f),
+            BorderThickness = new Thickness(1),
+        };
+        _preview = new ProfilePreviewSpriteView
+        {
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            MouseFilter = MouseFilterMode.Ignore,
+            OverrideDirection = Direction.South,
+            Scale = new Vector2(1.15f),
+        };
+        AddChild(_preview);
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        if (_loaded || !VisibleInTree)
+            return;
+
+        _loaded = true;
+        if (!_prototypes.TryIndex(_portrait.Species, out _) || !_prototypes.TryIndex(_portrait.Job, out var job))
+            return;
+
+        // Only a local preview profile is constructed; no private preferences or loadouts are transmitted.
+        var profile = HumanoidCharacterProfile.DefaultWithSpecies(_portrait.Species, _portrait.Sex)
+            .WithCharacterAppearance(_portrait.Appearance);
+        _preview.LoadPreview(profile, job);
+    }
+
+    protected override void VisibilityChanged(bool newVisible)
+    {
+        base.VisibilityChanged(newVisible);
+        if (!newVisible && _loaded)
+        {
+            _preview.ClearPreview();
+            _loaded = false;
+        }
+    }
+
+    protected override void ExitedTree()
+    {
+        _loaded = false;
+        base.ExitedTree();
+    }
+}

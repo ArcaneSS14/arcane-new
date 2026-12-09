@@ -39,7 +39,15 @@ public struct CustomRichTextEntry
     private int _firstLineExtraHeight; // Arcane
 
     public readonly FormattedMessage Message;
-    internal Color? CardAccent { get; set; } // Arcane
+    // Arcane-Start
+    internal Color? CardAccent { get; set; }
+    internal string? CardRightBadge { get; set; }
+    internal Control? CardPortrait { get; set; }
+    internal int CardPortraitIndent;
+    internal int CardBadgeWidth;
+    internal int CardBadgeRowHeight;
+    internal int CardHeaderReservation;
+    // Arcane-End
 
     /// <summary>
     ///     The vertical size of this entry, in pixels.
@@ -142,6 +150,7 @@ public struct CustomRichTextEntry
     /// </summary>
     public readonly void RemoveControls()
     {
+        CardPortrait?.Orphan(); // Arcane
         if (Controls == null)
             return;
 
@@ -172,7 +181,8 @@ public struct CustomRichTextEntry
             maxSizeX -= Margin * uiScale;
 
         int? breakLine;
-        var wordWrap = new CustomWordWrap(maxSizeX);
+        var wordWrap = new CustomWordWrap(CardHeaderReservation > 0 ? Math.Max(1f, maxSizeX - CardHeaderReservation) : maxSizeX); // Arcane-Edit: reserve space beside card headings
+        var headerReserved = CardHeaderReservation > 0; // Arcane
         var context = new MarkupDrawingContext(_parent);
         context.Font.Push(defaultFont);
         context.Color.Push(_defaultColor);
@@ -237,6 +247,13 @@ public struct CustomRichTextEntry
             wordWrap.NextRune(rune, out breakLine, out var breakNewLine, out var skip);
             CheckLineBreak(ref src, breakLine);
             CheckLineBreak(ref src, breakNewLine);
+            // Arcane-Start: card body returns to the full width after the heading.
+            if (headerReserved && breakNewLine != null)
+            {
+                wordWrap.SetMaxWidth(maxSizeX);
+                headerReserved = false;
+            }
+            // Arcane-End
             outBreakLine = breakLine;
             return skip;
         }
@@ -264,6 +281,8 @@ public struct CustomRichTextEntry
 
     internal readonly void HideControls()
     {
+        if (CardPortrait != null) // Arcane
+            CardPortrait.Visible = false; // Arcane
         if (Controls == null)
             return;
 

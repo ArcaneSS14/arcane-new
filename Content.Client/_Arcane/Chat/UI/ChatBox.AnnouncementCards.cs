@@ -1,4 +1,5 @@
 using System.Globalization;
+using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
 using Content.Shared.Chat;
 using Robust.Shared.Utility;
@@ -29,10 +30,12 @@ public partial class ChatBox
         };
 
         var accent = Color.FromHex(hex);
-        if (announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Priority
-            && message.MessageColorOverride is { } configuredColor)
+        if (message.MessageColorOverride is { } configuredColor)
         {
-            accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1), 0.45f);
+            if (announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server)
+                accent = configuredColor.WithAlpha(1);
+            else if (announcement.Kind == AnnouncementKind.Priority)
+                accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1), 0.45f);
         }
         var badge = Loc.GetString($"arcane-chat-announcement-{category}");
         var sender = announcement.Sender;
@@ -50,14 +53,18 @@ public partial class ChatBox
             formatted.AddText(" ");
         }
 
-        formatted.PushColor(accent);
-        formatted.AddMarkupOrThrow($"[font size=10][bold]{FormattedMessage.EscapeText(badge.ToUpperInvariant())}[/bold][/font]");
-        formatted.Pop();
-        if (!string.IsNullOrWhiteSpace(sender) && !string.Equals(sender, badge, StringComparison.OrdinalIgnoreCase))
+        var hasHeading = !string.IsNullOrWhiteSpace(sender) && !string.Equals(sender, badge, StringComparison.OrdinalIgnoreCase);
+        var badgeText = badge.ToUpperInvariant();
+        if (hasHeading)
         {
-            formatted.AddText("\n");
             formatted.PushColor(Color.FromHex("#F2F5FB"));
-            formatted.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(sender)}[/bold]");
+            formatted.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(sender!)}[/bold]");
+            formatted.Pop();
+        }
+        else
+        {
+            formatted.PushColor(Color.InterpolateBetween(accent, Color.White, 0.42f));
+            formatted.AddMarkupOrThrow($"[font size=10][bold]{FormattedMessage.EscapeText(badgeText)}[/bold][/font]");
             formatted.Pop();
         }
 
@@ -66,7 +73,10 @@ public partial class ChatBox
         formatted.AddText(message.Message);
         formatted.Pop();
         ResetCoalescing();
-        Contents.AddCard(formatted, accent);
+        var portrait = announcement.ArrivalPortrait is { } arrival
+            ? new ArrivalAnnouncementPortrait(arrival, accent)
+            : null;
+        Contents.AddCard(formatted, accent, hasHeading ? badgeText : null, portrait);
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {

@@ -510,7 +510,8 @@ public abstract partial class SharedChatSystem : EntitySystem
         bool playDefaultSound = true,
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null,
-        LocId? senderLocId = null)
+        LocId? senderLocId = null,
+        ArrivalPortraitSnapshot? arrivalPortrait = null)
     { }
     // Arcane-End
 

@@ -1,3 +1,8 @@
+using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Roles;
+using Robust.Shared.Enums;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.Chat;
@@ -22,4 +27,18 @@ public enum AnnouncementKind : byte
 /// Optional card metadata; the unformatted body and legacy chat text remain on the chat message.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed record ChatAnnouncement(AnnouncementKind Kind, string? Sender = null, LocId? SenderLocId = null);
+public sealed record ChatAnnouncement(
+    AnnouncementKind Kind,
+    string? Sender = null,
+    LocId? SenderLocId = null,
+    ArrivalPortraitSnapshot? ArrivalPortrait = null);
+
+/// <summary>
+/// Public visual data only. It can render without the character being in the recipient's PVS.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed record ArrivalPortraitSnapshot(
+    ProtoId<SpeciesPrototype> Species,
+    Sex Sex,
+    HumanoidCharacterAppearance Appearance,
+    ProtoId<JobPrototype> Job);

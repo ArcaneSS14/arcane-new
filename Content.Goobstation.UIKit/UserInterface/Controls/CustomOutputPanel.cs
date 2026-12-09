@@ -205,9 +205,9 @@ public sealed partial class CustomOutputPanel : Control
             var textOffset = entryOffset;
             if (entry.CardAccent is { } accent)
             {
-                DrawCardBackdrop(handle, contentBox, entryOffset, entry.Height, accent);
-                textBox = CardTextBox(contentBox);
-                textOffset += CardInsetY;
+                DrawCard(handle, font, contentBox, entryOffset, entry, accent);
+                textBox = CardTextBox(contentBox, entry);
+                textOffset += CardTextInset(entry);
             }
 
             entry.Draw(_tagManager, handle, font, textBox, textOffset, _scrollBar.PixelSize, context, UIScale,
