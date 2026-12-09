@@ -88,10 +88,10 @@ public sealed partial class NanoChemWindow
             CatalogQuery.GrabKeyboardFocus();
         };
 
-        _graph = new NanoChemSynthesisGraph
+        _graph = new NanoChemSynthesisGraph(L("reset-view"))
         {
             HorizontalExpand = true, VerticalExpand = true,
-            ZoomInText = L("zoom-in"), ZoomOutText = L("zoom-out"), ResetViewText = L("reset-view"),
+            ZoomInText = L("zoom-in"), ZoomOutText = L("zoom-out"),
             FoldText = L("fold"), UnfoldText = L("unfold"),
         };
         _graph.NodeSelected += OpenStage;

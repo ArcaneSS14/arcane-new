@@ -19,7 +19,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
     private readonly GraphCanvas _canvas;
     private readonly Button _zoomIn = new() { Text = "+", MinWidth = 28 };
     private readonly Button _zoomOut = new() { Text = "−", MinWidth = 28 };
-    private readonly NanoChemIcons.IconButton _reset = new("fit_screen") { MinWidth = 28 };
+    private readonly NanoChemIcons.IconButton _fit;
 
     public event Action<string>? NodeSelected;
 
@@ -31,14 +31,13 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
 
     public string? ZoomInText { set => _zoomIn.ToolTip = value; }
     public string? ZoomOutText { set => _zoomOut.ToolTip = value; }
-    public string? ResetViewText { set => _reset.ToolTip = value; }
 
     public string? DiagramTitle { set => _diagramTitle.Text = value; }
     private readonly Label _diagramTitle = new() { HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
     public string? FoldText { set => _canvas.SetFoldText(value, _canvas.UnfoldText); }
     public string? UnfoldText { set => _canvas.SetFoldText(_canvas.FoldText, value); }
 
-    public NanoChemSynthesisGraph()
+    public NanoChemSynthesisGraph(string fitText)
     {
         Orientation = LayoutOrientation.Vertical;
         SeparationOverride = 4;
@@ -48,19 +47,20 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
             VerticalExpand = true
         };
 
+        _fit = new NanoChemIcons.IconButton("fit_screen", fitText, label: fitText);
         var toolbar = new BoxContainer { SeparationOverride = 4 };
         _diagramTitle.FontColorOverride = Color.FromHex("#DCB68E");
         _diagramTitle.Margin = new Thickness(5, 0);
         toolbar.AddChild(_diagramTitle);
         toolbar.AddChild(_zoomOut);
-        toolbar.AddChild(_reset);
+        toolbar.AddChild(_fit);
         toolbar.AddChild(_zoomIn);
         AddChild(toolbar);
         AddChild(_canvas);
 
         _zoomOut.OnPressed += _ => _canvas.ZoomAtCenter(1f / 1.2f);
         _zoomIn.OnPressed += _ => _canvas.ZoomAtCenter(1.2f);
-        _reset.OnPressed += _ => _canvas.ResetView();
+        _fit.OnPressed += _ => _canvas.FitView();
     }
 
     public void SetGraph(IReadOnlyList<Node> nodes, string? selectedId = null)
@@ -77,7 +77,9 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
         private const float ColumnGap = 49;
         private const float RowGap = 32;
         private const float Inset = 16;
-        private const float MinZoom = 0.82f;
+        private const float MinZoom = 0.25f;
+        private const float OverviewZoom = 0.68f;
+        private const float FoldControlZoom = 0.48f;
         private const float MaxZoom = 1.55f;
 
         private static readonly Color CanvasColor = Color.FromHex("#17171D");
@@ -212,7 +214,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
             ZoomAt(Size * 0.5f, multiplier);
         }
 
-        public void ResetView()
+        public void FitView()
         {
             _fitView = true;
             _pan = Vector2.Zero;
@@ -370,7 +372,6 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
             {
                 var visible = _visible.Contains(card);
                 card.Button.Visible = visible;
-                card.Fold.Visible = visible && card.Prerequisites.Count > 0;
                 UpdateFoldButton(card);
                 if (!visible)
                     continue;
@@ -414,22 +415,36 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
 
         private void ZoomAt(Vector2 position, float multiplier)
         {
-            _fitView = false;
             var old = _zoom;
-            var next = Math.Clamp(old * multiplier, MinZoom, MaxZoom);
+            // A fit or resize can leave the current scale below the nominal manual floor.
+            var min = MathF.Min(old, MathF.Min(MinZoom, GetFitZoom(Size)));
+            var next = Math.Clamp(old * multiplier, min, MaxZoom);
             if (next == old)
                 return;
 
+            _fitView = false;
             var origin = Origin(Size, old);
             _pan = position - Origin(Size, next) - (position - origin - _pan) * (next / old);
             _zoom = next;
             PlaceCards();
         }
 
+        private float GetFitZoom(Vector2 viewSize)
+        {
+            if (_visible.Count == 0 || viewSize.X <= 0 || viewSize.Y <= 0)
+                return 1f;
+
+            // Reserve a margin on both axes, even when the viewport is very narrow.
+            var available = (viewSize - 2f * ViewPadding(viewSize)) / _roadmapSize;
+            return MathF.Min(1f, MathF.Min(available.X, available.Y));
+        }
+
+        private static Vector2 ViewPadding(Vector2 size) => Vector2.Min(new Vector2(Inset), size * 0.25f);
+
         private Vector2 Origin(Vector2 size, float zoom)
         {
             var leftover = size - _roadmapSize * zoom;
-            return Vector2.Max(new Vector2(Inset), leftover * 0.5f);
+            return Vector2.Max(ViewPadding(size), leftover * 0.5f);
         }
 
         private void PlaceCards() => InvalidateArrange();
@@ -438,28 +453,29 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
 
         protected override Vector2 ArrangeOverride(Vector2 finalSize)
         {
-            if (_fitView && finalSize.X > 0 && finalSize.Y > 0)
-            {
-                var available = (finalSize - new Vector2(Inset * 2)) / _roadmapSize;
-                _zoom = Math.Clamp(MathF.Min(available.X, available.Y), MinZoom, 1f);
-            }
+            if (_fitView)
+                _zoom = GetFitZoom(finalSize);
 
             var origin = Origin(finalSize, _zoom) + _pan;
             foreach (var card in _cards)
             {
+                card.Fold.Visible = card.Button.Visible && card.Prerequisites.Count > 0 && _zoom >= FoldControlZoom;
                 if (!card.Button.Visible)
                     continue;
 
                 card.Position = origin + card.Offset * _zoom;
                 var size = new Vector2(CardWidth, CardHeight) * _zoom;
-                card.Button.SetIconSize(46 * _zoom);
+                card.Button.SetZoom(_zoom);
                 card.Button.Measure(size);
                 card.Button.Arrange(UIBox2.FromDimensions(card.Position, size));
                 if (!card.Fold.Visible)
                     continue;
 
-                var foldSize = new Vector2(23, 21);
-                var foldPosition = card.Position + new Vector2(size.X - foldSize.X - 5, 5);
+                var foldScale = MathF.Min(1f, _zoom / OverviewZoom);
+                var foldSize = new Vector2(23, 21) * foldScale;
+                card.Fold.SetIconSize(15 * foldScale);
+                var foldInset = 5 * foldScale;
+                var foldPosition = card.Position + new Vector2(size.X - foldSize.X - foldInset, foldInset);
                 card.Fold.Measure(foldSize);
                 card.Fold.Arrange(UIBox2.FromDimensions(foldPosition, foldSize));
             }
@@ -491,7 +507,10 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
         private sealed class NodeButton : ContainerButton
         {
             private readonly StyleBoxFlat _style;
+            private readonly BoxContainer _contents;
             private readonly NanoChemBeakerPreview _icon;
+            private readonly RichTextLabel _title;
+            private readonly Label? _badge;
             private readonly bool _product;
             private bool _selected;
 
@@ -506,7 +525,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
                 };
                 StyleBoxOverride = _style;
 
-                var contents = new BoxContainer
+                _contents = new BoxContainer
                 {
                     Orientation = BoxContainer.LayoutOrientation.Vertical,
                     Margin = new Thickness(7, 17, 7, 6),
@@ -517,31 +536,44 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
                     SetSize = new Vector2(46),
                     HorizontalAlignment = HAlignment.Center,
                 };
-                contents.AddChild(_icon);
-                // Keep the names as regular text instead of baking them into scaled icons.
-                var title = new RichTextLabel { HorizontalAlignment = HAlignment.Center };
-                title.StyleClasses.Add("LabelSubText");
+                _contents.AddChild(_icon);
+                // Keep readable names in detail view; overview names remain available on hover.
+                _title = new RichTextLabel { HorizontalAlignment = HAlignment.Center };
+                _title.StyleClasses.Add("LabelSubText");
                 var message = new FormattedMessage();
                 message.AddText(node.Label);
-                title.SetMessage(message);
-                contents.AddChild(title);
-                AddChild(contents);
+                _title.SetMessage(message);
+                _contents.AddChild(_title);
+                AddChild(_contents);
 
                 if (node.Number > 0)
                 {
-                    AddChild(new Label
+                    _badge = new Label
                     {
                         Text = node.Number.ToString(),
                         FontColorOverride = BadgeColor,
                         Margin = new Thickness(8, 3, 0, 0),
                         HorizontalAlignment = HAlignment.Left,
                         VerticalAlignment = VAlignment.Top,
-                    });
+                    };
+                    AddChild(_badge);
                 }
                 UpdateStyle();
             }
 
-            public void SetIconSize(float size) => _icon.SetSize = new Vector2(size);
+            public void SetZoom(float zoom)
+            {
+                var overview = zoom < OverviewZoom;
+                _icon.SetSize = new Vector2((overview ? 58 : 46) * zoom);
+                _title.Visible = !overview;
+                _contents.VerticalAlignment = overview ? VAlignment.Center : VAlignment.Stretch;
+                _contents.Margin = overview ? new Thickness(0) : new Thickness(7, 17, 7, 6);
+                if (_badge != null)
+                {
+                    _badge.Visible = zoom >= 0.35f;
+                    _badge.Margin = overview ? new Thickness(4, 1, 0, 0) : new Thickness(8, 3, 0, 0);
+                }
+            }
 
             public void SetSelected(bool selected)
             {

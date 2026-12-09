@@ -51,6 +51,8 @@ internal static class NanoChemIcons
 
         public void SetIcon(string name) => _icon.TexturePath = Path(name);
 
+        public void SetIconSize(float size) => _icon.SetSize = new(size, size);
+
         protected override void DrawModeChanged()
         {
             base.DrawModeChanged();
