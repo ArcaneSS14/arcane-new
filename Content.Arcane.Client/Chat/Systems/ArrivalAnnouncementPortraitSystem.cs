@@ -22,7 +22,7 @@ public sealed class ArrivalAnnouncementPortraitSystem : EntitySystem
     public override void Shutdown()
     {
         base.Shutdown();
-        if (ChatBox.ArrivalPortraitFactory == PortraitFactory)
+        if (object.Equals(ChatBox.ArrivalPortraitFactory, PortraitFactory))
             ChatBox.ArrivalPortraitFactory = null;
     }
 }
