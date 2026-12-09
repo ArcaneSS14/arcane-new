@@ -52,6 +52,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         system.PlayerDetached += OnPlayerDetached;
         system.GhostWarpsResponse += OnWarpsResponse;
         system.GhostRoleCountUpdated += OnRoleCountUpdated;
+        system.ThunderdomePopulationUpdated += UpdateThunderdomePopulation; // Arcane
     }
 
     public void OnSystemUnloaded(GhostSystem system)
@@ -62,6 +63,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         system.PlayerDetached -= OnPlayerDetached;
         system.GhostWarpsResponse -= OnWarpsResponse;
         system.GhostRoleCountUpdated -= OnRoleCountUpdated;
+        system.ThunderdomePopulationUpdated -= UpdateThunderdomePopulation; // Arcane
     }
 
     public void UpdateGui()
@@ -72,7 +74,10 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         }
 
         Gui.Visible = _system?.IsGhost ?? false;
-        Gui.ThunderdomeButton.Visible = _configuration.GetCVar(ThunderdomeCVars.Enabled); // Arcane
+        // Arcane-Start
+        Gui.ThunderdomeButton.Visible = _configuration.GetCVar(ThunderdomeCVars.Enabled);
+        UpdateThunderdomePopulation(_system?.ThunderdomePopulation ?? 0);
+        // Arcane-End
         Gui.Update(_system?.AvailableGhostRoleCount, _system?.Player?.CanReturnToBody, _system?.Player?.CanTakeGhostRoles); // Goob edit
     }
 
@@ -188,6 +193,12 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
     }
 
     // Arcane-Start
+    private void UpdateThunderdomePopulation(int count)
+    {
+        if (Gui is { } gui)
+            gui.ThunderdomeButton.Text = Loc.GetString("thunderdome-ghost-button-count", ("count", count));
+    }
+
     private void OnThunderdomePressed(Robust.Client.UserInterface.Controls.BaseButton.ButtonEventArgs args) =>
         _net.SendSystemNetworkMessage(new ThunderdomeJoinEvent());
     // Arcane-End

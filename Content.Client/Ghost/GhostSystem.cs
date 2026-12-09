@@ -12,6 +12,7 @@ using Robust.Client.Console;
 using Robust.Client.GameObjects;
 using Robust.Client.Player;
 using Robust.Shared.Player;
+using Content.Arcane.Common.Thunderdome; // Arcane
 
 namespace Content.Client.Ghost
 {
@@ -29,6 +30,11 @@ namespace Content.Client.Ghost
         [Dependency] private SharedNightVisionSystem _nv = default!;
 
         public int AvailableGhostRoleCount { get; private set; }
+
+        // Arcane-Start
+        public int ThunderdomePopulation { get; private set; }
+        public event Action<int>? ThunderdomePopulationUpdated;
+        // Arcane-End
 
         private bool _ghostVisibility = true;
 
@@ -80,11 +86,20 @@ namespace Content.Client.Ghost
 
             SubscribeNetworkEvent<GhostWarpsResponseEvent>(OnGhostWarpsResponse);
             SubscribeNetworkEvent<GhostUpdateGhostRoleCountEvent>(OnUpdateGhostRoleCount);
+            SubscribeNetworkEvent<ThunderdomePopulationEvent>(OnThunderdomePopulation); // Arcane
 
             SubscribeLocalEvent<EyeComponent, ToggleLightingActionEvent>(OnToggleLighting);
             SubscribeLocalEvent<EyeComponent, ToggleFoVActionEvent>(OnToggleFoV);
             SubscribeLocalEvent<EyeComponent, ToggleGhostsActionEvent>(OnToggleGhosts); // Goob edit
         }
+
+        // Arcane-Start
+        private void OnThunderdomePopulation(ThunderdomePopulationEvent args)
+        {
+            ThunderdomePopulation = args.Count;
+            ThunderdomePopulationUpdated?.Invoke(args.Count);
+        }
+        // Arcane-End
 
         private void OnStartup(EntityUid uid, GhostComponent component, ComponentStartup args)
         {
