@@ -1,4 +1,6 @@
+using System.Linq;
 using Content.Client._Arcane.PDA;
+using Content.Client.CartridgeLoader.Cartridges;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -39,8 +41,16 @@ public sealed partial class PdaMenu
         title.HorizontalAlignment = HAlignment.Stretch;
         title.Align = Label.AlignMode.Center;
         ProgramView.OnChildAdded += ApplyAppLayout;
+        OnViewChanged += UpdateManifestCloseSpacing;
         ApplyHandsetOrientation(false);
         ResizeLandscapeLayout();
+    }
+
+    private void UpdateManifestCloseSpacing(int view)
+    {
+        // Keep the device rotation button visually separate from the window close button in the manifest.
+        var isManifest = view == ProgramContentView && ProgramView.Children.Any(child => child is CrewManifestUiFragment);
+        WindowCloseButton.Margin = new Thickness(isManifest ? 12 : 4, 0, 3, 0);
     }
 
     private void ApplyAppLayout(Control control)
