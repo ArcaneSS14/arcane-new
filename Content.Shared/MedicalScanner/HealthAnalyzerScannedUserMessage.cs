@@ -17,9 +17,17 @@ public sealed class HealthAnalyzerScannedUserMessage : BoundUserInterfaceMessage
 {
     public HealthAnalyzerUiState State;
 
-    public HealthAnalyzerScannedUserMessage(HealthAnalyzerUiState state)
+    // Arcane-Start
+    /// <summary>
+    /// Whether receiving this message should switch the PDA view into the built-in MedTek scanner screen.
+    /// </summary>
+    public bool OpenUi;
+    // Arcane-End
+
+    public HealthAnalyzerScannedUserMessage(HealthAnalyzerUiState state, bool openUi = false) // Arcane-Edit: added openUi
     {
         State = state;
+        OpenUi = openUi; // Arcane
     }
 }
 

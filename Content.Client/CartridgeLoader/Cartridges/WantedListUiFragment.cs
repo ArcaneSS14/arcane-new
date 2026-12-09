@@ -10,6 +10,15 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+// Arcane-Start
+using Content.Client._Arcane.PDA;
+using Content.Client.PDA;
+using Content.Shared.Roles;
+using Content.Shared.StationRecords;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
+using Robust.Shared.Enums;
+// Arcane-End
 
 namespace Content.Client.CartridgeLoader.Cartridges;
 
@@ -18,18 +27,22 @@ public sealed partial class WantedListUiFragment : BoxContainer
 {
     [Dependency] private IEntitySystemManager _entitySystem = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private ILocalizationManager _loc = default!; // Arcane
     private readonly SpriteSystem _spriteSystem;
 
     private string? _selectedTargetName;
     private List<WantedRecord> _wantedRecords = new();
+    private PdaMenu? _pda; // Arcane
 
     public WantedListUiFragment()
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
         _spriteSystem = _entitySystem.GetEntitySystem<SpriteSystem>();
+        ListDivider.PanelOverride = new StyleBoxFlat(Color.FromHex("#5A5A5A")); // Arcane
 
         SearchBar.OnTextChanged += OnSearchBarTextChanged;
+        HistoryButton.OnPressed += _ => OpenHistoryTab(); // Arcane
     }
 
     private void OnSearchBarTextChanged(LineEdit.LineEditEventArgs args)
@@ -49,6 +62,7 @@ public sealed partial class WantedListUiFragment : BoxContainer
         {
             NoRecords.Visible = true;
             RecordsList.Visible = false;
+            ListDivider.Visible = false; // Arcane
             RecordUnselected.Visible = false;
             PersonContainer.Visible = false;
 
@@ -57,12 +71,14 @@ public sealed partial class WantedListUiFragment : BoxContainer
                 _wantedRecords.Clear();
 
             RecordsList.PopulateList(new List<ListData>());
+            CloseOpenHistory(); // Arcane
 
             return;
         }
 
         NoRecords.Visible = false;
         RecordsList.Visible = true;
+        ListDivider.Visible = true; // Arcane
         RecordUnselected.Visible = true;
         PersonContainer.Visible = false;
 
@@ -74,6 +90,11 @@ public sealed partial class WantedListUiFragment : BoxContainer
 
         if (refresh)
             _wantedRecords = records;
+
+        // Arcane-Start
+        if (_selectedTargetName == null || !records.Exists(record => record.TargetInfo.Name == _selectedTargetName))
+            CloseOpenHistory();
+        // Arcane-End
     }
 
     private void OnItemSelected(BaseButton.ButtonEventArgs args, ListData data)
@@ -91,22 +112,35 @@ public sealed partial class WantedListUiFragment : BoxContainer
 
         // Set personal info
         PersonName.Text = record.TargetInfo.Name;
+        // Arcane-Edit-Start
+        SetStatusIcon(PersonStatusIcon, record.Status, size: 36);
         TargetAge.SetMessage(GetLoc(
             "wanted-list-age-label",
             ("age", record.TargetInfo.Age)
         ));
-        TargetJob.SetMessage(GetLoc(
-            "wanted-list-job-label",
+        TargetJob.SetMessage(GetLoc("wanted-list-job-prefix"));
+        SetJobIcon(record.TargetInfo.JobIcon);
+        TargetJobName.SetMessage(GetLoc(
+            "wanted-list-job-value",
             ("job", record.TargetInfo.JobTitle.ToLower())
         ));
         TargetSpecies.SetMessage(GetLoc(
             "wanted-list-species-label",
-            ("species", record.TargetInfo.Species.ToLower())
+            ("species", SpeciesName(record.TargetInfo))
         ));
         TargetGender.SetMessage(GetLoc(
             "wanted-list-gender-label",
-            ("gender", record.TargetInfo.Gender)
+            ("gender", SexName(record.TargetInfo.Gender))
         ));
+        TargetFingerprint.SetMessage(GetLoc(
+            "wanted-list-fingerprint-label",
+            ("fingerprint", record.TargetInfo.Fingerprint ?? Loc.GetString("generic-not-available-shorthand"))
+        ));
+        TargetDna.SetMessage(GetLoc(
+            "wanted-list-dna-label",
+            ("dna", record.TargetInfo.DNA ?? Loc.GetString("generic-not-available-shorthand"))
+        ));
+        // Arcane-Edit-End
 
         // Set reason
         // Arcane-Edit-Start
@@ -152,10 +186,13 @@ public sealed partial class WantedListUiFragment : BoxContainer
             HorizontalAlignment = HAlignment.Center,
         });
 
+        HistoryButton.Disabled = record.History.Count == 0; // Arcane
+
         if (record.History.Count > 0)
         {
+            /* // Arcane-Edit-Start
             HistoryTable.Visible = true;
-
+            */ // Arcane-Edit-End
             foreach (var history in record.History.OrderByDescending(h => h.AddTime))
             {
                 HistoryTable.AddChild(new Label()
@@ -185,43 +222,192 @@ public sealed partial class WantedListUiFragment : BoxContainer
 
         RecordUnselected.Visible = false;
         PersonContainer.Visible = true;
+        // Arcane-Start
+        PdaInteriorTheme.ReapplyFromAncestor(HistoryTable);
+        StyleRecordButtons();
+        // Arcane-End
 
         // Save selected item
         _selectedTargetName = record.TargetInfo.Name;
     }
+
+    // Arcane-Start
+    private void OpenHistoryTab()
+    {
+        HookPda();
+        if (_pda != null)
+            _pda.ShowHistoryTab();
+        else
+            ShowHistoryPage();
+    }
+
+    private void ShowHistoryPage()
+    {
+        SearchBar.Visible = false;
+        MainContainer.Visible = false;
+        HistoryPage.Visible = true;
+    }
+
+    private void CloseOpenHistory()
+    {
+        if (!HistoryPage.Visible)
+            return;
+
+        HookPda();
+        if (_pda != null)
+            _pda.CloseHistoryTab();
+        else
+            HideHistoryPage();
+    }
+
+    private void HideHistoryPage()
+    {
+        HistoryPage.Visible = false;
+        SearchBar.Visible = true;
+        MainContainer.Visible = true;
+    }
+
+    private void HookPda()
+    {
+        var pda = FindPda();
+        if (pda == null || pda == _pda)
+            return;
+
+        UnhookPda();
+        _pda = pda;
+        _pda.OnHistoryTabSelected += ShowHistoryPage;
+        _pda.OnHistoryCloseRequested += HideHistoryPage;
+        _pda.OnProgramTitleSelected += HideHistoryPage;
+    }
+
+    private void UnhookPda()
+    {
+        if (_pda == null)
+            return;
+
+        _pda.OnHistoryTabSelected -= ShowHistoryPage;
+        _pda.OnHistoryCloseRequested -= HideHistoryPage;
+        _pda.OnProgramTitleSelected -= HideHistoryPage;
+        _pda = null;
+    }
+
+    private PdaMenu? FindPda()
+    {
+        for (Control? current = this; current != null; current = current.Parent)
+        {
+            if (current is PdaMenu menu)
+                return menu;
+        }
+
+        return null;
+    }
+
+    private void SetJobIcon(string jobIconId)
+    {
+        if (string.IsNullOrEmpty(jobIconId)
+            || !_prototypeManager.TryIndex<JobIconPrototype>(jobIconId, out var jobIcon))
+        {
+            TargetJobIcon.Texture = null;
+            TargetJobIcon.Visible = false;
+            return;
+        }
+
+        TargetJobIcon.Texture = _spriteSystem.Frame0(jobIcon.Icon);
+        TargetJobIcon.Visible = true;
+    }
+
+    private void SetStatusIcon(TextureRect rect, SecurityStatus status, int? size = null)
+    {
+        if (status is SecurityStatus.None)
+        {
+            rect.Texture = null;
+            if (size != null)
+                rect.Visible = false;
+            return;
+        }
+
+        var proto = "SecurityIcon" + status switch
+        {
+            SecurityStatus.Detained => "Incarcerated",
+            _ => status.ToString(),
+        };
+
+        if (_prototypeManager.TryIndex<StatusIconPrototype>(proto, out var prototype))
+        {
+            rect.Texture = _spriteSystem.Frame0(prototype.Icon);
+            if (size != null)
+                rect.Visible = true;
+        }
+        else if (size != null)
+        {
+            rect.Visible = false;
+        }
+    }
+
+    private string SpeciesName(GeneralStationRecord info)
+    {
+        if (!string.IsNullOrWhiteSpace(info.CustomSpeciesName))
+            return info.CustomSpeciesName;
+
+        var key = "species-name-" + info.Species.ToLowerInvariant();
+        return _loc.TryGetString(key, out var name) ? name : info.Species;
+    }
+
+    private string SexName(Gender gender)
+    {
+        var key = "station-records-gender-" + gender.ToString().ToLowerInvariant();
+        return _loc.TryGetString(key, out var name) ? name : gender.ToString();
+    }
+
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+        UnhookPda();
+    }
+    // Arcane-End
 
     private void GenerateItem(ListData data, ListContainerButton button)
     {
         if (data is not StatusListData(var record))
             return;
 
-        var box = new BoxContainer() { Orientation = LayoutOrientation.Horizontal, HorizontalExpand = true };
-        var label = new Label() { Text = record.TargetInfo.Name };
-        var rect = new TextureRect()
+        // Arcane-Edit-Start: card stripe and clipped record row
+        var box = new BoxContainer
         {
-            TextureScale = new(2.2f),
+            Orientation = LayoutOrientation.Horizontal,
+            HorizontalExpand = true,
+            VerticalExpand = true,
+        };
+        var stripe = new PanelContainer
+        {
+            SetWidth = 4,
+            VerticalExpand = true,
+            Margin = new Thickness(0, 1, 8, 1),
+            PanelOverride = new StyleBoxFlat(StatusColor(record.Status)),
+        };
+        var label = new Label
+        {
+            Text = record.TargetInfo.Name,
+            HorizontalExpand = true,
+            VerticalAlignment = VAlignment.Center,
+            ClipText = true,
+        };
+        var rect = new TextureRect
+        {
+            TextureScale = new(2f, 2f),
             VerticalAlignment = VAlignment.Center,
             HorizontalAlignment = HAlignment.Center,
-            Margin = new(0f, 0f, 6f, 0f),
+            Margin = new Thickness(0, 0, 8, 0),
         };
+        // Arcane-Edit-End
 
-        if (record.Status is not SecurityStatus.None)
-        {
-            var proto = "SecurityIcon" + record.Status switch
-            {
-                SecurityStatus.Detained => "Incarcerated",
-                _ => record.Status.ToString(),
-            };
+        SetStatusIcon(rect, record.Status); // Arcane-Edit: reuse status icon lookup
 
-            if (_prototypeManager.TryIndex<StatusIconPrototype>(proto, out var prototype))
-            {
-                rect.Texture = _spriteSystem.Frame0(prototype.Icon);
-            }
-        }
-
+        box.AddChild(stripe); // Arcane
         box.AddChild(rect);
         box.AddChild(label);
         button.AddChild(box);
+        button.HorizontalExpand = true; // Arcane
         button.AddStyleClass(ListContainer.StyleClassListContainerButton);
 
         if (record.TargetInfo.Name.Equals(_selectedTargetName))
@@ -232,7 +418,80 @@ public sealed partial class WantedListUiFragment : BoxContainer
                 new(button, new(new(), BoundKeyState.Down, new(), false, new(), new())),
                 data);
         }
+
+        ApplyRecordButtonChrome(button); // Arcane
     }
+
+    // Arcane-Start
+    private void StyleRecordButtons()
+    {
+        foreach (var child in RecordsList.Children)
+        {
+            if (child is ListContainerButton button)
+                ApplyRecordButtonChrome(button);
+        }
+    }
+
+    private void ApplyRecordButtonChrome(ListContainerButton button)
+    {
+        Color fg;
+        Color border;
+        Color background;
+        if (PdaInteriorTheme.TryGetAncestorPalette(this, out var palette))
+        {
+            fg = palette.Fg;
+            border = palette.ButtonBorder;
+            background = PdaInteriorTheme.IsDark(fg)
+                ? palette.ItemBg
+                : Color.InterpolateBetween(palette.ScanDark, palette.ItemBg, 0.45f).WithAlpha(1f);
+        }
+        else
+        {
+            fg = Color.White;
+            border = fg.WithAlpha(0.45f);
+            background = Color.FromHex("#1E1E24");
+        }
+
+        var box = new StyleBoxFlat
+        {
+            BackgroundColor = button.Pressed ? Color.InterpolateBetween(background, fg, 0.18f) : background,
+            BorderColor = button.Pressed ? fg : border,
+            BorderThickness = new Thickness(1),
+        };
+        box.SetContentMarginOverride(StyleBox.Margin.Horizontal, 4);
+        box.SetContentMarginOverride(StyleBox.Margin.Vertical, 4);
+        button.StyleBoxOverride = box;
+        button.ModulateSelfOverride = Color.White;
+
+        foreach (var child in button.Children)
+            TintRecordLabels(child, fg);
+    }
+
+    private static void TintRecordLabels(Control control, Color color)
+    {
+        if (control is Label label)
+            label.FontColorOverride = color;
+
+        foreach (var child in control.Children)
+            TintRecordLabels(child, color);
+    }
+
+    private static Color StatusColor(SecurityStatus status)
+    {
+        return status switch
+        {
+            SecurityStatus.Suspected => Color.FromHex("#E2C14A"),
+            SecurityStatus.Wanted or SecurityStatus.Demote => Color.FromHex("#E24A4A"),
+            SecurityStatus.Brutalize => Color.FromHex("#E2843A"),
+            SecurityStatus.Search => Color.FromHex("#2AA198"),
+            SecurityStatus.Detained or SecurityStatus.Perma => Color.FromHex("#B18644"),
+            SecurityStatus.Paroled or SecurityStatus.Discharged => Color.FromHex("#3DDC6A"),
+            SecurityStatus.Hostile => Color.FromHex("#8B1E1E"),
+            SecurityStatus.Eliminated => Color.FromHex("#9AA0A6"),
+            _ => Color.FromHex("#9AA0A6"),
+        };
+    }
+    // Arcane-End
 }
 
 internal record StatusListData(WantedRecord Record) : ListData;

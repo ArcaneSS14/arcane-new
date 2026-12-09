@@ -16,17 +16,16 @@ public sealed partial class MedicalDiagnosticsSystem
         if (!args.IncludeWounds)
             return;
 
-        if (args.Part is { } selected)
-        {
-            if (_body.GetBody(selected) == body)
-                args.DiagnosticDamage = GetDiagnosticDamage(selected);
-            return;
-        }
+        var selectedDamage = args.Part is { } selected && _body.GetBody(selected) == body
+            ? GetDiagnosticDamage(selected)
+            : null;
 
         var damage = new DamageSpecifier();
         foreach (var part in _body.GetExternalOrgans(body))
-            damage += GetDiagnosticDamage(part);
-        args.DiagnosticDamage = damage;
+            damage += part == args.Part && selectedDamage != null ? selectedDamage : GetDiagnosticDamage(part);
+
+        args.BodyDiagnosticDamage = damage;
+        args.DiagnosticDamage = args.Part == null ? damage : selectedDamage;
     }
 
     private DamageSpecifier GetDiagnosticDamage(EntityUid part)

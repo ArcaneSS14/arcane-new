@@ -21,6 +21,28 @@ public sealed partial class PdaSettingsButton : ContainerButton
         BackgroundColor = Color.FromHex("#25252a")
     };
 
+    // Arcane-Start
+    /// <summary>
+    /// Normal background color applied by the active PDA interior theme.
+    /// </summary>
+    public Color? ThemeNormalBg { get; set; }
+
+    /// <summary>
+    /// Hover and pressed background color applied by the active PDA interior theme.
+    /// </summary>
+    public Color? ThemeHoverBg { get; set; }
+
+    /// <summary>
+    /// Enabled foreground text color applied by the active PDA interior theme.
+    /// </summary>
+    public Color? ThemeFg { get; set; }
+
+    /// <summary>
+    /// Disabled foreground text color applied by the active PDA interior theme.
+    /// </summary>
+    public Color? ThemeDisabledFg { get; set; }
+    // Arcane-End
+
     public string? Text
     {
         get => OptionName.Text;
@@ -58,6 +80,20 @@ public sealed partial class PdaSettingsButton : ContainerButton
     protected override void Draw(DrawingHandleScreen handle)
     {
         base.Draw(handle);
+
+        // Arcane-Start
+        if (ThemeNormalBg is { } normalBg && ThemeHoverBg is { } hoverBg && ThemeFg is { } fg)
+        {
+            var disabled = HasStylePseudoClass(StylePseudoClassDisabled);
+            var hovered = HasStylePseudoClass(StylePseudoClassHover)
+                          || HasStylePseudoClass(StylePseudoClassPressed);
+            BackgroundColor = hovered && !disabled ? hoverBg : normalBg;
+            ForegroundColor = disabled
+                ? ThemeDisabledFg ?? Color.FromHex(DisabledFgColor)
+                : fg;
+            return;
+        }
+        // Arcane-End
 
         if (TryGetStyleProperty<Color>(StylePropertyBgColor, out var bgColor))
             BackgroundColor = bgColor;

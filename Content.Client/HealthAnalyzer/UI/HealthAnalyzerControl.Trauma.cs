@@ -20,15 +20,18 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.MedicalScanner;
+/* // Arcane-Edit-Start
 using Content.Trauma.Common.Medical.HealthAnalyzer;
+*/ // Arcane-Edit-End
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 // Arcane-Start
 using Content.Arcane.Common.Medical.HealthAnalyzer;
+using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
-using Content.Shared.Eye.Blinding.Components; // Arcane
+using Content.Shared.Eye.Blinding.Components;
 // Arcane-End
 
 namespace Content.Client.HealthAnalyzer.UI;
@@ -46,8 +49,10 @@ public sealed partial class HealthAnalyzerControl
 
     public event Action<ProtoId<OrganCategoryPrototype>?, EntityUid>? OnBodyPartSelected;
 
+    /* // Arcane-Edit-Start
     private HealthAnalyzerUiState _lastState = default;
     private HealthAnalyzerMode _mode = HealthAnalyzerMode.Body;
+    */ // Arcane-Edit-End
     private EntityUid? _target;
     private EntityUid? _spriteViewEntity;
     private Dictionary<ProtoId<OrganCategoryPrototype>, TextureButton> _bodyPartControls = default!;
@@ -84,26 +89,27 @@ public sealed partial class HealthAnalyzerControl
             button.OnPressed += _ => SetActiveBodyPart(part);
         }
         ReturnButton.OnPressed += _ => ResetBodyPart();
+        /* // Arcane-Edit-Start
         BodyButton.OnPressed += _ => SetMode(HealthAnalyzerMode.Body);
         OrgansButton.OnPressed += _ => SetMode(HealthAnalyzerMode.Organs);
         ChemicalsButton.OnPressed += _ => SetMode(HealthAnalyzerMode.Chemicals);
+        */ // Arcane-Edit-End
     }
 
     public void SetActiveBodyPart(ProtoId<OrganCategoryPrototype> part)
     {
-        if (_target is {} target)
-        {
-            _mode = HealthAnalyzerMode.Body;
-            OnBodyPartSelected?.Invoke(part, target);
-        }
+        if (_target is { } target) // Arcane-Edit
+            OnBodyPartSelected?.Invoke(part, target); // Arcane-Edit: stay on the same chart while selecting a part
     }
 
+    /* // Arcane-Edit-Start
     public void SetMode(HealthAnalyzerMode mode)
     {
         _mode = mode;
         if (_target is { } target)
             PopulateTrauma(target, ref _lastState);
     }
+    */ // Arcane-Edit-End
 
     public void ResetBodyPart()
     {
@@ -119,7 +125,6 @@ public sealed partial class HealthAnalyzerControl
 
     public void PopulateTrauma(EntityUid target, ref HealthAnalyzerUiState state)
     {
-        _lastState = state;
         _target = target;
         var humanoid = _entityManager.HasComponent<HumanoidProfileComponent>(target);
         SetActiveButtons(humanoid);
@@ -137,24 +142,16 @@ public sealed partial class HealthAnalyzerControl
                             _entityManager.TryGetComponent<BloodstreamComponent>(target, out var bloodstream) &&
                             state.BloodLevel < bloodstream.BloodlossThreshold;
 
-        // Arcane-Start: Collect diagnostics for the patient before selecting a display mode.
-        var populate = new HealthAnalyzerPopulateEvent(_entityManager.GetEntity(state.Part), _mode == HealthAnalyzerMode.Body);
+        // Arcane-Edit-Start: All diagnostic sections stay available in the same chart.
+        var populate = new HealthAnalyzerPopulateEvent(_entityManager.GetEntity(state.Part));
         _entityManager.EventBus.RaiseLocalEvent(target, ref populate);
-        // Arcane-End
-        switch (_mode)
-        {
-            case HealthAnalyzerMode.Body:
-                PopulateBody(target, ref state, bloodLevelLow, populate.DiagnosticDamage); // Arcane-Edit
-                break;
-            case HealthAnalyzerMode.Organs:
-                PopulateOrgans(target);
-                break;
-            case HealthAnalyzerMode.Chemicals:
-                PopulateChemicals(target);
-                break;
-        }
-        // Arcane-Start
+        DamageLabel.Text = (populate.BodyDiagnosticDamage?.GetTotal() ?? _damageable.GetTotalDamage(target)).ToString();
+        ConditionsListContainer.RemoveAllChildren();
+        PopulateBody(target, ref state, bloodLevelLow, populate.DiagnosticDamage);
+        PopulateOrgans(target);
         BpmLabel.Text = populate.Pulse ?? Loc.GetString("health-analyzer-window-entity-unknown-value-text");
+        // Arcane-Edit-End
+        // Arcane-Start
         foreach (var condition in populate.Conditions)
         {
             ConditionsListContainer.AddChild(new RichTextLabel
@@ -177,45 +174,36 @@ public sealed partial class HealthAnalyzerControl
 
     #region Scan state populate methods
 
-    // Arcane-Edit-Start
+    // Arcane-Edit-Start: Keep the patient's vitals visible and show damage for the selected part in details.
     public void PopulateBody(EntityUid target, ref HealthAnalyzerUiState state, bool bloodLevelLow = false,
         DamageSpecifier? diagnosticDamage = null)
-    // Arcane-Edit-End
     {
-        var patient = target; // Arcane: Keep patient conditions separate from the selected part's damage.
+        var patient = target; // Keep patient conditions separate from the selected part's damage.
         var selectedPart = _entityManager.GetEntity(state.Part);
         if (selectedPart != null)
             target = selectedPart.Value;
         var isPart = selectedPart != null;
 
-        if (!_entityManager.TryGetComponent<DamageableComponent>(target, out var damageable))
-            return;
-
         ReturnButton.Visible = isPart;
         PartNameLabel.Visible = isPart;
-        DamageLabelHeading.Visible = true;
-        DamageLabel.Visible = true;
-        var damage = diagnosticDamage ?? _damageable.GetAllDamage((target, damageable)); // Arcane-Edit: Include wounds without hiding ordinary damage.
-        DamageLabel.Text = damage.GetTotal().ToString();
-
-        var identity = Identity.Name(patient, _entityManager); // Arcane-Edit
+        var damage = diagnosticDamage ?? _damageable.GetAllDamage(target);
+        PartDamageLabel.Visible = isPart;
         if (isPart)
-            PartNameLabel.Text = Identity.Name(target, _entityManager); // Arcane-Edit
-
-        var damageSortedGroups = damage.GetDamagePerGroup(_prototypes) // Arcane-Edit: Group the displayed damage consistently.
-            .OrderByDescending(damage => damage.Value)
-            .ToDictionary(x => x.Key, x => x.Value);
-
-        var damagePerType = damage.DamageDict;
-
-        DrawDiagnosticGroups(damageSortedGroups, damagePerType);
-
-        if (_entityManager.TryGetComponent<DiseaseCarrierComponent>(patient, out var carrier)) // Arcane-Edit
         {
-            DrawDiseases(carrier.Diseases.ContainedEntities);
+            PartNameLabel.Text = GetDiagnosticOrganName(target);
+            PartDamageLabel.SetMessage(Loc.GetString("arcane-health-analyzer-part-damage",
+                ("damage", damage.GetTotal())));
         }
 
-        ConditionsListContainer.RemoveAllChildren();
+        var hasDamage = DrawDiagnosticGroups(damage.GetDamagePerGroup(_prototypes), damage.DamageDict);
+        NoDamageLabel.Visible = !hasDamage;
+
+        DrawDiseases(_entityManager.TryGetComponent<DiseaseCarrierComponent>(patient, out var carrier)
+            ? carrier.Diseases.ContainedEntities
+            : Array.Empty<EntityUid>());
+
+        var identity = Identity.Name(patient, _entityManager);
+    // Arcane-Edit-End
 
         if (state.Unrevivable == true)
             ConditionsListContainer.AddChild(new RichTextLabel
@@ -287,67 +275,77 @@ public sealed partial class HealthAnalyzerControl
         }
     }
 
-        // Arcane-Edit-Start: Empty conditions are added after every mode and extension has populated the list.
-    public void PopulateOrgans(EntityUid body)
-    {
-        ReturnButton.Visible = false;
-        PartNameLabel.Visible = false;
-        DamageLabelHeading.Visible = false;
-        DamageLabel.Visible = false;
+    // Arcane-Edit-Start: Organ details and chemistry no longer replace the conditions panel.
+    private readonly record struct OrganReadout(EntityUid Entity, string Title, string? Severity, string? Rot);
+    private readonly List<OrganReadout> _organReadouts = new();
 
-        ConditionsListContainer.RemoveAllChildren();
-        GroupsContainer.RemoveAllChildren();
+    private string GetDiagnosticOrganName(EntityUid organ) =>
+        _body.GetCategory(organ) is { } category &&
+        _prototypes.TryIndex(category, out var prototype) &&
+        Loc.TryGetString(prototype.NameLoc, out var localized)
+            ? localized
+            : Identity.Name(organ, _entityManager);
+
+    private void PopulateOrgans(EntityUid body)
+    {
+        var current = new List<OrganReadout>();
         foreach (var organ in _body.GetInternalOrgans(body))
         {
-            if (organ.Comp.IntegrityCap == 0) // avoid division by zero
+            if (organ.Comp.IntegrityCap == 0)
                 continue;
 
-            DrawOrganDiagnostics(organ, 100 * organ.Comp.OrganIntegrity / organ.Comp.IntegrityCap);
-
-            if (_entityManager.HasComponent<RottingComponent>(organ))
-            {
-                ConditionsListContainer.AddChild(new RichTextLabel
-                {
-                    Text = Loc.GetString("condition-organ-rotting", ("organ", organ)),
-                    Margin = new Thickness(0, 4),
-                });
-            }
-
-            ConditionsListContainer.AddChild(new RichTextLabel
-            {
-                Text = Loc.GetString($"condition-organ-damage-{organ.Comp.OrganSeverity}", ("organ", organ)),
-                Margin = new Thickness(0, 4),
-            });
+            var name = GetDiagnosticOrganName(organ.Owner);
+            var title = Loc.GetString("group-organ-status",
+                ("organ", name),
+                ("capacity", 100 * organ.Comp.OrganIntegrity / organ.Comp.IntegrityCap));
+            var severity = organ.Comp.OrganSeverity == OrganSeverity.Normal
+                ? null
+                : Loc.GetString($"condition-organ-damage-{organ.Comp.OrganSeverity}", ("organ", name));
+            var rot = _entityManager.HasComponent<RottingComponent>(organ)
+                ? Loc.GetString("condition-organ-rotting", ("organ", name))
+                : null;
+            current.Add(new OrganReadout(organ.Owner, title, severity, rot));
         }
 
+        if (!_organReadouts.SequenceEqual(current))
+        {
+            _organReadouts.Clear();
+            _organReadouts.AddRange(current);
+            OrgansContainer.RemoveAllChildren();
+            foreach (var organ in current)
+                DrawOrganDiagnostics(organ);
+        }
+
+        NoOrgansLabel.Visible = current.Count == 0;
     }
 
-    public void PopulateChemicals(EntityUid body)
+    private FixedPoint2? PopulateChemicals(EntityUid body)
     {
-        ReturnButton.Visible = false;
-        PartNameLabel.Visible = false;
-        DamageLabelHeading.Visible = false;
-        DamageLabel.Visible = false;
-
-        ConditionsListContainer.RemoveAllChildren();
-        GroupsContainer.RemoveAllChildren();
-
-        var solutions = new List<EntityUid>();
-
+        ChemicalsContainer.RemoveAllChildren();
+        FixedPoint2? bloodVolume = null;
         if (_entityManager.TryGetComponent<BloodstreamComponent>(body, out var blood) &&
-            _solution.ResolveSolution(body, blood.BloodSolutionName, ref blood.BloodSolution, out _))
+            _solution.ResolveSolution(body, blood.BloodSolutionName, ref blood.BloodSolution, out var bloodSolution))
         {
-            solutions.Add(blood.BloodSolution.Value);
+            var nativeReagents = blood.BloodReferenceSolution.Contents.Select(reagent => reagent.Reagent.Prototype).ToHashSet();
+            var volume = FixedPoint2.Zero;
+            foreach (var reagent in bloodSolution.Contents)
+            {
+                if (nativeReagents.Contains(reagent.Reagent.Prototype))
+                    volume += reagent.Quantity;
+            }
+
+            bloodVolume = nativeReagents.Count > 0 ? volume : null;
+            DrawSolutionDiagnostics(Loc.GetString("arcane-health-analyzer-blood-sample"), bloodSolution, nativeReagents);
         }
 
         foreach (var stomach in _body.GetOrgans<StomachComponent>(body))
         {
-            if (stomach.Comp.Solution is { } solution)
-                solutions.Add(solution);
+            if (_solution.ResolveSolution(stomach.Owner, StomachSystem.DefaultSolutionName, ref stomach.Comp.Solution, out var contents))
+                DrawSolutionDiagnostics(Identity.Name(stomach.Owner, _entityManager), contents);
         }
 
-        DrawSolutionDiagnostics(solutions);
-
+        NoChemicalsLabel.Visible = ChemicalsContainer.ChildCount == 0;
+        return bloodVolume;
     }
     // Arcane-Edit-End
 
@@ -417,6 +415,16 @@ public sealed partial class HealthAnalyzerControl
         return _spriteViewEntity;
     }
 
+    // Arcane-Start
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+        if (!_entityManager.Deleted(_spriteViewEntity))
+            _entityManager.QueueDeleteEntity(_spriteViewEntity);
+        _spriteViewEntity = null;
+    }
+    // Arcane-End
+
     private void CreateOrAddToLayer(SpriteComponent sprite, SpriteSpecifier rsi, int layer)
     {
         if (!sprite.TryGetLayer(layer, out _))
@@ -429,65 +437,42 @@ public sealed partial class HealthAnalyzerControl
 
     #region Drawing
 
-    private void DrawOrganDiagnostics(EntityUid ent, FixedPoint2 damage)
+    // Arcane-Edit-Start: Group each organ with its own status, and show each detected chemical once per sample.
+    private void DrawOrganDiagnostics(OrganReadout organ)
     {
-        TextInfo textInfo = new CultureInfo("en-US", false).TextInfo;
-        var name = _entityManager.GetComponent<MetaDataComponent>(ent).EntityName;
-        var groupTitleText = Loc.GetString("group-organ-status",
-            ("organ", textInfo.ToTitleCase(name)),
-            ("capacity", damage));
-
-        var groupContainer = new BoxContainer
-        {
-            Align = BoxContainer.AlignMode.Begin,
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-        };
-
-        groupContainer.AddChild(CreateDiagnosticGroupTitle(groupTitleText, ent));
-
-        GroupsContainer.AddChild(groupContainer);
+        var row = new BoxContainer { Orientation = LayoutOrientation.Vertical };
+        row.AddChild(CreateDiagnosticGroupTitle(organ.Title, organ.Entity));
+        if (organ.Severity is { } severity)
+            row.AddChild(CreateDiagnosticItemLabel(severity));
+        if (organ.Rot is { } rot)
+            row.AddChild(CreateDiagnosticItemLabel(rot));
+        OrgansContainer.AddChild(row);
     }
 
-    private void DrawSolutionDiagnostics(List<EntityUid> sources)
+    private void DrawSolutionDiagnostics(string name, Solution solution, HashSet<ProtoId<ReagentPrototype>>? excluded = null)
     {
-        TextInfo textInfo = new CultureInfo("en-US", false).TextInfo;
-        foreach (var uid in sources)
+        if (solution.Contents.Count == 0)
+            return;
+
+        var group = new BoxContainer { Orientation = LayoutOrientation.Vertical };
+        var title = Loc.GetString("group-solution-name", ("solution", name));
+        group.AddChild(CreateDiagnosticGroupTitle(title, "metaphysical"));
+        foreach (var reagent in solution.Contents)
         {
-            foreach (var (name, ent) in _solution.EnumerateSolutions(uid))
-            {
-                var groupTitleText = Loc.GetString("group-solution-name",
-                    ("solution", name ?? Loc.GetString("group-solution-unknown")));
+            if (reagent.Quantity <= 0 || excluded?.Contains(reagent.Reagent.Prototype) == true)
+                continue;
 
-                var groupContainer = new BoxContainer
-                {
-                    Align = BoxContainer.AlignMode.Begin,
-                    Orientation = BoxContainer.LayoutOrientation.Vertical,
-                };
-
-                groupContainer.AddChild(CreateDiagnosticGroupTitle(textInfo.ToTitleCase(groupTitleText), "metaphysical"));
-
-                GroupsContainer.AddChild(groupContainer);
-
-                foreach (var reagent in ent.Comp.Solution.Contents)
-                {
-                    if (reagent.Quantity == 0)
-                        continue;
-
-                    var reagentName = Loc.GetString("chem-master-window-unknown-reagent-text");
-                    if (_prototypes.Resolve<ReagentPrototype>(reagent.Reagent.Prototype, out var proto))
-                        reagentName = proto.LocalizedName;
-
-                    var reagentString = $"{Loc.GetString(
-                        "group-solution-contents",
-                        ("reagent", textInfo.ToTitleCase(reagentName)),
-                        ("quantity", reagent.Quantity)
-                    )}";
-
-                    groupContainer.AddChild(CreateDiagnosticItemLabel(reagentString.Insert(0, " · ")));
-                }
-            }
+            var reagentName = _prototypes.Resolve<ReagentPrototype>(reagent.Reagent.Prototype, out var proto)
+                ? proto.LocalizedName
+                : Loc.GetString("chem-master-window-unknown-reagent-text");
+            var entry = Loc.GetString("group-solution-contents", ("reagent", reagentName), ("quantity", reagent.Quantity));
+            group.AddChild(CreateDiagnosticItemLabel(" · " + entry));
         }
+
+        if (group.ChildCount > 1)
+            ChemicalsContainer.AddChild(group);
     }
+    // Arcane-Edit-End
 
     private void DrawDiseases(IReadOnlyList<EntityUid> diseases)
     {
