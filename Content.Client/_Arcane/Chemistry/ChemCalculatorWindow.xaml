@@ -9,7 +9,6 @@
                     <Label Text="{Loc chem-calc-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
                     <Label Text="{Loc chem-calc-subtitle}" StyleClasses="LabelWeak" />
                 </BoxContainer>
-                <Label Text="{Loc chem-calc-readonly}" FontColorOverride="#F2B879" VerticalAlignment="Center"/>
             </BoxContainer>
         </PanelContainer>
         <BoxContainer Orientation="Horizontal" SeparationOverride="8" VerticalExpand="True">

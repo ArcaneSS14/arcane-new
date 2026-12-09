@@ -3,7 +3,6 @@ ent-WallChemCalculator = настенный химический калькул�
 chem-calc-title = Химический калькулятор
 chem-calc-header = Планировщик синтеза
 chem-calc-subtitle = Объёмы реагентов и этапы по актуальным рецептам этой сборки
-chem-calc-readonly = ТОЛЬКО РАСЧЁТ
 chem-calc-orders = Заказы
 chem-calc-stock = Исходные реагенты
 chem-calc-steps = Этапы синтеза

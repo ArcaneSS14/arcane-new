@@ -3,7 +3,6 @@ ent-WallChemCalculator = wall-mounted chemistry calculator
 chem-calc-title = Chemical Calculator
 chem-calc-header = Synthesis Planner
 chem-calc-subtitle = Reagent quantities and reaction steps from this station's recipe database
-chem-calc-readonly = PLANNING ONLY
 chem-calc-orders = Orders
 chem-calc-stock = Starting reagents
 chem-calc-steps = Synthesis steps
