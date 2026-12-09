@@ -60,7 +60,7 @@ public sealed class ChemSynthesisGraph : BoxContainer
         _canvas.SetGraph(nodes, selectedId);
     }
 
-    private sealed class GraphCanvas : LayoutContainer
+    private sealed class GraphCanvas : Control
     {
         private const float CardWidth = 156;
         private const float CardHeight = 38;
@@ -120,7 +120,6 @@ public sealed class ChemSynthesisGraph : BoxContainer
         public GraphCanvas(Action<string> select)
         {
             _select = select;
-            InheritChildMeasure = false;
             RectClipContent = true;
             MouseFilter = MouseFilterMode.Stop;
             MinHeight = 155;
@@ -208,12 +207,6 @@ public sealed class ChemSynthesisGraph : BoxContainer
         {
             _fitView = true;
             _pan = Vector2.Zero;
-            PlaceCards();
-        }
-
-        protected override void Resized()
-        {
-            base.Resized();
             PlaceCards();
         }
 
@@ -420,19 +413,23 @@ public sealed class ChemSynthesisGraph : BoxContainer
             PlaceCards();
         }
 
-        private void PlaceCards()
+        private void PlaceCards() => InvalidateArrange();
+
+        protected override Vector2 MeasureOverride(Vector2 availableSize) => Vector2.Zero;
+
+        protected override Vector2 ArrangeOverride(Vector2 finalSize)
         {
-            if (_fitView && Width > 0 && Height > 0)
+            if (_fitView && finalSize.X > 0 && finalSize.Y > 0)
             {
                 var columns = 1;
                 foreach (var row in _stages.Values)
                     columns = Math.Max(columns, row.Count);
                 var naturalWidth = columns * (CardWidth + ColumnGap);
                 var naturalHeight = Math.Max(1, _stages.Count) * (CardHeight + RowGap) - RowGap;
-                _zoom = Math.Clamp(MathF.Min((Width - 12) / naturalWidth, (Height - TopInset - 12) / naturalHeight), MinZoom, 1f);
+                _zoom = Math.Clamp(MathF.Min((finalSize.X - 12) / naturalWidth, (finalSize.Y - TopInset - 12) / naturalHeight), MinZoom, 1f);
             }
 
-            var origin = new Vector2(Width * 0.5f, TopInset) + _pan;
+            var origin = new Vector2(finalSize.X * 0.5f, TopInset) + _pan;
             foreach (var card in _cards)
             {
                 if (!card.Button.Visible)
@@ -440,22 +437,18 @@ public sealed class ChemSynthesisGraph : BoxContainer
 
                 card.Position = origin + card.Offset * _zoom;
                 var size = new Vector2(CardWidth, CardHeight) * _zoom;
-                SetBounds(card.Button, card.Position, size);
                 card.Button.SetCompact(_zoom < 0.8f);
+                card.Button.Measure(size);
+                card.Button.Arrange(UIBox2.FromDimensions(card.Position, size));
                 if (!card.Fold.Visible)
                     continue;
 
                 var foldSize = new Vector2(20, 20) * MathF.Max(0.85f, _zoom);
-                SetBounds(card.Fold, card.Position + new Vector2(size.X - foldSize.X * 0.5f, -foldSize.Y * 0.45f), foldSize);
+                var foldPosition = card.Position + new Vector2(size.X - foldSize.X * 0.5f, -foldSize.Y * 0.45f);
+                card.Fold.Measure(foldSize);
+                card.Fold.Arrange(UIBox2.FromDimensions(foldPosition, foldSize));
             }
-        }
-
-        private static void SetBounds(Control control, Vector2 position, Vector2 size)
-        {
-            SetMarginLeft(control, position.X);
-            SetMarginTop(control, position.Y);
-            SetMarginRight(control, position.X + size.X);
-            SetMarginBottom(control, position.Y + size.Y);
+            return finalSize;
         }
 
         private sealed class Card
