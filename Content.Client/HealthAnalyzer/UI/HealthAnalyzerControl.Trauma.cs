@@ -321,7 +321,7 @@ public sealed partial class HealthAnalyzerControl
         foreach (var stomach in _body.GetOrgans<StomachComponent>(body))
         {
             if (_solution.ResolveSolution(stomach.Owner, StomachSystem.DefaultSolutionName, ref stomach.Comp.Solution, out var contents))
-                DrawSolutionDiagnostics(Identity.Name(stomach.Owner, _entityManager), contents);
+                DrawSolutionDiagnostics(GetDiagnosticOrganName(stomach.Owner), contents);
         }
 
         NoChemicalsLabel.Visible = ChemicalsContainer.ChildCount == 0;
@@ -418,14 +418,21 @@ public sealed partial class HealthAnalyzerControl
     #region Drawing
 
     // Arcane-Edit-Start: Group each organ with its own status, and show each detected chemical once per sample.
+    private static RichTextLabel CreateWrappingDiagnosticLabel(string text)
+    {
+        var label = new RichTextLabel { HorizontalExpand = true };
+        label.SetMessage(text);
+        return label;
+    }
+
     private void DrawOrganDiagnostics(OrganReadout organ)
     {
         var row = new BoxContainer { Orientation = LayoutOrientation.Vertical };
         row.AddChild(CreateDiagnosticGroupTitle(organ.Title, organ.Entity));
         if (organ.Severity is { } severity)
-            row.AddChild(CreateDiagnosticItemLabel(severity));
+            row.AddChild(CreateWrappingDiagnosticLabel(severity));
         if (organ.Rot is { } rot)
-            row.AddChild(CreateDiagnosticItemLabel(rot));
+            row.AddChild(CreateWrappingDiagnosticLabel(rot));
         OrgansContainer.AddChild(row);
     }
 
@@ -482,15 +489,17 @@ public sealed partial class HealthAnalyzerControl
                 Align = BoxContainer.AlignMode.Begin,
                 Orientation = BoxContainer.LayoutOrientation.Vertical,
             };
-            diseaseInfoContainer.AddChild(CreateDiagnosticItemLabel(Loc.GetString("health-analyzer-window-disease-type-text", ("type", disease.Genotype))));
-            diseaseInfoContainer.AddChild(CreateDiagnosticItemLabel(" · " + Loc.GetString(
+            // Arcane-Edit-Start: Wrap disease lines inside DetailsScroll.
+            diseaseInfoContainer.AddChild(CreateWrappingDiagnosticLabel(Loc.GetString("health-analyzer-window-disease-type-text", ("type", disease.Genotype))));
+            diseaseInfoContainer.AddChild(CreateWrappingDiagnosticLabel(" · " + Loc.GetString(
                 "health-analyzer-window-disease-progress-text",
                 ("progress", disease.InfectionProgress)
             )));
-            diseaseInfoContainer.AddChild(CreateDiagnosticItemLabel(" · " + Loc.GetString(
+            diseaseInfoContainer.AddChild(CreateWrappingDiagnosticLabel(" · " + Loc.GetString(
                 "health-analyzer-window-immunity-progress-text",
                 ("progress", disease.ImmunityProgress)
             )));
+            // Arcane-Edit-End
 
             DiseasesContainer.AddChild(diseaseInfoContainer);
         }
@@ -528,7 +537,7 @@ public sealed partial class HealthAnalyzerControl
             rootContainer.AddChild(spriteView);
         }
 
-        rootContainer.AddChild(CreateDiagnosticItemLabel(text));
+        rootContainer.AddChild(CreateWrappingDiagnosticLabel(text)); // Arcane-Edit: Label > wrapping RichTextLabel
 
         return rootContainer;
     }
