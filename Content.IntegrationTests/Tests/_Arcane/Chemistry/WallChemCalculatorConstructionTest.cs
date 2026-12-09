@@ -25,15 +25,7 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
     [Test]
     public async Task InstallAndRecoverOriginalBoard()
     {
-        TargetCoords = SEntMan.GetNetCoordinates(SEntMan.GetCoordinates(PlayerCoords).Offset(Vector2.UnitY));
-        await SetTile(Plating, grid: MapData.Grid);
-        await StartConstruction(Planner, shouldSucceed: false);
-        await Spawn("WallSolid");
-        await StartConstruction(Planner);
-        await InteractUsing(Steel, 3);
-        await RunTicks(8);
-        Assert.That(Target?.IsClientSide(), Is.False, "The server did not create the wall frame.");
-        AssertPrototype(Frame);
+        await BuildWallFrame(verifyWallRequired: true);
 
         await InteractUsing("APCElectronics");
         AssertPrototype(Frame);
@@ -60,15 +52,33 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
         await FindEntity((Steel, 3));
     }
 
+    private async Task BuildWallFrame(bool verifyWallRequired = false)
+    {
+        TargetCoords = SEntMan.GetNetCoordinates(SEntMan.GetCoordinates(PlayerCoords).Offset(Vector2.UnitY));
+        await SetTile(Plating, grid: MapData.Grid);
+        if (verifyWallRequired)
+            await StartConstruction(Planner, shouldSucceed: false);
+        await Spawn("WallSolid");
+        await StartConstruction(Planner);
+        await InteractUsing(Steel, 3);
+        await RunTicks(8);
+        Assert.That(Target?.IsClientSide(), Is.False, "The server did not create the wall frame.");
+        AssertPrototype(Frame);
+    }
+
     [Test]
     public async Task OnlySequencerUnlocksIndividualPlanner()
     {
-        await SpawnTarget(Planner);
+        await BuildWallFrame();
+        await InteractUsing(Board);
+        AssertPrototype(Planner);
         var second = SEntMan.GetEntity(await Spawn(Planner, PlayerCoords));
         var target = SEntMan.GetEntity(Target!.Value);
         var emag = SEntMan.System<EmagSystem>();
         var ui = SEntMan.System<SharedUserInterfaceSystem>();
 
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<TransformComponent>(target).Anchored, Is.True));
         await Activate();
         await Server.WaitAssertion(() =>
             Assert.That(ui.IsUiOpen(target, ChemCalculatorUiKey.Key, SPlayer), Is.False));
@@ -79,6 +89,7 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
         await Activate();
         await Server.WaitAssertion(() =>
         {
+            Assert.That(power.IsPowered(target), Is.True, "The fixture must supply power.");
             Assert.That(ui.IsUiOpen(target, ChemCalculatorUiKey.Key, SPlayer), Is.True);
             Assert.That(ui.TryGetUiState<ChemCalculatorUiState>(target, ChemCalculatorUiKey.Key, out var state), Is.True);
             Assert.That(state?.ShowRestricted, Is.False);

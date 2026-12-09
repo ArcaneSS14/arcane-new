@@ -4,7 +4,7 @@
     <BoxContainer Orientation="Vertical" SeparationOverride="8">
         <PanelContainer StyleClasses="PanelInsetDark">
             <BoxContainer Orientation="Horizontal" SeparationOverride="10" Margin="10 7">
-                <TextureRect TexturePath="/Textures/Interface/Misc/job_icons.rsi/Chemist.png" SetSize="28 28" Stretch="KeepAspectCentered"/>
+                <TextureRect Name="ChemistIcon" SetSize="28 28" Stretch="KeepAspectCentered"/>
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True">
                     <Label Text="{Loc chem-calc-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
                     <Label Name="CatalogSubtitle" Text="{Loc chem-calc-subtitle}" StyleClasses="LabelWeak" />
