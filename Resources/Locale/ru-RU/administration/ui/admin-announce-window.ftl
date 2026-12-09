@@ -9,5 +9,14 @@ admin-announce-keep-open = Держать открытым
 # Arcane
 admin-announce-custom-color = Свой цвет
 
+admin-announce-heading = Заголовок
+admin-announce-heading-placeholder = Необязательный заголовок
+admin-announce-channel = Канал
+admin-announce-badge = Бейдж
+admin-announce-badge-placeholder = Стандартный бейдж
+admin-announce-preset = Пресет
+admin-announce-choose-thumbnail = Выбрать миниатюру…
+admin-announce-clear-thumbnail = Убрать миниатюру
+
 cmd-announceui-desc = Открывает интерфейс меню объявлений.
 cmd-announceui-help = Использование: announceui

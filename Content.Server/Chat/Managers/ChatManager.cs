@@ -128,9 +128,15 @@ internal sealed partial class ChatManager : IChatManager
     #region Server Announcements
 
     public void DispatchServerAnnouncement(string message, Color? colorOverride = null, ICommonSession? sender = null)
+        => DispatchServerAnnouncement(new ChatAnnouncement(AnnouncementKind.Server), message, colorOverride, sender); // Arcane-Edit: use a default server card
+
+    // Arcane-Start: Preserve server-channel delivery and logs for customized cards.
+    public void DispatchServerAnnouncement(ChatAnnouncement announcement, string message, Color? colorOverride = null,
+        ICommonSession? sender = null)
     {
         var wrappedMessage = Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(message)));
-        ChatMessageToAll(new ChatAnnouncement(AnnouncementKind.Server), ChatChannel.Server, message, wrappedMessage, EntityUid.Invalid, hideChat: false, recordReplay: true, colorOverride: colorOverride); // Arcane-Edit: render server-wide notices as cards
+        ChatMessageToAll(announcement, ChatChannel.Server, message, wrappedMessage, EntityUid.Invalid, hideChat: false,
+            recordReplay: true, colorOverride: colorOverride);
 
         // _sawmill might have not been initialized when DispatchServerAnnouncement is called
         // during server setup when some cvars are changed
@@ -143,6 +149,8 @@ internal sealed partial class ChatManager : IChatManager
             _adminLogger.Add(LogType.Chat, LogImpact.Low,
                 $"Server announcement from {sender:Player}: {message}");
     }
+
+    // Arcane-End
 
     public void DispatchServerMessage(ICommonSession player, string message, bool suppressLog = false)
     {

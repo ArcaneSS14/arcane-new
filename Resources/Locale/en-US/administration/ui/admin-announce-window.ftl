@@ -19,5 +19,14 @@ admin-announce-keep-open = Keep open
 # Arcane
 admin-announce-custom-color = Custom color
 
+admin-announce-heading = Heading
+admin-announce-heading-placeholder = Optional heading
+admin-announce-channel = Channel
+admin-announce-badge = Badge
+admin-announce-badge-placeholder = Default badge
+admin-announce-preset = Preset
+admin-announce-choose-thumbnail = Choose thumbnail…
+admin-announce-clear-thumbnail = Clear thumbnail
+
 cmd-announceui-desc = Opens the announcement UI.
 cmd-announceui-help = Usage: announceui

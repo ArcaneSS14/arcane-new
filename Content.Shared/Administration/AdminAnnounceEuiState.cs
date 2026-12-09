@@ -1,6 +1,10 @@
 using Content.Shared.Eui;
 using Robust.Shared.Serialization;
 
+using Content.Shared.Chat; // Arcane
+using Robust.Shared.Prototypes; // Arcane
+using Robust.Shared.Utility; // Arcane
+
 namespace Content.Shared.Administration
 {
     public enum AdminAnnounceType
@@ -23,7 +27,12 @@ namespace Content.Shared.Administration
             public string Announcer = default!;
             public string Announcement = default!;
             public AdminAnnounceType AnnounceType;
-            public Color? ColorOverride; // Arcane
+            // Arcane-Start
+            public Color? ColorOverride;
+            public ProtoId<AnnouncementPresetPrototype>? Preset;
+            public string? Badge;
+            public SpriteSpecifier? Thumbnail;
+            // Arcane-End
         }
     }
 }

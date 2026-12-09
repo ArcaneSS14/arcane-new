@@ -20,9 +20,20 @@ public sealed partial class ChatSystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null,
         LocId? senderLocId = null)
+        => DispatchGlobalAnnouncement(new ChatAnnouncement(kind, sender, senderLocId), message, playSound,
+            announcementSound, colorOverride);
+
+    /// <summary>
+    /// Broadcasts an already assembled card on the station announcement channel.
+    /// </summary>
+    public void DispatchGlobalAnnouncement(
+        ChatAnnouncement announcement,
+        string message,
+        bool playSound = true,
+        SoundSpecifier? announcementSound = null,
+        Color? colorOverride = null)
     {
-        var announcement = new ChatAnnouncement(kind, sender, senderLocId);
-        sender ??= Loc.GetString("chat-manager-sender-announcement");
+        var sender = announcement.Sender ?? Loc.GetString("chat-manager-sender-announcement");
 
         var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", FormattedMessage.EscapeText(sender)), ("message", FormattedMessage.EscapeText(message)));
         _chatManager.ChatMessageToAll(announcement, ChatChannel.Radio, message, wrappedMessage, default, false, true, colorOverride);

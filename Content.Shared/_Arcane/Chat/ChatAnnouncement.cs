@@ -4,6 +4,7 @@ using Content.Shared.Roles;
 using Robust.Shared.Enums;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
+using Robust.Shared.Utility;
 
 namespace Content.Shared.Chat;
 
@@ -31,7 +32,11 @@ public sealed record ChatAnnouncement(
     AnnouncementKind Kind,
     string? Sender = null,
     LocId? SenderLocId = null,
-    ArrivalPortraitSnapshot? ArrivalPortrait = null);
+    ArrivalPortraitSnapshot? ArrivalPortrait = null,
+    string? BadgeOverride = null,
+    SpriteSpecifier? Thumbnail = null,
+    Color? AccentOverride = null,
+    ProtoId<AnnouncementPresetPrototype>? Preset = null);
 
 /// <summary>
 /// Public visual data only. It can render without the character being in the recipient's PVS.

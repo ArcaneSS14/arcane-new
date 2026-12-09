@@ -44,19 +44,34 @@ namespace Content.Server.Administration.UI
                         break;
                     }
 
-                    // Arcane-Start: Only accept normalized opaque RGB from the EUI.
+                    // Arcane-Start
+                    var text = SharedChatSystem.SanitizeAnnouncement(doAnnounce.Announcement ?? string.Empty,
+                        _announceConfig.GetCVar(Content.Shared.CCVar.CCVars.ChatMaxAnnouncementLength));
+                    if (text.Length == 0)
+                        break;
+
                     Color? colorOverride = doAnnounce.ColorOverride is { R: >= 0f and <= 1f, G: >= 0f and <= 1f, B: >= 0f and <= 1f } color
                         ? color.WithAlpha(1f)
                         : null;
+                    var kind = doAnnounce.AnnounceType == AdminAnnounceType.Server ? AnnouncementKind.Server : AnnouncementKind.Custom;
+                    var preset = doAnnounce.Preset is { } selected && selected.Id is { Length: > 0 and <= 80 }
+                        && _announcePrototypes.TryIndex(selected, out _) ? doAnnounce.Preset : null;
+                    var announcement = new ChatAnnouncement(
+                        kind,
+                        AnnouncementLine(doAnnounce.Announcer, 80),
+                        BadgeOverride: AnnouncementLine(doAnnounce.Badge, 24),
+                        Thumbnail: ValidateAnnouncementThumbnail(doAnnounce.Thumbnail),
+                        AccentOverride: colorOverride,
+                        Preset: preset);
                     // Arcane-End
                     switch (doAnnounce.AnnounceType)
                     {
                         case AdminAnnounceType.Server:
-                            _chatManager.DispatchServerAnnouncement(doAnnounce.Announcement, colorOverride: colorOverride, sender: Player); // Arcane-Edit: optional admin-selected color
+                            _chatManager.DispatchServerAnnouncement(announcement, text, colorOverride, Player); // Arcane-Edit: optional admin-selected color
                             break;
                         // TODO: Per-station announcement support
                         case AdminAnnounceType.Station:
-                            _chatSystem.DispatchGlobalAnnouncement(AnnouncementKind.Custom, doAnnounce.Announcement, doAnnounce.Announcer, colorOverride: colorOverride ?? Color.Gold); // Arcane-Edit: identify custom announcements and allow an optional color
+                            _chatSystem.DispatchGlobalAnnouncement(announcement, text, colorOverride: colorOverride); // Arcane-Edit: use preset aesthetics or the chosen color
                             break;
                     }
 

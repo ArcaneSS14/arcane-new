@@ -85,8 +85,8 @@ public sealed partial class CustomOutputPanel
             return;
 
         var box = UIBox2.FromDimensions(contentBox.Left, contentBox.Top + offset, width, Math.Max(0, entry.Height - CardGap));
-        handle.DrawRect(box, Color.InterpolateBetween(Color.FromHex("#171D29"), accent, 0.13f));
-        handle.DrawRect(box, Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.53f), filled: false);
+        handle.DrawRect(box, AnnouncementCardStyle.Background(accent));
+        handle.DrawRect(box, AnnouncementCardStyle.Border(accent), filled: false);
 
         if (entry.CardRightBadge is { } badge && entry.CardBadgeWidth > 0)
         {
@@ -94,7 +94,7 @@ public sealed partial class CustomOutputPanel
             var textRight = contentBox.Right - CardInsetX;
             var baseline = new Vector2(Math.Max(textLeft, textRight - entry.CardBadgeWidth),
                 box.Top + CardInsetY + font.GetAscent(BadgeScale));
-            var color = Color.InterpolateBetween(accent, Color.White, 0.42f);
+            var color = AnnouncementCardStyle.Badge(accent);
             foreach (var rune in badge.EnumerateRunes())
             {
                 if (!font.TryGetCharMetrics(rune, BadgeScale, out var metrics) || baseline.X + metrics.Advance > textRight)

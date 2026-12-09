@@ -25,7 +25,12 @@ namespace Content.Client.Administration.UI
                 Announcer =  _window.Announcer.Text,
                 AnnounceType =  (AdminAnnounceType) (_window.AnnounceMethod.SelectedMetadata ?? AdminAnnounceType.Station),
                 CloseAfter = !_window.KeepWindowOpen.Pressed,
-                ColorOverride = _window.AnnouncementColor, // Arcane
+                // Arcane-Start
+                ColorOverride = _window.AnnouncementColor,
+                Preset = _window.AnnouncementPreset,
+                Badge = _window.AnnouncementBadgeText,
+                Thumbnail = _window.AnnouncementThumbnail,
+                // Arcane-End
             });
 
         }
