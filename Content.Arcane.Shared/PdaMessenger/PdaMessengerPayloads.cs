@@ -1,0 +1,141 @@
+using Content.Shared.DeviceNetwork;
+
+namespace Content.Arcane.Shared.PdaMessenger;
+
+/// <summary>
+/// Sent by a PDA cartridge to register its inserted card with the station's messenger server.
+/// </summary>
+public partial record struct PdaMessengerRegisterPayload : INetworkPayload
+{
+    /// <summary>
+    /// Identity currently carried on the PDA's ID card.
+    /// </summary>
+    [DataField]
+    public PdaMessengerContact User;
+
+    /// <summary>
+    /// Directory version already cached by the PDA, or -1 if uncached.
+    /// </summary>
+    [DataField]
+    public int KnownDirectoryVersion;
+}
+
+/// <summary>
+/// Sent by a PDA cartridge when its ID card is ejected or the device leaves play so the server drops its registration immediately.
+/// </summary>
+public partial record struct PdaMessengerUnregisterPayload : INetworkPayload
+{
+    /// <summary>
+    /// Messenger ID that is no longer mounted at the sending PDA address.
+    /// </summary>
+    [DataField]
+    public string UserId;
+}
+
+/// <summary>
+/// Server reply to <see cref="PdaMessengerRegisterPayload"/> carrying the latest directory version and changed contact list.
+/// </summary>
+public partial record struct PdaMessengerContactsPayload : INetworkPayload
+{
+    /// <summary>
+    /// Monotonic version of the server's active contact directory.
+    /// </summary>
+    [DataField]
+    public int DirectoryVersion;
+
+    /// <summary>
+    /// Sorted list of registered crew, or <see langword="null"/> when the PDA already holds <see cref="DirectoryVersion"/>.
+    /// </summary>
+    [DataField]
+    public List<PdaMessengerContact>? Contacts;
+}
+
+/// <summary>
+/// Sent by a PDA cartridge to transmit a direct message to another registered crew member.
+/// </summary>
+public partial record struct PdaMessengerSendPayload : INetworkPayload
+{
+    /// <summary>
+    /// Registered user ID of the sender.
+    /// </summary>
+    [DataField]
+    public string SenderId;
+
+    /// <summary>
+    /// Registered user ID of the recipient.
+    /// </summary>
+    [DataField]
+    public string RecipientId;
+
+    /// <summary>
+    /// Unformatted message text.
+    /// </summary>
+    [DataField]
+    public string Text;
+}
+
+/// <summary>
+/// Delivered by the server to both recipient and sender PDAs once a message is accepted and stored.
+/// </summary>
+public partial record struct PdaMessengerDeliverPayload : INetworkPayload
+{
+    /// <summary>
+    /// Target user ID whose PDA copy should store this message.
+    /// </summary>
+    [DataField]
+    public string RecipientId;
+
+    /// <summary>
+    /// Canonical conversation identifier.
+    /// </summary>
+    [DataField]
+    public string ConversationId;
+
+    /// <summary>
+    /// Latest participant contact metadata for the thread.
+    /// </summary>
+    [DataField]
+    public List<PdaMessengerContact> Participants;
+
+    /// <summary>
+    /// Delivered message payload.
+    /// </summary>
+    [DataField]
+    public PdaMessengerMessage Message;
+}
+
+/// <summary>
+/// Sent by a PDA cartridge to request missing message deltas for the inserted card.
+/// </summary>
+public partial record struct PdaMessengerHistoryRequestPayload : INetworkPayload
+{
+    /// <summary>
+    /// Messenger user ID whose missed messages are requested.
+    /// </summary>
+    [DataField]
+    public string UserId;
+
+    /// <summary>
+    /// Highest message ID already stored locally per conversation ID.
+    /// </summary>
+    [DataField]
+    public Dictionary<string, int> KnownLatestIds;
+}
+
+/// <summary>
+/// Server reply to <see cref="PdaMessengerHistoryRequestPayload"/> containing only new messages per conversation.
+/// </summary>
+public partial record struct PdaMessengerHistoryPayload : INetworkPayload
+{
+    /// <summary>
+    /// Messenger user ID that the history slice belongs to.
+    /// </summary>
+    [DataField]
+    public string UserId;
+
+    /// <summary>
+    /// Conversations containing messages newer than those already known by the PDA.
+    /// </summary>
+    [DataField]
+    public List<PdaMessengerConversation> Conversations;
+}

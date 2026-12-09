@@ -146,3 +146,10 @@
   id: Mothership
   name: device-frequency-prototype-name-mothership
   frequency: 2005
+
+# Arcane-Start
+- type: deviceFrequency
+  id: PdaMessengerServer
+  name: device-frequency-prototype-name-pda-messenger-server
+  frequency: 2203
+# Arcane-End
