@@ -44,14 +44,19 @@ namespace Content.Server.Administration.UI
                         break;
                     }
 
+                    // Arcane-Start: Only accept normalized opaque RGB from the EUI.
+                    Color? colorOverride = doAnnounce.ColorOverride is { R: >= 0f and <= 1f, G: >= 0f and <= 1f, B: >= 0f and <= 1f } color
+                        ? color.WithAlpha(1f)
+                        : null;
+                    // Arcane-End
                     switch (doAnnounce.AnnounceType)
                     {
                         case AdminAnnounceType.Server:
-                            _chatManager.DispatchServerAnnouncement(doAnnounce.Announcement, sender: Player);
+                            _chatManager.DispatchServerAnnouncement(doAnnounce.Announcement, colorOverride: colorOverride, sender: Player); // Arcane-Edit: optional admin-selected color
                             break;
                         // TODO: Per-station announcement support
                         case AdminAnnounceType.Station:
-                            _chatSystem.DispatchGlobalAnnouncement(AnnouncementKind.Custom, doAnnounce.Announcement, doAnnounce.Announcer, colorOverride: Color.Gold); // Arcane-Edit: identify custom announcements
+                            _chatSystem.DispatchGlobalAnnouncement(AnnouncementKind.Custom, doAnnounce.Announcement, doAnnounce.Announcer, colorOverride: colorOverride ?? Color.Gold); // Arcane-Edit: identify custom announcements and allow an optional color
                             break;
                     }
 

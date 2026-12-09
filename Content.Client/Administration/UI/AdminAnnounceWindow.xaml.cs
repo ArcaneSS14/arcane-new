@@ -13,6 +13,8 @@ namespace Content.Client.Administration.UI
     {
         [Dependency] private ILocalizationManager _localization = default!;
 
+        public Color? AnnouncementColor => UseCustomAnnouncementColor.Pressed ? AnnouncementColorPicker.Color : null; // Arcane
+
         public AdminAnnounceWindow()
         {
             RobustXamlLoader.Load(this);
@@ -25,6 +27,10 @@ namespace Content.Client.Administration.UI
             AnnounceMethod.SetItemMetadata(1, AdminAnnounceType.Server);
             AnnounceMethod.OnItemSelected += AnnounceMethodOnOnItemSelected;
             Announcement.OnKeyBindUp += AnnouncementOnOnTextChanged;
+            // Arcane-Start
+            AnnouncementColorPicker.Color = Color.Gold;
+            UseCustomAnnouncementColor.OnToggled += args => AnnouncementColorPicker.Visible = args.Pressed;
+            // Arcane-End
         }
 
         private void AnnouncementOnOnTextChanged(GUIBoundKeyEventArgs args)
