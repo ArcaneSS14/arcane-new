@@ -34,6 +34,15 @@ namespace Content.Server.Chat.Managers
 
         void ChatMessageToAll(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null);
 
+        // Arcane-Start
+        void ChatMessageToAll(ChatAnnouncement? announcement, ChatChannel channel, string message, string wrappedMessage,
+            EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null,
+            float audioVolume = 0, NetUserId? author = null);
+        void ChatMessageToManyFiltered(ChatAnnouncement? announcement, Filter filter, ChatChannel channel, string message,
+            string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride,
+            string? audioPath = null, float audioVolume = 0);
+        // Arcane-End
+
         bool MessageCharacterLimit(ICommonSession player, string message);
 
         void DeleteMessagesBy(NetUserId uid);

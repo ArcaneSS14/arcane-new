@@ -115,11 +115,16 @@ public sealed partial class CustomOutputPanel : Control
 
     public void AddMessage(FormattedMessage message, Type[]? tagsAllowed)
     {
+        // Arcane-Edit-Start: share entry insertion and measurement with decorated output
         var entry = new CustomRichTextEntry(message, this, _tagManager, _entManager, tagsAllowed);
+        AppendEntry(entry);
+    }
 
-        entry.Update(_tagManager, _getFont(), _getContentBox().Width, UIScale);
-
+    private void AppendEntry(CustomRichTextEntry entry)
+    {
+        MeasureOutputEntry(ref entry, _getFont(), _getContentBox().Width);
         _entries.Add(entry);
+        // Arcane-Edit-End
         var font = _getFont();
         _totalContentHeight += entry.Height;
         if (_firstLine)
@@ -196,7 +201,16 @@ public sealed partial class CustomOutputPanel : Control
                 var to = entryIndex == end.Entry ? end.Offset : int.MaxValue;
                 selection = from..to;
             }
-            entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale,
+            var textBox = contentBox;
+            var textOffset = entryOffset;
+            if (entry.CardAccent is { } accent)
+            {
+                DrawCardBackdrop(handle, contentBox, entryOffset, entry.Height, accent);
+                textBox = CardTextBox(contentBox);
+                textOffset += CardInsetY;
+            }
+
+            entry.Draw(_tagManager, handle, font, textBox, textOffset, _scrollBar.PixelSize, context, UIScale,
                 selection: selection);
             // Arcane-Edit-End
 
@@ -251,7 +265,7 @@ public sealed partial class CustomOutputPanel : Control
         var sizeX = _getContentBox().Width;
         foreach (ref var entry in _entries)
         {
-            entry.Update(_tagManager, font, sizeX, UIScale);
+            MeasureOutputEntry(ref entry, font, sizeX); // Arcane-Edit: include decorated-entry padding
             _totalContentHeight += entry.Height + font.GetLineSeparation(UIScale);
         }
 

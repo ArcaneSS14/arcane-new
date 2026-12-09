@@ -197,6 +197,7 @@ public sealed partial class AlertLevelSystem : EntitySystem
         if (announce)
         {
             _chat.DispatchStationAnnouncement(
+                AnnouncementKind.Priority, // Arcane
                 station,
                 announcementFull,
                 playDefaultSound: playDefault,

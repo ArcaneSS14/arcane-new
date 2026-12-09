@@ -39,6 +39,7 @@ public struct CustomRichTextEntry
     private int _firstLineExtraHeight; // Arcane
 
     public readonly FormattedMessage Message;
+    internal Color? CardAccent { get; set; } // Arcane
 
     /// <summary>
     ///     The vertical size of this entry, in pixels.

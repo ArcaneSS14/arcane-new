@@ -5,6 +5,8 @@ using Content.Server.EUI;
 using Content.Shared.Administration;
 using Content.Shared.Eui;
 
+using Content.Shared.Chat; // Arcane
+
 namespace Content.Server.Administration.UI
 {
     public sealed partial class AdminAnnounceEui : BaseEui
@@ -49,7 +51,7 @@ namespace Content.Server.Administration.UI
                             break;
                         // TODO: Per-station announcement support
                         case AdminAnnounceType.Station:
-                            _chatSystem.DispatchGlobalAnnouncement(doAnnounce.Announcement, doAnnounce.Announcer, colorOverride: Color.Gold);
+                            _chatSystem.DispatchGlobalAnnouncement(AnnouncementKind.Custom, doAnnounce.Announcement, doAnnounce.Announcer, colorOverride: Color.Gold); // Arcane-Edit: identify custom announcements
                             break;
                     }
 

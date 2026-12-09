@@ -246,15 +246,25 @@ namespace Content.Server.Communications
             if (comp.AnnounceSentBy)
                 msg += "\n" + Loc.GetString("comms-console-announcement-sent-by") + " " + author;
 
+            // Arcane-Start: categorize by the prototype identity, not translated wording.
+            var kind = comp.Title.Id switch
+            {
+                "comms-console-announcement-title-centcom" => AnnouncementKind.CentralCommand,
+                "comms-console-announcement-title-nukie" => AnnouncementKind.Syndicate,
+                "comms-console-announcement-title-station-ai" => AnnouncementKind.Silicon,
+                "comms-console-announcement-title-station" => AnnouncementKind.Station,
+                _ => AnnouncementKind.Custom,
+            };
+            // Arcane-End
             if (comp.Global)
             {
-                _chatSystem.DispatchGlobalAnnouncement(msg, title, announcementSound: comp.Sound, colorOverride: comp.Color);
+                _chatSystem.DispatchGlobalAnnouncement(kind, msg, title, announcementSound: comp.Sound, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: pass console presentation
 
                 _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(message.Actor):player} has sent the following global announcement: {msg}");
                 return;
             }
 
-            _chatSystem.DispatchStationAnnouncement(uid, msg, title, colorOverride: comp.Color);
+            _chatSystem.DispatchStationAnnouncement(kind, uid, msg, title, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: pass console presentation
 
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(message.Actor):player} has sent the following station announcement: {msg}");
 

@@ -66,6 +66,7 @@ public partial class ChatBox : UIWidget
         _controller.MessageAdded += OnMessageAdded;
         _controller.HighlightsUpdated += OnHighlightsUpdated;
         _controller.RegisterChat(this);
+        _announcementLocale.CultureChanged += OnAnnouncementCultureChanged; // Arcane
 
         // WD EDIT START
         _coalescence = _cfg.GetCVar(GoobCVars.CoalesceIdenticalMessages); // i am uncomfortable calling repopulate on chatbox in its ctor, even though it worked in testing i'll still err on the side of caution
@@ -101,7 +102,7 @@ public partial class ChatBox : UIWidget
         (string, Color) tup = (msg.WrappedMessage, color);
 
         // Arcane-Start
-        if (newMessage && !(_coalescence && msg.CanCoalesce && _lastLine == tup))
+        if (newMessage && (msg.Announcement != null || !(_coalescence && msg.CanCoalesce && _lastLine == tup)))
         {
             if (_messageMotion == null)
             {
@@ -110,6 +111,14 @@ public partial class ChatBox : UIWidget
             }
             _messageMotion.Play(UiMotionSettings.Chat, UiMotionSettings.Chat,
                 UiMotionSettings.Read(_cfg, UiMotionSettings.ChatMs, 0, 1000), pulse: false);
+        }
+        // Arcane-End
+
+        // Arcane-Start
+        if (msg.Announcement is { } announcement)
+        {
+            AddAnnouncementCard(msg, announcement);
+            return;
         }
         // Arcane-End
 
@@ -293,6 +302,7 @@ public partial class ChatBox : UIWidget
 
         if (!disposing) return;
         _controller.UnregisterChat(this);
+        _announcementLocale.CultureChanged -= OnAnnouncementCultureChanged; // Arcane
         ChatInput.Input.OnTextEntered -= OnTextEntered;
         ChatInput.Input.OnKeyBindDown -= OnInputKeyBindDown;
         ChatInput.Input.OnTextChanged -= OnTextChanged;

@@ -1,0 +1,8 @@
+arcane-chat-announcement-station = Comms
+arcane-chat-announcement-centcom = CentCom
+arcane-chat-announcement-event = Event
+arcane-chat-announcement-priority = Priority
+arcane-chat-announcement-syndicate = Syndicate
+arcane-chat-announcement-silicon = Silicon
+arcane-chat-announcement-custom = Announcement
+arcane-chat-announcement-server = Server

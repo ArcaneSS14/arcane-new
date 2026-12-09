@@ -2,6 +2,7 @@
 using Content.Server.Chat.Systems;
 using Content.Server.EUI;
 using Content.Shared.Eui;
+using Content.Shared.Chat;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Mind;
 using Content.Shared.Silicons.StationAi;
@@ -71,7 +72,7 @@ public sealed partial class StationAiSystem
             return;
         }
 
-        _chat.DispatchStationAnnouncement(core, Loc.GetString("station-ai-retire-announcement", ("ai", Name(ai))),
+        _chat.DispatchStationAnnouncement(AnnouncementKind.Silicon, core, Loc.GetString("station-ai-retire-announcement", ("ai", Name(ai))),
             playDefaultSound: false);
         QueueDel(ai);
     }

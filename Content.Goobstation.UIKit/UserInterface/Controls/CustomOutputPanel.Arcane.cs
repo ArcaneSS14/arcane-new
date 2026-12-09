@@ -168,8 +168,10 @@ public sealed partial class CustomOutputPanel
             if (top > box.Bottom || top - position.Y > bestVerticalDistance)
                 break;
 
+            var textBox = entry.CardAccent == null ? box : CardTextBox(box);
+            var textOffset = entryOffset + (entry.CardAccent == null ? 0 : CardInsetY);
             if (entryOffset + entry.Height >= 0 &&
-                entry.FindTextOffset(_tagManager, font, box, entryOffset, _scrollBar.PixelSize.X, UIScale, position,
+                entry.FindTextOffset(_tagManager, font, textBox, textOffset, _scrollBar.PixelSize.X, UIScale, position,
                     ref bestVerticalDistance, ref bestHorizontalDistance) is { } offset)
             {
                 best = new TextPosition(index, offset);
