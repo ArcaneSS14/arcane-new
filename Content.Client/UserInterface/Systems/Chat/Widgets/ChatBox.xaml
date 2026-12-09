@@ -9,8 +9,18 @@
     MinSize="465 225">
     <PanelContainer Name="ChatWindowPanel" Access="Public" HorizontalExpand="True" VerticalExpand="True">
         <BoxContainer Orientation="Vertical" SeparationOverride="4" HorizontalExpand="True" VerticalExpand="True">
-            <!-- Goobstation Change - Output Panel -->
-            <goobcontrols:CustomOutputPanel Name="Contents" HorizontalExpand="True" VerticalExpand="True" Margin="8 8 8 4" />
+            <!-- Arcane-Edit-Start: Overlay the copy confirmation without shifting chat or the input. -->
+            <Control HorizontalExpand="True" VerticalExpand="True" MouseFilter="Ignore">
+                <!-- Goobstation Change - Output Panel -->
+                <goobcontrols:CustomOutputPanel Name="Contents" HorizontalExpand="True" VerticalExpand="True" Margin="8 8 8 4" />
+                <widgets:ChatCopySnackbar Name="CopySnackbar"
+                                          Visible="False"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Bottom"
+                                          Margin="12"
+                                          MouseFilter="Ignore" />
+            </Control>
+            <!-- Arcane-Edit-End -->
             <controls:ChatInputBox HorizontalExpand="True" Name="ChatInput" Access="Public" Margin="2"/>
         </BoxContainer>
     </PanelContainer>
