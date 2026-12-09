@@ -11,6 +11,7 @@ jukebox-deck-next = Далее
 jukebox-deck-repeat-on = Повтор трека включён
 jukebox-deck-repeat-off = Повтор трека выключен
 jukebox-deck-percent = { $value }%
+jukebox-deck-volume-readout = Громкость: { $value }
 jukebox-deck-playlist = Плейлист
 jukebox-deck-queue = Очередь
 jukebox-deck-library = Каталог

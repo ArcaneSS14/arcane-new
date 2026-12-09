@@ -11,6 +11,7 @@ jukebox-deck-next = Next
 jukebox-deck-repeat-on = Repeat track: on
 jukebox-deck-repeat-off = Repeat track: off
 jukebox-deck-percent = { $value }%
+jukebox-deck-volume-readout = Volume: { $value }
 jukebox-deck-playlist = Playlist
 jukebox-deck-queue = Queue
 jukebox-deck-library = Library
