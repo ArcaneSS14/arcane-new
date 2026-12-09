@@ -3,7 +3,7 @@
          MouseFilter="Stop">
     <PanelContainer MouseFilter="Ignore">
         <PanelContainer.PanelOverride>
-            <gfx:StyleBoxFlat BackgroundColor="#080D19" />
+            <gfx:StyleBoxFlat BackgroundColor="#000000" />
         </PanelContainer.PanelOverride>
     </PanelContainer>
     <BoxContainer Name="Card" Orientation="Vertical" SeparationOverride="6"

@@ -1,11 +1,9 @@
 using Content.Arcane.Shared.RoundIntro;
 using Content.Client.Gameplay;
 using Content.Client.Lobby;
-using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
 using Robust.Client.Player;
 using Robust.Client.State;
-using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 
 namespace Content.Arcane.Client.RoundIntro;
@@ -15,7 +13,6 @@ namespace Content.Arcane.Client.RoundIntro;
 /// </summary>
 public sealed partial class RoundIntroSystem : EntitySystem
 {
-    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IStateManager _state = default!;
@@ -23,19 +20,16 @@ public sealed partial class RoundIntroSystem : EntitySystem
     [Dependency] private SpriteSystem _sprites = default!;
 
     private const float PortraitTimeout = 2f;
-    private const float IntroTime = 0.26f;
-    private const float OutroTime = 0.58f;
     private const float HoldTime = 3f;
 
     private RoundIntroCard? _card;
     private RoundIntroEvent? _pending;
     private EntityUid? _preview;
     private EntityUid? _subject;
-    private float _elapsed;
     private float _loadingElapsed;
     private float _hold;
     private bool _skip;
-    private bool _reducedMotion;
+    private bool _closing;
 
     public override void Initialize()
     {
@@ -68,10 +62,8 @@ public sealed partial class RoundIntroSystem : EntitySystem
 
         Clear();
         _pending = ev;
-        _reducedMotion = _cfg.GetCVar(CCVars.ReducedMotion);
         _card = new RoundIntroCard();
         _card.SkipRequested += OnSkipRequested;
-        _card.SetOpacity(1f, 0f);
         _ui.RootControl.AddChild(_card);
     }
 
@@ -130,21 +122,26 @@ public sealed partial class RoundIntroSystem : EntitySystem
             return;
         }
 
-        _elapsed += frameTime;
-        var fadeIn = _reducedMotion ? 0f : IntroTime;
-        var fadeOut = _reducedMotion ? 0f : OutroTime;
-        if (_elapsed >= fadeIn + _hold + fadeOut)
+        if (_closing)
         {
-            Clear();
+            if (_card.AdvanceExit(frameTime))
+                Clear();
+
             return;
         }
 
-        var opacity = fadeIn > 0 ? Ease(Math.Clamp(_elapsed / fadeIn, 0f, 1f)) : 1f;
-        var background = fadeOut > 0 ? 1f - Ease(Math.Clamp((_elapsed - fadeIn - _hold) / fadeOut, 0f, 1f)) : 1f;
-        _card.SetOpacity(background, opacity);
-    }
+        // Reading time starts only once every element is fully visible.
+        if (!_card.AdvanceEntrance(frameTime))
+            return;
 
-    private static float Ease(float t) => t * t * (3f - 2f * t);
+        _hold -= frameTime;
+        if (_hold > 0)
+            return;
+
+        _closing = true;
+        if (_card.BeginExit())
+            Clear();
+    }
 
     private void Clear()
     {
@@ -161,8 +158,8 @@ public sealed partial class RoundIntroSystem : EntitySystem
         _preview = null;
         _pending = null;
         _subject = null;
-        _elapsed = 0f;
         _loadingElapsed = 0f;
         _skip = false;
+        _closing = false;
     }
 }

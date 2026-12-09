@@ -1,6 +1,9 @@
 using Content.Arcane.Shared.RoundIntro;
+using Content.Client.UserInterface.Motion;
+using Content.Shared.CCVar;
 using Content.Shared.Roles;
 using Robust.Client.ResourceManagement;
+using Robust.Shared.Configuration;
 
 namespace Content.Arcane.Client.RoundIntro;
 
@@ -11,6 +14,18 @@ namespace Content.Arcane.Client.RoundIntro;
 public sealed partial class RoundIntroCard : Control
 {
     [Dependency] private IResourceCache _resources = default!;
+    [Dependency] private IConfigurationManager _configuration = default!;
+
+    private const int EntranceStages = 6;
+    private static readonly UiMotionProfile ExitProfile = UiMotionProfile.Standard with
+    {
+        ExitDuration = TimeSpan.FromSeconds(UiMotionEasing.SlowEffectsSeconds),
+        Sequence = false,
+    };
+
+    private readonly UiMotionTransition _entrance;
+    private readonly UiMotionTransition _exit;
+    private float _offset;
 
     public event Action? SkipRequested;
 
@@ -18,6 +33,8 @@ public sealed partial class RoundIntroCard : Control
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
+        _entrance = new UiMotionTransition(_configuration);
+        _exit = new UiMotionTransition(_configuration);
         CharacterName.FontOverride = new VectorFont(_resources.GetResource<FontResource>(
             "/Fonts/NotoSans/NotoSans-Bold.ttf"), 32);
         RoleName.FontOverride = new VectorFont(_resources.GetResource<FontResource>(
@@ -76,14 +93,88 @@ public sealed partial class RoundIntroCard : Control
 
         Card.Visible = true;
         UpdateLayoutDensity();
+
+        var milliseconds = UiMotionSettings.Read(_configuration, UiMotionSettings.WindowEnterMs, 0, 1000);
+        var travel = UiMotionSettings.Read(_configuration, UiMotionSettings.WindowTravel, 0, 24);
+        var profile = UiMotionProfile.Expressive with
+        {
+            EnterDuration = TimeSpan.FromMilliseconds(milliseconds),
+            EnterEffectDuration = milliseconds > 0 ? UiMotionSettings.SpatialEffectDuration(milliseconds) : TimeSpan.Zero,
+            Travel = travel,
+            SequenceSeconds = 0.15f,
+        };
+        _entrance.Start(profile, true, 0f, travel);
+        if (!MotionEnabled())
+            _entrance.Finish();
+        ApplyEntrance();
     }
 
-    public void SetOpacity(float background, float content)
+    /// <summary>Advances the shared M3 stagger while leaving the black backdrop and Skip button stationary.</summary>
+    public bool AdvanceEntrance(float frameTime)
     {
-        Modulate = Color.White.WithAlpha(background);
-        Card.Modulate = Color.White.WithAlpha(content);
+        if (_entrance.Finished)
+            return true;
+        if (!MotionEnabled())
+            _entrance.Finish();
+        else
+            _entrance.Advance(frameTime);
+
+        ApplyEntrance();
+        return _entrance.Finished;
+    }
+
+    private void ApplyEntrance()
+    {
+        var reduced = _configuration.GetCVar(UiMotionSettings.Reduce);
+        float Opacity(int stage) => reduced ? _entrance.Opacity : _entrance.GetStaggeredOpacity(stage, EntranceStages);
+
+        Portrait.Modulate = Color.White.WithAlpha(Opacity(0));
+        Heading.Modulate = Color.White.WithAlpha(Opacity(1));
+        CharacterName.Modulate = Color.White.WithAlpha(Opacity(2));
+        RoleRow.Modulate = Color.White.WithAlpha(Opacity(3));
+        AntagonistName.Modulate = RoleRow.Modulate;
+        StationName.Modulate = Color.White.WithAlpha(Opacity(4));
+        Shift.Modulate = Color.White.WithAlpha(Opacity(5));
+
+        if (_offset != _entrance.Offset)
+        {
+            _offset = _entrance.Offset;
+            InvalidateArrange();
+        }
+    }
+
+    /// <summary>Fades the complete overlay back to gameplay after reading time, if closing motion is enabled.</summary>
+    public bool BeginExit()
+    {
+        _exit.Start(ExitProfile, false, 1f, 0f);
+        return AdvanceExit(0f);
+    }
+
+    public bool AdvanceExit(float frameTime)
+    {
+        if (!MotionEnabled() || !_configuration.GetCVar(UiMotionSettings.AnimateClosing))
+            _exit.Finish();
+        else
+            _exit.Advance(frameTime);
+
+        Modulate = Color.White.WithAlpha(_exit.Opacity);
         // SpriteView draws through the world handle instead of inheriting the containing box's modulation.
-        Portrait.Modulate = Color.White.WithAlpha(background * content);
+        Portrait.Modulate = Modulate;
+        return _exit.Finished;
+    }
+
+    private bool MotionEnabled() => UiMotionSettings.IsEnabled(_configuration, UiMotionSettings.Windows)
+        && !_configuration.GetCVar(CCVars.ReducedMotion);
+
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        foreach (var child in Children)
+        {
+            var origin = child == Card ? new Vector2(0, _offset) : Vector2.Zero;
+            child.Arrange(UIBox2.FromDimensions(origin, finalSize));
+        }
+
+        return finalSize;
     }
 
     protected override void Resized()
