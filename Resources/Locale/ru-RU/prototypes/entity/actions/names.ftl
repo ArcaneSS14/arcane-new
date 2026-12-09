@@ -146,4 +146,6 @@ ent-ActionRevertPolymorphConfirm = Вернуться
 ent-ActionToggleWaggingVulpkanin = Махать хвостом
     .desc = Начать/перестать махать хвостом.
 ent-ActionRetractableItemArmblade = Клинок на руке
+    .desc = Превратите собственную плоть в клинок. Его можно выпустить или убрать даже без сознания.
 ent-ActionShootWater = Брызнуть водой!
+    .desc = Окатывает противников струёй воды.

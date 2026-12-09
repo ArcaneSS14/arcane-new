@@ -64,3 +64,4 @@ ent-ClothingHeadsetFreelance = гарнитура фрилансера
 ent-ClothingHeadsetWizard = гарнитура мага
     .desc = Такими пользуются группы космических магов.
 ent-ClothingHeadsetNinja = зелёная гарнитура
+    .desc = Кто откажется от такой стильной чёрно-зелёной гарнитуры?

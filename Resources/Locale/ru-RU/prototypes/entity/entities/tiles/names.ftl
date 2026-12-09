@@ -34,3 +34,4 @@ ent-ShadowBasaltThree = тенекамень
 ent-ShadowBasaltTwo = тенекамень
     .desc = Светящиеся разломы в реальности. Это нормально, наверное.
 ent-FloorSwimmingPoolEntity = бассейн
+    .desc = Освежает и расслабляет!

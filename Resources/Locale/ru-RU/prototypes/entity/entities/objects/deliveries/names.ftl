@@ -3,3 +3,4 @@
 ent-PackageDelivery = посылка
 ent-LetterDelivery = письмо
 ent-MailSpamLetter = письмо со спамом
+    .desc = Даже в космосе от спама не спрятаться.

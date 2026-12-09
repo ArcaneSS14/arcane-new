@@ -71,4 +71,6 @@ ent-WindowDirectionalCorner = направленное окно
 ent-WindowReinforcedDirectionalCorner = направленное бронеокно
     .desc = Смотри не заляпай.
 ent-RegalWindow = королевское окно
+    .desc = Окно с витиеватой позолоченной филигранью. Дорогая вещь!
 ent-XenoResinWindow = окно из смолы ксеноморфов
+    .desc = Прозрачная, затвердевшая смола. На ощупь всё ещё слегка липкая.

@@ -40,6 +40,7 @@ ent-StatusEffectNightVision = ночное зрение
 ent-StatusEffectOwO = речь OwO
 ent-StatusEffectPainNumbness = сниженная чувствительность к боли
 ent-StatusEffectRadiationProtection = защита от радиации
+    .desc = Эффект, меняющий получаемый урон. Вы не должны это видеть.
 ent-StatusEffectRatvarianLanguage = ратварские обороты речи
 ent-StatusEffectScrambled = искажение
 ent-StatusEffectSlurred = невнятная речь

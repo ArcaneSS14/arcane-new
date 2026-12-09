@@ -21,6 +21,7 @@ ent-EDIFFElectronics = модуль опознавания ED-209
     .desc = Модуль опознавания «свой-чужой» для ED-209.
 ent-EDShell = корпус ED-209
 ent-EDWeaponControlsElectronics = модуль управления оружием и наведения ED-209
+    .desc = Плата управления прицеливанием ED-209.
 ent-BorgModuleAnyCablePlaceholder = маркёр кабеля
 ent-BorgModulePKAPlaceholder = маркёр протокинетического ускорителя
 ent-EDLegL = левая нога ED-209

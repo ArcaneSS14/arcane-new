@@ -6,6 +6,7 @@ ent-ClothingMaskGasChronoUnremoveable = футуристическая прот�
     .suffix = Неснимаемый
     .desc = { ent-ClothingMaskGasChrono.desc }
 ent-ClothingMaskClownUnremoveable = неснимаемая маска и парик бананового клоуна
+    .desc = { ent-ClothingMaskClown.desc }
 ent-ClothingMaskGasVoiceCraftable = маска-модулятор голоса
     .desc = Плохо собранный голосовой модулятор из противогаза и голосового триггера.
     .suffix = Маска голоса, создаваемая

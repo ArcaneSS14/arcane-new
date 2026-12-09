@@ -17,6 +17,7 @@ ent-BulletDisablerPractice = заряд тренировочного станн�
 ent-BulletDisablerSmgSpread = оглушающий лазерный залп
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 ent-EnergyCrossbowBolt = энергетический заряд
+    .desc = Будет больно.
 ent-BulletKinetic = кинетический снаряд
     .desc = Не так уж и больно, но вы всё равно не хотите, чтобы это попало по вам.
 ent-BulletCharge = заряженный снаряд

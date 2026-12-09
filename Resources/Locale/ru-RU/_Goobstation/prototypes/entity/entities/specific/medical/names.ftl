@@ -9,3 +9,4 @@ ent-MedkitCombatPurple = боевая аптечка
 ent-LiveInjector = инжектор
     .desc = Для ввода людям различных болезней.
 ent-DefibrillatorCompactEmpty = компактный автоматический дефибриллятор
+    .desc = { ent-DefibrillatorCompact.desc }

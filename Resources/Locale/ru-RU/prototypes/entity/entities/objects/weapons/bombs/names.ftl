@@ -25,6 +25,7 @@ ent-TrashBananaPeelExplosiveUnarmed = банан
 ent-EmptyDetonator = капсюль-детонатор
     .desc = Капсюль-детонатор. Требует триггер и провод.
 ent-WiredDetonator = капсюль-детонатор
+    .desc = Капсюль-детонатор.
 ent-CableDetStack = взрывной шнур
     .desc = Взрывной шнур для устранения всего, что стоит у вас на пути.
     .suffix = Полный

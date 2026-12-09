@@ -1,5 +1,7 @@
 ent-DiseaseFoxDie = FOXDIE
+    .desc = Особая инфекция, которая поражает только намеченную цель.
 ent-DiseaseGutWorms = кишечные черви
+    .desc = Пищевые паразиты заражают организм.
 ent-DiseaseVocalParasitesEthnicCleanser = голосовые паразиты
     .desc = Паразит, закрепившийся на голосовых связках носителя.
 ent-DiseaseVocalParasitesSolCommon = голосовые паразиты

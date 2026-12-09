@@ -18,6 +18,7 @@ ent-CosmicGlyphProjection = глиф Проекции
 ent-ProjectileCosmicNova = Астральная Нова
     .desc = Ох-ох.
 ent-ProjectileCosmicRazor = Астральный Болт
+    .desc = Ай.
 
 ent-CosmicPolymorphEntArachnid = Неизвестный
     .desc = Застрял в разрыве между реальностями.
@@ -42,3 +43,4 @@ ent-ColossusSurviveObjective = ВЫЖИВИТЕ
 ent-MindRoleCosmicColossus = Роль колосса
     .desc = Сущность роли разума.
 ent-ProjectileCosmic = Зловещий заряд
+    .desc = Ай.

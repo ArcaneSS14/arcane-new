@@ -83,5 +83,7 @@ ent-AnomalousParticleEpsilonStrong = эпсилон-частицы
 ent-AnomalousParticleZetaStrong = зета-частицы
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 ent-MeteorFlesh = метеорит из плоти
+    .desc = Метеор, покрытый сухожилиями.
 ent-MeteorKudzu = метеорит с кудзу
+    .desc = Метеор, заросший кудзу.
 ent-StickyHandPalm = липкая ладонь

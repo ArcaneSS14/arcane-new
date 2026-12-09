@@ -37,4 +37,6 @@ ent-WeaponForceGunAdmin = силовая пушка
 ent-WeaponLauncherHydraLethal = гидра
     .desc = БЛУП... ПШШШШШШ
 ent-WeaponGuidedMissileLauncherXenoborg = XB GML-78
+    .desc = Пусковая установка управляемых ракет ксеноборга.
 ent-WeaponRocketLauncherXenoborg = XB MRL-97-D
+    .desc = Инопланетная ракетница со специальными ракетами для разрушения преград.

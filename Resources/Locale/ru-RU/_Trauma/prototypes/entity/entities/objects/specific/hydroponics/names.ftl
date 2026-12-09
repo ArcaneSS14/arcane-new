@@ -14,3 +14,4 @@ ent-PlasticcapSeeds = пакет спор пластиковой шляпки
 ent-SteelWheatSeeds = пакет семян стальной пшеницы
 ent-SynthMeatSeeds = пакет семян синтетического мяса
 ent-LeavesCoca = листья коки
+    .desc = Листья коки. Пригодятся в химической лаборатории.

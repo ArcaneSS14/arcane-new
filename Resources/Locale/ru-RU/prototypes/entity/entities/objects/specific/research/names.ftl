@@ -40,3 +40,4 @@ ent-TechnologyDiskT1 = { ent-TechnologyDisk }
 ent-TechnologyDiskT2 = { ent-TechnologyDisk }
 ent-TechnologyDiskT3 = { ent-TechnologyDisk }
 ent-AnomalyScannerAdmin = админский сканер аномалий
+    .desc = Портативный прибор для сбора сведений об аномалиях. У этого, похоже, есть несколько дополнительных функций.

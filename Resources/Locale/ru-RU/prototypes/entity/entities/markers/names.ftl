@@ -35,3 +35,4 @@ ent-WarpPointBeacon = warp point (beacon)
 ent-GhostWarpPoint = точка телепортации призрака
 ent-IntegrationTestMarker = маркер интеграционного теста
 ent-RedDirectionPointer = красный указатель направления
+    .desc = Голографическая стрелка, указывающая путь.

@@ -185,3 +185,4 @@ ent-WeaponEnergyTurretCommandControlPanelElectronics = электроника п
 ent-WeaponEnergyTurretSecurityControlPanelElectronics = электроника панели управления турелями
     .desc = Плата панели управления сторожевой турелью.
 ent-StationAiCoreElectronics = электроника ядра станционного ИИ
+    .desc = Электронная плата для ядра станционного ИИ.

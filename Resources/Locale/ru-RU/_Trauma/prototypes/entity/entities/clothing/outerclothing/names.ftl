@@ -36,6 +36,7 @@ ent-ClothingOuterArmorReactiveUnfinished = каркас реактивной б�
 ent-ClothingOuterArmorMamluk = «Наследие мамлюка»
     .desc = Те, кто прежде был рабами, стали правителями по воле всемогущего Аллаха.
 ent-ClothingOuterArmorMonarchCoat = пальто монарха
+    .desc = Копия самого узнаваемого костюма звезды «Горлекс Энтертейнмент». Отражающие вставки защищают от энергетических выстрелов, но в остальном защита у него так себе.
 ent-ClothingOuterArmorRev = нагрудная бронепластина
     .desc = Поспешно сделанная броня для народа.
 ent-ClothingOuterArmorRevFlame = броня огнемётчика

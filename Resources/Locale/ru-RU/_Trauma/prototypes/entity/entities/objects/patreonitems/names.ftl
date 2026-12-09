@@ -7,6 +7,7 @@ ent-KoaCigs = Koa’s King Sized
 ent-PatreonBias = трофей иерофанта
     .desc = Отрубленная голова иерофанта.
 ent-PatreonBumblebirb = двингл
+    .desc = Он двинглит сам себя.
 ent-PatreonCatdere = плащ уборщика
     .desc = В 1997 году я убил троих.
 ent-PatreonDaniels = плащ времени

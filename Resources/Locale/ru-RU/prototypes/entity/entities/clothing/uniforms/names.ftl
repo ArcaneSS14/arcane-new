@@ -496,3 +496,4 @@ ent-UniformShortsRedWithTop = боксёрские шорты с топом
 ent-ClothingUniformJumpsuitJesterAlt = костюм шута
     .desc = Весёлый наряд, отлично подходящий для развлечения вашего господина.
 ent-ClothingUniformJumpsuitTramDriver = комбинезон водителя трамвая
+    .desc = Безупречно выглажен для тех, кто всегда готов к работе.

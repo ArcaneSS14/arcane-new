@@ -634,6 +634,7 @@ ent-ArrowImprovisedUranium = стрела из осколка уранового
 ent-ArrowImprovisedCarp = стрела из зуба карпа
     .desc = Предпочитаемая стрела утилизатора. Убивайте ваших врагов зубами их же родственников.
 ent-ArrowCard = картонная стрела
+    .desc = Осторожно, глаз выколешь!
 ent-EmergencyPlasmaTankFilled = { ent-EmergencyPlasmaTank }
     .desc = { ent-EmergencyPlasmaTank.desc }
     .suffix = Заполненный
