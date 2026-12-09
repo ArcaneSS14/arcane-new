@@ -44,9 +44,9 @@ public sealed partial class NanoTaskUiFragment : BoxContainer, IPdaThemeable, IP
         FilterMediumButton.OnPressed += _ => SetPriorityFilter(NanoTaskPriority.Medium);
         FilterLowButton.OnPressed += _ => SetPriorityFilter(NanoTaskPriority.Low);
 
-        ToDoTab.OnPressed += _ => SelectStage(NanoTaskStage.ToDo);
-        InProgressTab.OnPressed += _ => SelectStage(NanoTaskStage.InProgress);
-        DoneTab.OnPressed += _ => SelectStage(NanoTaskStage.Done);
+        PreviousStageButton.OnPressed += _ => StepStage(-1);
+        NextStageButton.OnPressed += _ => StepStage(1);
+        NewTaskButton.ToolTip = Loc.GetString("nano-task-ui-new-task");
 
         ApplyPdaTheme(_palette);
         RebuildColumns();
@@ -68,6 +68,8 @@ public sealed partial class NanoTaskUiFragment : BoxContainer, IPdaThemeable, IP
 
         _singleStage = singleStage;
         CompactFilterRow.Visible = singleStage;
+        NewTaskButton.Text = singleStage ? "+" : Loc.GetString("nano-task-ui-new-task");
+        NewTaskButton.MinWidth = singleStage ? 34f : 0f;
         PriorityFilters.Orphan();
         if (singleStage)
         {
@@ -88,24 +90,45 @@ public sealed partial class NanoTaskUiFragment : BoxContainer, IPdaThemeable, IP
         UpdateStagePresentation();
     }
 
-    private void SelectStage(NanoTaskStage stage)
+    private void StepStage(int direction)
     {
-        _selectedStage = stage;
+        var next = (int) _selectedStage + direction;
+        if (next < (int) NanoTaskStage.ToDo || next > (int) NanoTaskStage.Done)
+            return;
+
+        _selectedStage = (NanoTaskStage) next;
         UpdateStagePresentation();
     }
 
     private void UpdateStagePresentation()
     {
-        StageTabs.Visible = _singleStage;
+        StageNavigator.Visible = _singleStage;
         ToDoHeader.Visible = InProgressHeader.Visible = DoneHeader.Visible = !_singleStage;
         ToDoDivider.Visible = InProgressDivider.Visible = DoneDivider.Visible = !_singleStage;
         ToDoColumnPanel.Visible = !_singleStage || _selectedStage == NanoTaskStage.ToDo;
         InProgressColumnPanel.Visible = !_singleStage || _selectedStage == NanoTaskStage.InProgress;
         DoneColumnPanel.Visible = !_singleStage || _selectedStage == NanoTaskStage.Done;
 
-        StyleFilterButton(ToDoTab, _selectedStage == NanoTaskStage.ToDo);
-        StyleFilterButton(InProgressTab, _selectedStage == NanoTaskStage.InProgress);
-        StyleFilterButton(DoneTab, _selectedStage == NanoTaskStage.Done);
+        var (stage, count) = _selectedStage switch
+        {
+            NanoTaskStage.InProgress => (InProgressTitle.Text, InProgressCountLabel.Text),
+            NanoTaskStage.Done => (DoneTitle.Text, DoneCountLabel.Text),
+            _ => (ToDoTitle.Text, ToDoCountLabel.Text),
+        };
+
+        CurrentStageLabel.Text = $"{stage} · {count}";
+        PreviousStageButton.Disabled = _selectedStage == NanoTaskStage.ToDo;
+        NextStageButton.Disabled = _selectedStage == NanoTaskStage.Done;
+        PreviousStageButton.ToolTip = _selectedStage == NanoTaskStage.Done ? InProgressTitle.Text : ToDoTitle.Text;
+        NextStageButton.ToolTip = _selectedStage == NanoTaskStage.ToDo ? InProgressTitle.Text : DoneTitle.Text;
+        StyleStageArrow(PreviousStageButton);
+        StyleStageArrow(NextStageButton);
+    }
+
+    private void StyleStageArrow(Button button)
+    {
+        button.StyleBoxOverride = _filterInactiveBox;
+        button.Label.FontColorOverride = button.Disabled ? _palette.FgMuted : _palette.Fg;
     }
 
     /// <summary>
@@ -152,6 +175,8 @@ public sealed partial class NanoTaskUiFragment : BoxContainer, IPdaThemeable, IP
         _newTaskBox = PdaInteriorTheme.CreateButtonStyleBox(palette, horizontalMargin: 9f, verticalMargin: 3f);
 
         SummaryLabel.FontColorOverride = palette.FgMuted;
+        CurrentStageLabel.FontColorOverride = palette.Fg;
+        StageNavigator.PanelOverride = _columnTrayBox;
         ToDoTitle.FontColorOverride = palette.Fg;
         InProgressTitle.FontColorOverride = palette.Fg;
         DoneTitle.FontColorOverride = palette.Fg;
@@ -278,9 +303,7 @@ public sealed partial class NanoTaskUiFragment : BoxContainer, IPdaThemeable, IP
         ToDoEmptyLabel.Visible = todoCount == 0;
         InProgressEmptyLabel.Visible = inProgressCount == 0;
         DoneEmptyLabel.Visible = doneCount == 0;
-        ToDoTab.Text = $"{ToDoTitle.Text} ({todoCount})";
-        InProgressTab.Text = $"{InProgressTitle.Text} ({inProgressCount})";
-        DoneTab.Text = $"{DoneTitle.Text} ({doneCount})";
+        UpdateStagePresentation();
         SummaryLabel.Text = Loc.GetString("nano-task-kanban-summary", ("count", filtered.Count));
     }
 }
