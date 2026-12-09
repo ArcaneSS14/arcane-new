@@ -137,7 +137,7 @@ public sealed partial class RoundIntroSystem : EntitySystem
         if (!_card.AdvanceEntrance(frameTime))
             return;
 
-        _hold -= frameTime;
+        _hold -= Math.Min(frameTime, RoundIntroCard.MaxEntranceFrameTime);
         if (_hold > 0)
             return;
 

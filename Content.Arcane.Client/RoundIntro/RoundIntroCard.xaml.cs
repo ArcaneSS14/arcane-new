@@ -17,7 +17,7 @@ public sealed partial class RoundIntroCard : Control
     [Dependency] private IConfigurationManager _configuration = default!;
 
     private const int EntranceStages = 6;
-    private const float MaxEntranceFrameTime = 1f / 30;
+    internal const float MaxEntranceFrameTime = 1f / 30;
     private static readonly UiMotionProfile ExitProfile = UiMotionProfile.Standard with
     {
         ExitDuration = TimeSpan.FromSeconds(UiMotionEasing.SlowEffectsSeconds),
