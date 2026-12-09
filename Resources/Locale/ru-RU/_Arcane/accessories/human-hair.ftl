@@ -1,0 +1,25 @@
+marking-HumanHairCombedShaved = Зачёсанная (выбритые виски)
+marking-HumanHairCombedShaved-combed = Зачёсанная (выбритые виски)
+marking-HumanHairCombedBackADV = Зачёсанная назад (выбритые виски)
+marking-HumanHairCombedBackADV-combedback = Зачёсанная назад (выбритые виски)
+marking-HumanHairPunk = Панк
+marking-HumanHairPunk-punk = Панк
+marking-HumanHairTopKnot = Топ-кнот
+marking-HumanHairTopKnot-topknot = Топ-кнот
+marking-HumanHairPunkBig = Анархист
+marking-HumanHairPunkBig-punk_big = Анархист
+
+marking-HumanFacialHairDED = Борода волшебника
+marking-HumanFacialHairDED-ded = Борода волшебника
+marking-HumanFacialHairGusar = Гусарская борода
+marking-HumanFacialHairGusar-gusar = Гусарская борода
+marking-HumanFacialHairLogan = Борода Логана
+marking-HumanFacialHairLogan-logan = Борода Логана
+marking-HumanFacialHairTrocki = Львиная борода
+marking-HumanFacialHairTrocki-trocki = Львиная борода
+marking-HumanFacialHairDwarfBig = Дворфийские косы
+marking-HumanFacialHairDwarfBig-Dwarf = Дворфийские косы
+marking-HumanFacialHairBismark = Усы Бисмарка
+marking-HumanFacialHairBismark-bismark = Усы Бисмарка
+marking-HumanFacialHairBrutalBig = Густая борода
+marking-HumanFacialHairBrutalBig-big_Brutal = Густая борода

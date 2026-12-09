@@ -52,7 +52,7 @@
 
 - type: marking
   id: TattooChestFly
-  bodyPart: LArm
+  bodyPart: Chest
   groupWhitelist: [Human]
   coloring:
     default:
