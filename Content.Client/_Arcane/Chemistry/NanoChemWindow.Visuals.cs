@@ -52,7 +52,7 @@ public sealed partial class NanoChemWindow
             details.ToolTip = L("to-synthesis");
             details.HorizontalExpand = true;
             row.AddChild(details);
-            var remove = new Button { Text = "×", MinWidth = 28, ToolTip = Loc.GetString("nanochem-remove") };
+            var remove = new NanoChemIcons.IconButton("close", L("remove")) { MinWidth = 28 };
             remove.OnPressed += _ =>
             {
                 _orders.RemoveAll(target => target.Id == id);
@@ -66,7 +66,7 @@ public sealed partial class NanoChemWindow
             {
                 card.AddChild(Method(Loc.GetString("nanochem-batch-heat",
                     ("name", ReagentName(step.Output.Id)), ("temp", step.Recipe.MinTemperature)),
-                    texturePath: "/Textures/Interface/VerbIcons/burn.svg.192dpi.png", accent: Amber));
+                    glyph: "local_fire_department", accent: Amber));
             }
             OrderRows.AddChild(Backed(card, DarkCard));
         }
@@ -302,17 +302,15 @@ public sealed partial class NanoChemWindow
         StageScroll.SetScrollValue(default);
     }
 
-    private static BoxContainer Method(string text, Texture? texture = null, string? texturePath = null, Color? accent = null)
+    private static BoxContainer Method(string text, Texture? texture = null, string? glyph = null, Color? accent = null)
     {
-        var icon = new TextureRect
+        var icon = glyph != null ? NanoChemIcons.Glyph(glyph, 18, accent) : new TextureRect
         {
             Texture = texture,
             SetSize = new(18, 18),
             Stretch = TextureRect.StretchMode.KeepAspectCentered,
             MouseFilter = MouseFilterMode.Ignore,
         };
-        if (texturePath != null)
-            icon.TexturePath = texturePath;
         return new BoxContainer
         {
             SeparationOverride = 5,

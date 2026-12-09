@@ -17,8 +17,16 @@
             <BoxContainer Name="CatalogPage" VerticalExpand="True" SeparationOverride="8">
                 <BoxContainer Orientation="Vertical" MinWidth="233" SeparationOverride="5">
                     <BoxContainer SeparationOverride="3">
+                        <TextureRect TexturePath="/Textures/_Arcane/Interface/NanoChem/search.png" SetSize="18 18"
+                                     Stretch="KeepAspectCentered" VerticalAlignment="Center"
+                                     ModulateSelfOverride="#FFD08B" MouseFilter="Ignore"/>
                         <LineEdit Name="CatalogQuery" PlaceHolder="{Loc nanochem-search}" HorizontalExpand="True"/>
-                        <Button Name="ClearQuery" Text="×" ToolTip="{Loc nanochem-clear-search}" Visible="False"/>
+                        <ContainerButton Name="ClearQuery" StyleClasses="button" MinWidth="25"
+                                         ToolTip="{Loc nanochem-clear-search}" Visible="False">
+                            <TextureRect TexturePath="/Textures/_Arcane/Interface/NanoChem/close.png" SetSize="16 16"
+                                         Stretch="KeepAspectCentered" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         ModulateSelfOverride="#FFD08B" MouseFilter="Ignore"/>
+                        </ContainerButton>
                     </BoxContainer>
                     <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
                         <BoxContainer Name="Categories" Orientation="Vertical" SeparationOverride="3"/>

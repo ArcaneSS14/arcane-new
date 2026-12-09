@@ -17,9 +17,9 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
     public sealed record Node(string Id, string Label, Color Color, Texture BeakerGlass, IReadOnlyList<string> PrerequisiteIds, int Number = 0, bool Product = false);
 
     private readonly GraphCanvas _canvas;
-    private readonly Button _zoomIn = new() { Text = "+", MinWidth = 28 };
-    private readonly Button _zoomOut = new() { Text = "−", MinWidth = 28 };
-    private readonly Button _reset = new() { Text = "◎", MinWidth = 34 };
+    private readonly NanoChemIcons.IconButton _zoomIn = new("zoom_in") { MinWidth = 28 };
+    private readonly NanoChemIcons.IconButton _zoomOut = new("zoom_out") { MinWidth = 28 };
+    private readonly NanoChemIcons.IconButton _reset = new("fit_screen") { MinWidth = 28 };
 
     public event Action<string>? NodeSelected;
 
@@ -31,14 +31,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
 
     public string? ZoomInText { set => _zoomIn.ToolTip = value; }
     public string? ZoomOutText { set => _zoomOut.ToolTip = value; }
-    public string? ResetViewText
-    {
-        set
-        {
-            _reset.ToolTip = value;
-            _reset.Text = value;
-        }
-    }
+    public string? ResetViewText { set => _reset.ToolTip = value; }
 
     public string? DiagramTitle { set => _diagramTitle.Text = value; }
     private readonly Label _diagramTitle = new() { HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
@@ -342,7 +335,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
         private void UpdateFoldButton(Card card)
         {
             var folded = _folded.Contains(card.Node.Id);
-            card.Fold.Text = folded ? "+" : "−";
+            card.Fold.SetIcon(folded ? "expand_more" : "expand_less");
             card.Fold.ToolTip = folded ? UnfoldText : FoldText;
         }
 
@@ -477,7 +470,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
         {
             public readonly Node Node;
             public readonly NodeButton Button;
-            public readonly Button Fold = new();
+            public readonly NanoChemIcons.IconButton Fold = new("expand_less", size: 15);
             public readonly List<Card> Prerequisites = new();
             public readonly List<Card> Consumers = new();
             public int Remaining;

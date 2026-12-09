@@ -52,19 +52,15 @@ public sealed partial class NanoChemWindow
 
         foreach (var (key, icon) in new[]
         {
-            ("catalog", "/Textures/Interface/VerbIcons/open.svg.192dpi.png"),
-            ("calculator", "/Textures/Interface/VerbIcons/settings.svg.192dpi.png"),
-            ("synthesis", "/Textures/Interface/VerbIcons/bubbles.svg.192dpi.png"),
-            ("favorites", "/Textures/Interface/examine-star.png"),
+            ("catalog", "menu_book"),
+            ("calculator", "calculate"),
+            ("synthesis", "account_tree"),
+            ("favorites", "star"),
         })
         {
             var tab = (TerminalTab) _tabs.Count;
             var content = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2 };
-            content.AddChild(new TextureRect
-            {
-                TexturePath = icon, SetSize = new(18, 18), Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                HorizontalAlignment = HAlignment.Center, ModulateSelfOverride = Amber,
-            });
+            content.AddChild(NanoChemIcons.Glyph(icon, 22));
             content.AddChild(new Label { Text = L(key), Align = Label.AlignMode.Center });
             var card = Clickable(content, () => SwitchTab(tab));
             card.HorizontalExpand = true;
@@ -200,14 +196,17 @@ public sealed partial class NanoChemWindow
             if (matches.Length > CatalogPageSize)
             {
                 var bar = new BoxContainer { SeparationOverride = 4, HorizontalAlignment = HAlignment.Center };
-                AddPageArrow("‹", -CatalogPageSize, _catalogOffset == 0);
+                AddPageArrow("chevron_left", -CatalogPageSize, _catalogOffset == 0);
                 bar.AddChild(new Label { Text = Loc.GetString("nanochem-page", ("current", _catalogOffset / CatalogPageSize + 1),
                     ("total", (matches.Length + CatalogPageSize - 1) / CatalogPageSize)), VerticalAlignment = VAlignment.Center });
-                AddPageArrow("›", CatalogPageSize, _catalogOffset + CatalogPageSize >= matches.Length);
+                AddPageArrow("chevron_right", CatalogPageSize, _catalogOffset + CatalogPageSize >= matches.Length);
                 CatalogContent.AddChild(bar);
-                void AddPageArrow(string glyph, int delta, bool disabled)
+                void AddPageArrow(string icon, int delta, bool disabled)
                 {
-                    var button = new Button { Text = glyph, Disabled = disabled, ToolTip = L(delta < 0 ? "previous" : "next") };
+                    var button = new NanoChemIcons.IconButton(icon, L(delta < 0 ? "previous" : "next"))
+                    {
+                        Disabled = disabled, MinWidth = 28,
+                    };
                     button.OnPressed += _ => { _catalogOffset += delta; RenderCatalog(); };
                     bar.AddChild(button);
                 }
@@ -274,7 +273,7 @@ public sealed partial class NanoChemWindow
     {
         var id = entry.ID;
         var bar = new BoxContainer { SeparationOverride = 5 };
-        var back = new Button { Text = "‹ " + L("back") };
+        var back = new NanoChemIcons.IconButton("arrow_back", label: L("back"));
         back.OnPressed += _ =>
         {
             if (_catalogBack.TryPop(out var previous))
@@ -289,7 +288,7 @@ public sealed partial class NanoChemWindow
             }
         };
         bar.AddChild(back);
-        var favorite = Clickable(new Label { Text = _favorites.Contains(id) ? "★" : "☆", FontColorOverride = Amber }, () =>
+        var favorite = Clickable(NanoChemIcons.Glyph(_favorites.Contains(id) ? "star" : "star_border"), () =>
         {
             LoadFavorites();
             if (!_favorites.Remove(id) && _favorites.Count < FavoriteLimit)
@@ -483,10 +482,10 @@ public sealed partial class NanoChemWindow
     {
         if (float.IsFinite(min) && min > 0)
             panel.AddChild(Method(Loc.GetString("nanochem-min-temp", ("temp", min)),
-                texturePath: "/Textures/Interface/VerbIcons/burn.svg.192dpi.png", accent: Amber));
+                glyph: "local_fire_department", accent: Amber));
         if (float.IsFinite(max))
             panel.AddChild(Method(Loc.GetString("nanochem-max-temp", ("temp", max)),
-                texturePath: "/Textures/Interface/VerbIcons/snow.svg.192dpi.png", accent: Muted));
+                glyph: "ac_unit", accent: Muted));
     }
 
     private static PanelContainer Section(string text) => Backed(new Label
