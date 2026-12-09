@@ -1,8 +1,10 @@
+<!-- Arcane: xmlns:arcane exposes the copy confirmation control. -->
 <widgets:ChatBox
     xmlns="https://spacestation14.io"
     xmlns:widgets="clr-namespace:Content.Client.UserInterface.Systems.Chat.Widgets"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Systems.Chat.Controls"
     xmlns:goobcontrols="clr-namespace:Content.Goobstation.UIKit.UserInterface.Controls;assembly=Content.Goobstation.UIKit"
+    xmlns:arcane="clr-namespace:Content.Client._Arcane.UserInterface.Systems.Chat.Widgets"
     MouseFilter="Stop"
     HorizontalExpand="True"
     VerticalExpand="True"
@@ -13,7 +15,7 @@
             <Control HorizontalExpand="True" VerticalExpand="True" MouseFilter="Ignore">
                 <!-- Goobstation Change - Output Panel -->
                 <goobcontrols:CustomOutputPanel Name="Contents" HorizontalExpand="True" VerticalExpand="True" Margin="8 8 8 4" />
-                <arcane:ChatCopySnackbar xmlns:arcane="clr-namespace:Content.Client._Arcane.UserInterface.Systems.Chat.Widgets"
+                <arcane:ChatCopySnackbar
                                          Name="CopySnackbar"
                                          Visible="False"
                                          HorizontalAlignment="Center"
