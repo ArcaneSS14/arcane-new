@@ -14,8 +14,6 @@
   - "search.png"
   - "star.png"
   - "star_border.png"
-  - "zoom_in.png"
-  - "zoom_out.png"
   license: "Custom"
   copyright: "Google LLC. Material Icons, Apache License 2.0 (see LICENSE). Rasterized at 48 px and recolored white for in-game tinting."
   source: "https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src"

@@ -17,8 +17,8 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
     public sealed record Node(string Id, string Label, Color Color, Texture BeakerGlass, IReadOnlyList<string> PrerequisiteIds, int Number = 0, bool Product = false);
 
     private readonly GraphCanvas _canvas;
-    private readonly NanoChemIcons.IconButton _zoomIn = new("zoom_in") { MinWidth = 28 };
-    private readonly NanoChemIcons.IconButton _zoomOut = new("zoom_out") { MinWidth = 28 };
+    private readonly Button _zoomIn = new() { Text = "+", MinWidth = 28 };
+    private readonly Button _zoomOut = new() { Text = "−", MinWidth = 28 };
     private readonly NanoChemIcons.IconButton _reset = new("fit_screen") { MinWidth = 28 };
 
     public event Action<string>? NodeSelected;
