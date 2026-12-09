@@ -214,7 +214,7 @@ public sealed partial class ChemCalculatorWindow
             var number = i + 1;
             var links = prerequisites.Values.Distinct().ToArray();
             nodes.Add(new ChemSynthesisGraph.Node(nodeId, ReagentName(step.Output.Id), ReagentColor(step.Output.Id),
-                _beakerGlass, links, number, _beakerFill, step.Output.Id == id));
+                _beakerGlass, links, number, step.Output.Id == id));
             _stages.Add(nodeId, (step, number));
             _stageDependencies.Add(nodeId, prerequisites);
             foreach (var product in step.Products)
@@ -224,7 +224,7 @@ public sealed partial class ChemCalculatorWindow
         {
             selected = "stock-" + id;
             nodes.Add(new ChemSynthesisGraph.Node(selected, ReagentName(id), ReagentColor(id), _beakerGlass,
-                Array.Empty<string>(), Fill: _beakerFill, Product: true));
+                Array.Empty<string>(), Product: true));
         }
 
         // Include only steps that contribute to this product, even when batches share intermediates.

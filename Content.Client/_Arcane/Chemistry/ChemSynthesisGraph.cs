@@ -14,7 +14,7 @@ namespace Content.Client._Arcane.Chemistry;
 public sealed class ChemSynthesisGraph : BoxContainer
 {
     /// <summary>A synthesis step and the IDs of the steps it consumes.</summary>
-    public sealed record Node(string Id, string Label, Color Color, Texture? Icon, IReadOnlyList<string> PrerequisiteIds, int Number = 0, Texture? Fill = null, bool Product = false);
+    public sealed record Node(string Id, string Label, Color Color, Texture BeakerGlass, IReadOnlyList<string> PrerequisiteIds, int Number = 0, bool Product = false);
 
     private readonly GraphCanvas _canvas;
     private readonly Button _zoomIn = new() { Text = "+", MinWidth = 28 };
@@ -498,7 +498,7 @@ public sealed class ChemSynthesisGraph : BoxContainer
         private sealed class NodeButton : ContainerButton
         {
             private readonly StyleBoxFlat _style;
-            private readonly NodeIcon _icon;
+            private readonly ChemBeakerPreview _icon;
             private readonly bool _product;
             private bool _selected;
 
@@ -519,7 +519,7 @@ public sealed class ChemSynthesisGraph : BoxContainer
                     Margin = new Thickness(7, 17, 7, 6),
                     SeparationOverride = 2,
                 };
-                _icon = new NodeIcon(node)
+                _icon = new ChemBeakerPreview(node.BeakerGlass, node.Color)
                 {
                     SetSize = new Vector2(46),
                     HorizontalAlignment = HAlignment.Center,
@@ -573,21 +573,6 @@ public sealed class ChemSynthesisGraph : BoxContainer
                     DrawModeEnum.Hover => CardHovered,
                     _ => _selected ? CardSelected : CardNormal
                 };
-            }
-        }
-
-        private sealed class NodeIcon(Node node) : Control
-        {
-            protected override void Draw(DrawingHandleScreen handle)
-            {
-                base.Draw(handle);
-                if (node.Icon == null)
-                    return;
-                var extent = MathF.Min(PixelSize.X, PixelSize.Y) * (node.Fill == null ? 1f : 1.65f);
-                var rect = UIBox2.FromDimensions((PixelSize - new Vector2(extent)) / 2, new Vector2(extent));
-                handle.DrawTextureRect(node.Icon, rect);
-                if (node.Fill != null)
-                    handle.DrawTextureRect(node.Fill, rect, Color.InterpolateBetween(node.Color.WithAlpha(1), Color.White, 0.18f));
             }
         }
     }

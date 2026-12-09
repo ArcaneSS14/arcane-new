@@ -40,7 +40,6 @@ public sealed partial class ChemCalculatorWindow
     private int _graphRevision;
     private ChemSynthesisGraph _graph = default!;
     private Texture _beakerGlass = default!;
-    private Texture _beakerFill = default!;
     private Color ReagentColor(string id) =>
         _prototypes.TryIndex<ReagentPrototype>(id, out var reagent) ? reagent.SubstanceColor : Color.White;
 
@@ -50,7 +49,6 @@ public sealed partial class ChemCalculatorWindow
         TerminalHeader.PanelOverride = PanelStyle("#28221E", "#725037");
         var sprites = _entities.System<SpriteSystem>();
         _beakerGlass = sprites.Frame0(new SpriteSpecifier.Rsi(new ResPath("/Textures/Objects/Specific/Chemistry/beaker.rsi"), "beaker"));
-        _beakerFill = sprites.Frame0(new SpriteSpecifier.Rsi(new ResPath("/Textures/Objects/Specific/Chemistry/beaker.rsi"), "beaker4"));
 
         foreach (var (key, icon) in new[]
         {
@@ -464,22 +462,10 @@ public sealed partial class ChemCalculatorWindow
         return Clickable(box, () => OpenReagent(id), 2);
     }
 
-    private Control Beaker(string id, float size) => new BeakerPreview(_beakerGlass, _beakerFill, ReagentColor(id))
+    private Control Beaker(string id, float size) => new ChemBeakerPreview(_beakerGlass, ReagentColor(id))
     {
         SetSize = new Vector2(size, size),
     };
-
-    private sealed class BeakerPreview(Texture glass, Texture fill, Color color) : Control
-    {
-        protected override void Draw(DrawingHandleScreen handle)
-        {
-            base.Draw(handle);
-            var extent = MathF.Min(PixelSize.X, PixelSize.Y) * 1.65f;
-            var bounds = UIBox2.FromDimensions((PixelSize - new Vector2(extent)) / 2f, new Vector2(extent));
-            handle.DrawTextureRect(glass, bounds);
-            handle.DrawTextureRect(fill, bounds, Color.InterpolateBetween(color.WithAlpha(1f), Color.White, 0.18f));
-        }
-    }
 
     private void AddMethod(BoxContainer panel, string method)
     {
