@@ -1,0 +1,59 @@
+<ui:FancyWindow xmlns="https://spacestation14.io"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                xmlns:deck="clr-namespace:Content.Client._Arcane.Audio.Jukebox"
+                SetSize="850 503" MinSize="726 420">
+    <BoxContainer Orientation="Horizontal" Margin="10" SeparationOverride="10">
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="8">
+            <PanelContainer StyleClasses="PanelInsetDark">
+                <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="3">
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                        <Label Name="NowPlaying" HorizontalExpand="True" StyleClasses="LabelSubText"/>
+                        <Label Name="PlaybackStatus" StyleClasses="LabelSubText"/>
+                    </BoxContainer>
+                    <Label Name="TrackTitle" StyleClasses="LabelHeadingBigger" ClipText="True"/>
+                </BoxContainer>
+            </PanelContainer>
+            <deck:JukeboxVisualizer Name="Visualizer" MinHeight="180" HorizontalExpand="True" VerticalExpand="True"/>
+            <PanelContainer StyleClasses="PanelInsetDark">
+                <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="8">
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                        <Label Name="Elapsed" MinWidth="46" Text="00:00"/>
+                        <Slider Name="Playback" HorizontalExpand="True" MinHeight="18"/>
+                        <Label Name="Duration" MinWidth="46" Text="00:00" Align="Right"/>
+                    </BoxContainer>
+                    <BoxContainer Orientation="Horizontal">
+                        <deck:JukeboxDeckButton Name="Previous" StyleClasses="OpenRight" MinWidth="68"/>
+                        <deck:JukeboxDeckButton Name="PlayPause" StyleClasses="OpenBoth" HorizontalExpand="True"/>
+                        <deck:JukeboxDeckButton Name="Stop" StyleClasses="OpenBoth" MinWidth="40"/>
+                        <deck:JukeboxDeckButton Name="Next" StyleClasses="OpenLeft" MinWidth="68"/>
+                        <Control MinWidth="6"/>
+                        <deck:JukeboxDeckButton Name="Repeat" MinWidth="40"/>
+                    </BoxContainer>
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                        <Label Name="VolumeCaption" MinWidth="77"/>
+                        <Slider Name="Volume" MaxValue="100" RoundingDecimals="0" HorizontalExpand="True" MinHeight="18"/>
+                        <Label Name="VolumeValue" MinWidth="47" Align="Right"/>
+                    </BoxContainer>
+                </BoxContainer>
+            </PanelContainer>
+        </BoxContainer>
+        <PanelContainer StyleClasses="PanelInsetDark" MinWidth="260" SetWidth="282">
+            <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="7">
+                <Label Name="PlaylistHeading" StyleClasses="LabelHeading"/>
+                <BoxContainer Orientation="Horizontal">
+                    <Button Name="QueueTab" StyleClasses="OpenRight" MinHeight="28" HorizontalExpand="True"/>
+                    <Button Name="LibraryTab" StyleClasses="OpenLeft" MinHeight="28" HorizontalExpand="True"/>
+                </BoxContainer>
+                <LineEdit Name="Filter" Visible="False"/>
+                <ItemList Name="Tracks" SelectMode="Single" HorizontalExpand="True" VerticalExpand="True"/>
+                <Label Name="ListHint" StyleClasses="LabelSubText" ClipText="True"/>
+                <BoxContainer Name="QueueActions" Orientation="Horizontal">
+                    <Button Name="MoveUp" StyleClasses="OpenRight" MinHeight="30" HorizontalExpand="True"/>
+                    <Button Name="MoveDown" StyleClasses="OpenBoth" MinHeight="30" HorizontalExpand="True"/>
+                    <deck:JukeboxDeckButton Name="Remove" StyleClasses="OpenLeft negative" MinWidth="40"/>
+                </BoxContainer>
+                <deck:JukeboxDeckButton Name="Enqueue" Visible="False"/>
+            </BoxContainer>
+        </PanelContainer>
+    </BoxContainer>
+</ui:FancyWindow>
