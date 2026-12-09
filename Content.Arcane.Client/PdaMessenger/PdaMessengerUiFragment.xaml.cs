@@ -13,10 +13,10 @@ using Robust.Shared.Utility;
 namespace Content.Arcane.Client.PdaMessenger;
 
 /// <summary>
-/// Split-pane CRT PDA messenger interface with people and conversations on the left and active chat on the right.
+/// Adaptive CRT PDA messenger with split-view and full-screen contact and conversation layouts.
 /// </summary>
 [GenerateTypedNameReferences]
-public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
+public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable, IPdaLayoutAware
 {
     private static readonly Color OnlineColor = Color.FromHex("#3DDC6A");
     private static readonly Color OfflineColor = Color.FromHex("#7B848E");
@@ -35,6 +35,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
     private PdaInteriorPalette _palette = PdaInteriorTheme.FromSecondary(Color.FromHex("#5C8AB8"));
     private int _themeRevision;
     private bool _scrollQueued;
+    private bool _singlePane;
+    private bool _showCompactChat;
 
     private StyleBoxFlat _statusBarBox = new();
     private StyleBoxFlat _dividerBox = new();
@@ -78,6 +80,11 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         MessageInput.OnTextChanged += _ => UpdateComposerState();
         MessageInput.OnTextEntered += _ => TrySend();
         SendButton.OnPressed += _ => TrySend();
+        BackToContactsButton.OnPressed += _ =>
+        {
+            _showCompactChat = false;
+            UpdatePaneVisibility();
+        };
 
         ApplyPdaTheme(_palette);
     }
@@ -87,6 +94,29 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         base.EnteredTree();
         if (PdaInteriorTheme.TryGetAncestorPalette(this, out var palette))
             ApplyPdaTheme(palette);
+    }
+
+    /// <inheritdoc />
+    public void ApplyPdaLayout(bool landscape, float width)
+    {
+        var singlePane = !landscape || width < 540f;
+        if (_singlePane == singlePane)
+            return;
+
+        _singlePane = singlePane;
+        UpdatePaneVisibility();
+    }
+
+    private void UpdatePaneVisibility()
+    {
+        var hasRecipient = _state != null && _recipientId != null;
+        var showConversation = !_singlePane || hasRecipient && _showCompactChat;
+        ContactsPane.Visible = !_singlePane || !showConversation;
+        SplitDivider.Visible = !_singlePane;
+        ConversationPane.Visible = showConversation;
+        EmptyChatLabel.Visible = !_singlePane && !hasRecipient;
+        ActiveChatPane.Visible = showConversation && hasRecipient;
+        BackToContactsButton.Visible = _singlePane;
     }
 
     /// <inheritdoc />
@@ -186,6 +216,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         MessageInput.StyleBoxOverride = _lineEditBox;
         SendButton.StyleBoxOverride = _sendButtonBox;
         SendButton.Label.FontColorOverride = palette.Fg;
+        BackToContactsButton.StyleBoxOverride = _sendButtonBox;
+        BackToContactsButton.Label.FontColorOverride = palette.Fg;
 
         StatusLabel.FontColorOverride = palette.Fg;
         OnlineCountLabel.FontColorOverride = palette.FgMuted;
@@ -214,6 +246,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             _shownUserId = state.Self?.UserId;
             _recipientId = null;
             _selectedFallbackPeer = null;
+            _showCompactChat = false;
             _drawnHistory = default;
             SearchInput.Clear();
             MessageInput.Clear();
@@ -227,6 +260,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
                 {
                     _recipientId = conv.Peer.UserId;
                     _selectedFallbackPeer = conv.Peer;
+                    _showCompactChat = true;
                     break;
                 }
             }
@@ -456,6 +490,13 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
 
     private void SelectPeer(PdaMessengerContact peer)
     {
+        _showCompactChat = true;
+        if (_recipientId == peer.UserId)
+        {
+            UpdatePaneVisibility();
+            return;
+        }
+
         _recipientId = peer.UserId;
         _selectedFallbackPeer = peer;
         _drawnHistory = default;
@@ -468,9 +509,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
 
     private void UpdateChatPane()
     {
-        var hasRecipient = _state != null && _recipientId != null;
-        EmptyChatLabel.Visible = !hasRecipient;
-        ActiveChatPane.Visible = hasRecipient;
+        UpdatePaneVisibility();
         if (_state is not { } state || _recipientId is not { } recipientId)
             return;
 
@@ -539,7 +578,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             {
                 Text = Loc.GetString("pda-messenger-ui-empty-chat"),
                 FontColorOverride = _palette.FgMuted,
-                HorizontalAlignment = HAlignment.Center,
+                HorizontalExpand = true,
+                Align = Label.AlignMode.Center,
                 Margin = new Thickness(0, 18),
                 ClipText = true,
             });

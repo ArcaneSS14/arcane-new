@@ -1,18 +1,40 @@
 using System.Numerics;
+using Content.Client._Arcane.PDA;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
-using Content.Client._Arcane.PDA;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Utility;
 
 namespace Content.Client.PDA;
 
 public sealed partial class PdaMenu
 {
-    // Match the physical rails, screen borders and inset around the MedTek view.
-    private float MedicalScreenWidth => Math.Max(Size.X - 114f, 360f);
+    private float ScreenWidth => Math.Max(Size.X - (IsLandscape ? 106f : 32f), 0);
+    private float MedicalScreenWidth => Math.Max(ScreenWidth - 8f, 0);
+
+    /// <summary>
+    /// Requests rotation of the physical PDA using its bound interface.
+    /// </summary>
+    public event Action? OnRotateRequested;
+
+    /// <summary>
+    /// Applies the orientation reported by the PDA's authoritative state.
+    /// </summary>
+    public void SetPdaOrientation(bool landscape)
+    {
+        if (landscape == IsLandscape)
+            return;
+
+        ApplyHandsetOrientation(landscape);
+        ResizeLandscapeLayout();
+    }
 
     private void ConfigureLandscapeLayout()
     {
+        RotateButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/rotate_cw.svg.192dpi.png"));
+        RotateButton.BorderThickness = new Thickness(1);
+        RotateButton.OnPressed += _ => OnRotateRequested?.Invoke();
+
         foreach (var button in new[]
                  {
                      FlashLightToggleButton, EjectPenButton, EjectPaperButton, EjectIdButton,
@@ -20,32 +42,48 @@ public sealed partial class PdaMenu
                  })
         {
             button.Orphan();
-            button.SetSize = new Vector2(32f, 30f);
+            button.SetSize = new Vector2(32f, 28f);
             button.HorizontalAlignment = HAlignment.Center;
+            button.VerticalAlignment = VAlignment.Center;
             button.BorderThickness = new Thickness(1);
             HardwareRail.AddChild(button);
         }
 
-        // The middle tab is allowed to give space back to the navigation and close buttons.
-        ProgramTitle.FindControl<Label>("Label").ClipText = true;
+        var title = ProgramTitle.FindControl<Label>("Label");
+        title.ClipText = true;
+        title.HorizontalAlignment = HAlignment.Stretch;
+        title.Align = Label.AlignMode.Center;
+        ProgramView.OnChildAdded += ApplyAppLayout;
+        ApplyHandsetOrientation(false);
+        ResizeLandscapeLayout();
+    }
+
+    private void ApplyAppLayout(Control control)
+    {
+        if (control is IPdaLayoutAware app)
+            app.ApplyPdaLayout(IsLandscape, ScreenWidth);
     }
 
     private void ResizeLandscapeLayout()
     {
-        var width = Size.X - 106f;
-        var programColumns = width >= 720f ? 3 : width >= 440f ? 2 : 1;
+        var width = ScreenWidth;
+        ProductLabel.Visible = width >= 455f;
+        var programColumns = IsLandscape && width >= 725f ? 3 : width >= 430f ? 2 : 1;
         if (ProgramList.Columns != programColumns)
             ProgramList.Columns = programColumns;
 
-        var settingsColumns = width >= 580f ? 2 : 1;
+        var settingsColumns = IsLandscape && width >= 580f ? 2 : 1;
         if (Settings.Columns != settingsColumns)
             Settings.Columns = settingsColumns;
 
-        var dashboardOrientation = width >= 500f
+        var dashboardOrientation = IsLandscape && width >= 500f
             ? BoxContainer.LayoutOrientation.Horizontal
             : BoxContainer.LayoutOrientation.Vertical;
         if (DashboardCards.Orientation != dashboardOrientation)
             DashboardCards.Orientation = dashboardOrientation;
+
+        foreach (var child in ProgramView.Children)
+            ApplyAppLayout(child);
     }
 
     private void ApplyLandscapeChrome(in PdaInteriorPalette palette, Color? explicitText)
@@ -64,6 +102,8 @@ public sealed partial class PdaMenu
             var activeFg = nav == FlashLightToggleButton && explicitText == null ? "#EAEFBB" : null;
             PdaInteriorTheme.ApplyNavButton(nav, palette, activeFg);
         }
+
+        PdaInteriorTheme.ApplyNavButton(RotateButton, palette);
 
         var panel = new StyleBoxFlat
         {

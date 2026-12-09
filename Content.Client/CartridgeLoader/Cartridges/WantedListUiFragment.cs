@@ -23,7 +23,7 @@ using Robust.Shared.Enums;
 namespace Content.Client.CartridgeLoader.Cartridges;
 
 [GenerateTypedNameReferences]
-public sealed partial class WantedListUiFragment : BoxContainer
+public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware // Arcane-Edit: handle portrait layout
 {
     [Dependency] private IEntitySystemManager _entitySystem = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
@@ -44,6 +44,19 @@ public sealed partial class WantedListUiFragment : BoxContainer
         SearchBar.OnTextChanged += OnSearchBarTextChanged;
         HistoryButton.OnPressed += _ => OpenHistoryTab(); // Arcane
     }
+
+    // Arcane-Start
+    /// <inheritdoc />
+    public void ApplyPdaLayout(bool landscape, float width)
+    {
+        var split = landscape && width >= 535;
+        MainContainer.Orientation = split ? LayoutOrientation.Horizontal : LayoutOrientation.Vertical;
+        RecordsList.MaxHeight = split ? float.PositiveInfinity : 150f;
+        ListDivider.SetWidth = split ? 2f : float.NaN;
+        ListDivider.SetHeight = split ? float.NaN : 2f;
+        ListDivider.Margin = split ? new Thickness(0, 4) : new Thickness(4, 0);
+    }
+    // Arcane-End
 
     private void OnSearchBarTextChanged(LineEdit.LineEditEventArgs args)
     {

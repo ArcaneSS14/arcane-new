@@ -141,7 +141,7 @@ public partial class PdaWindow : BaseWindow
     {
         var size = Size;
         if (size.X < 1f || size.Y < 1f)
-            size = new Vector2(864f, 414f);
+            size = SetSize;
 
         for (var i = 0; i < _accentOverlays.Count; i++)
         {
@@ -206,7 +206,48 @@ public partial class PdaWindow : BaseWindow
     // Arcane-End
 
     // Arcane-Start
-    private static readonly Vector2 MinimumHandsetSize = new(640, 340);
+    private static readonly Vector2 MinimumPortraitSize = new(390, 450);
+    private static readonly Vector2 MinimumLandscapeSize = new(620, 340);
+    private Vector2 _portraitSize = new(510, 644);
+    private Vector2 _landscapeSize = new(864, 426);
+
+    protected bool IsLandscape { get; private set; }
+
+    /// <summary>
+    /// Rearranges the existing display and device controls without recreating the window.
+    /// </summary>
+    protected void ApplyHandsetOrientation(bool landscape)
+    {
+        if (IsLandscape != landscape)
+        {
+            if (IsLandscape)
+                _landscapeSize = SetSize;
+            else
+                _portraitSize = SetSize;
+
+            var previousSize = Size;
+            IsLandscape = landscape;
+            SetSize = landscape ? _landscapeSize : _portraitSize;
+            if (previousSize.X > 0 && previousSize.Y > 0)
+                LayoutContainer.SetPosition(this, Position + (previousSize - SetSize) / 2f);
+        }
+
+        SpeakerRail.Visible = landscape;
+        ScreenFrame.Margin = landscape ? new Thickness(0) : new Thickness(13, 0);
+        HardwareRail.Orientation = landscape ? BoxContainer.LayoutOrientation.Vertical : BoxContainer.LayoutOrientation.Horizontal;
+        HardwareRail.Align = BoxContainer.AlignMode.Center;
+        HardwareRail.SetSize = landscape ? new Vector2(52, float.NaN) : new Vector2(float.NaN, 30);
+        HardwareRail.VerticalAlignment = landscape ? VAlignment.Stretch : VAlignment.Center;
+
+        var targetRail = landscape ? BezelRow : BezelBottom;
+        if (HardwareRail.Parent != targetRail)
+        {
+            HardwareRail.Orphan();
+            targetRail.AddChild(HardwareRail);
+            if (!landscape)
+                HardwareRail.SetPositionInParent(0);
+        }
+    }
 
     protected override void ArrangeCore(UIBox2 finalRect)
     {
@@ -223,7 +264,7 @@ public partial class PdaWindow : BaseWindow
             return;
         }
 
-        var minimum = Vector2.Min(MinimumHandsetSize, viewport);
+        var minimum = Vector2.Min(IsLandscape ? MinimumLandscapeSize : MinimumPortraitSize, viewport);
         var preferred = new Vector2(float.IsNaN(SetWidth) ? DesiredSize.X : SetWidth,
             float.IsNaN(SetHeight) ? DesiredSize.Y : SetHeight);
         var size = Vector2.Clamp(preferred, minimum, viewport);

@@ -43,6 +43,7 @@ namespace Content.Client.PDA
             base.Open();
 
             EnsureMenu(); // Arcane-Edit: reuse and re-theme menu on reopen
+            SendMessage(new PdaRequestUpdateInterfaceMessage()); // Arcane
         }
 
         // Arcane-Start
@@ -63,6 +64,15 @@ namespace Content.Client.PDA
 
             var (palette, explicitText) = PdaInteriorTheme.ResolveTheme(borderColorComponent);
             _menu.ApplyInteriorTheme(palette, explicitText);
+        }
+
+        /// <summary>
+        /// Updates any open window from the PDA entity's replicated orientation.
+        /// </summary>
+        public void RefreshDeviceOrientation()
+        {
+            if (_menu is { Disposed: false } && EntMan.TryGetComponent(Owner, out PdaComponent? pda))
+                _menu.SetPdaOrientation(pda.Landscape);
         }
 
         private void EnsureMenu()
@@ -138,6 +148,7 @@ namespace Content.Client.PDA
             // Arcane-Start
             _menu.Visible = false;
 
+            _menu.OnRotateRequested += () => SendMessage(new PdaRotateMessage());
             _menu.OnViewChanged += view =>
             {
                 if (view != PdaMenu.HealthScanViewIndex)
@@ -228,6 +239,7 @@ namespace Content.Client.PDA
             _menu.OnLeftMedTekView += EndMedTekSession;
 
             RefreshTheme();
+            RefreshDeviceOrientation();
             ApplyPreferredView();
             _menu.Visible = true;
             // Arcane-Edit-End
@@ -265,6 +277,13 @@ namespace Content.Client.PDA
             {
                 _pdaSystem.Log.Error("PDA state received before menu was created.");
                 return;
+            }
+
+            if (state is PdaUpdateState deviceState)
+            {
+                _menu.SetPdaOrientation(EntMan.TryGetComponent(Owner, out PdaComponent? pda)
+                    ? pda.Landscape
+                    : deviceState.Landscape);
             }
 
             base.UpdateState(state);

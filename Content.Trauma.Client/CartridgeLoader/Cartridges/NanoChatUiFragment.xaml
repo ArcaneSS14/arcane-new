@@ -104,11 +104,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                       VerticalExpand="True"
                       HorizontalExpand="True"
                       Margin="0 5 0 0">
+            <!-- Arcane-Edit-Start: portrait-aware contacts pane -->
             <!-- Left panel: Chat list -->
-            <PanelContainer StyleClasses="AngleRect"
+            <PanelContainer Name="ChatSidebar" StyleClasses="AngleRect"
                             VerticalExpand="True"
                             MaxWidth="150">
-                <ScrollContainer VerticalExpand="True"
+                <ScrollContainer Name="ChatSidebarScroll" VerticalExpand="True"
                                  MinWidth="145"
                                  HorizontalExpand="True"
                                  HScrollEnabled="False">
@@ -127,7 +128,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 </ScrollContainer>
             </PanelContainer>
 
-            <controls:Separator Margin="3 0" Orientation="Vertical"/>
+            <controls:Separator Name="ChatDivider" Margin="3 0" Orientation="Vertical"/>
+            <!-- Arcane-Edit-End -->
 
             <!-- Right panel: Current chat -->
             <PanelContainer StyleClasses="AngleRect"

@@ -432,6 +432,7 @@ namespace Content.Client.PDA
         {
             ProgramTitle.IsCurrent = false;
             ProgramTitle.Visible = false;
+            NavSpacer.Visible = true; // Arcane
             ProgramCloseButton.Visible = false;
             ProgramListButton.Visible = true;
             SettingsButton.Visible = true;
@@ -480,6 +481,7 @@ namespace Content.Client.PDA
             ProgramTitle.IsCurrent = false;
             ProgramTitle.IsCurrent = true;
             ProgramTitle.Visible = true;
+            NavSpacer.Visible = false; // Arcane
             ProgramCloseButton.Visible = true;
             ProgramListButton.Visible = false;
             SettingsButton.Visible = false;
@@ -519,6 +521,7 @@ namespace Content.Client.PDA
             SettingsButton.IsCurrent = false;
             ProgramTitle.IsCurrent = true;
             ProgramTitle.Visible = true;
+            NavSpacer.Visible = false; // Arcane
             ProgramCloseButton.Visible = true;
             ProgramListButton.Visible = false;
             SettingsButton.Visible = false;
@@ -560,6 +563,7 @@ namespace Content.Client.PDA
                     SettingsButton.IsCurrent = false;
                     ProgramTitle.IsCurrent = !HistoryTab.IsCurrent;
                     ProgramTitle.Visible = true;
+                    NavSpacer.Visible = false;
                     ProgramCloseButton.Visible = true;
                     ProgramListButton.Visible = false;
                     SettingsButton.Visible = false;

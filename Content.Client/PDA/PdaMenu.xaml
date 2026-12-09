@@ -29,8 +29,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 xmlns:arcane="clr-namespace:Content.Client._Arcane.PDA"
                 xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
                 xmlns:health="clr-namespace:Content.Client.HealthAnalyzer.UI"
-                MinSize="640 340"
-                SetSize="864 414"
+                MinSize="390 450"
+                SetSize="510 644"
                 Resizable="True"> <!-- Arcane-Edit: landscape handset size and resizable bezel -->
     <BoxContainer Name="NavigationBar" HorizontalExpand="True" MinHeight="32" Margin="1 1 0 0"> <!-- Arcane-Edit: 1 1 3 0 > 1 1 0 0 -->
         <pda:PdaNavigationButton Name="HomeButton" SetWidth="32" CurrentTabBorderThickness="0 0 2 0" IsCurrent="True"/>
@@ -45,7 +45,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                                  LabelText="{Loc 'wanted-list-history-label'}"/>
         <!-- Arcane-End -->
 
-        <pda:PdaNavigationButton HorizontalExpand="True" BorderThickness="0 0 0 2"/> <!-- Arcane-Edit: add bottom border -->
+        <pda:PdaNavigationButton Name="NavSpacer" HorizontalExpand="True" BorderThickness="0 0 0 2"/> <!-- Arcane-Edit: themed spacer when no app is open -->
 
         <!-- Arcane-Start -->
         <pda:PdaNavigationButton Name="HistoryCloseButton" Access="Public" IconScale="0.5 0.5" BorderThickness="0 0 2 2"

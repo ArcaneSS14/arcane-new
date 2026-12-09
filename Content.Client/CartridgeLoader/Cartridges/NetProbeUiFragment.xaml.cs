@@ -48,6 +48,7 @@ public sealed partial class NetProbeUiFragment : BoxContainer
         row.HorizontalExpand = true;
         row.Orientation = LayoutOrientation.Horizontal;
         row.Margin = new Thickness(4);
+        row.ToolTip = $"{device.Name} · {device.Address} · {device.Frequency} · {device.NetId}"; // Arcane
 
         var nameLabel = new Label();
         nameLabel.Text = device.Name;

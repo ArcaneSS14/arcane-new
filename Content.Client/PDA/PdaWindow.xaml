@@ -27,13 +27,13 @@ SPDX-License-Identifier: MIT
             <TextureButton Name="CloseButton" StyleClasses="windowCloseButton"
                            VerticalAlignment="Center" Margin="0 1 4 0"/>
         </BoxContainer>
-        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-            <BoxContainer Orientation="Vertical" SetWidth="48" SeparationOverride="5"
+        <BoxContainer Name="BezelRow" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
+            <BoxContainer Name="SpeakerRail" Orientation="Vertical" SetWidth="48" SeparationOverride="5"
                           Align="Center" Margin="0 0 0 6">
                 <arcane:PdaLandscapeGrille SetSize="20 38" HorizontalAlignment="Center"/>
                 <arcane:PdaLandscapeGrille SetSize="20 38" HorizontalAlignment="Center"/>
             </BoxContainer>
-            <Control RectClipContent="True" VerticalExpand="True" HorizontalExpand="True">
+            <Control Name="ScreenFrame" RectClipContent="True" VerticalExpand="True" HorizontalExpand="True">
                 <PanelContainer Name="ContentBorder" Access="Public" StyleClasses="PdaBackground"/>
                 <Control Margin="3 3">
                     <arcane:CrtScanlineBackground Name="ContentBackground" Access="Public"
@@ -44,7 +44,13 @@ SPDX-License-Identifier: MIT
             <BoxContainer Name="HardwareRail" Access="Protected" Orientation="Vertical"
                           SetWidth="52" Align="Center" SeparationOverride="4"/>
         </BoxContainer>
-        <Control SetHeight="20"/>
+        <BoxContainer Name="BezelBottom" Orientation="Horizontal" HorizontalExpand="True"
+                      SetHeight="36" Align="Center" SeparationOverride="8">
+            <pda:PdaNavigationButton Name="RotateButton" Access="Protected"
+                                     SetSize="34 26" IconScale="0.5 0.5"
+                                     VerticalAlignment="Center"
+                                     ToolTip="{Loc 'verb-categories-rotate'}"/>
+        </BoxContainer>
     </BoxContainer>
     <!-- Arcane-Edit-End -->
 </pda:PdaWindow>
