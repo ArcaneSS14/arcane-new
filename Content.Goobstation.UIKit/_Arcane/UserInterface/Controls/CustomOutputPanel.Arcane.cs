@@ -125,6 +125,8 @@ public sealed partial class CustomOutputPanel
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
     {
         base.KeyBindDown(args);
+        if (args.Handled)
+            return;
 
         if (args.Function == EngineKeyFunctions.UIClick || args.Function == EngineKeyFunctions.TextCursorSelect)
         {
