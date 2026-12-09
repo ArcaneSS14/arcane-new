@@ -44,8 +44,10 @@ public sealed partial class AccessibilityTab : Control
         EnableColorNameCheckBox.Text = Loc.GetString("ui-options-enable-color-name");
         ColorblindFriendlyCheckBox.Text = Loc.GetString("ui-options-colorblind-friendly");
         ScreenShakeIntensitySlider.Title = Loc.GetString("ui-options-screen-shake-intensity");
+        // Arcane-Start
         EnablePainFlashCheckBox.Text = Loc.GetString("ui-options-enable-pain-flash");
         PainFlashIntensitySlider.Title = Loc.GetString("ui-options-pain-flash-intensity");
+        // Arcane-End
         ChatWindowOpacitySlider.Title = Loc.GetString("ui-options-chat-window-opacity");
         SpeechBubbleTextOpacitySlider.Title = Loc.GetString("ui-options-speech-bubble-text-opacity");
         SpeechBubbleSpeakerOpacitySlider.Title = Loc.GetString("ui-options-speech-bubble-speaker-opacity");
