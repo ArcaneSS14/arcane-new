@@ -39,10 +39,10 @@ public sealed partial class SequenceButtons : ScrollContainer
     {
         var selectedNumber = Sequence?.Number; // Arcane
         _sequences = states;
-        // Arcane-Edit-Start: an index can refer to a different sequence after removal or replacement
+        // Arcane-Start: An index can refer to a different sequence after removal or replacement
         var selectedIndex = selectedNumber is {} number ? states.FindIndex(state => state.Number == number) : -1;
         _selected = selectedIndex >= 0 ? (uint) selectedIndex : null;
-        // Arcane-Edit-End
+        // Arcane-End
     }
 
     public void UpdateSequences()

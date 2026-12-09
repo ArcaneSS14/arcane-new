@@ -5,9 +5,12 @@ using Content.Server.Cloning.Components;
 using Content.Server.Medical.Components;
 using Content.Shared.DeviceLinking.Events;
 using Content.Trauma.Common.Medical;
-using Content.Trauma.Shared.Genetics.Console; // Arcane
 using Robust.Shared.Containers;
-using Content.Shared.DeviceLinking; // Arcane
+
+// Arcane-Start
+using Content.Shared.DeviceLinking;
+using Content.Trauma.Shared.Genetics.Console;
+// Arcane-End
 
 namespace Content.Trauma.Server.Medical;
 
