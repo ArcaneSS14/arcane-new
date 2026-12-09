@@ -92,7 +92,14 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
             Assert.That(power.IsPowered(target), Is.True, "The fixture must supply power.");
             Assert.That(ui.IsUiOpen(target, ChemCalculatorUiKey.Key, SPlayer), Is.True);
             Assert.That(ui.TryGetUiState<ChemCalculatorUiState>(target, ChemCalculatorUiKey.Key, out var state), Is.True);
-            Assert.That(state?.ShowRestricted, Is.False);
+            Assert.That(state, Is.Not.Null);
+            var catalog = state!;
+            Assert.That(catalog.ShowRestricted, Is.False);
+            Assert.That(catalog.AllowedReactions.Select(id => id.Id), Does.Contain("Bicaridine").And.Contain("Pax"));
+            Assert.That(catalog.AllowedReactions.Select(id => id.Id), Does.Not.Contain("Nocturine").And.Not.Contain("Mojito"));
+            Assert.That(catalog.AllowedReagents.Select(id => id.Id), Does.Contain("Bicaridine").And.Contain("Pax").And.Contain("Iron"));
+            Assert.That(catalog.AllowedReagents.Select(id => id.Id), Does.Not.Contain("BlindToxin").And.Not.Contain("Mojito").And.Not.Contain("Echion"));
+            Assert.That(catalog.AllowedReactions.Select(id => id.Id), Does.Contain("BloodBreakdown").And.Contain("CarbonDioxideBreakdown"));
         });
 
         await InteractUsing("AccessBreaker");
@@ -105,7 +112,12 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
             Assert.That(emag.CheckFlag(target, EmagType.Interaction), Is.True);
             Assert.That(emag.CheckFlag(second, EmagType.Interaction), Is.False);
             Assert.That(ui.TryGetUiState<ChemCalculatorUiState>(target, ChemCalculatorUiKey.Key, out var state), Is.True);
-            Assert.That(state?.ShowRestricted, Is.True);
+            Assert.That(state, Is.Not.Null);
+            var catalog = state!;
+            Assert.That(catalog.ShowRestricted, Is.True);
+            Assert.That(catalog.AllowedReactions.Select(id => id.Id), Does.Contain("Nocturine").And.Contain("Faoli"));
+            Assert.That(catalog.AllowedReactions.Select(id => id.Id), Does.Not.Contain("Mojito"));
+            Assert.That(catalog.AllowedReagents.Select(id => id.Id), Does.Contain("BlindToxin").And.Contain("Echion").And.Not.Contain("Mojito"));
         });
 
         await InteractUsing(Pry);
@@ -117,8 +129,8 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
             Assert.That(emag.CheckFlag(rebuilt, EmagType.Interaction), Is.False));
     }
 
-    [TestCase("en-US", "Synthesis Planner 3000", "Restricted reaction index")]
-    [TestCase("ru-RU", "Планировщик синтеза 3000", "Нелицензированная картотека")]
+    [TestCase("en-US", "NanoChem Chemical Terminal", "Restricted reaction index")]
+    [TestCase("ru-RU", "Химический терминал NanoChem", "Нелицензированная картотека")]
     public async Task GuidePagesRender(string culture, string standardTitle, string restrictedTitle)
     {
         await Client.WaitAssertion(() =>

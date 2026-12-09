@@ -1,5 +1,5 @@
 <Document>
-  # Synthesis Planner 3000
+  # NanoChem Chemical Terminal
 
   <GuideEntityEmbed Entity="WallChemCalculator"/>
 
@@ -7,13 +7,13 @@
 
   ## Planning a batch
 
-  1. Open a powered planner and select [bold]Select a reagent…[/bold].
-  2. Search for the product, enter the desired volume and add it to the batch list. Add more products to calculate the supplies for the whole order.
-  3. Use [bold]Starting reagents[/bold] to gather supplies and [bold]Synthesis steps[/bold] to prepare each batch. The steps show temperatures, mixing equipment, and catalysts when needed.
+  1. Find a reagent in the [bold]Catalog[/bold]. Select a reagent or reaction product to open its record. Mark it with a star to add it to [bold]Favorites[/bold].
+  2. In [bold]Calculator[/bold], add one or more batches using a preset volume or entering your own. The starting reagents for all batches appear together.
+  3. Open a batch or go to [bold]Synthesis[/bold]. Select a route if more than one exists. Select a stage to see its ingredients, temperature, equipment, and yield. You can move and zoom the schematic or collapse branches.
 
   Prepare each batch separately. Displayed volumes are rounded. The standard NanoTrasen index includes routine recipes and Pax. It does not show illicit recipes or routes that use restricted reagents. Drinks are not listed in either mode.
 
   ## Installation
 
-  Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the planner, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. A crowbar removes the board; a screwdriver dismantles the empty frame.
+  Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the chemical terminal, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. A crowbar removes the board; a screwdriver dismantles the empty frame.
 </Document>

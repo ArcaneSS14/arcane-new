@@ -29,7 +29,10 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     private const int SearchLimit = 72;
     private static readonly EntProtoId ChemDispenserPrototype = "ChemDispenser";
     private static readonly ProtoId<JobIconPrototype> ChemistIconPrototype = "JobIconChemist";
-    private ChemPlanSolver _solver = default!;
+    private ChemPlanSolver? _solver;
+    private ChemPlanSolver.Plan? _plan;
+    private ReactionPrototype[] _recipes = [];
+    private readonly HashSet<string> _allowedReagents = new(StringComparer.Ordinal);
     private ChemCalculatorUiState? _catalogState;
     private readonly List<ChemPlanSolver.Amount> _orders = [];
     private (string Id, string Name)[] _catalog = [];
@@ -38,9 +41,22 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     public ChemCalculatorWindow()
     {
         RobustXamlLoader.Load(this);
+        SetSize = new(955, 620);
         IoCManager.InjectDependencies(this);
         if (_prototypes.TryIndex(ChemistIconPrototype, out var icon))
             ChemistIcon.Texture = _entities.System<SpriteSystem>().Frame0(icon.Icon);
+        InitializeTerminal();
+        foreach (var value in new[] { 25, 50, 100, 250, 500 })
+        {
+            var volumeButton = new Button { Text = value.ToString(CultureInfo.CurrentCulture), HorizontalExpand = true };
+            volumeButton.OnPressed += _ =>
+            {
+                Volume.Text = value.ToString(CultureInfo.CurrentCulture);
+                RefreshAddButton();
+            };
+            QuickVolumes.AddChild(volumeButton);
+        }
+
         TogglePicker.OnPressed += _ => ShowPicker(!PickerPanel.Visible);
         ClearOrders.OnPressed += _ =>
         {
@@ -65,22 +81,26 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
 
     public void SetCatalog(ChemCalculatorUiState state)
     {
-        if ((_catalogState is { } current
-                && current.Catalog == state.Catalog && current.ShowRestricted == state.ShowRestricted)
-            || !_prototypes.TryIndex(state.Catalog, out var catalog))
+        if (ReferenceEquals(_catalogState, state))
             return;
 
         _catalogState = state;
-        _solver = new ChemPlanSolver(ReadRecipes(catalog.GetRecipes(_prototypes, state.ShowRestricted)), ReadDispenserStock());
-        _catalog = _solver.Products.Where(id => _prototypes.HasIndex<ReagentPrototype>(id))
+        _allowedReagents.Clear();
+        foreach (var id in state.AllowedReagents)
+            _allowedReagents.Add(id.Id);
+        _recipes = state.AllowedReactions.Select(id => _prototypes.TryIndex(id, out var prototype) ? prototype : null)
+            .OfType<ReactionPrototype>().ToArray();
+        _solver = new ChemPlanSolver(ReadRecipes(_recipes), ReadDispenserStock());
+        _catalog = _solver.Products.Where(_allowedReagents.Contains)
             .Select(id => (Id: id, Name: ReagentName(id)))
             .OrderBy(reagent => reagent.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
-        _orders.RemoveAll(order => !_solver.Products.Contains(order.Id));
-        TogglePicker.Disabled = false;
-        CatalogSubtitle.Text = Loc.GetString(state.ShowRestricted ? "chem-calc-subtitle-emagged" : "chem-calc-subtitle");
-        CatalogSubtitle.FontColorOverride = state.ShowRestricted ? Color.FromHex("#FF9A90") : null;
+        _orders.RemoveAll(order => !_catalog.Any(entry => entry.Id == order.Id));
+        TogglePicker.Disabled = _catalog.Length == 0;
+        CatalogSubtitle.Text = Loc.GetString(state.ShowRestricted ? "chem-terminal-license-emagged" : "chem-terminal-license");
+        CatalogSubtitle.FontColorOverride = state.ShowRestricted ? Color.FromHex("#FFA095") : Color.FromHex("#A0C98F");
 
+        RefreshTerminalCatalog();
         if (PickerPanel.Visible)
             RefreshMatches();
 
@@ -127,15 +147,20 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
         return stock;
     }
 
-    private void ShowPicker(bool visible)
+    private void ShowPicker(bool visible, string? reagent = null)
     {
         PickerPanel.Visible = visible;
         TogglePicker.Text = Loc.GetString(visible ? "chem-calc-hide-picker" : "chem-calc-choose");
         if (!visible)
             return;
 
-        Query.Text = string.Empty;
+        Query.Text = reagent == null ? string.Empty : ReagentName(reagent);
         RefreshMatches();
+        if (reagent != null)
+        {
+            _selected = reagent;
+            RefreshAddButton();
+        }
         Query.GrabKeyboardFocus();
     }
 
@@ -146,7 +171,7 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
         var query = Query.Text.Trim();
         foreach (var candidate in _catalog.Where(entry =>
                      entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
-                     || entry.Id.Contains(query, StringComparison.OrdinalIgnoreCase)).Take(SearchLimit))
+                      ).Take(SearchLimit))
         {
             Matches.Add(new ItemList.Item(Matches) { Text = candidate.Name, Metadata = candidate.Id });
         }
@@ -169,7 +194,7 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
 
     private void AddSelected()
     {
-        if (_selected is not { } id || !TryGetVolume(out var amount))
+        if (_selected is not { } id || !_catalog.Any(entry => entry.Id == id) || !TryGetVolume(out var amount))
             return;
 
         var index = _orders.FindIndex(order => order.Id == id);
@@ -200,7 +225,7 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     }
 
     private string ReagentName(string id) =>
-        _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.LocalizedName : id;
+        _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.LocalizedName : Loc.GetString("chem-terminal-unknown");
 
     private static string Quantity(decimal quantity) =>
         Loc.GetString("chem-calc-quantity", ("amount", quantity.ToString("0.##", CultureInfo.CurrentCulture)));

@@ -98,5 +98,5 @@ guide-entry-sop-security-head_of_security = Глава службы безопа
 guide-entry-sop-service-head_of_personnel = Глава персонала
 guide-entry-sop-service-service_worker = Сервисный работник
 
-guide-entry-arcane-synthesis-planner = Планировщик синтеза 3000
+guide-entry-arcane-synthesis-planner = Химический терминал NanoChem
 guide-entry-arcane-synthesis-planner-restricted = Нелицензированная картотека

@@ -4,7 +4,7 @@ using Robust.Client.UserInterface;
 namespace Content.Client._Arcane.Chemistry;
 
 /// <summary>
-/// Opens the local planner without exchanging recipes or amounts with the game server.
+/// Receives the server-selected catalog and opens the local terminal.
 /// </summary>
 public sealed class ChemCalculatorBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {

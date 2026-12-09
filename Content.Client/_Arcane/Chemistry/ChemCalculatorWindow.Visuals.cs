@@ -1,8 +1,6 @@
+using System.Globalization;
 using System.Linq;
-using Content.Client.Stylesheets;
-using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
-using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -12,143 +10,266 @@ namespace Content.Client._Arcane.Chemistry;
 public sealed partial class ChemCalculatorWindow
 {
     private static readonly Color Amber = Color.FromHex("#F6BC76");
-    private static readonly Color Teal = Color.FromHex("#8FD1C5");
-    private static readonly StyleBoxFlat DarkRow = new() { BackgroundColor = Color.FromHex("#262C38") };
-    private static readonly StyleBoxFlat DarkCard = new()
+    private static readonly Color Muted = Color.FromHex("#BDB1A5");
+    private static readonly StyleBoxFlat DarkCard = PanelStyle("#22242C", "#504032");
+    private static readonly StyleBoxFlat HeadingCard = PanelStyle("#30271F", "#795639");
+
+    private void UpdateFooter()
     {
-        BackgroundColor = Color.FromHex("#1F2734"),
-        BorderColor = Color.FromHex("#39465B"),
-        BorderThickness = new Thickness(1),
-    };
+        if (_activeTab == TerminalTab.Calculator && _plan != null && _orders.Count > 0)
+        {
+            Status.Text = Loc.GetString(_plan.Incomplete.Count > 0 ? "chem-calc-incomplete" : "chem-calc-footer");
+            Status.ToolTip = _plan.Incomplete.Count == 0 ? null
+                : string.Join(", ", _plan.Incomplete.Select(ReagentName).Order(StringComparer.CurrentCultureIgnoreCase));
+            return;
+        }
+        Status.Text = L("footer");
+        Status.ToolTip = null;
+    }
 
     private void UpdatePlan()
     {
+        if (_solver == null)
+            return;
+
         OrderRows.Children.Clear();
         StockRows.Children.Clear();
-        StepRows.Children.Clear();
         var hasOrders = _orders.Count != 0;
         NoOrders.Visible = !hasOrders;
         NoStock.Visible = !hasOrders;
-        NoSteps.Visible = !hasOrders;
         ClearOrders.Disabled = !hasOrders;
 
-        var plan = _solver.Calculate(_orders);
-        foreach (var order in _orders)
+        _plan = _solver.Calculate(_orders, _preferredRecipes);
+        foreach (var order in _plan.Orders)
         {
-            var id = order.Id;
-            var row = ReagentRow(id, order.Quantity);
-            var remove = new Button
-            {
-                Text = "×",
-                MinWidth = 24,
-                ToolTip = Loc.GetString("chem-calc-remove"),
-            };
+            var id = order.Target.Id;
+            var row = new BoxContainer { Margin = new Thickness(5, 3), SeparationOverride = 3 };
+            var identity = new BoxContainer { HorizontalExpand = true, SeparationOverride = 4 };
+            identity.AddChild(Beaker(id, 28));
+            identity.AddChild(new Label { Text = ReagentName(id), ClipText = true, HorizontalExpand = true, VerticalAlignment = VAlignment.Center });
+            identity.AddChild(new Label { Text = Quantity(order.Target.Quantity), VerticalAlignment = VAlignment.Center, FontColorOverride = Amber });
+            var details = Clickable(identity, () => OpenSynthesis(id), 2);
+            details.ToolTip = L("to-synthesis");
+            details.HorizontalExpand = true;
+            row.AddChild(details);
+            var remove = new Button { Text = "×", MinWidth = 28, ToolTip = Loc.GetString("chem-calc-remove") };
             remove.OnPressed += _ =>
             {
                 _orders.RemoveAll(target => target.Id == id);
                 UpdatePlan();
             };
             row.AddChild(remove);
-            OrderRows.AddChild(Backed(row, DarkRow));
-        }
-
-        foreach (var (id, amount) in plan.Stock.OrderBy(pair => ReagentName(pair.Key), StringComparer.CurrentCultureIgnoreCase))
-            StockRows.AddChild(Backed(ReagentRow(id, amount), DarkRow));
-
-        if (plan.Catalysts.Count > 0)
-        {
-            StockRows.AddChild(new Label
+            var card = Stack();
+            card.AddChild(row);
+            card.AddChild(Wrap(Loc.GetString("chem-terminal-batch-steps", ("count", order.Steps.Count)), Muted));
+            foreach (var step in order.Steps.Where(step => float.IsFinite(step.Recipe.MinTemperature) && step.Recipe.MinTemperature > 0))
             {
-                Margin = new Thickness(2, 8, 0, 0),
-                Text = Loc.GetString("chem-calc-catalysts"),
-                FontColorOverride = Amber,
-            });
-            foreach (var (id, amount) in plan.Catalysts.OrderBy(pair => ReagentName(pair.Key), StringComparer.CurrentCultureIgnoreCase))
-                StockRows.AddChild(Backed(ReagentRow(id, amount), DarkRow));
+                card.AddChild(Method(Loc.GetString("chem-terminal-batch-heat",
+                    ("name", ReagentName(step.Output.Id)), ("temp", step.Recipe.MinTemperature)),
+                    texturePath: "/Textures/Interface/VerbIcons/burn.svg.192dpi.png", accent: Amber));
+            }
+            OrderRows.AddChild(Backed(card, DarkCard));
         }
 
-        foreach (var order in plan.Orders)
-            AddOrderSteps(order);
+        foreach (var (id, amount) in _plan.Stock.OrderBy(pair => ReagentName(pair.Key), StringComparer.CurrentCultureIgnoreCase))
+            StockRows.AddChild(ReagentLink(id, amount,
+                _plan.Incomplete.Contains(id) ? "⚠ " : ""));
 
-        Status.Text = Loc.GetString(plan.Incomplete.Count > 0 ? "chem-calc-incomplete" : "chem-calc-footer");
-        Status.ToolTip = plan.Incomplete.Count == 0 ? null
-            : string.Join(", ", plan.Incomplete.Select(ReagentName).Order(StringComparer.CurrentCultureIgnoreCase));
+        if (_plan.Catalysts.Count > 0)
+        {
+            StockRows.AddChild(Section(Loc.GetString("chem-calc-catalysts")));
+            foreach (var (id, amount) in _plan.Catalysts.OrderBy(pair => ReagentName(pair.Key), StringComparer.CurrentCultureIgnoreCase))
+                StockRows.AddChild(ReagentLink(id, amount));
+        }
+        UpdateFooter();
+        if (_activeTab == TerminalTab.Synthesis)
+            RenderSynthesis();
+        else
+            _graphRevision++;
     }
 
-    private void AddOrderSteps(ChemPlanSolver.Order order)
+    private int _drawnGraphRevision = -1;
+    private ChemPlanSolver.Order? _shownOrder;
+
+    private void OpenSynthesis(string id, string? preferred = null)
     {
-        var title = ReagentRow(order.Target.Id, order.Target.Quantity);
-        title.Modulate = Teal;
-        StepRows.AddChild(Backed(title, DarkRow));
-        if (order.Steps.Count == 0)
+        if (!_allowedReagents.Contains(id))
+            return;
+        var changed = _synthesisReagent != id;
+        _synthesisReagent = id;
+        if (preferred != null && _preferredRecipes.GetValueOrDefault(id) != preferred)
         {
-            StepRows.AddChild(new Label
+            _preferredRecipes[id] = preferred;
+            UpdatePlan();
+            changed = true;
+        }
+        if (changed)
+            _graphRevision++;
+        SwitchTab(TerminalTab.Synthesis);
+    }
+
+    private void RenderSynthesis()
+    {
+        if (_drawnGraphRevision == _graphRevision)
+            return;
+        _drawnGraphRevision = _graphRevision;
+        SynthesisHeader.Children.Clear();
+        StageDetails.Children.Clear();
+        _stages.Clear();
+        _shownOrder = null;
+        var targetSelector = new OptionButton { HorizontalExpand = true, Filterable = true };
+        SynthesisHeader.AddChild(targetSelector);
+        var targets = _catalog.Select(candidate => candidate.Id).ToArray();
+        targetSelector.AddItem(L("select-target"), -1);
+        targetSelector.SetItemDisabled(0, true);
+        for (var i = 0; i < targets.Length; i++)
+            targetSelector.AddItem(ReagentName(targets[i]), i);
+        targetSelector.OnItemSelected += args =>
+        {
+            if (args.Id < 0 || args.Id >= targets.Length)
+                return;
+            _synthesisReagent = targets[args.Id];
+            _graphRevision++;
+            RenderSynthesis();
+        };
+        var id = _synthesisReagent;
+        var targetIndex = id == null ? -1 : Array.IndexOf(targets, id);
+        if (id == null || targetIndex < 0 || _solver == null)
+        {
+            targetSelector.SelectId(-1);
+            targetSelector.Disabled = targets.Length == 0;
+            StageDetails.AddChild(Section(L("synthesis")));
+            StageDetails.AddChild(Wrap(L("select-target"), Muted));
+            _graph.SetGraph(Array.Empty<ChemSynthesisGraph.Node>());
+            return;
+        }
+        targetSelector.SelectId(targetIndex);
+        var batchOrder = _plan?.Orders.FirstOrDefault(candidate => candidate.Target.Id == id);
+        _shownOrder = batchOrder;
+        if (_shownOrder == null)
+            _shownOrder = _solver.Calculate(new[] { new ChemPlanSolver.Amount(id, 100) }, _preferredRecipes).Orders.FirstOrDefault();
+        if (_shownOrder == null)
+            return;
+
+        if (_production.TryGetValue(id, out var reactions) && reactions.Length > 1)
+        {
+            var alternatives = new OptionButton { HorizontalExpand = true };
+            alternatives.AddItem(L("auto-route"), -2);
+            for (var i = 0; i < reactions.Length; i++)
             {
-                Text = Loc.GetString("chem-calc-source-direct"),
-                StyleClasses = { StyleClass.LabelWeak },
-                Margin = new Thickness(8, 4),
-            });
+                var route = reactions[i];
+                var method = route.MixingCategories?.FirstOrDefault().Id ?? "DummyMix";
+                var methodName = _prototypes.TryIndex<Content.Shared.Chemistry.Reaction.MixingCategoryPrototype>(method, out var category)
+                    ? Loc.GetString(category.VerbText) : L("production");
+                alternatives.AddItem(Loc.GetString("chem-terminal-route-option", ("number", i + 1), ("method", methodName)), i);
+            }
+            var choice = _preferredRecipes.TryGetValue(id, out var recipe)
+                ? Array.FindIndex(reactions, candidate => candidate.ID == recipe)
+                : -1;
+            alternatives.SelectId(choice >= 0 ? choice : -2);
+            alternatives.OnItemSelected += args =>
+            {
+                if (args.Id >= 0 && args.Id < reactions.Length)
+                    _preferredRecipes[id] = reactions[args.Id].ID;
+                else
+                    _preferredRecipes.Remove(id);
+                _graphRevision++;
+                UpdatePlan();
+            };
+            SynthesisHeader.AddChild(alternatives);
+        }
+
+        var nodes = new List<ChemSynthesisGraph.Node>();
+        var allStages = new List<ChemPlanSolver.Step>();
+        if (batchOrder != null && _plan != null)
+        {
+            foreach (var order in _plan.Orders)
+            {
+                allStages.AddRange(order.Steps);
+                if (order.Target.Id == id)
+                    break;
+            }
+        }
+        else
+            allStages.AddRange(_shownOrder.Steps);
+
+        var providers = new Dictionary<string, string>(StringComparer.Ordinal);
+        var sourceNodes = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < allStages.Count; i++)
+        {
+            var step = allStages[i];
+            var nodeId = "stage-" + i.ToString(CultureInfo.InvariantCulture);
+            var prerequisites = new List<string>();
+            foreach (var input in step.Inputs)
+            {
+                if (providers.TryGetValue(input.Id, out var provider))
+                {
+                    if (!prerequisites.Contains(provider))
+                        prerequisites.Add(provider);
+                    continue;
+                }
+
+                var source = "stock-" + input.Id;
+                if (sourceNodes.Add(source))
+                    nodes.Add(new ChemSynthesisGraph.Node(source, ReagentName(input.Id), ReagentColor(input.Id),
+                        _beakerGlass, Array.Empty<string>()));
+                if (!prerequisites.Contains(source))
+                    prerequisites.Add(source);
+            }
+            var number = i + 1;
+            nodes.Add(new ChemSynthesisGraph.Node(nodeId, ReagentName(step.Output.Id), ReagentColor(step.Output.Id), _beakerGlass, prerequisites, number));
+            _stages.Add(nodeId, (step, number));
+            foreach (var product in step.Products)
+                providers[product.Id] = nodeId;
+        }
+        if (!providers.TryGetValue(id, out var selected))
+        {
+            selected = "stock-" + id;
+            if (sourceNodes.Add(selected))
+                nodes.Add(new ChemSynthesisGraph.Node(selected, ReagentName(id), ReagentColor(id), _beakerGlass, Array.Empty<string>()));
+        }
+        // Keep only the ancestors of the selected product, including preparations shared by earlier batches.
+        var visible = new HashSet<string>(StringComparer.Ordinal) { selected };
+        for (var i = nodes.Count - 1; i >= 0; i--)
+            if (visible.Contains(nodes[i].Id))
+                visible.UnionWith(nodes[i].PrerequisiteIds);
+        _graph.SetGraph(nodes.Where(node => visible.Contains(node.Id)).ToArray(), selected);
+        OpenStage(selected);
+    }
+
+    private void OpenStage(string node)
+    {
+        StageDetails.Children.Clear();
+        if (_shownOrder == null)
+            return;
+
+        if (!_stages.TryGetValue(node, out var entry))
+        {
+            StageDetails.AddChild(Section(Loc.GetString("chem-calc-stock")));
+            if (node.StartsWith("stock-", StringComparison.Ordinal))
+                StageDetails.AddChild(ReagentLink(node[6..]));
+            StageDetails.AddChild(Wrap(Loc.GetString("chem-calc-source-direct"), Muted));
             return;
         }
 
-        for (var i = 0; i < order.Steps.Count; i++)
-            StepRows.AddChild(CreateStep(order.Steps[i], i + 1));
-    }
-
-    private PanelContainer CreateStep(ChemPlanSolver.Step step, int number)
-    {
-        var list = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(8, 5), SeparationOverride = 2 };
-        var header = ReagentRow(step.Output.Id, step.Output.Quantity, $"{number:00}  ");
-        header.Modulate = Teal;
-        list.AddChild(header);
-
-        var methods = step.Recipe.Mixers.Length == 0 ? ["DummyMix"] : step.Recipe.Mixers;
-        foreach (var id in methods)
-        {
-            if (_prototypes.TryIndex<MixingCategoryPrototype>(id, out var mixer))
-                list.AddChild(Method(Loc.GetString(mixer.VerbText), _entities.System<SpriteSystem>().Frame0(mixer.Icon)));
-        }
-
-        if (step.Recipe.MinTemperature > 0)
-            list.AddChild(Method(Loc.GetString("chem-calc-min-temp", ("temp", step.Recipe.MinTemperature)),
-                texturePath: "/Textures/Interface/Alerts/temperature.rsi/hot1.png", accent: Amber));
-
-        if (float.IsFinite(step.Recipe.MaxTemperature))
-            list.AddChild(Method(Loc.GetString("chem-calc-max-temp", ("temp", step.Recipe.MaxTemperature)),
-                texturePath: "/Textures/Interface/Alerts/temperature.rsi/cold1.png", accent: Teal));
-
+        var (step, number) = entry;
+        var card = Stack(7);
+        StageDetails.AddChild(Section(Loc.GetString("chem-terminal-stage", ("number", number))));
+        card.AddChild(ReagentLink(step.Output.Id, step.Output.Quantity));
+        foreach (var mixer in step.Recipe.Mixers.Length == 0 ? new[] { "DummyMix" } : step.Recipe.Mixers)
+            AddMethod(card, mixer);
+        AddTemperatures(card, step.Recipe.MinTemperature, step.Recipe.MaxTemperature);
+        card.AddChild(new Label { Text = L("inputs"), FontColorOverride = Amber });
         foreach (var input in step.Inputs)
-        {
-            var prefix = input.Catalyst ? Loc.GetString("chem-calc-catalyst-prefix") : string.Empty;
-            list.AddChild(ReagentRow(input.Id, input.Amount, prefix, compact: true));
-        }
-
-        foreach (var product in step.Products.Where(product => product.Id != step.Output.Id))
-            list.AddChild(ReagentRow(product.Id, product.Quantity, Loc.GetString("chem-calc-byproduct-prefix"), compact: true));
-
-        return Backed(list, DarkCard);
-    }
-
-    private BoxContainer ReagentRow(string id, decimal amount, string prefix = "", bool compact = false)
-    {
-        var name = ReagentName(id);
-        var color = _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.SubstanceColor : Color.White;
-        return new BoxContainer
-        {
-            Margin = compact ? new Thickness(10, 0, 3, 0) : new Thickness(5, 3),
-            SeparationOverride = 5,
-            Children =
-            {
-                new PanelContainer
-                {
-                    MinWidth = 3,
-                    Margin = new Thickness(0, 3),
-                    PanelOverride = new StyleBoxFlat { BackgroundColor = color },
-                },
-                new Label { Text = prefix + name, ToolTip = name, ClipText = true, HorizontalExpand = true, VerticalAlignment = VAlignment.Center },
-                new Label { Text = Quantity(amount), VerticalAlignment = VAlignment.Center },
-            },
-        };
+            card.AddChild(ReagentLink(input.Id, input.Amount, input.Catalyst ? Loc.GetString("chem-calc-catalyst-prefix") : ""));
+        card.AddChild(new Label { Text = L("yield"), FontColorOverride = Amber });
+        foreach (var product in step.Products)
+            card.AddChild(ReagentLink(product.Id, product.Quantity, product.Id == step.Output.Id ? "" : Loc.GetString("chem-calc-byproduct-prefix")));
+        StageDetails.AddChild(Backed(card, DarkCard));
+        if (_preferredRecipes.TryGetValue(_shownOrder.Target.Id, out var preferred) &&
+            _shownOrder.Steps.LastOrDefault()?.Recipe.Id != preferred)
+            StageDetails.AddChild(Wrap(L("route-unavailable"), Muted));
+        StageScroll.SetScrollValue(default);
     }
 
     private static BoxContainer Method(string text, Texture? texture = null, string? texturePath = null, Color? accent = null)
@@ -156,22 +277,17 @@ public sealed partial class ChemCalculatorWindow
         var icon = new TextureRect
         {
             Texture = texture,
-            SetSize = new(15, 15),
+            SetSize = new(18, 18),
             Stretch = TextureRect.StretchMode.KeepAspectCentered,
             MouseFilter = MouseFilterMode.Ignore,
         };
         if (texturePath != null)
             icon.TexturePath = texturePath;
-
         return new BoxContainer
         {
             SeparationOverride = 5,
             Margin = new Thickness(4, 0, 0, 1),
-            Children =
-            {
-                icon,
-                new Label { Text = text, FontColorOverride = accent, ClipText = true, HorizontalExpand = true },
-            },
+            Children = { icon, Wrap(text, accent) },
         };
     }
 

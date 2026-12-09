@@ -30,35 +30,46 @@ public sealed partial class ChemCalculatorCatalogPrototype : IPrototype
     [DataField]
     public bool RestrictContraband = true;
 
-    public IEnumerable<ReactionPrototype> GetRecipes(IPrototypeManager prototypes, bool showRestricted)
+    public IEnumerable<ReagentPrototype> GetReagents(IPrototypeManager prototypes, bool showRestricted)
     {
-        var excludedProducts = new HashSet<ProtoId<ReagentPrototype>>();
-        var restricted = new HashSet<ProtoId<ReagentPrototype>>();
         foreach (var reagent in prototypes.EnumeratePrototypes<ReagentPrototype>())
         {
-            if (ExcludedProductGroups.Contains(reagent.Group))
-                excludedProducts.Add(reagent.ID);
-
-            if (!showRestricted && (RestrictedGroups.Contains(reagent.Group)
-                || (RestrictContraband && reagent.ContrabandSeverity != null)))
-                restricted.Add(reagent.ID);
+            if (!ExcludedProductGroups.Contains(reagent.Group) && !IsRestricted(reagent, showRestricted))
+                yield return reagent;
         }
+    }
 
-        if (!showRestricted)
+    public IEnumerable<ReactionPrototype> GetRecipes(IPrototypeManager prototypes, bool showRestricted)
+    {
+        var usable = new HashSet<ProtoId<ReagentPrototype>>();
+        var products = new HashSet<ProtoId<ReagentPrototype>>();
+        foreach (var reagent in prototypes.EnumeratePrototypes<ReagentPrototype>())
         {
-            restricted.UnionWith(RestrictedReagents);
-            restricted.ExceptWith(RestrictedExceptions);
+            if (IsRestricted(reagent, showRestricted))
+                continue;
+
+            usable.Add(reagent.ID);
+            if (!ExcludedProductGroups.Contains(reagent.Group))
+                products.Add(reagent.ID);
         }
 
         foreach (var reaction in prototypes.EnumeratePrototypes<ReactionPrototype>())
         {
-            if (reaction.Products.Count == 0 || reaction.Reactants.Count == 0
-                || reaction.Products.Keys.Any(excludedProducts.Contains)
-                || reaction.Products.Keys.Any(restricted.Contains)
-                || reaction.Reactants.Keys.Any(restricted.Contains))
+            if (!reaction.Reactants.Values.Any(reactant => reactant.Amount > 0) ||
+                !reaction.Products.Any(product => product.Value > 0 && products.Contains(product.Key)) ||
+                reaction.Products.Keys.Any(product => !usable.Contains(product)) ||
+                reaction.Reactants.Keys.Any(reactant => !usable.Contains(reactant)))
                 continue;
 
+            // An excluded catalog product can still appear in a legitimate route as a reactant or co-product.
             yield return reaction;
         }
+    }
+
+    private bool IsRestricted(ReagentPrototype reagent, bool showRestricted)
+    {
+        return !showRestricted && !RestrictedExceptions.Contains(reagent.ID)
+            && (RestrictedReagents.Contains(reagent.ID) || RestrictedGroups.Contains(reagent.Group)
+                || (RestrictContraband && reagent.ContrabandSeverity != null));
     }
 }
