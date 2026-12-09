@@ -14,7 +14,9 @@ public sealed partial class SignalTimerWindow
     private long _shownSeconds = -1;
     private bool _canEditDelay;
 
-    /// <summary>Sets up the LCD and commits the two parts of the existing fractional delay together.</summary>
+    /// <summary>
+    /// Initializes the countdown display and binds the minute and second fields to the configured delay.
+    /// </summary>
     private void InitializeTimerDisplay()
     {
         var resources = IoCManager.Resolve<IResourceCache>();
