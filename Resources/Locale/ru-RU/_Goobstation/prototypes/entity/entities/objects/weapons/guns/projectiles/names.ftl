@@ -35,7 +35,7 @@ ent-BulletSingularityBusterRocket = противосингулярная рак�
 
 ent-BulletPlasmaCutterStrong = болт резака
     .desc = Не самый страшный, но всё равно лучше не ловить его.
-ent-BulletStasis = stasis bolt
+ent-BulletStasis = стазисный заряд
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 ent-HeavyPulse = тяжёлый импульсный луч
 ent-LaserSniper = снайперский лазер

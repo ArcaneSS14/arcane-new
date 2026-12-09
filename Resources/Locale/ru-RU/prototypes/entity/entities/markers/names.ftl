@@ -31,7 +31,7 @@ ent-PathfindPoint = pathfind точка
 ent-PointingArrow = указывающая стрелочка
 ent-BaseRoomMarker = спавнер комната
 
-ent-WarpPointBeacon = warp point (beacon)
+ent-WarpPointBeacon = точка телепортации (маяк)
 ent-GhostWarpPoint = точка телепортации призрака
 ent-IntegrationTestMarker = маркер интеграционного теста
 ent-RedDirectionPointer = красный указатель направления

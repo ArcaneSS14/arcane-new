@@ -94,7 +94,7 @@ ent-FloraRockSolidFading = валун
 
 ent-BulletMagicNoMuzzleFlash = магическая пуля
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
-ent-EffectSpark = sparks
+ent-EffectSpark = искры
 ent-ImmovableRodWizardII = неподвижный жезл
     .desc = Вы чувствуете, что он голоден. Как правило, это плохой знак.
 ent-ImmovableRodWizardIII = неподвижный жезл

@@ -48,10 +48,10 @@ ent-WeaponMechSpecialMousetrapMortar = мышеловочная мортира
 ent-WeaponMechSpecialBananaMortar = банановая мортира
     .desc = Навесная пусковая установка банановых кожурок.
     .suffix = Оружие меха, Оружие, Специальное, Мортира
-ent-WeaponMechDebugLaser = debug pow
+ent-WeaponMechDebugLaser = отладочный лазер меха
     .desc = Оружие, использующее свет, усиленный посредством излучения.
     .suffix = Оружие меха, DEBUG, Лазер
-ent-WeaponMechDebugDisabler = debug tew
+ent-WeaponMechDebugDisabler = отладочный станнер меха
     .desc = Оружие самообороны, которое истощает органические цели, ослабляя их, пока они не сколлапсируют.
 
-ent-WeaponMechDebugBallistic = debug bang
+ent-WeaponMechDebugBallistic = отладочная пушка меха

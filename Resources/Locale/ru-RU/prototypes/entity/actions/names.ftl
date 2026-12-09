@@ -140,7 +140,7 @@ ent-ActionCombatModeToggleOff = [color=red]Боевой режим[/color]
     .desc = Войти в боевой режим
 ent-ActionJumpBoost = Прыжок с ускорением
     .desc = { ent-ActionGravityJump.desc }
-ent-ActionMappingEraser = Erase Entity
+ent-ActionMappingEraser = Удалить объект
 ent-ActionRevertPolymorphConfirm = Вернуться
     .desc = Вернитесь в свою изначальную форму.
 ent-ActionToggleWaggingVulpkanin = Махать хвостом
