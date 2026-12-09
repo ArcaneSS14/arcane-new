@@ -90,7 +90,8 @@ public sealed partial class NanoChemWindow : FancyWindow
             _allowedReagents.Add(id.Id);
         _recipes = state.AllowedReactions.Select(id => _prototypes.TryIndex(id, out var prototype) ? prototype : null)
             .OfType<ReactionPrototype>().ToArray();
-        _solver = new NanoChemPlanSolver(ReadRecipes(_recipes), ReadDispenserStock());
+        _dispenserStock = ReadDispenserStock();
+        _solver = new NanoChemPlanSolver(ReadRecipes(_recipes), _dispenserStock);
         _catalog = _solver.Products.Where(_allowedReagents.Contains)
             .Select(id => (Id: id, Name: ReagentName(id)))
             .OrderBy(reagent => reagent.Name, StringComparer.CurrentCultureIgnoreCase)

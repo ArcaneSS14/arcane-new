@@ -18,7 +18,9 @@ public sealed partial class NanoChemWindow
     {
         if (_activeTab == TerminalTab.Calculator && _plan != null && _orders.Count > 0)
         {
-            Status.Text = Loc.GetString(_plan.Incomplete.Count > 0 ? "nanochem-incomplete" : "nanochem-calculator-footer");
+            Status.Text = L(_plan.Incomplete.Count > 0
+                ? Equipment.Enabled ? "equipment-incomplete" : "incomplete"
+                : Equipment.Enabled ? "equipment-footer" : "calculator-footer");
             Status.ToolTip = _plan.Incomplete.Count == 0 ? null
                 : string.Join(", ", _plan.Incomplete.Select(ReagentName).Order(StringComparer.CurrentCultureIgnoreCase));
             return;
@@ -39,7 +41,7 @@ public sealed partial class NanoChemWindow
         NoStock.Visible = !hasOrders;
         ClearOrders.Disabled = !hasOrders;
 
-        _plan = _solver.Calculate(_orders, _preferredRecipes);
+        _plan = _solver.Calculate(_orders, _preferredRecipes, Equipment);
         foreach (var order in _plan.Orders)
         {
             var id = order.Target.Id;
@@ -61,6 +63,16 @@ public sealed partial class NanoChemWindow
             row.AddChild(remove);
             var card = Stack();
             card.AddChild(row);
+            if (order.PlannedQuantity is { } planned)
+            {
+                if (_plan.Incomplete.Contains(id))
+                    card.AddChild(Wrap(L("equipment-incomplete"), Amber));
+                else if (planned != order.Target.Quantity)
+                {
+                    card.AddChild(Wrap(Loc.GetString("nanochem-equipment-expected",
+                        ("requested", Quantity(order.Target.Quantity)), ("yield", Quantity(planned))), Amber));
+                }
+            }
             card.AddChild(Wrap(Loc.GetString("nanochem-batch-steps", ("count", order.Steps.Count)), Muted));
             foreach (var step in order.Steps.Where(step => float.IsFinite(step.Recipe.MinTemperature) && step.Recipe.MinTemperature > 0))
             {
@@ -149,9 +161,9 @@ public sealed partial class NanoChemWindow
         }
         targetSelector.SelectId(targetIndex);
         var batchOrder = _plan?.Orders.FirstOrDefault(candidate => candidate.Target.Id == id);
-        _shownOrder = batchOrder;
-        if (_shownOrder == null)
-            _shownOrder = _solver.Calculate(new[] { new NanoChemPlanSolver.Amount(id, 100) }, _preferredRecipes).Orders.FirstOrDefault();
+        var displayPlan = batchOrder != null ? _plan
+            : _solver.Calculate(new[] { new NanoChemPlanSolver.Amount(id, 100) }, _preferredRecipes, Equipment);
+        _shownOrder = batchOrder ?? displayPlan?.Orders.FirstOrDefault();
         if (_shownOrder == null)
             return;
 
@@ -182,6 +194,14 @@ public sealed partial class NanoChemWindow
             };
             SynthesisHeader.AddChild(new Label { Text = L("route-selector"), VerticalAlignment = VAlignment.Center });
             SynthesisHeader.AddChild(alternatives);
+        }
+
+        if (Equipment.Enabled && displayPlan?.Incomplete.Contains(id) == true)
+        {
+            _graph.SetGraph(Array.Empty<NanoChemSynthesisGraph.Node>());
+            StageDetails.AddChild(Section(ReagentName(id)));
+            StageDetails.AddChild(Wrap(L("equipment-incomplete"), Amber));
+            return;
         }
 
         var nodes = new List<NanoChemSynthesisGraph.Node>();
@@ -271,8 +291,9 @@ public sealed partial class NanoChemWindow
             AddMethod(conditions, mixer);
         AddTemperatures(conditions, step.Recipe.MinTemperature, step.Recipe.MaxTemperature);
         StageDetails.AddChild(Backed(conditions, DarkCard));
+        AddBatchDetails(step, node);
 
-        StageDetails.AddChild(Section(L("inputs")));
+        StageDetails.AddChild(Section(L(step.Batches == null ? "inputs" : "equipment-total-inputs")));
         foreach (var input in step.Inputs)
         {
             var row = new BoxContainer { SeparationOverride = 3 };
@@ -293,7 +314,7 @@ public sealed partial class NanoChemWindow
             }
             StageDetails.AddChild(row);
         }
-        StageDetails.AddChild(Section(L("yield")));
+        StageDetails.AddChild(Section(L(step.Batches == null ? "yield" : "equipment-total-yield")));
         foreach (var product in step.Products)
             StageDetails.AddChild(ReagentLink(product.Id, product.Quantity, product.Id == step.Output.Id ? "" : Loc.GetString("nanochem-byproduct-prefix")));
         if (_preferredRecipes.TryGetValue(_shownOrder.Target.Id, out var preferred) &&

@@ -95,6 +95,7 @@ public sealed partial class NanoChemWindow
             FoldText = L("fold"), UnfoldText = L("unfold"),
         };
         _graph.NodeSelected += OpenStage;
+        InitializeEquipment();
         GraphHost.AddChild(_graph);
         SwitchTab(TerminalTab.Catalog);
     }
@@ -102,6 +103,7 @@ public sealed partial class NanoChemWindow
     private void SwitchTab(TerminalTab tab)
     {
         _activeTab = tab;
+        EquipmentBar.Visible = tab is TerminalTab.Calculator or TerminalTab.Synthesis;
         CatalogPage.Visible = tab == TerminalTab.Catalog;
         CalculatorPage.Visible = tab == TerminalTab.Calculator;
         SynthesisPage.Visible = tab == TerminalTab.Synthesis;
