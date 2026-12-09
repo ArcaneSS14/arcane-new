@@ -265,7 +265,11 @@ public sealed partial class CreditsWindow : DefaultWindow
     {
         licensesContainer.RemoveAllChildren();
 
-        foreach (var entry in CreditsManager.GetLicenses(_resourceManager).OrderBy(p => p.Name))
+        // Arcane-Edit-Start: Include Arcane's timer font in the in-game Licenses tab.
+        var fontLicense = new CreditsManager.LicenseEntry("DSEG7 Classic (keshikan)",
+            _resourceManager.ContentFileReadAllText("/Fonts/_Arcane/DSEG/OFL.txt"));
+        foreach (var entry in CreditsManager.GetLicenses(_resourceManager).Append(fontLicense).OrderBy(p => p.Name))
+        // Arcane-Edit-End
         {
             licensesContainer.AddChild(new Label
                 { StyleClasses = { StyleClass.LabelHeading }, Text = entry.Name });
