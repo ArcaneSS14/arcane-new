@@ -10,6 +10,8 @@ namespace Content.Shared.CartridgeLoader.Cartridges;
 
 public sealed partial class NanoTaskCartridgeSystem : EntitySystem
 {
+    private const int MaxTasks = 50; // Arcane
+
     [Dependency] private CartridgeLoaderSystem _cartridgeLoader = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PaperSystem _paper = default!;
@@ -86,7 +88,7 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
         {
             case NanoTaskAddTask task:
             {
-                if (!task.Item.Validate())
+                if (ent.Comp.Tasks.Count >= MaxTasks || !task.Item.Validate()) // Arcane-Edit: enforce task cap
                     return;
 
                 ent.Comp.Tasks.Add(new(ent.Comp.Counter++, task.Item));
@@ -134,7 +136,12 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
 
     private void UpdateUiState(Entity<NanoTaskCartridgeComponent> ent, EntityUid loaderUid)
     {
+        // Arcane-Start
+        if (!TryComp<CartridgeLoaderComponent>(loaderUid, out var loader) || loader.ActiveProgram != ent.Owner)
+            return;
+        // Arcane-End
+
         var state = new NanoTaskUiState(ent.Comp.Tasks);
-        _cartridgeLoader.UpdateCartridgeUiState(loaderUid, state);
+        _cartridgeLoader.UpdateCartridgeUiState(loaderUid, state, loader); // Arcane-Edit: pass resolved loader
     }
 }

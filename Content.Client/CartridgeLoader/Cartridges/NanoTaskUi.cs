@@ -2,6 +2,7 @@ using Content.Client.UserInterface.Fragments;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.CartridgeLoader.Cartridges;
 using Robust.Client.UserInterface;
+using Content.Client._Arcane.PDA; // Arcane
 
 namespace Content.Client.CartridgeLoader.Cartridges;
 
@@ -26,6 +27,7 @@ public sealed partial class NanoTaskUi : UIFragment
         {
             _popup.ResetInputs(null);
             _popup.SetEditingTaskId(null);
+            ApplyPopupTheme(); // Arcane
             _popup.OpenCentered();
         };
         _fragment.OpenTask += id =>
@@ -35,9 +37,11 @@ public sealed partial class NanoTaskUi : UIFragment
 
             _popup.ResetInputs(task.Data);
             _popup.SetEditingTaskId(task.Id);
+            ApplyPopupTheme(); // Arcane
             _popup.OpenCentered();
         };
-        _fragment.ToggleTaskCompletion += id =>
+        // Arcane-Start
+        _fragment.MoveTaskStage += (id, stage) =>
         {
             if (_fragment.Tasks.Find(task => task.Id == id) is not NanoTaskItemAndId task)
                 return;
@@ -45,8 +49,24 @@ public sealed partial class NanoTaskUi : UIFragment
             userInterface.SendPredictedMessage(new CartridgeUiMessage(new NanoTaskUiMessageEvent(new NanoTaskUpdateTask(new(id, new(
                 description: task.Data.Description,
                 taskIsFor: task.Data.TaskIsFor,
+                isTaskDone: stage == NanoTaskStage.Done,
+                priority: task.Data.Priority,
+                stage: stage
+            ))))));
+        };
+        // Arcane-End
+        _fragment.ToggleTaskCompletion += id =>
+        {
+            if (_fragment.Tasks.Find(task => task.Id == id) is not NanoTaskItemAndId task)
+                return;
+
+            var nextStage = task.Data.Stage == NanoTaskStage.Done ? NanoTaskStage.InProgress : NanoTaskStage.Done; // Arcane
+            userInterface.SendPredictedMessage(new CartridgeUiMessage(new NanoTaskUiMessageEvent(new NanoTaskUpdateTask(new(id, new(
+                description: task.Data.Description,
+                taskIsFor: task.Data.TaskIsFor,
                 isTaskDone: !task.Data.IsTaskDone,
-                priority: task.Data.Priority
+                priority: task.Data.Priority,
+                stage: nextStage // Arcane
             ))))));
         };
         _popup.TaskSaved += (id, data) =>
@@ -77,4 +97,12 @@ public sealed partial class NanoTaskUi : UIFragment
 
         _fragment?.UpdateState(nanoTaskState.Tasks);
     }
+
+    // Arcane-Start
+    private void ApplyPopupTheme()
+    {
+        if (_fragment != null && _popup != null && PdaInteriorTheme.TryGetAncestorPalette(_fragment, out var palette))
+            PdaInteriorTheme.ApplyTo(_popup, palette);
+    }
+    // Arcane-End
 }

@@ -14,6 +14,7 @@ namespace Content.Client.CartridgeLoader.Cartridges;
 public sealed partial class NanoTaskItemPopup : DefaultWindow
 {
     private readonly ButtonGroup _priorityGroup = new();
+    private readonly ButtonGroup _stageGroup = new(); // Arcane
     private int? _editingTaskId = null;
 
     public Action<int, NanoTaskItem>? TaskSaved;
@@ -23,16 +24,27 @@ public sealed partial class NanoTaskItemPopup : DefaultWindow
 
     private NanoTaskItem MakeItem()
     {
+        // Arcane-Start
+        var stage = _stageGroup.Pressed switch
+        {
+            var item when item == ToDoButton => NanoTaskStage.ToDo,
+            var item when item == InProgressButton => NanoTaskStage.InProgress,
+            var item when item == DoneButton => NanoTaskStage.Done,
+            _ => NanoTaskStage.ToDo,
+        };
+        // Arcane-End
+
         return new(
             description: DescriptionInput.Text,
             taskIsFor: RequesterInput.Text,
-            isTaskDone: false,
+            isTaskDone: stage == NanoTaskStage.Done, // Arcane-Edit: false > stage == Done
             priority: _priorityGroup.Pressed switch {
                 var item when item == LowButton => NanoTaskPriority.Low,
                 var item when item == MediumButton => NanoTaskPriority.Medium,
                 var item when item == HighButton => NanoTaskPriority.High,
                 _ => NanoTaskPriority.Medium,
-            }
+            },
+            stage: stage // Arcane
         );
     }
 
@@ -43,6 +55,11 @@ public sealed partial class NanoTaskItemPopup : DefaultWindow
         LowButton.Group = _priorityGroup;
         MediumButton.Group = _priorityGroup;
         HighButton.Group = _priorityGroup;
+        // Arcane-Start
+        ToDoButton.Group = _stageGroup;
+        InProgressButton.Group = _stageGroup;
+        DoneButton.Group = _stageGroup;
+        // Arcane-End
 
         CancelButton.OnPressed += _ => Close();
         DeleteButton.OnPressed += _ =>
@@ -98,12 +115,23 @@ public sealed partial class NanoTaskItemPopup : DefaultWindow
                 _ => throw new ArgumentException("Invalid priority"),
             };
             button.Pressed = true;
+            // Arcane-Start
+            var stageButton = task.Stage switch
+            {
+                NanoTaskStage.ToDo => ToDoButton,
+                NanoTaskStage.InProgress => InProgressButton,
+                NanoTaskStage.Done => DoneButton,
+                _ => ToDoButton,
+            };
+            stageButton.Pressed = true;
+            // Arcane-End
             DescriptionInput.Text = task.Description;
             RequesterInput.Text = task.TaskIsFor;
         }
         else
         {
             MediumButton.Pressed = true;
+            ToDoButton.Pressed = true; // Arcane
             DescriptionInput.Text = "";
             RequesterInput.Text = "";
         }

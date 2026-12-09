@@ -41,6 +41,25 @@
                         MinSize="60 0" />
             </BoxContainer>
 
+            <!-- Arcane-Start: Kanban workflow stage selector -->
+            <BoxContainer Orientation="Horizontal"
+                          HorizontalAlignment="Center"
+                          Margin="0 6 0 0">
+                <Button Name="ToDoButton"
+                        Text="{Loc nano-task-kanban-todo}"
+                        StyleClasses="OpenRight"
+                        MinSize="72 0" />
+                <Button Name="InProgressButton"
+                        Text="{Loc nano-task-kanban-in-progress}"
+                        StyleClasses="ButtonSquare"
+                        MinSize="84 0" />
+                <Button Name="DoneButton"
+                        Text="{Loc nano-task-kanban-done}"
+                        StyleClasses="OpenLeft"
+                        MinSize="72 0" />
+            </BoxContainer>
+            <!-- Arcane-End -->
+
             <!-- Verb Buttons -->
             <BoxContainer Orientation="Horizontal"
                           HorizontalAlignment="Right"
