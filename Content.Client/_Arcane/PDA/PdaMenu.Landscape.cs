@@ -41,16 +41,17 @@ public sealed partial class PdaMenu
         title.HorizontalAlignment = HAlignment.Stretch;
         title.Align = Label.AlignMode.Center;
         ProgramView.OnChildAdded += ApplyAppLayout;
-        OnViewChanged += UpdateManifestCloseSpacing;
+        OnViewChanged += UpdateManifestCloseDivider;
         ApplyHandsetOrientation(false);
         ResizeLandscapeLayout();
     }
 
-    private void UpdateManifestCloseSpacing(int view)
+    private void UpdateManifestCloseDivider(int view)
     {
-        // Keep the device rotation button visually separate from the window close button in the manifest.
-        var isManifest = view == ProgramContentView && ProgramView.Children.Any(child => child is CrewManifestUiFragment);
-        WindowCloseButton.Margin = new Thickness(isManifest ? 12 : 4, 0, 3, 0);
+        // The narrow layout already keeps the device actions and window close on separate rows.
+        ManifestCloseDivider.Visible = DeviceControls.Parent == NavigationBar
+            && view == ProgramContentView
+            && ProgramView.Children.Any(child => child is CrewManifestUiFragment);
     }
 
     private void ApplyAppLayout(Control control)
@@ -70,9 +71,10 @@ public sealed partial class PdaMenu
         DeviceControls.Orphan();
         target.AddChild(DeviceControls);
         if (!compact)
-            DeviceControls.SetPositionInParent(WindowCloseButton.GetPositionInParent());
+            DeviceControls.SetPositionInParent(ManifestCloseDivider.GetPositionInParent());
 
         CompactDeviceControlsHost.Visible = compact;
+        UpdateManifestCloseDivider(_currentView);
     }
 
     private void ResizeLandscapeLayout()
@@ -115,6 +117,7 @@ public sealed partial class PdaMenu
             PdaInteriorTheme.ApplyNavButton(nav, palette, activeFg);
         }
 
+        ManifestCloseDivider.PanelOverride = new StyleBoxFlat { BackgroundColor = palette.FgMuted };
         WindowCloseButton.ModulateSelfOverride = palette.FgMuted;
 
         var panel = new StyleBoxFlat
