@@ -22,6 +22,11 @@
         enum.PowerDeviceVisualLayers.Powered:
           True: { visible: true }
           False: { visible: false }
+  - type: ChemCalculator
+    catalog: ArcaneStationChemistry
+  - type: GuideHelp
+    guides:
+    - ArcaneSynthesisPlanner
   - type: ActivatableUI
     key: enum.ChemCalculatorUiKey.Key
   - type: ActivatableUIRequiresAnchor
@@ -30,3 +35,34 @@
     interfaces:
       enum.ChemCalculatorUiKey.Key:
         type: ChemCalculatorBoundUserInterface
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+  - type: ContainerFill
+    containers:
+      board:
+      - WallChemCalculatorCircuitboard
+  - type: Construction
+    graph: WallChemCalculator
+    node: planner
+    containers:
+    - board
+
+- type: entity
+  id: WallChemCalculatorFrame
+  parent: BaseWallmountMetallic
+  categories: [ HideSpawnMenu ]
+  name: synthesis planner frame
+  description: A chassis for a NanoTrasen lab terminal. The circuit board is missing.
+  components:
+  - type: Sprite
+    sprite: Structures/Power/apc.rsi
+    state: frame
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+  - type: Construction
+    graph: WallChemCalculator
+    node: frame
+    containers:
+    - board

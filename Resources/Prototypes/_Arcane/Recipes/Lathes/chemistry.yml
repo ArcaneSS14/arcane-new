@@ -15,3 +15,11 @@
     Plastic: 500
     Gold: 200
     Silver: 100
+
+- type: latheRecipe
+  parent: [ BaseCheapCircuitboardRecipe, BaseCircuitryRecipeCategory ]
+  id: WallChemCalculatorCircuitboard
+  result: WallChemCalculatorCircuitboard
+  icon:
+    sprite: _Arcane/Structures/Wallmounts/chem_calculator.rsi
+    state: substation_wall

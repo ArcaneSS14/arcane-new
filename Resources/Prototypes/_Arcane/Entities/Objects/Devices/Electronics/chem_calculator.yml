@@ -1,0 +1,15 @@
+- type: entity
+  id: WallChemCalculatorCircuitboard
+  parent: BaseElectronics
+  name: Synthesis Planner 3000 circuit board
+  description: NanoTrasen laboratory electronics for a wall-mounted synthesis planner.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/module.rsi
+    state: medical
+  - type: Tag
+    tags:
+    - WallChemCalculatorCircuitboard
+
+- type: Tag
+  id: WallChemCalculatorCircuitboard

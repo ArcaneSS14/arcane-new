@@ -1,0 +1,45 @@
+- type: constructionGraph
+  id: WallChemCalculator
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: frame
+      steps:
+      - material: Steel
+        amount: 3
+        doAfter: 2
+
+  - node: frame
+    entity: WallChemCalculatorFrame
+    edges:
+    - to: planner
+      steps:
+      - tag: WallChemCalculatorCircuitboard
+        store: board
+        name: construction-graph-tag-synthesis-planner-board
+        icon:
+          sprite: Objects/Misc/module.rsi
+          state: medical
+        doAfter: 2
+    - to: start
+      steps:
+      - tool: Screwing
+        doAfter: 2
+      completed:
+      - !type:GivePrototype
+        prototype: SheetSteel1
+        amount: 3
+      - !type:DeleteEntity {}
+
+  - node: planner
+    entity: WallChemCalculator
+    edges:
+    - to: frame
+      steps:
+      - tool: Prying
+        doAfter: 3
+      completed:
+      - !type:EmptyContainer
+        container: board
+        pickup: true

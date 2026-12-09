@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using Content.Client.UserInterface.Controls;
+using Content.Shared._Arcane.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
@@ -25,21 +26,17 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     [Dependency] private IComponentFactory _factory = default!;
 
     private const int SearchLimit = 72;
-    private readonly ChemPlanSolver _solver;
+    private static readonly EntProtoId ChemDispenserPrototype = "ChemDispenser";
+    private ChemPlanSolver _solver = default!;
+    private ChemCalculatorUiState? _catalogState;
     private readonly List<ChemPlanSolver.Amount> _orders = [];
-    private readonly (string Id, string Name)[] _catalog;
+    private (string Id, string Name)[] _catalog = [];
     private string? _selected;
 
     public ChemCalculatorWindow()
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
-        _solver = new ChemPlanSolver(ReadRecipes(), ReadDispenserStock());
-        _catalog = _solver.Products.Where(id => _prototypes.HasIndex<ReagentPrototype>(id))
-            .Select(id => (Id: id, Name: ReagentName(id)))
-            .OrderBy(reagent => reagent.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToArray();
-
         TogglePicker.OnPressed += _ => ShowPicker(!PickerPanel.Visible);
         ClearOrders.OnPressed += _ =>
         {
@@ -60,16 +57,36 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
             RefreshAddButton();
         };
         AddOrder.OnPressed += _ => AddSelected();
+    }
+
+    public void SetCatalog(ChemCalculatorUiState state)
+    {
+        if ((_catalogState is { } current
+                && current.Catalog == state.Catalog && current.ShowRestricted == state.ShowRestricted)
+            || !_prototypes.TryIndex(state.Catalog, out var catalog))
+            return;
+
+        _catalogState = state;
+        _solver = new ChemPlanSolver(ReadRecipes(catalog.GetRecipes(_prototypes, state.ShowRestricted)), ReadDispenserStock());
+        _catalog = _solver.Products.Where(id => _prototypes.HasIndex<ReagentPrototype>(id))
+            .Select(id => (Id: id, Name: ReagentName(id)))
+            .OrderBy(reagent => reagent.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+        _orders.RemoveAll(order => !_solver.Products.Contains(order.Id));
+        TogglePicker.Disabled = false;
+        CatalogSubtitle.Text = Loc.GetString(state.ShowRestricted ? "chem-calc-subtitle-emagged" : "chem-calc-subtitle");
+        CatalogSubtitle.FontColorOverride = state.ShowRestricted ? Color.FromHex("#FF9A90") : null;
+
+        if (PickerPanel.Visible)
+            RefreshMatches();
+
         UpdatePlan();
     }
 
-    private IEnumerable<ChemPlanSolver.Recipe> ReadRecipes()
+    private static IEnumerable<ChemPlanSolver.Recipe> ReadRecipes(IEnumerable<ReactionPrototype> reactions)
     {
-        foreach (var reaction in _prototypes.EnumeratePrototypes<ReactionPrototype>())
+        foreach (var reaction in reactions)
         {
-            if (reaction.Products.Count == 0 || reaction.Reactants.Count == 0)
-                continue;
-
             yield return new ChemPlanSolver.Recipe(reaction.ID,
                 reaction.Reactants.Where(pair => pair.Value.Amount > 0)
                     .Select(pair => new ChemPlanSolver.Ingredient(pair.Key.Id, (decimal) pair.Value.Amount.Double(), pair.Value.Catalyst))
@@ -85,8 +102,8 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     private HashSet<string> ReadDispenserStock()
     {
         var stock = new HashSet<string>(StringComparer.Ordinal);
-        if (!_prototypes.TryIndex<EntityPrototype>("ChemDispenser", out var dispenser)
-            || !dispenser.TryGetComponent<EntityTableContainerFillComponent>(out var fill, _factory))
+        if (!_prototypes.TryIndex(ChemDispenserPrototype, out var dispenser)
+            || !dispenser.TryComp(out EntityTableContainerFillComponent? fill, _factory))
             return stock;
 
         var table = _entities.System<EntityTableSystem>();
@@ -95,7 +112,7 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
             foreach (var (spawn, _) in table.ListSpawns(selector))
             {
                 if (!_prototypes.TryIndex(spawn, out var jug)
-                    || !jug.TryGetComponent<SolutionComponent>(out var source, _factory))
+                    || !jug.TryComp(out SolutionComponent? source, _factory))
                     continue;
 
                 foreach (var reagent in source.Solution.Contents)

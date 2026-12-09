@@ -121,6 +121,7 @@
   - HotplateMachineCircuitboard
   - ElectrolysisUnitMachineCircuitboard
   - CentrifugeMachineCircuitboard
+  - WallChemCalculatorCircuitboard
   position: 7,9
 
 - type: technology

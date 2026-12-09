@@ -1,3 +1,4 @@
+using Content.Shared._Arcane.Chemistry;
 using Robust.Client.UserInterface;
 
 namespace Content.Client._Arcane.Chemistry;
@@ -16,5 +17,12 @@ public sealed class ChemCalculatorBoundUserInterface(EntityUid owner, Enum uiKey
 
         base.Open();
         _window = this.CreateWindow<ChemCalculatorWindow>();
+    }
+
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
+        if (state is ChemCalculatorUiState catalog)
+            _window?.SetCatalog(catalog);
     }
 }

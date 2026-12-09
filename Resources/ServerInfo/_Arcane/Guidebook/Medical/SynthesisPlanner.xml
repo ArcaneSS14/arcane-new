@@ -1,0 +1,19 @@
+<Document>
+  # Synthesis Planner 3000
+
+  <GuideEntityEmbed Entity="WallChemCalculator"/>
+
+  The wall terminal calculates the reagents you need and the order in which to mix them. It will not make or dispense anything.
+
+  ## Planning a batch
+
+  1. Open a powered planner and select [bold]Select a reagent…[/bold].
+  2. Search for the product, enter the desired volume and add it to the batch list. Add more products to calculate the supplies for the whole order.
+  3. Use [bold]Starting reagents[/bold] to gather supplies and [bold]Synthesis steps[/bold] to prepare each batch. The steps show temperatures, mixing equipment, and catalysts when needed.
+
+  Prepare each batch separately. Displayed volumes are rounded. The standard NanoTrasen index includes routine recipes and Pax. It does not show illicit recipes or routes that use restricted reagents. Drinks are not listed in either mode.
+
+  ## Installation
+
+  Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the planner, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. A crowbar removes the board; a screwdriver dismantles the empty frame.
+</Document>

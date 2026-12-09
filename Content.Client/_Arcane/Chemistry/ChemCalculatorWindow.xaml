@@ -7,7 +7,7 @@
                 <TextureRect TexturePath="/Textures/Interface/Misc/job_icons.rsi/Chemist.png" SetSize="28 28" Stretch="KeepAspectCentered"/>
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True">
                     <Label Text="{Loc chem-calc-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
-                    <Label Text="{Loc chem-calc-subtitle}" StyleClasses="LabelWeak" />
+                    <Label Name="CatalogSubtitle" Text="{Loc chem-calc-subtitle}" StyleClasses="LabelWeak" />
                 </BoxContainer>
             </BoxContainer>
         </PanelContainer>
@@ -17,7 +17,7 @@
                     <Label Text="{Loc chem-calc-orders}" StyleClasses="LabelHeading" Margin="7 0" />
                 </controls:StripeBack>
                 <BoxContainer Orientation="Horizontal" SeparationOverride="4">
-                    <Button Name="TogglePicker" Text="{Loc chem-calc-choose}" HorizontalExpand="True"/>
+                    <Button Name="TogglePicker" Disabled="True" Text="{Loc chem-calc-choose}" HorizontalExpand="True"/>
                     <Button Name="ClearOrders" Text="{Loc chem-calc-clear}" Disabled="True"/>
                 </BoxContainer>
                 <PanelContainer Name="PickerPanel" StyleClasses="PanelInsetDeep" Visible="False">

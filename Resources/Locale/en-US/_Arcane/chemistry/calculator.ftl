@@ -1,8 +1,14 @@
 ent-WallChemCalculator = wall-mounted chemistry calculator
     .desc = A NanoTrasen lab terminal that tells you what to measure and how hot to heat it. It will not pour for you.
+ent-WallChemCalculatorFrame = synthesis planner frame
+    .desc = A chassis for a NanoTrasen lab terminal. The circuit board is missing.
+ent-WallChemCalculatorCircuitboard = Synthesis Planner 3000 circuit board
+    .desc = NanoTrasen laboratory electronics for a wall-mounted synthesis planner.
+construction-graph-tag-synthesis-planner-board = Synthesis Planner 3000 circuit board
 chem-calc-title = Chemical Calculator
 chem-calc-header = Synthesis Planner 3000
 chem-calc-subtitle = NanoTrasen Chemical Laboratory Reaction Index
+chem-calc-subtitle-emagged = Unlicensed reaction index · NanoTrasen filters disabled
 chem-calc-orders = Batches
 chem-calc-stock = Starting reagents
 chem-calc-steps = Synthesis steps

@@ -1,0 +1,13 @@
+- type: chemCalculatorCatalog
+  id: ArcaneStationChemistry
+  excludedProductGroups:
+  - Drinks
+  - AlcoholicDrinks
+  - NonAlcoholicDrinks
+  restrictedGroups:
+  - Narcotics
+  restrictedExceptions:
+  - Pax
+  restrictedReagents:
+  - BlindToxin
+  - NocturineWonderprod

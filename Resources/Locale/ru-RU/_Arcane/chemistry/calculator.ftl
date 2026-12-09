@@ -1,8 +1,14 @@
 ent-WallChemCalculator = настенный химический калькулятор
     .desc = Терминал NanoTrasen с картотекой химлаборатории. Подскажет, что отмерить и до какой температуры нагреть. Наливать за вас не будет.
+ent-WallChemCalculatorFrame = корпус планировщика синтеза
+    .desc = Корпус лабораторного терминала NanoTrasen. Не хватает платы.
+ent-WallChemCalculatorCircuitboard = плата «Планировщика синтеза 3000»
+    .desc = Лабораторная электроника NanoTrasen для настенного планировщика синтеза.
+construction-graph-tag-synthesis-planner-board = плата «Планировщика синтеза 3000»
 chem-calc-title = Химический калькулятор
 chem-calc-header = Планировщик синтеза 3000
 chem-calc-subtitle = Картотека реакций химлаборатории NanoTrasen
+chem-calc-subtitle-emagged = Нелицензированная картотека реакций · фильтры NanoTrasen отключены
 chem-calc-orders = Партии
 chem-calc-stock = Исходные реагенты
 chem-calc-steps = Этапы синтеза
