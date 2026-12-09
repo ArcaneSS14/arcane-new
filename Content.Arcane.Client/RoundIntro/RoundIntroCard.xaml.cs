@@ -17,6 +17,7 @@ public sealed partial class RoundIntroCard : Control
     [Dependency] private IConfigurationManager _configuration = default!;
 
     private const int EntranceStages = 6;
+    private const float MaxEntranceFrameTime = 1f / 30;
     private static readonly UiMotionProfile ExitProfile = UiMotionProfile.Standard with
     {
         ExitDuration = TimeSpan.FromSeconds(UiMotionEasing.SlowEffectsSeconds),
@@ -117,10 +118,14 @@ public sealed partial class RoundIntroCard : Control
         if (!MotionEnabled())
             _entrance.Finish();
         else
-            _entrance.Advance(frameTime);
+        {
+            // Loading gameplay assets can stall the first rendered frame. Do not consume the entire stagger in that frame.
+            _entrance.Advance(Math.Min(frameTime, MaxEntranceFrameTime));
+        }
 
         ApplyEntrance();
-        return _entrance.Finished;
+        // Keep this animation frame out of the reading timer, even if it just finished.
+        return false;
     }
 
     private void ApplyEntrance()
