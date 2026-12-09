@@ -28,8 +28,10 @@
         <!-- Arcane-Start: Thumbnail selection -->
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="6" Margin="0 3 0 3">
             <TextureRect Name="ThumbnailPreview" SetSize="34 34" Stretch="KeepAspectCentered" Visible="False"/>
-            <Button Name="ChooseThumbnail" Text="{Loc admin-announce-choose-thumbnail}"/>
-            <Button Name="ClearThumbnail" Text="{Loc admin-announce-clear-thumbnail}" Visible="False"/>
+            <BoxContainer Orientation="Horizontal" SeparationOverride="0" VerticalAlignment="Center">
+                <Button Name="ChooseThumbnail" Text="{Loc admin-announce-choose-thumbnail}"/>
+                <Button Name="ClearThumbnail" Text="{Loc admin-announce-clear-thumbnail}" StyleClasses="OpenLeft" Visible="False"/>
+            </BoxContainer>
         </BoxContainer>
         <!-- Arcane-End -->
 

@@ -9,8 +9,8 @@ public static class AnnouncementCardStyle
     private static readonly Color BackgroundBase = Color.FromHex("#171D29");
     private static readonly Color BorderBase = Color.FromHex("#263448");
 
-    public static Color Background(Color accent, bool highlighted = false) =>
-        Color.InterpolateBetween(BackgroundBase, accent, highlighted ? 0.25f : 0.13f);
+    public static Color Background(Color accent) =>
+        Color.InterpolateBetween(BackgroundBase, accent, 0.13f);
 
     public static Color Border(Color accent) => Color.InterpolateBetween(BorderBase, accent, 0.53f);
 

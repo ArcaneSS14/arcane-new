@@ -8,6 +8,7 @@ using Robust.Shared.Utility;
 // Arcane-Start
 using Content.Client._Arcane.Chat.UI;
 using Content.Shared.Chat;
+using Content.Client.Stylesheets;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
 // Arcane-End
@@ -98,6 +99,10 @@ namespace Content.Client.Administration.UI
             AnnouncementThumbnail = sprite;
             ThumbnailPreview.Texture = sprite == null ? null : _entities.System<SpriteSystem>().Frame0(sprite);
             ThumbnailPreview.Visible = ClearThumbnail.Visible = sprite != null;
+            if (sprite != null)
+                ChooseThumbnail.AddStyleClass(StyleClass.ButtonOpenRight);
+            else
+                ChooseThumbnail.RemoveStyleClass(StyleClass.ButtonOpenRight);
         }
         // Arcane-End
 
