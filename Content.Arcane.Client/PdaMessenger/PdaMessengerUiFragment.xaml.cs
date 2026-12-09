@@ -31,6 +31,9 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
     private string? _blockedReason;
     private PdaMessengerContact? _selectedFallbackPeer;
     private (string? ConvId, int Count, int NewestId, int ThemeRev) _drawnHistory;
+    private string? _pendingSentConversationId;
+    private string? _pendingSentText;
+    private int _pendingSentAfterMessageId = -1;
 
     private PdaInteriorPalette _palette = PdaInteriorTheme.FromSecondary(Color.FromHex("#5C8AB8"));
     private int _themeRevision;
@@ -77,7 +80,11 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         SearchInput.OnTextChanged += _ => RebuildSidebar();
 
         MessageInput.IsValid = text => text.Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength);
-        MessageInput.OnTextChanged += _ => UpdateComposerState();
+        MessageInput.OnTextChanged += _ =>
+        {
+            ClearPendingSend();
+            UpdateComposerState();
+        };
         MessageInput.OnTextEntered += _ => TrySend();
         SendButton.OnPressed += _ => TrySend();
         BackToContactsButton.OnPressed += _ =>
@@ -257,6 +264,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             _selectedFallbackPeer = null;
             _showCompactChat = false;
             _drawnHistory = default;
+            ClearPendingSend();
             SearchInput.Clear();
             MessageInput.Clear();
         }
@@ -270,6 +278,24 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
                     _recipientId = conv.Peer.UserId;
                     _selectedFallbackPeer = conv.Peer;
                     _showCompactChat = true;
+                    break;
+                }
+            }
+        }
+
+        if (_pendingSentConversationId != null
+            && _pendingSentText != null
+            && state.Self is { } self
+            && state.ActiveConversationId == _pendingSentConversationId)
+        {
+            foreach (var msg in state.ActiveMessages)
+            {
+                if (msg.SenderId == self.UserId && msg.Id > _pendingSentAfterMessageId && msg.Text == _pendingSentText)
+                {
+                    var confirmedText = _pendingSentText;
+                    ClearPendingSend();
+                    if (MessageInput.Text.Trim() == confirmedText)
+                        MessageInput.Clear();
                     break;
                 }
             }
@@ -416,7 +442,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         };
         var subtitle = !string.IsNullOrEmpty(conv.LastMessagePreview)
             ? conv.LastMessagePreview
-            : conv.Peer.JobTitle;
+            : PdaMessengerContact.FormatJobTitle(conv.Peer.JobTitle);
         bottomRow.AddChild(new Label
         {
             Text = subtitle,
@@ -480,11 +506,12 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             HorizontalExpand = true,
             FontColorOverride = _palette.Fg,
         });
-        if (!string.IsNullOrWhiteSpace(contact.JobTitle))
+        var contactJobTitle = PdaMessengerContact.FormatJobTitle(contact.JobTitle);
+        if (!string.IsNullOrWhiteSpace(contactJobTitle))
         {
             labels.AddChild(new Label
             {
-                Text = contact.JobTitle,
+                Text = contactJobTitle,
                 ClipText = true,
                 HorizontalExpand = true,
                 FontColorOverride = _palette.FgMuted,
@@ -512,6 +539,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         _recipientId = peer.UserId;
         _selectedFallbackPeer = peer;
         _drawnHistory = default;
+        ClearPendingSend();
         MessageInput.Clear();
 
         RebuildSidebar();
@@ -548,7 +576,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         var peer = online ?? summary?.Peer ?? _selectedFallbackPeer;
         var peerOnline = online != null;
         var displayName = peer?.Name ?? Loc.GetString("pda-messenger-unknown-name");
-        var jobTitle = peer?.JobTitle ?? string.Empty;
+        var jobTitle = PdaMessengerContact.FormatJobTitle(peer?.JobTitle);
 
         ChatPeerDot.PanelOverride = peerOnline ? _onlineDotBox : _offlineDotBox;
         ChatTitle.Text = displayName;
@@ -699,6 +727,13 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         }
     }
 
+    private void ClearPendingSend()
+    {
+        _pendingSentConversationId = null;
+        _pendingSentText = null;
+        _pendingSentAfterMessageId = -1;
+    }
+
     private void TrySend()
     {
         UpdateComposerState();
@@ -706,8 +741,22 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         if (SendButton.Disabled || _recipientId is not { } recipientId || text.Length == 0)
             return;
 
+        var conversationId = GetConversationId();
+        var afterMessageId = -1;
+        if (_state is { } state && state.Self is { } self && state.ActiveConversationId == conversationId)
+        {
+            foreach (var msg in state.ActiveMessages)
+            {
+                if (msg.SenderId == self.UserId && msg.Id > afterMessageId)
+                    afterMessageId = msg.Id;
+            }
+        }
+
+        _pendingSentConversationId = conversationId;
+        _pendingSentText = text;
+        _pendingSentAfterMessageId = afterMessageId;
+
         OnSend?.Invoke(recipientId, text);
-        MessageInput.Clear();
         UpdateComposerState();
     }
 
@@ -722,7 +771,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
     {
         return search.Length == 0
                || contact.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-               || contact.JobTitle.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+               || PdaMessengerContact.FormatJobTitle(contact.JobTitle).Contains(search, StringComparison.CurrentCultureIgnoreCase);
     }
 
     private static Color GetContrastInk(Color bg)

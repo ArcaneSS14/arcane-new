@@ -13,6 +13,10 @@ public sealed partial class NanoTaskUi : UIFragment
 {
     private NanoTaskUiFragment? _fragment;
     private NanoTaskItemPopup? _popup;
+    // Arcane-Start
+    private NanoTaskItem? _pendingCreatedTask;
+    private int _maxTaskIdBeforeCreate = -1;
+    // Arcane-End
 
     public override Control GetUIFragmentRoot()
     {
@@ -23,11 +27,14 @@ public sealed partial class NanoTaskUi : UIFragment
     {
         _fragment = new NanoTaskUiFragment();
         _popup = new NanoTaskItemPopup();
+        _popup.OnClose += () => _pendingCreatedTask = null; // Arcane
         _fragment.NewTask += () =>
         {
             // Arcane-Start
             if (_fragment.Tasks.Count >= NanoTaskCartridgeSystem.MaxTasks)
                 return;
+
+            _pendingCreatedTask = null;
             // Arcane-End
 
             _popup.ResetInputs(null);
@@ -40,6 +47,7 @@ public sealed partial class NanoTaskUi : UIFragment
             if (_fragment.Tasks.Find(task => task.Id == id) is not NanoTaskItemAndId task)
                 return;
 
+            _pendingCreatedTask = null; // Arcane
             _popup.ResetInputs(task.Data);
             _popup.SetEditingTaskId(task.Id);
             ApplyPopupTheme(); // Arcane
@@ -70,7 +78,7 @@ public sealed partial class NanoTaskUi : UIFragment
                 description: task.Data.Description,
                 taskIsFor: task.Data.TaskIsFor,
                 isTaskDone: !task.Data.IsTaskDone,
-                priority: task.Data.Priority,
+                priority: task.Data.Priority, // Arcane-Edit: add trailing comma for stage
                 stage: nextStage // Arcane
             ))))));
         };
@@ -86,8 +94,23 @@ public sealed partial class NanoTaskUi : UIFragment
         };
         _popup.TaskCreated += data =>
         {
+            // Arcane-Start
+            if (_fragment.Tasks.Count >= NanoTaskCartridgeSystem.MaxTasks)
+                return;
+
+            _maxTaskIdBeforeCreate = -1;
+            foreach (var task in _fragment.Tasks)
+            {
+                if (task.Id > _maxTaskIdBeforeCreate)
+                    _maxTaskIdBeforeCreate = task.Id;
+            }
+
+            _pendingCreatedTask = data;
+            // Arcane-End
             userInterface.SendPredictedMessage(new CartridgeUiMessage(new NanoTaskUiMessageEvent(new NanoTaskAddTask(data))));
+            /* // Arcane-Edit-Start: Keep draft open until server confirms creation.
             _popup.Close();
+            */ // Arcane-Edit-End
         };
         _popup.TaskPrinted += data =>
         {
@@ -101,6 +124,25 @@ public sealed partial class NanoTaskUi : UIFragment
             return;
 
         _fragment?.UpdateState(nanoTaskState.Tasks);
+
+        // Arcane-Start
+        if (_pendingCreatedTask is { } pending)
+        {
+            foreach (var task in nanoTaskState.Tasks)
+            {
+                if (task.Id > _maxTaskIdBeforeCreate
+                    && task.Data.Description == pending.Description
+                    && task.Data.TaskIsFor == pending.TaskIsFor
+                    && task.Data.Priority == pending.Priority
+                    && task.Data.Stage == pending.Stage)
+                {
+                    _pendingCreatedTask = null;
+                    _popup?.Close();
+                    break;
+                }
+            }
+        }
+        // Arcane-End
     }
 
     // Arcane-Start

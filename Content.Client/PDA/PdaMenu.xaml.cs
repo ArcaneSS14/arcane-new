@@ -118,7 +118,7 @@ namespace Content.Client.PDA
             HistoryCloseButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/Nano/cross.svg.png")); // Arcane
 
 
-            // Arcane-Edit-Start
+            // Arcane-Edit-Start: Leave MedTek view and hide program header on Home press
             HomeButton.OnPressed += _ =>
             {
                 NotifyLeftMedTek();
@@ -126,10 +126,11 @@ namespace Content.Client.PDA
                     HideProgramHeader();
                 ToHomeScreen();
             };
+            // Arcane-Edit-End
 
             ProgramListButton.OnPressed += _ =>
             {
-                NotifyLeftMedTek();
+                NotifyLeftMedTek(); // Arcane
                 HomeButton.IsCurrent = false;
                 ProgramListButton.IsCurrent = true;
                 SettingsButton.IsCurrent = false;
@@ -141,7 +142,7 @@ namespace Content.Client.PDA
 
             SettingsButton.OnPressed += _ =>
             {
-                NotifyLeftMedTek();
+                NotifyLeftMedTek(); // Arcane
                 HomeButton.IsCurrent = false;
                 ProgramListButton.IsCurrent = false;
                 SettingsButton.IsCurrent = true;
@@ -150,6 +151,7 @@ namespace Content.Client.PDA
                 ChangeView(SettingsView);
             };
 
+            // Arcane-Start
             HistoryTab.OnPressed += _ =>
             {
                 if (!HistoryTab.Visible)
@@ -159,6 +161,7 @@ namespace Content.Client.PDA
             };
 
             HistoryCloseButton.OnPressed += _ => CloseHistoryTab();
+            // Arcane-End
 
             ProgramTitle.OnPressed += _ =>
             {
@@ -166,22 +169,23 @@ namespace Content.Client.PDA
                 ProgramListButton.IsCurrent = false;
                 SettingsButton.IsCurrent = false;
                 ProgramTitle.IsCurrent = true;
+                // Arcane-Start
                 HistoryTab.IsCurrent = false;
                 OnProgramTitleSelected?.Invoke();
 
                 if (_currentView == HealthScanViewIndex)
                     return;
+                // Arcane-End
 
                 ChangeView(ProgramContentView);
             };
 
             ProgramCloseButton.OnPressed += _ =>
             {
-                NotifyLeftMedTek();
+                NotifyLeftMedTek(); // Arcane
                 HideProgramHeader();
                 ToHomeScreen();
             };
-            // Arcane-Edit-End
 
             // Arcane-Edit-Start: visible copy icons and CRT hover/click feedback for owner and ID rows
             var copyIcons = PdaCopyIcons.Load(_resourceCache);

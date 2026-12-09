@@ -6,7 +6,19 @@ namespace Content.Arcane.Shared.PdaMessenger;
 /// A registered messenger user: the messenger ID assigned to their ID card, plus current card name and job title.
 /// </summary>
 [DataRecord, Serializable, NetSerializable]
-public partial record struct PdaMessengerContact(string UserId, string Name, string JobTitle);
+public partial record struct PdaMessengerContact(string UserId, string Name, string JobTitle)
+{
+    /// <summary>
+    /// Resolves a stored localization key or returns literal custom job text as-is.
+    /// </summary>
+    public static string FormatJobTitle(string? jobTitle)
+    {
+        if (string.IsNullOrWhiteSpace(jobTitle))
+            return string.Empty;
+
+        return Loc.TryGetString(jobTitle, out var localized) ? localized : jobTitle;
+    }
+}
 
 /// <summary>
 /// A single delivered PDA message stamped with round duration at send time.

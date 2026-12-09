@@ -34,6 +34,11 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
 
         if (printed.Task is NanoTaskItem item)
         {
+            // Arcane-Start
+            if (ent.Comp.Tasks.Count >= MaxTasks)
+                return;
+            // Arcane-End
+
             ent.Comp.Tasks.Add(new(ent.Comp.Counter++, printed.Task));
             args.Args.Handled = true;
             PredictedQueueDel(args.Args.Used);

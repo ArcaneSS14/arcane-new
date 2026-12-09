@@ -48,8 +48,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <!-- DeltaV end -->
         </BoxContainer>
     </PanelContainer>
-    <ScrollContainer VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False"> <!-- Arcane-Edit: let access rows fill screen width -->
-        <BoxContainer Orientation="Vertical" Name="ProbedDeviceContainer" Access="Public" HorizontalExpand="True"/> <!-- Arcane -->
+    <!-- Arcane-Edit-Start: Let access rows fill screen width -->
+    <ScrollContainer VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
+        <BoxContainer Orientation="Vertical" Name="ProbedDeviceContainer" Access="Public" HorizontalExpand="True"/>
+    <!-- Arcane-Edit-End -->
     </ScrollContainer>
     <!-- Arcane-Edit-Start: framed footer bar with scanned source caption -->
     <PanelContainer>

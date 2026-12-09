@@ -125,12 +125,12 @@ public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware
 
         // Set personal info
         PersonName.Text = record.TargetInfo.Name;
-        // Arcane-Edit-Start
-        SetStatusIcon(PersonStatusIcon, record.Status, size: 36);
+        SetStatusIcon(PersonStatusIcon, record.Status, size: 36); // Arcane
         TargetAge.SetMessage(GetLoc(
             "wanted-list-age-label",
             ("age", record.TargetInfo.Age)
         ));
+        // Arcane-Edit-Start: Split job icon row and localize species and sex
         TargetJob.SetMessage(GetLoc("wanted-list-job-prefix"));
         SetJobIcon(record.TargetInfo.JobIcon);
         TargetJobName.SetMessage(GetLoc(
@@ -145,6 +145,8 @@ public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware
             "wanted-list-gender-label",
             ("gender", SexName(record.TargetInfo.Gender))
         ));
+        // Arcane-Edit-End
+        // Arcane-Start
         TargetFingerprint.SetMessage(GetLoc(
             "wanted-list-fingerprint-label",
             ("fingerprint", record.TargetInfo.Fingerprint ?? Loc.GetString("generic-not-available-shorthand"))
@@ -153,7 +155,7 @@ public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware
             "wanted-list-dna-label",
             ("dna", record.TargetInfo.DNA ?? Loc.GetString("generic-not-available-shorthand"))
         ));
-        // Arcane-Edit-End
+        // Arcane-End
 
         // Set reason
         // Arcane-Edit-Start

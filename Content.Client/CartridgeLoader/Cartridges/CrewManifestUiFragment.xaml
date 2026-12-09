@@ -35,7 +35,7 @@ SPDX-License-Identifier: MIT
                   HorizontalExpand="True"
                   Margin="8 4 8 3" />
         <!-- Arcane-End -->
-        <ScrollContainer HorizontalExpand="True" VerticalExpand="True" Margin="8 0 8 4"> <!-- Arcane -->
+        <ScrollContainer HorizontalExpand="True" VerticalExpand="True" Margin="8 0 8 4"> <!-- Arcane-Edit: no Margin > Margin="8 0 8 4" -->
             <ui:CrewManifestListing
                 Name="CrewManifestListing"
                 Orientation="Vertical"

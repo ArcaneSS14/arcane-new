@@ -64,34 +64,36 @@ public sealed partial class NanoTaskItem : IRobustCloneable<NanoTaskItem>
     public readonly NanoTaskStage Stage;
     // Arcane-End
 
-    // Arcane-Edit-Start: sync Stage with IsTaskDone
+    // Arcane-Start
     public NanoTaskItem(string description, string taskIsFor, bool isTaskDone, NanoTaskPriority priority)
         : this(description, taskIsFor, isTaskDone, priority, isTaskDone ? NanoTaskStage.Done : NanoTaskStage.ToDo)
     {
     }
 
     public NanoTaskItem(string description, string taskIsFor, bool isTaskDone, NanoTaskPriority priority, NanoTaskStage stage)
+    // Arcane-End
     {
         Description = description;
         TaskIsFor = taskIsFor;
-        Stage = stage;
-        IsTaskDone = stage == NanoTaskStage.Done;
+        Stage = stage; // Arcane
+        IsTaskDone = stage == NanoTaskStage.Done; // Arcane-Edit: isTaskDone > stage == NanoTaskStage.Done
         Priority = priority;
     }
 
     public bool Validate()
     {
+        // Arcane-Edit-Start: Validate Priority and Stage bounds
         return Description.Length <= MaximumStringLength
                && TaskIsFor.Length <= MaximumStringLength
                && Priority is >= NanoTaskPriority.High and <= NanoTaskPriority.Low
                && Stage is >= NanoTaskStage.ToDo and <= NanoTaskStage.Done;
+        // Arcane-Edit-End
     }
 
     public NanoTaskItem Clone()
     {
-        return new(Description, TaskIsFor, IsTaskDone, Priority, Stage);
+        return new(Description, TaskIsFor, IsTaskDone, Priority, Stage); // Arcane-Edit: pass Stage
     }
-    // Arcane-Edit-End
 };
 
 /// <summary>

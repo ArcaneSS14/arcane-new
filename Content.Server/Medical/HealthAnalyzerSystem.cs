@@ -173,7 +173,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     /// <param name="part">Optional selected body part entity to inspect</param>
     /// <param name="openUi">Whether to immediately switch an open PDA interface to the MedTek view</param>
     private void BeginAnalyzingEntity(Entity<HealthAnalyzerComponent> healthAnalyzer, EntityUid target,
-        EntityUid? part = null, // Trauma
+        EntityUid? part = null, // Arcane-Edit: EntityUid? part = null > add comma for openUi
         bool openUi = false) // Arcane
     {
         //Link the health analyzer to the scanned entity

@@ -48,9 +48,13 @@ public sealed partial class ChameleonClothingSystem : SharedChameleonClothingSys
             // Arcane-Start
             if (proto.TryComp(out PdaBorderColorComponent? otherBorderColor, Factory))
             {
+            // Arcane-End
+                // Arcane-Edit-Start: Indent under inner proto check
                 borderColor.BorderColor = otherBorderColor.BorderColor;
                 borderColor.AccentHColor = otherBorderColor.AccentHColor;
                 borderColor.AccentVColor = otherBorderColor.AccentVColor;
+                // Arcane-Edit-End
+                // Arcane-Start
                 borderColor.AccentEdgeColor = otherBorderColor.AccentEdgeColor;
                 borderColor.InterfaceColor = otherBorderColor.InterfaceColor;
                 borderColor.TextColor = otherBorderColor.TextColor;

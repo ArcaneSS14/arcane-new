@@ -123,13 +123,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                            Margin="4"
                            Columns="3" /> <!-- Arcane-Edit: 2 > 3 -->
         </ScrollContainer>
-        <!-- Arcane-Edit-Start: settings use the available width -->
+        <!-- Arcane-Edit-Start: Settings use available width -->
         <ScrollContainer HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False">
             <GridContainer Columns="2" Margin="8"
                           VerticalExpand="True"
                           HorizontalExpand="True"
                           MinSize="50 50"
                           Name="Settings">
+        <!-- Arcane-Edit-End -->
                 <pda:PdaSettingsButton Name="AccessRingtoneButton"
                                        Access="Public"
                                        Text="{Loc 'comp-pda-ui-ringtone-button'}"
@@ -156,9 +157,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                                        Visible="False"
                                        Text="{Loc 'pda-bound-user-interface-lock-uplink-title'}"
                                        Description="{Loc 'pda-bound-user-interface-lock-uplink-description'}"/>
-            </GridContainer>
+            </GridContainer> <!-- Arcane-Edit: </BoxContainer> > </GridContainer> -->
         </ScrollContainer>
-        <!-- Arcane-Edit-End -->
         <BoxContainer Orientation="Vertical"
                       VerticalExpand="True"
                       HorizontalExpand="True"

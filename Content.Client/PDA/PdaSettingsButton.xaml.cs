@@ -49,10 +49,12 @@ public sealed partial class PdaSettingsButton : ContainerButton
         get => OptionName.Text;
         set => OptionName.Text = value;
     }
-    // Arcane-Edit-Start: wrap descriptions and update their measured text only if the color changes.
+    // Arcane-Start
     private string? _description;
     private Color? _descriptionColor;
+    // Arcane-End
 
+    // Arcane-Edit-Start: Back Description with formatted text field
     public string? Description
     {
         get => _description;
@@ -62,12 +64,14 @@ public sealed partial class PdaSettingsButton : ContainerButton
             RefreshDescription();
         }
     }
+    // Arcane-Edit-End
 
+    // Arcane-Start
     private void RefreshDescription()
     {
         OptionDescription.SetMessage(FormattedMessage.FromUnformatted(_description ?? string.Empty), _descriptionColor);
     }
-    // Arcane-Edit-End
+    // Arcane-End
 
     public Color BackgroundColor
     {

@@ -503,10 +503,11 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             return;
         }
 
+        var selfJob = PdaMessengerContact.FormatJobTitle(self.JobTitle);
         var recipientName = FindParticipantName(conversation.Participants, send.RecipientId);
-        var recipientJob = FindParticipantJob(conversation.Participants, send.RecipientId);
+        var recipientJob = PdaMessengerContact.FormatJobTitle(FindParticipantJob(conversation.Participants, send.RecipientId));
         _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
-            $"{ToPrettyString(actor):player} sent a PDA message as {self.Name} ({self.JobTitle}) "
+            $"{ToPrettyString(actor):player} sent a PDA message as {self.Name} ({selfJob}) "
             + $"to {recipientName} ({recipientJob}): {text}");
     }
 
@@ -662,7 +663,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         var name = string.IsNullOrWhiteSpace(card.FullName)
             ? Loc.GetString("pda-messenger-unknown-name")
             : card.FullName;
-        return new PdaMessengerContact(messengerId.UserId, name, card.LocalizedJobTitle ?? string.Empty);
+        return new PdaMessengerContact(messengerId.UserId, name, card.RawJobTitle ?? string.Empty);
     }
 
     private bool TryGetServer(EntityUid loader, [NotNullWhen(true)] out string? address)
