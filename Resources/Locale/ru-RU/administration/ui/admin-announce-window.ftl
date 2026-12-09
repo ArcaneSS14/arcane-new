@@ -6,7 +6,7 @@ admin-announce-button = Сделать объявление
 admin-announce-type-station = Станция
 admin-announce-type-server = Сервер
 admin-announce-keep-open = Держать открытым
-# Arcane
+# Arcane-Start
 admin-announce-custom-color = Свой цвет
 
 admin-announce-heading = Заголовок
@@ -17,6 +17,7 @@ admin-announce-badge-placeholder = Стандартный бейдж
 admin-announce-preset = Пресет
 admin-announce-choose-thumbnail = Выбрать миниатюру…
 admin-announce-clear-thumbnail = Убрать миниатюру
+# Arcane-End
 
 cmd-announceui-desc = Открывает интерфейс меню объявлений.
 cmd-announceui-help = Использование: announceui

@@ -1,19 +1,20 @@
+using System.Globalization;
+using Content.Client.Localizations;
+using Content.Goobstation.UIKit.UserInterface.Controls;
+using Content.Shared.Chat;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using System.Globalization;
-using Content.Client._Arcane.Chat.UI;
-using Content.Client.Localizations;
-using Content.Goobstation.UIKit.UserInterface.Controls;
 using Robust.Shared.Prototypes;
-using Content.Shared.Chat;
 using Robust.Shared.Utility;
 
 namespace Content.Client.UserInterface.Systems.Chat.Widgets;
 
 public partial class ChatBox
 {
+    public static Func<ArrivalPortraitSnapshot, Color, Control>? ArrivalPortraitFactory { get; set; }
+
     private readonly IPrototypeManager _announcementPrototypes = IoCManager.Resolve<IPrototypeManager>();
     private readonly DynamicLocalizationManager _announcementLocale = IoCManager.Resolve<DynamicLocalizationManager>();
 
@@ -72,7 +73,7 @@ public partial class ChatBox
         ResetCoalescing();
         Control? thumbnail = announcement.Thumbnail is { } sprite
             ? CreateAnnouncementThumbnail(sprite, accent)
-            : announcement.ArrivalPortrait is { } arrival ? new ArrivalAnnouncementPortrait(arrival, accent) : null;
+            : announcement.ArrivalPortrait is { } arrival ? ArrivalPortraitFactory?.Invoke(arrival, accent) : null;
         Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail);
 
         static FormattedMessage? GetFollowLink(string wrapped)

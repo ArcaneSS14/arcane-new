@@ -264,7 +264,7 @@ namespace Content.Server.Communications
                 return;
             }
 
-            _chatSystem.DispatchStationAnnouncement(kind, uid, msg, title, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: pass console presentation
+            _chatSystem.DispatchStationAnnouncement(uid, kind, msg, title, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: pass console presentation
 
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(message.Actor):player} has sent the following station announcement: {msg}");
 

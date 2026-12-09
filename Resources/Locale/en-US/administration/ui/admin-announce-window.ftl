@@ -16,7 +16,7 @@ admin-announce-type-station = Station
 admin-announce-type-server = Server
 admin-announce-keep-open = Keep open
 
-# Arcane
+# Arcane-Start
 admin-announce-custom-color = Custom color
 
 admin-announce-heading = Heading
@@ -27,6 +27,7 @@ admin-announce-badge-placeholder = Default badge
 admin-announce-preset = Preset
 admin-announce-choose-thumbnail = Choose thumbnail…
 admin-announce-clear-thumbnail = Clear thumbnail
+# Arcane-End
 
 cmd-announceui-desc = Opens the announcement UI.
 cmd-announceui-help = Usage: announceui

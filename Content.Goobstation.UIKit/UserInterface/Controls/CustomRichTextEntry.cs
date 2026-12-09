@@ -181,7 +181,7 @@ public struct CustomRichTextEntry
             maxSizeX -= Margin * uiScale;
 
         int? breakLine;
-        var wordWrap = new CustomWordWrap(CardHeaderReservation > 0 ? Math.Max(1f, maxSizeX - CardHeaderReservation) : maxSizeX); // Arcane-Edit: reserve space beside card headings
+        var wordWrap = new CustomWordWrap(CardHeaderReservation > 0 ? Math.Max(1f, maxSizeX - CardHeaderReservation) : maxSizeX); // Arcane-Edit: new CustomWordWrap(maxSizeX) > reserve CardHeaderReservation beside card headings
         var headerReserved = CardHeaderReservation > 0; // Arcane
         var context = new MarkupDrawingContext(_parent);
         context.Font.Push(defaultFont);
@@ -281,8 +281,10 @@ public struct CustomRichTextEntry
 
     internal readonly void HideControls()
     {
-        if (CardPortrait != null) // Arcane
-            CardPortrait.Visible = false; // Arcane
+        // Arcane-Start
+        if (CardPortrait != null)
+            CardPortrait.Visible = false;
+        // Arcane-End
         if (Controls == null)
             return;
 

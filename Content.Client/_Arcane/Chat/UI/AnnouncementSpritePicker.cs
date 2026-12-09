@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Linq;
+using Content.Client.Localizations;
 using Robust.Client.GameObjects;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface.Controls;
@@ -16,6 +18,7 @@ public sealed class AnnouncementSpritePicker : DefaultWindow
     private readonly SpriteSystem _sprites = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
     private readonly IPrototypeManager _prototypes = IoCManager.Resolve<IPrototypeManager>();
     private readonly IResourceCache _resources = IoCManager.Resolve<IResourceCache>();
+    private readonly DynamicLocalizationManager _locale = IoCManager.Resolve<DynamicLocalizationManager>();
     private readonly LineEdit _search = new() { HorizontalExpand = true };
     private readonly OptionButton _category = new();
     private readonly ItemList _results = new() { VerticalExpand = true };
@@ -28,15 +31,16 @@ public sealed class AnnouncementSpritePicker : DefaultWindow
         Stretch = TextureRect.StretchMode.KeepAspectCentered,
     };
 
+    private readonly Button _remove = new();
     private readonly Button _confirm = new() { Disabled = true };
     private List<Entry>? _assets;
     private SpriteSpecifier? _picked;
+    private bool _needsCultureSync;
 
     public event Action<SpriteSpecifier?>? OnPicked;
 
     public AnnouncementSpritePicker()
     {
-        Title = Text("title");
         SetSize = new(570, 430);
         MinSize = new(420, 310);
 
@@ -47,9 +51,8 @@ public sealed class AnnouncementSpritePicker : DefaultWindow
         body.AddChild(filters);
         filters.AddChild(_search);
         filters.AddChild(_category);
-        _search.PlaceHolder = Text("search");
-        _category.AddItem(Text("prototypes"), 0);
-        _category.AddItem(Text("textures"), 1);
+        _category.AddItem(string.Empty, 0);
+        _category.AddItem(string.Empty, 1);
         _category.SelectId(0);
 
         body.AddChild(_results);
@@ -58,13 +61,13 @@ public sealed class AnnouncementSpritePicker : DefaultWindow
         var footer = new BoxContainer { SeparationOverride = 6 };
         footer.AddChild(_preview);
         footer.AddChild(_selection);
-        var remove = new Button { Text = Text("remove") };
-        footer.AddChild(remove);
-        _confirm.Text = Text("confirm");
+        footer.AddChild(_remove);
         footer.AddChild(_confirm);
         body.AddChild(footer);
 
-        remove.OnPressed += _ => Finish(null);
+        ApplyLocalization();
+
+        _remove.OnPressed += _ => Finish(null);
         _confirm.OnPressed += _ =>
         {
             if (_picked is { } icon)
@@ -85,16 +88,55 @@ public sealed class AnnouncementSpritePicker : DefaultWindow
         Refresh();
     }
 
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _locale.CultureChanged += OnCultureChanged;
+        ApplyLocalization();
+        if (_needsCultureSync)
+        {
+            _needsCultureSync = false;
+            Refresh(preserveSelection: true);
+        }
+    }
+
+    protected override void ExitedTree()
+    {
+        _locale.CultureChanged -= OnCultureChanged;
+        _needsCultureSync = true;
+        base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo previous, CultureInfo current)
+    {
+        ApplyLocalization();
+        Refresh(preserveSelection: true);
+    }
+
+    private void ApplyLocalization()
+    {
+        Title = Text("title");
+        _search.PlaceHolder = Text("search");
+        _category.SetItemText(0, Text("prototypes"));
+        _category.SetItemText(1, Text("textures"));
+        _remove.Text = Text("remove");
+        _confirm.Text = Text("confirm");
+    }
+
     private static string Text(string suffix) => Loc.GetString($"admin-announce-icon-picker-{suffix}");
 
-    private void Refresh()
+    private void Refresh(bool preserveSelection = false)
     {
+        var previousPicked = preserveSelection ? _picked : null;
+        var previousText = preserveSelection ? _selection.Text ?? string.Empty : string.Empty;
         _results.Clear();
         Select(null);
         var query = _search.Text.Trim();
         if (_category.SelectedId == 1 && query.Length < 2)
         {
             _status.Text = Text("asset-hint");
+            if (previousPicked != null)
+                Select(new Entry(ResolvePreservedLabel(previousPicked, previousText), previousPicked));
             return;
         }
 
@@ -118,6 +160,28 @@ public sealed class AnnouncementSpritePicker : DefaultWindow
             > ResultLimit => Text("limited"),
             _ => string.Empty,
         };
+
+        if (previousPicked == null)
+            return;
+
+        var matchIndex = Array.FindIndex(entries, 0, Math.Min(entries.Length, ResultLimit),
+            entry => entry.Icon.Equals(previousPicked));
+        if (matchIndex >= 0)
+        {
+            _results[matchIndex].Selected = true;
+            Select(entries[matchIndex]);
+            return;
+        }
+
+        Select(new Entry(ResolvePreservedLabel(previousPicked, previousText), previousPicked));
+    }
+
+    private string ResolvePreservedLabel(SpriteSpecifier icon, string fallback)
+    {
+        return icon is SpriteSpecifier.EntityPrototype ep
+            && _prototypes.TryIndex<EntityPrototype>(ep.EntityPrototypeId, out var prototype)
+            ? $"{prototype.Name}  [{prototype.ID}]"
+            : fallback;
     }
 
     private IEnumerable<Entry> ReadPrototypes()

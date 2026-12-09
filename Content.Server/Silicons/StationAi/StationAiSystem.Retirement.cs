@@ -72,7 +72,7 @@ public sealed partial class StationAiSystem
             return;
         }
 
-        _chat.DispatchStationAnnouncement(AnnouncementKind.Silicon, core, Loc.GetString("station-ai-retire-announcement", ("ai", Name(ai))),
+        _chat.DispatchStationAnnouncement(core, AnnouncementKind.Silicon, Loc.GetString("station-ai-retire-announcement", ("ai", Name(ai))), // Arcane-Edit: add Silicon kind
             playDefaultSound: false);
         QueueDel(ai);
     }

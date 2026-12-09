@@ -5,7 +5,7 @@ namespace Content.Shared.Chat;
 /// <summary>
 /// Defines a localized badge and accent for automatic announcements and the admin picker.
 /// </summary>
-[Prototype("announcementPreset")]
+[Prototype]
 public sealed partial class AnnouncementPresetPrototype : IPrototype
 {
     [IdDataField]

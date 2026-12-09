@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
-using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -10,7 +9,6 @@ namespace Content.Server.Administration.UI;
 
 public sealed partial class AdminAnnounceEui
 {
-    [Dependency] private IConfigurationManager _announceConfig = default!;
     [Dependency] private IResourceManager _announceResources = default!;
     [Dependency] private IPrototypeManager _announcePrototypes = default!;
 

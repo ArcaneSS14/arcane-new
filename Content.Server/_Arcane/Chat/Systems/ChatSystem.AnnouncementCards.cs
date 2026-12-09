@@ -72,8 +72,8 @@ public sealed partial class ChatSystem
 
     /// <inheritdoc />
     public override void DispatchStationAnnouncement(
-        AnnouncementKind kind,
         EntityUid source,
+        AnnouncementKind kind,
         string message,
         string? sender = null,
         bool playDefaultSound = true,

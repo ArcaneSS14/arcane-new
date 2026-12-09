@@ -503,8 +503,8 @@ public abstract partial class SharedChatSystem : EntitySystem
     /// Sends a station announcement with an explicit card category.
     /// </summary>
     public virtual void DispatchStationAnnouncement(
-        AnnouncementKind kind,
         EntityUid source,
+        AnnouncementKind kind,
         string message,
         string? sender = null,
         bool playDefaultSound = true,

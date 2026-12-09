@@ -17,8 +17,10 @@ public sealed partial class ChatSystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null)
     {
+        // Arcane-Edit-Start: Keep announcement routing, with card metadata.
         DispatchGlobalAnnouncement(sender == null ? AnnouncementKind.CentralCommand : AnnouncementKind.Station,
-            message, sender, playSound, announcementSound, colorOverride); // Arcane-Edit: keep announcement routing, with card metadata
+            message, sender, playSound, announcementSound, colorOverride);
+        // Arcane-Edit-End
     }
 
     /// <inheritdoc />
@@ -31,8 +33,10 @@ public sealed partial class ChatSystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null)
     {
+        // Arcane-Edit-Start: Keep announcement routing, with card metadata.
         DispatchFilteredAnnouncement(sender == null ? AnnouncementKind.CentralCommand : AnnouncementKind.Station,
-            filter, message, source, sender, playSound, announcementSound, colorOverride); // Arcane-Edit: keep announcement routing, with card metadata
+            filter, message, source, sender, playSound, announcementSound, colorOverride);
+        // Arcane-Edit-End
     }
 
     /// <inheritdoc />
@@ -44,7 +48,9 @@ public sealed partial class ChatSystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null)
     {
-        DispatchStationAnnouncement(AnnouncementKind.Station, source, message, sender, playDefaultSound, announcementSound,
-            colorOverride); // Arcane-Edit: keep announcement routing, with card metadata
+        // Arcane-Edit-Start: Keep announcement routing, with card metadata.
+        DispatchStationAnnouncement(source, AnnouncementKind.Station, message, sender, playDefaultSound, announcementSound,
+            colorOverride);
+        // Arcane-Edit-End
     }
 }

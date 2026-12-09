@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Linq;
+using Content.Client.Localizations;
 using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Shared.Chat;
 using Robust.Client.UserInterface.Controls;
@@ -12,6 +14,7 @@ namespace Content.Client._Arcane.Chat.UI;
 public sealed class AnnouncementPresetPicker : OptionButton
 {
     private readonly Dictionary<ProtoId<AnnouncementPresetPrototype>, int> _indices = new();
+    private readonly DynamicLocalizationManager _locale = IoCManager.Resolve<DynamicLocalizationManager>();
     private Color _itemAccent;
 
     public AnnouncementPresetPrototype? Preset => ItemCount == 0 ? null : (AnnouncementPresetPrototype) SelectedMetadata!;
@@ -37,6 +40,34 @@ public sealed class AnnouncementPresetPicker : OptionButton
     {
         if (_indices.TryGetValue(AnnouncementPresetPrototype.DefaultFor(kind), out var index))
             SelectId(index);
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _locale.CultureChanged += OnCultureChanged;
+        RefreshLabels();
+    }
+
+    protected override void ExitedTree()
+    {
+        _locale.CultureChanged -= OnCultureChanged;
+        base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo previous, CultureInfo current)
+    {
+        RefreshLabels();
+    }
+
+    private void RefreshLabels()
+    {
+        foreach (var id in _indices.Values)
+        {
+            var idx = GetIdx(id);
+            if (GetItemMetadata(idx) is AnnouncementPresetPrototype preset)
+                SetItemText(idx, Loc.GetString(preset.Badge));
+        }
     }
 
     public override void ButtonOverride(Button button)

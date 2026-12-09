@@ -4,7 +4,7 @@
     Title="{Loc admin-announce-title}"
     MinWidth="500">
     <GridContainer Columns="1">
-        <!-- Arcane-Edit-Start: Expose the card's heading, badge, and thumbnail separately. -->
+        <!-- Arcane-Edit-Start: Expose the card's heading and channel labels separately. -->
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="8">
             <BoxContainer Orientation="Vertical" HorizontalExpand="True" SizeFlagsStretchRatio="2">
                 <Label Text="{Loc admin-announce-heading}" />
@@ -16,14 +16,16 @@
                 <OptionButton Name="AnnounceMethod" Access="Public" HorizontalExpand="True"/>
             </BoxContainer>
         </BoxContainer>
+        <!-- Arcane-Edit-End -->
+        <!-- Arcane-Start: Badge override and preset picker -->
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="8" Margin="0 4 0 0">
             <Label Text="{Loc admin-announce-badge}" VerticalAlignment="Center"/>
             <LineEdit Name="AnnouncementBadge" PlaceHolder="{Loc admin-announce-badge-placeholder}" HorizontalExpand="True"/>
             <Label Text="{Loc admin-announce-preset}" VerticalAlignment="Center"/>
             <arcane:AnnouncementPresetPicker Name="AnnouncementPresetPicker" MinWidth="135"/>
         </BoxContainer>
+        <!-- Arcane-End -->
         <TextEdit Name="Announcement" Access="Public" VerticalExpand="True" MinHeight="100" />
-        <!-- Arcane-Edit-End -->
 
         <!-- Arcane-Start: Thumbnail selection -->
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="6" Margin="0 3 0 3">

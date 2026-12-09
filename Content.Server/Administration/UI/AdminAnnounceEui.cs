@@ -45,9 +45,8 @@ namespace Content.Server.Administration.UI
                     }
 
                     // Arcane-Start
-                    var text = SharedChatSystem.SanitizeAnnouncement(doAnnounce.Announcement ?? string.Empty,
-                        _announceConfig.GetCVar(Content.Shared.CCVar.CCVars.ChatMaxAnnouncementLength));
-                    if (text.Length == 0)
+                    var text = doAnnounce.Announcement ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(text))
                         break;
 
                     Color? colorOverride = doAnnounce.ColorOverride is { R: >= 0f and <= 1f, G: >= 0f and <= 1f, B: >= 0f and <= 1f } color

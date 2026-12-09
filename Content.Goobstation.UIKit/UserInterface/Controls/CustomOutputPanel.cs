@@ -115,16 +115,16 @@ public sealed partial class CustomOutputPanel : Control
 
     public void AddMessage(FormattedMessage message, Type[]? tagsAllowed)
     {
-        // Arcane-Edit-Start: share entry insertion and measurement with decorated output
         var entry = new CustomRichTextEntry(message, this, _tagManager, _entManager, tagsAllowed);
+        // Arcane-Start: Share entry insertion with decorated output
         AppendEntry(entry);
     }
 
     private void AppendEntry(CustomRichTextEntry entry)
     {
-        MeasureOutputEntry(ref entry, _getFont(), _getContentBox().Width);
+        // Arcane-End
+        MeasureOutputEntry(ref entry, _getFont(), _getContentBox().Width); // Arcane-Edit: entry.Update(...) > MeasureOutputEntry(...)
         _entries.Add(entry);
-        // Arcane-Edit-End
         var font = _getFont();
         _totalContentHeight += entry.Height;
         if (_firstLine)

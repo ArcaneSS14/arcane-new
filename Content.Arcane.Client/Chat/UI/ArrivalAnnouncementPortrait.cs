@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Arcane.Common.Preferences;
 using Content.Client.Lobby.UI.ProfileEditorControls;
 using Content.Shared.Chat;
 using Content.Shared.Preferences;
@@ -8,7 +9,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
-namespace Content.Client._Arcane.Chat.UI;
+namespace Content.Arcane.Client.Chat.UI;
 
 /// <summary>
 /// Shows a station arrival from its public appearance snapshot instead of relying on PVS.
@@ -56,6 +57,19 @@ internal sealed class ArrivalAnnouncementPortrait : PanelContainer
         // Only a local preview profile is constructed; no private preferences or loadouts are transmitted.
         var profile = HumanoidCharacterProfile.DefaultWithSpecies(_portrait.Species, _portrait.Sex)
             .WithCharacterAppearance(_portrait.Appearance);
+        if (_portrait.HairGradient is { } gradient)
+        {
+            var customization = new CharacterCustomization
+            {
+                HairGradientEnabled = true,
+                // Avoid collection expressions: List<T> compiles to CollectionsMarshal.SetCount, forbidden in client sandbox.
+                HairGradientColors = new List<Color> { gradient.RootColor, gradient.TipColor },
+                HairGradientStyle = gradient.Style,
+                HairGradientOffset = gradient.Offset,
+            };
+            profile = profile.WithCustomization(customization);
+        }
+
         _preview.LoadPreview(profile, job);
     }
 

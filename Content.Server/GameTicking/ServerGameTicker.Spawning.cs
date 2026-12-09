@@ -299,8 +299,19 @@ namespace Content.Server.GameTicking
                 var arrivalText = jobPrototype.JoinNotifyCrew
                     ? "latejoin-arrival-announcement-special"
                     : "latejoin-arrival-announcement";
-                var portrait = new ArrivalPortraitSnapshot(character.Species, character.Sex, character.Appearance, jobId);
-                _chatSystem.DispatchStationAnnouncement(AnnouncementKind.Station, station,
+                ArrivalHairGradient? hairGradient = null;
+                if (character.Customization.HairGradientEnabled)
+                {
+                    var colors = character.Customization.HairGradientColors;
+                    var root = colors.Count > 0 ? colors[0] : Color.Black;
+                    var tip = colors.Count > 1 ? colors[1] : root;
+                    hairGradient = new ArrivalHairGradient(root, tip,
+                        character.Customization.HairGradientStyle,
+                        character.Customization.HairGradientOffset);
+                }
+
+                var portrait = new ArrivalPortraitSnapshot(character.Species, character.Sex, character.Appearance, jobId, hairGradient);
+                _chatSystem.DispatchStationAnnouncement(station, AnnouncementKind.Station,
                     Loc.GetString(arrivalText,
                         ("character", MetaData(mob).EntityName),
                         ("entity", mob),

@@ -1,3 +1,4 @@
+using Content.Arcane.Common.Preferences;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Roles;
@@ -46,4 +47,15 @@ public sealed record ArrivalPortraitSnapshot(
     ProtoId<SpeciesPrototype> Species,
     Sex Sex,
     HumanoidCharacterAppearance Appearance,
-    ProtoId<JobPrototype> Job);
+    ProtoId<JobPrototype> Job,
+    ArrivalHairGradient? HairGradient = null);
+
+/// <summary>
+/// Public hair gradient styling copied from character customization for arrival portraits.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed record ArrivalHairGradient(
+    Color RootColor,
+    Color TipColor,
+    HairGradientStyle Style,
+    float Offset);
