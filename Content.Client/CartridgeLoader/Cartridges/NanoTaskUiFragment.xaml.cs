@@ -62,7 +62,7 @@ public sealed partial class NanoTaskUiFragment : BoxContainer, IPdaThemeable, IP
     /// <inheritdoc />
     public void ApplyPdaLayout(bool landscape, float width)
     {
-        var singleStage = !landscape || width < 600f;
+        var singleStage = !landscape || width < 580f;
         if (_singleStage == singleStage)
             return;
 

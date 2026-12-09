@@ -9,7 +9,7 @@ namespace Content.Client.PDA;
 
 public sealed partial class PdaMenu
 {
-    private float ScreenWidth => Math.Max(Size.X - (IsLandscape ? 106f : 32f), 0);
+    private float ScreenWidth => DisplayContentWidth;
     private float MedicalScreenWidth => Math.Max(ScreenWidth - 8f, 0);
 
     /// <summary>

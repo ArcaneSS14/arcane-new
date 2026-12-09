@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
                 xmlns:pda="clr-namespace:Content.Client.PDA"
                 xmlns:arcane="clr-namespace:Content.Client._Arcane.PDA"
                 MouseFilter="Stop"> <!-- Arcane-Edit: add arcane namespace -->
-    <PanelContainer Name="Background" Access="Public" StyleClasses="PdaBackgroundRect" />
+    <arcane:PdaCasePanel Name="Background" Access="Public" StyleClasses="PdaBackgroundRect" /> <!-- Arcane-Edit: rotate the bezel separately from screen content -->
     <!-- The negative markin fixes a gap between the window edges and the decorative panel -->
     <PanelContainer Name="AccentH" Margin="-1 170 -2 170" Access="Public" StyleClasses="PdaBackground" />
     <PanelContainer Name="AccentV" Margin="220 -1 220 -1" Access="Public" StyleClasses="PdaBackground" />
@@ -19,20 +19,15 @@ SPDX-License-Identifier: MIT
     <PanelContainer Name="AccentTop" Visible="False" VerticalAlignment="Top" SetHeight="18" Margin="14 6 16 0" Access="Public" StyleClasses="PdaBackground" />
     <PanelContainer Name="AccentBottom" Visible="False" VerticalAlignment="Bottom" SetHeight="18" Margin="14 0 16 6" Access="Public" StyleClasses="PdaBackground" />
     <!-- Arcane-End -->
-    <PanelContainer Name="Border" StyleClasses="PdaBorderRect" />
+    <arcane:PdaCasePanel Name="Border" StyleClasses="PdaBorderRect" /> <!-- Arcane-Edit: rotate the decorative border -->
     <!-- Arcane-Edit-Start: landscape handset bezel surrounds the existing CRT screen -->
     <BoxContainer Orientation="Vertical" HorizontalExpand="True">
-        <BoxContainer SetHeight="22" Margin="4 1 11 0" Orientation="Horizontal">
+        <BoxContainer Name="TopBezel" SetHeight="22" Margin="4 1 11 0" Orientation="Horizontal">
             <Control HorizontalExpand="True"/>
             <TextureButton Name="CloseButton" StyleClasses="windowCloseButton"
                            VerticalAlignment="Center" Margin="0 1 4 0"/>
         </BoxContainer>
         <BoxContainer Name="BezelRow" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-            <BoxContainer Name="SpeakerRail" Orientation="Vertical" SetWidth="48" SeparationOverride="5"
-                          Align="Center" Margin="0 0 0 6">
-                <arcane:PdaLandscapeGrille SetSize="20 38" HorizontalAlignment="Center"/>
-                <arcane:PdaLandscapeGrille SetSize="20 38" HorizontalAlignment="Center"/>
-            </BoxContainer>
             <Control Name="ScreenFrame" RectClipContent="True" VerticalExpand="True" HorizontalExpand="True">
                 <PanelContainer Name="ContentBorder" Access="Public" StyleClasses="PdaBackground"/>
                 <Control Margin="3 3">
@@ -41,8 +36,10 @@ SPDX-License-Identifier: MIT
                     <BoxContainer Access="Public" Name="ContentsContainer" Orientation="Vertical" StyleClasses="PdaContent"/>
                 </Control>
             </Control>
-            <BoxContainer Name="HardwareRail" Access="Protected" Orientation="Vertical"
-                          SetWidth="52" Align="Center" SeparationOverride="4"/>
+            <Control Name="LandscapeRail" Visible="False">
+                <BoxContainer Name="HardwareRail" Access="Protected" Orientation="Vertical"
+                              Align="Center" SeparationOverride="4"/>
+            </Control>
         </BoxContainer>
         <BoxContainer Name="BezelBottom" Orientation="Horizontal" HorizontalExpand="True"
                       SetHeight="36" Align="Center" SeparationOverride="8">
