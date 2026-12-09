@@ -31,7 +31,10 @@ public sealed class JukeboxVolumeFader : Range
     /// True while the player is adjusting a value that has not been committed.
     /// </summary>
     public bool Grabbed => _dragging || _adjustingKey.HasValue;
-    public event Action<JukeboxVolumeFader>? OnReleased;
+    /// <summary>
+    /// Called after release or cancellation; the argument indicates whether to send a new value.
+    /// </summary>
+    public event Action<bool>? OnAdjustmentFinished;
 
     public JukeboxVolumeFader()
     {
@@ -95,8 +98,7 @@ public sealed class JukeboxVolumeFader : Range
         }
 
         args.Handle();
-        if (Value != _startValue)
-            OnReleased?.Invoke(this);
+        OnAdjustmentFinished?.Invoke(Value != _startValue);
     }
 
     protected override void MouseMove(GUIMouseMoveEventArgs args)
@@ -116,6 +118,7 @@ public sealed class JukeboxVolumeFader : Range
 
         _dragging = false;
         Value = _startValue;
+        OnAdjustmentFinished?.Invoke(false);
     }
 
     protected override void KeyboardFocusExited()
@@ -127,6 +130,7 @@ public sealed class JukeboxVolumeFader : Range
 
         _adjustingKey = null;
         Value = _startValue;
+        OnAdjustmentFinished?.Invoke(false);
     }
 
     protected override void Draw(DrawingHandleScreen handle)

@@ -24,3 +24,4 @@ jukebox-deck-empty = Queue is empty. Add tracks from the library.
 jukebox-deck-no-results = No tracks found.
 jukebox-deck-match-count = Tracks found: { $count }
 jukebox-deck-queue-count = In queue: { $count } / { $limit }
+jukebox-deck-move-rejected = Queue busy. Try again.

@@ -64,6 +64,35 @@ public sealed partial class JukeboxSystem
         return true;
     }
 
+    private void OnJukeboxSetVolume(Entity<JukeboxComponent> ent, ref JukeboxSetVolumeMessage args)
+    {
+        if (!float.IsFinite(args.Volume) || args.UiKey is not JukeboxUiKey.Key)
+            return;
+
+        var volume = MathF.Round(Math.Clamp(args.Volume, JukeboxComponent.MinSlider, JukeboxComponent.MaxSlider));
+        if (!CanControl(ent, args) || (volume != ent.Comp.Volume && !CanChangeVolume(ent)))
+        {
+            _queueUi.ServerSendUiMessage(ent.Owner, JukeboxUiKey.Key, new JukeboxVolumeRejectedMessage(ent.Comp.Volume), args.Actor);
+            return;
+        }
+
+        if (volume == ent.Comp.Volume)
+            return;
+
+        ent.Comp.Volume = volume;
+        Dirty(ent);
+        Audio.SetVolume(ent.Comp.AudioStream, SliderToVolume(volume));
+    }
+
+    private void OnJukeboxToggleLoop(Entity<JukeboxComponent> ent, ref JukeboxToggleLoopMessage args)
+    {
+        if (!CanChangeTransport(ent, args))
+            return;
+
+        ent.Comp.LoopEnabled = !ent.Comp.LoopEnabled;
+        Dirty(ent);
+    }
+
     private QueueData GetQueue(EntityUid uid)
     {
         if (!_queues.TryGetValue(uid, out var queue))
@@ -89,7 +118,11 @@ public sealed partial class JukeboxSystem
         var queue = GetQueue(ent.Owner);
         var now = _timing.CurTime;
         if (queue.NextInput > now)
+        {
+            if (args.Operation is JukeboxQueueOperation.MoveUp or JukeboxQueueOperation.MoveDown)
+                _queueUi.ServerSendUiMessage(ent.Owner, JukeboxUiKey.Key, new JukeboxQueueMoveRejectedMessage(), args.Actor);
             return;
+        }
 
         queue.NextInput = now + QueueInputInterval;
         switch (args.Operation)

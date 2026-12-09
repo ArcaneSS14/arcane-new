@@ -24,3 +24,4 @@ jukebox-deck-empty = Очередь пуста. Добавьте треки из
 jukebox-deck-no-results = Треки не найдены.
 jukebox-deck-match-count = Найдено треков: { $count }
 jukebox-deck-queue-count = В очереди: { $count } / { $limit }
+jukebox-deck-move-rejected = Очередь занята. Повторите.

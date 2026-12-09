@@ -25,6 +25,7 @@ public sealed partial class CopyrightedAudioSystem : EntitySystem
         base.Initialize();
 
         Subs.CVar(_cfg, TraumaCVars.StreamerMode, x => { StreamerMode = x; UpdateSounds(); }, true);
+        InitializeJukeboxMute(); // Arcane
     }
 
     // total dmca ANNIHILATION

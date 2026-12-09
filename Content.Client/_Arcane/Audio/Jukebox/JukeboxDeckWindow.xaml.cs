@@ -46,6 +46,8 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
     private bool _rebuilding;
     private float _pollTime;
     private float _seekDelay;
+    private float? _volumeDuringAdjustment;
+    private TimeSpan? _moveRejectedUntil;
     private int _shownSeconds = -1;
     private AudioState _playState = AudioState.Stopped;
 
@@ -97,7 +99,15 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
             SetTime?.Invoke(Playback.Value);
         };
         Volume.OnValueChanged += _ => UpdateVolumeReadout();
-        Volume.OnReleased += _ => SetVolume?.Invoke(Volume.Value);
+        Volume.OnAdjustmentFinished += changed =>
+        {
+            var requested = Volume.Value;
+            if (_volumeDuringAdjustment is { } volume)
+                SetVolumeSlider(volume);
+
+            if (changed)
+                SetVolume?.Invoke(requested);
+        };
 
         UpdateLocale();
         UpdateTrack(null, null, 0f);
@@ -137,9 +147,21 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
 
     public void SetVolumeSlider(float volume)
     {
-        if (!Volume.Grabbed)
-            Volume.SetValueWithoutEvent(volume);
+        if (Volume.Grabbed)
+        {
+            _volumeDuringAdjustment = volume;
+            return;
+        }
+
+        _volumeDuringAdjustment = null;
+        Volume.SetValueWithoutEvent(volume);
         UpdateVolumeReadout();
+    }
+
+    public void ShowQueueMoveRejected()
+    {
+        _moveRejectedUntil = _timing.RealTime + TimeSpan.FromSeconds(2);
+        RefreshActions();
     }
 
     public void SetLoopButton(bool loop)
@@ -176,6 +198,12 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
 
         // Sample replicated audio at 10 Hz; only rewrite changing whole-second labels.
         _pollTime = 0.1f;
+        if (_moveRejectedUntil is { } until && _timing.RealTime >= until)
+        {
+            _moveRejectedUntil = null;
+            RefreshActions();
+        }
+
         _entities.TryGetComponent(_audio, out AudioComponent? audio);
         var state = audio?.State ?? AudioState.Stopped;
         if (_playState != state)
@@ -358,8 +386,9 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
         ListHint.Text = _library
             ? Tracks.Count == 0 ? Loc.GetString("jukebox-deck-no-results")
                 : Loc.GetString("jukebox-deck-match-count", ("count", Tracks.Count))
-            : _queue.Length == 0 ? Loc.GetString("jukebox-deck-empty")
-                : Loc.GetString("jukebox-deck-queue-count", ("count", _queue.Length), ("limit", JukeboxQueueState.MaxEntries));
+            : _moveRejectedUntil != null ? Loc.GetString("jukebox-deck-move-rejected")
+                : _queue.Length == 0 ? Loc.GetString("jukebox-deck-empty")
+                    : Loc.GetString("jukebox-deck-queue-count", ("count", _queue.Length), ("limit", JukeboxQueueState.MaxEntries));
     }
 
     private void ChangeSelected(JukeboxQueueOperation operation)

@@ -25,6 +25,15 @@ public sealed class JukeboxQueueMessage(
     public ProtoId<JukeboxPrototype>? SongId { get; } = songId;
 }
 
+[Serializable, NetSerializable]
+public sealed class JukeboxQueueMoveRejectedMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class JukeboxVolumeRejectedMessage(float volume) : BoundUserInterfaceMessage
+{
+    public float Volume { get; } = volume;
+}
+
 /// <summary>
 /// A pending song; its identifier is stable when it is reordered and is distinct from its song ID.
 /// </summary>

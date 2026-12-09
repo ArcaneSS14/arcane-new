@@ -86,36 +86,6 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
         }
     }
 
-    // Arcane-Start
-    private void OnJukeboxSetVolume(Entity<JukeboxComponent> ent, ref JukeboxSetVolumeMessage args)
-    {
-        // Arcane-Edit-Start: Reject malformed volume and avoid dirtying unchanged endpoints.
-        if (!float.IsFinite(args.Volume) || !CanControl(ent, args))
-            return;
-
-        var volume = MathF.Round(Math.Clamp(args.Volume, JukeboxComponent.MinSlider, JukeboxComponent.MaxSlider));
-        if (volume == ent.Comp.Volume || !CanChangeVolume(ent))
-            return;
-
-        ent.Comp.Volume = volume;
-        // Arcane-Edit-End
-        Dirty(ent);
-
-        Audio.SetVolume(ent.Comp.AudioStream, SliderToVolume(ent.Comp.Volume));
-    }
-
-    private void OnJukeboxToggleLoop(Entity<JukeboxComponent> ent, ref JukeboxToggleLoopMessage args)
-    {
-        // Arcane-Start
-        if (!CanChangeTransport(ent, args))
-            return;
-        // Arcane-End
-
-        ent.Comp.LoopEnabled = !ent.Comp.LoopEnabled;
-        Dirty(ent);
-    }
-    // Arcane-End
-
     private void OnPowerChanged(Entity<JukeboxComponent> entity, ref PowerChangedEvent args)
     {
         TryUpdateVisualState(entity.AsNullable());
@@ -128,8 +98,8 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void OnJukeboxStop(Entity<JukeboxComponent> entity, ref JukeboxStopMessage args)
     {
-        // Arcane-Edit-Start: Validate stop requests for the jukebox interface.
-        if (CanChangeTransport(entity, args))
+        // Arcane-Edit-Start: Validate stop without sharing the cooldown for seek and other transport actions.
+        if (CanControl(entity, args))
             Stop(entity.AsNullable());
         // Arcane-Edit-End
     }
