@@ -10,3 +10,4 @@ ent-MirrorModern = зеркало
     .suffix = Прямоугольное
     .desc = { ent-Mirror.desc }
 ent-PostBoard = доска объявлений
+    .desc = Прикладывайте бумагу прямо к доске.

@@ -19,4 +19,5 @@ ent-OrganDecapoidHead = голова декапоида
 ent-OrganDecapoidLegLeft = передние ноги декапоида
 ent-OrganDecapoidLegRight = задние ноги декапоида
 ent-OrganDecapoidLungs = дыхательная система декапоида
+    .desc = Извлекают растворённый в воде кислород и снабжают им клетки.
 ent-OrganDecapoidTorso = туловище декапоида

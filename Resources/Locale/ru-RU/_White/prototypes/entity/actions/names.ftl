@@ -34,6 +34,10 @@ ent-ActionCombatModeToggleXenomorph = [color=red]Боевой режим[/color]
 ent-ToggleThermalVisionXenomorph = Включить/выключить тепловое зрение
     .desc = Включает или выключает тепловое зрение.
 ent-ActionAcid = Едкая кислота (100)
+    .desc = Обливает предмет кислотой, которая постепенно его разрушает.
 ent-ActionAcidSpit = Кислотный плевок (20)
+    .desc = Включает и выключает плевок нейротоксином. Если способность включена, для плевка нажмите ПКМ.
 ent-ActionFaceHuggerLeap = Прыжок
+    .desc = Прыгните цели на лицо и закрепитесь на нём.
 ent-ActionQueenroar = Рёв
+    .desc = Громкий рёв оглушает врагов вокруг.

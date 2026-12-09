@@ -94,3 +94,4 @@ ent-ActionSummonRotHulk = Гнилой гигант
 ent-ActionToggleGhostHearingWraith = Переключить слышимость призраком
     .desc = Переключить между прослушиванием всех сообщений и прослушиванием рации и сообщений поблизости.
 ent-ActionWraithEvolve = Эволюционировать
+    .desc = Выберите форму для эволюции.

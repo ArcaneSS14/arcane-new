@@ -34,5 +34,6 @@ ent-DefaultStationBeaconRuinSnowBiodome = станционный маяк
     .suffix = Руины снежной сферы
     .desc = { ent-DefaultStationBeaconLavalandRuin.desc }
 ent-GatewayFlatpackLavaland = упакованные врата на Лаваленд
+    .desc = Комплект, который доставляет через блюспейс врата для путешествия на Лаваленд.
 ent-LavalandShuttleConsoleCircuitboard = консоль управления шахтёрским шаттлом (консольная плата)
     .desc = Консольная плата для консоли управления шахтёрским шаттлом.

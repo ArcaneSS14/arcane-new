@@ -160,3 +160,4 @@ ent-ClothingHeadEnvirohelmEnviroslacksMNKAlt = монохромный экошл
 ent-ClothingHeadEnvirohelmEmpty = плазменный экошлем
     .desc = Специальный герметичный шлем, позволяющий плазмалюдам безопасно существовать в среде с кислородом.
 ent-ClothingHeadEnvirohelmQM = гермошлем квартирмейстера
+    .desc = Специальный гермошлем для квартирмейстера.

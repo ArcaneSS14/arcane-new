@@ -134,6 +134,7 @@ ent-ADTChairWhite = белый деревянный стул
 ent-ADTChairOktoberfestOrange = оранжевый деревянный стул
     .desc = Вы сидите на нём. Либо по вашей воле, либо по принуждению.
 ent-ADTChairRusty = ржавый стул
+    .desc = На нём сидят. Добровольно или по принуждению.
 ent-ADTChairBarStool = барная табуретка
     .desc = Это стул.
 ent-ADTChairBarStool2 = барная табуретка

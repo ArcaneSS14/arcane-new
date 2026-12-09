@@ -66,3 +66,4 @@ ent-TableCounterMetal = металлическая стойка
 ent-TableFancySkyBlue = красивый стол
     .desc = Дорого и богато.
 ent-TableXeno = стол ксеноморфов
+    .desc = Я бы не стал класть на него столовое серебро.

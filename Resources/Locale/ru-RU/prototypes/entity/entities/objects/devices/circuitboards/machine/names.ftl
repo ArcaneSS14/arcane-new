@@ -170,4 +170,6 @@ ent-WeaponEnergyTurretSecurityMachineCircuitboard = охранная турел�
 ent-WeaponEnergyTurretCommandMachineCircuitboard = охранная турель (машинная плата)
     .desc = Печатная плата для охранной турели.
 ent-StationTeleporterMachineCircuitboard = телепорт (машинная плата)
+    .desc = Печатная плата для блюспейс-телепортера.
 ent-SurveillanceCameraWirelessRouterXenoborgCircuitboard = беспроводной маршрутизатор камер ксеноборгов (машинная плата)
+    .desc = Печатная плата маршрутизатора беспроводных камер ксеноборгов.

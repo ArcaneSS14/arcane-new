@@ -1,6 +1,12 @@
 ent-HolographicBarrierGeneratorCircuitboard = генератор голографического барьера (машинная плата)
+    .desc = Печатная плата для генератора голографического барьера.
 ent-HolographicBarrierGeneratorFlatpack = набор для сборки генератора голографического барьера
+    .desc = Комплект для развёртывания генератора голографического барьера.
 ent-HolographicFieldGeneratorCircuitboard = генератор голографического поля (машинная плата)
+    .desc = Печатная плата для генератора голографического поля.
 ent-HolographicFieldGeneratorFlatpack = набор для сборки генератора голографического поля
+    .desc = Комплект для развёртывания генератора голографического поля.
 ent-NuclearCentrifugeMachineCircuitboard = ядерная центрифуга (машинная плата)
+    .desc = Печатная плата для ядерной центрифуги.
 ent-NuclearFabricatorMachineCircuitboard = ядерный фабрикатор (машинная плата)
+    .desc = Печатная плата для ядерного фабрикатора.

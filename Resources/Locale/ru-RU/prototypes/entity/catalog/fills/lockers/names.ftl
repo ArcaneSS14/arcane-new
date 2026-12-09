@@ -381,3 +381,4 @@ ent-LockerSyndicateShipGearBasic = кроваво-красный шкаф
 ent-LockerSyndicateShipGearBasicChameleonKit = кроваво-красный шкаф
     .desc = Хранилище кроваво-красного цвета.
 ent-WardrobeChapelFilled = гардероб священника
+    .desc = Одежда? Зачем часовне шкаф для одежды? Столько принадлежностей для похорон ещё нужно куда-то сложить.

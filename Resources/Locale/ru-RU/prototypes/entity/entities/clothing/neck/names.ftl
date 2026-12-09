@@ -144,6 +144,7 @@ ent-ClothingNeckCloakGoliathCloak = плащ голиафа
 ent-ClothingNeckCloakPirateCap = плащ капитана пиратов
     .desc = Довольно эффектный чёрный пиратский плащ с изображением черепа.
 ent-ClothingNeckCloakMoth = плащ моли
+    .desc = Плащ из тонкой ткани в форме крыльев моли, с мягкими пушистыми краями. Застёгивается ремешками на шее, а капюшон напоминает голову моли.
 ent-ClothingNeckCloakVoid = плащ пустоты
     .desc = Плащ тьмы. Для тех, кто перешёл на тёмную сторону силы.
 ent-ClothingNeckCloakAce = плащ пилота

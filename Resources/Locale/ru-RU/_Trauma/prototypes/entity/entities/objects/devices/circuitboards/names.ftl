@@ -1,9 +1,11 @@
 ent-BureaucracyCircuitBoard = плата законов «Бюрократия»
     .desc = Электронная плата с набором законов «Бюрократия».
 ent-CircuitEditorConsoleCircuitboard = консоль редактирования схем (консольная плата)
+    .desc = Печатная плата для консоли редактирования схем.
 ent-ConspiracyCircuitBoard = плата законов «Заговор»
     .desc = Электронная плата с набором законов «Заговор».
 ent-GeneticsConsoleCircuitboard = консоль генетики (консольная плата)
+    .desc = Печатная плата для консоли генетики.
 ent-GhostCircuitBoard = плата законов «Призрак»
     .desc = Электронная плата с набором законов «Призрак».
 ent-GreatWallCircuitBoard = плата законов «Великая стена»

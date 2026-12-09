@@ -4,6 +4,7 @@ ent-ClearCornPlants = початок прозрачной кукурузы
 ent-CocaPlants = кока
 ent-CoconutPlants = кокосовая пальма
 ent-DeliciousApplePlants = яблоня с аппетитными яблоками
+    .desc = Аппетитно выглядят яблоки, а не дерево.
 ent-LemonadePlants = лимонадное дерево
 ent-MagicMushroomsPlants = волшебные грибы
 ent-MethApplePlants = яблоня с метамфетаминовыми яблоками

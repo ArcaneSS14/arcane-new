@@ -46,6 +46,7 @@ ent-ClothingOuterArmourInvisibleSyndie = броня с технологией Re
 ent-ClothingOuterArmorQueenCarapace = панцирь королевы
     .desc = Череп древней Ксено королевы, перекован в внушительный нагрудник, превращая её прежнюю угрозу в непробиваемую защиту.
 ent-ClothingOuterPonchoClassicRobust = истинное ковбойское пончо
+    .desc = Пончо для настоящих ковбоев.
 ent-ClothingOuterArmorTemplar = доспехи крестоносца
     .desc = Божьий умысел!
 ent-ClothingOuterArmorStudent = студенческая роба

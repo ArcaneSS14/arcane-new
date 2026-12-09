@@ -67,6 +67,7 @@ ent-AbductorVictimAbductception = Отомсти.
 ent-AbductorVictimNoOxygen = КИСЛОРОД УБИВАЕТ ВАС.
     .desc = Убери весь кислород со станции. Они не понимают, что он смертелен!
 ent-AbductorVictimEscapeStation = Сбеги со станции.
+    .desc = Вы должны сбежать со станции!
 ent-AbductorVictimNoCloning = Не допускай клонирования.
     .desc = Смерть должна оставаться смертью.
 ent-AbductorVictimStealWeapons = Укради оружие.

@@ -13,6 +13,7 @@ ent-FishBlob = рыба-капля
 ent-FishBlueFintuna = голубой плавник-тунец
     .desc = Смотрит прямо на тебя...
 ent-FishBoyFisher = бойфишер
+    .desc = Любишь целовать карпов кои, да?
 ent-FishCat = сом
     .desc = Иронично, но эта рыба совсем не похожа на кошку. И не мяукает.
 ent-FishTropicalClown = тропическая рыба-клоун

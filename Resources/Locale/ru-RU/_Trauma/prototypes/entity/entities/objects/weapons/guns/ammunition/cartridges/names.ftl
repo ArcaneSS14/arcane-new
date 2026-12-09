@@ -3,6 +3,7 @@ ent-CartridgeCaselessRifleTranquilizer = патрон (.25 безгильзов�
 ent-CartridgeLightRifleCaseless = патрон (.30 винтовочный безгильзовый)
 ent-CartridgeTurret = патрон (.22 Short)
 ent-ShellShotgunBreaching = ружейный патрон (12-й калибр дверевыбивной)
+    .desc = Боеприпас для большинства современных дробовиков. Дверевыбивной заряд особенно эффективен против стен и других сооружений.
 ent-ShellShotgunHypo = ружейный патрон (12-й калибр, инъекционный)
 ent-ShellShotgunTearGas = ружейный патрон (12-й калибр, со слезоточивым газом)
 ent-CartridgeStickyGrenade = снаряд с липкой гранатой

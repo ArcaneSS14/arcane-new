@@ -9,3 +9,4 @@ ent-ActionSendYourself = Отправить себя
 ent-ActionReturnToShip = Вернуться
     .desc = Вернуться на шаттл.
 ent-ActionSendPad = Отправить с платформы
+    .desc = Телепортирует того, кто закреплён на платформе пришельцев, в выбранное место.

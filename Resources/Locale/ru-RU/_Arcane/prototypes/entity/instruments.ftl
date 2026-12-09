@@ -24,12 +24,14 @@ ent-TomDrumsInstrument = том-томы
 ent-DawInstrument = цифровая звуковая рабочая станция
     .desc = Передовые музыкальные технологии прямиком из 90-х.
 ent-BigDrumsInstrument = ударная установка
+    .desc = Ба-дум-тсс!
 
 ent-ElectricGuitarInstrument = электрогитара
     .desc = Почувствуйте себя рок-звездой!
 ent-BassGuitarInstrument = бас-гитара
     .desc = Вы чувствуете себя очень крутым, держа её в руках. Досадно, что вы одни так думаете.
 ent-FretlessBassGuitarInstrument = безладовая бас-гитара
+    .desc = С ней в руках чувствуешь себя круто. Жаль, так считают только те, кто сам играет на басу с ладами.
 ent-RockGuitarInstrument = рок-гитара
     .desc = Вот это топор!
 ent-AcousticGuitarInstrument = акустическая гитара
