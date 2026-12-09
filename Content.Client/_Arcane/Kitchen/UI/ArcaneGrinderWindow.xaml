@@ -11,8 +11,10 @@
                 <PanelContainer StyleClasses="PanelDark" MinHeight="30" Margin="0 12 0 4">
                     <Label Text="{Loc grinder-menu-manual-label}" StyleClasses="LabelHeading" Align="Center" VerticalAlignment="Center"/>
                 </PanelContainer>
-                <Button Name="GrindButton" Text="{Loc grinder-menu-grind-button}" MinHeight="37" Margin="0 0 0 4" />
-                <Button Name="JuiceButton" Text="{Loc grinder-menu-juice-button}" MinHeight="37" />
+                <BoxContainer Orientation="Vertical" SeparationOverride="0">
+                    <Button Name="GrindButton" Text="{Loc grinder-menu-grind-button}" MinHeight="37" StyleClasses="OpenLeft" />
+                    <Button Name="JuiceButton" Text="{Loc grinder-menu-juice-button}" MinHeight="37" StyleClasses="OpenRight" />
+                </BoxContainer>
                 <Control VerticalExpand="True" />
                 <PanelContainer StyleClasses="PanelDark" MinHeight="30" Margin="0 12 0 4">
                     <Label Text="{Loc arcane-grinder-solution}" StyleClasses="LabelHeading" Align="Center" VerticalAlignment="Center"/>
