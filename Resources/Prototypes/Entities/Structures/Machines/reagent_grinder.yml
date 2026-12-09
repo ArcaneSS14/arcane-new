@@ -22,12 +22,16 @@
         components:
         - Extractable # shitcode doesnt require this with container attempt events just in interaction
       containerId: inputContainer
-      maxItems: 6 # manually have to sync it with ReagentGrinderComponent :)
+      maxItems: 9 # Arcane-Edit: 6 > 9
     - !type:AutomatedBeakerSlot
       input: PlumbingDispenser
       output: PlumbingDispenser
   # </Trauma>
   - type: ReagentGrinder
+    # Arcane-Start: Fit the three-by-three ingredient grid and preserve machine part upgrades
+    storageMaxEntities: 9
+    baseStorageMaxEntities: 9
+    # Arcane-End
     grindSound:
       params:
         volume: -2.5
