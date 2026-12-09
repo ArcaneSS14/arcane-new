@@ -1,6 +1,4 @@
-using System.Linq;
 using Content.Client._Arcane.PDA;
-using Content.Client.CartridgeLoader.Cartridges;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -34,25 +32,16 @@ public sealed partial class PdaMenu
     {
         RotateButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/rotate_cw.svg.192dpi.png"));
         RotateButton.OnPressed += _ => OnRotateRequested?.Invoke();
+        WindowCloseButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/Nano/cross.svg.png"));
         WindowCloseButton.OnPressed += _ => Close();
-        ManifestWindowCloseButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/Nano/cross.svg.png"));
-        ManifestWindowCloseButton.OnPressed += _ => Close();
 
         var title = ProgramTitle.FindControl<Label>("Label");
         title.ClipText = true;
         title.HorizontalAlignment = HAlignment.Stretch;
         title.Align = Label.AlignMode.Center;
         ProgramView.OnChildAdded += ApplyAppLayout;
-        OnViewChanged += UpdateManifestCloseButton;
         ApplyHandsetOrientation(false);
         ResizeLandscapeLayout();
-    }
-
-    private void UpdateManifestCloseButton(int view)
-    {
-        var isManifest = view == ProgramContentView && ProgramView.Children.Any(child => child is CrewManifestUiFragment);
-        ManifestWindowCloseButton.Visible = isManifest;
-        WindowCloseButton.Visible = !isManifest;
     }
 
     private void ApplyAppLayout(Control control)
@@ -71,9 +60,6 @@ public sealed partial class PdaMenu
 
         DeviceControls.Orphan();
         target.AddChild(DeviceControls);
-        if (!compact)
-            DeviceControls.SetPositionInParent(WindowCloseButton.GetPositionInParent());
-
         CompactDeviceControlsHost.Visible = compact;
     }
 
@@ -116,8 +102,6 @@ public sealed partial class PdaMenu
             var activeFg = nav == FlashLightToggleButton && explicitText == null ? "#EAEFBB" : null;
             PdaInteriorTheme.ApplyNavButton(nav, palette, activeFg);
         }
-
-        WindowCloseButton.ModulateSelfOverride = palette.FgMuted;
 
         var panel = new StyleBoxFlat
         {

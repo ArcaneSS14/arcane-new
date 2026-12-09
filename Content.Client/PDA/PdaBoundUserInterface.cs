@@ -179,25 +179,10 @@ namespace Content.Client.PDA
                 SendPredictedMessage(new ItemSlotButtonPressedEvent(PdaComponent.PdaPenSlotId));
             };
 
-            // Arcane-Start
-            _menu.EjectPaperButton.OnPressed += _ =>
-            {
-                SendPredictedMessage(new ItemSlotButtonPressedEvent(PdaComponent.PdaPaperSlotId));
-            };
-            // Arcane-End
-
             _menu.EjectPaiButton.OnPressed += _ =>
             {
                 SendPredictedMessage(new ItemSlotButtonPressedEvent(PdaComponent.PdaPaiSlotId));
             };
-
-            // Arcane-Start
-            _menu.PowerOffButton.OnPressed += _ =>
-            {
-                EndMedTekSession();
-                SendMessage(new PdaPowerOffMessage());
-            };
-            // Arcane-End
 
             _menu.ActivateMusicButton.OnPressed += _ =>
             {

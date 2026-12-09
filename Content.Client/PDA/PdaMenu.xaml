@@ -51,23 +51,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <pda:PdaNavigationButton Name="HistoryCloseButton" Access="Public" IconScale="0.5 0.5" BorderThickness="0 0 2 2"
                                  Visible="False" IsActive="False" SetWidth="32"/>
         <!-- Arcane-End -->
-        <pda:PdaNavigationButton Name="ProgramCloseButton" Access="Public" IconScale="0.5 0.5" BorderThickness="0 0 2 2"
-                                 Visible="False" IsActive="False" SetWidth="32"/>
+        <!-- Arcane-Edit: ProgramCloseButton is now the first action inside DeviceControls. -->
 
         <!-- Arcane-Start: keep a common row for hardware actions and rotation -->
         <BoxContainer Name="DeviceControls" Orientation="Horizontal" SeparationOverride="0" MinHeight="30">
+            <pda:PdaNavigationButton Name="ProgramCloseButton" Access="Public" IconScale="0.5 0.5"
+                                     Visible="False" IsActive="False" SetWidth="28"/>
             <pda:PdaNavigationButton Name="FlashLightToggleButton" Access="Public" ToggleMode="True" ActiveFgColor="#EAEFBB" SetWidth="28" BorderThickness="0 0 0 2"/>
             <pda:PdaNavigationButton Name="EjectPenButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
-            <pda:PdaNavigationButton Name="EjectPaperButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
             <pda:PdaNavigationButton Name="EjectIdButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
             <pda:PdaNavigationButton Name="EjectPaiButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
-            <pda:PdaNavigationButton Name="PowerOffButton" Access="Public" SetWidth="28" IconScale="0.5 0.5" BorderThickness="0 0 0 2"/>
             <pda:PdaNavigationButton Name="RotateButton" SetWidth="28" IconScale="0.5 0.5"
                                      ToolTip="{Loc 'verb-categories-rotate'}"/>
-            <pda:PdaNavigationButton Name="ManifestWindowCloseButton" Visible="False" SetWidth="28" IconScale="0.75 0.75"/>
+            <pda:PdaNavigationButton Name="WindowCloseButton" SetWidth="28" IconScale="0.75 0.75"/>
         </BoxContainer>
-        <TextureButton Name="WindowCloseButton" SetSize="22 22" Margin="4 0 3 0"
-                       VerticalAlignment="Center" StyleClasses="windowCloseButton"/>
         <!-- Arcane-End -->
     </BoxContainer>
     <BoxContainer Name="CompactDeviceControlsHost" Visible="False" Align="End"
