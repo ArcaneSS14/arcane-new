@@ -2,6 +2,7 @@ using Content.Arcane.Shared.RoundIntro;
 using Content.Client.Gameplay;
 using Content.Client.Lobby;
 using Content.Shared.GameTicking;
+using Content.Shared.Humanoid;
 using Robust.Client.Player;
 using Robust.Client.State;
 using Robust.Shared.Map;
@@ -86,7 +87,9 @@ public sealed partial class RoundIntroSystem : EntitySystem
         if (_pending is { } data)
         {
             _loadingElapsed += frameTime;
-            if (TryGetEntity(data.Entity, out var playerEntity) && _player.LocalEntity == playerEntity)
+            if (_state.CurrentState is GameplayState &&
+                TryGetEntity(data.Entity, out var resolved) && resolved is { } playerEntity &&
+                _player.LocalEntity == playerEntity)
             {
                 _subject = playerEntity;
                 EntityUid? portrait = null;
@@ -96,7 +99,7 @@ public sealed partial class RoundIntroSystem : EntitySystem
                     _preview = Spawn(preview, MapCoordinates.Nullspace);
                     portrait = _preview;
                 }
-                else if (HasComp<SpriteComponent>(playerEntity))
+                else if (PortraitReady(playerEntity))
                 {
                     portrait = playerEntity;
                 }
@@ -141,6 +144,18 @@ public sealed partial class RoundIntroSystem : EntitySystem
         _closing = true;
         if (_card.BeginExit())
             Clear();
+    }
+
+    private bool PortraitReady(EntityUid entity)
+    {
+        if (!TryComp<SpriteComponent>(entity, out var sprite) ||
+            _sprites.GetLocalBounds((entity, sprite)).Size == Vector2.Zero)
+            return false;
+
+        // During the initial state transfer, the body can exist before its organ visuals.
+        // Equipment alone must not start the reveal while the humanoid torso is still blank.
+        return !_sprites.TryGetLayer((entity, sprite), HumanoidVisualLayers.Chest, out var chest, false) ||
+            !chest.Blank;
     }
 
     private void Clear()
