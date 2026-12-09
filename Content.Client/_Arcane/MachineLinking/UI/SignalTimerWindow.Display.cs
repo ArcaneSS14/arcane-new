@@ -9,6 +9,7 @@ public sealed partial class SignalTimerWindow
 {
     private static readonly Color StandbySegments = Color.FromHex("#79D3BE");
     private static readonly Color RunningSegments = Color.FromHex("#9BF4D8");
+    private static readonly TimeSpan DefaultMaxDelay = TimeSpan.FromSeconds(3599);
 
     private TimeSpan _configuredDelay;
     private long _shownSeconds = -1;
@@ -45,6 +46,10 @@ public sealed partial class SignalTimerWindow
                 CultureInfo.InvariantCulture, out var seconds) && seconds < 60)
         {
             var delay = TimeSpan.FromSeconds(minutes * 60d + (double) seconds);
+            var maxDelay = _configuredDelay > DefaultMaxDelay ? _configuredDelay : DefaultMaxDelay;
+            if (delay > maxDelay)
+                delay = maxDelay;
+
             if (delay != _configuredDelay)
             {
                 _configuredDelay = delay;
