@@ -5,8 +5,8 @@ ent-AirAlarmNoAuto = воздушная сигнализация
     .desc = { ent-AirAlarm.desc }
 
 ent-AirSensorVapor = сенсор воздуха
-    .desc = Воздушный сенсор. Чувствует воздух.
+    .desc = { ent-AirSensor.desc }
 ent-GasVentPumpVapor = вентиляция
-    .desc = Имеет клапан и прикреплённый к нему насос.
+    .desc = { ent-GasVentPump.desc }
 ent-GasVentScrubberVapor = скруббер
-    .desc = Он же вытяжка. Имеет клапан и прикреплённый к нему насос.
+    .desc = { ent-GasVentScrubber.desc }

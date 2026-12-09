@@ -30,8 +30,8 @@ ent-FoodSnackTakoyaki = такояки
     .desc = Японское блюдо из теста и кальмара, подаётся со сладко-солёным соусом.
 
 ent-FoodBurgerCecropia = тараканомольбургер
-    .desc = Последней лампой, которую он увидел, была лампочка внутри микроволновки.
+    .desc = { ent-FoodBurgerMustard.desc }
 ent-FoodBurgerleopard = тараканомольбургер
-    .desc = Последней лампой, которую он увидел, была лампочка внутри микроволновки.
+    .desc = { ent-FoodBurgerMustard.desc }
 ent-FoodBurgerlunar = тараканомольбургер
-    .desc = Последней лампой, которую он увидел, была лампочка внутри микроволновки.
+    .desc = { ent-FoodBurgerMustard.desc }

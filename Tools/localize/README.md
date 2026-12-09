@@ -6,7 +6,7 @@ Use Python 3.11 or newer from the repository root:
 git submodule update --init RobustToolbox
 python3 -m pip install -r Tools/localize/requirements.txt
 python3 -m unittest discover -s Tools/localize -p 'test_*.py'
-python3 Tools/localize/check_locale.py --require-complete
+python3 Tools/localize/check_locale.py --require-complete --require-prototype-names --require-prototype-descriptions
 ```
 
 The validator uses the pinned **English** engine files for Russian overrides
@@ -31,19 +31,20 @@ update its validator contract and tests alongside it.
 
 CI runs the validator and its regression tests when content locales, prototypes,
 the RobustToolbox pin, or the validation tools change. CI requires Russian
-display names for concrete entities with `--require-prototype-names`, even when
-their English names come from YAML. A Russian description or suffix alone does
-not count as a translated name. Use `--prototype-name-report <path>` to list the
-missing names by prototype ID and Fluent key.
+display names and descriptions for concrete entities, even when their English
+fields come from YAML. Explicit empty strings do not count as translations of
+nonempty display fields. Abstract prototypes with a YAML display field may own
+a shared Russian translation, but they are not required to have one. Use
+`--prototype-name-report <path>` to list missing names by prototype ID and key.
 
 Other missing Russian fields are reported but do not fail CI on coverage alone.
 Use `--require-complete` to require coverage of all English Fluent fields and
 `--missing-report <path>` to list missing fields.
 
-New references to unknown messages, terms, or attributes fail validation even
-without `--require-complete`. Exact unresolved references inherited from English
-are recorded in `legacy-english-references.txt` and reported separately. Remove
-an entry when the underlying reference is fixed.
+Fluent references must resolve in the same locale and Russian references must
+not form a cycle. Exact unresolved references inherited from English are recorded
+in `legacy-english-references.txt` and reported separately. Remove an entry when
+the underlying reference is fixed.
 
 These are static checks. For new runtime functions, also exercise the affected
 message in both language bundles, including English fallback from Russian.

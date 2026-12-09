@@ -137,7 +137,7 @@ ent-ActionIntrinsicStore = Магазин
 ent-ActionChangeVoiceMaskImplant = { ent-ActionChangeVoiceMask }
     .desc = { ent-ActionChangeVoiceMask.desc }
 ent-ActionCombatModeToggleOff = [color=red]Боевой режим[/color]
-    .desc = Войти в боевой режим
+    .desc = { ent-ActionCombatModeToggle.desc }
 ent-ActionJumpBoost = Прыжок с ускорением
     .desc = { ent-ActionGravityJump.desc }
 ent-ActionMappingEraser = Удалить объект

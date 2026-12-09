@@ -1,7 +1,7 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
 ent-OrganXenomorphPlasmaVesselLarge = большое хранилище плазмы
-    .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
+    .desc = { ent-OrganXenomorphPlasmaVessel.desc }
 ent-OrganXenomorphPlasmaVesselTiny = крошечное хранилище плазмы
     .desc = { ent-OrganXenomorphPlasmaVessel.desc }
 ent-OrganXenomorphBrain = мозг ксеноморфа
@@ -27,10 +27,10 @@ ent-OrganXenomorphHiveNode = узел улья
 ent-OrganXenomorphPlasmaVessel = хранилище плазмы
     .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
 ent-OrganXenomorphPlasmaVesselSmall = маленькое хранилище плазмы
-    .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
+    .desc = { ent-OrganXenomorphPlasmaVessel.desc }
 
 ent-OrganXenomorphPlasmaVesselLargeQueen = большое хранилище плазмы
-    .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
+    .desc = { ent-OrganXenomorphPlasmaVessel.desc }
 
 ent-OrganXenomorphArmLeft = левая рука
 ent-OrganXenomorphArmRight = правая рука

@@ -101,12 +101,12 @@ ent-ClothingHeadHatHelmetBishop = епископская митра
     .desc = Роскошная шляпа, служащая божественным радиоприёмником. Или молниеотводом...
 
 ent-ClothingHeadHatHoodHereticAshCostume = оккультный капюшон
-    .desc = Порванный, покрытый пылью капюшон. Под ним размыто виднеются глаза.
+    .desc = { ent-ClothingHeadHatHoodHereticCostume.desc }
 ent-ClothingHeadHatHoodHereticBladeCostume = оккультный капюшон
-    .desc = Порванный, покрытый пылью капюшон. Под ним размыто виднеются глаза.
+    .desc = { ent-ClothingHeadHatHoodHereticCostume.desc }
 ent-ClothingHeadHatHoodHereticFleshCostume = оккультный капюшон
-    .desc = Порванный, покрытый пылью капюшон. Под ним размыто виднеются глаза.
+    .desc = { ent-ClothingHeadHatHoodHereticCostume.desc }
 ent-ClothingHeadHatHoodHereticVoidCostume = оккультный капюшон
-    .desc = Порванный, покрытый пылью капюшон. Под ним размыто виднеются глаза.
+    .desc = { ent-ClothingHeadHatHoodHereticCostume.desc }
 ent-ClothingHeadHatPropellerFlipped = шапка с пропеллером
     .desc = Ох, ну надо же!

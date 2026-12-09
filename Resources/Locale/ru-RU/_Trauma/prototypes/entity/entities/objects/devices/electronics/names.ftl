@@ -1,9 +1,9 @@
 ent-DoorElectronicsGenetics = микросхема шлюза
-    .desc = Электронная плата, используемая в шлюзах.
+    .desc = { ent-DoorElectronics.desc }
 ent-DoorElectronicsLibrary = микросхема шлюза
-    .desc = Электронная плата, используемая в шлюзах.
+    .desc = { ent-DoorElectronics.desc }
 ent-DoorElectronicsRevolutionary = микросхема шлюза
-    .desc = Электронная плата, используемая в шлюзах.
+    .desc = { ent-DoorElectronics.desc }
 ent-Circuit = интегральная схема
     .desc = Программируемая логическая матрица. Возможности почти безграничны.
 ent-CircuitHousing = корпус схемы

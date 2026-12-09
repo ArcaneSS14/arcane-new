@@ -151,13 +151,16 @@ ent-ClothingHeadEnvirohelmEnviroslacksColorGreen = зеленый стильны
     .desc = Личный проект особенно изысканного Плазмалюда, экошлем с зелёными акцентами. Листья!
 ent-ClothingHeadEnvirohelmEnviroslacksColorBlue = синий стильный экошлем
     .desc = Личный проект особенно изысканного Плазмалюда, экошлем с синими акцентами. Круто!
-ent-ClothingHeadEnvirohelmEnviroslacksMNK = экошлем MНК
-    .desc = Элегантный экошлем от MНК. Классика!
+ent-ClothingHeadEnvirohelmEnviroslacksMNK = экошлем MNK
+    .desc = Элегантный экошлем от MNK. Классика!
 ent-ClothingHeadEnvirohelmEnviroslacksMNKAlt = монохромный экошлем
-    .desc = Элегантный экошлем от MНК. Нуар!
+    .desc = Элегантный экошлем от MNK. Нуар!
     .suffix = Альтернативный
 
 ent-ClothingHeadEnvirohelmEmpty = плазменный экошлем
     .desc = Специальный герметичный шлем, позволяющий плазмалюдам безопасно существовать в среде с кислородом.
 ent-ClothingHeadEnvirohelmQM = гермошлем квартирмейстера
     .desc = Специальный гермошлем для квартирмейстера.
+
+ent-ClothingHeadEnvirohelm = гермошлем плазмалюда
+    .desc = Герметичный шлем, который позволяет плазменным формам жизни безопасно находиться в среде с кислородом.

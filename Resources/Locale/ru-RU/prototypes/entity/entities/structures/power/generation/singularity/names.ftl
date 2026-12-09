@@ -10,3 +10,10 @@ ent-Singularity = гравитационная сингулярность
     .desc = Чарующий водоворот тьмы, который затягивает в себя всё. Если она приближается к вам — бегите.
 ent-SingularityGenerator = генератор гравитационной сингулярности
     .desc = Странное устройство, которое при запуске создаёт гравитационную сингулярность. Поставляется с системой отказобезопасности поля содержания.
+
+ent-RadiationCollectorNoTank = коллектор радиации
+    .suffix = Нет баллона
+    .desc = { ent-RadiationCollector.desc }
+ent-RadiationCollectorFullTank = коллектор радиации
+    .suffix = Заполненный баллон
+    .desc = { ent-RadiationCollector.desc }

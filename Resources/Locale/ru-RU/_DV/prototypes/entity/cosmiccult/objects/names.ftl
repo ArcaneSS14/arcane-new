@@ -14,9 +14,9 @@ ent-CosmicCultLawBoard = зловещая плата законов
     .desc = Жуткая плата для консоли загрузки законов ИИ. Схемы переплетены с дендритными нитями, которые подёргиваются сами по себе.
 
 ent-MaterialCosmicCultEntropy1 = частица энтропии
-    .desc = Застывшая частица энтропической эссенции. От прикосновения немеют пальцы.
+    .desc = { ent-MaterialCosmicCultEntropy.desc }
 ent-MaterialCosmicCultEntropy10 = { ent-MaterialCosmicCultEntropy }
-    .desc = Застывшая частица энтропической эссенции. От прикосновения немеют пальцы.
+    .desc = { ent-MaterialCosmicCultEntropy.desc }
 ent-BookCosmicCult = Незнание
     .desc = Жалкая попытка смертного разума изложить на бумаге неоспоримую истину.
 ent-CosmicCultMindSink = астральный поглотитель разума

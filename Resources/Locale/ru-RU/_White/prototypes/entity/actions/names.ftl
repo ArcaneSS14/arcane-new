@@ -13,9 +13,9 @@ ent-ActionSpawnXenomorphEgg = Отложить яйцо (75)
 ent-ActionSpawnWallResin = Построить смоляную стену (50)
     .desc = Выделяет прочную податливую смолу.
 ent-ActionSpawnResinDoor = Построить смоляную дверь (75)
-    .desc = Выделяет прочную податливую смолу.
+    .desc = { ent-ActionSpawnWallResin.desc }
 ent-ActionSpawnResinNest = Построить смоляное гнездо (50)
-    .desc = Выделяет прочную податливую смолу.
+    .desc = { ent-ActionSpawnWallResin.desc }
 ent-ActionTailLash = Удар хвостом
     .desc = Совершите круговую атаку своим хвостом.
 ent-ActionJumpXenomorph = Прыгнуть
@@ -30,9 +30,9 @@ ent-PulseThermalVision = Импульс теплового зрения
     .desc = Временно активирует тепловое зрение.
 
 ent-ActionCombatModeToggleXenomorph = [color=red]Боевой режим[/color]
-    .desc = Войти в боевой режим
+    .desc = { ent-ActionCombatModeToggle.desc }
 ent-ToggleThermalVisionXenomorph = Включить/выключить тепловое зрение
-    .desc = Включает или выключает тепловое зрение.
+    .desc = { ent-ToggleThermalVision.desc }
 ent-ActionAcid = Едкая кислота (100)
     .desc = Обливает предмет кислотой, которая постепенно его разрушает.
 ent-ActionAcidSpit = Кислотный плевок (20)

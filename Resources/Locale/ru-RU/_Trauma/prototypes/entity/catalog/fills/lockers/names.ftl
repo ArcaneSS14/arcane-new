@@ -10,9 +10,9 @@ ent-GunSafeLaserCarbine = оружейный сейф лазерных кара�
     .desc = Стандартное хранилище НаноТрейзен.
 
 ent-ClosetMaintenanceFilledLess = технический шкаф
-    .desc = Это хранилище.
+    .desc = { ent-ClosetMaintenance.desc }
 ent-ClosetMaintenanceFilledMore = технический шкаф
-    .desc = Это хранилище.
+    .desc = { ent-ClosetMaintenance.desc }
 ent-GunSafeHunter = оружейный сейф
     .desc = Стандартное хранилище НаноТрейзен.
 ent-GunSafeJudo = сейф со снаряжением для дзюдо

@@ -39,17 +39,20 @@ ent-ReinforcedUraniumWindowDiagonal = урановое бронеокно
 ent-ReinforcedPlasmaWindowDiagonal = плазменное бронеокно
     .suffix = Диагональ
     .desc = Смотри не заляпай.
+ent-PlastitaniumWindowBase =
+    .desc = Смотри, не заляпай.
+
 ent-PlastitaniumWindowIndestructible = пластитановое окно
     .suffix = Неразрушимое
-    .desc = Смотри, не заляпай.
+    .desc = { ent-PlastitaniumWindowBase.desc }
 ent-PlastitaniumWindow = пластитановое окно
-    .desc = Смотри, не заляпай.
+    .desc = { ent-PlastitaniumWindowBase.desc }
 ent-PlastitaniumWindowDiagonalIndestructible = пластитановое окно
     .suffix = Дигональ, Неразрушимое
-    .desc = Смотри, не заляпай.
+    .desc = { ent-PlastitaniumWindowBase.desc }
 ent-PlastitaniumWindowDiagonal = пластитановое окно
     .suffix = Дигональ
-    .desc = Смотри, не заляпай.
+    .desc = { ent-PlastitaniumWindowBase.desc }
 
 ent-XenoborgWindow = окно из мечадермиса
     .desc = { ent-PlastitaniumWindow.desc }
@@ -74,3 +77,10 @@ ent-RegalWindow = королевское окно
     .desc = Окно с витиеватой позолоченной филигранью. Дорогая вещь!
 ent-XenoResinWindow = окно из смолы ксеноморфов
     .desc = Прозрачная, затвердевшая смола. На ощупь всё ещё слегка липкая.
+
+ent-PlasmaWindowDirectionalCorner = направленное плазменное окно
+    .suffix = Угловой
+    .desc = { ent-PlasmaWindowDirectional.desc }
+ent-PlasmaWindowDiagonal = плазменное окно
+    .suffix = Диагональ
+    .desc = Смотри не заляпай.

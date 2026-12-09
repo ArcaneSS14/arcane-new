@@ -5,6 +5,6 @@ ent-ClothingBackpackDuffelBrigmedicFilledJanitorialSupplies = вещмешок �
     .desc = { ent-ClothingBackpackDuffelBrigmedic.desc }
 
 ent-ClothingBackpackInteQSizoFilled = боевой рюкзак
-    .desc = Комфортный и стильный рюкзак.
+    .desc = { ent-ClothingBackpackInteQ.desc }
 ent-ClothingBackpackInteQSizoLeaderFilled = боевой рюкзак
-    .desc = Комфортный и стильный рюкзак.
+    .desc = { ent-ClothingBackpackInteQ.desc }

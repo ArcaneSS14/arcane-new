@@ -254,6 +254,10 @@ public sealed class OptionsLocalizationTest : GameTest
                 var english = loc.GetEntityData(prototypeId);
                 Assert.That(english.Name, Is.EqualTo(englishName));
                 Assert.That(english.Desc, Is.EqualTo(englishDescription));
+                // Arcane-Start
+                Assert.That(loc.GetEntityData("Coal90Unprocessed").Desc, Is.EqualTo("A piece of unrefined ore."));
+                Assert.That(loc.GetEntityData("HoloparasiteInjector").Name, Is.EqualTo("holoparasite injector"));
+                // Arcane-End
 
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "EN-US");
                 Assert.That(loc.GetEntityData(prototypeId), Is.SameAs(english));
@@ -264,6 +268,10 @@ public sealed class OptionsLocalizationTest : GameTest
                 Assert.That(russian, Is.Not.SameAs(english));
                 Assert.That(russian.Name, Is.EqualTo("ящик уток"));
                 Assert.That(russian.Desc, Is.EqualTo("Ящик, содержащий шесть взрослых уток."));
+                // Arcane-Start
+                Assert.That(loc.GetEntityData("Coal90Unprocessed").Desc, Is.EqualTo("Кусок неочищенной руды."));
+                Assert.That(loc.GetEntityData("HoloparasiteInjector").Name, Is.EqualTo("инъектор голопаразита"));
+                // Arcane-End
                 Assert.That(notifications, Is.EqualTo(1));
                 Assert.That(CultureInfo.CurrentCulture, Is.EqualTo(CultureInfo.InvariantCulture),
                     "Switching UI language must not change the culture used for machine-readable numbers.");
@@ -273,6 +281,10 @@ public sealed class OptionsLocalizationTest : GameTest
                 Assert.That(restored, Is.Not.SameAs(russian));
                 Assert.That(restored.Name, Is.EqualTo(englishName));
                 Assert.That(restored.Desc, Is.EqualTo(englishDescription));
+                // Arcane-Start
+                Assert.That(loc.GetEntityData("Coal90Unprocessed").Desc, Is.EqualTo("A piece of unrefined ore."));
+                Assert.That(loc.GetEntityData("HoloparasiteInjector").Name, Is.EqualTo("holoparasite injector"));
+                // Arcane-End
                 Assert.That(notifications, Is.EqualTo(2));
             }
             finally

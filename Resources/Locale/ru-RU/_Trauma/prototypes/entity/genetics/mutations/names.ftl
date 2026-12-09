@@ -1,5 +1,5 @@
 ent-MutationActionThermalVision = Включить/выключить тепловое зрение
-    .desc = Включает или выключает тепловое зрение.
+    .desc = { ent-ToggleThermalVision.desc }
 ent-ActionFireBreath = [color=orange]Огненное дыхание[/color]
     .desc = Выдохните пламя!
 ent-ActionMutationAdrenaline = Адреналин!

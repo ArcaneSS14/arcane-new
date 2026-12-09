@@ -12,7 +12,7 @@ ent-AnimationStaff = посох оживления
     .desc = Оживите неодушевлённый предмет!
 ent-ActionSmite = Покарать
     .desc = Мгновенно разрывает цель на части.
-ent-ActionCluwne = Проклятие КлУвНи
+ent-ActionCluwne = Проклятие клувня
     .desc = Превратите кого-нибудь в клувня!
 ent-ActionSlippery = Скользкая дорожка
     .desc = Сделайте кого-нибудь скользким!
@@ -48,4 +48,4 @@ ent-ActionMindSwap = Перенос разума
     .desc = Обменяйтесь телами с другим человеком!
 
 ent-ActionSmiteNoReq = Покарать
-    .desc = Мгновенно разрывает цель на части.
+    .desc = { ent-ActionSmite.desc }

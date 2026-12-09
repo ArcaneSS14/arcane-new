@@ -46,8 +46,8 @@ ent-NewKinPidginTranslator = переводчик (Ка'ракк)
     .desc = Переводит речь, представляющую из себя исковерканный язык Воксов. Кажется, будто он... живой. По крайней мере, он работает от батареек!
 
 ent-Translator = переводчик
-    .desc = Переводит речь.
+    .desc = { ent-TranslatorUnpowered.desc }
 ent-TranslatorPoweredBase = переводчик
-    .desc = Переводит речь.
+    .desc = { ent-TranslatorUnpowered.desc }
 ent-BioweaponTranslator = переводчик биологического оружия
     .desc = Переводит с милтека на общегалактический и обратно. Если его потерять, приказывать биооружию сможет кто угодно!

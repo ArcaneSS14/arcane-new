@@ -47,4 +47,4 @@ ent-AirlockJournalismGlassLocked = стеклянный шлюз
     .desc = { ent-AirlockServiceGlassLocked.desc }
 
 ent-AirlockMaintJournalismLocked = шлюз
-    .desc = Он открывается, он закрывается и он может вас раздавить.
+    .desc = { ent-Airlock.desc }

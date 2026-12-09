@@ -103,7 +103,7 @@ def entity_locale_sources(root: Path):
             elif (key == "parent" and isinstance(previous, SequenceNode)
                   and isinstance(node, SequenceNode) and node.tag != "!Clear"):
                 target[key] = SequenceNode(node.tag, previous.value + node.value)
-            elif scalar(node) or isinstance(node, SequenceNode):
+            elif scalar(node) is not None or isinstance(node, SequenceNode):
                 target[key] = node
             elif node.tag == "!Clear":
                 target.pop(key, None)
@@ -126,9 +126,8 @@ def entity_locale_sources(root: Path):
         return values
 
     return {
-        entity_id: effective(entity_id)
+        entity_id: effective(entity_id) | {"abstract": (scalar(entity.get("abstract")) or "").lower() == "true"}
         for entity_id, entity in entities.items()
-        if (scalar(entity.get("abstract")) or "").lower() != "true"
     }
 
 
@@ -141,11 +140,11 @@ def yaml_entity_fields(sources):
     }
 
 
-def missing_entity_names(sources, english_fields, russian_fields):
-    """Report concrete entities whose display name would fall back to English."""
+def missing_entity_field(sources, english_fields, russian_fields, field):
+    """Report concrete entities whose field would fall back to English."""
     missing = {}
     for entity_id, values in sources.items():
-        key = values.get("localizationId", f"ent-{entity_id}")
-        if (values.get("name", "").strip() or key in english_fields) and key not in russian_fields:
+        key = values.get("localizationId", f"ent-{entity_id}") + FIELDS[field]
+        if (values.get(field, "").strip() or key in english_fields) and key not in russian_fields:
             missing[entity_id] = key
     return missing

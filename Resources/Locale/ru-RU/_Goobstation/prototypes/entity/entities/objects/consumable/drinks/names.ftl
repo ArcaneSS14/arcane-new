@@ -10,6 +10,6 @@ ent-DrinkMilkCartonMiniChocolate = мини шоколадное молоко
     .desc = Молочный напиток со вкусом шоколада.
 
 ent-DrinkFitnessShakerBlue = фитнес шейкер
-    .desc = Достаточно большой, чтобы вместить достаточно белка для идеального накачивания. Не обращайте внимания на частицы.
+    .desc = { ent-DrinkFitnessShakerBlack.desc }
 ent-DrinkFitnessShakerRed = фитнес шейкер
-    .desc = Достаточно большой, чтобы вместить достаточно белка для идеального накачивания. Не обращайте внимания на частицы.
+    .desc = { ent-DrinkFitnessShakerBlack.desc }

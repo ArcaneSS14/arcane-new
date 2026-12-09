@@ -12,8 +12,8 @@ VALIDATOR = Path(__file__).with_name("check_locale.py")
 
 class CheckLocaleTest(unittest.TestCase):
     def check_locale(self, en, ru, *, en_file="sample.ftl", ru_file="sample.ftl",
-                     engine=None, require_complete=True, reference_baseline=None,
-                     prototypes=None, require_prototype_names=False):
+                     engine=None, engine_ru=None, require_complete=True, reference_baseline=None,
+                     prototypes=None, require_prototype_names=False, require_prototype_descriptions=False):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             base = root / "Resources" / "Locale"
@@ -27,6 +27,10 @@ class CheckLocaleTest(unittest.TestCase):
                 engine_root.mkdir()
                 (engine_root / "command.ftl").write_text(engine, encoding="utf-8")
                 cmd += ["--engine-root", str(engine_root)]
+            if engine_ru is not None:
+                path = base / "ru-RU" / "_Engine" / "command.ftl"
+                path.parent.mkdir()
+                path.write_text(engine_ru, encoding="utf-8")
             if reference_baseline is not None:
                 baseline = root / "Tools" / "localize" / "legacy-english-references.txt"
                 baseline.parent.mkdir(parents=True)
@@ -37,6 +41,8 @@ class CheckLocaleTest(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
             if require_prototype_names:
                 cmd.append("--require-prototype-names")
+            if require_prototype_descriptions:
+                cmd.append("--require-prototype-descriptions")
             if require_complete:
                 cmd.append("--require-complete")
             result = subprocess.run(cmd, capture_output=True, text=True)
@@ -249,12 +255,11 @@ ordinary-ui-typo = Опечатка
         item = "item = { command.title } { -label }"
         en, ru = f"{item}\n-label = Subject", f"{item}\n-label = Подлежащее"
         engine = "command = Command\n    .title = Title"
-        status, output = self.check_locale(en, ru, engine=engine, require_complete=False)
+        status, output = self.check_locale(en, ru, engine=engine, engine_ru="command = Команда\n    .title = Заголовок")
         self.assertEqual(status, 0, output)
-        status, output = self.check_locale(en, ru.replace("command.title", "command.missing"),
-                                           engine=engine, require_complete=False)
+        status, output = self.check_locale(en, ru, engine=engine, require_complete=False)
         self.assertNotEqual(status, 0)
-        self.assertIn("sample.ftl: item -> command.missing", output)
+        self.assertIn("sample.ftl: item -> command.title", output)
 
     def test_prototype_name_coverage_includes_yaml_only_and_inherited_names(self):
         prototypes = {"entities.yml": """- type: entity
@@ -289,6 +294,60 @@ ent-Tool =
         status, output = self.check_locale(en, ru, prototypes=prototypes, require_prototype_names=True)
         self.assertEqual(status, 0, output)
         self.assertIn("Entity prototypes without a Russian name: 0", output)
+
+    def test_prototype_descriptions_use_explicit_parent_reference_and_partial_fields(self):
+        prototypes = {
+            "entities.yml": """- type: entity
+  id: BaseFixture
+  abstract: true
+  description: Default description
+- type: entity
+  id: Inherited
+  parent: BaseFixture
+  name: EX-12
+- type: entity
+  id: Own
+  parent: BaseFixture
+  description: An explicit override
+- type: entity
+  id: Cleared
+  parent: BaseFixture
+- type: entity
+  id: FluentOnly
+""",
+            "_Arcane/Partials/entities.yml": """- type: entity
+  id: Cleared
+  description: ""
+""",
+        }
+        en = 'ent-FluentOnly =\n    .desc = English description'
+        ru = """ent-BaseFixture =
+    .desc = Описание
+ent-Inherited = EX-12
+    .desc = { ent-BaseFixture.desc }
+ent-Own =
+    .desc = Другое описание
+ent-FluentOnly =
+    .desc = Текст
+"""
+        checks = dict(prototypes=prototypes, require_prototype_names=True,
+                      require_prototype_descriptions=True, require_complete=False)
+        status, output = self.check_locale(en, ru, **checks)
+        self.assertEqual(status, 0, output)
+        self.assertIn("Entity prototypes without a Russian description: 0", output)
+        broken = ru.replace("Другое описание", '{ " " }').replace("    .desc = Текст", "    .suffix = Вариант")
+        status, output = self.check_locale(en, broken, **checks)
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("Entity prototypes without a Russian description: 2", output)
+        self.assertIn("Own: ent-Own.desc", output)
+        self.assertIn("FluentOnly: ent-FluentOnly.desc", output)
+
+    def test_russian_references_must_resolve_without_a_cycle(self):
+        en = "item = Item\nlabel = Label"
+        ru = "item = { label }\nlabel = { item }"
+        status, output = self.check_locale(en, ru, require_complete=False)
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("Russian reference cycles: 1", output)
 
     def test_incomplete_coverage_and_english_comment_tolerance(self):
         en = "#Legacy comment\na = Hello\nb = World"

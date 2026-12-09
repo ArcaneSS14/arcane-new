@@ -99,10 +99,10 @@ ent-BoxInteQPistolCommissar = коричневая коробка
     .desc = { ent-BoxInteQ.desc }
 
 ent-CaseInteQBulldog = коричневый кейс
-    .desc = Коричневый кейс с эмблемой щита, интересно, что же там?
+    .desc = { ent-CaseInteQ.desc }
 ent-CaseInteQInfiltrator = коричневый кейс
-    .desc = Коричневый кейс с эмблемой щита, интересно, что же там?
+    .desc = { ent-CaseInteQ.desc }
 ent-CaseInteQIronTombstone = коричневый кейс
-    .desc = Коричневый кейс с эмблемой щита, интересно, что же там?
+    .desc = { ent-CaseInteQ.desc }
 ent-CaseInteQSMG = коричневый кейс
-    .desc = Коричневый кейс с эмблемой щита, интересно, что же там?
+    .desc = { ent-CaseInteQ.desc }

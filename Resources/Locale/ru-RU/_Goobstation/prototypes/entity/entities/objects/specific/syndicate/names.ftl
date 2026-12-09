@@ -8,4 +8,4 @@ ent-DimensionPot = комнатное растение
 ent-DimensionPotExitPortal = блюспейс портал
     .desc = Выглядит как приключение на 5 минут!
 ent-LoneOpsUplink225TC = радио аплинк
-    .desc = Крайне подозрительное устройство, выглядит как разновидность местного чёрного рынка.
+    .desc = { ent-BaseUplinkRadio.desc }

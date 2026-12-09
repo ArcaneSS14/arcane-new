@@ -1,4 +1,4 @@
 ent-BlastDoorInteQ = { ent-BlastDoor }
-    .desc = Защищает и от взрывов, и от огня!
+    .desc = { ent-BlastDoor.desc }
 ent-BlastDoorInteQIndestructible = { ent-BlastDoorInteQ }
-    .desc = Защищает и от взрывов, и от огня!
+    .desc = { ent-BlastDoor.desc }

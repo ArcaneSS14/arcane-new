@@ -120,7 +120,7 @@
 - type: entity
   parent: [ BaseReactorFuelRod, BaseNuclearPropertiesPlasma ]
   id: PlasmaReactorFuelRod
-  name: phoron fuel rod
+  name: plasma fuel rod # Arcane-Edit: phoron > plasma
   components:
   - type: ReactorPart
     # assume phoron is 1.4kJ/kgK and 3kg/L
@@ -346,7 +346,7 @@
 - type: entity
   parent: [ BaseReactorGasChannel, BaseNuclearPropertiesPlasmaGlass ]
   id: PlasmaGlassReactorGasChannel
-  name: phoron glass gas channel rod
+  name: plasma glass gas channel rod # Arcane-Edit: phoron > plasma
   components:
   - type: ReactorPart
     # half phoron half glass by volume
@@ -482,7 +482,7 @@
 - type: entity
   parent: [ BaseReactorHeatExchanger, BaseNuclearPropertiesPlasmaGlass ]
   id: PlasmaGlassReactorHeatExchanger
-  name: phoron glass heat exchanger rod
+  name: plasma glass heat exchanger rod # Arcane-Edit: phoron > plasma
   components:
   - type: ReactorPart
     # 0.8 kg of glass -> 619 J/K

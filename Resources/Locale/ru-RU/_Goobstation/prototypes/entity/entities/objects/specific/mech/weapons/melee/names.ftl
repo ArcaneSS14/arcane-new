@@ -11,4 +11,4 @@ ent-WeaponMechMeleeDrillDiamond = алмазный бур экзокостюма
     .suffix = Оружие меха, Ближнебойное, Промышленное
 ent-WeaponMechDebugMelle = отладочное оружие ближнего боя меха
     .suffix = Оружие меха, Ближнебойное, ДЕБАГ
-    .desc = A robust thing.
+    .desc = Надёжная штука.

@@ -1,11 +1,11 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
 ent-RapidBulletKinetic = снаряд
-    .desc = Не так уж и больно, но вы всё равно не хотите, чтобы это попало по вам.
+    .desc = { ent-BulletKinetic.desc }
 
 ent-PelletKinetic = кинетический снаряд
-    .desc = Не так уж и больно, но вы всё равно не хотите, чтобы это попало по вам.
+    .desc = { ent-BulletKinetic.desc }
 ent-PelletKineticSpread = кинетический снаряд
-    .desc = Не так уж и больно, но вы всё равно не хотите, чтобы это попало по вам.
+    .desc = { ent-BulletKinetic.desc }
 ent-WeakBulletKinetic = кинетический снаряд
-    .desc = Не так уж и больно, но вы всё равно не хотите, чтобы это попало по вам.
+    .desc = { ent-BulletKinetic.desc }

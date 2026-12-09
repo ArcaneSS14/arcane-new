@@ -28,4 +28,4 @@ ent-ClothingBackpackDuffelSyndicateFilledHE1SG8 = комплект HE1S-G8
     .desc = Этот комплект содержит винтовку HE1S-G8 и 19 патронов для настоящего веселья.
 ent-ClothingBackpackSyndicateFilledGrenadier = рюкзак Синдиката (гренадёр)
     .suffix = Набор гренадёра, снаряжён
-    .desc = Вы носите это на спине и кладёте в него предметы.
+    .desc = { ent-ClothingBackpack.desc }

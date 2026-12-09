@@ -2,7 +2,7 @@
 
 ent-DroneSatchelUnremovable = сумка
     .suffix = Неснимаемый
-    .desc = Модная сумка.
+    .desc = { ent-ClothingBackpackSatchel.desc }
 ent-OmnitoolUnremoveable = омнитул
     .suffix = Неснимаемый
     .desc = { ent-Omnitool.desc }
@@ -20,4 +20,4 @@ ent-PinpointerStationUnremoveable = пинпоинтер станции
     .suffix = Неснимаемый
 
 ent-ClothingBackpackSatchelDrone = сумка
-    .desc = Модная сумка.
+    .desc = { ent-ClothingBackpackSatchel.desc }

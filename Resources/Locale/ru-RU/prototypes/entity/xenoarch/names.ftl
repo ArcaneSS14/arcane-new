@@ -204,3 +204,5 @@ ent-XenoArtifactHostileFaunaSpawn = эффект
 
 ent-XenoArtifactHealAll = эффект
     .desc = Чудесное исцеление.
+
+ent-TriggerPlasma = нетвёрдая плазма

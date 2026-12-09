@@ -11,3 +11,6 @@ ent-InsurgentEscapeObjective = Доберитесь до Центкома жив
 ent-SalvageMineObjective = Обогатите компанию
 ent-SkinPunPunObjective = Освежуйте Пун Пуна
     .desc = Он совершил преступления против человечества. Сдерите с него шкуру и покажите всем, чего заслуживает эта тварь.
+
+ent-HunterKillRandomPersonObjective =
+    .desc = Раз уж вы там, окажите нам услугу.
