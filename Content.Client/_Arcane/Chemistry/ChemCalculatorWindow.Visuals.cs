@@ -88,6 +88,7 @@ public sealed partial class ChemCalculatorWindow
             _graphRevision++;
     }
 
+    private readonly Dictionary<string, Dictionary<string, string>> _stageDependencies = new(StringComparer.Ordinal);
     private int _drawnGraphRevision = -1;
     private ChemPlanSolver.Order? _shownOrder;
 
@@ -116,8 +117,11 @@ public sealed partial class ChemCalculatorWindow
         SynthesisHeader.Children.Clear();
         StageDetails.Children.Clear();
         _stages.Clear();
+        _stageDependencies.Clear();
         _shownOrder = null;
+        _graph.DiagramTitle = L("roadmap");
         var targetSelector = new OptionButton { HorizontalExpand = true, Filterable = true };
+        SynthesisHeader.AddChild(new Label { Text = L("reagent-selector"), VerticalAlignment = VAlignment.Center });
         SynthesisHeader.AddChild(targetSelector);
         var targets = _catalog.Select(candidate => candidate.Id).ToArray();
         targetSelector.AddItem(L("select-target"), -1);
@@ -176,6 +180,7 @@ public sealed partial class ChemCalculatorWindow
                 _graphRevision++;
                 UpdatePlan();
             };
+            SynthesisHeader.AddChild(new Label { Text = L("route-selector"), VerticalAlignment = VAlignment.Center });
             SynthesisHeader.AddChild(alternatives);
         }
 
@@ -194,47 +199,43 @@ public sealed partial class ChemCalculatorWindow
             allStages.AddRange(_shownOrder.Steps);
 
         var providers = new Dictionary<string, string>(StringComparer.Ordinal);
-        var sourceNodes = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < allStages.Count; i++)
         {
             var step = allStages[i];
             var nodeId = "stage-" + i.ToString(CultureInfo.InvariantCulture);
-            var prerequisites = new List<string>();
+            // Stock comes from the lab; it belongs on the recipe sheet, not in the technology roadmap.
+            var prerequisites = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var input in step.Inputs)
             {
                 if (providers.TryGetValue(input.Id, out var provider))
-                {
-                    if (!prerequisites.Contains(provider))
-                        prerequisites.Add(provider);
-                    continue;
-                }
-
-                var source = "stock-" + input.Id;
-                if (sourceNodes.Add(source))
-                    nodes.Add(new ChemSynthesisGraph.Node(source, ReagentName(input.Id), ReagentColor(input.Id),
-                        _beakerGlass, Array.Empty<string>()));
-                if (!prerequisites.Contains(source))
-                    prerequisites.Add(source);
+                    prerequisites.TryAdd(input.Id, provider);
             }
+
             var number = i + 1;
-            nodes.Add(new ChemSynthesisGraph.Node(nodeId, ReagentName(step.Output.Id), ReagentColor(step.Output.Id), _beakerGlass, prerequisites, number));
+            var links = prerequisites.Values.Distinct().ToArray();
+            nodes.Add(new ChemSynthesisGraph.Node(nodeId, ReagentName(step.Output.Id), ReagentColor(step.Output.Id),
+                _beakerGlass, links, number, _beakerFill, step.Output.Id == id));
             _stages.Add(nodeId, (step, number));
+            _stageDependencies.Add(nodeId, prerequisites);
             foreach (var product in step.Products)
                 providers[product.Id] = nodeId;
         }
         if (!providers.TryGetValue(id, out var selected))
         {
             selected = "stock-" + id;
-            if (sourceNodes.Add(selected))
-                nodes.Add(new ChemSynthesisGraph.Node(selected, ReagentName(id), ReagentColor(id), _beakerGlass, Array.Empty<string>()));
+            nodes.Add(new ChemSynthesisGraph.Node(selected, ReagentName(id), ReagentColor(id), _beakerGlass,
+                Array.Empty<string>(), Fill: _beakerFill, Product: true));
         }
-        // Keep only the ancestors of the selected product, including preparations shared by earlier batches.
+
+        // Include only steps that contribute to this product, even when batches share intermediates.
         var visible = new HashSet<string>(StringComparer.Ordinal) { selected };
         for (var i = nodes.Count - 1; i >= 0; i--)
             if (visible.Contains(nodes[i].Id))
                 visible.UnionWith(nodes[i].PrerequisiteIds);
-        _graph.SetGraph(nodes.Where(node => visible.Contains(node.Id)).ToArray(), selected);
-        OpenStage(selected);
+        var roadmap = nodes.Where(node => visible.Contains(node.Id)).ToArray();
+        var first = roadmap[0].Id;
+        _graph.SetGraph(roadmap, first);
+        OpenStage(first);
     }
 
     private void OpenStage(string node)
@@ -253,19 +254,48 @@ public sealed partial class ChemCalculatorWindow
         }
 
         var (step, number) = entry;
-        var card = Stack(7);
-        StageDetails.AddChild(Section(Loc.GetString("chem-terminal-stage", ("number", number))));
-        card.AddChild(ReagentLink(step.Output.Id, step.Output.Quantity));
+        var heading = new BoxContainer { Margin = new Thickness(7, 5), SeparationOverride = 7 };
+        heading.AddChild(Beaker(step.Output.Id, 49));
+        var identity = Stack();
+        identity.HorizontalExpand = true;
+        identity.VerticalAlignment = VAlignment.Center;
+        identity.AddChild(new Label { Text = Loc.GetString("chem-terminal-stage", ("number", number)), FontColorOverride = Amber });
+        identity.AddChild(Wrap(ReagentName(step.Output.Id)));
+        identity.AddChild(new Label { Text = Quantity(step.Output.Quantity), FontColorOverride = Amber });
+        heading.AddChild(identity);
+        StageDetails.AddChild(Backed(heading, HeadingCard));
+
+        var conditions = Stack(7);
+        conditions.AddChild(new Label { Text = L("conditions"), FontColorOverride = Amber });
         foreach (var mixer in step.Recipe.Mixers.Length == 0 ? new[] { "DummyMix" } : step.Recipe.Mixers)
-            AddMethod(card, mixer);
-        AddTemperatures(card, step.Recipe.MinTemperature, step.Recipe.MaxTemperature);
-        card.AddChild(new Label { Text = L("inputs"), FontColorOverride = Amber });
+            AddMethod(conditions, mixer);
+        AddTemperatures(conditions, step.Recipe.MinTemperature, step.Recipe.MaxTemperature);
+        StageDetails.AddChild(Backed(conditions, DarkCard));
+
+        StageDetails.AddChild(Section(L("inputs")));
         foreach (var input in step.Inputs)
-            card.AddChild(ReagentLink(input.Id, input.Amount, input.Catalyst ? Loc.GetString("chem-calc-catalyst-prefix") : ""));
-        card.AddChild(new Label { Text = L("yield"), FontColorOverride = Amber });
+        {
+            var row = new BoxContainer { SeparationOverride = 3 };
+            var reagent = ReagentLink(input.Id, input.Amount, input.Catalyst ? Loc.GetString("chem-calc-catalyst-prefix") : "");
+            reagent.HorizontalExpand = true;
+            row.AddChild(reagent);
+            if (_stageDependencies.TryGetValue(node, out var links) && links.TryGetValue(input.Id, out var before)
+                && _stages.TryGetValue(before, out var dependency))
+            {
+                var stage = new Button
+                {
+                    Text = dependency.Number.ToString(CultureInfo.CurrentCulture),
+                    ToolTip = Loc.GetString("chem-terminal-open-stage", ("number", dependency.Number)),
+                    MinWidth = 28,
+                };
+                stage.OnPressed += _ => _graph.GoToNode(before);
+                row.AddChild(stage);
+            }
+            StageDetails.AddChild(row);
+        }
+        StageDetails.AddChild(Section(L("yield")));
         foreach (var product in step.Products)
-            card.AddChild(ReagentLink(product.Id, product.Quantity, product.Id == step.Output.Id ? "" : Loc.GetString("chem-calc-byproduct-prefix")));
-        StageDetails.AddChild(Backed(card, DarkCard));
+            StageDetails.AddChild(ReagentLink(product.Id, product.Quantity, product.Id == step.Output.Id ? "" : Loc.GetString("chem-calc-byproduct-prefix")));
         if (_preferredRecipes.TryGetValue(_shownOrder.Target.Id, out var preferred) &&
             _shownOrder.Steps.LastOrDefault()?.Recipe.Id != preferred)
             StageDetails.AddChild(Wrap(L("route-unavailable"), Muted));

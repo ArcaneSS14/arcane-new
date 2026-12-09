@@ -74,9 +74,11 @@
                 <BoxContainer Name="SynthesisHeader" SeparationOverride="5"/>
                 <BoxContainer VerticalExpand="True" SeparationOverride="5">
                     <Control Name="GraphHost" HorizontalExpand="True" VerticalExpand="True" RectClipContent="True"/>
-                    <ScrollContainer Name="StageScroll" HScrollEnabled="False" MinWidth="245" SetWidth="245" ReserveScrollbarSpace="True">
-                        <BoxContainer Name="StageDetails" Orientation="Vertical" SeparationOverride="5"/>
-                    </ScrollContainer>
+                    <PanelContainer StyleClasses="PanelInsetDark" MinWidth="296" SetWidth="296">
+                        <ScrollContainer Name="StageScroll" HScrollEnabled="False" ReserveScrollbarSpace="True">
+                            <BoxContainer Name="StageDetails" Orientation="Vertical" SeparationOverride="5" Margin="6"/>
+                        </ScrollContainer>
+                    </PanelContainer>
                 </BoxContainer>
             </BoxContainer>
             <ScrollContainer Name="FavoritesPage" Visible="False" VerticalExpand="True" HScrollEnabled="False">

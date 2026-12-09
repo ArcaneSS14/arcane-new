@@ -1,4 +1,6 @@
 using System.Numerics;
+using Content.Client.Message;
+using Robust.Shared.Utility;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -7,12 +9,12 @@ using Robust.Shared.Input;
 namespace Content.Client._Arcane.Chemistry;
 
 /// <summary>
-/// A local, top-to-bottom dependency graph with numbered synthesis stages.
+/// A left-to-right synthesis roadmap using the R&D console’s icon tiles and side-entry connections.
 /// </summary>
 public sealed class ChemSynthesisGraph : BoxContainer
 {
     /// <summary>A synthesis step and the IDs of the steps it consumes.</summary>
-    public sealed record Node(string Id, string Label, Color Color, Texture? Icon, IReadOnlyList<string> PrerequisiteIds, int Number = 0);
+    public sealed record Node(string Id, string Label, Color Color, Texture? Icon, IReadOnlyList<string> PrerequisiteIds, int Number = 0, Texture? Fill = null, bool Product = false);
 
     private readonly GraphCanvas _canvas;
     private readonly Button _zoomIn = new() { Text = "+", MinWidth = 28 };
@@ -29,7 +31,17 @@ public sealed class ChemSynthesisGraph : BoxContainer
 
     public string? ZoomInText { set => _zoomIn.ToolTip = value; }
     public string? ZoomOutText { set => _zoomOut.ToolTip = value; }
-    public string? ResetViewText { set => _reset.ToolTip = value; }
+    public string? ResetViewText
+    {
+        set
+        {
+            _reset.ToolTip = value;
+            _reset.Text = value;
+        }
+    }
+
+    public string? DiagramTitle { set => _diagramTitle.Text = value; }
+    private readonly Label _diagramTitle = new() { HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
     public string? FoldText { set => _canvas.SetFoldText(value, _canvas.UnfoldText); }
     public string? UnfoldText { set => _canvas.SetFoldText(_canvas.FoldText, value); }
 
@@ -43,7 +55,10 @@ public sealed class ChemSynthesisGraph : BoxContainer
             VerticalExpand = true
         };
 
-        var toolbar = new BoxContainer { HorizontalAlignment = HAlignment.Right, SeparationOverride = 2 };
+        var toolbar = new BoxContainer { SeparationOverride = 4 };
+        _diagramTitle.FontColorOverride = Color.FromHex("#DCB68E");
+        _diagramTitle.Margin = new Thickness(5, 0);
+        toolbar.AddChild(_diagramTitle);
         toolbar.AddChild(_zoomOut);
         toolbar.AddChild(_reset);
         toolbar.AddChild(_zoomIn);
@@ -60,25 +75,26 @@ public sealed class ChemSynthesisGraph : BoxContainer
         _canvas.SetGraph(nodes, selectedId);
     }
 
+    public void GoToNode(string id) => _canvas.GoToNode(id);
+
     private sealed class GraphCanvas : Control
     {
-        private const float CardWidth = 156;
-        private const float CardHeight = 38;
-        private const float ColumnGap = 18;
-        private const float RowGap = 43;
-        private const float TopInset = 22;
-        private const float MinZoom = 0.52f;
+        private const float CardWidth = 134;
+        private const float CardHeight = 115;
+        private const float ColumnGap = 49;
+        private const float RowGap = 32;
+        private const float Inset = 16;
+        private const float MinZoom = 0.82f;
         private const float MaxZoom = 1.55f;
 
-        private static readonly Color CanvasColor = Color.FromHex("#17191E");
-        private static readonly Color GridColor = Color.FromHex("#252526");
+        private static readonly Color CanvasColor = Color.FromHex("#17171D");
         private static readonly Color BorderColor = Color.FromHex("#54402B");
         private static readonly Color Amber = Color.FromHex("#EDAE61");
-        private static readonly Color EdgeColor = Color.FromHex("#AD7E4B");
-        private static readonly Color EdgeShadow = Color.FromHex("#33281F");
-        private static readonly Color CardNormal = Color.FromHex("#2E2821");
-        private static readonly Color CardHovered = Color.FromHex("#443323");
-        private static readonly Color CardSelected = Color.FromHex("#503924");
+        private static readonly Color EdgeColor = Color.FromHex("#9E958C");
+        private static readonly Color EdgeShadow = Color.FromHex("#29282D");
+        private static readonly Color CardNormal = Color.FromHex("#27252B");
+        private static readonly Color CardHovered = Color.FromHex("#403530");
+        private static readonly Color CardSelected = Color.FromHex("#483425");
         private static readonly Color BadgeColor = Color.FromHex("#E8B675");
 
         private readonly Action<string> _select;
@@ -90,7 +106,7 @@ public sealed class ChemSynthesisGraph : BoxContainer
         private readonly Queue<Card> _traversal = new();
         private readonly SortedDictionary<int, List<Card>> _stages = new();
         private readonly List<(Card Before, Card After)> _edges = new();
-        private readonly Vector2[] _grid = new Vector2[512];
+        private Vector2 _roadmapSize;
 
         private Vector2 _pan;
         private float _zoom = 1f;
@@ -262,53 +278,51 @@ public sealed class ChemSynthesisGraph : BoxContainer
         {
             base.Draw(handle);
             handle.DrawRect(new UIBox2(0, 0, PixelWidth, PixelHeight), CanvasColor);
-            DrawGrid(handle);
-
             foreach (var (before, after) in _edges)
             {
-                var a = (before.Position + new Vector2(CardWidth * 0.5f, CardHeight) * _zoom) * UIScale;
-                var b = (after.Position + new Vector2(CardWidth * 0.5f, 0) * _zoom) * UIScale;
-                var middle = (a.Y + b.Y) * 0.5f;
-                var color = after.Node.Id == _selectedId ? Amber : EdgeColor;
-                DrawEdge(handle, a + Vector2.One, b + Vector2.One, middle + 1, EdgeShadow);
-                DrawEdge(handle, a, b, middle, color);
-                handle.DrawLine(b - new Vector2(3, 5) * UIScale, b, color);
-                handle.DrawLine(b + new Vector2(3, -5) * UIScale, b, color);
+                var a = (before.Position + new Vector2(CardWidth, CardHeight * 0.5f) * _zoom) * UIScale;
+                var b = (after.Position + new Vector2(0, CardHeight * 0.5f) * _zoom) * UIScale;
+                var corridor = (a.X + b.X) / 2f;
+                var color = before.Node.Id == _selectedId || after.Node.Id == _selectedId ? Amber : EdgeColor;
+                DrawEdge(handle, a + Vector2.One, b + Vector2.One, corridor + 1, EdgeShadow);
+                DrawEdge(handle, a, b, corridor, color);
             }
 
             handle.DrawRect(new UIBox2(0, 0, PixelWidth, PixelHeight), BorderColor, false);
         }
 
-        private void DrawGrid(DrawingHandleScreen handle)
-        {
-            var step = MathF.Max(18, 30f * _zoom * UIScale);
-            var horizontalOffset = (_pan.X * UIScale % step + step) % step;
-            var verticalOffset = (_pan.Y * UIScale % step + step) % step;
-            var count = 0;
-
-            for (var x = horizontalOffset; x < PixelWidth && count < _grid.Length; x += step)
-            {
-                _grid[count++] = new Vector2(x, 0);
-                _grid[count++] = new Vector2(x, PixelHeight);
-            }
-            for (var y = verticalOffset; y < PixelHeight && count < _grid.Length; y += step)
-            {
-                _grid[count++] = new Vector2(0, y);
-                _grid[count++] = new Vector2(PixelWidth, y);
-            }
-
-            if (count > 0)
-                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, _grid.AsSpan(0, count), GridColor);
-        }
-
+        // Match the research console: connect the sides of each tile via an orthogonal corridor.
         private static void DrawEdge(DrawingHandleScreen handle, Vector2 a, Vector2 b, float middle, Color color)
         {
-            var p = new Vector2(a.X, middle);
-            var q = new Vector2(b.X, middle);
+            var p = new Vector2(middle, a.Y);
+            var q = new Vector2(middle, b.Y);
             handle.DrawLine(a, p, color);
-            if (p.X != q.X)
+            if (p.Y != q.Y)
                 handle.DrawLine(p, q, color);
             handle.DrawLine(q, b, color);
+        }
+
+        public void GoToNode(string id)
+        {
+            if (!_byId.TryGetValue(id, out var card))
+                return;
+            if (!_visible.Contains(card))
+            {
+                // A details link should be able to reach a folded prerequisite.
+                _folded.Clear();
+                RefreshGraph();
+            }
+            var current = Origin(Size, _zoom) + _pan + card.Offset * _zoom;
+            var desired = Vector2.Clamp(current, new Vector2(Inset),
+                Vector2.Max(new Vector2(Inset), Size - new Vector2(CardWidth, CardHeight) * _zoom - new Vector2(Inset)));
+            if (desired != current)
+            {
+                _fitView = false;
+                _pan += desired - current;
+                PlaceCards();
+            }
+
+            SelectCard(card);
         }
 
         private void SelectCard(Card card)
@@ -385,15 +399,21 @@ public sealed class ChemSynthesisGraph : BoxContainer
                 }
             }
 
-            var row = 0;
+            var column = 0;
+            var maxRows = 1;
+            foreach (var stage in _stages.Values)
+                maxRows = Math.Max(maxRows, stage.Count);
+            _roadmapSize = new Vector2(
+                Math.Max(1, _stages.Count) * (CardWidth + ColumnGap) - ColumnGap,
+                maxRows * (CardHeight + RowGap) - RowGap);
             foreach (var stage in _stages.Values)
             {
                 for (var i = 0; i < stage.Count; i++)
                 {
-                    var x = (i - (stage.Count - 1) * 0.5f) * (CardWidth + ColumnGap);
-                    stage[i].Offset = new Vector2(x - CardWidth * 0.5f, row * (CardHeight + RowGap));
+                    var y = (i + (maxRows - stage.Count) * 0.5f) * (CardHeight + RowGap);
+                    stage[i].Offset = new Vector2(column * (CardWidth + ColumnGap), y);
                 }
-                row++;
+                column++;
             }
 
             PlaceCards();
@@ -407,10 +427,16 @@ public sealed class ChemSynthesisGraph : BoxContainer
             if (next == old)
                 return;
 
-            var origin = new Vector2(Width * 0.5f, TopInset);
-            _pan = position - origin - (position - origin - _pan) * (next / old);
+            var origin = Origin(Size, old);
+            _pan = position - Origin(Size, next) - (position - origin - _pan) * (next / old);
             _zoom = next;
             PlaceCards();
+        }
+
+        private Vector2 Origin(Vector2 size, float zoom)
+        {
+            var leftover = size - _roadmapSize * zoom;
+            return Vector2.Max(new Vector2(Inset), leftover * 0.5f);
         }
 
         private void PlaceCards() => InvalidateArrange();
@@ -421,15 +447,11 @@ public sealed class ChemSynthesisGraph : BoxContainer
         {
             if (_fitView && finalSize.X > 0 && finalSize.Y > 0)
             {
-                var columns = 1;
-                foreach (var row in _stages.Values)
-                    columns = Math.Max(columns, row.Count);
-                var naturalWidth = columns * (CardWidth + ColumnGap);
-                var naturalHeight = Math.Max(1, _stages.Count) * (CardHeight + RowGap) - RowGap;
-                _zoom = Math.Clamp(MathF.Min((finalSize.X - 12) / naturalWidth, (finalSize.Y - TopInset - 12) / naturalHeight), MinZoom, 1f);
+                var available = (finalSize - new Vector2(Inset * 2)) / _roadmapSize;
+                _zoom = Math.Clamp(MathF.Min(available.X, available.Y), MinZoom, 1f);
             }
 
-            var origin = new Vector2(finalSize.X * 0.5f, TopInset) + _pan;
+            var origin = Origin(finalSize, _zoom) + _pan;
             foreach (var card in _cards)
             {
                 if (!card.Button.Visible)
@@ -437,14 +459,14 @@ public sealed class ChemSynthesisGraph : BoxContainer
 
                 card.Position = origin + card.Offset * _zoom;
                 var size = new Vector2(CardWidth, CardHeight) * _zoom;
-                card.Button.SetCompact(_zoom < 0.8f);
+                card.Button.SetIconSize(46 * _zoom);
                 card.Button.Measure(size);
                 card.Button.Arrange(UIBox2.FromDimensions(card.Position, size));
                 if (!card.Fold.Visible)
                     continue;
 
-                var foldSize = new Vector2(20, 20) * MathF.Max(0.85f, _zoom);
-                var foldPosition = card.Position + new Vector2(size.X - foldSize.X * 0.5f, -foldSize.Y * 0.45f);
+                var foldSize = new Vector2(23, 21);
+                var foldPosition = card.Position + new Vector2(size.X - foldSize.X - 5, 5);
                 card.Fold.Measure(foldSize);
                 card.Fold.Arrange(UIBox2.FromDimensions(foldPosition, foldSize));
             }
@@ -476,62 +498,57 @@ public sealed class ChemSynthesisGraph : BoxContainer
         private sealed class NodeButton : ContainerButton
         {
             private readonly StyleBoxFlat _style;
-            private readonly TextureRect? _icon;
+            private readonly NodeIcon _icon;
+            private readonly bool _product;
             private bool _selected;
 
             public NodeButton(Node node)
             {
+                _product = node.Product;
                 _style = new StyleBoxFlat
                 {
                     BackgroundColor = CardNormal,
                     BorderColor = BorderColor,
-                    BorderThickness = new Thickness(1)
+                    BorderThickness = new Thickness(2),
                 };
                 StyleBoxOverride = _style;
 
-                var row = new BoxContainer
+                var contents = new BoxContainer
                 {
-                    VerticalAlignment = VAlignment.Center,
-                    Margin = new Thickness(6, 0),
-                    SeparationOverride = 5
+                    Orientation = BoxContainer.LayoutOrientation.Vertical,
+                    Margin = new Thickness(7, 17, 7, 6),
+                    SeparationOverride = 2,
                 };
+                _icon = new NodeIcon(node)
+                {
+                    SetSize = new Vector2(46),
+                    HorizontalAlignment = HAlignment.Center,
+                };
+                contents.AddChild(_icon);
+                // Keep the names as regular text instead of baking them into scaled icons.
+                var title = new RichTextLabel { HorizontalAlignment = HAlignment.Center };
+                title.StyleClasses.Add("LabelSubText");
+                var message = new FormattedMessage();
+                message.AddText(node.Label);
+                title.SetMessage(message);
+                contents.AddChild(title);
+                AddChild(contents);
+
                 if (node.Number > 0)
                 {
-                    row.AddChild(new Label
+                    AddChild(new Label
                     {
                         Text = node.Number.ToString(),
                         FontColorOverride = BadgeColor,
-                        VerticalAlignment = VAlignment.Center,
+                        Margin = new Thickness(8, 3, 0, 0),
+                        HorizontalAlignment = HAlignment.Left,
+                        VerticalAlignment = VAlignment.Top,
                     });
                 }
-                if (node.Icon != null)
-                {
-                    _icon = new TextureRect
-                    {
-                        Texture = node.Icon,
-                        ModulateSelfOverride = Color.InterpolateBetween(Color.White, node.Color.WithAlpha(1), 0.48f),
-                        SetSize = new Vector2(18, 18),
-                        Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                        VerticalAlignment = VAlignment.Center
-                    };
-                    row.AddChild(_icon);
-                }
-                row.AddChild(new Label
-                {
-                    Text = node.Label,
-                    FontColorOverride = Color.FromHex("#F7EBDA"),
-                    ClipText = true,
-                    HorizontalExpand = true,
-                    VerticalAlignment = VAlignment.Center
-                });
-                AddChild(row);
+                UpdateStyle();
             }
 
-            public void SetCompact(bool compact)
-            {
-                if (_icon != null)
-                    _icon.Visible = !compact;
-            }
+            public void SetIconSize(float size) => _icon.SetSize = new Vector2(size);
 
             public void SetSelected(bool selected)
             {
@@ -549,13 +566,28 @@ public sealed class ChemSynthesisGraph : BoxContainer
             {
                 if (_style == null)
                     return;
-                _style.BorderColor = _selected ? Amber : BorderColor;
+                _style.BorderColor = _selected ? Amber : _product ? BadgeColor : BorderColor;
                 _style.BackgroundColor = DrawMode switch
                 {
                     DrawModeEnum.Pressed => CardSelected,
                     DrawModeEnum.Hover => CardHovered,
                     _ => _selected ? CardSelected : CardNormal
                 };
+            }
+        }
+
+        private sealed class NodeIcon(Node node) : Control
+        {
+            protected override void Draw(DrawingHandleScreen handle)
+            {
+                base.Draw(handle);
+                if (node.Icon == null)
+                    return;
+                var extent = MathF.Min(PixelSize.X, PixelSize.Y) * (node.Fill == null ? 1f : 1.65f);
+                var rect = UIBox2.FromDimensions((PixelSize - new Vector2(extent)) / 2, new Vector2(extent));
+                handle.DrawTextureRect(node.Icon, rect);
+                if (node.Fill != null)
+                    handle.DrawTextureRect(node.Fill, rect, Color.InterpolateBetween(node.Color.WithAlpha(1), Color.White, 0.18f));
             }
         }
     }
