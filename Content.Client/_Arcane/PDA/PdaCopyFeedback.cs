@@ -121,7 +121,7 @@ internal static class PdaCopyFeedback
 
             Timer.Spawn(CopiedFeedbackDuration, () =>
             {
-                if (currentPress != pressNumber)
+                if (currentPress != pressNumber || button.Disposed || icon.Disposed)
                     return;
 
                 flashing = false;

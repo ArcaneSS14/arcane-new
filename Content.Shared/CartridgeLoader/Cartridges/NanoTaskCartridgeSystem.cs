@@ -10,7 +10,7 @@ namespace Content.Shared.CartridgeLoader.Cartridges;
 
 public sealed partial class NanoTaskCartridgeSystem : EntitySystem
 {
-    private const int MaxTasks = 50; // Arcane
+    public const int MaxTasks = 50; // Arcane
 
     [Dependency] private CartridgeLoaderSystem _cartridgeLoader = default!;
     [Dependency] private IGameTiming _timing = default!;

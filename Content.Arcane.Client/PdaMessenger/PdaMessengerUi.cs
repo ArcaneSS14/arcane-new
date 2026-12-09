@@ -12,6 +12,7 @@ namespace Content.Arcane.Client.PdaMessenger;
 [UsedImplicitly]
 public sealed partial class PdaMessengerUi : UIFragment
 {
+    private BoundUserInterface? _userInterface;
     private PdaMessengerUiFragment? _fragment;
 
     /// <inheritdoc />
@@ -23,6 +24,10 @@ public sealed partial class PdaMessengerUi : UIFragment
     /// <inheritdoc />
     public override void Setup(BoundUserInterface userInterface, EntityUid? fragmentOwner)
     {
+        if (_fragment is { Disposed: false } && ReferenceEquals(_userInterface, userInterface))
+            return;
+
+        _userInterface = userInterface;
         _fragment = new PdaMessengerUiFragment();
         _fragment.OnSend += (recipientId, text) =>
             Send(userInterface, new PdaMessengerSendMessage(recipientId, text));

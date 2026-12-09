@@ -317,10 +317,9 @@ namespace Content.Client.PDA
         {
             // Arcane-Start
             _hasMedTek = false;
-            foreach (var (uid, comp) in programs)
+            foreach (var (uid, _) in programs)
             {
-                if (EntMan.HasComponent<MedTekCartridgeComponent>(uid)
-                    && comp.InstallationStatus != InstallationStatus.Cartridge)
+                if (EntMan.HasComponent<MedTekCartridgeComponent>(uid))
                 {
                     _hasMedTek = true;
                     break;

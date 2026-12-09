@@ -11,4 +11,10 @@ public sealed partial class PdaMessengerIdComponent : Component
     /// </summary>
     [DataField]
     public string? UserId;
+
+    /// <summary>
+    /// Whether this ID card is shown in the station messenger contact directory.
+    /// </summary>
+    [DataField]
+    public bool Listed = true;
 }

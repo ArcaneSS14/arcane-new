@@ -49,7 +49,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
         Subs.CVar(_config, ArcanePdaMessengerCVars.Enabled, value => _enabled = value, true);
         Subs.CVar(_config, ArcanePdaMessengerCVars.MaxMessageLength, value => _maxMessageLength = value, true);
-        Subs.CVar(_config, ArcanePdaMessengerCVars.HistoryCap, value => _historyCap = value, true);
+        Subs.CVar(_config, ArcanePdaMessengerCVars.HistoryCap, value => _historyCap = Math.Max(1, value), true);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
@@ -93,20 +93,21 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             return;
 
         var user = args.Data.User;
-        var changed = false;
-
-        if (!ent.Comp.Directory.TryGetValue(user.UserId, out var existing)
+        var hadExisting = ent.Comp.Directory.TryGetValue(user.UserId, out var existing);
+        var entryChanged = !hadExisting
             || existing.Address != args.SenderAddress
-            || existing.Contact != user)
-        {
-            changed = true;
-        }
+            || existing.Contact != user
+            || existing.Listed != args.Data.Listed;
 
-        ent.Comp.Directory[user.UserId] = new PdaMessengerDirectoryEntry(args.SenderAddress, user, _timing.CurTime);
-        if (RemoveExpired(ent, args.SenderAddress, user.UserId))
-            changed = true;
+        ent.Comp.Directory[user.UserId] = new PdaMessengerDirectoryEntry(
+            args.SenderAddress,
+            user,
+            _timing.CurTime,
+            args.Data.Listed);
+        var expiredRemoved = RemoveExpired(ent, args.SenderAddress, user.UserId);
+        var visibleChanged = expiredRemoved || (entryChanged && ((hadExisting && existing.Listed) || args.Data.Listed));
 
-        if (changed)
+        if (visibleChanged)
         {
             ent.Comp.DirectoryDirty = true;
             ent.Comp.DirectoryVersion++;
@@ -179,7 +180,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         if (!ent.Comp.Directory.TryGetValue(userId, out var user) || user.Address != args.SenderAddress)
             return;
 
-        var knownLatestIds = args.Data.KnownLatestIds;
+        var knownMessageIds = args.Data.KnownMessageIds;
         var conversations = new List<PdaMessengerConversation>();
 
         if (ent.Comp.UserConversations.TryGetValue(userId, out var ids))
@@ -189,15 +190,13 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
                 if (!ent.Comp.Conversations.TryGetValue(id, out var conversation) || conversation.Messages.Count == 0)
                     continue;
 
-                var knownLatest = knownLatestIds.GetValueOrDefault(id, -1);
-                if (conversation.Messages[^1].Id <= knownLatest)
-                    continue;
+                knownMessageIds.TryGetValue(id, out var known);
 
                 var deltaMessages = new List<PdaMessengerMessage>();
                 for (var i = 0; i < conversation.Messages.Count; i++)
                 {
                     var msg = conversation.Messages[i];
-                    if (msg.Id > knownLatest)
+                    if (known == null || !known.Contains(msg.Id))
                         deltaMessages.Add(msg);
                 }
 
@@ -212,6 +211,9 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
                 });
             }
         }
+
+        if (conversations.Count == 0)
+            return;
 
         var reply = new PdaMessengerHistoryPayload { UserId = userId, Conversations = conversations };
         _deviceNetwork.SendPacket(ent.Owner, args.SenderAddress, ref reply);
@@ -271,7 +273,12 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         ent.Comp.CachedContacts.Clear();
         ent.Comp.CachedContacts.EnsureCapacity(ent.Comp.Directory.Count);
         foreach (var entry in ent.Comp.Directory.Values)
+        {
+            if (!entry.Listed)
+                continue;
+
             ent.Comp.CachedContacts.Add(entry.Contact);
+        }
 
         ent.Comp.CachedContacts.Sort(static (a, b) =>
         {

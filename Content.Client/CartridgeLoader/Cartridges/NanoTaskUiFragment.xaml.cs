@@ -137,6 +137,7 @@ public sealed partial class NanoTaskUiFragment : BoxContainer, IPdaThemeable, IP
     public void UpdateState(List<NanoTaskItemAndId> tasks)
     {
         Tasks = tasks;
+        NewTaskButton.Disabled = tasks.Count >= NanoTaskCartridgeSystem.MaxTasks;
         RebuildColumns();
     }
 

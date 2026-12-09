@@ -18,6 +18,12 @@ public partial record struct PdaMessengerRegisterPayload : INetworkPayload
     /// </summary>
     [DataField]
     public int KnownDirectoryVersion;
+
+    /// <summary>
+    /// Whether this ID card should appear in the station messenger directory.
+    /// </summary>
+    [DataField]
+    public bool Listed;
 }
 
 /// <summary>
@@ -116,10 +122,10 @@ public partial record struct PdaMessengerHistoryRequestPayload : INetworkPayload
     public string UserId;
 
     /// <summary>
-    /// Highest message ID already stored locally per conversation ID.
+    /// All message IDs already cached locally per conversation ID.
     /// </summary>
     [DataField]
-    public Dictionary<string, int> KnownLatestIds;
+    public Dictionary<string, HashSet<int>> KnownMessageIds;
 }
 
 /// <summary>

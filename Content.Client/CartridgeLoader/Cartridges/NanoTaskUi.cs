@@ -25,6 +25,11 @@ public sealed partial class NanoTaskUi : UIFragment
         _popup = new NanoTaskItemPopup();
         _fragment.NewTask += () =>
         {
+            // Arcane-Start
+            if (_fragment.Tasks.Count >= NanoTaskCartridgeSystem.MaxTasks)
+                return;
+            // Arcane-End
+
             _popup.ResetInputs(null);
             _popup.SetEditingTaskId(null);
             ApplyPopupTheme(); // Arcane

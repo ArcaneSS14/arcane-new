@@ -531,7 +531,8 @@ namespace Content.Client.PDA
         /// </summary>
         public void RestoreView(int view)
         {
-            if (view is < HomeView or > ProgramContentView)
+            if (view is < HomeView or > ProgramContentView ||
+                (view == ProgramContentView && ProgramView.ChildCount == 0))
                 view = HomeView;
 
             switch (view)

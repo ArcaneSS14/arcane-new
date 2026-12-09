@@ -84,6 +84,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         {
             _showCompactChat = false;
             UpdatePaneVisibility();
+            OnOpenConversation?.Invoke(null);
         };
 
         ApplyPdaTheme(_palette);
@@ -104,6 +105,14 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             return;
 
         _singlePane = singlePane;
+        if (!singlePane && _recipientId != null && !_showCompactChat)
+        {
+            _showCompactChat = true;
+            UpdatePaneVisibility();
+            OnOpenConversation?.Invoke(GetConversationId());
+            return;
+        }
+
         UpdatePaneVisibility();
     }
 
@@ -490,10 +499,13 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
 
     private void SelectPeer(PdaMessengerContact peer)
     {
+        var wasHidden = _singlePane && !_showCompactChat;
         _showCompactChat = true;
         if (_recipientId == peer.UserId)
         {
             UpdatePaneVisibility();
+            if (wasHidden)
+                OnOpenConversation?.Invoke(GetConversationId());
             return;
         }
 

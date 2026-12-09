@@ -84,7 +84,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         SubscribeLocalEvent<CartridgeLoaderComponent, EntityTerminatingEvent>(OnLoaderTerminating);
 
         Subs.CVar(_config, ArcanePdaMessengerCVars.Enabled, OnEnabledChanged, true);
-        Subs.CVar(_config, ArcanePdaMessengerCVars.HistoryCap, value => _historyCap = value, true);
+        Subs.CVar(_config, ArcanePdaMessengerCVars.HistoryCap, value => _historyCap = Math.Max(1, value), true);
     }
 
     public override void Update(float frameTime)
@@ -405,7 +405,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
     private void Register(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader)
     {
-        var user = GetUser(loader);
+        var user = GetUser(loader, out var listed);
         var previousUser = ent.Comp.User;
         var previousServer = ent.Comp.Server;
         var previousDirVersion = ent.Comp.KnownDirectoryVersion;
@@ -434,6 +434,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             {
                 User = self,
                 KnownDirectoryVersion = ent.Comp.KnownDirectoryVersion,
+                Listed = listed,
             };
             _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
         }
@@ -443,13 +444,13 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             ent.Comp.KnownDirectoryVersion = -1;
             ent.Comp.Contacts.Clear();
         }
-        else if ((newCard || ent.Comp.Server != previousServer) && user is { } current)
+        else if (user is { } current)
         {
-            var knownLatest = BuildKnownLatestIds(ent.Comp, current.UserId);
+            var knownMessages = BuildKnownMessageIds(ent.Comp, current.UserId);
             var request = new PdaMessengerHistoryRequestPayload
             {
                 UserId = current.UserId,
-                KnownLatestIds = knownLatest,
+                KnownMessageIds = knownMessages,
             };
             _deviceNetwork.SendPacket(loader, ent.Comp.Server, ref request, _prototype.Index(ServerFrequency).Frequency);
         }
@@ -643,7 +644,11 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
     }
 
     private PdaMessengerContact? GetUser(EntityUid loader)
+        => GetUser(loader, out _);
+
+    private PdaMessengerContact? GetUser(EntityUid loader, out bool listed)
     {
+        listed = false;
         if (!TryComp<PdaComponent>(loader, out var pda)
             || pda.ContainedId is not { } id
             || !TryComp<IdCardComponent>(id, out var card)
@@ -653,6 +658,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             return null;
         }
 
+        listed = messengerId.Listed;
         var name = string.IsNullOrWhiteSpace(card.FullName)
             ? Loc.GetString("pda-messenger-unknown-name")
             : card.FullName;
@@ -678,16 +684,22 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         }
     }
 
-    private static Dictionary<string, int> BuildKnownLatestIds(PdaMessengerCartridgeComponent comp, string userId)
+    private static Dictionary<string, HashSet<int>> BuildKnownMessageIds(PdaMessengerCartridgeComponent comp, string userId)
     {
-        var result = new Dictionary<string, int>();
+        var result = new Dictionary<string, HashSet<int>>();
         if (!comp.History.TryGetValue(userId, out var history))
             return result;
 
         foreach (var (convId, conv) in history)
         {
-            if (conv.Messages.Count > 0)
-                result[convId] = conv.Messages[^1].Id;
+            if (conv.Messages.Count == 0)
+                continue;
+
+            var ids = new HashSet<int>(conv.Messages.Count);
+            for (var i = 0; i < conv.Messages.Count; i++)
+                ids.Add(conv.Messages[i].Id);
+
+            result[convId] = ids;
         }
 
         return result;

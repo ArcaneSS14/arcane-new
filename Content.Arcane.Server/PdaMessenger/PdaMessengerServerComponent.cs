@@ -54,4 +54,8 @@ public sealed partial class PdaMessengerServerComponent : Component
 /// <summary>
 /// Active directory entry linking a user identity to their currently registered PDA address.
 /// </summary>
-public readonly record struct PdaMessengerDirectoryEntry(string Address, PdaMessengerContact Contact, TimeSpan LastSeen);
+public readonly record struct PdaMessengerDirectoryEntry(
+    string Address,
+    PdaMessengerContact Contact,
+    TimeSpan LastSeen,
+    bool Listed = true);

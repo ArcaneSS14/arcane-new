@@ -132,3 +132,8 @@
   parent: [ BaseCircuitboardRecipe, BaseEngineeringMachineRecipeCategory ]
   id: PdaMessengerServerMachineCircuitboard
   result: PdaMessengerServerMachineCircuitboard
+
+- type: deviceFrequency
+  id: PdaMessengerServer
+  name: device-frequency-prototype-name-pda-messenger-server
+  frequency: 2203

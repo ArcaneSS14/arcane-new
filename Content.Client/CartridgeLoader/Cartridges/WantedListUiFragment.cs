@@ -263,13 +263,9 @@ public sealed partial class WantedListUiFragment : BoxContainer, IPdaLayoutAware
 
     private void CloseOpenHistory()
     {
-        if (!HistoryPage.Visible)
-            return;
-
         HookPda();
-        if (_pda != null)
-            _pda.CloseHistoryTab();
-        else
+        _pda?.CloseHistoryTab();
+        if (HistoryPage.Visible)
             HideHistoryPage();
     }
 
