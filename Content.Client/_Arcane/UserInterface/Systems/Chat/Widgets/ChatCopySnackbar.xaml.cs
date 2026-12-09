@@ -5,7 +5,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 
-namespace Content.Client.UserInterface.Systems.Chat.Widgets;
+namespace Content.Client._Arcane.UserInterface.Systems.Chat.Widgets;
 
 /// <summary>
 /// A temporary, non-interactive confirmation scoped to the chat that copied the text.

@@ -13,12 +13,13 @@
             <Control HorizontalExpand="True" VerticalExpand="True" MouseFilter="Ignore">
                 <!-- Goobstation Change - Output Panel -->
                 <goobcontrols:CustomOutputPanel Name="Contents" HorizontalExpand="True" VerticalExpand="True" Margin="8 8 8 4" />
-                <widgets:ChatCopySnackbar Name="CopySnackbar"
-                                          Visible="False"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Bottom"
-                                          Margin="12"
-                                          MouseFilter="Ignore" />
+                <arcane:ChatCopySnackbar xmlns:arcane="clr-namespace:Content.Client._Arcane.UserInterface.Systems.Chat.Widgets"
+                                         Name="CopySnackbar"
+                                         Visible="False"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Bottom"
+                                         Margin="12"
+                                         MouseFilter="Ignore" />
             </Control>
             <!-- Arcane-Edit-End -->
             <controls:ChatInputBox HorizontalExpand="True" Name="ChatInput" Access="Public" Margin="2"/>

@@ -1,6 +1,6 @@
 <widgets:ChatCopySnackbar
     xmlns="https://spacestation14.io"
-    xmlns:widgets="clr-namespace:Content.Client.UserInterface.Systems.Chat.Widgets">
+    xmlns:widgets="clr-namespace:Content.Client._Arcane.UserInterface.Systems.Chat.Widgets">
     <PanelContainer StyleClasses="PanelInsetDark"
                     MinHeight="48"
                     MouseFilter="Ignore">
