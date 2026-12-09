@@ -34,6 +34,7 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
     private NewsDiscussionUpdateMessage? _state;
     private string? _submitted;
     private float _submissionTimeout;
+    private readonly TextureRect _lockIcon;
 
     public int ArticleId { get; private set; }
 
@@ -42,10 +43,12 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
     public NewsDiscussionPanel()
     {
         RobustXamlLoader.Load(this);
+        _lockIcon = NewsActionButtons.AddIcon(LockButton, NewsActionButtons.Lock, showText: false);
+        NewsActionButtons.AddIcon(PostButton, NewsActionButtons.Send);
         for (var index = 0; index < _reactionButtons.Length; index++)
         {
             var reaction = index;
-            var button = new Button { HorizontalExpand = true };
+            var button = new Button { HorizontalExpand = true, MinHeight = NewsActionButtons.Height };
             button.AddStyleClass(index == 0 ? "OpenRight" : index == _reactionButtons.Length - 1 ? "OpenLeft" : "OpenBoth");
             button.OnPressed += _ =>
             {
@@ -151,7 +154,8 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
         }
 
         LockButton.Visible = _moderation && state.CanModerate;
-        LockButton.Text = Loc.GetString(state.Locked ? "arcane-news-unlock" : "arcane-news-lock");
+        _lockIcon.Texture = NewsActionButtons.GetIcon(state.Locked ? NewsActionButtons.Unlock : NewsActionButtons.Lock);
+        LockButton.ToolTip = Loc.GetString(state.Locked ? "arcane-news-unlock" : "arcane-news-lock");
         CommentField.PlaceHolder = Loc.GetString("arcane-news-comment-placeholder");
         PostButton.Text = Loc.GetString("arcane-news-post");
 
@@ -222,8 +226,8 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
         line.AddChild(new Label { Text = comment.Time.ToString(@"hh\:mm\:ss"), StyleClasses = { "LabelSmall" }, VerticalAlignment = VAlignment.Center });
         if (_moderation && canModerate)
         {
-            var delete = new ConfirmButton { Text = Loc.GetString("arcane-news-delete"), MinWidth = 72 };
-            delete.AddStyleClass("ButtonSmall");
+            var delete = new ConfirmButton { Text = Loc.GetString("arcane-news-delete"), MinWidth = NewsActionButtons.DeleteWidth };
+            NewsActionButtons.AddIcon(delete, NewsActionButtons.Delete);
             delete.AddStyleClass("negative");
             delete.OnPressed += _ => Send(NewsDiscussionAction.DeleteComment, comment.Id);
             line.AddChild(delete);

@@ -42,12 +42,14 @@ public sealed partial class NewsWriterMenu
         var button = new Button
         {
             Text = Loc.GetString("arcane-news-discussion"),
-            StyleClasses = { "ButtonSmall" },
-            HorizontalExpand = true,
-            Margin = new Thickness(8, 0, 8, 6)
+            HorizontalExpand = true
         };
 
-        card.DiscussionHost.AddChild(button);
+        NewsActionButtons.AddIcon(button, NewsActionButtons.Discuss);
+        card.DeleteButton.MinWidth = NewsActionButtons.DeleteWidth;
+        NewsActionButtons.AddIcon(card.DeleteButton, NewsActionButtons.Delete);
+        card.Actions.AddChild(button);
+        button.SetPositionInParent(0);
         button.OnPressed += _ => ToggleDiscussion(card.DiscussionHost, articleId);
         if (_selectedDiscussion == articleId && _openDiscussion is { } panel)
         {
@@ -73,6 +75,8 @@ public sealed partial class NewsWriterMenu
             ShowDiscussion(host, articleId);
     }
 
+    private void InitializeNewsActions() => NewsActionButtons.AddIcon(ButtonCreate, NewsActionButtons.Create);
+
     private void ShowDiscussion(BoxContainer host, int articleId)
     {
         var panel = new NewsDiscussionPanel { Margin = new Thickness(8, 0, 8, 8) };
@@ -88,4 +92,5 @@ public sealed partial class NewsWriterMenu
 public sealed partial class NewsArticleCard
 {
     internal BoxContainer DiscussionHost => ArticleCardBody;
+    internal BoxContainer Actions => ArticleActions;
 }

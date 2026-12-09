@@ -31,6 +31,7 @@ public sealed partial class NewsWriterMenu : FancyWindow
         scrollbar.SetWidth = 6f;
         scrollbar.Margin = new Thickness(0, 0, 2 , 0);
 
+        InitializeNewsActions(); // Arcane
         ButtonCreate.OnPressed += OnCreate;
     }
 
