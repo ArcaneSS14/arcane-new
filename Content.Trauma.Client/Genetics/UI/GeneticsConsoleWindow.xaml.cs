@@ -114,10 +114,18 @@ public sealed partial class GeneticsConsoleWindow : FancyWindow
     private void Update(GeneticsConsoleComponent comp, GeneticsScannerComponent scanner, GeneticsConsoleEnzymesComponent enzymes)
     {
         var hasScanner = scanner.Scanner != null;
-        if (hasScanner != _hasScanner)
-            UpdateScanner((_hasScanner = hasScanner) == true);
-        if (scanner.ScannedMob != _mob)
-            UpdateMob(_mob = scanner.ScannedMob);
+        // Arcane-Edit-Start: refresh the displayed subject once, with the current scanner status
+        var scannerChanged = hasScanner != _hasScanner;
+        if (scannerChanged)
+        {
+            _hasScanner = hasScanner;
+            UpdateScanner(hasScanner);
+        }
+
+        var mobUid = hasScanner ? scanner.ScannedMob : null;
+        if (scannerChanged || mobUid != _mob)
+            UpdateMob(_mob = mobUid);
+        // Arcane-Edit-End
         if (scanner.Busy != _busy)
             UpdateBusy(_busy = scanner.Busy);
 
@@ -145,6 +153,7 @@ public sealed partial class GeneticsConsoleWindow : FancyWindow
         if (scanned != _scanned)
         {
             _scanned = scanned;
+            UpdateScrambleDisabled(); // Arcane
             Sequencer.UpdateScanButton();
             Combiner.UpdateScanButton();
             Enzymes.UpdateScanned(scanned);
@@ -176,18 +185,24 @@ public sealed partial class GeneticsConsoleWindow : FancyWindow
     {
         Sequencer.UpdateHasScanner(hasScanner);
         Combiner.UpdateHasScanner(hasScanner);
-        UpdateMob(hasScanner ? _mob : null);
-        if (!hasScanner)
-            MobStatus.Text = Loc.GetString("genetics-console-no-scanner");
     }
 
     private void UpdateMob(EntityUid? uid)
     {
+        // Arcane-Edit-Start: synchronize the enzymes tab even when the new subject has no genome
+        _scanned = uid is {} subject && _genome.IsScanned(subject);
+        if (uid == null)
+        {
+            _damage = null;
+            _instability = 0;
+        }
+        // Arcane-Edit-End
         MobView.SetEntity(uid);
         UpdateScrambleDisabled();
         Sequencer.SetMob(uid);
         Combiner.SetMob(uid);
         Enzymes.SetMob(uid);
+        Enzymes.UpdateScanned(_scanned); // Arcane
         if (_mobQuery.TryComp(uid, out var mob))
         {
             MobName.Text = _entMan.GetComponent<MetaDataComponent>(uid.Value).EntityName;
@@ -196,7 +211,7 @@ public sealed partial class GeneticsConsoleWindow : FancyWindow
         else
         {
             MobName.Text = Loc.GetString("genetics-console-no-subject");
-            MobStatus.Text = Loc.GetString("generic-not-available-shorthand");
+            MobStatus.Text = Loc.GetString(_hasScanner == true ? "generic-not-available-shorthand" : "genetics-console-no-scanner"); // Arcane-Edit: N/A > show when the scanner is missing
         }
         UpdateInstability();
         UpdateIntegrity();

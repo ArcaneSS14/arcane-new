@@ -5,7 +5,9 @@ using Content.Server.Cloning.Components;
 using Content.Server.Medical.Components;
 using Content.Shared.DeviceLinking.Events;
 using Content.Trauma.Common.Medical;
+using Content.Trauma.Shared.Genetics.Console; // Arcane
 using Robust.Shared.Containers;
+using Content.Shared.DeviceLinking; // Arcane
 
 namespace Content.Trauma.Server.Medical;
 
@@ -16,11 +18,13 @@ namespace Content.Trauma.Server.Medical;
 public sealed partial class CloningEventsSystem : EntitySystem
 {
     [Dependency] private CloningConsoleSystem _cloningConsole = default!;
+    [Dependency] private SharedDeviceLinkSystem _deviceLinks = default!; // Arcane
 
     public override void Initialize()
     {
         base.Initialize();
 
+        SubscribeLocalEvent<MedicalScannerComponent, MapInitEvent>(OnMapInit); // Arcane
         SubscribeLocalEvent<MedicalScannerComponent, NewLinkEvent>(OnNewLink);
         SubscribeLocalEvent<MedicalScannerComponent, EntInsertedIntoContainerMessage>(OnSubjectInserted);
         SubscribeLocalEvent<MedicalScannerComponent, EntRemovedFromContainerMessage>(OnSubjectRemoved);
@@ -34,16 +38,78 @@ public sealed partial class CloningEventsSystem : EntitySystem
         if (args.Sink != ent.Owner || args.SinkPort != MedicalScannerComponent.ScannerPort || args.SourcePort != CloningConsoleComponent.ScannerPort)
             return;
 
+        // Arcane-Start
+        ConnectScanner(ent, args.Source);
+    }
+
+    private void OnMapInit(Entity<MedicalScannerComponent> ent, ref MapInitEvent args)
+    {
+        RestoreConnectedConsole(ent);
+    }
+
+    private void RestoreConnectedConsole(Entity<MedicalScannerComponent> ent)
+    {
+        if (ent.Comp.ConnectedConsole != null || !TryComp<DeviceLinkSinkComponent>(ent, out var sink))
+            return;
+
+        foreach (var source in sink.LinkedSources)
+        {
+            if (!_deviceLinks.GetLinks(source, ent).Contains((CloningConsoleComponent.ScannerPort, MedicalScannerComponent.ScannerPort)))
+                continue;
+
+            // A saved link can outlive reassignment. Patient movement must not replace another active scanner.
+            var activeScanner = CompOrNull<GeneticsScannerComponent>(source)?.Scanner
+                ?? CompOrNull<CloningConsoleComponent>(source)?.GeneticScanner;
+            if (activeScanner is { } active && active != ent.Owner)
+                continue;
+
+            ConnectScanner(ent, source);
+            break;
+        }
+    }
+
+    private void ConnectScanner(Entity<MedicalScannerComponent> ent, EntityUid console)
+    {
+        // Arcane-End
         // cloning console does this too but there's no harm
+        // Arcane-Edit-Start
+        if (ent.Comp.ConnectedConsole is { } oldConsole && oldConsole != console && !TerminatingOrDeleted(oldConsole))
+        {
+            var disconnect = new ScannerDisconnectedEvent(ent.Owner);
+            RaiseLocalEvent(oldConsole, ref disconnect);
+        }
+
+        ent.Comp.ConnectedConsole = console;
+
+        if (!Transform(ent).Anchored)
+        {
+            var disconnect = new ScannerDisconnectedEvent(ent.Owner);
+            RaiseLocalEvent(console, ref disconnect);
+            return;
+        }
+
         var ev = new ScannerConnectedEvent(ent.Owner);
-        RaiseLocalEvent(args.Source, ref ev);
-        ent.Comp.ConnectedConsole = args.Source;
+        RaiseLocalEvent(console, ref ev);
+
+        if (ent.Comp.BodyContainer.ContainedEntity is { } subject)
+        {
+            var inserted = new ScannerInsertedEvent(ent.Owner, subject);
+            RaiseLocalEvent(console, ref inserted);
+        }
+        // Arcane-Edit-End
     }
 
     private void OnSubjectInserted(Entity<MedicalScannerComponent> ent, ref EntInsertedIntoContainerMessage args)
     {
-        if (ent.Comp.ConnectedConsole is not {} console || args.Container != ent.Comp.BodyContainer)
+        // Arcane-Edit-Start: validate container, restore saved links on pre-initialized maps, and ignore unanchored insertions
+        if (args.Container != ent.Comp.BodyContainer)
             return;
+
+        RestoreConnectedConsole(ent);
+
+        if (ent.Comp.ConnectedConsole is not {} console || !Transform(ent).Anchored)
+            return;
+        // Arcane-Edit-End
 
         var ev = new ScannerInsertedEvent(ent, args.Entity);
         RaiseLocalEvent(console, ref ev);
@@ -51,8 +117,15 @@ public sealed partial class CloningEventsSystem : EntitySystem
 
     private void OnSubjectRemoved(Entity<MedicalScannerComponent> ent, ref EntRemovedFromContainerMessage args)
     {
-        if (ent.Comp.ConnectedConsole is not {} console || args.Container != ent.Comp.BodyContainer)
+        // Arcane-Edit-Start: restore saved links on pre-initialized maps before checking ConnectedConsole
+        if (args.Container != ent.Comp.BodyContainer)
             return;
+
+        RestoreConnectedConsole(ent);
+
+        if (ent.Comp.ConnectedConsole is not {} console)
+            return;
+        // Arcane-Edit-End
 
         var ev = new ScannerEjectedEvent(ent, args.Entity);
         RaiseLocalEvent(console, ref ev);
@@ -60,11 +133,18 @@ public sealed partial class CloningEventsSystem : EntitySystem
 
     private void OnScannerConnected(Entity<CloningConsoleComponent> ent, ref ScannerConnectedEvent args)
     {
+        ent.Comp.GeneticScanner = args.Scanner; // Arcane
         _cloningConsole.RecheckConnections(ent, ent.Comp.CloningPod, args.Scanner, ent);
     }
 
     private void OnScannerDisconnected(Entity<CloningConsoleComponent> ent, ref ScannerDisconnectedEvent args)
     {
+        // Arcane-Start
+        if (ent.Comp.GeneticScanner != args.Scanner)
+            return;
+
+        ent.Comp.GeneticScanner = null;
+        // Arcane-End
         _cloningConsole.UpdateUserInterface(ent, ent);
     }
 }
