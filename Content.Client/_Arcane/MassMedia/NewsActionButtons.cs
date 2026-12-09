@@ -10,7 +10,7 @@ namespace Content.Client._Arcane.MassMedia;
 /// </summary>
 internal static class NewsActionButtons
 {
-    internal const int Height = 30;
+    internal const int Height = 26;
     internal const int DeleteWidth = 132;
     internal const string Discuss = "/Textures/Interface/VerbIcons/bubbles.svg.192dpi.png";
     internal const string Delete = "/Textures/Interface/VerbIcons/delete_transparent.svg.192dpi.png";
@@ -31,7 +31,7 @@ internal static class NewsActionButtons
         {
             HorizontalAlignment = Control.HAlignment.Center,
             VerticalAlignment = Control.VAlignment.Center,
-            SeparationOverride = 6
+            SeparationOverride = 5
         };
         var icon = new TextureRect
         {
@@ -39,7 +39,7 @@ internal static class NewsActionButtons
             Stretch = TextureRect.StretchMode.KeepAspectCentered,
             VerticalAlignment = Control.VAlignment.Center
         };
-        icon.SetSize = new(16, 16);
+        icon.SetSize = new(14, 14);
 
         button.Label.Orphan();
         content.AddChild(icon);

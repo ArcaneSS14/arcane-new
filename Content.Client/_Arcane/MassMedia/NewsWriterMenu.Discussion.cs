@@ -1,4 +1,5 @@
 using Content.Client._Arcane.MassMedia;
+using Content.Client.Stylesheets;
 using Content.Shared._Arcane.MassMedia;
 using Content.Shared.MassMedia.Systems;
 using Robust.Client.UserInterface.Controls;
@@ -42,7 +43,8 @@ public sealed partial class NewsWriterMenu
         var button = new Button
         {
             Text = Loc.GetString("arcane-news-discussion"),
-            HorizontalExpand = true
+            HorizontalExpand = true,
+            StyleClasses = { StyleClass.ButtonOpenRight }
         };
 
         NewsActionButtons.AddIcon(button, NewsActionButtons.Discuss);

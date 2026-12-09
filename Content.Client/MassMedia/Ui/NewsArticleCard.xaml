@@ -29,9 +29,9 @@ SPDX-License-Identifier: MIT
             <Label FontColorOverride="#b1b1b2" StyleClasses="LabelSmall" Name="PublishTimeLabel" Margin="6 6 6 6"/>
         </BoxContainer>
         <!-- Arcane-Edit-Start: move destructive actions to the shared article toolbar -->
-        <BoxContainer Name="ArticleActions" Orientation="Horizontal" Margin="8 0 8 8" SeparationOverride="6">
+        <BoxContainer Name="ArticleActions" Orientation="Horizontal" Margin="8 0 8 6" SeparationOverride="0">
             <controls:ConfirmButton Name="DeleteButton" Text="{Loc news-write-ui-delete-text}"
-                                    Access="Public" StyleClasses="negative"/>
+                                    Access="Public" StyleClasses="OpenLeft negative"/>
         </BoxContainer>
         <!-- Arcane-Edit-End -->
     </BoxContainer>
