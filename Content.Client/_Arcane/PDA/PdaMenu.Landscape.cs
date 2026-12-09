@@ -1,4 +1,3 @@
-using System.Numerics;
 using Content.Client._Arcane.PDA;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
@@ -32,22 +31,8 @@ public sealed partial class PdaMenu
     private void ConfigureLandscapeLayout()
     {
         RotateButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/rotate_cw.svg.192dpi.png"));
-        RotateButton.BorderThickness = new Thickness(1);
         RotateButton.OnPressed += _ => OnRotateRequested?.Invoke();
-
-        foreach (var button in new[]
-                 {
-                     FlashLightToggleButton, EjectPenButton, EjectPaperButton, EjectIdButton,
-                     EjectPaiButton, PowerOffButton
-                 })
-        {
-            button.Orphan();
-            button.SetSize = new Vector2(32f, 28f);
-            button.HorizontalAlignment = HAlignment.Center;
-            button.VerticalAlignment = VAlignment.Center;
-            button.BorderThickness = new Thickness(1);
-            HardwareRail.AddChild(button);
-        }
+        WindowCloseButton.OnPressed += _ => Close();
 
         var title = ProgramTitle.FindControl<Label>("Label");
         title.ClipText = true;
@@ -64,9 +49,26 @@ public sealed partial class PdaMenu
             app.ApplyPdaLayout(IsLandscape, ScreenWidth);
     }
 
+    private void FitDeviceControls(float width)
+    {
+        // Keep the tabs readable in tiny windows: actions stay at the top, just below the main row.
+        var compact = width < 470f;
+        var target = compact ? CompactDeviceControlsHost : NavigationBar;
+        if (DeviceControls.Parent == target)
+            return;
+
+        DeviceControls.Orphan();
+        target.AddChild(DeviceControls);
+        if (!compact)
+            DeviceControls.SetPositionInParent(WindowCloseButton.GetPositionInParent());
+
+        CompactDeviceControlsHost.Visible = compact;
+    }
+
     private void ResizeLandscapeLayout()
     {
         var width = ScreenWidth;
+        FitDeviceControls(width);
         ProductLabel.Visible = width >= 455f;
         var programColumns = IsLandscape && width >= 725f ? 3 : width >= 430f ? 2 : 1;
         if (ProgramList.Columns != programColumns)
@@ -94,7 +96,7 @@ public sealed partial class PdaMenu
                 PdaInteriorTheme.ApplyNavButton(nav, palette);
         }
 
-        foreach (var child in HardwareRail.Children)
+        foreach (var child in DeviceControls.Children)
         {
             if (child is not PdaNavigationButton nav)
                 continue;
@@ -103,7 +105,7 @@ public sealed partial class PdaMenu
             PdaInteriorTheme.ApplyNavButton(nav, palette, activeFg);
         }
 
-        PdaInteriorTheme.ApplyNavButton(RotateButton, palette);
+        WindowCloseButton.ModulateSelfOverride = palette.FgMuted;
 
         var panel = new StyleBoxFlat
         {

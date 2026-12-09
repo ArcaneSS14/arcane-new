@@ -20,34 +20,14 @@ SPDX-License-Identifier: MIT
     <PanelContainer Name="AccentBottom" Visible="False" VerticalAlignment="Bottom" SetHeight="18" Margin="14 0 16 6" Access="Public" StyleClasses="PdaBackground" />
     <!-- Arcane-End -->
     <arcane:PdaCasePanel Name="Border" StyleClasses="PdaBorderRect" /> <!-- Arcane-Edit: rotate the decorative border -->
-    <!-- Arcane-Edit-Start: landscape handset bezel surrounds the existing CRT screen -->
-    <BoxContainer Orientation="Vertical" HorizontalExpand="True">
-        <BoxContainer Name="TopBezel" SetHeight="22" Margin="4 1 11 0" Orientation="Horizontal">
-            <Control HorizontalExpand="True"/>
-            <TextureButton Name="CloseButton" StyleClasses="windowCloseButton"
-                           VerticalAlignment="Center" Margin="0 1 4 0"/>
-        </BoxContainer>
-        <BoxContainer Name="BezelRow" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-            <Control Name="ScreenFrame" RectClipContent="True" VerticalExpand="True" HorizontalExpand="True">
-                <PanelContainer Name="ContentBorder" Access="Public" StyleClasses="PdaBackground"/>
-                <Control Margin="3 3">
-                    <arcane:CrtScanlineBackground Name="ContentBackground" Access="Public"
-                                                  HorizontalExpand="True" VerticalExpand="True"/>
-                    <BoxContainer Access="Public" Name="ContentsContainer" Orientation="Vertical" StyleClasses="PdaContent"/>
-                </Control>
-            </Control>
-            <Control Name="LandscapeRail" Visible="False">
-                <BoxContainer Name="HardwareRail" Access="Protected" Orientation="Vertical"
-                              Align="Center" SeparationOverride="4"/>
-            </Control>
-        </BoxContainer>
-        <BoxContainer Name="BezelBottom" Orientation="Horizontal" HorizontalExpand="True"
-                      SetHeight="36" Align="Center" SeparationOverride="8">
-            <pda:PdaNavigationButton Name="RotateButton" Access="Protected"
-                                     SetSize="34 26" IconScale="0.5 0.5"
-                                     VerticalAlignment="Center"
-                                     ToolTip="{Loc 'verb-categories-rotate'}"/>
-        </BoxContainer>
-    </BoxContainer>
+    <!-- Arcane-Edit-Start: symmetric thin bezel around the native screen -->
+    <Control Name="ScreenFrame" Margin="8" RectClipContent="True">
+        <PanelContainer Name="ContentBorder" Access="Public" StyleClasses="PdaBackground"/>
+        <Control Name="ScreenInset" Margin="3">
+            <arcane:CrtScanlineBackground Name="ContentBackground" Access="Public"
+                                          HorizontalExpand="True" VerticalExpand="True"/>
+            <BoxContainer Access="Public" Name="ContentsContainer" Orientation="Vertical" StyleClasses="PdaContent"/>
+        </Control>
+    </Control>
     <!-- Arcane-Edit-End -->
 </pda:PdaWindow>

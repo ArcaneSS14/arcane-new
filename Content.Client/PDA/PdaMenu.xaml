@@ -32,7 +32,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 MinSize="390 450"
                 SetSize="510 644"
                 Resizable="True"> <!-- Arcane-Edit: landscape handset size and resizable bezel -->
-    <BoxContainer Name="NavigationBar" HorizontalExpand="True" MinHeight="32" Margin="1 1 0 0"> <!-- Arcane-Edit: 1 1 3 0 > 1 1 0 0 -->
+    <BoxContainer Name="NavigationBar" HorizontalExpand="True" MinHeight="32" Margin="1 1 1 0" SeparationOverride="0"> <!-- Arcane-Edit: 1 1 3 0 > 1 1 0 0 -->
         <pda:PdaNavigationButton Name="HomeButton" SetWidth="32" CurrentTabBorderThickness="0 0 2 0" IsCurrent="True"/>
         <pda:PdaNavigationButton Name="ProgramListButton" Access="Public" MinWidth="100" LabelText="{Loc 'comp-pda-io-program-list-button'}"/>
         <pda:PdaNavigationButton Name="SettingsButton" MinWidth="100" LabelText="{Loc 'comp-pda-io-settings-button'}"/>
@@ -54,15 +54,23 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <pda:PdaNavigationButton Name="ProgramCloseButton" Access="Public" IconScale="0.5 0.5" BorderThickness="0 0 2 2"
                                  Visible="False" IsActive="False" SetWidth="32"/>
 
-        <!-- Arcane-Edit-Start: keep bottom border uniform with themed navigation tabs -->
-        <pda:PdaNavigationButton Name="FlashLightToggleButton" Access="Public" ToggleMode="True" ActiveFgColor="#EAEFBB" SetWidth="32" BorderThickness="0 0 0 2"/>
-        <pda:PdaNavigationButton Name="EjectPenButton" Access="Public" SetWidth="32" BorderThickness="0 0 0 2"/>
-        <pda:PdaNavigationButton Name="EjectPaperButton" Access="Public" SetWidth="32" BorderThickness="0 0 0 2"/>
-        <pda:PdaNavigationButton Name="EjectIdButton" Access="Public" SetWidth="32" BorderThickness="0 0 0 2"/>
-        <pda:PdaNavigationButton Name="EjectPaiButton" Access="Public" SetWidth="32" BorderThickness="0 0 0 2"/>
-        <pda:PdaNavigationButton Name="PowerOffButton" Access="Public" SetWidth="32" IconScale="0.5 0.5" BorderThickness="0 0 0 2"/>
-        <!-- Arcane-Edit-End -->
+        <!-- Arcane-Start: keep a common row for hardware actions and rotation -->
+        <BoxContainer Name="DeviceControls" Orientation="Horizontal" SeparationOverride="0" MinHeight="30">
+            <pda:PdaNavigationButton Name="FlashLightToggleButton" Access="Public" ToggleMode="True" ActiveFgColor="#EAEFBB" SetWidth="28" BorderThickness="0 0 0 2"/>
+            <pda:PdaNavigationButton Name="EjectPenButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
+            <pda:PdaNavigationButton Name="EjectPaperButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
+            <pda:PdaNavigationButton Name="EjectIdButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
+            <pda:PdaNavigationButton Name="EjectPaiButton" Access="Public" SetWidth="28" BorderThickness="0 0 0 2"/>
+            <pda:PdaNavigationButton Name="PowerOffButton" Access="Public" SetWidth="28" IconScale="0.5 0.5" BorderThickness="0 0 0 2"/>
+            <pda:PdaNavigationButton Name="RotateButton" SetWidth="28" IconScale="0.5 0.5"
+                                     ToolTip="{Loc 'verb-categories-rotate'}"/>
+        </BoxContainer>
+        <TextureButton Name="WindowCloseButton" SetSize="22 22" Margin="4 0 3 0"
+                       VerticalAlignment="Center" StyleClasses="windowCloseButton"/>
+        <!-- Arcane-End -->
     </BoxContainer>
+    <BoxContainer Name="CompactDeviceControlsHost" Visible="False" Align="End"
+                  Orientation="Horizontal" Margin="1 0 1 0" HorizontalExpand="True"/> <!-- Arcane -->
     <PanelContainer Name="NavAccentLine" Access="Public" MinHeight="2" MaxHeight="2" HorizontalExpand="True"/> <!-- Arcane -->
     <BoxContainer Name="ViewContainer" HorizontalExpand="True" VerticalExpand="True" Access="Public">
         <!-- Arcane-Edit-Start: scrollable two-panel landscape dashboard -->
