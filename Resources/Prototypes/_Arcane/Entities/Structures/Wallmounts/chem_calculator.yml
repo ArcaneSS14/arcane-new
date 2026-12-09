@@ -1,0 +1,32 @@
+- type: entity
+  id: WallChemCalculator
+  parent: BaseWallmountMachine
+  name: wall-mounted chemistry calculator
+  description: Calculates reagent quantities and synthesis steps from the station's chemistry database. It cannot dispense or synthesize reagents.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Structures/Wallmounts/chem_calculator.rsi
+    drawdepth: WallMountedItems
+    layers:
+    - state: substation_wall
+    - state: screen_wall
+      shader: unshaded
+      visible: false
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: ApcPowerReceiver
+    powerLoad: 10
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+  - type: ActivatableUI
+    key: enum.ChemCalculatorUiKey.Key
+  - type: ActivatableUIRequiresAnchor
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.ChemCalculatorUiKey.Key:
+        type: ChemCalculatorBoundUserInterface

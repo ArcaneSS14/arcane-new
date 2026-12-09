@@ -1,0 +1,74 @@
+<controls:FancyWindow xmlns="https://spacestation14.io"
+    xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+    Title="{Loc chem-calc-title}" MinSize="900 530">
+    <BoxContainer Orientation="Vertical" SeparationOverride="8">
+        <PanelContainer StyleClasses="PanelInsetDark">
+            <BoxContainer Orientation="Horizontal" SeparationOverride="10" Margin="10 7">
+                <TextureRect TexturePath="/Textures/Interface/Misc/job_icons.rsi/Chemist.png" SetSize="28 28" Stretch="KeepAspectCentered"/>
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True">
+                    <Label Text="{Loc chem-calc-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
+                    <Label Text="{Loc chem-calc-subtitle}" StyleClasses="LabelWeak" />
+                </BoxContainer>
+                <Label Text="{Loc chem-calc-readonly}" FontColorOverride="#F2B879" VerticalAlignment="Center"/>
+            </BoxContainer>
+        </PanelContainer>
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8" VerticalExpand="True">
+            <BoxContainer Orientation="Vertical" MinWidth="250" SeparationOverride="5">
+                <controls:StripeBack>
+                    <Label Text="{Loc chem-calc-orders}" StyleClasses="LabelHeading" Margin="7 0" />
+                </controls:StripeBack>
+                <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                    <Button Name="TogglePicker" Text="{Loc chem-calc-choose}" HorizontalExpand="True"/>
+                    <Button Name="ClearOrders" Text="{Loc chem-calc-clear}" Disabled="True"/>
+                </BoxContainer>
+                <PanelContainer Name="PickerPanel" StyleClasses="PanelInsetDeep" Visible="False">
+                    <BoxContainer Orientation="Vertical" SeparationOverride="5" Margin="5">
+                        <LineEdit Name="Query" PlaceHolder="{Loc chem-calc-search}" />
+                        <ItemList Name="Matches" MinHeight="135" MaxHeight="135" />
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <LineEdit Name="Volume" Text="100" MinWidth="60" HorizontalExpand="True" ToolTip="{Loc chem-calc-volume-tip}"/>
+                            <Label Text="{Loc chem-calc-unit}" VerticalAlignment="Center"/>
+                            <Button Name="AddOrder" Text="{Loc chem-calc-add}" Disabled="True" />
+                        </BoxContainer>
+                    </BoxContainer>
+                </PanelContainer>
+                <PanelContainer StyleClasses="PanelInsetDeep" VerticalExpand="True">
+                    <ScrollContainer HScrollEnabled="False">
+                        <BoxContainer Name="OrderRows" Orientation="Vertical" SeparationOverride="4" Margin="5" />
+                    </ScrollContainer>
+                    <Label Name="NoOrders" Text="{Loc chem-calc-no-orders}" StyleClasses="LabelWeak" Align="Center"
+                        VerticalAlignment="Center" MouseFilter="Ignore"/>
+                </PanelContainer>
+            </BoxContainer>
+            <BoxContainer Orientation="Vertical" MinWidth="212" HorizontalExpand="True" SeparationOverride="5">
+                <controls:StripeBack>
+                    <Label Text="{Loc chem-calc-stock}" StyleClasses="LabelHeading" Margin="7 0"/>
+                </controls:StripeBack>
+                <PanelContainer StyleClasses="PanelInsetDeep" VerticalExpand="True">
+                    <ScrollContainer HScrollEnabled="False">
+                        <BoxContainer Name="StockRows" Orientation="Vertical" SeparationOverride="3" Margin="5" />
+                    </ScrollContainer>
+                    <Label Name="NoStock" Text="{Loc chem-calc-no-stock}" StyleClasses="LabelWeak" Align="Center"
+                        VerticalAlignment="Center" MouseFilter="Ignore"/>
+                </PanelContainer>
+            </BoxContainer>
+            <BoxContainer Orientation="Vertical" MinWidth="397" HorizontalExpand="True" SizeFlagsStretchRatio="2" SeparationOverride="5">
+                <controls:StripeBack>
+                    <Label Text="{Loc chem-calc-steps}" StyleClasses="LabelHeading" Margin="7 0" />
+                </controls:StripeBack>
+                <PanelContainer StyleClasses="PanelInsetDeep" VerticalExpand="True">
+                    <ScrollContainer Name="StepsScroll" HScrollEnabled="False">
+                        <BoxContainer Name="StepRows" Orientation="Vertical" SeparationOverride="5" Margin="5"/>
+                    </ScrollContainer>
+                    <Label Name="NoSteps" Text="{Loc chem-calc-no-steps}" StyleClasses="LabelWeak" Align="Center"
+                        VerticalAlignment="Center" MouseFilter="Ignore"/>
+                </PanelContainer>
+            </BoxContainer>
+        </BoxContainer>
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+            <Label Name="Status" Text="{Loc chem-calc-footer}" StyleClasses="WindowFooterText" HorizontalExpand="True" ClipText="True"/>
+            <Label Text="v1.0" StyleClasses="WindowFooterText"/>
+            <TextureRect StyleClasses="NTLogoDark" Stretch="KeepAspectCentered" VerticalAlignment="Center" SetSize="18 18"/>
+        </BoxContainer>
+    </BoxContainer>
+</controls:FancyWindow>
