@@ -7,4 +7,5 @@ ent-BoxSurvivalSlotsVapor = { ent-BoxSurvivalSlots }
     .desc = { ent-BoxSurvivalSlots.desc }
 ent-ClothingNeckDecapoidVaporizer = испаритель
 ent-DecapoidClawItem = клешня декапоида
+    .desc = Большая, очень сильная и острая клешня. Для тонкой работы не подходит.
 ent-DecapoidVaporTank = баллон водяного пара

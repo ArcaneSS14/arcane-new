@@ -118,6 +118,7 @@ ent-DrinkPremiumAbsintheBottleFull = бутылка абсента "Поцелу
 
 ent-AdminInstantEffectEMP7 = моментальный эффект
 ent-BoxBuildABuddyVox = { ent-BoxBuildABuddyHuman }
+    .desc = Набор «Собери друга: вокс Витикики». Требуется сборка.
 ent-PaperMailNFPaperPusherAd = бумага
     .desc = Лист белой бумаги.
 ent-ArcryoxChemistryBottle = флакон акриокса

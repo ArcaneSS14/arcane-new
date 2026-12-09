@@ -191,4 +191,6 @@ ent-ClothingNeckSecuritymedal = медаль службы безопасност
 ent-ClothingNeckClownmedal = медаль клоуна
     .desc = Вручается за лучшую шутку во Вселенной. ХОНК!
 ent-ClothingNeckTieSerious = серьёзный галстук
+    .desc = Безупречно завязанный галстук, с которым проще пережить рабочий день.
 ent-SprayFlowerPin = брошь-цветок
+    .desc = Милый значок в форме цветка. Что-то с ним не так…

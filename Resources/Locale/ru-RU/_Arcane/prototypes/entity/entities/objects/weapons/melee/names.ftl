@@ -31,4 +31,5 @@ ent-PlasmaSwordAlt = { ent-PlasmaSword }
 ent-RealBananiumSword = бананиумный энергетический меч
     .desc = Очень громкий и скользкий меч с лучом из чистого, концентрированного бананиума. Скользит по незащищённым целям, как по маслу.
 ent-WeaponAlmanacBlade = клинок Альманаха
+    .desc = Лазанья.
 ent-WonderprodBitrunning = инопланетная дубинка

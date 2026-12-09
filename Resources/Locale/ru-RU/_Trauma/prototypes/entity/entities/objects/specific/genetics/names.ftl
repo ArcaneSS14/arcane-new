@@ -8,4 +8,6 @@ ent-GeneticsActivator = активатор
 ent-GeneticsCleanser = очиститель
 ent-GeneticsMutator = мутатор
 ent-HandheldGeneticsScanner = ручной сканер генома
+    .desc = Портативный прибор для отбора и считывания ДНК. Показывает все генетические последовательности обследуемого прямо на месте.
 ent-PaperGeneticsScanner = распечатка сканера генома
+    .desc = Распечатка данных с портативного сканера генома.

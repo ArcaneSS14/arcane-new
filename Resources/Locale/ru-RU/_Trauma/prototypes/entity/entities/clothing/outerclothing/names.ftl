@@ -41,5 +41,6 @@ ent-ClothingOuterArmorRev = нагрудная бронепластина
 ent-ClothingOuterArmorRevFlame = броня огнемётчика
     .desc = Тяжёлая броня, полностью защищающая владельца от огня.
 ent-ClothingOuterSuitCsij = биокостюм CSIJ
+    .desc = Костюм из извивающейся плоти… А нет, это поролон.
 ent-ClothingOuterArmorVenerator = плащ почитателя
     .desc = Воровство — грех, но святой Бенедикт даже не заметил пропажи.
