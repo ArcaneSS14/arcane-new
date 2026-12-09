@@ -1,11 +1,11 @@
 - type: entity
-  id: WallChemCalculator
+  id: NanoChemWallTerminal
   parent: BaseWallmountMachine
-  name: wall-mounted chemistry calculator
+  name: wall-mounted NanoChem terminal
   description: Calculates reagent quantities and synthesis steps from the station's chemistry database. It cannot dispense or synthesize reagents.
   components:
   - type: Sprite
-    sprite: _Arcane/Structures/Wallmounts/chem_calculator.rsi
+    sprite: _Arcane/Structures/Wallmounts/nanochem.rsi
     drawdepth: WallMountedItems
     layers:
     - state: substation_wall
@@ -22,37 +22,37 @@
         enum.PowerDeviceVisualLayers.Powered:
           True: { visible: true }
           False: { visible: false }
-  - type: ChemCalculator
-    catalog: ArcaneStationChemistry
+  - type: NanoChem
+    catalog: NanoChemStationCatalog
   - type: GuideHelp
     guides:
-    - ArcaneSynthesisPlanner
+    - ArcaneNanoChem
   - type: ActivatableUI
-    key: enum.ChemCalculatorUiKey.Key
+    key: enum.NanoChemUiKey.Key
   - type: ActivatableUIRequiresAnchor
   - type: ActivatableUIRequiresPower
   - type: UserInterface
     interfaces:
-      enum.ChemCalculatorUiKey.Key:
-        type: ChemCalculatorBoundUserInterface
+      enum.NanoChemUiKey.Key:
+        type: NanoChemBoundUserInterface
   - type: ContainerContainer
     containers:
       board: !type:Container
   - type: ContainerFill
     containers:
       board:
-      - WallChemCalculatorCircuitboard
+      - NanoChemCircuitboard
   - type: Construction
-    graph: WallChemCalculator
-    node: planner
+    graph: NanoChemWallTerminal
+    node: terminal
     containers:
     - board
 
 - type: entity
-  id: WallChemCalculatorFrame
+  id: NanoChemWallFrame
   parent: BaseWallmountMetallic
   categories: [ HideSpawnMenu ]
-  name: synthesis planner frame
+  name: NanoChem wall frame
   description: A chassis for a NanoTrasen lab terminal. The circuit board is missing.
   components:
   - type: Sprite
@@ -62,7 +62,7 @@
     containers:
       board: !type:Container
   - type: Construction
-    graph: WallChemCalculator
+    graph: NanoChemWallTerminal
     node: frame
     containers:
     - board

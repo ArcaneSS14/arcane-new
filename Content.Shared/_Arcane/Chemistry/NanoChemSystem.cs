@@ -10,7 +10,7 @@ namespace Content.Shared._Arcane.Chemistry;
 /// <summary>
 /// Unlocks the contraband index on an individual planner when a cryptographic sequencer is used.
 /// </summary>
-public sealed partial class ChemCalculatorSystem : EntitySystem
+public sealed partial class NanoChemSystem : EntitySystem
 {
     [Dependency] private EmagSystem _emag = default!;
     [Dependency] private INetManager _net = default!;
@@ -19,11 +19,11 @@ public sealed partial class ChemCalculatorSystem : EntitySystem
 
     public override void Initialize()
     {
-        SubscribeLocalEvent<ChemCalculatorComponent, GotEmaggedEvent>(OnEmagged);
-        SubscribeLocalEvent<ChemCalculatorComponent, BoundUIOpenedEvent>(OnOpened);
+        SubscribeLocalEvent<NanoChemComponent, GotEmaggedEvent>(OnEmagged);
+        SubscribeLocalEvent<NanoChemComponent, BoundUIOpenedEvent>(OnOpened);
     }
 
-    private void OnEmagged(Entity<ChemCalculatorComponent> ent, ref GotEmaggedEvent args)
+    private void OnEmagged(Entity<NanoChemComponent> ent, ref GotEmaggedEvent args)
     {
         if (!_emag.CompareFlag(args.Type, EmagType.Interaction)
             || _emag.CheckFlag(ent.Owner, EmagType.Interaction))
@@ -34,22 +34,22 @@ public sealed partial class ChemCalculatorSystem : EntitySystem
             PublishCatalog(ent, unlocked: true);
     }
 
-    private void OnOpened(Entity<ChemCalculatorComponent> ent, ref BoundUIOpenedEvent args)
+    private void OnOpened(Entity<NanoChemComponent> ent, ref BoundUIOpenedEvent args)
     {
-        if (_net.IsServer && Equals(args.UiKey, ChemCalculatorUiKey.Key))
+        if (_net.IsServer && Equals(args.UiKey, NanoChemUiKey.Key))
         {
             var unlocked = _emag.CheckFlag(ent.Owner, EmagType.Interaction);
-            if (!_ui.TryGetUiState<ChemCalculatorUiState>(ent.Owner, ChemCalculatorUiKey.Key, out var state)
+            if (!_ui.TryGetUiState<NanoChemUiState>(ent.Owner, NanoChemUiKey.Key, out var state)
                 || state.Catalog != ent.Comp.Catalog || state.ShowRestricted != unlocked)
                 PublishCatalog(ent, unlocked);
         }
     }
 
-    private void PublishCatalog(Entity<ChemCalculatorComponent> ent, bool unlocked)
+    private void PublishCatalog(Entity<NanoChemComponent> ent, bool unlocked)
     {
         if (!_prototypes.TryIndex(ent.Comp.Catalog, out var catalog))
         {
-            _ui.SetUiState(ent.Owner, ChemCalculatorUiKey.Key, new ChemCalculatorUiState(ent.Comp.Catalog, unlocked, [], []));
+            _ui.SetUiState(ent.Owner, NanoChemUiKey.Key, new NanoChemUiState(ent.Comp.Catalog, unlocked, [], []));
             return;
         }
 
@@ -62,7 +62,7 @@ public sealed partial class ChemCalculatorSystem : EntitySystem
             .Select(reagent => new ProtoId<ReagentPrototype>(reagent.ID))
             .ToArray();
 
-        _ui.SetUiState(ent.Owner, ChemCalculatorUiKey.Key,
-            new ChemCalculatorUiState(ent.Comp.Catalog, unlocked, allowedReagents, allowedReactions));
+        _ui.SetUiState(ent.Owner, NanoChemUiKey.Key,
+            new NanoChemUiState(ent.Comp.Catalog, unlocked, allowedReagents, allowedReactions));
     }
 }

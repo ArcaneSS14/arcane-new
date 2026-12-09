@@ -97,5 +97,5 @@ guide-entry-sop-security-head_of_security = Head of security
 guide-entry-sop-service-head_of_personnel = Head of personnel
 guide-entry-sop-service-service_worker = Service worker
 
-guide-entry-arcane-synthesis-planner = NanoChem Chemical Terminal
-guide-entry-arcane-synthesis-planner-restricted = Restricted reaction index
+guide-entry-arcane-nanochem = NanoChem Chemical Terminal
+guide-entry-arcane-nanochem-restricted = Restricted reaction index

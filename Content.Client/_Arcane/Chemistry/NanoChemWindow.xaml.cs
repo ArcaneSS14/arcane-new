@@ -20,7 +20,7 @@ namespace Content.Client._Arcane.Chemistry;
 /// Presents the locally calculated shopping list and per-order synthesis instructions.
 /// </summary>
 [GenerateTypedNameReferences]
-public sealed partial class ChemCalculatorWindow : FancyWindow
+public sealed partial class NanoChemWindow : FancyWindow
 {
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IEntityManager _entities = default!;
@@ -29,16 +29,16 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     private const int SearchLimit = 72;
     private static readonly EntProtoId ChemDispenserPrototype = "ChemDispenser";
     private static readonly ProtoId<JobIconPrototype> ChemistIconPrototype = "JobIconChemist";
-    private ChemPlanSolver? _solver;
-    private ChemPlanSolver.Plan? _plan;
+    private NanoChemPlanSolver? _solver;
+    private NanoChemPlanSolver.Plan? _plan;
     private ReactionPrototype[] _recipes = [];
     private readonly HashSet<string> _allowedReagents = new(StringComparer.Ordinal);
-    private ChemCalculatorUiState? _catalogState;
-    private readonly List<ChemPlanSolver.Amount> _orders = [];
+    private NanoChemUiState? _catalogState;
+    private readonly List<NanoChemPlanSolver.Amount> _orders = [];
     private (string Id, string Name)[] _catalog = [];
     private string? _selected;
 
-    public ChemCalculatorWindow()
+    public NanoChemWindow()
     {
         RobustXamlLoader.Load(this);
         SetSize = new(955, 620);
@@ -79,7 +79,7 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
         AddOrder.OnPressed += _ => AddSelected();
     }
 
-    public void SetCatalog(ChemCalculatorUiState state)
+    public void SetCatalog(NanoChemUiState state)
     {
         if (ReferenceEquals(_catalogState, state))
             return;
@@ -90,14 +90,14 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
             _allowedReagents.Add(id.Id);
         _recipes = state.AllowedReactions.Select(id => _prototypes.TryIndex(id, out var prototype) ? prototype : null)
             .OfType<ReactionPrototype>().ToArray();
-        _solver = new ChemPlanSolver(ReadRecipes(_recipes), ReadDispenserStock());
+        _solver = new NanoChemPlanSolver(ReadRecipes(_recipes), ReadDispenserStock());
         _catalog = _solver.Products.Where(_allowedReagents.Contains)
             .Select(id => (Id: id, Name: ReagentName(id)))
             .OrderBy(reagent => reagent.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
         _orders.RemoveAll(order => !_catalog.Any(entry => entry.Id == order.Id));
         TogglePicker.Disabled = _catalog.Length == 0;
-        CatalogSubtitle.Text = Loc.GetString(state.ShowRestricted ? "chem-terminal-license-emagged" : "chem-terminal-license");
+        CatalogSubtitle.Text = Loc.GetString(state.ShowRestricted ? "nanochem-license-emagged" : "nanochem-license");
         CatalogSubtitle.FontColorOverride = state.ShowRestricted ? Color.FromHex("#FFA095") : Color.FromHex("#A0C98F");
 
         RefreshTerminalCatalog();
@@ -107,16 +107,16 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
         UpdatePlan();
     }
 
-    private static IEnumerable<ChemPlanSolver.Recipe> ReadRecipes(IEnumerable<ReactionPrototype> reactions)
+    private static IEnumerable<NanoChemPlanSolver.Recipe> ReadRecipes(IEnumerable<ReactionPrototype> reactions)
     {
         foreach (var reaction in reactions)
         {
-            yield return new ChemPlanSolver.Recipe(reaction.ID,
+            yield return new NanoChemPlanSolver.Recipe(reaction.ID,
                 reaction.Reactants.Where(pair => pair.Value.Amount > 0)
-                    .Select(pair => new ChemPlanSolver.Ingredient(pair.Key.Id, (decimal) pair.Value.Amount.Double(), pair.Value.Catalyst))
+                    .Select(pair => new NanoChemPlanSolver.Ingredient(pair.Key.Id, (decimal) pair.Value.Amount.Double(), pair.Value.Catalyst))
                     .ToArray(),
                 reaction.Products.Where(pair => pair.Value > 0)
-                    .Select(pair => new ChemPlanSolver.Amount(pair.Key.Id, (decimal) pair.Value.Double())).ToArray(),
+                    .Select(pair => new NanoChemPlanSolver.Amount(pair.Key.Id, (decimal) pair.Value.Double())).ToArray(),
                 reaction.MinimumTemperature, reaction.MaximumTemperature,
                 reaction.MixingCategories?.Select(category => category.Id).ToArray() ?? [],
                 reaction.Quantized, reaction.Source);
@@ -150,7 +150,7 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     private void ShowPicker(bool visible, string? reagent = null)
     {
         PickerPanel.Visible = visible;
-        TogglePicker.Text = Loc.GetString(visible ? "chem-calc-hide-picker" : "chem-calc-choose");
+        TogglePicker.Text = Loc.GetString(visible ? "nanochem-hide-picker" : "nanochem-choose");
         if (!visible)
             return;
 
@@ -183,7 +183,7 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     {
         var input = Volume.Text.Replace(',', '.');
         return decimal.TryParse(input, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount)
-            && amount > 0 && amount <= ChemPlanSolver.MaximumVolume
+            && amount > 0 && amount <= NanoChemPlanSolver.MaximumVolume
             && decimal.Round(amount, 2) == amount;
     }
 
@@ -201,23 +201,23 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
         if (index >= 0)
         {
             var total = _orders[index].Quantity + amount;
-            if (total > ChemPlanSolver.MaximumVolume)
+            if (total > NanoChemPlanSolver.MaximumVolume)
             {
-                Status.Text = Loc.GetString("chem-calc-limit");
+                Status.Text = Loc.GetString("nanochem-limit");
                 return;
             }
 
-            _orders[index] = new ChemPlanSolver.Amount(id, total);
+            _orders[index] = new NanoChemPlanSolver.Amount(id, total);
         }
         else
         {
-            if (_orders.Count >= ChemPlanSolver.MaximumOrders)
+            if (_orders.Count >= NanoChemPlanSolver.MaximumOrders)
             {
-                Status.Text = Loc.GetString("chem-calc-limit");
+                Status.Text = Loc.GetString("nanochem-limit");
                 return;
             }
 
-            _orders.Add(new ChemPlanSolver.Amount(id, amount));
+            _orders.Add(new NanoChemPlanSolver.Amount(id, amount));
         }
 
         ShowPicker(false);
@@ -225,8 +225,8 @@ public sealed partial class ChemCalculatorWindow : FancyWindow
     }
 
     private string ReagentName(string id) =>
-        _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.LocalizedName : Loc.GetString("chem-terminal-unknown");
+        _prototypes.TryIndex<ReagentPrototype>(id, out var prototype) ? prototype.LocalizedName : Loc.GetString("nanochem-unknown");
 
     private static string Quantity(decimal quantity) =>
-        Loc.GetString("chem-calc-quantity", ("amount", quantity.ToString("0.##", CultureInfo.CurrentCulture)));
+        Loc.GetString("nanochem-quantity", ("amount", quantity.ToString("0.##", CultureInfo.CurrentCulture)));
 }

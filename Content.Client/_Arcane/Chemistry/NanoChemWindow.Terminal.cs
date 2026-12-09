@@ -15,7 +15,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._Arcane.Chemistry;
 
-public sealed partial class ChemCalculatorWindow
+public sealed partial class NanoChemWindow
 {
     private enum TerminalTab { Catalog, Calculator, Synthesis, Favorites }
 
@@ -27,7 +27,7 @@ public sealed partial class ChemCalculatorWindow
     private readonly Stack<(string? Reagent, Vector2 Scroll)> _catalogBack = new();
     private readonly List<TerminalCard> _tabs = new();
     private readonly List<TerminalCard> _categoryCards = new();
-    private readonly Dictionary<string, (ChemPlanSolver.Step Step, int Number)> _stages = new();
+    private readonly Dictionary<string, (NanoChemPlanSolver.Step Step, int Number)> _stages = new();
     private readonly Dictionary<string, ReactionPrototype[]> _production = new();
     private readonly Dictionary<string, ReactionPrototype[]> _uses = new();
     private readonly Dictionary<string, Texture> _methodIcons = new();
@@ -38,7 +38,7 @@ public sealed partial class ChemCalculatorWindow
     private string? _synthesisReagent;
     private int _catalogOffset;
     private int _graphRevision;
-    private ChemSynthesisGraph _graph = default!;
+    private NanoChemSynthesisGraph _graph = default!;
     private Texture _beakerGlass = default!;
     private Color ReagentColor(string id) =>
         _prototypes.TryIndex<ReagentPrototype>(id, out var reagent) ? reagent.SubstanceColor : Color.White;
@@ -92,7 +92,7 @@ public sealed partial class ChemCalculatorWindow
             CatalogQuery.GrabKeyboardFocus();
         };
 
-        _graph = new ChemSynthesisGraph
+        _graph = new NanoChemSynthesisGraph
         {
             HorizontalExpand = true, VerticalExpand = true,
             ZoomInText = L("zoom-in"), ZoomOutText = L("zoom-out"), ResetViewText = L("reset-view"),
@@ -176,8 +176,8 @@ public sealed partial class ChemCalculatorWindow
     }
 
     private static string GroupName(string id) =>
-        Loc.TryGetString("chem-terminal-group-" + id.ToLowerInvariant(), out var name) ? name : L("group-unknown");
-    private static string L(string key) => Loc.GetString("chem-terminal-" + key);
+        Loc.TryGetString("nanochem-group-" + id.ToLowerInvariant(), out var name) ? name : L("group-unknown");
+    private static string L(string key) => Loc.GetString("nanochem-" + key);
 
     private void RenderCatalog(Vector2? restore = null)
     {
@@ -201,7 +201,7 @@ public sealed partial class ChemCalculatorWindow
             {
                 var bar = new BoxContainer { SeparationOverride = 4, HorizontalAlignment = HAlignment.Center };
                 AddPageArrow("‹", -CatalogPageSize, _catalogOffset == 0);
-                bar.AddChild(new Label { Text = Loc.GetString("chem-terminal-page", ("current", _catalogOffset / CatalogPageSize + 1),
+                bar.AddChild(new Label { Text = Loc.GetString("nanochem-page", ("current", _catalogOffset / CatalogPageSize + 1),
                     ("total", (matches.Length + CatalogPageSize - 1) / CatalogPageSize)), VerticalAlignment = VAlignment.Center });
                 AddPageArrow("›", CatalogPageSize, _catalogOffset + CatalogPageSize >= matches.Length);
                 CatalogContent.AddChild(bar);
@@ -219,7 +219,7 @@ public sealed partial class ChemCalculatorWindow
     private void LoadFavorites()
     {
         _favorites.Clear();
-        var saved = _preferences.GetCVar(ChemTerminalPreferences.Bookmarks);
+        var saved = _preferences.GetCVar(NanoChemPreferences.Bookmarks);
         foreach (var id in saved.Split(',', FavoriteLimit, StringSplitOptions.RemoveEmptyEntries))
             _favorites.Add(id);
     }
@@ -294,7 +294,7 @@ public sealed partial class ChemCalculatorWindow
             LoadFavorites();
             if (!_favorites.Remove(id) && _favorites.Count < FavoriteLimit)
                 _favorites.Add(id);
-            _preferences.SetCVar(ChemTerminalPreferences.Bookmarks,
+            _preferences.SetCVar(NanoChemPreferences.Bookmarks,
                 string.Join(",", _favorites.Order(StringComparer.Ordinal)));
             _preferences.SaveToFile();
             RenderCatalog(CatalogScroll.GetScrollValue());
@@ -317,7 +317,7 @@ public sealed partial class ChemCalculatorWindow
         summary.AddChild(new Label { Text = GroupName(entry.Group.Id), FontColorOverride = Muted });
         summary.AddChild(Wrap(entry.LocalizedDescription));
         if (!string.IsNullOrWhiteSpace(entry.LocalizedPhysicalDescription))
-            summary.AddChild(Wrap(Loc.GetString("chem-terminal-appearance", ("value", entry.LocalizedPhysicalDescription)), Muted));
+            summary.AddChild(Wrap(Loc.GetString("nanochem-appearance", ("value", entry.LocalizedPhysicalDescription)), Muted));
         identity.AddChild(summary);
         CatalogContent.AddChild(Backed(identity, DarkCard));
 
@@ -370,7 +370,7 @@ public sealed partial class ChemCalculatorWindow
                     if (effect.EffectDescriptions.Length == 0 && effect.Metabolites?.Count is not > 0)
                         continue;
                     if (_prototypes.TryIndex<MetabolismStagePrototype>(stage, out var metabolism))
-                        effects.AddChild(new Label { Text = Loc.GetString("chem-terminal-metabolism",
+                        effects.AddChild(new Label { Text = Loc.GetString("nanochem-metabolism",
                             ("stage", metabolism.LocalizedName), ("rate", effect.MetabolismRate.Double())), FontColorOverride = Amber });
                     foreach (var description in effect.GroupConditions)
                         AddEffect(effects, description);
@@ -423,7 +423,7 @@ public sealed partial class ChemCalculatorWindow
         var header = new BoxContainer { SeparationOverride = 4 };
         header.AddChild(new Label
         {
-            Text = Loc.GetString("chem-terminal-route", ("number", number)),
+            Text = Loc.GetString("nanochem-route", ("number", number)),
             FontColorOverride = Amber, HorizontalExpand = true, VerticalAlignment = VAlignment.Center,
         });
         var open = new Button { Text = L("to-synthesis") };
@@ -436,11 +436,11 @@ public sealed partial class ChemCalculatorWindow
         AddTemperatures(panel, reaction.MinimumTemperature, reaction.MaximumTemperature);
         foreach (var (input, value) in reaction.Reactants)
             panel.AddChild(ReagentLink(input.Id, (decimal) value.Amount.Double(),
-                value.Catalyst ? Loc.GetString("chem-calc-catalyst-prefix") : ""));
+                value.Catalyst ? Loc.GetString("nanochem-catalyst-prefix") : ""));
         panel.AddChild(new Label { Text = L("yield"), FontColorOverride = Amber });
         foreach (var (product, value) in reaction.Products)
             panel.AddChild(ReagentLink(product.Id, (decimal) value.Double(),
-                product.Id != output ? Loc.GetString("chem-calc-byproduct-prefix") : ""));
+                product.Id != output ? Loc.GetString("nanochem-byproduct-prefix") : ""));
         return Backed(panel, DarkCard);
     }
 
@@ -462,7 +462,7 @@ public sealed partial class ChemCalculatorWindow
         return Clickable(box, () => OpenReagent(id), 2);
     }
 
-    private Control Beaker(string id, float size) => new ChemBeakerPreview(_beakerGlass, ReagentColor(id))
+    private Control Beaker(string id, float size) => new NanoChemBeakerPreview(_beakerGlass, ReagentColor(id))
     {
         SetSize = new Vector2(size, size),
     };
@@ -482,10 +482,10 @@ public sealed partial class ChemCalculatorWindow
     private static void AddTemperatures(BoxContainer panel, float min, float max)
     {
         if (float.IsFinite(min) && min > 0)
-            panel.AddChild(Method(Loc.GetString("chem-calc-min-temp", ("temp", min)),
+            panel.AddChild(Method(Loc.GetString("nanochem-min-temp", ("temp", min)),
                 texturePath: "/Textures/Interface/VerbIcons/burn.svg.192dpi.png", accent: Amber));
         if (float.IsFinite(max))
-            panel.AddChild(Method(Loc.GetString("chem-calc-max-temp", ("temp", max)),
+            panel.AddChild(Method(Loc.GetString("nanochem-max-temp", ("temp", max)),
                 texturePath: "/Textures/Interface/VerbIcons/snow.svg.192dpi.png", accent: Muted));
     }
 

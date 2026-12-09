@@ -9,7 +9,7 @@ namespace Content.Shared._Arcane.Chemistry;
 /// Identifies the wall-mounted chemical calculator's interface.
 /// </summary>
 [Serializable, NetSerializable]
-public enum ChemCalculatorUiKey : byte
+public enum NanoChemUiKey : byte
 {
     Key,
 }
@@ -18,14 +18,14 @@ public enum ChemCalculatorUiKey : byte
 /// Server-selected products and synthesis reactions available on this planner.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class ChemCalculatorUiState(
-    ProtoId<ChemCalculatorCatalogPrototype> catalog,
+public sealed class NanoChemUiState(
+    ProtoId<NanoChemCatalogPrototype> catalog,
     bool showRestricted,
     ProtoId<ReagentPrototype>[] allowedReagents,
     ProtoId<ReactionPrototype>[] allowedReactions)
     : BoundUserInterfaceState
 {
-    public readonly ProtoId<ChemCalculatorCatalogPrototype> Catalog = catalog;
+    public readonly ProtoId<NanoChemCatalogPrototype> Catalog = catalog;
     public readonly bool ShowRestricted = showRestricted;
     public readonly ProtoId<ReagentPrototype>[] AllowedReagents = allowedReagents;
     public readonly ProtoId<ReactionPrototype>[] AllowedReactions = allowedReactions;

@@ -1,8 +1,0 @@
-- type: construction
-  parent: BaseUtilityWallmount
-  id: WallChemCalculator
-  name: chem-calc-header
-  graph: WallChemCalculator
-  targetNode: planner
-  conditions:
-  - !type:WallmountCondition

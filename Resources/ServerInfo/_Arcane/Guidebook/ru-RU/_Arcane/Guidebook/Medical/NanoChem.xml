@@ -1,7 +1,7 @@
 <Document>
   # Химический терминал NanoChem
 
-  <GuideEntityEmbed Entity="WallChemCalculator"/>
+  <GuideEntityEmbed Entity="NanoChemWallTerminal"/>
 
   Настенный терминал рассчитывает объёмы реагентов и порядок их смешивания. Сам он ничего не варит и не выдаёт.
 

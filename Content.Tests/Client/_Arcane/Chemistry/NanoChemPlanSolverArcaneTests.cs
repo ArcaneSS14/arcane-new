@@ -2,17 +2,17 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Client._Arcane.Chemistry;
 using NUnit.Framework;
-using static Content.Client._Arcane.Chemistry.ChemPlanSolver;
+using static Content.Client._Arcane.Chemistry.NanoChemPlanSolver;
 
 namespace Content.Tests.Client._Arcane.Chemistry;
 
 [TestFixture]
-public sealed class ChemPlanSolverArcaneTests
+public sealed class NanoChemPlanSolverArcaneTests
 {
     [Test]
     public void SharedCatalystReserveCannotBeSpentOnAnotherOrder()
     {
-        var solver = new ChemPlanSolver(
+        var solver = new NanoChemPlanSolver(
         [
             R("A", [I("Base"), I("C", 2, catalyst: true)], [A("A")], quantized: true),
             R("B", [I("C", 3)], [A("B")]),
@@ -30,7 +30,7 @@ public sealed class ChemPlanSolverArcaneTests
     [Test]
     public void CreditOnlyUndeliveredByproductFromEarlierOperations()
     {
-        var solver = new ChemPlanSolver(
+        var solver = new NanoChemPlanSolver(
         [
             R("A", [I("Raw")], [A("A"), A("By")]),
             R("B", [I("By")], [A("B")]),
@@ -46,7 +46,7 @@ public sealed class ChemPlanSolverArcaneTests
     [Test]
     public void PreferredAuthorizedRecipeBeatsDefault()
     {
-        var solver = new ChemPlanSolver(
+        var solver = new NanoChemPlanSolver(
         [
             R("A", [I("Default")], [A("A")]),
             R("Alternate", [I("Chosen")], [A("A")]),
@@ -62,7 +62,7 @@ public sealed class ChemPlanSolverArcaneTests
     [Test]
     public void PreferredCyclicOrUnknownRecipeFallsBackWithoutLeakingStock()
     {
-        var solver = new ChemPlanSolver(
+        var solver = new NanoChemPlanSolver(
         [
             R("A", [I("Raw")], [A("A")]),
             R("Loop", [I("Temporary"), I("B")], [A("A")]),
@@ -84,7 +84,7 @@ public sealed class ChemPlanSolverArcaneTests
     [TestCase(true, 2)]
     public void ConsolidateIntermediatesOnlyIfTheirInputsAreAlreadyAvailable(bool dependsOnByproduct, int expected)
     {
-        var solver = new ChemPlanSolver(
+        var solver = new NanoChemPlanSolver(
         [
             R("M", [I("Feed")], [A("M")]),
             R("P", [I("M")], dependsOnByproduct ? [A("P"), A("Feed")] : [A("P")]),
@@ -102,7 +102,7 @@ public sealed class ChemPlanSolverArcaneTests
     [Test]
     public void ConsolidateAcrossOrdersButDoNotMergeTheirFinalBatches()
     {
-        var solver = new ChemPlanSolver(
+        var solver = new NanoChemPlanSolver(
         [
             R("M", [I("Raw")], [A("M")]),
             R("Final", [I("M")], [A("Final")]),
@@ -118,7 +118,7 @@ public sealed class ChemPlanSolverArcaneTests
     [Test]
     public void FractionalRunCreditsOnlyItsRepresentableSurplus()
     {
-        var solver = new ChemPlanSolver([R("A", [I("Raw")], [A("A", 2)])], new HashSet<string> { "Raw" });
+        var solver = new NanoChemPlanSolver([R("A", [I("Raw")], [A("A", 2)])], new HashSet<string> { "Raw" });
 
         var plan = solver.Calculate([A("A", 0.01m), A("A", 0.01m), A("A", 0.01m)]);
 

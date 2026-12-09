@@ -7,4 +7,4 @@
 - type: latheRecipePack
   id: MedicalBoardsStatic
   recipes:
-  - WallChemCalculatorCircuitboard
+  - NanoChemCircuitboard

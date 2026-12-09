@@ -11,7 +11,7 @@ namespace Content.Client._Arcane.Chemistry;
 /// <summary>
 /// A left-to-right synthesis roadmap using the R&D console’s icon tiles and side-entry connections.
 /// </summary>
-public sealed class ChemSynthesisGraph : BoxContainer
+public sealed class NanoChemSynthesisGraph : BoxContainer
 {
     /// <summary>A synthesis step and the IDs of the steps it consumes.</summary>
     public sealed record Node(string Id, string Label, Color Color, Texture BeakerGlass, IReadOnlyList<string> PrerequisiteIds, int Number = 0, bool Product = false);
@@ -45,7 +45,7 @@ public sealed class ChemSynthesisGraph : BoxContainer
     public string? FoldText { set => _canvas.SetFoldText(value, _canvas.UnfoldText); }
     public string? UnfoldText { set => _canvas.SetFoldText(_canvas.FoldText, value); }
 
-    public ChemSynthesisGraph()
+    public NanoChemSynthesisGraph()
     {
         Orientation = LayoutOrientation.Vertical;
         SeparationOverride = 4;
@@ -498,7 +498,7 @@ public sealed class ChemSynthesisGraph : BoxContainer
         private sealed class NodeButton : ContainerButton
         {
             private readonly StyleBoxFlat _style;
-            private readonly ChemBeakerPreview _icon;
+            private readonly NanoChemBeakerPreview _icon;
             private readonly bool _product;
             private bool _selected;
 
@@ -519,7 +519,7 @@ public sealed class ChemSynthesisGraph : BoxContainer
                     Margin = new Thickness(7, 17, 7, 6),
                     SeparationOverride = 2,
                 };
-                _icon = new ChemBeakerPreview(node.BeakerGlass, node.Color)
+                _icon = new NanoChemBeakerPreview(node.BeakerGlass, node.Color)
                 {
                     SetSize = new Vector2(46),
                     HorizontalAlignment = HAlignment.Center,

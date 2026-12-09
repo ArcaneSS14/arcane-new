@@ -18,8 +18,8 @@
 
 - type: latheRecipe
   parent: [ BaseCheapCircuitboardRecipe, BaseCircuitryRecipeCategory ]
-  id: WallChemCalculatorCircuitboard
-  result: WallChemCalculatorCircuitboard
+  id: NanoChemCircuitboard
+  result: NanoChemCircuitboard
   icon:
-    sprite: _Arcane/Structures/Wallmounts/chem_calculator.rsi
+    sprite: _Arcane/Structures/Wallmounts/nanochem.rsi
     state: substation_wall

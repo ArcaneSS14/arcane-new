@@ -6,8 +6,8 @@ namespace Content.Shared._Arcane.Chemistry;
 /// Selects the reaction catalog for a wall-mounted planner.
 /// </summary>
 [RegisterComponent]
-public sealed partial class ChemCalculatorComponent : Component
+public sealed partial class NanoChemComponent : Component
 {
     [DataField(required: true)]
-    public ProtoId<ChemCalculatorCatalogPrototype> Catalog;
+    public ProtoId<NanoChemCatalogPrototype> Catalog;
 }

@@ -5,7 +5,7 @@ namespace Content.Client._Arcane.Chemistry;
 /// <summary>
 /// Plans batches in executable order, carrying only available reagent surplus and a separate catalyst reserve.
 /// </summary>
-internal sealed class ChemPlanSolver
+internal sealed class NanoChemPlanSolver
 {
     internal const int MaximumOrders = 16;
     internal const int MaximumVolume = 10000;
@@ -20,7 +20,7 @@ internal sealed class ChemPlanSolver
     private readonly Dictionary<string, Recipe[]> _recipes;
     private readonly IReadOnlySet<string> _stockReagents;
 
-    public ChemPlanSolver(IEnumerable<Recipe> recipes, IReadOnlySet<string> stockReagents)
+    public NanoChemPlanSolver(IEnumerable<Recipe> recipes, IReadOnlySet<string> stockReagents)
     {
         _stockReagents = stockReagents;
         _recipes = recipes.Where(IsValidRecipe)

@@ -7,7 +7,7 @@ using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client._Arcane.Chemistry;
 
-public sealed partial class ChemCalculatorWindow
+public sealed partial class NanoChemWindow
 {
     private static readonly Color Amber = Color.FromHex("#F6BC76");
     private static readonly Color Muted = Color.FromHex("#BDB1A5");
@@ -18,7 +18,7 @@ public sealed partial class ChemCalculatorWindow
     {
         if (_activeTab == TerminalTab.Calculator && _plan != null && _orders.Count > 0)
         {
-            Status.Text = Loc.GetString(_plan.Incomplete.Count > 0 ? "chem-calc-incomplete" : "chem-calc-footer");
+            Status.Text = Loc.GetString(_plan.Incomplete.Count > 0 ? "nanochem-incomplete" : "nanochem-calculator-footer");
             Status.ToolTip = _plan.Incomplete.Count == 0 ? null
                 : string.Join(", ", _plan.Incomplete.Select(ReagentName).Order(StringComparer.CurrentCultureIgnoreCase));
             return;
@@ -52,7 +52,7 @@ public sealed partial class ChemCalculatorWindow
             details.ToolTip = L("to-synthesis");
             details.HorizontalExpand = true;
             row.AddChild(details);
-            var remove = new Button { Text = "×", MinWidth = 28, ToolTip = Loc.GetString("chem-calc-remove") };
+            var remove = new Button { Text = "×", MinWidth = 28, ToolTip = Loc.GetString("nanochem-remove") };
             remove.OnPressed += _ =>
             {
                 _orders.RemoveAll(target => target.Id == id);
@@ -61,10 +61,10 @@ public sealed partial class ChemCalculatorWindow
             row.AddChild(remove);
             var card = Stack();
             card.AddChild(row);
-            card.AddChild(Wrap(Loc.GetString("chem-terminal-batch-steps", ("count", order.Steps.Count)), Muted));
+            card.AddChild(Wrap(Loc.GetString("nanochem-batch-steps", ("count", order.Steps.Count)), Muted));
             foreach (var step in order.Steps.Where(step => float.IsFinite(step.Recipe.MinTemperature) && step.Recipe.MinTemperature > 0))
             {
-                card.AddChild(Method(Loc.GetString("chem-terminal-batch-heat",
+                card.AddChild(Method(Loc.GetString("nanochem-batch-heat",
                     ("name", ReagentName(step.Output.Id)), ("temp", step.Recipe.MinTemperature)),
                     texturePath: "/Textures/Interface/VerbIcons/burn.svg.192dpi.png", accent: Amber));
             }
@@ -77,7 +77,7 @@ public sealed partial class ChemCalculatorWindow
 
         if (_plan.Catalysts.Count > 0)
         {
-            StockRows.AddChild(Section(Loc.GetString("chem-calc-catalysts")));
+            StockRows.AddChild(Section(Loc.GetString("nanochem-catalysts")));
             foreach (var (id, amount) in _plan.Catalysts.OrderBy(pair => ReagentName(pair.Key), StringComparer.CurrentCultureIgnoreCase))
                 StockRows.AddChild(ReagentLink(id, amount));
         }
@@ -90,7 +90,7 @@ public sealed partial class ChemCalculatorWindow
 
     private readonly Dictionary<string, Dictionary<string, string>> _stageDependencies = new(StringComparer.Ordinal);
     private int _drawnGraphRevision = -1;
-    private ChemPlanSolver.Order? _shownOrder;
+    private NanoChemPlanSolver.Order? _shownOrder;
 
     private void OpenSynthesis(string id, string? preferred = null)
     {
@@ -144,14 +144,14 @@ public sealed partial class ChemCalculatorWindow
             targetSelector.Disabled = targets.Length == 0;
             StageDetails.AddChild(Section(L("synthesis")));
             StageDetails.AddChild(Wrap(L("select-target"), Muted));
-            _graph.SetGraph(Array.Empty<ChemSynthesisGraph.Node>());
+            _graph.SetGraph(Array.Empty<NanoChemSynthesisGraph.Node>());
             return;
         }
         targetSelector.SelectId(targetIndex);
         var batchOrder = _plan?.Orders.FirstOrDefault(candidate => candidate.Target.Id == id);
         _shownOrder = batchOrder;
         if (_shownOrder == null)
-            _shownOrder = _solver.Calculate(new[] { new ChemPlanSolver.Amount(id, 100) }, _preferredRecipes).Orders.FirstOrDefault();
+            _shownOrder = _solver.Calculate(new[] { new NanoChemPlanSolver.Amount(id, 100) }, _preferredRecipes).Orders.FirstOrDefault();
         if (_shownOrder == null)
             return;
 
@@ -165,7 +165,7 @@ public sealed partial class ChemCalculatorWindow
                 var method = route.MixingCategories?.FirstOrDefault().Id ?? "DummyMix";
                 var methodName = _prototypes.TryIndex<Content.Shared.Chemistry.Reaction.MixingCategoryPrototype>(method, out var category)
                     ? Loc.GetString(category.VerbText) : L("production");
-                alternatives.AddItem(Loc.GetString("chem-terminal-route-option", ("number", i + 1), ("method", methodName)), i);
+                alternatives.AddItem(Loc.GetString("nanochem-route-option", ("number", i + 1), ("method", methodName)), i);
             }
             var choice = _preferredRecipes.TryGetValue(id, out var recipe)
                 ? Array.FindIndex(reactions, candidate => candidate.ID == recipe)
@@ -184,8 +184,8 @@ public sealed partial class ChemCalculatorWindow
             SynthesisHeader.AddChild(alternatives);
         }
 
-        var nodes = new List<ChemSynthesisGraph.Node>();
-        var allStages = new List<ChemPlanSolver.Step>();
+        var nodes = new List<NanoChemSynthesisGraph.Node>();
+        var allStages = new List<NanoChemPlanSolver.Step>();
         if (batchOrder != null && _plan != null)
         {
             foreach (var order in _plan.Orders)
@@ -213,7 +213,7 @@ public sealed partial class ChemCalculatorWindow
 
             var number = i + 1;
             var links = prerequisites.Values.Distinct().ToArray();
-            nodes.Add(new ChemSynthesisGraph.Node(nodeId, ReagentName(step.Output.Id), ReagentColor(step.Output.Id),
+            nodes.Add(new NanoChemSynthesisGraph.Node(nodeId, ReagentName(step.Output.Id), ReagentColor(step.Output.Id),
                 _beakerGlass, links, number, step.Output.Id == id));
             _stages.Add(nodeId, (step, number));
             _stageDependencies.Add(nodeId, prerequisites);
@@ -223,7 +223,7 @@ public sealed partial class ChemCalculatorWindow
         if (!providers.TryGetValue(id, out var selected))
         {
             selected = "stock-" + id;
-            nodes.Add(new ChemSynthesisGraph.Node(selected, ReagentName(id), ReagentColor(id), _beakerGlass,
+            nodes.Add(new NanoChemSynthesisGraph.Node(selected, ReagentName(id), ReagentColor(id), _beakerGlass,
                 Array.Empty<string>(), Product: true));
         }
 
@@ -246,10 +246,10 @@ public sealed partial class ChemCalculatorWindow
 
         if (!_stages.TryGetValue(node, out var entry))
         {
-            StageDetails.AddChild(Section(Loc.GetString("chem-calc-stock")));
+            StageDetails.AddChild(Section(Loc.GetString("nanochem-stock")));
             if (node.StartsWith("stock-", StringComparison.Ordinal))
                 StageDetails.AddChild(ReagentLink(node[6..]));
-            StageDetails.AddChild(Wrap(Loc.GetString("chem-calc-source-direct"), Muted));
+            StageDetails.AddChild(Wrap(Loc.GetString("nanochem-source-direct"), Muted));
             return;
         }
 
@@ -259,7 +259,7 @@ public sealed partial class ChemCalculatorWindow
         var identity = Stack();
         identity.HorizontalExpand = true;
         identity.VerticalAlignment = VAlignment.Center;
-        identity.AddChild(new Label { Text = Loc.GetString("chem-terminal-stage", ("number", number)), FontColorOverride = Amber });
+        identity.AddChild(new Label { Text = Loc.GetString("nanochem-stage", ("number", number)), FontColorOverride = Amber });
         identity.AddChild(Wrap(ReagentName(step.Output.Id)));
         identity.AddChild(new Label { Text = Quantity(step.Output.Quantity), FontColorOverride = Amber });
         heading.AddChild(identity);
@@ -276,7 +276,7 @@ public sealed partial class ChemCalculatorWindow
         foreach (var input in step.Inputs)
         {
             var row = new BoxContainer { SeparationOverride = 3 };
-            var reagent = ReagentLink(input.Id, input.Amount, input.Catalyst ? Loc.GetString("chem-calc-catalyst-prefix") : "");
+            var reagent = ReagentLink(input.Id, input.Amount, input.Catalyst ? Loc.GetString("nanochem-catalyst-prefix") : "");
             reagent.HorizontalExpand = true;
             row.AddChild(reagent);
             if (_stageDependencies.TryGetValue(node, out var links) && links.TryGetValue(input.Id, out var before)
@@ -285,7 +285,7 @@ public sealed partial class ChemCalculatorWindow
                 var stage = new Button
                 {
                     Text = dependency.Number.ToString(CultureInfo.CurrentCulture),
-                    ToolTip = Loc.GetString("chem-terminal-open-stage", ("number", dependency.Number)),
+                    ToolTip = Loc.GetString("nanochem-open-stage", ("number", dependency.Number)),
                     MinWidth = 28,
                 };
                 stage.OnPressed += _ => _graph.GoToNode(before);
@@ -295,7 +295,7 @@ public sealed partial class ChemCalculatorWindow
         }
         StageDetails.AddChild(Section(L("yield")));
         foreach (var product in step.Products)
-            StageDetails.AddChild(ReagentLink(product.Id, product.Quantity, product.Id == step.Output.Id ? "" : Loc.GetString("chem-calc-byproduct-prefix")));
+            StageDetails.AddChild(ReagentLink(product.Id, product.Quantity, product.Id == step.Output.Id ? "" : Loc.GetString("nanochem-byproduct-prefix")));
         if (_preferredRecipes.TryGetValue(_shownOrder.Target.Id, out var preferred) &&
             _shownOrder.Steps.LastOrDefault()?.Recipe.Id != preferred)
             StageDetails.AddChild(Wrap(L("route-unavailable"), Muted));

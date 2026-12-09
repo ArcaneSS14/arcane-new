@@ -16,11 +16,11 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.Chemistry;
 
-public sealed class WallChemCalculatorConstructionTest : InteractionTest
+public sealed class NanoChemConstructionTest : InteractionTest
 {
-    private const string Planner = "WallChemCalculator";
-    private const string Frame = "WallChemCalculatorFrame";
-    private const string Board = "WallChemCalculatorCircuitboard";
+    private const string Terminal = "NanoChemWallTerminal";
+    private const string Frame = "NanoChemWallFrame";
+    private const string Board = "NanoChemCircuitboard";
 
     [Test]
     public async Task InstallAndRecoverOriginalBoard()
@@ -32,7 +32,7 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
 
         var board = SEntMan.GetEntity(await PlaceInHands(Board));
         await Interact();
-        AssertPrototype(Planner);
+        AssertPrototype(Terminal);
         await Server.WaitAssertion(() =>
         {
             var container = SEntMan.GetComponent<ContainerManagerComponent>(SEntMan.GetEntity(Target!.Value));
@@ -57,9 +57,9 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
         TargetCoords = SEntMan.GetNetCoordinates(SEntMan.GetCoordinates(PlayerCoords).Offset(Vector2.UnitY));
         await SetTile(Plating, grid: MapData.Grid);
         if (verifyWallRequired)
-            await StartConstruction(Planner, shouldSucceed: false);
+            await StartConstruction(Terminal, shouldSucceed: false);
         await Spawn("WallSolid");
-        await StartConstruction(Planner);
+        await StartConstruction(Terminal);
         await InteractUsing(Steel, 3);
         await RunTicks(8);
         Assert.That(Target?.IsClientSide(), Is.False, "The server did not create the wall frame.");
@@ -67,12 +67,12 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
     }
 
     [Test]
-    public async Task OnlySequencerUnlocksIndividualPlanner()
+    public async Task OnlySequencerUnlocksIndividualTerminal()
     {
         await BuildWallFrame();
         await InteractUsing(Board);
-        AssertPrototype(Planner);
-        var second = SEntMan.GetEntity(await Spawn(Planner, PlayerCoords));
+        AssertPrototype(Terminal);
+        var second = SEntMan.GetEntity(await Spawn(Terminal, PlayerCoords));
         var target = SEntMan.GetEntity(Target!.Value);
         var emag = SEntMan.System<EmagSystem>();
         var ui = SEntMan.System<SharedUserInterfaceSystem>();
@@ -81,7 +81,7 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
             Assert.That(SEntMan.GetComponent<TransformComponent>(target).Anchored, Is.True));
         await Activate();
         await Server.WaitAssertion(() =>
-            Assert.That(ui.IsUiOpen(target, ChemCalculatorUiKey.Key, SPlayer), Is.False));
+            Assert.That(ui.IsUiOpen(target, NanoChemUiKey.Key, SPlayer), Is.False));
 
         var power = SEntMan.System<SharedPowerReceiverSystem>();
         await Server.WaitPost(() => power.SetNeedsPower(target, false));
@@ -90,8 +90,8 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(power.IsPowered(target), Is.True, "The fixture must supply power.");
-            Assert.That(ui.IsUiOpen(target, ChemCalculatorUiKey.Key, SPlayer), Is.True);
-            Assert.That(ui.TryGetUiState<ChemCalculatorUiState>(target, ChemCalculatorUiKey.Key, out var state), Is.True);
+            Assert.That(ui.IsUiOpen(target, NanoChemUiKey.Key, SPlayer), Is.True);
+            Assert.That(ui.TryGetUiState<NanoChemUiState>(target, NanoChemUiKey.Key, out var state), Is.True);
             Assert.That(state, Is.Not.Null);
             var catalog = state!;
             Assert.That(catalog.ShowRestricted, Is.False);
@@ -111,7 +111,7 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
         {
             Assert.That(emag.CheckFlag(target, EmagType.Interaction), Is.True);
             Assert.That(emag.CheckFlag(second, EmagType.Interaction), Is.False);
-            Assert.That(ui.TryGetUiState<ChemCalculatorUiState>(target, ChemCalculatorUiKey.Key, out var state), Is.True);
+            Assert.That(ui.TryGetUiState<NanoChemUiState>(target, NanoChemUiKey.Key, out var state), Is.True);
             Assert.That(state, Is.Not.Null);
             var catalog = state!;
             Assert.That(catalog.ShowRestricted, Is.True);
@@ -123,7 +123,7 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
         await InteractUsing(Pry);
         AssertPrototype(Frame);
         await InteractUsing(Board);
-        AssertPrototype(Planner);
+        AssertPrototype(Terminal);
         var rebuilt = SEntMan.GetEntity(Target!.Value);
         await Server.WaitAssertion(() =>
             Assert.That(emag.CheckFlag(rebuilt, EmagType.Interaction), Is.False));
@@ -144,11 +144,11 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
             {
                 loc.SetCulture(CultureInfo.GetCultureInfo(culture));
                 var chemist = prototypes.Index(new ProtoId<GuideEntryPrototype>("Chemist"));
-                Assert.That(chemist.Children.Select(entry => entry.Id), Does.Contain("ArcaneSynthesisPlanner"));
+                Assert.That(chemist.Children.Select(entry => entry.Id), Does.Contain("ArcaneNanoChem"));
                 foreach (var (id, title) in new[]
                          {
-                             ("ArcaneSynthesisPlanner", standardTitle),
-                             ("ArcaneSynthesisPlannerRestricted", restrictedTitle),
+                             ("ArcaneNanoChem", standardTitle),
+                             ("ArcaneNanoChemRestricted", restrictedTitle),
                          })
                 {
                     var entry = prototypes.Index<GuideEntryPrototype>(id);
@@ -170,7 +170,7 @@ public sealed class WallChemCalculatorConstructionTest : InteractionTest
     {
         await Server.WaitAssertion(() =>
         {
-            var id = new ProtoId<ChemCalculatorCatalogPrototype>("ArcaneStationChemistry");
+            var id = new ProtoId<NanoChemCatalogPrototype>("NanoChemStationCatalog");
             var catalog = ProtoMan.Index(id);
             var recipe = new ProtoId<LatheRecipePrototype>(Board);
             Assert.That(ProtoMan.Index(new ProtoId<LatheRecipePackPrototype>("MedicalBoardsStatic")).Recipes,

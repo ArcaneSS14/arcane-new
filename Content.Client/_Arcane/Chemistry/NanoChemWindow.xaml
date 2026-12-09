@@ -1,15 +1,15 @@
 <controls:FancyWindow xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
-    Title="{Loc chem-calc-title}" MinSize="800 515" Resizable="True">
+    Title="{Loc nanochem-title}" MinSize="800 515" Resizable="True">
     <BoxContainer Orientation="Vertical" SeparationOverride="8">
         <PanelContainer Name="TerminalHeader">
             <BoxContainer Orientation="Horizontal" SeparationOverride="10" Margin="12 8">
                 <TextureRect Name="ChemistIcon" SetSize="34 34" Stretch="KeepAspectCentered"/>
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True">
-                    <Label Text="{Loc chem-calc-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
-                    <Label Text="{Loc chem-calc-subtitle}" StyleClasses="LabelWeak" />
+                    <Label Text="{Loc nanochem-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
+                    <Label Text="{Loc nanochem-subtitle}" StyleClasses="LabelWeak" />
                 </BoxContainer>
-                <Label Name="CatalogSubtitle" Text="{Loc chem-terminal-license}" VerticalAlignment="Center"/>
+                <Label Name="CatalogSubtitle" Text="{Loc nanochem-license}" VerticalAlignment="Center"/>
             </BoxContainer>
         </PanelContainer>
         <BoxContainer Name="Navigation" SeparationOverride="4"/>
@@ -17,8 +17,8 @@
             <BoxContainer Name="CatalogPage" VerticalExpand="True" SeparationOverride="8">
                 <BoxContainer Orientation="Vertical" MinWidth="233" SeparationOverride="5">
                     <BoxContainer SeparationOverride="3">
-                        <LineEdit Name="CatalogQuery" PlaceHolder="{Loc chem-calc-search}" HorizontalExpand="True"/>
-                        <Button Name="ClearQuery" Text="×" ToolTip="{Loc chem-terminal-clear-search}" Visible="False"/>
+                        <LineEdit Name="CatalogQuery" PlaceHolder="{Loc nanochem-search}" HorizontalExpand="True"/>
+                        <Button Name="ClearQuery" Text="×" ToolTip="{Loc nanochem-clear-search}" Visible="False"/>
                     </BoxContainer>
                     <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
                         <BoxContainer Name="Categories" Orientation="Vertical" SeparationOverride="3"/>
@@ -31,21 +31,21 @@
             <BoxContainer Name="CalculatorPage" VerticalExpand="True" Visible="False" SeparationOverride="8">
                 <BoxContainer Orientation="Vertical" MinWidth="315" HorizontalExpand="True" SeparationOverride="5">
                     <controls:StripeBack>
-                        <Label Text="{Loc chem-calc-orders}" StyleClasses="LabelHeading" Margin="7 0" />
+                        <Label Text="{Loc nanochem-orders}" StyleClasses="LabelHeading" Margin="7 0" />
                     </controls:StripeBack>
                     <BoxContainer SeparationOverride="4">
-                        <Button Name="TogglePicker" Disabled="True" Text="{Loc chem-calc-choose}" HorizontalExpand="True"/>
-                        <Button Name="ClearOrders" Text="{Loc chem-calc-clear}" Disabled="True"/>
+                        <Button Name="TogglePicker" Disabled="True" Text="{Loc nanochem-choose}" HorizontalExpand="True"/>
+                        <Button Name="ClearOrders" Text="{Loc nanochem-clear}" Disabled="True"/>
                     </BoxContainer>
                     <PanelContainer Name="PickerPanel" StyleClasses="PanelInsetDeep" Visible="False">
                         <BoxContainer Orientation="Vertical" SeparationOverride="5" Margin="5">
-                            <LineEdit Name="Query" PlaceHolder="{Loc chem-calc-search}" />
+                            <LineEdit Name="Query" PlaceHolder="{Loc nanochem-search}" />
                             <ItemList Name="Matches" SetHeight="105" />
                             <BoxContainer Name="QuickVolumes" SeparationOverride="3"/>
                             <BoxContainer SeparationOverride="4">
-                                <LineEdit Name="Volume" Text="100" MinWidth="60" HorizontalExpand="True" ToolTip="{Loc chem-calc-volume-tip}"/>
-                                <Label Text="{Loc chem-calc-unit}" VerticalAlignment="Center"/>
-                                <Button Name="AddOrder" Text="{Loc chem-calc-add}" Disabled="True" />
+                                <LineEdit Name="Volume" Text="100" MinWidth="60" HorizontalExpand="True" ToolTip="{Loc nanochem-volume-tip}"/>
+                                <Label Text="{Loc nanochem-unit}" VerticalAlignment="Center"/>
+                                <Button Name="AddOrder" Text="{Loc nanochem-add}" Disabled="True" />
                             </BoxContainer>
                         </BoxContainer>
                     </PanelContainer>
@@ -53,19 +53,19 @@
                         <ScrollContainer HScrollEnabled="False">
                             <BoxContainer Name="OrderRows" Orientation="Vertical" SeparationOverride="4" Margin="5" />
                         </ScrollContainer>
-                        <Label Name="NoOrders" Text="{Loc chem-calc-no-orders}" StyleClasses="LabelWeak" Align="Center"
+                        <Label Name="NoOrders" Text="{Loc nanochem-no-orders}" StyleClasses="LabelWeak" Align="Center"
                             VerticalAlignment="Center" MouseFilter="Ignore"/>
                     </PanelContainer>
                 </BoxContainer>
                 <BoxContainer Orientation="Vertical" MinWidth="360" HorizontalExpand="True" SizeFlagsStretchRatio="1.25" SeparationOverride="5">
                     <controls:StripeBack>
-                        <Label Text="{Loc chem-calc-stock}" StyleClasses="LabelHeading" Margin="7 0"/>
+                        <Label Text="{Loc nanochem-stock}" StyleClasses="LabelHeading" Margin="7 0"/>
                     </controls:StripeBack>
                     <PanelContainer StyleClasses="PanelInsetDeep" VerticalExpand="True">
                         <ScrollContainer HScrollEnabled="False">
                             <BoxContainer Name="StockRows" Orientation="Vertical" SeparationOverride="3" Margin="5" />
                         </ScrollContainer>
-                        <Label Name="NoStock" Text="{Loc chem-calc-no-stock}" StyleClasses="LabelWeak" Align="Center"
+                        <Label Name="NoStock" Text="{Loc nanochem-no-stock}" StyleClasses="LabelWeak" Align="Center"
                             VerticalAlignment="Center" MouseFilter="Ignore"/>
                     </PanelContainer>
                 </BoxContainer>
@@ -86,7 +86,7 @@
             </ScrollContainer>
         </Control>
         <BoxContainer SeparationOverride="8">
-            <Label Name="Status" Text="{Loc chem-terminal-footer}" StyleClasses="WindowFooterText" HorizontalExpand="True" ClipText="True"/>
+            <Label Name="Status" Text="{Loc nanochem-footer}" StyleClasses="WindowFooterText" HorizontalExpand="True" ClipText="True"/>
             <Label Text="NT / NC-3000" StyleClasses="WindowFooterText"/>
             <TextureRect StyleClasses="NTLogoDark" Stretch="KeepAspectCentered" VerticalAlignment="Center" SetSize="18 18"/>
         </BoxContainer>

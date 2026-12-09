@@ -1,5 +1,5 @@
 - type: constructionGraph
-  id: WallChemCalculator
+  id: NanoChemWallTerminal
   start: start
   graph:
   - node: start
@@ -11,13 +11,13 @@
         doAfter: 2
 
   - node: frame
-    entity: WallChemCalculatorFrame
+    entity: NanoChemWallFrame
     edges:
-    - to: planner
+    - to: terminal
       steps:
-      - tag: WallChemCalculatorCircuitboard
+      - tag: NanoChemCircuitboard
         store: board
-        name: construction-graph-tag-synthesis-planner-board
+        name: construction-graph-tag-nanochem-board
         icon:
           sprite: Objects/Misc/module.rsi
           state: medical
@@ -32,8 +32,8 @@
         amount: 3
       - !type:DeleteEntity {}
 
-  - node: planner
-    entity: WallChemCalculator
+  - node: terminal
+    entity: NanoChemWallTerminal
     edges:
     - to: frame
       steps:

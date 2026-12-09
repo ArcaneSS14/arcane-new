@@ -1,7 +1,7 @@
 <Document>
   # NanoChem Chemical Terminal
 
-  <GuideEntityEmbed Entity="WallChemCalculator"/>
+  <GuideEntityEmbed Entity="NanoChemWallTerminal"/>
 
   The wall terminal calculates the reagents you need and the order in which to mix them. It will not make or dispense anything.
 

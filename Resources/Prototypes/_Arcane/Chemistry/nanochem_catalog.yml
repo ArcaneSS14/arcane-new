@@ -1,5 +1,5 @@
-- type: chemCalculatorCatalog
-  id: ArcaneStationChemistry
+- type: nanoChemCatalog
+  id: NanoChemStationCatalog
   excludedProductGroups:
   - Drinks
   - AlcoholicDrinks

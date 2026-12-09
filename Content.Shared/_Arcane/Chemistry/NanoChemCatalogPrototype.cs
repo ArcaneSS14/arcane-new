@@ -10,7 +10,7 @@ namespace Content.Shared._Arcane.Chemistry;
 /// Describes the products listed by a planner and which recipe paths require an unlocked catalog.
 /// </summary>
 [Prototype]
-public sealed partial class ChemCalculatorCatalogPrototype : IPrototype
+public sealed partial class NanoChemCatalogPrototype : IPrototype
 {
     [IdDataField]
     public string ID { get; private set; } = default!;
