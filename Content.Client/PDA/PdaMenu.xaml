@@ -64,8 +64,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <pda:PdaNavigationButton Name="PowerOffButton" Access="Public" SetWidth="28" IconScale="0.5 0.5" BorderThickness="0 0 0 2"/>
             <pda:PdaNavigationButton Name="RotateButton" SetWidth="28" IconScale="0.5 0.5"
                                      ToolTip="{Loc 'verb-categories-rotate'}"/>
+            <pda:PdaNavigationButton Name="ManifestWindowCloseButton" Visible="False" SetWidth="28" IconScale="0.75 0.75"/>
         </BoxContainer>
-        <PanelContainer Name="ManifestCloseDivider" Visible="False" MouseFilter="Ignore" SetWidth="2" Margin="10 5 8 5"/>
         <TextureButton Name="WindowCloseButton" SetSize="22 22" Margin="4 0 3 0"
                        VerticalAlignment="Center" StyleClasses="windowCloseButton"/>
         <!-- Arcane-End -->

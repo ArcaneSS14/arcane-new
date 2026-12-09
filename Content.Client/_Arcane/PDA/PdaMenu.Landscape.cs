@@ -35,23 +35,24 @@ public sealed partial class PdaMenu
         RotateButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/rotate_cw.svg.192dpi.png"));
         RotateButton.OnPressed += _ => OnRotateRequested?.Invoke();
         WindowCloseButton.OnPressed += _ => Close();
+        ManifestWindowCloseButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/Nano/cross.svg.png"));
+        ManifestWindowCloseButton.OnPressed += _ => Close();
 
         var title = ProgramTitle.FindControl<Label>("Label");
         title.ClipText = true;
         title.HorizontalAlignment = HAlignment.Stretch;
         title.Align = Label.AlignMode.Center;
         ProgramView.OnChildAdded += ApplyAppLayout;
-        OnViewChanged += UpdateManifestCloseDivider;
+        OnViewChanged += UpdateManifestCloseButton;
         ApplyHandsetOrientation(false);
         ResizeLandscapeLayout();
     }
 
-    private void UpdateManifestCloseDivider(int view)
+    private void UpdateManifestCloseButton(int view)
     {
-        // The narrow layout already keeps the device actions and window close on separate rows.
-        ManifestCloseDivider.Visible = DeviceControls.Parent == NavigationBar
-            && view == ProgramContentView
-            && ProgramView.Children.Any(child => child is CrewManifestUiFragment);
+        var isManifest = view == ProgramContentView && ProgramView.Children.Any(child => child is CrewManifestUiFragment);
+        ManifestWindowCloseButton.Visible = isManifest;
+        WindowCloseButton.Visible = !isManifest;
     }
 
     private void ApplyAppLayout(Control control)
@@ -71,10 +72,9 @@ public sealed partial class PdaMenu
         DeviceControls.Orphan();
         target.AddChild(DeviceControls);
         if (!compact)
-            DeviceControls.SetPositionInParent(ManifestCloseDivider.GetPositionInParent());
+            DeviceControls.SetPositionInParent(WindowCloseButton.GetPositionInParent());
 
         CompactDeviceControlsHost.Visible = compact;
-        UpdateManifestCloseDivider(_currentView);
     }
 
     private void ResizeLandscapeLayout()
@@ -117,7 +117,6 @@ public sealed partial class PdaMenu
             PdaInteriorTheme.ApplyNavButton(nav, palette, activeFg);
         }
 
-        ManifestCloseDivider.PanelOverride = new StyleBoxFlat { BackgroundColor = palette.FgMuted };
         WindowCloseButton.ModulateSelfOverride = palette.FgMuted;
 
         var panel = new StyleBoxFlat
