@@ -247,6 +247,7 @@ namespace Content.Client.PDA
 
 
 
+            ConfigureLandscapeLayout(); // Arcane
             ObserveProgramSubtree(ProgramView); // Arcane
             HideAllViews();
             HomeButton.IsCurrent = false; // Arcane-Edit: let RestoreView set the initial active tab
@@ -405,9 +406,10 @@ namespace Content.Client.PDA
                 ProgramList.AddChild(item);
             }
 
-            //Add a filler item to the last row when it only contains one item
-            if (programs.Count % 2 == 0)
-                 ProgramList.AddChild(new Control() { HorizontalExpand = true });
+            // Arcane-Edit-Start: grid columns do not need a trailing layout item
+            // if (programs.Count % 2 == 0)
+            //     ProgramList.AddChild(new Control() { HorizontalExpand = true });
+            // Arcane-Edit-End
         }
 
         /// <summary>
@@ -505,7 +507,7 @@ namespace Content.Client.PDA
         /// </summary>
         public void ShowHealthScan(HealthAnalyzerUiState state)
         {
-            HealthScanView.SetMedicalChartWidth(Size.X > 0 ? Math.Max(Size.X - 40f, 360f) : 660f);
+            HealthScanView.SetMedicalChartWidth(MedicalScreenWidth);
             HealthScanView.Populate(state);
 
             if (_currentView == HealthScanViewIndex)
@@ -576,14 +578,7 @@ namespace Content.Client.PDA
 
             ApplyMonitorTheme(palette);
 
-            foreach (var child in NavigationBar.Children)
-            {
-                if (child is not PdaNavigationButton nav)
-                    continue;
-
-                var activeFg = nav == FlashLightToggleButton && explicitText == null ? "#EAEFBB" : null;
-                PdaInteriorTheme.ApplyNavButton(nav, palette, activeFg);
-            }
+            ApplyLandscapeChrome(palette, explicitText);
 
             ApplySettingsButtonTheme(AccessRingtoneButton, palette);
             ApplySettingsButtonTheme(ActivateMusicButton, palette);
@@ -660,7 +655,8 @@ namespace Content.Client.PDA
         protected override void Resized()
         {
             base.Resized();
-            HealthScanView.SetMedicalChartWidth(Size.X > 0 ? Math.Max(Size.X - 40f, 360f) : 660f);
+            ResizeLandscapeLayout();
+            HealthScanView.SetMedicalChartWidth(MedicalScreenWidth);
         }
 
         private void ObserveProgramSubtree(Control control)

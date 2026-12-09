@@ -59,7 +59,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 SizeFlagsStretchRatio="2"
                 VerticalExpand="True">
             </BoxContainer>
-            <RichTextLabel Margin="8,8,8,8" Name="PageText" VerticalAlignment="Top"/>
+            <RichTextLabel Margin="12 8" Name="PageText" VerticalAlignment="Top"
+                           HorizontalAlignment="Center" MaxWidth="670"/> <!-- Arcane-Edit: cap landscape reading measure -->
         </ScrollContainer>
     </PanelContainer>
     <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="5,5,5,5">

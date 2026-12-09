@@ -32,8 +32,9 @@ public sealed partial class NetProbeUiFragment : BoxContainer
         //Reverse the list so the oldest entries appear at the bottom
         devices.Reverse();
 
-        //Enable scrolling if there are more entries that can fit on the screen
-        ScrollContainer.HScrollEnabled = devices.Count > 9;
+        // Arcane-Edit-Start: keep the header and scrollable rows on the same axis.
+        // ScrollContainer.HScrollEnabled = devices.Count > 9;
+        // Arcane-Edit-End
 
         foreach (var device in devices)
         {
@@ -52,12 +53,14 @@ public sealed partial class NetProbeUiFragment : BoxContainer
         nameLabel.Text = device.Name;
         nameLabel.HorizontalExpand = true;
         nameLabel.ClipText = true;
+        nameLabel.SizeFlagsStretchRatio = 1.7f; // Arcane
         row.AddChild(nameLabel);
 
         var addressLabel = new Label();
         addressLabel.Text = device.Address;
         addressLabel.HorizontalExpand = true;
         addressLabel.ClipText = true;
+        addressLabel.SizeFlagsStretchRatio = 1.3f; // Arcane
         row.AddChild(addressLabel);
 
         var frequencyLabel = new Label();

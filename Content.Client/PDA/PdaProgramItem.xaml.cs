@@ -158,6 +158,7 @@ public sealed partial class PdaProgramItem : ContainerButton
 
         _cartridge = program;
         ProgramName.Text = Loc.GetString(program.Comp.ProgramName);
+        ToolTip = ProgramName.Text; // Arcane
 
         switch (program.Comp.InstallationStatus)
         {

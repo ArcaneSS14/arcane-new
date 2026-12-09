@@ -20,29 +20,31 @@ SPDX-License-Identifier: MIT
     <PanelContainer Name="AccentBottom" Visible="False" VerticalAlignment="Bottom" SetHeight="18" Margin="14 0 16 6" Access="Public" StyleClasses="PdaBackground" />
     <!-- Arcane-End -->
     <PanelContainer Name="Border" StyleClasses="PdaBorderRect" />
+    <!-- Arcane-Edit-Start: landscape handset bezel surrounds the existing CRT screen -->
     <BoxContainer Orientation="Vertical" HorizontalExpand="True">
-        <!--Heading-->
-        <BoxContainer SetHeight="26" Margin="4 2 22 0" Orientation="Horizontal"> <!-- Arcane-Edit: 4 2 8 0 > 4 2 22 0 -->
+        <BoxContainer SetHeight="22" Margin="4 1 11 0" Orientation="Horizontal">
             <Control HorizontalExpand="True"/>
             <TextureButton Name="CloseButton" StyleClasses="windowCloseButton"
-                           VerticalAlignment="Center" Margin="0 4 4 0"/>
+                           VerticalAlignment="Center" Margin="0 1 4 0"/>
         </BoxContainer>
-        <!--Content-->
-        <Control Margin="18 0" RectClipContent="True" VerticalExpand="true"
-                 HorizontalExpand="True">
-            <PanelContainer Name="ContentBorder" Access="Public" StyleClasses="PdaBackground"/> <!-- Arcane-Edit: add Public access -->
-            <Control Margin="3 3">
-                <!-- Arcane-Edit-Start -->
-                <arcane:CrtScanlineBackground Name="ContentBackground" Access="Public"
-                                              HorizontalExpand="True" VerticalExpand="True"/>
-                <!-- Arcane-Edit-End -->
-                <BoxContainer Access="Public" Name="ContentsContainer" Orientation="Vertical" StyleClasses="PdaContent"/>
-
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
+            <BoxContainer Orientation="Vertical" SetWidth="48" SeparationOverride="5"
+                          Align="Center" Margin="0 0 0 6">
+                <arcane:PdaLandscapeGrille SetSize="20 38" HorizontalAlignment="Center"/>
+                <arcane:PdaLandscapeGrille SetSize="20 38" HorizontalAlignment="Center"/>
+            </BoxContainer>
+            <Control RectClipContent="True" VerticalExpand="True" HorizontalExpand="True">
+                <PanelContainer Name="ContentBorder" Access="Public" StyleClasses="PdaBackground"/>
+                <Control Margin="3 3">
+                    <arcane:CrtScanlineBackground Name="ContentBackground" Access="Public"
+                                                  HorizontalExpand="True" VerticalExpand="True"/>
+                    <BoxContainer Access="Public" Name="ContentsContainer" Orientation="Vertical" StyleClasses="PdaContent"/>
+                </Control>
             </Control>
-        </Control>
-        <!--Footer-->
-        <!-- Arcane-Edit-Start: outer bottom bezel matches top bar height -->
-        <Control SetHeight="26"/>
-        <!-- Arcane-Edit-End -->
+            <BoxContainer Name="HardwareRail" Access="Protected" Orientation="Vertical"
+                          SetWidth="52" Align="Center" SeparationOverride="4"/>
+        </BoxContainer>
+        <Control SetHeight="20"/>
     </BoxContainer>
+    <!-- Arcane-Edit-End -->
 </pda:PdaWindow>

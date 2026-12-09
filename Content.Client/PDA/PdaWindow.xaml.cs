@@ -141,7 +141,7 @@ public partial class PdaWindow : BaseWindow
     {
         var size = Size;
         if (size.X < 1f || size.Y < 1f)
-            size = new Vector2(700f, 500f);
+            size = new Vector2(864f, 414f);
 
         for (var i = 0; i < _accentOverlays.Count; i++)
         {
@@ -205,8 +205,62 @@ public partial class PdaWindow : BaseWindow
     }
     // Arcane-End
 
+    // Arcane-Start
+    private static readonly Vector2 MinimumHandsetSize = new(640, 340);
+
+    protected override void ArrangeCore(UIBox2 finalRect)
+    {
+        if (Root?.Window is not { } window)
+        {
+            base.ArrangeCore(finalRect);
+            return;
+        }
+
+        var viewport = (Vector2) window.RenderTarget.Size / UIScale;
+        if (viewport.X <= 0 || viewport.Y <= 0)
+        {
+            base.ArrangeCore(finalRect);
+            return;
+        }
+
+        var minimum = Vector2.Min(MinimumHandsetSize, viewport);
+        var preferred = new Vector2(float.IsNaN(SetWidth) ? DesiredSize.X : SetWidth,
+            float.IsNaN(SetHeight) ? DesiredSize.Y : SetHeight);
+        var size = Vector2.Clamp(preferred, minimum, viewport);
+
+        if (MinSize != minimum)
+            MinSize = minimum;
+        if (MaxSize != viewport)
+            MaxSize = viewport;
+
+        // Preserve the user's preferred size across HUD scale and viewport changes.
+        var position = Vector2.Clamp(finalRect.TopLeft, Vector2.Zero, viewport - size);
+        if (position != finalRect.TopLeft)
+            LayoutContainer.SetPosition(this, position);
+
+        base.ArrangeCore(UIBox2.FromDimensions(position, size));
+    }
+    // Arcane-End
+
     protected override DragMode GetDragModeFor(Vector2 relativeMousePos)
     {
-        return DragMode.Move;
+        // Arcane-Edit-Start: resize only from the perimeter, never from the screen.
+        if (!Resizable)
+            return DragMode.Move;
+
+        const float edge = 7f;
+        var mode = DragMode.None;
+        if (relativeMousePos.X < edge)
+            mode |= DragMode.Left;
+        else if (relativeMousePos.X > Size.X - edge)
+            mode |= DragMode.Right;
+
+        if (relativeMousePos.Y < edge)
+            mode |= DragMode.Top;
+        else if (relativeMousePos.Y > Size.Y - edge)
+            mode |= DragMode.Bottom;
+
+        return mode == DragMode.None ? DragMode.Move : mode;
+        // Arcane-Edit-End
     }
 }

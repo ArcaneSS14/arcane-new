@@ -14,7 +14,7 @@
     <PanelContainer Name="HeaderDivider" SetHeight="1" HorizontalExpand="True"/>
 
     <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-        <BoxContainer Orientation="Vertical" SetWidth="232" VerticalExpand="True">
+        <BoxContainer Orientation="Vertical" MinWidth="158" HorizontalExpand="True" SizeFlagsStretchRatio="0.7" VerticalExpand="True">
             <BoxContainer Margin="6 6 6 4" Orientation="Horizontal">
                 <LineEdit Name="SearchInput"
                           HorizontalExpand="True"
@@ -31,7 +31,7 @@
 
         <PanelContainer Name="SplitDivider" SetWidth="1" VerticalExpand="True"/>
 
-        <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="1.65">
             <Label Name="EmptyChatLabel"
                    Text="{Loc 'pda-messenger-ui-select-chat'}"
                    HorizontalAlignment="Center"
@@ -47,7 +47,7 @@
                     <BoxContainer Orientation="Horizontal" Margin="8 5" SeparationOverride="6" HorizontalExpand="True">
                         <PanelContainer Name="ChatPeerDot" SetSize="8 8" VerticalAlignment="Center"/>
                         <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="6">
-                            <Label Name="ChatTitle" StyleClasses="LabelHeading" VerticalAlignment="Center"/>
+                            <Label Name="ChatTitle" StyleClasses="LabelHeading" ClipText="True" HorizontalExpand="True" VerticalAlignment="Center"/>
                             <Label Name="ChatJobLabel" ClipText="True" HorizontalExpand="True" VerticalAlignment="Center"/>
                         </BoxContainer>
                         <Label Name="ChatPeerStateLabel" VerticalAlignment="Center"/>

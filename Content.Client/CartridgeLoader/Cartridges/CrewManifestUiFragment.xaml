@@ -33,14 +33,14 @@ SPDX-License-Identifier: MIT
         <LineEdit Name="SearchBar"
                   PlaceHolder="{Loc 'crew-manifest-search-placeholder'}"
                   HorizontalExpand="True"
-                  Margin="3 3 3 2" />
+                  Margin="8 4 8 3" />
         <!-- Arcane-End -->
-        <ScrollContainer HorizontalExpand="True" VerticalExpand="True">
+        <ScrollContainer HorizontalExpand="True" VerticalExpand="True" Margin="8 0 8 4"> <!-- Arcane -->
             <ui:CrewManifestListing
                 Name="CrewManifestListing"
                 Orientation="Vertical"
                 HorizontalExpand="True"
-                Margin="8,0,0,0"/>
+                Margin="0"/> <!-- Arcane-Edit: 8 0 0 0 > no double inset -->
         </ScrollContainer>
     </BoxContainer>
 </cartridges:CrewManifestUiFragment>

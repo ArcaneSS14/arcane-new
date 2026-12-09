@@ -10,9 +10,9 @@ SPDX-License-Identifier: MIT
                                  xmlns="https://spacestation14.io" Margin="1 0 2 0">
     <PanelContainer StyleClasses="BackgroundDark"></PanelContainer>
     <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
-        <ScrollContainer HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="True">
-            <BoxContainer Orientation="Vertical" Name="MessageContainer" HorizontalExpand="True" VerticalExpand="True"/>
+        <ScrollContainer HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False"> <!-- Arcane-Edit: notes wrap instead of scrolling sideways -->
+            <BoxContainer Orientation="Vertical" Name="MessageContainer" HorizontalExpand="True" VerticalExpand="True" Margin="6 0"/> <!-- Arcane -->
         </ScrollContainer>
-        <LineEdit Name="Input" HorizontalExpand="True" SetHeight="32"/>
+        <LineEdit Name="Input" HorizontalExpand="True" SetHeight="32" Margin="6 2 6 4"/> <!-- Arcane -->
     </BoxContainer>
 </cartridges:NotekeeperUiFragment>
