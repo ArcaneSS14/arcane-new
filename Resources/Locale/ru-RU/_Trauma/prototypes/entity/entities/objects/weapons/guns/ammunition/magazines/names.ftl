@@ -1,0 +1,15 @@
+ent-BaseMagazineTurret = магазин (.22 Short)
+ent-BaseMagazineTurretEmpty = магазин (.22 Short)
+ent-BaseMagazineTurretHeavy = дисковый магазин (.22 Short)
+ent-BaseMagazineTurretHeavyEmpty = дисковый магазин (.22 Short)
+ent-MagazineLightRifle20rd = прямой магазин (.30 винтовочные)
+ent-MagazineLightRifleIncendiary20rd = прямой магазин (.30 винтовочные зажигательные)
+ent-MagazineLightRiflePractice20rd = прямой магазин (.30 винтовочные учебные)
+ent-MagazineLightRifleUranium20rd = прямой магазин (.30 винтовочные урановые)
+ent-MagazinePistolCaselessRiflePoison = пистолетный магазин (.25 безгильзовые с токсином)
+ent-MagazinePistolCaselessRifleTranquilizer = пистолетный магазин (.25 безгильзовые с транквилизатором)
+ent-MagazineShotgunBreaching = барабанный магазин (12-й калибр, для выбивания дверей)
+ent-BaseMagazineGaussgun = магазин для оружия Гаусса
+ent-CraftingGaussMagazineImprov = незаконченный самодельный магазин
+ent-MagazineGaussgun = магазин для оружия Гаусса
+ent-MagazineGaussgunImprov = самодельный магазин для оружия Гаусса

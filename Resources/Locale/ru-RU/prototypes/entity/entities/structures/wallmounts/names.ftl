@@ -2,12 +2,12 @@
 
 ent-WeaponEnergyTurretControlPanelFrame = каркас панели управления охранной турелью
     .desc = Незавершённый настенный каркас для панели управления охранной турелью.
-ent-WeaponEnergyTurretAIControlPanel =
+ent-WeaponEnergyTurretAIControlPanel = панель управления охранной турелью
     .suffix = ИИ, Борги
     .desc = Настенный интерфейс для отдалённой настройки рабочих параметров подключённых охранных турелей.
-ent-WeaponEnergyTurretSecurityControlPanel =
+ent-WeaponEnergyTurretSecurityControlPanel = панель управления охранной турелью
     .suffix = Служба безопасности
     .desc = Настенный интерфейс для отдалённой настройки рабочих параметров подключённых охранных турелей.
-ent-WeaponEnergyTurretCommandControlPanel =
+ent-WeaponEnergyTurretCommandControlPanel = панель управления охранной турелью
     .suffix = Командование
     .desc = Настенный интерфейс для отдалённой настройки рабочих параметров подключённых охранных турелей.

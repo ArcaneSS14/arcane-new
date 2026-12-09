@@ -2,7 +2,7 @@
 
 ent-ClothingMaskGasChrono = футуристическая противогазовая маска
     .desc = Футуристическая противогазовая маска неизвестного дизайна с невероятным количеством фильтровальных систем.
-ent-ClothingMaskGasChronoUnremoveable =
+ent-ClothingMaskGasChronoUnremoveable = футуристическая противогазовая маска
     .suffix = Неснимаемый
     .desc = { ent-ClothingMaskGasChrono.desc }
 ent-ClothingMaskClownUnremoveable = неснимаемая маска и парик бананового клоуна
@@ -15,6 +15,6 @@ ent-ClothingMaskMuzzleSecure = намордник Службы Безопасн�
     .desc = Может предотвратить укусы вампиров или помешать назойливым людям говорить.
 ent-ClothingMaskMuzzleShock = шоковый намордник
     .desc = Намордник, предназначенный для предотвращения укусов. Оснащён системой коррекции поведения.
-ent-ClothingMaskGasUnremoveable =
+ent-ClothingMaskGasUnremoveable = противогаз
     .suffix = Неснимаемый
     .desc = { ent-ClothingMaskGas.desc }

@@ -2,3 +2,7 @@
 
 ent-MobStarGazer = звёздный наблюдатель
     .desc = Существо, на которое возложена задача наблюдать за звёздами.
+ent-SolutionStomachHeretic = раствор
+ent-MobHereticFleshAscend = Повелитель ночи
+ent-MobHereticFleshAscendSegment = хвост червя
+ent-OrganHereticFleshAscendStomach = желудок

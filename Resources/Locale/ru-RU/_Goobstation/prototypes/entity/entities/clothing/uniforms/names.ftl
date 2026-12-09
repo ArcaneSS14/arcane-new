@@ -60,6 +60,6 @@ ent-ClothingUniformJumpsuitCESummer = летняя рубашка СИ
     .desc = Индивидуальный летний наряд старшего инженера, чтобы просто лечь и полюбоваться теслой под пивко.
 ent-ClothingUniformJumpsuitPassengerQuarterzip = серый свитер с молнией
     .desc = Свитер с молнией для самых утончённых пассажиров.
-ent-ClothingUniformJumpsuitAncientUnremoveable =
+ent-ClothingUniformJumpsuitAncientUnremoveable = старинный комбинезон
     .suffix = Неснимаемый
     .desc = { ent-ClothingUniformJumpsuitAncient.desc }

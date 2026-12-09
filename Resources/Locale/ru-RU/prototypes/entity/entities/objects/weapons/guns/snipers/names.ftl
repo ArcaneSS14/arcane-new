@@ -4,3 +4,5 @@ ent-WeaponSniperMosin = Кардашёв-Мосин
 ent-WeaponSniperHristov = Христов
 ent-Musket = мушкет
 ent-WeaponPistolFlintlock = кремнёвый пистолет
+
+ent-WeaponPistolFlintlockEmpty = кремнёвый пистолет

@@ -1,9 +1,9 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-PaperDevilContractBlank =
+ent-PaperDevilContractBlank = контракт из преисподней
     .suffix = Пустой
     .desc = Дьявольский лист черной пергаментной бумаги с подробным описанием контракта. Все чернила, касающиеся страницы, будто превращаются в кровь.
-ent-PaperDevilContract =
+ent-PaperDevilContract = контракт из преисподней
     .suffix = Дьявольский контракт
     .desc = { ent-PaperDevilContractBlank.desc }
 ent-PaperDevilContractRevival = контракт из глубин

@@ -71,3 +71,7 @@ ent-SpawnMobShiva = спавнер паук Шива
 ent-SpawnMobSlothPaperwork = спавнер ленивец Пэйперворк
 ent-SpawnMobSmile = спавнер слайм Смайл
 ent-SpawnMobWalter = спавнер пёс Уолтер
+ent-SpawnMobSheep = спавнер овцы
+ent-SpawnMobSheepRainbow = спавнер радужной овцы
+ent-SpawnMobSheepSpace = спавнер космической овцы
+ent-SpawnWoolyAnimalGeneric = спавнер шерстистого животного

@@ -1,13 +1,21 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
 ent-BorgModuleSyndicateWeaponAdvanced = продвинутый оружейный модуль борга
+    .desc = Техническая деталь, дающая боргам новые способности.
 ent-BorgModuleLollypop = леденцовый модуль борга
+    .desc = Техническая деталь, дающая боргам новые способности.
 ent-BorgModulePKA = прото-кинетический модуль борга
+    .desc = Техническая деталь, дающая боргам новые способности.
 ent-ModsuitChestplate = нагрудная пластина скафандра MOD
+    .desc = Деталь, используемая при создании скафандра MOD.
 ent-ModsuitBoots = ботинки скафандра MOD
+    .desc = Деталь, используемая при создании скафандра MOD.
 ent-ModsuitHelmet = шлем скафандра MOD
+    .desc = Деталь, используемая при создании скафандра MOD.
 ent-ModsuitGauntlets = перчатки скафандра MOD
+    .desc = Деталь, используемая при создании скафандра MOD.
 ent-ModsuitShell = корпус скафандра MOD
+    .desc = Деталь, используемая при создании скафандра MOD.
 ent-ModsuitPlatingExternal = стандартное покрытие MOD
     .desc = Деталь, используемая при создании скафандра MOD.
 ent-ModsuitPlatingParamedic = медицинское покрытие MOD "Санитар"

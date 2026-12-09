@@ -1,0 +1,1 @@
+ent-SignalScreen = сигнальный экран

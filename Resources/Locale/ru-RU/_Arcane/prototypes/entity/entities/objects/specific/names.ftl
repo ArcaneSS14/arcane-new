@@ -5,3 +5,4 @@ ent-XLargeBeaker = сверхбольшая мензурка
 ent-MetamaterialBeaker = метаматериальная мензурка
     .desc = Очень вместительная мензурка из прочных компонентов для работы с большими объёмами реагентов.
 ent-DemonCube = арканий кубик
+    .desc = { ent-MonkeyCube.desc }

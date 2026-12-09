@@ -57,3 +57,8 @@ ent-SurgeryStepInsertPlasmaVessel = Добавить сосуд с плазмо�
 ent-SurgeryStepInsertEggSack = Добавить мешок для яиц
 ent-SurgeryStepXenoTakeSample = Извлечь образец ткани
 ent-SurgeryStepGraftXenoSample = Привить образец ткани ксеноморфов
+
+ent-SurgeryStepXenoCloseIncision = Закрыть разрез
+ent-SurgeryStepXenoRemoveFeature = Ампутировать часть тела
+ent-SurgeryStepXenoRemoveOrgan = Удалить орган
+ent-SurgeryStepXenoSealOrganWound = Закрыть раны

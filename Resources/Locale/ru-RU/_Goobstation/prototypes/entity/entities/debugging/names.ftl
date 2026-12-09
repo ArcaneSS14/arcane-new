@@ -1,24 +1,24 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-PonderingOrbRadioactive =
+ent-PonderingOrbRadioactive = шар размышлений (700 радиации)
     .desc = Если вы видите это, то вы вероятно мертвы.
     .suffix = ДЕБАГ
-ent-PonderingOrbRadioactiveM =
+ent-PonderingOrbRadioactiveM = шар размышлений (100 радиации)
     .desc = Во славу Ричарда.
     .suffix = ДЕБАГ
-ent-PonderingOrbRadioactiveS =
+ent-PonderingOrbRadioactiveS = шар размышлений (7 радиации)
     .desc = Локальный артефакт.
     .suffix = ДЕБАГ
 ent-GasMinerNitrogenSM = газодобытчик N2
     .suffix = СМ ДЕБАГ, 4500кПа
     .desc = { ent-GasMinerNitrogen.desc }
-ent-MeleeDebugGibHoly100 =
+ent-MeleeDebugGibHoly100 = holy blast stick 100dmg
     .suffix = ДЕБАГ
-    .desc = Behold, the power of GOD!!
-ent-MeleeDebugGibHoly200 =
+    .desc = Узри силу БОГА!!
+ent-MeleeDebugGibHoly200 = holy blast stick 200dmg
     .suffix = ДЕБАГ
-    .desc = Behold, the power of GOD!!
-ent-MeleeDebugGibHoly200000 =
+    .desc = Узри силу БОГА!!
+ent-MeleeDebugGibHoly200000 = holy smite stick
     .suffix = ДЕБАГ
     .desc = BEGONE SINNER
 ent-ClothingOuterHardsuitSyndieStealthDebug = стелс скафандр Синдиката

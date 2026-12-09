@@ -1,6 +1,6 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-WeaponLauncherChinaLake =
+ent-WeaponLauncherChinaLake = China Lake
     .desc = БЛУП.
 ent-WeaponLauncherHydra = гидра
     .desc = БЛУП... ПШШШШШШ
@@ -19,12 +19,12 @@ ent-WeaponLauncherAdmemeImmovableRodSlow = пускатель неподвижн
     .suffix = Адмемы
 ent-WeaponTetherGun = гравипушка
     .desc = Манипулирует гравитацией вокруг объектов, чтобы бросать их с высокой скоростью.
-ent-WeaponTetherGunEmpty =
+ent-WeaponTetherGunEmpty = гравипушка
     .suffix = Пустой
     .desc = { ent-WeaponTetherGun.desc }
 ent-WeaponForceGun = силовая пушка
     .desc = Манипулирует гравитацией вокруг объектов, чтобы бросать их с высокой скоростью.
-ent-WeaponForceGunEmpty =
+ent-WeaponForceGunEmpty = силовая пушка
     .suffix = Пустой
     .desc = { ent-WeaponForceGun.desc }
 ent-WeaponTetherGunAdmin = гравипушка
@@ -33,3 +33,8 @@ ent-WeaponTetherGunAdmin = гравипушка
 ent-WeaponForceGunAdmin = силовая пушка
     .desc = Манипулирует гравитацией вокруг объектов, чтобы бросать их с высокой скоростью.
     .suffix = Адмемы
+
+ent-WeaponLauncherHydraLethal = гидра
+    .desc = БЛУП... ПШШШШШШ
+ent-WeaponGuidedMissileLauncherXenoborg = XB GML-78
+ent-WeaponRocketLauncherXenoborg = XB MRL-97-D

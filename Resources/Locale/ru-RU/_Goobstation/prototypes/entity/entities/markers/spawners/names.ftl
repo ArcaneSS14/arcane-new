@@ -83,3 +83,10 @@ ent-SpawnMobHumanCaptainModsuit = спавнер капитан (MOD)
 ent-SpawnMobHumanCaptainDebug = спавнер капитан (броня)
 ent-SpawnMobHorse = спавнер лошадь
 ent-SpawnMobHorseTrevor = спавнер тревор
+
+ent-SpawnPointGhostDerelictCyborgSyndicate = спавнер роли призрак
+ent-SpawnPointGhostBingle = спавнер случайного бингла
+ent-SpawnPointGhostBingleBoney = точка появления бингла
+ent-SpawnPointGhostBingleHunk = точка появления бингла
+ent-SpawnPointGhostBinglePrime = точка появления бингла
+ent-SpawnPointGhostBingleSlavering = точка появления бингла

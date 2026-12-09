@@ -58,3 +58,9 @@ ent-MilitaryPowerCellLMG = пулемётная батарея
     .desc = Машинная батарея совместимая с пулеметом, которая крепится к зарядному рюкзаку.
 ent-MagazinePistolCaselessRifleEmpty = пистолетный магазин (9.5мм любые)
 ent-MagazinePistolNeurotoxin = пистолетный магазин (.45 нейротоксин)
+
+ent-MagazineShotgunLeverRifleEmpty = магазин для рычажной винтовки (8 калибр)
+ent-PowerCellPulseRevolver = импульсная револьверная батарея
+ent-MagazineLightRifleBoxEmpty = коробчатый магазин L6 SAW (.30 винтовочные любые)
+ent-MagazineLightRifleMaxim = дисковый магазин (.30 винтовочные)
+ent-MagazineLightRiflePkBox = коробчатый магазин ПК (.30 винтовочные)

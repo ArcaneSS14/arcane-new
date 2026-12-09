@@ -20,6 +20,6 @@ ent-ShelfKitchen = кухонная полка
     .desc = Для хранения ножей, специй и всего прочего!
 ent-ShelfChemistry = химическая полка
     .desc = Держите все ваши химикаты в безопасности и подальше от клоу... эээ... публики!
-ent-ShelfChemistryChemistrySecure =
+ent-ShelfChemistryChemistrySecure = химическая полка
     .suffix = Химия, Защищённый
     .desc = { ent-ShelfChemistry.desc }

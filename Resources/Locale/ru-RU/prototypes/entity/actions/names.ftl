@@ -133,3 +133,17 @@ ent-ActionToggleRootable = Пустить корни
 
 ent-ActionIntrinsicStore = Магазин
     .desc = Открывает магазин.
+
+ent-ActionChangeVoiceMaskImplant = { ent-ActionChangeVoiceMask }
+    .desc = { ent-ActionChangeVoiceMask.desc }
+ent-ActionCombatModeToggleOff = [color=red]Боевой режим[/color]
+    .desc = Войти в боевой режим
+ent-ActionJumpBoost = Прыжок с ускорением
+    .desc = { ent-ActionGravityJump.desc }
+ent-ActionMappingEraser = Erase Entity
+ent-ActionRevertPolymorphConfirm = Вернуться
+    .desc = Вернитесь в свою изначальную форму.
+ent-ActionToggleWaggingVulpkanin = Махать хвостом
+    .desc = Начать/перестать махать хвостом.
+ent-ActionRetractableItemArmblade = Клинок на руке
+ent-ActionShootWater = Брызнуть водой!

@@ -2,10 +2,10 @@
 
 ent-Autodoc = автодок Марк.XIV
     .desc = Программируемый робот-хирург, способный автоматически оперировать пациентов.
-ent-AutodocSyndie =
+ent-AutodocSyndie = автодок Марк.XIV
     .suffix = Синдикат
     .desc = { ent-Autodoc.desc }
-ent-OmnimedToolAutodoc =
+ent-OmnimedToolAutodoc = хирургический мультитул
     .suffix = Неснимаемый
     .desc = { ent-OmnimedTool.desc }
 ent-MedicalBiofabricator = медицинский биофабрикатор

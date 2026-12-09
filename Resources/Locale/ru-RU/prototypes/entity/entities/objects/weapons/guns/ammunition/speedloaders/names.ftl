@@ -7,3 +7,4 @@ ent-SpeedLoaderMagnumIncendiary = спидлоадер (.45 магнум заж�
 ent-SpeedLoaderMagnumPractice = спидлоадер (.45 магнум учебные)
 ent-SpeedLoaderMagnumAP = спидлоадер (.45 магнум бронебойные)
 ent-SpeedLoaderMagnumUranium = спидлоадер (.45 магнум урановые)
+ent-SpeedLoaderLightRifle = устройство быстрого заряжания (.30 винтовочные)

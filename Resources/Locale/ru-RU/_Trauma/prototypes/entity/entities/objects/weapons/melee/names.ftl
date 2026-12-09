@@ -1,4 +1,44 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-RealFoamCutlass =
+ent-RealFoamCutlass = игрушечная абордажная сабля
     .desc = Переоденьтесь в пирата и заставьте своих друзей пройти по доске.
+
+ent-CaneBladeLibrarian = { ent-CaneBladeNanotrasen }
+ent-CaneSheathFilledLibrarian = трость
+    .desc = Деревянная трость.
+ent-UtilityKnifeReagent = { ent-UtilityKnife }
+    .desc = { ent-UtilityKnife.desc }
+ent-ToolboxMimic = ящик для инструментов из плоти
+ent-BaseBallBatBarb = бейсбольная бита с колючей проволокой
+ent-BaseBallBatNail = бейсбольная бита с гвоздями
+ent-IncompleteWoodenSword = незаконченный деревянный меч
+ent-NailBoardTrap = доска с гвоздями
+ent-NailBoardUnfinished = незаконченная доска с гвоздями
+ent-NailBoardWeapon = доска с гвоздями
+ent-PipeSpear = заточка из трубы
+ent-PipeSpearUnfinished = незаконченная заточка из трубы
+ent-SpearIED = копьё с зажигательной бомбой
+ent-SpearPipebomb = копьё с трубчатой бомбой
+ent-SwordNail = меч с гвоздями
+ent-SwordNailUnfinished = незаконченный меч с гвоздями
+ent-SwordScrap = меч из металлолома
+ent-SwordScrapUnfinished = незаконченный меч из металлолома
+ent-SwordWelded = сварной меч
+ent-SwordWeldedUnfinished = незаконченный сварной меч
+ent-SwordWood = деревянный меч
+ent-Caltrops = чесночки
+ent-Mandate = мандат
+ent-RevKnife = кованый нож
+ent-RevKunai = кованый кунай
+ent-RevMace = кованая булава
+ent-RevMaul = кованая кувалда
+ent-RevPitchfork = кованые вилы
+ent-RevSword = кованый меч
+ent-RevTorch = боевой факел
+ent-SecBreachingHammer = молот для взлома
+ent-SecurityKatana = катана офицера
+ent-Snakesfang = Змеиный клык
+ent-TelescopicMace = телескопическая булава
+ent-WeaponBillyClub = дубинка
+ent-WeaponPistolFaith = «Вера»
+ent-WeaponPistolIradomini = «Ирадомини»

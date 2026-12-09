@@ -13,7 +13,7 @@ VALIDATOR = Path(__file__).with_name("check_locale.py")
 class CheckLocaleTest(unittest.TestCase):
     def check_locale(self, en, ru, *, en_file="sample.ftl", ru_file="sample.ftl",
                      engine=None, require_complete=True, reference_baseline=None,
-                     prototypes=None):
+                     prototypes=None, require_prototype_names=False):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             base = root / "Resources" / "Locale"
@@ -35,6 +35,8 @@ class CheckLocaleTest(unittest.TestCase):
                 path = root / "Resources" / "Prototypes" / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
+            if require_prototype_names:
+                cmd.append("--require-prototype-names")
             if require_complete:
                 cmd.append("--require-complete")
             result = subprocess.run(cmd, capture_output=True, text=True)
@@ -253,6 +255,40 @@ ordinary-ui-typo = Опечатка
                                            engine=engine, require_complete=False)
         self.assertNotEqual(status, 0)
         self.assertIn("sample.ftl: item -> command.missing", output)
+
+    def test_prototype_name_coverage_includes_yaml_only_and_inherited_names(self):
+        prototypes = {"entities.yml": """- type: entity
+  id: Helper
+  abstract: true
+  name: helper
+- type: entity
+  id: Tool
+  parent: Helper
+  name: tool
+  suffix: Test
+- type: entity
+  id: Inherited
+  parent: Tool
+- type: entity
+  id: Custom
+  localizationId: custom-item
+"""}
+        en = "custom-item = Custom"
+        ru = """custom-item = Предмет
+ent-Tool =
+    .suffix = Опытный
+"""
+        status, output = self.check_locale(en, ru, prototypes=prototypes, require_prototype_names=True)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Entity prototypes without a Russian name: 2", output)
+        self.assertIn("Inherited: ent-Inherited", output)
+        self.assertIn("Tool: ent-Tool", output)
+        self.assertNotIn("Helper: ent-Helper", output)
+
+        ru = ru.replace("ent-Tool =", "ent-Tool = Инструмент") + "ent-Inherited = { ent-Tool }"
+        status, output = self.check_locale(en, ru, prototypes=prototypes, require_prototype_names=True)
+        self.assertEqual(status, 0, output)
+        self.assertIn("Entity prototypes without a Russian name: 0", output)
 
     def test_incomplete_coverage_and_english_comment_tolerance(self):
         en = "#Legacy comment\na = Hello\nb = World"

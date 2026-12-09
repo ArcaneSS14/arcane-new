@@ -3,3 +3,4 @@
 ent-WeaponRifleAk = АКМС
 ent-WeaponRifleLecter = Лектер
 ent-WeaponRifleEstoc = Эсток
+ent-WeaponRifleLecterXL8 = XL8

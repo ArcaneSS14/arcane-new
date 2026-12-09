@@ -2,7 +2,7 @@
 
 ent-HydroponicsToolClippers = секатор
     .desc = Инструмент, используемый для взятия образцов с растений.
-ent-PlantBGoneSpray =
+ent-PlantBGoneSpray = Plant-B-Gone
     .desc = Уничтожает надоедливые сорняки!
     .suffix = Заполненный
 ent-WeedSpray = спрей от сорняков
@@ -104,7 +104,7 @@ ent-CottonSeeds = пакет семян (хлопок)
 ent-PyrottonSeeds = пакет семян (пирохлопок)
 ent-RealCapfruitSeeds = пакет семян (пистофрукт)
     .desc = Это настоящий или фальшивый?
-ent-FakeCapfruitSeeds =
+ent-FakeCapfruitSeeds = пакет семян (пистофрукт)
     .suffix = Боевой
     .desc = { ent-RealCapfruitSeeds.desc }
 ent-CherrySeeds = пакет семян (вишня)
@@ -142,3 +142,4 @@ ent-LeavesTobaccoDried = сушёные листья табака
     .desc = Высушенные листья табака, готовые к измельчению.
 ent-GroundTobacco = измельчённый табак
     .desc = Измельчённый табак, идеально подходящий для самокруток.
+ent-ReagentContainerMutagenicFertilizer = чудное удобрение Фрэнка

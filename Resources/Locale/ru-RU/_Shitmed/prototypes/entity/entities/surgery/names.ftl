@@ -89,3 +89,13 @@ ent-SurgeryXenoRemoveAcidGland = Удалить кислотную железу
 ent-SurgeryXenoRemovePlasmaVessel = Удалить сосуд с плазмой
 ent-SurgeryXenoRemoveEggSack = Удалить мешок для яиц
 ent-SurgeryXenoTakeSample = Взять образец ткани
+
+ent-SurgeryCloseIncisionHead = Закрытие разреза
+ent-SurgeryCloseIncisionTorso = { ent-SurgeryCloseIncision }
+ent-Burns = ожоги
+ent-Fracture = перелом
+ent-Laceration = рваная рана
+ent-Puncture = колотая рана
+ent-SurgeryInsertEars = Установить уши
+ent-SurgeryRemoveEars = Удалить уши
+ent-SurgeryXenoRemovePart = Ампутировать конечность ксеноморфа

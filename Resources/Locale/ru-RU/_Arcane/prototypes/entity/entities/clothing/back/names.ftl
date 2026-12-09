@@ -26,7 +26,7 @@ ent-ClothingBackpackRD = рюкзак научного руководителя
     .desc = Рюкзак, переживший три взрыва отдела РнД и одну сингулярность. Изнутри исходит едва заметное фиолетовое свечение неизвестной природы.
 ent-ClothingBackpackBluespace = блюспейс рюкзак
     .desc = Рюкзак, скрывающийся от невооружённого глаза при ношении и открывающийся в локализованный карман блюспейса.
-ent-ClothingModsuitSuspicious =
+ent-ClothingModsuitSuspicious = подозрительный блок управления модульным костюмом
     .desc = Специальное управление модульным костюмом, содержащее все части модульного костюма.
 ent-ClothingBackpackDuffelInteQ = боевой вещмешок
     .desc = Большой вещмешок для оружия и припасов.
@@ -74,3 +74,8 @@ ent-ClothingBackpackSatchelRD = сумка научного руководите
     .desc = Огромная сумка со множеством креплений. Из глубин доносится подозрительное тиканье, а ткань слегка вибрирует от близости к артефактам.
 ent-ClothingBackpackSatchelCommandMaid = сумка горничной командования
     .desc = Вместительная сумка для горничной высшего звена.
+
+ent-ClothingBackpackBluespaceERT = { ent-ClothingBackpackBluespace }
+    .desc = { ent-ClothingBackpackBluespace.desc }
+ent-ClothingModsuitSuspiciousPowerCell = подозрительный блок управления модульным костюмом
+    .desc = Специальное управление модульным костюмом, содержащее все части модульного костюма.

@@ -1,10 +1,11 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-MobMouseBlob =
+ent-MobMouseBlob = мышь
     .suffix = Блоб
     .desc = { ent-MobMouse.desc }
 ent-SpawnPointGhostBlobRat = Точка спавна блоб-мыши
 ent-MindRoleBlob = Роль блоба
+    .desc = Энтити роли сознания
 ent-MobBlobBlobbernaut = Блоббернаут
 ent-MobObserverBlob = Наблюдатель-блоб
 ent-CoreBlobTile = Ядро блоба
@@ -26,3 +27,5 @@ ent-StrongBlobTile = прочный блоб
 
 ent-ReflectiveBlobTile = отражающий блоб
     .desc = Отражает лазеры, но хуже защищает от механических повреждений.
+ent-MobBlobPod = блоб-капля
+ent-SpawnPointGhostBlob = спавнер блоба

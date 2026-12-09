@@ -82,7 +82,7 @@ def parents(node):
     return [value] if (value := scalar(node)) else []
 
 
-def yaml_entity_fields(root: Path):
+def entity_locale_sources(root: Path):
     entities, partials = {}, []
     for priority, path, entity_id, fields in prototype_rows(root):
         if priority is not None:
@@ -125,11 +125,27 @@ def yaml_entity_fields(root: Path):
         visiting.remove(entity_id)
         return values
 
-    result = set()
-    for entity_id, entity in entities.items():
-        if (scalar(entity.get("abstract")) or "").lower() == "true":
-            continue
-        values = effective(entity_id)
+    return {
+        entity_id: effective(entity_id)
+        for entity_id, entity in entities.items()
+        if (scalar(entity.get("abstract")) or "").lower() != "true"
+    }
+
+
+def yaml_entity_fields(sources):
+    return {
+        values.get("localizationId", f"ent-{entity_id}") + attr
+        for entity_id, values in sources.items()
+        for field, attr in FIELDS.items()
+        if values.get(field, "").strip()
+    }
+
+
+def missing_entity_names(sources, english_fields, russian_fields):
+    """Report concrete entities whose display name would fall back to English."""
+    missing = {}
+    for entity_id, values in sources.items():
         key = values.get("localizationId", f"ent-{entity_id}")
-        result.update(key + attr for field, attr in FIELDS.items() if values.get(field, "").strip())
-    return result
+        if (values.get("name", "").strip() or key in english_fields) and key not in russian_fields:
+            missing[entity_id] = key
+    return missing

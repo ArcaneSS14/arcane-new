@@ -1,11 +1,11 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-BriefcaseSyndieLobbyingBundlePlasmamanFilled =
+ent-BriefcaseSyndieLobbyingBundlePlasmamanFilled = коричневый чемодан
     .suffix = Синдикат, Кредиты, Плазмалюд
     .desc = { ent-BriefcaseSyndie.desc }
-ent-ClothingOuterCoatJensenFilled =
+ent-ClothingOuterCoatJensenFilled = пальто Дженсена
     .suffix = Флаг Синдиката
     .desc = { ent-ClothingOuterCoatJensen.desc }
-ent-BriefcaseThiefBribingBundlePlasmamanFilled =
+ent-BriefcaseThiefBribingBundlePlasmamanFilled = коричневый чемодан
     .suffix = Вор, Кредиты, Плазмалюд
     .desc = { ent-BriefcaseSyndie.desc }

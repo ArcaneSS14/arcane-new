@@ -11,7 +11,7 @@ import sys
 from fluent.syntax import FluentParser, ast
 from yaml import YAMLError
 
-from prototype_fields import yaml_entity_fields
+from prototype_fields import entity_locale_sources, missing_entity_names, yaml_entity_fields
 
 
 def parsed_entries(parser, text, *, english=False):
@@ -352,6 +352,10 @@ def main():
     parser.add_argument("--engine-root", type=Path, help="Pinned engine Resources/Locale/en-US directory")
     parser.add_argument("--require-complete", action="store_true", help="Fail if any English field lacks Russian")
     parser.add_argument("--missing-report", type=Path, help="Write all missing Russian fields to a UTF-8 text file")
+    parser.add_argument("--require-prototype-names", action="store_true",
+                        help="Fail if a concrete entity lacks a Russian display name, including YAML-backed names")
+    parser.add_argument("--prototype-name-report", type=Path,
+                        help="Write prototype IDs and Fluent keys without a Russian display name")
     args = parser.parse_args()
     base = args.root / "Resources" / "Locale"
     for name in ("en-US", "ru-RU"):
@@ -398,15 +402,23 @@ def main():
     # message. Do not let it satisfy a reference from another FTL pattern.
     ru_only = ru_fields - en_fields
     yaml_backed = set()
+    prototype_names = {}
+    prototype_root = args.root / "Resources" / "Prototypes"
+    check_prototypes = args.require_prototype_names or args.prototype_name_report
+    if check_prototypes and not prototype_root.is_dir():
+        parser.error(f"Required prototype directory not found: {prototype_root}")
     try:
-        if ru_only:
-            yaml_backed = ru_only & yaml_entity_fields(args.root / "Resources" / "Prototypes")
+        if ru_only or check_prototypes:
+            entity_sources = entity_locale_sources(prototype_root)
+            yaml_backed = ru_only & yaml_entity_fields(entity_sources)
+            if check_prototypes:
+                prototype_names = missing_entity_names(entity_sources, en_fields, ru_fields)
     except (OSError, ValueError, YAMLError) as error:
         parser.error(f"Cannot index entity localization sources: {error}")
     stale = sorted(ru_only - yaml_backed)
     yaml_variables = [f"{field}: YAML source supplies no variables"
                       for field in sorted(yaml_backed) if ru_contracts[field].variables]
-    wrong_paths = [f"{key}: EN={source[key][0]}, RU={target[key][0]}"
+    wrong_paths = [f"{key}: EN={source[key][0].as_posix()}, RU={target[key][0].as_posix()}"
                    for key in sorted(source.keys() & target.keys()) if source[key][0] != target[key][0]]
     wrong_vars, wrong_calls, wrong_selectors = [], [], []
     for field in sorted(en_fields & ru_fields):
@@ -420,6 +432,15 @@ def main():
                                   if en.random_calls != ru.random_calls else ""))
         wrong_selectors.extend(f"{field}: {issue}"
                                for issue in compare_selectors(en.selectors, ru.selectors, en.variables, field))
+    if args.prototype_name_report:
+        args.prototype_name_report.write_text(
+            "".join(f"{entity_id}\t{key}\n" for entity_id, key in sorted(prototype_names.items())),
+            encoding="utf-8",
+        )
+    if args.require_prototype_names or args.prototype_name_report:
+        print(f"Entity prototypes without a Russian name: {len(prototype_names)}")
+        for entity_id, key in sorted(prototype_names.items())[:30]:
+            print(f"  {entity_id}: {key}")
     if args.missing_report:
         args.missing_report.write_text("".join(f"{key}\n" for key in missing), encoding="utf-8")
     print(f"Coverage: {len(en_fields & ru_fields)}/{len(en_fields)} fields; missing: {len(missing)}")
@@ -441,7 +462,8 @@ def main():
     return int(bool(en_duplicates or ru_duplicates or ru_syntax or stale or wrong_vars
                     or yaml_variables or wrong_paths or en_calls or ru_calls or wrong_calls or wrong_selectors
                     or en_reference_errors or ru_reference_errors
-                    or (args.require_complete and (missing or en_syntax))))
+                    or (args.require_complete and (missing or en_syntax))
+                    or (args.require_prototype_names and prototype_names)))
 
 
 if __name__ == "__main__":

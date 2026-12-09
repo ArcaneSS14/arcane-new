@@ -1,0 +1,17 @@
+ent-BloodBringerRiteStatusEffect = обряд Несущего Кровь
+ent-BloodPuddleStatusEffect = лужа крови
+ent-BloodSwellStatusEffect = вскипание крови
+ent-BloodSwellStatusEffectII = вскипание крови II
+ent-BloodTendrilSlowdown = замедление от кровавых щупалец
+ent-CloakOfDarknessStatusEffect = покров тьмы
+ent-EternalDarknessProjectileStatusEffect = снаряд вечной тьмы
+ent-EternalDarknessStatusEffect = вечная тьма
+ent-HysteriaStatusEffect = истерия
+ent-StatusEffectBloodRush = прилив крови
+ent-StatusEffectOverwhelmingForce = подавляющая сила
+ent-StatusEffectUnableToShoot = невозможность стрелять
+ent-StatusEffectVampireGladiator = гладиатор-вампир
+ent-VampireChapelStatusEffect = вампир в часовне
+ent-VampireCoffinStatusEffect = вампир в гробу
+ent-VampireLairStatusEffect = вампир в логове
+ent-VampireSpaceStatusEffect = вампир в космосе

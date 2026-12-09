@@ -8,3 +8,4 @@ ent-MedkitCombatPurple = боевая аптечка
     .desc = Для КПБ среди нас.
 ent-LiveInjector = инжектор
     .desc = Для ввода людям различных болезней.
+ent-DefibrillatorCompactEmpty = компактный автоматический дефибриллятор

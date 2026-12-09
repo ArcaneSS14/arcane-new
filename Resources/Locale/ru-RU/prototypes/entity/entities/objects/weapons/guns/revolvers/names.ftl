@@ -7,6 +7,9 @@ ent-WeaponRevolverMateba = Матеба
 ent-WeaponRevolverPython = Питон
 ent-WeaponRevolverPirate = пиратский револьвер
     .desc = Странный дульнозарядный револьвер, который использовали пираты. Использует патроны калибра .45 магнум.
-ent-WeaponRevolverPirateEmpty =
+ent-WeaponRevolverPirateEmpty = пиратский револьвер
     .suffix = Пустой
     .desc = { ent-WeaponRevolverPirate.desc }
+
+ent-WeaponRevolverMatebaAP = Матеба
+ent-WeaponRevolverPythonAP = Питон

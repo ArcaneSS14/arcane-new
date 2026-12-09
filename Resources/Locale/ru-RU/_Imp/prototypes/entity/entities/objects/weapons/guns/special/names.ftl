@@ -1,4 +1,5 @@
-ent-WeaponPlasmaAdder =
+ent-WeaponPlasmaAdder = «Гадюка»
     .desc = Будущее звёздных войн у тебя на ладони. Использует эчион, который вырабатывают передовые синтезаторы.
-ent-WeaponPlasmaAkurra =
+ent-WeaponPlasmaAkurra = «Акурра»
     .desc = Прекрасное сочетание технологии и злобы. Использует эчион, который вырабатывают передовые синтезаторы.
+ent-WeaponFlamerXiuhcoatl = FG13 «Шиукоатль»

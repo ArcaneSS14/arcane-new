@@ -6,6 +6,6 @@ ent-EnergyMiniChemDispenser = мини раздатчик химикатов
 ent-MiniChemDispenserEmpty = мини раздатчик химикатов
     .suffix = Пустой
     .desc = { ent-ChemDispenserEmpty.desc }
-ent-MiniChemDispenser =
+ent-MiniChemDispenser = мини раздатчик химикатов
     .suffix = Заполненный
     .desc = { ent-MiniChemDispenserEmpty.desc }

@@ -29,3 +29,17 @@ ent-HereticRuneRitualDrawAnimation = незаконченная руна тра�
     .desc = Незаконченный древний рисунок, используемый зловещими личностями для жертвоприношений.
 ent-HereticRuneRitualAnimation = руна трансмутации
     .desc = Вы не должны видеть это описание.
+
+ent-HereticRuneRitualDrawAnimationMorbus = незаконченная руна трансмутации
+    .desc = Незаконченный древний рисунок, используемый зловещими личностями для жертвоприношений.
+ent-HereticArena = арена
+ent-HereticPaleFog = бледный туман
+ent-LabyrinthTear = ???
+ent-MawedCrucible = зубастый тигель
+ent-RealityCrack = трещина в реальности
+ent-WallHereticArena = стена из розового камня
+    .desc = Удерживает воздух внутри, а серый прилив снаружи.
+ent-WallHereticArenaOuter = эльдрическая стена
+ent-WallLabyrinth = страницы лабиринта
+ent-WindowHereticArena = каменное окно
+    .desc = Смотри, не заляпай стекло.

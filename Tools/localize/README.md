@@ -30,10 +30,15 @@ When a new custom formatter is registered in the game and used in FTL,
 update its validator contract and tests alongside it.
 
 CI runs the validator and its regression tests when content locales, prototypes,
-the RobustToolbox pin, or the validation tools change. CI reports untranslated
-English fields without failing on coverage alone, so English-only changes do
-not force a translation. Use `--require-complete` to verify a full Russian update
-before publishing it, and `--missing-report <path>` if you need all missing IDs.
+the RobustToolbox pin, or the validation tools change. CI requires Russian
+display names for concrete entities with `--require-prototype-names`, even when
+their English names come from YAML. A Russian description or suffix alone does
+not count as a translated name. Use `--prototype-name-report <path>` to list the
+missing names by prototype ID and Fluent key.
+
+Other missing Russian fields are reported but do not fail CI on coverage alone.
+Use `--require-complete` to require coverage of all English Fluent fields and
+`--missing-report <path>` to list missing fields.
 
 New references to unknown messages, terms, or attributes fail validation even
 without `--require-complete`. Exact unresolved references inherited from English

@@ -1,0 +1,1 @@
+ent-ClothingUniformEnvirosuitQM = гермокостюм квартирмейстера

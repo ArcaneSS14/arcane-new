@@ -8,3 +8,4 @@ ent-RandomTraitorTargetAliveObjective =
     .desc = Враждебные агенты собираются ликвидировать эту цель. Опознайся на свой страх и риск.
 ent-NukeopsDetonateObjective = Уничтожьте станцию при помощи ядерного устройства.
     .desc = Доставьте заряд и сбегите до того, как он детонирует.
+ent-BlobCaptureObjective = Захватить станцию

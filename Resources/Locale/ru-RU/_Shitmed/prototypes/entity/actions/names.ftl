@@ -8,3 +8,4 @@ ent-ActionSendYourself = Отправить себя
     .desc = Тебе нужно быть на одном секторе вместе со станцией что бы попасть на нее.
 ent-ActionReturnToShip = Вернуться
     .desc = Вернуться на шаттл.
+ent-ActionSendPad = Отправить с платформы

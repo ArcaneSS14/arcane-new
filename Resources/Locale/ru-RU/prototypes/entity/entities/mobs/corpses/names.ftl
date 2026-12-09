@@ -1,23 +1,23 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-MobRandomServiceCorpse =
+ent-MobRandomServiceCorpse = неопознанный труп
     .suffix = Мёртвый, Сервис
     .desc = { ent-SalvageHumanCorpse.desc }
-ent-MobRandomEngineerCorpse =
+ent-MobRandomEngineerCorpse = неопознанный труп
     .suffix = Мёртвый, Инженер
     .desc = { ent-SalvageHumanCorpse.desc }
-ent-MobRandomCargoCorpse =
+ent-MobRandomCargoCorpse = неопознанный труп
     .suffix = Мёртвый, Снабжение
     .desc = { ent-SalvageHumanCorpse.desc }
-ent-MobRandomMedicCorpse =
+ent-MobRandomMedicCorpse = неопознанный труп
     .suffix = Мёртвый, Медик
     .desc = { ent-SalvageHumanCorpse.desc }
-ent-MobRandomScienceCorpse =
+ent-MobRandomScienceCorpse = неопознанный труп
     .suffix = Мёртвый, Учёный
     .desc = { ent-SalvageHumanCorpse.desc }
-ent-MobRandomSecurityCorpse =
+ent-MobRandomSecurityCorpse = неопознанный труп
     .suffix = Мёртвый, Служба Безопасности
     .desc = { ent-SalvageHumanCorpse.desc }
-ent-MobRandomCommandCorpse =
+ent-MobRandomCommandCorpse = неопознанный труп
     .suffix = Мёртвый, Командование
     .desc = { ent-SalvageHumanCorpse.desc }

@@ -1,0 +1,1 @@
+ent-WeaponRifleFAL = Saive Automatique

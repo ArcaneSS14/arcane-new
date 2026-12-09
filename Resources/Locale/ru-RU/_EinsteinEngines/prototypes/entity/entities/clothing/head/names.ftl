@@ -3,13 +3,14 @@
 ent-ClothingHeadHelmetHardsuitCombatStandard = шлем боевого скафандра
     .desc = Бронированный шлем с жёлтым визором и двумя налобными фонарями.
 ent-ClothingHeadHelmetHardsuitCombatOfficer = шлем боевого скафандра службы безопасности
+    .desc = { ent-ClothingHeadHelmetHardsuitCombatStandard.desc }
 ent-ClothingHeadHelmetHardsuitCombatMedical = шлем медицинского боевого скафандра
     .desc = Лёгкий бронированный шлем с цельным синим визором и налобным фонарём.
 ent-ClothingHeadHelmetHardsuitCombatRiot = шлем штурмового боевого скафандра
     .desc = Тяжёлый бронированный шлем с герметичным визором с жёлтыми прорезями и двумя налобными фонарями.
 ent-ClothingHeadEnvirohelmAtmos = экошлем атмосферного техника
     .desc = Космический шлем, специально разработанный для атмосферных техников-плазмалюдей, обычные фиолетовые полосы заменены синими атмосферными.
-ent-ClothingHeadEnvirohelmCargo =
+ent-ClothingHeadEnvirohelmCargo = гермошлем грузчика
     .desc = Экошлем плазмалюда, предназначенный для грузчиков.
 ent-ClothingHeadEnvirohelmCaptain = экошлем капитана
     .desc = Специальный герметичный шлем, предназначенный для капитана.
@@ -155,3 +156,7 @@ ent-ClothingHeadEnvirohelmEnviroslacksMNK = экошлем MНК
 ent-ClothingHeadEnvirohelmEnviroslacksMNKAlt = монохромный экошлем
     .desc = Элегантный экошлем от MНК. Нуар!
     .suffix = Альтернативный
+
+ent-ClothingHeadEnvirohelmEmpty = плазменный экошлем
+    .desc = Специальный герметичный шлем, позволяющий плазмалюдам безопасно существовать в среде с кислородом.
+ent-ClothingHeadEnvirohelmQM = гермошлем квартирмейстера

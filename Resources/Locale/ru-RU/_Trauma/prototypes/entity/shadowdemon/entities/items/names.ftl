@@ -1,0 +1,1 @@
+ent-BottleOfShadow = флакон тени

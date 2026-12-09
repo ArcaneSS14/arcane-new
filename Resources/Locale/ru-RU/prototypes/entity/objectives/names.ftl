@@ -30,3 +30,4 @@ ent-EscapeShuttleObjective = Доберитесь до ЦК на эвакуац�
 
 ent-ParadoxCloneLivingObjective = Доберитесь до ЦК на эвакуационном шаттле живым и без наручников.
     .desc = Вернитесь к своей прежней жизни.
+ent-HijackTradeStationObjective = Захватите автоматизированную торговую станцию.

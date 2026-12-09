@@ -38,6 +38,7 @@ ent-GuitarlessFretsInstrument = гитарные лады без гитары
     .desc = Кому вообще нужен корпус?
     .suffix = Адмемы
 ent-BanjoInstrument = банджо
+    .desc = Это музыкальный инструмент.
 ent-ViolinInstrument = скрипка
     .desc = Любимица музыкантов-виртуозов и блюграсс-групп.
 ent-ViolaInstrument = альт
@@ -57,6 +58,7 @@ ent-EuphoniumInstrument = эуфониум
 ent-SaxophoneInstrument = саксофон
     .desc = Инструмент. Вероятно, вы можете перемолоть его в сырой джаз.
 ent-HarmonicaInstrument = губная гармоника
+    .desc = Это музыкальный инструмент.
 ent-ClarinetInstrument = кларнет
     .desc = Фаворит осьминога со дна океана.
 ent-FluteInstrument = флейта
@@ -71,6 +73,7 @@ ent-BagpipeInstrument = волынка
     .desc = Прекрасно сочетается с килтом.
 
 ent-GlockenspielInstrument = глокеншпиль
+    .desc = Это музыкальный инструмент.
 ent-MusicBoxInstrument = музыкальная шкатулка
     .desc = Её мелодия заставляет вас не бояться страшных аниматроников.
 ent-XylophoneInstrument = ксилофон
@@ -83,10 +86,13 @@ ent-ReverseCymbalsInstrument = реверс-цимбалы
     .desc = Вы уверены, что держите их правильно?
 
 ent-SynthesizerInstrument = синтезатор
+    .desc = Это музыкальный инструмент.
 ent-SuperSynthesizerInstrument = суперсинтезатор
     .desc = Разрываем гетто с помощью Touhou MIDIs с 2020 года.
 ent-SuperSynthesizerNoLimitInstrument = безлимитный суперсинтезатор
+    .desc = Разрываем гетто с помощью Touhou MIDIs с 2020 года.
 ent-AccordionInstrument = аккордеон
+    .desc = Это музыкальный инструмент.
 ent-KalimbaInstrument = калимба
     .desc = Мощь фортепиано прямо под вашими пальцами.
 

@@ -11,3 +11,4 @@ ent-MopBucketCubeWrapped = кубик ведра для швабры
     .desc = Разверните его, чтобы получить ведро для швабры.
 ent-JanitorialTrolley = тележка уборщика
     .desc = Это альфа и омега санитарии.
+ent-SolutionDrainNormal = раствор

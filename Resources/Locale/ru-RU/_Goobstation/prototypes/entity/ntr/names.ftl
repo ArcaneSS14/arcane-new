@@ -27,3 +27,5 @@ ent-NerdInternCoin = монета призыва нёрда студента Н�
     .desc = Подбрось, чтобы призвать нёрда студента.
 ent-NTIntern = студент НТ
 ent-NTNerdIntern = нёрд студент НТ
+
+ent-SpawnSupplyEmpty = SpawnSupplyEmpty

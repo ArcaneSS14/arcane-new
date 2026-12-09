@@ -11,3 +11,8 @@ ent-SalvageSpawnerMobMagnet = спавнер обломок моб из магн
 ent-SalvageSpawnerStructuresVarious = спавнер обломок структура
 ent-SalvageSpawnerMobShark = спавнер обломок Карпоакула
 ent-SalvageSpawnerMobMiningAsteroid = спавнер моб шахтёрский астероид
+
+ent-SalvageSpawnerMobMagnet100 = спавнер обломок моб из магнита
+ent-SalvageSpawnerMobMagnet75 = спавнер обломок моб из магнита
+ent-SalvageSpawnerScrapCommon75 = спавнер обломок лом
+ent-SalvageSpawnerScrapValuable75 = спавнер обломок лом

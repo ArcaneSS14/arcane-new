@@ -1,16 +1,18 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
 ent-OrganXenomorphPlasmaVesselLarge = большое хранилище плазмы
+    .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
 ent-OrganXenomorphPlasmaVesselTiny = крошечное хранилище плазмы
-ent-OrganXenomorphBrain =
+    .desc = { ent-OrganXenomorphPlasmaVessel.desc }
+ent-OrganXenomorphBrain = мозг ксеноморфа
     .desc = Мы едва ли понимаем, как устроен мозг наземных животных. Кто знает, что мы можем найти в мозге столь высокоразвитого вида?
-ent-OrganXenomorphEyes =
+ent-OrganXenomorphEyes = глаза ксеноморфа
     .desc = Оказалось, они у них всё-таки были!
-ent-OrganXenomorphTongue =
+ent-OrganXenomorphTongue = язык ксеноморфа
     .desc = По мнению ведущих ксенобиологов, эволюционное преимущество наличия второго рта заключается в том, что он «выглядит круто».
-ent-OrganXenomorphStomach =
+ent-OrganXenomorphStomach = желудок ксеноморфа
     .desc = Его стенки способны как значительно расширяться, так и сжиматься с огромной силой.
-ent-OrganXenomorphLiver =
+ent-OrganXenomorphLiver = печень ксеноморфа
     .desc = Печень, принадлежавшая инопланетному убийце, который, кто знает, чем питался.
 ent-OrganXenomorphAcidGland = кислотная железа
     .desc = Специализированный резервуар с кислотой. Образующаяся едкая смесь способна плавить большинство известных материалов.
@@ -24,3 +26,24 @@ ent-OrganXenomorphHiveNode = узел улья
 ent-OrganXenomorphPlasmaVessel = хранилище плазмы
     .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
 ent-OrganXenomorphPlasmaVesselSmall = маленькое хранилище плазмы
+    .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
+
+ent-OrganXenomorphPlasmaVesselLargeQueen = большое хранилище плазмы
+    .desc = Резервуар, содержащий концентрированную и высокоактивную плазму — основной источник энергии и сырья для биологического оружия ксеноморфа.
+
+ent-OrganXenomorphArmLeft = левая рука
+ent-OrganXenomorphArmRight = правая рука
+ent-OrganXenomorphFootLeft = левая стопа
+ent-OrganXenomorphFootRight = правая стопа
+ent-OrganXenomorphHandLeft = левая кисть
+ent-OrganXenomorphHandRight = правая кисть
+ent-OrganXenomorphHead = голова
+ent-OrganXenomorphHeadDrone = голова
+ent-OrganXenomorphHeadLarge = большая голова ксеноморфа
+ent-OrganXenomorphHeadSentinel = голова
+ent-OrganXenomorphKidneys = почки
+ent-OrganXenomorphLegLeft = левая нога
+ent-OrganXenomorphLegRight = правая нога
+ent-OrganXenomorphTorso = туловище
+ent-OrganXenomorphTorsoLarva = тело личинки
+ent-OrganXenomorphTorsoQueen = туловище

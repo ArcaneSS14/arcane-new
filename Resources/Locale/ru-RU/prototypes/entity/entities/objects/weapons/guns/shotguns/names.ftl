@@ -24,3 +24,5 @@ ent-WeaponShotgunImprovisedLoaded = самодельный дробовик
     .suffix = Дробовик, Заряжен
     .desc = { ent-WeaponShotgunImprovised.desc }
 ent-WeaponShotgunHushpup = Затейник
+
+ent-WeaponShotgunEnforcerRubber = Силовик

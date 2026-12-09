@@ -1,8 +1,39 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-SpacePolIDCardChameleon =
+ent-SpacePolIDCardChameleon = ID-карта Космопола
     .suffix = Агентская
     .desc = { ent-AgentIDCard.desc }
-ent-SyndicateKudzu =
+ent-SyndicateKudzu = кудзу
     .suffix = Синдикат
     .desc = { ent-Kudzu.desc }
+
+ent-BriefcaseBrownFake = коричневый чемодан
+    .desc = Пригодится для переноски предметов в руках.
+ent-BarbHandcuffs = наручники из колючей проволоки
+ent-BriefcaseWeaponLarge = защищённый оружейный кейс
+    .desc = Пригодится начинающим наёмникам, на кого бы они ни работали: на корпорацию, на государство или на кого-нибудь ещё. Или если захочется приготовить по-настоящему большой омлет.
+ent-CodespeakManual = учебник кодового языка
+ent-DClassIDCard = ID-карта класса D
+ent-DebugEffectStick = отладочная палочка эффектов
+ent-DeluxeCodespeakManual = улучшенный учебник кодового языка
+ent-FakeMindShieldImplanterRev = имплантер поддельного щита разума
+    .desc = Одноразовый шприц, предназначенный только для введения подкожных имплантов.
+ent-FloorTileItemPlasticDark = тёмная пластиковая плитка
+    .desc = Из этого может получиться неплохое метательное оружие.
+ent-FloorTileItemPlasticWhite = белая пластиковая плитка
+    .desc = Из этого может получиться неплохое метательное оружие.
+ent-GeneticistIDCard = ID-карта генетика
+    .desc = Карта, необходимая для доступа в различные отсеки станции.
+ent-HolyFireExtinguisher = святой огнетушитель
+ent-MilTechManual = руководство по биооружию
+ent-PaperStationReport = Сводка Центрального командования
+ent-PartCapacitor = конденсатор
+ent-PhoneMerchantIDCard = ID-карта продавца телефонов
+    .desc = Карта, необходимая для доступа в различные отсеки станции.
+ent-PlushieGore = плюшевые ошмётки
+ent-RadioImplantHeadrev = имплант связи главы революции
+ent-RancherIDCard = ID-карта скотовода
+    .desc = Карта, необходимая для доступа в различные отсеки станции.
+ent-RevShieldRipper = срыватель щита разума
+ent-UndeterminedSelectorBoxingRiggedRadial = выбор боксёрских перчаток
+ent-WonderprodCuffs = напечатанные наручники абдукторов

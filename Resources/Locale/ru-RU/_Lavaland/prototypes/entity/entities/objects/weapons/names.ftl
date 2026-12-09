@@ -18,3 +18,12 @@ ent-LavalandHierophantClub = посох Иерофанта
     .desc = Стал предметом, прикол.
 ent-LavalandHierophantMarker = странный маркер
     .desc = Что это такое?
+
+ent-WeaponCrusherFilledRandom = топор-крушитель
+    .desc = Ранняя версия протокинетического ускорителя.
+ent-WeaponCrusherGlaiveFilledRandom = глефа-крушитель
+    .desc = Ранняя версия протокинетического ускорителя в форме глефы. Обеспечивает больше лечения ценой меньшего урона.
+ent-WeaponCrusherHalberdFilledRandom = алебарда-крушитель
+    .desc = Универсальное оружие, которое совмещает силу крушителя и длину копья.
+ent-WeaponCrusherHammerFilledRandom = молот-крушитель
+    .desc = Мощное двуручное оружие, которое откидывает и наносит больше урона, чем крушитель.

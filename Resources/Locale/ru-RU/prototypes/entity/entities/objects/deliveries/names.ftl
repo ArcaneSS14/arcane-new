@@ -2,3 +2,4 @@
 
 ent-PackageDelivery = посылка
 ent-LetterDelivery = письмо
+ent-MailSpamLetter = письмо со спамом

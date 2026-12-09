@@ -1,0 +1,9 @@
+ent-BloodBarrier = Кровавый барьер
+ent-BloodSpike = Кровавый шип
+ent-BloodTendril = Кровавое щупальце
+ent-ProjectileDemonicHand = демоническая рука
+    .desc = Если вы это видите, вы, скорее всего, мертвы!
+ent-ShadowAnchor = Теневой якорь
+ent-ShadowSnare = Теневые силки
+ent-VampiricClaws = Когти крови
+ent-WallGargantuanTemporary = магическая стена

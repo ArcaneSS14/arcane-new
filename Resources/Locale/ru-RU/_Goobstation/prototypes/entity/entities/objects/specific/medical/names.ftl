@@ -1,7 +1,9 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
 ent-MedicalBeamGun = лечебная пушка
+    .desc = Направляет нестабильные медицинские наниты узким лучом. Не пересекайте лучи!
 ent-MedicalBeamGunSyndicate = лечебная пушка синдиката
+    .desc = Направляет нестабильные медицинские наниты узким лучом. Не пересекайте лучи!
 ent-portableChemicalMixer = переносной ХимМастер
     .desc = Манипулятор химическими веществами класса "Тайд".
 ent-portableChemicalMixerIncomplete = незавершённый переносной ХимМастер
@@ -48,13 +50,14 @@ ent-AmbuzolPlusMedipen = модифицированный антивирусны
     .suffix = НЕ МАППИТЬ
 ent-CentCommHypo = гипоспрей ЦК
     .desc = Предназначен для ведущих врачей НаноТрейзен. В нем используется экспериментальная блюспейс технология.
-ent-SyringePax =
+ent-SyringePax = шприц
     .suffix = Пакс
     .desc = Используется для забора образцов крови у существ или для введения им реагентов.
-ent-SyringePoisonCentcomm =
+ent-SyringePoisonCentcomm = шприц
     .suffix = Яд
     .desc = Используется для забора образцов крови у существ или для введения им реагентов.
 ent-SyringePoisonFentUsed = использованный шприц с фентанилом
+    .desc = Какого хуя?!
 ent-SyringePoisonFent = использованный шприц с фентанилом
     .desc = Какого хуя?!
     .suffix = Фентанил
@@ -91,7 +94,7 @@ ent-SyringeIbuprofen = шприц
 ent-SyringeHeroin = шприц
     .desc = Чувааааак!
     .suffix = Героин 15u
-ent-SyringeMicroplastics =
+ent-SyringeMicroplastics = шприц
     .desc = Человечество раньше принимало это в больших дозах. Теперь используется в медицине для Воксов.
     .suffix = Микропластик 15u
 ent-MedicalPatchBasic = пластырь
@@ -99,6 +102,7 @@ ent-MedicalPatchBasic = пластырь
 ent-UsedMedicalPatch = использованный пластырь
     .desc = ...ауч.
 ent-UsedMedicalPatchMakeshift = использованный пластырь
+    .desc = ...ауч.
 ent-MedicalPatchRapid = быстрый пластырь
     .desc = Пластырь для более быстрого нанесения лекарства. На нём нарисованы гоночные машины.
 ent-MedicalPatchTherapeutic = терапевтический пластырь
@@ -116,3 +120,8 @@ ent-MedicalPatchPrefilledDermaline = пластырь от ожогов
 
 ent-CrateMorgue = ящик со снабжением для морга
     .desc = Внутри шприц, коробка с бальзамирующей жидкостью и коробка мешков для тел.
+
+ent-MedicalBeamGunBattery = лечебная пушка
+    .desc = Направляет нестабильные медицинские наниты узким лучом. Не пересекайте лучи!
+ent-MedicalBeamGunSyndicateBattery = лечебная пушка синдиката
+    .desc = Направляет нестабильные медицинские наниты узким лучом. Не пересекайте лучи!

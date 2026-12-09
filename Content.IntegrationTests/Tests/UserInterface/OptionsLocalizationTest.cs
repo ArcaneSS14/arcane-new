@@ -19,7 +19,6 @@ using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.Input;
 using Robust.Shared.Localization;
-using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.UserInterface;
 
@@ -239,28 +238,42 @@ public sealed class OptionsLocalizationTest : GameTest
     {
         await Client.WaitAssertion(() =>
         {
+            // CrateNPCDuck gets its English text from YAML and its Russian text from Fluent.
+            const string prototypeId = "CrateNPCDuck";
+            const string englishName = "duck crate";
+            const string englishDescription = "A crate containing six fully grown ducks.";
             var loc = Client.ResolveDependency<ILocalizationManager>();
             var manager = Client.ResolveDependency<DynamicLocalizationManager>();
-            var prototypes = Client.ResolveDependency<IPrototypeManager>();
-            var prototype = prototypes.EnumeratePrototypes<EntityPrototype>().First(p => loc.HasString($"ent-{p.ID}"));
             var culture = Client.CfgMan.GetCVar(CVars.LocCultureName);
             var notifications = 0;
             void Changed(CultureInfo previous, CultureInfo current) => notifications++;
-            manager.CultureChanged += Changed;
             try
             {
-                var cached = loc.GetEntityData(prototype.ID);
-                Client.CfgMan.SetCVar(CVars.LocCultureName, loc.DefaultCulture!.Name.ToUpperInvariant());
-                Assert.That(loc.GetEntityData(prototype.ID), Is.SameAs(cached));
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
+                manager.CultureChanged += Changed;
+                var english = loc.GetEntityData(prototypeId);
+                Assert.That(english.Name, Is.EqualTo(englishName));
+                Assert.That(english.Desc, Is.EqualTo(englishDescription));
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "EN-US");
+                Assert.That(loc.GetEntityData(prototypeId), Is.SameAs(english));
                 Assert.That(notifications, Is.Zero);
 
-                Client.CfgMan.SetCVar(CVars.LocCultureName, OtherCulture().Name);
-                var refreshed = loc.GetEntityData(prototype.ID);
-                Assert.That(refreshed, Is.Not.SameAs(cached));
-                Assert.That(refreshed.Name, Is.EqualTo(loc.GetString($"ent-{prototype.ID}")));
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "ru-RU");
+                var russian = loc.GetEntityData(prototypeId);
+                Assert.That(russian, Is.Not.SameAs(english));
+                Assert.That(russian.Name, Is.EqualTo("ящик уток"));
+                Assert.That(russian.Desc, Is.EqualTo("Ящик, содержащий шесть взрослых уток."));
+                Assert.That(notifications, Is.EqualTo(1));
                 Assert.That(CultureInfo.CurrentCulture, Is.EqualTo(CultureInfo.InvariantCulture),
                     "Switching UI language must not change the culture used for machine-readable numbers.");
-                Assert.That(notifications, Is.EqualTo(1));
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
+                var restored = loc.GetEntityData(prototypeId);
+                Assert.That(restored, Is.Not.SameAs(russian));
+                Assert.That(restored.Name, Is.EqualTo(englishName));
+                Assert.That(restored.Desc, Is.EqualTo(englishDescription));
+                Assert.That(notifications, Is.EqualTo(2));
             }
             finally
             {

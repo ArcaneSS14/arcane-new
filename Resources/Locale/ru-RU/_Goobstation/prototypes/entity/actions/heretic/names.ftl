@@ -64,3 +64,20 @@ ent-ActionHereticShapeshiftLock = Превращение
 
 ent-ActionHereticCleave = Багровое рассечение
     .desc = Заклинание наносит урон противникам, исцеляет вас и залечивает ваши раны.
+
+ent-ActionHereticRustChargeShort = Ржавый Рывок
+    .desc = Рывок, который должен начинаться на ржавой плитке и уничтожающий любые ржавые объекты на вашем пути. Он нанесёт сильный урон другим и распространит ржавчину вокруг вас во время рывка. Поскольку именно ржавчина даёт вам эту силу, фокус не требуется.
+ent-ActionHereticVoidConduit = Проводник Пустоты
+ent-ActionHereticVoidConduitAscension = Проводник Пустоты
+    .desc = Открывает врата в Пустоту. Они периодически испускают импульс, повреждающий окна и шлюзы, а также насылающий на неверных холод Пустоты. Затронутые же еретики получают сопротивление низкому давлению.
+ent-ActionActivateEmp = Активировать ЭМИ
+ent-ActionHereticDomainExpansion = Волки среди овец
+ent-ActionHereticFleshContract = Сжать плоть
+ent-ActionHereticFleshTransform = Сбросить облик
+ent-ActionHereticForestAdmonitions = Предостережения леса
+ent-ActionHereticLastRefuge = Последнее убежище Смотрителя
+ent-ActionHereticSacraments = Таинства силы
+ent-ActionHereticSpacePhase = Космическое фазирование
+ent-ActionMirrorJaunt = Зеркальный переход
+ent-ActionToggleAbyssalMask = Переключить маску Бездны
+ent-DisguiseRevertAction = Вернуть исходный облик

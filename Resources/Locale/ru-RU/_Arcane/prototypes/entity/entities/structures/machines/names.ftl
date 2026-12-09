@@ -3,12 +3,12 @@
 ent-CentralCommandTeleporter = телепорт на центком
     .desc = Устали от смены? Повод телепортироваться отсюда и забыть о всех проблемах.
     .suffix = капсула криогенного сна
-ent-ResearchAndDevelopmentServerDebug =
+ent-ResearchAndDevelopmentServerDebug = сервер РнД
     .desc = Содержит все знания во вселенной. Все технологии изучены с самого начала.
     .suffix = ДЕБАГ, НЕ МАППИТЬ
 ent-VendingMachineInteQDrobe = ИнтекШкаф
     .desc = Гардеробная машина, закодированная Интек, содержит элитную одежду для различных операций.
-ent-VendingMachineInteQDrobeNerf =
+ent-VendingMachineInteQDrobeNerf = ИнтекШкаф
     .suffix = Для секреток на станции
     .desc = { ent-VendingMachineInteQDrobe.desc }
 ent-CaptainDrobe = КапитанШкаф

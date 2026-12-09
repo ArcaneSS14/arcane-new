@@ -1,6 +1,6 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-DefaultStationBeaconInteQSizo73 =
+ent-DefaultStationBeaconInteQSizo73 = станционный маяк
     .suffix = Интек, Сизо-73
     .desc = { ent-DefaultStationBeacon.desc }
 ent-SecurityTeleporterEL20 = маяк сброса груза СБ (EL-20)
@@ -43,6 +43,7 @@ ent-OuterCommandPDA = КПК офицера ОПЗ
 ent-AdjutantIDCard = ID-карта адъютанта
     .desc = Карта, необходимая для доступа к различным областям станции.
 ent-IAAIDCard = ID-карта агента внутренних дел
+    .desc = Карта, необходимая для доступа в различные отсеки станции.
 ent-KarshanTranslator = переводчик (Каршаниль)
     .desc = переводит речь между Каршанильским и Межгалактическим. Для разговоров с демонами!
 ent-DwarvishTranslator = переводчик (Дварфийский)

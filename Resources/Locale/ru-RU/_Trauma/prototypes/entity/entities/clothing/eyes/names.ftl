@@ -1,0 +1,1 @@
+ent-ClothingEyesRevolutionaryVisor = визор революционера

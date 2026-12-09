@@ -1,6 +1,6 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-MobCosmicGodSpawn =
+ent-MobCosmicGodSpawn = Неизвестное
     .suffix = Призыв
     .desc = Ваш разум начинает трещать по швам, не в силах постичь то, что возвышается перед вами.
 ent-MobCosmicAstralAscended = астральное вознесение
@@ -12,5 +12,10 @@ ent-MobCosmicCustodian = Зловещий хранитель
     .desc = Мерзость, сотканная из зловонной массы. Она парит с невесомой, пугающей грацией.
 ent-MobCosmicLodestar = Зловещая путеводная звезда
     .desc = Мерзость, сотворенная из зловонной массы. Внутри мерцает обжигающий свет.
-ent-MobCosmicColossusLone =
+ent-MobCosmicColossusLone = энтропийный колосс
     .desc = Колоссальное чудовище, состоящее из злокачественных образований и дендритной инвазии.
+
+ent-MobCosmicGod = Неизвестное
+    .desc = Ваш разум начинает трещать по швам, не в силах постичь то, что возвышается перед вами.
+ent-MobCosmicColossus = энтропийный колосс
+ent-MobCosmicShatteredForm = расколотая форма

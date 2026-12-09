@@ -9,6 +9,6 @@ ent-WeaponMechMeleeDrill = бур экзокостюма
 ent-WeaponMechMeleeDrillDiamond = алмазный бур экзокостюма
     .desc = Оборудование для добычи полезных ископаемых в экзоскелетах. Это усовершенствованная версия бура, который будет пробивать горные породы!
     .suffix = Оружие меха, Ближнебойное, Промышленное
-ent-WeaponMechDebugMelle =
+ent-WeaponMechDebugMelle = debug bam
     .suffix = Оружие меха, Ближнебойное, ДЕБАГ
     .desc = A robust thing.

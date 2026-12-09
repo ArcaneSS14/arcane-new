@@ -1,7 +1,39 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-CratePlantBGoneSpray =
+ent-CratePlantBGoneSpray = ящик распылителей Plant-B-Gone
     .desc = Из Монстано. "Назойливые сорняки, встречайте свой смерть!"
 ent-CrateVendingMachineRestockPTechFilled = ящик пополнения ПТех
-ent-CrateNPCSnakeGrass =
+ent-CrateNPCSnakeGrass = ящик с ужами
     .desc = Ящик, содержащий трёх змей.
+
+ent-CrateFreezerAbductor = холодильник
+    .desc = Большой контейнер для предметов.
+ent-GunSafeBallisticRandom = сейф с огнестрельным оружием
+    .desc = { ent-GunSafeBaseSecure.desc }
+ent-GunSafeCburnSpear = сейф с копьём РХБЗЗ
+    .desc = { ent-GunSafeBaseSecure.desc }
+ent-GunSafeLaserRandom = оружейный сейф лазерных карабинов
+    .desc = Стандартное хранилище НаноТрейзен.
+ent-GunSafeTruncheon = сейф с дубинками
+    .desc = { ent-GunSafeBaseSecure.desc }
+ent-CrateArmoryLaserAssault = ящик штурмовых лазеров
+ent-CrateArmoryLaserCarbine = ящик лазерных карабинов
+ent-CrateCement = ящик цемента
+ent-CrateFunSprayPaints = ящик аэрозольных красок
+ent-CrateHolySuppliesAdvanced = ящик продвинутого церковного снаряжения
+ent-CrateMaterialDurathread = ящик дюраткани
+ent-CrateNPCBunny = ящик с кроликами
+ent-CrateNPCMothmaggot = ящик с личинками молей
+ent-CrateRanchingSupplies = ящик принадлежностей для животноводства
+ent-CrateRotaryPhone = ящик с дисковым телефоном
+ent-CrateSecurityGunpowder = ящик пороха
+ent-CrateSecurityWeaponLaserSidearm = ящик фазеров
+ent-CrateServiceCoconutCrab = ящик с кокосовым крабом
+ent-CrateSkillChipsCargo = ящик чипов навыков снабжения
+ent-CrateSkillChipsEngi = ящик инженерных чипов навыков
+ent-CrateSkillChipsMed = ящик медицинских чипов навыков
+ent-CrateSkillChipsSci = ящик научных чипов навыков
+ent-CrateSkillChipsSec = ящик чипов навыков службы безопасности
+ent-CrateSyndicateCombatSkillChips = ящик чипов боевых навыков
+ent-CrateSyndicateShuttleBundle = ящик шаттлового комплекта
+ent-CrateWizardDemonology = ящик демонолога

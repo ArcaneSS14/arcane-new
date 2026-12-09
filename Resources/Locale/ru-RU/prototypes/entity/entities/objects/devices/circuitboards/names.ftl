@@ -119,3 +119,13 @@ ent-MothershipCircuitBoard = плата законов (Ядро материн�
     .suffix = Адмем
 ent-StationMapCircuitboard = микросхема карты станции
     .desc = Микросхема для карты станции.
+
+ent-CrewsimovCircuitBoard = плата законов (Крюзимов)
+    .desc = Электронная плата, хранящая набор законов ИИ 'Крюзимов'.
+ent-ComputerXenoborgsControlCircuitboard = консоль управления ксеноборгами (консольная плата)
+ent-RadarConsoleCircuitboard = консоль сканера массы (консольная плата)
+ent-SyndicateTeleportersControlCircuitboard = консоль управления телепортами Синдиката (консольная плата)
+ent-SyndimovCircuitBoard = плата законов «Синдимов»
+    .desc = Электронная плата с набором законов «Синдимов».
+ent-XenoborgCameraMonitorCircuitboard = монитор камер ксеноборгов (консольная плата)
+ent-StationTeleportersControlCircuitboard = консоль управления телепортами (консольная плата)

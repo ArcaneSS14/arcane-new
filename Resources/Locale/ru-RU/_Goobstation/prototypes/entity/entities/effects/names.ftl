@@ -11,6 +11,11 @@ ent-RedspaceLifelineSpawnCore = редспейс коридор
 ent-FireEffect = огонь
     .desc = Вспышка пламени!
 ent-Resin = смола
-ent-PuddleSpaceLube =
+ent-PuddleSpaceLube = лужа
     .suffix = Космическая смазка
     .desc = Лужа жидкости.
+
+ent-BluespaceTeleportationEffect = блюспейс коридор
+    .desc = Телепортирует ваше тело, чтобы спасти жизнь!
+ent-RedspaceTeleportationEffect = редспейс коридор
+    .desc = Телепортирует ваше тело, чтобы спасти жизнь!

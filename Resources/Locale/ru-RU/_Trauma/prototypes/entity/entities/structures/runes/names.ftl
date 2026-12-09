@@ -1,0 +1,12 @@
+ent-EnchantingRuneCarved = незавершённая руна
+    .desc = Незавершённая руна. Ей нужна кровь.
+ent-MajorRuneCarved = незавершённая руна
+    .desc = Незавершённая руна. Ей нужна кровь.
+ent-MediumRuneCarved = незавершённая руна
+    .desc = Незавершённая руна. Ей нужна кровь.
+ent-MinorRuneCarved = незавершённая руна
+    .desc = Незавершённая руна. Ей нужна кровь.
+ent-EnchantingRune = руна зачарования
+ent-MajorDemonRune = большой круг призыва
+ent-MediumDemonRune = круг призыва
+ent-MinorDemonRune = малый круг призыва

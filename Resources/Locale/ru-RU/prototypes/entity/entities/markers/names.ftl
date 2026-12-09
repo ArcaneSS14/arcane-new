@@ -21,7 +21,7 @@ ent-AtmosFixInstantPlasmaFireMarker = Атмос Маркер Мгновенны
     .desc = МГНОВЕННАЯ ГОРЯЩАЯ ПЛАЗМА
 ent-AtmosFixFreezerMarker = Атмос Маркер Холодильник
     .desc = Меняет температуру на 235K, для морозильной камеры с небольшим пространством для маневрирования.
-ent-AtmosFixVoxMarker =
+ent-AtmosFixVoxMarker = Атмос Маркер Нитроген
     .desc = Нитроген @ 101 kPa, 20C
     .suffix = Атмосфера Воксов
 ent-AtmosFixAirMarker = Атмос Маркер Воздух
@@ -30,3 +30,8 @@ ent-WarpPoint = точка размещения
 ent-PathfindPoint = pathfind точка
 ent-PointingArrow = указывающая стрелочка
 ent-BaseRoomMarker = спавнер комната
+
+ent-WarpPointBeacon = warp point (beacon)
+ent-GhostWarpPoint = точка телепортации призрака
+ent-IntegrationTestMarker = маркер интеграционного теста
+ent-RedDirectionPointer = красный указатель направления

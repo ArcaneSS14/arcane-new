@@ -12,3 +12,5 @@ ent-MagazineBoxShotgunHighCaliberFlash = коробка ружейных пат�
 ent-MagazineBoxShotgunHighCaliberSarin = коробка ружейных патронов (.8 газ)
 ent-MagazineBoxMagnumNeurotoxin = коробка патронов (.45 магнум нейротоксин)
 ent-MagazineBoxHighCaliberExplosive = ящик патронов (.50 взрывные зажигательные)
+
+ent-MagazineBoxHighCaliber = ящик патронов (.50 крупнокалиберные)

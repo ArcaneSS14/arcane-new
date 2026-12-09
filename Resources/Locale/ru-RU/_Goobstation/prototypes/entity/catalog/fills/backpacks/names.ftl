@@ -1,15 +1,15 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-ClothingBackpackSatchelLeatherFilledNavyOfficer =
+ent-ClothingBackpackSatchelLeatherFilledNavyOfficer = кожаная сумка
     .suffix = Заполненный, Офицер ВМФ
     .desc = { ent-ClothingBackpackSatchelLeather.desc }
-ent-ClothingBackpackSatchelLeatherFilledSpecOps =
+ent-ClothingBackpackSatchelLeatherFilledSpecOps = кожаная сумка
     .suffix = Заполненный, Спецназ
     .desc = { ent-ClothingBackpackSatchelLeather.desc }
-ent-ClothingBackpackChameleonFilledUndercover =
+ent-ClothingBackpackChameleonFilledUndercover = рюкзак
     .suffix = Заполненный, Под прикрытием
     .desc = { ent-ClothingBackpackChameleon.desc }
-ent-ClothingBackpackSatchelLeatherFilledInspector =
+ent-ClothingBackpackSatchelLeatherFilledInspector = кожаная сумка
     .suffix = Заполненный, Инспектор
     .desc = { ent-ClothingBackpackSatchelLeather.desc }
 ent-ClothingBackpackDuffelSyndicateMedicHardsuitBundle = комплект скафандра медика Синдиката
@@ -26,6 +26,6 @@ ent-ClothingBackpackDuffelSyndicateFilledCandy = комплект с конфе�
     .desc = Набитый до отказа конфетами комплект. Кто-то явно сладкоежка!
 ent-ClothingBackpackDuffelSyndicateFilledHE1SG8 = комплект HE1S-G8
     .desc = Этот комплект содержит винтовку HE1S-G8 и 19 патронов для настоящего веселья.
-ent-ClothingBackpackSyndicateFilledGrenadier =
+ent-ClothingBackpackSyndicateFilledGrenadier = рюкзак Синдиката (гренадёр)
     .suffix = Набор гренадёра, снаряжён
     .desc = Вы носите это на спине и кладёте в него предметы.

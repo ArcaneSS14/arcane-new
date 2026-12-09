@@ -1,0 +1,1 @@
+ent-MobWraithMidround = { ent-MobWraith }

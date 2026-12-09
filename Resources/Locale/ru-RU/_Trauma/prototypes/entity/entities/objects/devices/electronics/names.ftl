@@ -1,0 +1,14 @@
+ent-DoorElectronicsGenetics = микросхема шлюза
+    .desc = Электронная плата, используемая в шлюзах.
+ent-DoorElectronicsLibrary = микросхема шлюза
+    .desc = Электронная плата, используемая в шлюзах.
+ent-DoorElectronicsRevolutionary = микросхема шлюза
+    .desc = Электронная плата, используемая в шлюзах.
+ent-Circuit = интегральная схема
+ent-CircuitHousing = корпус схемы
+ent-CircuitHousingPortable = переносной корпус схемы
+ent-HolyTimer = святой таймер
+ent-MinibombTimerTrigger = таймер мини-бомбы
+ent-SilentTimerTrigger = механический спуск с чекой
+ent-SupermatterTimerTrigger = таймер суперматерии
+ent-WhiteHoleTimerTrigger = таймер белой дыры
