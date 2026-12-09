@@ -35,6 +35,14 @@ public enum NewsDiscussionPostResult : byte
 }
 
 [Serializable, NetSerializable]
+public enum NewsDiscussionOpenResult : byte
+{
+    None,
+    Loaded,
+    RateLimited
+}
+
+[Serializable, NetSerializable]
 public sealed record NewsDiscussionComment(int Id, string Author, string Text, TimeSpan Time);
 
 [Serializable, NetSerializable]
@@ -67,7 +75,8 @@ public sealed class NewsDiscussionUpdateMessage(
     byte selected,
     NewsDiscussionComment[]? comments,
     bool canModerate,
-    NewsDiscussionPostResult postResult = NewsDiscussionPostResult.None) : BoundUserInterfaceMessage
+    NewsDiscussionPostResult postResult = NewsDiscussionPostResult.None,
+    NewsDiscussionOpenResult openResult = NewsDiscussionOpenResult.None) : BoundUserInterfaceMessage
 {
     public readonly int ArticleId = articleId;
     public readonly int Page = page;
@@ -78,4 +87,5 @@ public sealed class NewsDiscussionUpdateMessage(
     public readonly NewsDiscussionComment[]? Comments = comments;
     public readonly bool CanModerate = canModerate;
     public readonly NewsDiscussionPostResult PostResult = postResult;
+    public readonly NewsDiscussionOpenResult OpenResult = openResult;
 }

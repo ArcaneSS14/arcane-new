@@ -1,4 +1,6 @@
+using System.Globalization;
 using Content.Client._Arcane.MassMedia;
+using Content.Client.Localizations;
 using Content.Client.Stylesheets;
 using Content.Shared._Arcane.MassMedia;
 using Content.Shared.MassMedia.Systems;
@@ -11,6 +13,8 @@ public sealed partial class NewsWriterMenu
     private NewsDiscussionPanel? _openDiscussion;
     private BoxContainer? _discussionHost;
     private int _selectedDiscussion;
+    private readonly DynamicLocalizationManager _newsLocalization = IoCManager.Resolve<DynamicLocalizationManager>();
+    private readonly List<Button> _discussionButtons = new();
 
     internal event Action<NewsDiscussionRequest>? DiscussionRequested;
     internal int DiscussionIdForIndex(int index) => _articleIds.GetValueOrDefault(index);
@@ -35,6 +39,7 @@ public sealed partial class NewsWriterMenu
         }
         _discussionHost = null;
         _articleIds.Clear();
+        _discussionButtons.Clear();
     }
 
     private void AddDiscussionButton(NewsArticleCard card, int articleId, int index)
@@ -51,6 +56,7 @@ public sealed partial class NewsWriterMenu
         card.DeleteButton.MinWidth = NewsActionButtons.DeleteWidth;
         NewsActionButtons.AddIcon(card.DeleteButton, NewsActionButtons.Delete);
         card.Actions.AddChild(button);
+        _discussionButtons.Add(button);
         button.SetPositionInParent(0);
         button.OnPressed += _ => ToggleDiscussion(card.DiscussionHost, articleId);
         if (_selectedDiscussion == articleId && _openDiscussion is { } panel)
@@ -75,6 +81,26 @@ public sealed partial class NewsWriterMenu
         _selectedDiscussion = 0;
         if (!close)
             ShowDiscussion(host, articleId);
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _newsLocalization.CultureChanged += RefreshDiscussionLabels;
+        RefreshDiscussionLabels(CultureInfo.CurrentCulture, CultureInfo.CurrentCulture);
+    }
+
+    protected override void ExitedTree()
+    {
+        _newsLocalization.CultureChanged -= RefreshDiscussionLabels;
+        base.ExitedTree();
+    }
+
+    private void RefreshDiscussionLabels(CultureInfo previous, CultureInfo current)
+    {
+        var title = Loc.GetString("arcane-news-discussion");
+        foreach (var button in _discussionButtons)
+            button.Text = title;
     }
 
     private void InitializeNewsActions() => NewsActionButtons.AddIcon(ButtonCreate, NewsActionButtons.Create);

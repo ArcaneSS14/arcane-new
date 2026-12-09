@@ -170,8 +170,15 @@ public sealed partial class NewsSystem
         var user = session.UserId;
         if (!TakeDiscussionRequest(user, request.Action == NewsDiscussionAction.Post))
         {
-            // Apply the same budget to replies: a flood must not generate a flood of responses.
-            if (request.Action == NewsDiscussionAction.Post &&
+            // Bound rejection replies as well as requests. The client can retry after a silent drop.
+            if (request.Action == NewsDiscussionAction.Open &&
+                _discussionLimits.TryGetValue(user, out var openLimit) && openLimit.Used == 15)
+            {
+                _ui.ServerSendUiMessage(viewer.Device, viewer.Key,
+                    new NewsDiscussionUpdateMessage(request.ArticleId, 0, 0, false, [], 0, null, false,
+                        openResult: NewsDiscussionOpenResult.RateLimited), viewer.Actor);
+            }
+            else if (request.Action == NewsDiscussionAction.Post &&
                 _discussionLimits.TryGetValue(user, out var limit) && limit.Used < 16 &&
                 _discussions.TryGetValue(request.ArticleId, out var current) &&
                 current.Viewers.TryGetValue(viewer, out var existing))
@@ -189,7 +196,7 @@ public sealed partial class NewsSystem
                 (NewsDiscussionLimits.CommentsPerArticle - 1) / NewsDiscussionLimits.PageSize));
             opened.Viewers[viewer] = watch;
             _openDiscussions[viewer] = request.ArticleId;
-            SendDiscussion(viewer, request.ArticleId, opened, watch, true);
+            SendDiscussion(viewer, request.ArticleId, opened, watch, true, openResult: NewsDiscussionOpenResult.Loaded);
             return;
         }
 
@@ -228,7 +235,7 @@ public sealed partial class NewsSystem
                 }
 
                 text = text.Trim();
-                var author = Name(viewer.Actor);
+                var author = _identity.GetEntityIdentity(viewer.Actor);
                 discussion.Comments.Add(new NewsDiscussionComment(++discussion.NextComment, author, text, _ticker.RoundDuration()));
                 _adminLogger.Add(LogType.Chat, LogImpact.Low,
                     $"{ToPrettyString(viewer.Actor):actor} commented on news article {article.Title}: {text}");
@@ -318,7 +325,8 @@ public sealed partial class NewsSystem
 
     private void SendDiscussion(DiscussionViewer viewer, int articleId, Discussion discussion, DiscussionWatch watch,
         bool includeComments, NewsDiscussionPostResult result = NewsDiscussionPostResult.None,
-        Dictionary<int, NewsDiscussionComment[]>? pages = null)
+        Dictionary<int, NewsDiscussionComment[]>? pages = null,
+        NewsDiscussionOpenResult openResult = NewsDiscussionOpenResult.None)
     {
         var count = discussion.Comments.Count;
         var page = Math.Min(watch.Page, Math.Max(0, count - 1) / NewsDiscussionLimits.PageSize);
@@ -335,6 +343,6 @@ public sealed partial class NewsSystem
         _ui.ServerSendUiMessage(viewer.Device, viewer.Key,
             new NewsDiscussionUpdateMessage(articleId, page, count, discussion.Locked,
                 (int[])discussion.Counts.Clone(), discussion.Reactions.GetValueOrDefault(watch.User), comments,
-                watch.Cartridge == null && CanUse(viewer.Actor, viewer.Device), result), viewer.Actor);
+                watch.Cartridge == null && CanUse(viewer.Actor, viewer.Device), result, openResult), viewer.Actor);
     }
 }

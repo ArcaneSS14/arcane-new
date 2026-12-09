@@ -34,6 +34,8 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
     private NewsDiscussionUpdateMessage? _state;
     private string? _submitted;
     private float _submissionTimeout;
+    private float _openTimeout;
+    private int _requestedPage;
     private readonly TextureRect _lockIcon;
 
     public int ArticleId { get; private set; }
@@ -73,6 +75,7 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
         };
         Newer.OnPressed += _ => OpenPage(-1);
         Older.OnPressed += _ => OpenPage(1);
+        RetryButton.OnPressed += _ => RequestPage(_requestedPage);
     }
 
     public void Open(int articleId, bool moderation)
@@ -90,7 +93,7 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
         ThreadStatus.Visible = true;
         ThreadStatus.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("arcane-news-loading")));
         Visible = true;
-        Send(NewsDiscussionAction.Open);
+        RequestPage(0);
     }
 
     public void Close()
@@ -100,6 +103,7 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
 
         ArticleId = 0;
         Visible = false;
+        _openTimeout = 0f;
         _state = null;
         _submitted = null;
     }
@@ -108,6 +112,18 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
     {
         if (state.ArticleId != ArticleId)
             return;
+
+        if (state.OpenResult == NewsDiscussionOpenResult.RateLimited)
+        {
+            ShowOpenError();
+            return;
+        }
+
+        if (state.OpenResult == NewsDiscussionOpenResult.Loaded)
+        {
+            _openTimeout = 0f;
+            OpenError.Visible = false;
+        }
 
         if (state.PostResult != NewsDiscussionPostResult.None)
         {
@@ -162,9 +178,9 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
         var pageCount = Math.Max(1, (state.CommentCount + NewsDiscussionLimits.PageSize - 1) / NewsDiscussionLimits.PageSize);
         Pager.Visible = pageCount > 1;
         Newer.Text = Loc.GetString("arcane-news-newer");
-        Newer.Disabled = state.Page <= 0;
+        Newer.Disabled = _openTimeout > 0f || state.Page <= 0;
         Older.Text = Loc.GetString("arcane-news-older");
-        Older.Disabled = state.Page + 1 >= pageCount;
+        Older.Disabled = _openTimeout > 0f || state.Page + 1 >= pageCount;
         PageNumber.Text = Loc.GetString("arcane-news-pages", ("page", state.Page + 1), ("count", pageCount));
         UpdateComposer();
 
@@ -198,6 +214,9 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
             Heading.Text = Loc.GetString("arcane-news-discussion");
             ThreadStatus.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("arcane-news-loading")));
         }
+
+        if (OpenError.Visible)
+            LocalizeOpenError();
 
         SetPostFeedback(_feedbackKey);
     }
@@ -264,6 +283,9 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        if (_openTimeout > 0f && (_openTimeout -= args.DeltaSeconds) <= 0f)
+            ShowOpenError();
+
         if (_submitted == null || (_submissionTimeout -= args.DeltaSeconds) > 0)
             return;
 
@@ -275,7 +297,37 @@ public sealed partial class NewsDiscussionPanel : PanelContainer
     private void OpenPage(int delta)
     {
         if (_state is { } state)
-            Send(NewsDiscussionAction.Open, state.Page + delta);
+            RequestPage(state.Page + delta);
+    }
+
+    private void RequestPage(int page)
+    {
+        _requestedPage = page;
+        _openTimeout = 3f;
+        OpenError.Visible = false;
+        if (_state == null)
+            ThreadStatus.Visible = true;
+
+        Newer.Disabled = Older.Disabled = true;
+        Send(NewsDiscussionAction.Open, page);
+    }
+
+    private void ShowOpenError()
+    {
+        _openTimeout = 0f;
+        if (_state == null)
+            ThreadStatus.Visible = false;
+        else
+            RefreshPresentation(_state, false);
+
+        LocalizeOpenError();
+        OpenError.Visible = true;
+    }
+
+    private void LocalizeOpenError()
+    {
+        RetryButton.Text = Loc.GetString("arcane-news-open-retry");
+        OpenErrorText.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("arcane-news-open-busy")));
     }
 
     private void Send(NewsDiscussionAction action, int value = 0, bool enabled = false, string? text = null)

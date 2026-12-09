@@ -7,6 +7,10 @@
         </BoxContainer>
         <BoxContainer Name="Reactions" Orientation="Horizontal" SeparationOverride="2"/>
         <RichTextLabel Name="ThreadStatus"/>
+        <BoxContainer Name="OpenError" Orientation="Horizontal" SeparationOverride="6" Visible="False">
+            <RichTextLabel Name="OpenErrorText" HorizontalExpand="True"/>
+            <Button Name="RetryButton" MinHeight="26"/>
+        </BoxContainer>
         <BoxContainer Name="Comments" Orientation="Vertical" SeparationOverride="4"/>
         <BoxContainer Name="Pager" Orientation="Horizontal" SeparationOverride="4" Visible="False">
             <Button Name="Newer" MinHeight="26" MinWidth="84"/>

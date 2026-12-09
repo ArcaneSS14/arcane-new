@@ -1,5 +1,7 @@
 arcane-news-discussion = Discussion
 arcane-news-loading = Loading discussion…
+arcane-news-open-busy = Could not load the discussion. Try again in a moment.
+arcane-news-open-retry = Try again
 arcane-news-comment-count = Comments ({ $count })
 arcane-news-no-comments = No comments yet.
 arcane-news-locked = Comments are closed.

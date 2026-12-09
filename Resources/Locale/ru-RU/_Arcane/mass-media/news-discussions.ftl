@@ -1,5 +1,7 @@
 arcane-news-discussion = Обсуждение
 arcane-news-loading = Загружаем обсуждение…
+arcane-news-open-busy = Не удалось загрузить обсуждение. Повторите попытку чуть позже.
+arcane-news-open-retry = Повторить
 arcane-news-comment-count = Комментарии ({ $count })
 arcane-news-no-comments = Пока нет комментариев.
 arcane-news-locked = Комментарии закрыты.
