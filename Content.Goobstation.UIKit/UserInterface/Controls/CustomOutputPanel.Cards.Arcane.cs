@@ -7,6 +7,7 @@ public sealed partial class CustomOutputPanel
 {
     private int CardInsetX => (int) MathF.Ceiling(9 * UIScale);
     private int CardInsetY => (int) MathF.Ceiling(6 * UIScale);
+    private int CardGap => (int) MathF.Ceiling(4 * UIScale);
 
     /// <summary>
     /// Adds a decorated entry to the same layout, scrollback and selection as ordinary output.
@@ -29,7 +30,7 @@ public sealed partial class CustomOutputPanel
         }
 
         entry.Update(_tagManager, font, Math.Max(1f, width - 2 * CardInsetX), UIScale);
-        entry.Height += 2 * CardInsetY;
+        entry.Height += 2 * CardInsetY + CardGap;
     }
 
     private UIBox2 CardTextBox(UIBox2 box)
@@ -45,7 +46,7 @@ public sealed partial class CustomOutputPanel
         if (width <= 0)
             return;
 
-        var box = UIBox2.FromDimensions(contentBox.Left, contentBox.Top + offset, width, height);
+        var box = UIBox2.FromDimensions(contentBox.Left, contentBox.Top + offset, width, Math.Max(0, height - CardGap));
         handle.DrawRect(box, Color.InterpolateBetween(Color.FromHex("#171D29"), accent, 0.13f));
         handle.DrawRect(box, Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.53f), filled: false);
     }
