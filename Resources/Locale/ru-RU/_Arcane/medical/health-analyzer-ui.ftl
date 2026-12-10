@@ -1,3 +1,4 @@
+arcane-health-analyzer-print = Печатать отчёт
 arcane-health-analyzer-chemicals = Химикаты
 arcane-health-analyzer-no-chemicals = Реагенты не обнаружены.
 arcane-health-analyzer-conditions = Состояния

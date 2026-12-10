@@ -4,6 +4,14 @@
     xmlns:chart="clr-namespace:Content.Client._Arcane.Medical"
     VerticalExpand="True"
     Orientation="Vertical">
+    <!-- Arcane-Edit-Start: The upstream Shitmed mode controls are inactive in the unified chart.
+    <BoxContainer Orientation="Horizontal" Margin="8 10 8 10">
+        <Button Name="BodyButton" Text="Body" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenRight"/>
+        <Button Name="OrgansButton" Text="Organs" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenBoth"/>
+        <Button Name="ChemicalsButton" Text="Chemicals" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenLeft"/>
+    </BoxContainer>
+    <PanelContainer StyleClasses="LowDivider"/>
+    Arcane-Edit-End -->
     <!-- Arcane-Edit-Start: Show the full scan in two independent columns and retain the targeted doll. -->
     <Label Name="NoPatientDataText" Text="{Loc health-analyzer-window-no-patient-data-text}" Margin="8"/>
     <BoxContainer Name="ScanDashboard" Orientation="Horizontal" VerticalExpand="True" SeparationOverride="6" Visible="False">
@@ -12,37 +20,37 @@
                 <PanelContainer Name="PatientPanel" StyleClasses="BackgroundPanelDark">
                     <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="5">
                         <BoxContainer Orientation="Horizontal" SeparationOverride="4">
-                            <PanelContainer Margin="0 0 -12 0">
-                                <SpriteView OverrideDirection="South" Name="SpriteView" Access="Public" SetSize="96 96" /> <!-- Shitmed - 96x96, remove scale due to shitcode -->
-                                <TextureRect Name="NoDataTex" Access="Public" SetSize="96 96" Visible="False"
-                                             Stretch="KeepAspectCentered" TexturePath="/Textures/Interface/Misc/health_analyzer_out_of_range.png"/>
-                                <!-- <Shitmed> - targeting doll (holy shit fuck you mocho) -->
-                                <PanelContainer Name="PartView" SetSize="57 96" Margin="18 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Left">
-                                    <PanelContainer SetSize="15 33" Margin="4 0 0 0" HorizontalAlignment="Left">
-                                        <TextureButton Name="RightArmButton" MinSize="15 25" StyleClasses="TargetDollButtonRightArm" VerticalAlignment="Top"/>
-                                        <TextureButton Name="RightHandButton" MinSize="15 15" VerticalAlignment="Bottom" StyleClasses="TargetDollButtonRightHand"/>
-                                    </PanelContainer>
-                                    <PanelContainer SetSize="43 75" Margin="0 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <TextureButton Name="HeadButton" MinSize="28 23" VerticalAlignment="Top" HorizontalAlignment="Center" StyleClasses="TargetDollButtonHead"/>
-                                        <TextureButton Name="TorsoButton" SetSize="28 45" Margin="0 18 0 0" VerticalAlignment="Top" HorizontalAlignment="Center" StyleClasses="TargetDollButtonChest"/>
-                                        <PanelContainer MinSize="38 30" VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                                            <PanelContainer MinSize="20 30" VerticalAlignment="Bottom" HorizontalAlignment="Right">
-                                                <TextureButton Name="LeftLegButton" MinSize="15 28" VerticalAlignment="Top" HorizontalAlignment="Left" StyleClasses="TargetDollButtonLeftLeg"/>
-                                                <TextureButton Name="LeftFootButton" MinSize="20 10" VerticalAlignment="Bottom" StyleClasses="TargetDollButtonLeftFoot"/>
-                                            </PanelContainer>
-                                            <PanelContainer MinSize="20 30" VerticalAlignment="Bottom" HorizontalAlignment="Left">
-                                                <TextureButton Name="RightLegButton" MinSize="15 28" VerticalAlignment="Top" HorizontalAlignment="Right" StyleClasses="TargetDollButtonRightLeg"/>
-                                                <TextureButton Name="RightFootButton" MinSize="20 10" VerticalAlignment="Bottom" HorizontalAlignment="Center" StyleClasses="TargetDollButtonRightFoot"/>
-                                            </PanelContainer>
+                        <PanelContainer Margin="0 0 -12 0">
+                            <SpriteView OverrideDirection="South" Name="SpriteView" Access="Public" SetSize="96 96" /> <!-- Shitmed - 96x96, remove scale due to shitcode -->
+                            <TextureRect Name="NoDataTex" Access="Public" SetSize="96 96" Visible="False"
+                                         Stretch="KeepAspectCentered" TexturePath="/Textures/Interface/Misc/health_analyzer_out_of_range.png"/>
+                            <!-- <Shitmed> - targeting doll (holy shit fuck you mocho) -->
+                            <PanelContainer Name="PartView" SetSize="57 96" Margin="18 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <PanelContainer SetSize="15 33" Margin="4 0 0 0" HorizontalAlignment="Left">
+                                    <TextureButton Name="RightArmButton" MinSize="15 25" StyleClasses="TargetDollButtonRightArm" VerticalAlignment="Top"/>
+                                    <TextureButton Name="RightHandButton" MinSize="15 15" VerticalAlignment="Bottom" StyleClasses="TargetDollButtonRightHand"/>
+                                </PanelContainer>
+                                <PanelContainer SetSize="43 75" Margin="0 0 0 0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextureButton Name="HeadButton" MinSize="28 23" VerticalAlignment="Top" HorizontalAlignment="Center" StyleClasses="TargetDollButtonHead"/>
+                                    <TextureButton Name="TorsoButton" SetSize="28 45" Margin="0 18 0 0" VerticalAlignment="Top" HorizontalAlignment="Center" StyleClasses="TargetDollButtonChest"/>
+                                    <PanelContainer MinSize="38 30" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+                                        <PanelContainer MinSize="20 30" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                                            <TextureButton Name="LeftLegButton" MinSize="15 28" VerticalAlignment="Top" HorizontalAlignment="Left" StyleClasses="TargetDollButtonLeftLeg"/>
+                                            <TextureButton Name="LeftFootButton" MinSize="20 10" VerticalAlignment="Bottom" StyleClasses="TargetDollButtonLeftFoot"/>
+                                        </PanelContainer>
+                                        <PanelContainer MinSize="20 30" VerticalAlignment="Bottom" HorizontalAlignment="Left">
+                                            <TextureButton Name="RightLegButton" MinSize="15 28" VerticalAlignment="Top" HorizontalAlignment="Right" StyleClasses="TargetDollButtonRightLeg"/>
+                                            <TextureButton Name="RightFootButton" MinSize="20 10" VerticalAlignment="Bottom" HorizontalAlignment="Center" StyleClasses="TargetDollButtonRightFoot"/>
                                         </PanelContainer>
                                     </PanelContainer>
-                                    <PanelContainer SetSize="15 33" Margin="0 0 4 0" HorizontalAlignment="Right">
-                                        <TextureButton Name="LeftArmButton" MinSize="15 25" StyleClasses="TargetDollButtonLeftArm" VerticalAlignment="Top"/>
-                                        <TextureButton Name="LeftHandButton" MinSize="15 15" VerticalAlignment="Bottom" StyleClasses="TargetDollButtonLeftHand"/>
-                                    </PanelContainer>
                                 </PanelContainer>
-                                <!-- </Shitmed> -->
+                                <PanelContainer SetSize="15 33" Margin="0 0 4 0" HorizontalAlignment="Right">
+                                    <TextureButton Name="LeftArmButton" MinSize="15 25" StyleClasses="TargetDollButtonLeftArm" VerticalAlignment="Top"/>
+                                    <TextureButton Name="LeftHandButton" MinSize="15 15" VerticalAlignment="Bottom" StyleClasses="TargetDollButtonLeftHand"/>
+                                </PanelContainer>
                             </PanelContainer>
+                            <!-- </Shitmed> -->
+                        </PanelContainer>
                             <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center" SeparationOverride="4">
                                 <RichTextLabel Name="NameLabel" />
                                 <Label Name="SpeciesLabel" StyleClasses="LabelWeak" ClipText="True" />
@@ -104,7 +112,7 @@
                         <Label Name="DamageHeading" Text="{Loc 'arcane-health-analyzer-damage'}" StyleClasses="LabelKeyText"/>
                         <RichTextLabel Name="PartDamageLabel" Visible="False"/>
                         <BoxContainer Name="GroupsContainer" Orientation="Vertical" SeparationOverride="4"/>
-                        <Label Name="NoDamageLabel" Text="{Loc 'arcane-health-analyzer-no-damage'}" StyleClasses="LabelWeak"/>
+                        <RichTextLabel Name="NoDamageLabel" Text="{Loc 'arcane-health-analyzer-no-damage'}" StyleClasses="LabelWeak"/>
                     </BoxContainer>
                 </PanelContainer>
 

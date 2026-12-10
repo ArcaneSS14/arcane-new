@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/* // Arcane-Edit-Start: Localized diagnostic names are no longer title-cased.
 using System.Globalization;
+*/ // Arcane-Edit-End
 using System.Linq;
 using System.Numerics;
 using Content.Goobstation.Shared.Disease.Components;
@@ -15,12 +17,14 @@ using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+/* // Arcane-Edit-Start: Part damage is resolved by the diagnostic system.
 using Content.Shared.Damage.Components;
+*/ // Arcane-Edit-End
 using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.MedicalScanner;
-/* // Arcane-Edit-Start
+/* // Arcane-Edit-Start: The unified chart no longer switches scan modes.
 using Content.Trauma.Common.Medical.HealthAnalyzer;
 */ // Arcane-Edit-End
 using Robust.Client.GameObjects;
@@ -49,7 +53,7 @@ public sealed partial class HealthAnalyzerControl
 
     public event Action<ProtoId<OrganCategoryPrototype>?, EntityUid>? OnBodyPartSelected;
 
-    /* // Arcane-Edit-Start
+    /* // Arcane-Edit-Start: Diagnostics no longer store a separate display mode.
     private HealthAnalyzerUiState _lastState = default;
     private HealthAnalyzerMode _mode = HealthAnalyzerMode.Body;
     */ // Arcane-Edit-End
@@ -89,7 +93,7 @@ public sealed partial class HealthAnalyzerControl
             button.OnPressed += _ => SetActiveBodyPart(part);
         }
         ReturnButton.OnPressed += _ => ResetBodyPart();
-        /* // Arcane-Edit-Start
+        /* // Arcane-Edit-Start: The three tabs are replaced by always-visible chart sections.
         BodyButton.OnPressed += _ => SetMode(HealthAnalyzerMode.Body);
         OrgansButton.OnPressed += _ => SetMode(HealthAnalyzerMode.Organs);
         ChemicalsButton.OnPressed += _ => SetMode(HealthAnalyzerMode.Chemicals);
@@ -98,11 +102,13 @@ public sealed partial class HealthAnalyzerControl
 
     public void SetActiveBodyPart(ProtoId<OrganCategoryPrototype> part)
     {
-        if (_target is { } target) // Arcane-Edit
-            OnBodyPartSelected?.Invoke(part, target); // Arcane-Edit: stay on the same chart while selecting a part
+        // Arcane-Edit-Start: Stay on the same chart while selecting a part.
+        if (_target is { } target)
+            OnBodyPartSelected?.Invoke(part, target);
+        // Arcane-Edit-End
     }
 
-    /* // Arcane-Edit-Start
+    /* // Arcane-Edit-Start: There is no alternate diagnostic tab to select.
     public void SetMode(HealthAnalyzerMode mode)
     {
         _mode = mode;
@@ -125,6 +131,9 @@ public sealed partial class HealthAnalyzerControl
 
     public void PopulateTrauma(EntityUid target, ref HealthAnalyzerUiState state)
     {
+        /* // Arcane-Edit-Start: Selection no longer replays a saved state to change tabs.
+        _lastState = state;
+        */ // Arcane-Edit-End
         _target = target;
         var humanoid = _entityManager.HasComponent<HumanoidProfileComponent>(target);
         SetActiveButtons(humanoid);
@@ -149,9 +158,10 @@ public sealed partial class HealthAnalyzerControl
         ConditionsListContainer.RemoveAllChildren();
         PopulateBody(target, ref state, bloodLevelLow, populate.DiagnosticDamage);
         PopulateOrgans(target);
-        BpmLabel.Text = populate.Pulse ?? Loc.GetString("health-analyzer-window-entity-unknown-value-text");
         // Arcane-Edit-End
+
         // Arcane-Start
+        BpmLabel.Text = populate.Pulse ?? Loc.GetString("health-analyzer-window-entity-unknown-value-text");
         foreach (var condition in populate.Conditions)
         {
             ConditionsListContainer.AddChild(new RichTextLabel
@@ -174,16 +184,22 @@ public sealed partial class HealthAnalyzerControl
 
     #region Scan state populate methods
 
-    // Arcane-Edit-Start: Keep the patient's vitals visible and show damage for the selected part in details.
+    // Arcane-Edit-Start
     public void PopulateBody(EntityUid target, ref HealthAnalyzerUiState state, bool bloodLevelLow = false,
         DamageSpecifier? diagnosticDamage = null)
+    // Arcane-Edit-End
     {
-        var patient = target; // Keep patient conditions separate from the selected part's damage.
+        var patient = target; // Arcane: Keep patient conditions separate from the selected part's damage.
         var selectedPart = _entityManager.GetEntity(state.Part);
         if (selectedPart != null)
             target = selectedPart.Value;
         var isPart = selectedPart != null;
 
+        /* // Arcane-Edit-Start: Damage lookup now handles a part without its own damageable component.
+        if (!_entityManager.TryGetComponent<DamageableComponent>(target, out var damageable))
+            return;
+        */ // Arcane-Edit-End
+        // Arcane-Edit-Start: Keep the patient's vitals visible and show damage for the selected part in details.
         ReturnButton.Visible = isPart;
         PartNameLabel.Visible = isPart;
         var damage = diagnosticDamage ?? _damageable.GetAllDamage(target);
@@ -201,9 +217,8 @@ public sealed partial class HealthAnalyzerControl
         DrawDiseases(_entityManager.TryGetComponent<DiseaseCarrierComponent>(patient, out var carrier)
             ? carrier.Diseases.ContainedEntities
             : Array.Empty<EntityUid>());
-
         var identity = Identity.Name(patient, _entityManager);
-    // Arcane-Edit-End
+        // Arcane-Edit-End
 
         if (state.Unrevivable == true)
             ConditionsListContainer.AddChild(new RichTextLabel
@@ -275,7 +290,7 @@ public sealed partial class HealthAnalyzerControl
         }
     }
 
-    // Arcane-Edit-Start: Organ details and chemistry no longer replace the conditions panel.
+    // Arcane-Start
     private readonly record struct OrganReadout(EntityUid Entity, string Title, string? Severity, string? Rot);
     private readonly List<OrganReadout> _organReadouts = new();
 
@@ -285,7 +300,9 @@ public sealed partial class HealthAnalyzerControl
         Loc.TryGetString(prototype.NameLoc, out var localized)
             ? localized
             : Identity.Name(organ, _entityManager);
+    // Arcane-End
 
+    // Arcane-Edit-Start: Organ details and chemistry no longer replace the conditions panel.
     private void PopulateOrgans(EntityUid body)
     {
         var current = new List<OrganReadout>();
@@ -341,7 +358,7 @@ public sealed partial class HealthAnalyzerControl
         foreach (var stomach in _body.GetOrgans<StomachComponent>(body))
         {
             if (_solution.ResolveSolution(stomach.Owner, StomachSystem.DefaultSolutionName, ref stomach.Comp.Solution, out var contents))
-                DrawSolutionDiagnostics(Identity.Name(stomach.Owner, _entityManager), contents);
+                DrawSolutionDiagnostics(GetDiagnosticOrganName(stomach.Owner), contents);
         }
 
         NoChemicalsLabel.Visible = ChemicalsContainer.ChildCount == 0;
@@ -437,15 +454,28 @@ public sealed partial class HealthAnalyzerControl
 
     #region Drawing
 
-    // Arcane-Edit-Start: Group each organ with its own status, and show each detected chemical once per sample.
+    // Arcane-Start
+    private RichTextLabel CreateWrappingDiagnosticLabel(string text)
+    {
+        var label = new RichTextLabel
+        {
+            HorizontalExpand = true,
+            ModulateSelfOverride = _pdaPalette?.Fg,
+        };
+        label.SetMessage(text);
+        return label;
+    }
+    // Arcane-End
+
+    // Arcane-Edit-Start: Group each organ with its status and show each chemical once per sample.
     private void DrawOrganDiagnostics(OrganReadout organ)
     {
         var row = new BoxContainer { Orientation = LayoutOrientation.Vertical };
         row.AddChild(CreateDiagnosticGroupTitle(organ.Title, organ.Entity));
         if (organ.Severity is { } severity)
-            row.AddChild(CreateDiagnosticItemLabel(severity));
+            row.AddChild(CreateWrappingDiagnosticLabel(severity));
         if (organ.Rot is { } rot)
-            row.AddChild(CreateDiagnosticItemLabel(rot));
+            row.AddChild(CreateWrappingDiagnosticLabel(rot));
         OrgansContainer.AddChild(row);
     }
 
@@ -466,7 +496,7 @@ public sealed partial class HealthAnalyzerControl
                 ? proto.LocalizedName
                 : Loc.GetString("chem-master-window-unknown-reagent-text");
             var entry = Loc.GetString("group-solution-contents", ("reagent", reagentName), ("quantity", reagent.Quantity));
-            group.AddChild(CreateDiagnosticItemLabel(" · " + entry));
+            group.AddChild(CreateWrappingDiagnosticLabel(" · " + entry));
         }
 
         if (group.ChildCount > 1)
@@ -502,15 +532,17 @@ public sealed partial class HealthAnalyzerControl
                 Align = BoxContainer.AlignMode.Begin,
                 Orientation = BoxContainer.LayoutOrientation.Vertical,
             };
-            diseaseInfoContainer.AddChild(CreateDiagnosticItemLabel(Loc.GetString("health-analyzer-window-disease-type-text", ("type", disease.Genotype))));
-            diseaseInfoContainer.AddChild(CreateDiagnosticItemLabel(" · " + Loc.GetString(
+            // Arcane-Edit-Start: Wrap disease lines inside DetailsScroll.
+            diseaseInfoContainer.AddChild(CreateWrappingDiagnosticLabel(Loc.GetString("health-analyzer-window-disease-type-text", ("type", disease.Genotype))));
+            diseaseInfoContainer.AddChild(CreateWrappingDiagnosticLabel(" · " + Loc.GetString(
                 "health-analyzer-window-disease-progress-text",
                 ("progress", disease.InfectionProgress)
             )));
-            diseaseInfoContainer.AddChild(CreateDiagnosticItemLabel(" · " + Loc.GetString(
+            diseaseInfoContainer.AddChild(CreateWrappingDiagnosticLabel(" · " + Loc.GetString(
                 "health-analyzer-window-immunity-progress-text",
                 ("progress", disease.ImmunityProgress)
             )));
+            // Arcane-Edit-End
 
             DiseasesContainer.AddChild(diseaseInfoContainer);
         }
@@ -548,7 +580,7 @@ public sealed partial class HealthAnalyzerControl
             rootContainer.AddChild(spriteView);
         }
 
-        rootContainer.AddChild(CreateDiagnosticItemLabel(text));
+        rootContainer.AddChild(CreateWrappingDiagnosticLabel(text)); // Arcane-Edit: Label > wrapping RichTextLabel
 
         return rootContainer;
     }

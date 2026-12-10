@@ -1,3 +1,4 @@
+arcane-health-analyzer-print = Print report
 arcane-health-analyzer-chemicals = Chemicals
 arcane-health-analyzer-no-chemicals = No reagents detected.
 arcane-health-analyzer-conditions = Conditions

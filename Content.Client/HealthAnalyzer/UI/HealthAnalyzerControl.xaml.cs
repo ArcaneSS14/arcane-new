@@ -27,13 +27,14 @@ using Content.Client._Arcane.Medical;
 using Content.Client._Arcane.PDA;
 using Robust.Client.UserInterface;
 // Arcane-End
+
 namespace Content.Client.HealthAnalyzer.UI;
 
 // Health analyzer UI is split from its window because it's used by both the
 // health analyzer item and the cryo pod UI.
 
 [GenerateTypedNameReferences]
-public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable // Arcane-Edit: implement IPdaThemeable
+public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable // Arcane-Edit: BoxContainer > BoxContainer, IPdaThemeable
 {
     private readonly IEntityManager _entityManager;
     private readonly SpriteSystem _spriteSystem;
@@ -45,7 +46,6 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
     public HealthAnalyzerControl()
     {
         RobustXamlLoader.Load(this);
-        AddStyleClass(UiMotionUIController.NoStaggerStyleClass); // Arcane
 
         var dependencies = IoCManager.Instance!;
         _entityManager = dependencies.Resolve<IEntityManager>();
@@ -60,10 +60,11 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
     {
         var target = _entityManager.GetEntity(state.TargetEntity);
 
-        // Arcane-Edit-Start: Hide stale data when the scanner has no patient.
+        // Arcane-Edit-Start: Hide stale data and disable printing when the scanner has no patient.
         var hasPatient = target is not null && _entityManager.HasComponent<DamageableComponent>(target);
         NoPatientDataText.Visible = !hasPatient;
         ScanDashboard.Visible = hasPatient;
+        CanPrint = hasPatient && state.ScanMode == true;
         if (!hasPatient || target is not { } patient)
         {
             _target = null;
@@ -99,14 +100,14 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
 
         var name = new FormattedMessage();
         name.PushColor(Color.White);
-        name.AddText(_entityManager.HasComponent<MetaDataComponent>(patient) // Arcane-Edit: target.Value > patient
-            ? Identity.Name(patient, _entityManager) // Arcane-Edit: target.Value > patient
+        name.AddText(_entityManager.HasComponent<MetaDataComponent>(target.Value)
+            ? Identity.Name(target.Value, _entityManager)
             : Loc.GetString("health-analyzer-window-entity-unknown-text"));
         NameLabel.SetMessage(name);
         NameLabel.ModulateSelfOverride = _pdaPalette?.Fg; // Arcane
 
         SpeciesLabel.Text =
-            _entityManager.TryGetComponent<HumanoidProfileComponent>(patient, // Arcane-Edit: target.Value > patient
+            _entityManager.TryGetComponent<HumanoidProfileComponent>(target.Value,
                 out var humanoidComponent)
                 ? Loc.GetString(_prototypes.Index(humanoidComponent.Species).Name)
                 : Loc.GetString("health-analyzer-window-entity-unknown-species-text");
@@ -171,6 +172,19 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
                 MaxWidth = 300
             });
 
+        /* // Arcane-Edit-Start: PopulateTrauma now supplies the wound-aware damage groups.
+        // Damage Groups
+
+        var damageSortedGroups =
+            _damageable.GetDamagePerGroup(target.Value)
+                .OrderByDescending(damage => damage.Value)
+                .ToDictionary(x => x.Key, x => x.Value);
+
+        var damagePerType = _damageable.GetAllDamage(target.Value).DamageDict;
+
+        DrawDiagnosticGroups(damageSortedGroups, damagePerType);
+        */ // Arcane-Edit-End
+
         PopulateTrauma(patient, ref state); // Arcane-Edit: Populate each damage group only once.
     }
 
@@ -187,7 +201,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
     }
     // Arcane-Edit-End
 
-    // Arcane-Edit-Start: Preserve measured rows across scan ticks; only update their values and visibility.
+    // Arcane-Start: Cache controls so scan updates only change their values and visibility.
     private sealed class DiagnosticLine
     {
         public readonly RichTextLabel Label = new() { HorizontalExpand = true };
@@ -210,7 +224,9 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
         Dictionary<ProtoId<DamageTypePrototype>, DiagnosticLine> Rows);
 
     private readonly Dictionary<ProtoId<DamageGroupPrototype>, DiagnosticGroup> _diagnosticGroups = new();
+    // Arcane-End
 
+    // Arcane-Edit-Start: Reuse the damage rows and keep them sorted by current damage.
     private bool DrawDiagnosticGroups(
         IReadOnlyDictionary<ProtoId<DamageGroupPrototype>, FixedPoint2> groups,
         IReadOnlyDictionary<ProtoId<DamageTypePrototype>, FixedPoint2> damageDict)
@@ -271,38 +287,41 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
     // Arcane-Edit-End
 
     // Arcane-Start
-    /// <inheritdoc />
-    void IPdaThemeable.ApplyPdaTheme(in PdaInteriorPalette palette)
-    {
-        UsePdaInteriorTheme(palette);
-    }
+    private const float DefaultPatientWidth = 310f;
+    private const float DefaultDetailsMinWidth = 250f;
+    private const float CompactPreferredWidth = 360f;
+    private const float StackedWindowWidth = 620f;
+    private const float AutoStackedControlWidth = 573f; // 310 patient + 12 separation + 1 divider + 250 details minimum.
+    private bool _hasExplicitWidth;
 
-    /// <summary>
-    /// Applies Arcane's standalone surgery-chart palette and disables minimum column clamps.
-    /// </summary>
+    public bool CanPrint { get; private set; }
+
     public void UseMedicalChartStyle()
     {
-        _pdaPalette = null;
         DetailsScroll.MinWidth = 0; // The handheld's responsive layout supplies its own width.
         ReturnButton.UseMedicalChartStyle();
 
         ChartDivider.ColorOverride = MedicalChartPalette.Divider;
-        var panelStyle = new StyleBoxFlat(MedicalChartPalette.Panel);
         foreach (var panel in new[] { PatientPanel, ConditionsPanel, ChemicalsSection, DamageSection, OrgansSection })
         {
             panel.RemoveStyleClass(StyleClass.BackgroundPanelDark);
-            panel.PanelOverride = panelStyle;
+            panel.PanelOverride = new StyleBoxFlat(MedicalChartPalette.Panel);
         }
 
         foreach (var heading in new[] { ConditionsHeading, ChemicalsHeading, DamageHeading, OrgansHeading })
             heading.FontColorOverride = MedicalChartPalette.Accent;
     }
 
+    /// <inheritdoc />
+    void IPdaThemeable.ApplyPdaTheme(in PdaInteriorPalette palette)
+        => UsePdaInteriorTheme(palette);
+
     /// <summary>
     /// Applies a CRT PDA interior <paramref name="palette"/> to the single-screen medical scanner view.
     /// </summary>
     public void UsePdaInteriorTheme(in PdaInteriorPalette palette)
     {
+        AddStyleClass(UiMotionUIController.NoStaggerStyleClass);
         _pdaPalette = palette;
         DetailsScroll.MinWidth = 0;
         ReturnButton.UsePdaPalette(palette);
@@ -355,7 +374,6 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
                      PartNameLabel,
                      NoChemicalsLabel,
                      NoOrgansLabel,
-                     NoDamageLabel,
                  })
         {
             mutedLabel.FontColorOverride = palette.FgMuted;
@@ -363,6 +381,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
 
         NameLabel.ModulateSelfOverride = palette.Fg;
         PartDamageLabel.ModulateSelfOverride = palette.Fg;
+        NoDamageLabel.ModulateSelfOverride = palette.FgMuted;
 
         foreach (var view in _diagnosticGroups.Values)
         {
@@ -380,17 +399,64 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
     {
         if (control is Label label)
             label.FontColorOverride = color;
+        else if (control is RichTextLabel richText)
+            richText.ModulateSelfOverride = color;
 
         foreach (var child in control.Children)
             TintChildLabels(child, color);
     }
 
-    /// <summary>
-    /// Updates single-column vs. two-column dashboard sizing for the available <paramref name="windowWidth"/>.
-    /// </summary>
     public void SetMedicalChartWidth(float windowWidth)
     {
-        var stacked = windowWidth < 600f;
+        _hasExplicitWidth = true;
+        var inPda = _pdaPalette.HasValue;
+        var stacked = windowWidth < (inPda ? 600f : StackedWindowWidth);
+        var patientWidth = stacked ? float.NaN
+            : inPda ? Math.Clamp(windowWidth * 0.46f, 312f, 420f)
+            : Math.Clamp(windowWidth * 0.43f, DefaultPatientWidth, 420f);
+        ApplyDashboardLayout(stacked, patientWidth, windowWidth < 340f, 0f);
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        var stacked = false;
+        if (!_hasExplicitWidth && float.IsFinite(availableSize.X))
+        {
+            stacked = availableSize.X < AutoStackedControlWidth;
+            ApplyDashboardLayout(
+                stacked,
+                stacked ? float.NaN : DefaultPatientWidth,
+                availableSize.X < 340f,
+                stacked ? 0f : DefaultDetailsMinWidth);
+        }
+
+        var measured = base.MeasureOverride(availableSize);
+        if (stacked && ScanDashboard.Visible)
+        {
+            // ScrollContainers default to ReturnMeasure = false, so supply a bounded single-column width in auto-sized hosts like CryoPodWindow.
+            measured.X = Math.Max(measured.X, Math.Clamp(availableSize.X, 0f, CompactPreferredWidth));
+        }
+
+        return measured;
+    }
+
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        if (!_hasExplicitWidth && float.IsFinite(finalSize.X))
+        {
+            var stacked = finalSize.X + 0.5f < AutoStackedControlWidth;
+            ApplyDashboardLayout(
+                stacked,
+                stacked ? float.NaN : DefaultPatientWidth,
+                finalSize.X < 340f,
+                stacked ? 0f : DefaultDetailsMinWidth);
+        }
+
+        return base.ArrangeOverride(finalSize);
+    }
+
+    private void ApplyDashboardLayout(bool stacked, float patientWidth, bool horizontalPatientScroll, float detailsMinWidth)
+    {
         var orientation = stacked ? LayoutOrientation.Vertical : LayoutOrientation.Horizontal;
         if (ScanDashboard.Orientation != orientation)
         {
@@ -399,11 +465,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
             ChartDivider.VerticalExpand = !stacked;
         }
 
-        var patientWidth = stacked ? float.NaN : Math.Clamp(windowWidth * 0.46f, 312f, 420f);
         if (!patientWidth.Equals(PatientScroll.SetWidth))
             PatientScroll.SetWidth = patientWidth;
-        if (PatientScroll.HScrollEnabled != (windowWidth < 340f))
-            PatientScroll.HScrollEnabled = windowWidth < 340f;
+        if (PatientScroll.HScrollEnabled != horizontalPatientScroll)
+            PatientScroll.HScrollEnabled = horizontalPatientScroll;
+        if (!detailsMinWidth.Equals(DetailsScroll.MinWidth))
+            DetailsScroll.MinWidth = detailsMinWidth;
     }
     // Arcane-End
 
@@ -421,7 +488,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
         return _spriteSystem.Frame0(rsiSprite);
     }
 
-    private Label CreateDiagnosticItemLabel(string text) // Arcane-Edit: instance method to inherit active CRT palette tint
+    private Label CreateDiagnosticItemLabel(string text) // Arcane-Edit: static Label > Label, to inherit the active palette
     {
         return new Label
         {
@@ -430,12 +497,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
         };
     }
 
-    // Arcane-Edit-Start: Keep the title label so successive scans can update it in place.
+    // Arcane-Start: Keep existing string callers while permitting reusable title controls.
     private BoxContainer CreateDiagnosticGroupTitle(string text, string id)
         => CreateDiagnosticGroupTitle(CreateDiagnosticItemLabel(text), id);
+    // Arcane-End
 
-    private BoxContainer CreateDiagnosticGroupTitle(Control title, string id)
-    // Arcane-Edit-End
+    private BoxContainer CreateDiagnosticGroupTitle(Robust.Client.UserInterface.Control title, string id) // Arcane-Edit: Reuse the existing title control.
     {
         var rootContainer = new BoxContainer
         {

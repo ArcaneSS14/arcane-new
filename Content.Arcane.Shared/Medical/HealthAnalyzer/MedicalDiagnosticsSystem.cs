@@ -8,7 +8,7 @@ using Content.Shared.IdentityManagement;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
-namespace Content.Arcane.Client.Medical.HealthAnalyzer;
+namespace Content.Arcane.Shared.Medical.HealthAnalyzer;
 
 public sealed partial class MedicalDiagnosticsSystem : EntitySystem
 {
