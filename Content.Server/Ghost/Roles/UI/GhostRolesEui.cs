@@ -22,9 +22,15 @@ namespace Content.Server.Ghost.Roles.UI
         {
             base.HandleMessage(msg);
 
-            // Arcane-Start: Validate all role actions, but never drop a raffle withdrawal due to the action cooldown.
-            if (msg is RequestGhostRoleMessage or FollowGhostRoleMessage or LeaveGhostRoleRaffleMessage &&
-                !_ghostRoleSystem.TryBeginGhostRoleMenuAction(Player, rateLimit: msg is not LeaveGhostRoleRaffleMessage))
+            // Arcane-Start: Validate role actions independently so following cannot swallow a request or withdrawal.
+            var action = msg switch
+            {
+                RequestGhostRoleMessage => GhostRoleSystem.MenuAction.Request,
+                FollowGhostRoleMessage => GhostRoleSystem.MenuAction.Follow,
+                LeaveGhostRoleRaffleMessage => GhostRoleSystem.MenuAction.Withdraw,
+                _ => (GhostRoleSystem.MenuAction?) null,
+            };
+            if (action is { } menuAction && !_ghostRoleSystem.TryBeginGhostRoleMenuAction(Player, menuAction))
                 return;
             // Arcane-End
 

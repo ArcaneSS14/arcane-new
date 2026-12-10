@@ -55,6 +55,21 @@ public sealed partial class GhostRolesWindow
         RefreshRoleTabs();
     }
 
+    /// <summary>
+    /// Fits the initial role menu in UI units before the window computes its centered position.
+    /// </summary>
+    internal void OpenFitted()
+    {
+        var viewport = UserInterfaceManager.WindowRoot.Size;
+        if (viewport.X > 0 && viewport.Y > 0)
+        {
+            MinSize = Vector2.Min(MinSize, viewport);
+            SetSize = Vector2.Min(SetSize, viewport);
+        }
+
+        OpenCentered();
+    }
+
     private void FitCategoryBar()
     {
         CategoryBar.MinWidth = CategoryScroll.Width;

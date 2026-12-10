@@ -58,7 +58,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
         public override void Opened()
         {
             base.Opened();
-            _window.OpenCentered();
+            _window.OpenFitted(); // Arcane-Edit: Center only after fitting the role menu to the available area
         }
 
         public override void Closed()

@@ -50,22 +50,23 @@ public sealed partial class GhostRoleSystem
     }
 
     /// <summary>
-    /// Requires an eligible ghost with an open menu and optionally applies the shared request/follow cooldown.
+    /// Requires an eligible ghost with an open menu. Requests and follows have separate cooldowns; withdrawal is immediate.
     /// </summary>
-    internal bool TryBeginGhostRoleMenuAction(ICommonSession player, bool rateLimit)
+    internal bool TryBeginGhostRoleMenuAction(ICommonSession player, MenuAction action)
     {
         if (!_openUis.ContainsKey(player) || !CanUseGhostRoleMenu(player, out _))
             return false;
 
-        if (!rateLimit)
+        if (action == MenuAction.Withdraw)
             return true;
 
         var cooldown = _ghostRoleMenuCooldowns.GetValue(player, static _ => new GhostRoleMenuCooldown());
         var now = _timing.RealTime;
-        if (now < cooldown.NextAction)
+        ref var next = ref (action == MenuAction.Request ? ref cooldown.NextRequest : ref cooldown.NextFollow);
+        if (now < next)
             return false;
 
-        cooldown.NextAction = now + GhostRoleMenuActionInterval;
+        next = now + GhostRoleMenuActionInterval;
         return true;
     }
 
@@ -131,9 +132,17 @@ public sealed partial class GhostRoleSystem
         return (category, icon);
     }
 
+    internal enum MenuAction : byte
+    {
+        Request,
+        Follow,
+        Withdraw,
+    }
+
     private sealed class GhostRoleMenuCooldown
     {
         public TimeSpan NextOpen;
-        public TimeSpan NextAction;
+        public TimeSpan NextRequest;
+        public TimeSpan NextFollow;
     }
 }
