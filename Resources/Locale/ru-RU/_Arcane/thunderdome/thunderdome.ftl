@@ -50,5 +50,6 @@ thunderdome-leave = { $player } покинул Грозовой ринг.
 thunderdome-leave-01 = { $user } исчезает, устав убивать.
 
 thunderdome-ghost-button-default = Тандердом
+thunderdome-ghost-button-count = { thunderdome-ghost-button-default } ({ $count })
 thunderdome-warp-bingle-pit = Яма бинглов
 thunderdome-loadout-wt550 = WT-550

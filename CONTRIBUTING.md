@@ -6,10 +6,18 @@ This repository is an Arcane fork built on Space Station 14 and TraumaStation. T
 
 - Keep changes focused and explain the player-visible or maintenance reason for them.
 - For behavior fixes, add or extend a focused test that captures the expected result when the owning test project can cover it.
-- Before opening or updating a pull request, review the diff, run checks that cover the changed behavior, and report exact commands and results.
+- Before opening or updating a pull request, review the diff and run checks that cover the changed behavior. Record exact commands and results in the work/review record; include them in the PR description only when its template requires them.
 - Include screenshots or a short video for meaningful visual or UI changes when they help reviewers.
 - Address review feedback, then rerun the relevant checks before requesting review again.
 - Add a changelog only for changes players or server operators should notice. See the format below.
+
+## Pull requests
+
+Use a short English title identifying the change, with the applicable type prefix, and a concise Russian description of the resulting behavior. Follow the [PR template](.github/PULL_REQUEST_TEMPLATE.md): retain all eight type choices and the license section. Remove instructional placeholders; comment out an empty media section.
+
+For ports, include source PR links under `### Taken from:` and verified authors after `:cl:`. Write Russian player-facing changelog entries for this PR's own difference from its immediate parent. Do not list inherited features or fixes to temporary mistakes inside the PR as new changes.
+
+Revise the description when addressing feedback instead of appending a review diary or future plans. Preserve required credits, notices and meaningful limitations; omit assurances about unchanged code or preserved licensing. Use ordinary hyphens and `емаг` in Russian prose; preserve literal identifiers.
 
 ## Where changes belong
 
