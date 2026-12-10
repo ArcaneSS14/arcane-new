@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using Content.Arcane.Common.Ghost;
+using Content.Client.Localizations;
 using Content.Client.Stylesheets;
 using Content.Shared.Roles;
 using Content.Shared.StatusIcon;
@@ -26,6 +28,7 @@ public sealed partial class GhostTargetWindow
     private readonly HashSet<WarpSectionKind> _collapsed = new();
     private readonly List<WarpSection> _warpSections = new();
     private readonly GhostWarpPortraitCache _portraits = new();
+    private DynamicLocalizationManager? _localization;
     private WarpCategory _selectedCategory = All;
     private Label? _empty;
     private bool _needsRebuild;
@@ -55,10 +58,40 @@ public sealed partial class GhostTargetWindow
         _portraits.Clear();
     }
 
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _localization ??= IoCManager.Resolve<DynamicLocalizationManager>();
+        _localization.CultureChanged -= OnCultureChanged;
+        _localization.CultureChanged += OnCultureChanged;
+        UpdateStaticLocalization();
+    }
+
     protected override void ExitedTree()
     {
+        if (_localization != null)
+            _localization.CultureChanged -= OnCultureChanged;
+
         ResetWarpMenu();
         base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo previous, CultureInfo current)
+    {
+        UpdateStaticLocalization();
+        Populate();
+    }
+
+    private void UpdateStaticLocalization()
+    {
+        Title = Loc.GetString("ghost-target-window-title");
+        GhostnadoButton.Text = Loc.GetString("ghost-target-window-warp-to-most-followed");
+        GhostnadoButton.ToolTip = Loc.GetString("ghost-target-window-warp-to-most-followed-tooltip");
+        WarpToRandomFollowedButton.Text = Loc.GetString("ghost-target-window-warp-to-random-followed");
+        WarpToRandomFollowedButton.ToolTip = Loc.GetString("ghost-target-window-warp-to-random-followed-tooltip");
+        WarpToRandomButton.Text = Loc.GetString("ghost-target-window-warp-to-random");
+        WarpToRandomButton.ToolTip = Loc.GetString("ghost-target-window-warp-to-random-tooltip");
+        SearchBar.PlaceHolder = Loc.GetString("ghost-warp-search");
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
