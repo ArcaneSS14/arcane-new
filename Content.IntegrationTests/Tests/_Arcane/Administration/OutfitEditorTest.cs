@@ -300,7 +300,8 @@ public sealed class OutfitEditorTest : InteractionTest
             var editor = OpenEditor(net, promote: true);
             var edit = new OutfitPdaCard(cardPrototype, null, "Archive visitor", "Independent", null, ["Chemistry"],
                 Icon: "JobIconChemist");
-            editor.HandleMessage(new OutfitEditorMessage.Custom([new("id", cardPrototype, false)], edit));
+            editor.HandleMessage(new OutfitEditorMessage.Custom(
+                [new("id", cardPrototype, false), new("jumpsuit", "ClothingUniformJumpsuitColorBlue", false)], edit));
 
             Assert.That(editor.IsShutDown, Is.True);
             Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "id", out var item), Is.True);
