@@ -173,11 +173,8 @@ public sealed partial class ResearchSystem
             return;
         // Arcane-End
 
-        if (!CanRun(uid))
-            return;
-
-        // Arcane-Edit-Start
-        foreach (var generation in GetPointGenerationPerSecond(uid, component))
+        // Arcane-Edit-Start: keep the cadence and balance on the authority, even when a peer powers generation.
+        foreach (var generation in GetPointGenerationPerSecond(uid, component, allowPoweredPeer: true))
         {
             ModifyServerPoints(uid, generation.Type, generation.Amount * time, component);
         }
@@ -294,11 +291,27 @@ public sealed partial class ResearchSystem
     // Arcane-Start
     public List<ResearchPointAmount> GetPointGenerationPerSecond(EntityUid uid, ResearchServerComponent? component = null)
     {
-        if (!Resolve(uid, ref component) || !CanRun(uid))
+        return GetPointGenerationPerSecond(uid, component, allowPoweredPeer: false);
+    }
+
+    private List<ResearchPointAmount> GetPointGenerationPerSecond(
+        EntityUid uid,
+        ResearchServerComponent? component,
+        bool allowPoweredPeer)
+    {
+        if (!Resolve(uid, ref component))
+            return new List<ResearchPointAmount>();
+
+        var powered = CanRun(uid);
+        if (!powered && !allowPoweredPeer)
+            return new List<ResearchPointAmount>();
+
+        var networkServers = GetNetworkServers(uid, component);
+        if (!powered && !networkServers.Any(CanRun))
             return new List<ResearchPointAmount>();
 
         var generation = new Dictionary<string, int>();
-        foreach (var networkServer in GetNetworkServers(uid, component))
+        foreach (var networkServer in networkServers)
         {
             // The server's generation switch stops all its periodic points: own sources and every client (anomaly
             // vessels too). One-off rewards such as experiments do not come through here.
@@ -534,7 +547,8 @@ public sealed partial class ResearchSystem
         if (!args.IsInDetailsRange)
             return;
 
-        var generation = GetPointGenerationPerSecond(uid, component);
+        var allowPoweredPeer = !CanRun(uid) && GetNetworkAuthority(uid, component) == uid;
+        var generation = GetPointGenerationPerSecond(uid, component, allowPoweredPeer);
         var points = generation.Sum(x => x.Amount);
         var typePoints = string.Join(", ",
             generation
@@ -543,7 +557,8 @@ public sealed partial class ResearchSystem
                     ("type", LocalizePointType(x.Type)),
                     ("amount", x.Amount))));
 
-        var msg = Loc.GetString("research-server-examine",
+        var msg = Loc.GetString(
+            allowPoweredPeer && generation.Count != 0 ? "research-server-examine-network" : "research-server-examine",
             ("name", component.ServerName),
             ("points", points));
 
