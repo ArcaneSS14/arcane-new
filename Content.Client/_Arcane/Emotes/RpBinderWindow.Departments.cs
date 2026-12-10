@@ -2,7 +2,6 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared.Roles;
 using Content.Shared.StatusIcon;
-using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing;
@@ -114,7 +113,7 @@ public sealed partial class RpBinderWindow
             : current == null
                 ? Loc.GetString("arcane-rp-no-department")
                 : Loc.GetString("arcane-rp-on-duty", ("department", _binder.DepartmentName(current.ID)));
-        DutyIcon.Texture = _binder.DepartmentIcon is { } duty ? _entities.System<SpriteSystem>().Frame0(duty) : null;
+        DutyIcon.Texture = _binder.IconTexture(_binder.DepartmentIcon);
         DutyIcon.Visible = DutyIcon.Texture != null;
         RunEntry.Disabled = !_binder.IsInRound || _scope != null && _scope != current?.ID;
         RunEntry.ToolTip = RunEntry.Disabled ? Loc.GetString("arcane-rp-preview-only") : null;
@@ -430,7 +429,7 @@ public sealed partial class RpBinderWindow
             SetSize = new Vector2(size, size),
             Stretch = TextureRect.StretchMode.KeepAspectCentered,
             MouseFilter = MouseFilterMode.Ignore,
-            Texture = sprite == null ? null : _entities.System<SpriteSystem>().Frame0(sprite),
+            Texture = _binder.IconTexture(sprite),
         };
     }
 

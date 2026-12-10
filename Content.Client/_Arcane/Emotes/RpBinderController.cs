@@ -9,6 +9,8 @@ using Content.Shared.Chat;
 using Content.Shared.Chat.Prototypes;
 using Content.Shared.Speech;
 using Content.Shared.Whitelist;
+using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Client.ResourceManagement;
@@ -26,6 +28,7 @@ namespace Content.Client._Arcane.Emotes;
 /// <summary>Links the local binder to the native wheel, gameplay key routing, and chat.</summary>
 public sealed partial class RpBinderController : UIController, IOnStateChanged<GameplayState>
 {
+    [Dependency] private IComponentFactory _componentFactory = default!;
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IInputManager _input = default!;
@@ -318,6 +321,34 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
             return new SpriteSpecifier.Texture(path);
 
         return null;
+    }
+
+    /// <summary>Resolves editor icons even when the main menu has no running entity systems.</summary>
+    internal Texture? IconTexture(SpriteSpecifier? sprite)
+    {
+        switch (sprite)
+        {
+            case SpriteSpecifier.Texture texture:
+                return _cache.GetResource<TextureResource>(SpriteSystem.TextureRoot / texture.TexturePath).Texture;
+            case SpriteSpecifier.Rsi rsi:
+                return _cache.TryGetResource<RSIResource>(SpriteSystem.TextureRoot / rsi.RsiPath, out var resource) &&
+                       resource.RSI.TryGetState(rsi.RsiState, out var state)
+                    ? state.Frame0
+                    : null;
+            case SpriteSpecifier.EntityPrototype entity:
+                if (_entities.SystemOrNull<SpriteSystem>() is { } sprites)
+                    return sprites.Frame0(entity);
+
+                // Offline, use a prototype's static icon if it has one; rendering the entity itself needs a world.
+                if (_prototypes.TryIndex<EntityPrototype>(entity.EntityPrototypeId, out var prototype) &&
+                    prototype.TryComp(out IconComponent? icon, _componentFactory) &&
+                    IconTexture(icon.Icon) is { } staticIcon)
+                    return staticIcon;
+
+                return IconTexture(Sprite(BinderIcon));
+            default:
+                return null;
+        }
     }
 
     internal void OpenEditor(string? department = null)
