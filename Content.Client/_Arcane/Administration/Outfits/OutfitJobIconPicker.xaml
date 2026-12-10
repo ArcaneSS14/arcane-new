@@ -3,6 +3,10 @@
     <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="6">
         <LineEdit Name="SearchIcons" PlaceHolder="{Loc 'arcane-outfit-id-icon-search'}" />
         <ItemList Name="Icons" SelectMode="Single" VerticalExpand="True" />
-        <Button Name="RestoreIcon" Text="{Loc 'arcane-outfit-id-icon-restore'}" />
+        <BoxContainer>
+            <Button Name="RestoreIcon" Text="{Loc 'arcane-outfit-id-icon-restore'}" HorizontalExpand="True" StyleClasses="OpenRight" />
+            <Button Name="ConfirmIcon" Text="{Loc 'arcane-outfit-id-icon-confirm'}" Disabled="True"
+                    HorizontalExpand="True" StyleClasses="OpenLeft" />
+        </BoxContainer>
     </BoxContainer>
 </DefaultWindow>

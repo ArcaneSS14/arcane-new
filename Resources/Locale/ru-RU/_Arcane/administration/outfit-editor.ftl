@@ -62,3 +62,4 @@ arcane-outfit-search-disguise = Поиск подходящего облика�
 arcane-outfit-choose-disguise = Выбрать облик
 arcane-outfit-back-to-items = К предметам
 arcane-outfit-reset-disguise = Сбросить облик
+arcane-outfit-id-icon-confirm = Выбрать

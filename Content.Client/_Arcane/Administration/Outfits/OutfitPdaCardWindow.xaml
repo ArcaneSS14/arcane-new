@@ -20,7 +20,7 @@
             </BoxContainer>
             <Button Name="ChooseJobIcon" MinSize="46 46" SetSize="46 46" VerticalAlignment="Bottom"
                     ToolTip="{Loc 'arcane-outfit-id-icon-title'}">
-                <TextureRect Name="JobIconPreview" Margin="4" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
+                <TextureRect Name="JobIconPreview" MinSize="28 28" Margin="0" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
             </Button>
         </BoxContainer>
         <BoxContainer SeparationOverride="4">

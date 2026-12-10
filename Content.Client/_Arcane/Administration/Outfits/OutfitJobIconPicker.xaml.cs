@@ -68,11 +68,16 @@ public sealed partial class OutfitJobIconPicker : DefaultWindow
 
         SearchIcons.OnTextChanged += args => Refresh(args.Text.Trim());
         RestoreIcon.OnPressed += _ => Choose(original);
+        ConfirmIcon.Disabled = selected == null;
+        ConfirmIcon.OnPressed += _ => Choose(selected);
         Refresh(string.Empty);
         Icons.OnItemSelected += args =>
         {
-            if (args.ItemList[args.ItemIndex].Metadata is ProtoId<JobIconPrototype> icon)
-                Choose(icon);
+            if (args.ItemList[args.ItemIndex].Metadata is not ProtoId<JobIconPrototype> icon)
+                return;
+
+            selected = icon;
+            ConfirmIcon.Disabled = false;
         };
     }
 

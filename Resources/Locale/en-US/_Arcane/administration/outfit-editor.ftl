@@ -62,3 +62,4 @@ arcane-outfit-search-disguise = Search compatible disguises…
 arcane-outfit-choose-disguise = Choose disguise
 arcane-outfit-back-to-items = Back to items
 arcane-outfit-reset-disguise = Reset look
+arcane-outfit-id-icon-confirm = Choose icon
