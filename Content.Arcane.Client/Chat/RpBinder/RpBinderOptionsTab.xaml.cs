@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -132,7 +133,8 @@ public sealed partial class RpBinderOptionsTab : Control
             }
 
             var suffix = Guid.NewGuid().ToString("N")[..8];
-            var name = FormattableString.Invariant($"rp-binder-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{suffix}.rpb");
+            var timestamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            var name = $"rp-binder-{timestamp}-{suffix}.rpb";
             using var writeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
             var written = await RpBinderExchange.WriteNewFileAsync(_resources.UserData, ExportDirectory / name,
                 bytes, writeTimeout.Token);

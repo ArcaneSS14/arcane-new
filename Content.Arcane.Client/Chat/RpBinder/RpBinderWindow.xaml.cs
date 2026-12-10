@@ -131,7 +131,7 @@ public sealed partial class RpBinderWindow : FancyWindow
     private void RefreshHelp(State state)
     {
         // The native guidebook window is created only for a connected lobby or game.
-        HelpGuidebookIds = state is LobbyState or GameplayState ? ["ArcaneRpBinder"] : null;
+        HelpGuidebookIds = state is LobbyState or GameplayState ? new() { "ArcaneRpBinder" } : null;
     }
 
     private void CloseContextEditors()
