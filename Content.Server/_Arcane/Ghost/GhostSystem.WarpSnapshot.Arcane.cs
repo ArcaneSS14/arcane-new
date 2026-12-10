@@ -4,7 +4,6 @@ using Robust.Shared.Player;
 
 namespace Content.Server.Ghost;
 
-// Arcane-Start
 public sealed partial class GhostSystem
 {
     private const int MaxLocationWarps = 512;
@@ -48,4 +47,3 @@ public sealed class GhostWarpSnapshotRequestedEvent(ICommonSession session) : En
 {
     public readonly ICommonSession Session = session;
 }
-// Arcane-End

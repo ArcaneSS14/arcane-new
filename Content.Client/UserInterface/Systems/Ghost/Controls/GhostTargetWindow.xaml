@@ -20,9 +20,9 @@
         </ScrollContainer>
         <!-- Arcane-End -->
         <ScrollContainer Name="GhostScroll" VerticalExpand="True" HorizontalExpand="True" HScrollEnabled="False">
-            <!-- Arcane-Edit-Start -->
-            <BoxContainer Name="ButtonContainer" Orientation="Vertical" HorizontalExpand="True" SeparationOverride="9" />
-            <!-- Arcane-Edit-End -->
+            <BoxContainer Name="ButtonContainer" Orientation="Vertical" HorizontalExpand="True" SeparationOverride="9"> <!-- Arcane-Edit: VerticalExpand and separation 5 > HorizontalExpand and separation 9 -->
+                <!-- Target buttons get added here by code -->
+            </BoxContainer>
         </ScrollContainer>
     </BoxContainer>
 </DefaultWindow>
