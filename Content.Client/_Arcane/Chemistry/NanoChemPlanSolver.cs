@@ -383,32 +383,31 @@ internal sealed class NanoChemPlanSolver
             return false;
 
         var maximumBatch = perBatch;
-        if (target && equipment.Dispenser && equipment.Policy.AtLeastRequested)
-            required = decimal.Ceiling(ideal);
+        var low = required;
+        var high = required;
+        if (equipment.Dispenser && target)
+        {
+            var under = equipment.Policy.AtLeastRequested ? 0 : equipment.Policy.Allowance(amount, equipment.Policy.Shortfall);
+            var over = equipment.Policy.Allowance(amount, equipment.Policy.Surplus);
+            low = Math.Max(1, decimal.Ceiling((amount - under) / perUnit));
+            high = decimal.Floor((amount + over) / perUnit);
+            if (low > high)
+                return false;
+            required = Math.Clamp(required, low, high);
+        }
+        else if (equipment.Dispenser)
+        {
+            // Only grow precursors: they must still cover every downstream withdrawal.
+            high = Math.Max(required, decimal.Floor((amount + Math.Max(equipment.Policy.Allowance(amount, equipment.Policy.Surplus), 5m)) / perUnit));
+        }
 
         var split = Math.Min(maximumBatch, required);
         var actionCache = new Dictionary<decimal, int>();
         if (equipment.UsesMachines)
         {
             var requested = required;
-            var low = requested;
-            var high = requested;
-            if (equipment.Dispenser && !keepExactTarget)
-            {
-                var under = equipment.Policy.AtLeastRequested ? 0 : equipment.Policy.Allowance(amount, equipment.Policy.Shortfall);
-                var over = equipment.Policy.Allowance(amount, equipment.Policy.Surplus);
-                if (target)
-                {
-                    low = Math.Max(1, decimal.Ceiling((amount - under) / perUnit));
-                    high = decimal.Floor((amount + over) / perUnit);
-                }
-                else
-                {
-                    // Only grow precursors: they must still cover every downstream withdrawal.
-                    high = Math.Max(requested, decimal.Floor((amount + Math.Max(over, 5m)) / perUnit));
-                }
-            }
-
+            if (keepExactTarget && target)
+                low = high = requested;
             var baseSplit = BestSplit(requested);
             var baseline = baseSplit.Cost;
             var best = baseSplit;

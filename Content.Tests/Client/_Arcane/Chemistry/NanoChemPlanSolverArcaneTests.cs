@@ -259,6 +259,16 @@ public sealed class NanoChemPlanSolverArcaneTests
         Assert.That(plan.Stock["Raw"], Is.EqualTo(raw));
     }
 
+    [Test]
+    public void DoesNotSilentlyExceedToleranceWhenNoAllowedYieldExists()
+    {
+        var policy = NanoChemSettings.Standard with { Shortfall = 0, Surplus = 0 };
+        var machine = new Equipment(true, 120, Dispenser: true, Settings: policy);
+        var plan = BruizineSolver().Calculate([A("Bruizine", 99)], equipment: machine);
+        Assert.That(plan.Incomplete, Does.Contain("Bruizine"));
+        Assert.That(plan.Stock, Is.Empty);
+    }
+
     [TestCase(60)]
     [TestCase(120)]
     [TestCase(240)]
