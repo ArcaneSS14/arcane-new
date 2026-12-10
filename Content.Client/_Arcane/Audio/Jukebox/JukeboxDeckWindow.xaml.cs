@@ -382,7 +382,7 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
         Next.Disabled = _queue.Length == 0;
         PlayPause.Disabled = _songId == null && _queue.Length == 0;
         Stop.Disabled = _playState == AudioState.Stopped;
-        Playback.Disabled = _audio == null;
+        Playback.Disabled = _audio == null || _playState == AudioState.Stopped;
         ListHint.Text = _library
             ? Tracks.Count == 0 ? Loc.GetString("jukebox-deck-no-results")
                 : Loc.GetString("jukebox-deck-match-count", ("count", Tracks.Count))
