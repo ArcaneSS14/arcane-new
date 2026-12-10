@@ -16,6 +16,28 @@ public static class OutfitItemRules
     public const int MaxIdentifierLength = 128;
     public const int MaxItemNameLength = 80;
 
+    /// <summary>
+    /// Builds a portable identifier for a hand on equipment worn in the given inventory slot.
+    /// </summary>
+    public static string EquipmentHandKey(string equipmentSlot, string handName) => $"@{equipmentSlot}/{handName}";
+
+    /// <summary>
+    /// Reads the equipment slot and prototype-local hand name from a portable identifier.
+    /// </summary>
+    public static bool TryParseEquipmentHand(string key, out string equipmentSlot, out string handName)
+    {
+        var separator = key.IndexOf('/');
+        if (key.Length > 0 && key[0] == '@' && separator > 1 && separator < key.Length - 1)
+        {
+            equipmentSlot = key[1..separator];
+            handName = key[(separator + 1)..];
+            return true;
+        }
+
+        equipmentSlot = handName = string.Empty;
+        return false;
+    }
+
     public static bool IsItem(EntityPrototype prototype, IComponentFactory factory) =>
         !prototype.Abstract && !prototype.HideSpawnMenu && prototype.TryComp<ItemComponent>(out _, factory);
 

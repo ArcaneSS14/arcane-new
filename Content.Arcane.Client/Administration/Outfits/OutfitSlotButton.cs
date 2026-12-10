@@ -1,7 +1,7 @@
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
 
-namespace Content.Client._Arcane.Administration.Outfits;
+namespace Content.Arcane.Client.Administration.Outfits;
 
 /// <summary>
 /// An inventory-themed button with a prototype icon layered over the standard slot texture.

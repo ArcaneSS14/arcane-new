@@ -24,9 +24,6 @@ public sealed partial class SetOutfitEui
         var hands = _entities.System<SharedHandsSystem>();
         // Applying a preset unequips all current gear, even dependencies later put back.
         var equipmentHands = _entities.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target);
-        if (overrides.Any(item => item.Item.Hand && equipmentHands.Contains(item.Item.Slot)))
-            return false;
-
         var handNames = hands.EnumerateHands(target).Take(OutfitItemRules.MaxItems)
             .Where(hand => !equipmentHands.Contains(hand)).ToArray();
         var nextHand = 0;

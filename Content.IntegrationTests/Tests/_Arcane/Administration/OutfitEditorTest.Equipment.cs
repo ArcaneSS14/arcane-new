@@ -1,9 +1,14 @@
 using System.Linq;
+using Content.Arcane.Client.Administration.Outfits;
 using Content.Server.Access.Systems;
 using Content.Shared._Arcane.Administration.Outfits;
+using Content.Shared.Administration;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Containers;
+using ServerSetOutfitEui = Content.Server.Administration.UI.SetOutfitEui;
 
 namespace Content.IntegrationTests.Tests._Arcane.Administration;
 
@@ -101,6 +106,71 @@ public sealed partial class OutfitEditorTest
                 .OfType<EntityUid>()
                 .Select(item => SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID);
             Assert.That(issued, Is.EquivalentTo(new[] { "JetpackBlackFilled", "NinjutsuScroll" }));
+        });
+    }
+
+    [Test]
+    public async Task CopiedEquipmentHandFollowsTheReplacementBackpack()
+    {
+        const string packPrototype = "ClothingBackpackHarmpack";
+        const string extraHand = "extra_hand_1";
+        var net = await Spawn("MobHuman", PlayerCoords);
+        ServerSetOutfitEui editor = null!;
+        EntityUid pack = default, item = default, naturalItem = default;
+        string oldHand = null!, naturalHand = null!, issuedHand = null!;
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            pack = EquipForOutfitTest(target, "back", packPrototype);
+            var providers = SEntMan.System<ExtraHandsEquipmentSystem>();
+            var hands = SEntMan.System<SharedHandsSystem>();
+            Assert.That(providers.TryResolveEquipmentHand(target, "back", extraHand, out oldHand), Is.True);
+            var equipmentHands = providers.GetEquipmentHandIds(target);
+            naturalHand = hands.EnumerateHands(target).First(id => !equipmentHands.Contains(id));
+            var coords = SEntMan.GetComponent<TransformComponent>(target).Coordinates;
+            item = SEntMan.SpawnAtPosition("Pen", coords);
+            naturalItem = SEntMan.SpawnAtPosition(Hat, coords);
+            Assert.That(hands.TryPickup(target, item, oldHand, checkActionBlocker: false, animate: false), Is.True);
+            Assert.That(hands.TryPickup(target, naturalItem, naturalHand, checkActionBlocker: false, animate: false), Is.True);
+
+            editor = OpenEditor(net, promote: true);
+        });
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            var windows = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot;
+            var window = windows.Children.OfType<OutfitEditorWindow>().Single();
+            Assert.That(window.IsOpen, Is.True);
+            Assert.That(window.FindControl<Button>("CopyButton").Disabled, Is.False);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var providers = SEntMan.System<ExtraHandsEquipmentSystem>();
+            var hands = SEntMan.System<SharedHandsSystem>();
+            var snapshot = (SetOutfitEuiState) editor.GetNewState();
+            Assert.That(snapshot.Equipment.Single(entry => entry.Prototype == "Pen").Slot,
+                Is.EqualTo(OutfitItemRules.EquipmentHandKey("back", extraHand)));
+            editor.HandleMessage(new OutfitEditorMessage.Custom(snapshot.Equipment));
+
+            Assert.That(editor.IsShutDown, Is.True);
+            Assert.That(providers.TryResolveEquipmentHand(target, "back", extraHand, out issuedHand), Is.True);
+            Assert.That(issuedHand, Is.Not.EqualTo(oldHand));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(hands.GetHeldItem(target, issuedHand)!.Value).EntityPrototype?.ID,
+                Is.EqualTo("Pen"));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(hands.GetHeldItem(target, naturalHand)!.Value).EntityPrototype?.ID,
+                Is.EqualTo(Hat));
+            AssertDroppedNextTo(pack, target);
+            AssertDroppedNextTo(item, target);
+            AssertDroppedNextTo(naturalItem, target);
+        });
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            // Clear the issued extra hand before the fixture deletes the body and its containers.
+            var target = SEntMan.GetEntity(net);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryDrop(target, issuedHand,
+                checkActionBlocker: false, doDropInteraction: false), Is.True);
         });
     }
 

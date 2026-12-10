@@ -9,6 +9,7 @@ using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Hands.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
@@ -25,7 +26,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
-namespace Content.Client._Arcane.Administration.Outfits;
+namespace Content.Arcane.Client.Administration.Outfits;
 
 /// <summary>
 /// Presents starter outfits and a per-slot draft. Only the Apply button submits an edit.
@@ -343,8 +344,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         if (_state != null)
         {
             // Match the inspection window: right, middle, left, above the inventory grid.
-            foreach (var hand in _state.Hands.Where(hand => _preset == null || !hand.EquipmentProvided)
-                         .OrderBy(hand => hand.Location))
+            foreach (var hand in GetHandSlots(CurrentEquipment()).OrderBy(hand => hand.Location))
             {
                 var (side, texture) = hand.Location switch
                 {
@@ -439,6 +439,13 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             _draft.Remove(key);
         else
             _draft[key] = item.Value;
+
+        if (!key.Hand)
+        {
+            var validHands = GetHandSlots(CurrentEquipment()).Select(hand => hand.Id).ToHashSet();
+            foreach (var slot in _draft.Keys.Where(slot => slot.Hand && !validHands.Contains(slot.Id)).ToArray())
+                _draft.Remove(slot);
+        }
         ShowMode();
     }
 
@@ -496,6 +503,57 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         return source.TryGetValue(key, out var item) ? item : null;
     }
 
+    private IEnumerable<OutfitItemSelection> CurrentEquipment()
+    {
+        foreach (var definition in _definitions)
+        {
+            if (GetDisplayedItem((definition.Name.Id, false)) is { } item)
+                yield return item;
+        }
+    }
+
+    private IEnumerable<OutfitItemSelection> ClipboardEquipment(StartingGearPrototype? preset,
+        IReadOnlyDictionary<(string Id, bool Hand), OutfitItemSelection> draft)
+    {
+        var equipment = new Dictionary<string, OutfitItemSelection>(StringComparer.Ordinal);
+        if (preset != null && _profile != null)
+        {
+            foreach (var layer in OutfitPresetLoadouts.GetLayers(preset, _profile, _prototypes))
+            {
+                foreach (var (slot, prototype) in layer.Equipment)
+                    equipment[slot.Id] = new OutfitItemSelection(slot.Id, prototype.Id, false);
+            }
+        }
+
+        foreach (var item in draft.Values)
+        {
+            if (!item.Hand)
+                equipment[item.Slot] = item;
+        }
+        return equipment.Values;
+    }
+
+    private IEnumerable<OutfitHandSlot> GetHandSlots(IEnumerable<OutfitItemSelection> equipment)
+    {
+        if (_state == null)
+            yield break;
+
+        foreach (var hand in _state.Hands)
+        {
+            if (!hand.EquipmentProvided)
+                yield return hand;
+        }
+
+        foreach (var item in equipment)
+        {
+            if (!_prototypes.TryIndex<EntityPrototype>(item.Prototype, out var prototype))
+                continue;
+
+            foreach (var (name, hand) in ExtraHandsEquipmentSystem.GetEquipmentHandDefinitions(prototype, _components))
+                yield return new OutfitHandSlot(OutfitItemRules.EquipmentHandKey(item.Slot, name), hand.Location, true);
+        }
+    }
+
     private void ShowAvatar(OutfitAvatar avatar, (string Id, bool Hand)? substitute, OutfitItemSelection? item)
     {
         if (_profile == null || _state == null)
@@ -516,7 +574,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
                 entries.Remove(slot);
         }
 
-        avatar.Show(_profile, entries.Values, _state.Hands);
+        var handSlots = GetHandSlots(entries.Values.Where(selection => !selection.Hand)).ToArray();
+        avatar.Show(_profile, entries.Values, handSlots);
     }
 
     private string? GetPdaPrototype()
@@ -661,7 +720,10 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             items[slot] = item;
 
         holder = FindDraftCardHolder(_preset, items);
-        return new(_preset?.ID, items.Values.ToArray(), _useJobEffects && _preset != null, _card, _jobEffects);
+        // Keep only hands provided by the resulting outfit, not by equipment that this snapshot replaces.
+        var handIds = GetHandSlots(ClipboardEquipment(_preset, items)).Select(hand => hand.Id).ToHashSet();
+        var selections = items.Values.Where(item => !item.Hand || handIds.Contains(item.Slot)).ToArray();
+        return new(_preset?.ID, selections, _useJobEffects && _preset != null, _card, _jobEffects);
     }
 
     private void StoreOutfit(OutfitClipboard snapshot, string? holder)
@@ -713,7 +775,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             return false;
 
         if (item.Hand)
-            return _state.Hands.Any(hand => hand.Id == item.Slot);
+            return true; // Hand availability is checked against the complete resulting outfit.
 
         var slot = Array.Find(_definitions, definition => definition.Name.Id == item.Slot);
         return slot is { ShowInWindow: true } &&
@@ -771,16 +833,16 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
         foreach (var item in clipboard.Items)
         {
-            if (!CanDraftItem(item) ||
-                preset != null && item.Hand && _state.Hands.Any(hand => hand.Id == item.Slot && hand.EquipmentProvided) ||
-                !draft.TryAdd((item.Slot, item.Hand), item))
+            if (!CanDraftItem(item) || !draft.TryAdd((item.Slot, item.Hand), item))
             {
                 ShowIncompatibleClipboard();
                 return;
             }
         }
 
-        if (!CanPasteCard(clipboard.Card, FindDraftCardHolder(preset, draft)))
+        var validHands = GetHandSlots(ClipboardEquipment(preset, draft)).Select(hand => hand.Id).ToHashSet();
+        if (draft.Values.Any(item => item.Hand && !validHands.Contains(item.Slot)) ||
+            !CanPasteCard(clipboard.Card, FindDraftCardHolder(preset, draft)))
         {
             ShowIncompatibleClipboard();
             return;

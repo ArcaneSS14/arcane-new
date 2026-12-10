@@ -11,7 +11,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 
-namespace Content.Client._Arcane.Administration.Outfits;
+namespace Content.Arcane.Client.Administration.Outfits;
 
 /// <summary>
 /// Edits a standalone or PDA-contained ID card in the local outfit draft without modifying live equipment.

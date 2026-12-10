@@ -7,7 +7,7 @@ using Robust.Client.UserInterface.CustomControls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 
-namespace Content.Client._Arcane.Administration.Outfits;
+namespace Content.Arcane.Client.Administration.Outfits;
 
 /// <summary>
 /// Edits one item's prototype, display name and optional chameleon appearance in the outfit draft.

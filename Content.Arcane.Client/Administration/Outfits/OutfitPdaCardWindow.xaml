@@ -1,5 +1,5 @@
 <DefaultWindow xmlns="https://spacestation14.io"
-               xmlns:access="clr-namespace:Content.Client.Access.UI"
+               xmlns:access="clr-namespace:Content.Client.Access.UI;assembly=Content.Client"
                Title="{Loc 'arcane-outfit-pda-card'}" MinSize="690 430" SetSize="1010 600">
     <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="8">
         <BoxContainer SeparationOverride="8">

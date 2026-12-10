@@ -9,7 +9,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
-namespace Content.Client._Arcane.Administration.Outfits;
+namespace Content.Arcane.Client.Administration.Outfits;
 
 /// <summary>
 /// Shows the registered ID job icons and returns a selection to the local outfit draft.

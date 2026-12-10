@@ -1,5 +1,5 @@
 <DefaultWindow xmlns="https://spacestation14.io"
-               xmlns:outfits="clr-namespace:Content.Client._Arcane.Administration.Outfits">
+               xmlns:outfits="clr-namespace:Content.Arcane.Client.Administration.Outfits">
     <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="8">
         <BoxContainer Orientation="Horizontal" SeparationOverride="12" VerticalExpand="True">
             <BoxContainer Orientation="Vertical" MinWidth="250" HorizontalExpand="True" SizeFlagsStretchRatio="0.9"

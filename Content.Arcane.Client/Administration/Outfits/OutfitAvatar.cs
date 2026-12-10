@@ -9,7 +9,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Map;
 
-namespace Content.Client._Arcane.Administration.Outfits;
+namespace Content.Arcane.Client.Administration.Outfits;
 
 /// <summary>
 /// A rotating local mannequin; previewing equipment never sends a gameplay request.
@@ -53,6 +53,7 @@ public sealed partial class OutfitAvatar : BoxContainer
         if (handSlots.Length > 0)
         {
             _entities.EnsureComponent<HandsComponent>(dummy);
+            // Preview hands use portable IDs; real provider containers stay empty during mannequin teardown.
             foreach (var hand in handSlots)
                 hands.AddHand(dummy, hand.Id, hand.Location);
         }

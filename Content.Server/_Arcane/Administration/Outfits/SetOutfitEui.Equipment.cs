@@ -1,8 +1,10 @@
 using System.Linq;
 using Content.Server.Access.Systems;
 using Content.Server.Clothing.Systems;
+using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Access.Components;
 using Content.Shared.Armor;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
@@ -77,9 +79,10 @@ public sealed partial class SetOutfitEui
         }
 
         var removedEquipment = removed.Select(item => item.Entity).ToHashSet();
+        var equipmentHands = _entities.System<ExtraHandsEquipmentSystem>();
         var retiringHands = removedEquipment.Count == 0
             ? new HashSet<string>()
-            : _entities.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target, removedEquipment);
+            : equipmentHands.GetEquipmentHandIds(target, removedEquipment);
         foreach (var replacement in plan)
         {
             if (!replacement.Item.Hand)
@@ -87,14 +90,34 @@ public sealed partial class SetOutfitEui
                 if (!DependenciesFit(replacement.Slot!, replacement.Prototype, null))
                     return false;
             }
-            else if (retiringHands.Contains(replacement.Item.Slot))
+            else if (OutfitItemRules.TryParseEquipmentHand(replacement.Item.Slot, out var equipmentSlot, out var handName))
             {
-                return false;
+                if (!_entities.HasComponent<HandsComponent>(target) ||
+                    !byName.TryGetValue(equipmentSlot, out var definition) || !definition.ShowInWindow)
+                    return false;
+
+                if (planned.TryGetValue(equipmentSlot, out var provider))
+                {
+                    if (!ExtraHandsEquipmentSystem.GetEquipmentHandDefinitions(provider.Prototype, _components)
+                            .Any(entry => entry.Key == handName))
+                        return false;
+                }
+                else
+                {
+                    if (preset && !preserved.Contains(equipmentSlot) ||
+                        !equipmentHands.TryResolveEquipmentHand(target, equipmentSlot, handName, out var liveId))
+                        return false;
+
+                    retiringHands.Add(liveId);
+                }
+            }
+            else
+            {
+                retiringHands.Add(replacement.Item.Slot);
             }
         }
 
         // Detach held items before unequipping the gear that owns their hand containers.
-        retiringHands.UnionWith(plan.Where(item => item.Item.Hand).Select(item => item.Item.Slot));
         foreach (var slot in retiringHands)
         {
             if (hands.GetHeldItem(target, slot) is not { } held)
@@ -158,6 +181,7 @@ public sealed partial class SetOutfitEui
 
         var inventory = _entities.System<InventorySystem>();
         var hands = _entities.System<SharedHandsSystem>();
+        var equipmentHands = _entities.System<ExtraHandsEquipmentSystem>();
         var transform = _entities.System<SharedTransformSystem>();
         var chameleons = _entities.System<ChameleonClothingSystem>();
         var coords = _entities.GetComponent<TransformComponent>(target).Coordinates;
@@ -180,7 +204,8 @@ public sealed partial class SetOutfitEui
             // Live-check all replacements whose prerequisites already exist. The remaining items are
             // checked after equipping their new parent and rolled back together on any refusal.
             var canEquip = selection.Hand
-                ? hands.GetHeldItem(target, selection.Slot) != null ||
+                ? OutfitItemRules.TryParseEquipmentHand(selection.Slot, out _, out _) ||
+                  hands.GetHeldItem(target, selection.Slot) != null ||
                   hands.CanPickupToHand(target, entity, selection.Slot, checkActionBlocker: false)
                 : (replacement.Slot!.DependsOn is { } parent &&
                    DependsOnChanged(parent.Id)) ||
@@ -216,7 +241,7 @@ public sealed partial class SetOutfitEui
                 transform.DropNextTo(item.Entity, target);
 
             var equipped = item.Hand
-                ? hands.TryPickup(target, item.Entity, item.Slot, checkActionBlocker: false, animate: false)
+                ? TryEquipHand(item.Entity, item.Slot)
                 : inventory.CanEquipWithoutActor(target, item.Entity, item.Slot, out _) &&
                   inventory.TryEquip(target, item.Entity, item.Slot, silent: true, force: true);
             if (!equipped)
@@ -247,6 +272,16 @@ public sealed partial class SetOutfitEui
         return true;
 
         int Depth(string slot, bool hand) => hand ? depths.Count : depths[slot];
+
+        bool TryEquipHand(EntityUid entity, string slot)
+        {
+            // The replacement provider has been equipped by now and owns a new hand container.
+            if (OutfitItemRules.TryParseEquipmentHand(slot, out var provider, out var name) &&
+                !equipmentHands.TryResolveEquipmentHand(target, provider, name, out slot))
+                return false;
+
+            return hands.TryPickup(target, entity, slot, checkActionBlocker: false, animate: false);
+        }
 
         bool DependsOnChanged(string slot)
         {

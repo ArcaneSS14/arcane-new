@@ -60,29 +60,46 @@ public sealed partial class SetOutfitEui
         }
 
         var hands = _entities.System<SharedHandsSystem>();
-        var equipmentHands = _entities.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target.Value);
+        var providers = _entities.System<ExtraHandsEquipmentSystem>();
+        var equipmentHands = providers.GetEquipmentHandIds(target.Value);
+        var equipmentKeys = new Dictionary<string, string>(StringComparer.Ordinal);
         var slots = new List<OutfitHandSlot>();
-        foreach (var id in hands.EnumerateHands(target.Value).Take(OutfitItemRules.MaxItems))
-        {
-            if (hands.TryGetHand(target.Value, id, out var hand))
-                slots.Add(new OutfitHandSlot(id, hand.Value.Location, equipmentHands.Contains(id)));
-        }
-
-        state.Hands = slots.ToArray();
         var equipment = new List<OutfitItemSelection>();
         var inventorySystem = _entities.System<InventorySystem>();
         if (inventorySystem.TryGetSlots(target.Value, out var definitions))
         {
             foreach (var slot in definitions.Where(slot => slot.ShowInWindow))
             {
-                if (inventorySystem.TryGetSlotEntity(target.Value, slot.Name.Id, out var entity))
-                    Capture(slot.Name.Id, hand: false, entity);
+                if (!inventorySystem.TryGetSlotEntity(target.Value, slot.Name.Id, out var entity))
+                    continue;
+
+                Capture(slot.Name.Id, hand: false, entity);
+                if (_entities.GetComponent<MetaDataComponent>(entity.Value).EntityPrototype is not { } prototype)
+                    continue;
+
+                foreach (var (name, _) in ExtraHandsEquipmentSystem.GetEquipmentHandDefinitions(prototype, _components))
+                {
+                    if (providers.TryResolveEquipmentHand(target.Value, slot.Name.Id, name, out var liveId))
+                        equipmentKeys[liveId] = OutfitItemRules.EquipmentHandKey(slot.Name.Id, name);
+                }
             }
         }
 
-        foreach (var hand in slots)
-            Capture(hand.Id, hand: true, hands.GetHeldItem(target.Value, hand.Id, hideVirtualItems: true));
+        foreach (var id in hands.EnumerateHands(target.Value).Take(OutfitItemRules.MaxItems))
+        {
+            if (!hands.TryGetHand(target.Value, id, out var hand))
+                continue;
 
+            var equipmentProvided = equipmentHands.Contains(id);
+            if (equipmentProvided && !equipmentKeys.ContainsKey(id))
+                continue;
+
+            var key = equipmentKeys.GetValueOrDefault(id, id);
+            slots.Add(new OutfitHandSlot(key, hand.Value.Location, equipmentProvided));
+            Capture(key, hand: true, hands.GetHeldItem(target.Value, id, hideVirtualItems: true));
+        }
+
+        state.Hands = slots.ToArray();
         state.Equipment = equipment.ToArray();
         state.JobEffects = GetAvailableJobEffects().ToArray();
         return state;
@@ -230,6 +247,7 @@ public sealed partial class SetOutfitEui
         if (!inventory.TryGetSlots(target, out var definitions))
             return false;
 
+        var equipmentHands = _entities.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target);
         var unique = new HashSet<(string, bool)>();
         foreach (var item in items)
         {
@@ -246,9 +264,10 @@ public sealed partial class SetOutfitEui
             SlotDefinition? slot = null;
             if (item.Hand)
             {
-                if (!hands.TryGetHand(target, item.Slot, out var hand) ||
-                    whitelists.IsWhitelistFail(hand.Value.Whitelist, prototype) ||
-                    whitelists.IsWhitelistPass(hand.Value.Blacklist, prototype))
+                if (!OutfitItemRules.TryParseEquipmentHand(item.Slot, out _, out _) &&
+                    (equipmentHands.Contains(item.Slot) || !hands.TryGetHand(target, item.Slot, out var hand) ||
+                     whitelists.IsWhitelistFail(hand.Value.Whitelist, prototype) ||
+                     whitelists.IsWhitelistPass(hand.Value.Blacklist, prototype)))
                     return false;
             }
             else

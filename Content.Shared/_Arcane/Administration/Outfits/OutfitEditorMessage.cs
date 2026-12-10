@@ -9,13 +9,13 @@ using Robust.Shared.Serialization;
 namespace Content.Shared._Arcane.Administration.Outfits;
 
 /// <summary>
-/// A target's dynamic hand. Equipment-provided hands are tied to the currently worn item.
+/// A target's natural hand or an equipment hand named by its provider slot and local hand name.
 /// </summary>
 [Serializable, NetSerializable]
 public readonly record struct OutfitHandSlot(string Id, HandLocation Location, bool EquipmentProvided = false);
 
 /// <summary>
-/// An explicit replacement for a single equipment or hand slot.
+/// An explicit replacement for a single equipment or hand slot. Equipment hand IDs are independent of entity IDs.
 /// </summary>
 [Serializable, NetSerializable]
 public readonly record struct OutfitItemSelection(string Slot, string Prototype, bool Hand,

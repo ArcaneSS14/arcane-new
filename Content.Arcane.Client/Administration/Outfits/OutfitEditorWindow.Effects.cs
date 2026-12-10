@@ -1,6 +1,6 @@
 using Content.Shared._Arcane.Administration.Outfits;
 
-namespace Content.Client._Arcane.Administration.Outfits;
+namespace Content.Arcane.Client.Administration.Outfits;
 
 public sealed partial class OutfitEditorWindow
 {
