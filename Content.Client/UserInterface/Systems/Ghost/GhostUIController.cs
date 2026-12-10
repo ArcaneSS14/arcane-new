@@ -201,6 +201,13 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
             return;
 
         var alreadyOpen = window.IsOpen;
+        var viewport = UIManager.WindowRoot.Size;
+        if (viewport.X > 0 && viewport.Y > 0)
+        {
+            window.MinSize = System.Numerics.Vector2.Min(window.MinSize, viewport);
+            window.SetSize = System.Numerics.Vector2.Min(window.SetSize, viewport);
+        }
+
         window.OpenCentered();
         if (!alreadyOpen)
         {
