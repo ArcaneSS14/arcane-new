@@ -12,7 +12,7 @@ namespace Content.Goobstation.UIKit.UserInterface.Controls;
 /// </summary>
 internal struct CustomWordWrap
 {
-    private float _maxSizeX; // Arcane-Edit: private readonly float > private float (allow full-width text after a decorated heading)
+    private float _maxSizeX; // Arcane-Edit: private readonly float _maxSizeX > private float _maxSizeX
     private ISawmill _sawmill;
 
     public float MaxUsedWidth;

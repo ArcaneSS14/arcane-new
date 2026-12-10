@@ -68,14 +68,20 @@ public sealed partial class CustomOutputPanel
             + 2 * CardInsetY + CardGap;
     }
 
-    private UIBox2 CardTextBox(UIBox2 box, in CustomRichTextEntry entry)
+    /// <summary>
+    /// Resolves the text origin in card space for rendering and selection.
+    /// </summary>
+    internal static (UIBox2 Box, float Offset) ResolveEntryTextLayout(UIBox2 box, float offset,
+        in CustomRichTextEntry entry, float scale)
     {
-        box.Left += CardInsetX + entry.CardPortraitIndent;
-        box.Right = Math.Max(box.Left, box.Right - CardInsetX);
-        return box;
-    }
+        if (entry.CardAccent == null)
+            return (box, offset);
 
-    private int CardTextInset(in CustomRichTextEntry entry) => CardInsetY + entry.CardBadgeRowHeight;
+        var insetX = (int) MathF.Ceiling(9 * scale);
+        box.Left += insetX + entry.CardPortraitIndent;
+        box.Right = Math.Max(box.Left, box.Right - insetX);
+        return (box, offset + (int) MathF.Ceiling(6 * scale) + entry.CardBadgeRowHeight);
+    }
 
     private void DrawCard(DrawingHandleScreen handle, Font font, UIBox2 contentBox, float offset,
         in CustomRichTextEntry entry, Color accent)
@@ -90,7 +96,7 @@ public sealed partial class CustomOutputPanel
 
         if (entry.CardRightBadge is { } badge && entry.CardBadgeWidth > 0)
         {
-            var textLeft = CardTextBox(contentBox, entry).Left;
+            var textLeft = ResolveEntryTextLayout(contentBox, offset, entry, UIScale).Box.Left;
             var textRight = contentBox.Right - CardInsetX;
             var baseline = new Vector2(Math.Max(textLeft, textRight - entry.CardBadgeWidth),
                 box.Top + CardInsetY + font.GetAscent(BadgeScale));

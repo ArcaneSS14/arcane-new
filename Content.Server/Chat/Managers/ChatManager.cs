@@ -127,10 +127,10 @@ internal sealed partial class ChatManager : IChatManager
 
     #region Server Announcements
 
-    // Arcane-Start: Preserve server-channel delivery and logs for customized cards.
     public void DispatchServerAnnouncement(string message, Color? colorOverride = null, ICommonSession? sender = null)
-        => DispatchServerAnnouncement(new ChatAnnouncement(AnnouncementKind.Server), message, colorOverride, sender);
+        => DispatchServerAnnouncement(new ChatAnnouncement(AnnouncementKind.Server), message, colorOverride, sender); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
 
+    // Arcane-Start: Preserve server-channel delivery and logs for customized cards.
     public void DispatchServerAnnouncement(ChatAnnouncement announcement, string message, Color? colorOverride = null,
         ICommonSession? sender = null)
     // Arcane-End
@@ -406,10 +406,10 @@ internal sealed partial class ChatManager : IChatManager
     public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, IEnumerable<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
         => ChatMessageToMany(channel, message, wrappedMessage, source, hideChat, recordReplay, clients.ToList(), colorOverride, audioPath, audioVolume, author);
 
-    // Arcane-Start: Forward optional announcement metadata
     public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null, bool canCoalesce = true)
-        => ChatMessageToMany(null, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume, author);
+        => ChatMessageToMany(null, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume, author); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
 
+    // Arcane-Start: Forward optional announcement metadata
     private void ChatMessageToMany(ChatAnnouncement? announcement, ChatChannel channel, string message, string wrappedMessage,
         EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null,
         string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
@@ -437,11 +437,11 @@ internal sealed partial class ChatManager : IChatManager
         }
     }
 
-    // Arcane-Start: Forward optional announcement metadata
     public void ChatMessageToManyFiltered(Filter filter, ChatChannel channel, string message, string wrappedMessage, EntityUid source,
         bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0)
-        => ChatMessageToManyFiltered(null, filter, channel, message, wrappedMessage, source, hideChat, recordReplay, colorOverride, audioPath, audioVolume);
+        => ChatMessageToManyFiltered(null, filter, channel, message, wrappedMessage, source, hideChat, recordReplay, colorOverride, audioPath, audioVolume); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
 
+    // Arcane-Start: Forward optional announcement metadata
     public void ChatMessageToManyFiltered(ChatAnnouncement? announcement, Filter filter, ChatChannel channel, string message,
         string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride,
         string? audioPath = null, float audioVolume = 0)
@@ -459,10 +459,10 @@ internal sealed partial class ChatManager : IChatManager
         ChatMessageToMany(announcement, channel, message, wrappedMessage, source, hideChat, recordReplay, clients, colorOverride, audioPath, audioVolume); // Arcane-Edit: ChatMessageToMany(channel, ...) > pass announcement
     }
 
-    // Arcane-Start: Forward optional announcement metadata
     public void ChatMessageToAll(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
-        => ChatMessageToAll(null, channel, message, wrappedMessage, source, hideChat, recordReplay, colorOverride, audioPath, audioVolume, author);
+        => ChatMessageToAll(null, channel, message, wrappedMessage, source, hideChat, recordReplay, colorOverride, audioPath, audioVolume, author); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
 
+    // Arcane-Start: Forward optional announcement metadata
     public void ChatMessageToAll(ChatAnnouncement? announcement, ChatChannel channel, string message, string wrappedMessage,
         EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null,
         float audioVolume = 0, NetUserId? author = null)

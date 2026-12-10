@@ -201,15 +201,10 @@ public sealed partial class CustomOutputPanel : Control
                 var to = entryIndex == end.Entry ? end.Offset : int.MaxValue;
                 selection = from..to;
             }
-            var textBox = contentBox;
-            var textOffset = entryOffset;
             if (entry.CardAccent is { } accent)
-            {
                 DrawCard(handle, font, contentBox, entryOffset, entry, accent);
-                textBox = CardTextBox(contentBox, entry);
-                textOffset += CardTextInset(entry);
-            }
 
+            var (textBox, textOffset) = ResolveEntryTextLayout(contentBox, entryOffset, entry, UIScale);
             entry.Draw(_tagManager, handle, font, textBox, textOffset, _scrollBar.PixelSize, context, UIScale,
                 selection: selection);
             // Arcane-Edit-End
