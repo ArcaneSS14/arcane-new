@@ -280,6 +280,13 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     // Arcane-Edit-End
 
     // Arcane-Start
+    private const float DefaultPatientWidth = 310f;
+    private const float DefaultDetailsMinWidth = 250f;
+    private const float CompactPreferredWidth = 360f;
+    private const float StackedWindowWidth = 620f;
+    private const float AutoStackedControlWidth = 573f; // 310 patient + 12 separation + 1 divider + 250 details minimum.
+    private bool _hasExplicitWidth;
+
     public bool CanPrint { get; private set; }
 
     public void UseMedicalChartStyle()
@@ -300,7 +307,52 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
     public void SetMedicalChartWidth(float windowWidth)
     {
-        var stacked = windowWidth < 620;
+        _hasExplicitWidth = true;
+        var stacked = windowWidth < StackedWindowWidth;
+        var patientWidth = stacked ? float.NaN : Math.Clamp(windowWidth * 0.43f, DefaultPatientWidth, 420f);
+        ApplyDashboardLayout(stacked, patientWidth, windowWidth < 340f, 0f);
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        var stacked = false;
+        if (!_hasExplicitWidth && float.IsFinite(availableSize.X))
+        {
+            stacked = availableSize.X < AutoStackedControlWidth;
+            ApplyDashboardLayout(
+                stacked,
+                stacked ? float.NaN : DefaultPatientWidth,
+                availableSize.X < 340f,
+                stacked ? 0f : DefaultDetailsMinWidth);
+        }
+
+        var measured = base.MeasureOverride(availableSize);
+        if (stacked && ScanDashboard.Visible)
+        {
+            // ScrollContainers default to ReturnMeasure = false, so supply a bounded single-column width in auto-sized hosts like CryoPodWindow.
+            measured.X = Math.Max(measured.X, Math.Clamp(availableSize.X, 0f, CompactPreferredWidth));
+        }
+
+        return measured;
+    }
+
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        if (!_hasExplicitWidth && float.IsFinite(finalSize.X))
+        {
+            var stacked = finalSize.X + 0.5f < AutoStackedControlWidth;
+            ApplyDashboardLayout(
+                stacked,
+                stacked ? float.NaN : DefaultPatientWidth,
+                finalSize.X < 340f,
+                stacked ? 0f : DefaultDetailsMinWidth);
+        }
+
+        return base.ArrangeOverride(finalSize);
+    }
+
+    private void ApplyDashboardLayout(bool stacked, float patientWidth, bool horizontalPatientScroll, float detailsMinWidth)
+    {
         var orientation = stacked ? LayoutOrientation.Vertical : LayoutOrientation.Horizontal;
         if (ScanDashboard.Orientation != orientation)
         {
@@ -309,11 +361,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             ChartDivider.VerticalExpand = !stacked;
         }
 
-        var patientWidth = stacked ? float.NaN : Math.Clamp(windowWidth * 0.43f, 310, 420);
         if (!patientWidth.Equals(PatientScroll.SetWidth))
             PatientScroll.SetWidth = patientWidth;
-        if (PatientScroll.HScrollEnabled != (windowWidth < 340))
-            PatientScroll.HScrollEnabled = windowWidth < 340;
+        if (PatientScroll.HScrollEnabled != horizontalPatientScroll)
+            PatientScroll.HScrollEnabled = horizontalPatientScroll;
+        if (!detailsMinWidth.Equals(DetailsScroll.MinWidth))
+            DetailsScroll.MinWidth = detailsMinWidth;
     }
     // Arcane-End
 
