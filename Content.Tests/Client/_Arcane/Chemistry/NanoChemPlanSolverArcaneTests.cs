@@ -33,6 +33,36 @@ public sealed class NanoChemPlanSolverArcaneTests
     }
 
     [Test]
+    public void MutagenicFertilizerStocksEachCatalystDoseForFiftyUnitBeaker()
+    {
+        var solver = new NanoChemPlanSolver(
+        [
+            R("EZNutrient", [I("Nitrogen"), I("Phosphorus"), I("Potassium")], [A("EZNutrient", 3)]),
+            R("UnstableMutagen", [I("Radium"), I("Phosphorus"), I("Chlorine")], [A("UnstableMutagen", 3)]),
+            R("MutagenicFertilizer", [I("EZNutrient"), I("UnstableMutagen", catalyst: true)], [A("MutagenicFertilizer")]),
+        ], new HashSet<string> { "Nitrogen", "Phosphorus", "Potassium", "Radium", "Chlorine" });
+
+        var plan = solver.Calculate([A("MutagenicFertilizer", 150)], equipment:
+            new Equipment(true, 50, ChemMaster: true, Settings: NanoChemSettings.Standard, TriggerMaxPour: 120));
+
+        Assert.That(plan.Incomplete, Is.Empty);
+        var order = plan.Orders.Single();
+        Assert.That(order.PlannedQuantity, Is.EqualTo(150m));
+        var production = order.Steps.Single(step => step.Output.Id == "UnstableMutagen");
+        var fertilizer = order.Steps.Single(step => step.Output.Id == "MutagenicFertilizer");
+        var withdrawals = fertilizer.Batches!.Sum(batch => batch.Repeat *
+            batch.InputSources!["UnstableMutagen"].Where(source => source.StepIndex == production.Index).Sum(source => source.Quantity));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(withdrawals, Is.EqualTo(4m));
+            Assert.That(plan.Catalysts["UnstableMutagen"], Is.EqualTo(withdrawals));
+            Assert.That(BufferWithdrawals(order)["UnstableMutagen"], Is.EqualTo(withdrawals));
+            Assert.That(production.Used, Is.EqualTo(withdrawals));
+            Assert.That(production.Output.Quantity, Is.EqualTo(6m));
+        }
+    }
+
+    [Test]
     public void CreditOnlyUndeliveredByproductFromEarlierOperations()
     {
         var solver = new NanoChemPlanSolver(
@@ -215,7 +245,8 @@ public sealed class NanoChemPlanSolverArcaneTests
         var batch = plan.Orders.Single().Steps.Single().Batches!.Single();
         Assert.That(batch.Repeat, Is.EqualTo(2));
         Assert.That(batch.Peak, Is.EqualTo(5m));
-        Assert.That(plan.Catalysts["C"], Is.EqualTo(2m));
+        Assert.That(plan.Catalysts["C"], Is.EqualTo(4m));
+        Assert.That(plan.Stock["C"], Is.EqualTo(4m));
         Assert.That(plan.Stock["Feed"], Is.EqualTo(2m));
     }
 

@@ -271,8 +271,10 @@ public sealed partial class NanoChemWindow
 
             foreach (var product in batch.Products.Where(product => product.Id != step.Output.Id))
                 panel.AddChild(ReagentLink(product.Id, product.Quantity, L("byproduct-prefix")));
-            if (step.Recipe.Products.Length > 1)
-                panel.AddChild(Wrap(L(ChemMasterMode.Pressed ? "equipment-isolate-buffer" : "equipment-isolate"), Amber));
+            if (batch.Inputs.Any(input => input.Catalyst))
+                panel.AddChild(Wrap(L(equipment.ChemMaster ? "equipment-isolate-catalyst-buffer" : "equipment-isolate-catalyst"), Amber));
+            else if (step.Recipe.Products.Length > 1)
+                panel.AddChild(Wrap(L(equipment.ChemMaster ? "equipment-isolate-buffer" : "equipment-isolate"), Amber));
 
             StageDetails.AddChild(Backed(panel, DarkCard));
         }
@@ -325,17 +327,12 @@ public sealed partial class NanoChemWindow
             ? Loc.GetString("nanochem-equipment-workbench-actions", ("vessel", vessel), ("actions", actions))
             : Loc.GetString("nanochem-equipment-workbench", ("vessel", vessel));
         card.AddChild(Wrap(title, Amber));
-        var sources = order.Steps.SelectMany(step => step.Inputs.Select(input =>
-            (input.Id, input.Catalyst, Quantity: step.InputSources?.GetValueOrDefault(input.Id)
-                ?.Where(source => source.StepIndex.HasValue).Sum(source => source.Quantity) ?? 0)))
-            .Where(item => item.Quantity > 0).GroupBy(item => item.Id)
-            .Select(group => (Id: group.Key, Quantity: group.Where(input => !input.Catalyst).Sum(input => input.Quantity) +
-                group.Where(input => input.Catalyst).Select(input => input.Quantity).DefaultIfEmpty().Max())).ToArray();
-        if (ChemMasterMode.Pressed && sources.Length > 0)
+        var sources = NanoChemPlanSolver.BufferWithdrawals(order);
+        if (ChemMasterMode.Pressed && sources.Count > 0)
         {
-            var names = string.Join(" · ", sources.Take(4).Select(source => ReagentName(source.Id) + " " + Quantity(source.Quantity)));
+            var names = string.Join(" · ", sources.Take(4).Select(source => ReagentName(source.Key) + " " + Quantity(source.Value)));
             card.AddChild(Wrap(Loc.GetString("nanochem-equipment-buffer-summary", ("materials", names)), Muted));
-            if (sources.Length > 4)
+            if (sources.Count > 4)
             {
                 var full = new Button { Text = L("equipment-buffer-overview") };
                 full.OnPressed += _ =>
@@ -351,12 +348,12 @@ public sealed partial class NanoChemWindow
                     }
                     StageDetails.AddChild(Wrap(L("equipment-buffer-overview-hint"), Muted));
                     foreach (var source in sources)
-                        StageDetails.AddChild(ReagentLink(source.Id, source.Quantity));
+                        StageDetails.AddChild(ReagentLink(source.Key, source.Value));
                 };
                 card.AddChild(full);
             }
         }
-        else if (sources.Length > 0 || Equipment.IncompatibleSlot && Equipment.UsesMachines)
+        else if (sources.Count > 0 || Equipment.IncompatibleSlot && Equipment.UsesMachines)
             card.AddChild(Wrap(L(_terminalSettings.SecondVessel ? "equipment-two" : "equipment-two-warning"), Amber));
         LabRouteSummary.AddChild(Backed(card, HeadingCard));
     }

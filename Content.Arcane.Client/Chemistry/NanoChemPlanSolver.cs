@@ -122,8 +122,12 @@ internal sealed class NanoChemPlanSolver
             ranges.Add(new OrderRange(target, start, steps.Count, equipment.Enabled ? delivered : null, sources));
         }
 
-        return new Plan(state.Stock, state.Catalysts.ToDictionary(pair => pair.Key, pair => pair.Value.Sum(source => source.Quantity)),
-            ConsolidateSteps(steps, ranges, !equipment.Enabled), incomplete);
+        var catalysts = equipment.Enabled
+            ? steps.SelectMany(step => step.Step.Inputs).Where(input => input.Catalyst)
+                .GroupBy(input => input.Id, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Sum(input => input.Amount), StringComparer.Ordinal)
+            : state.Catalysts.ToDictionary(pair => pair.Key, pair => pair.Value.Sum(source => source.Quantity));
+        return new Plan(state.Stock, catalysts, ConsolidateSteps(steps, ranges, !equipment.Enabled), incomplete);
 
         bool TrySupply(string id, decimal amount, bool target, YieldRange? bounds,
             out SupplySource[] sources, out decimal delivered)
@@ -201,8 +205,9 @@ internal sealed class NanoChemPlanSolver
                     foreach (var input in orderedInputs)
                     {
                         SupplySource[] suppliedInputs;
-                        if (input.Catalyst)
+                        if (input.Catalyst && batches == null)
                         {
+                            // Only the abstract calculation can assume catalyst recovery between reactions.
                             var reserve = state.Catalysts.GetValueOrDefault(input.Id) ?? [];
                             var shortfall = input.Amount - reserve.Sum(source => source.Quantity);
                             if (shortfall > 0)
@@ -497,14 +502,19 @@ internal sealed class NanoChemPlanSolver
 
         batchCostBudget -= startingScoringBudget - scoringBudget;
 
-        inputs = ScaleInputs(required);
+        var remainder = required % split;
+        var fullBatches = (int) decimal.Floor(required / split);
+        var batchCount = fullBatches + (remainder > 0 ? 1 : 0);
+        // Every practical batch starts with a measured dose. Do not spend residue from another batch.
+        inputs = baseInputs.Select(input => input with
+        {
+            Amount = input.Amount * (input.Catalyst ? batchCount : required),
+        }).ToArray();
         products = ScaleProducts(required);
         if (inputs.Any(input => !IsRepresentable(input.Amount))
             || products.Any(product => !IsRepresentable(product.Quantity)))
             return false;
         output = required * perUnit;
-        var remainder = required % split;
-        var fullBatches = (int) decimal.Floor(required / split);
         batches = remainder == 0
             ? [MakeBatch(fullBatches, split)]
             : [MakeBatch(fullBatches, split), MakeBatch(1, remainder)];
@@ -658,7 +668,7 @@ internal sealed class NanoChemPlanSolver
             }
         }
 
-        if (products > 1)
+        if (products > 1 || inputs.Any(input => input.Catalyst))
             actions += equipment.Policy.TransferCost;
         if (!equipment.IncompatibleSlot && SelectTrigger(inputs, multiplier, equipment, sources).Kind == TriggerKind.Staged)
             actions += equipment.Policy.SecondVessel ? equipment.Policy.TransferCost : equipment.Policy.TransferCost * 2;
@@ -756,24 +766,16 @@ internal sealed class NanoChemPlanSolver
             {
                 var repeat = remaining;
                 foreach (var ingredient in batch.Inputs)
-                {
-                    if (!ingredient.Catalyst)
-                        repeat = Math.Min(repeat, cursors[ingredient.Id].WholePortions(ingredient.Amount));
-                }
+                    repeat = Math.Min(repeat, cursors[ingredient.Id].WholePortions(ingredient.Amount));
 
                 // Repeated identical portions stay compressed. Only a source boundary can split a group.
                 var assigned = new Dictionary<string, SupplySource[]>(StringComparer.Ordinal);
                 foreach (var ingredient in batch.Inputs)
                 {
                     var amounts = new List<SupplySource>();
-                    if (ingredient.Catalyst)
-                        amounts.AddRange(inputs[ingredient.Id]);
-                    else
-                    {
-                        cursors[ingredient.Id].Take(repeat * ingredient.Amount, amounts);
-                        if (repeat > 1)
-                            amounts[0] = amounts[0] with { Quantity = ingredient.Amount };
-                    }
+                    cursors[ingredient.Id].Take(repeat * ingredient.Amount, amounts);
+                    if (repeat > 1)
+                        amounts[0] = amounts[0] with { Quantity = ingredient.Amount };
 
                     assigned.Add(ingredient.Id, amounts.ToArray());
                 }
@@ -957,6 +959,30 @@ internal sealed class NanoChemPlanSolver
         decimal? Used = null, IReadOnlyDictionary<string, SupplySource[]>? InputSources = null, int Index = -1);
     internal sealed record Order(Amount Target, IReadOnlyList<Step> Steps, decimal? PlannedQuantity = null,
         SupplySource[]? DeliverySources = null);
+    /// <summary>
+    /// Totals the withdrawals from earlier stages of a practical order, including all catalyst doses.
+    /// </summary>
+    internal static Dictionary<string, decimal> BufferWithdrawals(Order order)
+    {
+        var totals = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        foreach (var step in order.Steps)
+        {
+            if (step.InputSources == null)
+                continue;
+
+            foreach (var (id, sources) in step.InputSources)
+            {
+                foreach (var source in sources)
+                {
+                    if (source.StepIndex.HasValue)
+                        totals[id] = totals.GetValueOrDefault(id) + source.Quantity;
+                }
+            }
+        }
+
+        return totals;
+    }
+
     internal long EstimateActions(Order order, Equipment equipment) => order.Steps.Sum(step => StepActions(step, equipment));
     internal sealed record Plan(IReadOnlyDictionary<string, decimal> Stock, IReadOnlyDictionary<string, decimal> Catalysts,
         IReadOnlyList<Order> Orders, IReadOnlySet<string> Incomplete);
