@@ -1,0 +1,419 @@
+using System.Linq;
+using Content.Client.Chat.Managers;
+using Content.Client.Gameplay;
+using Content.Client.Options.UI.Tabs;
+using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Systems.Chat;
+using Content.Client.UserInterface.Systems.Chat.Widgets;
+using Content.Shared.Chat;
+using Content.Shared.Chat.Prototypes;
+using Content.Shared.Speech;
+using Content.Shared.Whitelist;
+using Robust.Client.Input;
+using Robust.Client.Player;
+using Robust.Client.ResourceManagement;
+using Robust.Client.UserInterface.Controllers;
+using Robust.Shared.ContentPack;
+using Robust.Shared.Input;
+using Robust.Shared.Input.Binding;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.Manager;
+using Robust.Shared.Timing;
+using Robust.Shared.Utility;
+
+namespace Content.Client._Arcane.Emotes;
+
+/// <summary>Links the local binder to the native wheel, gameplay key routing, and chat.</summary>
+public sealed partial class RpBinderController : UIController, IOnStateChanged<GameplayState>
+{
+    [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IInputManager _input = default!;
+    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private ILogManager _log = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private IResourceCache _cache = default!;
+    [Dependency] private IResourceManager _resources = default!;
+    [Dependency] private ISerializationManager _serialization = default!;
+
+    private const int PageSize = 7;
+
+    internal static readonly RpIcon BinderIcon = new() { Kind = "texture", Value = "/Textures/Interface/emotes.svg.192dpi.png" };
+    internal static readonly RpIcon SettingsIcon = new() { Kind = "texture", Value = "/Textures/Interface/VerbIcons/settings.svg.192dpi.png" };
+    private static readonly RpIcon StopIcon = new() { Kind = "texture", Value = "/Textures/Interface/VerbIcons/close.svg.192dpi.png" };
+    private static readonly RpIcon NextIcon = new() { Kind = "texture", Value = "/Textures/Interface/NavMap/beveled_arrow_east.png" };
+
+    private readonly List<IKeyBinding> _bindings = [];
+    private RpBinderStorage? _storage;
+    private RpBinderData? _data;
+    private bool _inGame;
+    private bool _bindsDirty;
+    private RpBinderWindow? _window;
+    private Queue<RpLine>? _queue;
+    private EntityUid? _actor;
+    private TimeSpan _next;
+    private TimeSpan _readyAt;
+
+    internal RpBinderData Data => _data ??= Storage.Load();
+    private RpBinderStorage Storage => _storage ??= new(_resources.UserData, _serialization, _log.GetSawmill("rp-binder"));
+    private ChatUIController Chat => UIManager.GetUIController<ChatUIController>();
+
+    public void OnStateEntered(GameplayState state)
+    {
+        _inGame = true;
+        _bindsDirty = true;
+        _input.OnKeyBindingAdded += KeyBindingChanged;
+        _input.OnKeyBindingRemoved += KeyBindingChanged;
+    }
+
+    public void OnStateExited(GameplayState state)
+    {
+        _inGame = false;
+        _input.OnKeyBindingAdded -= KeyBindingChanged;
+        _input.OnKeyBindingRemoved -= KeyBindingChanged;
+        ClearBindings();
+        _window?.Close();
+        Cancel(false);
+        _readyAt = default;
+    }
+
+    internal bool Save()
+    {
+        if (!Storage.Save(Data))
+            return false;
+
+        Cancel(false);
+        _bindsDirty = true;
+        return true;
+    }
+
+    internal bool SwitchProfile(int index)
+    {
+        var previous = Data.Active;
+        if (previous == index)
+            return true;
+
+        Data.Active = index;
+        if (Save())
+        {
+            _window?.RefreshProfile();
+            return true;
+        }
+
+        Data.Active = previous;
+        return false;
+    }
+
+    private void KeyBindingChanged(IKeyBinding binding)
+    {
+        if (!_bindings.Contains(binding))
+            _bindsDirty = true;
+    }
+
+    private void ClearBindings()
+    {
+        var human = _input.Contexts.GetContext("human");
+        foreach (var binding in _bindings)
+        {
+            _input.RemoveBinding(binding, markModified: false);
+            _input.SetInputCommand(binding.Function, null);
+            human.RemoveFunction(binding.Function);
+        }
+        _bindings.Clear();
+    }
+
+    private void Rebind()
+    {
+        ClearBindings();
+        var human = _input.Contexts.GetContext("human");
+        var slot = 0;
+        var seen = new HashSet<RpChord>();
+        foreach (var entry in Data.Current.Entries)
+        {
+            if (entry.Chord is not { IsValid: true } chord || !seen.Add(chord) || NativeConflicts(chord).Any())
+                continue;
+
+            // These are runtime-only functions intercepted by SetInputCommand, not gameplay network binds.
+            BoundKeyFunction function = $"ArcaneRpBinder{slot++}";
+            var (a, b, c) = chord.Modifiers();
+            human.AddFunction(function);
+            _input.SetInputCommand(function, InputCmdHandler.FromDelegate(_ =>
+            {
+                if (!_bindsDirty && _window == null && UIManager.KeyboardFocused == null &&
+                    _input.IsKeyDown(Keyboard.Key.Control) == chord.Ctrl &&
+                    _input.IsKeyDown(Keyboard.Key.Alt) == chord.Alt &&
+                    _input.IsKeyDown(Keyboard.Key.Shift) == chord.Shift &&
+                    !_input.IsKeyDown(Keyboard.Key.LSystem) && !_input.IsKeyDown(Keyboard.Key.RSystem) &&
+                    !UIManager.ModalRoot.Children.Any(c => c.VisibleInTree))
+                    Run(entry);
+            }));
+            _bindings.Add(_input.RegisterBinding(new KeyBindingRegistration
+            {
+                Function = function,
+                BaseKey = chord.Key,
+                Mod1 = a,
+                Mod2 = b,
+                Mod3 = c,
+            }, markModified: false));
+        }
+        _bindsDirty = false;
+    }
+
+    internal IEnumerable<string> NativeConflicts(RpChord chord)
+    {
+        var (a, b, c) = chord.Modifiers();
+        var physical = new KeyRebindTab.KeyChord(chord.Key, a, b, c);
+        var human = _input.Contexts.GetContext("human");
+        return _input.AllBindings
+            .Where(binding => !_bindings.Contains(binding) &&
+                (human.FunctionExistsHierarchy(binding.Function) || binding.BindingType == KeyBindingType.Command) &&
+                new KeyRebindTab.KeyChord(binding) == physical)
+            .Select(b => b.Function.FunctionName)
+            .Distinct()
+            .Select(name => Loc.TryGetString($"ui-options-function-{CaseConversion.PascalToKebab(name)}", out var label)
+                ? label : Loc.GetString("arcane-rp-other-shortcut"))
+            .Distinct()
+            .Order(StringComparer.CurrentCulture);
+    }
+
+    internal RadialMenuOptionBase Wheel()
+    {
+        var profile = Data.Current;
+        var nested = new List<RadialMenuOptionBase> { Action(Loc.GetString("arcane-rp-editor"), SettingsIcon, OpenEditor, 0) };
+        if (_queue != null)
+            nested.Add(Action(Loc.GetString("arcane-rp-cancel"), StopIcon, () => Cancel(true), 1));
+
+        if (Data.Profiles.Count > 1)
+        {
+            var profiles = Data.Profiles.Select((p, index) => Action(
+                Loc.GetString(index == Data.Active ? "arcane-rp-active-profile" : "arcane-rp-use-profile",
+                    ("profile", RpBinderWindow.ProfileLabel(p))), BinderIcon, () =>
+                {
+                    if (!SwitchProfile(index))
+                        Notice("arcane-rp-save-error");
+                }, index)).ToArray();
+            nested.Add(new RadialMenuNestedLayerOption(profiles, 115)
+            {
+                ToolTip = Loc.GetString("arcane-rp-active-profile", ("profile", RpBinderWindow.ProfileLabel(profile))),
+                IconSpecifier = Icon(NextIcon),
+                Order = 2,
+            });
+        }
+
+        if (profile.Entries.Any(e => e.Folder == -1))
+            nested.Add(FolderWheel(Loc.GetString("arcane-rp-unfiled"), null, profile.Entries.Where(e => e.Folder == -1), 3));
+
+        for (var i = 0; i < profile.Folders.Count; i++)
+        {
+            var index = i;
+            var folder = profile.Folders[i];
+            var entries = profile.Entries.Where(e => e.Folder == index).ToArray();
+            if (entries.Length > 0)
+                nested.Add(FolderWheel(folder.Name, folder.Icon, entries, 4 + i));
+        }
+
+        return new RadialMenuNestedLayerOption(nested, 125)
+        {
+            ToolTip = Loc.GetString("arcane-rp-title"),
+            IconSpecifier = Icon(BinderIcon),
+            Order = int.MaxValue,
+        };
+    }
+
+    private RadialMenuOptionBase FolderWheel(string name, RpIcon? icon, IEnumerable<RpEntry> entries, int order)
+    {
+        var pages = entries.Chunk(PageSize).ToArray();
+        return new RadialMenuNestedLayerOption(Page(0), 115)
+        {
+            ToolTip = name,
+            IconSpecifier = Icon(icon ?? BinderIcon),
+            Order = order,
+        };
+
+        List<RadialMenuOptionBase> Page(int page)
+        {
+            var options = new List<RadialMenuOptionBase>();
+            foreach (var entry in pages[page])
+            {
+                var title = entry.Chord is { } chord ? $"{entry.Name} · {chord.Display(_input)}" : entry.Name;
+                options.Add(new RadialMenuActionOption<RpEntry>(Run, entry)
+                {
+                    ToolTip = title,
+                    Order = options.Count,
+                    IconSpecifier = Icon(entry.Icon) ?? (entry.Emote is { } id && _prototypes.TryIndex<EmotePrototype>(id, out var emote)
+                        ? RadialMenuIconSpecifier.With(emote.Icon)
+                        : Icon(BinderIcon)),
+                });
+            }
+
+            if (page + 1 < pages.Length)
+                options.Add(new RadialMenuNestedLayerOption(Page(page + 1), 115)
+                {
+                    ToolTip = Loc.GetString("arcane-rp-more"),
+                    IconSpecifier = Icon(NextIcon),
+                    Order = PageSize,
+                });
+            return options;
+        }
+    }
+
+    private RadialMenuOptionBase Action(string label, RpIcon icon, Action callback, int order)
+        => new RadialMenuActionOption<Action>(act => act(), callback)
+        {
+            ToolTip = label,
+            IconSpecifier = Icon(icon),
+            Order = order,
+        };
+
+    private RadialMenuIconSpecifier? Icon(RpIcon? icon) => Sprite(icon) is { } sprite
+        ? RadialMenuIconSpecifier.With(sprite)
+        : null;
+
+    internal SpriteSpecifier? Sprite(RpIcon? icon)
+    {
+        if (icon == null || !RpIcon.IsValid(icon))
+            return null;
+
+        if (icon.Kind == "entity")
+            return _prototypes.TryIndex<EntityPrototype>(icon.Value, out var proto) && !proto.Abstract
+                ? new SpriteSpecifier.EntityPrototype(icon.Value)
+                : null;
+
+        if (!icon.Value.StartsWith("/Textures/", StringComparison.Ordinal) || icon.Value.Contains("..", StringComparison.Ordinal))
+            return null;
+
+        var path = new ResPath(icon.Value);
+        if (icon.Kind == "rsi" && path.Extension == "rsi" && icon.State is { } state &&
+            _cache.TryGetResource<RSIResource>(path, out var rsi) && rsi.RSI.TryGetState(state, out _))
+            return new SpriteSpecifier.Rsi(path, state);
+
+        if (icon.Kind == "texture" && path.Extension == "png" && _resources.ContentFileExists(path))
+            return new SpriteSpecifier.Texture(path);
+
+        return null;
+    }
+
+    internal void OpenEditor()
+    {
+        if (_window is { IsOpen: true })
+            return;
+
+        var window = new RpBinderWindow(this);
+        _window = window;
+        window.OnClose += () => _window = null;
+        window.OpenCentered();
+    }
+
+    internal void Run(RpEntry entry)
+    {
+        if (!_inGame || _player.LocalEntity is not { } entity)
+            return;
+
+        if (_queue != null || _timing.RealTime < _readyAt)
+        {
+            Notice("arcane-rp-busy");
+            return;
+        }
+
+        if (entry.Emote is { } id)
+        {
+            if ((Chat.CanSendChannels & ChatSelectChannel.Emotes) == 0 ||
+                !_prototypes.TryIndex<EmotePrototype>(id, out var prototype) || !CanPlayNative(_entities, entity, prototype))
+            {
+                Notice("arcane-rp-unavailable");
+                return;
+            }
+
+            _entities.RaisePredictiveEvent(new PlayEmoteMessage(prototype.ID));
+            _readyAt = _timing.RealTime + TimeSpan.FromSeconds(1.5);
+            return;
+        }
+
+        if (!RpScript.TryParse(entry.Script, entry.Delay, out var lines, Random.Shared)
+            || lines.Any(line => line.Text.Length > Chat.MaxMessageLength || IsNonLocal(line)))
+        {
+            Notice("arcane-rp-unavailable");
+            return;
+        }
+
+        _actor = entity;
+        _queue = new Queue<RpLine>(lines);
+        _next = _timing.RealTime;
+        Tick();
+    }
+
+    /// <summary>Uses the wheel's existing whitelist, blacklist and allowed-emote conditions.</summary>
+    internal static bool CanPlayNative(IEntityManager entities, EntityUid player, EmotePrototype emote)
+    {
+        var whitelist = entities.System<EntityWhitelistSystem>();
+        return emote.Category != EmoteCategory.Invalid && emote.ChatTriggers.Count > 0
+            && whitelist.IsWhitelistPassOrNull(emote.Whitelist, player)
+            && !whitelist.IsWhitelistPass(emote.Blacklist, player)
+            && (emote.Available || !entities.TryGetComponent<SpeechComponent>(player, out var speech) ||
+                speech.AllowedEmotes.Contains(emote.ID));
+    }
+
+    public override void FrameUpdate(FrameEventArgs args)
+    {
+        if (!_inGame)
+            return;
+
+        if (_bindsDirty)
+        {
+            Rebind();
+            _window?.UpdateShortcut(feedback: false);
+        }
+
+        Tick();
+    }
+
+    private bool IsNonLocal(RpLine line) => !line.Emote &&
+        Chat.SplitInputContents(line.Text).chatChannel is ChatSelectChannel.Radio or ChatSelectChannel.CollectiveMind;
+
+    private void Tick()
+    {
+        if (_queue == null)
+            return;
+
+        if (_actor != _player.LocalEntity)
+        {
+            Cancel(false);
+            return;
+        }
+
+        var now = _timing.RealTime;
+        if (now < _next)
+            return;
+
+        var line = _queue.Dequeue();
+        var channel = line.Emote ? ChatSelectChannel.Emotes : ChatSelectChannel.Local;
+        if ((Chat.CanSendChannels & channel) == 0 || line.Text.Length > Chat.MaxMessageLength || IsNonLocal(line))
+        {
+            Cancel(false);
+            Notice("arcane-rp-unavailable");
+            return;
+        }
+
+        _chat.SendMessage(line.Text, channel);
+        _next = now + TimeSpan.FromSeconds(line.Pause);
+        _readyAt = now + TimeSpan.FromSeconds(1.5);
+        if (_queue.Count == 0)
+            Cancel(false);
+    }
+
+    internal void Cancel(bool feedback)
+    {
+        var hadQueue = _queue != null;
+        _queue = null;
+        _actor = null;
+        if (hadQueue && feedback)
+            Notice("arcane-rp-stopped");
+    }
+
+    private void Notice(string key)
+    {
+        var box = UIManager.ActiveScreen?.GetWidget<ChatBox>() ?? UIManager.ActiveScreen?.GetWidget<ResizableChatBox>();
+        box?.AddLine(Loc.GetString(key), Color.Orange);
+    }
+}

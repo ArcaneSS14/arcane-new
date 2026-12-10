@@ -1,0 +1,222 @@
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using Robust.Client.Input;
+
+namespace Content.Client._Arcane.Emotes;
+
+[DataDefinition]
+internal sealed partial class RpBinderData
+{
+    public const int MaxProfiles = 8;
+    public const int MaxFolders = 7;
+    public const int MaxEntries = 48;
+    public const int MaxName = 48;
+
+    [DataField] public int Version = 1;
+    [DataField] public int Active;
+    [DataField] public List<RpProfile> Profiles = new() { new() };
+
+    public RpProfile Current => Profiles[Active];
+
+    public bool IsValid()
+    {
+        if (Version != 1 || Profiles is not { Count: > 0 and <= MaxProfiles } || Active < 0 || Active >= Profiles.Count)
+            return false;
+
+        foreach (var profile in Profiles)
+        {
+            if (profile == null || profile.Name == null || !ValidText(profile.Name, MaxName)
+                || profile.Folders is not { Count: <= MaxFolders } || profile.Entries is not { Count: <= MaxEntries })
+                return false;
+
+            if (profile.Folders.Any(f => f == null || string.IsNullOrWhiteSpace(f.Name) || !ValidText(f.Name, MaxName)
+                    || !RpIcon.IsValid(f.Icon)))
+                return false;
+
+            var chords = new HashSet<RpChord>();
+            foreach (var entry in profile.Entries)
+            {
+                if (entry == null || string.IsNullOrWhiteSpace(entry.Name) || !ValidText(entry.Name, MaxName)
+                    || entry.Folder < -1 || entry.Folder >= profile.Folders.Count || !RpIcon.IsValid(entry.Icon)
+                    || (entry.Emote != null && !ValidText(entry.Emote, 128))
+                    || (entry.Chord is { } chord && (!chord.IsValid || !chords.Add(chord)))
+                    || !RpScript.ValidDelay(entry.Delay) || entry.Script is not { Length: <= RpScript.MaxScript }
+                    || (entry.Emote == null && !RpScript.TryParse(entry.Script, entry.Delay, out _)))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static bool ValidText(string text, int limit) => text.Length <= limit && !text.Any(char.IsControl);
+}
+
+[DataDefinition]
+internal sealed partial class RpProfile
+{
+    [DataField] public string Name = string.Empty;
+    [DataField] public List<RpFolder> Folders = [];
+    [DataField] public List<RpEntry> Entries = [];
+}
+
+[DataDefinition]
+internal sealed partial class RpFolder
+{
+    [DataField] public string Name = string.Empty;
+    [DataField] public RpIcon? Icon;
+}
+
+[DataDefinition]
+internal sealed partial class RpEntry
+{
+    [DataField] public string Name = string.Empty;
+    [DataField] public string Script = string.Empty;
+    [DataField] public float Delay = 1.5f;
+    [DataField] public string? Emote;
+    [DataField] public int Folder = -1;
+    [DataField] public RpIcon? Icon;
+    [DataField] public RpChord? Chord;
+}
+
+[DataDefinition]
+internal sealed partial record RpIcon
+{
+    [DataField] public string Kind = string.Empty;
+    [DataField] public string Value = string.Empty;
+    [DataField] public string? State;
+
+    public static bool IsValid(RpIcon? icon) => icon == null ||
+        icon.Kind is "entity" or "texture" or "rsi" &&
+        !string.IsNullOrWhiteSpace(icon.Value) && RpBinderData.ValidText(icon.Value, 256) &&
+        (icon.Kind == "rsi" ? icon.State is { Length: > 0 } && RpBinderData.ValidText(icon.State, 96) : icon.State == null);
+}
+
+[DataDefinition]
+internal sealed partial record RpChord
+{
+    [DataField] public Keyboard.Key Key;
+    [DataField] public bool Ctrl;
+    [DataField] public bool Alt;
+    [DataField] public bool Shift;
+
+    public bool IsValid => Key is >= Keyboard.Key.A and <= Keyboard.Key.NumpadNum9
+        or >= Keyboard.Key.F1 and <= Keyboard.Key.F24
+        or >= Keyboard.Key.NumpadAdd and <= Keyboard.Key.NumpadDecimal;
+
+    public (Keyboard.Key, Keyboard.Key, Keyboard.Key) Modifiers()
+    {
+        var mods = (Keyboard.Key.Unknown, Keyboard.Key.Unknown, Keyboard.Key.Unknown);
+        var count = 0;
+        if (Ctrl)
+        {
+            mods.Item1 = Keyboard.Key.Control;
+            count++;
+        }
+        if (Alt)
+        {
+            if (count++ == 0)
+                mods.Item1 = Keyboard.Key.Alt;
+            else
+                mods.Item2 = Keyboard.Key.Alt;
+        }
+        if (Shift)
+        {
+            if (count == 0)
+                mods.Item1 = Keyboard.Key.Shift;
+            else if (count == 1)
+                mods.Item2 = Keyboard.Key.Shift;
+            else
+                mods.Item3 = Keyboard.Key.Shift;
+        }
+
+        return mods;
+    }
+
+    public string Display(IInputManager input)
+    {
+        var (a, b, c) = Modifiers();
+        return string.Join(" + ", new[] { a, b, c, Key }.Where(k => k != Keyboard.Key.Unknown).Select(input.GetKeyName));
+    }
+}
+
+internal readonly record struct RpLine(bool Emote, string Text, float Pause);
+
+internal static class RpScript
+{
+    public const int MaxScript = 2048;
+    private const int MaxLines = 12;
+    private const int MaxLineLength = 256;
+    private const float MinDelay = 1.5f;
+    private const float MaxDelay = 30f;
+
+    public static bool ValidDelay(float value) => float.IsFinite(value) && value is >= MinDelay and <= MaxDelay;
+
+    /// <summary>Parses bounded chat-only lines, treating pipes inside braces as alternatives, not timing.</summary>
+    public static bool TryParse(string script, float delay, out List<RpLine> lines, Random? random = null)
+    {
+        lines = [];
+        if (script.Length > MaxScript || !ValidDelay(delay))
+            return false;
+
+        foreach (var raw in script.Split('\n'))
+        {
+            var text = raw.Trim();
+            if (text.Length == 0)
+                continue;
+            if (lines.Count >= MaxLines || text.Any(char.IsControl))
+                return false;
+
+            var isEmote = text[0] == '*';
+            if (isEmote)
+                text = text[1..].TrimStart();
+
+            var output = new StringBuilder(text.Length);
+            var pause = delay;
+            for (var i = 0; i < text.Length; i++)
+            {
+                switch (text[i])
+                {
+                    case '|':
+                        if (!TryDelay(text[(i + 1)..].Trim(), out pause))
+                            return false;
+                        i = text.Length;
+                        break;
+                    case '{':
+                        var end = text.IndexOf('}', i + 1);
+                        if (end < 0)
+                            return false;
+                        var alternatives = text[(i + 1)..end].Split('|', StringSplitOptions.TrimEntries);
+                        if (alternatives.Length is < 2 or > 12 ||
+                            alternatives.Any(option => option.Length == 0 || option.Contains('{')))
+                            return false;
+                        // The worst-case expansion is checked at save time, regardless of RNG.
+                        output.Append(random == null ? alternatives.MaxBy(option => option.Length) :
+                            alternatives[random.Next(alternatives.Length)]);
+                        i = end;
+                        break;
+                    case '}':
+                        return false;
+                    default:
+                        output.Append(text[i]);
+                        break;
+                }
+            }
+
+            var message = output.ToString().Trim();
+            // The common *action* spelling is accepted as well as *action.
+            if (isEmote && message.EndsWith('*'))
+                message = message[..^1].TrimEnd();
+            if (message.Length is 0 or > MaxLineLength)
+                return false;
+            lines.Add(new RpLine(isEmote, message, pause));
+        }
+
+        return lines.Count > 0;
+    }
+
+    public static bool TryDelay(string text, out float value)
+        => float.TryParse(text.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value)
+            && ValidDelay(value);
+}
