@@ -1,16 +1,24 @@
 #nullable enable
+using System.Linq;
 using Content.Arcane.Shared.MartialArts;
 using Content.Arcane.Shared.Sprinting;
+using Content.Client.Humanoid;
 using Content.Goobstation.Common.Weapons.Ranged;
+using Content.Goobstation.Shared.EntityEffects.Effects;
+using Content.Shared.Body;
 using Content.Shared.Chat.Prototypes;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.EntityEffects;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Power.Components;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Speech;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Tag;
 using Content.Shared.Throwing;
 using Content.Shared.VendingMachines;
@@ -24,6 +32,7 @@ using Content.Trauma.Common.MartialArts;
 using Content.Trauma.Shared.ItemToggle;
 using Content.Trauma.Shared.MartialArts;
 using Content.Trauma.Shared.MartialArts.Components;
+using Content.Trauma.Shared.StatusEffects;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -40,6 +49,7 @@ public sealed class BunchOfTweaksTest
 
     private static readonly EntProtoId WeaponDisabler = "WeaponDisabler";
     private static readonly EntProtoId WeaponLaserCarbine = "WeaponLaserCarbine";
+    private static readonly EntProtoId WeaponShotgunKammerer = "WeaponShotgunKammerer";
 
     private static readonly EntProtoId Stunbaton = "Stunbaton";
     private static readonly EntProtoId StasisBaton = "StasisBaton";
@@ -49,6 +59,7 @@ public sealed class BunchOfTweaksTest
     private static readonly EntProtoId BlueshieldMace = "BlueshieldMace";
 
     private static readonly EntProtoId MartialArtCapoeira = "MartialArtCapoeira";
+    private static readonly EntProtoId PushKickVulnerability = "PushKickVulnerabilityStatusEffect";
 
     private static readonly ProtoId<VendingMachineInventoryPrototype> SecTechInventory = "SecTechInventory";
     private static readonly ProtoId<LoadoutGroupPrototype> SecurityMelee = "SecurityMelee";
@@ -151,6 +162,12 @@ public sealed class BunchOfTweaksTest
             var pellet2H = new GunGetAmmoSpreadEvent(Angle.FromDegrees(2), mob);
             entMan.EventBus.RaiseLocalEvent(rifle, ref pellet2H);
             Assert.That(pellet2H.Spread.Degrees, Is.EqualTo(17.6).Within(1e-4));
+
+            var shotgun = entMan.SpawnAtPosition(WeaponShotgunKammerer, map.GridCoords);
+            var chokedPellets = new GunGetAmmoSpreadEvent(Angle.FromDegrees(20), mob);
+            entMan.EventBus.RaiseLocalEvent(shotgun, ref chokedPellets);
+            Assert.That(chokedPellets.Spread.Degrees, Is.EqualTo(30.6).Within(1e-4),
+                "The 0.6 choke must not scale down the flat 15-degree sprint penalty.");
 
             sprinter.IsSprinting = false;
             var idlePellets = new GunGetAmmoSpreadEvent(Angle.FromDegrees(2), mob);
@@ -258,6 +275,9 @@ public sealed class BunchOfTweaksTest
             var prodCharge = entMan.GetComponent<StaminaDamageOnHitRequiresChargeComponent>(prod);
             var prodBattery = entMan.GetComponent<BatteryComponent>(prod);
             var prodDrain = entMan.GetComponent<ItemToggleBatteryDrainComponent>(prod);
+            var prodExamineText = entMan.GetComponent<MeleeBatteryHitsLeftComponent>(prod).ExamineText;
+            Assert.That(prodExamineText.ToString(),
+                Is.EqualTo("examine-battery-heavy-hits-left"));
             Assert.That(prodMelee.AttackRate, Is.EqualTo(1.0f).Within(1e-4f));
             Assert.That(prodBattery.MaxCharge, Is.EqualTo(360f).Within(1e-4f));
             Assert.That(prodStam.Damage, Is.EqualTo(15f).Within(1e-4f));
@@ -355,6 +375,15 @@ public sealed class BunchOfTweaksTest
             }
 
             // Reptilian, Tajaran, Shadowkin emote tags
+            ProtoId<EmotePrototype> bark = "Bark";
+            ProtoId<EmotePrototype> snarl = "Snarl";
+            ProtoId<EmotePrototype> whine = "Whine";
+            ProtoId<EmotePrototype> howl = "Howl";
+            Assert.That(protoMan.Index(bark).ChatTriggers, Contains.Item("гавкает"));
+            Assert.That(protoMan.Index(snarl).ChatTriggers, Contains.Item("скалится"));
+            Assert.That(protoMan.Index(whine).ChatTriggers, Contains.Item("скулит"));
+            Assert.That(protoMan.Index(howl).ChatTriggers, Contains.Item("воет"));
+
             var lizard = entMan.SpawnAtPosition(MobReptilian, map.GridCoords);
             Assert.That(tagSys.HasTag(lizard, ReptilianEmotesTag), Is.True);
 
@@ -404,6 +433,82 @@ public sealed class BunchOfTweaksTest
             Assert.That(protoMan.HasIndex(SpinKick), Is.True);
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task CapoeiraSlowdownPowerTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var effect = server.ProtoMan.Index(CircleKick).OpponentEffects!.Single(x => x is CapoeiraSlowdown);
+            var effects = entMan.System<SharedEntityEffectsSystem>();
+            Assert.That(server.ProtoMan.Index(SweepKick).OpponentEffects!.OfType<TakeStaminaDamage>(), Is.Empty);
+            Assert.That(server.ProtoMan.Index(SpinKick).OpponentEffects!.OfType<TakeStaminaDamage>(), Is.Empty);
+            foreach (var power in new[] { 1f, 3f })
+            {
+                var target = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+                effects.ApplyEffects(target, [effect], power);
+                var refresh = new RefreshMovementSpeedModifiersEvent();
+                entMan.EventBus.RaiseLocalEvent(target, refresh);
+                Assert.That(refresh.WalkSpeedModifier, Is.EqualTo(1f / power).Within(1e-4f));
+                Assert.That(refresh.SprintSpeedModifier, Is.EqualTo(1f / power).Within(1e-4f));
+            }
+
+            var vulnerableTarget = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var statuses = entMan.System<StatusEffectsSystem>();
+            Assert.That(statuses.TryUpdateStatusEffectDuration(vulnerableTarget, PushKickVulnerability,
+                out var status, TimeSpan.FromSeconds(2)), Is.True);
+            var vulnerability = entMan.GetComponent<MeleeVulnerabilityStatusEffectComponent>(status!.Value);
+            Assert.That(vulnerability.ApplyToUnarmed, Is.True);
+            Assert.That(vulnerability.ApplyToArmed, Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RestoredEditorChoicesAndBudgetsTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Client.WaitAssertion(() =>
+        {
+            var manager = pair.Client.ResolveDependency<MarkingManager>();
+            MarkingsViewModel ModelFor(ProtoId<SpeciesPrototype> species)
+            {
+                var model = new MarkingsViewModel
+                {
+                    OrganData = manager.GetMarkingData(species),
+                    OrganProfileData = manager.GetProfileData(species, Sex.Male, Color.White, Color.White),
+                };
+                model.ValidateMarkings();
+                return model;
+            }
+
+            ProtoId<OrganCategoryPrototype> torso = "Torso";
+            ProtoId<OrganCategoryPrototype> head = "Head";
+            ProtoId<OrganCategoryPrototype> wings = "Wings";
+            var vox = ModelFor("Vox");
+            Assert.That(vox.TrySelectMarking(torso, HumanoidVisualLayers.Chest, "VoxScarChest"), Is.True);
+            Assert.That(vox.TrySelectMarking(torso, HumanoidVisualLayers.Chest, "VoxScarChestBullets"), Is.True);
+            Assert.That(vox.SelectedMarkings(torso, HumanoidVisualLayers.Chest), Has.Count.EqualTo(1));
+
+            var lizard = ModelFor("Reptilian");
+            Assert.That(lizard.TrySelectMarking(head, HumanoidVisualLayers.Snout, "LizardSnoutRound"), Is.True);
+            Assert.That(lizard.TrySelectMarking(head, HumanoidVisualLayers.Snout, "LizardSnoutSharp"), Is.True);
+            Assert.That(lizard.SelectedMarkings(head, HumanoidVisualLayers.Snout), Has.Count.EqualTo(1));
+            Assert.That(lizard.TrySelectMarking(head, HumanoidVisualLayers.SnoutCover, "ReptilianTongue"), Is.True);
+
+            var moth = ModelFor("Moth");
+            Assert.That(moth.TrySelectMarking(wings, HumanoidVisualLayers.Wings, "MothWingsMaple"), Is.True);
+            Assert.That(moth.TrySelectMarking(wings, HumanoidVisualLayers.WingsOverlay, "MothFireflyOverlay"), Is.True);
+            Assert.That(moth.SelectedMarkings(wings, HumanoidVisualLayers.Wings), Has.Count.EqualTo(1));
+            Assert.That(moth.SelectedMarkings(wings, HumanoidVisualLayers.WingsOverlay), Has.Count.EqualTo(1));
+            Assert.That(ModelFor("IPC").TrySelectMarking(wings, HumanoidVisualLayers.Wings, "WingsMinimalistic"), Is.True);
+        });
         await pair.CleanReturnAsync();
     }
 }

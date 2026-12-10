@@ -80,9 +80,9 @@
       flags: MartialArtCombo
       types:
         Blunt: 15
-  - !type:ModifyStatusEffect
-    effectProto: CircleKickSlowdownStatusEffect
-    type: Update
+  # Arcane-Edit-Start: Preserve the old inverse-power movement penalty
+  - !type:CapoeiraSlowdown
+  # Arcane-Edit-End
     time: 2
 
 - type: combo
@@ -118,8 +118,10 @@
   - !type:ModifyKnockdown
     time: 1
     drop: true
-  - !type:TakeStaminaDamage
-    amount: 10
+  # Arcane-Edit-Start: The old SweepKick handler did not apply target stamina damage
+  # - !type:TakeStaminaDamage
+  #   amount: 10
+  # Arcane-Edit-End
 
 - type: combo
   id: SpinKick
@@ -163,6 +165,8 @@
   - !type:ModifyKnockdown
     time: 2
     drop: false # Arcane-Edit: true > false
-  - !type:TakeStaminaDamage
-    amount: 15
+  # Arcane-Edit-Start: The old SpinKick handler did not apply target stamina damage
+  # - !type:TakeStaminaDamage
+  #   amount: 15
+  # Arcane-Edit-End
   - !type:StopPull
