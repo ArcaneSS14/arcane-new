@@ -163,7 +163,7 @@ public sealed partial class ParrySystem : EntitySystem
             shooter = projectile.Comp.OriginalShooter;
             // Arcane-Edit-Start
             _projectiles.SetShooter(projectile, projectile.Comp, user);
-            _projectiles.SetWeapon(projectile, projectile.Comp, user);
+            _projectiles.SetWeapon(projectile, user);
             // Arcane-Edit-End
             Dirty(projectile, projectile.Comp);
         }

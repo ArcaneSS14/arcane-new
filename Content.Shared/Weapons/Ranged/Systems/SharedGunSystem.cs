@@ -697,14 +697,14 @@ public abstract partial class SharedGunSystem : EntitySystem
         Physics.SetLinearVelocity(uid, finalLinear, body: physics);
 
         var projectile = EnsureComp<ProjectileComponent>(uid);
-        Projectiles.SetWeapon(uid, projectile, gunUid); // Arcane-Edit: direct weapon assignment > track weapon lifetime
+        Projectiles.SetWeapon((uid, projectile), gunUid); // Arcane-Edit: direct weapon assignment > track weapon lifetime
         var shooter = user ?? gunUid;
         if (shooter != null)
             Projectiles.SetShooter(uid, projectile, shooter.Value);
 
         // <Trauma> - predict this shit
         Physics.UpdateIsPredicted(uid, physics);
-        Projectiles.SetOriginalShooter(uid, projectile, projectile.Shooter); // Arcane-Edit: direct original shooter assignment > track lifetime
+        Projectiles.SetOriginalShooter((uid, projectile), projectile.Shooter); // Arcane-Edit: direct original shooter assignment > track lifetime
         Dirty(uid, projectile);
         // </Trauma>
 
@@ -713,7 +713,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (targetCoordinates is {} target)
             projectile.TargetCoordinates = target;
         if (user != null)
-            Projectiles.AddIgnoredEntity(uid, projectile, user.Value); // Arcane-Edit: direct ignored target > track lifetime
+            Projectiles.AddIgnoredEntity((uid, projectile), user.Value); // Arcane-Edit: direct ignored target > track lifetime
 
         if (user is {} userUid)
         {

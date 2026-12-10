@@ -67,7 +67,7 @@ public sealed class RuntimeReferenceTest : GameTest
             var comp = SComp<ProjectileComponent>(uid);
             comp.Penetrate = true;
             var projectiles = Server.System<SharedProjectileSystem>();
-            projectiles.SetWeapon(uid, comp, weapon);
+            projectiles.SetWeapon((uid, comp), weapon);
             SEntMan.EnsureComponent<TestListenerComponent>(uid);
             var listener = Server.System<HitInterruptionSystem>();
             listener.Projectile = uid;
@@ -78,9 +78,9 @@ public sealed class RuntimeReferenceTest : GameTest
             Assert.That(SHasComp<ProjectileReferenceCleanupComponent>(weapon), Is.False);
             // Event callers may retain the old component after removal.
             projectiles.SetShooter(uid, comp, target);
-            projectiles.SetWeapon(uid, comp, target);
-            projectiles.SetOriginalShooter(uid, comp, target);
-            projectiles.AddIgnoredEntity(uid, comp, target);
+            projectiles.SetWeapon((uid, comp), target);
+            projectiles.SetOriginalShooter((uid, comp), target);
+            projectiles.AddIgnoredEntity((uid, comp), target);
             Assert.That(SHasComp<ProjectileReferenceCleanupComponent>(target), Is.False);
             Assert.That(comp.IgnoredEntities, Is.Empty);
         });
@@ -95,7 +95,7 @@ public sealed class RuntimeReferenceTest : GameTest
             var target = SSpawnAtPosition("MobHuman", map.GridCoords);
             var uid = SSpawnAtPosition("TestReferenceProjectile", map.GridCoords);
             var comp = SComp<ProjectileComponent>(uid);
-            Server.System<SharedProjectileSystem>().SetWeapon(uid, comp, target);
+            Server.System<SharedProjectileSystem>().SetWeapon((uid, comp), target);
             SEntMan.EnsureComponent<TestListenerComponent>(target);
             var listener = Server.System<ReflectInterruptionSystem>();
             listener.Reflector = target;
@@ -126,10 +126,10 @@ public sealed class RuntimeReferenceTest : GameTest
                 var comp = SEntMan.EnsureComponent<ProjectileComponent>(projectile);
                 var projectiles = Server.System<SharedProjectileSystem>();
                 projectiles.SetShooter(projectile, comp, source);
-                projectiles.SetWeapon(projectile, comp, source);
-                projectiles.SetOriginalShooter(projectile, comp, source);
-                projectiles.AddIgnoredEntity(projectile, comp, source);
-                projectiles.AddIgnoredEntity(projectile, comp, survivor);
+                projectiles.SetWeapon((projectile, comp), source);
+                projectiles.SetOriginalShooter((projectile, comp), source);
+                projectiles.AddIgnoredEntity((projectile, comp), source);
+                projectiles.AddIgnoredEntity((projectile, comp), survivor);
                 timerUid = SSpawnAtPosition(null, map.GridCoords);
                 var timer = SEntMan.EnsureComponent<TimerTriggerComponent>(timerUid);
                 timer.Delay = TimeSpan.FromMinutes(1);
@@ -216,11 +216,11 @@ public sealed class RuntimeReferenceTest : GameTest
             var uid = SSpawnAtPosition("TestReferenceProjectile", map.GridCoords);
             var comp = SComp<ProjectileComponent>(uid);
             var projectiles = Server.System<SharedProjectileSystem>();
-            projectiles.SetWeapon(uid, comp, source);
+            projectiles.SetWeapon(uid, source);
             projectiles.SetShooter(uid, comp, source);
-            projectiles.SetOriginalShooter(uid, comp, source);
-            projectiles.AddIgnoredEntity(uid, comp, source);
-            projectiles.AddIgnoredEntity(uid, comp, survivor);
+            projectiles.SetOriginalShooter(uid, source);
+            projectiles.AddIgnoredEntity(uid, source);
+            projectiles.AddIgnoredEntity((uid, comp), survivor);
             Assert.That(SComp<ProjectileReferenceCleanupComponent>(source).Projectiles, Does.Contain(uid));
 
             SEntMan.DeleteEntity(source);
@@ -230,7 +230,7 @@ public sealed class RuntimeReferenceTest : GameTest
             Assert.That(comp.IgnoredEntities, Is.EqualTo(new[] { survivor }));
             Assert.That(comp.WasShot, Is.True);
             // A hit can destroy its target before penetration records the ignored entity.
-            projectiles.AddIgnoredEntity(uid, comp, source);
+            projectiles.AddIgnoredEntity((uid, comp), source);
             Assert.That(comp.IgnoredEntities, Does.Not.Contain(source));
 
             var target = SSpawnAtPosition("MobHuman", map.GridCoords);
@@ -241,9 +241,9 @@ public sealed class RuntimeReferenceTest : GameTest
             hits.DoHit(unfired, target);
             Assert.That(SComp<ProjectileComponent>(unfired).ProjectileSpent, Is.False);
 
-            projectiles.ClearIgnoredEntities(uid, comp);
+            projectiles.ClearIgnoredEntities(uid);
             Assert.That(SHasComp<ProjectileReferenceCleanupComponent>(survivor), Is.False);
-            projectiles.AddIgnoredEntity(uid, comp, survivor);
+            projectiles.AddIgnoredEntity((uid, comp), survivor);
             SEntMan.DeleteEntity(uid);
             Assert.That(SHasComp<ProjectileReferenceCleanupComponent>(survivor), Is.False);
         });

@@ -93,8 +93,13 @@ public abstract partial class SharedProjectileSystem
     /// <summary>
     /// Changes the weapon reference while retaining whether this projectile was fired.
     /// </summary>
-    public void SetWeapon(EntityUid uid, ProjectileComponent comp, EntityUid? weapon)
+    public void SetWeapon(Entity<ProjectileComponent?> projectile, EntityUid? weapon)
     {
+        if (!Resolve(projectile, ref projectile.Comp, logMissing: false))
+            return;
+
+        var uid = projectile.Owner;
+        var comp = projectile.Comp;
         if (TerminatingOrDeleted(uid) || comp.Deleted)
             return;
 
@@ -109,8 +114,13 @@ public abstract partial class SharedProjectileSystem
     /// <summary>
     /// Sets the original shooter used by predicted projectile interactions.
     /// </summary>
-    public void SetOriginalShooter(EntityUid uid, ProjectileComponent comp, EntityUid? shooter)
+    public void SetOriginalShooter(Entity<ProjectileComponent?> projectile, EntityUid? shooter)
     {
+        if (!Resolve(projectile, ref projectile.Comp, logMissing: false))
+            return;
+
+        var uid = projectile.Owner;
+        var comp = projectile.Comp;
         if (TerminatingOrDeleted(uid) || comp.Deleted)
             return;
 
@@ -124,8 +134,13 @@ public abstract partial class SharedProjectileSystem
     /// <summary>
     /// Ignores a live target until the projectile is reflected, teleported or reset.
     /// </summary>
-    public void AddIgnoredEntity(EntityUid uid, ProjectileComponent comp, EntityUid target)
+    public void AddIgnoredEntity(Entity<ProjectileComponent?> projectile, EntityUid target)
     {
+        if (!Resolve(projectile, ref projectile.Comp, logMissing: false))
+            return;
+
+        var uid = projectile.Owner;
+        var comp = projectile.Comp;
         if (TerminatingOrDeleted(uid) || comp.Deleted || TerminatingOrDeleted(target) || comp.IgnoredEntities.Contains(target))
             return;
 
@@ -137,8 +152,13 @@ public abstract partial class SharedProjectileSystem
     /// <summary>
     /// Clears ignored targets and their reverse links.
     /// </summary>
-    public void ClearIgnoredEntities(EntityUid uid, ProjectileComponent comp, bool dirty = true)
+    public void ClearIgnoredEntities(Entity<ProjectileComponent?> projectile, bool dirty = true)
     {
+        if (!Resolve(projectile, ref projectile.Comp, logMissing: false))
+            return;
+
+        var uid = projectile.Owner;
+        var comp = projectile.Comp;
         var targets = comp.IgnoredEntities.ToArray();
         comp.IgnoredEntities.Clear();
         foreach (var target in targets)
@@ -156,7 +176,7 @@ public abstract partial class SharedProjectileSystem
         comp.Weapon = null;
         comp.OriginalShooter = null;
         comp.WasShot = false;
-        ClearIgnoredEntities(uid, comp, dirty);
+        ClearIgnoredEntities((uid, comp), dirty);
         UnlinkReference(uid, comp, shooter);
         UnlinkReference(uid, comp, weapon);
         UnlinkReference(uid, comp, originalShooter);

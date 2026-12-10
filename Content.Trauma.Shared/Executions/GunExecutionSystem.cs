@@ -339,7 +339,7 @@ public sealed partial class GunExecutionSystem : EntitySystem
             if (_projectileQuery.TryComp(ammo, out var projectile))
             {
                 // In case OnlyCollideWhenShot is true, it dosn't do damage if Weapon is null
-                _projectiles.SetWeapon(ammo, projectile, gun); // Arcane-Edit: direct weapon assignment > track lifetime
+                _projectiles.SetWeapon((ammo, projectile), gun); // Arcane-Edit: direct weapon assignment > track lifetime
                 _projectile.DoHit(ammo, target); // bullets
             }
             else

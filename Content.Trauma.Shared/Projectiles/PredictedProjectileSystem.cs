@@ -65,7 +65,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
         if (ent.Comp.IgnoredEntities.Count == 0)
             return;
 
-        _projectile.ClearIgnoredEntities(ent, ent.Comp); // Arcane-Edit: clear targets > unlink target references
+        _projectile.ClearIgnoredEntities(ent.AsNullable()); // Arcane-Edit: clear targets > unlink target references
         Dirty(ent);
     }
 
@@ -127,7 +127,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
         RaiseLocalEvent(target, ref dodge);
         if (dodge.Dodged)
         {
-            _projectile.AddIgnoredEntity(uid, comp, target);
+            _projectile.AddIgnoredEntity((uid, comp), target);
             Dirty(uid, comp);
             return;
         }
@@ -144,7 +144,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
         {
             _projectile.SetShooter(uid, comp, target);
             _gun.SetTarget(uid, null, out _);
-            _projectile.ClearIgnoredEntities(uid, comp); // Arcane-Edit: clear targets > unlink target references
+            _projectile.ClearIgnoredEntities((uid, comp)); // Arcane-Edit: clear targets > unlink target references
             Dirty(uid, comp);
             return;
         }
@@ -219,7 +219,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
             if (TryPenetrate((uid, comp), target, dmg, dmgRequired))
             {
                 comp.ProjectileSpent = false;
-                _projectile.AddIgnoredEntity(uid, comp, target); // Arcane-Edit: direct ignored target > exclude deleted targets and track lifetime
+                _projectile.AddIgnoredEntity((uid, comp), target); // Arcane-Edit: direct ignored target > exclude deleted targets and track lifetime
                 Dirty(ent);
             }
             else if (!comp.ProjectileSpent)

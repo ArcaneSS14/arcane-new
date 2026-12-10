@@ -163,7 +163,7 @@ public sealed partial class ReflectSystem : EntitySystem
             shooter = projectile.Comp.Shooter; // Trauma
             // Arcane-Edit-Start
             _projectile.SetShooter(projectile, projectile.Comp, user);
-            _projectile.SetWeapon(projectile, projectile.Comp, user);
+            _projectile.SetWeapon(projectile, user);
             // Arcane-Edit-End
             Dirty(projectile, projectile.Comp);
         }
