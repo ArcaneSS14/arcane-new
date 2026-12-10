@@ -10,6 +10,11 @@
     Telecrystal: 30
   categories:
   - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
 
 - type: listing
   id: UplinkAutosurgeonArmElectrification
