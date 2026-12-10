@@ -247,6 +247,7 @@ internal static class RpScript
             // Merge all possible beginnings as we go. This inspects each option once, without
             // expanding every combination, and behaves identically during editing and playback.
             var prefixes = Prefix.Leading;
+            var lengths = default(LineLengths);
             var minimumContent = 0;
             var pause = delay;
             for (var i = 0; i < text.Length; i++)
@@ -267,23 +268,27 @@ internal static class RpScript
                             alternatives.Any(option => option.Length == 0 || option.Contains('{')))
                             return false;
                         var nextPrefixes = Prefix.None;
+                        var nextLengths = default(LineLengths);
                         var minimumAlternative = 2;
                         foreach (var alternative in alternatives)
                         {
                             var branch = prefixes;
+                            var alternativeLengths = lengths;
                             foreach (var character in alternative)
                             {
-                                branch = ExtendPrefix(branch, character);
-                                if ((branch & (Prefix.Leading | Prefix.AwaitingRadioKey)) == 0)
-                                    break;
+                                if ((branch & (Prefix.Leading | Prefix.AwaitingRadioKey)) != 0)
+                                    branch = ExtendPrefix(branch, character);
+                                alternativeLengths = alternativeLengths.Append(character, isEmote);
                             }
+                            nextLengths = LineLengths.Max(nextLengths, alternativeLengths);
                             nextPrefixes |= branch;
                             if (alternative == "*")
                                 minimumAlternative = 1;
                         }
                         prefixes = nextPrefixes;
+                        lengths = nextLengths;
                         minimumContent = Math.Min(2, minimumContent + minimumAlternative);
-                        // No selection can exceed the longest spelling used during validation.
+                        // A deterministic sample for previews; every possible length is checked separately.
                         output.Append(random == null ? alternatives.MaxBy(option => option.Length) :
                             alternatives[random.Next(alternatives.Length)]);
                         i = end;
@@ -293,6 +298,7 @@ internal static class RpScript
                     default:
                         var literal = text[i];
                         prefixes = ExtendPrefix(prefixes, literal);
+                        lengths = lengths.Append(literal, isEmote);
                         if (!char.IsWhiteSpace(literal))
                             minimumContent = literal == '*' ? Math.Min(2, minimumContent + 1) : 2;
                         output.Append(literal);
@@ -307,12 +313,24 @@ internal static class RpScript
             // The common *action* spelling is accepted as well as *action.
             if (isEmote && message.EndsWith('*'))
                 message = message[..^1].TrimEnd();
-            if (message.Length is 0 or > MaxLineLength)
+            if (message.Length == 0 || lengths.Message > MaxLineLength)
                 return false;
             lines.Add(new RpLine(isEmote, message, pause));
         }
 
         return lines.Count > 0;
+    }
+
+    // Track independent maxima so an option that only looks longest before trimming cannot mask
+    // an oversized message. Strip a closing star only at the end of the expanded emote.
+    private readonly record struct LineLengths(int Raw, int Trimmed, int Message)
+    {
+        public LineLengths Append(char value, bool emote) => char.IsWhiteSpace(value)
+            ? this with { Raw = Raw + 1 }
+            : new(Raw + 1, Raw + 1, emote && value == '*' ? Trimmed : Raw + 1);
+
+        public static LineLengths Max(LineLengths a, LineLengths b) =>
+            new(Math.Max(a.Raw, b.Raw), Math.Max(a.Trimmed, b.Trimmed), Math.Max(a.Message, b.Message));
     }
 
     [Flags]

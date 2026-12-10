@@ -13,6 +13,15 @@ public sealed class RpBinderTest
         Assert.That(lines, Is.EqualTo(new[] { new RpLine(true, "кивает.", 4f), new RpLine(false, "Доброе утро!", 1.5f) }));
     }
 
+    [Test]
+    public void ChecksTheLongestNormalizedAlternative()
+    {
+        var limit = new string('a', 256);
+        Assert.That(RpScript.TryParse($"*{{{limit}  *|{limit}b}}", 1.5f, out _), Is.False);
+        Assert.That(RpScript.TryParse($"*{{ok|{limit}*}}", 1.5f, out _), Is.True);
+        Assert.That(RpScript.TryParse($"*{{ok|{limit}*}} more", 1.5f, out _), Is.False);
+    }
+
     [TestCase("*:s hello")]
     [TestCase("{Hello|;radio}")]
     [TestCase("{.|Okay!}{s hello|!}")]
