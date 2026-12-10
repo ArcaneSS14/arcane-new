@@ -38,6 +38,7 @@ public sealed class RpBinderStorageTest : RobustUnitTest
                     Script = "*кивает. | 4\nВы меня слышите?",
                     Delay = 2f,
                     Folder = 0,
+                    Department = "Medical",
                     Chord = new RpChord { Key = Keyboard.Key.F9, Ctrl = true },
                     Icon = new RpIcon { Kind = "texture", Value = "/Textures/Interface/emotes.svg.192dpi.png" },
                 },
@@ -61,6 +62,7 @@ public sealed class RpBinderStorageTest : RobustUnitTest
                 Assert.That(loaded.Current.Folders[0].Name, Is.EqualTo("Осмотр"));
                 var entry = loaded.Current.Entries[0];
                 Assert.That(entry.Folder, Is.Zero);
+                Assert.That(entry.Department, Is.EqualTo("Medical"));
                 Assert.That(entry.Script, Is.EqualTo("*кивает. | 4\nВы меня слышите?"));
                 Assert.That(entry.Delay, Is.EqualTo(2f));
                 Assert.That(entry.Chord, Is.EqualTo(new RpChord { Key = Keyboard.Key.F9, Ctrl = true }));

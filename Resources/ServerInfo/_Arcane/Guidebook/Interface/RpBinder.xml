@@ -1,0 +1,38 @@
+<Document>
+# Arcane RP Binder
+
+Keep frequently used roleplay lines, sequences, and in-game emotes in the usual emote wheel. Nothing needs to be installed separately, and the binder leaves the clipboard and chat draft alone.
+
+## Start here
+
+1. Open the emote wheel (by default, [bold]Y[/bold]) and choose [bold]Arcane RP Binder[/bold], then its gear.
+
+2. In [bold]General[/bold], choose [bold]New entry[/bold]. Give it a name and choose roleplay text or an in-game emote.
+
+3. Save. The entry becomes available in the wheel under its folder, or under [bold]Unfiled[/bold].
+
+## Departments and profiles
+
+[bold]General[/bold] is always available. Your other tab follows your character's assigned job, not the ID in your PDA. For example, a doctor sees Medical, and a security officer sees Security. Changing departments hides the old tab in the wheel and disables its shortcuts without deleting anything.
+
+Use [bold]By job[/bold] to browse another department in the editor and prepare entries off duty. Select [bold]By job[/bold] again to return to automatic selection. Only the current department and General are available to run. Use [bold]Organize[/bold] to create separate profiles or named folders and customize folder icons. The active profile and edits are saved locally.
+
+## Script example
+
+Each non-empty line sends one message. Start a line with an asterisk for an action; other lines are local speech.
+
+
+[mono]*checks the patient's pulse. | 4[/mono]
+
+[mono]*{adjusts the blanket|straightens the pillow}.[/mono]
+
+[mono]Can you hear me?[/mono]
+
+After checking the pulse, the binder waits four seconds. It picks one alternative inside the braces each time, then waits the default pause before speaking. Pauses can be 1.5 to 30 seconds; you can use up to 12 non-empty lines. [bold]Stop[/bold] cancels unsent lines. Neither the wheel nor the binder can bypass normal chat or emote restrictions.
+
+## Shortcuts and icons
+
+Click the shortcut button and press a key or a combination such as [bold]Ctrl+F9[/bold]. If it turns amber, hover to see what's already assigned. A shortcut in General must be unique within the profile; different departments can reuse a shortcut because they aren't active together.
+
+Use [bold]Icon…[/bold] to browse game sprites, interface images, and interface sprite states. Select a result to preview it, then confirm. You can always restore the default icon.
+</Document>

@@ -34,16 +34,28 @@ internal sealed partial class RpBinderData
                     || !RpIcon.IsValid(f.Icon)))
                 return false;
 
-            var chords = new HashSet<RpChord>();
+            var chords = new Dictionary<RpChord, HashSet<string?>>();
             foreach (var entry in profile.Entries)
             {
                 if (entry == null || string.IsNullOrWhiteSpace(entry.Name) || !ValidText(entry.Name, MaxName)
                     || entry.Folder < -1 || entry.Folder >= profile.Folders.Count || !RpIcon.IsValid(entry.Icon)
                     || (entry.Emote != null && !ValidText(entry.Emote, 128))
-                    || (entry.Chord is { } chord && (!chord.IsValid || !chords.Add(chord)))
+                    || (entry.Chord is { IsValid: false })
+                    || (entry.Department is { } dept && (string.IsNullOrWhiteSpace(dept) || !ValidText(dept, 96)))
                     || !RpScript.ValidDelay(entry.Delay) || entry.Script is not { Length: <= RpScript.MaxScript }
                     || (entry.Emote == null && !RpScript.TryParse(entry.Script, entry.Delay, out _)))
                     return false;
+
+                if (entry.Chord is not { } chord)
+                    continue;
+
+                if (!chords.TryGetValue(chord, out var scopes))
+                    chords.Add(chord, scopes = []);
+
+                if (scopes.Any(scope => RpEntry.ScopesOverlap(scope, entry.Department)))
+                    return false;
+
+                scopes.Add(entry.Department);
             }
         }
 
@@ -78,6 +90,13 @@ internal sealed partial class RpEntry
     [DataField] public int Folder = -1;
     [DataField] public RpIcon? Icon;
     [DataField] public RpChord? Chord;
+
+    /// <summary>Null is the General tab, including all entries saved before department support.</summary>
+    [DataField] public string? Department;
+
+    public bool IsAvailableIn(string? current) => Department == null || Department == current;
+
+    public static bool ScopesOverlap(string? left, string? right) => left == null || right == null || left == right;
 }
 
 [DataDefinition]

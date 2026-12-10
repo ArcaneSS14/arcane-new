@@ -65,6 +65,33 @@ public sealed class RpBinderTest
     }
 
     [Test]
+    public void DepartmentShortcutsOnlyConflictWhenTheyCanBeUsedTogether()
+    {
+        var data = new RpBinderData();
+        var chord = new RpChord { Key = Keyboard.Key.F9 };
+        var medical = new RpEntry { Name = "Pulse", Script = "Hi!", Department = "Medical", Chord = chord };
+        var security = new RpEntry { Name = "Briefing", Script = "Hi!", Department = "Security", Chord = chord };
+        data.Current.Entries.AddRange(new[] { medical, security });
+
+        Assert.That(data.IsValid(), Is.True);
+        Assert.That(medical.IsAvailableIn("Medical"), Is.True);
+        Assert.That(medical.IsAvailableIn("Security"), Is.False);
+        Assert.That(medical.IsAvailableIn(null), Is.False);
+        var general = new RpEntry { Name = "Greeting", Script = "Hi!", Chord = chord };
+        Assert.That(general.IsAvailableIn(null), Is.True);
+        Assert.That(general.IsAvailableIn("Security"), Is.True);
+
+        medical.Department = "Security";
+        Assert.That(data.IsValid(), Is.False);
+        medical.Department = "Medical";
+        data.Current.Entries.Add(general);
+        Assert.That(data.IsValid(), Is.False);
+        data.Current.Entries.Remove(general);
+        data.Current.Entries.Insert(0, general);
+        Assert.That(data.IsValid(), Is.False);
+    }
+
+    [Test]
     public void RejectsStaleFolderReferencesAndUnsupportedKeys()
     {
         var data = new RpBinderData();

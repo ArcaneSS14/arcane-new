@@ -33,7 +33,7 @@ public sealed partial class RpBinderWindow : FancyWindow
     private RpBinderData Data => _binder.Data;
     private RpProfile Profile => Data.Current;
 
-    public RpBinderWindow(RpBinderController binder)
+    internal RpBinderWindow(RpBinderController binder, string? department)
     {
         _binder = binder;
         RobustXamlLoader.Load(this);
@@ -43,7 +43,13 @@ public sealed partial class RpBinderWindow : FancyWindow
             .OrderBy(e => Loc.GetString(e.Name), StringComparer.CurrentCulture)
             .ToList();
 
-        Guide.SetMessage(AsText(Loc.GetString("arcane-rp-guide")));
+        HelpGuidebookIds = new() { "ArcaneRpBinder" };
+        NativeHelp.SetMessage(AsText(Loc.GetString("arcane-rp-native-help")));
+        ProfileHelp.SetMessage(AsText(Loc.GetString("arcane-rp-profile-hint")));
+        FolderHelp.SetMessage(AsText(Loc.GetString("arcane-rp-folder-hint")));
+        InitializeDepartments(department);
+        Script.OnTextChanged += _ => UpdateScriptStats();
+        Delay.OnTextChanged += _ => UpdateScriptStats();
         EntryMode.AddItem(Loc.GetString("arcane-rp-script"), 0);
         EntryMode.AddItem(Loc.GetString("arcane-rp-native"), 1);
         NativeEmote.AddItem(Loc.GetString("arcane-rp-choose-emote"), 0);
@@ -55,7 +61,11 @@ public sealed partial class RpBinderWindow : FancyWindow
         NewEntry.OnPressed += _ => LoadEntry(null);
         EntryFolder.OnItemSelected += e => EntryFolder.SelectId(e.Id);
         EntryMode.OnItemSelected += e => SetMode(e.Id);
-        NativeEmote.OnItemSelected += e => NativeEmote.SelectId(e.Id);
+        NativeEmote.OnItemSelected += e =>
+        {
+            NativeEmote.SelectId(e.Id);
+            UpdateEntryPreview();
+        };
         EntryIcon.OnPressed += _ => PickIcon(false);
         Shortcut.OnPressed += _ =>
         {
@@ -163,7 +173,9 @@ public sealed partial class RpBinderWindow : FancyWindow
     }
 
     private IEnumerable<string> Conflicts(RpChord chord) => _binder.NativeConflicts(chord)
-        .Concat(Profile.Entries.Where(entry => entry != _selected && entry.Chord == chord).Select(entry => entry.Name));
+        .Concat(Profile.Entries
+            .Where(entry => entry != _selected && entry.Chord == chord && RpEntry.ScopesOverlap(entry.Department, _scope))
+            .Select(entry => entry.Name));
 
     internal void RefreshProfile()
     {
@@ -217,6 +229,9 @@ public sealed partial class RpBinderWindow : FancyWindow
         var query = Search.Text.Trim();
         foreach (var entry in Profile.Entries)
         {
+            if (entry.Department != _scope)
+                continue;
+
             var folder = entry.Folder >= 0 ? Profile.Folders[entry.Folder].Name : null;
             if (!entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
                 && !(folder?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false))
@@ -225,6 +240,7 @@ public sealed partial class RpBinderWindow : FancyWindow
             var button = new Button
             {
                 Text = entry.Name,
+                ClipText = true,
                 ToolTip = folder ?? Loc.GetString("arcane-rp-unfiled"),
                 ToggleMode = true,
                 Pressed = entry == _selected,
@@ -233,10 +249,23 @@ public sealed partial class RpBinderWindow : FancyWindow
             button.OnPressed += _ =>
             {
                 LoadEntry(entry);
-                foreach (var child in Entries.Children.OfType<Button>())
-                    child.Pressed = child == button;
+                foreach (var row in Entries.Children.OfType<BoxContainer>())
+                    if (row.Children[1] is Button item)
+                        item.Pressed = item == button;
             };
-            Entries.AddChild(button);
+            var row = new BoxContainer { SeparationOverride = 5 };
+            var icon = new TextureRect { SetSize = new System.Numerics.Vector2(22, 22), Stretch = TextureRect.StretchMode.KeepAspectCentered };
+            SetPreview(icon, entry.Icon, entry.Emote);
+            row.AddChild(icon);
+            row.AddChild(button);
+            Entries.AddChild(row);
+        }
+
+        if (Entries.ChildCount == 0)
+        {
+            var empty = new RichTextLabel();
+            empty.SetMessage(AsText(Loc.GetString(query.Length == 0 ? "arcane-rp-empty-scope" : "arcane-rp-no-matches")));
+            Entries.AddChild(empty);
         }
 
         NewEntry.Disabled = Profile.Entries.Count >= RpBinderData.MaxEntries;
@@ -255,11 +284,13 @@ public sealed partial class RpBinderWindow : FancyWindow
         _chord = entry?.Chord;
         _entryIcon = entry?.Icon;
         DeleteEntry.Disabled = entry == null;
-        SetPreview(EntryPreview, _entryIcon);
+        UpdateEntryPreview();
+        UpdateScriptStats();
         UpdateShortcut();
         if (entry == null)
-            foreach (var child in Entries.Children.OfType<Button>())
-                child.Pressed = false;
+            foreach (var row in Entries.Children.OfType<BoxContainer>())
+                if (row.Children[1] is Button item)
+                    item.Pressed = false;
     }
 
     private void SetMode(int id)
@@ -267,6 +298,7 @@ public sealed partial class RpBinderWindow : FancyWindow
         EntryMode.SelectId(id);
         ScriptPanel.Visible = id == 0;
         NativePanel.Visible = id == 1;
+        UpdateEntryPreview();
     }
 
     private RpEntry? BuildEntry(bool checkShortcut = true)
@@ -306,6 +338,7 @@ public sealed partial class RpBinderWindow : FancyWindow
         return new RpEntry
         {
             Name = name,
+            Department = _scope,
             Script = script,
             Delay = delay,
             Folder = EntryFolder.SelectedId,
@@ -511,7 +544,7 @@ public sealed partial class RpBinderWindow : FancyWindow
             else
             {
                 _entryIcon = icon;
-                SetPreview(EntryPreview, icon);
+                UpdateEntryPreview();
             }
         });
         _picker = picker;
@@ -519,9 +552,34 @@ public sealed partial class RpBinderWindow : FancyWindow
         picker.OpenCentered();
     }
 
-    private void SetPreview(TextureRect rect, RpIcon? icon)
+    private void UpdateEntryPreview()
     {
-        var sprite = _binder.Sprite(icon ?? RpBinderController.BinderIcon);
+        var native = EntryMode.SelectedId == 1 && NativeEmote.SelectedId is > 0
+            ? _emotes[NativeEmote.SelectedId - 1].ID
+            : null;
+        SetPreview(EntryPreview, _entryIcon, native);
+    }
+
+    private void UpdateScriptStats()
+    {
+        if (Script.TextLength <= RpScript.MaxScript && RpScript.TryDelay(Delay.Text.Trim(), out var delay) &&
+            RpScript.TryParse(Rope.Collapse(Script.TextRope), delay, out var lines))
+        {
+            var seconds = lines.Take(lines.Count - 1).Sum(l => l.Pause);
+            ScriptStats.Text = Loc.GetString("arcane-rp-script-stats", ("count", lines.Count), ("seconds", seconds));
+        }
+        else
+        {
+            ScriptStats.Text = Loc.GetString("arcane-rp-script-label");
+        }
+    }
+
+    private void SetPreview(TextureRect rect, RpIcon? icon, string? emote = null)
+    {
+        var sprite = _binder.Sprite(icon);
+        if (sprite == null && emote != null && _prototypes.TryIndex<EmotePrototype>(emote, out var native))
+            sprite = native.Icon;
+        sprite ??= _binder.Sprite(RpBinderController.BinderIcon);
         rect.Texture = sprite == null ? null : _entities.System<SpriteSystem>().Frame0(sprite);
     }
 

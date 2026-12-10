@@ -40,7 +40,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     private const int PageSize = 7;
 
     internal static readonly RpIcon BinderIcon = new() { Kind = "texture", Value = "/Textures/Interface/emotes.svg.192dpi.png" };
-    internal static readonly RpIcon SettingsIcon = new() { Kind = "texture", Value = "/Textures/Interface/VerbIcons/settings.svg.192dpi.png" };
+    private static readonly RpIcon SettingsIcon = new() { Kind = "texture", Value = "/Textures/Interface/VerbIcons/settings.svg.192dpi.png" };
     private static readonly RpIcon StopIcon = new() { Kind = "texture", Value = "/Textures/Interface/VerbIcons/close.svg.192dpi.png" };
     private static readonly RpIcon NextIcon = new() { Kind = "texture", Value = "/Textures/Interface/NavMap/beveled_arrow_east.png" };
 
@@ -63,6 +63,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     {
         _inGame = true;
         _bindsDirty = true;
+        StartDepartmentTracking();
         _input.OnKeyBindingAdded += KeyBindingChanged;
         _input.OnKeyBindingRemoved += KeyBindingChanged;
     }
@@ -70,6 +71,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     public void OnStateExited(GameplayState state)
     {
         _inGame = false;
+        StopDepartmentTracking();
         _input.OnKeyBindingAdded -= KeyBindingChanged;
         _input.OnKeyBindingRemoved -= KeyBindingChanged;
         ClearBindings();
@@ -131,7 +133,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         var seen = new HashSet<RpChord>();
         foreach (var entry in Data.Current.Entries)
         {
-            if (entry.Chord is not { IsValid: true } chord || !seen.Add(chord) || NativeConflicts(chord).Any())
+            if (!entry.IsAvailableIn(CurrentDepartment?.ID) || entry.Chord is not { IsValid: true } chord || !seen.Add(chord) || NativeConflicts(chord).Any())
                 continue;
 
             // These are runtime-only functions intercepted by SetInputCommand, not gameplay network binds.
@@ -146,7 +148,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
                     _input.IsKeyDown(Keyboard.Key.Shift) == chord.Shift &&
                     !_input.IsKeyDown(Keyboard.Key.LSystem) && !_input.IsKeyDown(Keyboard.Key.RSystem) &&
                     !UIManager.ModalRoot.Children.Any(c => c.VisibleInTree))
-                    Run(entry);
+                    RunAvailable(entry);
             }));
             _bindings.Add(_input.RegisterBinding(new KeyBindingRegistration
             {
@@ -179,8 +181,14 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
 
     internal RadialMenuOptionBase Wheel()
     {
-        var profile = Data.Current;
-        var nested = new List<RadialMenuOptionBase> { Action(Loc.GetString("arcane-rp-editor"), SettingsIcon, OpenEditor, 0) };
+        UpdateDepartment();
+        var nested = new List<RadialMenuOptionBase>
+        {
+            Action(Loc.GetString("arcane-rp-editor"), SettingsIcon, () => OpenEditor(), 0),
+            DepartmentWheel(null, null, 2),
+        };
+        if (CurrentDepartment is { } department)
+            nested.Add(DepartmentWheel(department.ID, DepartmentIcon, 3));
         if (_queue != null)
             nested.Add(Action(Loc.GetString("arcane-rp-cancel"), StopIcon, () => Cancel(true), 1));
 
@@ -195,22 +203,10 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
                 }, index)).ToArray();
             nested.Add(new RadialMenuNestedLayerOption(profiles, 115)
             {
-                ToolTip = Loc.GetString("arcane-rp-active-profile", ("profile", RpBinderWindow.ProfileLabel(profile))),
+                ToolTip = Loc.GetString("arcane-rp-active-profile", ("profile", RpBinderWindow.ProfileLabel(Data.Current))),
                 IconSpecifier = Icon(NextIcon),
-                Order = 2,
+                Order = 4,
             });
-        }
-
-        if (profile.Entries.Any(e => e.Folder == -1))
-            nested.Add(FolderWheel(Loc.GetString("arcane-rp-unfiled"), null, profile.Entries.Where(e => e.Folder == -1), 3));
-
-        for (var i = 0; i < profile.Folders.Count; i++)
-        {
-            var index = i;
-            var folder = profile.Folders[i];
-            var entries = profile.Entries.Where(e => e.Folder == index).ToArray();
-            if (entries.Length > 0)
-                nested.Add(FolderWheel(folder.Name, folder.Icon, entries, 4 + i));
         }
 
         return new RadialMenuNestedLayerOption(nested, 125)
@@ -218,6 +214,34 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
             ToolTip = Loc.GetString("arcane-rp-title"),
             IconSpecifier = Icon(BinderIcon),
             Order = int.MaxValue,
+        };
+    }
+
+    private RadialMenuOptionBase DepartmentWheel(string? department, SpriteSpecifier? sprite, int order)
+    {
+        var profile = Data.Current;
+        var list = new List<RadialMenuOptionBase>();
+        var entries = profile.Entries.Where(e => e.Department == department).ToArray();
+        if (entries.Any(e => e.Folder == -1))
+            list.Add(FolderWheel(Loc.GetString("arcane-rp-unfiled"), null, entries.Where(e => e.Folder == -1), 0));
+
+        for (var i = 0; i < profile.Folders.Count; i++)
+        {
+            var index = i;
+            var folder = profile.Folders[i];
+            var scoped = entries.Where(e => e.Folder == index).ToArray();
+            if (scoped.Length > 0)
+                list.Add(FolderWheel(folder.Name, folder.Icon, scoped, i + 1));
+        }
+
+        if (list.Count == 0)
+            list.Add(Action(Loc.GetString("arcane-rp-new-entry"), SettingsIcon, () => OpenEditor(department), 0));
+
+        return new RadialMenuNestedLayerOption(list, 115)
+        {
+            ToolTip = DepartmentName(department),
+            IconSpecifier = RadialMenuIconSpecifier.With(sprite) ?? Icon(BinderIcon),
+            Order = order,
         };
     }
 
@@ -237,7 +261,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
             foreach (var entry in pages[page])
             {
                 var title = entry.Chord is { } chord ? $"{entry.Name} · {chord.Display(_input)}" : entry.Name;
-                options.Add(new RadialMenuActionOption<RpEntry>(Run, entry)
+                options.Add(new RadialMenuActionOption<RpEntry>(RunAvailable, entry)
                 {
                     ToolTip = title,
                     Order = options.Count,
@@ -294,15 +318,22 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         return null;
     }
 
-    internal void OpenEditor()
+    internal void OpenEditor(string? department = null)
     {
         if (_window is { IsOpen: true })
             return;
 
-        var window = new RpBinderWindow(this);
+        var window = new RpBinderWindow(this, department);
         _window = window;
         window.OnClose += () => _window = null;
         window.OpenCentered();
+    }
+
+    private void RunAvailable(RpEntry entry)
+    {
+        UpdateDepartment(force: true);
+        if (entry.IsAvailableIn(CurrentDepartment?.ID))
+            Run(entry);
     }
 
     internal void Run(RpEntry entry)
@@ -359,6 +390,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         if (!_inGame)
             return;
 
+        UpdateDepartment();
         if (_bindsDirty)
         {
             Rebind();
@@ -401,6 +433,8 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         if (_queue.Count == 0)
             Cancel(false);
     }
+
+    internal bool IsRunning => _queue != null;
 
     internal void Cancel(bool feedback)
     {

@@ -1,82 +1,104 @@
 <ui:FancyWindow xmlns="https://spacestation14.io"
                 xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
-                Title="{Loc arcane-rp-title}" MinSize="760 530" SetSize="850 630">
-    <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="12">
+                Title="{Loc arcane-rp-title}" MinSize="700 460" SetSize="790 540">
+    <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="12 10">
         <BoxContainer SeparationOverride="8">
-            <Label Text="{Loc arcane-rp-profile}" />
-            <OptionButton Name="Profiles" HorizontalExpand="True" />
-            <Button Name="Stop" Text="{Loc arcane-rp-cancel}" />
+            <BoxContainer Name="DepartmentTabs" HorizontalExpand="True" SeparationOverride="0"/>
+            <OptionButton Name="BrowseDepartment" MaxWidth="174" RectClipContent="True" ToolTip="{Loc arcane-rp-department-preview}" Filterable="True"/>
+            <ui:Separator Orientation="Vertical" StyleClasses="LowDivider"/>
+            <OptionButton Name="Profiles" MaxWidth="154" RectClipContent="True" ToolTip="{Loc arcane-rp-profile}"/>
+            <Button Name="Stop" Text="{Loc arcane-rp-cancel}" Disabled="True"/>
         </BoxContainer>
         <TabContainer VerticalExpand="True">
-            <BoxContainer Orientation="Vertical" SeparationOverride="9" Margin="6"
-                          TabContainer.TabTitle="{Loc arcane-rp-library}">
-                <BoxContainer SeparationOverride="12" VerticalExpand="True">
-                    <BoxContainer Orientation="Vertical" SetWidth="230" SeparationOverride="6">
+            <BoxContainer Margin="4 7" SeparationOverride="12" TabContainer.TabTitle="{Loc arcane-rp-library}">
+                <PanelContainer SetWidth="224" StyleClasses="PanelInsetDark">
+                    <BoxContainer Orientation="Vertical" SeparationOverride="7" Margin="7">
                         <LineEdit Name="Search" PlaceHolder="{Loc arcane-rp-search}" />
                         <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
-                            <BoxContainer Name="Entries" Orientation="Vertical" HorizontalExpand="True" SeparationOverride="2"/>
+                            <BoxContainer Name="Entries" Orientation="Vertical" HorizontalExpand="True" SeparationOverride="3"/>
                         </ScrollContainer>
                         <Button Name="NewEntry" Text="{Loc arcane-rp-new-entry}"/>
                     </BoxContainer>
-                    <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="7">
-                        <LineEdit Name="EntryName" PlaceHolder="{Loc arcane-rp-entry-name}" />
-                        <BoxContainer SeparationOverride="6">
-                            <OptionButton Name="EntryFolder" HorizontalExpand="True"/>
-                            <OptionButton Name="EntryMode" HorizontalExpand="True"/>
-                        </BoxContainer>
-                        <BoxContainer Name="ScriptPanel" Orientation="Vertical" VerticalExpand="True" SeparationOverride="6">
-                            <BoxContainer SeparationOverride="8">
-                                <Label Text="{Loc arcane-rp-delay}"/>
-                                <LineEdit Name="Delay" SetWidth="70"/>
+                </PanelContainer>
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="7">
+                    <BoxContainer SeparationOverride="8">
+                        <PanelContainer StyleClasses="PanelInsetDark" SetSize="44 44">
+                            <TextureRect Name="EntryPreview" Margin="5" Stretch="KeepAspectCentered"/>
+                        </PanelContainer>
+                        <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="5">
+                            <LineEdit Name="EntryName" PlaceHolder="{Loc arcane-rp-entry-name}" />
+                            <BoxContainer SeparationOverride="4">
+                                <OptionButton Name="EntryMode" HorizontalExpand="True"/>
+                                <OptionButton Name="EntryFolder" HorizontalExpand="True"/>
                             </BoxContainer>
-                            <PanelContainer VerticalExpand="True" StyleClasses="LowDivider">
-                                <TextEdit Name="Script" VerticalExpand="True" HorizontalExpand="True" Margin="6"/>
-                            </PanelContainer>
                         </BoxContainer>
-                        <BoxContainer Name="NativePanel" Orientation="Vertical" Visible="False" VerticalExpand="True" SeparationOverride="7">
-                            <Label Text="{Loc arcane-rp-native-help}" />
-                            <OptionButton Name="NativeEmote" Filterable="True" HorizontalExpand="True" />
+                        <Button Name="EntryIcon" Text="{Loc arcane-rp-icon}" VerticalAlignment="Center"/>
+                    </BoxContainer>
+                    <BoxContainer Name="ScriptPanel" Orientation="Vertical" VerticalExpand="True" SeparationOverride="5">
+                        <BoxContainer SeparationOverride="6">
+                            <Label Name="ScriptStats" HorizontalExpand="True" ClipText="True"/>
+                            <Label Text="{Loc arcane-rp-delay}"/>
+                            <LineEdit Name="Delay" SetWidth="51"/>
                         </BoxContainer>
-                        <BoxContainer SeparationOverride="5">
-                            <TextureRect Name="EntryPreview" SetSize="28 28" Stretch="KeepAspectCentered"/>
-                            <Button Name="EntryIcon" Text="{Loc arcane-rp-icon}" />
-                            <Button Name="Shortcut" HorizontalExpand="True" />
-                            <Button Name="ClearShortcut" Text="{Loc arcane-rp-clear-key}" />
+                        <PanelContainer VerticalExpand="True" StyleClasses="PanelInsetDeep">
+                            <TextEdit Name="Script" VerticalExpand="True" HorizontalExpand="True" Margin="7"/>
+                        </PanelContainer>
+                        <Label Text="{Loc arcane-rp-script-hint}" StyleClasses="LabelSubText" ClipText="True"/>
+                    </BoxContainer>
+                    <BoxContainer Name="NativePanel" Orientation="Vertical" Visible="False" VerticalExpand="True" SeparationOverride="8">
+                        <OptionButton Name="NativeEmote" Filterable="True" HorizontalExpand="True" />
+                        <RichTextLabel Name="NativeHelp" />
+                    </BoxContainer>
+                    <BoxContainer SeparationOverride="7">
+                        <BoxContainer HorizontalExpand="True">
+                            <Button Name="Shortcut" HorizontalExpand="True" StyleClasses="OpenRight" />
+                            <Button Name="ClearShortcut" Text="{Loc arcane-rp-clear-key}" StyleClasses="OpenLeft"/>
                         </BoxContainer>
-                        <BoxContainer SeparationOverride="5">
-                            <Button Name="DeleteEntry" Text="{Loc arcane-rp-delete}" />
-                            <Button Name="RunEntry" Text="{Loc arcane-rp-run}" />
-                            <Button Name="SaveEntry" Text="{Loc arcane-rp-save}" HorizontalExpand="True" />
+                        <BoxContainer>
+                            <Button Name="DeleteEntry" Text="{Loc arcane-rp-delete}" StyleClasses="OpenRight"/>
+                            <Button Name="RunEntry" Text="{Loc arcane-rp-run}" StyleClasses="OpenBoth"/>
+                            <Button Name="SaveEntry" Text="{Loc arcane-rp-save}" StyleClasses="OpenLeft"/>
                         </BoxContainer>
                     </BoxContainer>
                 </BoxContainer>
             </BoxContainer>
-            <BoxContainer Orientation="Vertical" SeparationOverride="10" Margin="8"
+            <BoxContainer SeparationOverride="12" Margin="4 7"
                           TabContainer.TabTitle="{Loc arcane-rp-organize}">
-                <Label Text="{Loc arcane-rp-profile}" StyleClasses="LabelHeading"/>
-                <BoxContainer SeparationOverride="5">
-                    <LineEdit Name="ProfileName" HorizontalExpand="True" PlaceHolder="{Loc arcane-rp-profile-name}" />
-                    <Button Name="AddProfile" Text="{Loc arcane-rp-add}" />
-                    <Button Name="RenameProfile" Text="{Loc arcane-rp-rename}" />
-                    <Button Name="DeleteProfile" Text="{Loc arcane-rp-delete}" />
-                </BoxContainer>
-                <Label Text="{Loc arcane-rp-folders}" StyleClasses="LabelHeading"/>
-                <OptionButton Name="Folders"/>
-                <BoxContainer SeparationOverride="5">
-                    <LineEdit Name="FolderName" HorizontalExpand="True" PlaceHolder="{Loc arcane-rp-folder-name}"/>
-                    <TextureRect Name="FolderPreview" SetSize="28 28" Stretch="KeepAspectCentered"/>
-                    <Button Name="FolderIcon" Text="{Loc arcane-rp-icon}"/>
-                </BoxContainer>
-                <BoxContainer SeparationOverride="5">
-                    <Button Name="SaveFolder" Text="{Loc arcane-rp-save}" HorizontalExpand="True"/>
-                    <Button Name="DeleteFolder" Text="{Loc arcane-rp-delete}"/>
-                </BoxContainer>
-            </BoxContainer>
-            <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="10"
-                          TabContainer.TabTitle="{Loc arcane-rp-help}">
-                <RichTextLabel Name="Guide"/>
+                <PanelContainer StyleClasses="PanelInsetDark" HorizontalExpand="True">
+                    <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="10">
+                        <Label Text="{Loc arcane-rp-profile}" StyleClasses="LabelHeading"/>
+                        <LineEdit Name="ProfileName" PlaceHolder="{Loc arcane-rp-profile-name}" />
+                        <BoxContainer>
+                            <Button Name="AddProfile" Text="{Loc arcane-rp-add}" HorizontalExpand="True" StyleClasses="OpenRight"/>
+                            <Button Name="RenameProfile" Text="{Loc arcane-rp-rename}" HorizontalExpand="True" StyleClasses="OpenBoth"/>
+                            <Button Name="DeleteProfile" Text="{Loc arcane-rp-delete}" StyleClasses="OpenLeft"/>
+                        </BoxContainer>
+                        <RichTextLabel Name="ProfileHelp"/>
+                    </BoxContainer>
+                </PanelContainer>
+                <PanelContainer StyleClasses="PanelInsetDark" HorizontalExpand="True">
+                    <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="10">
+                        <Label Text="{Loc arcane-rp-folders}" StyleClasses="LabelHeading"/>
+                        <OptionButton Name="Folders"/>
+                        <BoxContainer SeparationOverride="5">
+                            <TextureRect Name="FolderPreview" SetSize="27 27" Stretch="KeepAspectCentered"/>
+                            <LineEdit Name="FolderName" HorizontalExpand="True" PlaceHolder="{Loc arcane-rp-folder-name}"/>
+                        </BoxContainer>
+                        <BoxContainer>
+                            <Button Name="FolderIcon" Text="{Loc arcane-rp-icon}" StyleClasses="OpenRight"/>
+                            <Button Name="SaveFolder" Text="{Loc arcane-rp-save}" HorizontalExpand="True" StyleClasses="OpenBoth"/>
+                            <Button Name="DeleteFolder" Text="{Loc arcane-rp-delete}" StyleClasses="OpenLeft"/>
+                        </BoxContainer>
+                        <RichTextLabel Name="FolderHelp"/>
+                    </BoxContainer>
+                </PanelContainer>
             </BoxContainer>
         </TabContainer>
-        <RichTextLabel Name="Status" />
+        <BoxContainer SeparationOverride="8">
+            <TextureRect Name="DutyIcon" SetSize="16 16" Stretch="KeepAspectCentered"/>
+            <Label Name="DutyLabel" />
+            <ui:Separator Orientation="Vertical" StyleClasses="LowDivider"/>
+            <RichTextLabel Name="Status" HorizontalExpand="True" />
+        </BoxContainer>
     </BoxContainer>
 </ui:FancyWindow>
