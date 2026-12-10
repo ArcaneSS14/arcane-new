@@ -15,13 +15,20 @@ public sealed partial class SetOutfitEui
 {
     /// <summary>Resolves every layer before spawning, so an overridden item is never created.</summary>
     private bool TryResolvePreset(EntityUid target, StartingGearPrototype gear, HumanoidCharacterProfile profile,
-        List<Replacement> overrides, out List<Replacement> plan, out IEquipmentLoadout[] layers)
+        List<Replacement> overrides, out List<Replacement> plan, out IEquipmentLoadout[] layers, out OutfitEditorError? error)
     {
         plan = new();
+        error = null;
         layers = OutfitPresetLoadouts.GetLayers(gear, profile, _prototypes).ToArray();
         var inventory = _entities.System<InventorySystem>();
         var hands = _entities.System<SharedHandsSystem>();
-        var handNames = hands.EnumerateHands(target).Take(OutfitItemRules.MaxItems).ToArray();
+        // Applying a preset unequips all current gear, even dependencies later put back.
+        var equipmentHands = _entities.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target);
+        if (overrides.Any(item => item.Item.Hand && equipmentHands.Contains(item.Item.Slot)))
+            return false;
+
+        var handNames = hands.EnumerateHands(target).Take(OutfitItemRules.MaxItems)
+            .Where(hand => !equipmentHands.Contains(hand)).ToArray();
         var nextHand = 0;
         var defaults = new Dictionary<(string Slot, bool Hand), Replacement>();
         var overlay = overrides.ToDictionary(item => (item.Item.Slot, item.Item.Hand));
@@ -41,7 +48,10 @@ public sealed partial class SetOutfitEui
             foreach (var prototypeId in layer.Inhand)
             {
                 if (nextHand >= handNames.Length)
-                    break;
+                {
+                    error = OutfitEditorError.InsufficientHands;
+                    return false;
+                }
 
                 var hand = handNames[nextHand++];
                 if (overlay.ContainsKey((hand, true)))
@@ -63,8 +73,21 @@ public sealed partial class SetOutfitEui
     private void FillPresetStorage(EntityUid target, IEquipmentLoadout[] layers, List<Replacement> plan, List<Replacement> overrides)
     {
         var writable = plan.Where(item => !item.Item.Hand).Select(item => item.Item.Slot).ToHashSet(StringComparer.Ordinal);
-        foreach (var item in overrides.Where(item => !item.Item.Hand))
-            writable.Remove(item.Item.Slot);
+        if (overrides.Count != 0)
+        {
+            var defaultGear = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var layer in layers)
+            {
+                foreach (var (slot, prototype) in layer.Equipment)
+                    defaultGear[slot.Id] = prototype.Id;
+            }
+
+            foreach (var item in overrides)
+            {
+                if (!item.Item.Hand && defaultGear.GetValueOrDefault(item.Item.Slot) != item.Prototype.ID)
+                    writable.Remove(item.Item.Slot);
+            }
+        }
         var inventory = _entities.System<InventorySystem>();
         var storage = _entities.System<StorageSystem>();
         var itemSlots = _entities.System<ItemSlotsSystem>();

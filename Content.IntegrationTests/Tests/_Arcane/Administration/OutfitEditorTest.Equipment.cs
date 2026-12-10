@@ -18,11 +18,11 @@ public sealed partial class OutfitEditorTest
         const string defaultPda = "CaptainPDA";
         const string selectedPda = "PassengerPDA";
         var net = await Spawn("MobHuman", PlayerCoords);
-        EntityUid previousPda = default, previousCard = default, previousHeldItem = default;
+        EntityUid previousUniform = default, previousPda = default, previousCard = default, previousHeldItem = default;
         await Server.WaitAssertion(() =>
         {
             var target = SEntMan.GetEntity(net);
-            EquipForOutfitTest(target, "jumpsuit", GrayUniform);
+            previousUniform = EquipForOutfitTest(target, "jumpsuit", GrayUniform);
             previousPda = EquipForOutfitTest(target, "id", "ClownPDA");
             var cards = SEntMan.System<IdCardSystem>();
             Assert.That(cards.TryGetIdCard(previousPda, out var originalCard), Is.True);
@@ -53,6 +53,7 @@ public sealed partial class OutfitEditorTest
 
             Assert.That(editor.IsShutDown, Is.True);
             Assert.That(defaultPdasSpawned, Is.Zero, "A superseded preset PDA should never be spawned.");
+            AssertDroppedNextTo(previousUniform, target);
             AssertDroppedNextTo(previousPda, target);
             AssertDroppedNextTo(previousHeldItem, target);
             var inventory = SEntMan.System<InventorySystem>();
@@ -65,10 +66,41 @@ public sealed partial class OutfitEditorTest
         await RunTicks(15);
         await Server.WaitAssertion(() =>
         {
+            Assert.That(SEntMan.EntityExists(previousUniform), Is.True);
             Assert.That(SEntMan.EntityExists(previousPda), Is.True);
             Assert.That(SEntMan.EntityExists(previousHeldItem), Is.True);
             Assert.That(SEntMan.System<IdCardSystem>().TryGetIdCard(previousPda, out var keptCard), Is.True);
             Assert.That(keptCard.Owner, Is.EqualTo(previousCard), "The dropped PDA keeps its original ID card.");
+        });
+    }
+
+    [Test]
+    public async Task NinjaPresetUsesNaturalHandsWhenReplacingHarmpack()
+    {
+        var net = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var pack = EquipForOutfitTest(target, "back", "ClothingBackpackHarmpack");
+            var equipmentHands = SEntMan.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target);
+            var hands = SEntMan.System<SharedHandsSystem>();
+            var extraHand = equipmentHands.First();
+            Assert.That(hands.TrySetActiveHand(target, extraHand), Is.True);
+
+            var editor = OpenEditor(net, promote: true);
+            editor.HandleMessage(new OutfitEditorMessage.Preset("SpaceNinjaGear", false, [new(extraHand, "Pen", true)]));
+            Assert.That(editor.IsShutDown, Is.False);
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "back", out var keptPack), Is.True);
+            Assert.That(keptPack, Is.EqualTo(pack));
+
+            editor.HandleMessage(new OutfitEditorMessage.Preset("SpaceNinjaGear", false, []));
+            Assert.That(editor.IsShutDown, Is.True);
+            AssertDroppedNextTo(pack, target);
+            var issued = hands.EnumerateHands(target)
+                .Select(hand => hands.GetHeldItem(target, hand))
+                .OfType<EntityUid>()
+                .Select(item => SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID);
+            Assert.That(issued, Is.EquivalentTo(new[] { "JetpackBlackFilled", "NinjutsuScroll" }));
         });
     }
 

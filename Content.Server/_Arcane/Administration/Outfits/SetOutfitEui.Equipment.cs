@@ -76,16 +76,27 @@ public sealed partial class SetOutfitEui
                 removed.Add(new RemovedItem(id, false, old));
         }
 
+        var removedEquipment = removed.Select(item => item.Entity).ToHashSet();
+        var retiringHands = removedEquipment.Count == 0
+            ? new HashSet<string>()
+            : _entities.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target, removedEquipment);
         foreach (var replacement in plan)
         {
             if (!replacement.Item.Hand)
             {
                 if (!DependenciesFit(replacement.Slot!, replacement.Prototype, null))
                     return false;
-                continue;
             }
+            else if (retiringHands.Contains(replacement.Item.Slot))
+            {
+                return false;
+            }
+        }
 
-            var slot = replacement.Item.Slot;
+        // Detach held items before unequipping the gear that owns their hand containers.
+        retiringHands.UnionWith(plan.Where(item => item.Item.Hand).Select(item => item.Item.Slot));
+        foreach (var slot in retiringHands)
+        {
             if (hands.GetHeldItem(target, slot) is not { } held)
                 continue;
 
@@ -173,7 +184,7 @@ public sealed partial class SetOutfitEui
                   hands.CanPickupToHand(target, entity, selection.Slot, checkActionBlocker: false)
                 : (replacement.Slot!.DependsOn is { } parent &&
                    DependsOnChanged(parent.Id)) ||
-                  inventory.CanEquip(target, entity, selection.Slot, out _, assumeEmpty: true);
+                  inventory.CanEquipWithoutActor(target, entity, selection.Slot, out _, assumeEmpty: true);
             if (!canEquip)
             {
                 DeleteSpawned();
@@ -206,7 +217,8 @@ public sealed partial class SetOutfitEui
 
             var equipped = item.Hand
                 ? hands.TryPickup(target, item.Entity, item.Slot, checkActionBlocker: false, animate: false)
-                : inventory.TryEquip(target, item.Entity, item.Slot, silent: true);
+                : inventory.CanEquipWithoutActor(target, item.Entity, item.Slot, out _) &&
+                  inventory.TryEquip(target, item.Entity, item.Slot, silent: true, force: true);
             if (!equipped)
             {
                 changed = !RollBack();

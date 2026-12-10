@@ -55,8 +55,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private OutfitPdaCardWindow? _cardWindow;
     private OutfitPdaCard? _card;
     private uint _cardRequest;
-    private bool _readingCard;
-    private bool _copyAfterRead;
+    private uint? _cardReadRequest;
+    private (uint Request, string? Holder, OutfitClipboard Outfit)? _pendingCopy;
     private static OutfitClipboard? _clipboard;
     private static IClientNetManager? _clipboardNetwork;
     private static INetChannel? _clipboardChannel;
@@ -144,6 +144,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         _prototypes.PrototypesReloaded -= OnPrototypesReloaded;
         ClipboardChanged -= RefreshControls;
         _effectsWindow?.Close();
+        _pendingCopy = null;
         ResetCard();
         _picker?.Close();
         _picker = null;
@@ -209,13 +210,29 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         ShowMode();
     }
 
-    public void ShowRejected(bool partial)
+    /// <summary>
+    /// Shows a rejected apply and replaces a stale card draft with the current settings for review.
+    /// </summary>
+    public void ShowRejected(bool partial, OutfitEditorError? error, OutfitPdaCard? currentCard)
     {
         // A partial response is followed by a fresh authoritative equipment snapshot.
         _partialRefreshPending = partial && _pending;
         _pending = false;
+        if (error == OutfitEditorError.StaleCard)
+            ResetCard();
+
         RefreshControls();
         ShowRejectionStatus(partial);
+        if (error == OutfitEditorError.CardNameTooLong)
+            Status.Text = Loc.GetString("arcane-outfit-pda-name-too-long");
+        else if (error == OutfitEditorError.InsufficientHands)
+            Status.Text = Loc.GetString("arcane-outfit-insufficient-hands");
+        else if (error == OutfitEditorError.StaleCard)
+        {
+            Status.Text = Loc.GetString("arcane-outfit-pda-stale");
+            if (currentCard != null && GetPdaPrototype() == currentCard.Pda)
+                ShowPdaCard(currentCard);
+        }
     }
 
     private void ShowRejectionStatus(bool partial)
@@ -233,6 +250,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
+        _pendingCopy = null;
         ReloadPresets();
         _items = null;
         _slotItems.Clear();
@@ -302,13 +320,13 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     {
         var canEdit = !_pending && _state?.Template != null;
         var hasChanges = _preset != null || _draft.Count > 0 || _card != null || _jobEffects.Length > 0;
-        CopyButton.Disabled = !canEdit || _readingCard || (!hasChanges && _original.Count == 0);
+        CopyButton.Disabled = !canEdit || _cardReadRequest != null || _pendingCopy != null || (!hasChanges && _original.Count == 0);
         PasteButton.Disabled = !canEdit || CurrentClipboard == null;
         ClearButton.Disabled = !canEdit || !hasChanges;
         RefreshEffectsControl(canEdit);
         ApplyButton.Disabled = !canEdit || !hasChanges;
         EditPdaCardButton.Visible = GetPdaPrototype() != null;
-        EditPdaCardButton.Disabled = !canEdit || _readingCard;
+        EditPdaCardButton.Disabled = !canEdit || _cardReadRequest != null;
         Status.Text = _pending ? Loc.GetString("arcane-outfit-applying") :
             _preset != null ? Loc.GetString("arcane-outfit-preset-hint") :
             _draft.Count > 0 ? Loc.GetString("arcane-outfit-custom-hint") : string.Empty;
@@ -325,7 +343,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         if (_state != null)
         {
             // Match the inspection window: right, middle, left, above the inventory grid.
-            foreach (var hand in _state.Hands.OrderBy(hand => hand.Location))
+            foreach (var hand in _state.Hands.Where(hand => _preset == null || !hand.EquipmentProvided)
+                         .OrderBy(hand => hand.Location))
             {
                 var (side, texture) = hand.Location switch
                 {
@@ -430,7 +449,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         if (item is { } replacement && _card is { } card && card.Pda == replacement.Prototype && IsCardHolder(replacement.Prototype))
         {
             ResetCard();
-            _card = card with { LiveCard = null };
+            _card = card with { LiveCard = null, LiveRevision = 0 };
         }
         else
             ResetCard();
@@ -442,18 +461,19 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         if (_preset == null || _state == null || _profile == null)
             return;
 
+        var hands = _state.Hands.Where(hand => !hand.EquipmentProvided).ToArray();
         var hand = 0;
         foreach (var layer in OutfitPresetLoadouts.GetLayers(_preset, _profile, _prototypes))
         {
             AddPreviewGear(layer);
             foreach (var item in layer.Inhand)
             {
-                if (hand >= _state.Hands.Length)
+                if (hand >= hands.Length)
                     break;
                 if (!_prototypes.HasIndex(item))
                     continue;
 
-                var slot = _state.Hands[hand++].Id;
+                var slot = hands[hand++].Id;
                 _presetPreview[(slot, true)] = new(slot, item.Id, true);
             }
         }
@@ -519,7 +539,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
     private void OpenPdaCard()
     {
-        if (_pending || _readingCard || GetPdaPrototype() is not { } pda)
+        if (_pending || _cardReadRequest != null || GetPdaPrototype() is not { } pda)
             return;
 
         if (_card != null)
@@ -528,25 +548,28 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             return;
         }
 
-        _readingCard = true;
+        var request = ++_cardRequest;
+        _cardReadRequest = request;
         RefreshControls();
-        InspectCard?.Invoke(++_cardRequest, pda, _preset == null && !_draft.ContainsKey(("id", false)));
+        InspectCard?.Invoke(request, pda, _preset == null && !_draft.ContainsKey(("id", false)));
     }
 
     public void ShowPdaCardData(uint requestId, OutfitPdaCard? card)
     {
-        if (requestId != _cardRequest || !_readingCard || _pending)
-            return;
-
-        _readingCard = false;
-        var copy = _copyAfterRead;
-        _copyAfterRead = false;
-        RefreshControls();
-        if (copy)
+        if (_pendingCopy is { } copy && requestId == copy.Request)
         {
-            StoreOutfit(card);
+            _pendingCopy = null;
+            StoreOutfit(copy.Outfit with { Card = card }, copy.Holder);
             return;
         }
+
+        if (requestId != _cardReadRequest)
+            return;
+
+        _cardReadRequest = null;
+        RefreshControls();
+        if (_pending)
+            return;
 
         if (card == null)
         {
@@ -578,9 +601,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
     private void ResetCard()
     {
-        _readingCard = false;
-        _copyAfterRead = false;
-        _cardRequest++;
+        _cardReadRequest = null;
         _card = null;
         _cardWindow?.Close();
     }
@@ -590,16 +611,17 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         if (CopyButton.Disabled)
             return;
 
-        if (_card == null && _preset == null && !_draft.ContainsKey(("id", false)) && GetPdaPrototype() is { } pda)
+        var snapshot = SnapshotOutfit(out var holder);
+        if (snapshot.Card == null && _preset == null && !_draft.ContainsKey(("id", false)) && GetPdaPrototype() is { } pda)
         {
-            _readingCard = true;
-            _copyAfterRead = true;
+            var request = ++_cardRequest;
+            _pendingCopy = (request, holder, snapshot);
             RefreshControls();
-            InspectCard?.Invoke(++_cardRequest, pda, true);
+            InspectCard?.Invoke(request, pda, true);
             return;
         }
 
-        StoreOutfit(_card);
+        StoreOutfit(snapshot, holder);
     }
 
     private OutfitClipboard? CurrentClipboard => _clipboardChannel is { } channel &&
@@ -623,11 +645,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
     private static void OnClipboardPrototypesReloaded(PrototypesReloadedEventArgs args) => ClearClipboard();
 
-    private void StoreOutfit(OutfitPdaCard? card)
+    private OutfitClipboard SnapshotOutfit(out string? holder)
     {
-        if (_network.ServerChannel is not { } channel)
-            return;
-
         var items = new Dictionary<(string Id, bool Hand), OutfitItemSelection>();
         if (_preset == null)
         {
@@ -641,16 +660,27 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         foreach (var (slot, item) in _draft)
             items[slot] = item;
 
+        holder = FindDraftCardHolder(_preset, items);
+        return new(_preset?.ID, items.Values.ToArray(), _useJobEffects && _preset != null, _card, _jobEffects);
+    }
+
+    private void StoreOutfit(OutfitClipboard snapshot, string? holder)
+    {
+        if (_network.ServerChannel is not { } channel)
+            return;
+
+        var card = snapshot.Card;
         if (card != null)
         {
             // Clipboard entries never target the source character's live ID.
             card = card with
             {
                 LiveCard = null,
+                LiveRevision = 0,
                 Access = card.Access.Where(tag => _prototypes.TryIndex(tag, out var level) && level.CanAddToIdCard)
                     .Distinct().ToArray(),
             };
-            if (!CanPasteCard(card, FindDraftCardHolder(_preset, items)))
+            if (!CanPasteCard(card, holder))
                 card = null;
         }
 
@@ -663,8 +693,11 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             _network.Disconnect += OnClipboardDisconnect;
             _prototypes.PrototypesReloaded += OnClipboardPrototypesReloaded;
         }
-        _clipboard = new(_preset?.ID, items.Values.ToArray(), _useJobEffects && _preset != null, card, _jobEffects);
+        _clipboard = snapshot with { Card = card };
         ClipboardChanged?.Invoke();
+        if (_pending)
+            return;
+
         Status.Text = Loc.GetString("arcane-outfit-copied");
         Status.Visible = true;
     }
@@ -710,7 +743,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         return card == null || (card.LiveCard == null && card.Pda == holder && IsCardHolder(holder) &&
             (card.UseCharacterName ||
              IsValidCardText(card.FullName, _config.GetCVar(CCVars.MaxNameLength))) &&
-            IsValidCardText(card.JobTitle, _config.GetCVar(CCVars.MaxIdJobLength)) &&
+            (card.UseJobTitle && card.Job != null ||
+             IsValidCardText(card.JobTitle, _config.GetCVar(CCVars.MaxIdJobLength))) &&
             card.Access.Length <= 256 && card.Access.Distinct().Count() == card.Access.Length &&
             card.Access.All(tag => _prototypes.TryIndex(tag, out var level) && level.CanAddToIdCard) &&
             (card.Job is not { } job || _prototypes.TryIndex(job, out _)) &&
@@ -737,7 +771,9 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
         foreach (var item in clipboard.Items)
         {
-            if (!CanDraftItem(item) || !draft.TryAdd((item.Slot, item.Hand), item))
+            if (!CanDraftItem(item) ||
+                preset != null && item.Hand && _state.Hands.Any(hand => hand.Id == item.Slot && hand.EquipmentProvided) ||
+                !draft.TryAdd((item.Slot, item.Hand), item))
             {
                 ShowIncompatibleClipboard();
                 return;
@@ -778,8 +814,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
         _pending = true;
         _effectsWindow?.Close();
-        _readingCard = false;
-        _copyAfterRead = false;
+        _cardReadRequest = null;
         _cardWindow?.Close();
         _picker?.Close();
         RefreshControls();

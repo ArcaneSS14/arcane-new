@@ -9,10 +9,10 @@ using Robust.Shared.Serialization;
 namespace Content.Shared._Arcane.Administration.Outfits;
 
 /// <summary>
-/// A target's hand, which is not part of the static inventory template.
+/// A target's dynamic hand. Equipment-provided hands are tied to the currently worn item.
 /// </summary>
 [Serializable, NetSerializable]
-public readonly record struct OutfitHandSlot(string Id, HandLocation Location);
+public readonly record struct OutfitHandSlot(string Id, HandLocation Location, bool EquipmentProvided = false);
 
 /// <summary>
 /// An explicit replacement for a single equipment or hand slot.
@@ -27,7 +27,18 @@ public readonly record struct OutfitItemSelection(string Slot, string Prototype,
 [Serializable, NetSerializable]
 public sealed record OutfitPdaCard(string Pda, NetEntity? LiveCard, string FullName, string JobTitle,
     ProtoId<JobPrototype>? Job, ProtoId<AccessLevelPrototype>[] Access, bool UseCharacterName = false,
-    ProtoId<JobIconPrototype>? Icon = null);
+    ProtoId<JobIconPrototype>? Icon = null, bool UseJobTitle = false, uint LiveRevision = 0, LocId? JobTitleKey = null);
+
+/// <summary>
+/// A specific rejection before any equipment is replaced.
+/// </summary>
+[Serializable, NetSerializable]
+public enum OutfitEditorError : byte
+{
+    CardNameTooLong,
+    StaleCard,
+    InsufficientHands,
+}
 
 /// <summary>
 /// Requests are scoped to the target of an open admin outfit EUI.
@@ -69,8 +80,10 @@ public static class OutfitEditorMessage
     }
 
     [Serializable, NetSerializable]
-    public sealed class Rejected(bool partial) : EuiMessageBase
+    public sealed class Rejected(bool partial, OutfitEditorError? error = null, OutfitPdaCard? currentCard = null) : EuiMessageBase
     {
         public readonly bool Partial = partial;
+        public readonly OutfitEditorError? Error = error;
+        public readonly OutfitPdaCard? CurrentCard = currentCard;
     }
 }

@@ -25,21 +25,23 @@ public sealed partial class SetOutfitEui
 {
     [Dependency] private IConfigurationManager _config = default!;
 
+    private OutfitPdaCard? _liveCardSnapshot;
+    private uint _liveCardRevision;
+
     internal OutfitPdaCard? InspectPdaCard(EntityUid target, string pda, bool worn)
     {
         if (pda is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength })
             return null;
 
-        var accessSystem = _entities.System<AccessSystem>();
         var name = _entities.GetComponent<MetaDataComponent>(target).EntityName;
         if (worn)
         {
-            if (!TryFindPdaCard(target, pda, out var live))
-                return null;
+            var snapshot = ReadLiveCard(target, pda);
+            if (snapshot != null && _liveCardSnapshot is { } previous && SameCardSnapshot(previous, snapshot))
+                return previous;
 
-            return new(pda, _entities.GetNetEntity(live.Owner), live.Comp.FullName ?? string.Empty,
-                live.Comp.LocalizedJobTitle ?? string.Empty, live.Comp.JobPrototype,
-                accessSystem.TryGetTags(live.Owner)?.ToArray() ?? [], live.Comp.FullName == name, live.Comp.JobIcon);
+            _liveCardSnapshot = snapshot == null ? null : snapshot with { LiveRevision = ++_liveCardRevision };
+            return _liveCardSnapshot;
         }
 
         if (!_prototypes.TryIndex<EntityPrototype>(pda, out var prototype) || prototype.Abstract ||
@@ -52,13 +54,14 @@ public sealed partial class SetOutfitEui
         AddGroups(tags, access.Groups);
         var title = id.LocalizedJobTitle ?? string.Empty;
         var jobId = id.JobPrototype;
+        var titleKey = id.CustomJobTitle == null ? id.JobTitle : null;
         var cardIcon = id.JobIcon;
         if (card.TryComp<PresetIdCardComponent>(out var preset, _components) &&
             _prototypes.TryIndex(preset.JobName, out var job))
         {
             jobId = job.ID;
             cardIcon = job.Icon;
-            title = job.LocalizedName;
+            titleKey = job.Name;
             tags = new(job.Access);
             AddGroups(tags, job.AccessGroups);
             var station = _entities.System<ServerStationSystem>().GetOwningStation(target);
@@ -69,7 +72,51 @@ public sealed partial class SetOutfitEui
             }
         }
 
-        return new(pda, null, name, title, jobId, tags.ToArray(), UseCharacterName: true, Icon: cardIcon);
+        return new(pda, null, name, titleKey != null ? string.Empty : title, jobId, tags.ToArray(),
+            UseCharacterName: true, Icon: cardIcon, UseJobTitle: titleKey != null, JobTitleKey: titleKey);
+    }
+
+    private OutfitPdaCard? ReadLiveCard(EntityUid target, string pda)
+    {
+        if (!TryFindPdaCard(target, pda, out var live))
+            return null;
+
+        var access = _entities.System<AccessSystem>().TryGetTags(live.Owner)?.ToArray() ?? [];
+        var name = _entities.GetComponent<MetaDataComponent>(target).EntityName;
+        var titleKey = live.Comp.CustomJobTitle == null ? live.Comp.JobTitle : null;
+        return new(pda, _entities.GetNetEntity(live.Owner), live.Comp.FullName ?? string.Empty,
+            live.Comp.CustomJobTitle ?? string.Empty, live.Comp.JobPrototype,
+            access, live.Comp.FullName == name, live.Comp.JobIcon,
+            UseJobTitle: titleKey != null, JobTitleKey: titleKey);
+    }
+
+    private bool MatchesLiveCardSnapshot(EntityUid target, OutfitPdaCard edit)
+    {
+        return _liveCardSnapshot is { } expected && expected.Pda == edit.Pda &&
+               expected.LiveCard == edit.LiveCard && expected.LiveRevision == edit.LiveRevision &&
+               ReadLiveCard(target, edit.Pda) is { } current && SameCardSnapshot(expected, current);
+    }
+
+    private static bool SameCardSnapshot(OutfitPdaCard expected, OutfitPdaCard current)
+    {
+        // Access order is immaterial; compare the authoritative old and current sets, not the submitted edit.
+        return current.Pda == expected.Pda && current.LiveCard == expected.LiveCard &&
+               current.FullName == expected.FullName && current.JobTitle == expected.JobTitle &&
+               current.JobTitleKey == expected.JobTitleKey && current.Job == expected.Job && current.Icon == expected.Icon &&
+               current.Access.Length == expected.Access.Length && expected.Access.ToHashSet().SetEquals(current.Access);
+    }
+
+    private bool ValidateJobTitleSource(OutfitPdaCard edit, OutfitPdaCard original)
+    {
+        if (!edit.UseJobTitle)
+            return true;
+
+        // Only use localization keys already owned by the original card or the selected job prototype.
+        if (edit.JobTitleKey is { } key && original.JobTitleKey == key && original.Job == edit.Job)
+            return true;
+
+        return edit.Job is { } id && _prototypes.TryIndex(id, out var job) &&
+               (edit.JobTitleKey == null || edit.JobTitleKey == job.Name);
     }
 
     private void AddGroups(HashSet<ProtoId<AccessLevelPrototype>> tags, IEnumerable<ProtoId<AccessGroupPrototype>> groups)
@@ -90,16 +137,18 @@ public sealed partial class SetOutfitEui
                HumanoidCharacterProfile.DefaultWithSpecies(profile.Species, profile.Sex);
     }
 
-    private bool ValidateCardEdit(EntityUid target, OutfitPdaCard? edit, IEnumerable<OutfitItemSelection> items, bool preset)
+    private bool ValidateCardEdit(EntityUid target, OutfitPdaCard? edit, IEnumerable<OutfitItemSelection> items,
+        bool preset, out OutfitEditorError? error, out string? fullName)
     {
+        error = null;
+        fullName = null;
         if (edit == null)
             return true;
 
         if (edit.Pda is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
-            !edit.UseCharacterName && (edit.FullName == null || edit.FullName.Any(char.IsControl) ||
-                edit.FullName.Trim().Length > _config.GetCVar(CCVars.MaxNameLength)) ||
-            edit.JobTitle == null || edit.JobTitle.Any(char.IsControl) ||
-            edit.JobTitle.Trim().Length > _config.GetCVar(CCVars.MaxIdJobLength) ||
+            !edit.UseCharacterName && (edit.FullName == null || edit.FullName.Any(char.IsControl)) ||
+            !edit.UseJobTitle && (edit.JobTitle == null || edit.JobTitle.Any(char.IsControl) ||
+                edit.JobTitle.Trim().Length > _config.GetCVar(CCVars.MaxIdJobLength)) ||
             edit.Access is not { Length: <= 256 } ||
             edit.Access.Distinct().Count() != edit.Access.Length ||
             edit.Access.Any(tag => tag.Id is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
@@ -110,28 +159,41 @@ public sealed partial class SetOutfitEui
                 !_prototypes.TryIndex(icon, out var iconPrototype) || iconPrototype.Abstract))
             return false;
 
+        fullName = (edit.UseCharacterName
+            ? _entities.GetComponent<MetaDataComponent>(target).EntityName
+            : edit.FullName).Trim();
+        if (fullName.Length > _config.GetCVar(CCVars.MaxNameLength))
+        {
+            error = OutfitEditorError.CardNameTooLong;
+            return false;
+        }
+
         foreach (var item in items)
         {
             if (item.Hand || item.Slot != "id")
                 continue;
 
-            return edit.LiveCard == null && item.Prototype == edit.Pda && InspectPdaCard(target, edit.Pda, false) != null;
+            return edit.LiveCard == null && item.Prototype == edit.Pda &&
+                   InspectPdaCard(target, edit.Pda, false) is { } original && ValidateJobTitleSource(edit, original);
         }
 
         if (preset)
             return false;
 
-        return edit.LiveCard is { } original && TryFindPdaCard(target, edit.Pda, out var card) &&
-               _entities.GetNetEntity(card.Owner) == original;
+        if (edit.LiveCard != null && MatchesLiveCardSnapshot(target, edit))
+            return ValidateJobTitleSource(edit, _liveCardSnapshot!);
+
+        error = OutfitEditorError.StaleCard;
+        return false;
     }
 
-    private bool ApplyCardEdit(EntityUid target, OutfitPdaCard? edit)
+    private bool ApplyCardEdit(EntityUid target, OutfitPdaCard? edit, string? fullName)
     {
         if (edit == null)
             return true;
 
         if (!TryFindPdaCard(target, edit.Pda, out var card) ||
-            edit.LiveCard is { } original && _entities.GetNetEntity(card.Owner) != original)
+            edit.LiveCard != null && !MatchesLiveCardSnapshot(target, edit))
             return false;
 
         var access = _entities.System<AccessSystem>();
@@ -142,17 +204,18 @@ public sealed partial class SetOutfitEui
             return false;
 
         var cards = _entities.System<IdCardSystem>();
-        cards.TryChangeFullName(card.Owner, edit.UseCharacterName
-            ? _entities.GetComponent<MetaDataComponent>(target).EntityName
-            : edit.FullName);
-        cards.TryChangeJobTitle(card.Owner, edit.JobTitle);
-        if (edit.Job is { } jobId && _prototypes.TryIndex(jobId, out var job))
+        cards.TryChangeFullName(card.Owner, fullName);
+        JobPrototype? job = null;
+        if (edit.Job is { } jobId && _prototypes.TryIndex(jobId, out job))
         {
             card.Comp.JobPrototype = jobId;
             cards.TryChangeJobDepartment(card.Owner, job);
             if (edit.Icon == null && _prototypes.TryIndex(job.Icon, out var roleIcon))
                 cards.TryChangeJobIcon(card.Owner, roleIcon);
         }
+
+        var customTitle = edit.UseJobTitle || string.IsNullOrWhiteSpace(edit.JobTitle) ? null : edit.JobTitle.Trim();
+        cards.SetOutfitJobTitle(card, edit.UseJobTitle ? edit.JobTitleKey ?? job?.Name : null, customTitle);
 
         if (edit.Icon is { } icon && _prototypes.TryIndex(icon, out var selectedIcon))
             cards.TryChangeJobIcon(card.Owner, selectedIcon);

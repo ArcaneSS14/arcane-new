@@ -12,6 +12,7 @@ namespace Content.Client.Administration.UI.SetOutfit
     [UsedImplicitly]
     public sealed class SetOutfitEui : BaseEui
     {
+        private bool _closeRequested; // Arcane
         private readonly OutfitEditorWindow _window; // Arcane-Edit: SetOutfitMenu > OutfitEditorWindow
         /* // Arcane-Edit-Start: The editor no longer resolves the entity manager here.
         private IEntityManager _entManager;
@@ -33,6 +34,7 @@ namespace Content.Client.Administration.UI.SetOutfit
 
         private void OnClosed()
         {
+            _closeRequested = true; // Arcane
             SendMessage(new CloseEuiMessage());
         }
 
@@ -52,6 +54,10 @@ namespace Content.Client.Administration.UI.SetOutfit
 
         public override void HandleState(EuiStateBase state)
         {
+            // Arcane-Start: Discard snapshots in flight when the editor closes locally.
+            if (_closeRequested)
+                return;
+            // Arcane-End
             var outfitState = (SetOutfitEuiState) state;
             // Arcane-Edit-Start: Do not show an empty window if the target vanished during opening.
             if (outfitState.Template == null)
@@ -67,8 +73,11 @@ namespace Content.Client.Administration.UI.SetOutfit
         public override void HandleMessage(EuiMessageBase msg)
         {
             base.HandleMessage(msg);
+            if (_closeRequested)
+                return;
+
             if (msg is OutfitEditorMessage.Rejected rejected)
-                _window.ShowRejected(rejected.Partial);
+                _window.ShowRejected(rejected.Partial, rejected.Error, rejected.CurrentCard);
             else if (msg is OutfitEditorMessage.CardData card)
                 _window.ShowPdaCardData(card.RequestId, card.Card);
         }

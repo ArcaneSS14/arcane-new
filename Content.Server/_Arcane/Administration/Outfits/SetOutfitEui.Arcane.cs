@@ -60,11 +60,12 @@ public sealed partial class SetOutfitEui
         }
 
         var hands = _entities.System<SharedHandsSystem>();
+        var equipmentHands = _entities.System<ExtraHandsEquipmentSystem>().GetEquipmentHandIds(target.Value);
         var slots = new List<OutfitHandSlot>();
         foreach (var id in hands.EnumerateHands(target.Value).Take(OutfitItemRules.MaxItems))
         {
             if (hands.TryGetHand(target.Value, id, out var hand))
-                slots.Add(new OutfitHandSlot(id, hand.Value.Location));
+                slots.Add(new OutfitHandSlot(id, hand.Value.Location, equipmentHands.Contains(id)));
         }
 
         state.Hands = slots.ToArray();
@@ -142,10 +143,15 @@ public sealed partial class SetOutfitEui
             }
 
             var profile = GetOutfitProfile(target);
-            if (!TryResolvePreset(target, gear, profile, overrides, out var plan, out var layers) ||
-                !ValidateCardEdit(target, preset.Card, plan.Select(item => item.Item), preset: true))
+            if (!TryResolvePreset(target, gear, profile, overrides, out var plan, out var layers, out var presetError))
             {
-                Reject(false);
+                Reject(false, presetError);
+                return;
+            }
+
+            if (!ValidateCardEdit(target, preset.Card, plan.Select(item => item.Item), preset: true, out var presetCardError, out var presetCardName))
+            {
+                Reject(false, presetCardError);
                 return;
             }
 
@@ -159,7 +165,7 @@ public sealed partial class SetOutfitEui
             FinishPreset(target, gear, profile, preset.ApplySpecial);
             _logs.Add(LogType.AdminCommands, LogImpact.Medium,
                 $"Admin {Player.Name} equipped {_entities.ToPrettyString(target)} with preset {gear.ID}, specials: {preset.ApplySpecial}");
-            var cardApplied = ApplyCardEdit(target, preset.Card);
+            var cardApplied = ApplyCardEdit(target, preset.Card, presetCardName);
             var effectsApplied = ApplyJobEffects(target, preset.Effects, out _);
             if (cardApplied && effectsApplied)
                 Close();
@@ -170,10 +176,18 @@ public sealed partial class SetOutfitEui
 
         var custom = (OutfitEditorMessage.Custom) msg;
         if (!TryBuildReplacementPlan(target, custom.Items, allowEmpty: custom.Card != null || custom.Effects is { Length: > 0 }, out var customPlan) ||
-            !ValidateJobEffects(target, false, custom.Effects) ||
-            !ValidateCardEdit(target, custom.Card, custom.Items, preset: false))
+            !ValidateJobEffects(target, false, custom.Effects))
         {
             Reject(false);
+            return;
+        }
+
+        if (!ValidateCardEdit(target, custom.Card, custom.Items, preset: false, out var customCardError, out var customCardName))
+        {
+            var currentCard = customCardError == OutfitEditorError.StaleCard && custom.Card is { LiveCard: not null } stale
+                ? InspectPdaCard(target, stale.Pda, worn: true)
+                : null;
+            Reject(false, customCardError, currentCard);
             return;
         }
 
@@ -183,7 +197,7 @@ public sealed partial class SetOutfitEui
             return;
         }
 
-        var customCardApplied = ApplyCardEdit(target, custom.Card);
+        var customCardApplied = ApplyCardEdit(target, custom.Card, customCardName);
         var customEffectsApplied = ApplyJobEffects(target, custom.Effects, out var effectsChanged);
         if (customCardApplied && customEffectsApplied)
             Close();
@@ -191,9 +205,9 @@ public sealed partial class SetOutfitEui
             Reject(changed || effectsChanged || customCardApplied && custom.Card != null);
     }
 
-    private void Reject(bool partial)
+    private void Reject(bool partial, OutfitEditorError? error = null, OutfitPdaCard? currentCard = null)
     {
-        SendMessage(new OutfitEditorMessage.Rejected(partial));
+        SendMessage(new OutfitEditorMessage.Rejected(partial, error, currentCard));
         if (partial)
             StateDirty();
     }

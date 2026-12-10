@@ -54,15 +54,40 @@ public sealed partial class OutfitPdaCardWindow : DefaultWindow
         };
         OnClose += () => iconPicker?.Close();
         var nameLimit = _config.GetCVar(CCVars.MaxNameLength);
+        CardName.Text = card.FullName;
         CardName.IsValid = text => text.Trim().Length <= nameLimit && !text.Any(char.IsControl);
         var titleLimit = _config.GetCVar(CCVars.MaxIdJobLength);
-        JobTitle.IsValid = text => text.Trim().Length <= titleLimit && !text.Any(char.IsControl);
-        CardName.Text = card.FullName;
         UseCharacterName.Pressed = card.UseCharacterName;
         CardName.Editable = !card.UseCharacterName;
         UseCharacterName.OnToggled += args => CardName.Editable = !args.Pressed;
-        JobTitle.Text = card.JobTitle;
         var jobId = card.Job;
+        var useJobTitle = card.UseJobTitle;
+        var titleKey = card.JobTitleKey;
+        bool updatingTitle = false;
+
+        JobTitle.IsValid = text => updatingTitle || (text.Trim().Length <= titleLimit && !text.Any(char.IsControl));
+
+        void SetTitle(bool stock, string title, LocId? key = null)
+        {
+            useJobTitle = stock;
+            titleKey = key;
+            updatingTitle = true;
+            JobTitle.Text = title;
+            updatingTitle = false;
+        }
+
+        string OriginalTitle()
+        {
+            if (!card.UseJobTitle)
+                return card.JobTitle;
+            if (card.JobTitleKey is { } key)
+                return Loc.GetString(key);
+
+            return card.Job is { } id && _prototypes.TryIndex(id, out var job) ? job.LocalizedName : string.Empty;
+        }
+
+        SetTitle(useJobTitle, OriginalTitle(), card.JobTitleKey);
+        JobTitle.OnTextChanged += _ => useJobTitle = false;
         var jobs = _prototypes.EnumeratePrototypes<JobPrototype>()
             .Where(job => job.OverrideConsoleVisibility.GetValueOrDefault(job.SetPreference) || job.ID == card.Job?.Id)
             .OrderBy(job => job.LocalizedName, StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -94,7 +119,7 @@ public sealed partial class OutfitPdaCardWindow : DefaultWindow
             {
                 jobId = card.Job;
                 SelectIcon(card.Icon);
-                JobTitle.Text = card.JobTitle;
+                SetTitle(card.UseJobTitle, OriginalTitle(), card.JobTitleKey);
                 foreach (var (level, button) in buttons)
                     button.Pressed = selectedAccess.Contains(level);
                 return;
@@ -103,7 +128,7 @@ public sealed partial class OutfitPdaCardWindow : DefaultWindow
             var job = jobs[args.Id - 1];
             jobId = job.ID;
             SelectIcon(job.Icon);
-            JobTitle.Text = job.LocalizedName;
+            SetTitle(true, job.LocalizedName);
             var tags = job.Access.ToHashSet();
             foreach (var group in job.AccessGroups)
             {
@@ -140,7 +165,9 @@ public sealed partial class OutfitPdaCardWindow : DefaultWindow
             {
                 FullName = CardName.Text.Trim(),
                 UseCharacterName = UseCharacterName.Pressed,
-                JobTitle = JobTitle.Text.Trim(),
+                JobTitle = useJobTitle ? string.Empty : JobTitle.Text.Trim(),
+                UseJobTitle = useJobTitle,
+                JobTitleKey = useJobTitle ? titleKey : null,
                 Job = jobId,
                 Icon = iconId,
                 Access = buttons.Where(pair => pair.Value.Pressed).Select(pair => pair.Key).ToArray(),

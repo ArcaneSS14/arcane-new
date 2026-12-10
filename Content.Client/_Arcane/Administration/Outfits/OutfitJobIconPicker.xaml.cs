@@ -62,6 +62,8 @@ public sealed partial class OutfitJobIconPicker : DefaultWindow
                 Icons.AddItem(Loc.GetString("arcane-outfit-no-results"), selectable: false);
             else
                 Icons.Add(matches);
+
+            ConfirmIcon.Disabled = !matches.Exists(item => item.Selected);
         }
 
         void Choose(ProtoId<JobIconPrototype>? icon)
@@ -72,7 +74,6 @@ public sealed partial class OutfitJobIconPicker : DefaultWindow
 
         SearchIcons.OnTextChanged += args => Refresh(args.Text.Trim());
         RestoreIcon.OnPressed += _ => Choose(original);
-        ConfirmIcon.Disabled = selected == null;
         ConfirmIcon.OnPressed += _ => Choose(selected);
         Refresh(string.Empty);
         Icons.OnItemSelected += args =>
@@ -82,6 +83,11 @@ public sealed partial class OutfitJobIconPicker : DefaultWindow
 
             selected = icon;
             ConfirmIcon.Disabled = false;
+        };
+        Icons.OnItemDeselected += _ =>
+        {
+            selected = null;
+            ConfirmIcon.Disabled = true;
         };
     }
 
