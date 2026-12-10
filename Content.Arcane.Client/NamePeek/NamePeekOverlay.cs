@@ -3,6 +3,8 @@ using Content.Arcane.Shared.Invisibility;
 using Content.Client.Examine;
 using Content.Client.Overlays;
 using Content.Client.Stealth;
+using Content.Goobstation.Client.Overlays;
+using Content.Shared.Body;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
@@ -36,6 +38,7 @@ public sealed class NamePeekOverlay : Overlay
     private readonly LightLevelSystem _lightLevel;
     private readonly ILightManager _lighting;
     private readonly IOverlayManager _overlays;
+    private readonly IEyeManager _eyes;
     private readonly StealthSystem _stealth;
     private readonly SharedTransformSystem _transform;
     private readonly SpriteSystem _sprite;
@@ -55,7 +58,8 @@ public sealed class NamePeekOverlay : Overlay
         IResourceCache resources,
         IPrototypeManager prototypes,
         ILightManager lighting,
-        IOverlayManager overlays)
+        IOverlayManager overlays,
+        IEyeManager eyes)
     {
         _system = system;
         _entities = entities;
@@ -65,6 +69,7 @@ public sealed class NamePeekOverlay : Overlay
         _lightLevel = entities.System<LightLevelSystem>();
         _lighting = lighting;
         _overlays = overlays;
+        _eyes = eyes;
         _stealth = entities.System<StealthSystem>();
         _transform = entities.System<SharedTransformSystem>();
         _sprite = entities.System<SpriteSystem>();
@@ -93,6 +98,10 @@ public sealed class NamePeekOverlay : Overlay
         var matrix = args.ViewportControl.GetWorldToScreenMatrix();
         var uiScale = _userInterface.RootControl.UIScale;
         var checkLighting = eye.DrawLight && _lighting.DrawLighting;
+        var thermalVision = eye == _eyes.CurrentEye
+            && _overlays.TryGetOverlay<ThermalVisionOverlay>(out var thermal)
+            && thermal.Comp is { } thermalComp
+            && (thermalComp.PulseTime <= 0f || thermalComp.PulseAccumulator < thermalComp.PulseTime);
         var nightVisionFloor = 0f;
         if (checkLighting && _overlays.TryGetOverlay<NightVisionOverlay>(out var nightVision))
         {
@@ -115,7 +124,7 @@ public sealed class NamePeekOverlay : Overlay
             if (!_entities.TryGetComponent(uid, out TransformComponent? transform)
                 || !_entities.TryGetComponent(uid, out SpriteComponent? sprite)
                 || !sprite.Visible
-                || !IsVisibleEnough(uid, sprite))
+                || !IsVisibleEnough(uid, sprite, thermalVision))
             {
                 continue;
             }
@@ -150,7 +159,7 @@ public sealed class NamePeekOverlay : Overlay
         args.DrawingHandle.UseShader(null);
     }
 
-    private bool IsVisibleEnough(EntityUid uid, SpriteComponent sprite)
+    private bool IsVisibleEnough(EntityUid uid, SpriteComponent sprite, bool thermalVision)
     {
         var opacity = sprite.Color.A;
         if (_entities.TryGetComponent(uid, out ArcaneInvisibilityComponent? arcane))
@@ -159,8 +168,14 @@ public sealed class NamePeekOverlay : Overlay
         if (opacity < MinimumVisibility)
             return false;
 
-        return !_entities.TryGetComponent(uid, out StealthComponent? stealth)
-               || _stealth.GetVisibility(uid, stealth) >= MinimumVisibility;
+        if (!_entities.TryGetComponent(uid, out StealthComponent? stealth)
+            || _stealth.GetVisibility(uid, stealth) >= MinimumVisibility)
+        {
+            return true;
+        }
+
+        return thermalVision && !stealth.ThermalsImmune
+            && _entities.TryGetComponent(uid, out BodyComponent? body) && body.ThermalVisibility;
     }
 
     private string GetPronouns(EntityUid uid)
