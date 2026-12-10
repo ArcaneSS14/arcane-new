@@ -103,7 +103,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         List<ProtoId<JobPrototype>>? jobs,
         List<ProtoId<AntagPrototype>>? antags,
         HumanoidCharacterProfile? profile,
-        [NotNullWhen(false)] out FormattedMessage? reason)
+        // Arcane-Edit-Start: Ghost roles can have their own playtime requirements.
+        [NotNullWhen(false)] out FormattedMessage? reason,
+        HashSet<JobRequirement>? extraRequirements = null)
+        // Arcane-Edit-End
     {
         reason = null;
 
@@ -125,7 +128,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
             }
         }
 
-        return true;
+        return CheckRoleRequirements(extraRequirements, profile, out reason); // Arcane-Edit: also check requirements specific to this role
     }
 
     /// <summary>

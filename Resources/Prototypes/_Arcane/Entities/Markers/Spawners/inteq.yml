@@ -249,6 +249,12 @@
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 76000
+    - !type:DepartmentTimeRequirement
+      department: Command
+      time: 18000
   - type: CloningAppearance
     startingGear: InteQVanguardLeaderSizoGear
     components:
@@ -281,6 +287,12 @@
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 36000
+    - !type:DepartmentTimeRequirement
+      department: Security
+      time: 36000
   - type: CloningAppearance
     startingGear: InteQVanguardOperativeSizoGear
     components:
@@ -313,6 +325,12 @@
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 36000
+    - !type:DepartmentTimeRequirement
+      department: Security
+      time: 36000
   - type: CloningAppearance
     startingGear: InteQVanguardSoldierSizoGear
     components:
@@ -345,6 +363,12 @@
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 36000
+    - !type:RoleTimeRequirement
+      role: JobChemist
+      time: 18000
   - type: CloningAppearance
     startingGear: InteQVanguardMedicSizoGear
     components:

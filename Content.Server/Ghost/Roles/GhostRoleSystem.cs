@@ -486,7 +486,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         }
 
         // Check role requirements
-        if (!IsRoleAllowed(player, jobs, antags))
+        if (!IsRoleAllowed(player, jobs, antags) || !MeetsGhostRoleRequirements(player, roleEnt.Comp)) // Arcane-Edit: include ghost-role playtime requirements
         {
             Log.Warning($"Server rejected ghost role request '{roleEnt.Comp.RoleName}' for '{player.Name}' - client missed requirement check?");
             return;
@@ -587,6 +587,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (!_ghostRoles.TryGetValue(identifier, out var role))
             return false;
+
+        // Arcane-Start
+        if (!MeetsGhostRoleRequirements(player, role.Comp))
+            return false;
+        // Arcane-End
 
         var ev = new TakeGhostRoleEvent(player);
         RaiseLocalEvent(role, ref ev);
@@ -712,6 +717,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 Description = role.RoleDescription,
                 Rules = role.RoleRules,
                 RolePrototypes = (jobs, antags),
+                Requirements = role.Requirements, // Arcane
                 Kind = kind,
                 RafflePlayerCount = rafflePlayerCount,
                 RaffleEndTime = raffleEndTime
