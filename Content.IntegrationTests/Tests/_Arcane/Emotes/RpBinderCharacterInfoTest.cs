@@ -1,5 +1,7 @@
 using System.Linq;
+using Content.Arcane.Client.Chat.RpBinder;
 using Content.Client.CharacterInfo;
+using Content.Client.Options.UI;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.CharacterInfo;
 
@@ -8,6 +10,16 @@ namespace Content.IntegrationTests.Tests._Arcane.Emotes;
 public sealed class RpBinderCharacterInfoTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobHuman";
+
+    [Test]
+    public async Task OptionsIncludeTheArcaneBinderTab()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            using var options = new OptionsMenu();
+            Assert.That(options.Tabs.Children.OfType<RpBinderOptionsTab>().Count(), Is.EqualTo(1));
+        });
+    }
 
     [Test]
     public async Task CharacterInfoIgnoresRepliesForDeletedOrPreviousBodies()
