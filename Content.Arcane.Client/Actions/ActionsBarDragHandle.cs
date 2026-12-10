@@ -64,7 +64,9 @@ public sealed partial class ActionsBarDragHandle : Control
         _highlighted = highlighted;
     }
 
-    /// <summary>Keeps mouse capture and an active drag while the owning bar changes HUD parents.</summary>
+    /// <summary>
+    /// Keeps mouse capture and an active drag while the owning bar changes HUD parents.
+    /// </summary>
     public void ReparentBar(Action reparent)
     {
         var dragging = _dragging;
@@ -75,21 +77,27 @@ public sealed partial class ActionsBarDragHandle : Control
             UserInterfaceManager.ControlFocused = this;
     }
 
-    /// <summary>Starts a pointer drag at the given UI position.</summary>
+    /// <summary>
+    /// Starts a pointer drag at the given UI position.
+    /// </summary>
     public void BeginDrag(Vector2 position)
     {
         _dragging = true;
         DragStarted?.Invoke(position);
     }
 
-    /// <summary>Moves an active pointer drag.</summary>
+    /// <summary>
+    /// Moves an active pointer drag.
+    /// </summary>
     public void ContinueDrag(Vector2 position)
     {
         if (_dragging)
             Dragged?.Invoke(position);
     }
 
-    /// <summary>Ends the current pointer drag.</summary>
+    /// <summary>
+    /// Ends the current pointer drag.
+    /// </summary>
     public void EndDrag() => _dragging = false;
 
     private void OnFreePlacementChanged(bool enabled)

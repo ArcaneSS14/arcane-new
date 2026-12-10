@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Linq;
 using Content.Server.Station.Systems;
 using Content.Server.Store.Systems;
@@ -80,4 +79,3 @@ public sealed partial class StoreTests
         });
     }
 }
-// Arcane-End

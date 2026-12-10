@@ -7,14 +7,12 @@ using Content.Shared.Actions.Components;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.GameObjects;
-// Arcane-Start
 using System.Numerics;
 using Content.Client.UserInterface.Screens;
 using Content.Client.UserInterface.Systems.Actions.Widgets;
 using Robust.Client.UserInterface;
 using Robust.Shared.Maths;
 using Content.Arcane.Common.Actions;
-// Arcane-End
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -22,7 +20,6 @@ public sealed class ActionBarPortTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobHuman";
 
-    // Arcane-Start
     [TestCase(false)]
     [TestCase(true)]
     public async Task DefaultPlacementKeepsTheHudAnchor(bool separatedChat)
@@ -142,7 +139,6 @@ public sealed class ActionBarPortTest : InteractionTest
             }
         });
     }
-    // Arcane-End
 
     [Test]
     public async Task ServerCapsPinsAndReturnsItsAuthoritativeSet()

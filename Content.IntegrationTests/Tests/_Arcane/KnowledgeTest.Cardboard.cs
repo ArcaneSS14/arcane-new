@@ -1,4 +1,3 @@
-// Arcane-Start
 using Content.Factory.Common.Construction;
 using Content.Trauma.Common.CCVar;
 
@@ -54,4 +53,3 @@ public sealed partial class KnowledgeTest
         });
     }
 }
-// Arcane-End

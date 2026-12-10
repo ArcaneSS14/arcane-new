@@ -58,7 +58,9 @@ public sealed partial class ViewconeOccludableComponent : Component, IComponentT
 }
 
 // Arcane-Start
-/// <summary>Temporary indicators which still refer to this source.</summary>
+/// <summary>
+/// Temporary indicators which still refer to this source.
+/// </summary>
 [RegisterComponent]
 public sealed partial class ViewconeEffectSourceComponent : Component
 {

@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Linq;
 using Content.Goobstation.Shared.EntityEffects.Effects;
 using Content.Shared.Chemistry.Components;
@@ -44,4 +43,3 @@ public sealed partial class BodyTest
         });
     }
 }
-// Arcane-End

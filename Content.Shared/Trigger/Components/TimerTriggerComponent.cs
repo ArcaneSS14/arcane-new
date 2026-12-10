@@ -110,7 +110,9 @@ public sealed partial class TimerTriggerComponent : Component
 }
 
 // Arcane-Start
-/// <summary>Active timer references owned by this activator, for deletion cleanup.</summary>
+/// <summary>
+/// Active timer references owned by this activator, for deletion cleanup.
+/// </summary>
 [RegisterComponent]
 public sealed partial class TimerTriggerUserCleanupComponent : Component
 {

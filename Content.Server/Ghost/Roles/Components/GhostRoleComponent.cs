@@ -106,6 +106,9 @@ public sealed partial class GhostRoleComponent : Component
     public ProtoId<JobPrototype>? JobProto = null;
 
     // Arcane-Start
+    /// <summary>
+    /// Whether taking this ghost role ignores upper playtime requirements while keeping minimum thresholds.
+    /// </summary>
     [DataField]
     public bool IgnoreUpperPlaytimeLimits;
     // Arcane-End

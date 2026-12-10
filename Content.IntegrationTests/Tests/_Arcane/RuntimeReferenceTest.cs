@@ -15,7 +15,9 @@ using Robust.Shared.Spawners;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
-/// <summary>References must be cleared before their targets disappear from network state.</summary>
+/// <summary>
+/// References must be cleared before their targets disappear from network state.
+/// </summary>
 [EnsureCVar(Side.Server, typeof(TraumaCVars), nameof(TraumaCVars.DisableVisionEffects), false)]
 public sealed class RuntimeReferenceTest : GameTest
 {

@@ -37,7 +37,9 @@ public abstract class UnequipAttemptEventBase(EntityUid user, EntityUid unEquipT
     public string? Reason;
 
     // Arcane-Start
-    /// <summary>Whether Reason is already localized, including any Fluent arguments.</summary>
+    /// <summary>
+    /// Whether Reason is already localized, including any Fluent arguments.
+    /// </summary>
     public bool ReasonLocalized;
     // Arcane-End
 }

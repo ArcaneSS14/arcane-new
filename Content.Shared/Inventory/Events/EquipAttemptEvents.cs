@@ -37,7 +37,9 @@ public abstract class EquipAttemptBase(EntityUid user, EntityUid equipTarget, En
     public string? Reason;
 
     // Arcane-Start
-    /// <summary>Whether Reason is already localized, including any Fluent arguments.</summary>
+    /// <summary>
+    /// Whether Reason is already localized, including any Fluent arguments.
+    /// </summary>
     public bool ReasonLocalized;
     // Arcane-End
 }

@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Linq;
 using Content.Server.Database;
 using Content.Server.Preferences.Managers;
@@ -66,4 +65,3 @@ public sealed partial class CharacterCustomizationTest
         }
     }
 }
-// Arcane-End

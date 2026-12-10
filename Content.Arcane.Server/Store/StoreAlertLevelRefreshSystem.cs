@@ -7,7 +7,9 @@ using Content.Shared.Store.Components;
 
 namespace Content.Arcane.Server.Store;
 
-/// <summary>Refreshes open stores whose listings depend on their station's alert.</summary>
+/// <summary>
+/// Refreshes open stores whose listings depend on their station's alert.
+/// </summary>
 public sealed partial class StoreAlertLevelRefreshSystem : EntitySystem
 {
     [Dependency] private StoreSystem _stores = default!;

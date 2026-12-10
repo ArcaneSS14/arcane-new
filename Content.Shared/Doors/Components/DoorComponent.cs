@@ -353,7 +353,9 @@ public enum DoorVisualLayers : byte
 }
 
 // Arcane-Start
-/// <summary>Doors retaining a collision exception for this crushed entity.</summary>
+/// <summary>
+/// Doors retaining a collision exception for this crushed entity.
+/// </summary>
 [RegisterComponent]
 public sealed partial class DoorCrushedCleanupComponent : Component
 {
