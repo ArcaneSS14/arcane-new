@@ -35,7 +35,7 @@ public sealed class RuntimeReferenceTest : GameTest
             if (RemoveComponent)
                 RemComp<ProjectileComponent>(ent);
             else
-                EntityManager.DeleteEntity(ent);
+                Del(ent.Owner);
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class RuntimeReferenceTest : GameTest
                 return;
             Reflector = null;
             args.Cancelled = true;
-            EntityManager.DeleteEntity(args.ProjUid);
+            Del(args.ProjUid);
         }
     }
 

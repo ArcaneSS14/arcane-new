@@ -23,7 +23,7 @@ public sealed partial class AirlockTest
             if (RemoveComponent)
                 RemComp<DoorComponent>(door);
             else
-                EntityManager.DeleteEntity(door);
+                Del(door);
         }
     }
 
