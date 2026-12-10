@@ -1,6 +1,6 @@
 using System.IO;
-using System.Threading.Tasks;
 using System.Threading;
+using System.Threading.Tasks;
 using Content.Arcane.Shared.Chemistry;
 
 namespace Content.Arcane.Client.Chemistry;
@@ -8,43 +8,67 @@ namespace Content.Arcane.Client.Chemistry;
 public sealed partial class NanoChemWindow
 {
     [Dependency] private IFileDialogManager _dialogs = default!;
-    // UnauthorizedAccessException is not exposed to sandboxed content; the BCL still exposes its HRESULT.
-    private const int AccessDenied = unchecked((int) 0x80070005);
+    private static readonly TimeSpan PresetIoTimeout = TimeSpan.FromSeconds(5);
     private CancellationTokenSource? _presetOperation;
+    private Action<NanoChemSettings>? _stagePreset;
+    private string? _presetNotice;
 
-    private async Task ImportSettingsAsync(Action<NanoChemSettings> stage)
+    internal void CancelPresetOperation() => _presetOperation?.Cancel();
+
+    private bool CanFinishPreset(CancellationTokenSource operation) =>
+        IsOpen && !Disposed && !operation.IsCancellationRequested;
+
+    private void SetPresetNotice(string? key)
     {
-        var resultLabel = _presetResult;
-        if (_presetOperation != null || resultLabel == null)
+        _presetNotice = key;
+        if (_presetResult != null)
+        {
+            _presetResult.Visible = key != null;
+            _presetResult.Text = key == null ? string.Empty : L(key);
+        }
+    }
+
+    private async Task ImportSettingsAsync()
+    {
+        if (_presetOperation != null || _stagePreset == null || !_canEditSettings)
             return;
 
         using var operation = new CancellationTokenSource();
         _presetOperation = operation;
+        using var io = CancellationTokenSource.CreateLinkedTokenSource(operation.Token);
         try
         {
             await using var file = await _dialogs.OpenFile(new FileDialogFilters(new FileDialogFilters.Group("json")), FileAccess.Read);
-            if (file == null || operation.IsCancellationRequested)
+            if (file == null || !CanFinishPreset(operation) || !_canEditSettings)
                 return;
 
-            var settings = await NanoChemPresetFile.ReadAsync(file, operation.Token);
-            if (!IsOpen || _presetResult != resultLabel || operation.IsCancellationRequested)
+            // Limit only the stream work; choosing a file can take as long as needed.
+            io.CancelAfter(PresetIoTimeout);
+            var settings = await NanoChemPresetFile.ReadAsync(file, io.Token);
+            io.Token.ThrowIfCancellationRequested();
+            if (!CanFinishPreset(operation) || !_canEditSettings)
                 return;
 
             if (settings is { } valid)
             {
-                stage(valid);
-                resultLabel.Text = L("settings-import-ready");
+                _stagePreset?.Invoke(valid);
+                SetPresetNotice("settings-import-ready");
             }
             else
-                resultLabel.Text = L("settings-file-invalid");
+                SetPresetNotice("settings-file-invalid");
         }
-        catch (OperationCanceledException) when (operation.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
+            if (io.IsCancellationRequested && CanFinishPreset(operation))
+                SetPresetNotice("settings-file-timeout");
         }
-        catch (Exception exception) when (exception is IOException || exception.HResult == AccessDenied)
+        catch (Exception exception)
         {
-            if (IsOpen && _presetResult == resultLabel)
-                resultLabel.Text = L("settings-file-invalid");
+            if (CanFinishPreset(operation))
+            {
+                Logger.Warning($"NanoChem preset import failed (HRESULT {exception.HResult}).");
+                SetPresetNotice("settings-file-invalid");
+            }
         }
         finally
         {
@@ -54,45 +78,50 @@ public sealed partial class NanoChemWindow
 
     private async Task ExportSettingsAsync(NanoChemSettings settings)
     {
-        var resultLabel = _presetResult;
-        if (_presetOperation != null || resultLabel == null)
+        if (_presetOperation != null || _presetResult == null || !settings.IsValid)
             return;
 
         using var operation = new CancellationTokenSource();
         _presetOperation = operation;
+        using var io = CancellationTokenSource.CreateLinkedTokenSource(operation.Token);
         try
         {
-            // The engine exposes an authorized stream, not the destination path.
-            // Do not truncate or overwrite an existing profile through that stream.
+            // The authorized stream does not expose a path; never truncate an existing profile.
             var selection = await _dialogs.SaveFile(new FileDialogFilters(new FileDialogFilters.Group("json")),
                 truncate: false, access: FileAccess.Write);
             if (selection == null)
                 return;
             await using (var file = selection.Value.fileStream)
             {
-                if (operation.IsCancellationRequested)
+                if (!CanFinishPreset(operation))
                     return;
                 if (selection.Value.alreadyExisted)
                 {
-                    if (IsOpen && _presetResult == resultLabel)
-                        resultLabel.Text = L("settings-file-exists");
+                    SetPresetNotice("settings-file-exists");
                     return;
                 }
 
-                await NanoChemPresetFile.WriteAsync(file, settings, operation.Token);
-                await file.FlushAsync(operation.Token);
+                io.CancelAfter(PresetIoTimeout);
+                await NanoChemPresetFile.WriteAsync(file, settings, io.Token);
+                await file.FlushAsync(io.Token);
+                io.Token.ThrowIfCancellationRequested();
             }
 
-            if (IsOpen && _presetResult == resultLabel)
-                resultLabel.Text = L("settings-export-done");
+            if (CanFinishPreset(operation))
+                SetPresetNotice("settings-export-done");
         }
-        catch (OperationCanceledException) when (operation.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
+            if (io.IsCancellationRequested && CanFinishPreset(operation))
+                SetPresetNotice("settings-file-timeout");
         }
-        catch (Exception exception) when (exception is IOException || exception.HResult == AccessDenied)
+        catch (Exception exception)
         {
-            if (IsOpen && _presetResult == resultLabel)
-                resultLabel.Text = L("settings-file-invalid");
+            if (CanFinishPreset(operation))
+            {
+                Logger.Warning($"NanoChem preset export failed (HRESULT {exception.HResult}).");
+                SetPresetNotice("settings-export-failed");
+            }
         }
         finally
         {

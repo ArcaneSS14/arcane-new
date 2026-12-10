@@ -25,6 +25,15 @@ public sealed class NanoChemBoundUserInterface(EntityUid owner, Enum uiKey) : Bo
         _window.SettingsChanged += settings => SendMessage(new NanoChemSaveSettingsMessage(_session, settings));
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _window?.CancelPresetOperation();
+
+        base.Dispose(disposing);
+        _window = null;
+    }
+
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
         base.ReceiveMessage(message);

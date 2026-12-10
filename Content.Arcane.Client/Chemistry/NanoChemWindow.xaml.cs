@@ -29,6 +29,7 @@ public sealed partial class NanoChemWindow : FancyWindow
     private NanoChemPlanSolver? _solver;
     private NanoChemPlanSolver.Plan? _plan;
     private ReactionPrototype[] _recipes = [];
+    private readonly HashSet<string> _usableReagents = new(StringComparer.Ordinal);
     private readonly HashSet<string> _allowedReagents = new(StringComparer.Ordinal);
     private NanoChemUiState? _catalogState;
     private readonly List<NanoChemPlanSolver.Amount> _orders = [];
@@ -43,6 +44,7 @@ public sealed partial class NanoChemWindow : FancyWindow
         if (_prototypes.TryIndex(ChemistIconPrototype, out var icon))
             ChemistIcon.Texture = _entities.System<SpriteSystem>().Frame0(icon.Icon);
         InitializeTerminal();
+        CatalogQuery.IsValid = Query.IsValid = text => text.Length <= NanoChemWorkspace.MaximumText;
         foreach (var value in new[] { 25, 50, 100, 250, 500 })
         {
             var volumeButton = new Button { Text = value.ToString(CultureInfo.CurrentCulture), HorizontalExpand = true };
@@ -96,16 +98,23 @@ public sealed partial class NanoChemWindow : FancyWindow
                 return;
             }
 
-            ApplySettings(state.Settings, state.CanEditSettings);
+            // Prototype reloads rebuild recipe data, not settings last acknowledged separately by the server.
+            if (!refreshCatalog)
+                ApplySettings(state.Settings, state.CanEditSettings);
             _allowedReagents.Clear();
+            _usableReagents.Clear();
             _recipes = [];
             if (_prototypes.TryIndex(state.Catalog, out var catalog))
             {
                 foreach (var reagent in catalog.GetReagents(_prototypes, state.ShowRestricted))
                     _allowedReagents.Add(reagent.ID);
+                foreach (var reagent in _prototypes.EnumeratePrototypes<ReagentPrototype>())
+                    if (!catalog.IsRestricted(reagent, state.ShowRestricted))
+                        _usableReagents.Add(reagent.ID);
                 _recipes = catalog.GetRecipes(_prototypes, state.ShowRestricted).ToArray();
             }
 
+            _favorites.IntersectWith(_allowedReagents);
             _dispenserStock = ReadDispenserStock();
             _solver = new NanoChemPlanSolver(ReadRecipes(_recipes), _dispenserStock);
             RefreshLocalizedCatalog();
@@ -113,7 +122,7 @@ public sealed partial class NanoChemWindow : FancyWindow
             TogglePicker.Disabled = _catalog.Length == 0;
             RefreshCatalogLicense();
 
-            RefreshTerminalCatalog();
+            RefreshTerminalCatalog(render: !loadWorkspace);
             if (loadWorkspace)
                 RestoreWorkspace(state.Workspace);
             else
@@ -138,6 +147,7 @@ public sealed partial class NanoChemWindow : FancyWindow
 
     protected override void ExitedTree()
     {
+        CancelPresetOperation();
         _localization.CultureChanged -= OnCultureChanged;
         _prototypes.PrototypesReloaded -= OnPrototypesReloaded;
         base.ExitedTree();
@@ -237,7 +247,7 @@ public sealed partial class NanoChemWindow : FancyWindow
                     .Select(pair => new NanoChemPlanSolver.Amount(pair.Key.Id, (decimal) pair.Value.Double())).ToArray(),
                 reaction.MinimumTemperature, reaction.MaximumTemperature,
                 reaction.MixingCategories?.Select(category => category.Id).ToArray() ?? [],
-                reaction.Quantized, reaction.Source);
+                reaction.Quantized, reaction.Source, reaction.Priority);
         }
     }
 

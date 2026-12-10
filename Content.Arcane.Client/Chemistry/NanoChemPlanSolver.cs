@@ -13,6 +13,8 @@ internal sealed class NanoChemPlanSolver
     private const int MaximumDepth = 20;
     private const int MaximumSteps = 256;
     private const int MaximumSearchWork = 4096;
+    private const int MaximumBatchCostEvaluations = 16384;
+    private const int MaximumBatchCostEvaluationsPerRoute = 512;
     private const int MaximumIngredients = 64;
     private static readonly decimal MaximumIngredient = 1000000m;
     private static readonly decimal Hundredth = 0.01m;
@@ -30,6 +32,7 @@ internal sealed class NanoChemPlanSolver
             .ToDictionary(group => group.Key, group => group.Select(entry => entry.Recipe)
                 .OrderBy(recipe => !string.Equals(recipe.Id, group.Key, StringComparison.Ordinal))
                 .ThenBy(recipe => recipe.Source)
+                .ThenByDescending(recipe => recipe.Priority)
                 .ThenBy(recipe => recipe.Products.Length > 1)
                 .ThenBy(recipe => recipe.Mixers.Length != 0)
                 .ThenBy(recipe => recipe.Id, StringComparer.Ordinal)
@@ -46,16 +49,23 @@ internal sealed class NanoChemPlanSolver
         var path = new HashSet<string>(StringComparer.Ordinal);
         var steps = new List<PendingStep>();
         var work = MaximumSearchWork;
+        var batchCostBudget = MaximumBatchCostEvaluations;
         var keepExactTarget = false;
 
         foreach (var target in orders.Take(MaximumOrders))
         {
             if (string.IsNullOrEmpty(target.Id) || !IsRepresentable(target.Quantity) || target.Quantity > MaximumVolume)
+            {
+                if (!string.IsNullOrEmpty(target.Id))
+                {
+                    incomplete.Add(target.Id);
+                    ranges.Add(new OrderRange(target, steps.Count, steps.Count, equipment.Enabled ? 0 : null, []));
+                }
+
                 continue;
+            }
 
             var start = steps.Count;
-            string? preferredRecipe = null;
-            preferred?.TryGetValue(target.Id, out preferredRecipe);
             var original = state.Clone();
             var bounds = equipment.Enabled && (equipment.Settings.HasValue || equipment.Dispenser)
                 ? new YieldRange(
@@ -63,7 +73,7 @@ internal sealed class NanoChemPlanSolver
                         : Math.Max(0, target.Quantity - equipment.Policy.Allowance(target.Quantity, equipment.Policy.Shortfall)),
                     target.Quantity + equipment.Policy.Allowance(target.Quantity, equipment.Policy.Surplus))
                 : (YieldRange?) null;
-            var found = TrySupply(target.Id, target.Quantity, true, preferredRecipe, bounds, out var sources, out var delivered);
+            var found = TrySupply(target.Id, target.Quantity, true, bounds, out var sources, out var delivered);
             if (found && equipment.Dispenser && delivered != target.Quantity && work > 0)
             {
                 // Compare the entire route, not just clicks in the final vessel. Extra product
@@ -75,7 +85,7 @@ internal sealed class NanoChemPlanSolver
                 state = original.Clone();
                 RemoveSteps(start);
                 keepExactTarget = true;
-                var exact = TrySupply(target.Id, target.Quantity, true, preferredRecipe, bounds, out sources, out delivered);
+                var exact = TrySupply(target.Id, target.Quantity, true, bounds, out sources, out delivered);
                 keepExactTarget = false;
                 var quickerActions = quickerSteps.Sum(step => StepActions(step.Step, equipment));
                 if (!exact || steps.Skip(start).Sum(step => StepActions(step.Step, equipment)) - quickerActions
@@ -108,7 +118,7 @@ internal sealed class NanoChemPlanSolver
         return new Plan(state.Stock, state.Catalysts.ToDictionary(pair => pair.Key, pair => pair.Value.Sum(source => source.Quantity)),
             ConsolidateSteps(steps, ranges, !equipment.Enabled), incomplete);
 
-        bool TrySupply(string id, decimal amount, bool target, string? preferredRecipe, YieldRange? bounds,
+        bool TrySupply(string id, decimal amount, bool target, YieldRange? bounds,
             out SupplySource[] sources, out decimal delivered)
         {
             sources = [];
@@ -132,28 +142,25 @@ internal sealed class NanoChemPlanSolver
                 }
             }
 
-            if ((!target && _stockReagents.Contains(id)) || !_recipes.TryGetValue(id, out var alternatives))
-            {
-                if (!AddStock(id, amount))
-                    return false;
-                delivered += amount;
-                stock.Add(new SupplySource(null, amount));
-                sources = stock.ToArray();
-                return true;
-            }
+            var fromDispenserStock = !target && _stockReagents.Contains(id);
+            if (!_recipes.TryGetValue(id, out var alternatives))
+                return TryExternalStock(id, amount, stock, out sources, ref delivered);
+
+            var preferredIndex = preferred != null && preferred.TryGetValue(id, out var preferredRecipe)
+                ? Array.FindIndex(alternatives, recipe => recipe.Id == preferredRecipe)
+                : -1;
+            if (fromDispenserStock && preferredIndex < 0)
+                return TryExternalStock(id, amount, stock, out sources, ref delivered);
 
             if (path.Count >= MaximumDepth || steps.Count >= MaximumSteps || !path.Add(id))
-                return false;
+                return fromDispenserStock && TryExternalStock(id, amount, stock, out sources, ref delivered);
 
             var residualBounds = bounds is { } range
                 ? new YieldRange(Math.Max(0, range.Low - delivered), range.High - delivered)
                 : (YieldRange?) null;
             try
             {
-                var preferredIndex = preferredRecipe is not null
-                    ? Array.FindIndex(alternatives, recipe => recipe.Id == preferredRecipe)
-                    : -1;
-                // Try an authorized preferred root route first; otherwise retain the stable catalog ranking.
+                // Try the preferred authorized route for this reagent before the stable catalog ranking.
                 for (var attempt = preferredIndex < 0 ? 0 : -1; attempt < alternatives.Length && work-- > 0; attempt++)
                 {
                     if (attempt >= 0 && attempt == preferredIndex)
@@ -165,7 +172,8 @@ internal sealed class NanoChemPlanSolver
                     Amount[] products;
                     decimal output;
                     if (equipment.Enabled
-                        ? !TryGetPracticalBatches(recipe, id, amount, equipment, target, residualBounds, keepExactTarget, out inputs, out products, out output, out batches)
+                        ? !TryGetPracticalBatches(recipe, id, amount, equipment, target, residualBounds, keepExactTarget,
+                            ref batchCostBudget, out inputs, out products, out output, out batches)
                         : !TryGetBatch(recipe, id, amount, out inputs, out products, out output))
                         continue;
 
@@ -177,9 +185,12 @@ internal sealed class NanoChemPlanSolver
 
                     // Make intermediates before drawing stock and reserving catalysts. Their byproducts
                     // may cover another input, but only after its producing step has actually been planned.
-                    foreach (var input in inputs.OrderBy(item => item.Catalyst)
-                                 .ThenBy(item => _stockReagents.Contains(item.Id))
-                                 .ThenByDescending(item => CanCoverSibling(item.Id, inputs)))
+                    var orderedInputs = inputs.Length == 1
+                        ? inputs.AsEnumerable()
+                        : inputs.OrderBy(item => item.Catalyst)
+                            .ThenBy(item => _stockReagents.Contains(item.Id))
+                            .ThenByDescending(item => CanCoverSibling(item.Id, inputs));
+                    foreach (var input in orderedInputs)
                     {
                         SupplySource[] suppliedInputs;
                         if (input.Catalyst)
@@ -188,7 +199,7 @@ internal sealed class NanoChemPlanSolver
                             var shortfall = input.Amount - reserve.Sum(source => source.Quantity);
                             if (shortfall > 0)
                             {
-                                if (!TrySupply(input.Id, shortfall, false, null, null, out var added, out _))
+                                if (!TrySupply(input.Id, shortfall, false, null, out var added, out _))
                                 {
                                     valid = false;
                                     break;
@@ -202,7 +213,7 @@ internal sealed class NanoChemPlanSolver
                             new SupplyCursor(reserve).Take(input.Amount, required);
                             suppliedInputs = required.ToArray();
                         }
-                        else if (!TrySupply(input.Id, input.Amount, false, null, null, out suppliedInputs, out _))
+                        else if (!TrySupply(input.Id, input.Amount, false, null, out suppliedInputs, out _))
                         {
                             valid = false;
                             break;
@@ -255,12 +266,24 @@ internal sealed class NanoChemPlanSolver
                     return true;
                 }
 
-                return false;
+                return fromDispenserStock && TryExternalStock(id, amount, stock, out sources, ref delivered);
             }
             finally
             {
                 path.Remove(id);
             }
+        }
+
+        bool TryExternalStock(string id, decimal amount, List<SupplySource> stock, out SupplySource[] sources, ref decimal delivered)
+        {
+            sources = [];
+            if (!AddStock(id, amount))
+                return false;
+
+            delivered += amount;
+            stock.Add(new SupplySource(null, amount));
+            sources = stock.ToArray();
+            return true;
         }
 
         bool AddStock(string id, decimal amount)
@@ -351,7 +374,8 @@ internal sealed class NanoChemPlanSolver
     }
 
     private bool TryGetPracticalBatches(Recipe recipe, string id, decimal amount, Equipment equipment,
-        bool target, YieldRange? bounds, bool keepExactTarget, out Ingredient[] inputs, out Amount[] products, out decimal output, out Batch[] batches)
+        bool target, YieldRange? bounds, bool keepExactTarget, ref int batchCostBudget,
+        out Ingredient[] inputs, out Amount[] products, out decimal output, out Batch[] batches)
     {
         inputs = [];
         products = [];
@@ -404,6 +428,13 @@ internal sealed class NanoChemPlanSolver
             var largest = baseInputs.Where(input => !input.Catalyst).Max(input => input.Amount);
             perBatch = Math.Min(perBatch, decimal.Floor(maxPour / largest));
         }
+        else if (equipment.TriggerMaxPour is { } triggerMaxPour && baseInputs.Length > 1)
+        {
+            // A compatible vessel can receive several button doses directly. Only the last
+            // reacting ingredient may need staging; choose a size where at least one can fit.
+            var smallest = baseInputs.Where(input => !input.Catalyst).Min(input => input.Amount);
+            perBatch = Math.Min(perBatch, decimal.Floor(triggerMaxPour / smallest));
+        }
         if (required <= 0 || perBatch < 1)
             return false;
 
@@ -426,7 +457,9 @@ internal sealed class NanoChemPlanSolver
 
         var split = Math.Min(maximumBatch, required);
         var actionCache = new Dictionary<decimal, int>();
-        if (equipment.UsesMachines)
+        var scoringBudget = Math.Min(batchCostBudget, MaximumBatchCostEvaluationsPerRoute);
+        var startingScoringBudget = scoringBudget;
+        if (equipment.UsesMachines && scoringBudget > 0)
         {
             var requested = required;
             if (keepExactTarget && target)
@@ -437,6 +470,8 @@ internal sealed class NanoChemPlanSolver
             var bestUnits = requested;
             foreach (var candidate in CandidateUnits(low, high, requested, 24).Distinct())
             {
+                if (scoringBudget <= 0)
+                    break;
                 if (candidate == requested)
                     continue;
 
@@ -458,6 +493,8 @@ internal sealed class NanoChemPlanSolver
             split = best.Size;
         }
 
+        batchCostBudget -= startingScoringBudget - scoringBudget;
+
         inputs = ScaleInputs(required);
         products = ScaleProducts(required);
         if (inputs.Any(input => !IsRepresentable(input.Amount))
@@ -478,15 +515,17 @@ internal sealed class NanoChemPlanSolver
             var bestCost = Cost(full, units);
             // Nearby capacities and balanced divisions are the most likely practical choices.
             // Keep the search finite even when many orders share a deep route.
-            for (var n = 1; n <= 6 && full - n >= 1; n++)
+            for (var n = 1; n <= 6 && full - n >= 1 && scoringBudget > 0; n++)
                 Consider(full - n);
             var count = decimal.Ceiling(units / full);
-            for (var n = 0; n < 8; n++)
+            for (var n = 0; n < 8 && scoringBudget > 0; n++)
                 Consider(decimal.Floor(units / (count + n)));
 
             // Consider machine doses away from the vessel boundary as well.
             foreach (var input in baseInputs)
             {
+                if (scoringBudget <= 0)
+                    break;
                 if (input.Catalyst || !_stockReagents.Contains(input.Id))
                     continue;
                 foreach (var button in NanoChemDoses.DispenserButtons)
@@ -494,6 +533,8 @@ internal sealed class NanoChemPlanSolver
                     var size = button / input.Amount;
                     if (size == decimal.Truncate(size))
                         Consider(size);
+                    if (scoringBudget <= 0)
+                        break;
                 }
             }
             return (bestSize, bestCost);
@@ -516,6 +557,7 @@ internal sealed class NanoChemPlanSolver
 
         long Cost(decimal size, decimal units)
         {
+            scoringBudget--;
             var count = (long) decimal.Floor(units / size);
             var tail = units % size;
             return count * Actions(size) + (tail > 0 ? Actions(tail) : 0);
@@ -590,7 +632,10 @@ internal sealed class NanoChemPlanSolver
                 }
             }
             else
-                AddSource(dose, !_stockReagents.Contains(input.Id));
+            {
+                // Externally sourced reagents without production routes are not in the ChemMaster buffer.
+                AddSource(dose, !_stockReagents.Contains(input.Id) && _recipes.ContainsKey(input.Id));
+            }
 
             void AddSource(decimal amount, bool produced)
             {
@@ -823,11 +868,12 @@ internal sealed class NanoChemPlanSolver
     }
 
     internal sealed record Recipe(string Id, Ingredient[] Inputs, Amount[] Products, float MinTemperature,
-        float MaxTemperature, string[] Mixers, bool Quantized, bool Source);
+        float MaxTemperature, string[] Mixers, bool Quantized, bool Source, int Priority = 0);
     internal readonly record struct Amount(string Id, decimal Quantity);
     internal readonly record struct Ingredient(string Id, decimal Amount, bool Catalyst);
     internal readonly record struct Equipment(bool WholeUnits, decimal? Capacity, bool Dispenser = false,
-        bool ChemMaster = false, NanoChemSettings? Settings = null, bool IncompatibleSlot = false, decimal? MaxPour = null)
+        bool ChemMaster = false, NanoChemSettings? Settings = null, bool IncompatibleSlot = false, decimal? MaxPour = null,
+        decimal? TriggerMaxPour = null)
     {
         public bool Enabled => WholeUnits || Capacity != null;
         public bool UsesMachines => Dispenser || ChemMaster;

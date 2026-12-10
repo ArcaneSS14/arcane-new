@@ -76,7 +76,16 @@ internal static class NanoChemDoses
         public int Actions(int target)
         {
             var extra = Reduce(ref target);
-            return _actions[target] + extra + (extra > 0 ? _selectCost : 0);
+            return _actions[target] + extra + (extra > 0 && _selectCost != 0 && !UsesLargestButton(target) ? _selectCost : 0);
+        }
+
+        private bool UsesLargestButton(int target)
+        {
+            // Trace the chosen tail: its entry for the largest button is indexed by the
+            // remaining dose after subtracting the smaller buttons, not by the full tail.
+            for (var i = _buttons.Length - 1; i > 0 && target > 0; i--)
+                target -= _counts[target, i] * _buttons[i];
+            return _counts[target, 0] > 0;
         }
 
         public (int Button, int Repeat)[] Split(int target)

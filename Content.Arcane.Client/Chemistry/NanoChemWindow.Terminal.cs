@@ -36,6 +36,7 @@ public sealed partial class NanoChemWindow
     private string? _catalogReagent;
     private string? _synthesisReagent;
     private int _catalogOffset;
+    private int _favoritesOffset;
     private int _graphRevision;
     private NanoChemSynthesisGraph _graph = default!;
     private Texture _beakerGlass = default!;
@@ -115,17 +116,23 @@ public sealed partial class NanoChemWindow
         SaveWorkspaceNow();
     }
 
-    private void RefreshTerminalCatalog()
+    private void RefreshTerminalCatalog(bool render = true)
     {
         _entries = _allowedReagents.Select(id => _prototypes.TryIndex<ReagentPrototype>(id, out var reagent) ? reagent : null)
             .OfType<ReagentPrototype>().OrderBy(reagent => reagent.LocalizedName, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
 
         _production.Clear();
-        foreach (var group in _recipes.SelectMany(recipe => recipe.Products.Keys.Select(id => (id.Id, Recipe: recipe)))
+        foreach (var group in _recipes.SelectMany(recipe => recipe.Products.Where(product => product.Value > 0)
+                         .Select(product => (product.Key.Id, Recipe: recipe)))
                      .GroupBy(entry => entry.Id, StringComparer.Ordinal))
             _production.Add(group.Key, group.Select(entry => entry.Recipe)
-                .OrderBy(recipe => recipe.Source).ThenBy(recipe => recipe.Priority).ThenBy(recipe => recipe.ID, StringComparer.Ordinal).ToArray());
+                .OrderBy(recipe => !string.Equals(recipe.ID, group.Key, StringComparison.Ordinal))
+                .ThenBy(recipe => recipe.Source)
+                .ThenByDescending(recipe => recipe.Priority)
+                .ThenBy(recipe => recipe.Products.Count(product => product.Value > 0) > 1)
+                .ThenBy(recipe => recipe.MixingCategories is { Count: > 0 })
+                .ThenBy(recipe => recipe.ID, StringComparer.Ordinal).ToArray());
 
         _uses.Clear();
         foreach (var group in _recipes.SelectMany(recipe => recipe.Reactants.Keys.Select(id => (id.Id, Recipe: recipe)))
@@ -142,9 +149,12 @@ public sealed partial class NanoChemWindow
                 _preferredRecipes.Remove(id);
         }
 
-        RenderCategories(groups);
-        RenderCatalog();
-        RenderFavorites();
+        if (render)
+        {
+            RenderCategories(groups);
+            RenderCatalog();
+            RenderFavorites();
+        }
     }
 
     private void RenderCategories(IEnumerable<string>? groups = null)
@@ -202,23 +212,11 @@ public sealed partial class NanoChemWindow
             else
                 CatalogContent.AddChild(CardGrid(matches.Skip(_catalogOffset).Take(CatalogPageSize)));
             if (matches.Length > CatalogPageSize)
-            {
-                var bar = new BoxContainer { SeparationOverride = 4, HorizontalAlignment = HAlignment.Center };
-                AddPageArrow("chevron_left", -CatalogPageSize, _catalogOffset == 0);
-                bar.AddChild(new Label { Text = Loc.GetString("nanochem-page", ("current", _catalogOffset / CatalogPageSize + 1),
-                    ("total", (matches.Length + CatalogPageSize - 1) / CatalogPageSize)), VerticalAlignment = VAlignment.Center });
-                AddPageArrow("chevron_right", CatalogPageSize, _catalogOffset + CatalogPageSize >= matches.Length);
-                CatalogContent.AddChild(bar);
-                void AddPageArrow(string icon, int delta, bool disabled)
+                CatalogContent.AddChild(PageControls(matches.Length, _catalogOffset, offset =>
                 {
-                    var button = new NanoChemIcons.IconButton(icon, L(delta < 0 ? "previous" : "next"))
-                    {
-                        Disabled = disabled, MinWidth = 28,
-                    };
-                    button.OnPressed += _ => { _catalogOffset += delta; RenderCatalog(); };
-                    bar.AddChild(button);
-                }
-            }
+                    _catalogOffset = offset;
+                    RenderCatalog();
+                }));
         }
         CatalogScroll.SetScrollValue(restore ?? Vector2.Zero);
         QueueWorkspaceSave();
@@ -229,7 +227,40 @@ public sealed partial class NanoChemWindow
         FavoritesContent.Children.Clear();
         FavoritesContent.AddChild(Section(L("favorites")));
         var pinned = _entries.Where(reagent => _favorites.Contains(reagent.ID)).ToArray();
-        FavoritesContent.AddChild(pinned.Length == 0 ? Wrap(L("favorites-empty")) : CardGrid(pinned));
+        _favoritesOffset = Math.Clamp(_favoritesOffset, 0, Math.Max(0, (pinned.Length - 1) / CatalogPageSize * CatalogPageSize));
+        FavoritesContent.AddChild(pinned.Length == 0
+            ? Wrap(L("favorites-empty"))
+            : CardGrid(pinned.Skip(_favoritesOffset).Take(CatalogPageSize)));
+        if (pinned.Length > CatalogPageSize)
+            FavoritesContent.AddChild(PageControls(pinned.Length, _favoritesOffset, offset =>
+            {
+                _favoritesOffset = offset;
+                RenderFavorites();
+            }));
+    }
+
+    private static BoxContainer PageControls(int count, int offset, Action<int> select)
+    {
+        var bar = new BoxContainer { SeparationOverride = 4, HorizontalAlignment = HAlignment.Center };
+        AddArrow("chevron_left", -CatalogPageSize, offset == 0);
+        bar.AddChild(new Label
+        {
+            Text = Loc.GetString("nanochem-page", ("current", offset / CatalogPageSize + 1),
+                ("total", (count + CatalogPageSize - 1) / CatalogPageSize)),
+            VerticalAlignment = VAlignment.Center,
+        });
+        AddArrow("chevron_right", CatalogPageSize, offset + CatalogPageSize >= count);
+        return bar;
+
+        void AddArrow(string icon, int delta, bool disabled)
+        {
+            var button = new NanoChemIcons.IconButton(icon, L(delta < 0 ? "previous" : "next"))
+            {
+                Disabled = disabled, MinWidth = 28,
+            };
+            button.OnPressed += _ => select(offset + delta);
+            bar.AddChild(button);
+        }
     }
 
     private GridContainer CardGrid(IEnumerable<ReagentPrototype> entries)
@@ -331,7 +362,7 @@ public sealed partial class NanoChemWindow
         foreach (var source in resource)
         {
             if (source is ReagentEntitySourceData entity &&
-                entity.Solution.Contents.All(product => _allowedReagents.Contains(product.Reagent.Prototype)))
+                entity.Solution.Contents.All(product => _usableReagents.Contains(product.Reagent.Prototype)))
             {
                 var panel = Stack(7);
                 var texture = _entities.System<SpriteSystem>().GetPrototypeIcon(entity.SourceEntProto).GetFrame(RsiDirection.South, 0);
@@ -375,7 +406,7 @@ public sealed partial class NanoChemWindow
                         AddEffect(effects, description);
                     if (effect.Metabolites != null)
                         foreach (var (product, ratio) in effect.Metabolites)
-                            if (_allowedReagents.Contains(product.Id))
+                            if (_usableReagents.Contains(product.Id))
                                 effects.AddChild(ReagentLink(product.Id, (decimal) ratio.Double(), L("metabolite") + " · "));
                 }
             }

@@ -345,7 +345,11 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
             if (!_folded.Add(card.Node.Id))
                 _folded.Remove(card.Node.Id);
 
+            // Keep the toggled card at the same screen position and leave zoom unchanged.
+            _fitView = false;
+            var position = card.Position;
             RefreshGraph();
+            _pan = position - Origin(Size, _zoom) - card.Offset * _zoom;
             if (_selectedId != null && _byId.TryGetValue(_selectedId, out var selected) && !_visible.Contains(selected))
                 SelectCard(card);
         }
@@ -489,7 +493,11 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
 
                 var foldScale = MathF.Min(1f, _zoom / OverviewZoom);
                 var foldSize = new Vector2(23, 21) * foldScale;
-                card.Fold.SetIconSize(15 * foldScale);
+                if (card.FoldScale != foldScale)
+                {
+                    card.FoldScale = foldScale;
+                    card.Fold.SetIconSize(15 * foldScale);
+                }
                 var foldInset = 5 * foldScale;
                 var foldPosition = card.Position + new Vector2(size.X - foldSize.X - foldInset, foldInset);
                 card.Fold.Measure(foldSize);
@@ -505,6 +513,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
             public readonly NanoChemIcons.IconButton Fold = new("expand_less", size: 15);
             public readonly List<Card> Prerequisites = new();
             public readonly List<Card> Consumers = new();
+            public float FoldScale = 1f;
             public int Remaining;
             public int Stage;
             public Vector2 Offset;
@@ -577,8 +586,14 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
                 UpdateStyle();
             }
 
+            private float? _displayedZoom;
+
             public void SetZoom(float zoom)
             {
+                if (_displayedZoom == zoom)
+                    return;
+
+                _displayedZoom = zoom;
                 var overview = zoom < OverviewZoom;
                 _icon.SetSize = new Vector2((overview ? 58 : 46) * zoom);
                 _title.Visible = !overview;

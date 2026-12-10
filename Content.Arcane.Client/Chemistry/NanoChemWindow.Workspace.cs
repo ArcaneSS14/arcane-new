@@ -11,19 +11,23 @@ public sealed partial class NanoChemWindow
     internal event Action<NanoChemSettings>? SettingsChanged;
     private bool _applyingWorkspace;
     private bool _workspacePending;
+    private bool _workspaceFullPending;
     private float _workspaceCooldown;
     private string? _restoredStage;
     private NanoChemWorkspace? _lastWorkspaceSent;
 
-    private void QueueWorkspaceSave()
+    private void QueueWorkspaceSave(bool full = false)
     {
-        if (!_applyingWorkspace && _catalogState != null)
-            _workspacePending = true;
+        if (_applyingWorkspace || _catalogState == null)
+            return;
+
+        _workspacePending = true;
+        _workspaceFullPending |= full;
     }
 
     private void SaveWorkspaceNow()
     {
-        QueueWorkspaceSave();
+        QueueWorkspaceSave(full: true);
         FlushWorkspace();
     }
 
@@ -33,8 +37,23 @@ public sealed partial class NanoChemWindow
             return;
 
         _workspacePending = false;
+        var full = _workspaceFullPending;
+        _workspaceFullPending = false;
+        var query = CatalogQuery.Text;
+        if (!full && _lastWorkspaceSent is { } last && last.Group == _selectedGroup)
+        {
+            // Search and paging do not change orders, preferred routes, or favorites.
+            if (query == last.CatalogQuery && _catalogOffset == last.CatalogOffset && _catalogReagent == last.CatalogReagent)
+                return;
+
+            var position = last with { CatalogQuery = query, CatalogOffset = _catalogOffset, CatalogReagent = _catalogReagent };
+            _lastWorkspaceSent = position;
+            CatalogPositionChanged?.Invoke(position);
+            return;
+        }
+
         var current = new NanoChemWorkspace(
-            _activeTab, CatalogQuery.Text[..Math.Min(CatalogQuery.Text.Length, NanoChemWorkspace.MaximumText)],
+            _activeTab, query,
             _selectedGroup, _catalogOffset, _catalogReagent, _synthesisReagent, _graph.SelectedId ?? _restoredStage,
             DispenserMode.Pressed, ChemMasterMode.Pressed, VesselSelector.SelectedId,
             _orders.Select(order => new NanoChemOrder(order.Id, (int) (order.Quantity * 100))).ToArray(),
@@ -80,7 +99,7 @@ public sealed partial class NanoChemWindow
 
     public override void Close()
     {
-        _presetOperation?.Cancel();
+        CancelPresetOperation();
         FlushWorkspace();
         base.Close();
     }
@@ -99,7 +118,7 @@ public sealed partial class NanoChemWindow
         _favorites.UnionWith(saved.Favorites.Where(_allowedReagents.Contains));
         CatalogQuery.Text = saved.CatalogQuery;
         ClearQuery.Visible = saved.CatalogQuery.Length > 0;
-        _selectedGroup = saved.Group;
+        _selectedGroup = saved.Group is { } group && _entries.Any(reagent => reagent.Group.Id == group) ? group : null;
         _catalogOffset = saved.CatalogOffset;
         _catalogReagent = saved.CatalogReagent;
         _synthesisReagent = saved.SynthesisReagent;
@@ -113,6 +132,7 @@ public sealed partial class NanoChemWindow
         RenderFavorites();
         UpdatePlan();
         SwitchTab(saved.Tab);
-        _lastWorkspaceSent = saved with { Favorites = saved.Favorites.Order(StringComparer.Ordinal).ToArray() };
+        _lastWorkspaceSent = saved with { Group = _selectedGroup, CatalogQuery = CatalogQuery.Text,
+            Favorites = _favorites.Order(StringComparer.Ordinal).ToArray() };
     }
 }

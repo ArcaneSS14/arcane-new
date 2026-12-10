@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Text;
-using System.Threading.Tasks;
 using System.Threading;
+using System.Threading.Tasks;
 using Content.Arcane.Shared.Chemistry;
 
 namespace Content.Arcane.Client.Chemistry;
@@ -34,7 +34,7 @@ internal static class NanoChemPresetFile
 
     private static NanoChemSettings? Parse(string text)
     {
-        var position = 0;
+        var position = text[0] == '\uFEFF' ? 1 : 0;
         var seen = 0;
         var settings = default(NanoChemSettings);
         if (!Take('{'))
@@ -133,6 +133,9 @@ internal static class NanoChemPresetFile
 
     public static async Task WriteAsync(Stream file, NanoChemSettings settings, CancellationToken token)
     {
+        if (!settings.IsValid)
+            throw new ArgumentOutOfRangeException(nameof(settings));
+
         var text = $$"""
             {
               "version": 1,

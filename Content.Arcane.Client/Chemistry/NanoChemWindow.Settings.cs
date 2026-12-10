@@ -8,7 +8,9 @@ public sealed partial class NanoChemWindow
     private NanoChemSettings _terminalSettings = NanoChemSettings.Standard;
     private Label? _presetResult;
     private bool _canEditSettings;
-    private Func<NanoChemSettings?>? _readSettingsDraft;
+    private Func<SettingsDraft>? _readSettingsDraft;
+    private readonly record struct SettingsDraft(string Shortfall, string Surplus, string Savings, string Transfer,
+        int Mode, bool SecondVessel, bool AtLeast);
 
     internal void SetAuthoritativeSettings(NanoChemSettings settings, bool canEdit)
     {
@@ -27,7 +29,13 @@ public sealed partial class NanoChemWindow
         if (!force && _presetResult != null && _terminalSettings == value && _canEditSettings == canEdit)
             return;
 
-        var draftToRetain = _terminalSettings == value && canEdit && _canEditSettings ? _readSettingsDraft?.Invoke() : null;
+        var retainDraft = _terminalSettings == value && canEdit && _canEditSettings;
+        var draftToRetain = retainDraft ? _readSettingsDraft?.Invoke() : null;
+        if (_canEditSettings && !canEdit)
+        {
+            CancelPresetOperation();
+            _presetNotice = null;
+        }
         _terminalSettings = value;
         _canEditSettings = canEdit;
         SettingsContent.Children.Clear();
@@ -64,7 +72,10 @@ public sealed partial class NanoChemWindow
         buttons.AddChild(reset);
         buttons.AddChild(apply);
         SettingsContent.AddChild(buttons);
+        var validation = new Label { FontColorOverride = Amber };
+        SettingsContent.AddChild(validation);
         _presetResult = new Label { FontColorOverride = Amber };
+        SetPresetNotice(_presetNotice);
         SettingsContent.AddChild(_presetResult);
 
         foreach (var input in new[] { shortfall, surplus, savings, transfer })
@@ -78,13 +89,22 @@ public sealed partial class NanoChemWindow
         };
         reset.OnPressed += _ => Stage(NanoChemSettings.Standard);
         apply.OnPressed += _ => { if (Draft() is { } draft) Submit(draft); };
-        export.OnPressed += async _ => await ExportSettingsAsync(_terminalSettings);
-        import.OnPressed += async _ => await ImportSettingsAsync(Stage);
-        _readSettingsDraft = Draft;
+        export.OnPressed += args => _ = ExportSettingsAsync(_terminalSettings);
+        import.OnPressed += args => _ = ImportSettingsAsync();
+        _stagePreset = canEdit ? Stage : null;
+        _readSettingsDraft = () => new SettingsDraft(shortfall.Text, surplus.Text, savings.Text, transfer.Text,
+            mode.SelectedId, secondVessel.Pressed, atLeast.Pressed);
         if (draftToRetain is { } previous)
-            Stage(previous);
-        else
-            Refresh();
+        {
+            mode.SelectId(previous.Mode);
+            shortfall.Text = previous.Shortfall;
+            surplus.Text = previous.Surplus;
+            savings.Text = previous.Savings;
+            transfer.Text = previous.Transfer;
+            secondVessel.Pressed = previous.SecondVessel;
+            atLeast.Pressed = previous.AtLeast;
+        }
+        Refresh();
 
         NanoChemSettings? Draft()
         {
@@ -103,10 +123,10 @@ public sealed partial class NanoChemWindow
         {
             var draft = Draft();
             apply.Disabled = !canEdit || draft == null || draft == _terminalSettings;
-            if (_presetResult != null)
-                _presetResult.Text = draft == null ? Loc.GetString("nanochem-settings-range",
-                    ("limit", mode.SelectedId == (int) NanoChemToleranceUnit.Percent ?
-                        NanoChemSettings.MaximumPercent : NanoChemSettings.MaximumUnits)) : string.Empty;
+            validation.Visible = draft == null;
+            validation.Text = draft == null ? Loc.GetString("nanochem-settings-range",
+                ("limit", mode.SelectedId == (int) NanoChemToleranceUnit.Percent ?
+                    NanoChemSettings.MaximumPercent : NanoChemSettings.MaximumUnits)) : string.Empty;
         }
 
         void Stage(NanoChemSettings settings)

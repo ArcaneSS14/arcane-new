@@ -117,7 +117,7 @@ public sealed partial class NanoChemWindow
         {
             _preferredRecipes[id] = preferred;
             UpdatePlan();
-            changed = true;
+            changed = false;
         }
         if (changed)
             _graphRevision++;
@@ -197,7 +197,6 @@ public sealed partial class NanoChemWindow
                     _preferredRecipes[id] = reactions[args.Id].ID;
                 else
                     _preferredRecipes.Remove(id);
-                _graphRevision++;
                 UpdatePlan();
                 SaveWorkspaceNow();
             };
@@ -341,8 +340,7 @@ public sealed partial class NanoChemWindow
         StageDetails.AddChild(Section(L(step.Batches == null ? "yield" : "equipment-total-yield")));
         foreach (var product in step.Products)
             StageDetails.AddChild(ReagentLink(product.Id, product.Quantity, product.Id == step.Output.Id ? "" : Loc.GetString("nanochem-byproduct-prefix")));
-        if (_preferredRecipes.TryGetValue(_shownOrder.Target.Id, out var preferred) &&
-            _shownOrder.Steps.LastOrDefault()?.Recipe.Id != preferred)
+        if (_preferredRecipes.TryGetValue(step.Output.Id, out var preferred) && step.Recipe.Id != preferred)
             StageDetails.AddChild(Wrap(L("route-unavailable"), Muted));
         StageScroll.SetScrollValue(default);
     }

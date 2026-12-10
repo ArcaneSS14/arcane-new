@@ -10,6 +10,8 @@ public sealed partial class NanoChemWindow
 {
     private readonly List<Vessel> _vessels = [];
     private readonly Dictionary<int, NanoChemPlanSolver.Plan> _vesselPlans = [];
+    private static readonly EntProtoId MeasuringVessel = new("LargeBeaker");
+    private readonly Dictionary<EntProtoId, Robust.Client.Graphics.Texture> _vesselIcons = [];
     private HashSet<string> _dispenserStock = new(StringComparer.Ordinal);
 
     private sealed record Vessel(EntProtoId Prototype, string Label, decimal Capacity, bool MachineSlot, decimal MaxPour);
@@ -19,7 +21,10 @@ public sealed partial class NanoChemWindow
         DispenserMode.Pressed || ChemMasterMode.Pressed || vessel != null,
         vessel?.Capacity, DispenserMode.Pressed, ChemMasterMode.Pressed, _terminalSettings,
         vessel is { MachineSlot: false },
-        vessel?.MaxPour ?? _vessels.FirstOrDefault(candidate => candidate.Prototype.Id == "LargeBeaker")?.MaxPour);
+        vessel is { MachineSlot: false } || !DispenserMode.Pressed && !ChemMasterMode.Pressed
+            ? vessel?.MaxPour : null,
+        vessel is { MachineSlot: true } && (DispenserMode.Pressed || ChemMasterMode.Pressed)
+            ? _vessels.FirstOrDefault(candidate => candidate.Prototype == MeasuringVessel)?.MaxPour : null);
 
     private void InitializeEquipment()
     {
@@ -81,7 +86,29 @@ public sealed partial class NanoChemWindow
 
     private Control? EquipmentChoices(NanoChemPlanSolver.Order order)
     {
-        if (_solver == null || !Equipment.UsesMachines || SelectedVessel is not { } current)
+        if (_solver == null || !Equipment.UsesMachines || SelectedVessel is not { } current ||
+            !_vessels.Any(vessel => vessel.Capacity > current.Capacity))
+            return null;
+
+        // A comparison keeps the full queue so it credits the same stock and prior products,
+        // but only computes alternative vessels on demand and shares their results across orders.
+        var area = Stack(4);
+        var compare = new Button { Text = L("equipment-compare") };
+        area.AddChild(compare);
+        compare.OnPressed += _ =>
+        {
+            area.Children.Clear();
+            if (BuildEquipmentChoices(order, current) is { } choices)
+                area.AddChild(choices);
+            else
+                area.AddChild(Wrap(L("equipment-compare-no-improvement"), Muted));
+        };
+        return area;
+    }
+
+    private Control? BuildEquipmentChoices(NanoChemPlanSolver.Order order, Vessel current)
+    {
+        if (_solver == null)
             return null;
 
         var baseActions = _solver.EstimateActions(order, Equipment);
@@ -158,6 +185,7 @@ public sealed partial class NanoChemWindow
             var trigger = portions.Length > 1
                 ? portions.Where(part => !part.Input.Catalyst && HasMachineDose(part.Produced, part.External, part.Dispenser))
                     .OrderByDescending(part => IsSingleDose(part.Produced, part.External, part.Dispenser))
+                    .ThenByDescending(part => Equipment.TriggerMaxPour is not { } max || part.Input.Amount <= max)
                     .ThenByDescending(part => part.Input.Amount).FirstOrDefault()
                 : default;
             var triggerId = trigger.Input.Id;
@@ -188,7 +216,7 @@ public sealed partial class NanoChemWindow
                 }
 
                 if (stageWholeInput)
-                    panel.AddChild(TransferCard(input.Amount, L("equipment-measuring-vessel"), true));
+                    panel.AddChild(TransferCard(input.Amount, L("equipment-measuring-vessel"), MeasuringVessel, true));
 
                 void AddPortion(decimal amount, bool machine, bool buffer, bool intermediate)
                 {
@@ -208,7 +236,7 @@ public sealed partial class NanoChemWindow
                     if (!stageWholeInput && (machine && incompatible || intermediate && !buffer))
                     {
                         var source = machine ? L("equipment-measuring-vessel") : L("equipment-previous-vessel");
-                        panel.AddChild(TransferCard(amount, source, false));
+                        panel.AddChild(TransferCard(amount, source, machine ? MeasuringVessel : SelectedVessel?.Prototype ?? MeasuringVessel, false));
                     }
                 }
             }
@@ -231,22 +259,30 @@ public sealed partial class NanoChemWindow
             StageDetails.AddChild(Wrap(L("equipment-slot"), Muted));
     }
 
-    private Control TransferCard(decimal amount, string source, bool last)
+    private Control TransferCard(decimal amount, string source, EntProtoId sourceVessel, bool last)
     {
         var row = new BoxContainer { Margin = new Thickness(5, 3), SeparationOverride = 4 };
-        row.AddChild(VesselIcon(new EntProtoId("LargeBeaker")));
+        row.AddChild(VesselIcon(sourceVessel));
         row.AddChild(NanoChemIcons.Glyph("chevron_right", 15));
-        row.AddChild(VesselIcon(SelectedVessel?.Prototype ?? new EntProtoId("LargeBeaker")));
+        row.AddChild(VesselIcon(SelectedVessel?.Prototype ?? MeasuringVessel));
         row.AddChild(Wrap(Loc.GetString(last ? "nanochem-equipment-pour-last" : "nanochem-equipment-pour",
             ("amount", Quantity(amount)), ("source", source)), Amber));
         return Backed(row, HeadingCard);
 
-        TextureRect VesselIcon(EntProtoId id) => new()
+        TextureRect VesselIcon(EntProtoId id)
         {
-            SetSize = new(18, 18), Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            VerticalAlignment = VAlignment.Center,
-            Texture = _entities.System<Robust.Client.GameObjects.SpriteSystem>().GetPrototypeIcon(id).GetFrame(RsiDirection.South, 0),
-        };
+            if (!_vesselIcons.TryGetValue(id, out var texture))
+            {
+                texture = _entities.System<Robust.Client.GameObjects.SpriteSystem>().GetPrototypeIcon(id).GetFrame(RsiDirection.South, 0);
+                _vesselIcons.Add(id, texture);
+            }
+
+            return new TextureRect
+            {
+                SetSize = new(18, 18), Stretch = TextureRect.StretchMode.KeepAspectCentered,
+                VerticalAlignment = VAlignment.Center, Texture = texture,
+            };
+        }
     }
 
     private void BuildLabSummary(NanoChemPlanSolver.Order order)
@@ -276,8 +312,15 @@ public sealed partial class NanoChemWindow
                 var full = new Button { Text = L("equipment-buffer-overview") };
                 full.OnPressed += _ =>
                 {
+                    var previous = _graph.SelectedId;
                     StageDetails.Children.Clear();
                     StageDetails.AddChild(Section(L("equipment-buffer-overview")));
+                    if (previous != null)
+                    {
+                        var back = new Button { Text = L("back") };
+                        back.OnPressed += _ => OpenStage(previous);
+                        StageDetails.AddChild(back);
+                    }
                     StageDetails.AddChild(Wrap(L("equipment-buffer-overview-hint"), Muted));
                     foreach (var source in sources)
                         StageDetails.AddChild(ReagentLink(source.Id, source.Quantity));

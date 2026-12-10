@@ -64,6 +64,27 @@ public sealed class NanoChemPlanSolverArcaneTests
         Assert.That(plan.Stock, Does.Not.ContainKey("Default"));
     }
 
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void PreferredRecipeAlsoAppliesToIntermediatesAndCatalysts(bool catalyst, bool stocked)
+    {
+        var stock = new HashSet<string> { "Feed", "Default", "Chosen" };
+        if (stocked)
+            stock.Add("B");
+        var solver = new NanoChemPlanSolver(
+        [
+            R("A", [I("Feed"), I("B", catalyst: catalyst)], [A("A")]),
+            R("B", [I("Default")], [A("B")]),
+            R("Alternate", [I("Chosen")], [A("B")]),
+        ], stock);
+
+        var plan = solver.Calculate([A("A")], new Dictionary<string, string> { ["B"] = "Alternate" });
+
+        Assert.That(plan.Orders.Single().Steps.Any(step => step.Recipe.Id == "Alternate"), Is.True);
+        Assert.That(plan.Stock, Does.ContainKey("Chosen").And.Not.ContainKey("Default"));
+    }
+
     [Test]
     public void PreferredCyclicOrUnknownRecipeFallsBackWithoutLeakingStock()
     {
@@ -203,7 +224,7 @@ public sealed class NanoChemPlanSolverArcaneTests
     {
         foreach (var fromBuffer in new[] { false, true })
         {
-            foreach (var quantity in new[] { 45, 9 })
+            foreach (var quantity in new[] { 45, 9, 1025, 1137, 10000 })
             {
                 var doses = NanoChemDoses.Split(quantity, fromBuffer);
                 Assert.That(doses.Sum(dose => dose.Button * dose.Repeat), Is.EqualTo(quantity));
@@ -213,6 +234,48 @@ public sealed class NanoChemPlanSolverArcaneTests
         }
 
         Assert.That(NanoChemDoses.Split(9, false), Is.EqualTo(new[] { (5, 1), (1, 4) }));
+    }
+
+    [Test]
+    public void DoesNotRoundExternalStockAsIfItWereInChemMaster()
+    {
+        var solver = new NanoChemPlanSolver(
+            [R("A", [I("External")], [A("A")])], new HashSet<string>());
+
+        var plan = solver.Calculate([A("A", 9)], equipment: new Equipment(true, null, ChemMaster: true,
+            Settings: NanoChemSettings.Standard with { Shortfall = 0, Surplus = 1, ToleranceUnit = NanoChemToleranceUnit.Units }));
+
+        Assert.That(plan.Orders.Single().PlannedQuantity, Is.EqualTo(9m));
+        Assert.That(plan.Stock["External"], Is.EqualTo(9m));
+    }
+
+    [Test]
+    public void CompatibleVesselCanDoseLargeInputsBeforeSmallFinalTrigger()
+    {
+        var solver = new NanoChemPlanSolver(
+            [R("A", [I("Bulk", 3), I("Trigger")], [A("A", 4)])],
+            new HashSet<string> { "Bulk", "Trigger" });
+
+        var plan = solver.Calculate([A("A", 400)], equipment: new Equipment(true, 960, Dispenser: true,
+            Settings: NanoChemSettings.Standard with { Shortfall = 0, Surplus = 0 }, TriggerMaxPour: 120));
+
+        Assert.That(plan.Incomplete, Is.Empty);
+        var batch = plan.Orders.Single().Steps.Single().Batches!.Single();
+        Assert.That(batch.Repeat, Is.EqualTo(1));
+        Assert.That(batch.Inputs.Single(input => input.Id == "Bulk").Amount, Is.EqualTo(300m));
+        Assert.That(batch.Inputs.Single(input => input.Id == "Trigger").Amount, Is.EqualTo(100m));
+    }
+
+    [TestCase(-1)]
+    [TestCase(0)]
+    [TestCase(10001)]
+    public void InvalidQuantityIsReportedAsAnIncompleteOrder(int quantity)
+    {
+        var plan = BruizineSolver().Calculate([A("Bruizine", quantity)], equipment: new Equipment(true, 60));
+
+        Assert.That(plan.Incomplete, Does.Contain("Bruizine"));
+        Assert.That(plan.Orders.Single().Steps, Is.Empty);
+        Assert.That(plan.Stock, Is.Empty);
     }
 
     [Test]
