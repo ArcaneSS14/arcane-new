@@ -29,7 +29,9 @@ public sealed partial class ChatCopySnackbar : Control
         _transition = new UiMotionTransition(_configuration);
     }
 
-    /// <summary>Shows one confirmation, extending the same card on rapid copies.</summary>
+    /// <summary>
+    /// Shows the copy confirmation or extends its display time if it is already visible.
+    /// </summary>
     public void ShowConfirmation()
     {
         if (!IsInsideTree)
@@ -47,7 +49,9 @@ public sealed partial class ChatCopySnackbar : Control
         StartMotion(true, wasVisible ? _transition.Opacity : 0f);
     }
 
-    /// <summary>Dismisses on a click routed through the chat, which retains its selection and focus.</summary>
+    /// <summary>
+    /// Dismisses the confirmation when clicked without clearing the chat selection or moving focus.
+    /// </summary>
     internal void OnChatKeyBindDown(GUIBoundKeyEventArgs args)
     {
         if (args.Handled || !VisibleInTree ||

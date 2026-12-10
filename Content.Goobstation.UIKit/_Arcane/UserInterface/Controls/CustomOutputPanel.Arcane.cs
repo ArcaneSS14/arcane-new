@@ -332,7 +332,9 @@ public sealed partial class CustomOutputPanel
         return best;
     }
 
-    /// <summary>Raised after requesting a clipboard write for a non-empty selection.</summary>
+    /// <summary>
+    /// Raised after requesting a clipboard write for a non-empty chat selection.
+    /// </summary>
     public event Action? SelectionCopied;
 
     private void CopySelection()
