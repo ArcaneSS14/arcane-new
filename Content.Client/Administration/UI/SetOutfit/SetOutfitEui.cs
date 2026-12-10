@@ -2,19 +2,29 @@ using Content.Client.Eui;
 using Content.Shared.Administration;
 using Content.Shared.Eui;
 using JetBrains.Annotations;
+// Arcane-Start
+using Content.Client._Arcane.Administration.Outfits;
+using Content.Shared._Arcane.Administration.Outfits;
+// Arcane-End
 
 namespace Content.Client.Administration.UI.SetOutfit
 {
     [UsedImplicitly]
     public sealed class SetOutfitEui : BaseEui
     {
-        private readonly SetOutfitMenu _window;
-        private IEntityManager _entManager;
+        // Arcane-Edit-Start: Bind the Arcane editor without replacing the EUI identifier
+        private readonly OutfitEditorWindow _window;
+        // Arcane-Edit-End
 
         public SetOutfitEui()
         {
-            _entManager = IoCManager.Resolve<IEntityManager>();
-            _window = new SetOutfitMenu();
+            // Arcane-Edit-Start
+            _window = new OutfitEditorWindow();
+            // Arcane-Edit-End
+            // Arcane-Start
+            _window.ApplyPreset += (preset, special) => SendMessage(new OutfitEditorMessage.Preset(preset.ID, special));
+            _window.ApplyCustom += items => SendMessage(new OutfitEditorMessage.Custom(items));
+            // Arcane-End
             _window.OnClose += OnClosed;
         }
 
@@ -31,14 +41,23 @@ namespace Content.Client.Administration.UI.SetOutfit
         public override void Closed()
         {
             base.Closed();
+            _window.OnClose -= OnClosed; // Arcane
             _window.Close();
         }
 
         public override void HandleState(EuiStateBase state)
         {
             var outfitState = (SetOutfitEuiState) state;
-            _window.TargetEntityId = outfitState.TargetNetEntity;
+            _window.SetTarget(outfitState); // Arcane-Edit: target ID > editor state
 
         }
+        // Arcane-Start
+        public override void HandleMessage(EuiMessageBase msg)
+        {
+            base.HandleMessage(msg);
+            if (msg is OutfitEditorMessage.Rejected rejected)
+                _window.ShowRejected(rejected.Partial);
+        }
+        // Arcane-End
     }
 }
