@@ -1,28 +1,20 @@
 using Content.Arcane.Common.CCVar;
 using Content.Arcane.Shared.PainFlash;
-using Content.Shared.Damage.Systems;
-using Content.Shared.FixedPoint;
 using Robust.Client.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
-using Robust.Shared.Timing;
 
 namespace Content.Arcane.Client.PainFlash;
 
-public sealed partial class PainFlashSystem : SharedPainFlashSystem
+public sealed partial class PainFlashSystem : EntitySystem
 {
-    private const int PredictionRetentionTicks = 5000;
-
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IOverlayManager _overlayManager = default!;
 
-    private readonly List<PainFlashInstance> _painInstances = new();
     private PainFlashOverlay _overlay = default!;
     private bool _painFlashEnabled = true;
     private float _painFlashIntensity = 1f;
-
-    public int PendingPredictionCount => _painInstances.Count;
 
     private bool IsPainFlashVisible => _painFlashEnabled && _painFlashIntensity > 0f;
 
@@ -48,7 +40,6 @@ public sealed partial class PainFlashSystem : SharedPainFlashSystem
         _config.UnsubValueChanged(ArcaneCVars.PainFlashIntensity, OnPainFlashIntensityChanged);
         _overlayManager.RemoveOverlay(_overlay);
         _overlay.Reset();
-        _painInstances.Clear();
 
         base.Shutdown();
     }
@@ -107,7 +98,6 @@ public sealed partial class PainFlashSystem : SharedPainFlashSystem
     {
         _overlayManager.RemoveOverlay(_overlay);
         _overlay.Reset();
-        _painInstances.Clear();
     }
 
     private void OnPainFlashMessage(PainFlashMessage message)
@@ -118,37 +108,8 @@ public sealed partial class PainFlashSystem : SharedPainFlashSystem
         if (GetNetEntity(_player.LocalEntity) != message.Entity)
             return;
 
-        if (_painInstances.Remove(new PainFlashInstance(message.Damage, message.Tick)))
-            return;
-
+        // A damage event does not carry a prediction ID shared by client and server.
+        // Play only confirmed damage rather than pairing unrelated hits by tick or damage.
         _overlay.AddPain(message.Damage);
     }
-
-    protected override void OnDamageChanged(Entity<PainFlashComponent> ent, ref DamageChangedEvent args)
-    {
-        if (!IsPainFlashVisible || _player.LocalEntity != ent.Owner)
-            return;
-
-        if (Timing.ApplyingState || !Timing.IsFirstTimePredicted)
-            return;
-
-        if (!TryGetPain(args, out var damage))
-            return;
-
-        _painInstances.Add(new PainFlashInstance(damage, Timing.CurTick));
-        _overlay.AddPain(damage);
-    }
-
-    public override void Update(float frameTime)
-    {
-        base.Update(frameTime);
-
-        if (_painInstances.Count == 0)
-            return;
-
-        _painInstances.RemoveAll(instance =>
-            (int) Timing.CurTick.Value - (int) instance.Tick.Value > PredictionRetentionTicks);
-    }
 }
-
-public readonly record struct PainFlashInstance(FixedPoint2 Damage, GameTick Tick);

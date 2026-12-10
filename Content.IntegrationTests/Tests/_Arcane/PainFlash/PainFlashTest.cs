@@ -19,7 +19,6 @@ public sealed class PainFlashTest : GameTest
     private static readonly FixedPoint2 ExpectedPain = 20;
 
     [SidedDependency(Side.Server)] private readonly PainFlashTestSystem _serverMessages = null!;
-    [SidedDependency(Side.Client)] private readonly ClientPainFlashSystem _painFlash = null!;
     [SidedDependency(Side.Client)] private readonly IOverlayManager _overlays = null!;
     [SidedDependency(Side.Client)] private readonly IPlayerManager _player = null!;
 
@@ -42,7 +41,7 @@ public sealed class PainFlashTest : GameTest
     }
 
     [Test]
-    public async Task MatchingPredictionAndConfirmationProducesSingleFlash()
+    public async Task ConfirmationOnALaterTickProducesOneFlash()
     {
         await ConfigurePainFlash();
         var (body, _, bodyNet, _) = await SpawnBodies();
@@ -51,36 +50,23 @@ public sealed class PainFlashTest : GameTest
         {
             await Pair.SyncTicks(0);
             GameTick predictionTick = default;
-            float predictedPain = default;
-
             await Client.WaitAssertion(() =>
             {
-                var clientBody = CEntMan.GetEntity(bodyNet);
                 predictionTick = CGameTiming.CurTick;
-                RaiseDamage(CEntMan, clientBody);
-                predictedPain = GetOverlay().CurrentPain;
-                using (Assert.EnterMultipleScope())
-                {
-                    Assert.That(predictedPain, Is.GreaterThan(0f));
-                    Assert.That(_painFlash.PendingPredictionCount, Is.EqualTo(1));
-                }
+                RaiseDamage(CEntMan, CEntMan.GetEntity(bodyNet));
+                Assert.That(GetOverlay().CurrentPain, Is.Zero);
             });
 
+            await RunTicksSync(3);
             await Server.WaitAssertion(() =>
             {
-                Assert.That(SGameTiming.CurTick, Is.EqualTo(predictionTick));
+                Assert.That(SGameTiming.CurTick, Is.GreaterThan(predictionTick));
                 RaiseDamage(SEntMan, body);
             });
 
             await Pair.ReallyBeIdle(5);
             await Client.WaitAssertion(() =>
-            {
-                using (Assert.EnterMultipleScope())
-                {
-                    Assert.That(_painFlash.PendingPredictionCount, Is.Zero);
-                    Assert.That(GetOverlay().CurrentPain, Is.GreaterThan(0f).And.LessThanOrEqualTo(predictedPain));
-                }
-            });
+                Assert.That(GetOverlay().CurrentPain, Is.GreaterThan(0f).And.LessThanOrEqualTo(ExpectedPain.Float())));
         }
         finally
         {
@@ -89,7 +75,32 @@ public sealed class PainFlashTest : GameTest
     }
 
     [Test]
-    public async Task DelayedOldBodyConfirmationDoesNotAffectOrConsumeCurrentPrediction()
+    public async Task DistinctEqualHitsInOneTickBothProduceFlashes()
+    {
+        await ConfigurePainFlash();
+        var (body, _, _, _) = await SpawnBodies();
+
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                RaiseDamage(SEntMan, body);
+                RaiseDamage(SEntMan, body);
+            });
+
+            await Pair.ReallyBeIdle(5);
+            await Client.WaitAssertion(() =>
+                Assert.That(GetOverlay().CurrentPain, Is.GreaterThan(ExpectedPain.Float())
+                    .And.LessThanOrEqualTo(2 * ExpectedPain.Float())));
+        }
+        finally
+        {
+            await DetachPlayer();
+        }
+    }
+
+    [Test]
+    public async Task DelayedOldBodyConfirmationDoesNotAffectCurrentBody()
     {
         await ConfigurePainFlash();
         var (_, currentBody, oldBodyNet, currentBodyNet) = await SpawnBodies();
@@ -101,53 +112,15 @@ public sealed class PainFlashTest : GameTest
             await Client.WaitAssertion(() =>
                 Assert.That(CEntMan.GetNetEntity(_player.LocalEntity), Is.EqualTo(currentBodyNet)));
 
-            await Pair.SyncTicks(0);
-            GameTick predictionTick = default;
-            float predictedPain = default;
-
-            await Client.WaitAssertion(() =>
-            {
-                var clientBody = CEntMan.GetEntity(currentBodyNet);
-                predictionTick = CGameTiming.CurTick;
-                RaiseDamage(CEntMan, clientBody);
-                predictedPain = GetOverlay().CurrentPain;
-                using (Assert.EnterMultipleScope())
-                {
-                    Assert.That(predictedPain, Is.GreaterThan(0f));
-                    Assert.That(_painFlash.PendingPredictionCount, Is.EqualTo(1));
-                }
-            });
-
             await Server.WaitPost(() => _serverMessages.Send(
-                new PainFlashMessage(oldBodyNet, ExpectedPain, predictionTick),
-                ServerSession!));
+                new PainFlashMessage(oldBodyNet, ExpectedPain), ServerSession!));
             await Pair.ReallyBeIdle(5);
+            await Client.WaitAssertion(() => Assert.That(GetOverlay().CurrentPain, Is.Zero));
 
-            float painAfterOldConfirmation = default;
-            await Client.WaitAssertion(() =>
-            {
-                painAfterOldConfirmation = GetOverlay().CurrentPain;
-                using (Assert.EnterMultipleScope())
-                {
-                    Assert.That(_painFlash.PendingPredictionCount, Is.EqualTo(1));
-                    Assert.That(painAfterOldConfirmation, Is.GreaterThan(0f).And.LessThanOrEqualTo(predictedPain));
-                }
-            });
-
-            await Server.WaitPost(() => _serverMessages.Send(
-                new PainFlashMessage(currentBodyNet, ExpectedPain, predictionTick),
-                ServerSession!));
+            await Server.WaitPost(() => RaiseDamage(SEntMan, currentBody));
             await Pair.ReallyBeIdle(5);
-
             await Client.WaitAssertion(() =>
-            {
-                using (Assert.EnterMultipleScope())
-                {
-                    Assert.That(_painFlash.PendingPredictionCount, Is.Zero);
-                    Assert.That(GetOverlay().CurrentPain,
-                        Is.GreaterThan(0f).And.LessThanOrEqualTo(painAfterOldConfirmation));
-                }
-            });
+                Assert.That(GetOverlay().CurrentPain, Is.GreaterThan(0f).And.LessThanOrEqualTo(ExpectedPain.Float())));
         }
         finally
         {
