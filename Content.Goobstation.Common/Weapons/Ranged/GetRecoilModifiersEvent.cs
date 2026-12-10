@@ -3,4 +3,4 @@
 namespace Content.Goobstation.Common.Weapons.Ranged;
 
 [ByRefEvent]
-public record struct GetRecoilModifiersEvent(EntityUid Gun, EntityUid User, float Modifier = 1f);
+public record struct GetRecoilModifiersEvent(EntityUid Gun, EntityUid User, float Modifier = 1f, Angle FlatAngle = default); // Arcane-Edit: add FlatAngle

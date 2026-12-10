@@ -23,6 +23,11 @@ using Robust.Shared.Physics.Events;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Content.Arcane.Common.CCVar;
+using Content.Goobstation.Common.Weapons.Ranged;
+using Content.Shared.Item;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
+using Content.Shared.Wieldable.Components;
 using Robust.Shared.Configuration;
 
 namespace Content.Arcane.Shared.Sprinting
@@ -100,6 +105,40 @@ namespace Content.Arcane.Shared.Sprinting
                 return;
 
             args.ModifySpeed(ent.Comp.SprintSpeedMultiplier);
+        }
+
+        [SubscribeLocalEvent]
+        private void OnGetRecoilModifiers(Entity<SprinterComponent> ent, ref GetRecoilModifiersEvent args)
+        {
+            if (!ent.Comp.IsSprinting || args.User != ent.Owner)
+                return;
+
+            args.Modifier *= ent.Comp.SprintSpreadMultiplier;
+            args.FlatAngle += IsTwoHandedGun(args.Gun)
+                ? ent.Comp.SprintTwoHandedSpreadBonus
+                : ent.Comp.SprintOneHandedSpreadBonus;
+        }
+
+        [SubscribeLocalEvent]
+        private void OnGetAmmoSpread(Entity<GunComponent> ent, ref GunGetAmmoSpreadEvent args)
+        {
+            if (args.User is not { } user
+                || !TryComp<SprinterComponent>(user, out var sprinter)
+                || !sprinter.IsSprinting)
+                return;
+
+            var bonus = IsTwoHandedGun(ent.Owner)
+                ? sprinter.SprintTwoHandedSpreadBonus
+                : sprinter.SprintOneHandedSpreadBonus;
+            args.Spread = new Angle(args.Spread.Theta * sprinter.SprintSpreadMultiplier + bonus.Theta);
+        }
+
+        private bool IsTwoHandedGun(EntityUid gun)
+        {
+            return HasComp<WieldableComponent>(gun)
+                || HasComp<GunWieldBonusComponent>(gun)
+                || HasComp<GunRequiresWieldComponent>(gun)
+                || HasComp<MultiHandedItemComponent>(gun);
         }
 
         private void HandleSprintInput(ICommonSession? session, IFullInputCmdMessage message)
