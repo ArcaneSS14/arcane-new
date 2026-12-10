@@ -38,10 +38,10 @@ public sealed partial class AdminMenuWindow : DefaultWindow
             return;
 
         _hasOpened = true;
-        // RecenterWindow takes absolute window-root coordinates, not offsets from the center anchor.
         LayoutContainer.SetAnchorPreset(this, LayoutContainer.LayoutPreset.TopLeft);
         Measure(Vector2Helpers.Infinity);
-        RecenterWindow(new Vector2(0.5f));
+        if (Parent is { } parent)
+            LayoutContainer.SetPosition(this, Vector2.Max((parent.Size - DesiredSize) * 0.5f, Vector2.Zero));
     }
     // Arcane-End
 
