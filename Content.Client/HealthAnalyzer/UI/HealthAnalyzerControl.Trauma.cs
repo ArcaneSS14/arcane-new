@@ -453,7 +453,7 @@ public sealed partial class HealthAnalyzerControl
                 ? proto.LocalizedName
                 : Loc.GetString("chem-master-window-unknown-reagent-text");
             var entry = Loc.GetString("group-solution-contents", ("reagent", reagentName), ("quantity", reagent.Quantity));
-            group.AddChild(CreateDiagnosticItemLabel(" · " + entry));
+            group.AddChild(CreateWrappingDiagnosticLabel(" · " + entry));
         }
 
         if (group.ChildCount > 1)

@@ -90,7 +90,8 @@ public sealed partial class HealthAnalyzerSystem
     /// </summary>
     private string BuildReport(EntityUid target, HealthAnalyzerUiState state)
     {
-        var diagnostics = new HealthAnalyzerPopulateEvent();
+        var partDamageByEntity = new Dictionary<EntityUid, DamageSpecifier>();
+        var diagnostics = new HealthAnalyzerPopulateEvent { PartDiagnosticDamage = partDamageByEntity };
         RaiseLocalEvent(target, ref diagnostics);
         var damage = diagnostics.DiagnosticDamage ?? _reportDamage.GetAllDamage(target);
         var unknown = Loc.GetString("health-analyzer-window-entity-unknown-value-text");
@@ -176,7 +177,7 @@ public sealed partial class HealthAnalyzerSystem
 
         report.AppendLine();
         AppendReportHeading(report, "health-analyzer-report-parts");
-        AppendBodyReport(report, target, state);
+        AppendBodyReport(report, target, state, partDamageByEntity);
 
         report.AppendLine();
         AppendReportHeading(report, "health-analyzer-report-organs");
@@ -270,7 +271,8 @@ public sealed partial class HealthAnalyzerSystem
             AppendReportLine(report, Loc.GetString("health-analyzer-report-none"));
     }
 
-    private void AppendBodyReport(StringBuilder report, EntityUid target, HealthAnalyzerUiState state)
+    private void AppendBodyReport(StringBuilder report, EntityUid target, HealthAnalyzerUiState state,
+        IReadOnlyDictionary<EntityUid, DamageSpecifier> partDamageByEntity)
     {
         if (!HasComp<BodyComponent>(target) || state.Body is not { Count: > 0 } parts)
         {
@@ -298,9 +300,7 @@ public sealed partial class HealthAnalyzerSystem
                     ("points", wound.Comp.WoundSeverityPoint)));
             }
 
-            var partDiagnostics = new HealthAnalyzerPopulateEvent(organ);
-            RaiseLocalEvent(target, ref partDiagnostics);
-            var partDamage = partDiagnostics.DiagnosticDamage ?? _reportDamage.GetAllDamage(organ);
+            var partDamage = partDamageByEntity.GetValueOrDefault(organ) ?? _reportDamage.GetAllDamage(organ);
             foreach (var (damageType, amount) in partDamage.DamageDict.OrderByDescending(entry => entry.Value))
             {
                 if (amount <= 0)

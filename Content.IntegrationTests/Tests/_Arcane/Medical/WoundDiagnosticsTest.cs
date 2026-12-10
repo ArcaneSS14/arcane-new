@@ -95,6 +95,15 @@ public sealed class WoundDiagnosticsTest : GameTest
                 Assert.That(_wounds.TryInduceWound((torso, SComp<WoundableComponent>(torso)), BluntWound, 10, out _), Is.True);
                 Assert.That(_wounds.TryInduceWound((arm, SComp<WoundableComponent>(arm)), BluntWound, 5, out _), Is.True);
                 Assert.That(_damage.GetTotalDamage(patient).Int(), Is.Zero);
+
+                var partDamage = new Dictionary<EntityUid, DamageSpecifier>();
+                var snapshot = new HealthAnalyzerPopulateEvent { PartDiagnosticDamage = partDamage };
+                SEntMan.EventBus.RaiseLocalEvent(patient, ref snapshot);
+                Assert.That(partDamage[torso].GetTotal().Int(), Is.EqualTo(10));
+                Assert.That(partDamage[arm].GetTotal().Int(), Is.EqualTo(5));
+                Assert.That(snapshot.BodyDiagnosticDamage!.GetTotal().Int(),
+                    Is.EqualTo(partDamage.Values.Sum(damage => damage.GetTotal().Int())));
+
                 patientNet = SEntMan.GetNetEntity(patient);
                 torsoNet = SEntMan.GetNetEntity(torso);
                 Server.PlayerMan.SetAttachedEntity(ServerSession, patient);
