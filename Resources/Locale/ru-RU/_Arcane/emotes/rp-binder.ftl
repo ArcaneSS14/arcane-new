@@ -57,7 +57,8 @@ arcane-rp-script-label = Сценарий
 arcane-rp-script-stats = { $count ->
     [one] { $count } строка
     [few] { $count } строки
-   *[many] { $count } строк
+    [many] { $count } строк
+   *[other] { $count } строки
     } · { $seconds } с пауз
 arcane-rp-script-hint = * Действие   ·   Обычный текст: речь   ·   | 4: пауза
 arcane-rp-guide-title = RP Binder: отыгровки и клавиши
