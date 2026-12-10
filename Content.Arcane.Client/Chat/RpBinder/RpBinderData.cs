@@ -342,7 +342,9 @@ internal static class RpScript
             // The common *action* spelling is accepted as well as *action.
             if (isEmote && message.EndsWith('*'))
                 message = message[..^1].TrimEnd();
-            if (message.Length == 0 || lengths.Message > MaxLineLength)
+            // Keep previously saved text editable, while refusing unsafe alternatives at playback and export.
+            var validatedLength = retainLegacyText ? message.Length : lengths.Message;
+            if (message.Length == 0 || validatedLength > MaxLineLength)
                 return false;
             lines.Add(new RpLine(isEmote, message, pause));
         }

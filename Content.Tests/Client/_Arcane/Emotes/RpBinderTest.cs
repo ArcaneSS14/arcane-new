@@ -17,7 +17,9 @@ public sealed class RpBinderTest
     public void ChecksTheLongestNormalizedAlternative()
     {
         var limit = new string('a', 256);
-        Assert.That(RpScript.TryParse($"*{{{limit}  *|{limit}b}}", 1.5f, out _), Is.False);
+        var oldScript = $"*{{{limit}  *|{limit}b}}";
+        Assert.That(RpScript.TryParse(oldScript, 1.5f, out _), Is.False);
+        Assert.That(RpScript.TryParse(oldScript, 1.5f, out _, retainLegacyText: true), Is.True);
         Assert.That(RpScript.TryParse($"*{{ok|{limit}*}}", 1.5f, out _), Is.True);
         Assert.That(RpScript.TryParse($"*{{ok|{limit}*}} more", 1.5f, out _), Is.False);
     }
