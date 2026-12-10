@@ -5,6 +5,8 @@ namespace Content.Client.Options.UI;
 
 public sealed partial class EscapeMenu
 {
+    internal const string JoinedButtonStyleClass = "escapeMenuJoinedButton";
+
     private void InitializeJoinedSections()
     {
         ConnectSection(CommunityButtons);
@@ -18,7 +20,10 @@ public sealed partial class EscapeMenu
         foreach (var child in section.Children)
         {
             if (child is ContainerButton button)
+            {
+                button.AddStyleClass(JoinedButtonStyleClass);
                 button.OnVisibilityChanged += _ => UpdateConnectedEdges(section);
+            }
         }
 
         UpdateConnectedEdges(section);
