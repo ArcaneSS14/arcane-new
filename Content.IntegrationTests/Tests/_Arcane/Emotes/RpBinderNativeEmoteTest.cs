@@ -127,6 +127,7 @@ public sealed class RpBinderNativeEmoteTest : InteractionTest
         await Client.WaitPost(() =>
         {
             var console = Client.ResolveDependency<IClientConsoleHost>();
+            console.ExecuteCommand("say \">... Native comparison.\"");
             console.ExecuteCommand($"arcane-rp-local say \"{speech}\"");
             console.ExecuteCommand($"arcane-rp-local me \"{action}\"");
         });
@@ -136,10 +137,19 @@ public sealed class RpBinderNativeEmoteTest : InteractionTest
         {
             var chat = Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>();
             var messages = chat.History.Select(entry => entry.Msg).Where(message => message.SenderEntity == Player).ToArray();
-            Assert.That(messages.Where(message => message.Message.Contains("Will wait.")).Select(message => (message.Channel, message.Message)),
-                Is.EqualTo(new[] { (ChatChannel.Local, speech) }));
-            Assert.That(messages.Where(message => message.Message.Contains("Checks the vitals.")).Select(message => (message.Channel, message.Message)),
-                Is.EqualTo(new[] { (ChatChannel.Emotes, action) }));
+            var ordinary = messages.Single(message => message.Message.Contains("Native comparison."));
+            var binder = messages.Single(message => message.Message.Contains("Will wait."));
+            var emote = messages.Single(message => message.Message.Contains("Checks the vitals."));
+            Assert.Multiple(() =>
+            {
+                Assert.That(ordinary.Channel, Is.EqualTo(ChatChannel.Local));
+                Assert.That(binder.Channel, Is.EqualTo(ChatChannel.Local));
+                // Both routes must retain the same punctuation after stock speech transformations.
+                Assert.That(binder.Message, Is.EqualTo(ordinary.Message.Replace("Native comparison.", "Will wait.")));
+                Assert.That(binder.Message, Does.StartWith(".."));
+                Assert.That(emote.Channel, Is.EqualTo(ChatChannel.Emotes));
+                Assert.That(emote.Message, Is.EqualTo(action));
+            });
         });
     }
 }
