@@ -96,7 +96,7 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
                 // Arcane-Edit-Start: Return an authoritative outcome even when creation fails.
                 ent.Comp.LastCreateRequest = task.RequestId;
                 ent.Comp.LastCreateError = ent.Comp.Tasks.Count >= MaxTasks ? new LocId("nano-task-create-full")
-                    : !task.Item.Validate() ? new LocId("nano-task-create-invalid") : null;
+                    : !task.Item.Validate() ? new LocId("nano-task-create-invalid") : (LocId?) null;
                 if (ent.Comp.LastCreateError != null)
                     break;
                 // Arcane-Edit-End
