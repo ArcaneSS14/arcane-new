@@ -10,7 +10,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Shared._Arcane.Chemistry;
 
 /// <summary>
-/// Unlocks the contraband index on an individual planner when a cryptographic sequencer is used.
+/// Authorizes operators and publishes the licensed or unlocked catalog together with shared terminal state.
 /// </summary>
 public sealed partial class NanoChemSystem : EntitySystem
 {

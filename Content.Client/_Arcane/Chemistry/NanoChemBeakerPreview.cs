@@ -4,7 +4,9 @@ using Robust.Client.UserInterface;
 
 namespace Content.Client._Arcane.Chemistry;
 
-/// <summary>Shows a consistent sample of a reagent in the game's small beaker sprite.</summary>
+/// <summary>
+/// Shows a consistent sample of a reagent in the game's small beaker sprite.
+/// </summary>
 internal sealed class NanoChemBeakerPreview(Texture glass, Color reagentColor) : Control
 {
     // Center the visible sprite, not the transparent margins in its 32×32 frame.

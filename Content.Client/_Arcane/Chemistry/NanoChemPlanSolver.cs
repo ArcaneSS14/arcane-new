@@ -4,7 +4,7 @@ using Content.Shared._Arcane.Chemistry;
 namespace Content.Client._Arcane.Chemistry;
 
 /// <summary>
-/// Plans batches in executable order, carrying only available reagent surplus and a separate catalyst reserve.
+/// Plans reaction dependencies and equipment-constrained batches without simulating live chemistry.
 /// </summary>
 internal sealed class NanoChemPlanSolver
 {
@@ -333,8 +333,8 @@ internal sealed class NanoChemPlanSolver
         output = 0;
         batches = [];
 
-        // Normalize the entire reaction to a common volume grid. Rounding inputs independently
-        // changes their ratios. Include products so leftovers can also be measured without loss.
+        // A multiplier of (grid * 100 / divisor) scales every coefficient onto the same volume grid.
+        // Include products in the GCD so their amounts are measurable too; never round each input separately.
         var divisor = 0L;
         foreach (var input in recipe.Inputs)
         {
@@ -374,8 +374,8 @@ internal sealed class NanoChemPlanSolver
             decimal.Floor(MaximumReactionProduct / engineLimit));
         if (equipment.MaxPour is { } maxPour)
         {
-            // Conservatively bound any dose that may need pre-measuring and a single pour.
-            // Every offered split must be executable, even when the solution will not fit a machine slot.
+            // A dose may need to be pre-measured and added in one pour when the vessel does not fit a machine.
+            // Bound it here so the plan cannot rely on a transfer larger than the vessel permits.
             var largest = baseInputs.Where(input => !input.Catalyst).Max(input => input.Amount);
             perBatch = Math.Min(perBatch, decimal.Floor(maxPour / largest));
         }

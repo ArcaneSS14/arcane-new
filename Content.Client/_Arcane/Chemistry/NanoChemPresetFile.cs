@@ -7,7 +7,9 @@ using Content.Shared._Arcane.Chemistry;
 
 namespace Content.Client._Arcane.Chemistry;
 
-/// <summary>A bounded, flat JSON schema with only known property names, integers and Booleans.</summary>
+/// <summary>
+/// A bounded, flat JSON schema with only known property names, integers and Booleans.
+/// </summary>
 internal static class NanoChemPresetFile
 {
     public const int MaximumBytes = 2048;

@@ -3,7 +3,9 @@ using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client._Arcane.Chemistry;
 
-/// <summary>Material Icons used for NanoChem controls, not for reagent or machine sprites.</summary>
+/// <summary>
+/// Material Icons used for NanoChem controls, not for reagent or machine sprites.
+/// </summary>
 internal static class NanoChemIcons
 {
     private const string Root = "/Textures/_Arcane/Interface/NanoChem/";

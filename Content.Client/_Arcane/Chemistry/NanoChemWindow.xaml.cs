@@ -17,7 +17,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Client._Arcane.Chemistry;
 
 /// <summary>
-/// Presents the locally calculated shopping list and per-order synthesis instructions.
+/// Presents the server-approved catalog, local synthesis plans and shared terminal workspace.
 /// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class NanoChemWindow : FancyWindow

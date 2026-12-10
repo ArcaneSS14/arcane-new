@@ -13,7 +13,9 @@ namespace Content.Client._Arcane.Chemistry;
 /// </summary>
 public sealed class NanoChemSynthesisGraph : BoxContainer
 {
-    /// <summary>A synthesis step and the IDs of the steps it consumes.</summary>
+    /// <summary>
+    /// A synthesis step and the IDs of the steps it consumes.
+    /// </summary>
     public sealed record Node(string Id, string Label, Color Color, Texture BeakerGlass, IReadOnlyList<string> PrerequisiteIds, int Number = 0, bool Product = false);
 
     private readonly GraphCanvas _canvas;

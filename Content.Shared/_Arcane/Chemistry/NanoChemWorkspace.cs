@@ -25,7 +25,9 @@ public enum NanoChemToleranceUnit : byte
     Units,
 }
 
-/// <summary>Station-wide defaults for this terminal, applied to all its orders.</summary>
+/// <summary>
+/// Server-validated dosing rules shared by operators of this terminal, not by other terminals.
+/// </summary>
 [Serializable, NetSerializable]
 public readonly record struct NanoChemSettings(byte Shortfall, byte Surplus, byte MinimumSavings, byte TransferCost,
     bool SecondVessel, bool AtLeastRequested, NanoChemToleranceUnit ToleranceUnit = NanoChemToleranceUnit.Percent)
@@ -43,7 +45,9 @@ public readonly record struct NanoChemSettings(byte Shortfall, byte Surplus, byt
         ? value : Math.Max(1m, requested * value / 100m);
 }
 
-/// <summary>The saved screen and working order of one physical NanoChem terminal.</summary>
+/// <summary>
+/// The screen and working order retained on one physical terminal during the round.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed record NanoChemWorkspace(
     NanoChemTab Tab, string CatalogQuery, string? Group, int CatalogOffset, string? CatalogReagent,

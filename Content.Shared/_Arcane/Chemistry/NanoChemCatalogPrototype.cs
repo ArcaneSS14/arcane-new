@@ -15,18 +15,33 @@ public sealed partial class NanoChemCatalogPrototype : IPrototype
     [IdDataField]
     public string ID { get; private set; } = default!;
 
+    /// <summary>
+    /// Groups hidden as catalog entries in both modes. Their reagents can still be inputs or incidental products of an allowed reaction.
+    /// </summary>
     [DataField]
     public HashSet<ProtoId<ReagentGroupPrototype>> ExcludedProductGroups = [];
 
+    /// <summary>
+    /// Groups hidden in licensed mode unless the reagent is listed in RestrictedExceptions.
+    /// </summary>
     [DataField]
     public HashSet<ProtoId<ReagentGroupPrototype>> RestrictedGroups = [];
 
+    /// <summary>
+    /// Individual reagent IDs hidden in licensed mode, including any reaction that consumes or produces them.
+    /// </summary>
     [DataField]
     public HashSet<ProtoId<ReagentPrototype>> RestrictedReagents = [];
 
+    /// <summary>
+    /// Reagents allowed in licensed mode despite a group, individual or contraband restriction. Product-group exclusions still apply.
+    /// </summary>
     [DataField]
     public HashSet<ProtoId<ReagentPrototype>> RestrictedExceptions = [];
 
+    /// <summary>
+    /// Treat any reagent with a configured contraband severity as restricted in licensed mode.
+    /// </summary>
     [DataField]
     public bool RestrictContraband = true;
 

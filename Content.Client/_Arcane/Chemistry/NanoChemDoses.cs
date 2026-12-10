@@ -3,7 +3,9 @@ using Content.Shared.Chemistry;
 
 namespace Content.Client._Arcane.Chemistry;
 
-/// <summary>Breaks an exact whole-unit dose into buttons on a dispenser or transfer machine.</summary>
+/// <summary>
+/// Breaks an exact whole-unit dose into buttons on a dispenser or transfer machine.
+/// </summary>
 internal static class NanoChemDoses
 {
     // Use bounded work even for orders with large or unusual reagent ratios.
