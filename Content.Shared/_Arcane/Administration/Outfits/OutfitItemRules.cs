@@ -14,6 +14,7 @@ public static class OutfitItemRules
 {
     public const int MaxItems = 32;
     public const int MaxIdentifierLength = 128;
+    public const int MaxItemNameLength = 80;
 
     public static bool IsItem(EntityPrototype prototype, IComponentFactory factory) =>
         !prototype.Abstract && !prototype.HideSpawnMenu && prototype.TryComp<ItemComponent>(out _, factory);

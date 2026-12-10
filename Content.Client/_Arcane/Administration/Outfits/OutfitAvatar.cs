@@ -58,7 +58,7 @@ public sealed partial class OutfitAvatar : BoxContainer
 
         foreach (var selection in loadout)
         {
-            var entity = _entities.Spawn(selection.Prototype, MapCoordinates.Nullspace);
+            var entity = _entities.Spawn(selection.Disguise ?? selection.Prototype, MapCoordinates.Nullspace);
             var equipped = selection.Hand
                 ? hands.TryPickup(dummy, entity, selection.Slot, checkActionBlocker: false, animate: false)
                 : inventory.TryEquip(dummy, entity, selection.Slot, silent: true, force: true);

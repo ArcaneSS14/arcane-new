@@ -10,6 +10,7 @@ using Content.Shared.Database;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.Roles;
+using Content.Shared.StatusIcon;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 
@@ -33,12 +34,11 @@ public sealed partial class SetOutfitEui
 
             return new(pda, _entities.GetNetEntity(live.Owner), live.Comp.FullName ?? string.Empty,
                 live.Comp.LocalizedJobTitle ?? string.Empty, live.Comp.JobPrototype,
-                accessSystem.TryGetTags(live.Owner)?.ToArray() ?? [], live.Comp.FullName == name);
+                accessSystem.TryGetTags(live.Owner)?.ToArray() ?? [], live.Comp.FullName == name, live.Comp.JobIcon);
         }
 
         if (!_prototypes.TryIndex<EntityPrototype>(pda, out var prototype) || prototype.Abstract ||
-            !prototype.TryComp<PdaComponent>(out var device, _components) ||
-            !_prototypes.TryIndex(device.IdCard, out var card) ||
+            !TryGetCardPrototype(prototype, out var card) ||
             !card.TryComp<IdCardComponent>(out var id, _components) ||
             !card.TryComp<AccessComponent>(out var access, _components))
             return null;
@@ -46,10 +46,12 @@ public sealed partial class SetOutfitEui
         var tags = new HashSet<ProtoId<AccessLevelPrototype>>(access.Tags);
         var title = id.LocalizedJobTitle ?? string.Empty;
         var jobId = id.JobPrototype;
+        var cardIcon = id.JobIcon;
         if (card.TryComp<PresetIdCardComponent>(out var preset, _components) &&
             _prototypes.TryIndex(preset.JobName, out var job))
         {
             jobId = job.ID;
+            cardIcon = job.Icon;
             title = job.LocalizedName;
             tags = new(job.Access);
             foreach (var group in job.AccessGroups)
@@ -59,7 +61,7 @@ public sealed partial class SetOutfitEui
             }
         }
 
-        return new(pda, null, name, title, jobId, tags.ToArray(), UseCharacterName: true);
+        return new(pda, null, name, title, jobId, tags.ToArray(), UseCharacterName: true, Icon: cardIcon);
     }
 
     private bool ValidateCardEdit(EntityUid target, OutfitPdaCard? edit, OutfitItemSelection[] items, StartingGearPrototype? preset)
@@ -76,7 +78,9 @@ public sealed partial class SetOutfitEui
             edit.Access.Any(tag => tag.Id is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
                 !_prototypes.TryIndex(tag, out var access) || !access.CanAddToIdCard) ||
             edit.Job is { } job && (job.Id is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
-                !_prototypes.TryIndex(job, out _)))
+                !_prototypes.TryIndex(job, out _)) ||
+            edit.Icon is { } icon && (icon.Id is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
+                !_prototypes.TryIndex(icon, out var iconPrototype) || iconPrototype.Abstract))
             return false;
 
         foreach (var item in items)
@@ -120,13 +124,28 @@ public sealed partial class SetOutfitEui
         {
             card.Comp.JobPrototype = jobId;
             cards.TryChangeJobDepartment(card.Owner, job);
-            if (_prototypes.TryIndex(job.Icon, out var icon))
-                cards.TryChangeJobIcon(card.Owner, icon);
+            if (edit.Icon == null && _prototypes.TryIndex(job.Icon, out var roleIcon))
+                cards.TryChangeJobIcon(card.Owner, roleIcon);
         }
 
+        if (edit.Icon is { } icon && _prototypes.TryIndex(icon, out var selectedIcon))
+            cards.TryChangeJobIcon(card.Owner, selectedIcon);
+
         _logs.Add(LogType.AdminCommands, LogImpact.Medium,
-            $"Admin {Player.Name} edited the PDA ID card of {_entities.ToPrettyString(target)}: {string.Join(", ", edit.Access)}");
+            $"Admin {Player.Name} edited the ID card of {_entities.ToPrettyString(target)}: {string.Join(", ", edit.Access)}");
         return true;
+    }
+
+    private bool TryGetCardPrototype(EntityPrototype item, out EntityPrototype card)
+    {
+        if (item.TryComp<PdaComponent>(out var pda, _components) && _prototypes.TryIndex(pda.IdCard, out var stored))
+        {
+            card = stored;
+            return true;
+        }
+
+        card = item;
+        return item.TryComp<IdCardComponent>(out _, _components);
     }
 
     private bool TryFindPdaCard(EntityUid target, string prototype, out Entity<IdCardComponent> card)
@@ -135,7 +154,6 @@ public sealed partial class SetOutfitEui
         return _entities.System<InventorySystem>().TryGetSlotEntity(target, "id", out var item) &&
                _entities.TryGetComponent<MetaDataComponent>(item, out var metadata) &&
                metadata.EntityPrototype?.ID == prototype &&
-               _entities.HasComponent<PdaComponent>(item) &&
                _entities.System<IdCardSystem>().TryGetIdCard(item!.Value, out card) &&
                _entities.HasComponent<AccessComponent>(card.Owner);
     }

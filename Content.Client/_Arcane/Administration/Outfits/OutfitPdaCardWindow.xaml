@@ -1,10 +1,10 @@
 <DefaultWindow xmlns="https://spacestation14.io"
                xmlns:access="clr-namespace:Content.Client.Access.UI"
-               Title="{Loc 'arcane-outfit-pda-card'}" MinSize="540 400" SetSize="675 520">
+               Title="{Loc 'arcane-outfit-pda-card'}" MinSize="690 430" SetSize="1010 600">
     <BoxContainer Orientation="Vertical" Margin="10" SeparationOverride="8">
         <BoxContainer SeparationOverride="8">
             <Label Text="{Loc 'id-card-console-window-target-id'}" />
-            <Label Name="TargetPda" StyleClasses="LabelHeading" />
+            <Label Name="TargetCard" StyleClasses="LabelHeading" />
         </BoxContainer>
         <Label Text="{Loc 'id-card-console-window-full-name-label'}" />
         <BoxContainer SeparationOverride="8">
@@ -13,15 +13,25 @@
         </BoxContainer>
         <Label Text="{Loc 'id-card-console-window-job-title-label'}" />
         <LineEdit Name="JobTitle" />
-        <Label Text="{Loc 'id-card-console-window-job-selection-label'}" />
-        <OptionButton Name="JobPreset" />
+        <BoxContainer SeparationOverride="8">
+            <BoxContainer Orientation="Vertical" SeparationOverride="4" HorizontalExpand="True">
+                <Label Text="{Loc 'id-card-console-window-job-selection-label'}" />
+                <OptionButton Name="JobPreset" />
+            </BoxContainer>
+            <Button Name="ChooseJobIcon" MinSize="46 46" SetSize="46 46" VerticalAlignment="Bottom"
+                    ToolTip="{Loc 'arcane-outfit-id-icon-title'}">
+                <TextureRect Name="JobIconPreview" Margin="4" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
+            </Button>
+        </BoxContainer>
         <BoxContainer SeparationOverride="4">
             <LineEdit Name="SearchAccess" PlaceHolder="{Loc 'arcane-outfit-pda-access-search'}" HorizontalExpand="True" />
-            <Button Name="SelectAll" Text="{Loc 'id-card-console-window-select-all-button'}" />
-            <Button Name="DeselectAll" Text="{Loc 'id-card-console-window-deselect-all-button'}" />
+            <BoxContainer SeparationOverride="1">
+                <Button Name="SelectAll" StyleClasses="OpenRight" Text="{Loc 'id-card-console-window-select-all-button'}" />
+                <Button Name="DeselectAll" StyleClasses="OpenLeft" Text="{Loc 'id-card-console-window-deselect-all-button'}" />
+            </BoxContainer>
         </BoxContainer>
-        <ScrollContainer VerticalExpand="True">
-            <access:AccessLevelControl Name="AccessList" />
+        <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+            <access:AccessLevelControl Name="AccessList" HorizontalAlignment="Stretch" />
         </ScrollContainer>
         <Button Name="Save" Text="{Loc 'id-card-console-window-save-button'}" MinHeight="30" />
     </BoxContainer>

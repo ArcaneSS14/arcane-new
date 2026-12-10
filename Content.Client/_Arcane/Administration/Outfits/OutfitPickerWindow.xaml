@@ -13,12 +13,17 @@
             </BoxContainer>
             <BoxContainer Orientation="Vertical" SeparationOverride="6" MinWidth="205" HorizontalExpand="True">
                 <outfits:OutfitAvatar Name="Avatar" VerticalExpand="True" />
-                <Label Name="ItemName" ClipText="True" />
+                <Label Name="ItemNameLabel" Text="{Loc 'arcane-outfit-item-name'}" Visible="False" />
+                <LineEdit Name="ItemName" HorizontalExpand="True" Visible="False" />
+                <BoxContainer Name="AppearanceSettings" Visible="False">
+                    <Button Name="ChangeAppearance" HorizontalExpand="True" StyleClasses="OpenRight" />
+                    <Button Name="ResetAppearance" HorizontalExpand="True" StyleClasses="OpenLeft" />
+                </BoxContainer>
             </BoxContainer>
         </BoxContainer>
-        <BoxContainer Orientation="Horizontal" SeparationOverride="6">
-            <Button Name="ClearSlot" HorizontalExpand="True" />
-            <Button Name="Choose" HorizontalExpand="True" Disabled="True" />
+        <BoxContainer Orientation="Horizontal">
+            <Button Name="ClearSlot" HorizontalExpand="True" StyleClasses="OpenRight" />
+            <Button Name="Choose" HorizontalExpand="True" Disabled="True" StyleClasses="OpenLeft" />
         </BoxContainer>
     </BoxContainer>
 </DefaultWindow>

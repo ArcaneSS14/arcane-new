@@ -5,6 +5,7 @@ using Content.Server.Administration.Managers;
 using Content.Server.Administration.UI;
 using Content.Server.EUI;
 using Content.Shared._Arcane.Administration.Outfits;
+using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants.Components;
 using Content.Shared.Inventory;
@@ -15,6 +16,49 @@ public sealed class OutfitEditorTest : InteractionTest
 {
     private const string Hat = "ClothingHeadHatBeret";
     private const string Shoes = "ClothingShoesColorBlack";
+
+    [Test]
+    public async Task CustomJobEffectCanBeAppliedWithoutChangingOutfit()
+    {
+        var net = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var editor = OpenEditor(net, promote: true);
+            editor.HandleMessage(new OutfitEditorMessage.Custom([], effects:
+                [new(OutfitJobEffectKind.Implant, "MindShieldImplant")]));
+
+            Assert.That(editor.IsShutDown, Is.True);
+            Assert.That(SEntMan.TryGetComponent<ImplantedComponent>(target, out var implants), Is.True);
+            Assert.That(implants!.ImplantContainer.ContainedEntities.Any(item =>
+                SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID == "MindShieldImplant"), Is.True);
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "id", out _), Is.False);
+        });
+        await RunTicks(15);
+    }
+
+    [TestCase("ClownPDA", false, false)]
+    [TestCase("MindShieldImplant", true, false)]
+    [TestCase("MindShieldImplant", false, true)]
+    public async Task InvalidCustomEffectsCannotPartiallyApplyPreset(string effect, bool presetEffects, bool duplicate)
+    {
+        var net = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var editor = OpenEditor(net, promote: true);
+            var entry = new OutfitJobEffect(OutfitJobEffectKind.Implant, effect);
+            editor.HandleMessage(new OutfitEditorMessage.Preset("PassengerGear", presetEffects, [],
+                effects: duplicate ? [entry, entry] : [entry]));
+
+            Assert.That(editor.IsShutDown, Is.False);
+            Assert.That(SEntMan.TryGetComponent<ImplantedComponent>(target, out var implants) &&
+                        implants.ImplantContainer.ContainedEntities.Any(), Is.False);
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "id", out _), Is.False);
+            editor.Close();
+        });
+        await RunTicks(15);
+    }
 
     [Test]
     public async Task CustomOutfitChangesOnlySelectedSlots()
@@ -199,6 +243,71 @@ public sealed class OutfitEditorTest : InteractionTest
                 : "Custom name"));
             Assert.That(card.Comp.LocalizedJobTitle, Is.EqualTo("Laboratory specialist"));
             Assert.That(SEntMan.System<AccessSystem>().TryGetTags(card.Owner)!.Select(tag => tag.Id), Does.Contain("Chemistry"));
+        });
+        await RunTicks(15);
+    }
+
+    [Test]
+    public async Task OutfitAppliesDisguiseAndCustomNameToTheActualItem()
+    {
+        const string gloves = "ClothingHandsChameleon";
+        const string disguise = "ClothingHandsGlovesColorBlue";
+        var net = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var editor = OpenEditor(net, promote: true);
+            editor.HandleMessage(new OutfitEditorMessage.Custom([new("gloves", gloves, false, "Auxiliary pair", disguise)]));
+
+            Assert.That(editor.IsShutDown, Is.True);
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "gloves", out var item), Is.True);
+            var metadata = SEntMan.GetComponent<MetaDataComponent>(item!.Value);
+            Assert.That(metadata.EntityPrototype!.ID, Is.EqualTo(gloves));
+            Assert.That(metadata.EntityName, Is.EqualTo("Auxiliary pair"));
+            Assert.That(SEntMan.System<SharedChameleonClothingSystem>().GetOutfitDisguise(item.Value)?.Id,
+                Is.EqualTo(disguise));
+        });
+        await RunTicks(15);
+    }
+
+    [TestCase("ClothingHandsGlovesColorBlue", "Wrong slot")]
+    [TestCase("ClothingHeadHatBeret", "Wrong disguise")]
+    [TestCase(null, "New\nline")]
+    public async Task RejectsInvalidItemSettingsBeforeChangingAnySlot(string? disguise, string name)
+    {
+        var net = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var editor = OpenEditor(net, promote: true);
+            editor.HandleMessage(new OutfitEditorMessage.Custom(
+                [new("shoes", Shoes, false), new("head", Hat, false, name, disguise)]));
+            Assert.That(editor.IsShutDown, Is.False);
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "shoes", out _), Is.False);
+            editor.Close();
+        });
+        await RunTicks(15);
+    }
+
+    [Test]
+    public async Task EditsAStandaloneIdAndPreservesAnExplicitIconWithoutAJob()
+    {
+        const string cardPrototype = "PassengerIDCard";
+        var net = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitAssertion(() =>
+        {
+            var target = SEntMan.GetEntity(net);
+            var editor = OpenEditor(net, promote: true);
+            var edit = new OutfitPdaCard(cardPrototype, null, "Archive visitor", "Independent", null, ["Chemistry"],
+                Icon: "JobIconChemist");
+            editor.HandleMessage(new OutfitEditorMessage.Custom([new("id", cardPrototype, false)], edit));
+
+            Assert.That(editor.IsShutDown, Is.True);
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "id", out var item), Is.True);
+            Assert.That(SEntMan.System<IdCardSystem>().TryGetIdCard(item!.Value, out var card), Is.True);
+            Assert.That(card.Owner, Is.EqualTo(item.Value));
+            Assert.That(card.Comp.FullName, Is.EqualTo("Archive visitor"));
+            Assert.That(card.Comp.JobIcon.Id, Is.EqualTo("JobIconChemist"));
         });
         await RunTicks(15);
     }

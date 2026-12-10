@@ -8,23 +8,35 @@ namespace Content.Client._Arcane.Administration.Outfits;
 /// </summary>
 public sealed class OutfitSlotButton : ContainerButton
 {
-    private readonly string _emptyTexture;
+    public const int SlotSize = 64;
+
+    private static readonly StyleBoxEmpty EmptyButtonStyle = new();
+    private readonly string _backgroundTexture;
     private readonly TextureRect _background;
+    private readonly TextureRect? _highlight;
 
     public OutfitSlotButton(string emptyTexture, string filledTexture, Texture? icon)
     {
-        _emptyTexture = icon == null ? "Slots/" + emptyTexture : filledTexture;
-        MinSize = new(50, 50);
+        _backgroundTexture = icon == null ? "Slots/" + emptyTexture : filledTexture;
+        MinSize = new(SlotSize, SlotSize);
+        StyleBoxOverride = EmptyButtonStyle;
         MouseFilter = MouseFilterMode.Stop;
         _background = new TextureRect { Stretch = TextureRect.StretchMode.KeepAspectCentered, MouseFilter = MouseFilterMode.Ignore };
         AddChild(_background);
+        _highlight = new TextureRect
+        {
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            MouseFilter = MouseFilterMode.Ignore,
+            Visible = false,
+        };
+        AddChild(_highlight);
         if (icon != null)
         {
             AddChild(new TextureRect
             {
                 Texture = icon,
                 Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                Margin = new(7),
+                Margin = new(10),
                 MouseFilter = MouseFilterMode.Ignore,
             });
         }
@@ -33,6 +45,15 @@ public sealed class OutfitSlotButton : ContainerButton
     protected override void EnteredTree()
     {
         base.EnteredTree();
-        _background.Texture = Theme.ResolveTextureOrNull(_emptyTexture)?.Texture;
+        _background.Texture = Theme.ResolveTextureOrNull(_backgroundTexture)?.Texture;
+        if (_highlight != null)
+            _highlight.Texture = Theme.ResolveTextureOrNull("slot_highlight")?.Texture;
+    }
+
+    protected override void DrawModeChanged()
+    {
+        base.DrawModeChanged();
+        if (_highlight != null)
+            _highlight.Visible = !Disabled && IsHovered;
     }
 }

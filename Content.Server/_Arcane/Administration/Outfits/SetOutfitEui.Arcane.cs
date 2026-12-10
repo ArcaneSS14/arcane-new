@@ -61,6 +61,7 @@ public sealed partial class SetOutfitEui
         }
 
         state.Hands = slots.ToArray();
+        state.JobEffects = GetAvailableJobEffects().ToArray();
         return state;
     }
 
@@ -94,6 +95,7 @@ public sealed partial class SetOutfitEui
                 !_prototypes.TryIndex<StartingGearPrototype>(preset.Prototype, out var gear) || gear.Abstract ||
                 !TryBuildReplacementPlan(target, preset.Overrides, allowEmpty: true, out var plan) ||
                 !ValidateCardEdit(target, preset.Card, preset.Overrides, gear) ||
+                !ValidateJobEffects(target, preset.ApplySpecial, preset.Effects) ||
                 !_entities.System<OutfitSystem>().SetStandardOutfit(target, gear.ID, preset.ApplySpecial))
             {
                 SendMessage(new OutfitEditorMessage.Rejected(false));
@@ -102,7 +104,8 @@ public sealed partial class SetOutfitEui
 
             _logs.Add(LogType.AdminCommands, LogImpact.Medium,
                 $"Admin {Player.Name} equipped {_entities.ToPrettyString(target)} with preset {gear.ID}, specials: {preset.ApplySpecial}");
-            if (ApplyReplacements(target, plan, out _) && ApplyCardEdit(target, preset.Card))
+            if (ApplyReplacements(target, plan, out _) && ApplyCardEdit(target, preset.Card) &&
+                ApplyJobEffects(target, preset.Effects, out _))
                 Close();
             else
                 SendMessage(new OutfitEditorMessage.Rejected(true));
@@ -110,17 +113,21 @@ public sealed partial class SetOutfitEui
         }
 
         var custom = (OutfitEditorMessage.Custom) msg;
-        if (!TryBuildReplacementPlan(target, custom.Items, allowEmpty: custom.Card != null, out var customPlan) ||
+        if (!TryBuildReplacementPlan(target, custom.Items, allowEmpty: custom.Card != null || custom.Effects is { Length: > 0 }, out var customPlan) ||
+            !ValidateJobEffects(target, false, custom.Effects) ||
             !ValidateCardEdit(target, custom.Card, custom.Items, null))
         {
             SendMessage(new OutfitEditorMessage.Rejected(false));
             return;
         }
 
-        if (ApplyReplacements(target, customPlan, out var changed) && ApplyCardEdit(target, custom.Card))
+        var itemsApplied = ApplyReplacements(target, customPlan, out var changed);
+        var cardApplied = itemsApplied && ApplyCardEdit(target, custom.Card);
+        var effectsChanged = false;
+        if (cardApplied && ApplyJobEffects(target, custom.Effects, out effectsChanged))
             Close();
         else
-            SendMessage(new OutfitEditorMessage.Rejected(changed));
+            SendMessage(new OutfitEditorMessage.Rejected(changed || effectsChanged || cardApplied && custom.Card != null));
     }
 
     private bool TryBuildReplacementPlan(EntityUid target, OutfitItemSelection[]? items, bool allowEmpty,
@@ -146,7 +153,10 @@ public sealed partial class SetOutfitEui
                 item.Prototype is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
                 !unique.Add((item.Slot, item.Hand)) ||
                 !_prototypes.TryIndex<EntityPrototype>(item.Prototype, out var prototype) ||
-                !OutfitItemRules.IsItem(prototype, _components))
+                !OutfitItemRules.IsItem(prototype, _components) ||
+                item.CustomName is { } name && (name.Length > OutfitItemRules.MaxItemNameLength || name.Any(char.IsControl)) ||
+                item.Disguise is { } disguise && (disguise.Length is 0 or > OutfitItemRules.MaxIdentifierLength ||
+                    !_entities.System<ChameleonClothingSystem>().CanUseOutfitDisguise(prototype, disguise)))
                 return false;
 
             SlotDefinition? slot = null;
@@ -182,6 +192,11 @@ public sealed partial class SetOutfitEui
         {
             var coords = _entities.GetComponent<TransformComponent>(target).Coordinates;
             var spawned = _entities.SpawnAtPosition(prototype.ID, coords);
+            if (selection.Disguise != null)
+                _entities.System<ChameleonClothingSystem>().SetSelectedPrototype(spawned, selection.Disguise);
+            if (!string.IsNullOrWhiteSpace(selection.CustomName))
+                _entities.System<MetaDataSystem>().SetEntityName(spawned, selection.CustomName.Trim());
+
             var equipped = selection.Hand
                 ? ReplaceHandItem(hands, target, selection.Slot, spawned)
                 : ReplaceWornItem(inventory, target, slot!, spawned);

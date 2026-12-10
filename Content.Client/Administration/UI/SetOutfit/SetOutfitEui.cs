@@ -22,8 +22,8 @@ namespace Content.Client.Administration.UI.SetOutfit
             _window = new OutfitEditorWindow();
             // Arcane-Edit-End
             // Arcane-Start
-            _window.ApplyPreset += (preset, special, items, card) => SendMessage(new OutfitEditorMessage.Preset(preset.ID, special, items, card));
-            _window.ApplyCustom += (items, card) => SendMessage(new OutfitEditorMessage.Custom(items, card));
+            _window.ApplyPreset += (preset, special, items, card, effects) => SendMessage(new OutfitEditorMessage.Preset(preset.ID, special, items, card, effects));
+            _window.ApplyCustom += (items, card, effects) => SendMessage(new OutfitEditorMessage.Custom(items, card, effects));
             _window.InspectCard += (request, pda, worn) => SendMessage(new OutfitEditorMessage.InspectCard(request, pda, worn));
             // Arcane-End
             _window.OnClose += OnClosed;

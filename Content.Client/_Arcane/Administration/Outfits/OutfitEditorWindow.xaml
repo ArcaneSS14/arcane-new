@@ -10,25 +10,25 @@
             <BoxContainer Orientation="Vertical" MinWidth="430" HorizontalExpand="True" SizeFlagsStretchRatio="1.4"
                           SeparationOverride="8">
                 <BoxContainer Orientation="Horizontal" SeparationOverride="8" VerticalExpand="True">
-                    <BoxContainer Orientation="Vertical" MinWidth="174" SeparationOverride="4">
+                    <BoxContainer Orientation="Vertical" MinWidth="282" SeparationOverride="4">
                         <Label Name="SlotHeading" StyleClasses="LabelSubText" />
-                        <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
-                            <GridContainer Name="Slots" Columns="3" HSeparationOverride="4" VSeparationOverride="4" />
+                        <ScrollContainer VerticalExpand="True">
+                            <LayoutContainer Name="Slots" />
                         </ScrollContainer>
                     </BoxContainer>
                     <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="6">
                         <outfits:OutfitAvatar Name="Avatar" VerticalExpand="True" />
                         <Button Name="EditPdaCardButton" Visible="False" />
-                        <CheckBox Name="Special" HorizontalExpand="True" />
+                        <Button Name="Special" HorizontalExpand="True" />
                     </BoxContainer>
                 </BoxContainer>
             </BoxContainer>
         </BoxContainer>
         <Label Name="Status" StyleClasses="LabelSubText" ClipText="True" />
-        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
-            <Button Name="CopyButton" HorizontalExpand="True" Disabled="True" />
-            <Button Name="PasteButton" HorizontalExpand="True" Disabled="True" />
-            <Button Name="ClearButton" HorizontalExpand="True" Disabled="True" />
+        <BoxContainer Orientation="Horizontal" SeparationOverride="0">
+            <Button Name="CopyButton" StyleClasses="OpenRight" HorizontalExpand="True" Disabled="True" />
+            <Button Name="PasteButton" StyleClasses="OpenBoth" HorizontalExpand="True" Disabled="True" />
+            <Button Name="ClearButton" StyleClasses="OpenLeft" HorizontalExpand="True" Disabled="True" />
         </BoxContainer>
         <Button Name="ApplyButton" MinHeight="34" HorizontalExpand="True" Disabled="True" />
     </BoxContainer>
