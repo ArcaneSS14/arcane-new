@@ -18,6 +18,8 @@ namespace Content.Shared.Ghost.Roles
         /// </summary>
         public (List<ProtoId<JobPrototype>>?,List<ProtoId<AntagPrototype>>?)  RolePrototypes;
 
+        public bool IgnoreUpperPlaytimeLimits { get; set; } // Arcane
+
         /// <inheritdoc cref="GhostRoleKind"/>
         public GhostRoleKind Kind { get; set; }
 

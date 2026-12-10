@@ -9,12 +9,95 @@ using Content.Shared.Players;
 using Robust.Shared.Console;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using Content.Client.Players.PlayTimeTracking;
+using Content.IntegrationTests.Fixtures.Attributes;
+using Content.Server.GameTicking.Events;
+using Content.Server.Players.PlayTimeTracking;
+using Content.Shared.CCVar;
+using Content.Trauma.Common.CCVar;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests.Minds;
 
 [TestFixture]
 public sealed class GhostRoleTests : GameTest
 {
+    // Arcane-Start
+    [Test]
+    [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GameRoleTimers), true)]
+    public async Task ReinforcementsIgnoreOnlyUpperPlaytimeLimits()
+    {
+        var map = await Pair.CreateTestMap();
+        var tracking = Server.Resolve<PlayTimeTrackingManager>();
+        var requirements = Client.Resolve<JobRequirementsManager>();
+        var oldDelay = Server.CfgMan.GetCVar(TraumaCVars.SlowReinforcementDelay);
+        EntityUid beacon = default;
+        try
+        {
+            await Server.WaitPost(() =>
+            {
+                Server.CfgMan.SetCVar(TraumaCVars.SlowReinforcementDelay, 0f);
+                beacon = SEntMan.SpawnEntity("ReinforcementBeaconCadet", map.GridCoords);
+            });
+            await PoolManager.WaitUntil(Server, () => SEntMan.HasComponent<GhostRoleComponent>(beacon));
+            Content.Shared.Ghost.Roles.GhostRoleInfo info = default;
+            await Server.WaitAssertion(() =>
+            {
+                info = SEntMan.System<GhostRoleSystem>().GetGhostRolesInfo(ServerSession)
+                    .Single(role => role.RolePrototypes.Item1?.Contains("SecurityCadet") == true);
+                Assert.That(info.IgnoreUpperPlaytimeLimits, Is.True);
+                var lower = new IsRoleAllowedEvent(ServerSession!, info.RolePrototypes.Item1, null)
+                {
+                    IgnoreUpperPlaytimeLimits = info.IgnoreUpperPlaytimeLimits,
+                };
+                SEntMan.EventBus.RaiseEvent(EventSource.Local, ref lower);
+                Assert.That(lower.Cancelled, Is.True, "The minimum overall playtime must still apply.");
+            });
+
+            Task adding = Task.CompletedTask;
+            await Server.WaitPost(() => adding = tracking.AddTimeToOverallPlaytime(ServerSession!, TimeSpan.FromHours(100)));
+            await adding;
+            await Server.WaitPost(() => adding = tracking.AddTimeToTracker(ServerSession!, "JobSecurityOfficer", TimeSpan.FromHours(100)));
+            await adding;
+            await Server.WaitPost(() => tracking.QueueSendTimers(ServerSession!));
+            await Pair.RunTicksSync(2);
+            await PoolManager.WaitUntil(Client, () => requirements.FetchOverallPlaytime() >= TimeSpan.FromHours(100));
+            await Server.WaitAssertion(() =>
+            {
+                var ordinary = new IsRoleAllowedEvent(ServerSession!, info.RolePrototypes.Item1, null);
+                SEntMan.EventBus.RaiseEvent(EventSource.Local, ref ordinary);
+                Assert.That(ordinary.Cancelled, Is.True, "Ordinary cadets must retain their upper limit.");
+                var reinforcement = new IsRoleAllowedEvent(ServerSession!, info.RolePrototypes.Item1, null)
+                {
+                    IgnoreUpperPlaytimeLimits = info.IgnoreUpperPlaytimeLimits,
+                };
+                SEntMan.EventBus.RaiseEvent(EventSource.Local, ref reinforcement);
+                Assert.That(reinforcement.Cancelled, Is.False);
+            });
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(requirements.IsAllowed(info.RolePrototypes.Item1, null, null, out _), Is.False);
+                Assert.That(requirements.IsAllowed(info.RolePrototypes.Item1, null, null, out _, info.IgnoreUpperPlaytimeLimits), Is.True);
+            });
+        }
+        catch (Exception error)
+        {
+            TestContext.Out.WriteLine($"Reinforcement regression failure: {error}");
+            throw;
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                if (SEntMan.EntityExists(beacon))
+                    SEntMan.DeleteEntity(beacon);
+                Server.CfgMan.SetCVar(TraumaCVars.SlowReinforcementDelay, oldDelay);
+            });
+        }
+    }
+    // Arcane-End
+
     private const string GhostRoleProtoId = "GhostRoleTestEntity";
     private const string TestMobProtoId = "GhostRoleTestMob";
 

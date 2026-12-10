@@ -86,6 +86,7 @@ public sealed partial class DelayedGhostRoleSystem : EntitySystem
         role.RoleRules = comp.Rules;
         role.MindRoles = comp.MindRoles;
         role.JobProto = comp.Job;
+        role.IgnoreUpperPlaytimeLimits = true; // Arcane
         RemComp(uid, comp);
     }
 }
