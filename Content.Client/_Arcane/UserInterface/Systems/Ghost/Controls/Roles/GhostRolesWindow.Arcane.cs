@@ -8,6 +8,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -60,14 +61,19 @@ public sealed partial class GhostRolesWindow
     /// </summary>
     internal void OpenFitted()
     {
+        OpenFitted(this);
+    }
+
+    private void OpenFitted(DefaultWindow window)
+    {
         var viewport = UserInterfaceManager.WindowRoot.Size;
         if (viewport.X > 0 && viewport.Y > 0)
         {
-            MinSize = Vector2.Min(MinSize, viewport);
-            SetSize = Vector2.Min(SetSize, viewport);
+            window.MinSize = Vector2.Min(window.MinSize, viewport);
+            window.SetSize = Vector2.Min(window.SetSize, viewport);
         }
 
-        OpenCentered();
+        window.OpenCentered();
     }
 
     private void FitCategoryBar()
@@ -421,7 +427,7 @@ public sealed partial class GhostRolesWindow
             key.Description, key.Rules, GetRoleIcon(iconPrototype));
         _roleDetails = window;
         window.OnClose += () => _roleDetails = null;
-        window.OpenCentered();
+        OpenFitted(window);
     }
 
     private static string GetCategoryLabel(GhostRoleMenuCategory category)
