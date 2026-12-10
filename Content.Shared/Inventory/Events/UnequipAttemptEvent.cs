@@ -35,6 +35,11 @@ public abstract class UnequipAttemptEventBase(EntityUid user, EntityUid unEquipT
     /// If cancelling and wanting to provide a custom reason, use this field. Not that this expects a loc-id.
     /// </summary>
     public string? Reason;
+
+    // Arcane-Start
+    /// <summary>Whether Reason is already localized, including any Fluent arguments.</summary>
+    public bool ReasonLocalized;
+    // Arcane-End
 }
 
 /// <summary>

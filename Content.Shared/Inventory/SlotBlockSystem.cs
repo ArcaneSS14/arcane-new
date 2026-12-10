@@ -30,6 +30,7 @@ public sealed partial class SlotBlockSystem : EntitySystem
             return;
 
         args.Args.Reason = Loc.GetString("slot-block-component-blocked", ("item", ent.Owner)); // Arcane-Edit: ent > ent.Owner
+        args.Args.ReasonLocalized = true; // Arcane
         args.Args.Cancel();
     }
 
@@ -42,6 +43,7 @@ public sealed partial class SlotBlockSystem : EntitySystem
             return;
 
         args.Args.Reason = Loc.GetString("slot-block-component-blocked", ("item", ent.Owner)); // Arcane-Edit: ent > ent.Owner
+        args.Args.ReasonLocalized = true; // Arcane
         args.Args.Cancel();
     }
 }
