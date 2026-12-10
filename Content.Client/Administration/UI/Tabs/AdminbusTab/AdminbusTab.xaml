@@ -24,9 +24,6 @@
                             WindowType="{x:Type abt:LoadBlueprintsWindow}">
             <arcane:AdminActionIcon Asset="/Textures/Objects/Tools/blueprint.rsi" State="icon" />
         </cc:UICommandButton>
-        <cc:CommandButton Command="deleteewc Singularity" Name="DeleteSingulos" Text="{Loc 'delete-singularities'}">
-            <arcane:AdminActionIcon Asset="/Textures/Objects/Fun/toy_singularity.rsi" State="icon" />
-        </cc:CommandButton>
     </arcane:AdminActionGrid>
     <!-- Arcane-Edit-End -->
 </Control>
