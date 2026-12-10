@@ -5,6 +5,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Robust.Client.Input;
+using Robust.Shared.ContentPack;
+using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
@@ -23,7 +25,7 @@ internal static class RpBinderExchange
 
     internal readonly record struct ExportError(ExportFailure Reason, string? Profile = null, string? Item = null);
 
-    /// <summary>Validates an export before opening the native file chooser.</summary>
+    /// <summary>Validates the settings before writing an export.</summary>
     public static byte[]? Serialize(RpBinderData data, out ExportError error)
     {
         error = new(ExportFailure.InvalidSettings);
@@ -84,6 +86,45 @@ internal static class RpBinderExchange
         return bytes.Length <= Limit ? bytes : null;
 
         void Row(params string[] fields) => buffer.Append(string.Join('\t', fields)).Append('\n');
+    }
+
+    /// <summary>
+    /// Publishes a complete export in client data without replacing an existing file.
+    /// </summary>
+    public static async Task<bool> WriteNewFileAsync(IWritableDirProvider data, ResPath destination, byte[] bytes,
+        CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        data.CreateDir(destination.Directory);
+        var temporary = destination.Directory / $".{Guid.NewGuid():N}.tmp";
+        var createdTemporary = false;
+        try
+        {
+            await using (var output = data.Open(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                createdTemporary = true;
+                await output.WriteAsync(bytes, cancellation);
+                await output.FlushAsync(cancellation);
+            }
+
+            cancellation.ThrowIfCancellationRequested();
+            try
+            {
+                // Both files live in the same folder; the provider's move refuses to replace the destination.
+                data.Rename(temporary, destination);
+                createdTemporary = false;
+                return true;
+            }
+            catch (Exception e) when ((e is IOException or ArgumentException) && data.Exists(destination))
+            {
+                return false;
+            }
+        }
+        finally
+        {
+            if (createdTemporary)
+                data.Delete(temporary);
+        }
     }
 
     public static async Task<RpBinderData?> ReadStream(Stream stream, CancellationToken cancellation)

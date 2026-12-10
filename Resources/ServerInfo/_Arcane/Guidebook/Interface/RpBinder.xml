@@ -21,7 +21,7 @@ Select a folder and press Create to make a subfolder. In the wheel a folder open
 
 ## Local settings
 
-Under game settings → RP Binder, you can remember your visible departments, export a .rpb copy, or import one. To export, choose a new file name rather than overwriting an existing copy. The imported file is validated before replacement and requires confirmation. These settings are stored only on your computer.
+Under game settings → RP Binder, you can remember your visible departments, export a .rpb copy, or import one. Export creates a new file in the client’s export folder. Use Open export folder to find it. The imported file is validated before replacement and requires confirmation. These settings are stored only on your computer.
 
 ## Script example
 

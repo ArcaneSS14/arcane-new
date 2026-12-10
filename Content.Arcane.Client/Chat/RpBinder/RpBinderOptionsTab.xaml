@@ -11,7 +11,8 @@
             <RichTextLabel Name="TransferHint"/>
             <BoxContainer HorizontalAlignment="Left">
                 <Button Name="Import" StyleClasses="OpenRight" MinWidth="130"/>
-                <Button Name="Export" StyleClasses="OpenLeft" MinWidth="130"/>
+                <Button Name="Export" StyleClasses="OpenBoth" MinWidth="130"/>
+                <Button Name="OpenExports" StyleClasses="OpenLeft" MinWidth="130"/>
             </BoxContainer>
             <BoxContainer Name="ConfirmRow" Visible="False" HorizontalAlignment="Left" SeparationOverride="8">
                 <Button Name="Apply"/>
