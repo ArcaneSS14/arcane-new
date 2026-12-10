@@ -1,9 +1,22 @@
 using Content.Shared.Audio.Jukebox;
+using Robust.Shared.Audio.Components;
 
 namespace Content.Client.Audio.Jukebox;
 
 public sealed partial class JukeboxBoundUserInterface
 {
+    private void SetTime(float time, EntityUid audioStream)
+    {
+        if (!EntMan.TryGetComponent(Owner, out JukeboxComponent? jukebox) ||
+            jukebox.AudioStream != audioStream ||
+            !EntMan.TryGetComponent(audioStream, out AudioComponent? audioComp) ||
+            !EntMan.TryGetNetEntity(audioStream, out var netStream))
+            return;
+
+        audioComp.PlaybackPosition = time;
+        SendMessage(new JukeboxSetTimeMessage(time, netStream));
+    }
+
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
         base.ReceiveMessage(message);

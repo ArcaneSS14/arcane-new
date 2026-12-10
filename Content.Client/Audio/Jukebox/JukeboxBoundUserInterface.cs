@@ -103,20 +103,9 @@ public sealed partial class JukeboxBoundUserInterface : BoundUserInterface
 
     public void SetTime(float time)
     {
-        var sentTime = time;
-
-        // You may be wondering, what the fuck is this
-        // Well we want to be able to predict the playback slider change, of which there are many ways to do it
-        // We can't just use SendPredictedMessage because it will reset every tick and audio updates every frame
-        // so it will go BRRRRT
-        // Using ping gets us close enough that it SHOULD, MOST OF THE TIME, fall within the 0.1 second tolerance
-        // that's still on engine so our playback position never gets corrected.
-        if (EntMan.TryGetComponent(Owner, out JukeboxComponent? jukebox) &&
-            EntMan.TryGetComponent(jukebox.AudioStream, out AudioComponent? audioComp))
-        {
-            audioComp.PlaybackPosition = time;
-        }
-
-        SendMessage(new JukeboxSetTimeMessage(sentTime));
+        // Arcane-Edit-Start: Forward seeks with the active audio stream ID.
+        if (EntMan.TryGetComponent(Owner, out JukeboxComponent? jukebox) && jukebox.AudioStream is { } stream)
+            SetTime(time, stream);
+        // Arcane-Edit-End
     }
 }

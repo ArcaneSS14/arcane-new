@@ -36,6 +36,7 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
     private JukeboxPrototype[] _catalog = [];
     private JukeboxQueueEntry[] _queue = [];
     private EntityUid? _audio;
+    private EntityUid? _seekAudio;
     private ProtoId<JukeboxPrototype>? _songId;
     private string? _songName;
     private int? _selectedEntry;
@@ -53,7 +54,7 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
 
     public event Action<bool>? OnPlayPressed;
     public event Action? OnStopPressed;
-    public event Action<float>? SetTime;
+    public event Action<float, EntityUid>? SetTime;
     public event Action<float>? SetVolume;
     public event Action? OnLoopToggled;
     public event Action<JukeboxQueueMessage>? OnQueueAction;
@@ -93,10 +94,20 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
                 SelectItem(-1);
         };
 
+        Playback.OnGrabbed += _ => _seekAudio = _audio;
         Playback.OnReleased += _ =>
         {
+            var stream = _seekAudio;
+            _seekAudio = null;
+            if (stream is not { } target || target != _audio)
+            {
+                _seekDelay = 0f;
+                _pollTime = 0f;
+                return;
+            }
+
             _seekDelay = 0.45f;
-            SetTime?.Invoke(Playback.Value);
+            SetTime?.Invoke(Playback.Value, target);
         };
         Volume.OnValueChanged += _ => UpdateVolumeReadout();
         Volume.OnAdjustmentFinished += changed =>
@@ -142,6 +153,7 @@ public sealed partial class JukeboxDeckWindow : FancyWindow
             return;
 
         _audio = audio;
+        _seekDelay = 0f;
         _pollTime = 0;
     }
 

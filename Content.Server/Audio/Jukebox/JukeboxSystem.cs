@@ -73,9 +73,13 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
 
     private void OnJukeboxSetTime(Entity<JukeboxComponent> ent, ref JukeboxSetTimeMessage args)
     {
-        // Arcane-Edit-Start: Reject invalid seek values and seeks on stopped streams.
+        // Arcane-Edit-Start: Reject invalid seek values, stopped streams, and seeks targeting a replaced stream.
         if (float.IsFinite(args.SongTime)
-            && TryComp<AudioComponent>(ent.Comp.AudioStream, out var audio)
+            && ent.Comp.AudioStream is { } currentStream
+            && args.AudioStream is { } requestedStream
+            && TryGetNetEntity(currentStream, out var currentNetStream)
+            && requestedStream == currentNetStream
+            && TryComp<AudioComponent>(currentStream, out var audio)
             && audio.State != AudioState.Stopped
             && CanChangeTransport(ent, args)
             && TryComp(args.Actor, out ActorComponent? actorComp))
