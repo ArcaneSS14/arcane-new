@@ -10,6 +10,7 @@
   - type: GhostTakeoverAvailable
   - type: GhostRole
     banJob: GhostRoleInteQ
+    job: InteQVanguard
     allowSpeech: true
     allowMovement: true
     name: ghost-role-information-inteq-agent-name
@@ -46,8 +47,8 @@
   - type: NpcFactionMember
     factions:
       - InteQHostile
-  # - type: Damageable
-  #   damageModifierSet: Biological
+  - type: Damageable
+    damageContainer: Biological
   - type: MovementSpeedModifier
     baseWalkSpeed: 2
     baseSprintSpeed: 3
@@ -126,11 +127,12 @@
     factions:
       - InteQ
   - type: LanguageSpeaker
-    currentLanguage: TauCetiBasic
+    currentLanguage: Carptongue
     speaks:
-    - OldFastCodes # Uhhh
+    - Carptongue
+    - OldFastCodes
     understands:
-    - TauCetiBasic
+    - Carptongue
     - OldFastCodes
   - type: ActiveRadio
     channels:

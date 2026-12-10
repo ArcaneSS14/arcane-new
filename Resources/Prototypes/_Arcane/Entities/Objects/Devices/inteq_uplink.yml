@@ -12,12 +12,5 @@
   - type: Item
     sprite: _Arcane/Objects/Devices/inteq_uplink.rsi
     heldPrefix: inteq-uplink
-#  - type: UserInterface
-#    interfaces:
-#      enum.StoreUiKey.Key:
-#        type: StoreBoundUserInterface
-#  - type: ActivatableUI
-#    key: enum.StoreUiKey.Key
-#  - type: Store
-#    balance:
-#      Telecrystal: 0
+  - type: ScannableForPoints
+    points: 3

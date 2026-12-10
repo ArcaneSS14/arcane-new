@@ -157,6 +157,7 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguardLeader
     name: ghost-role-information-inteq-vanguard-leader
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -177,6 +178,7 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-operative
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -197,6 +199,7 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-soldier
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -217,6 +220,7 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-medic
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -239,17 +243,12 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguardLeader
     name: ghost-role-information-inteq-vanguard-leader
     description: ghost-role-information-inteq-vanguard-leader-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 76000
-    # - !type:DepartmentTimeRequirement
-    #   department: Command
-    #   time: 18000
   - type: CloningAppearance
     startingGear: InteQVanguardLeaderSizoGear
     components:
@@ -258,6 +257,8 @@
       - InteQVanguardLeaderNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ
@@ -274,17 +275,12 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-operative
     description: ghost-role-information-inteq-vanguard-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 36000
-    # - !type:DepartmentTimeRequirement
-    #   department: Security
-    #   time: 36000
   - type: CloningAppearance
     startingGear: InteQVanguardOperativeSizoGear
     components:
@@ -293,6 +289,8 @@
       - InteQVanguardNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ
@@ -309,17 +307,12 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-soldier
     description: ghost-role-information-inteq-vanguard-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 36000
-    # - !type:DepartmentTimeRequirement
-    #   department: Security
-    #   time: 36000
   - type: CloningAppearance
     startingGear: InteQVanguardSoldierSizoGear
     components:
@@ -328,6 +321,8 @@
       - InteQVanguardNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ
@@ -344,17 +339,12 @@
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-medic
     description: ghost-role-information-inteq-vanguard-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 36000
-    # - !type:RoleTimeRequirement
-    #   role: JobChemist
-    #   time: 18000
   - type: CloningAppearance
     startingGear: InteQVanguardMedicSizoGear
     components:
@@ -363,6 +353,8 @@
       - InteQVanguardNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ

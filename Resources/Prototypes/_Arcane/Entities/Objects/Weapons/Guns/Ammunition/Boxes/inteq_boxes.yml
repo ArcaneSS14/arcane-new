@@ -2,7 +2,7 @@
 
 - type: entity
   abstract: true
-  parent: BaseItem
+  parent: [ BaseItem, BaseMajorContraband ]
   id: BaseMagazineBoxInteQ
   name: ammunition box
   components:
@@ -59,6 +59,7 @@
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgun
+    capacity: 32
     whitelist:
       tags:
       - ShellShotgun
@@ -66,3 +67,19 @@
     layers:
       - state: icon
       - state: 50
+
+- type: entity
+  parent: BaseMagazineBoxInteQ
+  id: MagazineBoxRifle762InteQ
+  name: ammunition box (7.62mm rifle)
+  description: An InteQ box of 7.62mm rifle ammunition.
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeRifle762
+    whitelist:
+      tags:
+      - CartridgeRifle762
+  - type: Sprite
+    layers:
+    - state: icon
+    - state: 762x39

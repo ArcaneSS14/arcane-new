@@ -22,7 +22,6 @@
 #  duffelbag: ClothingBackpackDuffelInteQ
   storage:
     back:
-    - ExecutiveIDCard # Goobstation - Executive Access!
     - MedkitCombatStandardFilled
     - BoxZiptie
     - CrowbarRed
@@ -38,7 +37,6 @@
     jumpsuit: ClothingUniformJumpsuitInteQFormal
     back: ClothingBackpackInteQ
     head: ClothingHeadHelmetSwatInteQ
-    neck: ExecutiveIDCard # Goobstation - Executive Access!
     mask: ClothingMaskNeckGaiter
     eyes: ClothingEyesGogglessInteQ
     ears: ClothingHeadsetInteQ
@@ -70,11 +68,10 @@
     jumpsuit: ClothingUniformJumpsuitInteQMedical
     back: ClothingBackpackInteQ
     head: ClothingHeadInteQBeret
-    neck: ExecutiveIDCard # Goobstation - Executive Access!
     mask: ClothingMaskBreathMedicalSecurity
     eyes: ClothingEyesHudMedical
     ears: ClothingHeadsetInteQ
-    gloves: ClothingHandsGlovesNitrile
+    gloves: ClothingHandsGlovesSurgical
     outerClothing: ClothingOuterCoatInteQMedical
     shoes: ClothingShoesBootsCombatFilled
     id: ERTInteQVanguardIDCard
@@ -91,10 +88,8 @@
     - MedkitAdvancedFilled
     - CrowbarRed
     - ChemistryBottleOmnizine
-    - ParamedHypo
-    - CartridgeAtropine
-    - CartridgeAtropine
-    - MedicalBeamGunBattery
+  inhand:
+  - MedicalBeamGunBattery
     - MagazinePistol
     - MagazinePistol
     - MagazineBoxPistolInteQ
@@ -124,7 +119,6 @@
 #  duffelbag: ClothingBackpackDuffelInteQ
   storage:
     back:
-    - ExecutiveIDCard # Goobstation - Executive Access!
     - MedkitCombatStandardFilled
     - BoxZiptie
     - CrowbarRed
@@ -139,7 +133,6 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitInteQOperative
     back: ClothingBackpackInteQ
-    neck: ExecutiveIDCard # Goobstation - Executive Access!
     mask: ClothingMaskNeckGaiter
     eyes: ClothingEyesGogglessInteQ
     ears: ClothingHeadsetAltInteQERT

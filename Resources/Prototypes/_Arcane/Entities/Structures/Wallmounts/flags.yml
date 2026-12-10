@@ -117,3 +117,13 @@
           path: /Audio/Effects/poster_broken.ogg
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+
+- type: entity
+  parent: BaseFlag
+  id: FlagInteQ
+  name: PMC InteQ flag
+  description: An orange-and-brown flag with a shield in its center. It smells of blood.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Orion/Structures/Wallmounts/flags.rsi
+    state: inteq
