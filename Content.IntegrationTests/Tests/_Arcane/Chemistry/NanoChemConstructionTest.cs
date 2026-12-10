@@ -223,7 +223,9 @@ public sealed class NanoChemConstructionTest : InteractionTest
                 board = container.ContainedEntities.Single();
             }
 
-            var damage = new DamageSpecifier { DamageDict = new() { ["Blunt"] = 200 }, PartDamageVariation = 0 };
+            // Test ordinary destruction: the game's separate overkill threshold deliberately leaves no salvage.
+            FixedPoint2 amount = hasBoard ? 100 : 60;
+            var damage = new DamageSpecifier { DamageDict = new() { ["Blunt"] = amount }, PartDamageVariation = 0 };
             SEntMan.System<DamageableSystem>().TryChangeDamage(target, damage,
                 ignoreResistances: true, ignoreGlobalModifiers: true, canMiss: false);
         });
