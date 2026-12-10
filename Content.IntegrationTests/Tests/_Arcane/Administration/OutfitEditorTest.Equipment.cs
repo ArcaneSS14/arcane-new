@@ -5,6 +5,7 @@ using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants.Components;
 using Content.Shared.Inventory;
+using Robust.Shared.Containers;
 
 namespace Content.IntegrationTests.Tests._Arcane.Administration;
 
@@ -35,6 +36,7 @@ public sealed partial class OutfitEditorTest
             editor.HandleMessage(new OutfitEditorMessage.Custom([new("jumpsuit", BlueUniform, false)], edit));
 
             Assert.That(editor.IsShutDown, Is.True);
+            AssertDroppedNextTo(originalUniform, target);
             Assert.That(inventory.TryGetSlotEntity(target, "id", out var keptPda), Is.True);
             Assert.That(keptPda, Is.EqualTo(pda));
             Assert.That(inventory.TryGetSlotEntity(target, "pocket1", out var keptPocket), Is.True);
@@ -44,22 +46,25 @@ public sealed partial class OutfitEditorTest
             Assert.That(keptCard.Comp.FullName, Is.EqualTo("Reassigned passenger"));
         });
         await RunTicks(15);
-        await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(originalUniform), Is.False,
-            "The replaced uniform must not survive as a loose item."));
+        await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(originalUniform), Is.True,
+            "The replaced uniform must survive as a loose item."));
     }
 
     [Test]
-    public async Task CaptainPresetDoesNotSpawnOverriddenPdaOrDropPreviousEquipment()
+    public async Task CaptainPresetDoesNotSpawnOverriddenPdaAndDropsPreviousEquipmentIntact()
     {
         const string defaultPda = "CaptainPDA";
         const string selectedPda = "PassengerPDA";
         var net = await Spawn("MobHuman", PlayerCoords);
-        EntityUid previousPda = default, previousHeldItem = default;
+        EntityUid previousPda = default, previousCard = default, previousHeldItem = default;
         await Server.WaitAssertion(() =>
         {
             var target = SEntMan.GetEntity(net);
             EquipForOutfitTest(target, "jumpsuit", GrayUniform);
             previousPda = EquipForOutfitTest(target, "id", "ClownPDA");
+            var cards = SEntMan.System<IdCardSystem>();
+            Assert.That(cards.TryGetIdCard(previousPda, out var originalCard), Is.True);
+            previousCard = originalCard.Owner;
             var hands = SEntMan.System<SharedHandsSystem>();
             var hand = hands.EnumerateHands(target).First();
             previousHeldItem = SEntMan.SpawnAtPosition(Hat, SEntMan.GetComponent<TransformComponent>(target).Coordinates);
@@ -86,6 +91,8 @@ public sealed partial class OutfitEditorTest
 
             Assert.That(editor.IsShutDown, Is.True);
             Assert.That(defaultPdasSpawned, Is.Zero, "A superseded preset PDA should never be spawned.");
+            AssertDroppedNextTo(previousPda, target);
+            AssertDroppedNextTo(previousHeldItem, target);
             var inventory = SEntMan.System<InventorySystem>();
             Assert.That(inventory.TryGetSlotEntity(target, "id", out var pda), Is.True);
             Assert.That(SEntMan.GetComponent<MetaDataComponent>(pda!.Value).EntityPrototype!.ID, Is.EqualTo(selectedPda));
@@ -96,8 +103,10 @@ public sealed partial class OutfitEditorTest
         await RunTicks(15);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.EntityExists(previousPda), Is.False);
-            Assert.That(SEntMan.EntityExists(previousHeldItem), Is.False);
+            Assert.That(SEntMan.EntityExists(previousPda), Is.True);
+            Assert.That(SEntMan.EntityExists(previousHeldItem), Is.True);
+            Assert.That(SEntMan.System<IdCardSystem>().TryGetIdCard(previousPda, out var keptCard), Is.True);
+            Assert.That(keptCard.Owner, Is.EqualTo(previousCard), "The dropped PDA keeps its original ID card.");
         });
     }
 
@@ -197,6 +206,14 @@ public sealed partial class OutfitEditorTest
         });
         await RunTicks(15);
         await Server.WaitAssertion(() => Assert.That(editor.IsShutDown, Is.True));
+    }
+
+    private void AssertDroppedNextTo(EntityUid item, EntityUid target)
+    {
+        Assert.That(SEntMan.EntityExists(item), Is.True);
+        Assert.That(SEntMan.System<SharedContainerSystem>().IsEntityInContainer(item), Is.False);
+        var transform = SEntMan.System<SharedTransformSystem>();
+        Assert.That(transform.GetWorldPosition(item), Is.EqualTo(transform.GetWorldPosition(target)));
     }
 
     private EntityUid EquipForOutfitTest(EntityUid target, string slot, string prototype)

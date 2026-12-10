@@ -14,7 +14,7 @@ namespace Content.Server.Administration.UI;
 
 public sealed partial class SetOutfitEui
 {
-    private sealed record RemovedItem(string Slot, bool Hand, EntityUid Entity, bool Delete);
+    private sealed record RemovedItem(string Slot, bool Hand, EntityUid Entity);
 
     /// <summary>Prepares the post-issuance inventory, including old dependent gear that must survive a parent swap.</summary>
     private bool TryPrepareInventory(EntityUid target, List<Replacement> plan, bool preset,
@@ -57,7 +57,7 @@ public sealed partial class SetOutfitEui
 
             if (planned.ContainsKey(id))
             {
-                removed.Add(new RemovedItem(id, false, old, true));
+                removed.Add(new RemovedItem(id, false, old));
                 continue;
             }
 
@@ -66,14 +66,14 @@ public sealed partial class SetOutfitEui
             {
                 if (planned.ContainsKey(parent.Id))
                 {
-                    removed.Add(new RemovedItem(id, false, old, false));
+                    removed.Add(new RemovedItem(id, false, old));
                     preserved.Add(id);
                     break;
                 }
                 dependency = prerequisite.DependsOn;
             }
             if (preset && !preserved.Contains(id))
-                removed.Add(new RemovedItem(id, false, old, false));
+                removed.Add(new RemovedItem(id, false, old));
         }
 
         foreach (var replacement in plan)
@@ -93,7 +93,7 @@ public sealed partial class SetOutfitEui
             if (hands.GetHeldItem(target, slot, hideVirtualItems: true) == null ||
                 !hands.CanDropHeld(target, slot, checkActionBlocker: false))
                 return false;
-            removed.Add(new RemovedItem(slot, true, held, true));
+            removed.Add(new RemovedItem(slot, true, held));
         }
 
         foreach (var id in preserved)
@@ -214,14 +214,13 @@ public sealed partial class SetOutfitEui
             }
 
             if (!item.Hand && preserved.Contains(item.Slot))
-                toRestore.Add(new RemovedItem(item.Slot, false, item.Entity, false));
+                toRestore.Add(new RemovedItem(item.Slot, false, item.Entity));
         }
 
+        // Commit the swap by dropping displaced player items intact, including their contents.
         foreach (var old in detached)
         {
-            if (old.Delete)
-                _entities.DeleteEntity(old.Entity);
-            else if (old.Hand || !preserved.Contains(old.Slot))
+            if (old.Hand || !preserved.Contains(old.Slot))
                 transform.DropNextTo(old.Entity, target);
         }
 

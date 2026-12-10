@@ -12,15 +12,17 @@ namespace Content.Client.Administration.UI.SetOutfit
     [UsedImplicitly]
     public sealed class SetOutfitEui : BaseEui
     {
-        // Arcane-Edit-Start: Bind the Arcane editor without replacing the EUI identifier
-        private readonly OutfitEditorWindow _window;
-        // Arcane-Edit-End
+        private readonly OutfitEditorWindow _window; // Arcane-Edit: SetOutfitMenu > OutfitEditorWindow
+        /* // Arcane-Edit-Start: The editor no longer resolves the entity manager here.
+        private IEntityManager _entManager;
+        */ // Arcane-Edit-End
 
         public SetOutfitEui()
         {
-            // Arcane-Edit-Start
-            _window = new OutfitEditorWindow();
-            // Arcane-Edit-End
+            /* // Arcane-Edit-Start: The editor no longer resolves the entity manager here.
+            _entManager = IoCManager.Resolve<IEntityManager>();
+            */ // Arcane-Edit-End
+            _window = new OutfitEditorWindow(); // Arcane-Edit: new SetOutfitMenu() > new OutfitEditorWindow()
             // Arcane-Start
             _window.ApplyPreset += (preset, special, items, card, effects) => SendMessage(new OutfitEditorMessage.Preset(preset.ID, special, items, card, effects));
             _window.ApplyCustom += (items, card, effects) => SendMessage(new OutfitEditorMessage.Custom(items, card, effects));
