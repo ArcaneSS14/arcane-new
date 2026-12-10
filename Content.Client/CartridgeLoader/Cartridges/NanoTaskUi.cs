@@ -17,6 +17,8 @@ public sealed partial class NanoTaskUi : UIFragment
     private BoundUserInterface? _userInterface;
     private NanoTaskItem? _pendingCreatedTask;
     private Guid _pendingCreateRequest;
+    private int _editorRevision;
+    private int _pendingEditorRevision;
     // Arcane-End
 
     public override Control GetUIFragmentRoot()
@@ -35,18 +37,18 @@ public sealed partial class NanoTaskUi : UIFragment
         // Arcane-End
         _fragment = new NanoTaskUiFragment();
         _popup = new NanoTaskItemPopup();
-        _popup.OnClose += () => _pendingCreatedTask = null; // Arcane
         _fragment.NewTask += () =>
         {
             // Arcane-Start
             if (_fragment.Tasks.Count >= NanoTaskCartridgeSystem.MaxTasks)
                 return;
 
-            _pendingCreatedTask = null;
+            _editorRevision++;
             // Arcane-End
 
             _popup.ResetInputs(null);
             _popup.SetEditingTaskId(null);
+            _popup.SetCreateStatus(pending: _pendingCreatedTask != null); // Arcane
             ApplyPopupTheme(); // Arcane
             _popup.OpenCentered();
         };
@@ -55,7 +57,7 @@ public sealed partial class NanoTaskUi : UIFragment
             if (_fragment.Tasks.Find(task => task.Id == id) is not NanoTaskItemAndId task)
                 return;
 
-            _pendingCreatedTask = null; // Arcane
+            _editorRevision++; // Arcane
             _popup.ResetInputs(task.Data);
             _popup.SetEditingTaskId(task.Id);
             ApplyPopupTheme(); // Arcane
@@ -107,6 +109,7 @@ public sealed partial class NanoTaskUi : UIFragment
                 return;
 
             _pendingCreateRequest = Guid.NewGuid();
+            _pendingEditorRevision = _editorRevision;
             _pendingCreatedTask = data;
             _popup.SetCreateStatus(pending: true);
             // Arcane-End
@@ -133,11 +136,12 @@ public sealed partial class NanoTaskUi : UIFragment
             return;
 
         _pendingCreatedTask = null;
-        if (_popup is not { IsOpen: true } popup)
+        if (_popup is not { IsOpen: true, IsCreating: true } popup)
             return;
 
-        popup.SetCreateStatus(pending: false, error: nanoTaskState.CreateError);
-        if (nanoTaskState.CreateError == null && popup.HasSameDraft(pending))
+        var sameEditor = _editorRevision == _pendingEditorRevision;
+        popup.SetCreateStatus(pending: false, error: sameEditor ? nanoTaskState.CreateError : null);
+        if (sameEditor && nanoTaskState.CreateError == null && popup.HasSameDraft(pending))
             popup.Close();
         // Arcane-End
     }

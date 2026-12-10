@@ -105,6 +105,8 @@ public sealed partial class NanoTaskItemPopup : DefaultWindow
     }
 
     // Arcane-Start
+    internal bool IsCreating => _editingTaskId == null;
+
     internal void SetCreateStatus(bool pending, LocId? error = null)
     {
         SaveButton.Disabled = pending;
