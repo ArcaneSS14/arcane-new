@@ -29,6 +29,7 @@
     - ArcaneNanoChem
   - type: ActivatableUI
     key: enum.NanoChemUiKey.Key
+    singleUser: true
   - type: ActivatableUIRequiresAnchor
   - type: ActivatableUIRequiresPower
   - type: UserInterface

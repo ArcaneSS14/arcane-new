@@ -19,6 +19,8 @@ public sealed class NanoChemBoundUserInterface(EntityUid owner, Enum uiKey) : Bo
         base.Open();
         _window = this.CreateWindow<NanoChemWindow>();
         _window.SetGuidebookFromEntity(EntMan, Owner);
+        _window.WorkspaceChanged += workspace => SendMessage(new NanoChemSaveWorkspaceMessage(workspace));
+        _window.SettingsChanged += settings => SendMessage(new NanoChemSaveSettingsMessage(settings));
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

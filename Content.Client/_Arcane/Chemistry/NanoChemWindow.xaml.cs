@@ -84,7 +84,21 @@ public sealed partial class NanoChemWindow : FancyWindow
         if (ReferenceEquals(_catalogState, state))
             return;
 
+        var catalogChanged = _catalogState == null ||
+            !ReferenceEquals(_catalogState.AllowedReagents, state.AllowedReagents) &&
+            (!_catalogState.AllowedReagents.SequenceEqual(state.AllowedReagents) ||
+             !_catalogState.AllowedReactions.SequenceEqual(state.AllowedReactions));
+        var loadWorkspace = _catalogState == null;
         _catalogState = state;
+        _applyingWorkspace = true;
+        ApplySettings(state.Settings, state.CanEditSettings);
+        if (!catalogChanged)
+        {
+            _applyingWorkspace = false;
+            UpdatePlan();
+            return;
+        }
+
         _allowedReagents.Clear();
         foreach (var id in state.AllowedReagents)
             _allowedReagents.Add(id.Id);
@@ -102,10 +116,13 @@ public sealed partial class NanoChemWindow : FancyWindow
         CatalogSubtitle.FontColorOverride = state.ShowRestricted ? Color.FromHex("#FFA095") : Color.FromHex("#A0C98F");
 
         RefreshTerminalCatalog();
-        if (PickerPanel.Visible)
+        if (loadWorkspace)
+            RestoreWorkspace(state.Workspace);
+        else if (PickerPanel.Visible)
             RefreshMatches();
 
         UpdatePlan();
+        _applyingWorkspace = false;
     }
 
     private static IEnumerable<NanoChemPlanSolver.Recipe> ReadRecipes(IEnumerable<ReactionPrototype> reactions)

@@ -1,6 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client._Arcane.Chemistry;
+using Content.Shared._Arcane.Chemistry;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using static Content.Client._Arcane.Chemistry.NanoChemPlanSolver;
 
@@ -198,6 +203,107 @@ public sealed class NanoChemPlanSolverArcaneTests
         Assert.That(NanoChemDoses.TrySplit(9, buttons, out var oxygen), Is.True);
         Assert.That(oxygen, Is.EqualTo(new[] { (5, 1), (1, 4) }));
         Assert.That(NanoChemDoses.TrySplit(8.34m, buttons, out _), Is.False);
+    }
+
+    [Test]
+    public void OptimizesNineDoseToTenWithExactFinalYield()
+    {
+        var order = BruizineSolver().Calculate([A("Bruizine", 100)],
+            equipment: new Equipment(true, 240, Dispenser: true, Settings: NanoChemSettings.Standard)).Orders.Single();
+        Assert.That(order.PlannedQuantity, Is.EqualTo(100m));
+        var precursor = order.Steps.First();
+        Assert.That(precursor.Output.Quantity, Is.EqualTo(30m));
+        Assert.That(precursor.Used, Is.EqualTo(25m));
+        Assert.That(precursor.Inputs.Select(input => input.Amount), Is.All.EqualTo(10m));
+    }
+
+    [Test]
+    public void KeepsSixWhenDroppingToFiveMissesTheAcceptedYield()
+    {
+        var solver = new NanoChemPlanSolver([R("A", [I("Feed")], [A("A", 20)], quantized: true)],
+            new HashSet<string> { "Feed" });
+        var plan = solver.Calculate([A("A", 120)],
+            equipment: new Equipment(true, 120, Dispenser: true, Settings: NanoChemSettings.Standard));
+        var order = plan.Orders.Single();
+        Assert.That(order.PlannedQuantity, Is.EqualTo(120m));
+        Assert.That(order.Steps.Single().Inputs.Single().Amount, Is.EqualTo(6m));
+        Assert.That(NanoChemDoses.Split(6, false), Is.EqualTo(new[] { (5, 1), (1, 1) }));
+    }
+
+    [Test]
+    public void FixedAllowanceAndPercentAllowanceAreDistinct()
+    {
+        var solver = new NanoChemPlanSolver([R("A", [I("Feed")], [A("A", 2)], quantized: true)],
+            new HashSet<string> { "Feed" });
+        var policy = NanoChemSettings.Standard with { Surplus = 10 };
+        var machine = new Equipment(true, 120, Dispenser: true, Settings: policy);
+        Assert.That(solver.Calculate([A("A", 90)], equipment: machine).Orders.Single().PlannedQuantity, Is.EqualTo(90));
+        Assert.That(solver.Calculate([A("A", 90)], equipment: machine with
+        {
+            Settings = policy with { ToleranceUnit = NanoChemToleranceUnit.Units },
+        }).Orders.Single().PlannedQuantity, Is.EqualTo(100));
+    }
+
+    [TestCase(false, 2)]
+    [TestCase(true, 1)]
+    public void PracticalPlansReuseIntermediateExcessOnlyWithBuffer(bool buffer, int raw)
+    {
+        var solver = new NanoChemPlanSolver(
+        [
+            R("M", [I("Raw")], [A("M", 3)], quantized: true),
+            R("A", [I("M")], [A("A")]),
+            R("B", [I("M")], [A("B")]),
+        ], new HashSet<string> { "Raw" });
+        var plan = solver.Calculate([A("A"), A("B")], equipment: new Equipment(true, 60,
+            ChemMaster: buffer, Settings: NanoChemSettings.Standard));
+        Assert.That(plan.Stock["Raw"], Is.EqualTo(raw));
+    }
+
+    [TestCase(60)]
+    [TestCase(120)]
+    [TestCase(240)]
+    [TestCase(960)]
+    public void FiveHundredUnitsNeverExceedVesselSize(int capacity)
+    {
+        var equipment = new Equipment(true, capacity, Dispenser: true, ChemMaster: true,
+            Settings: NanoChemSettings.Standard, MaxPour: 120);
+        var plan = BruizineSolver().Calculate([A("Bruizine", 500)], equipment: equipment);
+        Assert.That(plan.Incomplete, Is.Empty);
+        var order = plan.Orders.Single();
+        Assert.That(order.PlannedQuantity, Is.InRange(475m, 550m));
+        Assert.That(order.Steps.SelectMany(step => step.Batches!).All(batch => batch.Peak <= capacity), Is.True);
+    }
+
+    [Test]
+    public async Task SettingsPresetAcceptsOnlyTheBoundedSchema()
+    {
+        var settings = NanoChemSettings.Standard with
+        {
+            ToleranceUnit = NanoChemToleranceUnit.Units,
+            Surplus = 55,
+            SecondVessel = true,
+        };
+        using var valid = new MemoryStream();
+        await NanoChemPresetFile.WriteAsync(valid, settings, CancellationToken.None);
+        var raw = Encoding.UTF8.GetString(valid.ToArray());
+        valid.Position = 0;
+        Assert.That(await NanoChemPresetFile.ReadAsync(valid, CancellationToken.None), Is.EqualTo(settings));
+
+        foreach (var invalid in new[]
+        {
+            raw.Replace("\"unit\": 1", "\"unit\": 99"),
+            raw.Replace("\"version\": 1", "\"version\": 1, \"version\": 1"),
+            raw.Replace("\"unit\": 1", "\"path\": \"../settings.json\""),
+            raw.Replace("\"surplus\": 55", "\"surplus\": 255"),
+            raw.Replace("\"secondVessel\": true", "\"secondVessel\": 1"),
+            raw + new string(' ', NanoChemPresetFile.MaximumBytes),
+            "{\"version\": 1,",
+            "[1, 2, 3]",
+        })
+        {
+            using var file = new MemoryStream(Encoding.UTF8.GetBytes(invalid));
+            Assert.That(await NanoChemPresetFile.ReadAsync(file, CancellationToken.None), Is.Null);
+        }
     }
 
     private static NanoChemPlanSolver BruizineSolver() => new(

@@ -5,6 +5,8 @@ using Content.Client.Guidebook;
 using Content.Client.Guidebook.Richtext;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._Arcane.Chemistry;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
@@ -167,6 +169,71 @@ public sealed class NanoChemConstructionTest : InteractionTest
             {
                 loc.SetCulture(previous);
             }
+        });
+    }
+
+    [Test]
+    public async Task TerminalKeepsWorkspaceAndOnlyChemistryCanConfigureIt()
+    {
+        await BuildWallFrame();
+        await InteractUsing(Board);
+        var terminal = SEntMan.GetEntity(Target!.Value);
+        var stranger = SEntMan.GetEntity(await Spawn("InteractionTestMob", PlayerCoords));
+        var power = SEntMan.System<SharedPowerReceiverSystem>();
+        var ui = SEntMan.System<SharedUserInterfaceSystem>();
+        await Server.WaitPost(() => power.SetNeedsPower(terminal, false));
+        await RunTicks(15);
+        await Activate();
+
+        var preset = NanoChemSettings.Standard with
+        {
+            Surplus = 45,
+            ToleranceUnit = NanoChemToleranceUnit.Units,
+            SecondVessel = true,
+        };
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.True);
+            ui.OpenUi(terminal, NanoChemUiKey.Key, stranger);
+            Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, stranger), Is.False);
+        });
+
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveSettingsMessage(preset));
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<NanoChemComponent>(terminal).Settings, Is.EqualTo(NanoChemSettings.Standard)));
+
+        await Server.WaitPost(() =>
+        {
+            var access = SEntMan.EnsureComponent<AccessComponent>(SPlayer);
+            SEntMan.System<SharedAccessSystem>().TrySetTags(SPlayer, ["Chemistry"], access);
+        });
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveSettingsMessage(preset with { TransferCost = 0 }));
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<NanoChemComponent>(terminal).Settings, Is.EqualTo(NanoChemSettings.Standard)));
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveSettingsMessage(preset));
+
+        var work = NanoChemWorkspace.Empty with
+        {
+            Tab = NanoChemTab.Synthesis, SynthesisReagent = "Bruizine", Stage = "stage-2", Vessel = 3,
+            Orders = [new NanoChemOrder("Bruizine", 50000)],
+        };
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(work));
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(work with
+        {
+            Orders = [new NanoChemOrder("Nocturine", 10000)],
+        }));
+        await CloseBui(NanoChemUiKey.Key);
+        await Server.WaitAssertion(() =>
+        {
+            ui.OpenUi(terminal, NanoChemUiKey.Key, stranger);
+            Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, stranger), Is.True);
+            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(state!.CanEditSettings, Is.False);
+            Assert.That(state.Settings, Is.EqualTo(preset));
+            Assert.That(state.Workspace.Tab, Is.EqualTo(work.Tab));
+            Assert.That(state.Workspace.Stage, Is.EqualTo(work.Stage));
+            Assert.That(state.Workspace.Orders, Is.EqualTo(work.Orders));
+            ui.CloseUi(terminal, NanoChemUiKey.Key, stranger);
         });
     }
 

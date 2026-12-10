@@ -1,0 +1,84 @@
+using System.Linq;
+using Content.Shared._Arcane.Chemistry;
+using Robust.Shared.Timing;
+
+namespace Content.Client._Arcane.Chemistry;
+
+public sealed partial class NanoChemWindow
+{
+    internal event Action<NanoChemWorkspace>? WorkspaceChanged;
+    internal event Action<NanoChemSettings>? SettingsChanged;
+    private bool _applyingWorkspace;
+    private bool _workspacePending;
+    private float _workspaceCooldown;
+    private string? _restoredStage;
+
+    private void QueueWorkspaceSave()
+    {
+        if (!_applyingWorkspace && _catalogState != null)
+            _workspacePending = true;
+    }
+
+    private void FlushWorkspace()
+    {
+        if (!_workspacePending || _applyingWorkspace)
+            return;
+
+        _workspacePending = false;
+        WorkspaceChanged?.Invoke(new NanoChemWorkspace(
+            _activeTab, CatalogQuery.Text[..Math.Min(CatalogQuery.Text.Length, NanoChemWorkspace.MaximumText)],
+            _selectedGroup, _catalogOffset, _catalogReagent, _synthesisReagent, _graph.SelectedId ?? _restoredStage,
+            DispenserMode.Pressed, ChemMasterMode.Pressed, VesselSelector.SelectedId,
+            _orders.Select(order => new NanoChemOrder(order.Id, (int) (order.Quantity * 100))).ToArray(),
+            _preferredRecipes.Take(NanoChemWorkspace.MaximumRoutes).Select(pair => new NanoChemRoute(pair.Key, pair.Value)).ToArray(),
+            _favorites.ToArray()));
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        _workspaceCooldown = Math.Max(0, _workspaceCooldown - args.DeltaSeconds);
+        if (_workspacePending && _workspaceCooldown == 0)
+        {
+            FlushWorkspace();
+            _workspaceCooldown = 0.25f;
+        }
+    }
+
+    public override void Close()
+    {
+        _presetOperation?.Cancel();
+        FlushWorkspace();
+        base.Close();
+    }
+
+    private void RestoreWorkspace(NanoChemWorkspace saved)
+    {
+        _orders.Clear();
+        foreach (var order in saved.Orders)
+            if (_catalog.Any(reagent => reagent.Id == order.Reagent))
+                _orders.Add(new NanoChemPlanSolver.Amount(order.Reagent, order.Hundredths / 100m));
+
+        _preferredRecipes.Clear();
+        foreach (var route in saved.Routes)
+            _preferredRecipes.TryAdd(route.Reagent, route.Reaction);
+        _favorites.Clear();
+        _favorites.UnionWith(saved.Favorites.Where(_allowedReagents.Contains));
+        CatalogQuery.Text = saved.CatalogQuery;
+        ClearQuery.Visible = saved.CatalogQuery.Length > 0;
+        _selectedGroup = saved.Group;
+        _catalogOffset = saved.CatalogOffset;
+        _catalogReagent = saved.CatalogReagent;
+        _synthesisReagent = saved.SynthesisReagent;
+        _restoredStage = saved.Stage;
+        DispenserMode.Pressed = saved.Dispenser;
+        ChemMasterMode.Pressed = saved.ChemMaster;
+        VesselSelector.SelectId(Math.Clamp(saved.Vessel, 0, _vessels.Count));
+        _activeTab = saved.Tab;
+        RenderCategories();
+        RenderCatalog();
+        RenderFavorites();
+        UpdatePlan();
+        SwitchTab(saved.Tab);
+    }
+}

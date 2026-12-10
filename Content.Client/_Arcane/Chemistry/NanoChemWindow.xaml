@@ -90,6 +90,7 @@
             </BoxContainer>
             <BoxContainer Name="SynthesisPage" Orientation="Vertical" SeparationOverride="5" VerticalExpand="True" Visible="False">
                 <BoxContainer Name="SynthesisHeader" SeparationOverride="5"/>
+                <BoxContainer Name="LabRouteSummary" Orientation="Vertical" SeparationOverride="3"/>
                 <BoxContainer VerticalExpand="True" SeparationOverride="5">
                     <Control Name="GraphHost" HorizontalExpand="True" VerticalExpand="True" RectClipContent="True"/>
                     <PanelContainer StyleClasses="PanelInsetDark" MinWidth="296" SetWidth="296">
@@ -101,6 +102,9 @@
             </BoxContainer>
             <ScrollContainer Name="FavoritesPage" Visible="False" VerticalExpand="True" HScrollEnabled="False">
                 <BoxContainer Name="FavoritesContent" Orientation="Vertical" SeparationOverride="7"/>
+            </ScrollContainer>
+            <ScrollContainer Name="SettingsPage" Visible="False" VerticalExpand="True" HScrollEnabled="False">
+                <BoxContainer Name="SettingsContent" Orientation="Vertical" SeparationOverride="8" Margin="8"/>
             </ScrollContainer>
         </Control>
         <BoxContainer SeparationOverride="8">

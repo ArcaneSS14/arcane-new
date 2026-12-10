@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared._Arcane.Chemistry;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -16,7 +17,7 @@ public sealed partial class NanoChemWindow
 
     private void UpdateFooter()
     {
-        if (_activeTab == TerminalTab.Calculator && _plan != null && _orders.Count > 0)
+        if (_activeTab == NanoChemTab.Calculator && _plan != null && _orders.Count > 0)
         {
             Status.Text = L(_plan.Incomplete.Count > 0
                 ? Equipment.Enabled ? "equipment-incomplete" : "incomplete"
@@ -34,6 +35,7 @@ public sealed partial class NanoChemWindow
         if (_solver == null)
             return;
 
+        QueueWorkspaceSave();
         OrderRows.Children.Clear();
         StockRows.Children.Clear();
         var hasOrders = _orders.Count != 0;
@@ -42,6 +44,7 @@ public sealed partial class NanoChemWindow
         ClearOrders.Disabled = !hasOrders;
 
         _plan = _solver.Calculate(_orders, _preferredRecipes, Equipment);
+        _vesselPlans.Clear();
         foreach (var order in _plan.Orders)
         {
             var id = order.Target.Id;
@@ -74,6 +77,8 @@ public sealed partial class NanoChemWindow
                 }
             }
             card.AddChild(Wrap(Loc.GetString("nanochem-batch-steps", ("count", order.Steps.Count)), Muted));
+            if (EquipmentChoices(order) is { } choices)
+                card.AddChild(choices);
             foreach (var step in order.Steps.Where(step => float.IsFinite(step.Recipe.MinTemperature) && step.Recipe.MinTemperature > 0))
             {
                 card.AddChild(Method(Loc.GetString("nanochem-batch-heat",
@@ -94,7 +99,7 @@ public sealed partial class NanoChemWindow
                 StockRows.AddChild(ReagentLink(id, amount));
         }
         UpdateFooter();
-        if (_activeTab == TerminalTab.Synthesis)
+        if (_activeTab == NanoChemTab.Synthesis)
             RenderSynthesis();
         else
             _graphRevision++;
@@ -118,7 +123,7 @@ public sealed partial class NanoChemWindow
         }
         if (changed)
             _graphRevision++;
-        SwitchTab(TerminalTab.Synthesis);
+        SwitchTab(NanoChemTab.Synthesis);
     }
 
     private void RenderSynthesis()
@@ -127,6 +132,7 @@ public sealed partial class NanoChemWindow
             return;
         _drawnGraphRevision = _graphRevision;
         SynthesisHeader.Children.Clear();
+        LabRouteSummary.Children.Clear();
         StageDetails.Children.Clear();
         _stages.Clear();
         _stageDependencies.Clear();
@@ -145,6 +151,7 @@ public sealed partial class NanoChemWindow
             if (args.Id < 0 || args.Id >= targets.Length)
                 return;
             _synthesisReagent = targets[args.Id];
+            QueueWorkspaceSave();
             _graphRevision++;
             RenderSynthesis();
         };
@@ -166,6 +173,9 @@ public sealed partial class NanoChemWindow
         _shownOrder = batchOrder ?? displayPlan?.Orders.FirstOrDefault();
         if (_shownOrder == null)
             return;
+
+        if (Equipment.Enabled)
+            BuildLabSummary(_shownOrder);
 
         if (_production.TryGetValue(id, out var reactions) && reactions.Length > 1)
         {
@@ -227,7 +237,12 @@ public sealed partial class NanoChemWindow
             var prerequisites = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var input in step.Inputs)
             {
-                if (providers.TryGetValue(input.Id, out var provider))
+                if (step.InputSources is { } sources)
+                {
+                    if (sources.TryGetValue(input.Id, out var source))
+                        prerequisites.TryAdd(input.Id, "stage-" + source.ToString(CultureInfo.InvariantCulture));
+                }
+                else if (providers.TryGetValue(input.Id, out var provider))
                     prerequisites.TryAdd(input.Id, provider);
             }
 
@@ -253,13 +268,15 @@ public sealed partial class NanoChemWindow
             if (visible.Contains(nodes[i].Id))
                 visible.UnionWith(nodes[i].PrerequisiteIds);
         var roadmap = nodes.Where(node => visible.Contains(node.Id)).ToArray();
-        var first = roadmap[0].Id;
+        var first = _restoredStage is { } saved && visible.Contains(saved) ? saved : roadmap[0].Id;
+        _restoredStage = null;
         _graph.SetGraph(roadmap, first);
         OpenStage(first);
     }
 
     private void OpenStage(string node)
     {
+        QueueWorkspaceSave();
         StageDetails.Children.Clear();
         if (_shownOrder == null)
             return;
@@ -292,7 +309,6 @@ public sealed partial class NanoChemWindow
         AddTemperatures(conditions, step.Recipe.MinTemperature, step.Recipe.MaxTemperature);
         StageDetails.AddChild(Backed(conditions, DarkCard));
         AddBatchDetails(step, node);
-
         StageDetails.AddChild(Section(L(step.Batches == null ? "inputs" : "equipment-total-inputs")));
         foreach (var input in step.Inputs)
         {

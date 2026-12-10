@@ -10,4 +10,7 @@ public sealed partial class NanoChemComponent : Component
 {
     [DataField(required: true)]
     public ProtoId<NanoChemCatalogPrototype> Catalog;
+
+    public NanoChemWorkspace Workspace = NanoChemWorkspace.Empty;
+    public NanoChemSettings Settings = NanoChemSettings.Standard;
 }

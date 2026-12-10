@@ -5,7 +5,7 @@
 
   NanoChem tells you what to take from stock and what to mix. The terminal does not dispense chemicals or run reactions.
 
-  ## The four tabs
+  ## The five tabs
 
   [bold]Catalog[/bold] is the station's reagent index. Search by name or filter by category. Open a card for properties, recipes, and effects. Select a reagent in a recipe to open its own card.
 
@@ -14,6 +14,8 @@
   [bold]Synthesis[/bold] is your bench procedure. Open a batch from Calculator or choose a reagent here. Select a reaction route if several are available, then follow the numbered stages. Select a card for input amounts, equipment, temperature, yield and, when needed, the number of portions. You can move and zoom the diagram or collapse branches. When working with beakers or jugs, follow this tab, not the stock list.
 
   [bold]Favorites[/bold] is a shortcut to your frequently used reagents. Star a card in the catalog to save it; click the star again to remove it.
+
+  [bold]Settings[/bold] holds the terminal’s planning defaults and preset files. Configure them before calculating if the station’s equipment or target volumes differ.
 
   ## Equipment
 
@@ -36,6 +38,30 @@
   This exercise takes 34 units of carbon, 9 units of oxygen, 59 units of sugar and 45 units of lithium in total. The largest charge is 145 units before the final reaction, which fits a jug but not a 120-unit large beaker. For a smaller vessel, select it in NanoChem and follow the portions shown in Synthesis.
 
   Do not add more bicaridine to finished bruizine: the mixture forms razorium. In particular, do not slowly trickle sugar into the last jug. A partial reaction can leave bicaridine in contact with bruizine. Use a clean vessel for each fresh batch.
+
+  ## Settings and terminal handoff
+
+  Only one operator can open this terminal at a time. Close the window or step away to let the next chemist use it. The terminal keeps the current tab, selected entry, orders, favorites and applied settings. Chemistry access is required to change its shared defaults.
+
+  [bold]Tolerance unit.[/bold] Percent scales with the order: +10% allows 110 from a 100-unit order or 550 from 500. Units are a fixed allowance: +5 units allows 105 or 505. Set shortfall and surplus independently. A nonzero percent limit allows one unit on very small orders; 0 means no change on that side. [bold]Never plan less than ordered[/bold] takes precedence over the shortfall limit.
+
+  [bold]Minimum actions saved.[/bold] A simpler batch must save at least this many actions before the terminal changes the planned yield within the allowance. The terminal tries to keep the exact order when practical. If two plans are equally convenient, equal portions are easier to repeat, and a small extra yield wins over an equal shortfall when it fits. The maximum vessel load is checked both before and after each reaction.
+
+  [bold]Cost of an extra pour.[/bold] This tells NanoChem how much work to count for a transfer. Dose selection and dispensing are separate actions. In ChemMaster a button in a reagent row measures that amount directly. Action counts are estimates: they do not include walking or waiting for the machine.
+
+  [bold]A second clean vessel is available.[/bold] Lets the plan favor separately metered doses when they save work. If the route still requires a second vessel, NanoChem warns you and shows which dose to pour from one vessel to the other. When a larger vessel is clearly easier, compare the two plans and choose which one is actually available.
+
+  [bold]Import and export.[/bold] Export saves the applied defaults as a small JSON file. Import loads them for review; press [bold]Apply to terminal[/bold] to change the shared defaults. The terminal rejects corrupt files, unknown or duplicate fields, and out-of-range values. Orders, access rights and reagent records are not included in the file.
+
+  ## Bench exercise: 500 units of bruizine
+
+  The [bold]Calculator[/bold] totals the stock. For the exact benchmark below, set both tolerances to 0 or leave dispenser planning off. A whole-unit plan can use 167 carbon, 42 oxygen, 292 sugar and 225 lithium. Do not mix those totals together. Open [bold]Synthesis[/bold] for the actual portions and doses selected by the terminal.
+
+  [bold]ChemVend and jugs, no chemical dispenser.[/bold] Select Jug and turn off the dispenser and buffer. In a clean jug, 42 each of oxygen, sugar and carbon make 126 inaprovaline. Use 125 inaprovaline and 125 carbon for 250 bicaridine, split over multiple clean portions because 250 does not fit a 240-unit jug. For example, make five 50-unit portions with 25 inaprovaline and 25 carbon each. For five 100-unit bruizine batches, use one of those portions and 45 lithium, then add all 50 sugar at once to each clean receiving jug. The peak is 145 units per final batch. Store the finished batches separately from bicaridine. Split your finished stock across several jugs.
+
+  [bold]Chemical dispenser and one large beaker, with a ChemMaster.[/bold] Enable both machines and choose Large beaker (120 units). Make pure intermediates in the beaker, then return them to the buffer so the beaker can be reused. For example, two portions of 21 each of oxygen, sugar and carbon yield 126 inaprovaline in total. Transfer 125 of that into bicaridine portions as above. A final portion of 80 bruizine takes 40 bicaridine, 36 lithium and 40 sugar. Add the sugar last with one 40-unit button press. This portion peaks at 116 units, so six such portions and a final 20-unit portion can make 500. For the final 20, use 10 bicaridine, 9 lithium, then 10 sugar. Store the finished portions separately from unfinished reagents. The buffer only separates and meters reagents; prepare and mix solutions in the beaker.
+
+  [bold]Two large beakers, without a ChemMaster.[/bold] Enable dispenser planning, leave the buffer off, and indicate that you have a second vessel. Alternate between preparing a pure intermediate in one clean beaker and receiving its measured portion in the other. When the diagram shows a pour, premeasure the dose in the source vessel before it touches the reaction mixture. If a smaller dose cannot be withdrawn directly with the vessel's transfer settings, meter it with the dispenser into a clean vessel first. Do not pour partial doses into finished bruizine. When neither a second vessel nor an inert buffer is available, a multi-stage plan may not be executable as shown; the warning tells you when another vessel is required.
 
   ## Access and installation
 

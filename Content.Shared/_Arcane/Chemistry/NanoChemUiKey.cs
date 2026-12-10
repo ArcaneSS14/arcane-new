@@ -22,11 +22,15 @@ public sealed class NanoChemUiState(
     ProtoId<NanoChemCatalogPrototype> catalog,
     bool showRestricted,
     ProtoId<ReagentPrototype>[] allowedReagents,
-    ProtoId<ReactionPrototype>[] allowedReactions)
+    ProtoId<ReactionPrototype>[] allowedReactions,
+    NanoChemWorkspace workspace, NanoChemSettings settings, bool canEditSettings)
     : BoundUserInterfaceState
 {
     public readonly ProtoId<NanoChemCatalogPrototype> Catalog = catalog;
     public readonly bool ShowRestricted = showRestricted;
     public readonly ProtoId<ReagentPrototype>[] AllowedReagents = allowedReagents;
     public readonly ProtoId<ReactionPrototype>[] AllowedReactions = allowedReactions;
+    public readonly NanoChemWorkspace Workspace = workspace;
+    public readonly NanoChemSettings Settings = settings;
+    public readonly bool CanEditSettings = canEditSettings;
 }
