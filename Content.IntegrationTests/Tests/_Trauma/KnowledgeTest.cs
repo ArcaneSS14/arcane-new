@@ -10,7 +10,7 @@ using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._Trauma;
 
-public sealed partial class KnowledgeTest : GameTest // Arcane-Edit: allow construction experience regression coverage
+public sealed class KnowledgeTest : GameTest
 {
     private static readonly EntProtoId Borg = "PlayerBorgGeneric";
     private static readonly EntProtoId Brain = "OrganHumanBrain";

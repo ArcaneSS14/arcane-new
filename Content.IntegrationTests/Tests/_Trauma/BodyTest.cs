@@ -11,7 +11,7 @@ using Content.Trauma.Shared.Body.Chips;
 
 namespace Content.IntegrationTests.Tests._Trauma;
 
-public sealed partial class BodyTest : GameTest // Arcane-Edit: allow raw-meat metabolism regression coverage
+public sealed class BodyTest : GameTest
 {
     private static EntProtoId Urist = "MobHuman";
     private static EntProtoId<OrganChipComponent>[] TestChips = ["SkillChipLaser", "SkillChipHeavy", "SkillChipMining"];

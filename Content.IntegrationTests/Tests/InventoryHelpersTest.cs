@@ -8,7 +8,7 @@ using Robust.Shared.Map;
 namespace Content.IntegrationTests.Tests
 {
     [TestFixture]
-    public sealed partial class InventoryHelpersTest : GameTest // Arcane-Edit: extend regression coverage
+    public sealed class InventoryHelpersTest : GameTest
     {
         [TestPrototypes]
         private const string Prototypes = @"

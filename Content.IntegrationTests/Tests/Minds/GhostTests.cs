@@ -13,7 +13,7 @@ using Robust.UnitTesting;
 namespace Content.IntegrationTests.Tests.Minds;
 
 [TestFixture]
-public sealed partial class GhostTests : GameTest // Arcane-Edit: extend regression coverage
+public sealed class GhostTests : GameTest
 {
     private struct GhostTestData
     {

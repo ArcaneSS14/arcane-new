@@ -14,7 +14,7 @@ using Content.Shared.Interaction;
 namespace Content.IntegrationTests.Tests._Arcane;
 
 [TestFixture]
-public sealed partial class SurgeryCavityPortTest : GameTest
+public sealed class SurgeryCavityPortTest : GameTest
 {
     private static readonly EntProtoId Surgery = "SurgeryKnowledge";
 
