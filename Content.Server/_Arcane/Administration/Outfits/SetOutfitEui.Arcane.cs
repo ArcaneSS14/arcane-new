@@ -195,7 +195,7 @@ public sealed partial class SetOutfitEui
             if (selection.Disguise != null)
                 _entities.System<ChameleonClothingSystem>().SetSelectedPrototype(spawned, selection.Disguise);
             if (!string.IsNullOrWhiteSpace(selection.CustomName))
-                _entities.System<MetaDataSystem>().SetEntityName(spawned, selection.CustomName.Trim());
+                _entities.System<ChameleonClothingSystem>().SetOutfitItemName(spawned, selection.CustomName.Trim());
 
             var equipped = selection.Hand
                 ? ReplaceHandItem(hands, target, selection.Slot, spawned)

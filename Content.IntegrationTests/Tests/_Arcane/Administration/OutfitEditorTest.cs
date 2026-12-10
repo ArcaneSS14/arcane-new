@@ -253,6 +253,7 @@ public sealed class OutfitEditorTest : InteractionTest
         const string gloves = "ClothingHandsChameleon";
         const string disguise = "ClothingHandsGlovesColorBlue";
         var net = await Spawn("MobHuman", PlayerCoords);
+        var equippedItem = NetEntity.Invalid;
         await Server.WaitAssertion(() =>
         {
             var target = SEntMan.GetEntity(net);
@@ -261,13 +262,19 @@ public sealed class OutfitEditorTest : InteractionTest
 
             Assert.That(editor.IsShutDown, Is.True);
             Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(target, "gloves", out var item), Is.True);
-            var metadata = SEntMan.GetComponent<MetaDataComponent>(item!.Value);
+            equippedItem = SEntMan.GetNetEntity(item!.Value);
+            var metadata = SEntMan.GetComponent<MetaDataComponent>(item.Value);
             Assert.That(metadata.EntityPrototype!.ID, Is.EqualTo(gloves));
             Assert.That(metadata.EntityName, Is.EqualTo("Auxiliary pair"));
             Assert.That(SEntMan.System<SharedChameleonClothingSystem>().GetOutfitDisguise(item.Value)?.Id,
                 Is.EqualTo(disguise));
         });
         await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            var name = CEntMan.GetComponent<MetaDataComponent>(CEntMan.GetEntity(equippedItem)).EntityName;
+            Assert.That(name, Is.EqualTo("Auxiliary pair"));
+        });
     }
 
     [TestCase("ClothingHandsGlovesColorBlue", "Wrong slot")]

@@ -28,6 +28,23 @@ public abstract partial class SharedChameleonClothingSystem
         IsValidTarget(target, chameleon.Slot, chameleon.RequireTag);
 
     /// <summary>
+    /// Applies an explicit outfit name and preserves it when the chameleon appearance is refreshed.
+    /// </summary>
+    public void SetOutfitItemName(EntityUid item, string name)
+    {
+        if (!_net.IsServer)
+            return;
+
+        if (TryComp<ChameleonClothingComponent>(item, out var chameleon))
+        {
+            chameleon.OutfitCustomName = name;
+            Dirty(item, chameleon);
+        }
+
+        _metaData.SetEntityName(item, name);
+    }
+
+    /// <summary>
     /// Gets the display prototype of an existing chameleon item without changing it.
     /// </summary>
     public EntProtoId? GetOutfitDisguise(EntityUid item) =>
