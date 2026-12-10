@@ -29,7 +29,9 @@ public sealed class EscapeMenuJoinedButtonSheetlet<T> : Sheetlet<T> where T : Pa
 
         StyleRule Centered(string shape, StyleBoxTexture box)
         {
-            box.SetContentMarginOverride(StyleBox.Margin.Horizontal, sideMargin);
+            // StyleBox adds drawing padding to the content inset; preserve it for the original edge shape.
+            box.ContentMarginLeftOverride = Math.Max(0, sideMargin - box.PaddingLeft);
+            box.ContentMarginRightOverride = Math.Max(0, sideMargin - box.PaddingRight);
             return E<ContainerButton>()
                 .Class(ContainerButton.StyleClassButton)
                 .Class(EscapeMenu.JoinedButtonStyleClass)
