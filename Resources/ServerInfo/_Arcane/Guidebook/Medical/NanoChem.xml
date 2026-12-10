@@ -67,5 +67,5 @@
 
   The standard NanoTrasen index includes routine recipes and Pax. It does not show illicit recipes or routes that use restricted reagents. Drinks are not listed in either mode.
 
-  Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the chemical terminal, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. For maintenance, unbolt the terminal and disconnect it from station power. With Chemistry access, open the panel with a screwdriver, then remove the board with a crowbar. A screwdriver dismantles the empty frame.
+  Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the chemical terminal, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. For maintenance, cut station power to the terminal. The service panel closes again when power returns. With Chemistry access, open the panel with a screwdriver, then remove the board with a crowbar. A screwdriver dismantles the empty frame.
 </Document>

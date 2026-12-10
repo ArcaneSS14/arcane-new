@@ -72,13 +72,11 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await Server.WaitPost(() =>
         {
             SEntMan.System<SharedPowerReceiverSystem>().SetPowerDisabled(terminal, true);
-            SEntMan.System<SharedTransformSystem>().Unanchor(terminal);
         });
         await RunTicks(15);
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.System<SharedPowerReceiverSystem>().IsPowered(terminal), Is.False);
-            Assert.That(SEntMan.GetComponent<TransformComponent>(terminal).Anchored, Is.False);
             var panel = SEntMan.GetComponent<WiresPanelComponent>(terminal);
             var wires = SEntMan.System<SharedWiresSystem>();
             Assert.That(wires.TogglePanel(terminal, panel, open: true, SPlayer), Is.False,

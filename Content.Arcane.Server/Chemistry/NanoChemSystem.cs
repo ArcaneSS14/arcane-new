@@ -10,6 +10,7 @@ using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Emag.Systems;
 using Content.Shared.Ghost.Components;
+using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.UserInterface;
 using Content.Shared.Wires;
@@ -52,6 +53,7 @@ public sealed partial class NanoChemSystem : EntitySystem
 
         SubscribeLocalEvent<NanoChemComponent, ActivatableUIOpenAttemptEvent>(OnActivate);
         SubscribeLocalEvent<NanoChemComponent, AttemptChangePanelEvent>(OnMaintenanceAttempt);
+        SubscribeLocalEvent<NanoChemComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<NanoChemComponent, BoundUIOpenedEvent>(OnOpened);
         SubscribeLocalEvent<NanoChemComponent, BoundUIClosedEvent>(OnClosed);
         SubscribeLocalEvent<NanoChemComponent, ComponentShutdown>(OnTerminalShutdown);
@@ -105,8 +107,14 @@ public sealed partial class NanoChemSystem : EntitySystem
 
     private void OnMaintenanceAttempt(Entity<NanoChemComponent> ent, ref AttemptChangePanelEvent args)
     {
-        if (args.User is { } actor && (!CanEdit(actor) || !args.Open && (Transform(ent.Owner).Anchored || _power.IsPowered(ent.Owner))))
+        if (args.User is { } actor && (!CanEdit(actor) || !args.Open && _power.IsPowered(ent.Owner)))
             args.Cancelled = true;
+    }
+
+    private void OnPowerChanged(Entity<NanoChemComponent> ent, ref PowerChangedEvent args)
+    {
+        if (args.Powered && TryComp<WiresPanelComponent>(ent.Owner, out var panel) && _wires.IsPanelOpen((ent.Owner, panel)))
+            _wires.TogglePanel(ent.Owner, panel, open: false);
     }
 
     private void OnUiAttempt(Entity<NanoChemComponent> ent, ref BoundUserInterfaceMessageAttempt args)
