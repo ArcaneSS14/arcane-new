@@ -212,3 +212,36 @@
         type: !type:CategoryColoring
           category: Wings
           index: 2
+
+- type: marking
+  id: WingsMinimalistic
+  bodyPart: Wings
+  groupWhitelist: [ IPC ]
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/ipc_wings.rsi
+    state: minimalistic_base
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/ipc_wings.rsi
+    state: minimalistic_light
+
+- type: marking
+  id: MothFireflyOverlay
+  bodyPart: WingsOverlay
+  groupWhitelist: [ Moth ]
+  childMarkingsSuffix: [ Behind ]
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/moth_wings.rsi
+    state: firefly_secondary_front
+
+- type: marking
+  id: MothFireflyOverlayBehind
+  bodyPart: WingsOverlayBehind
+  groupWhitelist: []
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/legacy_extras/moth_wings.rsi
+    state: firefly_secondary_behind
+  coloring:
+    layers:
+      firefly_secondary_behind:
+        type: !type:CategoryColoring
+          category: WingsOverlay
+          index: 0

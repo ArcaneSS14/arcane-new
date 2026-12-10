@@ -30,3 +30,6 @@ marking-WingsPyrausta-pyr_neck = Neck
 marking-WingsPyrausta-pyr_wing_front = Wings
 marking-WingsPyrausta-pyr_inner_front = Inner wings
 marking-WingsPyrausta-pyr_stripes_front = Stripes
+
+marking-MothFireflyOverlay-firefly_secondary_front = Glow
+markings-layer-WingsOverlay = Wing overlay

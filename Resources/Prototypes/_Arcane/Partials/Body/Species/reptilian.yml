@@ -1,6 +1,11 @@
 - type: markingsGroup
   id: Reptilian
   limits:
+    enum.HumanoidVisualLayers.Snout:
+      limit: 1
+    enum.HumanoidVisualLayers.SnoutCover:
+      limit: 1
+      required: false
     enum.HumanoidVisualLayers.Head:
       limit: 3
       required: false
@@ -37,3 +42,11 @@
     - DoorBumpOpener
     - AnomalyHost
     - ReptilianEmotes
+
+- type: entity
+  id: OrganReptilianHead
+  components:
+  - type: VisualOrganMarkings
+    dependentHidingLayers:
+      enum.HumanoidVisualLayers.Snout:
+      - enum.HumanoidVisualLayers.SnoutCover

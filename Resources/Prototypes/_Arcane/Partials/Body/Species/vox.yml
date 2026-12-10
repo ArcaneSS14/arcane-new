@@ -1,6 +1,8 @@
 - type: markingsGroup
   id: Vox
   limits:
+    enum.HumanoidVisualLayers.Chest:
+      limit: 1
     enum.HumanoidVisualLayers.LHand:
       limit: 2
     enum.HumanoidVisualLayers.RHand:

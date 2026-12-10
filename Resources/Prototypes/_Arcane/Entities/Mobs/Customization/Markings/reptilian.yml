@@ -135,11 +135,11 @@
       state: snake_under_secondary_wagging
 
 
-# Tongues sit on the snout layer so masks hide them together with the snout.
+# Tongues have a separate allowance from snouts and remain hidden by masks.
 
 - type: marking
   id: ReptilianTongue
-  bodyPart: Snout
+  bodyPart: SnoutCover
   groupWhitelist: [Reptilian]
   sprites:
     - sprite: _Arcane/Mobs/Customization/reptilian_snout_overlay.rsi
@@ -147,7 +147,7 @@
 
 - type: marking
   id: ReptilianTongueFast
-  bodyPart: Snout
+  bodyPart: SnoutCover
   groupWhitelist: [Reptilian]
   sprites:
     - sprite: _Arcane/Mobs/Customization/reptilian_snout_overlay.rsi
@@ -155,7 +155,7 @@
 
 - type: marking
   id: ReptilianTongueSlow
-  bodyPart: Snout
+  bodyPart: SnoutCover
   groupWhitelist: [Reptilian]
   sprites:
     - sprite: _Arcane/Mobs/Customization/reptilian_snout_overlay.rsi

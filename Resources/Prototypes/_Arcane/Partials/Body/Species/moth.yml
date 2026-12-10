@@ -1,6 +1,12 @@
 - type: markingsGroup
   id: Moth
   limits:
+    enum.HumanoidVisualLayers.WingsOverlay:
+      limit: 1
+      required: false
+    enum.HumanoidVisualLayers.WingsOverlayBehind:
+      limit: 0
+      required: false
     enum.HumanoidVisualLayers.Hair:
       limit: 1
     enum.HumanoidVisualLayers.Head:
@@ -46,3 +52,14 @@
       - HeadSide
       - HeadTop
       - Hair
+
+- type: entity
+  id: OrganMothWings
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      layers:
+      - Wings
+      - WingsBehind
+      - WingsOverlay
+      - WingsOverlayBehind
