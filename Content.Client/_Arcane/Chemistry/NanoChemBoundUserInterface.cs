@@ -1,3 +1,4 @@
+using Content.Client.UserInterface.Controls;
 using Content.Shared._Arcane.Chemistry;
 using Robust.Client.UserInterface;
 
@@ -17,6 +18,7 @@ public sealed class NanoChemBoundUserInterface(EntityUid owner, Enum uiKey) : Bo
 
         base.Open();
         _window = this.CreateWindow<NanoChemWindow>();
+        _window.SetGuidebookFromEntity(EntMan, Owner);
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

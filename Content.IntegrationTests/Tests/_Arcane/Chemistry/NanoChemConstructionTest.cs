@@ -5,9 +5,14 @@ using Content.Client.Guidebook;
 using Content.Client.Guidebook.Richtext;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._Arcane.Chemistry;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Emag.Systems;
+using Content.Shared.FixedPoint;
 using Content.Shared.Guidebook;
 using Content.Shared.Lathe.Prototypes;
+using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Research.Prototypes;
 using Robust.Shared.Containers;
@@ -162,6 +167,64 @@ public sealed class NanoChemConstructionTest : InteractionTest
             {
                 loc.SetCulture(previous);
             }
+        });
+    }
+
+    [Test]
+    public async Task GuidebookBruizineExerciseYieldsPureBruizine()
+    {
+        async Task<EntityUid> SpawnJug(string prototype = "Jug") =>
+            SEntMan.GetEntity(await Spawn(prototype, PlayerCoords));
+
+        var carbon = await SpawnJug("JugCarbon");
+        var oxygen = await SpawnJug("JugOxygen");
+        var sugar = await SpawnJug("JugSugar");
+        var lithium = await SpawnJug("JugLithium");
+        var first = await SpawnJug();
+        var second = await SpawnJug();
+        var third = await SpawnJug();
+
+        await Server.WaitAssertion(() =>
+        {
+            var solution = SEntMan.System<SharedSolutionContainerSystem>();
+            var transfer = SEntMan.System<SolutionTransferSystem>();
+            var lids = SEntMan.System<OpenableSystem>();
+            foreach (var jug in new[] { carbon, oxygen, sugar, lithium, first, second, third })
+                lids.SetOpen(jug);
+
+            void Pour(EntityUid from, EntityUid to, int units)
+            {
+                var amount = FixedPoint2.New(units);
+                var settings = SEntMan.GetComponent<SolutionTransferComponent>(from);
+                Assert.That(settings.CanChangeTransferAmount, Is.True);
+                Assert.That(amount, Is.InRange(settings.MinimumTransferAmount, settings.MaximumTransferAmount));
+                Assert.That(solution.TryGetDrainableSolution(from, out var source, out _), Is.True);
+                Assert.That(solution.TryGetRefillableSolution(to, out var target, out _), Is.True);
+                Assert.That(transfer.Transfer(new(SPlayer, from, source!.Value, to, target!.Value, amount)), Is.EqualTo(amount));
+            }
+
+            void AssertPure(EntityUid jug, string reagent, int units)
+            {
+                Assert.That(solution.TryGetDrainableSolution(jug, out _, out var contents), Is.True);
+                var amount = FixedPoint2.New(units);
+                Assert.That(contents!.Volume, Is.EqualTo(amount));
+                Assert.That(contents.GetReagentQuantity(new ReagentId(reagent, null)), Is.EqualTo(amount));
+            }
+
+            Pour(oxygen, first, 9);
+            Pour(sugar, first, 9);
+            Pour(carbon, first, 9);
+            AssertPure(first, "Inaprovaline", 27);
+
+            Pour(first, second, 25);
+            Pour(carbon, second, 25);
+            AssertPure(first, "Inaprovaline", 2);
+            AssertPure(second, "Bicaridine", 50);
+
+            Pour(second, third, 50);
+            Pour(lithium, third, 45);
+            Pour(sugar, third, 50);
+            AssertPure(third, "Bruizine", 100);
         });
     }
 

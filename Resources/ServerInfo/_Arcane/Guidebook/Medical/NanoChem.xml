@@ -3,17 +3,43 @@
 
   <GuideEntityEmbed Entity="NanoChemWallTerminal"/>
 
-  The wall terminal calculates the reagents you need and the order in which to mix them. It will not make or dispense anything.
+  NanoChem tells you what to take from stock and what to mix. The terminal does not dispense chemicals or run reactions.
 
-  ## Planning a batch
+  ## The four tabs
 
-  1. Find a reagent in the [bold]Catalog[/bold]. Select a reagent or reaction product to open its record. Mark it with a star to add it to [bold]Favorites[/bold].
-  2. In [bold]Calculator[/bold], add one or more batches using a preset volume or entering your own. The starting reagents for all batches appear together.
-  3. Open a batch or go to [bold]Synthesis[/bold]. Select a route if more than one exists. Select a stage to see its ingredients, temperature, equipment, and yield. You can move and zoom the schematic or collapse branches.
+  [bold]Catalog[/bold] is the station's reagent index. Search by name or filter by category. Open a card for properties, recipes, and effects. Select a reagent in a recipe to open its own card.
 
-  Prepare each batch separately. Displayed volumes are rounded. The standard NanoTrasen index includes routine recipes and Pax. It does not show illicit recipes or routes that use restricted reagents. Drinks are not listed in either mode.
+  [bold]Calculator[/bold] is your stock list. Add one or more products and choose a preset volume or type one in. The starting reagents on the right are totals for all selected batches, not a recipe to pour into one container. Use this list to gather stock, with or without a ChemMaster.
 
-  ## Installation
+  [bold]Synthesis[/bold] is your bench procedure. Open a batch from Calculator or choose a reagent here. Select a reaction route if several are available, then follow the numbered stages. Select a card for input amounts, equipment, temperature, yield and, when needed, the number of portions. You can move and zoom the diagram or collapse branches. When working with beakers or jugs, follow this tab, not the stock list.
+
+  [bold]Favorites[/bold] is a shortcut to your frequently used reagents. Star a card in the catalog to save it; click the star again to remove it.
+
+  ## Equipment
+
+  Choose the vessel you will mix in. NanoChem allows for its capacity and divides a stage into portions when needed. The planned yield can differ from the requested amount; check what the plan will actually produce.
+
+  Enable [bold]Dispenser doses[/bold] only if you are measuring with a chemical dispenser. ChemVend is a separate machine: it supplies whole jugs, and you set the dose when pouring from them.
+
+  Enable [bold]ChemMaster buffer[/bold] if you use it to store or measure separated reagents. Reactions do not run in the buffer. Transfer the measured reagents into a suitable vessel to mix them.
+
+  ## Bench exercise: 100 units of bruizine with ChemVend and jugs
+
+  Take stock jugs of carbon, oxygen, sugar and lithium from ChemVend, plus three clean empty jugs for the stages. Set a 100-unit bruizine order. Choose [bold]Jug (240 units)[/bold], leave both equipment checkboxes off, and open [bold]Synthesis[/bold].
+
+  Open the lids of both jugs before each transfer. On the [bold]source[/bold] jug, open the context menu and choose [bold]Set Transfer Amount[/bold]. Use [bold]Custom[/bold] for amounts not listed. Hold that jug and use it on the receiving jug. Check the contents after each stage.
+
+  1. [bold]Inaprovaline.[/bold] Into jug A, pour 9 units each of oxygen, sugar and carbon. Expect [bold]27 units of inaprovaline[/bold].
+  2. [bold]Bicaridine.[/bold] Transfer 25 units of inaprovaline from A into clean jug B and add 25 units of carbon. Expect [bold]50 units of bicaridine[/bold]. Leave the 2 extra units of inaprovaline in A.
+  3. [bold]Bruizine.[/bold] Transfer all 50 units of bicaridine from B into clean jug C. Add 45 units of lithium, then pour in all 50 units of sugar [bold]in one transfer[/bold]. Expect [bold]100 units of bruizine[/bold]. No heating is needed.
+
+  This exercise takes 34 units of carbon, 9 units of oxygen, 59 units of sugar and 45 units of lithium in total. The largest charge is 145 units before the final reaction, which fits a jug but not a 120-unit large beaker. For a smaller vessel, select it in NanoChem and follow the portions shown in Synthesis.
+
+  Do not add more bicaridine to finished bruizine: the mixture forms razorium. In particular, do not slowly trickle sugar into the last jug. A partial reaction can leave bicaridine in contact with bruizine. Use a clean vessel for each fresh batch.
+
+  ## Access and installation
+
+  The standard NanoTrasen index includes routine recipes and Pax. It does not show illicit recipes or routes that use restricted reagents. Drinks are not listed in either mode.
 
   Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the chemical terminal, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. A crowbar removes the board; a screwdriver dismantles the empty frame.
 </Document>
