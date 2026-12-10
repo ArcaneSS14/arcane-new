@@ -11,8 +11,8 @@
             <Button Name="WarpToRandomButton" Text="{Loc 'ghost-target-window-warp-to-random'}"
                     ToolTip="{Loc 'ghost-target-window-warp-to-random-tooltip'}" StyleClasses="OpenLeft" />
         </BoxContainer>
-        <LineEdit Name="SearchBar" PlaceHolder="{Loc 'ghost-warp-search'}" HorizontalExpand="True" MinHeight="30" />
-        <!-- Arcane-Edit-End -->
+    <!-- Arcane-Edit-End -->
+        <LineEdit Name="SearchBar" PlaceHolder="{Loc 'ghost-warp-search'}" HorizontalExpand="True" MinHeight="30" /> <!-- Arcane-Edit: window-search-bar-placeholder and Margin="0 4" > ghost-warp-search and MinHeight="30" -->
         <!-- Arcane-Start -->
         <controls:Separator StyleClasses="LowDivider" />
         <ScrollContainer Name="CategoryScroll" HScrollEnabled="True" VScrollEnabled="False" HorizontalExpand="True" MinHeight="42">

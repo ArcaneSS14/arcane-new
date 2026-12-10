@@ -169,7 +169,7 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             if (FindAntagonist(uid, meta, mind, globalAntagonists) is { } antag)
             {
                 antagonists.Add(new GhostWarpAntagonist(GetNetEntity(uid), meta.EntityName, Loc.GetString(antag.Name),
-                    Loc.GetString(antag.Description), antag.Weight, kind, GetPortrait(uid, meta)));
+                    Loc.GetString(antag.Description), antag.Weight, kind, GetPortrait(uid, meta), _mobState.IsDead(uid)));
                 return;
             }
 
@@ -313,7 +313,7 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
         }
 
         return new GhostWarpPortrait(meta.EntityPrototype?.ID,
-            new GhostWarpHumanoidPortrait(profile.Species.Id, visualBody.EarsAboveHair, hasCompleteOrganList, organs, clothing));
+            new GhostWarpHumanoidPortrait(profile.Species.Id, (byte) profile.Sex, visualBody.EarsAboveHair, hasCompleteOrganList, organs, clothing));
     }
 
     private GlobalAntagonistPrototype? FindAntagonist(EntityUid uid,

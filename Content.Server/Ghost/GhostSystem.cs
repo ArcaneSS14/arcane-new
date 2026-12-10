@@ -293,7 +293,7 @@ namespace Content.Server.Ghost
             if (!CanGhostWarp(args.SenderSession, out var entity) || !CanRequestWarpSnapshot(args.SenderSession))
                 return;
 
-            var response = new GhostWarpsResponseEvent(GetPlayerWarps(entity).Concat(GetCachedWarpLocations()).ToList());
+            var response = new GhostWarpsResponseEvent(GetPlayerWarps(entity).Concat(GetCachedWarpLocations()).ToList()) { RequestId = msg.RequestId };
             // Arcane-Edit-End
             RaiseNetworkEvent(response, args.SenderSession.Channel);
             RaiseLocalEvent(new GhostWarpSnapshotRequestedEvent(args.SenderSession)); // Arcane

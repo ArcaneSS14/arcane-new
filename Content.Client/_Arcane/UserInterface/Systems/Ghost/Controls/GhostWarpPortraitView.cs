@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Arcane.Common.Ghost;
 using Content.Shared.Body;
@@ -17,10 +18,11 @@ using Robust.Shared.Timing;
 namespace Content.Client.UserInterface.Systems.Ghost.Controls;
 
 /// <summary>
-/// Renders once when a card is first drawn, then reuses that texture until the warp menu closes.
+/// Renders visible cards on demand and reuses their textures while the snapshot appearance is unchanged.
 /// </summary>
 internal sealed class GhostWarpPortraitView : Control
 {
+    private static readonly TimeSpan SourceRetryInterval = TimeSpan.FromMilliseconds(250);
     private static readonly Vector2i RenderSize = new(64, 64);
     private readonly GhostWarpPortraitCache _cache;
     private readonly Control _viewport;
@@ -30,9 +32,11 @@ internal sealed class GhostWarpPortraitView : Control
     private readonly IEntityManager _entities = IoCManager.Resolve<IEntityManager>();
     private readonly IPrototypeManager _prototypes = IoCManager.Resolve<IPrototypeManager>();
     private readonly IClyde _clyde = IoCManager.Resolve<IClyde>();
+    private readonly IGameTiming _timing = IoCManager.Resolve<IGameTiming>();
     private Texture? _fallback;
     private bool _requested;
-    private bool _sourceReady;
+    private bool _prototypeFallbackResolved;
+    private TimeSpan _nextSourceAttempt;
     private EntityUid? _sprite;
     private EntityUid? _doll;
 
@@ -62,14 +66,15 @@ internal sealed class GhostWarpPortraitView : Control
             // A card can scroll away between preparing its doll and capturing the texture.
             ReleaseSource();
             _requested = false;
-            _sourceReady = false;
             return;
         }
 
-        if (_sourceReady || _cache.Contains(_netEntity) || !_cache.TryPrepare())
+        if (_cache.Contains(_netEntity) || _sprite is { } source && _entities.HasComponent<SpriteComponent>(source) ||
+            _timing.RealTime < _nextSourceAttempt || !_cache.TryPrepare())
             return;
 
-        _sourceReady = true;
+        ReleaseSource();
+        _nextSourceAttempt = _timing.RealTime + SourceRetryInterval;
         if (_portrait.Humanoid is { } humanoid && _prototypes.TryIndex<SpeciesPrototype>(humanoid.Species, out var species))
         {
             var doll = _entities.SpawnEntity(species.DollPrototype, MapCoordinates.Nullspace);
@@ -81,9 +86,11 @@ internal sealed class GhostWarpPortraitView : Control
         {
             _sprite = entity.Value;
         }
-        else if (_portrait.Prototype is { } id && _prototypes.TryIndex<EntityPrototype>(id, out var proto))
+        else if (!_prototypeFallbackResolved)
         {
-            _fallback = _entities.System<SpriteSystem>().GetPrototypeIcon(proto).Default;
+            _prototypeFallbackResolved = true;
+            if (_portrait.Prototype is { } id && _prototypes.TryIndex<EntityPrototype>(id, out var proto))
+                _fallback = _entities.System<SpriteSystem>().GetPrototypeIcon(proto).Default;
         }
     }
 
@@ -145,6 +152,8 @@ internal sealed class GhostWarpPortraitView : Control
                 sprites.LayerSetColor(doll, layer, tint);
         }
 
+        // Clothing displacement uses body sex, not the sex of individual replacement organs.
+        _entities.EnsureComponent<HumanoidProfileComponent>(doll).Sex = (Sex) humanoid.BodySex;
         var inventory = _entities.System<InventorySystem>();
         if (!inventory.TryGetSlots(doll, out var slots))
             return;
@@ -199,7 +208,7 @@ internal sealed class GhostWarpPortraitView : Control
                     _dead && _doll != null ? new Angle(Math.PI / 2) : Angle.Zero,
                     overrideDirection: Direction.South, sprite: sprite);
             }, Color.Transparent);
-            _cache.Add(_netEntity, texture);
+            _cache.Add(_netEntity, texture, _portrait, _dead);
         }
         catch
         {
@@ -226,7 +235,7 @@ internal sealed class GhostWarpPortraitView : Control
     {
         ReleaseSource();
         _requested = false;
-        _sourceReady = false;
+        _nextSourceAttempt = TimeSpan.Zero;
         base.ExitedTree();
     }
 }
@@ -239,20 +248,87 @@ internal sealed class GhostWarpPortraitCache
     private const int WorkPerFrame = 3;
     private int _prepareLeft;
     private int _captureLeft;
-    private readonly Dictionary<NetEntity, IRenderTexture> _textures = new();
+    private readonly Dictionary<NetEntity, CachedPortrait> _textures = new();
+
+    private readonly record struct CachedPortrait(IRenderTexture Texture, GhostWarpPortrait Portrait, bool Dead);
 
     public void BeginFrame() => _prepareLeft = _captureLeft = WorkPerFrame;
     public bool TryPrepare() => _prepareLeft > 0 && _prepareLeft-- > 0;
     public bool TryCapture() => _captureLeft > 0 && _captureLeft-- > 0;
     public bool Contains(NetEntity entity) => _textures.ContainsKey(entity);
-    public bool TryGet(NetEntity entity, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IRenderTexture? texture) =>
-        _textures.TryGetValue(entity, out texture);
-    public void Add(NetEntity entity, IRenderTexture texture) => _textures.Add(entity, texture);
+    public bool TryGet(NetEntity entity, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IRenderTexture? texture)
+    {
+        texture = _textures.TryGetValue(entity, out var cached) ? cached.Texture : null;
+        return texture != null;
+    }
+
+    public void Add(NetEntity entity, IRenderTexture texture, GhostWarpPortrait portrait, bool dead) =>
+        _textures.Add(entity, new CachedPortrait(texture, portrait, dead));
+
+    /// <summary>
+    /// Drops only changed or removed portraits when the server snapshot is replaced, not when cards are filtered.
+    /// </summary>
+    public void Reconcile(Dictionary<NetEntity, (GhostWarpPortrait Portrait, bool Dead)> current)
+    {
+        foreach (var (entity, cached) in _textures)
+        {
+            if (current.TryGetValue(entity, out var next) && cached.Dead == next.Dead &&
+                SameAppearance(cached.Portrait, next.Portrait))
+                continue;
+
+            cached.Texture.Dispose();
+            _textures.Remove(entity);
+        }
+    }
+
+    private static bool SameAppearance(GhostWarpPortrait previous, GhostWarpPortrait current)
+    {
+        if (previous.Prototype != current.Prototype)
+            return false;
+
+        var oldBody = previous.Humanoid;
+        var newBody = current.Humanoid;
+        if (ReferenceEquals(oldBody, newBody))
+            return true;
+
+        // Wire snapshots allocate fresh collections, so record equality alone is not sufficient.
+        if (oldBody == null || newBody == null || oldBody.Species != newBody.Species || oldBody.BodySex != newBody.BodySex ||
+            oldBody.EarsAboveHair != newBody.EarsAboveHair || oldBody.HasCompleteOrganList != newBody.HasCompleteOrganList ||
+            oldBody.Organs.Count != newBody.Organs.Count || oldBody.Clothing.Count != newBody.Clothing.Count)
+            return false;
+
+        foreach (var (slot, item) in oldBody.Clothing)
+        {
+            if (!newBody.Clothing.TryGetValue(slot, out var next) || next != item)
+                return false;
+        }
+
+        for (var i = 0; i < oldBody.Organs.Count; i++)
+        {
+            var a = oldBody.Organs[i];
+            var b = newBody.Organs[i];
+            if (a.Category != b.Category || a.Sex != b.Sex || a.SkinColor != b.SkinColor ||
+                a.EyeColor != b.EyeColor || !Equals(a.Sprite, b.Sprite) || a.Tint != b.Tint ||
+                a.Markings.Count != b.Markings.Count)
+                return false;
+
+            for (var j = 0; j < a.Markings.Count; j++)
+            {
+                var oldMarking = a.Markings[j];
+                var newMarking = b.Markings[j];
+                if (oldMarking.Layer != newMarking.Layer || oldMarking.Id != newMarking.Id ||
+                    oldMarking.IsChild != newMarking.IsChild || !oldMarking.Colors.SequenceEqual(newMarking.Colors))
+                    return false;
+            }
+        }
+
+        return true;
+    }
 
     public void Clear()
     {
         foreach (var texture in _textures.Values)
-            texture.Dispose();
+            texture.Texture.Dispose();
         _textures.Clear();
     }
 }

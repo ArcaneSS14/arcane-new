@@ -118,7 +118,12 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         if (Gui?.TargetWindow is not { IsOpen: true } window) // Arcane-Edit: { } > { IsOpen: true }
             return;
 
-        _awaitingWarpResponse = false; // Arcane: stop retries, but preserve an unsent first request.
+        // Arcane-Start: Late responses cannot acknowledge a new menu opening.
+        if (msg.RequestId != _warpRequestGeneration)
+            return;
+
+        _awaitingWarpResponse = false;
+        // Arcane-End
         window.UpdateWarps(msg.Warps);
         window.Populate();
     }
@@ -215,7 +220,7 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
                 _nextWarpRequest = _warpTiming.RealTime + WarpRequestSpacing;
                 _awaitingWarpResponse = true;
-                system.RequestWarps();
+                system.RequestWarps(generation);
 
                 // An early request can be dropped by the server's cooldown. Keep one retry pending until a reply.
                 Timer.Spawn(WarpRequestSpacing, () => RequestIfOpen(isRetry: true));

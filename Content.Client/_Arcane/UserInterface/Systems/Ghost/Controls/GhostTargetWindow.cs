@@ -92,7 +92,7 @@ public sealed partial class GhostTargetWindow
                     continue;
 
                 entries.Add(new WarpEntry(antag.Entity, antag.DisplayName, antag.AntagonistName, null, null, null,
-                    WarpSectionKind.Antagonists, antag.Kind, new(Kind: GhostWarpAccentKind.Negative), antag.Portrait, antag.Description));
+                    WarpSectionKind.Antagonists, antag.Kind, new(Kind: GhostWarpAccentKind.Negative), antag.Portrait, antag.Description, antag.Weight, antag.Dead));
             }
 
             foreach (var player in details.Players)
@@ -116,7 +116,7 @@ public sealed partial class GhostTargetWindow
                         GhostWarpPlayerState.Left => WarpSectionKind.Left,
                         GhostWarpPlayerState.Ghost => WarpSectionKind.Ghosts,
                         _ => WarpSectionKind.Alive,
-                    }, player.Kind, new(department?.Color, GhostWarpAccentKind.Primary), player.Portrait));
+                    }, player.Kind, new(department?.Color, GhostWarpAccentKind.Primary), player.Portrait, Dead: player.State == GhostWarpPlayerState.Dead));
             }
         }
 
@@ -131,6 +131,8 @@ public sealed partial class GhostTargetWindow
                 GhostWarpTargetKind.Other, new(Kind: place ? GhostWarpAccentKind.Primary : GhostWarpAccentKind.Secondary)));
         }
 
+        _portraits.Reconcile(entries.Where(entry => entry.Portrait.HasValue)
+            .ToDictionary(entry => entry.Target, entry => (entry.Portrait!.Value, entry.Dead)));
         BuildCategories(prototypes, entries);
 
         foreach (var group in entries.GroupBy(entry => entry.Section).OrderBy(section => section.Key))
@@ -148,7 +150,8 @@ public sealed partial class GhostTargetWindow
 
             var grid = new GridContainer { Columns = GetWarpColumns(), HSeparationOverride = CardGap, VSeparationOverride = CardGap };
             var cards = new List<(WarpEntry Entry, WarpMenuButton Button)>();
-            foreach (var entry in group.OrderBy(entry => entry.Kind).ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
+            foreach (var entry in group.OrderBy(entry => entry.Weight).ThenBy(entry => entry.Kind)
+                         .ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 var button = CreateWarpCard(entry, prototypes, sprites);
                 cards.Add((entry, button));
@@ -253,7 +256,7 @@ public sealed partial class GhostTargetWindow
             ? sprites.Frame0(jobIcon.Icon)
             : null;
         if (entry.Portrait is { } portrait)
-            row.AddChild(new GhostWarpPortraitView(_portraits, GhostScroll, entry.Target, portrait, icon, entry.Section == WarpSectionKind.Dead));
+            row.AddChild(new GhostWarpPortraitView(_portraits, GhostScroll, entry.Target, portrait, icon, entry.Dead));
 
         var text = new BoxContainer
         {
@@ -334,6 +337,7 @@ public sealed partial class GhostTargetWindow
     };
 
     private bool MatchesSearch(WarpEntry entry) => _searchText.Length == 0 || Contains(entry.Name) || Contains(entry.Subtitle) ||
+        Contains(entry.Detail) ||
         (entry.Department is { } dept && Contains(Loc.GetString(dept.Name)));
 
     private bool Contains(string? value) => value?.Contains(_searchText, StringComparison.CurrentCultureIgnoreCase) == true;
@@ -366,7 +370,7 @@ public sealed partial class GhostTargetWindow
     private readonly record struct WarpCategory(WarpCategoryKind Kind, DepartmentPrototype? Department = null);
     private readonly record struct WarpEntry(NetEntity Target, string Name, string? Subtitle, string? JobId, string? IconId,
         DepartmentPrototype? Department, WarpSectionKind Section, GhostWarpTargetKind Kind, GhostWarpAccent Accent,
-        GhostWarpPortrait? Portrait = null, string? Detail = null);
+        GhostWarpPortrait? Portrait = null, string? Detail = null, int Weight = 0, bool Dead = false);
     private sealed record WarpSection(WarpSectionKind Kind, Control Container, Label Title, WarpChevron Chevron, GridContainer Grid,
         List<(WarpEntry Entry, WarpMenuButton Button)> Cards);
 }

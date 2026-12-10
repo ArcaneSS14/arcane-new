@@ -46,7 +46,7 @@ public readonly record struct GhostWarpPortrait(string? Prototype, GhostWarpHuma
 /// When the list is incomplete, omitted organs may still be present.
 /// </remarks>
 [Serializable, NetSerializable]
-public sealed record GhostWarpHumanoidPortrait(string Species, bool EarsAboveHair, bool HasCompleteOrganList,
+public sealed record GhostWarpHumanoidPortrait(string Species, byte BodySex, bool EarsAboveHair, bool HasCompleteOrganList,
     List<GhostWarpOrganPortrait> Organs, Dictionary<string, string> Clothing);
 
 /// <summary>
@@ -63,7 +63,7 @@ public sealed record GhostWarpMarkingPortrait(byte Layer, string Id, List<Color>
 /// Describes an antagonist that observers are allowed to see in the warp menu.
 /// </summary>
 [Serializable, NetSerializable]
-public readonly record struct GhostWarpAntagonist(NetEntity Entity, string DisplayName, string AntagonistName, string Description, int Weight, GhostWarpTargetKind Kind, GhostWarpPortrait Portrait);
+public readonly record struct GhostWarpAntagonist(NetEntity Entity, string DisplayName, string AntagonistName, string Description, int Weight, GhostWarpTargetKind Kind, GhostWarpPortrait Portrait, bool Dead);
 
 /// <summary>
 /// Sent to a ghost along with the vanilla warp list: who the players are and which entities are public antagonists,
