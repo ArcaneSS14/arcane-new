@@ -55,7 +55,9 @@ public sealed partial class RoundIntroCard : Control
         RoleRow.Visible = data.Job is { } jobId && prototypes.HasIndex(jobId);
         if (data.Job is { } id && prototypes.TryIndex(id, out var job))
         {
-            RoleName.Text = job.LocalizedName;
+            RoleName.Text = data.AlternateTitle is { } titleId && prototypes.TryIndex(titleId, out var title)
+                ? title.LocalizedName(data.TitleGender)
+                : job.LocalizedName;
             RoleIcon.Visible = prototypes.TryIndex(job.Icon, out var icon);
             if (icon != null)
                 RoleIcon.Texture = sprites.Frame0(icon.Icon);

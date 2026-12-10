@@ -83,6 +83,14 @@ public sealed partial class RoundIntroSystem : EntitySystem
 
             var isCrewBody = entity == spawn.Mob;
             ProtoId<JobPrototype>? job = isCrewBody && spawn.JobId is { } jobId ? jobId : null;
+            ProtoId<JobAlternateTitlePrototype>? alternateTitle = null;
+            if (job is { } baseJob && _cfg.GetCVar(ArcaneCVars.AlternateJobTitlesEnabled)
+                && spawn.Profile.JobAlternateTitles.TryGetValue(baseJob, out var title)
+                && _prototypes.TryIndex(baseJob, out var jobPrototype)
+                && jobPrototype.AlternateTitles.Contains(title)
+                && _prototypes.HasIndex(title))
+                alternateTitle = title;
+
             ProtoId<AntagPrototype>? antagonist = null;
             foreach (var role in _roles.MindGetAllRoleInfo(mindId))
             {
@@ -117,8 +125,9 @@ public sealed partial class RoundIntroSystem : EntitySystem
             var station = isCrewBody && !TerminatingOrDeleted(spawn.Station)
                 ? Name(spawn.Station)
                 : null;
-            RaiseNetworkEvent(new RoundIntroEvent(GetNetEntity(entity), Name(entity), job, antagonist, station,
-                colleagues.ToArray()), spawn.Player.Channel);
+            RaiseNetworkEvent(new RoundIntroEvent(GetNetEntity(entity), Name(entity), job, alternateTitle,
+                alternateTitle != null ? spawn.Profile.Gender : null, antagonist, station, colleagues.ToArray()),
+                spawn.Player.Channel);
         }
     }
 }

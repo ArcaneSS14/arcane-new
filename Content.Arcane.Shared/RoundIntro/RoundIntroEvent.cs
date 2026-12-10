@@ -1,4 +1,5 @@
 using Content.Shared.Roles;
+using Robust.Shared.Enums;
 
 namespace Content.Arcane.Shared.RoundIntro;
 
@@ -10,6 +11,8 @@ public sealed class RoundIntroEvent(
     NetEntity entity,
     string name,
     ProtoId<JobPrototype>? job,
+    ProtoId<JobAlternateTitlePrototype>? alternateTitle,
+    Gender? titleGender,
     ProtoId<AntagPrototype>? antagonist,
     string? station,
     RoundIntroColleague[] colleagues) : EntityEventArgs
@@ -17,6 +20,8 @@ public sealed class RoundIntroEvent(
     public readonly NetEntity Entity = entity;
     public readonly string Name = name;
     public readonly ProtoId<JobPrototype>? Job = job;
+    public readonly ProtoId<JobAlternateTitlePrototype>? AlternateTitle = alternateTitle;
+    public readonly Gender? TitleGender = titleGender;
     public readonly ProtoId<AntagPrototype>? Antagonist = antagonist;
     public readonly string? Station = station;
     public readonly RoundIntroColleague[] Colleagues = colleagues;
