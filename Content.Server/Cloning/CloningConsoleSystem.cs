@@ -75,7 +75,13 @@ namespace Content.Server.Cloning
 
             foreach (var port in receiver.Outputs.Values.SelectMany(ports => ports))
             {
-                // Arcane: scanner links are restored by the scanner's connection events.
+                /* // Arcane-Edit-Start: Restore scanner links through scanner connection events
+                if (TryComp<MedicalScannerComponent>(port, out var scanner))
+                {
+                    component.GeneticScanner = port;
+                    scanner.ConnectedConsole = uid;
+                }
+                */ // Arcane-Edit-End
                 if (TryComp<CloningPodComponent>(port, out var pod))
                 {
                     component.CloningPod = port;
@@ -86,7 +92,13 @@ namespace Content.Server.Cloning
 
         private void OnNewLink(EntityUid uid, CloningConsoleComponent component, NewLinkEvent args)
         {
-            // Arcane: let the scanner notify its previous console before adopting this one.
+            /* // Arcane-Edit-Start: Let the scanner notify its previous console before adopting this one
+            if (TryComp<MedicalScannerComponent>(args.Sink, out var scanner) && args.SourcePort == CloningConsoleComponent.ScannerPort)
+            {
+                component.GeneticScanner = args.Sink;
+                scanner.ConnectedConsole = uid;
+            }
+            */ // Arcane-Edit-End
             if (TryComp<CloningPodComponent>(args.Sink, out var pod) && args.SourcePort == CloningConsoleComponent.PodPort)
             {
                 component.CloningPod = args.Sink;
