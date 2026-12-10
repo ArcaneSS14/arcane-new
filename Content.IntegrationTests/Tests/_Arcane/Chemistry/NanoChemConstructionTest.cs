@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using Content.Arcane.Client.Chemistry;
 using Content.Arcane.Server.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.Richtext;
+using Content.Client.Wires.Visualizers;
 using Content.IntegrationTests.Tests.Interaction;
-using Content.Arcane.Shared.Chemistry;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Chemistry.Components;
@@ -22,6 +24,7 @@ using Content.Shared.Power.EntitySystems;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.UserInterface;
 using Content.Shared.Wires;
+using Robust.Client.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
@@ -91,6 +94,65 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await RunTicks(5);
     }
 
+    [TestCase(Terminal)]
+    [TestCase(EmaggedTerminal)]
+    public async Task MaintenancePredictionMatchesServerAndRestoringPowerClosesPanel(string prototype)
+    {
+        var target = await Spawn(prototype, PlayerCoords);
+        var terminal = SEntMan.GetEntity(target);
+        var clientTerminal = ToClient(target);
+        var power = SEntMan.System<SharedPowerReceiverSystem>();
+        var wires = SEntMan.System<SharedWiresSystem>();
+        var panel = SEntMan.GetComponent<WiresPanelComponent>(terminal);
+
+        void AssertClientPanel(bool expectedPower, bool expectedCanToggle, bool expectedOpen)
+        {
+            var clientWires = CEntMan.System<SharedWiresSystem>();
+            var clientPanel = CEntMan.GetComponent<WiresPanelComponent>(clientTerminal);
+            Assert.That(CEntMan.System<SharedPowerReceiverSystem>().IsPowered(clientTerminal), Is.EqualTo(expectedPower));
+            Assert.That(clientWires.CanTogglePanel((clientTerminal, clientPanel), CPlayer), Is.EqualTo(expectedCanToggle));
+            Assert.That(clientWires.IsPanelOpen((clientTerminal, clientPanel)), Is.EqualTo(expectedOpen));
+            Assert.That(CEntMan.System<SharedAppearanceSystem>()
+                .TryGetData<bool>(clientTerminal, WiresVisuals.MaintenancePanelState, out var panelVisible), Is.True);
+            Assert.That(panelVisible, Is.EqualTo(expectedOpen));
+            Assert.That(CEntMan.System<SpriteSystem>()
+                .TryGetLayer(clientTerminal, WiresVisualLayers.MaintenancePanel, out var panelLayer, logMissing: true), Is.True);
+            Assert.That(panelLayer!.State.IsValid, Is.True, "The maintenance overlay must be backed by an RSI state.");
+            Assert.That(panelLayer!.Visible, Is.EqualTo(expectedOpen));
+        }
+
+        await RunTicks(15);
+        await Client.WaitAssertion(() => AssertClientPanel(false, false, false));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(wires.CanTogglePanel((terminal, panel), SPlayer), Is.False);
+            var access = SEntMan.EnsureComponent<AccessComponent>(SPlayer);
+            SEntMan.System<SharedAccessSystem>().TrySetTags(SPlayer, ["Chemistry"], access);
+            power.SetNeedsPower(terminal, false);
+        });
+
+        await RunTicks(15);
+        await Client.WaitAssertion(() => AssertClientPanel(true, false, false));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(wires.CanTogglePanel((terminal, panel), SPlayer), Is.False);
+            power.SetPowerDisabled(terminal, true);
+        });
+
+        await RunTicks(15);
+        await Client.WaitAssertion(() => AssertClientPanel(false, true, false));
+        await Server.WaitAssertion(() =>
+            Assert.That(wires.TogglePanel(terminal, panel, open: true, SPlayer), Is.True));
+
+        await RunTicks(15);
+        await Client.WaitAssertion(() => AssertClientPanel(false, true, true));
+        await Server.WaitPost(() => power.SetPowerDisabled(terminal, false));
+
+        await RunTicks(15);
+        await Server.WaitAssertion(() => Assert.That(wires.IsPanelOpen((terminal, panel)), Is.False));
+        await Client.WaitAssertion(() => AssertClientPanel(true, false, false));
+    }
+
     private async Task BuildWallFrame(bool verifyWallRequired = false)
     {
         TargetCoords = SEntMan.GetNetCoordinates(SEntMan.GetCoordinates(PlayerCoords).Offset(Vector2.UnitY));
@@ -134,14 +196,12 @@ public sealed class NanoChemConstructionTest : InteractionTest
         {
             Assert.That(power.IsPowered(target), Is.True, "The fixture must supply power.");
             Assert.That(ui.IsUiOpen(target, NanoChemUiKey.Key, SPlayer), Is.True);
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(target, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(target, NanoChemUiKey.Key, out var state), Is.True);
             Assert.That(state, Is.Not.Null);
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
-            var policy = prototypes.Index(state!.Catalog);
-            var reactions = policy.GetRecipes(prototypes, state.ShowRestricted).Select(reaction => reaction.ID).ToArray();
-            var reagents = policy.GetReagents(prototypes, state.ShowRestricted).Select(reagent => reagent.ID).ToArray();
-            Assert.That(state.ShowRestricted, Is.False);
-            Assert.That(state.CanEditSettings, Is.False);
+            var policy = prototypes.Index(SEntMan.GetComponent<NanoChemComponent>(target).Catalog);
+            var reactions = policy.GetRecipes(prototypes, false).Select(reaction => reaction.ID).ToArray();
+            var reagents = policy.GetReagents(prototypes, false).Select(reagent => reagent.ID).ToArray();
             Assert.That(reactions, Does.Contain("Bicaridine").And.Contain("Pax"));
             Assert.That(reactions, Does.Not.Contain("Nocturine").And.Not.Contain("Mojito"));
             Assert.That(reagents, Does.Contain("Bicaridine").And.Contain("Pax").And.Contain("Iron"));
@@ -159,15 +219,13 @@ public sealed class NanoChemConstructionTest : InteractionTest
         {
             Assert.That(emag.CheckFlag(target, EmagType.Interaction), Is.True);
             Assert.That(emag.CheckFlag(second, EmagType.Interaction), Is.False);
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(target, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(target, NanoChemUiKey.Key, out var state), Is.True);
             Assert.That(state, Is.Not.Null);
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
-            var policy = prototypes.Index(state!.Catalog);
-            var reactions = policy.GetRecipes(prototypes, state.ShowRestricted).Select(reaction => reaction.ID).ToArray();
-            var reagents = policy.GetReagents(prototypes, state.ShowRestricted).Select(reagent => reagent.ID).ToArray();
-            Assert.That(state.ShowRestricted, Is.True);
-            Assert.That(state.CanEditSettings, Is.True);
-            session = state.Session;
+            var policy = prototypes.Index(SEntMan.GetComponent<NanoChemComponent>(target).Catalog);
+            var reactions = policy.GetRecipes(prototypes, true).Select(reaction => reaction.ID).ToArray();
+            var reagents = policy.GetReagents(prototypes, true).Select(reagent => reagent.ID).ToArray();
+            session = state!.Session;
             Assert.That(reactions, Does.Contain("Nocturine").And.Contain("Faoli"));
             Assert.That(reactions, Does.Not.Contain("Mojito"));
             Assert.That(reagents, Does.Contain("BlindToxin").And.Contain("Echion").And.Not.Contain("Mojito"));
@@ -240,8 +298,10 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             var clientUi = CEntMan.System<SharedUserInterfaceSystem>();
-            Assert.That(clientUi.TryGetOpenUi(CEntMan.GetEntity(target), NanoChemUiKey.Key, out var bui), Is.True);
+            Assert.That(clientUi.TryGetOpenUi<NanoChemBoundUserInterface>(CEntMan.GetEntity(target), NanoChemUiKey.Key,
+                out var bui), Is.True);
             Assert.That(bui!.IsOpened, Is.True, "Server approval must still open the real client window.");
+            Assert.That(bui.WorkspaceReady, Is.True, "The opened editor must receive its directed workspace snapshot.");
         });
     }
 
@@ -276,11 +336,10 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.True);
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
-            Assert.That(state!.ShowRestricted, Is.True);
-            Assert.That(state.CanEditSettings, Is.True);
-            session = state.Session;
-            Assert.That(ProtoMan.Index(state.Catalog).GetReagents(ProtoMan, state.ShowRestricted).Select(reagent => reagent.ID),
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            session = state!.Session;
+            var catalog = SEntMan.GetComponent<NanoChemComponent>(terminal).Catalog;
+            Assert.That(ProtoMan.Index(catalog).GetReagents(ProtoMan, true).Select(reagent => reagent.ID),
                 Does.Contain("Echion").And.Not.Contain("Mojito"));
         });
 
@@ -424,9 +483,8 @@ public sealed class NanoChemConstructionTest : InteractionTest
         uint session = 0;
         await Server.WaitAssertion(() =>
         {
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(terminal, NanoChemUiKey.Key, out var state), Is.True);
             session = state!.Session;
-            Assert.That(state.CanEditSettings, Is.False);
             Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.True);
             ui.OpenUi(terminal, NanoChemUiKey.Key, stranger);
             Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, stranger), Is.False);
@@ -444,9 +502,8 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await RunTicks(20);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
-            Assert.That(state!.CanEditSettings, Is.False, "Rights changes must not republish the opening snapshot.");
-            Assert.That(state.Session, Is.EqualTo(session));
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Session, Is.EqualTo(session), "Rights changes must not start a new operator session.");
         });
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveSettingsMessage(session, preset with { TransferCost = 0 }));
         await Server.WaitAssertion(() =>
@@ -460,18 +517,34 @@ public sealed class NanoChemConstructionTest : InteractionTest
         };
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(session, work with
         {
-            Group = "not-a-group", Stage = "stage--1",
+            Group = "not-a-group", Stage = "stage--1", CatalogQuery = "invisible\tformat\u202e",
         }));
         await Server.WaitAssertion(() =>
         {
             var clean = SEntMan.GetComponent<NanoChemServerComponent>(terminal).Workspace;
             Assert.That(clean.Group, Is.Null);
             Assert.That(clean.Stage, Is.Null);
+            Assert.That(clean.CatalogQuery, Is.Empty);
+            Assert.That(clean.Orders, Is.EqualTo(work.Orders), "An invalid search must not discard the order.");
+            Assert.That(clean.Tab, Is.EqualTo(work.Tab));
         });
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(session, work));
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(session, work with
         {
             Orders = [new NanoChemOrder("Nocturine", 10000)],
+        }));
+        string rawOnly = string.Empty;
+        await Server.WaitAssertion(() =>
+        {
+            var catalog = ProtoMan.Index(SEntMan.GetComponent<NanoChemComponent>(terminal).Catalog);
+            var products = catalog.GetRecipes(ProtoMan, false)
+                .SelectMany(reaction => reaction.Products.Where(product => product.Value > 0).Select(product => product.Key.Id))
+                .ToHashSet();
+            rawOnly = catalog.GetReagents(ProtoMan, false).First(reagent => !products.Contains(reagent.ID)).ID;
+        });
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(session, work with
+        {
+            Orders = [new NanoChemOrder(rawOnly, 10000)],
         }));
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveCatalogPositionMessage(session, "late", 24, "Nocturine"));
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveCatalogPositionMessage(session, "bad\u202Equery", 8, "Bruizine"));
@@ -481,16 +554,16 @@ public sealed class NanoChemConstructionTest : InteractionTest
             Assert.That(server.Workspace.CatalogQuery, Is.EqualTo("late"));
             Assert.That(server.Workspace.CatalogReagent, Is.Null);
             Assert.That(server.Workspace.Orders, Is.EqualTo(work.Orders));
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
-            Assert.That(state!.Workspace.Orders, Is.Empty, "Saving work must not republish a snapshot to the current editor.");
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Session, Is.EqualTo(session), "Saving work must not change the replicated session token.");
         });
 
         await Server.WaitPost(() => SEntMan.RemoveComponent<AccessComponent>(SPlayer));
         await RunTicks(20);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
-            Assert.That(state!.CanEditSettings, Is.False);
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Session, Is.EqualTo(session));
         });
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveSettingsMessage(session, NanoChemSettings.Standard));
         await Server.WaitAssertion(() =>
@@ -501,14 +574,14 @@ public sealed class NanoChemConstructionTest : InteractionTest
         {
             ui.OpenUi(terminal, NanoChemUiKey.Key, stranger);
             Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, stranger), Is.True);
-            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
-            Assert.That(state!.CanEditSettings, Is.False);
-            Assert.That(state.Session, Is.Not.EqualTo(session));
-            Assert.That(state.Settings, Is.EqualTo(preset));
-            Assert.That(state.Workspace.Tab, Is.EqualTo(work.Tab));
-            Assert.That(state.Workspace.CatalogOffset, Is.EqualTo(24));
-            Assert.That(state.Workspace.Stage, Is.EqualTo(work.Stage));
-            Assert.That(state.Workspace.Orders, Is.EqualTo(work.Orders));
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Session, Is.Not.EqualTo(session));
+            var stored = SEntMan.GetComponent<NanoChemServerComponent>(terminal);
+            Assert.That(stored.Settings, Is.EqualTo(preset));
+            Assert.That(stored.Workspace.Tab, Is.EqualTo(work.Tab));
+            Assert.That(stored.Workspace.CatalogOffset, Is.EqualTo(24));
+            Assert.That(stored.Workspace.Stage, Is.EqualTo(work.Stage));
+            Assert.That(stored.Workspace.Orders, Is.EqualTo(work.Orders));
             ui.CloseUi(terminal, NanoChemUiKey.Key, stranger);
         });
 
@@ -517,6 +590,42 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<NanoChemServerComponent>(terminal).Workspace.Orders, Is.EqualTo(work.Orders),
                 "A delayed packet from an earlier operator session must not overwrite the workspace."));
+    }
+
+    [Test]
+    public async Task NanoChemSettingsRateLimitRecovers()
+    {
+        var target = await Spawn(EmaggedTerminal, PlayerCoords);
+        var terminal = SEntMan.GetEntity(target);
+        var power = SEntMan.System<SharedPowerReceiverSystem>();
+        var ui = SEntMan.System<SharedUserInterfaceSystem>();
+        await Server.WaitPost(() => power.SetNeedsPower(terminal, false));
+        await RunTicks(15);
+        await Activate(target);
+        await RunTicks(15);
+
+        uint session = 0;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(ui.TryGetUiState<NanoChemUiSession>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            session = state!.Session;
+        });
+
+        Assert.That(TryGetBui(NanoChemUiKey.Key, out var bui, target), Is.True);
+        await Client.WaitPost(() =>
+        {
+            for (byte shortfall = 1; shortfall <= 7; shortfall++)
+                bui!.SendMessage(new NanoChemSaveSettingsMessage(session, NanoChemSettings.Standard with { Shortfall = shortfall }));
+        });
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<NanoChemServerComponent>(terminal).Settings.Shortfall, Is.EqualTo(6)));
+
+        await RunTicks(120);
+        await SendBui(NanoChemUiKey.Key,
+            new NanoChemSaveSettingsMessage(session, NanoChemSettings.Standard with { Shortfall = 7 }), target);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<NanoChemServerComponent>(terminal).Settings.Shortfall, Is.EqualTo(7)));
     }
 
     [Test]

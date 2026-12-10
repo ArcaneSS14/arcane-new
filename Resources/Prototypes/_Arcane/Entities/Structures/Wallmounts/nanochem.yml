@@ -13,6 +13,11 @@
       shader: unshaded
       visible: false
       map: ["enum.PowerDeviceVisualLayers.Powered"]
+    - sprite: Structures/Power/apc.rsi
+      state: panel
+      offset: "-0.25,-0.125"
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+      visible: false
   - type: ApcPowerReceiver
     powerLoad: 10
   - type: Appearance
@@ -33,6 +38,7 @@
     singleUser: true
     blockSpectators: true
   - type: WiresPanel
+  - type: WiresVisuals
   - type: ActivatableUIRequiresAnchor
   - type: ActivatableUIRequiresPower
   - type: UserInterface

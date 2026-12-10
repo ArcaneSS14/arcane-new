@@ -76,11 +76,16 @@ public sealed partial class NanoChemWindow
             card.AddChild(Wrap(Loc.GetString("nanochem-batch-steps", ("count", order.Steps.Count)), Muted));
             if (EquipmentChoices(order) is { } choices)
                 card.AddChild(choices);
-            foreach (var step in order.Steps.Where(step => float.IsFinite(step.Recipe.MinTemperature) && step.Recipe.MinTemperature > 0))
+            foreach (var step in order.Steps)
             {
-                card.AddChild(Method(Loc.GetString("nanochem-batch-heat",
-                    ("name", ReagentName(step.Output.Id)), ("temp", step.Recipe.MinTemperature)),
-                    glyph: "local_fire_department", accent: Amber));
+                if (float.IsFinite(step.Recipe.MinTemperature) && step.Recipe.MinTemperature > 0)
+                    card.AddChild(Method(Loc.GetString("nanochem-batch-heat",
+                        ("name", ReagentName(step.Output.Id)), ("temp", step.Recipe.MinTemperature)),
+                        glyph: "local_fire_department", accent: Amber));
+                if (float.IsFinite(step.Recipe.MaxTemperature))
+                    card.AddChild(Method(Loc.GetString("nanochem-batch-cool",
+                        ("name", ReagentName(step.Output.Id)), ("temp", step.Recipe.MaxTemperature)),
+                        glyph: "ac_unit", accent: Muted));
             }
             OrderRows.AddChild(Backed(card, DarkCard));
         }
@@ -106,16 +111,71 @@ public sealed partial class NanoChemWindow
     private static string StageId(int index) => "stage-" + index.ToString(CultureInfo.InvariantCulture);
     private int _drawnGraphRevision = -1;
     private NanoChemPlanSolver.Order? _shownOrder;
+    private Label? _synthesisTargetLabel;
+    private OptionButton? _synthesisTargets;
+    private (string Id, string Name)[]? _selectorCatalog;
+    private BoxContainer? _synthesisRoutes;
+
+    private void RefreshSynthesisTargets()
+    {
+        if (_synthesisTargets == null)
+        {
+            _synthesisTargetLabel = new Label { VerticalAlignment = VAlignment.Center };
+            _synthesisTargets = new OptionButton { HorizontalExpand = true, Filterable = true };
+            _synthesisRoutes = new BoxContainer { HorizontalExpand = true, SeparationOverride = 5 };
+            SynthesisHeader.AddChild(_synthesisTargetLabel);
+            SynthesisHeader.AddChild(_synthesisTargets);
+            SynthesisHeader.AddChild(_synthesisRoutes);
+            _synthesisTargets.OnItemSelected += args =>
+            {
+                if (args.Id < 0 || args.Id >= _catalog.Length)
+                    return;
+                _synthesisReagent = _catalog[args.Id].Id;
+                _graphRevision++;
+                RenderSynthesis();
+                SaveWorkspaceNow();
+            };
+        }
+
+        // Recreate options only for a new catalog or locale, not for order/equipment changes.
+        if (ReferenceEquals(_selectorCatalog, _catalog))
+            return;
+
+        _selectorCatalog = _catalog;
+        _synthesisTargetLabel!.Text = L("reagent-selector");
+        _synthesisTargets.Clear();
+        _synthesisTargets.AddItem(L("select-target"), -1);
+        _synthesisTargets.SetItemDisabled(0, true);
+        for (var i = 0; i < _catalog.Length; i++)
+            _synthesisTargets.AddItem(_catalog[i].Name, i);
+        _synthesisTargets.Disabled = _catalog.Length == 0;
+    }
+
+    private bool TryChooseRoute(string id, string route)
+    {
+        if (!_preferredRecipes.ContainsKey(id) && _preferredRecipes.Count >= NanoChemWorkspace.MaximumRoutes)
+        {
+            Status.Text = Loc.GetString("nanochem-route-limit", ("limit", NanoChemWorkspace.MaximumRoutes));
+            Status.ToolTip = null;
+            return false;
+        }
+
+        _preferredRecipes[id] = route;
+        return true;
+    }
 
     private void OpenSynthesis(string id, string? preferred = null)
     {
         if (!_allowedReagents.Contains(id))
             return;
         var changed = _synthesisReagent != id;
+        var changeRoute = preferred != null && _preferredRecipes.GetValueOrDefault(id) != preferred;
+        if (changeRoute && !TryChooseRoute(id, preferred!))
+            return;
+
         _synthesisReagent = id;
-        if (preferred != null && _preferredRecipes.GetValueOrDefault(id) != preferred)
+        if (changeRoute)
         {
-            _preferredRecipes[id] = preferred;
             UpdatePlan();
             changed = false;
         }
@@ -129,42 +189,27 @@ public sealed partial class NanoChemWindow
         if (_drawnGraphRevision == _graphRevision)
             return;
         _drawnGraphRevision = _graphRevision;
-        SynthesisHeader.Children.Clear();
+        RefreshSynthesisTargets();
+        var routeSelector = _synthesisRoutes!;
+        routeSelector.Children.Clear();
+        routeSelector.Visible = false;
         LabRouteSummary.Children.Clear();
         StageDetails.Children.Clear();
         _stages.Clear();
         _shownOrder = null;
         _graph.DiagramTitle = L("roadmap");
-        var targetSelector = new OptionButton { HorizontalExpand = true, Filterable = true };
-        SynthesisHeader.AddChild(new Label { Text = L("reagent-selector"), VerticalAlignment = VAlignment.Center });
-        SynthesisHeader.AddChild(targetSelector);
-        var targets = _catalog.Select(candidate => candidate.Id).ToArray();
-        targetSelector.AddItem(L("select-target"), -1);
-        targetSelector.SetItemDisabled(0, true);
-        for (var i = 0; i < targets.Length; i++)
-            targetSelector.AddItem(ReagentName(targets[i]), i);
-        targetSelector.OnItemSelected += args =>
-        {
-            if (args.Id < 0 || args.Id >= targets.Length)
-                return;
-            _synthesisReagent = targets[args.Id];
-            _graphRevision++;
-            RenderSynthesis();
-            SaveWorkspaceNow();
-        };
         var id = _synthesisReagent;
-        var targetIndex = id == null ? -1 : Array.IndexOf(targets, id);
+        var targetIndex = id == null ? -1 : Array.FindIndex(_catalog, candidate => candidate.Id == id);
         if (id == null || targetIndex < 0 || _solver == null)
         {
-            targetSelector.SelectId(-1);
-            targetSelector.Disabled = targets.Length == 0;
+            _synthesisTargets!.SelectId(-1);
             StageDetails.AddChild(Section(L("synthesis")));
             StageDetails.AddChild(Wrap(L("select-target"), Muted));
             _renderedRoute = null;
             _graph.SetGraph(Array.Empty<NanoChemSynthesisGraph.Node>());
             return;
         }
-        targetSelector.SelectId(targetIndex);
+        _synthesisTargets!.SelectId(targetIndex);
         var batchOrder = _plan?.Orders.FirstOrDefault(candidate => candidate.Target.Id == id);
         var displayPlan = batchOrder != null ? _plan
             : _solver.Calculate(new[] { new NanoChemPlanSolver.Amount(id, 100) }, _preferredRecipes, Equipment);
@@ -194,14 +239,18 @@ public sealed partial class NanoChemWindow
             alternatives.OnItemSelected += args =>
             {
                 if (args.Id >= 0 && args.Id < reactions.Length)
-                    _preferredRecipes[id] = reactions[args.Id].ID;
+                {
+                    if (!TryChooseRoute(id, reactions[args.Id].ID))
+                        return;
+                }
                 else
                     _preferredRecipes.Remove(id);
                 UpdatePlan();
                 SaveWorkspaceNow();
             };
-            SynthesisHeader.AddChild(new Label { Text = L("route-selector"), VerticalAlignment = VAlignment.Center });
-            SynthesisHeader.AddChild(alternatives);
+            routeSelector.Visible = true;
+            routeSelector.AddChild(new Label { Text = L("route-selector"), VerticalAlignment = VAlignment.Center });
+            routeSelector.AddChild(alternatives);
         }
 
         if (Equipment.Enabled && displayPlan?.Incomplete.Contains(id) == true)

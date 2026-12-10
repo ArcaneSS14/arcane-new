@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 namespace Content.Arcane.Shared.Chemistry;
 
 [Serializable, NetSerializable]
@@ -59,7 +62,27 @@ public sealed record NanoChemWorkspace(
     public const int MaximumText = 80;
     public const int MaximumCatalogOffset = 4096;
     public const int MaximumStage = 4096;
-    public const int VesselCount = 4;
+    public const int VesselCount = 6;
+
+    /// <summary>Checks that a query is bounded and does not contain invisible control or formatting characters.</summary>
+    public static bool IsValidCatalogQuery(string? query)
+    {
+        if (query is not { Length: <= MaximumText })
+            return false;
+
+        foreach (var rune in query.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Resets an invalid search without invalidating the rest of the workspace.</summary>
+    public static string SanitizeCatalogQuery(string? query)
+        => IsValidCatalogQuery(query) ? query! : string.Empty;
+
     public static readonly NanoChemWorkspace Empty = new(NanoChemTab.Catalog, "", null, 0,
         null, null, null, false, false, 0, [], [], []);
 }

@@ -14,6 +14,11 @@ public sealed partial class NanoChemServerComponent : Component
     internal TimeSpan InputWindowEnds;
     internal byte WorkspaceMessages;
     internal byte SettingsMessages;
+    internal bool SettingsLimitNotified;
+    internal bool SnapshotSent;
+    internal bool SnapshotRequested;
+    internal TimeSpan NextSnapshot;
+    internal ProtoId<NanoChemCatalogPrototype> PublishedCatalog;
     internal bool PublishedUnlocked;
     internal bool PublishedCanEdit;
     internal NanoChemSettings PublishedSettings;

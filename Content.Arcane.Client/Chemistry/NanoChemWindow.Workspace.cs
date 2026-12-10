@@ -39,7 +39,7 @@ public sealed partial class NanoChemWindow
         _workspacePending = false;
         var full = _workspaceFullPending;
         _workspaceFullPending = false;
-        var query = CatalogQuery.Text;
+        var query = NanoChemWorkspace.SanitizeCatalogQuery(CatalogQuery.Text);
         if (!full && _lastWorkspaceSent is { } last && last.Group == _selectedGroup)
         {
             // Search and paging do not change orders, preferred routes, or favorites.
@@ -89,6 +89,8 @@ public sealed partial class NanoChemWindow
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdateCatalogSearch(args.DeltaSeconds);
+        UpdatePendingSettings(args.DeltaSeconds);
         _workspaceCooldown = Math.Max(0, _workspaceCooldown - args.DeltaSeconds);
         if (_workspacePending && _workspaceCooldown == 0)
         {
@@ -125,7 +127,7 @@ public sealed partial class NanoChemWindow
         _restoredStage = saved.Stage;
         DispenserMode.Pressed = saved.Dispenser;
         ChemMasterMode.Pressed = saved.ChemMaster;
-        VesselSelector.SelectId(Math.Clamp(saved.Vessel, 0, _vessels.Count));
+        SelectAvailableVessel(saved.Vessel);
         _activeTab = saved.Tab;
         RenderCategories();
         RenderCatalog();
@@ -133,6 +135,6 @@ public sealed partial class NanoChemWindow
         UpdatePlan();
         SwitchTab(saved.Tab);
         _lastWorkspaceSent = saved with { Group = _selectedGroup, CatalogQuery = CatalogQuery.Text,
-            Favorites = _favorites.Order(StringComparer.Ordinal).ToArray() };
+            Vessel = VesselSelector.SelectedId, Favorites = _favorites.Order(StringComparer.Ordinal).ToArray() };
     }
 }

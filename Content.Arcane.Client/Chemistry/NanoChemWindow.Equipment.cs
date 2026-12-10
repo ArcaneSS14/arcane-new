@@ -14,27 +14,54 @@ public sealed partial class NanoChemWindow
     private readonly Dictionary<EntProtoId, Robust.Client.Graphics.Texture> _vesselIcons = [];
     private HashSet<string> _dispenserStock = new(StringComparer.Ordinal);
 
-    private sealed record Vessel(EntProtoId Prototype, string Label, decimal Capacity, bool MachineSlot, decimal MaxPour);
-    private Vessel? SelectedVessel => VesselSelector.SelectedId > 0 ? _vessels[VesselSelector.SelectedId - 1] : null;
+    // Existing IDs are persisted in the terminal workspace. Append new entries without renumbering.
+    private static readonly (EntProtoId Prototype, string Label)[] VesselOptions =
+    [
+        ("Beaker", "equipment-beaker"), ("LargeBeaker", "equipment-large-beaker"),
+        ("Jug", "equipment-jug"), ("BluespaceBeaker", "equipment-bluespace"),
+        ("XLargeBeaker", "equipment-xl-beaker"), ("MetamaterialBeaker", "equipment-metamaterial"),
+    ];
+
+    private sealed record Vessel(int Id, EntProtoId Prototype, string Label, decimal Capacity, bool MachineSlot, decimal MaxPour)
+    {
+        public decimal PourLimit => Math.Min(Capacity, MaxPour);
+    }
+
+    private Vessel? SelectedVessel => _vessels.Find(vessel => vessel.Id == VesselSelector.SelectedId);
     private NanoChemPlanSolver.Equipment Equipment => EquipmentFor(SelectedVessel);
-    private NanoChemPlanSolver.Equipment EquipmentFor(Vessel? vessel) => new(
-        DispenserMode.Pressed || ChemMasterMode.Pressed || vessel != null,
-        vessel?.Capacity, DispenserMode.Pressed, ChemMasterMode.Pressed, _terminalSettings,
-        vessel is { MachineSlot: false },
-        vessel is { MachineSlot: false } || !DispenserMode.Pressed && !ChemMasterMode.Pressed
-            ? vessel?.MaxPour : null,
-        vessel is { MachineSlot: true } && (DispenserMode.Pressed || ChemMasterMode.Pressed)
-            ? _vessels.FirstOrDefault(candidate => candidate.Prototype == MeasuringVessel)?.MaxPour : null);
+
+    private NanoChemPlanSolver.Equipment EquipmentFor(Vessel? vessel)
+    {
+        var machines = DispenserMode.Pressed || ChemMasterMode.Pressed;
+        var measuring = _vessels.Find(candidate => candidate.Prototype == MeasuringVessel);
+        var measuringLimit = measuring?.PourLimit;
+        var incompatible = vessel is { MachineSlot: false };
+        return new NanoChemPlanSolver.Equipment(
+            machines || vessel != null,
+            vessel?.Capacity, DispenserMode.Pressed, ChemMasterMode.Pressed, _terminalSettings,
+            incompatible,
+            !machines ? vessel?.PourLimit : incompatible && vessel != null
+                ? Math.Min(vessel.PourLimit, measuringLimit ?? vessel.PourLimit) : null,
+            machines ? vessel is { MachineSlot: false } ? Math.Min(vessel.PourLimit, measuringLimit ?? vessel.PourLimit)
+                : measuringLimit : null);
+    }
 
     private void InitializeEquipment()
     {
-        foreach (var (id, label) in new[]
+        RebuildVessels(0);
+        VesselSelector.OnItemSelected += args => SelectVessel(args.Id);
+        DispenserMode.OnToggled += _ => EquipmentChanged();
+        ChemMasterMode.OnToggled += _ => EquipmentChanged();
+    }
+
+    private void RebuildVessels(int selected)
+    {
+        _vessels.Clear();
+        _vesselIcons.Clear();
+        for (var index = 0; index < VesselOptions.Length; index++)
         {
-            ("Beaker", "equipment-beaker"), ("LargeBeaker", "equipment-large-beaker"),
-            ("Jug", "equipment-jug"), ("BluespaceBeaker", "equipment-bluespace"),
-        })
-        {
-            if (!_prototypes.TryIndex(new EntProtoId(id), out var vessel)
+            var (id, label) = VesselOptions[index];
+            if (!_prototypes.TryIndex(id, out var vessel)
                 || !vessel.TryComp(out SolutionComponent? solution, _factory)
                 || solution.Solution.MaxVolume <= 0)
                 continue;
@@ -43,17 +70,14 @@ public sealed partial class NanoChemWindow
             var machineSlot = vessel.TryComp(out FitsInDispenserComponent? _, _factory);
             var maxPour = vessel.TryComp(out SolutionTransferComponent? transfer, _factory)
                 ? (decimal) transfer.MaximumTransferAmount.Double() : capacity;
-            _vessels.Add(new Vessel(new EntProtoId(id), label, capacity, machineSlot, maxPour));
+            _vessels.Add(new Vessel(index + 1, id, label, capacity, machineSlot, maxPour));
         }
 
-        RefreshEquipmentLabels(0);
-        VesselSelector.OnItemSelected += args =>
-        {
-            SelectVessel(args.Id);
-        };
-        DispenserMode.OnToggled += _ => EquipmentChanged();
-        ChemMasterMode.OnToggled += _ => EquipmentChanged();
+        RefreshEquipmentLabels(selected);
     }
+
+    private void SelectAvailableVessel(int id) =>
+        VesselSelector.SelectId(_vessels.Exists(vessel => vessel.Id == id) ? id : 0);
 
     private void SelectVessel(int id)
     {
@@ -74,14 +98,13 @@ public sealed partial class NanoChemWindow
     {
         VesselSelector.Clear();
         VesselSelector.AddItem(L("equipment-unlimited"), 0);
-        for (var i = 0; i < _vessels.Count; i++)
+        foreach (var vessel in _vessels.OrderBy(vessel => vessel.Capacity))
         {
-            var vessel = _vessels[i];
             VesselSelector.AddItem(Loc.GetString("nanochem-equipment-vessel-option",
-                ("name", L(vessel.Label)), ("capacity", Quantity(vessel.Capacity))), i + 1);
+                ("name", L(vessel.Label)), ("capacity", Quantity(vessel.Capacity))), vessel.Id);
         }
 
-        VesselSelector.SelectId(selected);
+        SelectAvailableVessel(selected);
     }
 
     private Control? EquipmentChoices(NanoChemPlanSolver.Order order)
@@ -111,49 +134,63 @@ public sealed partial class NanoChemWindow
         if (_solver == null)
             return null;
 
+        var baseAvailable = _plan?.Incomplete.Contains(order.Target.Id) == false;
         var baseActions = _solver.EstimateActions(order, Equipment);
         var baseBatches = CountBatches(order);
-        var options = new List<(Vessel Vessel, int Id, NanoChemPlanSolver.Order Order, long Actions, int Batches)>();
-        for (var index = 0; index < _vessels.Count; index++)
+        var choices = Stack(4);
+        choices.AddChild(Wrap(L("equipment-compare"), Amber));
+        choices.AddChild(Wrap(Describe(current, order, baseActions, baseBatches, baseAvailable)));
+        if (baseAvailable && baseActions == 0 && baseBatches == 0)
         {
-            var vessel = _vessels[index];
+            // A complete order already covered by stock does not need a larger vessel.
+            choices.AddChild(Wrap(L("equipment-compare-no-improvement"), Muted));
+            return Backed(choices, DarkCard);
+        }
+
+        var options = new List<(Vessel Vessel, NanoChemPlanSolver.Order Order, long Actions, int Batches)>();
+        foreach (var vessel in _vessels)
+        {
             if (vessel.Capacity <= current.Capacity)
                 continue;
             var equipment = EquipmentFor(vessel);
-            if (!_vesselPlans.TryGetValue(index, out var proposed))
+            if (!_vesselPlans.TryGetValue(vessel.Id, out var proposed))
             {
                 proposed = _solver.Calculate(_orders, _preferredRecipes, equipment);
-                _vesselPlans.Add(index, proposed);
+                _vesselPlans.Add(vessel.Id, proposed);
             }
             if (proposed.Incomplete.Contains(order.Target.Id) ||
                 proposed.Orders.FirstOrDefault(candidate => candidate.Target.Id == order.Target.Id) is not { } alternative)
                 continue;
             var actions = _solver.EstimateActions(alternative, equipment);
             var batches = CountBatches(alternative);
-            if (baseBatches == 0 || actions < baseActions || actions == baseActions && batches < baseBatches)
-                options.Add((vessel, index + 1, alternative, actions, batches));
+            if (ImprovesVesselPlan(baseAvailable ? (baseActions, baseBatches) : null, (actions, batches)))
+                options.Add((vessel, alternative, actions, batches));
         }
 
         if (options.Count == 0)
-            return null;
+        {
+            choices.AddChild(Wrap(L(baseAvailable ? "equipment-compare-no-improvement" : "equipment-compare-no-plan"), Muted));
+            return Backed(choices, DarkCard);
+        }
+
         var best = options.OrderBy(option => option.Actions).ThenBy(option => option.Batches)
             .ThenBy(option => option.Vessel.Capacity).First();
-
-        var choices = Stack(4);
-        choices.AddChild(Wrap(L("equipment-compare"), Amber));
-        choices.AddChild(Wrap(Describe(current, order, baseActions, baseBatches)));
-        var alternativeCard = Clickable(Wrap(Describe(best.Vessel, best.Order, best.Actions, best.Batches)), () => SelectVessel(best.Id));
+        var alternativeCard = Clickable(Wrap(Describe(best.Vessel, best.Order, best.Actions, best.Batches)), () => SelectVessel(best.Vessel.Id));
         alternativeCard.ToolTip = L("equipment-choose-plan");
         choices.AddChild(alternativeCard);
         return Backed(choices, DarkCard);
 
         static int CountBatches(NanoChemPlanSolver.Order entry) =>
             entry.Steps.Sum(stage => stage.Batches?.Sum(batch => batch.Repeat) ?? 0);
-        static string Describe(Vessel vessel, NanoChemPlanSolver.Order entry, long clicks, int portions) =>
-            portions == 0 ? Loc.GetString("nanochem-equipment-unavailable-vessel", ("vessel", L(vessel.Label)))
+        static string Describe(Vessel vessel, NanoChemPlanSolver.Order entry, long clicks, int portions, bool available = true) =>
+            !available ? Loc.GetString("nanochem-equipment-unavailable-vessel", ("vessel", L(vessel.Label)))
                 : Loc.GetString("nanochem-equipment-plan-choice", ("vessel", L(vessel.Label)),
                     ("amount", Quantity(entry.PlannedQuantity ?? entry.Target.Quantity)), ("clicks", clicks), ("batches", portions));
     }
+
+    /// <summary>A null score means that the baseline could not deliver the order.</summary>
+    internal static bool ImprovesVesselPlan((long Actions, int Batches)? baseline, (long Actions, int Batches) alternative) =>
+        baseline == null || alternative.CompareTo(baseline.Value) < 0;
 
     private void AddBatchDetails(NanoChemPlanSolver.Step step)
     {
@@ -161,7 +198,8 @@ public sealed partial class NanoChemWindow
             return;
 
         StageDetails.AddChild(Section(L("equipment-batches")));
-        var incompatible = Equipment.IncompatibleSlot && Equipment.UsesMachines;
+        var equipment = Equipment;
+        var incompatible = equipment.IncompatibleSlot && equipment.UsesMachines;
         foreach (var batch in batches)
         {
             var panel = Stack(7);
@@ -172,43 +210,33 @@ public sealed partial class NanoChemWindow
             {
                 var produced = batch.InputSources?.GetValueOrDefault(input.Id)
                     ?.Where(source => source.StepIndex.HasValue).Sum(source => source.Quantity) ?? 0;
-                return (Input: input, Produced: produced, External: input.Amount - produced,
-                    Dispenser: DispenserMode.Pressed && _dispenserStock.Contains(input.Id));
+                var external = input.Amount - produced;
+                return (Input: input, Produced: produced, External: external,
+                    Dispenser: equipment.Dispenser && decimal.Truncate(external) == external && _dispenserStock.Contains(input.Id),
+                    Buffer: equipment.ChemMaster && decimal.Truncate(produced) == produced);
             }).ToArray();
 
-            bool HasMachineDose(decimal produced, decimal external, bool dispenser)
-                => produced > 0 && ChemMasterMode.Pressed || external > 0 && dispenser;
-            bool IsSingleDose(decimal produced, decimal external, bool dispenser)
-                => produced > 0 && external == 0 && ChemMasterMode.Pressed && NanoChemDoses.IsSingle(produced, true)
-                   || external > 0 && produced == 0 && dispenser && NanoChemDoses.IsSingle(external, false);
-
-            var trigger = portions.Length > 1
-                ? portions.Where(part => !part.Input.Catalyst && HasMachineDose(part.Produced, part.External, part.Dispenser))
-                    .OrderByDescending(part => IsSingleDose(part.Produced, part.External, part.Dispenser))
-                    .ThenByDescending(part => Equipment.TriggerMaxPour is not { } max || part.Input.Amount <= max)
-                    .ThenByDescending(part => part.Input.Amount).FirstOrDefault()
-                : default;
-            var triggerId = trigger.Input.Id;
-            var stagedTrigger = triggerId != null &&
-                (incompatible || !IsSingleDose(trigger.Produced, trigger.External, trigger.Dispenser));
-            var needsSecond = incompatible || stagedTrigger ||
-                              !ChemMasterMode.Pressed && portions.Any(part => part.Produced > 0);
+            var trigger = _solver?.SelectTrigger(batch, equipment) ?? default;
+            var triggerId = trigger.Id;
+            var separateTrigger = trigger.Kind is NanoChemPlanSolver.TriggerKind.Staged or NanoChemPlanSolver.TriggerKind.External;
+            var needsSecond = incompatible || trigger.Kind == NanoChemPlanSolver.TriggerKind.Staged ||
+                              portions.Any(part => part.Produced > 0 && !part.Buffer);
             if (needsSecond)
                 panel.AddChild(Wrap(L(_terminalSettings.SecondVessel ? "equipment-two" : "equipment-two-warning"), Amber));
 
             foreach (var part in portions.OrderBy(part => part.Input.Id == triggerId))
             {
-                var (input, produced, external, dispenser) = part;
+                var (input, produced, external, dispenser, bufferDose) = part;
                 var prefix = input.Catalyst ? L("catalyst-prefix") : string.Empty;
                 panel.AddChild(ReagentLink(input.Id, input.Amount, prefix));
 
                 var isTrigger = triggerId == input.Id;
-                var stageWholeInput = isTrigger && stagedTrigger;
+                var stageWholeInput = isTrigger && separateTrigger;
                 if (external > 0)
                     AddPortion(external, dispenser, false, false);
                 if (produced > 0)
                 {
-                    if (ChemMasterMode.Pressed)
+                    if (bufferDose)
                         AddPortion(produced, true, true, true);
                     else if (batch.InputSources?.GetValueOrDefault(input.Id) is { } sources)
                         foreach (var source in sources.Where(source => source.StepIndex.HasValue))
@@ -223,7 +251,7 @@ public sealed partial class NanoChemWindow
                     if (machine)
                     {
                         var doses = NanoChemDoses.Split(amount, buffer);
-                        var key = isTrigger && !stagedTrigger ? buffer ? "equipment-buffer-dose-last" : "equipment-dose-last" :
+                        var key = isTrigger && trigger.Kind == NanoChemPlanSolver.TriggerKind.SingleMachine ? buffer ? "equipment-buffer-dose-last" : "equipment-dose-last" :
                             buffer ? "equipment-buffer-dose" : "equipment-dose";
                         panel.AddChild(Wrap(Loc.GetString("nanochem-" + key, ("buttons", FormatDoses(doses))), Muted));
                     }

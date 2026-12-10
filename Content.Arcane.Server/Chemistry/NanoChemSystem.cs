@@ -1,10 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using Content.Arcane.Shared.Chemistry;
-using Content.Shared.Access;
-using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
@@ -14,6 +11,7 @@ using Content.Shared.Power;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.UserInterface;
 using Content.Shared.Wires;
+using Content.Trauma.Common.Reagents;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -25,10 +23,10 @@ namespace Content.Arcane.Server.Chemistry;
 /// </summary>
 public sealed partial class NanoChemSystem : EntitySystem
 {
-    [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private ActivatableUISystem _activatable = default!;
     [Dependency] private EmagSystem _emag = default!;
+    [Dependency] private NanoChemMaintenanceSystem _maintenance = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
@@ -38,13 +36,13 @@ public sealed partial class NanoChemSystem : EntitySystem
     private const byte WorkspaceMessagesPerSecond = 24;
     private const byte SettingsMessagesPerSecond = 6;
     private static readonly TimeSpan InputWindow = TimeSpan.FromSeconds(1);
-    private static readonly ProtoId<AccessLevelPrototype> ChemistryAccess = "Chemistry";
     private static readonly TimeSpan AccessCheckInterval = TimeSpan.FromMilliseconds(250);
     private readonly Dictionary<EntityUid, EntityUid> _operators = new();
     private readonly Dictionary<(ProtoId<NanoChemCatalogPrototype>, bool), CatalogIndex> _catalogs = new();
     private TimeSpan _nextAccessCheck;
 
-    private sealed record CatalogIndex(HashSet<string> Reagents, HashSet<string> UsableReagents, HashSet<string> Groups,
+    private sealed record CatalogIndex(HashSet<string> Reagents, HashSet<string> Products,
+        HashSet<string> UsableReagents, HashSet<string> Groups,
         Dictionary<string, ReactionPrototype> Reactions);
 
     public override void Initialize()
@@ -52,12 +50,12 @@ public sealed partial class NanoChemSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<NanoChemComponent, ActivatableUIOpenAttemptEvent>(OnActivate);
-        SubscribeLocalEvent<NanoChemComponent, AttemptChangePanelEvent>(OnMaintenanceAttempt);
         SubscribeLocalEvent<NanoChemComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<NanoChemComponent, BoundUIOpenedEvent>(OnOpened);
         SubscribeLocalEvent<NanoChemComponent, BoundUIClosedEvent>(OnClosed);
         SubscribeLocalEvent<NanoChemComponent, ComponentShutdown>(OnTerminalShutdown);
         SubscribeLocalEvent<NanoChemComponent, BoundUserInterfaceMessageAttempt>(OnUiAttempt);
+        SubscribeLocalEvent<NanoChemComponent, NanoChemRequestSnapshotMessage>(OnRequestSnapshot);
         SubscribeLocalEvent<NanoChemComponent, NanoChemSaveWorkspaceMessage>(OnSaveWorkspace);
         SubscribeLocalEvent<NanoChemComponent, NanoChemSaveCatalogPositionMessage>(OnSaveCatalogPosition);
         SubscribeLocalEvent<NanoChemComponent, NanoChemSaveSettingsMessage>(OnSaveSettings);
@@ -77,9 +75,36 @@ public sealed partial class NanoChemSystem : EntitySystem
         var state = EnsureComp<NanoChemServerComponent>(ent.Owner);
         var unlocked = IsUnlocked(ent.Owner);
         state.Session = state.Session == uint.MaxValue ? 1 : state.Session + 1;
-        state.InputWindowEnds = default;
+        state.SnapshotSent = false;
+        state.SnapshotRequested = false;
         state.Workspace = SanitizeWorkspace(state.Workspace, GetCatalog(ent.Comp.Catalog, unlocked));
-        PublishState(ent, state, args.Actor, CanEditSettings(args.Actor, unlocked), unlocked);
+        // Replicate an opaque token, not another player's saved workspace. The operator requests the
+        // snapshot only after the client BUI is open and ready for the directed payload.
+        _ui.SetUiState(ent.Owner, NanoChemUiKey.Key, new NanoChemUiSession(state.Session));
+    }
+
+    private void OnRequestSnapshot(Entity<NanoChemComponent> ent, ref NanoChemRequestSnapshotMessage args)
+    {
+        if (!TryGetOperatorState(ent.Owner, args.Actor, args.UiKey, args.Session, out var state) ||
+            !CanOperate(ent.Owner, args.Actor))
+            return;
+
+        state.SnapshotRequested = true;
+        var unlocked = IsUnlocked(ent.Owner);
+        TrySendRequestedSnapshot(ent, state, args.Actor, CanEditSettings(args.Actor, unlocked), unlocked);
+    }
+
+    private bool TrySendRequestedSnapshot(Entity<NanoChemComponent> ent, NanoChemServerComponent state, EntityUid actor,
+        bool canEdit, bool unlocked)
+    {
+        if (!state.SnapshotRequested || _timing.CurTime < state.NextSnapshot)
+            return false;
+
+        // A BUI can be recreated after player reattachment even if its server session has not changed.
+        // Coalesce duplicate requests and enforce a per-terminal cadence across reopenings.
+        state.SnapshotRequested = false;
+        state.NextSnapshot = _timing.CurTime + AccessCheckInterval;
+        return PublishState(ent, state, actor, canEdit, unlocked, forceSnapshot: true);
     }
 
     private void OnClosed(Entity<NanoChemComponent> ent, ref BoundUIClosedEvent args)
@@ -103,12 +128,6 @@ public sealed partial class NanoChemSystem : EntitySystem
     {
         if (!CanOperate(uid, args.User))
             args.Cancel();
-    }
-
-    private void OnMaintenanceAttempt(Entity<NanoChemComponent> ent, ref AttemptChangePanelEvent args)
-    {
-        if (args.User is { } actor && (!HasChemistryAccess(actor) || !args.Open && _power.IsPowered(ent.Owner)))
-            args.Cancelled = true;
     }
 
     private void OnPowerChanged(Entity<NanoChemComponent> ent, ref PowerChangedEvent args)
@@ -160,23 +179,33 @@ public sealed partial class NanoChemSystem : EntitySystem
             }
 
             var unlocked = IsUnlocked(uid);
-            if (server.PublishedUnlocked != unlocked)
+            if (server.SnapshotSent && (server.PublishedUnlocked != unlocked || server.PublishedCatalog != terminal.Catalog))
                 server.Workspace = SanitizeWorkspace(server.Workspace, GetCatalog(terminal.Catalog, unlocked));
-            PublishState((uid, terminal), server, actor, CanEditSettings(actor, unlocked), unlocked);
+            var canEdit = CanEditSettings(actor, unlocked);
+            if (!TrySendRequestedSnapshot((uid, terminal), server, actor, canEdit, unlocked))
+                PublishState((uid, terminal), server, actor, canEdit, unlocked);
         }
     }
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
+        if (!args.WasModified<NanoChemCatalogPrototype>() && !args.WasModified<ReactionPrototype>() &&
+            !args.WasModified<ReagentPrototype>() && !args.WasModified<ReagentGroupPrototype>())
+            return;
+
         _catalogs.Clear();
         var terminals = EntityQueryEnumerator<NanoChemComponent, NanoChemServerComponent>();
         while (terminals.MoveNext(out var uid, out var terminal, out var server))
-            server.Workspace = SanitizeWorkspace(server.Workspace, GetCatalog(terminal.Catalog, IsUnlocked(uid)));
+        {
+            var unlocked = IsUnlocked(uid);
+            server.Workspace = SanitizeWorkspace(server.Workspace, GetCatalog(terminal.Catalog, unlocked));
+            if (server.SnapshotSent && _operators.TryGetValue(uid, out var actor) &&
+                _ui.IsUiOpen(uid, NanoChemUiKey.Key, actor) && CanOperate(uid, actor))
+                PublishState((uid, terminal), server, actor, CanEditSettings(actor, unlocked), unlocked, forceSnapshot: true);
+        }
     }
 
-    private bool CanEditSettings(EntityUid actor, bool unlocked) => unlocked || HasChemistryAccess(actor);
-
-    private bool HasChemistryAccess(EntityUid actor) => _access.FindAccessTags(actor).Contains(ChemistryAccess);
+    private bool CanEditSettings(EntityUid actor, bool unlocked) => unlocked || _maintenance.HasChemistryAccess(actor);
 
     private bool IsUnlocked(EntityUid terminal) => _emag.CheckFlag(terminal, EmagType.Interaction);
 
@@ -196,13 +225,24 @@ public sealed partial class NanoChemSystem : EntitySystem
 
     private void OnSaveSettings(Entity<NanoChemComponent> ent, ref NanoChemSaveSettingsMessage args)
     {
-        if (!TryGetOperatorState(ent.Owner, args.Actor, args.UiKey, args.Session, out var state) ||
-            !AllowInput(state, settings: true) || !CanOperate(ent.Owner, args.Actor))
+        if (!TryGetOperatorState(ent.Owner, args.Actor, args.UiKey, args.Session, out var state))
+            return;
+
+        var allowed = AllowInput(state, settings: true);
+        if (!allowed)
+        {
+            // Recover the legitimate editor without answering every throttled packet.
+            if (state.SettingsLimitNotified)
+                return;
+            state.SettingsLimitNotified = true;
+        }
+
+        if (!CanOperate(ent.Owner, args.Actor))
             return;
 
         var unlocked = IsUnlocked(ent.Owner);
         var canEdit = CanEditSettings(args.Actor, unlocked);
-        if (canEdit && args.Settings.IsValid)
+        if (allowed && canEdit && args.Settings.IsValid)
             state.Settings = args.Settings;
 
         if (!PublishState(ent, state, args.Actor, canEdit, unlocked))
@@ -220,6 +260,7 @@ public sealed partial class NanoChemSystem : EntitySystem
             state.InputWindowEnds = now + InputWindow;
             state.WorkspaceMessages = 0;
             state.SettingsMessages = 0;
+            state.SettingsLimitNotified = false;
         }
 
         if (settings)
@@ -241,7 +282,7 @@ public sealed partial class NanoChemSystem : EntitySystem
     private void OnSaveCatalogPosition(Entity<NanoChemComponent> ent, ref NanoChemSaveCatalogPositionMessage args)
     {
         if (!TryGetOperatorState(ent.Owner, args.Actor, args.UiKey, args.Session, out var state) ||
-            !AllowInput(state) || !CanOperate(ent.Owner, args.Actor) || !ValidQuery(args.Query) ||
+            !AllowInput(state) || !CanOperate(ent.Owner, args.Actor) || !NanoChemWorkspace.IsValidCatalogQuery(args.Query) ||
             args.Offset is < 0 or > NanoChemWorkspace.MaximumCatalogOffset)
             return;
 
@@ -267,10 +308,14 @@ public sealed partial class NanoChemSystem : EntitySystem
             work.Orders == null || work.Orders.Length > NanoChemWorkspace.MaximumOrders ||
             work.Routes == null || work.Routes.Length > NanoChemWorkspace.MaximumRoutes ||
             work.Favorites == null || work.Favorites.Length > NanoChemWorkspace.MaximumFavorites ||
-            !ValidQuery(work.CatalogQuery) ||
             work.Stage?.Length > NanoChemWorkspace.MaximumText || work.Group?.Length > NanoChemWorkspace.MaximumText ||
             work.CatalogOffset is < 0 or > NanoChemWorkspace.MaximumCatalogOffset ||
             work.Vessel is < 0 or > NanoChemWorkspace.VesselCount)
+            return;
+
+        var previous = state.Workspace;
+        // An identical message cannot alter authority; avoid rebuilding sanitized collections for it.
+        if (SameWorkspace(work, previous))
             return;
 
         var index = GetCatalog(ent.Comp.Catalog, IsUnlocked(ent.Owner));
@@ -278,50 +323,41 @@ public sealed partial class NanoChemSystem : EntitySystem
         foreach (var order in work.Orders)
         {
             if (order.Hundredths is < 1 or > NanoChemWorkspace.MaximumHundredths ||
-                !Known(index, order.Reagent) || !orderIds.Add(order.Reagent))
+                !KnownProduct(index, order.Reagent) || !orderIds.Add(order.Reagent))
                 return;
         }
 
         var clean = SanitizeWorkspace(work, index, cleanOrders: false);
-        var previous = state.Workspace;
-        if ((clean with { Orders = previous.Orders, Routes = previous.Routes, Favorites = previous.Favorites }) == previous &&
-            clean.Orders.AsSpan().SequenceEqual(previous.Orders) && clean.Routes.AsSpan().SequenceEqual(previous.Routes) &&
-            clean.Favorites.AsSpan().SequenceEqual(previous.Favorites))
-            return;
-
-        state.Workspace = clean;
+        if (!SameWorkspace(clean, previous))
+            state.Workspace = clean;
     }
+
+    private static bool SameWorkspace(NanoChemWorkspace left, NanoChemWorkspace right)
+        => left.Tab == right.Tab && left.CatalogQuery == right.CatalogQuery && left.Group == right.Group &&
+            left.CatalogOffset == right.CatalogOffset && left.CatalogReagent == right.CatalogReagent &&
+            left.SynthesisReagent == right.SynthesisReagent && left.Stage == right.Stage &&
+            left.Dispenser == right.Dispenser && left.ChemMaster == right.ChemMaster && left.Vessel == right.Vessel &&
+            left.Orders.AsSpan().SequenceEqual(right.Orders) && left.Routes.AsSpan().SequenceEqual(right.Routes) &&
+            left.Favorites.AsSpan().SequenceEqual(right.Favorites);
 
     private static NanoChemWorkspace SanitizeWorkspace(NanoChemWorkspace work, CatalogIndex index, bool cleanOrders = true)
     {
+        var query = NanoChemWorkspace.SanitizeCatalogQuery(work.CatalogQuery);
         var validGroup = work.Group == null || index.Groups.Contains(work.Group);
         var synthesis = Known(index, work.SynthesisReagent) ? work.SynthesisReagent : null;
         return work with
         {
-            CatalogQuery = ValidQuery(work.CatalogQuery) ? work.CatalogQuery : string.Empty,
+            CatalogQuery = query,
             Group = validGroup ? work.Group : null,
-            CatalogOffset = validGroup ? work.CatalogOffset : 0,
+            CatalogOffset = validGroup && query == work.CatalogQuery ? work.CatalogOffset : 0,
             CatalogReagent = Known(index, work.CatalogReagent) ? work.CatalogReagent : null,
             SynthesisReagent = synthesis,
             Stage = synthesis != null && ValidStage(work.Stage, index) ? work.Stage : null,
-            Orders = cleanOrders ? work.Orders.Where(order => Known(index, order.Reagent)).ToArray() : work.Orders,
+            Orders = cleanOrders ? work.Orders.Where(order => KnownProduct(index, order.Reagent)).ToArray() : work.Orders,
             Routes = work.Routes.Where(route => Known(index, route.Reagent) && Makes(index, route))
                 .DistinctBy(route => route.Reagent).ToArray(),
             Favorites = work.Favorites.Where(id => Known(index, id)).Distinct(StringComparer.Ordinal).ToArray(),
         };
-    }
-
-    private static bool ValidQuery([NotNullWhen(true)] string? value)
-    {
-        if (value is not { Length: <= NanoChemWorkspace.MaximumText })
-            return false;
-
-        foreach (var rune in value.EnumerateRunes())
-        {
-            if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format)
-                return false;
-        }
-        return true;
     }
 
     private static bool ValidStage(string? stage, CatalogIndex index)
@@ -337,6 +373,9 @@ public sealed partial class NanoChemSystem : EntitySystem
     private static bool Known(CatalogIndex index, string? id)
         => id is { Length: > 0 and <= NanoChemWorkspace.MaximumText } && index.Reagents.Contains(id);
 
+    private static bool KnownProduct(CatalogIndex index, string? id)
+        => id is { Length: > 0 and <= NanoChemWorkspace.MaximumText } && index.Products.Contains(id);
+
     private static bool Makes(CatalogIndex index, NanoChemRoute route)
         => route.Reaction is { Length: > 0 and <= NanoChemWorkspace.MaximumText } &&
             index.Reactions.TryGetValue(route.Reaction, out var reaction) &&
@@ -348,6 +387,7 @@ public sealed partial class NanoChemSystem : EntitySystem
             return index;
 
         var reagents = new HashSet<string>(StringComparer.Ordinal);
+        var products = new HashSet<string>(StringComparer.Ordinal);
         var usable = new HashSet<string>(StringComparer.Ordinal);
         var groups = new HashSet<string>(StringComparer.Ordinal);
         var recipes = new Dictionary<string, ReactionPrototype>(StringComparer.Ordinal);
@@ -367,33 +407,43 @@ public sealed partial class NanoChemSystem : EntitySystem
             }
 
             foreach (var reaction in catalog.GetRecipes(_prototypes, unlocked))
+            {
                 recipes.Add(reaction.ID, reaction);
+                foreach (var (product, amount) in reaction.Products)
+                    if (amount > 0 && reagents.Contains(product.Id))
+                        products.Add(product.Id);
+            }
         }
 
-        index = new CatalogIndex(reagents, usable, groups, recipes);
+        index = new CatalogIndex(reagents, products, usable, groups, recipes);
         return _catalogs[(id, unlocked)] = index;
     }
 
-    private bool PublishState(Entity<NanoChemComponent> ent, NanoChemServerComponent server, EntityUid actor, bool canEdit, bool unlocked)
+    private bool PublishState(Entity<NanoChemComponent> ent, NanoChemServerComponent server, EntityUid actor, bool canEdit,
+        bool unlocked, bool forceSnapshot = false)
     {
-        if (_ui.TryGetUiState<NanoChemUiState>(ent.Owner, NanoChemUiKey.Key, out var previous) &&
-            previous.Session == server.Session && previous.Catalog == ent.Comp.Catalog && server.PublishedUnlocked == unlocked)
-        {
-            if (server.PublishedCanEdit == canEdit && server.PublishedSettings == server.Settings)
-                return false;
+        if (!server.SnapshotSent && !forceSnapshot)
+            return false;
 
+        if (forceSnapshot || server.PublishedCatalog != ent.Comp.Catalog || server.PublishedUnlocked != unlocked)
+        {
+            server.SnapshotSent = true;
+            server.PublishedCatalog = ent.Comp.Catalog;
             server.PublishedCanEdit = canEdit;
+            server.PublishedUnlocked = unlocked;
             server.PublishedSettings = server.Settings;
             _ui.ServerSendUiMessage(ent.Owner, NanoChemUiKey.Key,
-                new NanoChemSettingsAcknowledgedMessage(server.Session, server.Settings, canEdit), actor);
+                new NanoChemUiState(ent.Comp.Catalog, unlocked, server.Workspace, server.Settings, canEdit, server.Session), actor);
             return true;
         }
 
+        if (server.PublishedCanEdit == canEdit && server.PublishedSettings == server.Settings)
+            return false;
+
         server.PublishedCanEdit = canEdit;
-        server.PublishedUnlocked = unlocked;
         server.PublishedSettings = server.Settings;
-        _ui.SetUiState(ent.Owner, NanoChemUiKey.Key,
-            new NanoChemUiState(ent.Comp.Catalog, unlocked, server.Workspace, server.Settings, canEdit, server.Session));
+        _ui.ServerSendUiMessage(ent.Owner, NanoChemUiKey.Key,
+            new NanoChemSettingsAcknowledgedMessage(server.Session, server.Settings, canEdit), actor);
         return true;
     }
 }

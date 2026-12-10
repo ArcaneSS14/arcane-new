@@ -8,12 +8,20 @@ namespace Content.Arcane.Client.Chemistry;
 public sealed partial class NanoChemWindow
 {
     [Dependency] private IFileDialogManager _dialogs = default!;
+    [Dependency] private ILogManager _presetLog = default!;
     private static readonly TimeSpan PresetIoTimeout = TimeSpan.FromSeconds(5);
     private CancellationTokenSource? _presetOperation;
+    private bool _importingPreset;
     private Action<NanoChemSettings>? _stagePreset;
     private string? _presetNotice;
 
     internal void CancelPresetOperation() => _presetOperation?.Cancel();
+
+    private void CancelPresetImport()
+    {
+        if (_importingPreset)
+            CancelPresetOperation();
+    }
 
     private bool CanFinishPreset(CancellationTokenSource operation) =>
         IsOpen && !Disposed && !operation.IsCancellationRequested;
@@ -35,6 +43,7 @@ public sealed partial class NanoChemWindow
 
         using var operation = new CancellationTokenSource();
         _presetOperation = operation;
+        _importingPreset = true;
         using var io = CancellationTokenSource.CreateLinkedTokenSource(operation.Token);
         try
         {
@@ -66,12 +75,13 @@ public sealed partial class NanoChemWindow
         {
             if (CanFinishPreset(operation))
             {
-                Logger.Warning($"NanoChem preset import failed (HRESULT {exception.HResult}).");
+                _presetLog.GetSawmill("nanochem.presets").Warning($"NanoChem preset import failed (HRESULT {exception.HResult}).");
                 SetPresetNotice("settings-file-invalid");
             }
         }
         finally
         {
+            _importingPreset = false;
             _presetOperation = null;
         }
     }
@@ -119,7 +129,7 @@ public sealed partial class NanoChemWindow
         {
             if (CanFinishPreset(operation))
             {
-                Logger.Warning($"NanoChem preset export failed (HRESULT {exception.HResult}).");
+                _presetLog.GetSawmill("nanochem.presets").Warning($"NanoChem preset export failed (HRESULT {exception.HResult}).");
                 SetPresetNotice("settings-export-failed");
             }
         }

@@ -5,6 +5,7 @@ namespace Content.Arcane.Client.Chemistry;
 
 public sealed partial class NanoChemWindow
 {
+    private const float SettingsReplyTimeout = 3f;
     private NanoChemSettings _terminalSettings = NanoChemSettings.Standard;
     private Label? _presetResult;
     private bool _canEditSettings;
@@ -17,12 +18,34 @@ public sealed partial class NanoChemWindow
         var changed = _terminalSettings != settings;
         var declined = _submittedSettings is { } submitted && settings != submitted;
         _submittedSettings = null;
+        _settingsReplyTime = 0;
         ApplySettings(settings, canEdit, force: declined);
+        _refreshSettings?.Invoke();
+        if (declined && canEdit)
+            SetPresetNotice("settings-not-applied");
         if (changed)
             UpdatePlan();
     }
 
     private NanoChemSettings? _submittedSettings;
+    private float _settingsReplyTime;
+    private Action? _refreshSettings;
+
+    /// <summary>Allows a retry without changing the saved settings or the local draft.</summary>
+    private void UpdatePendingSettings(float deltaSeconds)
+    {
+        if (_submittedSettings == null)
+            return;
+
+        _settingsReplyTime -= deltaSeconds;
+        if (_settingsReplyTime > 0)
+            return;
+
+        _submittedSettings = null;
+        _refreshSettings?.Invoke();
+        if (_canEditSettings)
+            SetPresetNotice("settings-not-applied");
+    }
 
     private void ApplySettings(NanoChemSettings value, bool canEdit, bool force = false)
     {
@@ -33,8 +56,10 @@ public sealed partial class NanoChemWindow
         var draftToRetain = retainDraft ? _readSettingsDraft?.Invoke() : null;
         if (_canEditSettings && !canEdit)
         {
-            CancelPresetOperation();
-            _presetNotice = null;
+            CancelPresetImport();
+            _submittedSettings = null;
+            if (_presetNotice is "settings-import-ready" or "settings-not-applied")
+                _presetNotice = null;
         }
         _terminalSettings = value;
         _canEditSettings = canEdit;
@@ -92,6 +117,7 @@ public sealed partial class NanoChemWindow
         export.OnPressed += args => _ = ExportSettingsAsync(_terminalSettings);
         import.OnPressed += args => _ = ImportSettingsAsync();
         _stagePreset = canEdit ? Stage : null;
+        _refreshSettings = Refresh;
         _readSettingsDraft = () => new SettingsDraft(shortfall.Text, surplus.Text, savings.Text, transfer.Text,
             mode.SelectedId, secondVessel.Pressed, atLeast.Pressed);
         if (draftToRetain is { } previous)
@@ -122,7 +148,7 @@ public sealed partial class NanoChemWindow
         void Refresh()
         {
             var draft = Draft();
-            apply.Disabled = !canEdit || draft == null || draft == _terminalSettings;
+            apply.Disabled = !canEdit || _submittedSettings != null || draft == null || draft == _terminalSettings;
             validation.Visible = draft == null;
             validation.Text = draft == null ? Loc.GetString("nanochem-settings-range",
                 ("limit", mode.SelectedId == (int) NanoChemToleranceUnit.Percent ?
@@ -145,10 +171,12 @@ public sealed partial class NanoChemWindow
 
         void Submit(NanoChemSettings settings)
         {
-            if (!canEdit || !settings.IsValid)
+            if (!canEdit || _submittedSettings != null || !settings.IsValid)
                 return;
             apply.Disabled = true;
             _submittedSettings = settings;
+            _settingsReplyTime = SettingsReplyTimeout;
+            SetPresetNotice(null);
             FlushWorkspace();
             SettingsChanged?.Invoke(settings);
         }

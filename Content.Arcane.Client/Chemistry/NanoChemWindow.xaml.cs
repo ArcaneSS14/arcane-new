@@ -44,7 +44,8 @@ public sealed partial class NanoChemWindow : FancyWindow
         if (_prototypes.TryIndex(ChemistIconPrototype, out var icon))
             ChemistIcon.Texture = _entities.System<SpriteSystem>().Frame0(icon.Icon);
         InitializeTerminal();
-        CatalogQuery.IsValid = Query.IsValid = text => text.Length <= NanoChemWorkspace.MaximumText;
+        CatalogQuery.IsValid = NanoChemWorkspace.IsValidCatalogQuery;
+        Query.IsValid = text => text.Length <= NanoChemWorkspace.MaximumText;
         foreach (var value in new[] { 25, 50, 100, 250, 500 })
         {
             var volumeButton = new Button { Text = value.ToString(CultureInfo.CurrentCulture), HorizontalExpand = true };
@@ -84,20 +85,12 @@ public sealed partial class NanoChemWindow : FancyWindow
         if (!refreshCatalog && ReferenceEquals(_catalogState, state))
             return;
 
-        var loadWorkspace = _catalogState == null;
-        var catalogChanged = refreshCatalog || loadWorkspace || _catalogState!.Catalog != state.Catalog
-            || _catalogState.ShowRestricted != state.ShowRestricted;
+        var loadWorkspace = !refreshCatalog;
         _catalogState = state;
         var previousApplying = _applyingWorkspace;
         _applyingWorkspace = true;
         try
         {
-            if (!catalogChanged)
-            {
-                SetAuthoritativeSettings(state.Settings, state.CanEditSettings);
-                return;
-            }
-
             // Prototype reloads rebuild recipe data, not settings last acknowledged separately by the server.
             if (!refreshCatalog)
                 ApplySettings(state.Settings, state.CanEditSettings);
@@ -155,9 +148,21 @@ public sealed partial class NanoChemWindow : FancyWindow
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
-        if (_catalogState != null && (args.WasModified<NanoChemCatalogPrototype>() ||
-            args.WasModified<ReactionPrototype>() || args.WasModified<ReagentPrototype>()))
+        var entitiesChanged = args.TryGetModified<EntityPrototype>(out var entities);
+        var vesselsChanged = entitiesChanged && VesselOptions.Any(vessel => entities!.Contains(vessel.Prototype.Id));
+        var dispenserChanged = entitiesChanged && entities!.Contains(ChemDispenserPrototype.Id);
+        var methodsChanged = args.WasModified<MixingCategoryPrototype>();
+        if (vesselsChanged)
+            RebuildVessels(VesselSelector.SelectedId);
+        if (methodsChanged)
+            _methodIcons.Clear();
+
+        if (_catalogState != null && (vesselsChanged || dispenserChanged || methodsChanged ||
+            args.WasModified<NanoChemCatalogPrototype>() || args.WasModified<ReactionPrototype>() ||
+            args.WasModified<ReagentPrototype>()))
             SetCatalog(_catalogState, refreshCatalog: true);
+        else if (entitiesChanged && _catalogReagent != null)
+            RenderCatalog(CatalogScroll.GetScrollValue());
     }
 
     private void OnCultureChanged(CultureInfo previous, CultureInfo current)

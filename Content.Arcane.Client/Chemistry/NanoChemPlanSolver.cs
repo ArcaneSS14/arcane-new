@@ -73,29 +73,37 @@ internal sealed class NanoChemPlanSolver
                         : Math.Max(0, target.Quantity - equipment.Policy.Allowance(target.Quantity, equipment.Policy.Shortfall)),
                     target.Quantity + equipment.Policy.Allowance(target.Quantity, equipment.Policy.Surplus))
                 : (YieldRange?) null;
+            // Establish the exact (or nearest representable) route first. If the search budget
+            // runs out in the second pass, keep this known route rather than accepting unproven savings.
+            var compareRoutes = equipment.UsesMachines && bounds is { } range &&
+                                (range.Low < target.Quantity || range.High > target.Quantity);
+            keepExactTarget = compareRoutes;
             var found = TrySupply(target.Id, target.Quantity, true, bounds, out var sources, out var delivered);
-            if (found && equipment.Dispenser && delivered != target.Quantity && work > 0)
+            keepExactTarget = false;
+            // A delivery with no reaction steps cannot be made cheaper by planning more batches.
+            if (compareRoutes && work > 0 && (!found || steps.Count != start))
             {
-                // Compare the entire route, not just clicks in the final vessel. Extra product
-                // can require larger precursor batches or another transfer.
-                var quickerState = state;
-                var quickerSteps = steps.Skip(start).ToArray();
-                var quickerSources = sources;
-                var quickerYield = delivered;
+                var baselineState = state;
+                var baselineSteps = steps.Skip(start).ToArray();
+                var baselineSources = sources;
+                var baselineYield = delivered;
                 state = original.Clone();
                 RemoveSteps(start);
-                keepExactTarget = true;
-                var exact = TrySupply(target.Id, target.Quantity, true, bounds, out sources, out delivered);
-                keepExactTarget = false;
-                var quickerActions = quickerSteps.Sum(step => StepActions(step.Step, equipment));
-                if (!exact || steps.Skip(start).Sum(step => StepActions(step.Step, equipment)) - quickerActions
-                    >= equipment.Policy.MinimumSavings)
+                var alternative = TrySupply(target.Id, target.Quantity, true, bounds, out sources, out delivered);
+
+                if (alternative && (!found || delivered != baselineYield &&
+                    baselineSteps.Sum(step => StepActions(step.Step, equipment)) -
+                    steps.Skip(start).Sum(step => StepActions(step.Step, equipment)) >= equipment.Policy.MinimumSavings))
                 {
-                    state = quickerState;
+                    found = true;
+                }
+                else
+                {
+                    state = baselineState;
                     RemoveSteps(start);
-                    steps.AddRange(quickerSteps);
-                    sources = quickerSources;
-                    delivered = quickerYield;
+                    steps.AddRange(baselineSteps);
+                    sources = baselineSources;
+                    delivered = baselineYield;
                 }
             }
 
@@ -104,8 +112,7 @@ internal sealed class NanoChemPlanSolver
                 // A failed route does not keep speculative materials or partial reaction steps.
                 state = original;
                 RemoveSteps(start);
-                if (_recipes.ContainsKey(target.Id))
-                    incomplete.Add(target.Id);
+                incomplete.Add(target.Id);
                 sources = [];
                 delivered = 0;
                 if (!equipment.Enabled && AddStock(target.Id, target.Quantity))
@@ -135,7 +142,8 @@ internal sealed class NanoChemPlanSolver
                 delivered = stock.Sum(source => source.Quantity);
                 amount -= delivered;
                 state.Surplus[id] = cursor.TakeRemaining();
-                if (amount == 0)
+                if (amount == 0 || target && !keepExactTarget && delivered > 0 &&
+                    bounds is { } allowed && delivered >= allowed.Low)
                 {
                     sources = stock.ToArray();
                     return true;
@@ -258,12 +266,6 @@ internal sealed class NanoChemPlanSolver
 
                     state = checkpoint;
                     RemoveSteps(stepStart);
-                }
-
-                if (target && delivered > 0 && bounds is { } allowed && delivered >= allowed.Low)
-                {
-                    sources = stock.ToArray();
-                    return true;
                 }
 
                 return fromDispenserStock && TryExternalStock(id, amount, stock, out sources, ref delivered);
@@ -449,7 +451,7 @@ internal sealed class NanoChemPlanSolver
                 return false;
             required = Math.Clamp(required, low, high);
         }
-        else if (equipment.Dispenser)
+        else if (!target && equipment.UsesMachines)
         {
             // Only grow precursors: they must still cover every downstream withdrawal.
             high = Math.Max(required, decimal.Floor((amount + Math.Max(equipment.Policy.Allowance(amount, equipment.Policy.Surplus), 5m)) / perUnit));
@@ -526,9 +528,10 @@ internal sealed class NanoChemPlanSolver
             {
                 if (scoringBudget <= 0)
                     break;
-                if (input.Catalyst || !_stockReagents.Contains(input.Id))
+                if (input.Catalyst || !IsPotentialMachineInput(input.Id))
                     continue;
-                foreach (var button in NanoChemDoses.DispenserButtons)
+                foreach (var button in _stockReagents.Contains(input.Id)
+                             ? NanoChemDoses.DispenserButtons : NanoChemDoses.ChemMasterButtons)
                 {
                     var size = button / input.Amount;
                     if (size == decimal.Truncate(size))
@@ -562,6 +565,10 @@ internal sealed class NanoChemPlanSolver
             var tail = units % size;
             return count * Actions(size) + (tail > 0 ? Actions(tail) : 0);
         }
+
+        bool IsPotentialMachineInput(string reagent) =>
+            equipment.Dispenser && _stockReagents.Contains(reagent) ||
+            equipment.ChemMaster && !_stockReagents.Contains(reagent) && _recipes.ContainsKey(reagent);
 
         int Actions(decimal size)
         {
@@ -609,8 +616,6 @@ internal sealed class NanoChemPlanSolver
         IReadOnlyDictionary<string, SupplySource[]>? sources = null)
     {
         var actions = 1; // Preparing or swapping the reaction vessel.
-        var hasMachineInput = false;
-        var canAddLastInOneDose = false;
         foreach (var input in inputs)
         {
             var dose = input.Catalyst ? input.Amount : input.Amount * multiplier;
@@ -650,21 +655,82 @@ internal sealed class NanoChemPlanSolver
                 actions += NanoChemDoses.Actions(amount, fromBuffer) + (fromBuffer ? 1 : 0);
                 if (equipment.IncompatibleSlot)
                     actions += equipment.Policy.TransferCost;
-                if (!input.Catalyst)
-                {
-                    hasMachineInput = true;
-                    // A partial dose does not count as a one-button final ingredient.
-                    canAddLastInOneDose |= amount == dose && NanoChemDoses.IsSingle(amount, fromBuffer);
-                }
             }
         }
 
         if (products > 1)
             actions += equipment.Policy.TransferCost;
-        if (inputs.Length > 1 && hasMachineInput && !canAddLastInOneDose && !equipment.IncompatibleSlot)
+        if (!equipment.IncompatibleSlot && SelectTrigger(inputs, multiplier, equipment, sources).Kind == TriggerKind.Staged)
             actions += equipment.Policy.SecondVessel ? equipment.Policy.TransferCost : equipment.Policy.TransferCost * 2;
         return actions;
     }
+
+    /// <summary>Chooses the same last addition for route scoring and the recipe card.</summary>
+    internal BatchTrigger SelectTrigger(Batch batch, Equipment equipment) =>
+        SelectTrigger(batch.Inputs, 1, equipment, batch.InputSources);
+
+    private BatchTrigger SelectTrigger(Ingredient[] inputs, decimal multiplier, Equipment equipment,
+        IReadOnlyDictionary<string, SupplySource[]>? sources)
+    {
+        if (!equipment.UsesMachines || inputs.Length < 2)
+            return default;
+
+        var hasMachineInput = false;
+        BatchTrigger chosen = default;
+        var chosenDose = 0m;
+        foreach (var input in inputs)
+        {
+            var dose = input.Catalyst ? input.Amount : input.Amount * multiplier;
+            var stocked = _stockReagents.Contains(input.Id);
+            var produced = 0m;
+            if (sources != null && sources.TryGetValue(input.Id, out var actual))
+            {
+                foreach (var source in actual)
+                {
+                    if (source.StepIndex.HasValue)
+                        produced += source.Quantity;
+                }
+            }
+            else if (!stocked && _recipes.ContainsKey(input.Id))
+            {
+                produced = dose;
+            }
+
+            var external = dose - produced;
+            var fromDispenser = external > 0 && stocked && equipment.Dispenser &&
+                                decimal.Truncate(external) == external;
+            var fromBuffer = produced > 0 && equipment.ChemMaster && decimal.Truncate(produced) == produced;
+            hasMachineInput |= fromDispenser || fromBuffer;
+            if (input.Catalyst)
+                continue;
+
+            var kind = TriggerKind.None;
+            var oneButton = produced == 0 && fromDispenser && NanoChemDoses.IsSingle(dose, false) ||
+                            external == 0 && fromBuffer && NanoChemDoses.IsSingle(dose, true);
+            if (!equipment.IncompatibleSlot && oneButton)
+                kind = TriggerKind.SingleMachine;
+            else if ((equipment.MaxPour ?? equipment.TriggerMaxPour) is not { } limit || dose <= limit)
+                kind = produced == 0 && !fromDispenser ? TriggerKind.External : TriggerKind.Staged;
+
+            if ((int) kind > (int) chosen.Kind || kind != TriggerKind.None && kind == chosen.Kind && dose > chosenDose)
+            {
+                chosen = new BatchTrigger(input.Id, kind);
+                chosenDose = dose;
+            }
+        }
+
+        return hasMachineInput ? chosen : default;
+    }
+
+    internal enum TriggerKind : byte
+    {
+        None,
+        Staged,
+        External,
+        SingleMachine,
+    }
+
+    internal readonly record struct BatchTrigger(string? Id, TriggerKind Kind);
 
     private static long Gcd(long left, long right)
     {

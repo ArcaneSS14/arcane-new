@@ -36,6 +36,7 @@ public sealed partial class NanoChemWindow
     private string? _catalogReagent;
     private string? _synthesisReagent;
     private int _catalogOffset;
+    private float _catalogSearchDelay;
     private int _favoritesOffset;
     private int _graphRevision;
     private NanoChemSynthesisGraph _graph = default!;
@@ -70,7 +71,11 @@ public sealed partial class NanoChemWindow
             _catalogOffset = 0;
             _catalogReagent = null;
             _catalogBack.Clear();
-            RenderCatalog();
+            if (!_applyingWorkspace)
+            {
+                _catalogSearchDelay = 0.1f;
+                QueueWorkspaceSave();
+            }
         };
         ClearQuery.OnPressed += _ =>
         {
@@ -135,7 +140,8 @@ public sealed partial class NanoChemWindow
                 .ThenBy(recipe => recipe.ID, StringComparer.Ordinal).ToArray());
 
         _uses.Clear();
-        foreach (var group in _recipes.SelectMany(recipe => recipe.Reactants.Keys.Select(id => (id.Id, Recipe: recipe)))
+        foreach (var group in _recipes.SelectMany(recipe => recipe.Reactants.Where(input => input.Value.Amount > 0)
+                         .Select(input => (input.Key.Id, Recipe: recipe)))
                      .GroupBy(entry => entry.Id, StringComparer.Ordinal))
             _uses.Add(group.Key, group.Select(entry => entry.Recipe).ToArray());
 
@@ -193,8 +199,19 @@ public sealed partial class NanoChemWindow
         Loc.TryGetString("nanochem-group-" + id.ToLowerInvariant(), out var name) ? name : L("group-unknown");
     private static string L(string key) => Loc.GetString("nanochem-" + key);
 
+    private void UpdateCatalogSearch(float deltaSeconds)
+    {
+        if (_catalogSearchDelay <= 0)
+            return;
+
+        _catalogSearchDelay -= deltaSeconds;
+        if (_catalogSearchDelay <= 0)
+            RenderCatalog();
+    }
+
     private void RenderCatalog(Vector2? restore = null)
     {
+        _catalogSearchDelay = 0;
         CatalogContent.Children.Clear();
         if (_catalogReagent is { } id && _allowedReagents.Contains(id) && _prototypes.TryIndex<ReagentPrototype>(id, out var entry))
         {
@@ -425,7 +442,9 @@ public sealed partial class NanoChemWindow
 
         if (_uses.TryGetValue(id, out var routes))
         {
-            var products = routes.SelectMany(route => route.Products.Keys).Where(product => product.Id != id && _allowedReagents.Contains(product.Id))
+            var products = routes.SelectMany(route => route.Products.Where(product => product.Value > 0)
+                    .Select(product => product.Key))
+                .Where(product => product.Id != id && _allowedReagents.Contains(product.Id))
                 .Distinct().OrderBy(product => ReagentName(product.Id), StringComparer.CurrentCultureIgnoreCase).ToArray();
             if (products.Length > 0)
             {
@@ -463,12 +482,14 @@ public sealed partial class NanoChemWindow
         else AddMethod(panel, "DummyMix");
         AddTemperatures(panel, reaction.MinimumTemperature, reaction.MaximumTemperature);
         foreach (var (input, value) in reaction.Reactants)
-            panel.AddChild(ReagentLink(input.Id, (decimal) value.Amount.Double(),
-                value.Catalyst ? Loc.GetString("nanochem-catalyst-prefix") : ""));
+            if (value.Amount > 0)
+                panel.AddChild(ReagentLink(input.Id, (decimal) value.Amount.Double(),
+                    value.Catalyst ? Loc.GetString("nanochem-catalyst-prefix") : ""));
         panel.AddChild(new Label { Text = L("yield"), FontColorOverride = Amber });
         foreach (var (product, value) in reaction.Products)
-            panel.AddChild(ReagentLink(product.Id, (decimal) value.Double(),
-                product.Id != output ? Loc.GetString("nanochem-byproduct-prefix") : ""));
+            if (value > 0)
+                panel.AddChild(ReagentLink(product.Id, (decimal) value.Double(),
+                    product.Id != output ? Loc.GetString("nanochem-byproduct-prefix") : ""));
         return Backed(panel, DarkCard);
     }
 

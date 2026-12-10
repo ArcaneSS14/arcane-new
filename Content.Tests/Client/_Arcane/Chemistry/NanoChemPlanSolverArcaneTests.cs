@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using System.Linq;
-using Content.Arcane.Client.Chemistry;
-using Content.Arcane.Shared.Chemistry;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Content.Arcane.Client.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using NUnit.Framework;
 using static Content.Arcane.Client.Chemistry.NanoChemPlanSolver;
 
@@ -236,6 +236,90 @@ public sealed class NanoChemPlanSolverArcaneTests
         Assert.That(NanoChemDoses.Split(9, false), Is.EqualTo(new[] { (5, 1), (1, 4) }));
     }
 
+    [TestCase(45, false, 4)]
+    [TestCase(45, true, 2)]
+    [TestCase(1025, false, 14)]
+    [TestCase(1137, false, 18)]
+    [TestCase(10000, true, 84)]
+    public void ChargeTheExpectedNumberOfDoseButtonActions(int volume, bool fromBuffer, int actions)
+    {
+        Assert.That(NanoChemDoses.Actions(volume, fromBuffer), Is.EqualTo(actions));
+        if (volume == 45 && !fromBuffer)
+            Assert.That(NanoChemDoses.Split(volume, fromBuffer), Is.EqualTo(new[] { (15, 3) }));
+    }
+
+    [Test]
+    public void ChemMasterKeepsExactOutputWhenLocalSavingsRequireAnExtraPrecursorBatch()
+    {
+        var solver = new NanoChemPlanSolver(
+        [
+            R("A", [I("Mid")], [A("A")]),
+            R("Mid", [I("Feed", 2)], [A("Mid")]),
+        ], new HashSet<string>());
+        var equipment = new Equipment(true, 66, ChemMaster: true, Settings: NanoChemSettings.Standard);
+
+        // 35 fits in two buffer-button presses instead of four at 33, but needs a second precursor batch.
+        var order = solver.Calculate([A("A", 33)], equipment: equipment).Orders.Single();
+
+        Assert.That(order.PlannedQuantity, Is.EqualTo(33));
+        Assert.That(order.Steps.SelectMany(step => step.Batches!).Sum(batch => batch.Repeat), Is.EqualTo(2));
+        Assert.That(solver.EstimateActions(order, equipment), Is.EqualTo(10));
+    }
+
+    [TestCase(2, 96, 0)]
+    [TestCase(12, 100, 1)]
+    public void AcceptsBufferOnlyDeliveryWhenItMeetsToleranceAndSavesEnoughActions(int minimumSavings,
+        int output, int steps)
+    {
+        var solver = new NanoChemPlanSolver(
+        [
+            R("A", [I("Feed")], [A("A"), A("C", 96)]),
+            R("C", [I("Feed")], [A("C")]),
+        ], new HashSet<string>());
+        var equipment = new Equipment(true, 120, ChemMaster: true,
+            Settings: NanoChemSettings.Standard with { MinimumSavings = (byte) minimumSavings });
+
+        var plan = solver.Calculate([A("A"), A("C", 100)], equipment: equipment);
+        var order = plan.Orders.Last();
+
+        Assert.That(plan.Incomplete, Is.Empty);
+        Assert.That(order.PlannedQuantity, Is.EqualTo(output));
+        Assert.That(order.Steps, Has.Count.EqualTo(steps));
+        Assert.That(order.DeliverySources![0], Is.EqualTo(new SupplySource(0, 96)));
+    }
+
+    [Test]
+    public void MarksExternalOrderIncompleteWhenTheShoppingListLimitRejectsIt()
+    {
+        var solver = new NanoChemPlanSolver(
+            [R("A", [I("Feed", 20)], [A("A")])], new HashSet<string>());
+        var orders = Enumerable.Repeat(A("A", 10000), 5).Append(A("Feed")).ToArray();
+
+        var plan = solver.Calculate(orders, equipment: new Equipment(true, null));
+
+        Assert.That(plan.Stock["Feed"], Is.EqualTo(1000000));
+        Assert.That(plan.Incomplete, Is.EquivalentTo(new[] { "Feed" }));
+        Assert.That(plan.Orders.Last().PlannedQuantity, Is.Zero);
+    }
+
+    [Test]
+    public void AlreadyMeasuredExternalTriggerAvoidsStagingAnOversizedMachineDose()
+    {
+        var solver = new NanoChemPlanSolver(
+            [R("A", [I("Bulk", 3), I("Trigger")], [A("A", 4)])],
+            new HashSet<string> { "Bulk" });
+        var equipment = new Equipment(true, 960, Dispenser: true,
+            Settings: NanoChemSettings.Standard with { Shortfall = 0, Surplus = 0 }, TriggerMaxPour: 120);
+
+        var order = solver.Calculate([A("A", 400)], equipment: equipment).Orders.Single();
+        var batch = order.Steps.Single().Batches!.Single();
+
+        Assert.That(batch.Repeat, Is.EqualTo(1));
+        Assert.That(batch.Inputs[0].Amount, Is.EqualTo(300));
+        Assert.That(solver.SelectTrigger(batch, equipment), Is.EqualTo(new BatchTrigger("Trigger", TriggerKind.External)));
+        Assert.That(solver.EstimateActions(order, equipment), Is.EqualTo(8));
+    }
+
     [Test]
     public void DoesNotRoundExternalStockAsIfItWereInChemMaster()
     {
@@ -398,7 +482,7 @@ public sealed class NanoChemPlanSolverArcaneTests
         }));
         Assert.That(step.Batches!.SelectMany(batch => batch.InputSources!["Feed"]), Does.Contain(new SupplySource(1, 2)));
         Assert.That(plan.Stock["Feed"], Is.EqualTo(3m));
-        var expectedActions = step.Batches.Sum(batch =>
+        var expectedActions = step.Batches!.Sum(batch =>
         {
             var buffered = batch.InputSources!["Feed"].Where(source => source.StepIndex.HasValue).Sum(source => source.Quantity);
             var external = batch.Inputs.Single().Amount - buffered;
