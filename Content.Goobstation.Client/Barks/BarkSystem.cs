@@ -32,7 +32,22 @@ public sealed partial class BarkSystem : EntitySystem
         SubscribeNetworkEvent<PlayBarkEvent>(OnPlayBark);
         SubscribeNetworkEvent<PlayRadioSpeechBarkEvent>(OnPlayRadioSpeechBark); // Arcane
         SubscribeLocalEvent<PreviewBarkEvent>(OnPreviewBark);
+        SubscribeLocalEvent<SpeechSynthesisComponent, ComponentShutdown>(OnSpeechShutdown); // Arcane
     }
+
+    // Arcane-Start
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _playingSounds.Clear();
+        _activeBarks.Clear();
+    }
+
+    private void OnSpeechShutdown(Entity<SpeechSynthesisComponent> ent, ref ComponentShutdown args)
+    {
+        _playingSounds.Remove(GetNetEntity(ent));
+    }
+    // Arcane-End
 
     public void OnPreviewBark(PreviewBarkEvent ev)
     {
