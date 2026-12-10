@@ -20,6 +20,7 @@ using Content.Shared.SSDIndicator;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Arcane.Server.Ghost;
 
@@ -286,8 +287,14 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
             }
 
             var organProfile = organ.Comp.Profile;
+            var data = organ.Comp.Data;
+            SpriteSpecifier? sprite = data.RsiPath is { Length: > 0 } rsi && data.State is { Length: > 0 } state
+                ? new SpriteSpecifier.Rsi(new ResPath(rsi), state)
+                : data.TexturePath is { Length: > 0 } texture
+                    ? new SpriteSpecifier.Texture(new ResPath(texture))
+                    : null;
             organs.Add(new GhostWarpOrganPortrait(category.Id, (byte) organProfile.Sex, organProfile.SkinColor,
-                organProfile.EyeColor, markings));
+                organProfile.EyeColor, markings, sprite, data.Color));
         }
 
         const SlotFlags visibleClothing = SlotFlags.HEAD | SlotFlags.EYES | SlotFlags.EARS | SlotFlags.EARSRIGHT |

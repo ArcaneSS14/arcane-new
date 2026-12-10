@@ -1,4 +1,5 @@
 using Robust.Shared.Serialization;
+using Robust.Shared.Utility;
 
 namespace Content.Arcane.Common.Ghost;
 
@@ -48,9 +49,12 @@ public readonly record struct GhostWarpPortrait(string? Prototype, GhostWarpHuma
 public sealed record GhostWarpHumanoidPortrait(string Species, bool EarsAboveHair, bool HasCompleteOrganList,
     List<GhostWarpOrganPortrait> Organs, Dictionary<string, string> Clothing);
 
+/// <summary>
+/// Appearance of one visible body part, including a replacement part's sprite and tint.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed record GhostWarpOrganPortrait(string Category, byte Sex, Color SkinColor, Color EyeColor,
-    List<GhostWarpMarkingPortrait> Markings);
+    List<GhostWarpMarkingPortrait> Markings, SpriteSpecifier? Sprite, Color? Tint);
 
 [Serializable, NetSerializable]
 public sealed record GhostWarpMarkingPortrait(byte Layer, string Id, List<Color> Colors, bool IsChild);

@@ -54,7 +54,19 @@ internal sealed class GhostWarpPortraitView : Control
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        if (!_requested || _sourceReady || _cache.Contains(_netEntity) || !_cache.TryPrepare())
+        if (!_requested)
+            return;
+
+        if (!GlobalPixelRect.Intersects(_viewport.GlobalPixelRect))
+        {
+            // A card can scroll away between preparing its doll and capturing the texture.
+            ReleaseSource();
+            _requested = false;
+            _sourceReady = false;
+            return;
+        }
+
+        if (_sourceReady || _cache.Contains(_netEntity) || !_cache.TryPrepare())
             return;
 
         _sourceReady = true;
@@ -115,6 +127,23 @@ internal sealed class GhostWarpPortraitView : Control
 
         visuals.ApplyProfiles(doll, profiles);
         visuals.ApplyMarkings(doll, markings);
+
+        // The template organ provides the layer key, not the appearance of an actual replacement.
+        // Set the sprite after applying the profile, before equipped items hide any body layers.
+        var bodyParts = _entities.System<BodySystem>();
+        var sprites = _entities.System<SpriteSystem>();
+        foreach (var organ in humanoid.Organs)
+        {
+            var category = new ProtoId<OrganCategoryPrototype>(organ.Category);
+            if (organ.Sprite is not { } sprite ||
+                !_entities.TryGetComponent<VisualOrganComponent>(bodyParts.GetOrgan(doll, category), out var visual) ||
+                !sprites.LayerMapTryGet(doll, visual.Layer, out var layer, false))
+                continue;
+
+            sprites.LayerSetSprite(doll, layer, sprite);
+            if (organ.Tint is { } tint)
+                sprites.LayerSetColor(doll, layer, tint);
+        }
 
         var inventory = _entities.System<InventorySystem>();
         if (!inventory.TryGetSlots(doll, out var slots))
