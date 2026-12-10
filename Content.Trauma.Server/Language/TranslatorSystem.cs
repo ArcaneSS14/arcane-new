@@ -38,7 +38,7 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
 
         SubscribeLocalEvent<HandheldTranslatorComponent, EntGotInsertedIntoContainerMessage>(OnTranslatorInserted);
         SubscribeLocalEvent<HandheldTranslatorComponent, EntParentChangedMessage>(OnTranslatorParentChanged);
-        SubscribeLocalEvent<HandheldTranslatorComponent, ActivateInWorldEvent>(OnTranslatorToggle);
+        SubscribeLocalEvent<HandheldTranslatorComponent, ActivateInWorldEvent>(OnTranslatorToggle, before: [typeof(ItemToggleSystem)]); // Arcane-Edit: Let translators handle simple world activation before ItemToggle.
         SubscribeLocalEvent<HandheldTranslatorComponent, PowerCellSlotEmptyEvent>(OnPowerCellSlotEmpty);
         SubscribeLocalEvent<HandheldTranslatorComponent, PowerCellChangedEvent>(OnPowerCellChanged);
         SubscribeLocalEvent<HandheldTranslatorComponent, ItemToggledEvent>(OnItemToggled);
@@ -103,8 +103,24 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
 
     private void OnTranslatorToggle(EntityUid translator, HandheldTranslatorComponent translatorComp, ActivateInWorldEvent args)
     {
-        if (!translatorComp.ToggleOnInteract || HasComp<ItemToggleComponent>(translator)) // Arcane-Edit: Legacy toggle for all devices > Let ItemToggle handle powered devices
+        if (!translatorComp.ToggleOnInteract)
             return;
+
+        // Arcane-Start: Preserve simple world activation without relaxing the ItemToggle verb or in-hand use.
+        if (TryComp<ItemToggleComponent>(translator, out var toggle))
+        {
+            if (args.Handled || args.Complex || !toggle.OnActivate || !toggle.RequireComplexInteract
+                || !HasComp<ToggleCellDrawComponent>(translator))
+                return;
+
+            args.Handled = true;
+            if (toggle.Activated)
+                _itemToggle.TryDeactivate((translator, toggle), args.User, predicted: false, consciousAction: false);
+            else
+                _itemToggle.TryActivate((translator, toggle), args.User, predicted: false, showPopup: true, consciousAction: false);
+            return;
+        }
+        // Arcane-End
 
         // This will show a popup if false
         var hasPower = _powerCell.HasDrawCharge(translator);
