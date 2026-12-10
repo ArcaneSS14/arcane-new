@@ -69,6 +69,27 @@ public class RadialMenu : BaseWindow
     private string? _backButtonStyleClass;
     private string? _closeButtonStyleClass;
 
+    // Arcane-Start: Keep the emote wheel navigation indicator visible across HUD themes.
+    private bool _explicitNavigation;
+
+    public void ShowExplicitNavigation()
+    {
+        _explicitNavigation = true;
+        ContextualButton.SetPositionLast();
+        UpdateNavigationGraphic();
+    }
+
+    private void UpdateNavigationGraphic()
+    {
+        if (!_explicitNavigation)
+            return;
+
+        ContextualButton.TexturePath = _path.Count == 0
+            ? "/Textures/Interface/Radial/close_normal.png"
+            : "/Textures/Interface/Radial/back_normal.png";
+    }
+    // Arcane-End
+
     /// <summary>
     /// A free floating menu which enables the quick display of one or more radial containers
     /// </summary>
@@ -184,6 +205,7 @@ public class RadialMenu : BaseWindow
         // Set the style class of the button
         if (_path.Count > 0 && ContextualButton != null && BackButtonStyleClass != null)
             ContextualButton.SetOnlyStyleClass(BackButtonStyleClass);
+        UpdateNavigationGraphic(); // Arcane
 
         return result;
     }
@@ -226,6 +248,7 @@ public class RadialMenu : BaseWindow
         // Set the style class of the button
         if (_path.Count == 0 && ContextualButton != null && CloseButtonStyleClass != null)
             ContextualButton.SetOnlyStyleClass(CloseButtonStyleClass);
+        UpdateNavigationGraphic(); // Arcane
     }
 }
 

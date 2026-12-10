@@ -45,9 +45,7 @@ public sealed partial class RpBinderWindow : FancyWindow
 
         HelpGuidebookIds = new() { "ArcaneRpBinder" };
         NativeHelp.SetMessage(AsText(Loc.GetString("arcane-rp-native-help")));
-        ProfileHelp.SetMessage(AsText(Loc.GetString("arcane-rp-profile-hint")));
-        FolderHelp.SetMessage(AsText(Loc.GetString("arcane-rp-folder-hint")));
-        InitializeDepartments(department);
+
         Script.OnTextChanged += _ => UpdateScriptStats();
         Delay.OnTextChanged += _ => UpdateScriptStats();
         EntryMode.AddItem(Loc.GetString("arcane-rp-script"), 0);
@@ -58,7 +56,8 @@ public sealed partial class RpBinderWindow : FancyWindow
 
         Profiles.OnItemSelected += e => SelectProfile(e.Id);
         Search.OnTextChanged += _ => RefreshList();
-        NewEntry.OnPressed += _ => LoadEntry(null);
+        NewEntry.OnPressed += _ => OpenCreator();
+        ManageProfiles.OnPressed += _ => ShowProfiles();
         EntryFolder.OnItemSelected += e => EntryFolder.SelectId(e.Id);
         EntryMode.OnItemSelected += e => SetMode(e.Id);
         NativeEmote.OnItemSelected += e =>
@@ -83,13 +82,12 @@ public sealed partial class RpBinderWindow : FancyWindow
         RunEntry.OnPressed += _ =>
         {
             if (BuildEntry(checkShortcut: false) is { } entry)
-                _binder.Run(entry);
+                _binder.RunAvailable(entry);
         };
         Stop.OnPressed += _ => _binder.Cancel(true);
         AddProfile.OnPressed += _ => EditProfile(true);
         RenameProfile.OnPressed += _ => EditProfile(false);
         DeleteProfile.OnPressed += _ => RemoveEmptyProfile();
-        Folders.OnItemSelected += e => SelectFolder(e.Id);
         FolderIcon.OnPressed += _ => PickIcon(true);
         SaveFolder.OnPressed += _ => WriteFolder();
         DeleteFolder.OnPressed += _ => RemoveFolder();
@@ -97,7 +95,11 @@ public sealed partial class RpBinderWindow : FancyWindow
         {
             _capture = false;
             _picker?.Close();
+            _createWindow?.Close();
+            _departmentsPopup?.Close();
+            _binder.SaveVisibility(_visible);
         };
+        InitializeDepartments(department);
         RefreshProfile();
     }
 
@@ -187,98 +189,38 @@ public sealed partial class RpBinderWindow : FancyWindow
         DeleteProfile.Disabled = Data.Profiles.Count < 2;
         AddProfile.Disabled = Data.Profiles.Count >= RpBinderData.MaxProfiles;
         Search.Text = string.Empty;
-        RefreshFolderLists(-1, -1);
-        LoadEntry(null);
+        _collapsedFolders.Clear();
+        SelectTreeScope(_scope);
         RefreshList();
     }
 
     internal static string ProfileLabel(RpProfile profile) => profile.Name.Length == 0
         ? Loc.GetString("arcane-rp-default-profile") : profile.Name;
 
-    private void RefreshFolderLists(int selected, int placement)
+    private void RefreshFolderChoices(int placement)
     {
-        Folders.Clear();
         EntryFolder.Clear();
-        Folders.AddItem(Loc.GetString("arcane-rp-new-folder"), -1);
         EntryFolder.AddItem(Loc.GetString("arcane-rp-unfiled"), -1);
         for (var i = 0; i < Profile.Folders.Count; i++)
         {
-            var name = Profile.Folders[i].Name;
-            Folders.AddItem(name, i);
-            EntryFolder.AddItem(name, i);
+            if (i != placement && !Profile.FolderVisible(i, _scope))
+                continue;
+            EntryFolder.AddItem(new string(' ', Math.Max(0, Profile.FolderDepth(i) - 1) * 2) + Profile.Folders[i].Name, i);
         }
 
         EntryFolder.SelectId(placement);
-        SelectFolder(selected);
-    }
-
-    private void SelectFolder(int folder)
-    {
-        _folder = folder;
-        Folders.SelectId(folder);
-        FolderName.Text = folder >= 0 ? Profile.Folders[folder].Name : string.Empty;
-        _folderIcon = folder >= 0 ? Profile.Folders[folder].Icon : null;
-        DeleteFolder.Disabled = folder < 0;
-        SaveFolder.Disabled = folder < 0 && Profile.Folders.Count >= RpBinderData.MaxFolders;
-        SetPreview(FolderPreview, _folderIcon);
-    }
-
-    private void RefreshList()
-    {
-        Entries.RemoveAllChildren();
-        var query = Search.Text.Trim();
-        foreach (var entry in Profile.Entries)
-        {
-            if (entry.Department != _scope)
-                continue;
-
-            var folder = entry.Folder >= 0 ? Profile.Folders[entry.Folder].Name : null;
-            if (!entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
-                && !(folder?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false))
-                continue;
-
-            var button = new Button
-            {
-                Text = entry.Name,
-                ClipText = true,
-                ToolTip = folder ?? Loc.GetString("arcane-rp-unfiled"),
-                ToggleMode = true,
-                Pressed = entry == _selected,
-                HorizontalExpand = true,
-            };
-            button.OnPressed += _ =>
-            {
-                LoadEntry(entry);
-                foreach (var row in Entries.Children.OfType<BoxContainer>())
-                    if (row.Children[1] is Button item)
-                        item.Pressed = item == button;
-            };
-            var row = new BoxContainer { SeparationOverride = 5 };
-            var icon = new TextureRect { SetSize = new System.Numerics.Vector2(22, 22), Stretch = TextureRect.StretchMode.KeepAspectCentered };
-            SetPreview(icon, entry.Icon, entry.Emote);
-            row.AddChild(icon);
-            row.AddChild(button);
-            Entries.AddChild(row);
-        }
-
-        if (Entries.ChildCount == 0)
-        {
-            var empty = new RichTextLabel();
-            empty.SetMessage(AsText(Loc.GetString(query.Length == 0 ? "arcane-rp-empty-scope" : "arcane-rp-no-matches")));
-            Entries.AddChild(empty);
-        }
-
-        NewEntry.Disabled = Profile.Entries.Count >= RpBinderData.MaxEntries;
     }
 
     private void LoadEntry(RpEntry? entry)
     {
         _capture = false;
+        _folder = -1;
+        ShowEntryPanel();
         _selected = entry;
         EntryName.Text = entry?.Name ?? string.Empty;
         Script.TextRope = new Rope.Leaf(entry?.Script ?? string.Empty);
         Delay.Text = (entry?.Delay ?? 1.5f).ToString(CultureInfo.InvariantCulture);
-        EntryFolder.SelectId(entry?.Folder ?? -1);
+        RefreshFolderChoices(entry?.Folder ?? -1);
         NativeEmote.SelectId(entry?.Emote is { } id ? _emotes.FindIndex(e => e.ID == id) + 1 : 0);
         SetMode(entry?.Emote == null ? 0 : 1);
         _chord = entry?.Chord;
@@ -287,10 +229,6 @@ public sealed partial class RpBinderWindow : FancyWindow
         UpdateEntryPreview();
         UpdateScriptStats();
         UpdateShortcut();
-        if (entry == null)
-            foreach (var row in Entries.Children.OfType<BoxContainer>())
-                if (row.Children[1] is Button item)
-                    item.Pressed = false;
     }
 
     private void SetMode(int id)
@@ -395,7 +333,7 @@ public sealed partial class RpBinderWindow : FancyWindow
             return;
         }
 
-        LoadEntry(null);
+        SelectTreeScope(_scope);
         RefreshList();
         Report("arcane-rp-saved");
     }
@@ -469,34 +407,24 @@ public sealed partial class RpBinderWindow : FancyWindow
 
     private void WriteFolder()
     {
-        if (ReadName(FolderName) is not { } name)
+        if (_folder < 0 || ReadName(FolderName) is not { } name)
             return;
 
-        var index = _folder;
-        var folder = new RpFolder { Name = name, Icon = _folderIcon };
-        var previous = index < 0 ? null : Profile.Folders[index];
-        if (previous == null)
+        var previous = Profile.Folders[_folder];
+        Profile.Folders[_folder] = new RpFolder
         {
-            if (Profile.Folders.Count >= RpBinderData.MaxFolders)
-                return;
-            index = Profile.Folders.Count;
-            Profile.Folders.Add(folder);
-        }
-        else
-        {
-            Profile.Folders[index] = folder;
-        }
-
+            Name = name,
+            Icon = _folderIcon,
+            Department = previous.Department,
+            Parent = previous.Parent,
+        };
         if (!Save())
         {
-            if (previous == null)
-                Profile.Folders.RemoveAt(index);
-            else
-                Profile.Folders[index] = previous;
+            Profile.Folders[_folder] = previous;
             return;
         }
 
-        RefreshFolderLists(index, EntryFolder.SelectedId);
+        ShowFolder(_folder);
         RefreshList();
         Report("arcane-rp-saved");
     }
@@ -509,24 +437,30 @@ public sealed partial class RpBinderWindow : FancyWindow
         var index = _folder;
         var previous = Profile.Folders[index];
         var placements = Profile.Entries.Select(e => e.Folder).ToArray();
-        var draftLocation = EntryFolder.SelectedId;
+        var parents = Profile.Folders.Select(f => f.Parent).ToArray();
         Profile.Folders.RemoveAt(index);
         foreach (var entry in Profile.Entries)
             entry.Folder = MovePlacement(entry.Folder);
+        foreach (var folder in Profile.Folders)
+            folder.Parent = MovePlacement(folder.Parent);
 
         if (!Save())
         {
             Profile.Folders.Insert(index, previous);
             for (var i = 0; i < placements.Length; i++)
                 Profile.Entries[i].Folder = placements[i];
+            for (var i = 0; i < parents.Length; i++)
+                Profile.Folders[i].Parent = parents[i];
             return;
         }
 
-        RefreshFolderLists(-1, MovePlacement(draftLocation));
+        _collapsedFolders.Clear();
+        SelectTreeScope(_scope);
         RefreshList();
         Report("arcane-rp-saved");
 
-        int MovePlacement(int placement) => placement > index ? placement - 1 : placement == index ? -1 : placement;
+        int MovePlacement(int placement) => placement > index ? placement - 1
+            : placement == index ? MovePlacement(previous.Parent) : placement;
     }
 
     private void PickIcon(bool folder)
@@ -539,7 +473,7 @@ public sealed partial class RpBinderWindow : FancyWindow
             if (folder)
             {
                 _folderIcon = icon;
-                SetPreview(FolderPreview, icon);
+                SetPreview(FolderPreview, icon ?? RpBinderController.FolderIcon);
             }
             else
             {

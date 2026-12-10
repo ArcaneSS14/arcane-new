@@ -9,12 +9,16 @@ namespace Content.Client._Arcane.Emotes;
 internal sealed partial class RpBinderData
 {
     public const int MaxProfiles = 8;
-    public const int MaxFolders = 7;
+    public const int MaxFolders = 32;
+    public const int MaxDepth = 5;
+    public const int MaxDepartments = 64;
     public const int MaxEntries = 48;
     public const int MaxName = 48;
 
     [DataField] public int Version = 1;
     [DataField] public int Active;
+    [DataField] public bool RememberDepartments;
+    [DataField] public List<string>? VisibleDepartments;
     [DataField] public List<RpProfile> Profiles = new() { new() };
 
     public RpProfile Current => Profiles[Active];
@@ -24,6 +28,11 @@ internal sealed partial class RpBinderData
         if (Version != 1 || Profiles is not { Count: > 0 and <= MaxProfiles } || Active < 0 || Active >= Profiles.Count)
             return false;
 
+        if (VisibleDepartments is { } visible &&
+            (visible.Count > MaxDepartments || visible.Distinct(StringComparer.Ordinal).Count() != visible.Count ||
+                visible.Any(id => id == null || !ValidText(id, 96))))
+            return false;
+
         foreach (var profile in Profiles)
         {
             if (profile == null || profile.Name == null || !ValidText(profile.Name, MaxName)
@@ -31,8 +40,12 @@ internal sealed partial class RpBinderData
                 return false;
 
             if (profile.Folders.Any(f => f == null || string.IsNullOrWhiteSpace(f.Name) || !ValidText(f.Name, MaxName)
-                    || !RpIcon.IsValid(f.Icon)))
+                    || !RpIcon.IsValid(f.Icon) || (f.Department is { } dept && !ValidText(dept, 96))))
                 return false;
+
+            for (var i = 0; i < profile.Folders.Count; i++)
+                if (profile.FolderDepth(i) < 0)
+                    return false;
 
             var chords = new Dictionary<RpChord, HashSet<string?>>();
             foreach (var entry in profile.Entries)
@@ -71,11 +84,46 @@ internal sealed partial class RpProfile
     [DataField] public string Name = string.Empty;
     [DataField] public List<RpFolder> Folders = [];
     [DataField] public List<RpEntry> Entries = [];
+
+    /// <summary>Returns -1 for a bad reference, a cycle, or nesting beyond the display budget.</summary>
+    public int FolderDepth(int index)
+    {
+        var depth = 0;
+        while (index != -1)
+        {
+            if (index < 0 || index >= Folders.Count || ++depth > RpBinderData.MaxDepth)
+                return -1;
+
+            index = Folders[index].Parent;
+        }
+
+        return depth;
+    }
+
+    public bool ContainsFolder(int child, int ancestor)
+    {
+        for (var i = 0; i < RpBinderData.MaxDepth && child >= 0 && child < Folders.Count; i++)
+        {
+            if (child == ancestor)
+                return true;
+            child = Folders[child].Parent;
+        }
+
+        return false;
+    }
+
+    public bool FolderVisible(int index, string? department) =>
+        Folders[index].Department == department ||
+        Entries.Any(entry => entry.Department == department && ContainsFolder(entry.Folder, index)) ||
+        Folders.Where((folder, i) => i != index && folder.Department == department)
+            .Any(folder => ContainsFolder(folder.Parent, index));
 }
 
 [DataDefinition]
 internal sealed partial class RpFolder
 {
+    [DataField] public int Parent = -1;
+    [DataField] public string? Department;
     [DataField] public string Name = string.Empty;
     [DataField] public RpIcon? Icon;
 }

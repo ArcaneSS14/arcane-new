@@ -1,13 +1,13 @@
 <Document>
-# Arcane RP Binder
+# RP Binder
 
 Keep frequently used roleplay lines, sequences, and in-game emotes in the usual emote wheel. Nothing needs to be installed separately, and the binder leaves the clipboard and chat draft alone.
 
 ## Start here
 
-1. Open the emote wheel (by default, [bold]Y[/bold]) and choose [bold]Arcane RP Binder[/bold], then its gear.
+1. Open the emote wheel (by default, [bold]Y[/bold]) and choose [bold]RP Binder[/bold], then its gear. You can also open the editor in the lobby from game settings → RP Binder.
 
-2. In [bold]General[/bold], choose [bold]New entry[/bold]. Give it a name and choose roleplay text or an in-game emote.
+2. Select a department or folder in the tree and choose [bold]Create[/bold]. Pick a folder or shortcut, a name, and an icon. For a shortcut, fill in roleplay text or choose an in-game emote.
 
 3. Save. The entry becomes available in the wheel under its folder, or under [bold]Unfiled[/bold].
 
@@ -15,7 +15,13 @@ Keep frequently used roleplay lines, sequences, and in-game emotes in the usual 
 
 [bold]General[/bold] is always available. Your other tab follows your character's assigned job, not the ID in your PDA. For example, a doctor sees Medical, and a security officer sees Security. Changing departments hides the old tab in the wheel and disables its shortcuts without deleting anything.
 
-Use [bold]By job[/bold] to browse another department in the editor and prepare entries off duty. Select [bold]By job[/bold] again to return to automatic selection. Only the current department and General are available to run. Use [bold]Organize[/bold] to create separate profiles or named folders and customize folder icons. The active profile and edits are saved locally.
+Open [bold]Departments[/bold] to tick the departments you want in the tree. The round starts with General and your department; the lobby shows all by default. Hover over the top icons for the full names. Other departments are editable, but only General and your current department can run in the wheel or via a key.
+
+Select a folder and press Create to make a subfolder. In the wheel a folder opens another ring; the center arrow goes back. A shortcut runs its action. Roleplay scripts cannot issue shell commands or loop.
+
+## Local settings
+
+Under game settings → RP Binder, you can remember your visible departments, export a .rpb copy, or import one. The file is validated before replacement and requires confirmation. These settings are stored only on your computer.
 
 ## Script example
 

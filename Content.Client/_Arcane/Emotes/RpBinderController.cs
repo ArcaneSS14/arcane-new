@@ -40,6 +40,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     private const int PageSize = 7;
 
     internal static readonly RpIcon BinderIcon = new() { Kind = "texture", Value = "/Textures/Interface/emotes.svg.192dpi.png" };
+    internal static readonly RpIcon FolderIcon = new() { Kind = "rsi", Value = "/Textures/Objects/Misc/folders.rsi", State = "folder-white" };
     private static readonly RpIcon SettingsIcon = new() { Kind = "texture", Value = "/Textures/Interface/VerbIcons/settings.svg.192dpi.png" };
     private static readonly RpIcon StopIcon = new() { Kind = "texture", Value = "/Textures/Interface/VerbIcons/close.svg.192dpi.png" };
     private static readonly RpIcon NextIcon = new() { Kind = "texture", Value = "/Textures/Interface/NavMap/beveled_arrow_east.png" };
@@ -62,6 +63,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     public void OnStateEntered(GameplayState state)
     {
         _inGame = true;
+        _window?.Close();
         _bindsDirty = true;
         StartDepartmentTracking();
         _input.OnKeyBindingAdded += KeyBindingChanged;
@@ -79,6 +81,8 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         Cancel(false);
         _readyAt = default;
     }
+
+    internal bool IsInRound => _inGame;
 
     internal bool Save()
     {
@@ -219,25 +223,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
 
     private RadialMenuOptionBase DepartmentWheel(string? department, SpriteSpecifier? sprite, int order)
     {
-        var profile = Data.Current;
-        var list = new List<RadialMenuOptionBase>();
-        var entries = profile.Entries.Where(e => e.Department == department).ToArray();
-        if (entries.Any(e => e.Folder == -1))
-            list.Add(FolderWheel(Loc.GetString("arcane-rp-unfiled"), null, entries.Where(e => e.Folder == -1), 0));
-
-        for (var i = 0; i < profile.Folders.Count; i++)
-        {
-            var index = i;
-            var folder = profile.Folders[i];
-            var scoped = entries.Where(e => e.Folder == index).ToArray();
-            if (scoped.Length > 0)
-                list.Add(FolderWheel(folder.Name, folder.Icon, scoped, i + 1));
-        }
-
-        if (list.Count == 0)
-            list.Add(Action(Loc.GetString("arcane-rp-new-entry"), SettingsIcon, () => OpenEditor(department), 0));
-
-        return new RadialMenuNestedLayerOption(list, 115)
+        return new RadialMenuNestedLayerOption(FolderLayer(department, -1), 115)
         {
             ToolTip = DepartmentName(department),
             IconSpecifier = RadialMenuIconSpecifier.With(sprite) ?? Icon(BinderIcon),
@@ -245,42 +231,58 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         };
     }
 
-    private RadialMenuOptionBase FolderWheel(string name, RpIcon? icon, IEnumerable<RpEntry> entries, int order)
+    private List<RadialMenuOptionBase> FolderLayer(string? department, int parent)
     {
-        var pages = entries.Chunk(PageSize).ToArray();
-        return new RadialMenuNestedLayerOption(Page(0), 115)
+        var profile = Data.Current;
+        var options = new List<RadialMenuOptionBase>();
+        for (var i = 0; i < profile.Folders.Count; i++)
         {
-            ToolTip = name,
-            IconSpecifier = Icon(icon ?? BinderIcon),
-            Order = order,
-        };
+            var folder = profile.Folders[i];
+            if (folder.Parent != parent || !profile.FolderVisible(i, department))
+                continue;
 
-        List<RadialMenuOptionBase> Page(int page)
-        {
-            var options = new List<RadialMenuOptionBase>();
-            foreach (var entry in pages[page])
+            options.Add(new RadialMenuNestedLayerOption(FolderLayer(department, i), 115)
             {
-                var title = entry.Chord is { } chord ? $"{entry.Name} · {chord.Display(_input)}" : entry.Name;
-                options.Add(new RadialMenuActionOption<RpEntry>(RunAvailable, entry)
-                {
-                    ToolTip = title,
-                    Order = options.Count,
-                    IconSpecifier = Icon(entry.Icon) ?? (entry.Emote is { } id && _prototypes.TryIndex<EmotePrototype>(id, out var emote)
-                        ? RadialMenuIconSpecifier.With(emote.Icon)
-                        : Icon(BinderIcon)),
-                });
-            }
+                ToolTip = folder.Name,
+                IconSpecifier = Icon(folder.Icon ?? FolderIcon),
+                Order = options.Count,
+            });
+        }
 
-            if (page + 1 < pages.Length)
-                options.Add(new RadialMenuNestedLayerOption(Page(page + 1), 115)
+        foreach (var entry in profile.Entries.Where(e => e.Department == department && e.Folder == parent))
+        {
+            var title = entry.Chord is { } chord ? $"{entry.Name} · {chord.Display(_input)}" : entry.Name;
+            options.Add(new RadialMenuActionOption<RpEntry>(RunAvailable, entry)
+            {
+                ToolTip = title,
+                Order = options.Count,
+                IconSpecifier = RadialMenuIconSpecifier.With(EntrySprite(entry)) ?? Icon(BinderIcon),
+            });
+        }
+
+        if (options.Count == 0)
+            options.Add(Action(Loc.GetString("arcane-rp-empty-folder-wheel"), SettingsIcon, () => OpenEditor(department), 0));
+
+        return Page(0);
+
+        List<RadialMenuOptionBase> Page(int start)
+        {
+            var page = options.Skip(start).Take(PageSize).ToList();
+            if (start + PageSize < options.Count)
+                page.Add(new RadialMenuNestedLayerOption(Page(start + PageSize), 115)
                 {
                     ToolTip = Loc.GetString("arcane-rp-more"),
                     IconSpecifier = Icon(NextIcon),
-                    Order = PageSize,
+                    Order = int.MaxValue,
                 });
-            return options;
+            return page;
         }
     }
+
+    internal SpriteSpecifier? EntrySprite(RpEntry entry) => Sprite(entry.Icon)
+        ?? (entry.Emote is { } id && _prototypes.TryIndex<EmotePrototype>(id, out var emote)
+            ? emote.Icon
+            : Sprite(BinderIcon));
 
     private RadialMenuOptionBase Action(string label, RpIcon icon, Action callback, int order)
         => new RadialMenuActionOption<Action>(act => act(), callback)
@@ -321,7 +323,10 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     internal void OpenEditor(string? department = null)
     {
         if (_window is { IsOpen: true })
+        {
+            _window.MoveToFront();
             return;
+        }
 
         var window = new RpBinderWindow(this, department);
         _window = window;
@@ -329,8 +334,11 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         window.OpenCentered();
     }
 
-    private void RunAvailable(RpEntry entry)
+    internal void RunAvailable(RpEntry entry)
     {
+        if (!_inGame)
+            return;
+
         UpdateDepartment(force: true);
         if (entry.IsAvailableIn(CurrentDepartment?.ID))
             Run(entry);

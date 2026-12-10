@@ -61,6 +61,7 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
             _menu = new SimpleRadialMenu();
             _menu.SetButtons(System.Linq.Enumerable.Append(models, UIManager.GetUIController<RpBinderController>().Wheel())); // Arcane-Edit: Models > Models with the local RP binder
 
+            _menu.ShowExplicitNavigation(); // Arcane
             _menu.Open();
 
             _menu.OnClose += OnWindowClosed;
