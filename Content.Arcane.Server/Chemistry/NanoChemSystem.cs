@@ -79,7 +79,7 @@ public sealed partial class NanoChemSystem : EntitySystem
         state.Session = state.Session == uint.MaxValue ? 1 : state.Session + 1;
         state.InputWindowEnds = default;
         state.Workspace = SanitizeWorkspace(state.Workspace, GetCatalog(ent.Comp.Catalog, unlocked));
-        PublishState(ent, state, args.Actor, CanEdit(args.Actor), unlocked);
+        PublishState(ent, state, args.Actor, CanEditSettings(args.Actor, unlocked), unlocked);
     }
 
     private void OnClosed(Entity<NanoChemComponent> ent, ref BoundUIClosedEvent args)
@@ -96,7 +96,7 @@ public sealed partial class NanoChemSystem : EntitySystem
     {
         if (_operators.TryGetValue(ent.Owner, out var actor) &&
             TryComp<NanoChemServerComponent>(ent.Owner, out var server))
-            PublishState(ent, server, actor, CanEdit(actor), unlocked: true);
+            PublishState(ent, server, actor, canEdit: true, unlocked: true);
     }
 
     private void OnActivate(EntityUid uid, NanoChemComponent component, ActivatableUIOpenAttemptEvent args)
@@ -107,7 +107,7 @@ public sealed partial class NanoChemSystem : EntitySystem
 
     private void OnMaintenanceAttempt(Entity<NanoChemComponent> ent, ref AttemptChangePanelEvent args)
     {
-        if (args.User is { } actor && (!CanEdit(actor) || !args.Open && _power.IsPowered(ent.Owner)))
+        if (args.User is { } actor && (!HasChemistryAccess(actor) || !args.Open && _power.IsPowered(ent.Owner)))
             args.Cancelled = true;
     }
 
@@ -162,7 +162,7 @@ public sealed partial class NanoChemSystem : EntitySystem
             var unlocked = IsUnlocked(uid);
             if (server.PublishedUnlocked != unlocked)
                 server.Workspace = SanitizeWorkspace(server.Workspace, GetCatalog(terminal.Catalog, unlocked));
-            PublishState((uid, terminal), server, actor, CanEdit(actor), unlocked);
+            PublishState((uid, terminal), server, actor, CanEditSettings(actor, unlocked), unlocked);
         }
     }
 
@@ -174,7 +174,9 @@ public sealed partial class NanoChemSystem : EntitySystem
             server.Workspace = SanitizeWorkspace(server.Workspace, GetCatalog(terminal.Catalog, IsUnlocked(uid)));
     }
 
-    private bool CanEdit(EntityUid actor) => _access.FindAccessTags(actor).Contains(ChemistryAccess);
+    private bool CanEditSettings(EntityUid actor, bool unlocked) => unlocked || HasChemistryAccess(actor);
+
+    private bool HasChemistryAccess(EntityUid actor) => _access.FindAccessTags(actor).Contains(ChemistryAccess);
 
     private bool IsUnlocked(EntityUid terminal) => _emag.CheckFlag(terminal, EmagType.Interaction);
 
@@ -198,11 +200,12 @@ public sealed partial class NanoChemSystem : EntitySystem
             !AllowInput(state, settings: true) || !CanOperate(ent.Owner, args.Actor))
             return;
 
-        var canEdit = CanEdit(args.Actor);
+        var unlocked = IsUnlocked(ent.Owner);
+        var canEdit = CanEditSettings(args.Actor, unlocked);
         if (canEdit && args.Settings.IsValid)
             state.Settings = args.Settings;
 
-        if (!PublishState(ent, state, args.Actor, canEdit, IsUnlocked(ent.Owner)))
+        if (!PublishState(ent, state, args.Actor, canEdit, unlocked))
         {
             _ui.ServerSendUiMessage(ent.Owner, NanoChemUiKey.Key,
                 new NanoChemSettingsAcknowledgedMessage(state.Session, state.Settings, canEdit), args.Actor);

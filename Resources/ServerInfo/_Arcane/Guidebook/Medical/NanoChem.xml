@@ -41,7 +41,7 @@
 
   ## Settings and terminal handoff
 
-  Only one operator can open this terminal at a time. Close the window or leave its reach to hand the terminal over. Loss of power or the ability to operate also closes it. The terminal keeps the current tab, selected entry, orders, favorites and applied settings. Chemistry access is required to change its shared defaults.
+  Only one operator can open this terminal at a time. Close the window or leave its reach to hand the terminal over. Loss of power or the ability to operate also closes it. The terminal keeps the current tab, selected entry, orders, favorites and applied settings. On licensed terminals, Chemistry access is required to change shared settings. On a terminal unlocked by a cryptographic sequencer, any operator can change them.
 
   [bold]Tolerance unit.[/bold] Percent scales with the order: +10% allows 110 from a 100-unit order or 550 from 500. Units are a fixed allowance: +5 units allows 105 or 505. Set shortfall and surplus independently. The limits apply to equipment plans even without a dispenser. A nonzero percent limit allows one unit on very small orders; 0 means no change on that side. [bold]Never plan less than ordered[/bold] takes precedence over the shortfall limit.
 
