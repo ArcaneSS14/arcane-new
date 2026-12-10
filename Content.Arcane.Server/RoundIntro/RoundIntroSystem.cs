@@ -25,6 +25,7 @@ public sealed partial class RoundIntroSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _pending.Clear());
     }
