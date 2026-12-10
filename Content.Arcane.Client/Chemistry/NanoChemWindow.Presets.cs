@@ -1,10 +1,10 @@
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Robust.Client.UserInterface;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 public sealed partial class NanoChemWindow
 {

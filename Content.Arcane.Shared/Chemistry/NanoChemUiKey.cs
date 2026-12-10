@@ -1,7 +1,7 @@
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
-namespace Content.Shared._Arcane.Chemistry;
+namespace Content.Arcane.Shared.Chemistry;
 
 /// <summary>
 /// Identifies the wall-mounted chemical calculator's interface.

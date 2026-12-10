@@ -1,6 +1,6 @@
 using Robust.Shared.Serialization;
 
-namespace Content.Shared._Arcane.Chemistry;
+namespace Content.Arcane.Shared.Chemistry;
 
 [Serializable, NetSerializable]
 public enum NanoChemTab : byte

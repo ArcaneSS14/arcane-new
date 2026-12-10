@@ -2,7 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.Chemistry.EntitySystems;
 using Content.Client.Message;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Metabolism;
@@ -13,7 +13,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Utility;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 public sealed partial class NanoChemWindow
 {

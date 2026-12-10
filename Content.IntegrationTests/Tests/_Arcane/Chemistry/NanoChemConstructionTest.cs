@@ -5,7 +5,7 @@ using Content.Arcane.Server.Chemistry;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.Richtext;
 using Content.IntegrationTests.Tests.Interaction;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Chemistry.Components;

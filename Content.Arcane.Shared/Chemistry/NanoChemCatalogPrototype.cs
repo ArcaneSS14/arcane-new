@@ -4,7 +4,7 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Trauma.Common.Reagents;
 using Robust.Shared.Prototypes;
 
-namespace Content.Shared._Arcane.Chemistry;
+namespace Content.Arcane.Shared.Chemistry;
 
 /// <summary>
 /// Describes the products listed by a planner and which recipe paths require an unlocked catalog.

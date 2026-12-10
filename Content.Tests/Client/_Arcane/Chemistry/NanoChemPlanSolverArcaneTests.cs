@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
-using Content.Client._Arcane.Chemistry;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Client.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using static Content.Client._Arcane.Chemistry.NanoChemPlanSolver;
+using static Content.Arcane.Client.Chemistry.NanoChemPlanSolver;
 
 namespace Content.Tests.Client._Arcane.Chemistry;
 

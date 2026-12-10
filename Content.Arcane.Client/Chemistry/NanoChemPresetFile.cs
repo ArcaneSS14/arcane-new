@@ -3,9 +3,9 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>
 /// A bounded, flat JSON schema with only known property names, integers and Booleans.

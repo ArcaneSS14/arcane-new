@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Linq;
 using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
@@ -15,7 +15,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>
 /// Presents the server-approved catalog, local synthesis plans and shared terminal workspace.

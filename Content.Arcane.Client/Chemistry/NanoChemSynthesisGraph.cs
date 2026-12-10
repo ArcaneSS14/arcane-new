@@ -6,7 +6,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>
 /// A left-to-right synthesis roadmap using the R&D console’s icon tiles and side-entry connections.

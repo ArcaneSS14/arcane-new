@@ -1,8 +1,8 @@
 using Content.Client.UserInterface.Controls;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Robust.Client.UserInterface;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>
 /// Receives the server-selected catalog and opens the local terminal.

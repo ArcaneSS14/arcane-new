@@ -1,7 +1,7 @@
 using System.Linq;
 using Content.Shared.Chemistry;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>
 /// Breaks an exact whole-unit dose into buttons on a dispenser or transfer machine.

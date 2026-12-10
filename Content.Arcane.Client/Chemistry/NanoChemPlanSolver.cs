@@ -1,7 +1,7 @@
 using System.Linq;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>
 /// Plans reaction dependencies and equipment-constrained batches without simulating live chemistry.

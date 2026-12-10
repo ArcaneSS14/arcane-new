@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
 using Content.Shared.Chemistry.Reaction;

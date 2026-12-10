@@ -1,4 +1,4 @@
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 
 namespace Content.Arcane.Server.Chemistry;
 

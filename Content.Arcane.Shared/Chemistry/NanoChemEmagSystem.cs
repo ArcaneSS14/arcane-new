@@ -1,6 +1,6 @@
 using Content.Shared.Emag.Systems;
 
-namespace Content.Shared._Arcane.Chemistry;
+namespace Content.Arcane.Shared.Chemistry;
 
 /// <summary>
 /// Handles predicted NanoChem reactions to an interaction sequence. Authority is implemented on the server.

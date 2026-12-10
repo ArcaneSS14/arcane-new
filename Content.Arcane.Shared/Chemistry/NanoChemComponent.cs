@@ -1,6 +1,6 @@
 using Robust.Shared.Prototypes;
 
-namespace Content.Shared._Arcane.Chemistry;
+namespace Content.Arcane.Shared.Chemistry;
 
 /// <summary>
 /// Identifies the catalog policy of one physical NanoChem terminal.

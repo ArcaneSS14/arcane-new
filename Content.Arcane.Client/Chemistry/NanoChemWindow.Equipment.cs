@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Linq;
 using Robust.Client.UserInterface;
-using Content.Shared._Arcane.Chemistry;
+using Content.Arcane.Shared.Chemistry;
 using Robust.Shared.Graphics.RSI;
 using Content.Shared.Chemistry.Components;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
 
-namespace Content.Client._Arcane.Chemistry;
+namespace Content.Arcane.Client.Chemistry;
 
 public sealed partial class NanoChemWindow
 {
