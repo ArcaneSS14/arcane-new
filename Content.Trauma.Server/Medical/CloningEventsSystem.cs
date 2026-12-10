@@ -42,6 +42,23 @@ public sealed partial class CloningEventsSystem : EntitySystem
             return;
 
         // Arcane-Start
+        // Keep the physical links, but only the selected scanner may restore this console.
+        var anchored = Transform(ent).Anchored;
+        foreach (var scanner in _deviceLinks.GetLinkedSinks(args.Source, CloningConsoleComponent.ScannerPort))
+        {
+            if (scanner == ent.Owner ||
+                !TryComp<MedicalScannerComponent>(scanner, out var previous) ||
+                previous.ConnectedConsole != args.Source)
+                continue;
+
+            previous.ConnectedConsole = null;
+            if (!anchored)
+            {
+                var disconnect = new ScannerDisconnectedEvent(scanner);
+                RaiseLocalEvent(args.Source, ref disconnect);
+            }
+        }
+
         ConnectScanner(ent, args.Source);
     }
 
@@ -60,15 +77,29 @@ public sealed partial class CloningEventsSystem : EntitySystem
             if (!_deviceLinks.GetLinks(source, ent).Contains((CloningConsoleComponent.ScannerPort, MedicalScannerComponent.ScannerPort)))
                 continue;
 
-            // A saved link can outlive reassignment. Patient movement must not replace another active scanner.
-            var activeScanner = CompOrNull<GeneticsScannerComponent>(source)?.Scanner
-                ?? CompOrNull<CloningConsoleComponent>(source)?.GeneticScanner;
-            if (activeScanner is { } active && active != ent.Owner)
+            if (HasOtherSelectedScanner(source, ent.Owner))
                 continue;
 
             ConnectScanner(ent, source);
             break;
         }
+    }
+
+    private bool HasOtherSelectedScanner(EntityUid console, EntityUid scanner)
+    {
+        var activeScanner = CompOrNull<GeneticsScannerComponent>(console)?.Scanner
+            ?? CompOrNull<CloningConsoleComponent>(console)?.GeneticScanner;
+        if (activeScanner is { } active && active != scanner)
+            return true;
+
+        // Unanchoring clears the console's active scanner, not the scanner's selection.
+        foreach (var linked in _deviceLinks.GetLinkedSinks(console, CloningConsoleComponent.ScannerPort))
+        {
+            if (linked != scanner && CompOrNull<MedicalScannerComponent>(linked)?.ConnectedConsole == console)
+                return true;
+        }
+
+        return false;
     }
 
     private void ConnectScanner(Entity<MedicalScannerComponent> ent, EntityUid console)
