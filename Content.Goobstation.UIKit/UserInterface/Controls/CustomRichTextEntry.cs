@@ -551,7 +551,6 @@ public struct CustomRichTextEntry
         }
     }
 
-    // Arcane-Start
     // Keep wrapping and selection aligned with StackedFont.DrawChar. Unlike GetCharMetrics,
     // it keeps looking after a glyph that draws with zero advance.
     private static CharMetrics? GetDrawnCharMetrics(Font font, Rune rune, float scale, bool fallback = true)
@@ -567,7 +566,6 @@ public struct CustomRichTextEntry
 
         return fallback ? GetDrawnCharMetrics(stacked._main, rune, scale) : null;
     }
-    // Arcane-End
 
     private readonly record struct SelectionGlyph(int Start, int End, int Left, int Right);
     private readonly record struct SelectionRow(int First, int End, int Top, int Height);
