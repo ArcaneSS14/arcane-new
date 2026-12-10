@@ -1,5 +1,3 @@
-using Robust.Shared.Prototypes;
-
 namespace Content.Arcane.Shared.Chemistry;
 
 /// <summary>

@@ -3,7 +3,7 @@ using Content.Shared.Emag.Systems;
 namespace Content.Arcane.Shared.Chemistry;
 
 /// <summary>
-/// Handles predicted NanoChem reactions to an interaction sequence. Authority is implemented on the server.
+/// Marks a sequencer interaction as handled in prediction; the server controls catalog access.
 /// </summary>
 public sealed partial class NanoChemEmagSystem : EntitySystem
 {
@@ -29,7 +29,7 @@ public sealed partial class NanoChemEmagSystem : EntitySystem
 }
 
 /// <summary>
-/// Reports a successful interaction sequence before the emag system records its flag.
+/// Reports an accepted sequencer interaction before the emag system records its flag.
 /// </summary>
 [ByRefEvent]
 public readonly record struct NanoChemUnlockedEvent;

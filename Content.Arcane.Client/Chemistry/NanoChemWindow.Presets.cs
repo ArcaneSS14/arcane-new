@@ -1,8 +1,7 @@
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
 using Content.Arcane.Shared.Chemistry;
-using Robust.Client.UserInterface;
 
 namespace Content.Arcane.Client.Chemistry;
 

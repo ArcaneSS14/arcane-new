@@ -1,7 +1,3 @@
-using System.Numerics;
-using Robust.Client.Graphics;
-using Robust.Client.UserInterface;
-
 namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>

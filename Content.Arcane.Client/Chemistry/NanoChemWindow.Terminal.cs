@@ -1,17 +1,11 @@
 using System.Linq;
-using System.Numerics;
+using Content.Arcane.Shared.Chemistry;
 using Content.Client.Chemistry.EntitySystems;
 using Content.Client.Message;
-using Content.Arcane.Shared.Chemistry;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Metabolism;
-using Robust.Client.GameObjects;
-using Robust.Client.Graphics;
-using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Graphics.RSI;
-using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Chemistry;
 

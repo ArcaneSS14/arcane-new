@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
 using Content.Arcane.Shared.Chemistry;
 
 namespace Content.Arcane.Client.Chemistry;

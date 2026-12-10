@@ -1,6 +1,5 @@
-using Content.Client.UserInterface.Controls;
 using Content.Arcane.Shared.Chemistry;
-using Robust.Client.UserInterface;
+using Content.Client.UserInterface.Controls;
 
 namespace Content.Arcane.Client.Chemistry;
 

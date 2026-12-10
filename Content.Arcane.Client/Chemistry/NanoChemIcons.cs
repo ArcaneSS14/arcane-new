@@ -1,6 +1,3 @@
-using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
-
 namespace Content.Arcane.Client.Chemistry;
 
 /// <summary>

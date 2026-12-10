@@ -1,11 +1,8 @@
 using System.Globalization;
 using System.Linq;
-using Robust.Client.UserInterface;
 using Content.Arcane.Shared.Chemistry;
-using Robust.Shared.Graphics.RSI;
 using Content.Shared.Chemistry.Components;
-using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Prototypes;
+using Robust.Shared.Graphics.RSI;
 
 namespace Content.Arcane.Client.Chemistry;
 

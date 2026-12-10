@@ -1,6 +1,6 @@
 - type: entity
+  parent: [ BaseWallmountMachine ]
   id: NanoChemWallTerminal
-  parent: BaseWallmountMachine
   name: wall-mounted NanoChem terminal
   description: Calculates reagent quantities and synthesis steps from the station's chemistry database. It cannot dispense or synthesize reagents.
   components:
@@ -50,8 +50,8 @@
     - board
 
 - type: entity
+  parent: [ BaseWallmountMetallic ]
   id: NanoChemWallFrame
-  parent: BaseWallmountMetallic
   categories: [ HideSpawnMenu ]
   name: NanoChem wall frame
   description: A chassis for a NanoTrasen lab terminal. The circuit board is missing.

@@ -1,5 +1,3 @@
-using Robust.Shared.Serialization;
-
 namespace Content.Arcane.Shared.Chemistry;
 
 [Serializable, NetSerializable]
@@ -46,7 +44,7 @@ public readonly record struct NanoChemSettings(byte Shortfall, byte Surplus, byt
 }
 
 /// <summary>
-/// The screen and working order retained on one physical terminal during the round.
+/// The operator workspace retained on one physical terminal until the end of the round.
 /// </summary>
 [Serializable, NetSerializable]
 public sealed record NanoChemWorkspace(
@@ -65,6 +63,9 @@ public sealed record NanoChemWorkspace(
         null, null, null, false, false, 0, [], [], []);
 }
 
+/// <summary>
+/// Sends an operator's discrete workspace changes. The session identifies the specific opening of the UI.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class NanoChemSaveWorkspaceMessage(uint session, NanoChemWorkspace workspace) : BoundUserInterfaceMessage
 {
@@ -85,6 +86,9 @@ public sealed class NanoChemSaveCatalogPositionMessage(uint session, string quer
     public readonly string? Reagent = reagent;
 }
 
+/// <summary>
+/// Requests a settings change under the current operator session and chemistry access.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class NanoChemSaveSettingsMessage(uint session, NanoChemSettings settings) : BoundUserInterfaceMessage
 {

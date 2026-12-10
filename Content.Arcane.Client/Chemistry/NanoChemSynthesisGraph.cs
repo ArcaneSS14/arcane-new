@@ -1,9 +1,4 @@
-using System.Numerics;
 using Content.Client.Message;
-using Robust.Shared.Utility;
-using Robust.Client.Graphics;
-using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
 
 namespace Content.Arcane.Client.Chemistry;

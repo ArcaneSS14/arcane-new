@@ -1,10 +1,7 @@
-using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization;
-
 namespace Content.Arcane.Shared.Chemistry;
 
 /// <summary>
-/// Identifies the wall-mounted chemical calculator's interface.
+/// Identifies the wall-mounted NanoChem terminal's bound interface.
 /// </summary>
 [Serializable, NetSerializable]
 public enum NanoChemUiKey : byte

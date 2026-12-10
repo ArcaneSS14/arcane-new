@@ -1,7 +1,5 @@
 using System.Globalization;
 using Content.Arcane.Shared.Chemistry;
-using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 
 namespace Content.Arcane.Client.Chemistry;
 
