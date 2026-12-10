@@ -4,6 +4,14 @@
     xmlns:chart="clr-namespace:Content.Client._Arcane.Medical"
     VerticalExpand="True"
     Orientation="Vertical">
+    <!-- Arcane-Edit-Start: The upstream Shitmed mode controls are inactive in the unified chart.
+    <BoxContainer Orientation="Horizontal" Margin="8 10 8 10">
+        <Button Name="BodyButton" Text="Body" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenRight"/>
+        <Button Name="OrgansButton" Text="Organs" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenBoth"/>
+        <Button Name="ChemicalsButton" Text="Chemicals" MinWidth="130" MinHeight="30" HorizontalExpand="True" StyleClasses="OpenLeft"/>
+    </BoxContainer>
+    <PanelContainer StyleClasses="LowDivider"/>
+    Arcane-Edit-End -->
     <!-- Arcane-Edit-Start: Show the full scan in two independent columns and retain the targeted doll. -->
     <Label Name="NoPatientDataText" Text="{Loc health-analyzer-window-no-patient-data-text}" Margin="8"/>
     <BoxContainer Name="ScanDashboard" Orientation="Horizontal" VerticalExpand="True" SeparationOverride="6" Visible="False">

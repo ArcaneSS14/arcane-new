@@ -1,4 +1,3 @@
-// Arcane-Start
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.MedicalScanner;
@@ -8,4 +7,3 @@ namespace Content.Shared.MedicalScanner;
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class HealthAnalyzerPrintReportMessage : BoundUserInterfaceMessage;
-// Arcane-End

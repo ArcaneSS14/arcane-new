@@ -20,10 +20,11 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 // Arcane-Start
-using Content.Client.Stylesheets;
 using Content.Client._Arcane.Medical;
+using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 // Arcane-End
+
 namespace Content.Client.HealthAnalyzer.UI;
 
 // Health analyzer UI is split from its window because it's used by both the
@@ -166,6 +167,19 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 MaxWidth = 300
             });
 
+        /* // Arcane-Edit-Start: PopulateTrauma now supplies the wound-aware damage groups.
+        // Damage Groups
+
+        var damageSortedGroups =
+            _damageable.GetDamagePerGroup(target.Value)
+                .OrderByDescending(damage => damage.Value)
+                .ToDictionary(x => x.Key, x => x.Value);
+
+        var damagePerType = _damageable.GetAllDamage(target.Value).DamageDict;
+
+        DrawDiagnosticGroups(damageSortedGroups, damagePerType);
+        */ // Arcane-Edit-End
+
         PopulateTrauma(patient, ref state); // Arcane-Edit: Populate each damage group only once.
     }
 
@@ -182,7 +196,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
     }
     // Arcane-Edit-End
 
-    // Arcane-Edit-Start: Preserve measured rows across scan ticks; only update their values and visibility.
+    // Arcane-Start: Cache controls so scan updates only change their values and visibility.
     private sealed class DiagnosticLine
     {
         public readonly RichTextLabel Label = new() { HorizontalExpand = true };
@@ -204,7 +218,9 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         Dictionary<ProtoId<DamageTypePrototype>, DiagnosticLine> Rows);
 
     private readonly Dictionary<ProtoId<DamageGroupPrototype>, DiagnosticGroup> _diagnosticGroups = new();
+    // Arcane-End
 
+    // Arcane-Edit-Start: Reuse the damage rows and keep them sorted by current damage.
     private bool DrawDiagnosticGroups(
         IReadOnlyDictionary<ProtoId<DamageGroupPrototype>, FixedPoint2> groups,
         IReadOnlyDictionary<ProtoId<DamageTypePrototype>, FixedPoint2> damageDict)
@@ -323,12 +339,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         };
     }
 
-    // Arcane-Edit-Start: Keep the title label so successive scans can update it in place.
+    // Arcane-Start: Keep existing string callers while permitting reusable title controls.
     private BoxContainer CreateDiagnosticGroupTitle(string text, string id)
         => CreateDiagnosticGroupTitle(CreateDiagnosticItemLabel(text), id);
+    // Arcane-End
 
-    private BoxContainer CreateDiagnosticGroupTitle(Robust.Client.UserInterface.Control title, string id)
-    // Arcane-Edit-End
+    private BoxContainer CreateDiagnosticGroupTitle(Robust.Client.UserInterface.Control title, string id) // Arcane-Edit: Reuse the existing title control.
     {
         var rootContainer = new BoxContainer
         {

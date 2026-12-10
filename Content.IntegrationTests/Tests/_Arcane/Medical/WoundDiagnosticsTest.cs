@@ -1,7 +1,7 @@
 #nullable enable
 using System.Linq;
-using Content.Arcane.Shared.Medical.HealthAnalyzer; // Arcane-Edit: Content.Arcane.Client > Content.Arcane.Shared
 using Content.Arcane.Common.Medical.HealthAnalyzer;
+using Content.Arcane.Shared.Medical.HealthAnalyzer;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Medical.Common.Body;
