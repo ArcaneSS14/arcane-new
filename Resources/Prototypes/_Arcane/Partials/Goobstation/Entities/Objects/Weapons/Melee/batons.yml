@@ -1,0 +1,31 @@
+- type: entity
+  id: StasisBaton
+  components:
+  - type: ItemToggleBatteryDrain
+    drawRate: 0
+  - type: StaminaDamageOnHitRequiresCharge
+    requiredCharge: 10
+    lightAttackRequiredCharge: 20
+  - type: StaminaDamageOnHit
+    damage: 75
+    overtime: 45
+    lightAttackDamageMultiplier: 4
+    lightAttackOvertimeDamageMultiplier: 0
+
+- type: entity
+  id: ContractorBaton
+  components:
+  - type: StaminaDamageOnHit
+    damage: 80
+
+- type: entity
+  id: BlueshieldMace
+  components:
+  - type: ItemToggleRequiresCharge
+    requiredCharge: 40
+  - type: StaminaDamageOnHitRequiresCharge
+    requiredCharge: 40
+    lightAttackRequiredCharge: 75
+  - type: Tag
+    tags:
+    - Stunbaton
