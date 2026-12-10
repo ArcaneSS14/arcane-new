@@ -47,8 +47,6 @@
   - type: NpcFactionMember
     factions:
       - InteQHostile
-  - type: Damageable
-    damageContainer: Biological
   - type: MovementSpeedModifier
     baseWalkSpeed: 2
     baseSprintSpeed: 3

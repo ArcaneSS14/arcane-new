@@ -170,7 +170,7 @@ public sealed partial class PhraseObfuscation : ReplacementObfuscation
             {
                 var roll = context.PseudoRandomNumber(hashCode + 1337, 0, 1000);
 
-                if (roll < (ratio * 1000))
+                if (ratio >= 1f || roll < (ratio * 1000)) // Arcane-Edit: Roll-only threshold > always obfuscate at zero comprehension
                 {
                     var newLength = (int) Math.Clamp(Math.Pow(length, Proportion) - 1, MinPhrases, MaxPhrases);
 

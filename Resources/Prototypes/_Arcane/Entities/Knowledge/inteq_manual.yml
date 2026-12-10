@@ -10,7 +10,7 @@
     - state: inteq
   - type: KnowledgeGrantOnUse
     skills:
-      LanguageOldFastCodes: 1
+      LanguageOldFastCodes: 100
     instant: true
     singleUse: true
   - type: ScannableForPoints

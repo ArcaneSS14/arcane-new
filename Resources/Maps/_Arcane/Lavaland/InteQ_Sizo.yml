@@ -9908,16 +9908,6 @@ entities:
         components:
         - Armor
         - ClothingSpeedModifier
-        entries:
-        - message: >-
-            Обеспечивает следующую защиту:
-
-            - [color=orange]Взрывной[/color] урон [color=white]к содержимому[/color] снижается на [color=lightblue]10%[/color].
-          priority: 0
-          component: Armor
-        - message: Понижает вашу скорость бега на [color=yellow]10%[/color].
-          priority: 0
-          component: ClothingSpeedModifier
         title: null
 - proto: ClothingBackpackInteQ
   entities:
@@ -9934,13 +9924,6 @@ entities:
         components:
         - Armor
         - ClothingSpeedModifier
-        entries:
-        - message: >-
-            Обеспечивает следующую защиту:
-
-            - [color=orange]Взрывной[/color] урон [color=white]к содержимому[/color] снижается на [color=lightblue]10%[/color].
-          priority: 0
-          component: Armor
         title: null
 - proto: ClothingBeltInteQWebbing
   entities:
@@ -10041,10 +10024,6 @@ entities:
         components:
         - Armor
         - ClothingSpeedModifier
-        entries:
-        - message: Понижает вашу скорость на [color=yellow]5%[/color].
-          priority: 0
-          component: ClothingSpeedModifier
         title: null
 - proto: ClothingNeckStethoscope
   entities:
@@ -27293,8 +27272,6 @@ entities:
     - type: Transform
       pos: 19.5,7.5
       parent: 1
-    - type: RandomSpawner
-      rareChance: 0.02
   - uid: 5269
     components:
     - type: Transform
@@ -27752,8 +27729,8 @@ entities:
       anchored: True
       pos: 4.5,5.5
       parent: 1
-    - type: Defusable
-      activated: True
+    - type: TimerTrigger
+      delay: 300
     - type: Explosive
       canCreateVacuum: False
       totalIntensity: 250000
