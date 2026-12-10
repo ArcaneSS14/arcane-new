@@ -8,7 +8,7 @@ using Robust.Client.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
-public sealed class BunchOfTweaksVisualTest : InteractionTest
+public sealed class MarkingLayerVisualTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobReptilian";
 
