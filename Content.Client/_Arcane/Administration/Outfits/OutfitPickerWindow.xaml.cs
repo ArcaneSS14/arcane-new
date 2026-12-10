@@ -28,6 +28,7 @@ public sealed partial class OutfitPickerWindow : DefaultWindow
     private EntityPrototype? _disguise;
     private EntityPrototype[] _variants = [];
     private bool _choosingDisguise;
+    private bool _refreshingList;
     private string _itemSearch = string.Empty;
     private int _page;
 
@@ -52,7 +53,7 @@ public sealed partial class OutfitPickerWindow : DefaultWindow
         SearchBar.OnTextChanged += _ => { _page = 0; RefreshList(); };
         ItemList.OnItemSelected += args =>
         {
-            if (args.ItemList[args.ItemIndex].Metadata is not EntityPrototype prototype)
+            if (_refreshingList || args.ItemList[args.ItemIndex].Metadata is not EntityPrototype prototype)
                 return;
             if (!_choosingDisguise)
                 SelectItem(prototype);
@@ -96,6 +97,7 @@ public sealed partial class OutfitPickerWindow : DefaultWindow
         var query = SearchBar.Text.Trim();
         var matches = 0;
         var start = _page * PageSize;
+        _refreshingList = true;
         ItemList.Clear();
         foreach (var item in _choosingDisguise ? _variants : _items)
         {
@@ -117,6 +119,7 @@ public sealed partial class OutfitPickerWindow : DefaultWindow
         PreviousPage.Disabled = _page == 0;
         NextPage.Disabled = _page + 1 == pages;
         PageLabel.Text = Loc.GetString("arcane-outfit-page", ("page", _page + 1), ("count", pages));
+        _refreshingList = false;
     }
 
     private void SelectItem(EntityPrototype item, bool refreshPreview = true)
@@ -136,6 +139,9 @@ public sealed partial class OutfitPickerWindow : DefaultWindow
 
     private void SetAppearance(EntityPrototype? disguise)
     {
+        if (_disguise == disguise)
+            return;
+
         var wasDefault = ItemName.Text == DefaultName || string.IsNullOrWhiteSpace(ItemName.Text);
         _disguise = disguise;
         if (wasDefault)
