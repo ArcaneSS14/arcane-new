@@ -18,7 +18,7 @@
 Есть и чипы навыков:
 
 <Box>
-  <GuideEntityEmbed Entity="SkillChipPassenger"/>
+  <GuideEntityEmbed Entity="SkillChipJanitor" Caption="чип MRAM (навыки уборщика)"/>
 </Box>
 
 У каждой профессии есть свой чип, который даёт навыки, нужные для этой работы. Вживить или удалить чип можно хирургическим путём.
