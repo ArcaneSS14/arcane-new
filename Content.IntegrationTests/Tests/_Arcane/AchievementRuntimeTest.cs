@@ -219,6 +219,13 @@ public sealed class AchievementRuntimeTest : InteractionTest
             Assert.That(SEntMan.GetComponent<InteractionPopupComponent>(SPlayer).LastInteractTime, Is.EqualTo(successfulInteraction));
 
             // The ordinary physical hug still retains Trauma's trait behavior.
+            var helmet = SSpawnAtPosition("ClothingHeadHelmetKendoMen", SComp<TransformComponent>(human).Coordinates);
+            Assert.That(Server.System<Content.Shared.Inventory.InventorySystem>().TryEquip(human, helmet, "head"), Is.True);
+            // Legacy or custom armor may specify only its nonzero deductions.
+            SComp<Content.Shared.Armor.ArmorComponent>(helmet).TraumaDeductions.Remove(Content.Medical.Common.Traumas.TraumaType.Dismemberment);
+            var retaliation = SComp<Content.Arcane.Server.Traits.SocialAnxietyRetaliationComponent>(SPlayer);
+            retaliation.RepeatChance = 1;
+            retaliation.WindowUntil = SGameTiming.CurTime + TimeSpan.FromSeconds(30);
             var popup = SEntMan.GetComponent<InteractionPopupComponent>(SPlayer);
             SEntMan.System<InteractionPopupSystem>().SharedInteract(SPlayer, popup, new InteractHandEvent(human, SPlayer), SPlayer, human);
             Assert.That(SEntMan.HasComponent<KnockedDownComponent>(SPlayer), Is.True);
