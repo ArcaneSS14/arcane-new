@@ -7,16 +7,24 @@ namespace Content.Client._Arcane.Chemistry;
 public sealed partial class NanoChemWindow
 {
     internal event Action<NanoChemWorkspace>? WorkspaceChanged;
+    internal event Action<NanoChemWorkspace>? CatalogPositionChanged;
     internal event Action<NanoChemSettings>? SettingsChanged;
     private bool _applyingWorkspace;
     private bool _workspacePending;
     private float _workspaceCooldown;
     private string? _restoredStage;
+    private NanoChemWorkspace? _lastWorkspaceSent;
 
     private void QueueWorkspaceSave()
     {
         if (!_applyingWorkspace && _catalogState != null)
             _workspacePending = true;
+    }
+
+    private void SaveWorkspaceNow()
+    {
+        QueueWorkspaceSave();
+        FlushWorkspace();
     }
 
     private void FlushWorkspace()
@@ -25,13 +33,38 @@ public sealed partial class NanoChemWindow
             return;
 
         _workspacePending = false;
-        WorkspaceChanged?.Invoke(new NanoChemWorkspace(
+        var current = new NanoChemWorkspace(
             _activeTab, CatalogQuery.Text[..Math.Min(CatalogQuery.Text.Length, NanoChemWorkspace.MaximumText)],
             _selectedGroup, _catalogOffset, _catalogReagent, _synthesisReagent, _graph.SelectedId ?? _restoredStage,
             DispenserMode.Pressed, ChemMasterMode.Pressed, VesselSelector.SelectedId,
             _orders.Select(order => new NanoChemOrder(order.Id, (int) (order.Quantity * 100))).ToArray(),
             _preferredRecipes.Take(NanoChemWorkspace.MaximumRoutes).Select(pair => new NanoChemRoute(pair.Key, pair.Value)).ToArray(),
-            _favorites.ToArray()));
+            _favorites.Order(StringComparer.Ordinal).ToArray());
+        var previous = _lastWorkspaceSent;
+        if (previous != null && previous.Orders.SequenceEqual(current.Orders) &&
+            previous.Routes.SequenceEqual(current.Routes) && previous.Favorites.SequenceEqual(current.Favorites))
+        {
+            // Records compare arrays by reference. Reuse equal arrays before comparing the scalar state.
+            previous = previous with { Orders = current.Orders, Routes = current.Routes, Favorites = current.Favorites };
+            if (previous == current)
+                return;
+
+            var withPosition = previous with
+            {
+                CatalogQuery = current.CatalogQuery,
+                CatalogOffset = current.CatalogOffset,
+                CatalogReagent = current.CatalogReagent,
+            };
+            if (withPosition == current)
+            {
+                _lastWorkspaceSent = current;
+                CatalogPositionChanged?.Invoke(current);
+                return;
+            }
+        }
+
+        _lastWorkspaceSent = current;
+        WorkspaceChanged?.Invoke(current);
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -80,5 +113,6 @@ public sealed partial class NanoChemWindow
         RenderFavorites();
         UpdatePlan();
         SwitchTab(saved.Tab);
+        _lastWorkspaceSent = saved with { Favorites = saved.Favorites.Order(StringComparer.Ordinal).ToArray() };
     }
 }

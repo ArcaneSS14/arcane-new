@@ -43,7 +43,7 @@
 
   Only one operator can open this terminal at a time. Close the window or step away to let the next chemist use it. The terminal keeps the current tab, selected entry, orders, favorites and applied settings. Chemistry access is required to change its shared defaults.
 
-  [bold]Tolerance unit.[/bold] Percent scales with the order: +10% allows 110 from a 100-unit order or 550 from 500. Units are a fixed allowance: +5 units allows 105 or 505. Set shortfall and surplus independently. A nonzero percent limit allows one unit on very small orders; 0 means no change on that side. [bold]Never plan less than ordered[/bold] takes precedence over the shortfall limit.
+  [bold]Tolerance unit.[/bold] Percent scales with the order: +10% allows 110 from a 100-unit order or 550 from 500. Units are a fixed allowance: +5 units allows 105 or 505. Set shortfall and surplus independently. The limits apply to equipment plans even without a dispenser. A nonzero percent limit allows one unit on very small orders; 0 means no change on that side. [bold]Never plan less than ordered[/bold] takes precedence over the shortfall limit.
 
   [bold]Minimum actions saved.[/bold] A simpler batch must save at least this many actions before the terminal changes the planned yield within the allowance. The terminal tries to keep the exact order when practical. If two plans are equally convenient, equal portions are easier to repeat, and a small extra yield wins over an equal shortfall when it fits. The maximum vessel load is checked both before and after each reaction.
 
@@ -51,11 +51,11 @@
 
   [bold]A second clean vessel is available.[/bold] Lets the plan favor separately metered doses when they save work. If the route still requires a second vessel, NanoChem warns you and shows which dose to pour from one vessel to the other. When a larger vessel is clearly easier, compare the two plans and choose which one is actually available.
 
-  [bold]Import and export.[/bold] Export saves the applied defaults as a small JSON file. Import loads them for review; press [bold]Apply to terminal[/bold] to change the shared defaults. The terminal rejects corrupt files, unknown or duplicate fields, and out-of-range values. Orders, access rights and reagent records are not included in the file.
+  [bold]Import and export.[/bold] Export saves the applied defaults as a small JSON file. Choose a new name; existing profiles are not overwritten. Import loads them for review; press [bold]Apply to terminal[/bold] to change the shared defaults. The terminal rejects corrupt files, unknown or duplicate fields, and out-of-range values. Orders, access rights and reagent records are not included in the file.
 
   ## Bench exercise: 500 units of bruizine
 
-  The [bold]Calculator[/bold] totals the stock. For the exact benchmark below, set both tolerances to 0 or leave dispenser planning off. A whole-unit plan can use 167 carbon, 42 oxygen, 292 sugar and 225 lithium. Do not mix those totals together. Open [bold]Synthesis[/bold] for the actual portions and doses selected by the terminal.
+  The [bold]Calculator[/bold] totals the stock. For the exact benchmark below, set both tolerances to 0. A whole-unit plan can use 167 carbon, 42 oxygen, 292 sugar and 225 lithium. Do not mix those totals together. Open [bold]Synthesis[/bold] for the actual portions and doses selected by the terminal.
 
   [bold]ChemVend and jugs, no chemical dispenser.[/bold] Select Jug and turn off the dispenser and buffer. In a clean jug, 42 each of oxygen, sugar and carbon make 126 inaprovaline. Use 125 inaprovaline and 125 carbon for 250 bicaridine, split over multiple clean portions because 250 does not fit a 240-unit jug. For example, make five 50-unit portions with 25 inaprovaline and 25 carbon each. For five 100-unit bruizine batches, use one of those portions and 45 lithium, then add all 50 sugar at once to each clean receiving jug. The peak is 145 units per final batch. Store the finished batches separately from bicaridine. Split your finished stock across several jugs.
 

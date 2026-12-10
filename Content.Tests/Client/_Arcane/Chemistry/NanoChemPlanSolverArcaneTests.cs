@@ -117,6 +117,10 @@ public sealed class NanoChemPlanSolverArcaneTests
 
         Assert.That(plan.Orders[0].Steps.Select(step => step.Output), Is.EqualTo(new[] { A("M", 2), A("Final") }));
         Assert.That(plan.Orders[1].Steps.Single().Output, Is.EqualTo(A("Final")));
+        var merged = plan.Orders[0].Steps[0];
+        Assert.That(merged.InputSources!["Raw"], Is.EqualTo(new[] { new SupplySource(null, 2) }));
+        Assert.That(plan.Orders[1].Steps.Single().InputSources!["M"],
+            Is.EqualTo(new[] { new SupplySource(merged.Index, 1) }));
         Assert.That(plan.Stock["Raw"], Is.EqualTo(2m));
     }
 
@@ -197,12 +201,18 @@ public sealed class NanoChemPlanSolverArcaneTests
     [Test]
     public void ChoosesExactDispenserButtonsRatherThanBlindRounding()
     {
-        int[] buttons = [120, 100, 60, 50, 40, 30, 25, 20, 15, 10, 5, 1];
-        Assert.That(NanoChemDoses.TrySplit(45, buttons, out var lithium), Is.True);
-        Assert.That(lithium, Is.EqualTo(new[] { (40, 1), (5, 1) }));
-        Assert.That(NanoChemDoses.TrySplit(9, buttons, out var oxygen), Is.True);
-        Assert.That(oxygen, Is.EqualTo(new[] { (5, 1), (1, 4) }));
-        Assert.That(NanoChemDoses.TrySplit(8.34m, buttons, out _), Is.False);
+        foreach (var fromBuffer in new[] { false, true })
+        {
+            foreach (var quantity in new[] { 45, 9 })
+            {
+                var doses = NanoChemDoses.Split(quantity, fromBuffer);
+                Assert.That(doses.Sum(dose => dose.Button * dose.Repeat), Is.EqualTo(quantity));
+                Assert.That(NanoChemDoses.Actions(quantity, fromBuffer),
+                    Is.EqualTo(doses.Sum(dose => dose.Repeat) + (fromBuffer ? 0 : doses.Length)));
+            }
+        }
+
+        Assert.That(NanoChemDoses.Split(9, false), Is.EqualTo(new[] { (5, 1), (1, 4) }));
     }
 
     [Test]
@@ -267,6 +277,73 @@ public sealed class NanoChemPlanSolverArcaneTests
         var plan = BruizineSolver().Calculate([A("Bruizine", 99)], equipment: machine);
         Assert.That(plan.Incomplete, Does.Contain("Bruizine"));
         Assert.That(plan.Stock, Is.Empty);
+    }
+
+    [Test]
+    public void RespectsConfiguredYieldWithoutDispenser()
+    {
+        var solver = new NanoChemPlanSolver([R("A", [I("Feed")], [A("A", 20)], quantized: true)],
+            new HashSet<string> { "Feed" });
+        var policy = NanoChemSettings.Standard with
+        {
+            AtLeastRequested = true,
+            ToleranceUnit = NanoChemToleranceUnit.Units,
+            Surplus = 11,
+        };
+        var machine = new Equipment(true, 20, Settings: policy);
+        var accepted = solver.Calculate([A("A", 89)], equipment: machine);
+        Assert.That(accepted.Orders.Single().PlannedQuantity, Is.EqualTo(100m));
+        Assert.That(accepted.Orders.Single().Steps.Single().Batches!.Single().Repeat, Is.EqualTo(5));
+
+        var rejected = solver.Calculate([A("A", 89)], equipment: machine with { Settings = policy with { Surplus = 10 } });
+        Assert.That(rejected.Incomplete, Does.Contain("A"));
+    }
+
+    [Test]
+    public void PartialBufferUsesTheOriginalOrdersPercentage()
+    {
+        var solver = new NanoChemPlanSolver(
+        [
+            R("A", [I("Raw")], [A("A"), A("C", 85)]),
+            R("C", [I("Raw")], [A("C", 20)], quantized: true),
+        ], new HashSet<string> { "Raw" });
+        var equipment = new Equipment(true, 100, ChemMaster: true, Settings: NanoChemSettings.Standard);
+        var plan = solver.Calculate([A("A"), A("C", 100)], equipment: equipment);
+        var order = plan.Orders.Last();
+        Assert.That(plan.Incomplete, Is.Empty);
+        Assert.That(order.PlannedQuantity, Is.EqualTo(105m));
+        Assert.That(order.DeliverySources, Is.EqualTo(new[] { new SupplySource(0, 85), new SupplySource(1, 20) }));
+    }
+
+    [Test]
+    public void RetainsEveryBufferProviderAndExternalRemainder()
+    {
+        var solver = new NanoChemPlanSolver(
+        [
+            R("A", [I("Raw")], [A("A"), A("Feed", 4)]),
+            R("B", [I("Raw")], [A("B"), A("Feed", 2)]),
+            R("C", [I("Feed", 3)], [A("C")], quantized: true),
+        ], new HashSet<string> { "Raw", "Feed" });
+        var equipment = new Equipment(true, 6, Dispenser: true, ChemMaster: true,
+            Settings: NanoChemSettings.Standard with { AtLeastRequested = true, Surplus = 0 });
+        var plan = solver.Calculate([A("A"), A("B"), A("C", 3)], equipment: equipment);
+        var order = plan.Orders.Last();
+        var step = order.Steps.Single();
+        Assert.That(step.InputSources!["Feed"], Is.EqualTo(new[]
+        {
+            new SupplySource(0, 4), new SupplySource(1, 2), new SupplySource(null, 3),
+        }));
+        Assert.That(step.Batches!.SelectMany(batch => batch.InputSources!["Feed"]), Does.Contain(new SupplySource(1, 2)));
+        Assert.That(plan.Stock["Feed"], Is.EqualTo(3m));
+        var expectedActions = step.Batches.Sum(batch =>
+        {
+            var buffered = batch.InputSources!["Feed"].Where(source => source.StepIndex.HasValue).Sum(source => source.Quantity);
+            var external = batch.Inputs.Single().Amount - buffered;
+            var bufferActions = buffered > 0 ? NanoChemDoses.Actions(buffered, true) + 1 : 0;
+            var dispenserActions = external > 0 ? NanoChemDoses.Actions(external, false) : 0;
+            return (long) batch.Repeat * (1 + bufferActions + dispenserActions);
+        });
+        Assert.That(solver.EstimateActions(order, equipment), Is.EqualTo(expectedActions));
     }
 
     [TestCase(60)]

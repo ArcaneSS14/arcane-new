@@ -10,6 +10,7 @@ namespace Content.Client._Arcane.Chemistry;
 public sealed class NanoChemBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {
     private NanoChemWindow? _window;
+    private uint _session;
 
     protected override void Open()
     {
@@ -19,14 +20,26 @@ public sealed class NanoChemBoundUserInterface(EntityUid owner, Enum uiKey) : Bo
         base.Open();
         _window = this.CreateWindow<NanoChemWindow>();
         _window.SetGuidebookFromEntity(EntMan, Owner);
-        _window.WorkspaceChanged += workspace => SendMessage(new NanoChemSaveWorkspaceMessage(workspace));
-        _window.SettingsChanged += settings => SendMessage(new NanoChemSaveSettingsMessage(settings));
+        _window.WorkspaceChanged += workspace => SendMessage(new NanoChemSaveWorkspaceMessage(_session, workspace));
+        _window.CatalogPositionChanged += position => SendMessage(new NanoChemSaveCatalogPositionMessage(_session,
+            position.CatalogQuery, position.CatalogOffset, position.CatalogReagent));
+        _window.SettingsChanged += settings => SendMessage(new NanoChemSaveSettingsMessage(_session, settings));
+    }
+
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is NanoChemSettingsAcknowledgedMessage reply && reply.Session == _session)
+            _window?.SetAuthoritativeSettings(reply.Settings, reply.CanEdit);
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
     {
         base.UpdateState(state);
-        if (state is NanoChemUiState catalog)
-            _window?.SetCatalog(catalog);
+        if (state is not NanoChemUiState catalog)
+            return;
+
+        _session = catalog.Session;
+        _window?.SetCatalog(catalog);
     }
 }

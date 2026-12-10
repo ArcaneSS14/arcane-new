@@ -9,10 +9,29 @@ public sealed partial class NanoChemWindow
 {
     private NanoChemSettings _terminalSettings = NanoChemSettings.Standard;
     private Label? _presetResult;
+    private bool _canEditSettings;
+    private Func<NanoChemSettings?>? _readSettingsDraft;
 
-    private void ApplySettings(NanoChemSettings value, bool canEdit)
+    internal void SetAuthoritativeSettings(NanoChemSettings settings, bool canEdit)
     {
+        var changed = _terminalSettings != settings;
+        var declined = _submittedSettings is { } submitted && settings != submitted;
+        _submittedSettings = null;
+        ApplySettings(settings, canEdit, force: declined);
+        if (changed)
+            UpdatePlan();
+    }
+
+    private NanoChemSettings? _submittedSettings;
+
+    private void ApplySettings(NanoChemSettings value, bool canEdit, bool force = false)
+    {
+        if (!force && _presetResult != null && _terminalSettings == value && _canEditSettings == canEdit)
+            return;
+
+        var draftToRetain = _terminalSettings == value && canEdit && _canEditSettings ? _readSettingsDraft?.Invoke() : null;
         _terminalSettings = value;
+        _canEditSettings = canEdit;
         SettingsContent.Children.Clear();
         SettingsContent.AddChild(Section(L("settings")));
         SettingsContent.AddChild(Wrap(L(canEdit ? "settings-hint" : "settings-access"), canEdit ? Muted : Amber));
@@ -63,7 +82,11 @@ public sealed partial class NanoChemWindow
         apply.OnPressed += _ => { if (Draft() is { } draft) Submit(draft); };
         export.OnPressed += async _ => await ExportSettingsAsync(_terminalSettings);
         import.OnPressed += async _ => await ImportSettingsAsync(Stage);
-        Refresh();
+        _readSettingsDraft = Draft;
+        if (draftToRetain is { } previous)
+            Stage(previous);
+        else
+            Refresh();
 
         NanoChemSettings? Draft()
         {
@@ -107,6 +130,7 @@ public sealed partial class NanoChemWindow
             if (!canEdit || !settings.IsValid)
                 return;
             apply.Disabled = true;
+            _submittedSettings = settings;
             FlushWorkspace();
             SettingsChanged?.Invoke(settings);
         }

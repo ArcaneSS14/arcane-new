@@ -22,6 +22,15 @@ public sealed partial class NanoChemWindow
     private readonly Dictionary<string, string> _preferredRecipes = new(StringComparer.Ordinal);
     private readonly Stack<(string? Reagent, Vector2 Scroll)> _catalogBack = new();
     private readonly List<TerminalCard> _tabs = new();
+    private readonly List<Label> _tabLabels = new();
+    private static readonly (string Key, string Icon)[] TabPresentation =
+    [
+        ("catalog", "menu_book"),
+        ("calculator", "calculate"),
+        ("synthesis", "account_tree"),
+        ("favorites", "star"),
+        ("settings", "settings"),
+    ];
     private readonly List<TerminalCard> _categoryCards = new();
     private readonly Dictionary<string, (NanoChemPlanSolver.Step Step, int Number)> _stages = new();
     private readonly Dictionary<string, ReactionPrototype[]> _production = new();
@@ -45,19 +54,14 @@ public sealed partial class NanoChemWindow
         var sprites = _entities.System<SpriteSystem>();
         _beakerGlass = sprites.Frame0(new SpriteSpecifier.Rsi(new ResPath("/Textures/Objects/Specific/Chemistry/beaker.rsi"), "beaker"));
 
-        foreach (var (key, icon) in new[]
-        {
-            ("catalog", "menu_book"),
-            ("calculator", "calculate"),
-            ("synthesis", "account_tree"),
-            ("favorites", "star"),
-            ("settings", "settings"),
-        })
+        foreach (var (key, icon) in TabPresentation)
         {
             var tab = (NanoChemTab) _tabs.Count;
             var content = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2 };
             content.AddChild(NanoChemIcons.Glyph(icon, 22));
-            content.AddChild(new Label { Text = L(key), Align = Label.AlignMode.Center });
+            var caption = new Label { Text = L(key), Align = Label.AlignMode.Center };
+            content.AddChild(caption);
+            _tabLabels.Add(caption);
             var card = Clickable(content, () => SwitchTab(tab));
             card.HorizontalExpand = true;
             card.MinHeight = 50;
@@ -90,7 +94,11 @@ public sealed partial class NanoChemWindow
             ZoomInText = L("zoom-in"), ZoomOutText = L("zoom-out"),
             FoldText = L("fold"), UnfoldText = L("unfold"),
         };
-        _graph.NodeSelected += OpenStage;
+        _graph.NodeSelected += node =>
+        {
+            OpenStage(node);
+            SaveWorkspaceNow();
+        };
         InitializeEquipment();
         GraphHost.AddChild(_graph);
         SwitchTab(NanoChemTab.Catalog);
@@ -105,12 +113,12 @@ public sealed partial class NanoChemWindow
         SynthesisPage.Visible = tab == NanoChemTab.Synthesis;
         FavoritesPage.Visible = tab == NanoChemTab.Favorites;
         SettingsPage.Visible = tab == NanoChemTab.Settings;
-        QueueWorkspaceSave();
         for (var i = 0; i < _tabs.Count; i++)
             _tabs[i].SetActive(i == (int) tab);
         UpdateFooter();
         if (tab == NanoChemTab.Synthesis)
             RenderSynthesis();
+        SaveWorkspaceNow();
     }
 
     private void RefreshTerminalCatalog()
@@ -224,7 +232,6 @@ public sealed partial class NanoChemWindow
 
     private void RenderFavorites()
     {
-        QueueWorkspaceSave();
         FavoritesContent.Children.Clear();
         FavoritesContent.AddChild(Section(L("favorites")));
         var pinned = _entries.Where(reagent => _favorites.Contains(reagent.ID)).ToArray();
@@ -294,6 +301,7 @@ public sealed partial class NanoChemWindow
                 _favorites.Add(id);
             RenderCatalog(CatalogScroll.GetScrollValue());
             RenderFavorites();
+            SaveWorkspaceNow();
         });
         favorite.ToolTip = L(_favorites.Contains(id) ? "unpin" : "pin");
         bar.AddChild(favorite);

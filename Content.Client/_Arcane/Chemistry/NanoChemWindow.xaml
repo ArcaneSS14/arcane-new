@@ -6,8 +6,8 @@
             <BoxContainer Orientation="Horizontal" SeparationOverride="10" Margin="12 8">
                 <TextureRect Name="ChemistIcon" SetSize="34 34" Stretch="KeepAspectCentered"/>
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True">
-                    <Label Text="{Loc nanochem-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
-                    <Label Text="{Loc nanochem-subtitle}" StyleClasses="LabelWeak" />
+                    <Label Name="TerminalName" Text="{Loc nanochem-header}" StyleClasses="LabelHeading" FontColorOverride="#FFD08B" />
+                    <Label Name="TerminalDescription" Text="{Loc nanochem-subtitle}" StyleClasses="LabelWeak" />
                 </BoxContainer>
                 <Label Name="CatalogSubtitle" Text="{Loc nanochem-license}" VerticalAlignment="Center"/>
             </BoxContainer>
@@ -19,7 +19,7 @@
                           ToolTip="{Loc nanochem-equipment-dispenser-tip}"/>
                 <CheckBox Name="ChemMasterMode" Text="{Loc nanochem-equipment-chemmaster}"
                           ToolTip="{Loc nanochem-equipment-chemmaster-tip}"/>
-                <Label Text="{Loc nanochem-equipment-vessel}" VerticalAlignment="Center"/>
+                <Label Name="VesselLabel" Text="{Loc nanochem-equipment-vessel}" VerticalAlignment="Center"/>
                 <OptionButton Name="VesselSelector" HorizontalExpand="True"/>
             </BoxContainer>
         </PanelContainer>
@@ -49,7 +49,7 @@
             <BoxContainer Name="CalculatorPage" VerticalExpand="True" Visible="False" SeparationOverride="8">
                 <BoxContainer Orientation="Vertical" MinWidth="315" HorizontalExpand="True" SeparationOverride="5">
                     <controls:StripeBack>
-                        <Label Text="{Loc nanochem-orders}" StyleClasses="LabelHeading" Margin="7 0" />
+                        <Label Name="OrdersHeading" Text="{Loc nanochem-orders}" StyleClasses="LabelHeading" Margin="7 0" />
                     </controls:StripeBack>
                     <BoxContainer SeparationOverride="4">
                         <Button Name="TogglePicker" Disabled="True" Text="{Loc nanochem-choose}" HorizontalExpand="True"/>
@@ -62,7 +62,7 @@
                             <BoxContainer Name="QuickVolumes" SeparationOverride="3"/>
                             <BoxContainer SeparationOverride="4">
                                 <LineEdit Name="Volume" Text="100" MinWidth="60" HorizontalExpand="True" ToolTip="{Loc nanochem-volume-tip}"/>
-                                <Label Text="{Loc nanochem-unit}" VerticalAlignment="Center"/>
+                                <Label Name="VolumeUnit" Text="{Loc nanochem-unit}" VerticalAlignment="Center"/>
                                 <Button Name="AddOrder" Text="{Loc nanochem-add}" Disabled="True" />
                             </BoxContainer>
                         </BoxContainer>
@@ -77,7 +77,7 @@
                 </BoxContainer>
                 <BoxContainer Orientation="Vertical" MinWidth="360" HorizontalExpand="True" SizeFlagsStretchRatio="1.25" SeparationOverride="5">
                     <controls:StripeBack>
-                        <Label Text="{Loc nanochem-stock}" StyleClasses="LabelHeading" Margin="7 0"/>
+                        <Label Name="StockHeading" Text="{Loc nanochem-stock}" StyleClasses="LabelHeading" Margin="7 0"/>
                     </controls:StripeBack>
                     <PanelContainer StyleClasses="PanelInsetDeep" VerticalExpand="True">
                         <ScrollContainer HScrollEnabled="False">

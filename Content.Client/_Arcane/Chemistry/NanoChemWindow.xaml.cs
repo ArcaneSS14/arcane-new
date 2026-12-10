@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq;
+using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Arcane.Chemistry;
 using Content.Shared.Chemistry.Components;
@@ -25,6 +26,7 @@ public sealed partial class NanoChemWindow : FancyWindow
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IComponentFactory _factory = default!;
+    [Dependency] private DynamicLocalizationManager _localization = default!;
 
     private const int SearchLimit = 72;
     private static readonly EntProtoId ChemDispenserPrototype = "ChemDispenser";
@@ -61,6 +63,7 @@ public sealed partial class NanoChemWindow : FancyWindow
         ClearOrders.OnPressed += _ =>
         {
             _orders.Clear();
+            SaveWorkspaceNow();
             UpdatePlan();
         };
         Query.OnTextChanged += _ => RefreshMatches();
@@ -79,52 +82,152 @@ public sealed partial class NanoChemWindow : FancyWindow
         AddOrder.OnPressed += _ => AddSelected();
     }
 
-    public void SetCatalog(NanoChemUiState state)
+    internal void SetCatalog(NanoChemUiState state, bool refreshCatalog = false)
     {
-        if (ReferenceEquals(_catalogState, state))
+        if (!refreshCatalog && ReferenceEquals(_catalogState, state))
             return;
 
-        var catalogChanged = _catalogState == null ||
-            !ReferenceEquals(_catalogState.AllowedReagents, state.AllowedReagents) &&
-            (!_catalogState.AllowedReagents.SequenceEqual(state.AllowedReagents) ||
-             !_catalogState.AllowedReactions.SequenceEqual(state.AllowedReactions));
         var loadWorkspace = _catalogState == null;
+        var catalogChanged = refreshCatalog || loadWorkspace || _catalogState!.Catalog != state.Catalog
+            || _catalogState.ShowRestricted != state.ShowRestricted;
         _catalogState = state;
+        var previousApplying = _applyingWorkspace;
         _applyingWorkspace = true;
-        ApplySettings(state.Settings, state.CanEditSettings);
-        if (!catalogChanged)
+        try
         {
-            _applyingWorkspace = false;
-            UpdatePlan();
-            return;
-        }
+            if (!catalogChanged)
+            {
+                SetAuthoritativeSettings(state.Settings, state.CanEditSettings);
+                return;
+            }
 
-        _allowedReagents.Clear();
-        foreach (var id in state.AllowedReagents)
-            _allowedReagents.Add(id.Id);
-        _recipes = state.AllowedReactions.Select(id => _prototypes.TryIndex(id, out var prototype) ? prototype : null)
-            .OfType<ReactionPrototype>().ToArray();
-        _dispenserStock = ReadDispenserStock();
-        _solver = new NanoChemPlanSolver(ReadRecipes(_recipes), _dispenserStock);
-        _catalog = _solver.Products.Where(_allowedReagents.Contains)
+            ApplySettings(state.Settings, state.CanEditSettings);
+            _allowedReagents.Clear();
+            _recipes = [];
+            if (_prototypes.TryIndex(state.Catalog, out var catalog))
+            {
+                foreach (var reagent in catalog.GetReagents(_prototypes, state.ShowRestricted))
+                    _allowedReagents.Add(reagent.ID);
+                _recipes = catalog.GetRecipes(_prototypes, state.ShowRestricted).ToArray();
+            }
+
+            _dispenserStock = ReadDispenserStock();
+            _solver = new NanoChemPlanSolver(ReadRecipes(_recipes), _dispenserStock);
+            RefreshLocalizedCatalog();
+            _orders.RemoveAll(order => !_allowedReagents.Contains(order.Id) || !_catalog.Any(entry => entry.Id == order.Id));
+            TogglePicker.Disabled = _catalog.Length == 0;
+            RefreshCatalogLicense();
+
+            RefreshTerminalCatalog();
+            if (loadWorkspace)
+                RestoreWorkspace(state.Workspace);
+            else
+            {
+                if (PickerPanel.Visible)
+                    RefreshMatches();
+                UpdatePlan();
+            }
+        }
+        finally
+        {
+            _applyingWorkspace = previousApplying;
+        }
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _localization.CultureChanged += OnCultureChanged;
+        _prototypes.PrototypesReloaded += OnPrototypesReloaded;
+    }
+
+    protected override void ExitedTree()
+    {
+        _localization.CultureChanged -= OnCultureChanged;
+        _prototypes.PrototypesReloaded -= OnPrototypesReloaded;
+        base.ExitedTree();
+    }
+
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (_catalogState != null && (args.WasModified<NanoChemCatalogPrototype>() ||
+            args.WasModified<ReactionPrototype>() || args.WasModified<ReagentPrototype>()))
+            SetCatalog(_catalogState, refreshCatalog: true);
+    }
+
+    private void OnCultureChanged(CultureInfo previous, CultureInfo current)
+    {
+        var previousApplying = _applyingWorkspace;
+        _applyingWorkspace = true;
+        try
+        {
+            Title = L("title");
+            TerminalName.Text = L("header");
+            TerminalDescription.Text = L("subtitle");
+            VesselLabel.Text = L("equipment-vessel");
+            OrdersHeading.Text = L("orders");
+            StockHeading.Text = L("stock");
+            VolumeUnit.Text = L("unit");
+            DispenserMode.Text = L("equipment-dispenser");
+            DispenserMode.ToolTip = L("equipment-dispenser-tip");
+            ChemMasterMode.Text = L("equipment-chemmaster");
+            ChemMasterMode.ToolTip = L("equipment-chemmaster-tip");
+            CatalogQuery.PlaceHolder = Query.PlaceHolder = L("search");
+            ClearQuery.ToolTip = L("clear-search");
+            TogglePicker.Text = L(PickerPanel.Visible ? "hide-picker" : "choose");
+            ClearOrders.Text = L("clear");
+            Volume.ToolTip = L("volume-tip");
+            AddOrder.Text = L("add");
+            NoOrders.Text = L("no-orders");
+            NoStock.Text = L("no-stock");
+            for (var i = 0; i < _tabLabels.Count; i++)
+                _tabLabels[i].Text = L(TabPresentation[i].Key);
+
+            _graph.FitText = L("reset-view");
+            _graph.ZoomInText = L("zoom-in");
+            _graph.ZoomOutText = L("zoom-out");
+            _graph.FoldText = L("fold");
+            _graph.UnfoldText = L("unfold");
+            RefreshEquipmentLabels(VesselSelector.SelectedId);
+            RefreshCatalogLicense();
+            RefreshLocalizedCatalog();
+            RefreshTerminalCatalog();
+            if (PickerPanel.Visible)
+            {
+                var selected = _selected;
+                if (selected != null)
+                    Query.Text = ReagentName(selected);
+                RefreshMatches(selected);
+            }
+            if (_catalogState != null)
+                ApplySettings(_terminalSettings, _canEditSettings, force: true);
+            UpdatePlan();
+            if (_activeTab == NanoChemTab.Synthesis && _solver == null)
+            {
+                _graphRevision++;
+                RenderSynthesis();
+            }
+            UpdateFooter();
+        }
+        finally
+        {
+            _applyingWorkspace = previousApplying;
+        }
+    }
+
+    private void RefreshLocalizedCatalog()
+    {
+        _catalog = _solver?.Products.Where(_allowedReagents.Contains)
             .Select(id => (Id: id, Name: ReagentName(id)))
             .OrderBy(reagent => reagent.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToArray();
-        _orders.RemoveAll(order => !_catalog.Any(entry => entry.Id == order.Id));
-        TogglePicker.Disabled = _catalog.Length == 0;
-        CatalogSubtitle.Text = Loc.GetString(state.ShowRestricted ? "nanochem-license-emagged" : "nanochem-license");
-        CatalogSubtitle.FontColorOverride = state.ShowRestricted ? Color.FromHex("#FFA095") : Color.FromHex("#A0C98F");
+            .ToArray() ?? [];
+    }
 
-        RefreshTerminalCatalog();
-        if (loadWorkspace)
-            RestoreWorkspace(state.Workspace);
-        else
-        {
-            if (PickerPanel.Visible)
-                RefreshMatches();
-            UpdatePlan();
-        }
-        _applyingWorkspace = false;
+    private void RefreshCatalogLicense()
+    {
+        var unlocked = _catalogState?.ShowRestricted == true;
+        CatalogSubtitle.Text = L(unlocked ? "license-emagged" : "license");
+        CatalogSubtitle.FontColorOverride = unlocked ? Color.FromHex("#FFA095") : Color.FromHex("#A0C98F");
     }
 
     private static IEnumerable<NanoChemPlanSolver.Recipe> ReadRecipes(IEnumerable<ReactionPrototype> reactions)
@@ -184,7 +287,7 @@ public sealed partial class NanoChemWindow : FancyWindow
         Query.GrabKeyboardFocus();
     }
 
-    private void RefreshMatches()
+    private void RefreshMatches(string? selected = null)
     {
         Matches.Clear();
         _selected = null;
@@ -193,7 +296,10 @@ public sealed partial class NanoChemWindow : FancyWindow
                      entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
                       ).Take(SearchLimit))
         {
-            Matches.Add(new ItemList.Item(Matches) { Text = candidate.Name, Metadata = candidate.Id });
+            var item = new ItemList.Item(Matches) { Text = candidate.Name, Metadata = candidate.Id };
+            Matches.Add(item);
+            if (candidate.Id == selected)
+                item.Selected = true;
         }
 
         RefreshAddButton();
@@ -241,6 +347,7 @@ public sealed partial class NanoChemWindow : FancyWindow
         }
 
         ShowPicker(false);
+        SaveWorkspaceNow();
         UpdatePlan();
     }
 

@@ -27,6 +27,16 @@ internal static class NanoChemIcons
     internal sealed class IconButton : ContainerButton
     {
         private readonly TextureRect _icon;
+        private readonly Label? _label;
+
+        public string? LabelText
+        {
+            set
+            {
+                if (_label != null)
+                    _label.Text = value;
+            }
+        }
 
         public IconButton(string icon, string? tooltip = null, float size = 18, string? label = null)
         {
@@ -37,6 +47,8 @@ internal static class NanoChemIcons
             if (label == null)
                 AddChild(_icon);
             else
+            {
+                _label = new Label { Text = label, VerticalAlignment = VAlignment.Center, MouseFilter = MouseFilterMode.Ignore };
                 AddChild(new BoxContainer
                 {
                     SeparationOverride = 4,
@@ -46,9 +58,10 @@ internal static class NanoChemIcons
                     Children =
                     {
                         _icon,
-                        new Label { Text = label, VerticalAlignment = VAlignment.Center, MouseFilter = MouseFilterMode.Ignore },
+                        _label,
                     },
                 });
+            }
         }
 
         public void SetIcon(string name) => _icon.TexturePath = Path(name);

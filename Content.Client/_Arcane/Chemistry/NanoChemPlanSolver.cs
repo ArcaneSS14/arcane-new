@@ -57,18 +57,25 @@ internal sealed class NanoChemPlanSolver
             string? preferredRecipe = null;
             preferred?.TryGetValue(target.Id, out preferredRecipe);
             var original = state.Clone();
-            var found = TrySupply(target.Id, target.Quantity, true, preferredRecipe, out _, out var delivered);
+            var bounds = equipment.Enabled && (equipment.Settings.HasValue || equipment.Dispenser)
+                ? new YieldRange(
+                    equipment.Policy.AtLeastRequested ? target.Quantity
+                        : Math.Max(0, target.Quantity - equipment.Policy.Allowance(target.Quantity, equipment.Policy.Shortfall)),
+                    target.Quantity + equipment.Policy.Allowance(target.Quantity, equipment.Policy.Surplus))
+                : (YieldRange?) null;
+            var found = TrySupply(target.Id, target.Quantity, true, preferredRecipe, bounds, out var sources, out var delivered);
             if (found && equipment.Dispenser && delivered != target.Quantity && work > 0)
             {
                 // Compare the entire route, not just clicks in the final vessel. Extra product
                 // can require larger precursor batches or another transfer.
                 var quickerState = state;
                 var quickerSteps = steps.Skip(start).ToArray();
+                var quickerSources = sources;
                 var quickerYield = delivered;
                 state = original.Clone();
                 RemoveSteps(start);
                 keepExactTarget = true;
-                var exact = TrySupply(target.Id, target.Quantity, true, preferredRecipe, out _, out delivered);
+                var exact = TrySupply(target.Id, target.Quantity, true, preferredRecipe, bounds, out sources, out delivered);
                 keepExactTarget = false;
                 var quickerActions = quickerSteps.Sum(step => StepActions(step.Step, equipment));
                 if (!exact || steps.Skip(start).Sum(step => StepActions(step.Step, equipment)) - quickerActions
@@ -77,6 +84,7 @@ internal sealed class NanoChemPlanSolver
                     state = quickerState;
                     RemoveSteps(start);
                     steps.AddRange(quickerSteps);
+                    sources = quickerSources;
                     delivered = quickerYield;
                 }
             }
@@ -88,35 +96,40 @@ internal sealed class NanoChemPlanSolver
                 RemoveSteps(start);
                 if (_recipes.ContainsKey(target.Id))
                     incomplete.Add(target.Id);
+                sources = [];
                 delivered = 0;
-                if (!equipment.Enabled)
-                    AddStock(target.Id, target.Quantity);
+                if (!equipment.Enabled && AddStock(target.Id, target.Quantity))
+                    sources = [new SupplySource(null, target.Quantity)];
             }
 
-            ranges.Add(new OrderRange(target, start, steps.Count, equipment.Enabled ? delivered : null));
+            ranges.Add(new OrderRange(target, start, steps.Count, equipment.Enabled ? delivered : null, sources));
         }
 
-        return new Plan(state.Stock, state.Catalysts.ToDictionary(pair => pair.Key, pair => pair.Value.Quantity),
+        return new Plan(state.Stock, state.Catalysts.ToDictionary(pair => pair.Key, pair => pair.Value.Sum(source => source.Quantity)),
             ConsolidateSteps(steps, ranges, !equipment.Enabled), incomplete);
 
-        bool TrySupply(string id, decimal amount, bool target, string? preferredRecipe, out int dependency, out decimal delivered)
+        bool TrySupply(string id, decimal amount, bool target, string? preferredRecipe, YieldRange? bounds,
+            out SupplySource[] sources, out decimal delivered)
         {
-            dependency = -1;
+            sources = [];
             delivered = 0;
             if (work-- <= 0 || !IsRepresentable(amount))
                 return false;
 
-            // Deliveries from a finished batch are removed from available inventory; only real excess is credited.
+            // Compute tolerance on the full order, then subtract actual withdrawals from both bounds.
+            var stock = new List<SupplySource>();
             if (state.Surplus.TryGetValue(id, out var spare))
             {
-                var used = Math.Min(amount, spare.Quantity);
-                if (used > 0)
-                    dependency = spare.LastProducer;
-                amount -= used;
-                delivered = used;
-                state.Surplus[id] = spare with { Quantity = spare.Quantity - used };
+                var cursor = new SupplyCursor(spare);
+                cursor.Take(amount, stock);
+                delivered = stock.Sum(source => source.Quantity);
+                amount -= delivered;
+                state.Surplus[id] = cursor.TakeRemaining();
                 if (amount == 0)
+                {
+                    sources = stock.ToArray();
                     return true;
+                }
             }
 
             if ((!target && _stockReagents.Contains(id)) || !_recipes.TryGetValue(id, out var alternatives))
@@ -124,12 +137,17 @@ internal sealed class NanoChemPlanSolver
                 if (!AddStock(id, amount))
                     return false;
                 delivered += amount;
+                stock.Add(new SupplySource(null, amount));
+                sources = stock.ToArray();
                 return true;
             }
 
             if (path.Count >= MaximumDepth || steps.Count >= MaximumSteps || !path.Add(id))
                 return false;
 
+            var residualBounds = bounds is { } range
+                ? new YieldRange(Math.Max(0, range.Low - delivered), range.High - delivered)
+                : (YieldRange?) null;
             try
             {
                 var preferredIndex = preferredRecipe is not null
@@ -147,14 +165,14 @@ internal sealed class NanoChemPlanSolver
                     Amount[] products;
                     decimal output;
                     if (equipment.Enabled
-                        ? !TryGetPracticalBatches(recipe, id, amount, equipment, target, keepExactTarget, out inputs, out products, out output, out batches)
+                        ? !TryGetPracticalBatches(recipe, id, amount, equipment, target, residualBounds, keepExactTarget, out inputs, out products, out output, out batches)
                         : !TryGetBatch(recipe, id, amount, out inputs, out products, out output))
                         continue;
 
                     var checkpoint = state.Clone();
                     var stepStart = steps.Count;
                     var prerequisite = -1;
-                    var inputSources = equipment.Enabled ? new Dictionary<string, int>(StringComparer.Ordinal) : null;
+                    var inputSources = new Dictionary<string, SupplySource[]>(StringComparer.Ordinal);
                     var valid = true;
 
                     // Make intermediates before drawing stock and reserving catalysts. Their byproducts
@@ -163,37 +181,36 @@ internal sealed class NanoChemPlanSolver
                                  .ThenBy(item => _stockReagents.Contains(item.Id))
                                  .ThenByDescending(item => CanCoverSibling(item.Id, inputs)))
                     {
+                        SupplySource[] suppliedInputs;
                         if (input.Catalyst)
                         {
-                            var reserve = state.Catalysts.GetValueOrDefault(input.Id, new Inventory(0, -1));
-                            var shortfall = input.Amount - reserve.Quantity;
+                            var reserve = state.Catalysts.GetValueOrDefault(input.Id) ?? [];
+                            var shortfall = input.Amount - reserve.Sum(source => source.Quantity);
                             if (shortfall > 0)
                             {
-                                if (!TrySupply(input.Id, shortfall, false, null, out var origin, out _))
+                                if (!TrySupply(input.Id, shortfall, false, null, null, out var added, out _))
                                 {
                                     valid = false;
                                     break;
                                 }
 
-                                reserve = new Inventory(input.Amount, Math.Max(reserve.LastProducer, origin));
+                                reserve = [.. reserve, .. added];
                                 state.Catalysts[input.Id] = reserve;
                             }
 
-                            prerequisite = Math.Max(prerequisite, reserve.LastProducer);
-                            if (reserve.LastProducer >= 0)
-                                inputSources?.TryAdd(input.Id, reserve.LastProducer);
+                            var required = new List<SupplySource>();
+                            new SupplyCursor(reserve).Take(input.Amount, required);
+                            suppliedInputs = required.ToArray();
                         }
-                        else if (TrySupply(input.Id, input.Amount, false, null, out var origin, out _))
-                        {
-                            prerequisite = Math.Max(prerequisite, origin);
-                            if (origin >= 0)
-                                inputSources?.TryAdd(input.Id, origin);
-                        }
-                        else
+                        else if (!TrySupply(input.Id, input.Amount, false, null, null, out suppliedInputs, out _))
                         {
                             valid = false;
                             break;
                         }
+
+                        inputSources.Add(input.Id, suppliedInputs);
+                        foreach (var source in suppliedInputs)
+                            prerequisite = Math.Max(prerequisite, source.StepIndex ?? -1);
                     }
 
                     if (valid && steps.Count < MaximumSteps)
@@ -206,21 +223,23 @@ internal sealed class NanoChemPlanSolver
                             if (remaining <= 0 || equipment.DiscardsSurplus)
                                 continue;
 
-                            var previous = state.Surplus.GetValueOrDefault(product.Id);
-                            if (previous.Quantity + remaining > MaximumIngredient)
+                            var previous = state.Surplus.GetValueOrDefault(product.Id) ?? [];
+                            if (previous.Sum(source => source.Quantity) + remaining > MaximumIngredient)
                             {
                                 valid = false;
                                 break;
                             }
 
-                            state.Surplus[product.Id] = new Inventory(previous.Quantity + remaining, index);
+                            state.Surplus[product.Id] = [.. previous, new SupplySource(index, remaining)];
                         }
 
                         if (valid)
                         {
-                            steps.Add(new PendingStep(new Step(recipe, new Amount(id, output), inputs, products, batches, supplied, inputSources),
+                            steps.Add(new PendingStep(new Step(recipe, new Amount(id, output), inputs, products,
+                                batches == null ? null : AllocateBatches(batches, inputSources), supplied, inputSources, index),
                                 prerequisite, target));
-                            dependency = index;
+                            stock.Add(new SupplySource(index, supplied));
+                            sources = stock.ToArray();
                             delivered += supplied;
                             return true;
                         }
@@ -228,6 +247,12 @@ internal sealed class NanoChemPlanSolver
 
                     state = checkpoint;
                     RemoveSteps(stepStart);
+                }
+
+                if (target && delivered > 0 && bounds is { } allowed && delivered >= allowed.Low)
+                {
+                    sources = stock.ToArray();
+                    return true;
                 }
 
                 return false;
@@ -326,7 +351,7 @@ internal sealed class NanoChemPlanSolver
     }
 
     private bool TryGetPracticalBatches(Recipe recipe, string id, decimal amount, Equipment equipment,
-        bool target, bool keepExactTarget, out Ingredient[] inputs, out Amount[] products, out decimal output, out Batch[] batches)
+        bool target, YieldRange? bounds, bool keepExactTarget, out Ingredient[] inputs, out Amount[] products, out decimal output, out Batch[] batches)
     {
         inputs = [];
         products = [];
@@ -385,12 +410,10 @@ internal sealed class NanoChemPlanSolver
         var maximumBatch = perBatch;
         var low = required;
         var high = required;
-        if (equipment.Dispenser && target)
+        if (bounds is { } allowed)
         {
-            var under = equipment.Policy.AtLeastRequested ? 0 : equipment.Policy.Allowance(amount, equipment.Policy.Shortfall);
-            var over = equipment.Policy.Allowance(amount, equipment.Policy.Surplus);
-            low = Math.Max(1, decimal.Ceiling((amount - under) / perUnit));
-            high = decimal.Floor((amount + over) / perUnit);
+            low = Math.Max(1, decimal.Ceiling(allowed.Low / perUnit));
+            high = decimal.Floor(allowed.High / perUnit);
             if (low > high)
                 return false;
             required = Math.Clamp(required, low, high);
@@ -538,9 +561,10 @@ internal sealed class NanoChemPlanSolver
 
     private long StepActions(Step step, Equipment equipment) =>
         step.Batches?.Sum(batch => (long) batch.Repeat * BatchActions(batch.Inputs, 1m,
-            equipment, batch.Products.Length)) ?? 0L;
+            equipment, batch.Products.Length, batch.InputSources)) ?? 0L;
 
-    private int BatchActions(Ingredient[] inputs, decimal multiplier, Equipment equipment, int products)
+    private int BatchActions(Ingredient[] inputs, decimal multiplier, Equipment equipment, int products,
+        IReadOnlyDictionary<string, SupplySource[]>? sources = null)
     {
         var actions = 1; // Preparing or swapping the reaction vessel.
         var hasMachineInput = false;
@@ -548,21 +572,46 @@ internal sealed class NanoChemPlanSolver
         foreach (var input in inputs)
         {
             var dose = input.Catalyst ? input.Amount : input.Amount * multiplier;
-            var fromDispenser = equipment.Dispenser && _stockReagents.Contains(input.Id);
-            var fromBuffer = !fromDispenser && equipment.ChemMaster && !_stockReagents.Contains(input.Id);
-            if (fromDispenser || fromBuffer)
+            if (sources != null && sources.TryGetValue(input.Id, out var actual))
             {
-                actions += NanoChemDoses.Actions(dose, fromBuffer) + (fromBuffer ? 1 : 0);
+                if (equipment.ChemMaster)
+                {
+                    // The ChemMaster combines earlier production into one metered reagent stock.
+                    var buffered = actual.Where(source => source.StepIndex.HasValue).Sum(source => source.Quantity);
+                    if (buffered > 0)
+                        AddSource(buffered, true);
+                    if (dose > buffered)
+                        AddSource(dose - buffered, false);
+                }
+                else
+                {
+                    foreach (var source in actual)
+                        AddSource(source.Quantity, source.StepIndex.HasValue);
+                }
+            }
+            else
+                AddSource(dose, !_stockReagents.Contains(input.Id));
+
+            void AddSource(decimal amount, bool produced)
+            {
+                var fromDispenser = !produced && equipment.Dispenser && _stockReagents.Contains(input.Id);
+                var fromBuffer = produced && equipment.ChemMaster;
+                if (decimal.Truncate(amount) != amount || !fromDispenser && !fromBuffer)
+                {
+                    actions += equipment.Policy.TransferCost;
+                    return;
+                }
+
+                actions += NanoChemDoses.Actions(amount, fromBuffer) + (fromBuffer ? 1 : 0);
                 if (equipment.IncompatibleSlot)
                     actions += equipment.Policy.TransferCost;
                 if (!input.Catalyst)
                 {
                     hasMachineInput = true;
-                    canAddLastInOneDose |= NanoChemDoses.IsSingle(dose, fromBuffer);
+                    // A partial dose does not count as a one-button final ingredient.
+                    canAddLastInOneDose |= amount == dose && NanoChemDoses.IsSingle(amount, fromBuffer);
                 }
             }
-            else
-                actions += equipment.Policy.TransferCost;
         }
 
         if (products > 1)
@@ -582,10 +631,55 @@ internal sealed class NanoChemPlanSolver
     private static decimal RoundUp(decimal value) => decimal.Ceiling(value * 100) / 100;
     private static decimal RoundDown(decimal value) => decimal.Floor(value * 100) / 100;
 
+    private static Batch[] AllocateBatches(Batch[] batches, IReadOnlyDictionary<string, SupplySource[]> inputs)
+    {
+        var result = new List<Batch>(batches.Length);
+        var cursors = new Dictionary<string, SupplyCursor>(StringComparer.Ordinal);
+        foreach (var (id, sources) in inputs)
+            cursors.Add(id, new SupplyCursor(sources));
+
+        foreach (var batch in batches)
+        {
+            var remaining = batch.Repeat;
+            while (remaining > 0)
+            {
+                var repeat = remaining;
+                foreach (var ingredient in batch.Inputs)
+                {
+                    if (!ingredient.Catalyst)
+                        repeat = Math.Min(repeat, cursors[ingredient.Id].WholePortions(ingredient.Amount));
+                }
+
+                // Repeated identical portions stay compressed. Only a source boundary can split a group.
+                var assigned = new Dictionary<string, SupplySource[]>(StringComparer.Ordinal);
+                foreach (var ingredient in batch.Inputs)
+                {
+                    var amounts = new List<SupplySource>();
+                    if (ingredient.Catalyst)
+                        amounts.AddRange(inputs[ingredient.Id]);
+                    else
+                    {
+                        cursors[ingredient.Id].Take(repeat * ingredient.Amount, amounts);
+                        if (repeat > 1)
+                            amounts[0] = amounts[0] with { Quantity = ingredient.Amount };
+                    }
+
+                    assigned.Add(ingredient.Id, amounts.ToArray());
+                }
+
+                result.Add(batch with { Repeat = repeat, InputSources = assigned });
+                remaining -= repeat;
+            }
+        }
+
+        return result.ToArray();
+    }
+
     private static IReadOnlyList<Order> ConsolidateSteps(List<PendingStep> steps, List<OrderRange> ranges, bool merge)
     {
         var orders = new List<Order>(ranges.Count);
         var mergeTargets = new Dictionary<(string Recipe, string Product), (int Index, List<Step> Steps, int Position)>();
+        var providers = Enumerable.Range(0, steps.Count).ToArray();
         foreach (var range in ranges)
         {
             var result = new List<Step>(range.End - range.Start);
@@ -596,6 +690,7 @@ internal sealed class NanoChemPlanSolver
                 if (merge && !current.IsTarget && mergeTargets.TryGetValue(key, out var target) && current.Prerequisite < target.Index
                     && TryMerge(target.Steps[target.Position], current.Step, out var merged))
                 {
+                    providers[index] = target.Index;
                     target.Steps[target.Position] = merged;
                     continue;
                 }
@@ -605,10 +700,25 @@ internal sealed class NanoChemPlanSolver
                 result.Add(current.Step);
             }
 
-            orders.Add(new Order(range.Target, result, range.PlannedQuantity));
+            orders.Add(new Order(range.Target, result, range.PlannedQuantity, range.DeliverySources));
         }
 
-        return orders;
+        if (!merge)
+            return orders;
+
+        SupplySource[] Remap(SupplySource[] sources) => sources
+            .GroupBy(source => source.StepIndex is { } index ? providers[index] : (int?) null)
+            .Select(group => new SupplySource(group.Key, group.Sum(source => source.Quantity)))
+            .ToArray();
+
+        return orders.Select(order => order with
+        {
+            Steps = order.Steps.Select(step => step with
+            {
+                InputSources = step.InputSources?.ToDictionary(pair => pair.Key, pair => Remap(pair.Value), StringComparer.Ordinal),
+            }).ToArray(),
+            DeliverySources = order.DeliverySources is { } delivery ? Remap(delivery) : null,
+        }).ToArray();
     }
 
     private static bool TryMerge(Step first, Step second, out Step result)
@@ -636,26 +746,80 @@ internal sealed class NanoChemPlanSolver
                 return false;
         }
 
-        result = new Step(first.Recipe, first.Output with { Quantity = output }, inputs, products);
+        var sources = new Dictionary<string, SupplySource[]>(StringComparer.Ordinal);
+        for (var i = 0; i < inputs.Length; i++)
+        {
+            var id = inputs[i].Id;
+            var firstSources = first.InputSources![id];
+            var secondSources = second.InputSources![id];
+            sources.Add(id, inputs[i].Catalyst
+                ? (first.Inputs[i].Amount >= second.Inputs[i].Amount ? firstSources : secondSources)
+                : [.. firstSources, .. secondSources]);
+        }
+
+        result = first with
+        {
+            Output = first.Output with { Quantity = output },
+            Inputs = inputs,
+            Products = products,
+            Used = (first.Used ?? first.Output.Quantity) + (second.Used ?? second.Output.Quantity),
+            InputSources = sources,
+        };
         return true;
     }
 
-    private readonly record struct Inventory(decimal Quantity, int LastProducer);
+    private readonly record struct YieldRange(decimal Low, decimal High);
     private sealed record PendingStep(Step Step, int Prerequisite, bool IsTarget);
-    private readonly record struct OrderRange(Amount Target, int Start, int End, decimal? PlannedQuantity);
+    private readonly record struct OrderRange(Amount Target, int Start, int End, decimal? PlannedQuantity,
+        SupplySource[] DeliverySources);
 
     private sealed class PlanningState
     {
         public Dictionary<string, decimal> Stock { get; private init; } = new(StringComparer.Ordinal);
-        public Dictionary<string, Inventory> Surplus { get; private init; } = new(StringComparer.Ordinal);
-        public Dictionary<string, Inventory> Catalysts { get; private init; } = new(StringComparer.Ordinal);
+        public Dictionary<string, SupplySource[]> Surplus { get; private init; } = new(StringComparer.Ordinal);
+        public Dictionary<string, SupplySource[]> Catalysts { get; private init; } = new(StringComparer.Ordinal);
 
+        // Source arrays are replaced, never mutated, so speculative branches can share them.
         public PlanningState Clone() => new()
         {
             Stock = new Dictionary<string, decimal>(Stock, StringComparer.Ordinal),
-            Surplus = new Dictionary<string, Inventory>(Surplus, StringComparer.Ordinal),
-            Catalysts = new Dictionary<string, Inventory>(Catalysts, StringComparer.Ordinal),
+            Surplus = new Dictionary<string, SupplySource[]>(Surplus, StringComparer.Ordinal),
+            Catalysts = new Dictionary<string, SupplySource[]>(Catalysts, StringComparer.Ordinal),
         };
+    }
+
+    private sealed class SupplyCursor(SupplySource[] sources)
+    {
+        private int _index;
+        private decimal _remaining = sources.Length > 0 ? sources[0].Quantity : 0;
+
+        public int WholePortions(decimal amount) => (int) Math.Max(1, decimal.Floor(_remaining / amount));
+
+        public void Take(decimal requested, List<SupplySource> destination)
+        {
+            while (requested > 0 && _index < sources.Length)
+            {
+                var taken = Math.Min(requested, _remaining);
+                destination.Add(sources[_index] with { Quantity = taken });
+                requested -= taken;
+                _remaining -= taken;
+                if (_remaining == 0)
+                {
+                    _index++;
+                    _remaining = _index < sources.Length ? sources[_index].Quantity : 0;
+                }
+            }
+        }
+
+        public SupplySource[] TakeRemaining()
+        {
+            if (_index == sources.Length)
+                return [];
+
+            var remainder = sources[_index..];
+            remainder[0] = remainder[0] with { Quantity = _remaining };
+            return remainder;
+        }
     }
 
     internal sealed record Recipe(string Id, Ingredient[] Inputs, Amount[] Products, float MinTemperature,
@@ -670,9 +834,17 @@ internal sealed class NanoChemPlanSolver
         public bool DiscardsSurplus => Settings.HasValue && !ChemMaster;
         public NanoChemSettings Policy => Settings ?? NanoChemSettings.Standard;
     }
-    internal sealed record Batch(int Repeat, decimal Output, decimal Peak, Ingredient[] Inputs, Amount[] Products);
-    internal sealed record Step(Recipe Recipe, Amount Output, Ingredient[] Inputs, Amount[] Products, Batch[]? Batches = null, decimal? Used = null, IReadOnlyDictionary<string, int>? InputSources = null);
-    internal sealed record Order(Amount Target, IReadOnlyList<Step> Steps, decimal? PlannedQuantity = null);
+    /// <summary>
+    /// A withdrawal from a producing step, or from external stock when the step index is null.
+    /// </summary>
+    internal readonly record struct SupplySource(int? StepIndex, decimal Quantity);
+
+    internal sealed record Batch(int Repeat, decimal Output, decimal Peak, Ingredient[] Inputs, Amount[] Products,
+        IReadOnlyDictionary<string, SupplySource[]>? InputSources = null);
+    internal sealed record Step(Recipe Recipe, Amount Output, Ingredient[] Inputs, Amount[] Products, Batch[]? Batches = null,
+        decimal? Used = null, IReadOnlyDictionary<string, SupplySource[]>? InputSources = null, int Index = -1);
+    internal sealed record Order(Amount Target, IReadOnlyList<Step> Steps, decimal? PlannedQuantity = null,
+        SupplySource[]? DeliverySources = null);
     internal long EstimateActions(Order order, Equipment equipment) => order.Steps.Sum(step => StepActions(step, equipment));
     internal sealed record Plan(IReadOnlyDictionary<string, decimal> Stock, IReadOnlyDictionary<string, decimal> Catalysts,
         IReadOnlyList<Order> Orders, IReadOnlySet<string> Incomplete);

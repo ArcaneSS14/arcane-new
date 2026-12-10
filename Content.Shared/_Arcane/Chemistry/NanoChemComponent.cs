@@ -3,7 +3,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Shared._Arcane.Chemistry;
 
 /// <summary>
-/// Owns the catalog and session state of one physical NanoChem terminal.
+/// Identifies the catalog policy of one physical NanoChem terminal.
 /// </summary>
 [RegisterComponent]
 public sealed partial class NanoChemComponent : Component
@@ -13,7 +13,4 @@ public sealed partial class NanoChemComponent : Component
     /// </summary>
     [DataField(required: true)]
     public ProtoId<NanoChemCatalogPrototype> Catalog;
-
-    public NanoChemWorkspace Workspace = NanoChemWorkspace.Empty;
-    public NanoChemSettings Settings = NanoChemSettings.Standard;
 }

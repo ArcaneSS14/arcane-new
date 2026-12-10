@@ -1,5 +1,3 @@
-using Content.Shared.Chemistry.Reaction;
-using Content.Shared.Chemistry.Reagent;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
@@ -15,22 +13,22 @@ public enum NanoChemUiKey : byte
 }
 
 /// <summary>
-/// Server-selected products and synthesis reactions available on this planner.
+/// Server-selected catalog policy and the snapshot of one operator session.
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class NanoChemUiState(
     ProtoId<NanoChemCatalogPrototype> catalog,
     bool showRestricted,
-    ProtoId<ReagentPrototype>[] allowedReagents,
-    ProtoId<ReactionPrototype>[] allowedReactions,
-    NanoChemWorkspace workspace, NanoChemSettings settings, bool canEditSettings)
+    NanoChemWorkspace workspace,
+    NanoChemSettings settings,
+    bool canEditSettings,
+    uint session)
     : BoundUserInterfaceState
 {
     public readonly ProtoId<NanoChemCatalogPrototype> Catalog = catalog;
     public readonly bool ShowRestricted = showRestricted;
-    public readonly ProtoId<ReagentPrototype>[] AllowedReagents = allowedReagents;
-    public readonly ProtoId<ReactionPrototype>[] AllowedReactions = allowedReactions;
     public readonly NanoChemWorkspace Workspace = workspace;
     public readonly NanoChemSettings Settings = settings;
     public readonly bool CanEditSettings = canEditSettings;
+    public readonly uint Session = session;
 }

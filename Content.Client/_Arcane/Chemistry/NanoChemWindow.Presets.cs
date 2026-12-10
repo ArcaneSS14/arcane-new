@@ -9,6 +9,8 @@ namespace Content.Client._Arcane.Chemistry;
 public sealed partial class NanoChemWindow
 {
     [Dependency] private IFileDialogManager _dialogs = default!;
+    // UnauthorizedAccessException is not exposed to sandboxed content; the BCL still exposes its HRESULT.
+    private const int AccessDenied = unchecked((int) 0x80070005);
     private CancellationTokenSource? _presetOperation;
 
     private async Task ImportSettingsAsync(Action<NanoChemSettings> stage)
@@ -40,7 +42,7 @@ public sealed partial class NanoChemWindow
         catch (OperationCanceledException) when (operation.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is IOException)
+        catch (Exception exception) when (exception is IOException || exception.HResult == AccessDenied)
         {
             if (IsOpen && _presetResult == resultLabel)
                 resultLabel.Text = L("settings-file-invalid");
@@ -61,12 +63,26 @@ public sealed partial class NanoChemWindow
         _presetOperation = operation;
         try
         {
-            var selection = await _dialogs.SaveFile(new FileDialogFilters(new FileDialogFilters.Group("json")));
+            // The engine exposes an authorized stream, not the destination path.
+            // Do not truncate or overwrite an existing profile through that stream.
+            var selection = await _dialogs.SaveFile(new FileDialogFilters(new FileDialogFilters.Group("json")),
+                truncate: false, access: FileAccess.Write);
             if (selection == null)
                 return;
-            await using var file = selection.Value.fileStream;
-            if (!operation.IsCancellationRequested)
+            await using (var file = selection.Value.fileStream)
+            {
+                if (operation.IsCancellationRequested)
+                    return;
+                if (selection.Value.alreadyExisted)
+                {
+                    if (IsOpen && _presetResult == resultLabel)
+                        resultLabel.Text = L("settings-file-exists");
+                    return;
+                }
+
                 await NanoChemPresetFile.WriteAsync(file, settings, operation.Token);
+                await file.FlushAsync(operation.Token);
+            }
 
             if (IsOpen && _presetResult == resultLabel)
                 resultLabel.Text = L("settings-export-done");
@@ -74,7 +90,7 @@ public sealed partial class NanoChemWindow
         catch (OperationCanceledException) when (operation.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is IOException)
+        catch (Exception exception) when (exception is IOException || exception.HResult == AccessDenied)
         {
             if (IsOpen && _presetResult == resultLabel)
                 resultLabel.Text = L("settings-file-invalid");

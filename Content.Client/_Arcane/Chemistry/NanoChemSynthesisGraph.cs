@@ -34,6 +34,15 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
     public string? ZoomInText { set => _zoomIn.ToolTip = value; }
     public string? ZoomOutText { set => _zoomOut.ToolTip = value; }
 
+    public string? FitText
+    {
+        set
+        {
+            _fit.ToolTip = value;
+            _fit.LabelText = value;
+        }
+    }
+
     public string? DiagramTitle { set => _diagramTitle.Text = value; }
     private readonly Label _diagramTitle = new() { HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
     public string? FoldText { set => _canvas.SetFoldText(value, _canvas.UnfoldText); }
@@ -65,9 +74,9 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
         _fit.OnPressed += _ => _canvas.FitView();
     }
 
-    public void SetGraph(IReadOnlyList<Node> nodes, string? selectedId = null)
+    public void SetGraph(IReadOnlyList<Node> nodes, string? selectedId = null, string? routeKey = null)
     {
-        _canvas.SetGraph(nodes, selectedId);
+        _canvas.SetGraph(nodes, selectedId, routeKey);
     }
 
     public void GoToNode(string id) => _canvas.GoToNode(id);
@@ -110,6 +119,7 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
         private bool _dragging;
         private bool _fitView = true;
         private string? _selectedId;
+        private string? _routeKey;
 
         public string? FoldText { get; private set; }
         public string? UnfoldText { get; private set; }
@@ -146,8 +156,18 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
                 UpdateFoldButton(card);
         }
 
-        public void SetGraph(IReadOnlyList<Node> nodes, string? selectedId)
+        public void SetGraph(IReadOnlyList<Node> nodes, string? selectedId, string? routeKey)
         {
+            var routeChanged = _routeKey != routeKey || routeKey == null;
+            if (routeChanged)
+            {
+                _folded.Clear();
+                _fitView = true;
+                _zoom = 1f;
+                _pan = Vector2.Zero;
+            }
+            _routeKey = routeKey;
+
             _dragging = false;
             _cards.Clear();
             _byId.Clear();
@@ -205,9 +225,6 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
 
             _selectedId = null;
             SelectedId = selectedId;
-            _fitView = true;
-            _zoom = 1f;
-            _pan = Vector2.Zero;
             RefreshGraph();
         }
 
@@ -334,6 +351,8 @@ public sealed class NanoChemSynthesisGraph : BoxContainer
                 _folded.Remove(card.Node.Id);
 
             RefreshGraph();
+            if (_selectedId != null && _byId.TryGetValue(_selectedId, out var selected) && !_visible.Contains(selected))
+                SelectCard(card);
         }
 
         private void UpdateFoldButton(Card card)

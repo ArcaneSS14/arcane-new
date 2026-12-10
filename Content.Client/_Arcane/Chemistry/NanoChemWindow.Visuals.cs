@@ -35,7 +35,6 @@ public sealed partial class NanoChemWindow
         if (_solver == null)
             return;
 
-        QueueWorkspaceSave();
         OrderRows.Children.Clear();
         StockRows.Children.Clear();
         var hasOrders = _orders.Count != 0;
@@ -61,6 +60,7 @@ public sealed partial class NanoChemWindow
             remove.OnPressed += _ =>
             {
                 _orders.RemoveAll(target => target.Id == id);
+                SaveWorkspaceNow();
                 UpdatePlan();
             };
             row.AddChild(remove);
@@ -104,7 +104,9 @@ public sealed partial class NanoChemWindow
             RenderSynthesis();
     }
 
-    private readonly Dictionary<string, Dictionary<string, string>> _stageDependencies = new(StringComparer.Ordinal);
+    private string? _renderedRoute;
+
+    private static string StageId(int index) => "stage-" + index.ToString(CultureInfo.InvariantCulture);
     private int _drawnGraphRevision = -1;
     private NanoChemPlanSolver.Order? _shownOrder;
 
@@ -134,7 +136,6 @@ public sealed partial class NanoChemWindow
         LabRouteSummary.Children.Clear();
         StageDetails.Children.Clear();
         _stages.Clear();
-        _stageDependencies.Clear();
         _shownOrder = null;
         _graph.DiagramTitle = L("roadmap");
         var targetSelector = new OptionButton { HorizontalExpand = true, Filterable = true };
@@ -150,9 +151,9 @@ public sealed partial class NanoChemWindow
             if (args.Id < 0 || args.Id >= targets.Length)
                 return;
             _synthesisReagent = targets[args.Id];
-            QueueWorkspaceSave();
             _graphRevision++;
             RenderSynthesis();
+            SaveWorkspaceNow();
         };
         var id = _synthesisReagent;
         var targetIndex = id == null ? -1 : Array.IndexOf(targets, id);
@@ -162,6 +163,7 @@ public sealed partial class NanoChemWindow
             targetSelector.Disabled = targets.Length == 0;
             StageDetails.AddChild(Section(L("synthesis")));
             StageDetails.AddChild(Wrap(L("select-target"), Muted));
+            _renderedRoute = null;
             _graph.SetGraph(Array.Empty<NanoChemSynthesisGraph.Node>());
             return;
         }
@@ -200,6 +202,7 @@ public sealed partial class NanoChemWindow
                     _preferredRecipes.Remove(id);
                 _graphRevision++;
                 UpdatePlan();
+                SaveWorkspaceNow();
             };
             SynthesisHeader.AddChild(new Label { Text = L("route-selector"), VerticalAlignment = VAlignment.Center });
             SynthesisHeader.AddChild(alternatives);
@@ -207,6 +210,7 @@ public sealed partial class NanoChemWindow
 
         if (Equipment.Enabled && displayPlan?.Incomplete.Contains(id) == true)
         {
+            _renderedRoute = null;
             _graph.SetGraph(Array.Empty<NanoChemSynthesisGraph.Node>());
             StageDetails.AddChild(Section(ReagentName(id)));
             StageDetails.AddChild(Wrap(L("equipment-incomplete"), Amber));
@@ -227,55 +231,58 @@ public sealed partial class NanoChemWindow
         else
             allStages.AddRange(_shownOrder.Steps);
 
-        var providers = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (var i = 0; i < allStages.Count; i++)
+        var deliveries = _shownOrder.DeliverySources ?? [];
+        var roots = deliveries.Where(source => source.StepIndex.HasValue)
+            .Select(source => StageId(source.StepIndex!.Value)).ToHashSet(StringComparer.Ordinal);
+        foreach (var step in allStages)
         {
-            var step = allStages[i];
-            var nodeId = "stage-" + i.ToString(CultureInfo.InvariantCulture);
-            // Stock comes from the lab; it belongs on the recipe sheet, not in the technology roadmap.
-            var prerequisites = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var input in step.Inputs)
-            {
-                if (step.InputSources is { } sources)
-                {
-                    if (sources.TryGetValue(input.Id, out var source))
-                        prerequisites.TryAdd(input.Id, "stage-" + source.ToString(CultureInfo.InvariantCulture));
-                }
-                else if (providers.TryGetValue(input.Id, out var provider))
-                    prerequisites.TryAdd(input.Id, provider);
-            }
-
-            var number = i + 1;
-            var links = prerequisites.Values.Distinct().ToArray();
+            var nodeId = StageId(step.Index);
+            var links = step.InputSources?.Values.SelectMany(sources => sources)
+                .Where(source => source.StepIndex.HasValue)
+                .Select(source => StageId(source.StepIndex!.Value)).Distinct().ToArray() ?? [];
+            var number = step.Index + 1;
             nodes.Add(new NanoChemSynthesisGraph.Node(nodeId, ReagentName(step.Output.Id), ReagentColor(step.Output.Id),
-                _beakerGlass, links, number, step.Output.Id == id));
+                _beakerGlass, links, number, roots.Contains(nodeId)));
             _stages.Add(nodeId, (step, number));
-            _stageDependencies.Add(nodeId, prerequisites);
-            foreach (var product in step.Products)
-                providers[product.Id] = nodeId;
         }
-        if (!providers.TryGetValue(id, out var selected))
+
+        if (roots.Count == 0 || deliveries.Any(source => !source.StepIndex.HasValue))
         {
-            selected = "stock-" + id;
-            nodes.Add(new NanoChemSynthesisGraph.Node(selected, ReagentName(id), ReagentColor(id), _beakerGlass,
+            var stock = "stock-" + id;
+            roots.Add(stock);
+            nodes.Add(new NanoChemSynthesisGraph.Node(stock, ReagentName(id), ReagentColor(id), _beakerGlass,
                 Array.Empty<string>(), Product: true));
         }
 
-        // Include only steps that contribute to this product, even when batches share intermediates.
-        var visible = new HashSet<string>(StringComparer.Ordinal) { selected };
+        // Every contributing output is a root, including earlier steps whose surplus supplies this order.
+        var visible = new HashSet<string>(roots, StringComparer.Ordinal);
         for (var i = nodes.Count - 1; i >= 0; i--)
             if (visible.Contains(nodes[i].Id))
                 visible.UnionWith(nodes[i].PrerequisiteIds);
+
         var roadmap = nodes.Where(node => visible.Contains(node.Id)).ToArray();
-        var first = _restoredStage is { } saved && visible.Contains(saved) ? saved : roadmap[0].Id;
+        if (roadmap.Length == 0)
+        {
+            _renderedRoute = null;
+            _graph.SetGraph(Array.Empty<NanoChemSynthesisGraph.Node>());
+            return;
+        }
+
+        var routeKey = id + ";" + string.Join(";", roadmap.Select(node =>
+            node.Id + ":" + (_stages.TryGetValue(node.Id, out var item) ? item.Step.Recipe.Id + ":" + item.Step.Output.Id : "") +
+            ":" + string.Join(",", node.PrerequisiteIds)));
+        var previous = _renderedRoute == routeKey ? _graph.SelectedId : null;
+        var first = _restoredStage ?? previous;
+        if (first == null || !visible.Contains(first))
+            first = roadmap[0].Id;
+        _renderedRoute = routeKey;
         _restoredStage = null;
-        _graph.SetGraph(roadmap, first);
+        _graph.SetGraph(roadmap, first, routeKey);
         OpenStage(first);
     }
 
     private void OpenStage(string node)
     {
-        QueueWorkspaceSave();
         StageDetails.Children.Clear();
         if (_shownOrder == null)
             return;
@@ -307,7 +314,7 @@ public sealed partial class NanoChemWindow
             AddMethod(conditions, mixer);
         AddTemperatures(conditions, step.Recipe.MinTemperature, step.Recipe.MaxTemperature);
         StageDetails.AddChild(Backed(conditions, DarkCard));
-        AddBatchDetails(step, node);
+        AddBatchDetails(step);
         StageDetails.AddChild(Section(L(step.Batches == null ? "inputs" : "equipment-total-inputs")));
         foreach (var input in step.Inputs)
         {
@@ -315,19 +322,24 @@ public sealed partial class NanoChemWindow
             var reagent = ReagentLink(input.Id, input.Amount, input.Catalyst ? Loc.GetString("nanochem-catalyst-prefix") : "");
             reagent.HorizontalExpand = true;
             row.AddChild(reagent);
-            if (_stageDependencies.TryGetValue(node, out var links) && links.TryGetValue(input.Id, out var before)
-                && _stages.TryGetValue(before, out var dependency))
+            StageDetails.AddChild(row);
+            if (step.InputSources is not { } recipeSources || !recipeSources.TryGetValue(input.Id, out var sources))
+                continue;
+
+            foreach (var source in sources)
             {
+                if (source.StepIndex is not { } index || !_stages.TryGetValue(StageId(index), out var dependency))
+                    continue;
+
                 var stage = new Button
                 {
-                    Text = dependency.Number.ToString(CultureInfo.CurrentCulture),
+                    Text = Loc.GetString("nanochem-stage-source", ("number", dependency.Number), ("amount", Quantity(source.Quantity))),
                     ToolTip = Loc.GetString("nanochem-open-stage", ("number", dependency.Number)),
-                    MinWidth = 28,
+                    HorizontalAlignment = HAlignment.Right,
                 };
-                stage.OnPressed += _ => _graph.GoToNode(before);
-                row.AddChild(stage);
+                stage.OnPressed += _ => _graph.GoToNode(StageId(index));
+                StageDetails.AddChild(stage);
             }
-            StageDetails.AddChild(row);
         }
         StageDetails.AddChild(Section(L(step.Batches == null ? "yield" : "equipment-total-yield")));
         foreach (var product in step.Products)

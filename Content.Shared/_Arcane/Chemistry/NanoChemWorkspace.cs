@@ -59,19 +59,47 @@ public sealed record NanoChemWorkspace(
     public const int MaximumRoutes = 64;
     public const int MaximumFavorites = 256;
     public const int MaximumText = 80;
+    public const int MaximumCatalogOffset = 4096;
     public const int VesselCount = 4;
     public static readonly NanoChemWorkspace Empty = new(NanoChemTab.Catalog, "", null, 0,
         null, null, null, false, false, 0, [], [], []);
 }
 
 [Serializable, NetSerializable]
-public sealed class NanoChemSaveWorkspaceMessage(NanoChemWorkspace workspace) : BoundUserInterfaceMessage
+public sealed class NanoChemSaveWorkspaceMessage(uint session, NanoChemWorkspace workspace) : BoundUserInterfaceMessage
 {
+    public readonly uint Session = session;
     public readonly NanoChemWorkspace Workspace = workspace;
 }
 
+/// <summary>
+/// Saves transient catalog navigation without repeating orders, routes and favorites.
+/// </summary>
 [Serializable, NetSerializable]
-public sealed class NanoChemSaveSettingsMessage(NanoChemSettings settings) : BoundUserInterfaceMessage
+public sealed class NanoChemSaveCatalogPositionMessage(uint session, string query, int offset, string? reagent)
+    : BoundUserInterfaceMessage
 {
+    public readonly uint Session = session;
+    public readonly string Query = query;
+    public readonly int Offset = offset;
+    public readonly string? Reagent = reagent;
+}
+
+[Serializable, NetSerializable]
+public sealed class NanoChemSaveSettingsMessage(uint session, NanoChemSettings settings) : BoundUserInterfaceMessage
+{
+    public readonly uint Session = session;
     public readonly NanoChemSettings Settings = settings;
+}
+
+/// <summary>
+/// A compact confirmation when a settings request does not change replicated state.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class NanoChemSettingsAcknowledgedMessage(uint session, NanoChemSettings settings, bool canEdit)
+    : BoundUserInterfaceMessage
+{
+    public readonly uint Session = session;
+    public readonly NanoChemSettings Settings = settings;
+    public readonly bool CanEdit = canEdit;
 }
