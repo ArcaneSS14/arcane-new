@@ -502,6 +502,35 @@ public sealed class BunchOfTweaksTest
             Assert.That(lizard.SelectedMarkings(head, HumanoidVisualLayers.Snout), Has.Count.EqualTo(1));
             Assert.That(lizard.TrySelectMarking(head, HumanoidVisualLayers.SnoutCover, "ReptilianTongue"), Is.True);
 
+            // Legacy Reptilian profile with snout + tongue stored under Snout migrates tongue to SnoutCover
+            var legacyMarkings = new Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>
+            {
+                [head] = new()
+                {
+                    [HumanoidVisualLayers.Snout] =
+                    [
+                        new Marking("LizardSnoutSharp", [Color.Green]),
+                        new Marking("ReptilianTongue", [Color.Red]),
+                    ],
+                },
+            };
+            var migrated = HumanoidCharacterAppearance.EnsureValid(
+                new HumanoidCharacterAppearance(Color.White, Color.Green, legacyMarkings),
+                "Reptilian",
+                Sex.Male);
+            Assert.That(migrated.Markings[head][HumanoidVisualLayers.Snout].Select(m => m.MarkingId), Is.EqualTo(new[] { "LizardSnoutSharp" }));
+            Assert.That(migrated.Markings[head][HumanoidVisualLayers.SnoutCover].Select(m => m.MarkingId), Is.EqualTo(new[] { "ReptilianTongue" }));
+            Assert.That(migrated.Markings[head][HumanoidVisualLayers.SnoutCover][0].MarkingColors[0], Is.EqualTo(Color.Red));
+
+            // Tajaran preserves legacy Human voices alongside Felinid defaults
+            var protoMan = pair.Client.ResolveDependency<IPrototypeManager>();
+            ProtoId<SpeciesPrototype> speciesTajaran = "Tajaran";
+            var tajaranSpecies = protoMan.Index(speciesTajaran);
+            Assert.That(tajaranSpecies.Voices, Contains.Item("MaleFelinid"));
+            Assert.That(tajaranSpecies.Voices, Contains.Item("FemaleFelinid"));
+            Assert.That(tajaranSpecies.Voices, Contains.Item("MaleHuman"));
+            Assert.That(tajaranSpecies.Voices, Contains.Item("FemaleHuman"));
+
             var moth = ModelFor("Moth");
             Assert.That(moth.TrySelectMarking(wings, HumanoidVisualLayers.Wings, "MothWingsMaple"), Is.True);
             Assert.That(moth.TrySelectMarking(wings, HumanoidVisualLayers.WingsOverlay, "MothFireflyOverlay"), Is.True);

@@ -41,8 +41,10 @@ namespace Content.Shared.Humanoid
         Ensnare,
         Fire,
         Groin, // Arcane
-        WingsOverlay, // Arcane
-        WingsOverlayBehind, // Arcane
+        // Arcane-Start
+        WingsOverlay,
+        WingsOverlayBehind,
+        // Arcane-End
 
     }
 }
