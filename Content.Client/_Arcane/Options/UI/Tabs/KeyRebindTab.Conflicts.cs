@@ -155,11 +155,34 @@ public sealed partial class KeyRebindTab
         Posing,
     }
 
-    // IKeyBinding exposes modifiers in canonical order, independent of the order they were held.
-    private readonly record struct KeyChord(Keyboard.Key Key, Keyboard.Key Mod1, Keyboard.Key Mod2, Keyboard.Key Mod3)
+    /// <summary>
+    /// The held key set, independent of which key was released first and assigned as the base key.
+    /// </summary>
+    internal readonly record struct KeyChord
     {
+        private readonly Keyboard.Key _key1;
+        private readonly Keyboard.Key _key2;
+        private readonly Keyboard.Key _key3;
+        private readonly Keyboard.Key _key4;
+
         public KeyChord(IKeyBinding binding) : this(binding.BaseKey, binding.Mod1, binding.Mod2, binding.Mod3)
         {
+        }
+
+        internal KeyChord(Keyboard.Key key1, Keyboard.Key key2, Keyboard.Key key3, Keyboard.Key key4)
+        {
+            Order(ref key1, ref key2);
+            Order(ref key3, ref key4);
+            Order(ref key1, ref key3);
+            Order(ref key2, ref key4);
+            Order(ref key2, ref key3);
+            (_key1, _key2, _key3, _key4) = (key1, key2, key3, key4);
+        }
+
+        private static void Order(ref Keyboard.Key left, ref Keyboard.Key right)
+        {
+            if (left > right)
+                (left, right) = (right, left);
         }
     }
 
