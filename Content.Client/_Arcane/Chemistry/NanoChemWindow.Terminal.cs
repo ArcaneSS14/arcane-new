@@ -51,17 +51,12 @@ public sealed partial class NanoChemWindow
             ("calculator", "calculate"),
             ("synthesis", "account_tree"),
             ("favorites", "star"),
-            ("settings", ""),
+            ("settings", "settings"),
         })
         {
             var tab = (NanoChemTab) _tabs.Count;
             var content = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2 };
-            content.AddChild(icon != "" ? NanoChemIcons.Glyph(icon, 22) : new TextureRect
-            {
-                TexturePath = "/Textures/Interface/Nano/gear.svg.192dpi.png", SetSize = new Vector2(22, 22),
-                HorizontalAlignment = HAlignment.Center, Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                MouseFilter = MouseFilterMode.Ignore, ModulateSelfOverride = Amber,
-            });
+            content.AddChild(NanoChemIcons.Glyph(icon, 22));
             content.AddChild(new Label { Text = L(key), Align = Label.AlignMode.Center });
             var card = Clickable(content, () => SwitchTab(tab));
             card.HorizontalExpand = true;
