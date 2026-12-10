@@ -7,8 +7,3 @@ cryostorage-ui-label-no-bodies = В криохранилище нет тел
 cryostorage-popup-access-denied = Доступ запрещён!
 
 cryostorage-ui-label-slot-name = [bold]{ CAPITALIZE($slot) }:[/bold]
-
-# Arcane-Start
-cryostorage-ui-slot-undershirt = Нижняя рубашка
-cryostorage-ui-slot-underwear = Нижнее бельё
-# Arcane-End
