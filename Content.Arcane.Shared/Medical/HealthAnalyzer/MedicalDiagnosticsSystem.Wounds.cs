@@ -4,7 +4,7 @@ using Content.Medical.Shared.Wounds;
 using Content.Shared.Body;
 using Content.Shared.Damage;
 
-namespace Content.Arcane.Client.Medical.HealthAnalyzer;
+namespace Content.Arcane.Shared.Medical.HealthAnalyzer;
 
 public sealed partial class MedicalDiagnosticsSystem
 {
@@ -16,17 +16,21 @@ public sealed partial class MedicalDiagnosticsSystem
         if (!args.IncludeWounds)
             return;
 
-        if (args.Part is { } selected)
-        {
-            if (_body.GetBody(selected) == body)
-                args.DiagnosticDamage = GetDiagnosticDamage(selected);
-            return;
-        }
+        var selectedDamage = args.Part is { } selected && _body.GetBody(selected) == body
+            ? GetDiagnosticDamage(selected)
+            : null;
 
         var damage = new DamageSpecifier();
         foreach (var part in _body.GetExternalOrgans(body))
-            damage += GetDiagnosticDamage(part);
-        args.DiagnosticDamage = damage;
+        {
+            var partDamage = part == args.Part && selectedDamage != null ? selectedDamage : GetDiagnosticDamage(part);
+            damage += partDamage;
+            if (args.PartDiagnosticDamage is { } parts)
+                parts[part.Owner] = partDamage;
+        }
+
+        args.BodyDiagnosticDamage = damage;
+        args.DiagnosticDamage = args.Part == null ? damage : selectedDamage;
     }
 
     private DamageSpecifier GetDiagnosticDamage(EntityUid part)

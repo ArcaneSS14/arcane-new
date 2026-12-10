@@ -56,6 +56,15 @@ public sealed partial class StoreSystem : SharedStoreSystem
 
     private void OnStoreOpenAttempt(EntityUid uid, StoreComponent component, ActivatableUIOpenAttemptEvent args)
     {
+        // Arcane-Start
+        // Check the body before an ownership probe can bind this store to an ineligible mind.
+        if (!PassesBuyerWhitelist(component, args.User))
+        {
+            args.Cancel();
+            return;
+        }
+        // Arcane-End
+
         if (!component.OwnerOnly)
             return;
 

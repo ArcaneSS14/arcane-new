@@ -28,6 +28,10 @@ public sealed partial class CustomOutputPanel : Control
         IoCManager.InjectDependencies(this);
         MouseFilter = Control.MouseFilterMode.Pass;
         RectClipContent = true;
+        // Arcane-Start
+        CanKeyboardFocus = true;
+        DefaultCursorShape = CursorShape.IBeam;
+        // Arcane-End
 
         _scrollBar = new VScrollBar
         {
@@ -35,17 +39,40 @@ public sealed partial class CustomOutputPanel : Control
             HorizontalAlignment = Control.HAlignment.Right
         };
         AddChild(_scrollBar);
-        _scrollBar.OnValueChanged += _ => _isAtBottom = _scrollBar.IsAtEnd;
+        // Arcane-Edit-Start
+        _scrollBar.OnValueChanged += _ =>
+        {
+            _isAtBottom = _scrollBar.IsAtEnd;
+            RefreshDraggedSelection();
+        };
+        // Arcane-Edit-End
     }
 
     public int EntryCount => _entries.Count;
 
-    public void UpdateLastMessage(FormattedMessage message)
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Replaces the last entry's repeat counter, preserving inline controls for formatting-only counters.
+    /// </summary>
+    public void UpdateLastRepeat(FormattedMessage suffix)
     {
-        var newEnt = new CustomRichTextEntry(message, this, _tagManager, _entManager);
-        newEnt.Update(_tagManager, _getFont(), _getContentBox().Width, UIScale);
-        _entries[_entries.Count - 1] = newEnt;
+        var lastIndex = _entries.Count - 1;
+        var entry = _entries[lastIndex];
+        var oldHeight = entry.Height;
+        entry.SetRepeatSuffix(suffix, _tagManager);
+        entry.Update(_tagManager, _getFont(), _getContentBox().Width, UIScale);
+        _entries[lastIndex] = entry;
+
+        _totalContentHeight += entry.Height - oldHeight;
+        _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null)
+        {
+            _scrollBar.MoveToEnd();
+        }
+
+        RefreshDraggedSelection();
     }
+    // Arcane-Edit-End
 
     public StyleBox? StyleBoxOverride
     {
@@ -60,6 +87,10 @@ public sealed partial class CustomOutputPanel : Control
 
     public void Clear()
     {
+        // Arcane-Start
+        ClearSelection(clearAnchor: true);
+        ReleaseKeyboardFocus();
+        // Arcane-End
         _firstLine = true;
         foreach (var entry in _entries)
         {
@@ -72,6 +103,7 @@ public sealed partial class CustomOutputPanel : Control
         _scrollBar.Value = 0;
     }
 
+    /* // Arcane-Edit-Start: Remove unused upstream entry deletion helper.
     public void RemoveEntry(Index index)
     {
         var entry = _entries[index];
@@ -87,6 +119,7 @@ public sealed partial class CustomOutputPanel : Control
 
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
     }
+    */ // Arcane-Edit-End
 
     public void AddText(string text)
     {
@@ -119,10 +152,11 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing)
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: _isAtBottom && ScrollFollowing > _isAtBottom && ScrollFollowing && _dragPosition == null
         {
             _scrollBar.MoveToEnd();
         }
+        RefreshDraggedSelection(); // Arcane
     }
 
     public void ScrollToBottom()
@@ -134,6 +168,7 @@ public sealed partial class CustomOutputPanel : Control
     protected override void Draw(DrawingHandleScreen handle)
     {
         base.Draw(handle);
+        var entryIndex = -1; // Arcane
 
         var style = _getStyleBox();
         var font = _getFont();
@@ -150,6 +185,7 @@ public sealed partial class CustomOutputPanel : Control
 
         foreach (ref var entry in _entries)
         {
+            entryIndex++; // Arcane
             if (entryOffset + entry.Height < 0)
             {
                 // Controls within the entry are the children of this control, which means they are drawn separately
@@ -169,7 +205,10 @@ public sealed partial class CustomOutputPanel : Control
                 continue;
             }
 
-            entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale);
+            // Arcane-Edit-Start
+            entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale,
+                selection: GetPreparedHighlights(entryIndex, entry, font, contentBox.Width));
+            // Arcane-Edit-End
 
             entryOffset += entry.Height + lineSeparation;
         }
@@ -185,6 +224,11 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.ValueTarget -= _getScrollSpeed() * args.Delta.Y;
+
+        // Arcane-Start: Respect explicit scrolling rather than snapping back at the end of selection.
+        if (_dragPosition != null)
+            _followAfterDrag = ScrollFollowing && _scrollBar.IsAtEnd;
+        // Arcane-End
     }
 
     protected override void Resized()
@@ -202,6 +246,14 @@ public sealed partial class CustomOutputPanel : Control
         return _getStyleBox()?.MinimumSize ?? Vector2.Zero;
     }
 
+    // Arcane-Start: Inline controls get their own measured bounds in CustomRichTextEntry.
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        _scrollBar.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
+        return finalSize;
+    }
+    // Arcane-End
+
     public void _invalidateEntries()
     {
         _totalContentHeight = 0;
@@ -214,10 +266,11 @@ public sealed partial class CustomOutputPanel : Control
         }
 
         _scrollBar.MaxValue = Math.Max(_scrollBar.Page, _totalContentHeight);
-        if (_isAtBottom && ScrollFollowing)
+        if (_isAtBottom && ScrollFollowing && _dragPosition == null) // Arcane-Edit: _isAtBottom && ScrollFollowing > _isAtBottom && ScrollFollowing && _dragPosition == null
         {
             _scrollBar.MoveToEnd();
         }
+        RefreshDraggedSelection(); // Arcane
     }
 
     [System.Diagnostics.Contracts.Pure]

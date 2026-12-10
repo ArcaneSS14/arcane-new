@@ -233,6 +233,9 @@
   - AugmentStrengthCasing
   - AugmentStrengthElectronics
   - AugmentPaperworkPanelElectronics
+  - BreathingTubeAugment
+  - AntiDropAugment
+  - PhotonProjectorAugment
   position: -7,3
 
 - type: technology

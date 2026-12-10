@@ -1,6 +1,7 @@
 # Ghost HUD button
 thunderdome-ghost-button = Thunderdome ({$count})
 thunderdome-ghost-button-default = Thunderdome
+thunderdome-ghost-button-count = { thunderdome-ghost-button-default } ({ $count })
 thunderdome-warp-bingle-pit = Bingle Pit
 
 # Loadout window

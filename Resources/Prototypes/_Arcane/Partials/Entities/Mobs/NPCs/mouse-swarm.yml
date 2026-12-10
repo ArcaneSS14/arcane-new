@@ -7,7 +7,6 @@
     actions:
     - ActionMouseSwarm
   - type: MouseSwarm
-  - type: LimbGnawer
 
 - type: entity
   id: MobMouse1
