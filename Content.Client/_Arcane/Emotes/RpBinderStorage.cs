@@ -107,12 +107,24 @@ internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISeria
             using (var writer = dataDirectory.OpenWriteText(Temp))
                 new YamlStream(new YamlDocument(node.ToYamlNode())).Save(writer, assignAnchors: false);
 
+            // Validate the bytes actually written with the same limits used on startup.
+            if (Read(Temp) == null)
+                return false;
+
             if (dataDirectory.Exists(Path))
             {
-                if (dataDirectory.Exists(Backup))
-                    dataDirectory.Delete(Backup);
-                dataDirectory.Rename(Path, Backup);
-                movedOriginal = true;
+                if (Read(Path) != null)
+                {
+                    if (dataDirectory.Exists(Backup))
+                        dataDirectory.Delete(Backup);
+                    dataDirectory.Rename(Path, Backup);
+                    movedOriginal = true;
+                }
+                else
+                {
+                    // A corrupt primary must never overwrite the profile recovered from the backup.
+                    dataDirectory.Delete(Path);
+                }
             }
 
             dataDirectory.Rename(Temp, Path);
@@ -135,6 +147,18 @@ internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISeria
             }
 
             return false;
+        }
+        finally
+        {
+            try
+            {
+                if (dataDirectory.Exists(Temp))
+                    dataDirectory.Delete(Temp);
+            }
+            catch (Exception e)
+            {
+                log.Warning($"Cannot remove temporary RP binder settings: {e.GetType().Name}");
+            }
         }
     }
 }

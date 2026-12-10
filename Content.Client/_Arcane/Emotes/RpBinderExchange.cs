@@ -14,10 +14,48 @@ internal static class RpBinderExchange
     private const string Header = "SS14-RPB\t1";
     internal const int Limit = 4 * 1024 * 1024;
 
-    public static byte[] Serialize(RpBinderData data)
+    internal enum ExportFailure : byte
     {
-        if (!data.IsValid())
-            throw new InvalidDataException();
+        InvalidSettings,
+        InvalidScript,
+        InvalidIcon,
+    }
+
+    internal readonly record struct ExportError(ExportFailure Reason, string? Profile = null, string? Item = null);
+
+    /// <summary>Validates an export before opening the native file chooser.</summary>
+    public static byte[]? Serialize(RpBinderData data, out ExportError error)
+    {
+        error = new(ExportFailure.InvalidSettings);
+        if (!data.IsValid(retainLegacyScripts: true))
+            return null;
+
+        foreach (var profile in data.Profiles)
+        {
+            foreach (var folder in profile.Folders)
+            {
+                if (IsExchangeIcon(folder.Icon))
+                    continue;
+
+                error = new(ExportFailure.InvalidIcon, profile.Name, folder.Name);
+                return null;
+            }
+
+            foreach (var entry in profile.Entries)
+            {
+                if (entry.Emote == null && !RpScript.TryParse(entry.Script, entry.Delay, out _))
+                {
+                    error = new(ExportFailure.InvalidScript, profile.Name, entry.Name);
+                    return null;
+                }
+
+                if (!IsExchangeIcon(entry.Icon))
+                {
+                    error = new(ExportFailure.InvalidIcon, profile.Name, entry.Name);
+                    return null;
+                }
+            }
+        }
 
         var buffer = new StringBuilder(Header).Append('\n');
         Row("S", I(data.Active), Flag(data.RememberDepartments),
@@ -43,9 +81,7 @@ internal static class RpBinderExchange
         }
 
         var bytes = Encoding.UTF8.GetBytes(buffer.ToString());
-        if (bytes.Length > Limit)
-            throw new InvalidDataException();
-        return bytes;
+        return bytes.Length <= Limit ? bytes : null;
 
         void Row(params string[] fields) => buffer.Append(string.Join('\t', fields)).Append('\n');
     }
@@ -174,13 +210,24 @@ internal static class RpBinderExchange
             throw new InvalidDataException();
 
         var icon = new RpIcon { Kind = kind, Value = value, State = state };
-        if (!RpIcon.IsValid(icon) || (kind == "entity"
-                ? value.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('_' or '-' or '.'))
-                : !value.StartsWith("/Textures/", StringComparison.Ordinal) || value.Contains("..", StringComparison.Ordinal)
-                    || value.Contains('\\') || value.Contains(':') || value.Contains("//", StringComparison.Ordinal)
-                    || !value.EndsWith(kind == "rsi" ? ".rsi" : ".png", StringComparison.Ordinal)))
+        if (!IsExchangeIcon(icon))
             throw new InvalidDataException();
         return icon;
+    }
+
+    private static bool IsExchangeIcon(RpIcon? icon)
+    {
+        if (!RpIcon.IsValid(icon))
+            return false;
+        if (icon == null)
+            return true;
+
+        var value = icon.Value;
+        return icon.Kind == "entity"
+            ? value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.')
+            : value.StartsWith("/Textures/", StringComparison.Ordinal) && !value.Contains("..", StringComparison.Ordinal)
+                && !value.Contains('\\') && !value.Contains(':') && !value.Contains("//", StringComparison.Ordinal)
+                && value.EndsWith(icon.Kind == "rsi" ? ".rsi" : ".png", StringComparison.Ordinal);
     }
 
     private static string I(int value) => value.ToString(CultureInfo.InvariantCulture);

@@ -17,6 +17,7 @@ public sealed partial class RpBinderOptionsTab : Control
     private static readonly FileDialogFilters Filters = new(new FileDialogFilters.Group("rpb"));
     private RpBinderData? _pending;
     private string? _statusKey;
+    private RpBinderExchange.ExportError? _exportError;
     private bool _statusWarning;
     private bool _busy;
     private int _generation;
@@ -107,7 +108,19 @@ public sealed partial class RpBinderOptionsTab : Control
                 return;
             }
 
-            var bytes = RpBinderExchange.Serialize(Binder.Data);
+            var bytes = RpBinderExchange.Serialize(Binder.Data, out var error);
+            if (bytes == null)
+            {
+                _exportError = error;
+                Report(error.Reason switch
+                {
+                    RpBinderExchange.ExportFailure.InvalidScript => "arcane-rp-export-invalid-script",
+                    RpBinderExchange.ExportFailure.InvalidIcon => "arcane-rp-export-invalid-icon",
+                    _ => "arcane-rp-export-invalid-settings",
+                }, true);
+                return;
+            }
+
             var selected = await _files.SaveFile(Filters, truncate: false, access: FileAccess.Write);
             if (selected == null)
                 return;
@@ -144,6 +157,7 @@ public sealed partial class RpBinderOptionsTab : Control
     private void ClearPending()
     {
         _pending = null;
+        _exportError = null;
         ConfirmRow.Visible = false;
         _statusKey = null;
         _statusWarning = false;
@@ -165,6 +179,10 @@ public sealed partial class RpBinderOptionsTab : Control
             null => string.Empty,
             "arcane-rp-import-preview" when _pending is { } parsed =>
                 Loc.GetString(key, ("count", parsed.Profiles.Count)),
+            "arcane-rp-export-invalid-script" or "arcane-rp-export-invalid-icon"
+                when _exportError is { Profile: { } profile, Item: { } item } =>
+                Loc.GetString(key, ("profile", profile.Length == 0 ? Loc.GetString("arcane-rp-default-profile") : profile),
+                    ("item", item)),
             _ => Loc.GetString(key),
         };
         Status.SetMessage(RpBinderWindow.AsText(message), _statusWarning ? Color.Orange : null);
@@ -177,7 +195,7 @@ public sealed partial class RpBinderOptionsTab : Control
         UnsupportedStream,
     }
 
-    /// <summary>Exports only to a new empty file; the dialog API cannot atomically replace an existing file.</summary>
+    /// <summary>Rejects files the native dialog reports as existing and refuses non-empty streams.</summary>
     internal static async Task<ExportResult> WriteNewExportAsync(Stream output, bool alreadyExisted, byte[] bytes,
         CancellationToken cancellation)
     {
