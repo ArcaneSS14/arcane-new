@@ -72,21 +72,23 @@ public class RadialMenu : BaseWindow
     // Arcane-Start: Keep the emote wheel navigation indicator visible across HUD themes.
     private bool _explicitNavigation;
 
+    /// <summary>Keeps the center control above wheel layers, with an icon if the theme omits one.</summary>
     public void ShowExplicitNavigation()
     {
+        if (ContextualButton is not { Parent: not null } button)
+            return;
+
         _explicitNavigation = true;
-        ContextualButton.SetPositionLast();
+        button.SetPositionLast();
         UpdateNavigationGraphic();
     }
 
     private void UpdateNavigationGraphic()
     {
-        if (!_explicitNavigation)
+        if (!_explicitNavigation || ContextualButton is not { } button)
             return;
 
-        ContextualButton.TexturePath = _path.Count == 0
-            ? "/Textures/Interface/Radial/close_normal.png"
-            : "/Textures/Interface/Radial/back_normal.png";
+        button.SetNavigationFallback(back: _path.Count > 0);
     }
     // Arcane-End
 
@@ -297,6 +299,48 @@ public sealed class RadialMenuContextualCentralTextureButton : TextureButton
     public float InnerRadius { get; set; }
 
     public Vector2? ParentCenter { get; set; }
+
+    // Arcane-Start: A fallback may fill an absent style rule, but must not override themed interaction states.
+    private string? _navigationFallbackPath;
+    private Texture? _navigationFallback;
+
+    internal void SetNavigationFallback(bool back)
+    {
+        var path = back ? "Radial/back_normal.png" : "Radial/close_normal.png";
+        if (_navigationFallbackPath == path)
+            return;
+
+        _navigationFallbackPath = path;
+        RefreshNavigationFallback();
+    }
+
+    protected override void OnThemeUpdated()
+    {
+        base.OnThemeUpdated();
+        RefreshNavigationFallback();
+    }
+
+    private void RefreshNavigationFallback()
+    {
+        if (_navigationFallbackPath is { } path)
+        {
+            _navigationFallback = (Theme.ResolveTextureOrNull(path) ??
+                Theme.ResolveTextureOrNull("/Textures/Interface/" + path))?.Texture;
+        }
+    }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        if (_navigationFallback is { } fallback && TextureNormal == null &&
+            (!TryGetStyleProperty<Texture>(StylePropertyTexture, out var styled) || styled == null))
+        {
+            handle.DrawTextureRectRegion(fallback, PixelSizeBox);
+            return;
+        }
+
+        base.Draw(handle);
+    }
+    // Arcane-End
 
     /// <inheritdoc />
     protected override bool HasPoint(Vector2 point)

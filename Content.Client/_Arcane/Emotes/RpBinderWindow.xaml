@@ -16,7 +16,7 @@
         <BoxContainer SeparationOverride="10" VerticalExpand="True">
             <PanelContainer SetWidth="310" StyleClasses="PanelInsetDark">
                 <BoxContainer Orientation="Vertical" SeparationOverride="7" Margin="8">
-                    <Label Text="{Loc arcane-rp-tree}" StyleClasses="LabelHeading"/>
+                    <Label Name="TreeHeading" Text="{Loc arcane-rp-tree}" StyleClasses="LabelHeading"/>
                     <LineEdit Name="Search" PlaceHolder="{Loc arcane-rp-search}" />
                     <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
                         <BoxContainer Name="Entries" Orientation="Vertical" HorizontalExpand="True" SeparationOverride="2"/>
@@ -41,13 +41,13 @@
                 <BoxContainer Name="ScriptPanel" Orientation="Vertical" VerticalExpand="True" SeparationOverride="5">
                     <BoxContainer SeparationOverride="6">
                         <Label Name="ScriptStats" HorizontalExpand="True" ClipText="True"/>
-                        <Label Text="{Loc arcane-rp-delay}"/>
+                        <Label Name="DelayLabel" Text="{Loc arcane-rp-delay}"/>
                         <LineEdit Name="Delay" SetWidth="51"/>
                     </BoxContainer>
                     <PanelContainer VerticalExpand="True" StyleClasses="PanelInsetDeep">
                         <TextEdit Name="Script" VerticalExpand="True" HorizontalExpand="True" Margin="7"/>
                     </PanelContainer>
-                    <Label Text="{Loc arcane-rp-script-hint}" StyleClasses="LabelSubText" ClipText="True"/>
+                    <Label Name="ScriptHint" Text="{Loc arcane-rp-script-hint}" StyleClasses="LabelSubText" ClipText="True"/>
                 </BoxContainer>
                 <BoxContainer Name="NativePanel" Orientation="Vertical" Visible="False" VerticalExpand="True" SeparationOverride="8">
                     <OptionButton Name="NativeEmote" Filterable="True" HorizontalExpand="True" />

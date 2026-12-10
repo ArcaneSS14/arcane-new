@@ -19,21 +19,56 @@ public sealed partial class RpBinderWindow
     private string? _scope;
     private Popup? _departmentsPopup;
     private RpBinderCreateWindow? _createWindow;
+    private Dictionary<string, CheckBox>? _departmentChecks;
+    private string? _transientScope;
     private bool _customVisibility;
 
     internal IReadOnlyCollection<string> VisibleScopes => _visible;
+    internal bool HasCustomVisibility => _customVisibility;
 
     private void InitializeDepartments(string? requested)
     {
-        _departments.AddRange(_prototypes.EnumeratePrototypes<DepartmentPrototype>()
-            .OrderBy(d => Loc.GetString(d.Name), StringComparer.CurrentCulture));
-        _scope = requested;
+        RefreshDepartmentCatalog();
         BrowseDepartment.OnPressed += _ => ShowDepartmentPicker();
         ResetVisibility();
-        if (requested != null && _visible.Contains(requested))
-            _scope = requested;
+        if (requested != null)
+            SelectRequestedDepartment(requested);
         RefreshDepartments(initializing: true);
     }
+
+    private void RefreshDepartmentCatalog()
+    {
+        _departments.Clear();
+        _departments.AddRange(_prototypes.EnumeratePrototypes<DepartmentPrototype>()
+            .OrderBy(d => Loc.GetString(d.Name), StringComparer.CurrentCulture));
+        _departmentSprites.Clear();
+    }
+
+    internal void OpenDepartment(string department)
+    {
+        if (SelectRequestedDepartment(department))
+        {
+            CloseDepartmentPicker();
+            SelectTreeScope(_scope);
+            RefreshDepartments();
+        }
+    }
+
+    private bool SelectRequestedDepartment(string department)
+    {
+        if (department.Length != 0 && !_departments.Any(entry => entry.ID == department))
+            return false;
+
+        // A wheel shortcut may open a hidden department without changing saved checkboxes.
+        _transientScope = _visible.Contains(department) ? null : department;
+        _collapsedScopes.Remove(department);
+        _scope = department.Length == 0 ? null : department;
+        return true;
+    }
+
+    private bool IsScopeVisible(string id) => id == _transientScope || _visible.Contains(id);
+    private bool HasVisibleScope => _transientScope != null || _visible.Count > 0;
+    private IEnumerable<string> VisibleScopeKeys() => ScopeKeys().Where(IsScopeVisible);
 
     private IEnumerable<string> ScopeKeys()
     {
@@ -64,6 +99,9 @@ public sealed partial class RpBinderWindow
 
     internal void ReloadLibrary()
     {
+        CloseContextEditors();
+        CloseDepartmentPicker();
+        _transientScope = null;
         _collapsedFolders.Clear();
         _collapsedScopes.Clear();
         ResetVisibility();
@@ -77,15 +115,23 @@ public sealed partial class RpBinderWindow
         if (!_customVisibility)
             ResetVisibility();
 
-        if (!_visible.Contains(_scope ?? string.Empty))
+        if (!IsScopeVisible(_scope ?? string.Empty))
         {
-            _scope = _visible.Contains(string.Empty) ? null : ScopeKeys().FirstOrDefault(id => _visible.Contains(id));
-            if (!initializing)
-                SelectTreeScope(_scope);
+            var next = IsScopeVisible(string.Empty) ? null : VisibleScopeKeys().FirstOrDefault();
+            if (initializing)
+                _scope = next;
+            else if (_scope != next || EntryPanel.Visible || FolderPanel.Visible)
+                SelectTreeScope(next);
         }
+        if (!initializing && !EntryPanel.Visible && !FolderPanel.Visible && !ProfilePanel.Visible)
+            RefreshNodeLabels();
+
+        if (_departmentChecks != null)
+            foreach (var (id, check) in _departmentChecks)
+                check.Pressed = _visible.Contains(id);
 
         DepartmentTabs.RemoveAllChildren();
-        foreach (var key in ScopeKeys().Where(id => _visible.Contains(id)))
+        foreach (var key in VisibleScopeKeys())
         {
             var scope = key.Length == 0 ? null : key;
             var button = new Button
@@ -142,7 +188,7 @@ public sealed partial class RpBinderWindow
     {
         if (_departmentsPopup is { Visible: true })
         {
-            _departmentsPopup.Close();
+            CloseDepartmentPicker();
             return;
         }
 
@@ -185,45 +231,64 @@ public sealed partial class RpBinderWindow
         };
         defaults.OnPressed += _ =>
         {
-            var old = _visible.ToArray();
-            _visible.Clear();
-            if (_binder.IsInRound)
+            if (!_binder.SaveVisibility(null, ScopeKeys()))
             {
-                _visible.Add(string.Empty);
-                if (_binder.CurrentDepartment is { } current)
-                    _visible.Add(current.ID);
+                Report("arcane-rp-save-error", true);
+                return;
             }
-            else
-            {
-                _visible.UnionWith(ScopeKeys());
-            }
-            Commit(old);
+
+            _transientScope = null;
+            ResetVisibility();
+            RefreshDepartments();
         };
 
         panel.AddChild(layout);
         popup.AddChild(panel);
         _departmentsPopup = popup;
-        popup.OnPopupHide += () => _departmentsPopup = null;
+        _departmentChecks = checks;
+        popup.OnPopupHide += () =>
+        {
+            if (_departmentsPopup == popup)
+            {
+                _departmentsPopup = null;
+                _departmentChecks = null;
+            }
+        };
         popup.OpenAtMouse();
 
         void Commit(string[] old)
         {
-            _customVisibility = true;
-            if (!_binder.SaveVisibility(_visible))
+            var saved = _binder.SaveVisibility(_visible, ScopeKeys());
+            if (saved)
+            {
+                _customVisibility = true;
+                _transientScope = null;
+            }
+            else
             {
                 _visible.Clear();
                 _visible.UnionWith(old);
-                Report("arcane-rp-save-error", true);
             }
 
-            foreach (var (id, check) in checks)
-                check.Pressed = _visible.Contains(id);
             RefreshDepartments();
+            if (!saved)
+                Report("arcane-rp-save-error", true);
         }
+    }
+
+    private void CloseDepartmentPicker()
+    {
+        var popup = _departmentsPopup;
+        _departmentsPopup = null;
+        _departmentChecks = null;
+        popup?.Close();
     }
 
     private void SelectTreeScope(string? scope)
     {
+        CloseContextEditors();
+        if ((_scope ?? string.Empty) != (scope ?? string.Empty))
+            _transientScope = null;
         _scope = scope;
         _selected = null;
         _folder = -1;
@@ -232,9 +297,50 @@ public sealed partial class RpBinderWindow
         NodePanel.Visible = true;
         FolderPanel.Visible = false;
         ProfilePanel.Visible = false;
-        NodeHeading.Text = _visible.Count == 0 ? Loc.GetString("arcane-rp-no-visible") : _binder.DepartmentName(scope);
-        NodeHelp.SetMessage(AsText(Loc.GetString("arcane-rp-select-node")));
-        Status.SetMessage(new FormattedMessage());
+        RefreshNodeLabels();
+        ClearStatus();
+    }
+
+    private void EnterDepartment(string? scope)
+    {
+        if (_scope != scope)
+            _transientScope = null;
+        _scope = scope;
+    }
+
+    private void RefreshNodeLabels()
+    {
+        string key;
+        if (ProfilePanel.Visible)
+        {
+            NodeHeading.Text = Loc.GetString("arcane-rp-profile");
+            key = "arcane-rp-profile-hint";
+        }
+        else if (FolderPanel.Visible && _folder >= 0)
+        {
+            NodeHeading.Text = Loc.GetString("arcane-rp-folder-kind");
+            var ownedHere = CanEditFolder();
+            key = !ownedHere ? "arcane-rp-folder-owner-only"
+                : IsSharedFolder(_folder) ? "arcane-rp-folder-shared" : "arcane-rp-folder-hint";
+            FolderName.Editable = ownedHere;
+            FolderIcon.Disabled = SaveFolder.Disabled = DeleteFolder.Disabled = !ownedHere;
+        }
+        else
+        {
+            NodeHeading.Text = HasVisibleScope ? _binder.DepartmentName(_scope) : Loc.GetString("arcane-rp-no-visible");
+            key = "arcane-rp-select-node";
+        }
+
+        NodeHelp.SetMessage(AsText(Loc.GetString(key)));
+    }
+
+    private bool CanEditFolder() => _folder >= 0 && _folder < Profile.Folders.Count && Profile.Folders[_folder].Department == _scope;
+
+    private bool IsSharedFolder(int index)
+    {
+        var owner = Profile.Folders[index].Department;
+        return Profile.Entries.Any(entry => entry.Department != owner && Profile.ContainsFolder(entry.Folder, index))
+            || Profile.Folders.Any(folder => folder.Department != owner && Profile.ContainsFolder(folder.Parent, index));
     }
 
     private void ShowEntryPanel()
@@ -247,6 +353,8 @@ public sealed partial class RpBinderWindow
 
     private void ShowProfiles()
     {
+        CloseContextEditors();
+        CloseDepartmentPicker();
         _capture = false;
         _selected = null;
         _folder = -1;
@@ -254,13 +362,14 @@ public sealed partial class RpBinderWindow
         NodePanel.Visible = true;
         FolderPanel.Visible = false;
         ProfilePanel.Visible = true;
-        NodeHeading.Text = Loc.GetString("arcane-rp-profile");
-        NodeHelp.SetMessage(AsText(Loc.GetString("arcane-rp-profile-hint")));
+        RefreshNodeLabels();
+        ClearStatus();
         RefreshList();
     }
 
     private void ShowFolder(int id)
     {
+        CloseContextEditors();
         var folder = Profile.Folders[id];
         _capture = false;
         _selected = null;
@@ -269,8 +378,8 @@ public sealed partial class RpBinderWindow
         NodePanel.Visible = true;
         FolderPanel.Visible = true;
         ProfilePanel.Visible = false;
-        NodeHeading.Text = Loc.GetString("arcane-rp-folder-kind");
-        NodeHelp.SetMessage(AsText(Loc.GetString("arcane-rp-folder-hint")));
+        RefreshNodeLabels();
+        ClearStatus();
         FolderName.Text = folder.Name;
         _folderIcon = folder.Icon;
         SetPreview(FolderPreview, _folderIcon ?? RpBinderController.FolderIcon);
@@ -278,8 +387,10 @@ public sealed partial class RpBinderWindow
 
     private void OpenCreator()
     {
-        if (_createWindow != null || _visible.Count == 0)
+        if (_createWindow != null || !HasVisibleScope)
             return;
+
+        CloseContextEditors();
 
         var parent = _folder >= 0 ? _folder : _selected?.Folder ?? -1;
         var scope = _scope;
@@ -293,28 +404,34 @@ public sealed partial class RpBinderWindow
             return;
         }
 
-        var location = _binder.DepartmentName(scope);
-        if (parent >= 0)
-            location += " / " + Profile.Folders[parent].Name;
-        var create = new RpBinderCreateWindow(_binder, location, folder, entry, Add);
+        var context = _editorContext;
+        var create = new RpBinderCreateWindow(_binder, Location, folder, entry, Add);
         _createWindow = create;
-        create.OnClose += () => _createWindow = null;
+        create.OnClose += () =>
+        {
+            if (_createWindow == create)
+                _createWindow = null;
+        };
         create.OpenCentered();
 
-        bool Add(bool isFolder, string name, RpIcon? icon)
+        string Location() => parentFolder == null ? _binder.DepartmentName(scope)
+            : _binder.DepartmentName(scope) + " / " + parentFolder.Name;
+
+        RpBinderCreateWindow.Result Add(bool isFolder, string name, RpIcon? icon)
         {
-            if (_scope != scope || Profile != profile || !_visible.Contains(scope ?? string.Empty) ||
+            if (_editorContext != context || _scope != scope || Profile != profile || !IsScopeVisible(scope ?? string.Empty) ||
                 (parent >= 0 && (parent >= Profile.Folders.Count || Profile.Folders[parent] != parentFolder)))
-                return false;
+                return RpBinderCreateWindow.Result.Stale;
 
             if (!isFolder)
             {
+                _createWindow = null;
                 LoadEntry(null);
                 EntryName.Text = name;
                 _entryIcon = icon;
                 RefreshFolderChoices(parent);
                 UpdateEntryPreview();
-                return true;
+                return RpBinderCreateWindow.Result.Success;
             }
 
             var index = Profile.Folders.Count;
@@ -322,14 +439,15 @@ public sealed partial class RpBinderWindow
             if (!Save())
             {
                 Profile.Folders.RemoveAt(index);
-                return false;
+                return RpBinderCreateWindow.Result.Failed;
             }
 
+            _createWindow = null;
             _collapsedScopes.Remove(scope ?? string.Empty);
             _collapsedFolders.Remove((scope ?? string.Empty, parent));
             ShowFolder(index);
             RefreshList();
-            return true;
+            return RpBinderCreateWindow.Result.Success;
         }
     }
 
@@ -337,7 +455,7 @@ public sealed partial class RpBinderWindow
     {
         Entries.RemoveAllChildren();
         var query = Search.Text.Trim();
-        foreach (var key in ScopeKeys().Where(id => _visible.Contains(id)))
+        foreach (var key in VisibleScopeKeys())
         {
             var scope = key.Length == 0 ? null : key;
             var collapsed = _collapsedScopes.Contains(key);
@@ -349,7 +467,7 @@ public sealed partial class RpBinderWindow
                 AddChildren(key, scope, -1, string.Empty, query);
         }
 
-        NewEntry.Disabled = _visible.Count == 0 ||
+        NewEntry.Disabled = !HasVisibleScope ||
             Profile.Folders.Count >= RpBinderData.MaxFolders && Profile.Entries.Count >= RpBinderData.MaxEntries;
     }
 
@@ -368,7 +486,7 @@ public sealed partial class RpBinderWindow
             var collapsed = _collapsedFolders.Contains((key, index));
             AddRow(prefix + (last ? "L" : "T"), f.Name, _binder.Sprite(f.Icon ?? RpBinderController.FolderIcon),
                 _scope == scope && _folder == index, collapsed,
-                () => { _scope = scope; ShowFolder(index); RefreshDepartments(); },
+                () => { EnterDepartment(scope); ShowFolder(index); RefreshDepartments(); },
                 () => { Toggle(_collapsedFolders, (key, index)); RefreshList(); }, null);
             if (!collapsed || query.Length != 0)
                 AddChildren(key, scope, index, prefix + (last ? " " : "|"), Matches(f.Name, query) ? string.Empty : query);
@@ -378,7 +496,7 @@ public sealed partial class RpBinderWindow
         {
             var last = ++position == visible;
             AddRow(prefix + (last ? "L" : "T"), entry.Name, _binder.EntrySprite(entry), _selected == entry, false,
-                () => { _scope = scope; LoadEntry(entry); RefreshDepartments(); }, null, entry.Chord?.Display(_input));
+                () => { EnterDepartment(scope); LoadEntry(entry); RefreshDepartments(); }, null, entry.Chord?.Display(_input));
         }
     }
 

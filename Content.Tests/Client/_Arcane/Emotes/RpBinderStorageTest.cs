@@ -16,12 +16,59 @@ public sealed class RpBinderStorageTest : RobustUnitTest
 {
     public override UnitTestProject Project => UnitTestProject.Client;
 
+    [OneTimeSetUp]
+    public void InitializeBinderSerialization()
+    {
+        IoCManager.Resolve<IReflectionManager>().LoadAssemblies(typeof(RpBinderData).Assembly);
+        IoCManager.Resolve<ISerializationManager>().Initialize();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GuardedYamlUsesBackupForAliasedOrDeepDocuments(bool deep)
+    {
+        var serialization = IoCManager.Resolve<ISerializationManager>();
+        var directory = new VirtualWritableDirProvider();
+        var logger = IoCManager.Resolve<ILogManager>().GetSawmill("rp-binder-test");
+        var storage = new RpBinderStorage(directory, serialization, logger);
+        var data = new RpBinderData();
+        data.Current.Name = "Saved profile";
+
+        Assert.That(storage.Save(data), Is.True);
+        Assert.That(storage.Save(data), Is.True);
+        using (var file = directory.OpenWriteText(new ResPath("/arcane-rp-binder.yml")))
+        {
+            file.WriteLine("profiles: [{name: New profile}]");
+            file.WriteLine(deep ? "extra: " + new string('[', 20) + "0" + new string(']', 20)
+                : "extra: [&item 0, *item]");
+        }
+
+        Assert.That(storage.Load().Current.Name, Is.EqualTo("Saved profile"));
+    }
+
+    [Test]
+    public void LegacyScriptRemainsEditableButCannotPlayOrPassImportValidation()
+    {
+        var serialization = IoCManager.Resolve<ISerializationManager>();
+        var directory = new VirtualWritableDirProvider();
+        var logger = IoCManager.Resolve<ILogManager>().GetSawmill("rp-binder-test");
+        var storage = new RpBinderStorage(directory, serialization, logger);
+        var data = new RpBinderData();
+        data.Current.Entries.Add(new RpEntry { Name = "Legacy", Script = "*;old text" });
+        data.Current.Entries.Add(new RpEntry { Name = "Local", Script = "...stay here" });
+
+        Assert.That(storage.Save(data), Is.True);
+        var saved = storage.Load();
+        Assert.That(saved.Current.Entries, Has.Count.EqualTo(2));
+        Assert.That(saved.IsValid(), Is.False);
+        Assert.That(RpScript.TryParse(saved.Current.Entries[0].Script, 1.5f, out _), Is.False);
+        Assert.That(RpScript.TryParse(saved.Current.Entries[1].Script, 1.5f, out _), Is.True);
+    }
+
     [Test]
     public void FreshReaderKeepsUnicodeProfilesFoldersIconsAndShortcuts()
     {
-        IoCManager.Resolve<IReflectionManager>().LoadAssemblies(typeof(RpBinderData).Assembly);
         var serialization = IoCManager.Resolve<ISerializationManager>();
-        serialization.Initialize();
         var directory = new VirtualWritableDirProvider();
         var logger = IoCManager.Resolve<ILogManager>().GetSawmill("rp-binder-test");
         var storage = new RpBinderStorage(directory, serialization, logger);

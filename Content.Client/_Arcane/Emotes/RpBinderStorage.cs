@@ -14,6 +14,8 @@ internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISeria
     private static readonly ResPath Backup = new("/arcane-rp-binder.backup.yml");
     private static readonly ResPath Temp = new("/arcane-rp-binder.tmp");
     private const int MaxBytes = 4 * 1024 * 1024;
+    private const int MaxYamlNodes = 16_384;
+    private const int MaxYamlDepth = 16;
 
     public RpBinderData Load()
     {
@@ -28,17 +30,29 @@ internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISeria
                 return null;
 
             using var input = dataDirectory.OpenRead(path);
-            if (input.Length > MaxBytes)
+            if (input.CanSeek && input.Length > MaxBytes)
                 return null;
 
-            using var reader = new StreamReader(input);
+            using var bytes = new MemoryStream();
+            var chunk = new byte[8192];
+            int count;
+            while ((count = input.Read(chunk, 0, chunk.Length)) > 0)
+            {
+                if (bytes.Length + count > MaxBytes)
+                    return null;
+                bytes.Write(chunk, 0, count);
+            }
+            bytes.Position = 0;
+
+            using var reader = new StreamReader(bytes);
             var document = new YamlStream();
             document.Load(reader);
-            if (document.Documents.Count != 1)
+            if (document.Documents.Count != 1 ||
+                document.Documents[0].RootNode is not YamlMappingNode root || !IsBoundedTree(root))
                 return null;
 
-            var data = serialization.Read<RpBinderData>(document.Documents[0].RootNode.ToDataNode(), notNullableOverride: true);
-            return data.IsValid() ? data : null;
+            var data = serialization.Read<RpBinderData>(root.ToDataNode(), notNullableOverride: true);
+            return data.IsValid(retainLegacyScripts: true) ? data : null;
         }
         catch (Exception e)
         {
@@ -47,9 +61,43 @@ internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISeria
         }
     }
 
+    /// <summary>Rejects aliases, cycles and deep or wide trees before recursive content deserialization.</summary>
+    private static bool IsBoundedTree(YamlMappingNode root)
+    {
+        // YamlStream resolves aliases by reference. A binder created by Save never shares nodes.
+        var visited = new HashSet<YamlNode>(ReferenceEqualityComparer.Instance);
+        return Visit(root, 1);
+
+        bool Visit(YamlNode node, int depth)
+        {
+            if (depth > MaxYamlDepth || visited.Count >= MaxYamlNodes || !visited.Add(node))
+                return false;
+
+            switch (node)
+            {
+                case YamlMappingNode mapping:
+                    foreach (var (key, value) in mapping)
+                    {
+                        if (key is not YamlScalarNode || !Visit(key, depth + 1) || !Visit(value, depth + 1))
+                            return false;
+                    }
+                    return true;
+                case YamlSequenceNode sequence:
+                    foreach (var item in sequence.Children)
+                    {
+                        if (!Visit(item, depth + 1))
+                            return false;
+                    }
+                    return true;
+                default:
+                    return node is YamlScalarNode;
+            }
+        }
+    }
+
     public bool Save(RpBinderData data)
     {
-        if (!data.IsValid())
+        if (!data.IsValid(retainLegacyScripts: true))
             return false;
 
         var movedOriginal = false;

@@ -9,17 +9,50 @@ public sealed partial class RpBinderCreateWindow : FancyWindow
 {
     private RpIconPicker? _picker;
     private RpIcon? _icon;
+    private readonly Func<string> _location;
+    private readonly bool _canAddFolder;
+    private readonly bool _canAddEntry;
+    private string? _errorKey;
 
-    internal RpBinderCreateWindow(RpBinderController binder, string location, bool canAddFolder, bool canAddEntry,
-        Func<bool, string, RpIcon?, bool> create)
+    internal enum Result : byte
     {
-        RobustXamlLoader.Load(this);
-        Location.Text = location;
-        if (canAddEntry)
+        Success,
+        Stale,
+        Failed,
+    }
+
+    internal void RefreshLocalization()
+    {
+        Title = Loc.GetString("arcane-rp-create-node");
+        Location.Text = _location();
+        ChooseIcon.Text = Loc.GetString("arcane-rp-icon");
+        Create.Text = Loc.GetString("arcane-rp-create-confirm");
+        NodeName.PlaceHolder = Loc.GetString("arcane-rp-entry-name");
+        var selected = Kind.SelectedId;
+        Kind.Clear();
+        if (_canAddEntry)
             Kind.AddItem(Loc.GetString("arcane-rp-entry-kind"), 0);
-        if (canAddFolder)
+        if (_canAddFolder)
             Kind.AddItem(Loc.GetString("arcane-rp-folder-kind"), 1);
-        Kind.SelectId(canAddEntry ? 0 : 1);
+        Kind.SelectId(selected == 0 && _canAddEntry || !_canAddFolder ? 0 : 1);
+        if (_errorKey != null)
+            Report(_errorKey);
+    }
+
+    private void Report(string error)
+    {
+        _errorKey = error;
+        Error.SetMessage(RpBinderWindow.AsText(Loc.GetString(error)), Color.Orange);
+    }
+
+    internal RpBinderCreateWindow(RpBinderController binder, Func<string> location, bool canAddFolder, bool canAddEntry,
+        Func<bool, string, RpIcon?, Result> create)
+    {
+        _location = location;
+        _canAddFolder = canAddFolder;
+        _canAddEntry = canAddEntry;
+        RobustXamlLoader.Load(this);
+        RefreshLocalization();
         Kind.OnItemSelected += e =>
         {
             Kind.SelectId(e.Id);
@@ -48,14 +81,14 @@ public sealed partial class RpBinderCreateWindow : FancyWindow
             var name = NodeName.Text.Trim();
             if (name.Length == 0 || !RpBinderData.ValidText(name, RpBinderData.MaxName))
             {
-                Error.SetMessage(RpBinderWindow.AsText(Loc.GetString("arcane-rp-name-error")), Color.Orange);
+                Report("arcane-rp-name-error");
                 return;
             }
 
-            if (create(Kind.SelectedId == 1, name, _icon))
-                Close();
+            if (create(Kind.SelectedId == 1, name, _icon) == Result.Failed)
+                Report("arcane-rp-save-error");
             else
-                Error.SetMessage(RpBinderWindow.AsText(Loc.GetString("arcane-rp-save-error")), Color.Orange);
+                Close();
         }
 
         void RefreshIcon()

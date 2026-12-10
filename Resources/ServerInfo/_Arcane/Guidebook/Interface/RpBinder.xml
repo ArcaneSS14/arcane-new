@@ -9,7 +9,7 @@ Keep frequently used roleplay lines, sequences, and in-game emotes in the usual 
 
 2. Select a department or folder in the tree and choose [bold]Create[/bold]. Pick a folder or shortcut, a name, and an icon. For a shortcut, fill in roleplay text or choose an in-game emote.
 
-3. Save. The entry becomes available in the wheel under its folder, or under [bold]Unfiled[/bold].
+3. Save. The entry becomes available in the wheel inside its folder or directly in its department’s wheel if you did not choose a folder.
 
 ## Departments and profiles
 
@@ -21,7 +21,7 @@ Select a folder and press Create to make a subfolder. In the wheel a folder open
 
 ## Local settings
 
-Under game settings → RP Binder, you can remember your visible departments, export a .rpb copy, or import one. The file is validated before replacement and requires confirmation. These settings are stored only on your computer.
+Under game settings → RP Binder, you can remember your visible departments, export a .rpb copy, or import one. To export, choose a new file name rather than overwriting an existing copy. The imported file is validated before replacement and requires confirmation. These settings are stored only on your computer.
 
 ## Script example
 

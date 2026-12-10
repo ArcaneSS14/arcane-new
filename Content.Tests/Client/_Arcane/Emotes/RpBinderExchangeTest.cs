@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -65,6 +66,33 @@ public sealed class RpBinderExchangeTest
             Value = "/Textures/../../settings.png",
         };
         Assert.That(RpBinderExchange.Parse(RpBinderExchange.Serialize(original)), Is.Null);
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    public void ImportRejectsInvisibleFolderScope(string department)
+    {
+        var rows = Encoding.UTF8.GetString(RpBinderExchange.Serialize(Example())).Split('\n');
+        var folder = rows[5].Split('\t');
+        Assert.That(folder[0], Is.EqualTo("F"));
+        folder[3] = Convert.ToBase64String(Encoding.UTF8.GetBytes(department));
+        rows[5] = string.Join('\t', folder);
+        Assert.That(RpBinderExchange.Parse(Encoding.UTF8.GetBytes(string.Join('\n', rows))), Is.Null);
+    }
+
+    [TestCase("", "")]
+    [TestCase("   ", "")]
+    [TestCase("Wave", "text")]
+    [TestCase("Wave", "\u0003")]
+    public void ImportRejectsInvalidNativeEmotePayload(string emote, string script)
+    {
+        var rows = Encoding.UTF8.GetString(RpBinderExchange.Serialize(Example())).Split('\n');
+        var entry = rows[7].Split('\t');
+        Assert.That(entry[0], Is.EqualTo("E"));
+        entry[2] = Convert.ToBase64String(Encoding.UTF8.GetBytes(script));
+        entry[4] = Convert.ToBase64String(Encoding.UTF8.GetBytes(emote));
+        rows[7] = string.Join('\t', entry);
+        Assert.That(RpBinderExchange.Parse(Encoding.UTF8.GetBytes(string.Join('\n', rows))), Is.Null);
     }
 
     [TestCase("SS14-RPB\t8\n")]

@@ -13,11 +13,10 @@ public sealed partial class RpBinderController
 {
     private static readonly TimeSpan DepartmentRefresh = TimeSpan.FromMilliseconds(350);
     private CharacterInfoSystem? _characterInfo;
-    private EntityUid? _roleOwner;
-    private ProtoId<JobPrototype>? _reportedJob;
+    private RoleFallback _roleFallback;
     private ProtoId<JobPrototype>? _lastJob;
-    private bool _requestedRole;
     private TimeSpan _nextDepartmentRefresh;
+    private bool _departmentPrototypesDirty;
 
     internal DepartmentPrototype? CurrentDepartment { get; private set; }
     internal SpriteSpecifier? DepartmentIcon { get; private set; }
@@ -41,21 +40,16 @@ public sealed partial class RpBinderController
         if (_characterInfo != null)
             _characterInfo.OnCharacterUpdate -= OnCharacterRole;
         _characterInfo = null;
-        _roleOwner = null;
-        _reportedJob = null;
+        _roleFallback = default;
         _lastJob = null;
-        _requestedRole = false;
         CurrentDepartment = null;
         DepartmentIcon = null;
     }
 
     private void OnCharacterRole(CharacterInfoSystem.CharacterData data)
     {
-        if (data.Entity != _player.LocalEntity || data.Entity != _roleOwner)
-            return;
-
-        _reportedJob = data.JobId;
-        UpdateDepartment(force: true);
+        if (_roleFallback.Accept(data.Entity, _player.LocalEntity, data.JobId, _timing.RealTime))
+            UpdateDepartment(force: true);
     }
 
     /// <summary>Reads the local character's job, preferring its primary department over secondary ones.</summary>
@@ -63,16 +57,10 @@ public sealed partial class RpBinderController
     {
         var now = _timing.RealTime;
         var player = _player.LocalEntity;
-        if (!force && player == _roleOwner && now < _nextDepartmentRefresh)
+        if (!force && player == _roleFallback.Owner && now < _nextDepartmentRefresh)
             return;
 
-        if (player != _roleOwner)
-        {
-            _roleOwner = player;
-            _reportedJob = null;
-            _requestedRole = false;
-        }
-
+        _roleFallback.Follow(player);
         _nextDepartmentRefresh = now + DepartmentRefresh;
         var jobs = _entities.System<SharedJobSystem>();
         ProtoId<JobPrototype>? job = null;
@@ -82,22 +70,21 @@ public sealed partial class RpBinderController
                 jobs.MindTryGetJobId(mind, out var replicated))
             {
                 job = replicated;
+                _roleFallback.RememberReplicated(replicated);
             }
             else
             {
-                job = _reportedJob;
-                if (!_requestedRole)
-                {
-                    // Same self-only query as the character panel, at most once per body if needed.
-                    _requestedRole = true;
-                    _characterInfo?.RequestCharacterInfo();
-                }
+                job = _roleFallback.ReportedJob;
+                // The native endpoint builds the full character view, so query only as a rare fallback.
+                if (_characterInfo is { } info && _roleFallback.TryScheduleRequest(now))
+                    info.RequestCharacterInfo();
             }
         }
 
-        if (job == _lastJob)
+        if (job == _lastJob && !_departmentPrototypesDirty)
             return;
 
+        _departmentPrototypesDirty = false;
         _lastJob = job;
         DepartmentPrototype? department = null;
         SpriteSpecifier? icon = null;
@@ -119,5 +106,53 @@ public sealed partial class RpBinderController
         }
 
         _window?.RefreshDepartments();
+    }
+
+    /// <summary>Keeps the local job fallback scoped to the current body and caps native character-info requests.</summary>
+    internal struct RoleFallback
+    {
+        private static readonly TimeSpan RequestFloor = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan UnknownRoleRetry = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan KnownRoleRefresh = TimeSpan.FromSeconds(15);
+
+        internal EntityUid? Owner { get; private set; }
+        internal ProtoId<JobPrototype>? ReportedJob { get; private set; }
+        private TimeSpan _nextAnyRequest;
+        private TimeSpan _nextOwnerRequest;
+
+        internal void Follow(EntityUid? owner)
+        {
+            if (Owner == owner)
+                return;
+
+            Owner = owner;
+            ReportedJob = null;
+            _nextOwnerRequest = default;
+        }
+
+        internal bool Accept(EntityUid sender, EntityUid? local, ProtoId<JobPrototype>? job, TimeSpan now)
+        {
+            if (sender != local)
+                return false;
+
+            // Other native UI can receive the first response before this controller has observed the new body.
+            Follow(local);
+            ReportedJob = job;
+            _nextOwnerRequest = now + (job == null ? UnknownRoleRetry : KnownRoleRefresh);
+            return true;
+        }
+
+        internal void RememberReplicated(ProtoId<JobPrototype>? job)
+            => ReportedJob = job;
+
+        internal bool TryScheduleRequest(TimeSpan now)
+        {
+            if (Owner == null || now < _nextAnyRequest || now < _nextOwnerRequest)
+                return false;
+
+            _nextAnyRequest = now + RequestFloor;
+            _nextOwnerRequest = now + (ReportedJob == null ? UnknownRoleRetry : KnownRoleRefresh);
+            return true;
+        }
     }
 }

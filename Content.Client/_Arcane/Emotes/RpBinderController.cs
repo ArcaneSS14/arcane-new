@@ -1,5 +1,4 @@
 using System.Linq;
-using Content.Client.Chat.Managers;
 using Content.Client.Gameplay;
 using Content.Client.Options.UI.Tabs;
 using Content.Client.UserInterface.Controls;
@@ -7,8 +6,7 @@ using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Shared.Chat;
 using Content.Shared.Chat.Prototypes;
-using Content.Shared.Speech;
-using Content.Shared.Whitelist;
+using Robust.Client.Console;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -32,7 +30,8 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IInputManager _input = default!;
-    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private IClientConsoleHost _console = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
@@ -180,7 +179,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
                 new KeyRebindTab.KeyChord(binding) == physical)
             .Select(b => b.Function.FunctionName)
             .Distinct()
-            .Select(name => Loc.TryGetString($"ui-options-function-{CaseConversion.PascalToKebab(name)}", out var label)
+            .Select(name => _loc.TryGetString($"ui-options-function-{CaseConversion.PascalToKebab(name)}", out var label)
                 ? label : Loc.GetString("arcane-rp-other-shortcut"))
             .Distinct()
             .Order(StringComparer.CurrentCulture);
@@ -188,7 +187,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
 
     internal RadialMenuOptionBase Wheel()
     {
-        UpdateDepartment();
+        UpdateDepartment(force: true);
         var nested = new List<RadialMenuOptionBase>
         {
             Action(Loc.GetString("arcane-rp-editor"), SettingsIcon, () => OpenEditor(), 0),
@@ -264,7 +263,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         }
 
         if (options.Count == 0)
-            options.Add(Action(Loc.GetString("arcane-rp-empty-folder-wheel"), SettingsIcon, () => OpenEditor(department), 0));
+            options.Add(Action(Loc.GetString("arcane-rp-empty-folder-wheel"), SettingsIcon, () => OpenEditor(department ?? string.Empty), 0));
 
         return Page(0);
 
@@ -329,7 +328,9 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         switch (sprite)
         {
             case SpriteSpecifier.Texture texture:
-                return _cache.GetResource<TextureResource>(SpriteSystem.TextureRoot / texture.TexturePath).Texture;
+                return _cache.TryGetResource<TextureResource>(SpriteSystem.TextureRoot / texture.TexturePath, out var png)
+                    ? png.Texture
+                    : null;
             case SpriteSpecifier.Rsi rsi:
                 return _cache.TryGetResource<RSIResource>(SpriteSystem.TextureRoot / rsi.RsiPath, out var resource) &&
                        resource.RSI.TryGetState(rsi.RsiState, out var state)
@@ -355,6 +356,8 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     {
         if (_window is { IsOpen: true })
         {
+            if (department != null)
+                _window.OpenDepartment(department);
             _window.MoveToFront();
             return;
         }
@@ -401,7 +404,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         }
 
         if (!RpScript.TryParse(entry.Script, entry.Delay, out var lines, Random.Shared)
-            || lines.Any(line => line.Text.Length > Chat.MaxMessageLength || IsNonLocal(line)))
+            || lines.Any(line => line.Text.Length > Chat.MaxMessageLength))
         {
             Notice("arcane-rp-unavailable");
             return;
@@ -413,16 +416,10 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         Tick();
     }
 
-    /// <summary>Uses the wheel's existing whitelist, blacklist and allowed-emote conditions.</summary>
+    /// <summary>Combines the wheel's presentation filters with the native server permission rule.</summary>
     internal static bool CanPlayNative(IEntityManager entities, EntityUid player, EmotePrototype emote)
-    {
-        var whitelist = entities.System<EntityWhitelistSystem>();
-        return emote.Category != EmoteCategory.Invalid && emote.ChatTriggers.Count > 0
-            && whitelist.IsWhitelistPassOrNull(emote.Whitelist, player)
-            && !whitelist.IsWhitelistPass(emote.Blacklist, player)
-            && (emote.Available || !entities.TryGetComponent<SpeechComponent>(player, out var speech) ||
-                speech.AllowedEmotes.Contains(emote.ID));
-    }
+        => emote.Category != EmoteCategory.Invalid && emote.ChatTriggers.Count > 0 &&
+           entities.System<Content.Client.Chat.ChatSystem>().AllowedToUseEmote(player, emote);
 
     public override void FrameUpdate(FrameEventArgs args)
     {
@@ -438,9 +435,6 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
 
         Tick();
     }
-
-    private bool IsNonLocal(RpLine line) => !line.Emote &&
-        Chat.SplitInputContents(line.Text).chatChannel is ChatSelectChannel.Radio or ChatSelectChannel.CollectiveMind;
 
     private void Tick()
     {
@@ -459,14 +453,16 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
 
         var line = _queue.Dequeue();
         var channel = line.Emote ? ChatSelectChannel.Emotes : ChatSelectChannel.Local;
-        if ((Chat.CanSendChannels & channel) == 0 || line.Text.Length > Chat.MaxMessageLength || IsNonLocal(line))
+        if ((Chat.CanSendChannels & channel) == 0 || line.Text.Length > Chat.MaxMessageLength)
         {
             Cancel(false);
             Notice("arcane-rp-unavailable");
             return;
         }
 
-        _chat.SendMessage(line.Text, channel);
+        // Send one literal local line through the normal server chat limits, without radio prefix parsing.
+        var mode = line.Emote ? "me" : "say";
+        _console.ExecuteCommand($"arcane-rp-local {mode} \"{CommandParsing.Escape(line.Text)}\"");
         _next = now + TimeSpan.FromSeconds(line.Pause);
         _readyAt = now + TimeSpan.FromSeconds(1.5);
         if (_queue.Count == 0)

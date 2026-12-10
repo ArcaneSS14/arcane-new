@@ -10,11 +10,14 @@ namespace Content.Client._Arcane.Emotes;
 [GenerateTypedNameReferences]
 public sealed partial class RpBinderOptionsTab : Control
 {
+    [Dependency] private ILogManager _log = default!;
     [Dependency] private IFileDialogManager _files = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
 
     private static readonly FileDialogFilters Filters = new(new FileDialogFilters.Group("rpb"));
     private RpBinderData? _pending;
+    private string? _statusKey;
+    private bool _statusWarning;
     private bool _busy;
     private int _generation;
     private RpBinderController Binder => _ui.GetUIController<RpBinderController>();
@@ -59,6 +62,7 @@ public sealed partial class RpBinderOptionsTab : Control
         Export.Text = Loc.GetString("arcane-rp-export");
         Apply.Text = Loc.GetString("arcane-rp-apply-import");
         Discard.Text = Loc.GetString("arcane-rp-discard-import");
+        RefreshStatus();
     }
 
     internal void ReloadValues()
@@ -99,7 +103,7 @@ public sealed partial class RpBinderOptionsTab : Control
 
                 _pending = parsed;
                 ConfirmRow.Visible = true;
-                Status.SetMessage(RpBinderWindow.AsText(Loc.GetString("arcane-rp-import-preview", ("count", parsed.Profiles.Count))));
+                Report("arcane-rp-import-preview");
                 return;
             }
 
@@ -111,15 +115,23 @@ public sealed partial class RpBinderOptionsTab : Control
             if (generation != _generation)
                 return;
             using var writeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
-            output.Position = 0;
-            await output.WriteAsync(bytes, 0, bytes.Length, writeTimeout.Token);
-            output.SetLength(bytes.Length);
-            await output.FlushAsync(writeTimeout.Token);
+            var result = await WriteNewExportAsync(output, selected.Value.alreadyExisted, bytes, writeTimeout.Token);
             if (generation == _generation)
-                Report("arcane-rp-exported");
+            {
+                if (result == ExportResult.UnsupportedStream)
+                    _log.GetSawmill("rp-binder").Warning("Cannot export RP binder settings: selected stream is not writable and seekable.");
+
+                Report(result switch
+                {
+                    ExportResult.Written => "arcane-rp-exported",
+                    ExportResult.ExistingFile => "arcane-rp-export-exists",
+                    _ => "arcane-rp-file-error",
+                }, result != ExportResult.Written);
+            }
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            _log.GetSawmill("rp-binder").Warning($"Cannot {(import ? "import" : "export")} RP binder settings: {e.GetType().Name}");
             if (generation == _generation)
                 Report("arcane-rp-file-error", true);
         }
@@ -133,9 +145,53 @@ public sealed partial class RpBinderOptionsTab : Control
     {
         _pending = null;
         ConfirmRow.Visible = false;
-        Status.SetMessage(RpBinderWindow.AsText(string.Empty));
+        _statusKey = null;
+        _statusWarning = false;
+        RefreshStatus();
     }
 
     private void Report(string key, bool warning = false)
-        => Status.SetMessage(RpBinderWindow.AsText(Loc.GetString(key)), warning ? Color.Orange : null);
+    {
+        _statusKey = key;
+        _statusWarning = warning;
+        RefreshStatus();
+    }
+
+    private void RefreshStatus()
+    {
+        var key = _statusKey;
+        var message = key switch
+        {
+            null => string.Empty,
+            "arcane-rp-import-preview" when _pending is { } parsed =>
+                Loc.GetString(key, ("count", parsed.Profiles.Count)),
+            _ => Loc.GetString(key),
+        };
+        Status.SetMessage(RpBinderWindow.AsText(message), _statusWarning ? Color.Orange : null);
+    }
+
+    internal enum ExportResult : byte
+    {
+        Written,
+        ExistingFile,
+        UnsupportedStream,
+    }
+
+    /// <summary>Exports only to a new empty file; the dialog API cannot atomically replace an existing file.</summary>
+    internal static async Task<ExportResult> WriteNewExportAsync(Stream output, bool alreadyExisted, byte[] bytes,
+        CancellationToken cancellation)
+    {
+        if (alreadyExisted)
+            return ExportResult.ExistingFile;
+        if (!output.CanWrite || !output.CanSeek)
+            return ExportResult.UnsupportedStream;
+        if (output.Length != 0)
+            return ExportResult.ExistingFile;
+
+        cancellation.ThrowIfCancellationRequested();
+        output.Position = 0;
+        await output.WriteAsync(bytes, 0, bytes.Length, cancellation);
+        await output.FlushAsync(cancellation);
+        return ExportResult.Written;
+    }
 }

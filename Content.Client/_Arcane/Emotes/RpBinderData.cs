@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Content.Shared.Chat;
 using Robust.Client.Input;
 
 namespace Content.Client._Arcane.Emotes;
@@ -23,7 +24,8 @@ internal sealed partial class RpBinderData
 
     public RpProfile Current => Profiles[Active];
 
-    public bool IsValid()
+    /// <summary>Validates library structure; local storage may retain old script text for repair in the editor.</summary>
+    public bool IsValid(bool retainLegacyScripts = false)
     {
         if (Version != 1 || Profiles is not { Count: > 0 and <= MaxProfiles } || Active < 0 || Active >= Profiles.Count)
             return false;
@@ -40,7 +42,8 @@ internal sealed partial class RpBinderData
                 return false;
 
             if (profile.Folders.Any(f => f == null || string.IsNullOrWhiteSpace(f.Name) || !ValidText(f.Name, MaxName)
-                    || !RpIcon.IsValid(f.Icon) || (f.Department is { } dept && !ValidText(dept, 96))))
+                    || !RpIcon.IsValid(f.Icon) || (f.Department is { } dept &&
+                        (string.IsNullOrWhiteSpace(dept) || !ValidText(dept, 96)))))
                 return false;
 
             for (var i = 0; i < profile.Folders.Count; i++)
@@ -52,11 +55,11 @@ internal sealed partial class RpBinderData
             {
                 if (entry == null || string.IsNullOrWhiteSpace(entry.Name) || !ValidText(entry.Name, MaxName)
                     || entry.Folder < -1 || entry.Folder >= profile.Folders.Count || !RpIcon.IsValid(entry.Icon)
-                    || (entry.Emote != null && !ValidText(entry.Emote, 128))
+                    || (entry.Emote != null && (string.IsNullOrWhiteSpace(entry.Emote) || !ValidText(entry.Emote, 128)))
                     || (entry.Chord is { IsValid: false })
                     || (entry.Department is { } dept && (string.IsNullOrWhiteSpace(dept) || !ValidText(dept, 96)))
                     || !RpScript.ValidDelay(entry.Delay) || entry.Script is not { Length: <= RpScript.MaxScript }
-                    || (entry.Emote == null && !RpScript.TryParse(entry.Script, entry.Delay, out _)))
+                    || (entry.Emote == null ? !RpScript.TryParse(entry.Script, entry.Delay, out _, retainLegacyText: retainLegacyScripts) : entry.Script.Length != 0))
                     return false;
 
                 if (entry.Chord is not { } chord)
@@ -221,7 +224,8 @@ internal static class RpScript
     public static bool ValidDelay(float value) => float.IsFinite(value) && value is >= MinDelay and <= MaxDelay;
 
     /// <summary>Parses bounded chat-only lines, treating pipes inside braces as alternatives, not timing.</summary>
-    public static bool TryParse(string script, float delay, out List<RpLine> lines, Random? random = null)
+    public static bool TryParse(string script, float delay, out List<RpLine> lines, Random? random = null,
+        bool retainLegacyText = false)
     {
         lines = [];
         if (script.Length > MaxScript || !ValidDelay(delay))
@@ -240,6 +244,10 @@ internal static class RpScript
                 text = text[1..].TrimStart();
 
             var output = new StringBuilder(text.Length);
+            // Merge all possible beginnings as we go. This inspects each option once, without
+            // expanding every combination, and behaves identically during editing and playback.
+            var prefixes = Prefix.Leading;
+            var minimumContent = 0;
             var pause = delay;
             for (var i = 0; i < text.Length; i++)
             {
@@ -258,7 +266,24 @@ internal static class RpScript
                         if (alternatives.Length is < 2 or > 12 ||
                             alternatives.Any(option => option.Length == 0 || option.Contains('{')))
                             return false;
-                        // The worst-case expansion is checked at save time, regardless of RNG.
+                        var nextPrefixes = Prefix.None;
+                        var minimumAlternative = 2;
+                        foreach (var alternative in alternatives)
+                        {
+                            var branch = prefixes;
+                            foreach (var character in alternative)
+                            {
+                                branch = ExtendPrefix(branch, character);
+                                if ((branch & (Prefix.Leading | Prefix.AwaitingRadioKey)) == 0)
+                                    break;
+                            }
+                            nextPrefixes |= branch;
+                            if (alternative == "*")
+                                minimumAlternative = 1;
+                        }
+                        prefixes = nextPrefixes;
+                        minimumContent = Math.Min(2, minimumContent + minimumAlternative);
+                        // No selection can exceed the longest spelling used during validation.
                         output.Append(random == null ? alternatives.MaxBy(option => option.Length) :
                             alternatives[random.Next(alternatives.Length)]);
                         i = end;
@@ -266,10 +291,17 @@ internal static class RpScript
                     case '}':
                         return false;
                     default:
-                        output.Append(text[i]);
+                        var literal = text[i];
+                        prefixes = ExtendPrefix(prefixes, literal);
+                        if (!char.IsWhiteSpace(literal))
+                            minimumContent = literal == '*' ? Math.Min(2, minimumContent + 1) : 2;
+                        output.Append(literal);
                         break;
                 }
             }
+
+            if (!retainLegacyText && ((prefixes & Prefix.NonLocal) != 0 || minimumContent == 0 || isEmote && minimumContent == 1))
+                return false;
 
             var message = output.ToString().Trim();
             // The common *action* spelling is accepted as well as *action.
@@ -281,6 +313,36 @@ internal static class RpScript
         }
 
         return lines.Count > 0;
+    }
+
+    [Flags]
+    private enum Prefix : byte
+    {
+        None = 0,
+        Leading = 1,
+        AwaitingRadioKey = 2,
+        Local = 4,
+        NonLocal = 8,
+    }
+
+    private static Prefix ExtendPrefix(Prefix possibilities, char character)
+    {
+        var next = possibilities & (Prefix.Local | Prefix.NonLocal);
+        if ((possibilities & Prefix.Leading) != 0)
+        {
+            next |= character switch
+            {
+                SharedChatSystem.RadioCommonPrefix or '+' => Prefix.NonLocal,
+                SharedChatSystem.RadioChannelPrefix or SharedChatSystem.RadioChannelAltPrefix => Prefix.AwaitingRadioKey,
+                _ => char.IsWhiteSpace(character) ? Prefix.Leading : Prefix.Local,
+            };
+        }
+
+        // A dot followed by punctuation (notably an ellipsis) isn't a radio key.
+        if ((possibilities & Prefix.AwaitingRadioKey) != 0)
+            next |= char.IsLetterOrDigit(character) || character == SharedChatSystem.RadioCommonPrefix
+                ? Prefix.NonLocal : Prefix.Local;
+        return next;
     }
 
     public static bool TryDelay(string text, out float value)

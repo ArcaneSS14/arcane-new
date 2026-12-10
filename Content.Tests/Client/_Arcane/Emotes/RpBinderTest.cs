@@ -42,6 +42,47 @@ public sealed class RpBinderTest
     public void RejectsMalformedOrUnboundedSequences(string input)
         => Assert.That(RpScript.TryParse(input, 1.5f, out _), Is.False);
 
+    [TestCase(";hello")]
+    [TestCase("* ;hello")]
+    [TestCase("*:s hello")]
+    [TestCase("*.c hello")]
+    [TestCase("*.; hello")]
+    [TestCase("{Hello|;radio}")]
+    [TestCase("*{waves|+call}")]
+    [TestCase("{.|Okay!}{s hello|!}")]
+    [TestCase("*{*|waves}")]
+    public void RejectsEveryNonLocalOrEmptyAlternativeBeforePlayback(string input)
+    {
+        Assert.That(RpScript.TryParse(input, 1.5f, out _), Is.False);
+        Assert.That(RpScript.TryParse(input, 1.5f, out _, new Random(12)), Is.False);
+    }
+
+    [TestCase("...продолжайте.", false, "...продолжайте.")]
+    [TestCase("*...кивает.*", true, "...кивает.")]
+    [TestCase("*{*|waves} slowly", true, "waves slowly")]
+    [TestCase("Hello; continue.", false, "Hello; continue.")]
+    public void PreservesLocalPunctuationAndNonEmptyAction(string input, bool emote, string expected)
+    {
+        Assert.That(RpScript.TryParse(input, 1.5f, out var lines), Is.True);
+        Assert.That(lines.Single(), Is.EqualTo(new RpLine(emote, expected, 1.5f)));
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    public void RejectsInvisibleFolderScopesAndEmptyNativeEmoteIds(string whitespace)
+    {
+        var data = new RpBinderData();
+        data.Current.Folders.Add(new RpFolder { Name = "Folder", Department = whitespace });
+        Assert.That(data.IsValid(), Is.False);
+        data.Current.Folders[0].Department = null;
+        data.Current.Entries.Add(new RpEntry { Name = "Emote", Emote = whitespace });
+        Assert.That(data.IsValid(), Is.False);
+        data.Current.Entries[0].Emote = "Wave";
+        Assert.That(data.IsValid(), Is.True);
+        data.Current.Entries[0].Script = "Script";
+        Assert.That(data.IsValid(), Is.False);
+    }
+
     [Test]
     public void ChecksTheLongestAlternativeAtSaveTime()
     {
