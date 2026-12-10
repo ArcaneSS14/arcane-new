@@ -1,4 +1,6 @@
 using Content.Shared.Emag.Systems;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.Wires;
 
 namespace Content.Arcane.Shared.Chemistry;
 
@@ -8,6 +10,8 @@ namespace Content.Arcane.Shared.Chemistry;
 public sealed partial class NanoChemEmagSystem : EntitySystem
 {
     [Dependency] private EmagSystem _emag = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedWiresSystem _wires = default!;
 
     public override void Initialize()
     {
@@ -18,7 +22,8 @@ public sealed partial class NanoChemEmagSystem : EntitySystem
 
     private void OnEmagged(Entity<NanoChemComponent> ent, ref GotEmaggedEvent args)
     {
-        if (!_emag.CompareFlag(args.Type, EmagType.Interaction)
+        if (!Transform(ent.Owner).Anchored || !_power.IsPowered(ent.Owner) || _wires.IsPanelOpen(ent.Owner)
+            || !_emag.CompareFlag(args.Type, EmagType.Interaction)
             || _emag.CheckFlag(ent.Owner, EmagType.Interaction))
             return;
 

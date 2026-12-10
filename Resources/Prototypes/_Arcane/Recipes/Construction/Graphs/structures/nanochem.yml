@@ -36,6 +36,10 @@
     entity: NanoChemWallTerminal
     edges:
     - to: frame
+      conditions:
+      - !type:EntityAnchored
+        anchored: false
+      - !type:WirePanel
       steps:
       - tool: Prying
         doAfter: 3

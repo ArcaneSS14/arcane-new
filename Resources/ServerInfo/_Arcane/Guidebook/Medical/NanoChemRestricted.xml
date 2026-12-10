@@ -5,5 +5,5 @@
 
   The subtitle changes to [bold]Unlicensed reaction index[/bold]. The same search now includes recipes involving narcotics and contraband, including Syndicate and CyberSun reagents for which a synthesis route exists. Ordinary recipes, including Pax, remain available. Preparation works the same way: select a product and volume, read the starting reagents, then follow the listed steps.
 
-  The unlock affects only the terminal you used the sequencer on. It does not grant authorization or supply any ingredients. Removing and reinstalling the circuit board restores the standard index.
+  The unlock works only on an anchored, powered terminal with the service panel closed, and affects only that terminal. It does not grant authorization or supply any ingredients. Removing and reinstalling the circuit board restores the standard index.
 </Document>

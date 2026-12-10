@@ -11,6 +11,13 @@ public sealed partial class NanoChemServerComponent : Component
     [Access(typeof(NanoChemSystem))]
     public uint Session;
 
+    internal TimeSpan InputWindowEnds;
+    internal byte WorkspaceMessages;
+    internal byte SettingsMessages;
+    internal bool PublishedUnlocked;
+    internal bool PublishedCanEdit;
+    internal NanoChemSettings PublishedSettings;
+
     public NanoChemWorkspace Workspace { get; internal set; } = NanoChemWorkspace.Empty;
     public NanoChemSettings Settings { get; internal set; } = NanoChemSettings.Standard;
 }

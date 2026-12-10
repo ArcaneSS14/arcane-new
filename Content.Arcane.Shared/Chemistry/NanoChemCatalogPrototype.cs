@@ -39,7 +39,7 @@ public sealed partial class NanoChemCatalogPrototype : IPrototype
     public HashSet<ProtoId<ReagentPrototype>> RestrictedExceptions = [];
 
     /// <summary>
-    /// Treat any reagent with a configured contraband severity as restricted in licensed mode.
+    /// Treat any reagent with a configured contraband severity, department or job restriction as restricted in licensed mode.
     /// </summary>
     [DataField]
     public bool RestrictContraband = true;
@@ -80,10 +80,12 @@ public sealed partial class NanoChemCatalogPrototype : IPrototype
         }
     }
 
-    private bool IsRestricted(ReagentPrototype reagent, bool showRestricted)
+    /// <summary>Checks whether a reagent must be hidden in this catalog mode, even as an ingredient.</summary>
+    public bool IsRestricted(ReagentPrototype reagent, bool showRestricted)
     {
         return !showRestricted && !RestrictedExceptions.Contains(reagent.ID)
             && (RestrictedReagents.Contains(reagent.ID) || RestrictedGroups.Contains(reagent.Group)
-                || (RestrictContraband && reagent.ContrabandSeverity != null));
+                || (RestrictContraband && (reagent.ContrabandSeverity != null ||
+                    reagent.AllowedDepartments.Count > 0 || reagent.AllowedJobs.Count > 0)));
     }
 }

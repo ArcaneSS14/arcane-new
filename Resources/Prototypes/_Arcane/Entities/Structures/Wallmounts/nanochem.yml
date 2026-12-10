@@ -30,6 +30,8 @@
   - type: ActivatableUI
     key: enum.NanoChemUiKey.Key
     singleUser: true
+    blockSpectators: true
+  - type: WiresPanel
   - type: ActivatableUIRequiresAnchor
   - type: ActivatableUIRequiresPower
   - type: UserInterface
@@ -43,6 +45,25 @@
     containers:
       board:
       - NanoChemCircuitboard
+  - type: Repairable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalGlassBreak
+      - !type:EmptyAllContainersBehaviour
+      - !type:SpawnEntitiesBehavior
+        offset: 0
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 1
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
   - type: Construction
     graph: NanoChemWallTerminal
     node: terminal
@@ -62,6 +83,24 @@
   - type: ContainerContainer
     containers:
       board: !type:Container
+  - type: Repairable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalGlassBreak
+      - !type:SpawnEntitiesBehavior
+        offset: 0
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 1
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
   - type: Construction
     graph: NanoChemWallTerminal
     node: frame

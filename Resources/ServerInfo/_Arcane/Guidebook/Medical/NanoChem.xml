@@ -41,7 +41,7 @@
 
   ## Settings and terminal handoff
 
-  Only one operator can open this terminal at a time. Close the window or step away to let the next chemist use it. The terminal keeps the current tab, selected entry, orders, favorites and applied settings. Chemistry access is required to change its shared defaults.
+  Only one operator can open this terminal at a time. Close the window or leave its reach to hand the terminal over. Loss of power or the ability to operate also closes it. The terminal keeps the current tab, selected entry, orders, favorites and applied settings. Chemistry access is required to change its shared defaults.
 
   [bold]Tolerance unit.[/bold] Percent scales with the order: +10% allows 110 from a 100-unit order or 550 from 500. Units are a fixed allowance: +5 units allows 105 or 505. Set shortfall and surplus independently. The limits apply to equipment plans even without a dispenser. A nonzero percent limit allows one unit on very small orders; 0 means no change on that side. [bold]Never plan less than ordered[/bold] takes precedence over the shortfall limit.
 
@@ -49,7 +49,7 @@
 
   [bold]Cost of an extra pour.[/bold] This tells NanoChem how much work to count for a transfer. Dose selection and dispensing are separate actions. In ChemMaster a button in a reagent row measures that amount directly. Action counts are estimates: they do not include walking or waiting for the machine.
 
-  [bold]A second clean vessel is available.[/bold] Lets the plan favor separately metered doses when they save work. If the route still requires a second vessel, NanoChem warns you and shows which dose to pour from one vessel to the other. When a larger vessel is clearly easier, compare the two plans and choose which one is actually available.
+  [bold]A second clean vessel is available.[/bold] Lets the plan favor separately metered doses when they save work. If the route still requires a second vessel, NanoChem warns you and shows which dose to pour from one vessel to the other. Choose [bold]Compare vessels[/bold] to check whether a larger vessel saves work, then select the one you actually have.
 
   [bold]Import and export.[/bold] Export saves the applied defaults as a small JSON file. Choose a new name; existing profiles are not overwritten. Import loads them for review; press [bold]Apply to terminal[/bold] to change the shared defaults. The terminal rejects corrupt files, unknown or duplicate fields, and out-of-range values. Orders, access rights and reagent records are not included in the file.
 
@@ -67,5 +67,5 @@
 
   The standard NanoTrasen index includes routine recipes and Pax. It does not show illicit recipes or routes that use restricted reagents. Drinks are not listed in either mode.
 
-  Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the chemical terminal, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. A crowbar removes the board; a screwdriver dismantles the empty frame.
+  Print the board after [bold]Chemical Synthesis[/bold] is researched. In the construction menu, choose the chemical terminal, build its frame on a wall from three sheets of steel, then insert the board. The finished terminal needs station power. For maintenance, unbolt the terminal and disconnect it from station power. With Chemistry access, open the panel with a screwdriver, then remove the board with a crowbar. A screwdriver dismantles the empty frame.
 </Document>

@@ -58,6 +58,7 @@ public sealed record NanoChemWorkspace(
     public const int MaximumFavorites = 256;
     public const int MaximumText = 80;
     public const int MaximumCatalogOffset = 4096;
+    public const int MaximumStage = 4096;
     public const int VesselCount = 4;
     public static readonly NanoChemWorkspace Empty = new(NanoChemTab.Catalog, "", null, 0,
         null, null, null, false, false, 0, [], [], []);

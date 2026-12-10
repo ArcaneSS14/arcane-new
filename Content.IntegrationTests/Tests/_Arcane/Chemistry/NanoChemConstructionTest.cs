@@ -11,6 +11,8 @@ using Content.Shared.Access.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Emag.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Guidebook;
@@ -18,6 +20,7 @@ using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Wires;
 using Robust.Shared.Containers;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
@@ -48,6 +51,9 @@ public sealed class NanoChemConstructionTest : InteractionTest
         });
 
         await InteractUsing(Pry);
+        AssertPrototype(Terminal);
+        await PrepareServicePanel();
+        await InteractUsing(Pry);
         AssertPrototype(Frame);
         await Server.WaitAssertion(() =>
         {
@@ -58,6 +64,31 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await InteractUsing(Screw);
         AssertDeleted();
         await FindEntity((Steel, 3));
+    }
+
+    private async Task PrepareServicePanel()
+    {
+        var terminal = SEntMan.GetEntity(Target!.Value);
+        await Server.WaitPost(() =>
+        {
+            SEntMan.System<SharedPowerReceiverSystem>().SetPowerDisabled(terminal, true);
+            SEntMan.System<SharedTransformSystem>().Unanchor(terminal);
+        });
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedPowerReceiverSystem>().IsPowered(terminal), Is.False);
+            Assert.That(SEntMan.GetComponent<TransformComponent>(terminal).Anchored, Is.False);
+            var panel = SEntMan.GetComponent<WiresPanelComponent>(terminal);
+            var wires = SEntMan.System<SharedWiresSystem>();
+            Assert.That(wires.TogglePanel(terminal, panel, open: true, SPlayer), Is.False,
+                "Without chemistry access, the service panel must stay closed.");
+            var access = SEntMan.EnsureComponent<AccessComponent>(SPlayer);
+            SEntMan.System<SharedAccessSystem>().TrySetTags(SPlayer, ["Chemistry"], access);
+            Assert.That(wires.TogglePanel(terminal, panel, open: true, SPlayer), Is.True,
+                "The permitted operator must be able to open the unpowered service panel.");
+        });
+        await RunTicks(5);
     }
 
     private async Task BuildWallFrame(bool verifyWallRequired = false)
@@ -88,8 +119,12 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<TransformComponent>(target).Anchored, Is.True));
         await Activate();
+        await InteractUsing("Emag");
         await Server.WaitAssertion(() =>
-            Assert.That(ui.IsUiOpen(target, NanoChemUiKey.Key, SPlayer), Is.False));
+        {
+            Assert.That(ui.IsUiOpen(target, NanoChemUiKey.Key, SPlayer), Is.False);
+            Assert.That(emag.CheckFlag(target, EmagType.Interaction), Is.False);
+        });
 
         var power = SEntMan.System<SharedPowerReceiverSystem>();
         await Server.WaitPost(() => power.SetNeedsPower(target, false));
@@ -134,6 +169,7 @@ public sealed class NanoChemConstructionTest : InteractionTest
             Assert.That(reagents, Does.Contain("BlindToxin").And.Contain("Echion").And.Not.Contain("Mojito"));
         });
 
+        await PrepareServicePanel();
         await InteractUsing(Pry);
         AssertPrototype(Frame);
         await InteractUsing(Board);
@@ -141,6 +177,71 @@ public sealed class NanoChemConstructionTest : InteractionTest
         var rebuilt = SEntMan.GetEntity(Target!.Value);
         await Server.WaitAssertion(() =>
             Assert.That(emag.CheckFlag(rebuilt, EmagType.Interaction), Is.False));
+    }
+
+    [Test]
+    public async Task LosingPowerOrMountReleasesTerminal()
+    {
+        await BuildWallFrame();
+        await InteractUsing(Board);
+        var terminal = SEntMan.GetEntity(Target!.Value);
+        var power = SEntMan.System<SharedPowerReceiverSystem>();
+        var ui = SEntMan.System<SharedUserInterfaceSystem>();
+        await Server.WaitPost(() => power.SetNeedsPower(terminal, false));
+        await RunTicks(15);
+        await Activate();
+        await Server.WaitAssertion(() => Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.True));
+
+        await Server.WaitPost(() => power.SetPowerDisabled(terminal, true));
+        await RunTicks(20);
+        await Server.WaitAssertion(() => Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.False));
+        await Activate();
+        await Server.WaitAssertion(() => Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.False));
+
+        await Server.WaitPost(() => power.SetPowerDisabled(terminal, false));
+        await RunTicks(15);
+        await Activate();
+        await Server.WaitAssertion(() => Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.True));
+        await Server.WaitPost(() => SEntMan.System<SharedTransformSystem>().Unanchor(terminal));
+        await RunTicks(20);
+        await Server.WaitAssertion(() => Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.False));
+    }
+
+    [TestCase(Terminal, true)]
+    [TestCase(Frame, false)]
+    public async Task WallHardwareIsDestructible(string prototype, bool hasBoard)
+    {
+        await BuildWallFrame();
+        if (hasBoard)
+            await InteractUsing(Board);
+        AssertPrototype(prototype);
+        var target = SEntMan.GetEntity(Target!.Value);
+        EntityUid? board = null;
+        await Server.WaitPost(() =>
+        {
+            if (hasBoard)
+            {
+                var container = SEntMan.GetComponent<ContainerManagerComponent>(target).Containers["board"];
+                board = container.ContainedEntities.Single();
+            }
+
+            var damage = new DamageSpecifier { DamageDict = new() { ["Blunt"] = 200 }, PartDamageVariation = 0 };
+            SEntMan.System<DamageableSystem>().TryChangeDamage(target, damage,
+                ignoreResistances: true, ignoreGlobalModifiers: true, canMiss: false);
+        });
+        await RunTicks(10);
+        AssertDeleted();
+        await Server.WaitAssertion(() =>
+        {
+            // Salvage spawns at wall coordinates and can lie outside the interaction fixture's lookup bounds.
+            Assert.That(SEntMan.EntityQuery<MetaDataComponent>(includePaused: true)
+                .Any(meta => meta.EntityPrototype?.ID == "SheetSteel1"), Is.True);
+            if (board is not { } recovered)
+                return;
+
+            Assert.That(SEntMan.EntityExists(recovered), Is.True);
+            Assert.That(SEntMan.System<SharedContainerSystem>().IsEntityInContainer(recovered), Is.False);
+        });
     }
 
     [TestCase("en-US", "NanoChem Chemical Terminal", "Restricted reaction index")]
@@ -222,7 +323,7 @@ public sealed class NanoChemConstructionTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
-            Assert.That(state!.CanEditSettings, Is.True);
+            Assert.That(state!.CanEditSettings, Is.False, "Rights changes must not republish the opening snapshot.");
             Assert.That(state.Session, Is.EqualTo(session));
         });
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveSettingsMessage(session, preset with { TransferCost = 0 }));
@@ -235,12 +336,23 @@ public sealed class NanoChemConstructionTest : InteractionTest
             Tab = NanoChemTab.Synthesis, SynthesisReagent = "Bruizine", Stage = "stage-2", Vessel = 3,
             Orders = [new NanoChemOrder("Bruizine", 50000)],
         };
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(session, work with
+        {
+            Group = "not-a-group", Stage = "stage--1",
+        }));
+        await Server.WaitAssertion(() =>
+        {
+            var clean = SEntMan.GetComponent<NanoChemServerComponent>(terminal).Workspace;
+            Assert.That(clean.Group, Is.Null);
+            Assert.That(clean.Stage, Is.Null);
+        });
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(session, work));
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveWorkspaceMessage(session, work with
         {
             Orders = [new NanoChemOrder("Nocturine", 10000)],
         }));
         await SendBui(NanoChemUiKey.Key, new NanoChemSaveCatalogPositionMessage(session, "late", 24, "Nocturine"));
+        await SendBui(NanoChemUiKey.Key, new NanoChemSaveCatalogPositionMessage(session, "bad\u202Equery", 8, "Bruizine"));
         await Server.WaitAssertion(() =>
         {
             var server = SEntMan.GetComponent<NanoChemServerComponent>(terminal);
