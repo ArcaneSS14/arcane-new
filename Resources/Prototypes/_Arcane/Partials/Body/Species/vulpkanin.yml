@@ -1,4 +1,11 @@
 - type: entity
+  id: OrganVulpkaninMetabolizer
+  components:
+  - type: Metabolizer
+    metabolizerTypes:
+    - Vulpkanin
+
+- type: entity
   id: AppearanceVulpkanin
   components:
   - type: Inventory
