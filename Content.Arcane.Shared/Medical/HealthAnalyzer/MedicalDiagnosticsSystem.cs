@@ -7,7 +7,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.IdentityManagement;
 using Robust.Shared.Prototypes;
 
-namespace Content.Arcane.Client.Medical.HealthAnalyzer;
+namespace Content.Arcane.Shared.Medical.HealthAnalyzer;
 
 public sealed partial class MedicalDiagnosticsSystem : EntitySystem
 {
@@ -60,7 +60,8 @@ public sealed partial class MedicalDiagnosticsSystem : EntitySystem
 
     private void AddCondition(HealthAnalyzerPopulateEvent args, string key, EntityUid body)
     {
-        args.Conditions.Add(Loc.GetString(key, ("entity", Identity.Name(body, EntityManager))));
+        var name = FormattedMessage.EscapeText(Identity.Name(body, EntityManager).Replace('\r', ' ').Replace('\n', ' '));
+        args.Conditions.Add(Loc.GetString(key, ("entity", name)));
     }
 
     private void PopulateRespiration(EntityUid body, ref HealthAnalyzerPopulateEvent args)

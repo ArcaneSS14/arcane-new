@@ -10,7 +10,7 @@ public partial class ChatBox
         _coalescence = value;
         Repopulate();
 
-        /* // Arcane-Edit-Start: Repopulate() already removes old children before re-adding announcement cards.
+        /* // Arcane-Edit-Start: Keep the inline controls created by repopulation.
         foreach (var child in Contents.Children.ToArray())
         {
             if (child.Name != "_v_scroll")

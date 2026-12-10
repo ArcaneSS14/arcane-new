@@ -36,9 +36,14 @@ public struct CustomRichTextEntry
     private readonly Control _parent;
 
     private readonly IEntityManager _entManager;
-    private int _firstLineExtraHeight; // Arcane
+    // Arcane-Start
+    private int _firstLineExtraHeight;
+    internal uint SelectionLayoutRevision { get; private set; }
+    private FormattedMessage? _repeatBaseMessage;
+    private bool _repeatSuffixNeedsControlRebuild;
+    // Arcane-End
 
-    public readonly FormattedMessage Message;
+    public FormattedMessage Message { readonly get; private set; } // Arcane-Edit: readonly field > read-only public property
     // Arcane-Start
     internal Color? CardAccent { get; set; }
     internal string? CardRightBadge { get; set; }
@@ -108,7 +113,7 @@ public struct CustomRichTextEntry
             if (node.Name == ExamineBorderTag.TagName)
                 IsInBox = true;
 
-            // Arcane-Edit-Start: create marked command links directly, without a nested label.
+            // Arcane-Edit-Start: Create marked command links directly, without a nested label.
             if (!tagManager.TryGetMarkupTagHandler(node.Name, _tagsAllowed, out var handler))
                 continue;
 
@@ -143,6 +148,46 @@ public struct CustomRichTextEntry
 
         Controls = tagControls;
     }
+
+    // Arcane-Start
+    internal void SetRepeatSuffix(FormattedMessage suffix, MarkupTagManager tagManager)
+    {
+        var baseMessage = _repeatBaseMessage ?? Message;
+        var updatedMessage = new FormattedMessage(baseMessage.Count + suffix.Count);
+        updatedMessage.AddMessage(baseMessage);
+        updatedMessage.AddMessage(suffix);
+
+        // The localized counter normally uses only these built-in formatting handlers.
+        var needsControlRebuild = false;
+        foreach (var node in suffix)
+        {
+            if (node.Name is not { } name)
+                continue;
+
+            if (!tagManager.TryGetMarkupTagHandler(name, _tagsAllowed, out var handler)
+                || handler is not (FontTag or ColorTag or BoldTag))
+            {
+                needsControlRebuild = true;
+                break;
+            }
+        }
+
+        if (needsControlRebuild || _repeatSuffixNeedsControlRebuild)
+        {
+            RemoveControls();
+            this = new CustomRichTextEntry(updatedMessage, _parent, tagManager, _entManager, _tagsAllowed, _defaultColor);
+        }
+        else
+        {
+            // The body node indices are unchanged, so their controls can stay attached.
+            Message = updatedMessage;
+        }
+
+        _repeatBaseMessage = baseMessage;
+        _repeatSuffixNeedsControlRebuild = needsControlRebuild;
+    }
+    // Arcane-End
+
     // TODO RICH TEXT
     // Somehow ensure that this **has** to be called when removing rich text from some control.
     /// <summary>
@@ -174,7 +219,10 @@ public struct CustomRichTextEntry
         // I am so deeply sorry for the person adding stuff to this in the future.
 
         Height = defaultFont.GetHeight(uiScale);
-        _firstLineExtraHeight = 0; // Arcane
+        // Arcane-Start
+        _firstLineExtraHeight = 0;
+        SelectionLayoutRevision++;
+        // Arcane-End
         LineBreaks.Clear();
 
         if (IsInBox && maxSizeX > 0)
@@ -206,7 +254,7 @@ public struct CustomRichTextEntry
                     continue;
 
                 // Uh just skip unknown characters I guess.
-                if (!font.TryGetCharMetrics(rune, uiScale, out var metrics))
+                if (GetDrawnCharMetrics(font, rune, uiScale) is not { } metrics) // Arcane-Edit: Measure the advance used by DrawChar.
                     continue;
 
                 if (ProcessMetric(ref this, metrics, out breakLine))
@@ -219,7 +267,7 @@ public struct CustomRichTextEntry
             control.Measure(new Vector2(Math.Max(0, maxSizeX) / uiScale, float.PositiveInfinity)); // Arcane-Edit: pixel width > virtual width
 
             var desiredSize = control.DesiredPixelSize;
-            // Arcane-Start: reserve the height of the follow square above the next line.
+            // Arcane-Start: Reserve the height of the follow square above the next line.
             if (control is SquareCommandLink && LineBreaks.Count == 0)
             {
                 var extraHeight = Math.Max(_firstLineExtraHeight, desiredSize.Y - defaultFont.GetHeight(uiScale));
@@ -305,13 +353,28 @@ public struct CustomRichTextEntry
         float uiScale,
         // Arcane-Edit-Start
         float lineHeightScale = 1,
-        System.Range? selection = null)
+        IReadOnlyList<UIBox2>? selection = null)
         // Arcane-Edit-End
     {
+        /* // Arcane-Edit-Start: Measure box content only when IsInBox is true.
+        var screenHandle = (DrawingHandleScreen) handle;
+        // TODO: It should precalculate, instead of drawing, calculate and draw again
+        var bounds = DrawBoxContent(
+                tagManager,
+                handle,
+                defaultFont,
+                drawBox,
+                verticalOffset,
+                scrollBarPixelSize,
+                context,
+                uiScale,
+                lineHeightScale);
+        */ // Arcane-Edit-End
+
         // Draw background box
         if (IsInBox)
         {
-            // Arcane-Edit-Start: measure the decorated box before the pass that paints the selection.
+            // Arcane-Edit-Start: Measure the decorated box before the pass that paints the selection.
             var screenHandle = (DrawingHandleScreen) handle;
             var bounds = DrawBoxContent(tagManager, handle, defaultFont, drawBox, verticalOffset,
                 scrollBarPixelSize, context, uiScale, lineHeightScale);
@@ -329,11 +392,16 @@ public struct CustomRichTextEntry
             );
         }
 
+        // Arcane-Start: Spans are prepared by the panel when input, scroll, or layout changes.
+        if (selection is { Count: > 0 })
+        {
+            DrawSelection((DrawingHandleScreen) handle, selection, drawBox,
+                GetSelectionOrigin(drawBox, verticalOffset, scrollBarPixelSize.X, uiScale));
+        }
+        // Arcane-End
+
         // And draw actual content
-        // Arcane-Edit-Start
-        DrawBoxContent(tagManager, handle, defaultFont, drawBox, verticalOffset, scrollBarPixelSize, context,
-            uiScale, lineHeightScale, selection);
-        // Arcane-Edit-End
+        DrawBoxContent(tagManager, handle, defaultFont, drawBox, verticalOffset, scrollBarPixelSize, context, uiScale, lineHeightScale);
     }
 
     private readonly UIBox2 DrawBoxContent(
@@ -345,10 +413,7 @@ public struct CustomRichTextEntry
         Vector2i scrollBarPixelSize,
         MarkupDrawingContext context,
         float uiScale,
-        // Arcane-Edit-Start
-        float lineHeightScale,
-        System.Range? selection = null)
-        // Arcane-Edit-End
+        float lineHeightScale = 1)
     {
         context.Clear();
         context.Color.Push(_defaultColor);
@@ -364,15 +429,7 @@ public struct CustomRichTextEntry
 
         var globalBreakCounter = 0;
         var lineBreakIndex = 0;
-        // Arcane-Edit-Start
-        var ascent = defaultFont.GetAscent(uiScale);
-        var defaultLineHeight = GetLineHeight(defaultFont, uiScale, lineHeightScale);
-        var baseLine = drawBox.TopLeft + new Vector2(margin - sPixelWidth, ascent + verticalOffset);
-        var selectionTop = baseLine.Y - ascent;
-        var selectionLineHeight = defaultLineHeight + _firstLineExtraHeight;
-        var selectedFrom = selection?.Start.Value ?? 0;
-        var selectedTo = selection?.End.Value ?? 0;
-        // Arcane-Edit-End
+        var baseLine = drawBox.TopLeft + new Vector2(margin - sPixelWidth, defaultFont.GetAscent(uiScale) + verticalOffset);
         var baseLineBase = baseLine;
 
         var screenHandle = (DrawingHandleScreen) handle;
@@ -393,22 +450,10 @@ public struct CustomRichTextEntry
                 if (lineBreakIndex < LineBreaks.Count &&
                     LineBreaks[lineBreakIndex] == globalBreakCounter)
                 {
-                    // Arcane-Edit-Start
-                    var lineHeight = GetWrappedLineHeight(font, uiScale, lineHeightScale, lineBreakIndex);
-                    baseLine = new Vector2(drawBox.Left + margin - sPixelWidth, baseLine.Y + lineHeight);
-                    selectionTop = baseLine.Y - ascent;
-                    selectionLineHeight = defaultLineHeight;
-                    // Arcane-Edit-End
+                    baseLine = new Vector2(drawBox.Left + margin - sPixelWidth, baseLine.Y + GetWrappedLineHeight(font, uiScale, lineHeightScale, lineBreakIndex)); // Arcane-Edit: GetLineHeight > GetWrappedLineHeight
                     lineBreakIndex += 1;
                 }
 
-                // Arcane-Start
-                if (globalBreakCounter < selectedTo && globalBreakCounter >= selectedFrom &&
-                    rune.Value != '\n' && font.TryGetCharMetrics(rune, uiScale, out var metrics))
-                {
-                    screenHandle.DrawRect(UIBox2.FromDimensions(baseLine.X, selectionTop, metrics.Advance, selectionLineHeight), SelectionColor);
-                }
-                // Arcane-End
                 var advance = font.DrawChar(handle, rune, baseLine, uiScale, color);
                 baseLine.X += advance;
 
@@ -424,7 +469,7 @@ public struct CustomRichTextEntry
 
             var invertedScale = 1f / uiScale;
             var pos = new Vector2(baseLine.X * invertedScale, (baseLine.Y - defaultFont.GetAscent(uiScale)) * invertedScale);
-            // Arcane-Edit-Start: re-measure if invalidated by UI scale changes and arrange to measured bounds.
+            // Arcane-Edit-Start: Re-measure if invalidated by UI scale changes and arrange to measured bounds.
             if (!control.IsMeasureValid)
                 control.Measure(new Vector2(Math.Max(0, drawBox.Width) / uiScale, float.PositiveInfinity));
             control.Arrange(UIBox2.FromDimensions(pos, control.DesiredSize));
@@ -464,7 +509,7 @@ public struct CustomRichTextEntry
         var boxPadding = (BoxPadding * uiScale);
 
         var topLeft = new Vector2(drawBox.Left + (margin - boxPadding) - sPixelWidth, baseLineBase.Y - boxPadding);
-        var bottomRight = new Vector2(drawBox.Right - (margin - boxPadding) - sPixelWidth, baseLine.Y - defaultLineHeight + boxPadding); // Arcane-Edit: reuse line height
+        var bottomRight = new Vector2(drawBox.Right - (margin - boxPadding) - sPixelWidth, baseLine.Y - GetLineHeight(defaultFont, uiScale, lineHeightScale) + boxPadding);
         if (topLeft.X > bottomRight.X)
             topLeft.X = bottomRight.X;
         if (topLeft.Y > bottomRight.Y)
@@ -510,81 +555,221 @@ public struct CustomRichTextEntry
     private readonly int GetWrappedLineHeight(Font font, float scale, float lineHeightScale, int lineBreakIndex)
         => GetLineHeight(font, scale, lineHeightScale) + (lineBreakIndex == 0 ? _firstLineExtraHeight : 0);
 
-    internal readonly int? FindTextOffset(
-        MarkupTagManager tagManager,
-        Font defaultFont,
-        UIBox2 contentBox,
-        float verticalOffset,
-        int scrollBarWidth,
-        float scale,
-        Vector2 position,
-        ref float bestVerticalDistance,
-        ref float bestHorizontalDistance)
+    internal readonly Vector2 GetSelectionOrigin(UIBox2 box, float verticalOffset, int scrollBarWidth, float scale)
+        => new(box.Left + (IsInBox ? Margin / 4 * scale - scrollBarWidth : 0), box.Top + verticalOffset);
+
+    private static void DrawSelection(DrawingHandleScreen handle, IReadOnlyList<UIBox2> spans, UIBox2 box,
+        Vector2 origin)
     {
-        (contentBox, verticalOffset) = CustomOutputPanel.ResolveEntryTextLayout(contentBox, verticalOffset, this, scale);
-        var context = new MarkupDrawingContext(_parent);
-        context.Font.Push(defaultFont);
-        context.Color.Push(_defaultColor);
-
-        var left = contentBox.Left + (IsInBox ? Margin / 4 * scale - scrollBarWidth : 0);
-        var top = contentBox.Top + verticalOffset;
-        var lineHeight = defaultFont.GetLineHeight(scale);
-        var height = lineHeight + _firstLineExtraHeight;
-        var x = left;
-        var offset = 0;
-        var lineBreakIndex = 0;
-        var nodeIndex = -1;
-        int? bestOffset = null;
-
-        foreach (var node in Message)
+        for (var index = 0; index < spans.Count; index++)
         {
-            nodeIndex++;
-            var text = ProcessNode(tagManager, node, context);
-            if (!context.Font.TryPeek(out var font))
-                font = defaultFont;
+            var span = spans[index];
+            var left = Math.Max(box.Left, origin.X + span.Left);
+            var top = Math.Max(box.Top, origin.Y + span.Top);
+            var right = Math.Min(box.Right, origin.X + span.Right);
+            var bottom = Math.Min(box.Bottom, origin.Y + span.Bottom);
+            if (left < right && top < bottom)
+                handle.DrawRect(new UIBox2(left, top, right, bottom), SelectionColor);
+        }
+    }
 
-            foreach (var rune in text.EnumerateRunes())
-            {
-                if (lineBreakIndex < LineBreaks.Count && LineBreaks[lineBreakIndex] == offset)
-                {
-                    top += GetWrappedLineHeight(font, scale, 1, lineBreakIndex++);
-                    height = lineHeight;
-                    x = left;
-                }
+    // Keep wrapping and selection aligned with StackedFont.DrawChar. Unlike GetCharMetrics,
+    // it keeps looking after a glyph that draws with zero advance.
+    private static CharMetrics? GetDrawnCharMetrics(Font font, Rune rune, float scale, bool fallback = true)
+    {
+        if (font is not StackedFont stacked)
+            return font.GetCharMetrics(rune, scale, fallback);
 
-                if (top >= contentBox.Bottom || top - position.Y > bestVerticalDistance)
-                    return bestOffset;
-
-                var start = offset;
-                offset += rune.Utf16SequenceLength;
-                var bottom = top + height;
-                var verticalDistance = Math.Max(0, Math.Max(top - position.Y, position.Y - bottom));
-                if (bottom <= contentBox.Top || verticalDistance > bestVerticalDistance ||
-                    !font.TryGetCharMetrics(rune, scale, out var metrics))
-                {
-                    continue;
-                }
-
-                var right = x + metrics.Advance;
-                var after = position.X >= (x + right) / 2;
-                var horizontalDistance = Math.Abs(position.X - (after ? right : x));
-                x = right;
-                if (metrics.Advance <= 0 || rune.Value == '\n' ||
-                    (verticalDistance == bestVerticalDistance && horizontalDistance >= bestHorizontalDistance))
-                {
-                    continue;
-                }
-
-                bestVerticalDistance = verticalDistance;
-                bestHorizontalDistance = horizontalDistance;
-                bestOffset = after ? offset : start;
-            }
-
-            if (Controls != null && Controls.TryGetValue(nodeIndex, out var control))
-                x += control.DesiredPixelSize.X;
+        foreach (var face in stacked.Stack)
+        {
+            if (GetDrawnCharMetrics(face, rune, scale, fallback: false) is { Advance: not 0 } metrics)
+                return metrics;
         }
 
-        return bestOffset;
+        return fallback ? GetDrawnCharMetrics(stacked._main, rune, scale) : null;
+    }
+
+    private readonly record struct SelectionGlyph(int Start, int End, int Left, int Right);
+    private readonly record struct SelectionRow(int First, int End, int Top, int Height);
+
+    internal readonly record struct InlineControlWidth(Control Control, int Width)
+    {
+        internal static bool Matches(InlineControlWidth[] widths)
+        {
+            foreach (var width in widths)
+            {
+                if (width.Control.DesiredPixelSize.X != width.Width)
+                    return false;
+            }
+
+            return true;
+        }
+    }
+
+    internal sealed class SelectionLayout
+    {
+        private readonly SelectionGlyph[] _glyphs;
+        private readonly SelectionRow[] _rows;
+        private readonly List<UIBox2> _highlights = new();
+        private int _highlightStart = -1;
+        private int _highlightEnd = -1;
+
+        internal InlineControlWidth[] ControlWidths { get; }
+        internal int GeometrySize => _glyphs.Length + _rows.Length + ControlWidths.Length;
+
+        internal SelectionLayout(in CustomRichTextEntry entry, MarkupTagManager tagManager, Font defaultFont,
+            float scale)
+        {
+            var glyphs = new List<SelectionGlyph>();
+            var rows = new List<SelectionRow>(entry.LineBreaks.Count + 1);
+            var controlWidths = entry.Controls is { Count: > 0 } controls
+                ? new List<InlineControlWidth>(controls.Count)
+                : null;
+            var context = new MarkupDrawingContext(entry._parent);
+            context.Font.Push(defaultFont);
+            context.Color.Push(entry._defaultColor);
+
+            // Replay the finalized layout once on demand. Do not measure the inline controls again.
+            var defaultHeight = defaultFont.GetLineHeight(scale);
+            var rowFirst = 0;
+            var rowX = 0;
+            var rowTop = 0;
+            var rowHeight = defaultHeight + entry._firstLineExtraHeight;
+            var offset = 0;
+            var breakIndex = 0;
+            var nodeIndex = -1;
+            foreach (var node in entry.Message)
+            {
+                nodeIndex++;
+                var text = entry.ProcessNode(tagManager, node, context);
+                if (!context.Color.TryPeek(out _) || !context.Font.TryPeek(out var font))
+                    font = defaultFont;
+
+                foreach (var rune in text.EnumerateRunes())
+                {
+                    if (breakIndex < entry.LineBreaks.Count && entry.LineBreaks[breakIndex] == offset)
+                    {
+                        if (rowFirst < glyphs.Count)
+                            rows.Add(new SelectionRow(rowFirst, glyphs.Count, rowTop, rowHeight));
+
+                        rowFirst = glyphs.Count;
+                        rowX = 0;
+                        rowTop += entry.GetWrappedLineHeight(font, scale, 1, breakIndex++);
+                        rowHeight = defaultHeight;
+                    }
+
+                    var start = offset;
+                    offset += rune.Utf16SequenceLength;
+                    if (rune.Value == '\n' || GetDrawnCharMetrics(font, rune, scale) is not { } metrics)
+                        continue;
+
+                    var right = rowX + metrics.Advance;
+                    if (metrics.Advance > 0)
+                        glyphs.Add(new SelectionGlyph(start, offset, rowX, right));
+                    rowX = right;
+                }
+
+                if (controlWidths != null && entry.Controls!.TryGetValue(nodeIndex, out var control))
+                {
+                    var width = control.DesiredPixelSize.X;
+                    controlWidths.Add(new InlineControlWidth(control, width));
+                    rowX += width;
+                }
+            }
+
+            if (rowFirst < glyphs.Count)
+                rows.Add(new SelectionRow(rowFirst, glyphs.Count, rowTop, rowHeight));
+
+            _glyphs = glyphs.ToArray();
+            _rows = rows.ToArray();
+            ControlWidths = controlWidths?.ToArray() ?? [];
+        }
+
+        /// <summary>
+        /// Finds the text offset nearest the pointer, using the best distance already found in other entries.
+        /// </summary>
+        public int? FindOffset(Vector2 origin, UIBox2 box, Vector2 position, ref float bestVerticalDistance,
+            ref float bestHorizontalDistance)
+        {
+            var x = position.X - origin.X;
+            int? bestOffset = null;
+            foreach (var row in _rows)
+            {
+                var top = origin.Y + row.Top;
+                if (top >= box.Bottom || top - position.Y > bestVerticalDistance)
+                    break;
+
+                var bottom = top + row.Height;
+                var verticalDistance = Math.Max(0, Math.Max(top - position.Y, position.Y - bottom));
+                if (bottom <= box.Top || verticalDistance > bestVerticalDistance)
+                    continue;
+
+                for (var index = row.First; index < row.End; index++)
+                {
+                    var glyph = _glyphs[index];
+                    var after = x >= (glyph.Left + glyph.Right) / 2f;
+                    var horizontalDistance = Math.Abs(x - (after ? glyph.Right : glyph.Left));
+                    if (verticalDistance == bestVerticalDistance && horizontalDistance >= bestHorizontalDistance)
+                        continue;
+
+                    bestVerticalDistance = verticalDistance;
+                    bestHorizontalDistance = horizontalDistance;
+                    bestOffset = after ? glyph.End : glyph.Start;
+                }
+            }
+
+            return bestOffset;
+        }
+
+        internal IReadOnlyList<UIBox2> GetHighlights(int from, int to)
+        {
+            if (from != _highlightStart || to != _highlightEnd)
+                UpdateHighlights(from, to);
+
+            return _highlights;
+        }
+
+        private void UpdateHighlights(int from, int to)
+        {
+            _highlightStart = from;
+            _highlightEnd = to;
+            _highlights.Clear();
+
+            foreach (var row in _rows)
+            {
+                if (_glyphs[row.First].Start >= to)
+                    break;
+                if (_glyphs[row.End - 1].Start < from)
+                    continue;
+
+                int? left = null;
+                var right = 0;
+                for (var index = row.First; index < row.End; index++)
+                {
+                    var glyph = _glyphs[index];
+                    if (glyph.Start >= to)
+                        break;
+                    if (glyph.Start < from)
+                        continue;
+
+                    // An inline control can leave a gap between adjacent characters.
+                    if (left is { } start && glyph.Left > right)
+                    {
+                        AddSpan(row, start, right);
+                        left = null;
+                    }
+
+                    right = left is null ? glyph.Right : Math.Max(right, glyph.Right);
+                    left ??= glyph.Left;
+                }
+
+                if (left is { } lastStart)
+                    AddSpan(row, lastStart, right);
+            }
+        }
+
+        private void AddSpan(SelectionRow row, int left, int right)
+            => _highlights.Add(new UIBox2(left, row.Top, right, row.Top + row.Height));
     }
 
     internal readonly string GetSelectableText(MarkupTagManager tagManager)

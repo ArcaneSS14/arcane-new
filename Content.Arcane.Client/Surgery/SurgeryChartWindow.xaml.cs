@@ -1,6 +1,7 @@
 using System.Globalization;
 using Content.Arcane.Shared.Surgery;
 using Content.Client.Stylesheets;
+using Content.Client._Arcane.Medical;
 using Content.Client.UserInterface.Controls;
 using Content.Medical.Common.Body;
 using Content.Medical.Common.Surgery;
@@ -33,9 +34,9 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     // Some anatomy and tool states change without a UI message. Sample those states
     // at a stable rate instead of running all surgery conditions on every render frame.
     private const float RefreshInterval = 0.125f;
-    private static readonly Color ChartBackground = Color.FromHex("#151C21");
-    internal static readonly Color ChartAccent = Color.FromHex("#9ADFED");
-    internal static readonly Color ChartMuted = Color.FromHex("#96A7AF");
+    private static readonly Color ChartBackground = MedicalChartPalette.Background;
+    internal static readonly Color ChartAccent = MedicalChartPalette.Accent;
+    internal static readonly Color ChartMuted = MedicalChartPalette.Muted;
     private static readonly TimeSpan TargetSyncTimeout = TimeSpan.FromSeconds(1);
 
     [Dependency] private IEntityManager _entities = default!;
