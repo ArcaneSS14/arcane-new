@@ -8,7 +8,7 @@ using Robust.Shared.Utility;
 namespace Content.IntegrationTests.Tests.NPC;
 
 [TestFixture]
-public sealed class NPCTest : GameTest
+public sealed partial class NPCTest : GameTest // Arcane-Edit: extend regression coverage
 {
     [Test]
     public async Task CompoundRecursion()
