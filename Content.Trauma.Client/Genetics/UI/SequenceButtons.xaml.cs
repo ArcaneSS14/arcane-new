@@ -24,14 +24,17 @@ public sealed partial class SequenceButtons : ScrollContainer
 
         OnSelected += sel =>
         {
-            // Arcane-Edit-Start: toggle the selection before updating the highlighted button
-            _selected = _selected == sel ? null : sel;
+            _selected = _selected == sel ? null : sel; // Arcane
             for (int i = 0; i < _buttons.Count; i++)
             {
                 var index = (uint) i;
-                _buttons[i].Pressed = _selected == index;
+                _buttons[i].Pressed = _selected == index; // Arcane-Edit: sel == index > _selected == index
             }
-            // Arcane-Edit-End
+            /* // Arcane-Edit-Start: Update selection before setting the pressed state
+            _selected = _selected == sel
+                ? null
+                : sel;
+            */ // Arcane-Edit-End
         };
     }
 

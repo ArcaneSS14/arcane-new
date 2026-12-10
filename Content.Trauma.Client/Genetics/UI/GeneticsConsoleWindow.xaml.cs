@@ -185,18 +185,23 @@ public sealed partial class GeneticsConsoleWindow : FancyWindow
     {
         Sequencer.UpdateHasScanner(hasScanner);
         Combiner.UpdateHasScanner(hasScanner);
+        /* // Arcane-Edit-Start: Refresh the subject in Update after updating scanner availability
+        UpdateMob(hasScanner ? _mob : null);
+        if (!hasScanner)
+            MobStatus.Text = Loc.GetString("genetics-console-no-scanner");
+        */ // Arcane-Edit-End
     }
 
     private void UpdateMob(EntityUid? uid)
     {
-        // Arcane-Edit-Start: synchronize the enzymes tab even when the new subject has no genome
+        // Arcane-Start: Synchronize the enzymes tab even when the new subject has no genome
         _scanned = uid is {} subject && _genome.IsScanned(subject);
         if (uid == null)
         {
             _damage = null;
             _instability = 0;
         }
-        // Arcane-Edit-End
+        // Arcane-End
         MobView.SetEntity(uid);
         UpdateScrambleDisabled();
         Sequencer.SetMob(uid);

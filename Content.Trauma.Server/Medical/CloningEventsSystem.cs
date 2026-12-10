@@ -106,15 +106,17 @@ public sealed partial class CloningEventsSystem : EntitySystem
     {
         // Arcane-End
         // cloning console does this too but there's no harm
-        // Arcane-Edit-Start
+        // Arcane-Start
         if (ent.Comp.ConnectedConsole is { } oldConsole && oldConsole != console && !TerminatingOrDeleted(oldConsole))
         {
             var disconnect = new ScannerDisconnectedEvent(ent.Owner);
             RaiseLocalEvent(oldConsole, ref disconnect);
         }
+        // Arcane-End
 
-        ent.Comp.ConnectedConsole = console;
+        ent.Comp.ConnectedConsole = console; // Arcane-Edit: args.Source > console
 
+        // Arcane-Start
         if (!Transform(ent).Anchored)
         {
             var disconnect = new ScannerDisconnectedEvent(ent.Owner);
@@ -122,15 +124,18 @@ public sealed partial class CloningEventsSystem : EntitySystem
             return;
         }
 
-        var ev = new ScannerConnectedEvent(ent.Owner);
-        RaiseLocalEvent(console, ref ev);
+        // Arcane-End
 
+        var ev = new ScannerConnectedEvent(ent.Owner);
+        RaiseLocalEvent(console, ref ev); // Arcane-Edit: args.Source > console
+
+        // Arcane-Start
         if (ent.Comp.BodyContainer.ContainedEntity is { } subject)
         {
             var inserted = new ScannerInsertedEvent(ent.Owner, subject);
             RaiseLocalEvent(console, ref inserted);
         }
-        // Arcane-Edit-End
+        // Arcane-End
     }
 
     private void OnSubjectInserted(Entity<MedicalScannerComponent> ent, ref EntInsertedIntoContainerMessage args)
