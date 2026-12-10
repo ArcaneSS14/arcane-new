@@ -2,7 +2,7 @@
 
 Marking an inherited file is what makes an Arcane change survive the next upstream sync. A change that is not marked is a change that will be reverted by someone else's rebase.
 
-First choose the [owner-local destination](architecture-and-ownership.md#owner-local-paths), including same-assembly `_Arcane` partials and infrastructure. Mark only changed portions of inherited files. A whole-file wrapper never substitutes for correct placement.
+First choose the [owner-local destination](architecture-and-ownership.md#owner-local-paths). Edit markers apply only to changed runs inside existing inherited files; never wrap any new file whole-file (even when an assembly boundary requires it outside `Content.Arcane.*`) or imitate legacy whole-file wrappers in the tree.
 
 ## Which form to use
 
@@ -54,9 +54,9 @@ Inline `Arcane` and inline `Arcane-Edit` mark exactly one line, trailing on that
 
 Either `-Start` takes an optional `<reason>` suffix, and it means the same thing in both: why this block exists, for a reader who cannot tell from the lines alone. `# Arcane-Start: Syndicate` marks a list as Arcane's. Neither `-End` ever takes a colon. Start natural-language marker explanations with a capital letter; preserve the case of literal values, types and paths such as `true > false` or `void > bool`.
 
-Use the marker form above consistently in C# and YAML: one added line gets a trailing `Arcane`, multiple added lines get a paired block, one changed line gets a trailing `Arcane-Edit`, and multiple changed lines get a paired edit block.
+Use the marker form above consistently in C# and YAML: one added line gets a trailing `Arcane`, multiple added lines get a paired block, one changed line gets a trailing `Arcane-Edit`, and multiple changed lines get a paired edit block. Inside an existing inherited C# `///` XML-doc block, never append `// Arcane...` to a `///` line (it leaks into doc text) and never insert `//` markers mid-block (it splits the XML doc): mark only the changed `///` line(s) with XML comments (`<!-- Arcane -->` or `<!-- Arcane-Edit: <old> > <new> -->` for one line; `/// <!-- Arcane-Start -->` / `/// <!-- Arcane-End -->` or `/// <!-- Arcane-Edit-Start -->` / `/// <!-- Arcane-Edit-End -->` for two or more lines, with no `--` in the reason), or wrap the `///` block with `// Arcane-Edit-Start` / `// Arcane-Edit-End` only when replacing the entire doc block (never pulling in an unchanged member).
 
-Apply line-count rules only after establishing that the edit is in an inherited file; owner-local files need no edit markers.
+Apply line-count rules only after establishing that the edit is in an existing inherited file; owner-local and new files need no edit markers or whole-file wrappers.
 
 ```csharp
 // two or more changed lines
@@ -348,7 +348,7 @@ An `Arcane-Start` block inside a `_Trauma` file means these entries are Arcane's
 
 ## Never do this
 
-- add ownership markers inside an owner-local path or wrap a whole file instead of correcting its destination
+- add ownership markers inside an owner-local path, wrap any new file whole-file, or imitate legacy whole-file wrappers from neighboring files
 - mark our own change with `Trauma - `, `<Trauma>`, or `/* Trauma`, whatever the surrounding file uses
 - leave an Arcane-authored change inside a Trauma or vanilla file unmarked
 - keep an upstream marker on a line we changed. Replacing `Trauma - ` with `Arcane-Edit: <upstream value> > <our value>` is the correct result, not an unauthorized conversion

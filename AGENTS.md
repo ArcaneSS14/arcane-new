@@ -138,9 +138,9 @@ Our own changes carry Arcane markers only:
 
 Never write `Trauma - `, `<Trauma>`, `Goobstation-`, `/* Trauma`, or any other fork's marker on our own change, whatever the surrounding file uses.
 
-Choose ownership before markers using the [placement table](.agents/rules/architecture-and-ownership.md#owner-local-paths). Owner-local Arcane modules, resources, same-assembly `_Arcane` partials and infrastructure need no wrappers. Mark only required changes in inherited files.
+Choose ownership before markers using the [placement table](.agents/rules/architecture-and-ownership.md#owner-local-paths). Owner-local paths (including `_Arcane` code, test, migration, and resource directories) take no markers; never wrap any new file whole-file in `Arcane-Start` / `Arcane-End` or copy legacy whole-file wrappers.
 
-Arcane changes inside `Content.Trauma.*`, `Resources/_Trauma/**`, `*.Trauma.cs`, `Content.Medical.*`, `Resources/_Shitmed/**`, and vanilla root paths require an Arcane marker when the file format supports comments. If a valid marker cannot be represented, stop before editing and report the limitation rather than corrupting the file or silently leaving an unmarked change.
+Arcane edits to existing inherited files inside `Content.Trauma.*`, `Resources/_Trauma/**`, `*.Trauma.cs`, `Content.Medical.*`, `Resources/_Shitmed/**`, and vanilla root paths (outside `_Arcane`) require an Arcane marker when the file format supports comments. If a valid marker cannot be represented, stop before editing and report the limitation rather than corrupting the file or silently leaving an unmarked change.
 
 Editing a Trauma file is allowed and often correct. Keep it cheap to reconcile:
 
