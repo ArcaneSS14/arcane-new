@@ -108,3 +108,13 @@ public sealed partial class TimerTriggerComponent : Component
 
     #endregion GuidebookData
 }
+
+// Arcane-Start
+/// <summary>Active timer references owned by this activator, for deletion cleanup.</summary>
+[RegisterComponent]
+public sealed partial class TimerTriggerUserCleanupComponent : Component
+{
+    [ViewVariables]
+    public HashSet<EntityUid> Timers = new();
+}
+// Arcane-End

@@ -65,7 +65,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
         if (ent.Comp.IgnoredEntities.Count == 0)
             return;
 
-        ent.Comp.IgnoredEntities.Clear();
+        _projectile.ClearIgnoredEntities(ent, ent.Comp); // Arcane-Edit: clear targets > unlink target references
         Dirty(ent);
     }
 
@@ -112,7 +112,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
     public void DoHit(Entity<ProjectileComponent, PhysicsComponent> ent, EntityUid target)
     {
         var (uid, comp, ourBody) = ent;
-        if (comp is { Weapon: null, OnlyCollideWhenShot: true })
+        if (comp is { WasShot: false, Weapon: null, OnlyCollideWhenShot: true }) // Arcane-Edit: weapon reference > retain fired state after weapon deletion
             return;
 
         // ignore spent in prediction ticks to allow for embedding to be predicted properly
@@ -127,7 +127,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
         RaiseLocalEvent(target, ref dodge);
         if (dodge.Dodged)
         {
-            comp.IgnoredEntities.Add(target);
+            _projectile.AddIgnoredEntity(uid, comp, target);
             Dirty(uid, comp);
             return;
         }
@@ -136,11 +136,15 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
         // it's here so this check is only done once before possible hit
         var attemptEv = new ProjectileReflectAttemptEvent(uid, comp, false, target);
         RaiseLocalEvent(target, ref attemptEv);
+        // Arcane-Start: a reflection or hit callback can delete the projectile
+        if (TerminatingOrDeleted(uid) || comp.Deleted)
+            return;
+        // Arcane-End
         if (attemptEv.Cancelled)
         {
             _projectile.SetShooter(uid, comp, target);
             _gun.SetTarget(uid, null, out _);
-            comp.IgnoredEntities.Clear();
+            _projectile.ClearIgnoredEntities(uid, comp); // Arcane-Edit: clear targets > unlink target references
             Dirty(uid, comp);
             return;
         }
@@ -149,6 +153,10 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
 
         var targetEv = new GotHitByProjectileEvent(uid, shooter);
         RaiseLocalEvent(target, ref targetEv);
+        // Arcane-Start
+        if (TerminatingOrDeleted(uid) || comp.Deleted)
+            return;
+        // Arcane-End
         if (targetEv.Cancelled)
         {
             AfterProjectileHit(null, FixedPoint2.Zero);
@@ -157,9 +165,17 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
 
         var damageEv = new BeforeProjectileHitEvent(comp.Damage, target, shooter);
         RaiseLocalEvent(uid, ref damageEv);
+        // Arcane-Start
+        if (TerminatingOrDeleted(uid) || comp.Deleted)
+            return;
+        // Arcane-End
         var dmg = damageEv.Damage * _damageable.UniversalProjectileDamageModifier;
         var ev = new ProjectileHitEvent(dmg, target, shooter);
         RaiseLocalEvent(uid, ref ev);
+        // Arcane-Start
+        if (TerminatingOrDeleted(uid) || comp.Deleted)
+            return;
+        // Arcane-End
 
         var otherName = ToPrettyString(target);
         var damageRequired = _destructible.DestroyedAt(target);
@@ -196,10 +212,14 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
 
         void AfterProjectileHit(DamageSpecifier? dmg, FixedPoint2 dmgRequired)
         {
+            // Arcane-Start
+            if (TerminatingOrDeleted(uid) || comp.Deleted)
+                return;
+            // Arcane-End
             if (TryPenetrate((uid, comp), target, dmg, dmgRequired))
             {
                 comp.ProjectileSpent = false;
-                comp.IgnoredEntities.Add(target);
+                _projectile.AddIgnoredEntity(uid, comp, target); // Arcane-Edit: direct ignored target > exclude deleted targets and track lifetime
                 Dirty(ent);
             }
             else if (!comp.ProjectileSpent)

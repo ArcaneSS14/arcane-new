@@ -56,3 +56,13 @@ public sealed partial class ViewconeOccludableComponent : Component, IComponentT
     public bool AddToTree => true;
     public bool TreeUpdateQueued { get; set; }
 }
+
+// Arcane-Start
+/// <summary>Temporary indicators which still refer to this source.</summary>
+[RegisterComponent]
+public sealed partial class ViewconeEffectSourceComponent : Component
+{
+    [ViewVariables]
+    public HashSet<EntityUid> ActiveEffects = new();
+}
+// Arcane-End

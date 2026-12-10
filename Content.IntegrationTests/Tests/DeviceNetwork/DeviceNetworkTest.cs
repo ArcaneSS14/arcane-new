@@ -12,7 +12,7 @@ namespace Content.IntegrationTests.Tests.DeviceNetwork
     [TestOf(typeof(DeviceNetworkComponent))]
     [TestOf(typeof(WiredNetworkComponent))]
     [TestOf(typeof(WirelessNetworkComponent))]
-    public sealed class DeviceNetworkTest : GameTest
+    public sealed partial class DeviceNetworkTest : GameTest // Arcane-Edit: extend regression coverage
     {
         [TestPrototypes]
         private const string Prototypes = @"

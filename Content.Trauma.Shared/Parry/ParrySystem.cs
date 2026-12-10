@@ -42,6 +42,7 @@ public sealed partial class ParrySystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedKnowledgeSystem _knowledge = default!;
     [Dependency] private AlertsSystem _alert = default!;
+    [Dependency] private SharedProjectileSystem _projectiles = default!; // Arcane
 
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
     [Dependency] private EntityQuery<ReflectiveComponent> _reflectiveQuery = default!;
@@ -160,8 +161,10 @@ public sealed partial class ParrySystem : EntitySystem
             _adminLogger.Add(LogType.BulletHit, LogImpact.Medium, $"{user} reflected {projectile} from {projectile.Comp.Weapon} shot by {projectile.Comp.Shooter}");
 
             shooter = projectile.Comp.OriginalShooter;
-            projectile.Comp.Shooter = user;
-            projectile.Comp.Weapon = user;
+            // Arcane-Edit-Start
+            _projectiles.SetShooter(projectile, projectile.Comp, user);
+            _projectiles.SetWeapon(projectile, projectile.Comp, user);
+            // Arcane-Edit-End
             Dirty(projectile, projectile.Comp);
         }
         else

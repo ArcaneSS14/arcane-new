@@ -96,6 +96,11 @@ public sealed partial class TriggerSystem : EntitySystem
         if (HasComp<ActiveTimerTriggerComponent>(ent))
             return false; // already activated
 
+        // Arcane-Start
+        if (TerminatingOrDeleted(user))
+            user = null;
+        // Arcane-End
+
         if (user != null)
         {
             _adminLogger.Add(LogType.Trigger,
@@ -115,7 +120,7 @@ public sealed partial class TriggerSystem : EntitySystem
         ent.Comp.NextTrigger = curTime + ent.Comp.Delay;
         var delay = ent.Comp.InitialBeepDelay ?? ent.Comp.BeepInterval;
         ent.Comp.NextBeep = curTime + delay;
-        ent.Comp.User = user;
+        SetTimerUser(ent.Owner, ent.Comp, user); // Arcane-Edit: maintain activator lifetime links
         Dirty(ent);
 
         var ev = new ActiveTimerTriggerEvent(user);
@@ -139,6 +144,7 @@ public sealed partial class TriggerSystem : EntitySystem
         if (!HasComp<ActiveTimerTriggerComponent>(ent))
             return false; // the timer is not active
 
+        SetTimerUser(ent.Owner, ent.Comp, null); // Arcane
         RemComp<ActiveTimerTriggerComponent>(ent);
         if (TryComp<AppearanceComponent>(ent.Owner, out var appearance))
             _appearance.SetData(ent.Owner, TriggerVisuals.VisualState, TriggerVisualState.Unprimed, appearance);

@@ -45,6 +45,7 @@ public sealed partial class ReflectSystem : EntitySystem
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedProjectileSystem _projectile = default!; // Arcane
 
     public override void Initialize()
     {
@@ -160,8 +161,10 @@ public sealed partial class ReflectSystem : EntitySystem
             _adminLogger.Add(LogType.BulletHit, LogImpact.Medium, $"{ToPrettyString(user)} reflected {ToPrettyString(projectile)} from {ToPrettyString(projectile.Comp.Weapon)} shot by {projectile.Comp.Shooter}");
 
             shooter = projectile.Comp.Shooter; // Trauma
-            projectile.Comp.Shooter = user;
-            projectile.Comp.Weapon = user;
+            // Arcane-Edit-Start
+            _projectile.SetShooter(projectile, projectile.Comp, user);
+            _projectile.SetWeapon(projectile, projectile.Comp, user);
+            // Arcane-Edit-End
             Dirty(projectile, projectile.Comp);
         }
         else

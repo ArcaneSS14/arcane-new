@@ -13,7 +13,7 @@ namespace Content.IntegrationTests.Tests.Doors
 {
     [TestFixture]
     [TestOf(typeof(AirlockComponent))]
-    public sealed class AirlockTest : GameTest
+    public sealed partial class AirlockTest : GameTest // Arcane-Edit: extend regression coverage
     {
         [TestPrototypes]
         private const string Prototypes = @"
