@@ -18,6 +18,7 @@ public sealed partial class ThunderdomeSystem
     private void InitializeUi()
     {
         SubscribeNetworkEvent<ThunderdomeJoinEvent>(OnJoinRequested);
+        SubscribeLocalEvent<PlayerAttachedEvent>(OnGhostAttached);
     }
 
     private void OnJoinRequested(ThunderdomeJoinEvent message, EntitySessionEventArgs args)
