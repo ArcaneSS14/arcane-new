@@ -51,7 +51,24 @@
         impulse: 0,-40
 
 - type: emote
+  id: Bark
+  available: true
+
+- type: emote
+  id: Snarl
+  available: true
+
+- type: emote
+  id: Whine
+  available: true
+
+- type: emote
+  id: Howl
+  available: true
+
+- type: emote
   id: Growl
+  available: true
   chatTriggers:
   - урчит
   - урчит.
@@ -63,3 +80,4 @@
     tags:
     - FelinidEmotes
     - HarpyEmotes
+    - ShadowkinEmotes

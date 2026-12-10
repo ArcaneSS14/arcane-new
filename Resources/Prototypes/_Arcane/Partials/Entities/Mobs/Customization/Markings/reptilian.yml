@@ -4,6 +4,7 @@
   - Human
   - Slime
   - Demon
+  - Felinid
 
 - type: marking
   id: LizardHornsFloppyKoboldEars
@@ -16,6 +17,7 @@
 - type: marking
   id: LizardTailSpikes
   groupWhitelist: [ Demon ]
+
 - type: marking
   id: LizardTailAquatic
   groupWhitelist: [ Demon ]

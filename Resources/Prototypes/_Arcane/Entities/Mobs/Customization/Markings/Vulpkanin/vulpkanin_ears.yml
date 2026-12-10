@@ -1,10 +1,11 @@
 
 # Ears Markings
+
 - type: marking
   id: VulpEar
   bodyPart: HeadTop
   underHair: true # Arcane
-  groupWhitelist: [ Vulpkanin ]
+  groupWhitelist: [ Vulpkanin, Felinid, Human ]
   sprites:
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: vulp
@@ -74,7 +75,7 @@
   id: VulpEarFox
   bodyPart: HeadTop
   underHair: true # Arcane
-  groupWhitelist: [ Vulpkanin, Human, Oni, Slime ]
+  groupWhitelist: [ Vulpkanin, Human, Oni, Slime, Felinid ]
   sprites:
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/ear_markings.rsi
       state: fox

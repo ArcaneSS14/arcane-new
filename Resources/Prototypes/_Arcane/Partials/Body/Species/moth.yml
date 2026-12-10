@@ -3,6 +3,32 @@
   limits:
     enum.HumanoidVisualLayers.Hair:
       limit: 1
+    enum.HumanoidVisualLayers.Head:
+      limit: 1
+      required: false
+    enum.HumanoidVisualLayers.HeadTop:
+      limit: 6
+    enum.HumanoidVisualLayers.HeadSide:
+      limit: 8
+      required: false
+    enum.HumanoidVisualLayers.Chest:
+      limit: 8
+    enum.HumanoidVisualLayers.LArm:
+      limit: 2
+    enum.HumanoidVisualLayers.RArm:
+      limit: 2
+    enum.HumanoidVisualLayers.LHand:
+      limit: 2
+    enum.HumanoidVisualLayers.RHand:
+      limit: 2
+    enum.HumanoidVisualLayers.LLeg:
+      limit: 2
+    enum.HumanoidVisualLayers.RLeg:
+      limit: 2
+    enum.HumanoidVisualLayers.LFoot:
+      limit: 2
+    enum.HumanoidVisualLayers.RFoot:
+      limit: 2
 
 - type: entity
   id: OrganMothHead

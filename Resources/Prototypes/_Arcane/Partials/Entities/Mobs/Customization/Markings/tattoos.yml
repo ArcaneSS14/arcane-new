@@ -1,49 +1,63 @@
 - type: marking
   id: TattooSilverburghLeftLeg
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooNightlingChest
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooSilverburghRightLeg
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooCampbellLeftArm
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooCampbellRightArm
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooEyeshadowLower
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Tajaran, Rodentia, Shadowkin ]
 
 - type: marking
   id: TattooCampbellLeftLeg
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooHiveChest
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooEyeshadowUpper
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Tajaran, Rodentia, Shadowkin ]
 
 - type: marking
   id: TattooCampbellRightLeg
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]
 
 - type: marking
   id: TattooEyeRight
   groupWhitelist:
   - Demon
+  - Felinid
+  - Oni
+  - Harpy
+  - Tajaran
+  - Rodentia
+  - Shadowkin
+  - Plasmaman
 
 - type: marking
   id: TattooEyeLeft
   groupWhitelist:
   - Demon
+  - Felinid
+  - Oni
+  - Harpy
+  - Tajaran
+  - Rodentia
+  - Shadowkin
+  - Plasmaman
