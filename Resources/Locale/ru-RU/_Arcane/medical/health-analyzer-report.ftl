@@ -19,14 +19,14 @@ health-analyzer-report-reagent = { $name }: { $quantity } ед.
 health-analyzer-report-severity =
     { $severity ->
         [healthy] Без повреждений
-        [healed] Зажившая
-        [minor] Незначительная
-        [moderate] Умеренная
-        [severe] Тяжёлая
-        [critical] Критическая
+        [healed] Заживление завершено
+        [minor] Незначительные повреждения
+        [moderate] Умеренные повреждения
+        [severe] Тяжёлые повреждения
+        [critical] Критические повреждения
         [mangled] Тяжёлое разрушение тканей
         [severed] Отсутствует
-        [loss] Разрушена
+        [loss] Разрушение тканей
        *[other] Неизвестно
     }
 health-analyzer-report-print-cooldown = Сканер пока не готов печатать следующий отчёт.
