@@ -123,8 +123,31 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         {
             DirectoryVersion = ent.Comp.DirectoryVersion,
             Contacts = contacts,
+            OnlineHiddenPeers = GetOnlineHiddenPeers(ent.Comp, user.UserId),
         };
         _deviceNetwork.SendPacket(ent.Owner, args.SenderAddress, ref reply);
+    }
+
+    private static HashSet<string> GetOnlineHiddenPeers(PdaMessengerServerComponent server, string userId)
+    {
+        var peers = new HashSet<string>(StringComparer.Ordinal);
+        if (!server.UserConversations.TryGetValue(userId, out var conversations))
+            return peers;
+
+        foreach (var id in conversations)
+        {
+            if (!server.Conversations.TryGetValue(id, out var conversation))
+                continue;
+
+            foreach (var participant in conversation.Participants)
+            {
+                var peerId = participant.UserId;
+                if (peerId != userId && server.Directory.TryGetValue(peerId, out var peer) && !peer.Listed)
+                    peers.Add(peerId);
+            }
+        }
+
+        return peers;
     }
 
     private void OnUnregister(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerUnregisterPayload> args)
@@ -215,7 +238,12 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         if (conversations.Count == 0)
             return;
 
-        var reply = new PdaMessengerHistoryPayload { UserId = userId, Conversations = conversations };
+        var reply = new PdaMessengerHistoryPayload
+        {
+            UserId = userId,
+            Conversations = conversations,
+            CountUnread = args.Data.CountUnread,
+        };
         _deviceNetwork.SendPacket(ent.Owner, args.SenderAddress, ref reply);
     }
 

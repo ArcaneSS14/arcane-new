@@ -6,18 +6,12 @@ namespace Content.Arcane.Shared.PdaMessenger;
 /// A registered messenger user: the messenger ID assigned to their ID card, plus current card name and job title.
 /// </summary>
 [DataRecord, Serializable, NetSerializable]
-public partial record struct PdaMessengerContact(string UserId, string Name, string JobTitle)
+public partial record struct PdaMessengerContact(string UserId, string Name, LocId? JobTitle, string? CustomJobTitle = null)
 {
     /// <summary>
-    /// Resolves a stored localization key or returns literal custom job text as-is.
+    /// Resolves the job key unless the ID card supplied literal custom text.
     /// </summary>
-    public static string FormatJobTitle(string? jobTitle)
-    {
-        if (string.IsNullOrWhiteSpace(jobTitle))
-            return string.Empty;
-
-        return Loc.TryGetString(jobTitle, out var localized) ? localized : jobTitle;
-    }
+    public string FormatJobTitle() => CustomJobTitle ?? (JobTitle is { } title ? Loc.GetString(title) : string.Empty);
 }
 
 /// <summary>
@@ -172,7 +166,7 @@ public sealed partial class PdaMessengerConversation
         return string.CompareOrdinal(userA, userB) < 0 ? $"{userA}:{userB}" : $"{userB}:{userA}";
     }
 
-    private bool ContainsId(int id)
+    public bool ContainsId(int id)
     {
         var lo = 0;
         var hi = Messages.Count - 1;

@@ -20,9 +20,15 @@ public sealed partial class NanoTaskAddTask : INanoTaskUiMessagePayload
     /// </summary>
     public readonly NanoTaskItem Item;
 
-    public NanoTaskAddTask(NanoTaskItem item)
+    /// <summary>
+    /// Correlates the server response with the editor that submitted this create.
+    /// </summary>
+    public readonly Guid RequestId; // Arcane
+
+    public NanoTaskAddTask(NanoTaskItem item, Guid requestId = default) // Arcane-Edit: carry create request ID
     {
         Item = item;
+        RequestId = requestId; // Arcane
     }
 }
 

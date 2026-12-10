@@ -17,8 +17,8 @@
       WantedListCartridge: bounty
       MedTekCartridge: alert-red
       AstroNavCartridge: radarntos
-#      NanoChatCartridge: request
-      PdaMessengerCartridge: request
+      NanoChatCartridge: request
+      PdaMessengerCartridge: request # Arcane
   # Arcane-End
   - type: Appearance
     appearanceDataInit:
@@ -125,10 +125,7 @@
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge # Trauma
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge # Trauma
   - type: ActivatableUI
     key: enum.PdaUiKey.Key
     singleUser: true
@@ -202,10 +199,7 @@
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: WantedListCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge # Trauma
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge # Trauma
 
 - type: entity
   parent: BasePDA
@@ -221,10 +215,7 @@
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: MedTekCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge # Trauma
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge # Trauma
 
 - type: entity
   parent: BasePDA
@@ -499,7 +490,6 @@
         children:
         - id: CrewManifestCartridge
         - id: NewsReaderCartridge
-        - id: PdaMessengerCartridge # Arcane
   - type: PermanentStatusEffects # for random sentience event
     statusEffects:
     - TraitStatusEffectMuted
@@ -560,10 +550,7 @@
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge
 
 - type: entity
   parent: BasePDA
@@ -610,10 +597,7 @@
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge # Trauma
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge # Trauma
 
 - type: entity
   parent: BasePDA
@@ -966,10 +950,7 @@
         - id: NewsReaderCartridge
         - id: WantedListCartridge
         - id: LogProbeCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge # Trauma
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge # Trauma
 
 - type: entity
   parent: BaseSecurityPDA
@@ -1043,10 +1024,7 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: AstroNavCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge # Trauma
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge # Trauma
 
 - type: entity
   parent: CentcomPDA
@@ -1075,10 +1053,7 @@
         - id: WantedListCartridge
         - id: MedTekCartridge
         - id: AstroNavCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge # Trauma
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge # Trauma
   - type: Tag #  Ignore Chameleon tags
     tags:
     - DoorBumpOpener
@@ -1210,7 +1185,7 @@
         children:
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
-        # - id: NanoChatCartridge # Arcane-Edit: NanoChatCartridge > disabled
+        - id: NanoChatCartridge # Trauma
 
 - type: entity
   parent: [ SyndiPDA, BaseSyndicateContraband ]
@@ -1250,7 +1225,7 @@
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: MedTekCartridge
-        # - id: NanoChatCartridge # Arcane-Edit: NanoChatCartridge > disabled
+        - id: NanoChatCartridge # Trauma
 
 - type: entity
   parent: [ SyndiOperativePDA, BaseSyndicateContraband ]
@@ -1300,10 +1275,7 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: AstroNavCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge
 
 - type: entity
   parent: ERTLeaderPDA
@@ -1457,10 +1429,7 @@
         - id: NewsReaderCartridge
         - id: WantedListCartridge
         - id: LogProbeCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge
 
 - type: entity
   parent: BaseMedicalPDA
@@ -1491,10 +1460,7 @@
         - id: NewsReaderCartridge
         - id: WantedListCartridge
         - id: MedTekCartridge
-        # Arcane-Edit-Start
-        # - id: NanoChatCartridge
-        - id: PdaMessengerCartridge
-        # Arcane-Edit-End
+        - id: NanoChatCartridge
 
 - type: entity
   parent: ClownPDA

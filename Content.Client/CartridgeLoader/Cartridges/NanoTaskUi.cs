@@ -14,8 +14,9 @@ public sealed partial class NanoTaskUi : UIFragment
     private NanoTaskUiFragment? _fragment;
     private NanoTaskItemPopup? _popup;
     // Arcane-Start
+    private BoundUserInterface? _userInterface;
     private NanoTaskItem? _pendingCreatedTask;
-    private int _maxTaskIdBeforeCreate = -1;
+    private Guid _pendingCreateRequest;
     // Arcane-End
 
     public override Control GetUIFragmentRoot()
@@ -25,6 +26,13 @@ public sealed partial class NanoTaskUi : UIFragment
 
     public override void Setup(BoundUserInterface userInterface, EntityUid? fragmentOwner)
     {
+        // Arcane-Start: Preserve the open editor across updates for the same PDA window.
+        if (_fragment is { Disposed: false } && ReferenceEquals(_userInterface, userInterface))
+            return;
+
+        _userInterface = userInterface;
+        _pendingCreatedTask = null;
+        // Arcane-End
         _fragment = new NanoTaskUiFragment();
         _popup = new NanoTaskItemPopup();
         _popup.OnClose += () => _pendingCreatedTask = null; // Arcane
@@ -95,19 +103,14 @@ public sealed partial class NanoTaskUi : UIFragment
         _popup.TaskCreated += data =>
         {
             // Arcane-Start
-            if (_fragment.Tasks.Count >= NanoTaskCartridgeSystem.MaxTasks)
+            if (_pendingCreatedTask != null)
                 return;
 
-            _maxTaskIdBeforeCreate = -1;
-            foreach (var task in _fragment.Tasks)
-            {
-                if (task.Id > _maxTaskIdBeforeCreate)
-                    _maxTaskIdBeforeCreate = task.Id;
-            }
-
+            _pendingCreateRequest = Guid.NewGuid();
             _pendingCreatedTask = data;
+            _popup.SetCreateStatus(pending: true);
             // Arcane-End
-            userInterface.SendPredictedMessage(new CartridgeUiMessage(new NanoTaskUiMessageEvent(new NanoTaskAddTask(data))));
+            userInterface.SendMessage(new CartridgeUiMessage(new NanoTaskUiMessageEvent(new NanoTaskAddTask(data, _pendingCreateRequest)))); // Arcane-Edit: predicted create > authoritative acknowledged create
             /* // Arcane-Edit-Start: Keep draft open until server confirms creation.
             _popup.Close();
             */ // Arcane-Edit-End
@@ -126,22 +129,16 @@ public sealed partial class NanoTaskUi : UIFragment
         _fragment?.UpdateState(nanoTaskState.Tasks);
 
         // Arcane-Start
-        if (_pendingCreatedTask is { } pending)
-        {
-            foreach (var task in nanoTaskState.Tasks)
-            {
-                if (task.Id > _maxTaskIdBeforeCreate
-                    && task.Data.Description == pending.Description
-                    && task.Data.TaskIsFor == pending.TaskIsFor
-                    && task.Data.Priority == pending.Priority
-                    && task.Data.Stage == pending.Stage)
-                {
-                    _pendingCreatedTask = null;
-                    _popup?.Close();
-                    break;
-                }
-            }
-        }
+        if (_pendingCreatedTask is not { } pending || nanoTaskState.CreateRequestId != _pendingCreateRequest)
+            return;
+
+        _pendingCreatedTask = null;
+        if (_popup is not { IsOpen: true } popup)
+            return;
+
+        popup.SetCreateStatus(pending: false, error: nanoTaskState.CreateError);
+        if (nanoTaskState.CreateError == null && popup.HasSameDraft(pending))
+            popup.Close();
         // Arcane-End
     }
 

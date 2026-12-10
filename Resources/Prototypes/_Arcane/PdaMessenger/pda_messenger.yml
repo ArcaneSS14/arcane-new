@@ -111,12 +111,15 @@
   parent: CrateEngineeringSecure
   id: CratePdaMessenger
   name: PDA messenger crate
-  description: Contains a flatpack for a PDA messenger server. Requires Engineering access to open.
+  description: Contains a PDA messenger server flatpack and two messenger cartridges. Requires Engineering access to open.
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage:
-        id: PdaMessengerServerFlatpack
+      entity_storage: !type:AllSelector
+        children:
+        - id: PdaMessengerServerFlatpack
+        - id: PdaMessengerCartridge
+          amount: 2
 
 - type: cargoProduct
   id: EngineeringPdaMessenger

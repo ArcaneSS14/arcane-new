@@ -328,6 +328,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         {
             messenger.Comp.Server = args.SenderAddress;
             messenger.Comp.KnownDirectoryVersion = args.Data.DirectoryVersion;
+            messenger.Comp.OnlineHiddenPeers = args.Data.OnlineHiddenPeers;
 
             if (args.Data.Contacts is not { } incoming)
                 continue;
@@ -355,18 +356,16 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             var conversation = GetOrCreateConversation(messenger, data.ConversationId);
             conversation.Participants.Clear();
             conversation.Participants.AddRange(data.Participants);
-            conversation.AddMessage(data.Message, _historyCap);
+            var added = conversation.AddMessage(data.Message, _historyCap);
 
-            if (data.Message.SenderId != data.RecipientId)
+            if (added && data.Message.SenderId != data.RecipientId)
             {
-                var reading = messenger.Comp.OpenConversation == conversation.Id
-                              && loader.Comp.ActiveProgram == messenger.Owner
-                              && _ui.IsUiOpen(loader.Owner, PdaUiKey.Key);
-                if (!reading)
-                {
-                    var unread = messenger.Comp.Unread.GetValueOrDefault(conversation.Id) + 1;
-                    messenger.Comp.Unread[conversation.Id] = Math.Min(unread, conversation.Messages.Count);
-                }
+                // The server could only deliver from an online peer. Refresh this from the
+                // private availability set on the next registration without publishing the hidden card.
+                if (!messenger.Comp.Contacts.Exists(contact => contact.UserId == data.Message.SenderId))
+                    messenger.Comp.OnlineHiddenPeers.Add(data.Message.SenderId);
+                if (!IsReading(messenger, loader, conversation.Id))
+                    AddUnread(messenger.Comp, conversation, 1);
 
                 // Escape player-written ID card names before formatting notification header markup.
                 var senderName = FindParticipantName(data.Participants, data.Message.SenderId)
@@ -396,11 +395,45 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 var conversation = GetOrCreateConversation(messenger, downloaded.Id);
                 conversation.Participants.Clear();
                 conversation.Participants.AddRange(downloaded.Participants);
+                HashSet<int>? unseen = null;
+                if (data.CountUnread && !IsReading(messenger, loader, conversation.Id))
+                {
+                    unseen = new HashSet<int>();
+                    foreach (var incoming in downloaded.Messages)
+                    {
+                        if (incoming.SenderId != data.UserId && !conversation.ContainsId(incoming.Id))
+                            unseen.Add(incoming.Id);
+                    }
+                }
+
                 conversation.MergeMessages(downloaded.Messages, _historyCap);
+                if (unseen is { Count: > 0 })
+                {
+                    var recovered = 0;
+                    foreach (var message in conversation.Messages)
+                        if (unseen.Contains(message.Id))
+                            recovered++;
+                    AddUnread(messenger.Comp, conversation, recovered);
+                }
             }
 
             UpdateUi(messenger, loader.Owner);
         }
+    }
+
+    private bool IsReading(Entity<PdaMessengerCartridgeComponent> messenger,
+        Entity<CartridgeLoaderComponent> loader, string conversationId)
+    {
+        return messenger.Comp.OpenConversation == conversationId
+               && loader.Comp.ActiveProgram == messenger.Owner
+               && _ui.IsUiOpen(loader.Owner, PdaUiKey.Key);
+    }
+
+    private static void AddUnread(PdaMessengerCartridgeComponent messenger, PdaMessengerConversation conversation, int count)
+    {
+        if (count > 0)
+            messenger.Unread[conversation.Id] = Math.Min(messenger.Unread.GetValueOrDefault(conversation.Id) + count,
+                conversation.Messages.Count);
     }
 
     private void Register(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader)
@@ -409,6 +442,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         var previousUser = ent.Comp.User;
         var previousServer = ent.Comp.Server;
         var previousDirVersion = ent.Comp.KnownDirectoryVersion;
+        var previousHiddenPeers = ent.Comp.OnlineHiddenPeers;
         var newCard = user?.UserId != previousUser?.UserId;
 
         if (newCard)
@@ -419,6 +453,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             ent.Comp.OpenConversation = null;
             ent.Comp.KnownDirectoryVersion = -1;
             ent.Comp.Unread.Clear();
+            ent.Comp.OnlineHiddenPeers = new HashSet<string>(StringComparer.Ordinal);
         }
 
         ent.Comp.User = user;
@@ -443,6 +478,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         {
             ent.Comp.KnownDirectoryVersion = -1;
             ent.Comp.Contacts.Clear();
+            ent.Comp.OnlineHiddenPeers = new HashSet<string>(StringComparer.Ordinal);
         }
         else if (user is { } current)
         {
@@ -451,6 +487,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             {
                 UserId = current.UserId,
                 KnownMessageIds = knownMessages,
+                CountUnread = !newCard,
             };
             _deviceNetwork.SendPacket(loader, ent.Comp.Server, ref request, _prototype.Index(ServerFrequency).Frequency);
         }
@@ -459,6 +496,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         if (user != previousUser
             || ent.Comp.Server != previousServer
             || ent.Comp.KnownDirectoryVersion != previousDirVersion
+            || !previousHiddenPeers.SetEquals(ent.Comp.OnlineHiddenPeers)
             || blocked != ent.Comp.SendBlocked)
         {
             UpdateUi(ent, loader);
@@ -503,9 +541,9 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             return;
         }
 
-        var selfJob = PdaMessengerContact.FormatJobTitle(self.JobTitle);
+        var selfJob = self.FormatJobTitle();
         var recipientName = FindParticipantName(conversation.Participants, send.RecipientId);
-        var recipientJob = PdaMessengerContact.FormatJobTitle(FindParticipantJob(conversation.Participants, send.RecipientId));
+        var recipientJob = FindParticipantJob(conversation.Participants, send.RecipientId);
         _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
             $"{ToPrettyString(actor):player} sent a PDA message as {self.Name} ({selfJob}) "
             + $"to {recipientName} ({recipientJob}): {text}");
@@ -562,7 +600,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     lastAt,
                     lastId,
                     unread,
-                    isOnline));
+                    isOnline || ent.Comp.OnlineHiddenPeers.Contains(storedPeer.UserId)));
 
                 if (openId == conv.Id)
                 {
@@ -663,7 +701,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         var name = string.IsNullOrWhiteSpace(card.FullName)
             ? Loc.GetString("pda-messenger-unknown-name")
             : card.FullName;
-        return new PdaMessengerContact(messengerId.UserId, name, card.RawJobTitle ?? string.Empty);
+        return new PdaMessengerContact(messengerId.UserId, name, card.JobTitle, card.CustomJobTitle);
     }
 
     private bool TryGetServer(EntityUid loader, [NotNullWhen(true)] out string? address)
@@ -781,7 +819,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         for (var i = 0; i < participants.Count; i++)
         {
             if (participants[i].UserId == userId)
-                return participants[i].JobTitle;
+                return participants[i].FormatJobTitle();
         }
 
         return null;

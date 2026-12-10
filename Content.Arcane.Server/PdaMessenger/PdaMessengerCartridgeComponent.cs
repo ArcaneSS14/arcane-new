@@ -33,6 +33,12 @@ public sealed partial class PdaMessengerCartridgeComponent : Component
     public List<PdaMessengerContact> Contacts = new();
 
     /// <summary>
+    /// Availability of hidden peers with whom the current card already has a conversation.
+    /// </summary>
+    [ViewVariables]
+    public HashSet<string> OnlineHiddenPeers = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// Cached per-card local conversation copies keyed by user ID, then conversation ID.
     /// </summary>
     [ViewVariables]

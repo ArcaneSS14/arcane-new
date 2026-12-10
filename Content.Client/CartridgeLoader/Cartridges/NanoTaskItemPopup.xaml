@@ -60,6 +60,8 @@
             </BoxContainer>
             <!-- Arcane-End -->
 
+            <Label Name="CreateErrorLabel" Visible="False" FontColorOverride="#E9536D" Margin="0 6 0 0" /> <!-- Arcane -->
+
             <!-- Verb Buttons -->
             <BoxContainer Orientation="Horizontal"
                           HorizontalAlignment="Right"

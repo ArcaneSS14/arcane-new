@@ -17,7 +17,7 @@ public partial class PdaWindow : BaseWindow
 {
     // Arcane-Start
     private readonly List<PanelContainer> _accentOverlays = new();
-    private readonly List<PdaAccentOverlay> _accentOverlaySpecs = new();
+    private readonly List<(string Color, PdaAccentAxis Axis, float Start, float End, float? BandInset)> _accentOverlaySpecs = new();
     private readonly List<PanelContainer?> _accentSideLeft = new();
     private readonly List<PanelContainer?> _accentSideRight = new();
     // Arcane-End
@@ -79,6 +79,9 @@ public partial class PdaWindow : BaseWindow
     /// </summary>
     public void SetAccentOverlays(IReadOnlyList<PdaAccentOverlay>? overlays)
     {
+        if (AccentOverlaysMatch(overlays))
+            return;
+
         foreach (var stripe in _accentOverlays)
             stripe.Orphan();
 
@@ -106,7 +109,7 @@ public partial class PdaWindow : BaseWindow
             AddChild(stripe);
             stripe.SetPositionInParent(insertAt + _accentOverlays.Count);
             _accentOverlays.Add(stripe);
-            _accentOverlaySpecs.Add(spec);
+            _accentOverlaySpecs.Add((spec.Color, spec.Axis, spec.Start, spec.End, spec.BandInset));
 
             if (spec.Axis == PdaAccentAxis.Horizontal)
             {
@@ -125,6 +128,25 @@ public partial class PdaWindow : BaseWindow
         }
 
         LayoutAccentOverlays();
+    }
+
+    private bool AccentOverlaysMatch(IReadOnlyList<PdaAccentOverlay>? overlays)
+    {
+        if (overlays == null)
+            return _accentOverlaySpecs.Count == 0;
+
+        var index = 0;
+        foreach (var overlay in overlays)
+        {
+            if (string.IsNullOrWhiteSpace(overlay.Color))
+                continue;
+
+            if (index >= _accentOverlaySpecs.Count ||
+                _accentOverlaySpecs[index++] != (overlay.Color, overlay.Axis, overlay.Start, overlay.End, overlay.BandInset))
+                return false;
+        }
+
+        return index == _accentOverlaySpecs.Count;
     }
 
     /// <summary>

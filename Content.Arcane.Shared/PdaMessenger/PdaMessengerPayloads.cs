@@ -54,6 +54,12 @@ public partial record struct PdaMessengerContactsPayload : INetworkPayload
     /// </summary>
     [DataField]
     public List<PdaMessengerContact>? Contacts;
+
+    /// <summary>
+    /// Registered hidden peers of this card's existing conversations, not part of the public directory.
+    /// </summary>
+    [DataField]
+    public HashSet<string> OnlineHiddenPeers;
 }
 
 /// <summary>
@@ -126,6 +132,12 @@ public partial record struct PdaMessengerHistoryRequestPayload : INetworkPayload
     /// </summary>
     [DataField]
     public Dictionary<string, HashSet<int>> KnownMessageIds;
+
+    /// <summary>
+    /// Whether this delta refreshes a still-inserted ID card rather than loading a different card.
+    /// </summary>
+    [DataField]
+    public bool CountUnread;
 }
 
 /// <summary>
@@ -144,4 +156,10 @@ public partial record struct PdaMessengerHistoryPayload : INetworkPayload
     /// </summary>
     [DataField]
     public List<PdaMessengerConversation> Conversations;
+
+    /// <summary>
+    /// Carries the registration refresh policy back to the requesting cartridge.
+    /// </summary>
+    [DataField]
+    public bool CountUnread;
 }

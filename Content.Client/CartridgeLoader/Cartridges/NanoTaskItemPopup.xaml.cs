@@ -100,8 +100,25 @@ public sealed partial class NanoTaskItemPopup : DefaultWindow
     public void SetEditingTaskId(int? id)
     {
         _editingTaskId = id;
+        SetCreateStatus(pending: false); // Arcane
         DeleteButton.Visible = id is not null;
     }
+
+    // Arcane-Start
+    internal void SetCreateStatus(bool pending, LocId? error = null)
+    {
+        SaveButton.Disabled = pending;
+        CreateErrorLabel.Visible = error != null;
+        CreateErrorLabel.Text = error is { } message ? Loc.GetString(message) : string.Empty;
+    }
+
+    internal bool HasSameDraft(NanoTaskItem pending)
+    {
+        var current = MakeItem();
+        return _editingTaskId == null && current.Description == pending.Description
+            && current.TaskIsFor == pending.TaskIsFor && current.Priority == pending.Priority && current.Stage == pending.Stage;
+    }
+    // Arcane-End
 
     public void ResetInputs(NanoTaskItem? item)
     {

@@ -29,7 +29,7 @@ public sealed partial class IdCardComponent : Component
     [Access(typeof(SharedIdCardSystem), typeof(SharedPdaSystem), typeof(SharedAgentIdCardSystem), Other = AccessPermissions.ReadWriteExecute)]
     public string? LocalizedJobTitle { set => _jobTitle = value; get => _jobTitle ?? (JobTitle != null ? Loc.GetString(JobTitle) : string.Empty); }
 
-    public string? RawJobTitle => _jobTitle ?? JobTitle; // Arcane
+    public string? CustomJobTitle => _jobTitle; // Arcane
 
     /// <summary>
     /// The state of the job icon rsi.

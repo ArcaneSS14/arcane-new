@@ -93,8 +93,13 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
         {
             case NanoTaskAddTask task:
             {
-                if (ent.Comp.Tasks.Count >= MaxTasks || !task.Item.Validate()) // Arcane-Edit: enforce task cap
-                    return;
+                // Arcane-Edit-Start: Return an authoritative outcome even when creation fails.
+                ent.Comp.LastCreateRequest = task.RequestId;
+                ent.Comp.LastCreateError = ent.Comp.Tasks.Count >= MaxTasks ? new LocId("nano-task-create-full")
+                    : !task.Item.Validate() ? new LocId("nano-task-create-invalid") : null;
+                if (ent.Comp.LastCreateError != null)
+                    break;
+                // Arcane-Edit-End
 
                 ent.Comp.Tasks.Add(new(ent.Comp.Counter++, task.Item));
                 Dirty(ent);
@@ -146,7 +151,13 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
             return;
         // Arcane-End
 
-        var state = new NanoTaskUiState(ent.Comp.Tasks);
+        // Arcane-Edit-Start: Attach create confirmation and rejection without replacing the task list.
+        var state = new NanoTaskUiState(ent.Comp.Tasks)
+        {
+            CreateRequestId = ent.Comp.LastCreateRequest,
+            CreateError = ent.Comp.LastCreateError,
+        };
+        // Arcane-Edit-End
         _cartridgeLoader.UpdateCartridgeUiState(loaderUid, state, loader); // Arcane-Edit: pass resolved loader
     }
 }

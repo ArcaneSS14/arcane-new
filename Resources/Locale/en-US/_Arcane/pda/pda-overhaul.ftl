@@ -31,3 +31,6 @@ nano-task-kanban-priority-low = Low
 nano-task-kanban-move-prev = Move left
 nano-task-kanban-move-next = Move right
 nano-task-kanban-stage-label = Column:
+
+nano-task-create-full = The task list is full.
+nano-task-create-invalid = The task could not be saved. Check the fields.

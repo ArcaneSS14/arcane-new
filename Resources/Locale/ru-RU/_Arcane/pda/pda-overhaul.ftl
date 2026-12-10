@@ -32,3 +32,6 @@ nano-task-kanban-priority-low = Низк
 nano-task-kanban-move-prev = Переместить влево
 nano-task-kanban-move-next = Переместить вправо
 nano-task-kanban-stage-label = Колонка:
+
+nano-task-create-full = Список задач заполнен.
+nano-task-create-invalid = Задача не сохранена. Проверьте поля.

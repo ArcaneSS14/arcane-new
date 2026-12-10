@@ -30,7 +30,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
     private string? _recipientId;
     private string? _blockedReason;
     private PdaMessengerContact? _selectedFallbackPeer;
-    private (string? ConvId, int Count, int NewestId, int ThemeRev) _drawnHistory;
+    private (string? ConvId, int ThemeRev) _drawnHistory;
+    private IReadOnlyList<PdaMessengerMessage> _drawnMessages = Array.Empty<PdaMessengerMessage>();
     private string? _pendingSentConversationId;
     private string? _pendingSentText;
     private int _pendingSentAfterMessageId = -1;
@@ -442,7 +443,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         };
         var subtitle = !string.IsNullOrEmpty(conv.LastMessagePreview)
             ? conv.LastMessagePreview
-            : PdaMessengerContact.FormatJobTitle(conv.Peer.JobTitle);
+            : conv.Peer.FormatJobTitle();
         bottomRow.AddChild(new Label
         {
             Text = subtitle,
@@ -506,7 +507,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             HorizontalExpand = true,
             FontColorOverride = _palette.Fg,
         });
-        var contactJobTitle = PdaMessengerContact.FormatJobTitle(contact.JobTitle);
+        var contactJobTitle = contact.FormatJobTitle();
         if (!string.IsNullOrWhiteSpace(contactJobTitle))
         {
             labels.AddChild(new Label
@@ -574,9 +575,9 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         }
 
         var peer = online ?? summary?.Peer ?? _selectedFallbackPeer;
-        var peerOnline = online != null;
+        var peerOnline = online != null || summary?.Online == true;
         var displayName = peer?.Name ?? Loc.GetString("pda-messenger-unknown-name");
-        var jobTitle = PdaMessengerContact.FormatJobTitle(peer?.JobTitle);
+        var jobTitle = peer?.FormatJobTitle() ?? string.Empty;
 
         ChatPeerDot.PanelOverride = peerOnline ? _onlineDotBox : _offlineDotBox;
         ChatTitle.Text = displayName;
@@ -591,12 +592,11 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         IReadOnlyList<PdaMessengerMessage> messages = state.ActiveConversationId == conversationId
             ? state.ActiveMessages
             : Array.Empty<PdaMessengerMessage>();
-        var newestId = messages.Count > 0 ? messages[^1].Id : -1;
-        var signature = (conversationId, messages.Count, newestId, _themeRevision);
-
-        if (_drawnHistory != signature)
+        var signature = (conversationId, _themeRevision);
+        if (_drawnHistory != signature || !HistoryMatches(_drawnMessages, messages))
         {
             _drawnHistory = signature;
+            _drawnMessages = messages;
             RebuildMessageList(messages, state.Self?.UserId);
         }
 
@@ -606,6 +606,20 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             : null;
 
         UpdateComposerState();
+    }
+
+    private static bool HistoryMatches(IReadOnlyList<PdaMessengerMessage> previous, IReadOnlyList<PdaMessengerMessage> current)
+    {
+        if (previous.Count != current.Count)
+            return false;
+
+        for (var i = 0; i < previous.Count; i++)
+        {
+            if (previous[i] != current[i])
+                return false;
+        }
+
+        return true;
     }
 
     private void RebuildMessageList(IReadOnlyList<PdaMessengerMessage> messages, string? selfId)
@@ -771,7 +785,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
     {
         return search.Length == 0
                || contact.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-               || PdaMessengerContact.FormatJobTitle(contact.JobTitle).Contains(search, StringComparison.CurrentCultureIgnoreCase);
+               || contact.FormatJobTitle().Contains(search, StringComparison.CurrentCultureIgnoreCase);
     }
 
     private static Color GetContrastInk(Color bg)

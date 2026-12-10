@@ -1,9 +1,15 @@
-<!-- Arcane-Edit: replace MinWidth 800 MinHeight 525 with SetSize 720 460 -->
-<controls:FancyWindow xmlns="https://spacestation14.io"
+<controls:FancyWindow
+    xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:ui="clr-namespace:Content.Client.HealthAnalyzer.UI"
-    SetSize="720 460">
-    <!-- Arcane-Edit-Start: Each diagnostic column scrolls independently. -->
-    <ui:HealthAnalyzerControl Name="HealthAnalyzer" Margin="8"/>
-    <!-- Arcane-Edit-End -->
+    MinWidth="800"
+    MinHeight="525"> <!-- Shitmed - increased size from 525x300 -->
+    <ScrollContainer
+        Margin="5 5 5 5"
+        ReturnMeasure="True"
+        VerticalExpand="True">
+
+        <ui:HealthAnalyzerControl
+            Name="HealthAnalyzer"/>
+    </ScrollContainer>
 </controls:FancyWindow>

@@ -64,21 +64,23 @@ public sealed partial class NanoTaskItem : IRobustCloneable<NanoTaskItem>
     public readonly NanoTaskStage Stage;
     // Arcane-End
 
-    // Arcane-Start
     public NanoTaskItem(string description, string taskIsFor, bool isTaskDone, NanoTaskPriority priority)
+        // Arcane-Edit-Start: Delegate initialization to the Kanban constructor.
         : this(description, taskIsFor, isTaskDone, priority, isTaskDone ? NanoTaskStage.Done : NanoTaskStage.ToDo)
     {
     }
+    // Arcane-Edit-End
 
+    // Arcane-Start
     public NanoTaskItem(string description, string taskIsFor, bool isTaskDone, NanoTaskPriority priority, NanoTaskStage stage)
-    // Arcane-End
     {
         Description = description;
         TaskIsFor = taskIsFor;
-        Stage = stage; // Arcane
-        IsTaskDone = stage == NanoTaskStage.Done; // Arcane-Edit: isTaskDone > stage == NanoTaskStage.Done
+        Stage = stage;
+        IsTaskDone = stage == NanoTaskStage.Done;
         Priority = priority;
     }
+    // Arcane-End
 
     public bool Validate()
     {
@@ -119,6 +121,18 @@ public sealed partial class NanoTaskItemAndId
 public sealed class NanoTaskUiState : BoundUserInterfaceState
 {
     public List<NanoTaskItemAndId> Tasks;
+
+    // Arcane-Start
+    /// <summary>
+    /// The create request completed by this update, if any.
+    /// </summary>
+    public Guid CreateRequestId;
+
+    /// <summary>
+    /// Localizable failure reason for the acknowledged create, or null on success.
+    /// </summary>
+    public LocId? CreateError;
+    // Arcane-End
 
     public NanoTaskUiState(List<NanoTaskItemAndId> tasks)
     {
