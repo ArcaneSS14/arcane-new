@@ -64,9 +64,45 @@ public sealed partial class ActionsBarDragHandle : Control
         _highlighted = highlighted;
     }
 
+    /// <summary>Keeps mouse capture and an active drag while the owning bar changes HUD parents.</summary>
+    public void ReparentBar(Action reparent)
+    {
+        var dragging = _dragging;
+        var focused = UserInterfaceManager.ControlFocused == this;
+        reparent();
+        _dragging = dragging;
+        if (focused)
+            UserInterfaceManager.ControlFocused = this;
+    }
+
+    /// <summary>Starts a pointer drag at the given UI position.</summary>
+    public void BeginDrag(Vector2 position)
+    {
+        _dragging = true;
+        DragStarted?.Invoke(position);
+    }
+
+    /// <summary>Moves an active pointer drag.</summary>
+    public void ContinueDrag(Vector2 position)
+    {
+        if (_dragging)
+            Dragged?.Invoke(position);
+    }
+
+    /// <summary>Ends the current pointer drag.</summary>
+    public void EndDrag() => _dragging = false;
+
     private void OnFreePlacementChanged(bool enabled)
     {
         Visible = enabled;
+        if (!enabled)
+            EndDrag();
+    }
+
+    protected override void ControlFocusExited()
+    {
+        base.ControlFocusExited();
+        EndDrag();
     }
 
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
@@ -75,8 +111,7 @@ public sealed partial class ActionsBarDragHandle : Control
 
         if (args.Function == EngineKeyFunctions.UIClick)
         {
-            _dragging = true;
-            DragStarted?.Invoke(GlobalPosition + args.RelativePosition);
+            BeginDrag(GlobalPosition + args.RelativePosition);
             args.Handle();
         }
         else if (args.Function == EngineKeyFunctions.UIRightClick)
@@ -93,7 +128,7 @@ public sealed partial class ActionsBarDragHandle : Control
         if (args.Function != EngineKeyFunctions.UIClick || !_dragging)
             return;
 
-        _dragging = false;
+        EndDrag();
         args.Handle();
     }
 
@@ -101,8 +136,7 @@ public sealed partial class ActionsBarDragHandle : Control
     {
         base.MouseMove(args);
 
-        if (_dragging)
-            Dragged?.Invoke(args.GlobalPosition);
+        ContinueDrag(args.GlobalPosition);
     }
 
     protected override void Draw(DrawingHandleScreen handle)
