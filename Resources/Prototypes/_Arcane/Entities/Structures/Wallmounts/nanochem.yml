@@ -72,6 +72,16 @@
     - board
 
 - type: entity
+  parent: [ NanoChemWallTerminal ]
+  id: NanoChemWallTerminalEmagged
+  name: wall-mounted chemical terminal
+  suffix: Emagged
+  description: A NanoTrasen lab terminal modified to display restricted reagents and their recipes. It cannot dispense or synthesize reagents.
+  components:
+  - type: Emagged
+    emagType: Interaction
+
+- type: entity
   parent: [ BaseWallmountMetallic ]
   id: NanoChemWallFrame
   categories: [ HideSpawnMenu ]

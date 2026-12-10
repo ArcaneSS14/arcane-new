@@ -1,5 +1,8 @@
 ent-NanoChemWallTerminal = wall-mounted chemical terminal
     .desc = A NanoTrasen lab terminal that tells you what to measure and how hot to heat it. It will not pour for you.
+ent-NanoChemWallTerminalEmagged = wall-mounted chemical terminal
+    .desc = A NanoTrasen lab terminal modified to display restricted reagents and their recipes. It cannot dispense or synthesize reagents.
+    .suffix = Emagged
 ent-NanoChemWallFrame = chemical terminal frame
     .desc = A chassis for a NanoTrasen lab terminal. The circuit board is missing.
 ent-NanoChemCircuitboard = NanoChem NC-3000 circuit board

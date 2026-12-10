@@ -31,6 +31,7 @@ namespace Content.IntegrationTests.Tests._Arcane.Chemistry;
 public sealed class NanoChemConstructionTest : InteractionTest
 {
     private const string Terminal = "NanoChemWallTerminal";
+    private const string EmaggedTerminal = "NanoChemWallTerminalEmagged";
     private const string Frame = "NanoChemWallFrame";
     private const string Board = "NanoChemCircuitboard";
 
@@ -233,6 +234,47 @@ public sealed class NanoChemConstructionTest : InteractionTest
             Assert.That(clientUi.TryGetOpenUi(CEntMan.GetEntity(target), NanoChemUiKey.Key, out var bui), Is.True);
             Assert.That(bui!.IsOpened, Is.True, "Server approval must still open the real client window.");
         });
+    }
+
+    [Test]
+    public async Task EmaggedPrototypeStartsUnlockedButStillNeedsPowerAndMount()
+    {
+        var standard = SEntMan.GetEntity(await Spawn(Terminal, PlayerCoords));
+        var target = await Spawn(EmaggedTerminal, PlayerCoords);
+        var terminal = SEntMan.GetEntity(target);
+        var emag = SEntMan.System<EmagSystem>();
+        var power = SEntMan.System<SharedPowerReceiverSystem>();
+        var ui = SEntMan.System<SharedUserInterfaceSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(emag.CheckFlag(standard, EmagType.Interaction), Is.False);
+            Assert.That(emag.CheckFlag(terminal, EmagType.Interaction), Is.True);
+            Assert.That(SEntMan.GetComponent<TransformComponent>(terminal).Anchored, Is.True);
+            Assert.That(power.IsPowered(terminal), Is.False);
+        });
+
+        await Activate(target);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.False);
+            power.SetNeedsPower(terminal, false);
+        });
+
+        await RunTicks(15);
+        await Activate(target);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.True);
+            Assert.That(ui.TryGetUiState<NanoChemUiState>(terminal, NanoChemUiKey.Key, out var state), Is.True);
+            Assert.That(state!.ShowRestricted, Is.True);
+            Assert.That(ProtoMan.Index(state.Catalog).GetReagents(ProtoMan, state.ShowRestricted).Select(reagent => reagent.ID),
+                Does.Contain("Echion").And.Not.Contain("Mojito"));
+            SEntMan.System<SharedTransformSystem>().Unanchor(terminal);
+        });
+
+        await RunTicks(20);
+        await Activate(target);
+        await Server.WaitAssertion(() => Assert.That(ui.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.False));
     }
 
     [Test]
