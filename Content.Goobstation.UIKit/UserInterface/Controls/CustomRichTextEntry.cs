@@ -243,7 +243,7 @@ public struct CustomRichTextEntry
                     continue;
 
                 // Uh just skip unknown characters I guess.
-                if (!font.TryGetCharMetrics(rune, uiScale, out var metrics))
+                if (GetDrawnCharMetrics(font, rune, uiScale) is not { } metrics) // Arcane-Edit: Measure the advance used by DrawChar.
                     continue;
 
                 if (ProcessMetric(ref this, metrics, out breakLine))
@@ -551,6 +551,22 @@ public struct CustomRichTextEntry
         }
     }
 
+    // Keep wrapping and selection aligned with StackedFont.DrawChar. Unlike GetCharMetrics,
+    // it keeps looking after a glyph that draws with zero advance.
+    private static CharMetrics? GetDrawnCharMetrics(Font font, Rune rune, float scale, bool fallback = true)
+    {
+        if (font is not StackedFont stacked)
+            return font.GetCharMetrics(rune, scale, fallback);
+
+        foreach (var face in stacked.Stack)
+        {
+            if (GetDrawnCharMetrics(face, rune, scale, fallback: false) is { Advance: not 0 } metrics)
+                return metrics;
+        }
+
+        return fallback ? GetDrawnCharMetrics(stacked._main, rune, scale) : null;
+    }
+
     private readonly record struct SelectionGlyph(int Start, int End, int Left, int Right);
     private readonly record struct SelectionRow(int First, int End, int Top, int Height);
 
@@ -622,7 +638,7 @@ public struct CustomRichTextEntry
 
                     var start = offset;
                     offset += rune.Utf16SequenceLength;
-                    if (rune.Value == '\n' || !font.TryGetCharMetrics(rune, scale, out var metrics))
+                    if (rune.Value == '\n' || GetDrawnCharMetrics(font, rune, scale) is not { } metrics)
                         continue;
 
                     var right = rowX + metrics.Advance;
