@@ -21,6 +21,8 @@
 - type: entity
   id: BlueshieldMace
   components:
+  - type: MeleeBatteryHitsLeft
+    examineText: examine-battery-heavy-hits-left
   - type: ItemToggleRequiresCharge
     requiredCharge: 40
   - type: StaminaDamageOnHitRequiresCharge

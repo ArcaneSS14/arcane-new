@@ -1,6 +1,8 @@
 - type: entity
   id: Stunbaton
   components:
+  - type: MeleeBatteryHitsLeft
+    examineText: examine-battery-heavy-hits-left
   - type: MeleeWeapon
     attackRate: 1.0
     damage:

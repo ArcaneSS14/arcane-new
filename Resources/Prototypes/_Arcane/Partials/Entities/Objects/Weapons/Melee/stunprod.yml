@@ -1,6 +1,8 @@
 - type: entity
   id: Stunprod
   components:
+  - type: MeleeBatteryHitsLeft
+    examineText: examine-battery-heavy-hits-left
   - type: ItemToggleRequiresCharge
     requiredCharge: 60
   - type: StaminaDamageOnHitRequiresCharge
