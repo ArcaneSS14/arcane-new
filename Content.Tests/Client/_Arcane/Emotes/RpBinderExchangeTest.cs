@@ -1,5 +1,5 @@
 using System.Text;
-using Content.Client._Arcane.Emotes;
+using Content.Arcane.Client.Chat.RpBinder;
 using NUnit.Framework;
 
 namespace Content.Tests.Client._Arcane.Emotes;

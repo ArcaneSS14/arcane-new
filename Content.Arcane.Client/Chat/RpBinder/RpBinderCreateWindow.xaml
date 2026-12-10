@@ -1,5 +1,5 @@
 <ui:FancyWindow xmlns="https://spacestation14.io"
-                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls;assembly=Content.Client"
                 Title="{Loc arcane-rp-create-node}" MinSize="395 196" SetSize="395 196">
     <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="12">
         <Label Name="Location" StyleClasses="LabelSubHeading"/>

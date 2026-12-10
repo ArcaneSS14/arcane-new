@@ -7,7 +7,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 public sealed partial class RpBinderWindow
 {

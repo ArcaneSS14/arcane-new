@@ -13,7 +13,6 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-using Content.Client._Arcane.Emotes; // Arcane
 
 namespace Content.Client.UserInterface.Systems.Emotes;
 
@@ -59,7 +58,7 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
             var models = ConvertToButtons(prototypes);
 
             _menu = new SimpleRadialMenu();
-            _menu.SetButtons(System.Linq.Enumerable.Append(models, UIManager.GetUIController<RpBinderController>().Wheel())); // Arcane-Edit: Models > Models with the local RP binder
+            _menu.SetButtons(AddWheelExtensions(models)); // Arcane-Edit: models > models with client module options
 
             _menu.ShowExplicitNavigation(); // Arcane
             _menu.Open();

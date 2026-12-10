@@ -1,5 +1,5 @@
 <ui:FancyWindow xmlns="https://spacestation14.io"
-                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls;assembly=Content.Client"
                 Title="{Loc arcane-rp-title}" MinSize="760 470" SetSize="860 570">
     <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="12 10">
         <BoxContainer SeparationOverride="6">

@@ -1,5 +1,5 @@
 <ui:FancyWindow xmlns="https://spacestation14.io"
-                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls;assembly=Content.Client"
                 Title="{Loc arcane-rp-icon-picker}" SetSize="630 570" MinSize="560 465">
     <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="8">
         <BoxContainer SeparationOverride="6">

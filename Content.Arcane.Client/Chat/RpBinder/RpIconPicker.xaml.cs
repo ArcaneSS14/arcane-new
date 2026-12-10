@@ -10,7 +10,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 [GenerateTypedNameReferences]
 public sealed partial class RpIconPicker : FancyWindow

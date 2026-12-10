@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Robust.Client.Input;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 /// <summary>A bounded, flat .rpb format. Imports never enter the YAML, markup, or command parsers.</summary>
 internal static class RpBinderExchange

@@ -1,6 +1,6 @@
 using System.Linq;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 public sealed partial class RpBinderController
 {

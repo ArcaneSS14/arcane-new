@@ -1,5 +1,5 @@
 <ui:RpBinderOptionsTab xmlns="https://spacestation14.io"
-                       xmlns:ui="clr-namespace:Content.Client._Arcane.Emotes">
+                       xmlns:ui="clr-namespace:Content.Arcane.Client.Chat.RpBinder">
     <ScrollContainer HScrollEnabled="False">
         <BoxContainer Orientation="Vertical" Margin="14" SeparationOverride="10">
             <Label Name="Heading" StyleClasses="LabelHeadingBigger"/>

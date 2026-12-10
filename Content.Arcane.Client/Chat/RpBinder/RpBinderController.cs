@@ -20,7 +20,7 @@ using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 /// <summary>Links the local binder to the native wheel, gameplay key routing, and chat.</summary>
 public sealed partial class RpBinderController : UIController, IOnStateChanged<GameplayState>

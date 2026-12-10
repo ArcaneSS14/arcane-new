@@ -5,7 +5,7 @@ using Robust.Shared.Serialization.Markdown;
 using Robust.Shared.Utility;
 using YamlDotNet.RepresentationModel;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 /// <summary>Private client storage. Failed writes leave the previous saved profile available.</summary>
 internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISerializationManager serialization, ISawmill log)

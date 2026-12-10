@@ -2,7 +2,7 @@ using System.Numerics;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 /// <summary>Draws tree connectors without relying on glyph coverage in the HUD font.</summary>
 internal sealed class RpTreeBranches : Control

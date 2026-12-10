@@ -4,7 +4,7 @@ using System.Text;
 using Content.Shared.Chat;
 using Robust.Client.Input;
 
-namespace Content.Client._Arcane.Emotes;
+namespace Content.Arcane.Client.Chat.RpBinder;
 
 [DataDefinition]
 internal sealed partial class RpBinderData

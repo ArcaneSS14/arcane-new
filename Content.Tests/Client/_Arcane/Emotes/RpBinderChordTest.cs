@@ -1,4 +1,4 @@
-using Content.Client._Arcane.Emotes;
+using Content.Arcane.Client.Chat.RpBinder;
 using NUnit.Framework;
 using Robust.Client.Input;
 
