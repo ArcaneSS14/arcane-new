@@ -10,7 +10,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
-/// <summary>A bounded, flat .rpb format. Imports never enter the YAML, markup, or command parsers.</summary>
+/// <summary>
+/// A bounded, flat .rpb format. Imports never enter the YAML, markup, or command parsers.
+/// </summary>
 internal static class RpBinderExchange
 {
     private const string Header = "SS14-RPB\t1";
@@ -25,7 +27,9 @@ internal static class RpBinderExchange
 
     internal readonly record struct ExportError(ExportFailure Reason, string? Profile = null, string? Item = null);
 
-    /// <summary>Validates the settings before writing an export.</summary>
+    /// <summary>
+    /// Validates the settings before writing an export.
+    /// </summary>
     public static byte[]? Serialize(RpBinderData data, out ExportError error)
     {
         error = new(ExportFailure.InvalidSettings);

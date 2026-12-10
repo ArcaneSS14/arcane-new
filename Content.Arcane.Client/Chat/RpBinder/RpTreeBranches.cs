@@ -4,7 +4,9 @@ using Robust.Client.UserInterface;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
-/// <summary>Draws tree connectors without relying on glyph coverage in the HUD font.</summary>
+/// <summary>
+/// Draws tree connectors without relying on glyph coverage in the HUD font.
+/// </summary>
 internal sealed class RpTreeBranches : Control
 {
     private const float Step = 13;

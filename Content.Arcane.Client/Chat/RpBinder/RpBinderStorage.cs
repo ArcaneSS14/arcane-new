@@ -7,7 +7,9 @@ using YamlDotNet.RepresentationModel;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
-/// <summary>Private client storage. Failed writes leave the previous saved profile available.</summary>
+/// <summary>
+/// Validated client-local profiles with a readable backup for recovery.
+/// </summary>
 internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISerializationManager serialization, ISawmill log)
 {
     private static readonly ResPath Path = new("/arcane-rp-binder.yml");
@@ -61,7 +63,9 @@ internal sealed class RpBinderStorage(IWritableDirProvider dataDirectory, ISeria
         }
     }
 
-    /// <summary>Rejects aliases, cycles and deep or wide trees before recursive content deserialization.</summary>
+    /// <summary>
+    /// Rejects aliases, cycles and deep or wide trees before recursive content deserialization.
+    /// </summary>
     private static bool IsBoundedTree(YamlMappingNode root)
     {
         // YamlStream resolves aliases by reference. A binder created by Save never shares nodes.

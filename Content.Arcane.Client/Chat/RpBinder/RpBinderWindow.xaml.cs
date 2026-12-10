@@ -18,6 +18,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
+/// <summary>
+/// Edits the selected profile, tree and department visibility without sending changes to the server.
+/// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class RpBinderWindow : FancyWindow
 {

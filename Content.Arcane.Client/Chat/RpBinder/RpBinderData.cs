@@ -6,6 +6,9 @@ using Robust.Client.Input;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
+/// <summary>
+/// Versioned client profile library persisted in the user data directory.
+/// </summary>
 [DataDefinition]
 internal sealed partial class RpBinderData
 {
@@ -16,15 +19,41 @@ internal sealed partial class RpBinderData
     public const int MaxEntries = 48;
     public const int MaxName = 48;
 
-    [DataField] public int Version = 1;
-    [DataField] public int Active;
-    [DataField] public bool RememberDepartments;
-    [DataField] public List<string>? VisibleDepartments;
-    [DataField] public List<RpProfile> Profiles = new() { new() };
+    /// <summary>
+    /// Schema version of the local profile file. Only version 1 is supported.
+    /// </summary>
+    [DataField]
+    public int Version = 1;
+
+    /// <summary>
+    /// Zero-based index of the selected profile in <see cref="Profiles"/>.
+    /// </summary>
+    [DataField]
+    public int Active;
+
+    /// <summary>
+    /// Uses the saved tab selection in later rounds instead of the current role defaults.
+    /// </summary>
+    [DataField]
+    public bool RememberDepartments;
+
+    /// <summary>
+    /// Explicit visible department IDs. Null restores the defaults for the current game state.
+    /// </summary>
+    [DataField]
+    public List<string>? VisibleDepartments;
+
+    /// <summary>
+    /// Ordered collection of named libraries; at least one profile is required.
+    /// </summary>
+    [DataField]
+    public List<RpProfile> Profiles = new() { new() };
 
     public RpProfile Current => Profiles[Active];
 
-    /// <summary>Validates library structure; local storage may retain old script text for repair in the editor.</summary>
+    /// <summary>
+    /// Validates library structure; local storage may retain old script text for repair in the editor.
+    /// </summary>
     public bool IsValid(bool retainLegacyScripts = false)
     {
         if (Version != 1 || Profiles is not { Count: > 0 and <= MaxProfiles } || Active < 0 || Active >= Profiles.Count)
@@ -81,14 +110,33 @@ internal sealed partial class RpBinderData
     public static bool ValidText(string text, int limit) => text.Length <= limit && !text.Any(char.IsControl);
 }
 
+/// <summary>
+/// Named collection of RP folders and entries.
+/// </summary>
 [DataDefinition]
 internal sealed partial class RpProfile
 {
-    [DataField] public string Name = string.Empty;
-    [DataField] public List<RpFolder> Folders = [];
-    [DataField] public List<RpEntry> Entries = [];
+    /// <summary>
+    /// Player-facing label. An empty name displays the localized default profile name.
+    /// </summary>
+    [DataField]
+    public string Name = string.Empty;
 
-    /// <summary>Returns -1 for a bad reference, a cycle, or nesting beyond the display budget.</summary>
+    /// <summary>
+    /// Indexed folder tree. Both folders and entries refer to positions in this list.
+    /// </summary>
+    [DataField]
+    public List<RpFolder> Folders = [];
+
+    /// <summary>
+    /// Saved actions that can be shown on the wheel or assigned to shortcuts.
+    /// </summary>
+    [DataField]
+    public List<RpEntry> Entries = [];
+
+    /// <summary>
+    /// Returns -1 for a bad reference, a cycle, or nesting beyond the display budget.
+    /// </summary>
     public int FolderDepth(int index)
     {
         var depth = 0;
@@ -122,40 +170,119 @@ internal sealed partial class RpProfile
             .Any(folder => ContainsFolder(folder.Parent, index));
 }
 
+/// <summary>
+/// A container in the wheel and editor hierarchy.
+/// </summary>
 [DataDefinition]
 internal sealed partial class RpFolder
 {
-    [DataField] public int Parent = -1;
-    [DataField] public string? Department;
-    [DataField] public string Name = string.Empty;
-    [DataField] public RpIcon? Icon;
+    /// <summary>
+    /// Zero-based parent folder index, or -1 at the root.
+    /// </summary>
+    [DataField]
+    public int Parent = -1;
+
+    /// <summary>
+    /// Department ID for the folder itself, or null for General. Descendants can also make it visible.
+    /// </summary>
+    [DataField]
+    public string? Department;
+
+    /// <summary>
+    /// Player-facing folder label shown in the editor and wheel.
+    /// </summary>
+    [DataField]
+    public string Name = string.Empty;
+
+    /// <summary>
+    /// Optional wheel icon. A missing value uses the standard folder icon.
+    /// </summary>
+    [DataField]
+    public RpIcon? Icon;
 }
 
+/// <summary>
+/// A native emote or a timed local-chat sequence available from the wheel.
+/// </summary>
 [DataDefinition]
 internal sealed partial class RpEntry
 {
-    [DataField] public string Name = string.Empty;
-    [DataField] public string Script = string.Empty;
-    [DataField] public float Delay = 1.5f;
-    [DataField] public string? Emote;
-    [DataField] public int Folder = -1;
-    [DataField] public RpIcon? Icon;
-    [DataField] public RpChord? Chord;
+    /// <summary>
+    /// Player-facing action label used in the tree and wheel.
+    /// </summary>
+    [DataField]
+    public string Name = string.Empty;
 
-    /// <summary>Null is the General tab, including all entries saved before department support.</summary>
-    [DataField] public string? Department;
+    /// <summary>
+    /// Multiline local-chat input. Must be empty when a native emote is selected.
+    /// </summary>
+    [DataField]
+    public string Script = string.Empty;
+
+    /// <summary>
+    /// Default delay in seconds between script lines unless a line specifies its own pause.
+    /// </summary>
+    [DataField]
+    public float Delay = 1.5f;
+
+    /// <summary>
+    /// Native emote prototype ID, or null when the entry uses a script.
+    /// </summary>
+    [DataField]
+    public string? Emote;
+
+    /// <summary>
+    /// Zero-based folder index, or -1 for a root-level entry.
+    /// </summary>
+    [DataField]
+    public int Folder = -1;
+
+    /// <summary>
+    /// Optional override for the entry icon; native emotes can use their prototype icon.
+    /// </summary>
+    [DataField]
+    public RpIcon? Icon;
+
+    /// <summary>
+    /// Optional client-only keyboard shortcut.
+    /// </summary>
+    [DataField]
+    public RpChord? Chord;
+
+    /// <summary>
+    /// Department ID that permits playback. Null is General, including older entries.
+    /// </summary>
+    [DataField]
+    public string? Department;
 
     public bool IsAvailableIn(string? current) => Department == null || Department == current;
 
     public static bool ScopesOverlap(string? left, string? right) => left == null || right == null || left == right;
 }
 
+/// <summary>
+/// Portable icon reference stored without a loaded texture or entity.
+/// </summary>
 [DataDefinition]
 internal sealed partial record RpIcon
 {
-    [DataField] public string Kind = string.Empty;
-    [DataField] public string Value = string.Empty;
-    [DataField] public string? State;
+    /// <summary>
+    /// Source type: entity, texture or rsi.
+    /// </summary>
+    [DataField]
+    public string Kind = string.Empty;
+
+    /// <summary>
+    /// Entity prototype ID or resource path, according to the icon source.
+    /// </summary>
+    [DataField]
+    public string Value = string.Empty;
+
+    /// <summary>
+    /// RSI state name. Required for an RSI and absent for other sources.
+    /// </summary>
+    [DataField]
+    public string? State;
 
     public static bool IsValid(RpIcon? icon) => icon == null ||
         icon.Kind is "entity" or "texture" or "rsi" &&
@@ -163,13 +290,35 @@ internal sealed partial record RpIcon
         (icon.Kind == "rsi" ? icon.State is { Length: > 0 } && RpBinderData.ValidText(icon.State, 96) : icon.State == null);
 }
 
+/// <summary>
+/// Physical key and modifier combination used by the local Binder.
+/// </summary>
 [DataDefinition]
 internal sealed partial record RpChord
 {
-    [DataField] public Keyboard.Key Key;
-    [DataField] public bool Ctrl;
-    [DataField] public bool Alt;
-    [DataField] public bool Shift;
+    /// <summary>
+    /// Primary key that triggers this shortcut.
+    /// </summary>
+    [DataField]
+    public Keyboard.Key Key;
+
+    /// <summary>
+    /// Whether either Control key is required.
+    /// </summary>
+    [DataField]
+    public bool Ctrl;
+
+    /// <summary>
+    /// Whether either Alt key is required.
+    /// </summary>
+    [DataField]
+    public bool Alt;
+
+    /// <summary>
+    /// Whether either Shift key is required.
+    /// </summary>
+    [DataField]
+    public bool Shift;
 
     public bool IsValid => Key is >= Keyboard.Key.A and <= Keyboard.Key.NumpadNum9
         or >= Keyboard.Key.F1 and <= Keyboard.Key.F24
@@ -252,7 +401,9 @@ internal static class RpScript
 
     public static bool ValidDelay(float value) => float.IsFinite(value) && value is >= MinDelay and <= MaxDelay;
 
-    /// <summary>Parses bounded chat-only lines, treating pipes inside braces as alternatives, not timing.</summary>
+    /// <summary>
+    /// Parses bounded chat-only lines, treating pipes inside braces as alternatives, not timing.
+    /// </summary>
     public static bool TryParse(string script, float delay, out List<RpLine> lines, Random? random = null,
         bool retainLegacyText = false)
     {

@@ -52,7 +52,9 @@ public sealed partial class RpBinderController
             UpdateDepartment(force: true);
     }
 
-    /// <summary>Reads the local character's job, preferring its primary department over secondary ones.</summary>
+    /// <summary>
+    /// Updates the active department from the replicated job. Forced reads bypass polling for playback.
+    /// </summary>
     private void UpdateDepartment(bool force = false)
     {
         var now = _timing.RealTime;
@@ -108,7 +110,9 @@ public sealed partial class RpBinderController
         _window?.RefreshDepartments();
     }
 
-    /// <summary>Keeps the local job fallback scoped to the current body and caps native character-info requests.</summary>
+    /// <summary>
+    /// Uses character info only until the current body has a replicated job, with a bounded request cadence.
+    /// </summary>
     internal struct RoleFallback
     {
         private static readonly TimeSpan RequestFloor = TimeSpan.FromSeconds(1);

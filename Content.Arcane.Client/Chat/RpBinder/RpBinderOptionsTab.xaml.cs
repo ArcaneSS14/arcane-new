@@ -9,6 +9,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
+/// <summary>
+/// Opens the Binder editor and keeps profile import and export local to the client.
+/// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class RpBinderOptionsTab : Control
 {

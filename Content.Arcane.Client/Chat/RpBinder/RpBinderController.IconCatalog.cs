@@ -13,7 +13,9 @@ internal enum RpIconSource
     Rsi,
 }
 
-/// <summary>Lightweight metadata for an icon; thumbnails load only for the current page.</summary>
+/// <summary>
+/// Icon identity and display text. Textures are resolved only for visible results.
+/// </summary>
 internal readonly record struct RpIconChoice(string Name, string Value, string? State = null)
 {
     internal RpIcon CreateIcon(RpIconSource source) => new()

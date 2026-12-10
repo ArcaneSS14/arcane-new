@@ -12,6 +12,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
+/// <summary>
+/// Searches the client icon catalogue and presents a bounded page of previews.
+/// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class RpIconPicker : FancyWindow
 {

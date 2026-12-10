@@ -22,7 +22,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
-/// <summary>Links the local binder to the native wheel, gameplay key routing, and chat.</summary>
+/// <summary>
+/// Owns the local Binder session: wheel entries, shortcuts and timed playback.
+/// </summary>
 public sealed partial class RpBinderController : UIController, IOnStateChanged<GameplayState>
 {
     [Dependency] private IComponentFactory _componentFactory = default!;
@@ -323,7 +325,9 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         return null;
     }
 
-    /// <summary>Resolves editor icons even when the main menu has no running entity systems.</summary>
+    /// <summary>
+    /// Resolves editor icons even when the main menu has no running entity systems.
+    /// </summary>
     internal Texture? IconTexture(SpriteSpecifier? sprite)
     {
         switch (sprite)
@@ -418,7 +422,9 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         Tick();
     }
 
-    /// <summary>Combines the wheel's presentation filters with the native server permission rule.</summary>
+    /// <summary>
+    /// Combines the wheel's presentation filters with the native server permission rule.
+    /// </summary>
     internal static bool CanPlayNative(IEntityManager entities, EntityUid player, EmotePrototype emote)
         => emote.Category != EmoteCategory.Invalid && emote.ChatTriggers.Count > 0 &&
            entities.System<Content.Client.Chat.ChatSystem>().AllowedToUseEmote(player, emote);
@@ -470,7 +476,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
             return;
         }
 
-        // Send one literal local line through the normal server chat limits, without radio prefix parsing.
+        // The fixed command leaves chat limits and target validation on the server, without interpreting radio prefixes.
         var mode = line.Emote ? "me" : "say";
         var department = _actorDepartment == null ? "general" : "department:" + _actorDepartment;
         _console.ExecuteCommand($"arcane-rp-local {mode} {_entities.GetNetEntity(actor)} \"{CommandParsing.Escape(department)}\" \"{CommandParsing.Escape(line.Text)}\"");

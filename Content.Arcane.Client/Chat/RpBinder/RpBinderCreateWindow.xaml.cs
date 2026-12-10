@@ -4,6 +4,9 @@ using Robust.Client.UserInterface.XAML;
 
 namespace Content.Arcane.Client.Chat.RpBinder;
 
+/// <summary>
+/// Collects the details for a new folder or Binder entry before inserting it in the tree.
+/// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class RpBinderCreateWindow : FancyWindow
 {

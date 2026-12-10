@@ -37,7 +37,9 @@ public sealed partial class RpBinderController
         return false;
     }
 
-    /// <summary>Keeps choices from other builds unless the player explicitly restores defaults.</summary>
+    /// <summary>
+    /// Keeps choices from other builds unless the player explicitly restores defaults.
+    /// </summary>
     internal static List<string>? MergeVisibility(IEnumerable<string>? scopes, IEnumerable<string> knownScopes,
         IEnumerable<string>? previous)
     {

@@ -72,7 +72,9 @@ public class RadialMenu : BaseWindow
     // Arcane-Start: Keep the emote wheel navigation indicator visible across HUD themes.
     private bool _explicitNavigation;
 
-    /// <summary>Keeps the center control above wheel layers, with an icon if the theme omits one.</summary>
+    /// <summary>
+    /// Keeps the center control above wheel layers and supplies an icon if the theme omits one.
+    /// </summary>
     public void ShowExplicitNavigation()
     {
         if (ContextualButton is not { Parent: not null } button)
