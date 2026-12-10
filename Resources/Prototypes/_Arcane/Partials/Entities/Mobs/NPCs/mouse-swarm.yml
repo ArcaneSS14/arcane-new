@@ -1,6 +1,8 @@
 - type: entity
   id: MobMouse
   components:
+  - type: Crawler
+    speedModifier: 1
   - type: ActionGrant
     actions:
     - ActionMouseSwarm
