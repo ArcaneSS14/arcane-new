@@ -70,7 +70,7 @@ public sealed partial class RpBinderController
                 jobs.MindTryGetJobId(mind, out var replicated))
             {
                 job = replicated;
-                _roleFallback.RememberReplicated(replicated);
+                _roleFallback.ObserveReplicated();
             }
             else
             {
@@ -119,6 +119,7 @@ public sealed partial class RpBinderController
         internal ProtoId<JobPrototype>? ReportedJob { get; private set; }
         private TimeSpan _nextAnyRequest;
         private TimeSpan _nextOwnerRequest;
+        private bool _hadReplicatedRole;
 
         internal void Follow(EntityUid? owner)
         {
@@ -128,6 +129,7 @@ public sealed partial class RpBinderController
             Owner = owner;
             ReportedJob = null;
             _nextOwnerRequest = default;
+            _hadReplicatedRole = false;
         }
 
         internal bool Accept(EntityUid sender, EntityUid? local, ProtoId<JobPrototype>? job, TimeSpan now)
@@ -137,17 +139,25 @@ public sealed partial class RpBinderController
 
             // Other native UI can receive the first response before this controller has observed the new body.
             Follow(local);
+            if (_hadReplicatedRole)
+                return false;
+
             ReportedJob = job;
             _nextOwnerRequest = now + (job == null ? UnknownRoleRetry : KnownRoleRefresh);
             return true;
         }
 
-        internal void RememberReplicated(ProtoId<JobPrototype>? job)
-            => ReportedJob = job;
+        internal void ObserveReplicated()
+        {
+            // Once replication established a role for this body, losing it means no current role.
+            // A delayed character-info reply must not restore the old department.
+            _hadReplicatedRole = true;
+            ReportedJob = null;
+        }
 
         internal bool TryScheduleRequest(TimeSpan now)
         {
-            if (Owner == null || now < _nextAnyRequest || now < _nextOwnerRequest)
+            if (Owner == null || _hadReplicatedRole || now < _nextAnyRequest || now < _nextOwnerRequest)
                 return false;
 
             _nextAnyRequest = now + RequestFloor;

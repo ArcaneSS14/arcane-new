@@ -55,6 +55,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
     private RpBinderWindow? _window;
     private Queue<RpLine>? _queue;
     private EntityUid? _actor;
+    private string? _actorDepartment;
     private TimeSpan _next;
     private TimeSpan _readyAt;
 
@@ -411,6 +412,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         }
 
         _actor = entity;
+        _actorDepartment = CurrentDepartment?.ID;
         _queue = new Queue<RpLine>(lines);
         _next = _timing.RealTime;
         Tick();
@@ -441,7 +443,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         if (_queue == null)
             return;
 
-        if (_actor != _player.LocalEntity)
+        if (_actor is not { } actor || actor != _player.LocalEntity)
         {
             Cancel(false);
             return;
@@ -450,6 +452,14 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         var now = _timing.RealTime;
         if (now < _next)
             return;
+
+        // The UI's periodic refresh may not have observed a job change yet.
+        UpdateDepartment(force: true);
+        if (_queue == null || _actorDepartment != CurrentDepartment?.ID)
+        {
+            Cancel(false);
+            return;
+        }
 
         var line = _queue.Dequeue();
         var channel = line.Emote ? ChatSelectChannel.Emotes : ChatSelectChannel.Local;
@@ -462,7 +472,8 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
 
         // Send one literal local line through the normal server chat limits, without radio prefix parsing.
         var mode = line.Emote ? "me" : "say";
-        _console.ExecuteCommand($"arcane-rp-local {mode} \"{CommandParsing.Escape(line.Text)}\"");
+        var department = _actorDepartment == null ? "general" : "department:" + _actorDepartment;
+        _console.ExecuteCommand($"arcane-rp-local {mode} {_entities.GetNetEntity(actor)} \"{CommandParsing.Escape(department)}\" \"{CommandParsing.Escape(line.Text)}\"");
         _next = now + TimeSpan.FromSeconds(line.Pause);
         _readyAt = now + TimeSpan.FromSeconds(1.5);
         if (_queue.Count == 0)
@@ -476,6 +487,7 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         var hadQueue = _queue != null;
         _queue = null;
         _actor = null;
+        _actorDepartment = null;
         if (hadQueue && feedback)
             Notice("arcane-rp-stopped");
     }
