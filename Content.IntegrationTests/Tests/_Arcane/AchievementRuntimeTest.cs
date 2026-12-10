@@ -32,6 +32,11 @@ using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
+using Content.Medical.Common.Body;
+using Content.Medical.Common.Traumas;
+using Content.Medical.Shared.Traumas;
+using Content.Shared.Armor;
+using Content.Shared.FixedPoint;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -222,7 +227,22 @@ public sealed class AchievementRuntimeTest : InteractionTest
             var helmet = SSpawnAtPosition("ClothingHeadHelmetKendoMen", SComp<TransformComponent>(human).Coordinates);
             Assert.That(Server.System<Content.Shared.Inventory.InventorySystem>().TryEquip(human, helmet, "head"), Is.True);
             // Legacy or custom armor may specify only its nonzero deductions.
-            SComp<Content.Shared.Armor.ArmorComponent>(helmet).TraumaDeductions.Remove(Content.Medical.Common.Traumas.TraumaType.Dismemberment);
+            var armor = SComp<ArmorComponent>(helmet);
+            var inflicter = SSpawnAtPosition(null, SComp<TransformComponent>(human).Coordinates);
+            var traumaInflicter = SEntMan.AddComponent<TraumaInflicterComponent>(inflicter);
+            traumaInflicter.AllowArmourDeduction = [TraumaType.Dismemberment, TraumaType.BoneDamage];
+            var traumas = Server.System<TraumaSystem>();
+            var boneDeduction = armor.TraumaDeductions[TraumaType.BoneDamage];
+            Assert.That(boneDeduction, Is.GreaterThan(FixedPoint2.Zero));
+            armor.TraumaDeductions.Remove(TraumaType.Dismemberment);
+            var missingDeduction = traumas.GetArmourChanceDeduction(human, (inflicter, traumaInflicter), TraumaType.Dismemberment, BodyPartType.Head);
+            Assert.That(missingDeduction, Is.EqualTo(FixedPoint2.Zero));
+            armor.TraumaDeductions[TraumaType.Dismemberment] = FixedPoint2.Zero;
+            Assert.That(traumas.GetArmourChanceDeduction(human, (inflicter, traumaInflicter), TraumaType.Dismemberment, BodyPartType.Head),
+                Is.EqualTo(missingDeduction));
+            Assert.That(traumas.GetArmourChanceDeduction(human, (inflicter, traumaInflicter), TraumaType.BoneDamage, BodyPartType.Head),
+                Is.EqualTo(boneDeduction));
+            armor.TraumaDeductions.Remove(TraumaType.Dismemberment);
             var retaliation = SComp<Content.Arcane.Server.Traits.SocialAnxietyRetaliationComponent>(SPlayer);
             retaliation.RepeatChance = 1;
             retaliation.WindowUntil = SGameTiming.CurTime + TimeSpan.FromSeconds(30);

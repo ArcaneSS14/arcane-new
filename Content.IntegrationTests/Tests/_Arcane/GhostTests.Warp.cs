@@ -25,9 +25,11 @@ public sealed partial class GhostTests
                 Assert.That(SComp<TransformComponent>(ghost).Coordinates, Is.EqualTo(initial));
 
                 var descendant = SEntMan.SpawnAttachedTo(null, new EntityCoordinates(ghost, Vector2.One));
+                var expected = transform.GetWorldPosition(descendant);
                 ghosts.GhostWarpRequest(ServerSession, SEntMan.GetNetEntity(descendant));
                 Assert.That(SComp<TransformComponent>(ghost).ParentUid, Is.Not.EqualTo(ghost));
                 Assert.That(SComp<TransformComponent>(ghost).MapUid, Is.EqualTo(map.MapUid));
+                Assert.That(transform.GetWorldPosition(ghost), Is.EqualTo(expected));
 
                 var person = SSpawnAtPosition("MobHuman", map.GridCoords);
                 ghosts.GhostWarpRequest(ServerSession, SEntMan.GetNetEntity(person));
