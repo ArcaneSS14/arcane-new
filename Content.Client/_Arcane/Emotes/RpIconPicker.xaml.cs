@@ -77,7 +77,8 @@ public sealed partial class RpIconPicker : FancyWindow
         {
             return _prototypes.EnumeratePrototypes<EntityPrototype>()
                 .Where(e => !e.Abstract && !e.HideSpawnMenu && e.Components.ContainsKey("Sprite"))
-                .Select(e => new Choice(e.Name, new RpIcon { Kind = "entity", Value = e.ID }))
+                .Select(e => new Choice(string.IsNullOrWhiteSpace(e.Name) ? e.ID : e.Name,
+                    new RpIcon { Kind = "entity", Value = e.ID }))
                 .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
         }
