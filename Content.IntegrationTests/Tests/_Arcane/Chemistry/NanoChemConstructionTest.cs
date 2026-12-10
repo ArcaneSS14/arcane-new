@@ -20,6 +20,7 @@ using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.UserInterface;
 using Content.Shared.Wires;
 using Robust.Shared.Containers;
 using Robust.Shared.ContentPack;
@@ -175,6 +176,63 @@ public sealed class NanoChemConstructionTest : InteractionTest
         var rebuilt = SEntMan.GetEntity(Target!.Value);
         await Server.WaitAssertion(() =>
             Assert.That(emag.CheckFlag(rebuilt, EmagType.Interaction), Is.False));
+    }
+
+    [Test]
+    public async Task StaleFreeSnapshotDoesNotOpenAnOccupiedTerminal()
+    {
+        await BuildWallFrame();
+        await InteractUsing(Board);
+        var target = Target!.Value;
+        var terminal = SEntMan.GetEntity(target);
+        var otherPlayer = await Spawn("InteractionTestMob", PlayerCoords);
+        var otherOperator = SEntMan.GetEntity(otherPlayer);
+        var serverUi = SEntMan.System<SharedUserInterfaceSystem>();
+        await Server.WaitPost(() => SEntMan.System<SharedPowerReceiverSystem>().SetNeedsPower(terminal, false));
+        await RunTicks(15);
+
+        await Server.WaitAssertion(() =>
+        {
+            serverUi.OpenUi(terminal, NanoChemUiKey.Key, otherOperator);
+            Assert.That(serverUi.IsUiOpen(terminal, NanoChemUiKey.Key, otherOperator), Is.True);
+        });
+
+        await Client.WaitAssertion(() =>
+        {
+            var clientTerminal = CEntMan.GetEntity(target);
+            var activation = CEntMan.GetComponent<ActivatableUIComponent>(clientTerminal);
+            var clientUi = CEntMan.System<SharedUserInterfaceSystem>();
+            Assert.That(activation.CurrentSingleUser, Is.Null, "The client must still see the previous free snapshot.");
+            Assert.That(CEntMan.System<ActivatableUISystem>().InteractUI(CPlayer, clientTerminal, activation), Is.False);
+            Assert.That(clientUi.TryGetOpenUi(clientTerminal, NanoChemUiKey.Key, out _), Is.False);
+            clientUi.OpenUi(clientTerminal, NanoChemUiKey.Key, CPlayer);
+            Assert.That(clientUi.TryGetOpenUi(clientTerminal, NanoChemUiKey.Key, out _), Is.False);
+
+            // Occupancy can also be known while the other player's BUI actor is private.
+            var activatable = CEntMan.System<ActivatableUISystem>();
+            activatable.SetCurrentSingleUser(clientTerminal, ToClient(otherPlayer), activation);
+            Assert.That(clientUi.IsUiOpen(clientTerminal, NanoChemUiKey.Key), Is.False);
+            Assert.That(activatable.InteractUI(CPlayer, clientTerminal, activation), Is.False);
+            Assert.That(clientUi.TryGetOpenUi(clientTerminal, NanoChemUiKey.Key, out _), Is.False);
+            activatable.SetCurrentSingleUser(clientTerminal, null, activation);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var activation = SEntMan.GetComponent<ActivatableUIComponent>(terminal);
+            SEntMan.System<ActivatableUISystem>().InteractUI(SPlayer, terminal, activation);
+            Assert.That(serverUi.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.False);
+            Assert.That(serverUi.IsUiOpen(terminal, NanoChemUiKey.Key, otherOperator), Is.True);
+            serverUi.CloseUi(terminal, NanoChemUiKey.Key, otherOperator);
+        });
+
+        await Activate();
+        await Client.WaitAssertion(() =>
+        {
+            var clientUi = CEntMan.System<SharedUserInterfaceSystem>();
+            Assert.That(clientUi.TryGetOpenUi(CEntMan.GetEntity(target), NanoChemUiKey.Key, out var bui), Is.True);
+            Assert.That(bui!.IsOpened, Is.True, "Server approval must still open the real client window.");
+        });
     }
 
     [Test]
