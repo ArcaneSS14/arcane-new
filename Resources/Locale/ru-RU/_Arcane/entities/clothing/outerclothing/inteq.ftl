@@ -1,8 +1,10 @@
 ent-ClothingOuterArmorInteQDarkTemplar = тёмная броня крестоносца
     .desc = Броня против ереси.
+    .suffix = Интек
 
 ent-ClothingOuterArmorInteQDarkTemplarAlt = коричневая броня крестоносца
     .desc = Коричневый вариант брони крестоносца.
+    .suffix = Интек
 
 ent-ClothingOuterArmorInteQInfiltrator = бронированный плащ лазутчика
     .desc = Лёгкий, прочный и тихий плащ с многослойной пласталевой плитой и мягкой подкладкой.

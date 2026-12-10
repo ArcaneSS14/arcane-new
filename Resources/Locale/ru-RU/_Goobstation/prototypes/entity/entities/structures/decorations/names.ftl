@@ -1,0 +1,54 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-Desktop = настольный компьютер
+    .desc = На экране написано, что нужно подождать обновления ОС. Хотя полоса загрузки так и не двигается.
+ent-Garbage = мусор
+    .desc = Он кишит личинками!
+ent-BaseBarrel = черная бочка
+    .desc = Сделай бочку!
+ent-BarrelFire = горящая бочка
+    .desc = Идеально тёплая для бездомных!
+ent-VasePlant0 = пустая ваза
+    .desc = Это ваза. Это держит цветы. Это пустое.
+ent-DeadRatvar = мертвая конструкция
+    .desc = Тело древней конструкции из латуни и шестерёнок. Всё ещё гудит от огромной энергии.
+ent-BaseCandelabra = канделябр
+    .desc = Только не пытайся на нём качаться!
+ent-CandelabraLit = канделябр
+    .desc = Только не пытайся на нём качаться!
+ent-CeilingFan = потолочный вентилятор
+    .desc = Устаревший способ охлаждения комнаты, но в нём есть свой шарм.
+ent-Clock = настенные часы
+    .desc = Посмотри-ка, который час!
+ent-ConstructionBarricade = баррикада
+    .desc = Надень каску!
+ent-BaseAnts = муравейник
+    .desc = Лучше их не провоцировать.
+
+ent-Ants1 = муравейник
+    .desc = { ent-BaseAnts.desc }
+ent-Ants2 = муравейник
+    .desc = { ent-BaseAnts.desc }
+ent-Ants3 = муравейник
+    .desc = { ent-BaseAnts.desc }
+ent-BarrelPlanks = черная бочка
+    .desc = Сделай бочку!
+ent-VaseBase =
+    .desc = Это ваза. Это держит цветы.
+
+ent-VasePlant1 = ваза
+    .desc = { ent-VaseBase.desc }
+ent-VasePlant2 = ваза
+    .desc = { ent-VaseBase.desc }
+ent-VasePlant3 = ваза
+    .desc = { ent-VaseBase.desc }
+ent-VasePlant4 = ваза
+    .desc = { ent-VaseBase.desc }
+ent-VasePlant5 = ваза
+    .desc = { ent-VaseBase.desc }
+ent-VasePlant6 = ваза
+    .desc = { ent-VaseBase.desc }
+ent-VasePlant7 = ваза
+    .desc = { ent-VaseBase.desc }
+ent-VasePlant8 = ваза
+    .desc = { ent-VaseBase.desc }

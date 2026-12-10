@@ -32,7 +32,10 @@ Preserve exact directories, leading underscores, casing, grouping, and relative 
 
 By default, update `en-US` only. Do not create, change, remove, reorder, or synchronize `ru-RU` entries unless the user explicitly requests Russian localization.
 
-When Russian is requested, preserve its key contract and place entries consistently with the English structure.
+When Russian is requested, preserve the existing English Fluent contract.
+For plain entity names, descriptions and suffixes already sourced from prototype
+YAML, keep English in YAML and add only the Russian Fluent override. Do not copy
+the YAML text into `en-US`. Group such overrides with their prototype family.
 
 Removing, renaming, moving, or reordering English localization does not require an automatic Russian edit. Search code, XAML, prototypes, maps, and the affected English file for stale references after renames or removals.
 

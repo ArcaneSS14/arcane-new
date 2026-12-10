@@ -1,2 +1,2 @@
-# Trauma - plasma -> phoron
-phlogiston-plasma-created = The mixture bubbles, and phoron rises from it!
+# Arcane: restore plasma terminology.
+phlogiston-plasma-created = The mixture bubbles, and plasma rises from it!

@@ -1,0 +1,41 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-AirSensor = сенсор воздуха
+    .desc = Воздушный сенсор. Чувствует воздух.
+ent-AirSensorAssembly = корпус сенсора воздуха
+    .desc = Корпус воздушного сенсора. Ещё не чувствует воздух.
+ent-AirAlarmVox = воздушная сигнализация
+    .suffix = Атмосфера воксов, авторежим выключен
+    .desc = { ent-AirAlarm.desc }
+ent-AirAlarmFreezer = воздушная сигнализация
+    .suffix = Атмосфера холодильника, авто-режим отключён
+    .desc = { ent-AirAlarm.desc }
+
+ent-AirSensorFreezer = сенсор воздуха
+    .desc = { ent-AirSensor.desc }
+ent-AirSensorVox = сенсор воздуха
+    .desc = Воздушный сенсор. Чувствует воздух.
+ent-GasVentPumpFreezer = вентиляция
+    .desc = { ent-GasVentPump.desc }
+ent-GasVentPumpFreezerAlt1 = вентиляция
+    .desc = Имеет клапан и прикреплённый к нему насос.
+ent-GasVentPumpFreezerAlt2 = вентиляция
+    .desc = Имеет клапан и прикреплённый к нему насос.
+ent-GasVentPumpVox = вентиляция
+    .desc = Имеет клапан и прикреплённый к нему насос.
+ent-GasVentPumpVoxAlt1 = вентиляция
+    .desc = Имеет клапан и прикреплённый к нему насос.
+ent-GasVentPumpVoxAlt2 = вентиляция
+    .desc = Имеет клапан и прикреплённый к нему насос.
+ent-GasVentScrubberFreezer = скруббер
+    .desc = { ent-GasVentScrubber.desc }
+ent-GasVentScrubberFreezerAlt1 = скруббер
+    .desc = Он же вытяжка. Имеет клапан и прикреплённый к нему насос.
+ent-GasVentScrubberFreezerAlt2 = скруббер
+    .desc = Он же вытяжка. Имеет клапан и прикреплённый к нему насос.
+ent-GasVentScrubberVox = скруббер
+    .desc = Он же вытяжка. Имеет клапан и прикреплённый к нему насос.
+ent-GasVentScrubberVoxAlt1 = скруббер
+    .desc = Он же вытяжка. Имеет клапан и прикреплённый к нему насос.
+ent-GasVentScrubberVoxAlt2 = скруббер
+    .desc = Он же вытяжка. Имеет клапан и прикреплённый к нему насос.

@@ -1,0 +1,34 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-SpawnPointPirateCaptain = спавнер капитан пират
+ent-SpawnPointGeneticist = точка появления генетика
+ent-SpawnPointGhostRoleFugitive = точка появления беглеца
+ent-SpawnPointGhostRoleHunterBounty = точка появления охотника за головами
+ent-SpawnPointGhostRoleHunterRussian = точка появления русского охотника на беглецов
+ent-SpawnPointGhostRoleHunterSpacepol = точка появления охотника Космопола
+ent-SpawnPointGhostRoleHunterSyndicate = точка появления охотника Синдиката
+ent-SpawnPointGhostWraithRoundstart = точка появления роли призрака
+ent-SpawnPointRancher = точка появления скотовода
+ent-DropPodPlayer = десантная капсула экипажа
+ent-ErtConditionalItemSpawner1 = спавнер снаряжения ОБР
+ent-ErtConditionalItemSpawner2 = спавнер снаряжения ОБР
+ent-ErtConditionalItemSpawner3 = спавнер снаряжения ОБР
+ent-ErtConditionalItemSpawner4 = спавнер снаряжения ОБР
+ent-ErtRandomHumanoidSpawner1 = агент Центкома
+ent-ErtRandomHumanoidSpawner2 = агент Центкома
+ent-ErtRandomHumanoidSpawner3 = агент Центкома
+ent-GhostRoleSpawnerInsurgent = спавнер роли повстанца
+ent-GhostRoleSpawnerMorph = спавнер роли морфа
+ent-GhostRoleSpawnerShadowling = спавнер роли кошмара
+ent-SpawnMobBeepsky = спавнер Бипски
+ent-SpawnMobKobold = спавнер кобольда
+ent-SpawnMobKoboldGhostrole = спавнер кобольда для роли призрака
+ent-SpawnMobMonkeyGhostrole = спавнер обезьяны для роли призрака
+ent-SpawnMobSecuritron = спавнер секьюритрона
+ent-SpawnMobXenomorphDrone = спавнер дрона ксеноморфов
+ent-SpawnMobXenomorphFaceHugger = спавнер лицехвата
+ent-SpawnMobXenomorphHunter = спавнер охотника ксеноморфов
+ent-SpawnMobXenomorphLarva = спавнер личинки ксеноморфа
+ent-SpawnMobXenomorphPraetorian = спавнер преторианца ксеноморфов
+ent-SpawnMobXenomorphQueen = спавнер королевы ксеноморфов
+ent-SpawnMobXenomorphSentinel = спавнер ксеноморфа-плевальщика

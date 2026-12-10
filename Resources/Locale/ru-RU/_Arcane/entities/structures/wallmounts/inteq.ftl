@@ -3,6 +3,7 @@ ent-FlagInteQ = флаг ЧВК «Интек»
 
 ent-IntercomInteQ = интерком Интек
     .desc = Настенный интерком для радиосвязи Интек.
+    .suffix = Интек
 
 ent-PosterContrabandInteQ = Интек
     .desc = Фирменный плакат Интек.

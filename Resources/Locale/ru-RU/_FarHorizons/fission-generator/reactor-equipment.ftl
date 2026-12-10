@@ -14,7 +14,7 @@ ent-SmallNuclearReactorFlatpack = набор для сборки малого я
 ent-SmallGasTurbineFlatpack = набор для сборки малой газовой турбины
     .desc = Набор для сборки малой газовой турбины.
 
-ent-NuclearReactorEmptySmall =
+ent-NuclearReactorEmptySmall = малый ядерный реактор
     .desc = Корпус ядерного реактора с гнёздами для топливных стержней и других компонентов. Погодите, разве один из таких уже не взрывался?
     .suffix = Пустой
 # Arcane-End

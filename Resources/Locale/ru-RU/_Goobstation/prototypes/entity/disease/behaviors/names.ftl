@@ -1,0 +1,43 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-DiseaseBehaviorFightImmunity = Сопротивление иммунитету
+    .desc = Делает болезнь устойчивой к иммунитету после её развития.
+ent-DiseaseBehaviorSluggish = Чувство вялости
+    .desc = Вызывает чувство вялости.
+ent-DiseaseBehaviorTemperature = Температура
+    .desc = Повышает температуру тела до опасных значений.
+ent-DiseaseBehaviorCold = Термофагия
+    .desc = Поглощает тепло тела, понижая температуру до опасных значений.
+ent-DiseaseBehaviorRapidMutation = Быстрая мутация
+    .desc = Быстро мутирует себя и другие болезни, даже находясь в организме хозяина.
+ent-DiseaseBehaviorCancer = Рак
+    .desc = Периодически наносит генетический урон.
+ent-DiseaseBehaviorPoison = Отравление
+    .desc = Периодически наносит урон ядом.
+ent-DiseaseBehaviorBlunt = Деградация тканей
+    .desc = Периодически наносит урон ушибами.
+ent-DiseaseBehaviorGunemia = Пулемия
+    .desc = Заставляет вас кашлять пулями. Механизм болезни неизвестен.
+ent-DiseaseBehaviorFeelUnwell = Плохое самочувствие
+    .desc = Заставляет вас чувствовать себя плохо.
+ent-DiseaseBehaviorHeadache = Головная боль
+    .desc = Вызывает головные боли, которые могут затруднять работу.
+ent-DiseaseBehaviorGravitosisA = Гравитоз A
+    .desc = Редкий и экзотический симптом болезни, из-за которого предметы начинают кружиться вокруг вас.
+ent-DiseaseBehaviorGravitosisB = Гравитоз Б
+    .desc = Редкий и экзотический симптом болезни, из-за которого предметы притягиваются к вам.
+ent-DiseaseBehaviorGravitosisC = Гравитоз В
+    .desc = Редкий и экзотический симптом болезни, из-за которого предметы отталкиваются от вас.
+ent-DiseaseBehaviorOwO = Няфикация
+    .desc = Редкий и экзотический симптом болезни, из-за которого вы начинаете издавать кошачьи звуки.
+ent-DiseaseBehaviorCough = Кашель
+    .desc = Заставляет носителя кашлять. Способствует распространению.
+ent-DiseaseBehaviorHyperactive = Гиперактивность
+    .desc = Заставляет носителя вести себя гиперактивно.
+ent-DiseaseBehaviorHealing = Исцеление
+    .desc = Ускоряет естественную регенерацию.
+
+ent-DiseaseBehaviorVomit = Рвота
+    .desc = Заставляет вас периодически блевать.
+ent-DiseaseBehaviorVomitNoSpread = Рвота
+    .desc = Заставляет вас периодически блевать.

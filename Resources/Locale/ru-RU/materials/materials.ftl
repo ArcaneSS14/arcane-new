@@ -32,7 +32,7 @@ materials-raw-bananium = руда бананиума
 materials-raw-salt = каменная соль
 materials-raw-diamond = необработанные алмазы
 
-materials-plasma-glass = фороновое стекло
-materials-reinforced-plasma-glass = фороновое бронестекло
-materials-plasma = форон
-materials-raw-plasma = необработанный форон
+materials-plasma-glass = плазменное стекло
+materials-reinforced-plasma-glass = плазменное бронестекло
+materials-plasma = плазма
+materials-raw-plasma = руда плазмы

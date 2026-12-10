@@ -5,10 +5,14 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 import sys
 
 from fluent.syntax import FluentParser, ast
+from yaml import YAMLError
+
+from prototype_fields import entity_locale_sources, missing_entity_field, yaml_entity_fields
 
 
 def parsed_entries(parser, text, *, english=False):
@@ -87,6 +91,7 @@ class PatternContract:
     random_calls: Counter[str]
     selectors: tuple[Select, ...]
     references: set[str]
+    blank: bool
 
 
 def ast_nodes(node):
@@ -295,7 +300,14 @@ def pattern_contract(value, field, english, errors):
             random_calls[call] += 1
         elif name not in GRAMMAR_ARITY:
             formatters.add(call)
-    return PatternContract(variables, formatters, random_calls, tuple(select_contracts(value)), references)
+    blank = all(
+        isinstance(element, ast.TextElement) and not element.value.strip()
+        or isinstance(element, ast.Placeable)
+        and isinstance(element.expression, ast.StringLiteral)
+        and not element.expression.parse()["value"].strip()
+        for element in value.elements
+    )
+    return PatternContract(variables, formatters, random_calls, tuple(select_contracts(value)), references, blank)
 
 
 def catalog(root, *, english=False, logical_prefix=Path()):
@@ -337,6 +349,16 @@ def missing_references(contracts, available_fields):
             for reference in contract.references - available_fields}
 
 
+def reference_cycle(contracts):
+    graph = {field: sorted(contract.references & contracts.keys())
+             for field, contract in sorted(contracts.items()) if contract.references}
+    try:
+        TopologicalSorter(graph).prepare()
+    except CycleError as error:
+        return [" -> ".join(error.args[1])]
+    return []
+
+
 def reference_label(entries, edge):
     field, reference = edge
     key = field.split(".", 1)[0]
@@ -349,6 +371,12 @@ def main():
     parser.add_argument("--engine-root", type=Path, help="Pinned engine Resources/Locale/en-US directory")
     parser.add_argument("--require-complete", action="store_true", help="Fail if any English field lacks Russian")
     parser.add_argument("--missing-report", type=Path, help="Write all missing Russian fields to a UTF-8 text file")
+    parser.add_argument("--require-prototype-names", action="store_true",
+                        help="Fail if a concrete entity lacks a Russian display name, including YAML-backed names")
+    parser.add_argument("--require-prototype-descriptions", action="store_true",
+                        help="Fail if a concrete entity lacks a Russian description present in English")
+    parser.add_argument("--prototype-name-report", type=Path,
+                        help="Write prototype IDs and Fluent keys without a Russian display name")
     args = parser.parse_args()
     base = args.root / "Resources" / "Locale"
     for name in ("en-US", "ru-RU"):
@@ -378,9 +406,9 @@ def main():
         print(f"Engine coverage: {len(engine_fields & ru_fields)}/{len(engine_fields)}")
     missing = sorted(en_fields - ru_fields)
     en_references = missing_references(en_contracts, en_fields)
-    # A missing RU translation is a coverage gap, not an unknown identifier.
-    # It still fails under --require-complete.
-    ru_references = missing_references(ru_contracts, en_fields | ru_fields)
+    # Fluent resolves references inside the current language bundle.
+    ru_references = missing_references(ru_contracts, ru_fields)
+    ru_cycles = reference_cycle(ru_contracts)
     baseline = args.root / "Tools" / "localize" / "legacy-english-references.txt"
     baseline_labels = set()
     if baseline.is_file():
@@ -391,8 +419,35 @@ def main():
     ru_reference_errors = sorted(reference_label(target, edge) for edge in ru_references - inherited)
     inherited_en = sorted(reference_label(source, edge) for edge in inherited)
     inherited_ru = sorted(reference_label(target, edge) for edge in ru_references & inherited)
-    stale = sorted((ru_fields - en_fields) | (target.keys() - source.keys()))
-    wrong_paths = [f"{key}: EN={source[key][0]}, RU={target[key][0]}"
+    # YAML fallback is a source for entity display fields, not a Fluent
+    # message. Do not let it satisfy a reference from another FTL pattern.
+    ru_only = ru_fields - en_fields
+    yaml_backed = set()
+    prototype_names, prototype_descriptions = {}, {}
+    prototype_root = args.root / "Resources" / "Prototypes"
+    check_names = args.require_prototype_names or args.prototype_name_report
+    check_prototypes = check_names or args.require_prototype_descriptions
+    if check_prototypes and not prototype_root.is_dir():
+        parser.error(f"Required prototype directory not found: {prototype_root}")
+    try:
+        if ru_only or check_prototypes:
+            all_sources = entity_locale_sources(prototype_root)
+            yaml_backed = ru_only & yaml_entity_fields(all_sources)
+            if check_prototypes:
+                entity_sources = {key: values for key, values in all_sources.items() if not values["abstract"]}
+                english_display = {field for field in en_fields if not en_contracts[field].blank}
+                russian_display = {field for field in ru_fields if not ru_contracts[field].blank}
+                if check_names:
+                    prototype_names = missing_entity_field(entity_sources, english_display, russian_display, "name")
+                if args.require_prototype_descriptions:
+                    prototype_descriptions = missing_entity_field(
+                        entity_sources, english_display, russian_display, "description")
+    except (OSError, ValueError, YAMLError) as error:
+        parser.error(f"Cannot index entity localization sources: {error}")
+    stale = sorted(ru_only - yaml_backed)
+    yaml_variables = [f"{field}: YAML source supplies no variables"
+                      for field in sorted(yaml_backed) if ru_contracts[field].variables]
+    wrong_paths = [f"{key}: EN={source[key][0].as_posix()}, RU={target[key][0].as_posix()}"
                    for key in sorted(source.keys() & target.keys()) if source[key][0] != target[key][0]]
     wrong_vars, wrong_calls, wrong_selectors = [], [], []
     for field in sorted(en_fields & ru_fields):
@@ -406,17 +461,32 @@ def main():
                                   if en.random_calls != ru.random_calls else ""))
         wrong_selectors.extend(f"{field}: {issue}"
                                for issue in compare_selectors(en.selectors, ru.selectors, en.variables, field))
+    if args.prototype_name_report:
+        args.prototype_name_report.write_text(
+            "".join(f"{entity_id}\t{key}\n" for entity_id, key in sorted(prototype_names.items())),
+            encoding="utf-8",
+        )
+    for enabled, label, gaps in (
+        (check_names, "name", prototype_names),
+        (args.require_prototype_descriptions, "description", prototype_descriptions),
+    ):
+        if enabled:
+            print(f"Entity prototypes without a Russian {label}: {len(gaps)}")
+            for entity_id, key in sorted(gaps.items())[:30]:
+                print(f"  {entity_id}: {key}")
     if args.missing_report:
         args.missing_report.write_text("".join(f"{key}\n" for key in missing), encoding="utf-8")
     print(f"Coverage: {len(en_fields & ru_fields)}/{len(en_fields)} fields; missing: {len(missing)}")
+    print(f"Russian fields backed by entity YAML: {len(yaml_backed)}")
     if en_syntax:
         print(f"Warning: {len(en_syntax)} syntax diagnostics in the English source; coverage excludes unparsed source entries.")
     for name, items in (("Duplicate English", en_duplicates), ("Duplicate Russian", ru_duplicates),
                         ("Russian syntax", ru_syntax), ("Unexpected Russian", stale),
-                        ("Variable mismatches", wrong_vars), ("File path mismatches", wrong_paths),
+                        ("Variable mismatches", wrong_vars + yaml_variables), ("File path mismatches", wrong_paths),
                         ("English call errors", en_calls), ("Russian call errors", ru_calls),
                         ("English reference errors", en_reference_errors),
                         ("Russian reference errors", ru_reference_errors),
+                        ("Russian reference cycles", ru_cycles),
                         ("Inherited English reference warnings", inherited_en),
                         ("Russian copies of inherited English reference warnings", inherited_ru),
                         ("Function mismatches", wrong_calls), ("Selector mismatches", wrong_selectors)):
@@ -424,9 +494,10 @@ def main():
         for item in items[:30]:
             print(f"  {item}")
     return int(bool(en_duplicates or ru_duplicates or ru_syntax or stale or wrong_vars
-                    or wrong_paths or en_calls or ru_calls or wrong_calls or wrong_selectors
-                    or en_reference_errors or ru_reference_errors
-                    or (args.require_complete and (missing or en_syntax))))
+                    or yaml_variables or wrong_paths or en_calls or ru_calls or wrong_calls or wrong_selectors
+                    or en_reference_errors or ru_reference_errors or ru_cycles
+                    or (args.require_complete and (missing or en_syntax))
+                    or (args.require_prototype_names and prototype_names) or prototype_descriptions))
 
 
 if __name__ == "__main__":

@@ -167,6 +167,6 @@ tiles-exo-corner-ne = экзодермический угловой пол Се�
 tiles-exo-corner-nw = экзодермический угловой пол Северо-запад
 tiles-exo-corner-se = экзодермический угловой пол Юго-восток
 tiles-exo-corner-sw = экзодермический угловой пол Юго-запад
-tiles-exo-borg = мехадермический пол
+tiles-exo-borg = пол из мечадермиса
 
 tiles-cave-drought = сухая пещера

@@ -1,0 +1,49 @@
+# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
+
+ent-ShuttleGunSvalinnMachineGun = LSE-400c "Пулемёт Свалинн"
+    .desc = Базовая стационарная лазерная установка. Эффективна против живой силы и электроприборов. Для стрельбы использует обычые батареи и обладает чрезвычайно высокой скорострельностью.
+ent-ShuttleGunPerforator = LSE-1200c "Перфоратор"
+    .desc = Продвинутая стационарная лазерная установка. Уничтожает электроприборы и чрезвычайно опасна для здоровья! Для стрельбы использует энергоячейки.
+ent-ShuttleGunFriendship = EXP-320g "Дружба"
+    .desc = Небольшой стационарный гранатомёт, вмещающий 2 гранаты.
+ent-ShuttleGunDuster = EXP-2100g "Дастер"
+    .desc = Мощный стационарный гранатомёт. Для стрельбы необходим картридж.
+ent-ShuttleGunPirateCannon = пушка пиратского корабля
+    .desc = Кабум!
+ent-ShuttleGunKinetic = PTK-800 "Дематериализатор материи"
+    .desc = Стационарная добывающая турель утилизаторов. Самостоятельно накапливает заряды, чрезвычайно эффективна при раскопке астероидов.
+ent-BaseThruster =
+    .desc = Ускоритель, позволяющий шаттлу передвигаться.
+
+ent-Thruster = ракетный двигатель
+    .desc = { ent-BaseThruster.desc }
+ent-ThrusterLarge = большой ракетный двигатель
+    .desc = { ent-BaseThruster.desc }
+ent-ThrusterUnanchored = ракетный двигатель
+    .suffix = Незакреплённый
+    .desc = { ent-BaseThruster.desc }
+ent-DebugThruster = ракетный двигатель
+    .suffix = ДЕБАГ
+    .desc = { ent-BaseThruster.desc }
+ent-Gyroscope = гироскоп
+    .desc = Увеличивает потенциальное угловое вращение шаттла.
+ent-GyroscopeUnanchored = гироскоп
+    .suffix = Незакреплённый
+    .desc = { ent-Gyroscope.desc }
+ent-DebugGyroscope = гироскоп
+    .suffix = ДЕБАГ
+    .desc = { ent-BaseThruster.desc }
+ent-ThrusterShuttleEvac = ракетный двигатель
+    .desc = Ускоритель, позволяющий шаттлу передвигаться.
+    .suffix = Эвакуация, Неоткрепляемый
+ent-StationAnchorIndestructible = станционный якорь
+    .suffix = Неразрушимый, Не требует питания
+    .desc = Предотвращает смещение станций.
+ent-StationAnchorOff = станционный якорь
+    .suffix = Выключен
+    .desc = Предотвращает смещение станций.
+
+ent-StationAnchor = станционный якорь
+    .desc = Предотвращает смещение станций.
+ent-ThrusterXenoborg = ракетный двигатель
+    .desc = { ent-BaseThruster.desc }

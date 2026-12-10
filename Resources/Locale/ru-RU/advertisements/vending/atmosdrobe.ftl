@@ -3,4 +3,4 @@ advertisement-atmosdrobe-3 = Наслаждайтесь своей небрен�
 advertisement-atmosdrobe-4 = Всегда под контролем вашей атмосферы!
 advertisement-atmosdrobe-5 = Обеспечиваем комфорт при каждом вдохе!
 
-advertisement-atmosdrobe-2 = Защищает от возгораний форона!
+advertisement-atmosdrobe-2 = Защищает от возгораний плазмы!

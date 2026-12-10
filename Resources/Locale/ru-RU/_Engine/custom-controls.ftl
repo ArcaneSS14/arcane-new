@@ -8,6 +8,7 @@ entity-spawn-window-no-description = Нет описания
 tile-spawn-window-title = Размещение плитки
 tile-spawn-window-mirror-button-text = Отзеркалить плитку
 console-line-edit-placeholder = Введите сюда команду
+console-hide = Скрыть
 output-panel-scroll-down-button-text = Пролистать вниз
 window-erase-button-text = Режим удаления
 window-search-bar-placeholder = Поиск
