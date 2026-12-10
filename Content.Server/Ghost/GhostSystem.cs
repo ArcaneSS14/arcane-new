@@ -309,7 +309,12 @@ namespace Content.Server.Ghost
 
             var realTarget = GetEntity(target);
 
-            if (!Exists(realTarget))
+            // Arcane-Start
+            if (realTarget == attached)
+                return;
+            // Arcane-End
+
+            if (TerminatingOrDeleted(realTarget)) // Arcane-Edit: reject terminating targets as well
             {
                 Log.Warning($"User {player.Name} tried to warp to an invalid entity id: {target}");
                 return;
@@ -385,6 +390,10 @@ namespace Content.Server.Ghost
 
         private void WarpTo(EntityUid uid, EntityUid target)
         {
+            // Arcane-Start
+            if (uid == target || TerminatingOrDeleted(uid) || TerminatingOrDeleted(target))
+                return;
+            // Arcane-End
             _adminLog.Add(LogType.GhostWarp, $"{ToPrettyString(uid)} ghost warped to {ToPrettyString(target)}");
 
             if ((TryComp(target, out WarpPointComponent? warp) && warp.Follow) || HasComp<MobStateComponent>(target))
@@ -393,8 +402,17 @@ namespace Content.Server.Ghost
                 return;
             }
 
+            // Arcane-Start: a target can be parented to this observer or one of its followers
+            if (!_transformSystem.TryGetMapOrGridCoordinates(target, out var coordinates)
+                || !coordinates.Value.IsValid(EntityManager) || coordinates.Value.EntityId == uid)
+                return;
+
+            if (_followerQuery.TryComp(uid, out var follower))
+                _followerSystem.StopFollowingEntity(uid, follower.Following, deparent: false);
+            // Arcane-End
+
             var xform = Transform(uid);
-            _transformSystem.SetCoordinates(uid, xform, Transform(target).Coordinates);
+            _transformSystem.SetCoordinates(uid, xform, coordinates.Value); // Arcane-Edit: use a map/grid parent instead of the target's arbitrary parent
             _transformSystem.AttachToGridOrMap(uid, xform);
             if (_physicsQuery.TryComp(uid, out var physics))
                 _physics.SetLinearVelocity(uid, Vector2.Zero, body: physics);
