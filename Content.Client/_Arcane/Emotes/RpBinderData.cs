@@ -204,6 +204,35 @@ internal sealed partial record RpChord
         return mods;
     }
 
+    public bool Overlaps(RpChord other)
+    {
+        var (a, b, c) = other.Modifiers();
+        return Overlaps(other.Key, a, b, c);
+    }
+
+    /// <summary>
+    /// The input dispatcher can suppress a shorter chord when all of its keys are in a longer chord.
+    /// </summary>
+    public bool Overlaps(Keyboard.Key key, Keyboard.Key mod1, Keyboard.Key mod2, Keyboard.Key mod3)
+    {
+        var (a, b, c) = Modifiers();
+        var own = (Key, a, b, c);
+        var other = (key, mod1, mod2, mod3);
+        return IsSubPattern(own, other) || IsSubPattern(other, own);
+
+        static bool IsSubPattern(
+            (Keyboard.Key Key, Keyboard.Key A, Keyboard.Key B, Keyboard.Key C) sub,
+            (Keyboard.Key Key, Keyboard.Key A, Keyboard.Key B, Keyboard.Key C) full)
+        {
+            return Contains(full, sub.Key) && Contains(full, sub.A) &&
+                   Contains(full, sub.B) && Contains(full, sub.C);
+        }
+
+        static bool Contains(
+            (Keyboard.Key Key, Keyboard.Key A, Keyboard.Key B, Keyboard.Key C) chord, Keyboard.Key key)
+            => key == Keyboard.Key.Unknown || key == chord.Key || key == chord.A || key == chord.B || key == chord.C;
+    }
+
     public string Display(IInputManager input)
     {
         var (a, b, c) = Modifiers();

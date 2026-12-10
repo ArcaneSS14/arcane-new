@@ -295,7 +295,8 @@ public sealed partial class RpBinderWindow : FancyWindow
 
     private IEnumerable<string> Conflicts(RpChord chord) => _binder.NativeConflicts(chord)
         .Concat(Profile.Entries
-            .Where(entry => entry != _selected && entry.Chord == chord && RpEntry.ScopesOverlap(entry.Department, _scope))
+            .Where(entry => entry != _selected && entry.Chord is { } existing &&
+                chord.Overlaps(existing) && RpEntry.ScopesOverlap(entry.Department, _scope))
             .Select(entry => entry.Name));
 
     private void RefreshProfileChoices()

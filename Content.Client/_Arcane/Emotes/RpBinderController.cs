@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Client.Gameplay;
-using Content.Client.Options.UI.Tabs;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
@@ -137,11 +136,14 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
         ClearBindings();
         var human = _input.Contexts.GetContext("human");
         var slot = 0;
-        var seen = new HashSet<RpChord>();
+        var registered = new List<RpChord>();
         foreach (var entry in Data.Current.Entries)
         {
-            if (!entry.IsAvailableIn(CurrentDepartment?.ID) || entry.Chord is not { IsValid: true } chord || !seen.Add(chord) || NativeConflicts(chord).Any())
+            if (!entry.IsAvailableIn(CurrentDepartment?.ID) || entry.Chord is not { IsValid: true } chord ||
+                registered.Any(chord.Overlaps) || NativeConflicts(chord).Any())
                 continue;
+
+            registered.Add(chord);
 
             // These are runtime-only functions intercepted by SetInputCommand, not gameplay network binds.
             BoundKeyFunction function = $"ArcaneRpBinder{slot++}";
@@ -171,13 +173,11 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
 
     internal IEnumerable<string> NativeConflicts(RpChord chord)
     {
-        var (a, b, c) = chord.Modifiers();
-        var physical = new KeyRebindTab.KeyChord(chord.Key, a, b, c);
         var human = _input.Contexts.GetContext("human");
         return _input.AllBindings
             .Where(binding => !_bindings.Contains(binding) &&
                 (human.FunctionExistsHierarchy(binding.Function) || binding.BindingType == KeyBindingType.Command) &&
-                new KeyRebindTab.KeyChord(binding) == physical)
+                chord.Overlaps(binding.BaseKey, binding.Mod1, binding.Mod2, binding.Mod3))
             .Select(b => b.Function.FunctionName)
             .Distinct()
             .Select(name => _loc.TryGetString($"ui-options-function-{CaseConversion.PascalToKebab(name)}", out var label)
