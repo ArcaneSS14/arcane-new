@@ -118,10 +118,12 @@ public sealed partial class NanoChemWindow : FancyWindow
         RefreshTerminalCatalog();
         if (loadWorkspace)
             RestoreWorkspace(state.Workspace);
-        else if (PickerPanel.Visible)
-            RefreshMatches();
-
-        UpdatePlan();
+        else
+        {
+            if (PickerPanel.Visible)
+                RefreshMatches();
+            UpdatePlan();
+        }
         _applyingWorkspace = false;
     }
 

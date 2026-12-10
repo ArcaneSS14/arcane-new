@@ -99,10 +99,9 @@ public sealed partial class NanoChemWindow
                 StockRows.AddChild(ReagentLink(id, amount));
         }
         UpdateFooter();
+        _graphRevision++;
         if (_activeTab == NanoChemTab.Synthesis)
             RenderSynthesis();
-        else
-            _graphRevision++;
     }
 
     private readonly Dictionary<string, Dictionary<string, string>> _stageDependencies = new(StringComparer.Ordinal);
