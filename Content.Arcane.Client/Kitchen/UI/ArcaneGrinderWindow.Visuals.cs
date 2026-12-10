@@ -1,12 +1,7 @@
-using System.Numerics;
 using Content.Client.Stylesheets;
 using Content.Shared.Chemistry.Reagent;
-using Robust.Client.GameObjects;
-using Robust.Client.Graphics;
-using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 
-namespace Content.Client._Arcane.Kitchen.UI;
+namespace Content.Arcane.Client.Kitchen.UI;
 
 public sealed partial class ArcaneGrinderWindow
 {

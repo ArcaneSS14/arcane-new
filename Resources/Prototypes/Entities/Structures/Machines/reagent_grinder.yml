@@ -47,7 +47,7 @@
   - type: UserInterface
     interfaces:
       enum.ReagentGrinderUiKey.Key:
-        type: ReagentGrinderBoundUserInterface
+        type: ArcaneGrinderBoundUserInterface # Arcane-Edit: ReagentGrinderBoundUserInterface > ArcaneGrinderBoundUserInterface
   - type: Appearance
   - type: GenericVisualizer
     visuals:

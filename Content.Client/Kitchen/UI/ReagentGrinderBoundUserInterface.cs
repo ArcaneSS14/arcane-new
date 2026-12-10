@@ -3,25 +3,18 @@ using Content.Shared.Kitchen;
 using Content.Shared.Kitchen.Components;
 using Robust.Client.UserInterface;
 
-using Content.Client._Arcane.Kitchen.UI; // Arcane
-
 namespace Content.Client.Kitchen.UI;
 
 public sealed class ReagentGrinderBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {
     [ViewVariables]
-    private ArcaneGrinderWindow? _menu; // Arcane-Edit: GrinderMenu > ArcaneGrinderWindow
+    private GrinderMenu? _menu;
 
     protected override void Open()
     {
-        // Arcane-Start: Do not create a second window when predicted opening is replayed
-        if (_menu is { IsOpen: true })
-            return;
-        // Arcane-End
-
         base.Open();
 
-        _menu = this.CreateWindow<ArcaneGrinderWindow>(); // Arcane-Edit: GrinderMenu > ArcaneGrinderWindow
+        _menu = this.CreateWindow<GrinderMenu>();
         _menu.SetEntity(Owner);
         _menu.OnToggleAuto += ToggleAutoMode;
         _menu.OnGrind += StartGrinding;
