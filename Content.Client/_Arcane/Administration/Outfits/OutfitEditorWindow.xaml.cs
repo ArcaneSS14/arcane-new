@@ -2,12 +2,14 @@ using System.Globalization;
 using System.Linq;
 using Content.Client.Localizations;
 using Content.Shared._Arcane.Administration.Outfits;
+using Content.Shared.Access;
 using Content.Shared.Administration;
 using Content.Shared.Clothing;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
+using Content.Shared.PDA;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
@@ -43,14 +45,22 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private HumanoidCharacterProfile? _profile;
     private SetOutfitEuiState? _state;
     private OutfitPickerWindow? _picker;
+    private OutfitPdaCardWindow? _cardWindow;
+    private OutfitPdaCard? _card;
+    private uint _cardRequest;
+    private bool _readingCard;
+    private bool _copyAfterRead;
+    private static OutfitClipboard? _clipboard;
+
+    private sealed record OutfitClipboard(string? Preset, OutfitItemSelection[] Items, bool Special, OutfitPdaCard? Card);
     private StartingGearPrototype? _preset;
     private SlotDefinition[] _definitions = [];
-    private bool _custom;
     private bool _pending;
     private bool _updatingList;
 
-    public event Action<StartingGearPrototype, bool>? ApplyPreset;
-    public event Action<OutfitItemSelection[]>? ApplyCustom;
+    public event Action<StartingGearPrototype, bool, OutfitItemSelection[], OutfitPdaCard?>? ApplyPreset;
+    public event Action<OutfitItemSelection[], OutfitPdaCard?>? ApplyCustom;
+    public event Action<uint, string, bool>? InspectCard;
 
     public OutfitEditorWindow()
     {
@@ -71,28 +81,38 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             if (_updatingList || _pending || args.ItemList[args.ItemIndex].Metadata is not StartingGearPrototype preset)
                 return;
 
+            if (_preset == preset)
+                return;
+            _picker?.Close();
+            ResetCard();
+            _draft.Clear();
             _preset = preset;
-            _custom = false;
             ShowMode();
         };
         OutfitList.OnItemDeselected += _ =>
         {
-            if (_updatingList || _pending || _custom || OutfitList.GetSelected().Any())
+            if (_updatingList || _pending || OutfitList.GetSelected().Any())
                 return;
 
+            _picker?.Close();
+            ResetCard();
+            _draft.Clear();
             _preset = null;
             ShowMode();
         };
-        CustomButton.OnPressed += _ =>
+        ClearButton.OnPressed += _ =>
         {
-            if (_pending)
-                return;
-
-            _custom = true;
+            _picker?.Close();
+            ResetCard();
+            _draft.Clear();
+            Special.Pressed = false;
             _preset = null;
             RefreshList();
             ShowMode();
         };
+        CopyButton.OnPressed += _ => CopyOutfit();
+        PasteButton.OnPressed += _ => PasteOutfit();
+        EditPdaCardButton.OnPressed += _ => OpenPdaCard();
         ApplyButton.OnPressed += _ => Submit();
         Relocalize();
         RefreshList();
@@ -107,6 +127,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     protected override void ExitedTree()
     {
         _localization.CultureChanged -= OnCultureChanged;
+        ResetCard();
         _picker?.Close();
         _picker = null;
         base.ExitedTree();
@@ -140,6 +161,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     {
         _pending = false;
         RefreshControls();
+        Status.Visible = true;
         Status.Text = Loc.GetString(partial ? "arcane-outfit-partial" : "arcane-outfit-rejected");
     }
 
@@ -147,6 +169,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     {
         _picker?.Close();
         _slotItems.Clear();
+        _cardWindow?.Close();
         _items = null;
         Relocalize();
         RefreshList();
@@ -157,13 +180,13 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private void Relocalize()
     {
         Title = Loc.GetString("arcane-outfit-title");
-        CatalogHeading.Text = Loc.GetString("arcane-outfit-catalog");
         SearchBar.PlaceHolder = Loc.GetString("arcane-outfit-search");
-        CustomButton.Text = Loc.GetString("arcane-outfit-custom");
+        EditPdaCardButton.Text = Loc.GetString("arcane-outfit-pda-card");
+        CopyButton.Text = Loc.GetString("arcane-outfit-copy");
+        PasteButton.Text = Loc.GetString("arcane-outfit-paste");
+        ClearButton.Text = Loc.GetString("arcane-outfit-clear");
+        ClearButton.ToolTip = Loc.GetString("arcane-outfit-clear-tip");
         SlotHeading.Text = Loc.GetString("arcane-outfit-slots");
-        TargetHeading.Text = _state is { TargetName.Length: > 0 } state
-            ? Loc.GetString("arcane-outfit-target", ("name", state.TargetName))
-            : Loc.GetString("arcane-outfit-preview");
         Special.Text = Loc.GetString("arcane-outfit-special");
         Special.ToolTip = Loc.GetString("arcane-outfit-special-tip");
         ApplyButton.Text = Loc.GetString("arcane-outfit-apply");
@@ -200,12 +223,19 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
 
     private void RefreshControls()
     {
-        CustomButton.Pressed = _custom;
-        CustomButton.Disabled = _pending || _state?.Template == null;
-        Special.Disabled = _pending || _custom || _preset == null;
-        ApplyButton.Disabled = _pending || _state?.Template == null || (_custom ? _draft.Count == 0 : _preset == null);
-        Status.Text = Loc.GetString(_pending ? "arcane-outfit-applying" :
-            _custom ? "arcane-outfit-custom-hint" : _preset != null ? "arcane-outfit-preset-hint" : "arcane-outfit-initial-hint");
+        var canEdit = !_pending && _state?.Template != null;
+        var hasChanges = _preset != null || _draft.Count > 0 || _card != null;
+        CopyButton.Disabled = !canEdit || _readingCard || (!hasChanges && _original.Count == 0);
+        PasteButton.Disabled = !canEdit || _clipboard == null;
+        ClearButton.Disabled = !canEdit || !hasChanges;
+        Special.Disabled = !canEdit || _preset == null;
+        ApplyButton.Disabled = !canEdit || !hasChanges;
+        EditPdaCardButton.Visible = GetPdaPrototype() != null;
+        EditPdaCardButton.Disabled = !canEdit || _readingCard;
+        Status.Text = _pending ? Loc.GetString("arcane-outfit-applying") :
+            _preset != null ? Loc.GetString("arcane-outfit-preset-hint") :
+            _draft.Count > 0 ? Loc.GetString("arcane-outfit-custom-hint") : string.Empty;
+        Status.Visible = Status.Text.Length > 0;
     }
 
     private void RefreshSlots()
@@ -244,7 +274,7 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
     private void AddSlot((string Id, bool Hand) key, string texture, string filled, string name, SlotDefinition? definition)
     {
         EntityPrototype? prototype = null;
-        if (!_custom || !_draft.TryGetValue(key, out prototype))
+        if (!_draft.TryGetValue(key, out prototype))
         {
             var source = _preset == null ? _original : _presetPreview;
             if (source.TryGetValue(key, out var item))
@@ -254,16 +284,15 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         var button = new OutfitSlotButton(texture, filled, prototype == null ? null : _sprites.GetPrototypeIcon(prototype).Default)
         {
             ToolTip = prototype == null ? name : Loc.GetString("arcane-outfit-slot-filled", ("slot", name), ("item", prototype.Name)),
-            Disabled = !_custom,
+            Disabled = _state?.Template == null,
         };
-        if (_custom)
-            button.OnPressed += _ => OpenPicker(key, name, definition);
+        button.OnPressed += _ => OpenPicker(key, name, definition);
         Slots.AddChild(button);
     }
 
     private void OpenPicker((string Id, bool Hand) key, string name, SlotDefinition? definition)
     {
-        if (!_custom || _pending || _state == null)
+        if (_pending || _state?.Template == null)
             return;
 
         _picker?.Close();
@@ -286,6 +315,8 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
             (avatar, item) => ShowAvatar(avatar, key, item),
             item =>
             {
+                if (key == ("id", false))
+                    ResetCard();
                 if (item == null)
                     _draft.Remove(key);
                 else
@@ -379,18 +410,16 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         if (_profile == null || _state == null)
             return;
 
-        var entries = new Dictionary<(string Id, bool Hand), string>(_preset == null ? _original : _presetPreview);
-        if (_custom)
-        {
-            foreach (var (key, selected) in _draft)
-                entries[key] = selected.ID;
-        }
+        var baseGear = _preset == null ? _original : _presetPreview;
+        var entries = new Dictionary<(string Id, bool Hand), string>(baseGear);
+        foreach (var (key, selected) in _draft)
+            entries[key] = selected.ID;
 
         if (substitute is { } slot)
         {
             if (item != null)
                 entries[slot] = item.ID;
-            else if (_original.TryGetValue(slot, out var original))
+            else if (baseGear.TryGetValue(slot, out var original))
                 entries[slot] = original;
             else
                 entries.Remove(slot);
@@ -399,20 +428,187 @@ public sealed partial class OutfitEditorWindow : DefaultWindow
         avatar.Show(_profile, entries.Select(entry => new OutfitItemSelection(entry.Key.Id, entry.Value, entry.Key.Hand)), _state.Hands);
     }
 
+    private string? GetPdaPrototype()
+    {
+        var key = ("id", false);
+        var source = _preset == null ? _original : _presetPreview;
+        var id = _draft.TryGetValue(key, out var draft) ? draft.ID : source.GetValueOrDefault(key);
+        return id != null && _prototypes.TryIndex<EntityPrototype>(id, out var prototype) &&
+               prototype.TryComp<PdaComponent>(out _, _components) ? id : null;
+    }
+
+    private void OpenPdaCard()
+    {
+        if (_pending || _readingCard || GetPdaPrototype() is not { } pda)
+            return;
+
+        if (_card != null)
+        {
+            ShowPdaCard(_card);
+            return;
+        }
+
+        _readingCard = true;
+        RefreshControls();
+        InspectCard?.Invoke(++_cardRequest, pda, _preset == null && !_draft.ContainsKey(("id", false)));
+    }
+
+    public void ShowPdaCardData(uint requestId, OutfitPdaCard? card)
+    {
+        if (requestId != _cardRequest || !_readingCard || _pending)
+            return;
+
+        _readingCard = false;
+        var copy = _copyAfterRead;
+        _copyAfterRead = false;
+        RefreshControls();
+        if (copy)
+        {
+            StoreOutfit(card);
+            return;
+        }
+
+        if (card == null)
+        {
+            Status.Visible = true;
+            Status.Text = Loc.GetString("arcane-outfit-pda-no-card");
+        }
+        else if (GetPdaPrototype() == card.Pda)
+            ShowPdaCard(card);
+    }
+
+    private void ShowPdaCard(OutfitPdaCard card)
+    {
+        _cardWindow?.Close();
+        var window = new OutfitPdaCardWindow(card, edit =>
+        {
+            _card = edit;
+            RefreshControls();
+        });
+        _cardWindow = window;
+        window.OnClose += () =>
+        {
+            if (_cardWindow == window)
+                _cardWindow = null;
+        };
+        window.OpenCentered();
+    }
+
+    private void ResetCard()
+    {
+        _readingCard = false;
+        _copyAfterRead = false;
+        _cardRequest++;
+        _card = null;
+        _cardWindow?.Close();
+    }
+
+    private void CopyOutfit()
+    {
+        if (CopyButton.Disabled)
+            return;
+
+        if (_card == null && _preset == null && !_draft.ContainsKey(("id", false)) && GetPdaPrototype() is { } pda)
+        {
+            _readingCard = true;
+            _copyAfterRead = true;
+            RefreshControls();
+            InspectCard?.Invoke(++_cardRequest, pda, true);
+            return;
+        }
+
+        StoreOutfit(_card);
+    }
+
+    private void StoreOutfit(OutfitPdaCard? card)
+    {
+        var items = _preset == null
+            ? new Dictionary<(string Id, bool Hand), string>(_original)
+            : new Dictionary<(string Id, bool Hand), string>();
+        foreach (var (slot, prototype) in _draft)
+            items[slot] = prototype.ID;
+
+        if (card != null)
+        {
+            // A clipboard entry configures the newly equipped PDA, not the source character's live entity.
+            card = card with
+            {
+                LiveCard = null,
+                Access = card.Access.Where(tag => _prototypes.TryIndex<AccessLevelPrototype>(tag, out var level) &&
+                                                  level.CanAddToIdCard).ToArray(),
+            };
+        }
+
+        _clipboard = new(_preset?.ID, items.Select(item => new OutfitItemSelection(item.Key.Id, item.Value, item.Key.Hand))
+            .ToArray(), Special.Pressed, card);
+        RefreshControls();
+        Status.Text = Loc.GetString("arcane-outfit-copied");
+        Status.Visible = true;
+    }
+
+    private void PasteOutfit()
+    {
+        if (PasteButton.Disabled || _clipboard is not { } clipboard || _state == null)
+            return;
+
+        var preset = clipboard.Preset == null ? null : Array.Find(_presets, candidate => candidate.ID == clipboard.Preset);
+        var draft = new Dictionary<(string, bool), EntityPrototype>();
+        if (clipboard.Preset != null && preset == null || clipboard.Items.Length > OutfitItemRules.MaxItems)
+        {
+            ShowIncompatibleClipboard();
+            return;
+        }
+
+        foreach (var item in clipboard.Items)
+        {
+            var slot = item.Hand ? null : Array.Find(_definitions, definition => definition.Name.Id == item.Slot);
+            if (!_prototypes.TryIndex<EntityPrototype>(item.Prototype, out var prototype) ||
+                !OutfitItemRules.IsItem(prototype, _components) ||
+                (item.Hand
+                    ? !_state.Hands.Any(hand => hand.Id == item.Slot)
+                    : slot == null || !OutfitItemRules.Fits(prototype, slot, _components, _prototypes, _whitelists)))
+            {
+                ShowIncompatibleClipboard();
+                return;
+            }
+
+            draft[(item.Slot, item.Hand)] = prototype;
+        }
+
+        _picker?.Close();
+        ResetCard();
+        _preset = preset;
+        _draft.Clear();
+        foreach (var (slot, item) in draft)
+            _draft[slot] = item;
+
+        _card = clipboard.Card;
+        Special.Pressed = clipboard.Special;
+        RefreshList();
+        ShowMode();
+    }
+
+    private void ShowIncompatibleClipboard()
+    {
+        Status.Text = Loc.GetString("arcane-outfit-paste-incompatible");
+        Status.Visible = true;
+    }
+
     private void Submit()
     {
         if (_pending || ApplyButton.Disabled)
             return;
 
         _pending = true;
+        _readingCard = false;
+        _copyAfterRead = false;
+        _cardWindow?.Close();
         _picker?.Close();
         RefreshControls();
-        if (_custom)
-        {
-            var payload = _draft.Select(entry => new OutfitItemSelection(entry.Key.Id, entry.Value.ID, entry.Key.Hand)).ToArray();
-            ApplyCustom?.Invoke(payload);
-        }
-        else if (_preset != null)
-            ApplyPreset?.Invoke(_preset, Special.Pressed);
+        var items = _draft.Select(entry => new OutfitItemSelection(entry.Key.Id, entry.Value.ID, entry.Key.Hand)).ToArray();
+        if (_preset == null)
+            ApplyCustom?.Invoke(items, _card);
+        else
+            ApplyPreset?.Invoke(_preset, Special.Pressed, items, _card);
     }
 }

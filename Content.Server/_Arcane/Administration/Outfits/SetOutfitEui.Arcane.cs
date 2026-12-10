@@ -66,7 +66,7 @@ public sealed partial class SetOutfitEui
 
     public override void HandleMessage(EuiMessageBase msg)
     {
-        if (msg is not OutfitEditorMessage.Preset && msg is not OutfitEditorMessage.Custom)
+        if (msg is not (OutfitEditorMessage.Preset or OutfitEditorMessage.Custom or OutfitEditorMessage.InspectCard))
         {
             base.HandleMessage(msg);
             return;
@@ -82,11 +82,19 @@ public sealed partial class SetOutfitEui
         }
 
         var target = uid.Value;
+        if (msg is OutfitEditorMessage.InspectCard inspect)
+        {
+            SendMessage(new OutfitEditorMessage.CardData(inspect.RequestId, InspectPdaCard(target, inspect.Pda, inspect.Worn)));
+            return;
+        }
+
         if (msg is OutfitEditorMessage.Preset preset)
         {
             if (preset.Prototype is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
                 !_prototypes.TryIndex<StartingGearPrototype>(preset.Prototype, out var gear) || gear.Abstract ||
-                !_entities.System<OutfitSystem>().SetOutfit(target, gear.ID, doSpecial: preset.ApplySpecial))
+                !TryBuildReplacementPlan(target, preset.Overrides, allowEmpty: true, out var plan) ||
+                !ValidateCardEdit(target, preset.Card, preset.Overrides, gear) ||
+                !_entities.System<OutfitSystem>().SetStandardOutfit(target, gear.ID, preset.ApplySpecial))
             {
                 SendMessage(new OutfitEditorMessage.Rejected(false));
                 return;
@@ -94,23 +102,36 @@ public sealed partial class SetOutfitEui
 
             _logs.Add(LogType.AdminCommands, LogImpact.Medium,
                 $"Admin {Player.Name} equipped {_entities.ToPrettyString(target)} with preset {gear.ID}, specials: {preset.ApplySpecial}");
-            Close();
+            if (ApplyReplacements(target, plan, out _) && ApplyCardEdit(target, preset.Card))
+                Close();
+            else
+                SendMessage(new OutfitEditorMessage.Rejected(true));
             return;
         }
 
         var custom = (OutfitEditorMessage.Custom) msg;
-        var changed = ApplyCustom(target, custom.Items, out var applied);
-        if (applied)
+        if (!TryBuildReplacementPlan(target, custom.Items, allowEmpty: custom.Card != null, out var customPlan) ||
+            !ValidateCardEdit(target, custom.Card, custom.Items, null))
+        {
+            SendMessage(new OutfitEditorMessage.Rejected(false));
+            return;
+        }
+
+        if (ApplyReplacements(target, customPlan, out var changed) && ApplyCardEdit(target, custom.Card))
             Close();
         else
             SendMessage(new OutfitEditorMessage.Rejected(changed));
     }
 
-    private bool ApplyCustom(EntityUid target, OutfitItemSelection[]? items, out bool applied)
+    private bool TryBuildReplacementPlan(EntityUid target, OutfitItemSelection[]? items, bool allowEmpty,
+        out List<(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype)> plan)
     {
-        applied = false;
-        if (items is not { Length: > 0 and <= OutfitItemRules.MaxItems })
+        plan = new();
+        if (items == null || items.Length > OutfitItemRules.MaxItems || (!allowEmpty && items.Length == 0))
             return false;
+
+        if (items.Length == 0)
+            return true;
 
         var inventory = _entities.System<InventorySystem>();
         var hands = _entities.System<SharedHandsSystem>();
@@ -119,7 +140,6 @@ public sealed partial class SetOutfitEui
             return false;
 
         var unique = new HashSet<(string, bool)>();
-        var plan = new List<(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype)>();
         foreach (var item in items)
         {
             if (item.Slot is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
@@ -147,8 +167,16 @@ public sealed partial class SetOutfitEui
             plan.Add((item, slot, prototype));
         }
 
-        var changed = false;
+        return true;
+    }
+
+    private bool ApplyReplacements(EntityUid target,
+        List<(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype)> plan, out bool changed)
+    {
+        changed = false;
         var failed = false;
+        var inventory = _entities.System<InventorySystem>();
+        var hands = _entities.System<SharedHandsSystem>();
         // Equip prerequisites before pockets and suit storage.
         foreach (var (selection, slot, prototype) in plan.OrderBy(item => item.Slot?.DependsOn != null))
         {
@@ -169,8 +197,7 @@ public sealed partial class SetOutfitEui
                 $"Admin {Player.Name} equipped {_entities.ToPrettyString(target)} with {_entities.ToPrettyString(spawned)} in {selection.Slot}");
         }
 
-        applied = changed && !failed;
-        return changed;
+        return !failed;
     }
 
     private static bool ReplaceHandItem(SharedHandsSystem hands, EntityUid target, string slot, EntityUid item)

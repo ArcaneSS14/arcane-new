@@ -1,5 +1,8 @@
+using Content.Shared.Access;
 using Content.Shared.Eui;
 using Content.Shared.Hands.Components;
+using Content.Shared.Roles;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Arcane.Administration.Outfits;
@@ -17,21 +20,46 @@ public readonly record struct OutfitHandSlot(string Id, HandLocation Location);
 public readonly record struct OutfitItemSelection(string Slot, string Prototype, bool Hand);
 
 /// <summary>
+/// A draft for the card inside the selected PDA, bound to its prototype and, for worn PDAs, the original card.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed record OutfitPdaCard(string Pda, NetEntity? LiveCard, string FullName, string JobTitle,
+    ProtoId<JobPrototype>? Job, ProtoId<AccessLevelPrototype>[] Access, bool UseCharacterName = false);
+
+/// <summary>
 /// Requests are scoped to the target of an open admin outfit EUI.
 /// </summary>
 public static class OutfitEditorMessage
 {
     [Serializable, NetSerializable]
-    public sealed class Preset(string prototype, bool applySpecial) : EuiMessageBase
+    public sealed class Preset(string prototype, bool applySpecial, OutfitItemSelection[] overrides, OutfitPdaCard? card = null) : EuiMessageBase
     {
         public readonly string Prototype = prototype;
         public readonly bool ApplySpecial = applySpecial;
+        public readonly OutfitItemSelection[] Overrides = overrides;
+        public readonly OutfitPdaCard? Card = card;
     }
 
     [Serializable, NetSerializable]
-    public sealed class Custom(OutfitItemSelection[] items) : EuiMessageBase
+    public sealed class Custom(OutfitItemSelection[] items, OutfitPdaCard? card = null) : EuiMessageBase
     {
         public readonly OutfitItemSelection[] Items = items;
+        public readonly OutfitPdaCard? Card = card;
+    }
+
+    [Serializable, NetSerializable]
+    public sealed class InspectCard(uint requestId, string pda, bool worn) : EuiMessageBase
+    {
+        public readonly uint RequestId = requestId;
+        public readonly string Pda = pda;
+        public readonly bool Worn = worn;
+    }
+
+    [Serializable, NetSerializable]
+    public sealed class CardData(uint requestId, OutfitPdaCard? card) : EuiMessageBase
+    {
+        public readonly uint RequestId = requestId;
+        public readonly OutfitPdaCard? Card = card;
     }
 
     [Serializable, NetSerializable]

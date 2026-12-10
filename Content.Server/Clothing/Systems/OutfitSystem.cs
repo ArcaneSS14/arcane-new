@@ -30,6 +30,18 @@ public sealed partial class OutfitSystem : EntitySystem
 
     public bool SetOutfit(EntityUid target, string gear, Action<EntityUid, EntityUid>? onEquipped = null, bool unremovable = false,
         bool doSpecial = false) // Trauma
+    // Arcane-Start
+        => SetOutfit(target, gear, onEquipped, unremovable, doSpecial, usePersonalLoadout: true);
+
+    /// <summary>
+    /// Equips the standard loadout shown in the admin editor, without reading a player's private selections.
+    /// </summary>
+    public bool SetStandardOutfit(EntityUid target, string gear, bool doSpecial)
+        => SetOutfit(target, gear, null, false, doSpecial, usePersonalLoadout: false);
+
+    private bool SetOutfit(EntityUid target, string gear, Action<EntityUid, EntityUid>? onEquipped,
+        bool unremovable, bool doSpecial, bool usePersonalLoadout)
+    // Arcane-End
     {
         if (!TryComp(target, out InventoryComponent? inventoryComponent))
             return false;
@@ -40,7 +52,7 @@ public sealed partial class OutfitSystem : EntitySystem
         HumanoidCharacterProfile? profile = null;
         ICommonSession? session = null;
         // Check if we are setting the outfit of a player to respect the preferences
-        if (TryComp(target, out ActorComponent? actorComponent))
+        if (usePersonalLoadout && TryComp(target, out ActorComponent? actorComponent)) // Arcane-Edit: TryComp(target, out ActorComponent? actorComponent) > usePersonalLoadout && TryComp(target, out ActorComponent? actorComponent)
         {
             session = actorComponent.PlayerSession;
             profile = _preferenceManager.GetValidatedSelectedCharacter(session); // Arcane-Edit: Revalidate permissions before equipping

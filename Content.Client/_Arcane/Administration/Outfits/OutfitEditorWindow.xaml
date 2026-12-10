@@ -4,14 +4,11 @@
         <BoxContainer Orientation="Horizontal" SeparationOverride="12" VerticalExpand="True">
             <BoxContainer Orientation="Vertical" MinWidth="250" HorizontalExpand="True" SizeFlagsStretchRatio="0.9"
                           SeparationOverride="6">
-                <Label Name="CatalogHeading" StyleClasses="LabelHeading" />
                 <LineEdit Name="SearchBar" />
-                <Button Name="CustomButton" HorizontalExpand="True" ToggleMode="True" />
                 <ItemList Name="OutfitList" VerticalExpand="True" SelectMode="Single" />
             </BoxContainer>
             <BoxContainer Orientation="Vertical" MinWidth="430" HorizontalExpand="True" SizeFlagsStretchRatio="1.4"
                           SeparationOverride="8">
-                <Label Name="TargetHeading" StyleClasses="LabelHeading" ClipText="True" />
                 <BoxContainer Orientation="Horizontal" SeparationOverride="8" VerticalExpand="True">
                     <BoxContainer Orientation="Vertical" MinWidth="174" SeparationOverride="4">
                         <Label Name="SlotHeading" StyleClasses="LabelSubText" />
@@ -21,12 +18,18 @@
                     </BoxContainer>
                     <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="6">
                         <outfits:OutfitAvatar Name="Avatar" VerticalExpand="True" />
+                        <Button Name="EditPdaCardButton" Visible="False" />
                         <CheckBox Name="Special" HorizontalExpand="True" />
                     </BoxContainer>
                 </BoxContainer>
             </BoxContainer>
         </BoxContainer>
         <Label Name="Status" StyleClasses="LabelSubText" ClipText="True" />
+        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+            <Button Name="CopyButton" HorizontalExpand="True" Disabled="True" />
+            <Button Name="PasteButton" HorizontalExpand="True" Disabled="True" />
+            <Button Name="ClearButton" HorizontalExpand="True" Disabled="True" />
+        </BoxContainer>
         <Button Name="ApplyButton" MinHeight="34" HorizontalExpand="True" Disabled="True" />
     </BoxContainer>
 </DefaultWindow>

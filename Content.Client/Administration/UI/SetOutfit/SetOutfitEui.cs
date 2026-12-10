@@ -22,8 +22,9 @@ namespace Content.Client.Administration.UI.SetOutfit
             _window = new OutfitEditorWindow();
             // Arcane-Edit-End
             // Arcane-Start
-            _window.ApplyPreset += (preset, special) => SendMessage(new OutfitEditorMessage.Preset(preset.ID, special));
-            _window.ApplyCustom += items => SendMessage(new OutfitEditorMessage.Custom(items));
+            _window.ApplyPreset += (preset, special, items, card) => SendMessage(new OutfitEditorMessage.Preset(preset.ID, special, items, card));
+            _window.ApplyCustom += (items, card) => SendMessage(new OutfitEditorMessage.Custom(items, card));
+            _window.InspectCard += (request, pda, worn) => SendMessage(new OutfitEditorMessage.InspectCard(request, pda, worn));
             // Arcane-End
             _window.OnClose += OnClosed;
         }
@@ -57,6 +58,8 @@ namespace Content.Client.Administration.UI.SetOutfit
             base.HandleMessage(msg);
             if (msg is OutfitEditorMessage.Rejected rejected)
                 _window.ShowRejected(rejected.Partial);
+            else if (msg is OutfitEditorMessage.CardData card)
+                _window.ShowPdaCardData(card.RequestId, card.Card);
         }
         // Arcane-End
     }
