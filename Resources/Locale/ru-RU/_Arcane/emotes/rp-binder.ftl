@@ -97,4 +97,4 @@ arcane-rp-imported = Настройки RP Binder загружены на это
 arcane-rp-exported = Настройки RP Binder экспортированы.
 
 cmd-arcane-rp-local-desc = Отправляет одну локальную строку RP Binder без рации.
-cmd-arcane-rp-local-help = Использование: { $command } <say|me> "сообщение"
+cmd-arcane-rp-local-help = Использование: { $command } <say|me> <персонаж> <general|department:id> "сообщение"

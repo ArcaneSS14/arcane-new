@@ -449,17 +449,17 @@ public sealed partial class RpBinderController : UIController, IOnStateChanged<G
             return;
         }
 
-        var now = _timing.RealTime;
-        if (now < _next)
-            return;
-
-        // The UI's periodic refresh may not have observed a job change yet.
+        // A running sequence observes replicated role changes immediately, independently of the wheel's polling.
         UpdateDepartment(force: true);
         if (_queue == null || _actorDepartment != CurrentDepartment?.ID)
         {
             Cancel(false);
             return;
         }
+
+        var now = _timing.RealTime;
+        if (now < _next)
+            return;
 
         var line = _queue.Dequeue();
         var channel = line.Emote ? ChatSelectChannel.Emotes : ChatSelectChannel.Local;

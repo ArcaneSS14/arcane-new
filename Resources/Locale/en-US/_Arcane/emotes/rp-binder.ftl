@@ -95,4 +95,4 @@ arcane-rp-imported = Binder settings imported on this computer.
 arcane-rp-exported = Binder settings exported.
 
 cmd-arcane-rp-local-desc = Sends one local RP Binder line without using radio.
-cmd-arcane-rp-local-help = Usage: { $command } <say|me> "message"
+cmd-arcane-rp-local-help = Usage: { $command } <say|me> <actor> <general|department:id> "message"
