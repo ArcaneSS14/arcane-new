@@ -6,8 +6,10 @@ namespace Content.Goobstation.UIKit.UserInterface.Controls;
 
 public sealed partial class CustomOutputPanel
 {
-    private int CardInsetX => (int) MathF.Ceiling(9 * UIScale);
-    private int CardInsetY => (int) MathF.Ceiling(6 * UIScale);
+    private int CardInsetX => GetCardInsetX(UIScale);
+    private static int GetCardInsetX(float scale) => (int) MathF.Ceiling(9 * scale);
+    private int CardInsetY => GetCardInsetY(UIScale);
+    private static int GetCardInsetY(float scale) => (int) MathF.Ceiling(6 * scale);
     private int CardGap => (int) MathF.Ceiling(4 * UIScale);
     private int PortraitSize => (int) MathF.Ceiling(46 * UIScale);
     private float BadgeScale => UIScale * 0.8f;
@@ -77,10 +79,10 @@ public sealed partial class CustomOutputPanel
         if (entry.CardAccent == null)
             return (box, offset);
 
-        var insetX = (int) MathF.Ceiling(9 * scale);
+        var insetX = GetCardInsetX(scale);
         box.Left += insetX + entry.CardPortraitIndent;
         box.Right = Math.Max(box.Left, box.Right - insetX);
-        return (box, offset + (int) MathF.Ceiling(6 * scale) + entry.CardBadgeRowHeight);
+        return (box, offset + GetCardInsetY(scale) + entry.CardBadgeRowHeight);
     }
 
     private void DrawCard(DrawingHandleScreen handle, Font font, UIBox2 contentBox, float offset,
