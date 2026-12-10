@@ -88,11 +88,11 @@
     - MedkitAdvancedFilled
     - CrowbarRed
     - ChemistryBottleOmnizine
-  inhand:
-  - MedicalBeamGunBattery
     - MagazinePistol
     - MagazinePistol
     - MagazineBoxPistolInteQ
+  inhand:
+  - MedicalBeamGunBattery
 
 # InteQ ERT Strike Team
 
