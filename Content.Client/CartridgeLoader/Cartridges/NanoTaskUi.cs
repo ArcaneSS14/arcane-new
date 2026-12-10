@@ -34,6 +34,7 @@ public sealed partial class NanoTaskUi : UIFragment
 
         _userInterface = userInterface;
         _pendingCreatedTask = null;
+        _pendingCreateRequest = Guid.Empty;
         // Arcane-End
         _fragment = new NanoTaskUiFragment();
         _popup = new NanoTaskItemPopup();
@@ -130,23 +131,28 @@ public sealed partial class NanoTaskUi : UIFragment
             return;
 
         _fragment?.UpdateState(nanoTaskState.Tasks);
+    }
 
-        // Arcane-Start
-        if (_pendingCreatedTask is not { } pending || nanoTaskState.CreateRequestId != _pendingCreateRequest)
+    // Arcane-Start
+    public override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        if (message is not NanoTaskCreateResultMessage result)
+            return;
+
+        if (_pendingCreatedTask is not { } pending || result.RequestId != _pendingCreateRequest)
             return;
 
         _pendingCreatedTask = null;
+        _pendingCreateRequest = Guid.Empty;
         if (_popup is not { IsOpen: true, IsCreating: true } popup)
             return;
 
         var sameEditor = _editorRevision == _pendingEditorRevision;
-        popup.SetCreateStatus(pending: false, error: sameEditor ? nanoTaskState.CreateError : null);
-        if (sameEditor && nanoTaskState.CreateError == null && popup.HasSameDraft(pending))
+        popup.SetCreateStatus(pending: false, error: sameEditor ? result.Error : null);
+        if (sameEditor && result.Error == null && popup.HasSameDraft(pending))
             popup.Close();
-        // Arcane-End
     }
 
-    // Arcane-Start
     private void ApplyPopupTheme()
     {
         if (_fragment != null && _popup != null && PdaInteriorTheme.TryGetAncestorPalette(_fragment, out var palette))

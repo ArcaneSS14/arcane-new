@@ -31,16 +31,4 @@ public sealed partial class NanoTaskCartridgeComponent : Component
     /// </summary>
     [DataField]
     public TimeSpan PrintDelay = TimeSpan.FromSeconds(5);
-
-    // Arcane-Start
-    /// <summary>
-    /// Last completed create, retained so a concurrent UI refresh cannot overwrite the acknowledgement.
-    /// </summary>
-    public Guid LastCreateRequest;
-
-    /// <summary>
-    /// Failure reason for <see cref="LastCreateRequest"/>, or null after success.
-    /// </summary>
-    public LocId? LastCreateError;
-    // Arcane-End
 }

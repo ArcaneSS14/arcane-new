@@ -122,18 +122,6 @@ public sealed class NanoTaskUiState : BoundUserInterfaceState
 {
     public List<NanoTaskItemAndId> Tasks;
 
-    // Arcane-Start
-    /// <summary>
-    /// The create request completed by this update, if any.
-    /// </summary>
-    public Guid CreateRequestId;
-
-    /// <summary>
-    /// Localizable failure reason for the acknowledged create, or null on success.
-    /// </summary>
-    public LocId? CreateError;
-    // Arcane-End
-
     public NanoTaskUiState(List<NanoTaskItemAndId> tasks)
     {
         Tasks = tasks;

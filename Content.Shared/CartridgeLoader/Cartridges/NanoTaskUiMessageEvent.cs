@@ -95,3 +95,16 @@ public sealed class NanoTaskUiMessageEvent : CartridgeMessageEvent
         Payload = payload;
     }
 }
+
+// Arcane-Start
+/// <summary>
+///     Authoritative result for a <see cref="NanoTaskAddTask"/> request, sent directly to the requesting actor
+///     instead of sharing the loader UI state slot.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class NanoTaskCreateResultMessage(Guid requestId, LocId? error) : BoundUserInterfaceMessage
+{
+    public readonly Guid RequestId = requestId;
+    public readonly LocId? Error = error;
+}
+// Arcane-End

@@ -5,6 +5,7 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Audio;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Robust.Shared.Network; // Arcane
 
 namespace Content.Shared.CartridgeLoader.Cartridges;
 
@@ -17,6 +18,10 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
     [Dependency] private PaperSystem _paper = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    // Arcane-Start
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    // Arcane-End
 
     public override void Initialize()
     {
@@ -93,17 +98,27 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
         {
             case NanoTaskAddTask task:
             {
-                // Arcane-Edit-Start: Return an authoritative outcome even when creation fails.
-                ent.Comp.LastCreateRequest = task.RequestId;
-                ent.Comp.LastCreateError = ent.Comp.Tasks.Count >= MaxTasks ? new LocId("nano-task-create-full")
+                // Arcane-Edit-Start: Validate capacity and send an authoritative create result directly to the requester.
+                var error = ent.Comp.Tasks.Count >= MaxTasks ? new LocId("nano-task-create-full")
                     : !task.Item.Validate() ? new LocId("nano-task-create-invalid") : (LocId?) null;
-                if (ent.Comp.LastCreateError != null)
-                    break;
-                // Arcane-Edit-End
+                if (error == null)
+                {
+                    ent.Comp.Tasks.Add(new(ent.Comp.Counter++, task.Item));
+                    Dirty(ent);
+                }
 
-                ent.Comp.Tasks.Add(new(ent.Comp.Counter++, task.Item));
-                Dirty(ent);
-                break;
+                var loaderUid = GetEntity(args.LoaderUid);
+                UpdateUiState(ent, loaderUid);
+                if (_net.IsServer
+                    && task.RequestId != Guid.Empty
+                    && TryComp<CartridgeLoaderComponent>(loaderUid, out var loader)
+                    && loader.ActiveProgram == ent.Owner)
+                {
+                    _ui.ServerSendUiMessage(loaderUid, loader.UiKey, new NanoTaskCreateResultMessage(task.RequestId, error), args.Actor);
+                }
+
+                return;
+                // Arcane-Edit-End
             }
             case NanoTaskUpdateTask task:
             {
@@ -151,13 +166,7 @@ public sealed partial class NanoTaskCartridgeSystem : EntitySystem
             return;
         // Arcane-End
 
-        // Arcane-Edit-Start: Attach create confirmation and rejection without replacing the task list.
-        var state = new NanoTaskUiState(ent.Comp.Tasks)
-        {
-            CreateRequestId = ent.Comp.LastCreateRequest,
-            CreateError = ent.Comp.LastCreateError,
-        };
-        // Arcane-Edit-End
+        var state = new NanoTaskUiState(ent.Comp.Tasks);
         _cartridgeLoader.UpdateCartridgeUiState(loaderUid, state, loader); // Arcane-Edit: pass resolved loader
     }
 }
