@@ -27,12 +27,7 @@ public sealed partial class OutfitEditorWindow
 
         _effectsWindow?.Close();
         var window = new OutfitEffectsWindow(_prototypes, _state.JobEffects, _preset != null, _useJobEffects,
-            _jobEffects, (job, selection) =>
-            {
-                _useJobEffects = job && _preset != null;
-                _jobEffects = selection;
-                RefreshControls();
-            });
+            _jobEffects, SetDraftEffects);
         _effectsWindow = window;
         window.OnClose += () =>
         {
@@ -40,6 +35,13 @@ public sealed partial class OutfitEditorWindow
                 _effectsWindow = null;
         };
         window.OpenCentered();
+    }
+
+    internal void SetDraftEffects(bool job, OutfitJobEffect[] selection)
+    {
+        _useJobEffects = job && _preset != null;
+        _jobEffects = selection;
+        RefreshControls();
     }
 
     private void ResetJobEffects()

@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -56,7 +57,7 @@ public sealed partial class OutfitAvatar : BoxContainer
                 hands.AddHand(dummy, hand.Id, hand.Location);
         }
 
-        foreach (var selection in loadout)
+        foreach (var selection in loadout.OrderBy(SlotDepth))
         {
             var entity = _entities.Spawn(selection.Disguise ?? selection.Prototype, MapCoordinates.Nullspace);
             var equipped = selection.Hand
@@ -64,6 +65,23 @@ public sealed partial class OutfitAvatar : BoxContainer
                 : inventory.TryEquip(dummy, entity, selection.Slot, silent: true, force: true);
             if (!equipped)
                 _entities.DeleteEntity(entity);
+        }
+
+        int SlotDepth(OutfitItemSelection selection)
+        {
+            if (selection.Hand)
+                return int.MaxValue;
+
+            var depth = 0;
+            var slot = selection.Slot;
+            // Equip parents first on the mannequin. Bound the walk if a malformed template has a cycle.
+            while (depth < OutfitItemRules.MaxItems && inventory.TryGetSlot(dummy, slot, out var definition) &&
+                   definition.DependsOn is { } parent)
+            {
+                depth++;
+                slot = parent.Id;
+            }
+            return depth;
         }
     }
 }

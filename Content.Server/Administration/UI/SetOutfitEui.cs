@@ -22,9 +22,18 @@ namespace Content.Server.Administration.UI
         {
             base.Opened();
 
+            // Arcane-Start: Validate before sending editor state and track changes to its catalogue.
+            if (!WatchEditorTarget())
+            {
+                QueueCloseMissingTarget();
+                return;
+            }
+
+            _prototypes.PrototypesReloaded += OnEditorPrototypesReloaded;
+            // Arcane-End
+
             StateDirty();
             _adminManager.OnPermsChanged += AdminManagerOnPermsChanged;
-            WatchEditorTarget(); // Arcane
         }
 
         public override EuiStateBase GetNewState()
@@ -46,6 +55,7 @@ namespace Content.Server.Administration.UI
         {
             _adminManager.OnPermsChanged -= AdminManagerOnPermsChanged;
             _entities.EntityDeleted -= OnEditorTargetDeleted;
+            _prototypes.PrototypesReloaded -= OnEditorPrototypesReloaded;
             base.Closed();
         }
         // Arcane-Edit-End

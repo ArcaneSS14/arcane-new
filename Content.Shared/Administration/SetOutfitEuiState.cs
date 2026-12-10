@@ -20,6 +20,7 @@ namespace Content.Shared.Administration
         public ProtoId<SpeciesPrototype>? Species;
         public Sex? Sex;
         public OutfitHandSlot[] Hands = [];
+        public OutfitItemSelection[] Equipment = [];
         public OutfitJobEffect[] JobEffects = [];
         // Arcane-End
     }

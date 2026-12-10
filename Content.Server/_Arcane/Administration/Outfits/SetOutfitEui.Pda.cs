@@ -1,15 +1,20 @@
 using System.Linq;
 using Content.Server.Access.Components;
 using Content.Server.Access.Systems;
+using Content.Server.PDA;
+using Content.Server.Station.Systems;
 using Content.Shared._Arcane.Administration.Outfits;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
+using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
+using Content.Shared.Preferences;
 using Content.Shared.Roles;
+using Content.Shared.Station.Components;
 using Content.Shared.StatusIcon;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
@@ -20,7 +25,7 @@ public sealed partial class SetOutfitEui
 {
     [Dependency] private IConfigurationManager _config = default!;
 
-    private OutfitPdaCard? InspectPdaCard(EntityUid target, string pda, bool worn)
+    internal OutfitPdaCard? InspectPdaCard(EntityUid target, string pda, bool worn)
     {
         if (pda is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength })
             return null;
@@ -44,6 +49,7 @@ public sealed partial class SetOutfitEui
             return null;
 
         var tags = new HashSet<ProtoId<AccessLevelPrototype>>(access.Tags);
+        AddGroups(tags, access.Groups);
         var title = id.LocalizedJobTitle ?? string.Empty;
         var jobId = id.JobPrototype;
         var cardIcon = id.JobIcon;
@@ -54,25 +60,46 @@ public sealed partial class SetOutfitEui
             cardIcon = job.Icon;
             title = job.LocalizedName;
             tags = new(job.Access);
-            foreach (var group in job.AccessGroups)
+            AddGroups(tags, job.AccessGroups);
+            var station = _entities.System<ServerStationSystem>().GetOwningStation(target);
+            if (_entities.TryGetComponent<StationJobsComponent>(station, out var jobs) && jobs.ExtendedAccess)
             {
-                if (_prototypes.TryIndex(group, out var source))
-                    tags.UnionWith(source.Tags);
+                tags.UnionWith(job.ExtendedAccess);
+                AddGroups(tags, job.ExtendedAccessGroups);
             }
         }
 
         return new(pda, null, name, title, jobId, tags.ToArray(), UseCharacterName: true, Icon: cardIcon);
     }
 
-    private bool ValidateCardEdit(EntityUid target, OutfitPdaCard? edit, OutfitItemSelection[] items, StartingGearPrototype? preset)
+    private void AddGroups(HashSet<ProtoId<AccessLevelPrototype>> tags, IEnumerable<ProtoId<AccessGroupPrototype>> groups)
+    {
+        foreach (var group in groups)
+        {
+            if (_prototypes.TryIndex(group, out var source))
+                tags.UnionWith(source.Tags);
+        }
+    }
+
+    private HumanoidCharacterProfile GetOutfitProfile(EntityUid target)
+    {
+        if (!_entities.TryGetComponent<HumanoidProfileComponent>(target, out var profile))
+            return HumanoidCharacterProfile.DefaultWithSpecies();
+
+        return _entities.System<HumanoidProfileSystem>().CreateProfile((target, profile)) ??
+               HumanoidCharacterProfile.DefaultWithSpecies(profile.Species, profile.Sex);
+    }
+
+    private bool ValidateCardEdit(EntityUid target, OutfitPdaCard? edit, IEnumerable<OutfitItemSelection> items, bool preset)
     {
         if (edit == null)
             return true;
 
         if (edit.Pda is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
-            edit.FullName == null || edit.FullName.Length > _config.GetCVar(CCVars.MaxNameLength) ||
-            edit.JobTitle == null || edit.JobTitle.Length > _config.GetCVar(CCVars.MaxIdJobLength) ||
-            edit.FullName.Any(char.IsControl) || edit.JobTitle.Any(char.IsControl) ||
+            !edit.UseCharacterName && (edit.FullName == null || edit.FullName.Any(char.IsControl) ||
+                edit.FullName.Trim().Length > _config.GetCVar(CCVars.MaxNameLength)) ||
+            edit.JobTitle == null || edit.JobTitle.Any(char.IsControl) ||
+            edit.JobTitle.Trim().Length > _config.GetCVar(CCVars.MaxIdJobLength) ||
             edit.Access is not { Length: <= 256 } ||
             edit.Access.Distinct().Count() != edit.Access.Length ||
             edit.Access.Any(tag => tag.Id is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
@@ -91,9 +118,8 @@ public sealed partial class SetOutfitEui
             return edit.LiveCard == null && item.Prototype == edit.Pda && InspectPdaCard(target, edit.Pda, false) != null;
         }
 
-        if (preset != null)
-            return edit.LiveCard == null && preset.Equipment.TryGetValue("id", out var presetPda) && presetPda.Id == edit.Pda &&
-                   InspectPdaCard(target, edit.Pda, false) != null;
+        if (preset)
+            return false;
 
         return edit.LiveCard is { } original && TryFindPdaCard(target, edit.Pda, out var card) &&
                _entities.GetNetEntity(card.Owner) == original;
@@ -131,8 +157,19 @@ public sealed partial class SetOutfitEui
         if (edit.Icon is { } icon && _prototypes.TryIndex(icon, out var selectedIcon))
             cards.TryChangeJobIcon(card.Owner, selectedIcon);
 
+        if (_entities.System<InventorySystem>().TryGetSlotEntity(target, "id", out var item) &&
+            item is { } pdaUid && _entities.TryGetComponent<PdaComponent>(pdaUid, out var pda) &&
+            pda.ContainedId == card.Owner)
+        {
+            // Mirror native ID insertion without changing the PDA's independent owner-entity binding.
+            pda.OwnerName = card.Comp.FullName;
+            _entities.System<PdaSystem>().UpdatePdaUi(pdaUid, pda);
+        }
+
         _logs.Add(LogType.AdminCommands, LogImpact.Medium,
-            $"Admin {Player.Name} edited the ID card of {_entities.ToPrettyString(target)}: {string.Join(", ", edit.Access)}");
+            $"Admin {Player.Name} edited {_entities.ToPrettyString(card.Owner)} on {_entities.ToPrettyString(target)}: " +
+            $"name={card.Comp.FullName}, title={card.Comp.LocalizedJobTitle}, job={card.Comp.JobPrototype}, " +
+            $"icon={card.Comp.JobIcon}, access=[{string.Join(", ", tags)}]");
         return true;
     }
 

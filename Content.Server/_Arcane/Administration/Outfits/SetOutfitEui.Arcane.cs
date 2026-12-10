@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server.Administration.Logs;
 using Content.Server.Clothing.Systems;
 using Content.Shared._Arcane.Administration.Outfits;
+using Content.Shared.Access.Components;
 using Content.Shared.Administration;
 using Content.Shared.Database;
 using Content.Shared.Eui;
@@ -25,10 +26,16 @@ public sealed partial class SetOutfitEui
 
     private EntityUid? _editorTarget;
 
-    private void WatchEditorTarget()
+    private bool WatchEditorTarget()
     {
-        if (_entities.TryGetEntity(_target, out _editorTarget))
-            _entities.EntityDeleted += OnEditorTargetDeleted;
+        if (!_entities.TryGetEntity(_target, out _editorTarget) ||
+            !_entities.TryGetComponent<MetaDataComponent>(_editorTarget, out var metadata) ||
+            metadata.EntityLifeStage >= EntityLifeStage.Terminating ||
+            !_entities.HasComponent<InventoryComponent>(_editorTarget))
+            return false;
+
+        _entities.EntityDeleted += OnEditorTargetDeleted;
+        return true;
     }
 
     private void OnEditorTargetDeleted(Entity<MetaDataComponent> entity)
@@ -61,8 +68,42 @@ public sealed partial class SetOutfitEui
         }
 
         state.Hands = slots.ToArray();
+        var equipment = new List<OutfitItemSelection>();
+        var inventorySystem = _entities.System<InventorySystem>();
+        if (inventorySystem.TryGetSlots(target.Value, out var definitions))
+        {
+            foreach (var slot in definitions.Where(slot => slot.ShowInWindow))
+            {
+                if (inventorySystem.TryGetSlotEntity(target.Value, slot.Name.Id, out var entity))
+                    Capture(slot.Name.Id, hand: false, entity);
+            }
+        }
+
+        foreach (var hand in slots)
+            Capture(hand.Id, hand: true, hands.GetHeldItem(target.Value, hand.Id, hideVirtualItems: true));
+
+        state.Equipment = equipment.ToArray();
         state.JobEffects = GetAvailableJobEffects().ToArray();
         return state;
+
+        void Capture(string slot, bool hand, EntityUid? entity)
+        {
+            if (!_entities.TryGetComponent<MetaDataComponent>(entity, out var item) || item.EntityPrototype is not { } prototype)
+                return;
+
+            var chameleons = _entities.System<ChameleonClothingSystem>();
+            var disguise = chameleons.GetOutfitDisguise(entity!.Value)?.Id;
+            if (disguise != null && !chameleons.CanUseOutfitDisguise(prototype, disguise))
+                disguise = null;
+            var defaultName = disguise != null && _prototypes.TryIndex<EntityPrototype>(disguise, out var appearance)
+                ? appearance.Name
+                : prototype.Name;
+            var name = !_entities.HasComponent<IdCardComponent>(entity) && item.EntityName != defaultName &&
+                       item.EntityName.Length <= OutfitItemRules.MaxItemNameLength && !item.EntityName.Any(char.IsControl)
+                ? item.EntityName
+                : null;
+            equipment.Add(new OutfitItemSelection(slot, prototype.ID, hand, name, disguise));
+        }
     }
 
     public override void HandleMessage(EuiMessageBase msg)
@@ -93,45 +134,74 @@ public sealed partial class SetOutfitEui
         {
             if (preset.Prototype is not { Length: > 0 and <= OutfitItemRules.MaxIdentifierLength } ||
                 !_prototypes.TryIndex<StartingGearPrototype>(preset.Prototype, out var gear) || gear.Abstract ||
-                !TryBuildReplacementPlan(target, preset.Overrides, allowEmpty: true, out var plan) ||
-                !ValidateCardEdit(target, preset.Card, preset.Overrides, gear) ||
-                !ValidateJobEffects(target, preset.ApplySpecial, preset.Effects) ||
-                !_entities.System<OutfitSystem>().SetStandardOutfit(target, gear.ID, preset.ApplySpecial))
+                !TryBuildReplacementPlan(target, preset.Overrides, allowEmpty: true, out var overrides) ||
+                !ValidateJobEffects(target, preset.ApplySpecial, preset.Effects))
             {
-                SendMessage(new OutfitEditorMessage.Rejected(false));
+                Reject(false);
                 return;
             }
 
+            var profile = GetOutfitProfile(target);
+            if (!TryResolvePreset(target, gear, profile, overrides, out var plan, out var layers) ||
+                !ValidateCardEdit(target, preset.Card, plan.Select(item => item.Item), preset: true))
+            {
+                Reject(false);
+                return;
+            }
+
+            if (!ApplyReplacements(target, plan, preset: true, out var itemsChanged))
+            {
+                Reject(itemsChanged);
+                return;
+            }
+
+            FillPresetStorage(target, layers, plan, overrides);
+            FinishPreset(target, gear, profile, preset.ApplySpecial);
             _logs.Add(LogType.AdminCommands, LogImpact.Medium,
                 $"Admin {Player.Name} equipped {_entities.ToPrettyString(target)} with preset {gear.ID}, specials: {preset.ApplySpecial}");
-            if (ApplyReplacements(target, plan, out _) && ApplyCardEdit(target, preset.Card) &&
-                ApplyJobEffects(target, preset.Effects, out _))
+            var cardApplied = ApplyCardEdit(target, preset.Card);
+            var effectsApplied = ApplyJobEffects(target, preset.Effects, out _);
+            if (cardApplied && effectsApplied)
                 Close();
             else
-                SendMessage(new OutfitEditorMessage.Rejected(true));
+                Reject(true);
             return;
         }
 
         var custom = (OutfitEditorMessage.Custom) msg;
         if (!TryBuildReplacementPlan(target, custom.Items, allowEmpty: custom.Card != null || custom.Effects is { Length: > 0 }, out var customPlan) ||
             !ValidateJobEffects(target, false, custom.Effects) ||
-            !ValidateCardEdit(target, custom.Card, custom.Items, null))
+            !ValidateCardEdit(target, custom.Card, custom.Items, preset: false))
         {
-            SendMessage(new OutfitEditorMessage.Rejected(false));
+            Reject(false);
             return;
         }
 
-        var itemsApplied = ApplyReplacements(target, customPlan, out var changed);
-        var cardApplied = itemsApplied && ApplyCardEdit(target, custom.Card);
-        var effectsChanged = false;
-        if (cardApplied && ApplyJobEffects(target, custom.Effects, out effectsChanged))
+        if (!ApplyReplacements(target, customPlan, preset: false, out var changed))
+        {
+            Reject(changed);
+            return;
+        }
+
+        var customCardApplied = ApplyCardEdit(target, custom.Card);
+        var customEffectsApplied = ApplyJobEffects(target, custom.Effects, out var effectsChanged);
+        if (customCardApplied && customEffectsApplied)
             Close();
         else
-            SendMessage(new OutfitEditorMessage.Rejected(changed || effectsChanged || cardApplied && custom.Card != null));
+            Reject(changed || effectsChanged || customCardApplied && custom.Card != null);
     }
 
+    private void Reject(bool partial)
+    {
+        SendMessage(new OutfitEditorMessage.Rejected(partial));
+        if (partial)
+            StateDirty();
+    }
+
+    private sealed record Replacement(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype);
+
     private bool TryBuildReplacementPlan(EntityUid target, OutfitItemSelection[]? items, bool allowEmpty,
-        out List<(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype)> plan)
+        out List<Replacement> plan)
     {
         plan = new();
         if (items == null || items.Length > OutfitItemRules.MaxItems || (!allowEmpty && items.Length == 0))
@@ -174,76 +244,9 @@ public sealed partial class SetOutfitEui
                     return false;
             }
 
-            plan.Add((item, slot, prototype));
+            plan.Add(new Replacement(item, slot, prototype));
         }
 
         return true;
-    }
-
-    private bool ApplyReplacements(EntityUid target,
-        List<(OutfitItemSelection Item, SlotDefinition? Slot, EntityPrototype Prototype)> plan, out bool changed)
-    {
-        changed = false;
-        var failed = false;
-        var inventory = _entities.System<InventorySystem>();
-        var hands = _entities.System<SharedHandsSystem>();
-        // Equip prerequisites before pockets and suit storage.
-        foreach (var (selection, slot, prototype) in plan.OrderBy(item => item.Slot?.DependsOn != null))
-        {
-            var coords = _entities.GetComponent<TransformComponent>(target).Coordinates;
-            var spawned = _entities.SpawnAtPosition(prototype.ID, coords);
-            if (selection.Disguise != null)
-                _entities.System<ChameleonClothingSystem>().SetSelectedPrototype(spawned, selection.Disguise);
-            if (!string.IsNullOrWhiteSpace(selection.CustomName))
-                _entities.System<ChameleonClothingSystem>().SetOutfitItemName(spawned, selection.CustomName.Trim());
-
-            var equipped = selection.Hand
-                ? ReplaceHandItem(hands, target, selection.Slot, spawned)
-                : ReplaceWornItem(inventory, target, slot!, spawned);
-            if (!equipped)
-            {
-                _entities.DeleteEntity(spawned);
-                failed = true;
-                continue;
-            }
-
-            changed = true;
-            _logs.Add(LogType.AdminCommands, LogImpact.Medium,
-                $"Admin {Player.Name} equipped {_entities.ToPrettyString(target)} with {_entities.ToPrettyString(spawned)} in {selection.Slot}");
-        }
-
-        return !failed;
-    }
-
-    private static bool ReplaceHandItem(SharedHandsSystem hands, EntityUid target, string slot, EntityUid item)
-    {
-        var previous = hands.GetHeldItem(target, slot);
-        if (previous != null && !hands.TryDrop(target, slot, checkActionBlocker: false, doDropInteraction: false))
-            return false;
-
-        if (hands.TryPickup(target, item, slot, checkActionBlocker: false, animate: false))
-            return true;
-
-        if (previous != null)
-            hands.TryPickup(target, previous.Value, slot, checkActionBlocker: false, animate: false);
-        return false;
-    }
-
-    private static bool ReplaceWornItem(InventorySystem inventory, EntityUid target, SlotDefinition slot, EntityUid item)
-    {
-        var name = slot.Name.Id;
-        if (!inventory.CanEquip(target, item, name, out _, assumeEmpty: true))
-            return false;
-
-        inventory.TryGetSlotEntity(target, name, out var previous);
-        if (previous != null && !inventory.TryUnequip(target, name, silent: true, force: true))
-            return false;
-
-        if (inventory.TryEquip(target, item, name, silent: true, force: true))
-            return true;
-
-        if (previous != null)
-            inventory.TryEquip(target, previous.Value, name, silent: true, force: true);
-        return false;
     }
 }

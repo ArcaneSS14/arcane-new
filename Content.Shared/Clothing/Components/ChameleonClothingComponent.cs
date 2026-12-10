@@ -35,7 +35,8 @@ public sealed partial class ChameleonClothingComponent : Component
 
     // Arcane-Start
     /// <summary>
-    /// An explicit item name from the admin outfit editor, independent of the current disguise.
+    /// An explicit item name from the admin outfit editor. The name belongs to the item and persists
+    /// through manual, controller-driven, and EMP disguise changes.
     /// </summary>
     [DataField, AutoNetworkedField]
     public string? OutfitCustomName;

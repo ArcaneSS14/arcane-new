@@ -54,9 +54,9 @@ public sealed partial class OutfitPdaCardWindow : DefaultWindow
         };
         OnClose += () => iconPicker?.Close();
         var nameLimit = _config.GetCVar(CCVars.MaxNameLength);
-        CardName.IsValid = text => text.Length <= nameLimit && !text.Any(char.IsControl);
+        CardName.IsValid = text => text.Trim().Length <= nameLimit && !text.Any(char.IsControl);
         var titleLimit = _config.GetCVar(CCVars.MaxIdJobLength);
-        JobTitle.IsValid = text => text.Length <= titleLimit && !text.Any(char.IsControl);
+        JobTitle.IsValid = text => text.Trim().Length <= titleLimit && !text.Any(char.IsControl);
         CardName.Text = card.FullName;
         UseCharacterName.Pressed = card.UseCharacterName;
         CardName.Editable = !card.UseCharacterName;
@@ -125,12 +125,14 @@ public sealed partial class OutfitPdaCardWindow : DefaultWindow
         SelectAll.OnPressed += _ =>
         {
             foreach (var button in buttons.Values)
-                button.Pressed = true;
+                if (button.Visible)
+                    button.Pressed = true;
         };
         DeselectAll.OnPressed += _ =>
         {
             foreach (var button in buttons.Values)
-                button.Pressed = false;
+                if (button.Visible)
+                    button.Pressed = false;
         };
         Save.OnPressed += _ =>
         {

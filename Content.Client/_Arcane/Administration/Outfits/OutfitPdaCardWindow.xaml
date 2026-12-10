@@ -26,8 +26,8 @@
         <BoxContainer SeparationOverride="4">
             <LineEdit Name="SearchAccess" PlaceHolder="{Loc 'arcane-outfit-pda-access-search'}" HorizontalExpand="True" />
             <BoxContainer SeparationOverride="1">
-                <Button Name="SelectAll" StyleClasses="OpenRight" Text="{Loc 'id-card-console-window-select-all-button'}" />
-                <Button Name="DeselectAll" StyleClasses="OpenLeft" Text="{Loc 'id-card-console-window-deselect-all-button'}" />
+                <Button Name="SelectAll" StyleClasses="OpenRight" ToolTip="{Loc 'arcane-outfit-pda-select-visible-tip'}" Text="{Loc 'id-card-console-window-select-all-button'}" />
+                <Button Name="DeselectAll" StyleClasses="OpenLeft" ToolTip="{Loc 'arcane-outfit-pda-deselect-visible-tip'}" Text="{Loc 'id-card-console-window-deselect-all-button'}" />
             </BoxContainer>
         </BoxContainer>
         <ScrollContainer VerticalExpand="True" HScrollEnabled="False">

@@ -12,7 +12,7 @@ using Content.Shared.Inventory;
 
 namespace Content.IntegrationTests.Tests._Arcane.Administration;
 
-public sealed class OutfitEditorTest : InteractionTest
+public sealed partial class OutfitEditorTest : InteractionTest
 {
     private const string Hat = "ClothingHeadHatBeret";
     private const string Shoes = "ClothingShoesColorBlack";
@@ -275,12 +275,30 @@ public sealed class OutfitEditorTest : InteractionTest
             var name = CEntMan.GetComponent<MetaDataComponent>(CEntMan.GetEntity(equippedItem)).EntityName;
             Assert.That(name, Is.EqualTo("Auxiliary pair"));
         });
+
+        const string nextDisguise = "ClothingHandsGlovesColorBlack";
+        await Server.WaitAssertion(() =>
+        {
+            var item = SEntMan.GetEntity(equippedItem);
+            var chameleon = SEntMan.System<SharedChameleonClothingSystem>();
+            chameleon.SetSelectedPrototype(item, nextDisguise);
+            Assert.That(chameleon.GetOutfitDisguise(item)?.Id, Is.EqualTo(nextDisguise));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(item).EntityName, Is.EqualTo("Auxiliary pair"));
+        });
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            var item = CEntMan.GetEntity(equippedItem);
+            Assert.That(CEntMan.System<SharedChameleonClothingSystem>().GetOutfitDisguise(item)?.Id,
+                Is.EqualTo(nextDisguise));
+            Assert.That(CEntMan.GetComponent<MetaDataComponent>(item).EntityName, Is.EqualTo("Auxiliary pair"));
+        });
     }
 
     [TestCase("ClothingHandsGlovesColorBlue", "Wrong slot")]
     [TestCase("ClothingHeadHatBeret", "Wrong disguise")]
     [TestCase(null, "New\nline")]
-    public async Task RejectsInvalidItemSettingsBeforeChangingAnySlot(string? disguise, string name)
+    public async Task RejectsInvalidItemSettingsBeforeChangingAnySlot(string disguise, string name)
     {
         var net = await Spawn("MobHuman", PlayerCoords);
         await Server.WaitAssertion(() =>

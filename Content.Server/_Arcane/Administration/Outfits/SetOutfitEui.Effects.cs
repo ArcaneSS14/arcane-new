@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Content.Server.Jobs;
 using Content.Shared._Arcane.Administration.Outfits;
@@ -15,6 +16,27 @@ namespace Content.Server.Administration.UI;
 public sealed partial class SetOutfitEui
 {
     private HashSet<OutfitJobEffect>? _availableJobEffects;
+
+    private void OnEditorPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (!args.WasModified<JobPrototype>() && !args.WasModified<EntityPrototype>())
+            return;
+
+        var previous = _availableJobEffects;
+        _availableJobEffects = null;
+        if (!IsShutDown && previous != null && !previous.SetEquals(GetAvailableJobEffects()))
+            StateDirty();
+    }
+
+    private void QueueCloseMissingTarget()
+    {
+        // EuiManager registers the session after Opened returns. Close only once registration is complete.
+        Robust.Shared.Timing.Timer.Spawn(TimeSpan.Zero, () =>
+        {
+            if (!IsShutDown)
+                Close();
+        });
+    }
 
     /// <summary>
     /// Exposes only validated implants and status effects referenced by jobs, not arbitrary job hooks.

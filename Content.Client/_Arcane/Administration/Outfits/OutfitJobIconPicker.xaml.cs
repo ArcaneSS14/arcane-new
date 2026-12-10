@@ -6,6 +6,7 @@ using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Client.UserInterface.XAML;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client._Arcane.Administration.Outfits;
@@ -16,6 +17,8 @@ namespace Content.Client._Arcane.Administration.Outfits;
 [GenerateTypedNameReferences]
 public sealed partial class OutfitJobIconPicker : DefaultWindow
 {
+    [Dependency] private ILocalizationManager _strings = default!;
+
     private readonly record struct IconEntry(ProtoId<JobIconPrototype> Id, string Name, Texture Preview);
 
     public OutfitJobIconPicker(
@@ -25,6 +28,7 @@ public sealed partial class OutfitJobIconPicker : DefaultWindow
         ProtoId<JobIconPrototype>? original,
         Action<ProtoId<JobIconPrototype>?> accept)
     {
+        IoCManager.InjectDependencies(this);
         RobustXamlLoader.Load(this);
         var icons = prototypes.EnumeratePrototypes<JobIconPrototype>()
             .Where(icon => !icon.Abstract)
@@ -81,6 +85,6 @@ public sealed partial class OutfitJobIconPicker : DefaultWindow
         };
     }
 
-    private static string IconName(JobIconPrototype icon) =>
-        !string.IsNullOrEmpty(icon.JobName) && Loc.TryGetString(icon.JobName, out var name) ? name : icon.ID;
+    private string IconName(JobIconPrototype icon) =>
+        !string.IsNullOrEmpty(icon.JobName) && _strings.TryGetString(icon.JobName, out var name) ? name : icon.ID;
 }

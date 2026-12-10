@@ -34,10 +34,12 @@ namespace Content.Client.Administration.UI.SetOutfit
             SendMessage(new CloseEuiMessage());
         }
 
+        /* // Arcane-Edit-Start: The editor opens only after a valid target snapshot.
         public override void Opened()
         {
             _window.OpenCentered();
         }
+        */ // Arcane-Edit-End
 
         public override void Closed()
         {
@@ -49,7 +51,14 @@ namespace Content.Client.Administration.UI.SetOutfit
         public override void HandleState(EuiStateBase state)
         {
             var outfitState = (SetOutfitEuiState) state;
-            _window.SetTarget(outfitState); // Arcane-Edit: target ID > editor state
+            // Arcane-Edit-Start: Do not show an empty window if the target vanished during opening.
+            if (outfitState.Template == null)
+                return;
+
+            if (!_window.IsOpen)
+                _window.OpenCentered();
+            _window.SetTarget(outfitState);
+            // Arcane-Edit-End
 
         }
         // Arcane-Start
