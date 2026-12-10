@@ -25,7 +25,7 @@
     <ProjectReference Include="..\Content.Client\Content.Client.csproj" />
     <ProjectReference Include="..\Content.Server\Content.Server.csproj" />
     <ProjectReference Include="..\Content.Shared\Content.Shared.csproj" />
-    <ProjectReference Include="../Content.Arcane.Client/Content.Arcane.Client.csproj" /> <!-- Arcane -->
+    <ProjectReference Include="..\Content.Arcane.Client\Content.Arcane.Client.csproj" /> <!-- Arcane -->
   </ItemGroup>
 
   <Import Project="..\RobustToolbox\MSBuild\Robust.Properties.targets" />

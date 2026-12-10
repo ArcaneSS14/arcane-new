@@ -73,4 +73,17 @@ public sealed partial class HealthAnalyzerComponent : Component
     /// </summary>
     [DataField]
     public bool Silent;
+
+    // Arcane-Start
+    /// <summary>
+    /// Earliest time the scanner can produce another printed diagnostic report.
+    /// </summary>
+    [AutoPausedField]
+    public TimeSpan NextReportPrint;
+
+    /// <summary>
+    /// A cooldown warning has already been sent for the current print delay.
+    /// </summary>
+    public bool ReportCooldownNotified;
+    // Arcane-End
 }
