@@ -4,7 +4,9 @@
     xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
     Title="{Loc 'microwave-menu-title'}"
     MinWidth="542">
+    <!-- Arcane-Edit: Window MinWidth 512 and MinSize 512 by 256 > MinWidth 542 only. -->
     <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="4">
+        <!-- Arcane-Edit: Root BoxContainer Orientation only > Add separation 6 and margin 4. -->
         <!-- Arcane-Edit-Start: An ingredient grid and an LCD share one compact layout. -->
         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
             <BoxContainer Orientation="Vertical" MinWidth="312" SeparationOverride="4"

@@ -60,7 +60,7 @@ public static class StyleClass
     public const string ButtonOpenRight = "OpenRight";
     public const string ButtonOpenLeft = "OpenLeft";
     public const string ButtonOpenBoth = "OpenBoth";
-    public const string ButtonJoinedVertical = "JoinedVertical"; // Arcane-Edit: Center labels in vertically joined button groups.
+    public const string ButtonJoinedVertical = "JoinedVertical"; // Arcane: Center labels in vertically joined button groups.
     public const string ButtonSquare = "ButtonSquare";
     public const string ButtonSmall = "ButtonSmall";
     public const string ButtonBig = "ButtonBig";
