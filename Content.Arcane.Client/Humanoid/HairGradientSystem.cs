@@ -12,7 +12,6 @@ using Robust.Client.Graphics;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Arcane.Client.Humanoid;
@@ -261,7 +260,7 @@ public sealed partial class HairGradientSystem : EntitySystem
             width > MarkingPixelPaint.FrameSize || height > MarkingPixelPaint.FrameSize)
             return;
 
-        using var image = new Image<Rgba32>(width * 4, height);
+        using var image = new SixLabors.ImageSharp.Image<Rgba32>(width * 4, height);
         foreach (var (index, color) in pixels)
         {
             var (direction, x, y) = MarkingPixelPaint.GetPosition(index);
