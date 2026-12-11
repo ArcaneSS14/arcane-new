@@ -5,6 +5,9 @@ namespace Content.Goobstation.UIKit.UserInterface.Controls;
 
 public sealed partial class CustomOutputPanel
 {
+    private const int MaxHeaderStripes = 48;
+    private readonly Vector2[] _headerStripeVertices = new Vector2[MaxHeaderStripes * 18];
+
     private int CardInsetX => GetCardInsetX(UIScale);
     private static int GetCardInsetX(float scale) => (int) MathF.Ceiling(9 * scale);
     private int CardInsetY => GetCardInsetY(UIScale);
@@ -159,13 +162,12 @@ public sealed partial class CustomOutputPanel
         if (box.Width <= 0 || box.Height <= 0)
             return;
 
-        const int maxStripes = 48;
-        var step = Math.Max(20 * UIScale, (box.Width + box.Height) / (maxStripes - 1));
+        var step = Math.Max(20 * UIScale, (box.Width + box.Height) / (MaxHeaderStripes - 1));
         var half = step * 0.5f;
-        Span<Vector2> vertices = stackalloc Vector2[maxStripes * 18];
+        var vertices = _headerStripeVertices.AsSpan();
         var count = 0;
 
-        for (var i = 0; i < maxStripes; i++)
+        for (var i = 0; i < MaxHeaderStripes; i++)
         {
             var x = box.Left + i * step;
             if (x >= box.Right + box.Height)
