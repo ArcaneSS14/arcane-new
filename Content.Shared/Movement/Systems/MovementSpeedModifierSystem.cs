@@ -144,7 +144,7 @@ namespace Content.Shared.Movement.Systems
             // pass evImmune to the event here
             var isImmune = HasComp<SpeedModifierImmunityComponent>(ent);
             var trackFlightPenalties = ent.Comp.ApplyGroundSpeedPenaltiesInWeightlessness; // Arcane
-            var ev = new RefreshMovementSpeedModifiersEvent(isImmune, trackFlightPenalties);
+            var ev = new RefreshMovementSpeedModifiersEvent(isImmune, trackFlightPenalties); // Arcane-Edit: new RefreshMovementSpeedModifiersEvent(isImmune) > new RefreshMovementSpeedModifiersEvent(isImmune, trackFlightPenalties)
             RaiseLocalEvent(ent, ev);
 
             var ev2 = new BeforeMovespeedModifierAppliedEvent(ev.WalkSpeedModifier, ev.SprintSpeedModifier);
@@ -157,20 +157,26 @@ namespace Content.Shared.Movement.Systems
             // Arcane-End
             RaiseLocalEvent(ent, ref ev2);
 
-            var walkPenalty = MathF.Min(1f, ev2.FlightWalkPenalty ?? 1f); // Arcane
-            var sprintPenalty = MathF.Min(1f, ev2.FlightSprintPenalty ?? 1f); // Arcane
+            // Arcane-Start
+            var walkPenalty = MathF.Min(1f, ev2.FlightWalkPenalty ?? 1f);
+            var sprintPenalty = MathF.Min(1f, ev2.FlightSprintPenalty ?? 1f);
+            // Arcane-End
 
             // Changed below: ev -> ev2
             if (MathHelper.CloseTo(ev2.WalkModifier, ent.Comp.WalkSpeedModifier) &&
-                MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier) &&
+                MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier) && // Arcane-Edit: MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier)) > MathHelper.CloseTo(ev2.SprintModifier, ent.Comp.SprintSpeedModifier) &&
+                // Arcane-Start
                 MathHelper.CloseTo(walkPenalty, ent.Comp.WeightlessWalkPenalty) &&
                 MathHelper.CloseTo(sprintPenalty, ent.Comp.WeightlessSprintPenalty))
+                // Arcane-End
                 return;
 
             ent.Comp.WalkSpeedModifier = ev2.WalkModifier;
             ent.Comp.SprintSpeedModifier = ev2.SprintModifier;
-            ent.Comp.WeightlessWalkPenalty = walkPenalty; // Arcane
-            ent.Comp.WeightlessSprintPenalty = sprintPenalty; // Arcane
+            // Arcane-Start
+            ent.Comp.WeightlessWalkPenalty = walkPenalty;
+            ent.Comp.WeightlessSprintPenalty = sprintPenalty;
+            // Arcane-End
             // <Trauma>
             Dirty(ent);
         }
@@ -273,7 +279,7 @@ namespace Content.Shared.Movement.Systems
             // Arcane-End
         }
 
-        public RefreshMovementSpeedModifiersEvent(bool isImmune = false, bool trackPenalties = false)
+        public RefreshMovementSpeedModifiersEvent(bool isImmune = false, bool trackPenalties = false) // Arcane-Edit: RefreshMovementSpeedModifiersEvent(bool isImmune = false) > RefreshMovementSpeedModifiersEvent(bool isImmune = false, bool trackPenalties = false)
         {
             _isImmune = isImmune;
             _trackPenalties = trackPenalties; // Arcane
