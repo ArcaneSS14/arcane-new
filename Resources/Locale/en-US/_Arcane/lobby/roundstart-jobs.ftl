@@ -1,7 +1,7 @@
 cmd-roundstartjobs-desc = Open the pre-round job assignment roster.
 cmd-roundstartjobs-help = Usage: roundstartjobs
 roundstart-jobs-title = Roundstart job assignments
-roundstart-jobs-summary = Accepted: { $count } · Awaiting reply: { $pending }. Only ready players receive their assigned job.
+roundstart-jobs-summary = Assigned: { $count } · Awaiting reply: { $pending }. Only ready players receive their assigned job.
 roundstart-jobs-players = Lobby players
 roundstart-jobs-jobs = Job catalogue
 roundstart-jobs-player-search = Search players…
@@ -20,6 +20,7 @@ roundstart-jobs-manifest-own = Your assigned job if ready: { $job }.
 roundstart-jobs-unavailable = Only administrators in the pre-round lobby can edit event assignments.
 roundstart-jobs-invalid = The player or job is no longer available for assignment.
 roundstart-jobs-notice = Administrator { $admin } offered you the { $job } job. Confirm it in the offer window.
+roundstart-jobs-notice-assigned-ready = Administrator { $admin } assigned you the { $job } job.
 roundstart-jobs-notice-removed = Your event job reservation was removed. Standard job selection will apply.
 roundstart-jobs-notice-unfilled = Your event job was not available at round start. Standard job selection applied.
 

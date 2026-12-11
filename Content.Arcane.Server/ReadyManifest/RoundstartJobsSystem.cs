@@ -200,18 +200,32 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
             return;
         }
 
-        if (oldJob == requested)
+        var alreadyReady = _ticker.PlayerGameStatuses.TryGetValue(target, out var status)
+            && status == PlayerGameStatus.ReadyToPlay;
+        if (oldJob == requested && !(alreadyReady && hasOffer))
             return;
 
         roster ??= AddComp<RoundstartJobRosterComponent>(Spawn());
         CloseOfferWindow(target);
         var reservation = new RoundstartJobReservation(player.Name, job.Value, roster.NextOrder++, actor.Name, actor.UserId);
+        var jobName = JobName(job.Value);
+        if (alreadyReady)
+        {
+            roster.Offers.Remove(target);
+            roster.Reservations[target] = reservation;
+            Audit(author, recipient, hasPrior ? prior.Job.Id : null, requested, "assigned-ready");
+            _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice-assigned-ready",
+                ("admin", actor.Name), ("job", jobName)));
+            RefreshAssignments();
+            return;
+        }
+
         var offer = new RoundstartJobOffer(reservation, _timing.RealTime + OfferLifetime);
         roster.Offers[target] = offer;
         Audit(author, recipient, oldJob, requested, hasOffer ? "offer-replaced" : "offered");
         OpenOfferWindow(player, offer);
         _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice",
-            ("admin", actor.Name), ("job", JobName(job.Value))));
+            ("admin", actor.Name), ("job", jobName)));
         _audio.PlayGlobal(NoticeSound, Filter.SinglePlayer(player), false);
         RefreshAssignments();
     }

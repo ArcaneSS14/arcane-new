@@ -1,7 +1,7 @@
 cmd-roundstartjobs-desc = Открыть список назначений на старт раунда.
 cmd-roundstartjobs-help = Использование: roundstartjobs
 roundstart-jobs-title = Назначения на старт раунда
-roundstart-jobs-summary = Подтверждено: { $count } · Ожидают ответа: { $pending }. Должность получат только готовые к раунду игроки.
+roundstart-jobs-summary = Назначено: { $count } · Ожидают ответа: { $pending }. Должность получат только готовые к раунду игроки.
 roundstart-jobs-players = Игроки в лобби
 roundstart-jobs-jobs = Список должностей
 roundstart-jobs-player-search = Найти игрока…
@@ -20,6 +20,7 @@ roundstart-jobs-manifest-own = Ваша должность при готовно
 roundstart-jobs-unavailable = Управлять назначениями может только администратор до старта раунда.
 roundstart-jobs-invalid = Игрок или должность больше недоступны для назначения.
 roundstart-jobs-notice = Администратор { $admin } предложил вам должность «{ $job }». Подтвердите её в открывшемся окне.
+roundstart-jobs-notice-assigned-ready = Администратор { $admin } назначил вам должность «{ $job }».
 roundstart-jobs-notice-removed = Ваше ивентовое назначение снято. Должность распределится в обычном порядке.
 roundstart-jobs-notice-unfilled = На старте не удалось выдать вашу ивентовую должность. Сработало обычное распределение.
 
