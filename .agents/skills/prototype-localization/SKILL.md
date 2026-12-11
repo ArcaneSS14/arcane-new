@@ -1,6 +1,6 @@
 ---
 name: prototype-localization
-description: Maintain English prototype localization and add Russian localization only when explicitly requested.
+description: Maintain English prototype localization and its required or requested Russian overrides.
 ---
 # prototype-localization
 
@@ -15,8 +15,11 @@ Search prototype IDs, current and alternative keys, and nearby family keys; use 
 
 ## Правила и границы
 
-English is structural source. Preserve key variables, attributes, selectors and semantic literals. Change ru-RU only on request; use natural Russian without THE wrappers.
-When Russian is requested preserve matching paths and ordering for existing English FTL. For plain entity fields sourced from YAML, add Russian FTL only; keep it with the existing prototype family.
+English is the structural source. Preserve key variables, attributes, selectors and semantic literals.
+
+For a new concrete entity, or when adding an English name or description to an existing one, provide the corresponding nonblank Russian field if it is missing. This is the exception to the EN-only default in [the localization rules](../../rules/content-and-localization.md). Do not translate unrelated entries or editor suffixes unless requested.
+
+Keep English text sourced from YAML in YAML. Put its Russian override in a same-named FTL file for that prototype family and module. If the English key is already in FTL, mirror its relative path and ordering. Use natural Russian without THE wrappers.
 
 ### Source ledger
 
@@ -29,7 +32,7 @@ Recheck trigger: Changing localization policy, FTL ownership, or prototype-resou
 
 ### Minimal examples
 
-Correct: resolve the prototype field to its English source before translating. Prohibited: create Russian entries without request. Stop: report unknown field/key inheritance contract.
+Correct: resolve the prototype field to its English source before translating. Prohibited: add unrelated Russian entries without a request. Stop: report unknown field/key inheritance contract.
 
 ## Выбор подхода
 
