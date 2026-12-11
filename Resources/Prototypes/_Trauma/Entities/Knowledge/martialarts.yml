@@ -102,6 +102,7 @@
   # Arcane-Start
   - type: CapoeiraFlow
   - type: CapoeiraParry
+  - type: CapoeiraSprintInterrupt
   # Arcane-End
   - type: MartialArtModifiers
   - type: ComboAttackModifier
@@ -110,12 +111,12 @@
       unarmedOnly: true
       multiplier: !type:VelocityMultiplierEvent
         exponent: 0.2
-      duration: 4
+      duration: 3 # Arcane-Edit: 4 > 3
     - attackTypes: [Grab]
       type: MoveSpeed
       multiplier: !type:FlatMultiplierEvent
         value: 1.2
-      duration: 6
+      duration: 4 # Arcane-Edit: 6 > 4
   - type: EffectsOnMeleeHit
     missEffects:
     - !type:ApplyMartialArtModifier

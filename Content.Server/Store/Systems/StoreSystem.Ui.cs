@@ -81,6 +81,11 @@ public sealed partial class StoreSystem
     /// </summary>
     private void OnBuyRequest(EntityUid uid, StoreComponent component, StoreBuyListingMessage msg)
     {
+        // Arcane-Start
+        if (!PassesBuyerWhitelist(component, msg.Actor))
+            return;
+        // Arcane-End
+
         var listing = component.FullListingsCatalog.FirstOrDefault(x => x.ID.Equals(msg.Listing.Id));
 
         if (listing == null) //make sure this listing actually exists

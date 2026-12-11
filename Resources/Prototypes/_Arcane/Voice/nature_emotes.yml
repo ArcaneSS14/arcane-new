@@ -7,6 +7,7 @@
     tags:
     - FelinidEmotes
     - HarpyEmotes
+    - ShadowkinEmotes
   blacklist:
     components:
     - BorgChassis
@@ -47,6 +48,7 @@
     tags:
     - FelinidEmotes
     - HarpyEmotes
+    - ShadowkinEmotes
   blacklist:
     components:
     - BorgChassis
@@ -88,6 +90,7 @@
     - FelinidEmotes
     - HarpyEmotes
     - ReptilianEmotes # Omu
+    - ShadowkinEmotes
   blacklist:
     components:
     - BorgChassis

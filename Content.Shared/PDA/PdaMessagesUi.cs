@@ -37,3 +37,11 @@ public sealed class PdaRequestUpdateInterfaceMessage : BoundUserInterfaceMessage
 {
     public PdaRequestUpdateInterfaceMessage() { }
 }
+
+// Arcane-Start
+/// <summary>
+/// Requests that the server toggle the orientation of the PDA behind the open interface.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class PdaRotateMessage : BoundUserInterfaceMessage;
+// Arcane-End

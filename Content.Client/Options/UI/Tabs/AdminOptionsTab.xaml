@@ -4,6 +4,9 @@
     <BoxContainer Orientation="Vertical">
         <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
             <BoxContainer Orientation="Vertical" Margin="8">
+                <!-- Arcane-Start: Add the menu style to the existing administration settings. -->
+                <ui:OptionDropDown Name="DropDownAdminMenuStyle" Title="{Loc 'ui-options-admin-menu-style'}" />
+                <!-- Arcane-End -->
                 <!-- Arcane-Edit-Start: name localized control for culture refresh -->
                 <Label Name="AdminPlayerPanelLabel" Text="{Loc 'ui-options-admin-player-panel'}"
                        StyleClasses="LabelKeyText"/>

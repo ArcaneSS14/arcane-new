@@ -11,5 +11,13 @@
   minScale: 0.8
   maxScale: 1.15
   naming: First
+  customName: true
   maleFirstNames: NamesShadowkin
   femaleFirstNames: NamesShadowkin
+  defaultSoundsBySex:
+  - MaleShadowkin
+  - FemaleShadowkin
+  - MaleShadowkin
+  voices:
+  - MaleShadowkin
+  - FemaleShadowkin

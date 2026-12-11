@@ -40,6 +40,6 @@ Verify declarations/access/references before calling them. Build only the affect
 
 ## References
 
-- For header/layout edits or file moves, read [C# layout](../../rules/csharp-writing-conventions.md#file-layout); for documentation/comments read [commenting conventions](../../rules/commenting-conventions.md). Inspect the resulting header, namespace boundaries and XML docs, not just changed tokens.
+- For header/layout edits or file moves, read [C# layout](../../rules/csharp-writing-conventions.md#file-layout); for new/edited documentable declarations, `[DataField]`s, or comments read [commenting conventions](../../rules/commenting-conventions.md). Inspect the resulting header, namespace boundaries and XML docs, not just changed tokens.
 
 - [Dependency injection](references/dependency-injection.md): Read this when selecting an injected system, dependency field name, or common namespace; verify the current declaration before use.

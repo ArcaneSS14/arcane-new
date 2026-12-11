@@ -7,20 +7,17 @@ using Robust.Shared.Timing;
 namespace Content.Arcane.Client.MartialArts;
 
 /// <summary>
-/// Plays the spins and somersaults of <see cref="CapoeiraFlowUserComponent"/>.
+/// Plays the somersaults of <see cref="CapoeiraFlowUserComponent"/>.
 /// </summary>
 public sealed partial class CapoeiraFlowVisualsSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private AnimationPlayerSystem _animation = default!;
     [Dependency] private AppearanceSystem _appearance = default!;
-    [Dependency] private SharedTransformSystem _transform = default!;
 
     private const string FlipKey = "capoeira-flip";
     private const float FlipSeconds = 0.4f;
-    private const int SpinSteps = 4;
 
-    private static readonly TimeSpan SpinTime = TimeSpan.FromSeconds(0.4);
     private static readonly TimeSpan FlipTime = TimeSpan.FromSeconds(FlipSeconds);
 
     [SubscribeLocalEvent]
@@ -28,9 +25,6 @@ public sealed partial class CapoeiraFlowVisualsSystem : EntitySystem
     {
         if (!TryComp<SpriteComponent>(ent, out var sprite))
             return;
-
-        if (ent.Comp.Spinning)
-            sprite.EnableDirectionOverride = false;
 
         if (_animation.HasRunningAnimation(ent, FlipKey))
         {
@@ -54,41 +48,8 @@ public sealed partial class CapoeiraFlowVisualsSystem : EntitySystem
         var query = EntityQueryEnumerator<CapoeiraFlowUserComponent, SpriteComponent>();
         while (query.MoveNext(out var uid, out var comp, out var sprite))
         {
-            UpdateSpin((uid, comp), sprite, now);
             UpdateFlip((uid, comp), sprite, now);
         }
-    }
-
-    private void UpdateSpin(Entity<CapoeiraFlowUserComponent> ent, SpriteComponent sprite, TimeSpan now)
-    {
-        var comp = ent.Comp;
-        if (comp.Spins != comp.ShownSpins && now >= comp.SpinEnd)
-        {
-            comp.ShownSpins = comp.Spins;
-            if (now - comp.LastSpin < SpinTime)
-            {
-                comp.SpinEnd = comp.LastSpin + SpinTime;
-                comp.SpinStart = _transform.GetWorldRotation(ent).GetCardinalDir();
-                comp.Spinning = true;
-            }
-        }
-
-        if (!comp.Spinning)
-            return;
-
-        if (now >= comp.SpinEnd)
-        {
-            comp.Spinning = false;
-            sprite.EnableDirectionOverride = false;
-            return;
-        }
-
-        // direction overrides are not touched by combat mode turning towards the cursor
-        var progress = 1f - (float) ((comp.SpinEnd - now) / SpinTime);
-        var step = Math.Min((int) (progress * SpinSteps), SpinSteps - 1);
-        var angle = comp.SpinStart.ToAngle() + Angle.FromDegrees(360f / SpinSteps * step);
-        sprite.DirectionOverride = angle.GetCardinalDir();
-        sprite.EnableDirectionOverride = true;
     }
 
     private void UpdateFlip(Entity<CapoeiraFlowUserComponent> ent, SpriteComponent sprite, TimeSpan now)

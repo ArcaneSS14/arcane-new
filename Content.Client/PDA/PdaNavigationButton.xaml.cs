@@ -90,6 +90,16 @@ public sealed partial class PdaNavigationButton : ContainerButton
         }
     }
 
+    // Arcane-Start
+    /// <summary>
+    /// Updates the tab outline color to match the active interior CRT palette.
+    /// </summary>
+    public void SetBorderColor(Color color)
+    {
+        _styleBox.BorderColor = color;
+    }
+    // Arcane-End
+
     public bool IsActive
     {
         get => _isActive;

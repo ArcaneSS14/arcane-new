@@ -199,17 +199,44 @@ public sealed partial class MarkingManager
     /// </summary>
     public void EnsureValidLayers(Dictionary<HumanoidVisualLayers, List<Marking>> markingSets, HashSet<HumanoidVisualLayers> layers)
     {
+        List<(HumanoidVisualLayers TargetLayer, Marking Marking)>? relocated = null; // Arcane
         foreach (var (markingSet, markings) in markingSets)
         {
             for (var i = markings.Count - 1; i >= 0; i--)
             {
                 if (!TryGetMarking(markings[i], out var marking) || !layers.Contains(marking.BodyPart))
                     markings.RemoveAt(i);
+                // Arcane-Start
+                else if (markingSet != marking.BodyPart)
+                {
+                    relocated ??= new();
+                    relocated.Add((marking.BodyPart, markings[i]));
+                    markings.RemoveAt(i);
+                }
+                // Arcane-End
             }
 
             if (markings.Count == 0)
                 markingSets.Remove(markingSet);
         }
+
+        // Arcane-Start
+        if (relocated == null)
+            return;
+
+        for (var i = relocated.Count - 1; i >= 0; i--)
+        {
+            var (targetLayer, marking) = relocated[i];
+            if (!markingSets.TryGetValue(targetLayer, out var targetList))
+            {
+                targetList = new List<Marking>();
+                markingSets[targetLayer] = targetList;
+            }
+
+            if (!targetList.Any(existing => existing.MarkingId == marking.MarkingId))
+                targetList.Add(marking);
+        }
+        // Arcane-End
     }
 
     // Arcane-Start

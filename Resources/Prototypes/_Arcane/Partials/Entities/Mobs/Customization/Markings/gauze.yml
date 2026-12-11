@@ -1,67 +1,119 @@
 - type: marking
   id: GauzeLefteyePatch
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeLowerLegLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeBlindfold
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeLeftArm
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeShoulder
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeLefteyePad
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeLowerLegRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeUpperLegLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeUpperArmRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia, Slime ]
 
 - type: marking
   id: GauzeStomach
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeLowerArmRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia, Slime ]
 
 - type: marking
   id: GauzeBoxerWrapLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia, Slime ]
 
 - type: marking
   id: GauzeBoxerWrapRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia, Slime ]
 
 - type: marking
   id: GauzeUpperLegRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeRighteyePad
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Yowie, Tajaran, Rodentia ]
 
 - type: marking
   id: GauzeHead
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Yowie, Chitinid ]
 
 - type: marking
   id: GauzeRighteyePatch
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Yowie, Tajaran, Rodentia ]
+
+- type: marking
+  id: GauzeMothBlindfold
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothLeftEyePad
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothLeftEyePatch
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothLowerLegLeft
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothLowerLegRight
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothRightEyePad
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothRightEyePatch
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothShoulder
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothStomach
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothUpperArmLeft
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothUpperArmRight
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothUpperLegLeft
+  groupWhitelist: [ Chitinid ]
+
+- type: marking
+  id: GauzeMothUpperLegRight
+  groupWhitelist: [ Chitinid ]
