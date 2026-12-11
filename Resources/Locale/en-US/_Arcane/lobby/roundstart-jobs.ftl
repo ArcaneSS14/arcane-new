@@ -26,4 +26,4 @@ roundstart-jobs-notice-unfilled = Your event job was not available at round star
 roundstart-jobs-admin-action = Round-start jobs
 roundstart-jobs-lock-round = Round in progress
 roundstart-jobs-lock-no-lobby = The pre-round lobby is disabled.
-roundstart-jobs-manifest-priority = Admin-assigned priority
+roundstart-jobs-manifest-priority = This player was given priority for this role by administrator: { $admin }.

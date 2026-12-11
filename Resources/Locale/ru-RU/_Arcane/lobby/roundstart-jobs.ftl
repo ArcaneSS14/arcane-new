@@ -26,4 +26,4 @@ roundstart-jobs-notice-unfilled = На старте не удалось выда
 roundstart-jobs-admin-action = Должности на старте раунда
 roundstart-jobs-lock-round = Раунд идёт
 roundstart-jobs-lock-no-lobby = Предраундовое лобби отключено.
-roundstart-jobs-manifest-priority = Приоритет назначен администратором
+roundstart-jobs-manifest-priority = Этот игрок приоритетно назначен на роль администратором: { $admin }.

@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Linq;
 using Content.Arcane.Shared.ReadyManifest;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Roles;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.Localization;
 
 namespace Content.Arcane.Client.ReadyManifest;
 
@@ -11,6 +13,10 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
 {
     [Dependency] private IEntitySystemManager _systems = default!;
     [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private ILocalizationManager _localization = default!;
+
+    private ReadyManifestEuiState? _renderedState;
+    private CultureInfo? _renderedCulture;
 
     public event Action? ManageRequested;
 
@@ -23,6 +29,17 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
 
     public void Rebuild(ReadyManifestEuiState state)
     {
+        // Keep hovered rows alive when the periodic server update has no visual changes.
+        var culture = _localization.DefaultCulture;
+        if (_renderedState is { } previous && Equals(_renderedCulture, culture)
+            && previous.CanManage == state.CanManage && previous.OwnJob == state.OwnJob
+            && previous.JobCharacters.Count == state.JobCharacters.Count
+            && previous.JobCharacters.All(entry => state.JobCharacters.TryGetValue(entry.Key, out var current)
+                                                  && entry.Value.SequenceEqual(current)))
+            return;
+
+        _renderedState = state;
+        _renderedCulture = culture;
         Listing.DisposeAllChildren();
         Manage.Visible = state.CanManage;
         AddPersonalAssignment(state.OwnJob);
@@ -58,6 +75,8 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
             });
             Listing.AddChild(stripe);
 
+            // Lighten department colors for text on the dark manifest background.
+            var priorityColor = Color.InterpolateBetween(department.Color, Color.White, 0.4f);
             foreach (var job in jobs)
             {
                 var names = jobCharacters[job.ID];
@@ -83,8 +102,11 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
                     namesBox.AddChild(new Label
                     {
                         Text = "• " + character.Name,
-                        FontColorOverride = character.Reserved ? Color.FromHex("#FF6E6E") : Color.LightGray,
-                        ToolTip = character.Reserved ? Loc.GetString("roundstart-jobs-manifest-priority") : null,
+                        FontColorOverride = character.Reserved ? priorityColor : Color.LightGray,
+                        MouseFilter = character.Reserved ? MouseFilterMode.Pass : MouseFilterMode.Ignore,
+                        ToolTip = character.AssignedBy is { } admin
+                            ? Loc.GetString("roundstart-jobs-manifest-priority", ("admin", admin))
+                            : null,
                     });
                 }
 

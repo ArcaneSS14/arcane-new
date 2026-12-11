@@ -118,13 +118,13 @@ public sealed partial class ReadyManifestSystem : EntitySystem
                 continue;
 
             // Keep the character's ordinary preferences for fallback, without duplicating the reserved job.
-            var reserved = _jobs.EligibleReadyJob(userId);
-            if (reserved is { } reservedJob)
-                manifest.GetOrNew(reservedJob).Add(new ReadyManifestCharacter(profile.Name, true));
+            var reserved = _jobs.EligibleReadyReservation(userId);
+            if (reserved is { } reservation)
+                manifest.GetOrNew(reservation.Job).Add(new ReadyManifestCharacter(profile.Name, reservation.AdminName));
 
             foreach (var (job, priority) in profile.JobPriorities)
             {
-                if (reserved == job)
+                if (reserved?.Job == job)
                     continue;
 
                 var include = priority == JobPriority.High
@@ -133,7 +133,7 @@ public sealed partial class ReadyManifestSystem : EntitySystem
                     continue;
 
                 // One entry per ready player: names are not unique between accounts.
-                manifest.GetOrNew(job).Add(new ReadyManifestCharacter(profile.Name, false));
+                manifest.GetOrNew(job).Add(new ReadyManifestCharacter(profile.Name));
             }
         }
 

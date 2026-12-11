@@ -255,10 +255,11 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     /// The public manifest only highlights eligible ready players, using the same check as the allocator.
     /// The private assignment can still be displayed before the player is ready.
     /// </summary>
-    public ProtoId<JobPrototype>? EligibleReadyJob(NetUserId player)
+    public RoundstartJobReservation? EligibleReadyReservation(NetUserId player)
     {
-        return OwnJob(player) is { } job && GetEligibilityFailure(player, job) == null
-            ? (ProtoId<JobPrototype>?) job
+        return GetRoster() is { } roster && roster.Reservations.TryGetValue(player, out var reservation)
+            && GetEligibilityFailure(player, reservation.Job) == null
+            ? reservation
             : null;
     }
 

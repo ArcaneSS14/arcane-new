@@ -10,10 +10,13 @@ namespace Content.Arcane.Shared.ReadyManifest;
 public sealed class RequestReadyManifestMessage : EntityEventArgs;
 
 /// <summary>
-/// A ready character's public name and whether it has priority for this job.
+/// A ready character's display name and the assigning administrator's nickname, if prioritized.
 /// </summary>
 [Serializable, NetSerializable]
-public readonly record struct ReadyManifestCharacter(string Name, bool Reserved);
+public readonly record struct ReadyManifestCharacter(string Name, string? AssignedBy = null)
+{
+    public bool Reserved => AssignedBy is not null;
+}
 
 /// <summary>
 /// Public ready players by job and the viewer's own assignment.
