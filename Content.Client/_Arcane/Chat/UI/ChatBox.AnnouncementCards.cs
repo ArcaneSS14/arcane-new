@@ -4,6 +4,7 @@ using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Shared.Chat;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
@@ -16,6 +17,7 @@ public partial class ChatBox
     public static Func<ArrivalPortraitSnapshot, Color, Control>? ArrivalPortraitFactory { get; set; }
 
     private readonly IPrototypeManager _announcementPrototypes = IoCManager.Resolve<IPrototypeManager>();
+    private readonly IResourceCache _announcementResources = IoCManager.Resolve<IResourceCache>();
     private readonly DynamicLocalizationManager _announcementLocale = IoCManager.Resolve<DynamicLocalizationManager>();
 
     private void OnAnnouncementCultureChanged(CultureInfo previous, CultureInfo current)
@@ -36,12 +38,17 @@ public partial class ChatBox
                 accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1f), 0.45f);
         }
 
-        var badge = announcement.BadgeOverride ?? (preset == null ? string.Empty : Loc.GetString(preset.Badge).ToUpperInvariant());
+        var badge = SingleLine(announcement.BadgeOverride ??
+            (preset == null ? string.Empty : Loc.GetString(preset.Badge).ToUpperInvariant()));
+        var isCaptainArrival = announcement.ArrivalPortrait is { } arrival && arrival.Job.Id == "Captain";
         var sender = announcement.Sender;
         if (announcement.SenderLocId is { } sourceKey && Loc.TryGetString(sourceKey, out var translatedSource))
             sender = translatedSource;
         else if (sender == null && announcement.Kind == AnnouncementKind.CentralCommand)
             sender = Loc.GetString("chat-manager-sender-announcement");
+
+        if (isCaptainArrival)
+            sender = Loc.GetString("arcane-chat-announcement-captain-arrival");
 
         var formatted = new FormattedMessage();
         // Keep the existing per-recipient staff follow link, if the chat manager supplied one.
@@ -53,18 +60,10 @@ public partial class ChatBox
         }
 
         var hasHeading = !string.IsNullOrWhiteSpace(sender);
-        if (hasHeading)
-        {
-            formatted.PushColor(Color.FromHex("#F2F5FB"));
-            formatted.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(sender!)}[/bold]");
-            formatted.Pop();
-        }
-        else
-        {
-            formatted.PushColor(AnnouncementCardStyle.Badge(accent));
-            formatted.AddMarkupOrThrow($"[font size=10][bold]{FormattedMessage.EscapeText(badge)}[/bold][/font]");
-            formatted.Pop();
-        }
+        formatted.PushColor(AnnouncementCardStyle.Badge(accent));
+        var heading = hasHeading ? SingleLine(sender!) : badge;
+        formatted.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(heading)}[/bold]");
+        formatted.Pop();
 
         formatted.AddText("\n");
         formatted.PushColor(Color.FromHex("#E1E9F5"));
@@ -73,14 +72,39 @@ public partial class ChatBox
         ResetCoalescing();
         Control? thumbnail = announcement.Thumbnail is { } sprite
             ? CreateAnnouncementThumbnail(sprite, accent)
-            : announcement.ArrivalPortrait is { } arrival ? ArrivalPortraitFactory?.Invoke(arrival, accent) : null;
-        Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail);
+            : announcement.ArrivalPortrait is { } snapshot ? ArrivalPortraitFactory?.Invoke(snapshot, accent) : null;
+        var icon = GetAnnouncementIcon(preset?.ID ?? id.Id);
+        Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail, icon, isCaptainArrival);
+
+        static string SingleLine(string text) => text.Replace('\r', ' ').Replace('\n', ' ');
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {
             var end = wrapped.IndexOf("/]", StringComparison.Ordinal);
             return end >= 0 && FormattedMessage.TryFromMarkup(wrapped[..(end + 2)], out var link) ? link : null;
         }
+    }
+
+    /// <summary>
+    /// Resolves the selected preset's emblem from bundled game assets, without sending it over the network.
+    /// </summary>
+    private Texture? GetAnnouncementIcon(string preset)
+    {
+        var path = preset switch
+        {
+            "Station" => "/Textures/Interface/VerbIcons/signal.svg.192dpi.png",
+            "CentralCommand" => "/Textures/Interface/examine-star.png",
+            "Event" => "/Textures/Interface/VerbIcons/clock.svg.192dpi.png",
+            "Priority" => "/Textures/Interface/VerbIcons/smite.svg.192dpi.png",
+            "Syndicate" => "/Textures/Interface/Misc/job_icons.rsi/Syndicate.png",
+            "Silicon" => "/Textures/Interface/Misc/job_icons.rsi/StationAi.png",
+            "Server" => "/Textures/Interface/VerbIcons/debug.svg.192dpi.png",
+            _ => "/Textures/_Arcane/Interface/AdminMenu/announcement.png",
+        };
+
+        return _announcementResources.TryGetResource<TextureResource>(new ResPath(path), out var resource)
+            ? resource.Texture
+            : null;
     }
 
     /// <summary>

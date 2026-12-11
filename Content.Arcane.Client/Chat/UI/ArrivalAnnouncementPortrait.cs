@@ -25,12 +25,13 @@ internal sealed class ArrivalAnnouncementPortrait : PanelContainer
     public ArrivalAnnouncementPortrait(ArrivalPortraitSnapshot portrait, Color accent)
     {
         _portrait = portrait;
+        var isCaptain = portrait.Job.Id == "Captain";
         MouseFilter = MouseFilterMode.Ignore;
         RectClipContent = true;
         PanelOverride = new StyleBoxFlat
         {
             BackgroundColor = Color.InterpolateBetween(Color.FromHex("#121823"), accent, 0.1f),
-            BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.4f),
+            BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, isCaptain ? 0.65f : 0.4f),
             BorderThickness = new Thickness(1),
         };
         _preview = new ProfilePreviewSpriteView
@@ -39,7 +40,7 @@ internal sealed class ArrivalAnnouncementPortrait : PanelContainer
             VerticalExpand = true,
             MouseFilter = MouseFilterMode.Ignore,
             OverrideDirection = Direction.South,
-            Scale = new Vector2(1.15f),
+            Scale = new Vector2(isCaptain ? 1.4f : 1.15f),
         };
         AddChild(_preview);
     }

@@ -10,13 +10,13 @@ public sealed partial class CustomOutputPanel
     private int CardInsetY => GetCardInsetY(UIScale);
     private static int GetCardInsetY(float scale) => (int) MathF.Ceiling(6 * scale);
     private int CardGap => (int) MathF.Ceiling(4 * UIScale);
-    private int PortraitSize => (int) MathF.Ceiling(46 * UIScale);
     private float BadgeScale => UIScale * 0.8f;
 
     /// <summary>
     /// Adds a decorated entry to the same layout, scrollback and selection as ordinary output.
     /// </summary>
-    public void AddCard(FormattedMessage message, Color accent, string? rightBadge = null, Control? portrait = null)
+    public void AddCard(FormattedMessage message, Color accent, string? rightBadge = null, Control? portrait = null,
+        Texture? icon = null, bool emphasizePortrait = false)
     {
         if (portrait != null)
         {
@@ -29,6 +29,8 @@ public sealed partial class CustomOutputPanel
             CardAccent = accent,
             CardRightBadge = rightBadge,
             CardPortrait = portrait,
+            CardIcon = icon,
+            CardEmphasizePortrait = emphasizePortrait,
         };
         AppendEntry(entry);
     }
@@ -41,9 +43,15 @@ public sealed partial class CustomOutputPanel
             return;
         }
 
-        entry.CardPortraitIndent = entry.CardPortrait != null && width >= 145 * UIScale
-            ? PortraitSize + CardInsetX
+        var portraitSize = width < 165 * UIScale ? 38 : entry.CardEmphasizePortrait ? 58 : 46;
+        entry.CardMediaSize = entry.CardPortrait != null && width >= 132 * UIScale
+            ? (int) MathF.Ceiling(portraitSize * UIScale)
             : 0;
+        var iconSize = entry.CardIcon != null && width >= 108 * UIScale
+            ? (int) MathF.Ceiling(22 * UIScale)
+            : 0;
+        var mediaWidth = entry.CardMediaSize == 0 ? iconSize : entry.CardMediaSize;
+        entry.CardPortraitIndent = mediaWidth > 0 ? mediaWidth + CardInsetX : 0;
         var textWidth = Math.Max(1f, width - 2 * CardInsetX - entry.CardPortraitIndent);
 
         entry.CardBadgeWidth = 0;
@@ -65,7 +73,7 @@ public sealed partial class CustomOutputPanel
         }
 
         entry.Update(_tagManager, font, textWidth, UIScale);
-        entry.Height = Math.Max(entry.Height + entry.CardBadgeRowHeight, entry.CardPortraitIndent == 0 ? 0 : PortraitSize)
+        entry.Height = Math.Max(entry.Height + entry.CardBadgeRowHeight, Math.Max(entry.CardMediaSize, iconSize))
             + 2 * CardInsetY + CardGap;
     }
 
@@ -92,8 +100,27 @@ public sealed partial class CustomOutputPanel
             return;
 
         var box = UIBox2.FromDimensions(contentBox.Left, contentBox.Top + offset, width, Math.Max(0, entry.Height - CardGap));
+        var border = AnnouncementCardStyle.Border(accent);
+        var headerHeight = entry.CardHeaderHeight > 0 ? entry.CardHeaderHeight : font.GetLineHeight(UIScale);
+        var bandHeight = Math.Min(box.Height, CardInsetY + entry.CardBadgeRowHeight + headerHeight + UIScale);
+        var band = UIBox2.FromDimensions(box.Left, box.Top, box.Width, bandHeight);
         handle.DrawRect(box, AnnouncementCardStyle.Background(accent));
-        handle.DrawRect(box, AnnouncementCardStyle.Border(accent), filled: false);
+        handle.DrawRect(band, AnnouncementCardStyle.Header(accent));
+        DrawHeaderStripes(handle, band, AnnouncementCardStyle.Stripe(accent));
+        handle.DrawRect(UIBox2.FromDimensions(box.Left, band.Bottom, box.Width, UIScale), border);
+        handle.DrawRect(box, border, filled: false);
+
+        if (entry.CardMediaSize == 0 && entry.CardIcon is { } icon && entry.CardPortraitIndent > 0)
+        {
+            var size = entry.CardPortraitIndent - CardInsetX;
+            var top = box.Top + Math.Max(0, (bandHeight - size) / 2);
+            var tile = UIBox2.FromDimensions(box.Left + CardInsetX, top, size, size);
+            handle.DrawRect(tile, AnnouncementCardStyle.Background(accent));
+            handle.DrawRect(tile, border, filled: false);
+            var pad = 3 * UIScale;
+            var iconBox = new UIBox2(tile.Left + pad, tile.Top + pad, tile.Right - pad, tile.Bottom - pad);
+            handle.DrawTextureRect(icon, iconBox);
+        }
 
         if (entry.CardRightBadge is { } badge && entry.CardBadgeWidth > 0)
         {
@@ -113,14 +140,68 @@ public sealed partial class CustomOutputPanel
         if (entry.CardPortrait is not { } portrait)
             return;
 
-        portrait.Visible = entry.CardPortraitIndent != 0;
+        portrait.Visible = entry.CardMediaSize != 0;
         if (!portrait.Visible)
             return;
 
-        var size = new Vector2(PortraitSize / UIScale);
+        var size = new Vector2(entry.CardMediaSize / UIScale);
         if (!portrait.IsMeasureValid)
             portrait.Measure(size);
         var position = new Vector2((box.Left + CardInsetX) / UIScale, (box.Top + CardInsetY) / UIScale);
         portrait.Arrange(UIBox2.FromDimensions(position, size));
+    }
+
+    /// <summary>
+    /// Draws the diagonal bands in a single batch, clamped to the heading's edges.
+    /// </summary>
+    private void DrawHeaderStripes(DrawingHandleScreen handle, UIBox2 box, Color color)
+    {
+        if (box.Width <= 0 || box.Height <= 0)
+            return;
+
+        const int maxStripes = 48;
+        var step = Math.Max(20 * UIScale, (box.Width + box.Height) / (maxStripes - 1));
+        var half = step * 0.5f;
+        Span<Vector2> vertices = stackalloc Vector2[maxStripes * 18];
+        var count = 0;
+
+        for (var i = 0; i < maxStripes; i++)
+        {
+            var x = box.Left + i * step;
+            if (x >= box.Right + box.Height)
+                break;
+
+            // Split at the two edge intersections so clipping preserves the diagonal slope.
+            var from = Math.Clamp(x - box.Right, 0, box.Height);
+            var to = Math.Clamp(x + half - box.Left, 0, box.Height);
+            var right = Math.Clamp(x + half - box.Right, from, to);
+            var left = Math.Clamp(x - box.Left, from, to);
+            var first = Math.Min(right, left);
+            var second = Math.Max(right, left);
+            AppendStripeSlice(vertices, ref count, box, x, half, from, first);
+            AppendStripeSlice(vertices, ref count, box, x, half, first, second);
+            AppendStripeSlice(vertices, ref count, box, x, half, second, to);
+        }
+
+        if (count > 0)
+            handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, vertices[..count], color);
+    }
+
+    private static void AppendStripeSlice(Span<Vector2> vertices, ref int count, UIBox2 box, float x,
+        float width, float top, float bottom)
+    {
+        if (bottom <= top)
+            return;
+
+        var a = new Vector2(Math.Clamp(x - top, box.Left, box.Right), box.Top + top);
+        var b = new Vector2(Math.Clamp(x + width - top, box.Left, box.Right), box.Top + top);
+        var c = new Vector2(Math.Clamp(x + width - bottom, box.Left, box.Right), box.Top + bottom);
+        var d = new Vector2(Math.Clamp(x - bottom, box.Left, box.Right), box.Top + bottom);
+        vertices[count++] = a;
+        vertices[count++] = b;
+        vertices[count++] = c;
+        vertices[count++] = a;
+        vertices[count++] = c;
+        vertices[count++] = d;
     }
 }

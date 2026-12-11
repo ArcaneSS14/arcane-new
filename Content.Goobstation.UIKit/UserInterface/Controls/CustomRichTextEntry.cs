@@ -48,7 +48,13 @@ public struct CustomRichTextEntry
     internal Color? CardAccent { get; set; }
     internal string? CardRightBadge { get; set; }
     internal Control? CardPortrait { get; set; }
+    internal Texture? CardIcon { get; set; }
+    internal bool CardEmphasizePortrait { get; set; }
+    internal int CardMediaSize;
     internal int CardPortraitIndent;
+    internal int CardHeaderHeight;
+    private int _cardBodyBreakIndex;
+    private int _cardBodyGap;
     internal int CardBadgeWidth;
     internal int CardBadgeRowHeight;
     internal int CardHeaderReservation;
@@ -221,6 +227,9 @@ public struct CustomRichTextEntry
         Height = defaultFont.GetHeight(uiScale);
         // Arcane-Start
         _firstLineExtraHeight = 0;
+        _cardBodyBreakIndex = -1;
+        _cardBodyGap = 0;
+        CardHeaderHeight = 0;
         SelectionLayoutRevision++;
         // Arcane-End
         LineBreaks.Clear();
@@ -295,7 +304,16 @@ public struct CustomRichTextEntry
             wordWrap.NextRune(rune, out breakLine, out var breakNewLine, out var skip);
             CheckLineBreak(ref src, breakLine);
             CheckLineBreak(ref src, breakNewLine);
-            // Arcane-Start: card body returns to the full width after the heading.
+            // Arcane-Start: Record the wrapped heading boundary for both the strip and text geometry.
+            if (src.CardAccent != null && src._cardBodyBreakIndex < 0 && breakNewLine != null)
+            {
+                src._cardBodyBreakIndex = src.LineBreaks.Count - 1;
+                src.CardHeaderHeight = src.Height - defaultFont.GetHeight(uiScale);
+                src._cardBodyGap = (int) MathF.Ceiling(6 * uiScale);
+                src.Height += src._cardBodyGap;
+            }
+
+            // The body returns to the full width after the heading.
             if (headerReserved && breakNewLine != null)
             {
                 wordWrap.SetMaxWidth(maxSizeX);
@@ -553,7 +571,8 @@ public struct CustomRichTextEntry
 
     // Arcane-Start
     private readonly int GetWrappedLineHeight(Font font, float scale, float lineHeightScale, int lineBreakIndex)
-        => GetLineHeight(font, scale, lineHeightScale) + (lineBreakIndex == 0 ? _firstLineExtraHeight : 0);
+        => GetLineHeight(font, scale, lineHeightScale) + (lineBreakIndex == 0 ? _firstLineExtraHeight : 0)
+            + (lineBreakIndex == _cardBodyBreakIndex ? _cardBodyGap : 0);
 
     internal readonly Vector2 GetSelectionOrigin(UIBox2 box, float verticalOffset, int scrollBarWidth, float scale)
         => new(box.Left + (IsInBox ? Margin / 4 * scale - scrollBarWidth : 0), box.Top + verticalOffset);
