@@ -18,7 +18,7 @@ internal static class AnnouncementCardPresentation
     public static void AddHeading(FormattedMessage message, string heading, Color accent, bool urgent = false)
     {
         var escaped = FormattedMessage.EscapeText(SingleLine(heading));
-        message.PushColor(urgent ? Color.White : AnnouncementCardStyle.Badge(accent));
+        message.PushColor(AnnouncementCardStyle.Heading(accent));
         // Measure the break with the larger font so the striped band fits the full heading.
         message.AddMarkupOrThrow(urgent ? $"[bold size=16]{escaped}\n[/bold]" : $"[bold]{escaped}[/bold]");
         message.Pop();
@@ -54,7 +54,7 @@ internal static class AnnouncementCardPresentation
     /// Maps the stock or picked icon to the same media slots in chat and in the draft preview.
     /// </summary>
     public static (Control? Portrait, Texture? Icon, bool Large) ResolveMedia(
-        AnnouncementIconMode mode, Texture? picked, Texture? stock, Color accent)
+        AnnouncementIconMode mode, Texture? picked, Texture? stock, Color accent, bool frameIcon)
     {
         switch (mode)
         {
@@ -64,21 +64,21 @@ internal static class AnnouncementCardPresentation
                 return (null, picked ?? stock, false);
             case AnnouncementIconMode.Large:
                 var large = picked ?? stock;
-                return (large == null ? null : CreateThumbnail(large, accent), large, true);
+                return (large == null ? null : CreateThumbnail(large, accent, frameIcon), large, true);
             default:
-                return (picked == null ? null : CreateThumbnail(picked, accent), stock, false);
+                return (picked == null ? null : CreateThumbnail(picked, accent, frameIcon), stock, false);
         }
     }
 
-    public static PanelContainer CreateThumbnail(Texture texture, Color accent)
+    public static PanelContainer CreateThumbnail(Texture texture, Color accent, bool frameIcon)
     {
         var tile = new PanelContainer
         {
             MouseFilter = Control.MouseFilterMode.Ignore,
             PanelOverride = new StyleBoxFlat
             {
-                BackgroundColor = Color.InterpolateBetween(Color.FromHex("#121823"), accent, 0.1f),
-                BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.4f),
+                BackgroundColor = frameIcon ? AnnouncementCardStyle.IconBackground(accent) : Color.Transparent,
+                BorderColor = frameIcon ? AnnouncementCardStyle.IconBorder(accent) : Color.Transparent,
                 BorderThickness = new Thickness(1),
             },
         };

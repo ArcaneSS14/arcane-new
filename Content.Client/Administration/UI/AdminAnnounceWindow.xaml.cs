@@ -6,10 +6,12 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Utility;
 
 // Arcane-Start
+using Content.Arcane.Common.CCVar;
 using Content.Client._Arcane.Chat.UI;
-using Content.Shared.Chat;
 using Content.Client.Stylesheets;
+using Content.Shared.Chat;
 using Robust.Client.GameObjects;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 // Arcane-End
 
@@ -32,6 +34,7 @@ namespace Content.Client.Administration.UI
             : (ProtoId<AnnouncementPresetPrototype>?) null;
         public string AnnouncementBadgeText => AnnouncementBadge.Text;
         public SpriteSpecifier? AnnouncementThumbnail { get; private set; }
+        public bool FrameAnnouncementIcon => ShowAnnouncementIconFrame.Pressed;
         public AnnouncementIconMode SelectedIconMode => (AnnouncementIconMode) AnnouncementIconModePicker.SelectedId;
         // Arcane-End
 
@@ -57,6 +60,8 @@ namespace Content.Client.Administration.UI
             UseCustomAnnouncementColor.Pressed = true;
             AnnouncementColorPicker.Visible = true;
             UseCustomAnnouncementColor.OnToggled += args => AnnouncementColorPicker.Visible = args.Pressed;
+            ShowAnnouncementIconFrame.Pressed = IoCManager.Resolve<IConfigurationManager>()
+                .GetCVar(ArcaneCVars.AnnouncementIconFrames);
             InitializeAnnouncementIconMode();
             ChooseThumbnail.OnPressed += _ => OpenThumbnailPicker();
             ClearThumbnail.OnPressed += _ => SetThumbnail(null);
@@ -98,7 +103,7 @@ namespace Content.Client.Administration.UI
                 if (hidden)
                     _spritePicker?.Close();
 
-                ChooseThumbnail.Disabled = ClearThumbnail.Disabled = hidden;
+                ChooseThumbnail.Disabled = ClearThumbnail.Disabled = ShowAnnouncementIconFrame.Disabled = hidden;
                 ThumbnailPreview.Visible = !hidden && AnnouncementThumbnail != null;
                 _previewDirty = true;
             };

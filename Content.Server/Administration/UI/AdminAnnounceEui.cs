@@ -69,7 +69,8 @@ namespace Content.Server.Administration.UI
                         Thumbnail: iconMode == AnnouncementIconMode.None ? null : ValidateAnnouncementThumbnail(doAnnounce.Thumbnail),
                         AccentOverride: colorOverride,
                         Preset: preset,
-                        IconMode: iconMode);
+                        IconMode: iconMode,
+                        FrameIcon: doAnnounce.FrameIcon);
                     // Arcane-End
                     switch (doAnnounce.AnnounceType)
                     {

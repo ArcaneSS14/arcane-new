@@ -33,6 +33,7 @@ namespace Content.Shared.Administration
             public string? Badge;
             public SpriteSpecifier? Thumbnail;
             public AnnouncementIconMode IconMode;
+            public bool FrameIcon;
             // Arcane-End
         }
     }

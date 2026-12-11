@@ -31,6 +31,7 @@ admin-announce-icon-default = Default icon
 admin-announce-icon-none = No icon
 admin-announce-icon-small = Small icon
 admin-announce-icon-large = Large icon
+admin-announce-icon-frame = Icon frame
 # Arcane-End
 
 cmd-announceui-desc = Opens the announcement UI.

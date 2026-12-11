@@ -40,7 +40,8 @@ public sealed record ChatAnnouncement(
     SpriteSpecifier? Thumbnail = null,
     Color? AccentOverride = null,
     ProtoId<AnnouncementPresetPrototype>? Preset = null,
-    AnnouncementIconMode IconMode = AnnouncementIconMode.Default);
+    AnnouncementIconMode IconMode = AnnouncementIconMode.Default,
+    bool? FrameIcon = null);
 
 /// <summary>
 /// Selects how an admin announcement displays the picked sprite or the preset's stock icon.

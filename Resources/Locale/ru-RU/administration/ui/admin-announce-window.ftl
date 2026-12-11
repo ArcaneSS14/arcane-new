@@ -21,6 +21,7 @@ admin-announce-icon-default = Иконка по умолчанию
 admin-announce-icon-none = Без иконки
 admin-announce-icon-small = Маленькая иконка
 admin-announce-icon-large = Большая иконка
+admin-announce-icon-frame = Рамка иконки
 # Arcane-End
 
 cmd-announceui-desc = Открывает интерфейс меню объявлений.

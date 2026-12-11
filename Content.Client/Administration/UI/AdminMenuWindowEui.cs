@@ -33,6 +33,7 @@ namespace Content.Client.Administration.UI
                 Badge = _window.AnnouncementBadgeText,
                 Thumbnail = _window.SelectedIconMode == AnnouncementIconMode.None ? null : _window.AnnouncementThumbnail,
                 IconMode = _window.SelectedIconMode,
+                FrameIcon = _window.FrameAnnouncementIcon,
                 // Arcane-End
             });
 

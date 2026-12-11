@@ -24,8 +24,8 @@ public sealed partial class AdminAnnounceWindow
         _liveAnnouncementPreview = new CustomOutputPanel
         {
             HorizontalExpand = true,
-            MinHeight = 86,
-            MaxHeight = 86,
+            MinHeight = 110,
+            MaxHeight = 110,
             CanKeyboardFocus = false,
             ScrollFollowing = false,
             StyleBoxOverride = new StyleBoxFlat(Color.Transparent),
@@ -36,6 +36,7 @@ public sealed partial class AdminAnnounceWindow
         AnnouncementBadge.OnTextChanged += _ => _previewDirty = true;
         Announcement.OnTextChanged += _ => _previewDirty = true;
         AnnouncementPresetPicker.OnItemSelected += _ => _previewDirty = true;
+        ShowAnnouncementIconFrame.OnToggled += _ => _previewDirty = true;
         UseCustomAnnouncementColor.OnToggled += _ => _previewDirty = true;
         AnnouncementColorPicker.OnColorChanged += _ => _previewDirty = true;
     }
@@ -88,10 +89,10 @@ public sealed partial class AdminAnnounceWindow
         var stock = SelectedIconMode != AnnouncementIconMode.None
             ? AnnouncementCardPresentation.GetIcon(_previewResources, preset?.ID ?? AnnouncementPresetPrototype.DefaultFor(fallback).Id)
             : null;
-        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(SelectedIconMode, ThumbnailPreview.Texture, stock, accent);
+        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(SelectedIconMode, ThumbnailPreview.Texture, stock, accent, FrameAnnouncementIcon);
 
         _liveAnnouncementPreview.Clear();
-        _liveAnnouncementPreview.AddCard(text, accent, heading == null ? null : badge, thumbnail, icon, large);
+        _liveAnnouncementPreview.AddCard(text, accent, heading == null ? null : badge, thumbnail, icon, large, frameIcon: FrameAnnouncementIcon);
     }
 
     private string PreviewBody()

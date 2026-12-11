@@ -10,7 +10,7 @@ public sealed partial class CustomOutputPanel
 
     private int CardInsetX => GetCardInsetX(UIScale);
     private static int GetCardInsetX(float scale) => (int) MathF.Ceiling(9 * scale);
-    private static int GetCardInsetY(float scale, bool urgent) => (int) MathF.Ceiling((urgent ? 10 : 6) * scale);
+    private static int GetCardInsetY(float scale, bool urgent) => (int) MathF.Ceiling((urgent ? 10 : 8) * scale);
     private int CardGap => (int) MathF.Ceiling(4 * UIScale);
     private float BadgeScale => UIScale * 0.8f;
 
@@ -18,7 +18,7 @@ public sealed partial class CustomOutputPanel
     /// Adds a decorated entry to the same layout, scrollback and selection as ordinary output.
     /// </summary>
     public void AddCard(FormattedMessage message, Color accent, string? rightBadge = null, Control? portrait = null,
-        Texture? icon = null, bool emphasizePortrait = false, bool urgent = false)
+        Texture? icon = null, bool emphasizePortrait = false, bool urgent = false, bool frameIcon = true)
     {
         if (portrait != null)
         {
@@ -34,6 +34,7 @@ public sealed partial class CustomOutputPanel
             CardIcon = icon,
             CardEmphasizePortrait = emphasizePortrait,
             CardUrgent = urgent,
+            CardFrameIcon = frameIcon,
         };
         AppendEntry(entry);
     }
@@ -76,8 +77,13 @@ public sealed partial class CustomOutputPanel
         }
 
         entry.Update(_tagManager, font, textWidth, UIScale);
-        entry.Height = Math.Max(entry.Height + entry.CardBadgeRowHeight, Math.Max(entry.CardMediaSize, iconSize))
-            + 2 * GetCardInsetY(UIScale, entry.CardUrgent) + CardGap;
+        var insetY = GetCardInsetY(UIScale, entry.CardUrgent);
+        entry.Height += entry.CardBadgeRowHeight + 2 * insetY + CardGap;
+        if (entry.CardMediaSize > 0)
+        {
+            var portraitBottom = GetBandHeight(font, entry) + 2 * insetY + entry.CardMediaSize + CardGap;
+            entry.Height = Math.Max(entry.Height, portraitBottom);
+        }
     }
 
     /// <summary>
@@ -95,6 +101,13 @@ public sealed partial class CustomOutputPanel
         return (box, offset + GetCardInsetY(scale, entry.CardUrgent) + entry.CardBadgeRowHeight);
     }
 
+    private int GetBandHeight(Font font, in CustomRichTextEntry entry)
+    {
+        var heading = entry.CardHeaderHeight > 0 ? entry.CardHeaderHeight : font.GetLineHeight(UIScale);
+        return GetCardInsetY(UIScale, entry.CardUrgent) + entry.CardBadgeRowHeight + heading
+            + (int) MathF.Ceiling(2 * UIScale);
+    }
+
     private void DrawCard(DrawingHandleScreen handle, Font font, UIBox2 contentBox, float offset,
         in CustomRichTextEntry entry, Color accent)
     {
@@ -105,13 +118,18 @@ public sealed partial class CustomOutputPanel
         var box = UIBox2.FromDimensions(contentBox.Left, contentBox.Top + offset, width, Math.Max(0, entry.Height - CardGap));
         var insetY = GetCardInsetY(UIScale, entry.CardUrgent);
         var border = AnnouncementCardStyle.Border(accent, entry.CardUrgent);
-        var headerHeight = entry.CardHeaderHeight > 0 ? entry.CardHeaderHeight : font.GetLineHeight(UIScale);
-        var bandHeight = Math.Min(box.Height, insetY + entry.CardBadgeRowHeight + headerHeight + UIScale);
+        var bandHeight = Math.Min(box.Height, GetBandHeight(font, entry));
         var band = UIBox2.FromDimensions(box.Left, box.Top, box.Width, bandHeight);
-        handle.DrawRect(box, AnnouncementCardStyle.Background(accent, entry.CardUrgent));
-        handle.DrawRect(band, AnnouncementCardStyle.Header(accent, entry.CardUrgent));
+        handle.DrawRect(box, AnnouncementCardStyle.Header(accent, entry.CardUrgent));
         DrawHeaderStripes(handle, band, AnnouncementCardStyle.Stripe(accent, entry.CardUrgent));
-        handle.DrawRect(UIBox2.FromDimensions(box.Left, band.Bottom, box.Width, UIScale), border);
+
+        // The text sits on a solid inset rather than on the colored pattern.
+        var bodyInset = MathF.Ceiling(3 * UIScale);
+        if (box.Width > 2 * bodyInset && box.Bottom - band.Bottom > bodyInset)
+        {
+            var body = new UIBox2(box.Left + bodyInset, band.Bottom, box.Right - bodyInset, box.Bottom - bodyInset);
+            handle.DrawRect(body, AnnouncementCardStyle.Background(accent));
+        }
         handle.DrawRect(box, border, filled: false);
 
         if (entry.CardMediaSize == 0 && entry.CardIcon is { } icon && entry.CardMediaIndent > 0)
@@ -119,8 +137,11 @@ public sealed partial class CustomOutputPanel
             var tileSize = entry.CardMediaIndent - CardInsetX;
             var top = box.Top + Math.Max(0, (bandHeight - tileSize) / 2);
             var tile = UIBox2.FromDimensions(box.Left + CardInsetX, top, tileSize, tileSize);
-            handle.DrawRect(tile, AnnouncementCardStyle.Background(accent, entry.CardUrgent));
-            handle.DrawRect(tile, border, filled: false);
+            if (entry.CardFrameIcon)
+            {
+                handle.DrawRect(tile, AnnouncementCardStyle.IconBackground(accent));
+                handle.DrawRect(tile, AnnouncementCardStyle.IconBorder(accent), filled: false);
+            }
             var pad = 3 * UIScale;
             var iconBox = new UIBox2(tile.Left + pad, tile.Top + pad, tile.Right - pad, tile.Bottom - pad);
             handle.DrawTextureRect(icon, iconBox);
@@ -151,7 +172,7 @@ public sealed partial class CustomOutputPanel
         var size = new Vector2(entry.CardMediaSize / UIScale);
         if (!portrait.IsMeasureValid)
             portrait.Measure(size);
-        var position = new Vector2((box.Left + CardInsetX) / UIScale, (box.Top + insetY) / UIScale);
+        var position = new Vector2((box.Left + CardInsetX) / UIScale, (band.Bottom + insetY) / UIScale);
         portrait.Arrange(UIBox2.FromDimensions(position, size));
     }
 

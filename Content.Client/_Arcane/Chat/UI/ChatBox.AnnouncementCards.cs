@@ -1,4 +1,5 @@
 using System.Globalization;
+using Content.Arcane.Common.CCVar;
 using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
 using Content.Shared.Chat;
@@ -12,7 +13,7 @@ namespace Content.Client.UserInterface.Systems.Chat.Widgets;
 
 public partial class ChatBox
 {
-    public static Func<ArrivalPortraitSnapshot, Color, Control>? ArrivalPortraitFactory { get; set; }
+    public static Func<ArrivalPortraitSnapshot, Color, bool, Control>? ArrivalPortraitFactory { get; set; }
 
     private readonly IPrototypeManager _announcementPrototypes = IoCManager.Resolve<IPrototypeManager>();
     private readonly IResourceCache _announcementResources = IoCManager.Resolve<IResourceCache>();
@@ -70,14 +71,15 @@ public partial class ChatBox
         var stock = announcement.IconMode != AnnouncementIconMode.None
             ? AnnouncementCardPresentation.GetIcon(_announcementResources, preset?.ID ?? id.Id)
             : null;
-        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(announcement.IconMode, picked, stock, accent);
+        var frameIcon = announcement.FrameIcon ?? _cfg.GetCVar(ArcaneCVars.AnnouncementIconFrames);
+        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(announcement.IconMode, picked, stock, accent, frameIcon);
         if (announcement.IconMode == AnnouncementIconMode.Default && picked == null && announcement.ArrivalPortrait is { } snapshot)
         {
-            thumbnail = ArrivalPortraitFactory?.Invoke(snapshot, accent);
+            thumbnail = ArrivalPortraitFactory?.Invoke(snapshot, accent, frameIcon);
             large = isCaptainArrival;
         }
 
-        Contents.AddCard(formatted, accent, hasHeading && !urgent ? badge : null, thumbnail, icon, large, urgent);
+        Contents.AddCard(formatted, accent, hasHeading && !urgent ? badge : null, thumbnail, icon, large, urgent, frameIcon);
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {
