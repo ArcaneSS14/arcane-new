@@ -59,6 +59,15 @@ public sealed class NewsReaderDiscussionMessage(NewsDiscussionRequest request) :
     public readonly NewsDiscussionRequest Request = request;
 }
 
+/// <summary>
+/// Requests an existing station article by its stable identity.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class NewsReaderSelectArticleMessage(int articleId) : CartridgeMessageEvent
+{
+    public readonly int ArticleId = articleId;
+}
+
 [Serializable, NetSerializable]
 public sealed class NewsWriterDiscussionMessage(NewsDiscussionRequest request) : BoundUserInterfaceMessage
 {

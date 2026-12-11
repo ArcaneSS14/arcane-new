@@ -43,6 +43,10 @@ public sealed partial class NewsReaderUi : UIFragment
         switch (state)
         {
             case NewsReaderBoundUserInterfaceState cast:
+                // Arcane-Start: leave the inbox visible until a selected article arrives
+                if (!PrepareArticleState(cast))
+                    break;
+                // Arcane-End
                 _fragment?.UpdateState(cast.Article, cast.TargetNum, cast.TotalNum, cast.NotificationOn);
                 // Arcane-Start
                 if (_fragment is { } fragment && fragment.Discussion.ArticleId != cast.Article.DiscussionId)
@@ -50,6 +54,7 @@ public sealed partial class NewsReaderUi : UIFragment
                 // Arcane-End
                 break;
             case NewsReaderEmptyBoundUserInterfaceState empty:
+                PrepareEmptyState(empty.NotificationOn); // Arcane
                 _fragment?.UpdateEmptyState(empty.NotificationOn);
                 _fragment?.Discussion.Close(); // Arcane
                 break;

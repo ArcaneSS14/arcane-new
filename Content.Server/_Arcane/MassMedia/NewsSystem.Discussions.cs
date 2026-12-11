@@ -42,14 +42,13 @@ public sealed partial class NewsSystem
             _openDiscussions.Clear();
             _discussionLimits.Clear();
         });
-        SubscribeLocalEvent<CartridgeLoaderComponent, BoundUIClosedEvent>(OnDiscussionReaderClosed);
+        SubscribeLocalEvent<NewsDiscussionViewerComponent, BoundUIClosedEvent>(OnDiscussionReaderClosed);
         SubscribeLocalEvent<NewsReaderCartridgeComponent, CartridgeDeactivatedEvent>(OnDiscussionReaderDeactivated);
     }
 
-    private void OnDiscussionReaderClosed(Entity<CartridgeLoaderComponent> ent, ref BoundUIClosedEvent ev)
+    private void OnDiscussionReaderClosed(Entity<NewsDiscussionViewerComponent> ent, ref BoundUIClosedEvent ev)
     {
-        if (Equals(ent.Comp.UiKey, ev.UiKey))
-            StopWatchingDiscussion(new DiscussionViewer(ent, ev.Actor, ev.UiKey));
+        StopWatchingDiscussion(new DiscussionViewer(ent, ev.Actor, ev.UiKey));
     }
 
     private void OnDiscussionReaderDeactivated(Entity<NewsReaderCartridgeComponent> ent, ref CartridgeDeactivatedEvent ev)
@@ -194,6 +193,7 @@ public sealed partial class NewsSystem
 
             var watch = new DiscussionWatch(user, station, cartridge, Math.Clamp(request.Value, 0,
                 (NewsDiscussionLimits.CommentsPerArticle - 1) / NewsDiscussionLimits.PageSize));
+            EnsureComp<NewsDiscussionViewerComponent>(viewer.Device);
             opened.Viewers[viewer] = watch;
             _openDiscussions[viewer] = request.ArticleId;
             SendDiscussion(viewer, request.ArticleId, opened, watch, true, openResult: NewsDiscussionOpenResult.Loaded);

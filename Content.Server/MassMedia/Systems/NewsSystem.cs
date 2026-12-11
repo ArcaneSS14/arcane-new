@@ -289,6 +289,12 @@ public sealed partial class NewsSystem : SharedNewsSystem
     private void OnReaderUiMessage(Entity<NewsReaderCartridgeComponent> ent, ref CartridgeMessageEvent args)
     {
         // Arcane-Start
+        if (args is NewsReaderSelectArticleMessage selection)
+        {
+            OnReaderArticleSelected(ent, selection);
+            return;
+        }
+
         if (args is NewsReaderDiscussionMessage discussion)
         {
             OnReaderDiscussion(ent, discussion);
@@ -376,6 +382,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
             articles.Count,
             ent.Comp.NotificationOn);
 
+        state.Articles = GetReaderArticleSummaries(articles); // Arcane
         _cartridgeLoaderSystem.UpdateCartridgeUiState(loaderUid, state);
     }
 
