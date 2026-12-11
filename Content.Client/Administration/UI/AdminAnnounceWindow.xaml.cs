@@ -22,9 +22,9 @@ namespace Content.Client.Administration.UI
 
         // Arcane-Start
         [Dependency] private IEntityManager _entities = default!;
+        [Dependency] private IPrototypeManager _prototypes = default!;
         private AnnouncementSpritePicker? _spritePicker;
         private bool _presetSelectedByAdmin;
-        private bool _colorInitialized;
 
         public Color? AnnouncementColor => UseCustomAnnouncementColor.Pressed ? AnnouncementColorPicker.Color : null;
         public ProtoId<AnnouncementPresetPrototype>? AnnouncementPreset => AnnouncementPresetPicker.Preset is { } preset
@@ -50,15 +50,13 @@ namespace Content.Client.Administration.UI
             // Arcane-Start
             AnnouncementPresetPicker.Suggest(AnnouncementKind.Custom);
             AnnouncementPresetPicker.OnItemSelected += _ => _presetSelectedByAdmin = true;
-            UseCustomAnnouncementColor.OnToggled += args =>
-            {
-                AnnouncementColorPicker.Visible = args.Pressed;
-                if (!args.Pressed || _colorInitialized)
-                    return;
-
-                _colorInitialized = true;
-                AnnouncementColorPicker.Color = AnnouncementPresetPicker.Preset?.Accent ?? Color.White;
-            };
+            var defaultColorPreset = AnnouncementPresetPrototype.DefaultFor(AnnouncementKind.CentralCommand);
+            AnnouncementColorPicker.Color = _prototypes.TryIndex(defaultColorPreset, out var colorPreset)
+                ? colorPreset.Accent
+                : Color.Gold;
+            UseCustomAnnouncementColor.Pressed = true;
+            AnnouncementColorPicker.Visible = true;
+            UseCustomAnnouncementColor.OnToggled += args => AnnouncementColorPicker.Visible = args.Pressed;
             InitializeAnnouncementIconMode();
             ChooseThumbnail.OnPressed += _ => OpenThumbnailPicker();
             ClearThumbnail.OnPressed += _ => SetThumbnail(null);
