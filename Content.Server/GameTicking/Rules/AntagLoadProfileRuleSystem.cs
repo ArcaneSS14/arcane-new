@@ -29,6 +29,18 @@ public sealed partial class AntagLoadProfileRuleSystem : GameRuleSystem<AntagLoa
         if (args.Handled)
             return;
 
+        // Arcane-Start: Preserve the appearance of the forced species instead of loading the crew profile.
+        if (ent.Comp.SpeciesHardOverride is { } hardOverride)
+        {
+            var forcedEntity = Spawn(ProtoMan.Index(hardOverride).Prototype, args.Coords);
+            if (TryComp<HumanoidProfileComponent>(forcedEntity, out var forcedProfile))
+                _humanoidProfile.SetKnowledgeProfile((forcedEntity, forcedProfile), forcedProfile.Knowledge);
+
+            args.Entity = forcedEntity;
+            return;
+        }
+        // Arcane-End
+
         var profile = args.Session != null
             ? _prefs.GetValidatedSelectedCharacter(args.Session) // Arcane-Edit: Revalidate permissions at spawn
             : HumanoidCharacterProfile.RandomWithSpecies();
@@ -44,11 +56,6 @@ public sealed partial class AntagLoadProfileRuleSystem : GameRuleSystem<AntagLoa
         {
             species = ProtoMan.Index(ent.Comp.SpeciesOverride.Value);
         }
-
-        // <Trauma>
-        if (ent.Comp.SpeciesHardOverride is {} hardOverride)
-            species = ProtoMan.Index(hardOverride);
-        // </Trauma>
 
         args.Entity = Spawn(species.Prototype, args.Coords);
         if (profile?.WithSpecies(species.ID) is { } humanoidProfile)

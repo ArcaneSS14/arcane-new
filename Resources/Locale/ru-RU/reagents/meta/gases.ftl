@@ -12,4 +12,4 @@ reagent-desc-nitrous-oxide = Знаешь, как всё кажется смеш
 reagent-name-frezon = фрезон
 reagent-desc-frezon = Высокоэффективный хладагент... и галлюциноген.
 
-reagent-name-plasma = форон
+reagent-name-plasma = плазма

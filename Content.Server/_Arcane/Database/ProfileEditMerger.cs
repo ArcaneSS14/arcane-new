@@ -170,8 +170,22 @@ internal sealed class ProfileEditMerger
         if (previousTitles.Count != canonicalTitles.Count
             || previousTitles.Any(pair => !canonicalTitles.TryGetValue(pair.Key, out var title) || title != pair.Value))
             _current.JobAlternateTitles = canonicalTitles;
-        if (_current.Jobs.Count(job => job.Priority == DbJobPriority.High) > 1)
+        // The database permits one high priority, including archived jobs. An explicit visible
+        // choice supersedes an unchanged archived high without deleting the legacy role.
+        var editableJobs = _canonicalCurrent.Jobs.Select(job => job.JobName)
+            .Concat(_proposed.Jobs.Select(job => job.JobName)).ToHashSet();
+        var highJobs = _current.Jobs.Where(job => job.Priority == DbJobPriority.High).ToArray();
+        if (highJobs.Count(job => editableJobs.Contains(job.JobName)) > 1)
             throw new ProfileEditConflictException();
+        if (highJobs.Any(job => editableJobs.Contains(job.JobName)))
+        {
+            foreach (var archived in highJobs.Where(job => !editableJobs.Contains(job.JobName)))
+            {
+                if (!_stored.Jobs.Any(job => job.JobName == archived.JobName && job.Priority == DbJobPriority.High))
+                    throw new ProfileEditConflictException();
+                archived.Priority = DbJobPriority.Medium;
+            }
+        }
         MergeKnowledge();
         MergeMarkings();
         MergeOrganMarkings();

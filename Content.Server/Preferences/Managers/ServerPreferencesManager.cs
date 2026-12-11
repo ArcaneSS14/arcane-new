@@ -110,7 +110,11 @@ namespace Content.Server.Preferences.Managers
         internal HumanoidCharacterProfile ConvertProfiles(Profile profile)
         {
 
-            var jobs = profile.Jobs.ToDictionary(j => new ProtoId<JobPrototype>(j.JobName), j => (JobPriority) j.Priority);
+            // Arcane-Edit-Start: hidden legacy jobs must not consume the one visible high priority
+            var jobs = profile.Jobs
+                .Where(j => _prototypeManager.TryIndex<JobPrototype>(j.JobName, out var job) && job.SetPreference)
+                .ToDictionary(j => new ProtoId<JobPrototype>(j.JobName), j => (JobPriority) j.Priority);
+            // Arcane-Edit-End
             var antags = profile.Antags.Select(a => new ProtoId<AntagPrototype>(a.AntagName));
             var traits = profile.Traits.Select(t => new ProtoId<TraitPrototype>(t.TraitName));
 

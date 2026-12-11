@@ -5,6 +5,7 @@ using Robust.Client.Graphics;
 using Robust.Shared.GameStates;
 using Robust.Shared.Utility;
 using static Content.Shared.Decals.DecalGridComponent;
+using Robust.Shared.Prototypes; // Arcane
 
 namespace Content.Client.Decals;
 
@@ -20,8 +21,9 @@ public sealed partial class DecalSystem : SharedDecalSystem
     {
         base.Initialize();
 
-        _overlay = new DecalOverlay(_sprites, EntityManager, ProtoMan);
+        _overlay = new DecalOverlay(_sprites, EntityManager, ProtoMan, Log); // Arcane-Edit: pass sawmill for once-per-id missing decal warnings
         _overlayManager.AddOverlay(_overlay);
+        ProtoMan.PrototypesReloaded += OnPrototypesReloaded; // Arcane
     }
 
     public void ToggleOverlay()
@@ -43,9 +45,19 @@ public sealed partial class DecalSystem : SharedDecalSystem
     {
         base.Shutdown();
 
+        ProtoMan.PrototypesReloaded -= OnPrototypesReloaded; // Arcane
+
         if (_overlay == null)
             return;
 
         _overlayManager.RemoveOverlay(_overlay);
     }
+
+    // Arcane-Start
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (args.WasModified<DecalPrototype>())
+            _overlay?.ClearCache();
+    }
+    // Arcane-End
 }

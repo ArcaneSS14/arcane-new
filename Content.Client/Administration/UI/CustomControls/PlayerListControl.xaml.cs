@@ -21,6 +21,7 @@ public sealed partial class PlayerListControl : BoxContainer
     private readonly IUserInterfaceManager _uiManager;
 
     private PlayerInfo? _selectedPlayer;
+    private bool _playerListSubscribed; // Arcane
 
     private List<PlayerInfo> _playerList = new();
     private List<PlayerInfo> _sortedPlayerList = new();
@@ -41,9 +42,34 @@ public sealed partial class PlayerListControl : BoxContainer
         PlayerListContainer.NoItemSelected += PlayerListNoItemSelected;
         PopulateList(_adminSystem.PlayerList);
         FilterLineEdit.OnTextChanged += _ => FilterList();
-        _adminSystem.PlayerListChanged += PopulateList;
+        // Arcane-Edit: move PlayerListChanged subscription to EnteredTree/ExitedTree so removed controls are collectible
         BackgroundPanel.PanelOverride = new StyleBoxFlat { BackgroundColor = new Color(32, 32, 40) };
     }
+
+    // Arcane-Start
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+
+        if (_playerListSubscribed)
+            return;
+
+        _adminSystem.PlayerListChanged += PopulateList;
+        _playerListSubscribed = true;
+        PopulateList(_adminSystem.PlayerList);
+    }
+
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+
+        if (!_playerListSubscribed)
+            return;
+
+        _adminSystem.PlayerListChanged -= PopulateList;
+        _playerListSubscribed = false;
+    }
+    // Arcane-End
 
     public IReadOnlyList<PlayerInfo> PlayerInfo => _playerList;
 

@@ -20,6 +20,7 @@ using System.Linq;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.NodeContainer;
+using Content.Shared.GameTicking; // Arcane
 
 namespace Content.Server.Atmos.Consoles;
 
@@ -55,6 +56,10 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
         // Grid events
         SubscribeLocalEvent<GridSplitEvent>(OnGridSplit);
         SubscribeLocalEvent<PipeNodeGroupRemovedEvent>(OnPipeNodeGroupRemoved);
+        // Arcane-Start
+        SubscribeLocalEvent<GridRemovalEvent>(OnGridRemoved);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        // Arcane-End
     }
 
     #region Event handling
@@ -84,6 +89,18 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
     {
         InitializeAtmosMonitoringDevice(uid, component);
     }
+
+    // Arcane-Start
+    private void OnGridRemoved(GridRemovalEvent ev)
+    {
+        _gridAtmosPipeChunks.Remove(ev.EntityUid);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _gridAtmosPipeChunks.Clear();
+    }
+    // Arcane-End
 
     private void OnEntityShutdown(EntityUid uid, AtmosMonitoringConsoleDeviceComponent component, EntityTerminatingEvent args)
     {

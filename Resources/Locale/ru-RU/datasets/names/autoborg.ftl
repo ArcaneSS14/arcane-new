@@ -48,4 +48,4 @@ names-autoborg-dataset-48 = ИИ — ЭТО КОНДОМ
 names-autoborg-dataset-49 = скажите ";help in core"
 names-autoborg-dataset-50 = Эта Машина
 
-names-autoborg-dataset-29 = ФОРОННАСВОБОДЕ
+names-autoborg-dataset-29 = ПЛАЗМАНАСВОБОДЕ

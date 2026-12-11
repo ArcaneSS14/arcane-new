@@ -24,6 +24,12 @@ public sealed partial class HeartRateComponent : Component
     public float CriticalStopChance = 0.1f;
 
     /// <summary>
+    /// Whether this organ can stop beating while it is outside a body.
+    /// </summary>
+    [DataField]
+    public bool CanStopOutsideBody = true;
+
+    /// <summary>
     /// Scale of the rate stabilization formula
     /// cbrt((cur - norm)(cur - minfib)(cur - maxfib))
     /// </summary>
