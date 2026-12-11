@@ -32,7 +32,7 @@ public sealed partial class ExtraHandsEquipmentSystem : EntitySystem
     }
 
     // Arcane-Start: Rebuild only hands from equipment that is still worn.
-    public HashSet<string> GetEquipmentHandIds(EntityUid body)
+    public HashSet<string> GetEquipmentHandIds(EntityUid body, IReadOnlySet<EntityUid>? equipment = null)
     {
         var ids = new HashSet<string>();
         if (!_inventory.TryGetContainerSlotEnumerator(body, out var slots))
@@ -40,7 +40,7 @@ public sealed partial class ExtraHandsEquipmentSystem : EntitySystem
 
         while (slots.NextItem(out var item, out _))
         {
-            if (TryComp<ExtraHandsEquipmentComponent>(item, out var extra))
+            if ((equipment == null || equipment.Contains(item)) && TryComp<ExtraHandsEquipmentComponent>(item, out var extra))
             {
                 foreach (var name in extra.Hands.Keys)
                     ids.Add(GetEquipmentHandId(item, name));

@@ -274,7 +274,22 @@ public abstract partial class InventorySystem
     /// <param name="assumeEmpty">If true, checks whether the entity could be inserted if the container were empty.</param>
     /// <returns>Whether the item can be equipped.</returns>
     public bool CanEquip(EntityUid actor, EntityUid target, EntityUid itemUid, string slot, [NotNullWhen(false)] out string? reason, SlotDefinition? slotDefinition = null,
-        InventoryComponent? inventory = null, ClothingComponent? clothing = null, ItemComponent? item = null, ContainerSlot? containerSlot = null, bool assumeEmpty = false)
+        InventoryComponent? inventory = null, ClothingComponent? clothing = null, ItemComponent? item = null, ContainerSlot? containerSlot = null, bool assumeEmpty = false) => // Arcane-Edit: Inline implementation > delegate to shared equipment checks
+        CanEquipCore(actor, target, itemUid, slot, out reason, slotDefinition, inventory, clothing, item, containerSlot, assumeEmpty); // Arcane
+
+    // Arcane-Start
+    /// <summary>
+    /// Checks equipment fit, container constraints and target and item restrictions for an already-authorized
+    /// system operation with no acting character.
+    /// </summary>
+    public bool CanEquipWithoutActor(EntityUid target, EntityUid itemUid, string slot, [NotNullWhen(false)] out string? reason,
+        bool assumeEmpty = false) =>
+        CanEquipCore(null, target, itemUid, slot, out reason, null, null, null, null, null, assumeEmpty);
+
+    private bool CanEquipCore(EntityUid? actor, EntityUid target, EntityUid itemUid, string slot,
+        [NotNullWhen(false)] out string? reason, SlotDefinition? slotDefinition, InventoryComponent? inventory,
+        ClothingComponent? clothing, ItemComponent? item, ContainerSlot? containerSlot, bool assumeEmpty)
+    // Arcane-End
     {
         reason = Loc.GetString("inventory-component-can-equip-cannot"); // Arcane-Edit: loc-id > localized denial
         if (!Resolve(target, ref inventory, false))
@@ -321,7 +336,7 @@ public abstract partial class InventorySystem
             return false;
         }
 
-        if (!CanAccess(actor, target, itemUid))
+        if (actor is { } user && !CanAccess(user, target, itemUid)) // Arcane-Edit: Require actor reach > require reach only for an acting character
         {
             reason = Loc.GetString("interaction-system-user-interaction-cannot-reach"); // Arcane-Edit: loc-id > localized denial
             return false;
@@ -334,19 +349,21 @@ public abstract partial class InventorySystem
             return false;
         }
 
-        var attemptEvent = new IsEquippingAttemptEvent(actor, target, itemUid, slotDefinition);
-        RaiseLocalEvent(actor, attemptEvent, true);
-
-        if (attemptEvent.Cancelled)
+        // Arcane-Edit-Start: Preserve target and item restrictions without treating the target as the actor.
+        if (actor is { } actingEntity)
         {
-            // Arcane-Edit-Start
-            if (attemptEvent.Reason is { } denial)
-                reason = attemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
-            // Arcane-Edit-End
-            return false;
+            var attemptEvent = new IsEquippingAttemptEvent(actingEntity, target, itemUid, slotDefinition);
+            RaiseLocalEvent(actingEntity, attemptEvent, true);
+            if (attemptEvent.Cancelled)
+            {
+                if (attemptEvent.Reason is { } denial)
+                    reason = attemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
+                return false;
+            }
         }
 
-        var targetAttemptEvent = new IsEquippingTargetAttemptEvent(actor, target, itemUid, slotDefinition);
+        var targetAttemptEvent = new IsEquippingTargetAttemptEvent(actor ?? target, target, itemUid, slotDefinition);
+        // Arcane-Edit-End
         RaiseLocalEvent(target, targetAttemptEvent, true);
 
         if (targetAttemptEvent.Cancelled)
@@ -358,7 +375,7 @@ public abstract partial class InventorySystem
             return false;
         }
 
-        var itemAttemptEvent = new BeingEquippedAttemptEvent(actor, target, itemUid, slotDefinition);
+        var itemAttemptEvent = new BeingEquippedAttemptEvent(actor ?? target, target, itemUid, slotDefinition); // Arcane-Edit: Actor > target context for actorless operations
         RaiseLocalEvent(itemUid, itemAttemptEvent, true);
         if (itemAttemptEvent.Cancelled)
         {
