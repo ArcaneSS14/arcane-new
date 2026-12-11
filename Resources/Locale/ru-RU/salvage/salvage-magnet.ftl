@@ -34,7 +34,7 @@ salvage-magnet-resources =
         [OreGold] Золото
         [OreDiamond] Алмазы
         [OreSilver] Серебро
-        [OrePlasma] Форон
+        [OrePlasma] Плазма
         [OreUranium] Уран
         [OreArtifactFragment] Фрагменты артефактов
         [OreBananium] Бананиум

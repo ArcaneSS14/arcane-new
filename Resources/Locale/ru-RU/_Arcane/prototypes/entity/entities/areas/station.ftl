@@ -1,0 +1,1 @@
+ent-AreaClothingStore = магазин одежды

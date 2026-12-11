@@ -1,5 +1,5 @@
-signal-port-name-fillitems = Вещи Заполнитбота
-signal-port-name-fill-any-item = Цель Заполнитбота
+signal-port-name-fillitems = Предметы бота-загрузчика
+signal-port-name-fill-any-item = Цель бота-загрузчика
 
 ent-MobFillBot = бот-загрузчик
     .desc = Подбирает подходящие материалы и загружает их в устройство, подключённое мультитулом. При подключении к мусоропроводу собирает мусор.

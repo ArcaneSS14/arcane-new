@@ -1,0 +1,1 @@
+ent-ShellShotgunPulse = импульсная дробь
