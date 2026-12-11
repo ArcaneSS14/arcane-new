@@ -112,8 +112,8 @@ A base edit that is small, marked, and explained is correct. A base edit that is
 
 ## Never
 
-- add an Arcane marker inside an Arcane-owned project or `_Arcane` resource directory
-- leave an Arcane-authored change in `Content.Trauma.*`, `Resources/_Trauma/**`, `Content.Medical.*`, `Resources/_Shitmed/**`, or a vanilla root path unmarked
+- add an Arcane marker inside an [owner-local path](architecture-and-ownership.md#owner-local-paths) or wrap a new file whole-file
+- leave an Arcane-authored edit to an existing inherited file in `Content.Trauma.*`, `Resources/_Trauma/**`, `Content.Medical.*`, `Resources/_Shitmed/**`, or a vanilla root path (outside `_Arcane`) unmarked
 - mark our own change with `Trauma - ` or `<Trauma>`, whatever the surrounding file uses
 - nest an Arcane block inside another fork's marker block, or interleave them
 - keep an upstream marker on a line we changed; use Arcane's [marker syntax](arcane-edit-markers.md#marker-syntax-as-it-exists)
@@ -140,8 +140,8 @@ git grep -n "Arcane-Edit\|Arcane-Start" -- <path>
 Before delivery, confirm:
 
 - every changed inherited file has a stated reason for being changed rather than relocated
-- every line we changed carries an Arcane marker, and no line we changed carries a `Trauma - `, `<Trauma>`, or other upstream marker
-- no marker was added inside an Arcane-owned project or `_Arcane` resource directory
+- every line we changed in an existing inherited file carries an Arcane marker, and no line we changed carries a `Trauma - `, `<Trauma>`, or other upstream marker
+- no marker was added inside an [owner-local path](architecture-and-ownership.md#owner-local-paths) and no new file was wrapped whole-file
 - upstream markers on lines we did not touch are untouched
 - added `using` directives follow the placement rules in `.agents/rules/arcane-edit-markers.md`
 - `git diff --check` is clean

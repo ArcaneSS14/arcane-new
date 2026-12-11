@@ -3,3 +3,8 @@
   recipes:
   - XLargeBeaker
   - MetamaterialBeaker
+
+- type: latheRecipePack
+  id: MedicalBoardsStatic
+  recipes:
+  - NanoChemCircuitboard

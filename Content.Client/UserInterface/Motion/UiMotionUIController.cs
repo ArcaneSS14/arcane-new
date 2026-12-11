@@ -14,8 +14,12 @@ using Content.Client.Administration.UI.CustomControls;
 using Content.Client.Administration.UI.Tabs.PlayerTab;
 using TreeItem = Content.Client.UserInterface.Controls.FancyTree.TreeItem;
 using System.Numerics;
+using Content.Client.CartridgeLoader.Cartridges;
 using Content.Client.Mapping;
 using Content.Client.Chemistry.UI;
+using Content.Client.CrewManifest.UI;
+using Content.Client.HealthAnalyzer.UI;
+using Content.Client.PDA;
 
 namespace Content.Client.UserInterface.Motion;
 
@@ -25,6 +29,11 @@ namespace Content.Client.UserInterface.Motion;
 /// </summary>
 public sealed partial class UiMotionUIController : UIController
 {
+    /// <summary>
+    /// Style class disabling per-child staggered entrance animations inside a dynamically rebuilt subtree.
+    /// </summary>
+    public const string NoStaggerStyleClass = "UiMotionNoStagger";
+
     [Dependency] private IConfigurationManager _configuration = default!;
 
     private readonly HashSet<Control> _observed = [];
@@ -238,6 +247,11 @@ public sealed partial class UiMotionUIController : UIController
                         return true;
                 }
             }
+            else if (current.HasStyleClass(NoStaggerStyleClass)
+                     || current is CrewManifestListing or WantedListUiFragment or LogProbeUiFragment or NanoTaskUiFragment)
+            {
+                return true;
+            }
         }
         return false;
     }
@@ -406,7 +420,8 @@ public sealed partial class UiMotionUIController : UIController
                     ? Read(UiMotionSettings.WindowTravel, 0, 24)
                     : 0;
                 Start(control, UiMotionSettings.Windows, Read(UiMotionSettings.WindowEnterMs, 0, 1000), 0,
-                    travel: travel, expressive: travel > 0);
+                    travel: travel, expressive: travel > 0,
+                    suppressChildren: control is PdaWindow or HealthAnalyzerWindow);
             }
             else if (control.Parent is TabContainer)
                 Start(control, UiMotionSettings.Tabs, Read(UiMotionSettings.TabsEnterMs, 0, 1000), 0,

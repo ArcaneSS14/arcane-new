@@ -322,3 +322,8 @@
   id: LawyerJumpsuit
   loadouts:
   - LawyerJumpsuitBrown
+
+- type: loadoutGroup
+  id: SecurityMelee
+  loadouts:
+  - SecurityMeleePolyBaton

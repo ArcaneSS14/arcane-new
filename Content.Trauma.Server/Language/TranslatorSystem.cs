@@ -13,6 +13,11 @@ using Content.Shared.PowerCell;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 
+// Arcane-Start
+using Content.Shared.Item.ItemToggle;
+using Content.Shared.PowerCell.Components;
+// Arcane-End
+
 namespace Content.Trauma.Server.Language;
 
 // TODO: move this to shared and predict
@@ -22,6 +27,7 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private LanguageSystem _language = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
+    [Dependency] private ItemToggleSystem _itemToggle = default!; // Arcane
 
     public override void Initialize()
     {
@@ -32,7 +38,7 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
 
         SubscribeLocalEvent<HandheldTranslatorComponent, EntGotInsertedIntoContainerMessage>(OnTranslatorInserted);
         SubscribeLocalEvent<HandheldTranslatorComponent, EntParentChangedMessage>(OnTranslatorParentChanged);
-        SubscribeLocalEvent<HandheldTranslatorComponent, ActivateInWorldEvent>(OnTranslatorToggle);
+        SubscribeLocalEvent<HandheldTranslatorComponent, ActivateInWorldEvent>(OnTranslatorToggle, before: [typeof(ItemToggleSystem)]); // Arcane-Edit: Let translators handle simple world activation before ItemToggle.
         SubscribeLocalEvent<HandheldTranslatorComponent, PowerCellSlotEmptyEvent>(OnPowerCellSlotEmpty);
         SubscribeLocalEvent<HandheldTranslatorComponent, PowerCellChangedEvent>(OnPowerCellChanged);
         SubscribeLocalEvent<HandheldTranslatorComponent, ItemToggledEvent>(OnItemToggled);
@@ -56,7 +62,7 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
 
         foreach (var (translator, translatorComp) in component.Translators.ToArray())
         {
-            if (!translatorComp.Enabled || !_powerCell.HasActivatableCharge(uid))
+            if (!translatorComp.Enabled || !_powerCell.HasActivatableCharge(translator)) // Arcane-Edit: Holder charge > Translator charge
                 continue;
 
             if (!_containers.TryGetContainingContainer(translator, out var container) || container.Owner != uid)
@@ -100,6 +106,22 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
         if (!translatorComp.ToggleOnInteract)
             return;
 
+        // Arcane-Start: Preserve simple world activation without relaxing the ItemToggle verb or in-hand use.
+        if (TryComp<ItemToggleComponent>(translator, out var toggle))
+        {
+            if (args.Handled || args.Complex || !toggle.OnActivate || !toggle.RequireComplexInteract
+                || !HasComp<ToggleCellDrawComponent>(translator))
+                return;
+
+            args.Handled = true;
+            if (toggle.Activated)
+                _itemToggle.TryDeactivate((translator, toggle), args.User, predicted: false, consciousAction: false);
+            else
+                _itemToggle.TryActivate((translator, toggle), args.User, predicted: false, showPopup: true, consciousAction: false);
+            return;
+        }
+        // Arcane-End
+
         // This will show a popup if false
         var hasPower = _powerCell.HasDrawCharge(translator);
         var isEnabled = !translatorComp.Enabled && hasPower;
@@ -107,18 +129,7 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
         translatorComp.Enabled = isEnabled;
         _powerCell.SetDrawEnabled(translator, isEnabled);
 
-        if (_containers.TryGetContainingContainer(translator, out var holderCont)
-            && holderCont.Owner is var holder
-            && TryComp<LanguageSpeakerComponent>(holder, out var languageComp))
-        {
-            // The first new spoken language added by this translator, or null
-            var firstNewLanguage = translatorComp.SpokenLanguages.FirstOrDefault(it => !languageComp.Speaks.Contains(it));
-            _language.UpdateEntityLanguages(holder);
-
-            // Update the current language of the entity if necessary
-            if (isEnabled && translatorComp.SetLanguageOnInteract && firstNewLanguage is { })
-                _language.SetLanguage((holder, languageComp), firstNewLanguage);
-        }
+        RefreshHolderLanguages(translator, translatorComp, isEnabled); // Arcane-Edit: Inline language refresh > Shared language refresh
 
         OnAppearanceChange(translator, translatorComp);
 
@@ -132,6 +143,11 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
 
     private void OnPowerCellSlotEmpty(EntityUid translator, HandheldTranslatorComponent component, PowerCellSlotEmptyEvent args)
     {
+        // Arcane-Start: Powered devices go through ItemToggle when their cell runs out.
+        if (HasComp<ToggleCellDrawComponent>(translator))
+            return;
+        // Arcane-End
+
         component.Enabled = false;
         _powerCell.SetDrawEnabled(translator, false);
         OnAppearanceChange(translator, component);
@@ -142,6 +158,16 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
 
     private void OnPowerCellChanged(EntityUid translator, HandheldTranslatorComponent component, PowerCellChangedEvent args)
     {
+        // Arcane-Start: Keep automatic activation on a fresh cell without bypassing ItemToggle.
+        if (HasComp<ToggleCellDrawComponent>(translator))
+        {
+            _itemToggle.TrySetActive(
+                translator, !args.Ejected && _powerCell.HasDrawCharge(translator),
+                predicted: false, showPopup: false);
+            return;
+        }
+        // Arcane-End
+
         var hasCharge = _powerCell.HasActivatableCharge(translator);
         component.Enabled = hasCharge;
         _powerCell.SetDrawEnabled(translator, hasCharge);
@@ -151,18 +177,48 @@ public sealed partial class TranslatorSystem : SharedTranslatorSystem
             _language.UpdateEntityLanguages(holderCont.Owner);
     }
 
-    private void OnItemToggled(EntityUid translator, HandheldTranslatorComponent component, ItemToggledEvent args)
+    private void OnItemToggled(EntityUid translator, HandheldTranslatorComponent component, ref ItemToggledEvent args) // Arcane-Edit: By-value > By-ref subscription
     {
         var hasCharge = _powerCell.HasActivatableCharge(translator);
         var shouldEnable = args.Activated && hasCharge;
 
         component.Enabled = shouldEnable;
-        _powerCell.SetDrawEnabled(translator, shouldEnable);
-        OnAppearanceChange(translator, component);
 
-        if (_containers.TryGetContainingContainer((translator, null, null), out var holderCont) && HasComp<LanguageSpeakerComponent>(holderCont.Owner))
-            _language.UpdateEntityLanguages(holderCont.Owner);
+        // Arcane-Edit-Start: Use ItemToggle and ToggleCellDraw as the source for powered devices.
+        // ToggleCellDraw already controls consumption and ItemToggle already controls its appearance.
+        if (!HasComp<ToggleCellDrawComponent>(translator))
+        {
+            _powerCell.SetDrawEnabled(translator, shouldEnable);
+            OnAppearanceChange(translator, component);
+        }
+
+        RefreshHolderLanguages(translator, component, shouldEnable && args.User != null);
+
+        if (args.User is { } user)
+        {
+            var loc = shouldEnable ? "translator-component-turnon" : "translator-component-shutoff";
+            _popup.PopupEntity(Loc.GetString(loc, ("translator", translator)), translator, user);
+        }
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    private void RefreshHolderLanguages(EntityUid translator, HandheldTranslatorComponent component, bool selectLanguage)
+    {
+        if (!_containers.TryGetContainingContainer(translator, out var holderCont)
+            || !TryComp<LanguageSpeakerComponent>(holderCont.Owner, out var speaker))
+            return;
+
+        var firstNewLanguage = selectLanguage && component.SetLanguageOnInteract
+            ? component.SpokenLanguages.FirstOrDefault(language => !speaker.Speaks.Contains(language))
+            : default;
+
+        _language.UpdateEntityLanguages(holderCont.Owner);
+
+        if (firstNewLanguage != default)
+            _language.SetLanguage((holderCont.Owner, speaker), firstNewLanguage);
+    }
+    // Arcane-End
 
     private void CopyLanguages(BaseTranslatorComponent from, DetermineEntityLanguagesEvent to, LanguageSpeakerComponent knowledge)
     {

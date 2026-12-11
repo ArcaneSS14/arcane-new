@@ -22,13 +22,13 @@
     wideAnimationRotation: -135
     damage:
       types:
-        Blunt: 7 # Arcane-Edit: 12 > 7
+        Blunt: 8 # Arcane-Edit: 12 > 8
     soundHit:
       path: /Audio/_Goobstation/Weapons/Baton/woodhit.ogg
   - type: StaminaDamageOnHit
-    damage: 18 # Arcane-Edit: 15 > 18
+    damage: 20 # Arcane-Edit: 15 > 20
   - type: MeleeThrowOnHit
-    distance: 1
+    distance: 2 # Arcane-Edit: 1 > 2
     speed: 5
   - type: Item
     size: Normal

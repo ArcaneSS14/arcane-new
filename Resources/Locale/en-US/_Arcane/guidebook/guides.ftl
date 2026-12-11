@@ -96,3 +96,6 @@ guide-entry-sop-science-research_director = Research director
 guide-entry-sop-security-head_of_security = Head of security
 guide-entry-sop-service-head_of_personnel = Head of personnel
 guide-entry-sop-service-service_worker = Service worker
+
+guide-entry-arcane-nanochem = NanoChem Chemical Terminal
+guide-entry-arcane-nanochem-restricted = Restricted reaction index

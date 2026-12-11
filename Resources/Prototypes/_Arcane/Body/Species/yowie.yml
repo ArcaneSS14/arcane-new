@@ -74,7 +74,7 @@
       FootLeft: OrganYowieFootLeft
       FootRight: OrganYowieFootRight
       Brain: OrganHumanBrain
-      Eyes: OrganHumanEyes
+      Eyes: OrganYowieEyes
       Tongue: OrganHumanTongue
       Appendix: OrganHumanAppendix
       Ears: OrganHumanEars
@@ -202,6 +202,15 @@
 - type: entity
   parent: [ OrganBaseFootRight, OrganYowieExternal ]
   id: OrganYowieFootRight
+
+- type: entity
+  parent: OrganHumanEyes
+  id: OrganYowieEyes
+  suffix: yowie
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: Yowie
 
 - type: entity
   parent: OrganHumanStomach
