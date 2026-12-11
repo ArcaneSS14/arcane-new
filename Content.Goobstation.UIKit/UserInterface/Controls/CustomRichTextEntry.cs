@@ -71,8 +71,8 @@ public struct CustomRichTextEntry
     internal float CardMarqueeTime;
     internal TimeSpan? CardMarqueeLastFrame;
     private int _cardHeadingLineHeight;
-    private int _cardHeadingInkAbove;
-    private int _cardHeadingInkBelow;
+    private int _cardHeadingCapAbove;
+    private int _cardHeadingCapBelow;
     private int _cardBodyBreakIndex;
     private int _cardBodyGap;
     internal int CardBadgeWidth;
@@ -250,7 +250,7 @@ public struct CustomRichTextEntry
         _cardBodyBreakIndex = -1;
         _cardBodyGap = 0;
         CardHeaderHeight = CardHeadingWidth = 0;
-        _cardHeadingLineHeight = _cardHeadingInkAbove = _cardHeadingInkBelow = 0;
+        _cardHeadingLineHeight = _cardHeadingCapAbove = _cardHeadingCapBelow = 0;
         SelectionLayoutRevision++;
         // Arcane-End
         LineBreaks.Clear();
@@ -291,11 +291,12 @@ public struct CustomRichTextEntry
                 if (GetDrawnCharMetrics(font, rune, uiScale) is not { } metrics) // Arcane-Edit: Measure the advance used by DrawChar.
                     continue;
 
-                // Arcane-Start: center heading ink rather than the default font baseline.
-                if (CardAccent != null && _cardBodyBreakIndex < 0 && metrics.Height > 0)
+                // Arcane-Start: center the cap line; descenders and accents must not move the heading baseline.
+                if (CardAccent != null && _cardBodyBreakIndex < 0 && _cardHeadingCapAbove == 0 && metrics.Height > 0)
                 {
-                    _cardHeadingInkAbove = Math.Max(_cardHeadingInkAbove, metrics.BearingY);
-                    _cardHeadingInkBelow = Math.Max(_cardHeadingInkBelow, metrics.Height - metrics.BearingY);
+                    var cap = GetDrawnCharMetrics(font, new Rune('H'), uiScale) ?? metrics;
+                    _cardHeadingCapAbove = cap.BearingY;
+                    _cardHeadingCapBelow = cap.Height - cap.BearingY;
                 }
                 // Arcane-End
                 if (ProcessMetric(ref this, metrics, out breakLine))
@@ -520,13 +521,13 @@ public struct CustomRichTextEntry
                     lineBreakIndex += 1;
                 }
 
-                // Arcane-Edit-Start: align card titles to their own ink and draw overflow inside the heading area.
+                // Arcane-Edit-Start: align card titles to the cap line and draw overflow inside the heading area.
                 if (CardAccent != null && _cardBodyBreakIndex >= lineBreakIndex)
                 {
                     var baseline = baseLine;
                     var rowCenter = baseline.Y - defaultFont.GetAscent(uiScale)
                         + _cardHeadingLineHeight / 2f + CardHeadingTopExact - CardHeadingTop;
-                    baseline.Y = AnnouncementCardStyle.CenterInk(rowCenter, _cardHeadingInkAbove, _cardHeadingInkBelow);
+                    baseline.Y = AnnouncementCardStyle.CenterInk(rowCenter, _cardHeadingCapAbove, _cardHeadingCapBelow);
                     baseLine.X += CardMarqueeWidth > 0f
                         ? DrawMarqueeGlyph(handle, font, rune, baseline, uiScale, color, drawBox.Left + CardHeadingIndent)
                         : font.DrawChar(handle, rune, baseline, uiScale, color);
