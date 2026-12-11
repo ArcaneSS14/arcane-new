@@ -52,7 +52,19 @@ public sealed partial class MarkingsViewModel
                 && (index = current.FindIndex(entry => entry.MarkingId == marking.MarkingId)) >= 0;
         }
 
-        var window = new HairPaintWindow(source, marking, layer == HumanoidVisualLayers.FacialHair, Preview, Apply);
+        var budget = MarkingPixelPaint.MaxPixels;
+        foreach (var (otherOrgan, otherLayers) in _markings)
+        foreach (var (otherLayer, otherMarkings) in otherLayers)
+        foreach (var other in otherMarkings)
+        {
+            if (otherOrgan == organ && otherLayer == layer && other.MarkingId == marking.MarkingId)
+                continue;
+
+            if (other.PixelPaint is { } paint && MarkingPixelPaint.TryDecode(paint, out var otherColors))
+                budget -= otherColors.Count;
+        }
+
+        var window = new HairPaintWindow(source, marking, layer == HumanoidVisualLayers.FacialHair, budget, Preview, Apply);
         _pixelPaintWindow = window;
         void CloseOnChange(ProtoId<OrganCategoryPrototype> _, HumanoidVisualLayers __) => ClosePixelPaint();
         window.OnClose += () =>

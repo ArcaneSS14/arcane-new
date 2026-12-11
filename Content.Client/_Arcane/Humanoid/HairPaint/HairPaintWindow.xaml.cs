@@ -45,14 +45,14 @@ public sealed partial class HairPaintWindow : FancyWindow
     private bool _previewPending;
     private bool _previewLoaded;
 
-    internal HairPaintWindow(HairPaintSource source, Marking marking, bool beard,
+    internal HairPaintWindow(HairPaintSource source, Marking marking, bool beard, int pixelBudget,
         Func<string?, HumanoidCharacterProfile?> getCharacter, Action<string?> save)
     {
         RobustXamlLoader.Load(this);
         Title = Loc.GetString(beard ? "arcane-hair-paint-title-beard" : "arcane-hair-paint-title");
         _getCharacter = getCharacter;
         _save = save;
-        _draft = new HairPaintDraft(source, marking.MarkingColors.FirstOrDefault(Color.White), marking.PixelPaint);
+        _draft = new HairPaintDraft(source, marking.MarkingColors.FirstOrDefault(Color.White), marking.PixelPaint, pixelBudget);
         _preview = new ProfilePreviewSpriteView
         {
             Visible = false,

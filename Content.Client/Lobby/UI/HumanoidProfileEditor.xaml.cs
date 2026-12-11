@@ -465,6 +465,14 @@ namespace Content.Client.Lobby.UI
             ReloadPreview();
         }
 
+        // Arcane-Start
+        protected override void ExitedTree()
+        {
+            _markingsModel.ClosePixelPaint();
+            base.ExitedTree();
+        }
+        // Arcane-End
+
         private void UpdateSaveButton()
         {
             SaveButton.Disabled = Profile is null || !IsDirty;

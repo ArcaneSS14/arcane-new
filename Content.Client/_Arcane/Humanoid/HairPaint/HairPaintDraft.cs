@@ -11,6 +11,7 @@ internal sealed class HairPaintDraft
     private const int UndoLimit = 32;
     private readonly Dictionary<ushort, Color> _colors = new();
     private readonly List<Dictionary<ushort, Color?>> _undo = new();
+    private readonly int _pixelBudget;
     private Dictionary<ushort, Color?>? _stroke;
 
     public HairPaintSource Source { get; }
@@ -18,19 +19,20 @@ internal sealed class HairPaintDraft
     public IReadOnlyDictionary<ushort, Color> Colors => _colors;
     public bool CanUndo => _undo.Count > 0;
     public bool HasPaint => _colors.Count > 0;
-    public bool AtLimit => _colors.Count == MarkingPixelPaint.MaxPixels;
+    public bool AtLimit => _colors.Count >= _pixelBudget;
 
-    public HairPaintDraft(HairPaintSource source, Color baseColor, string? stored)
+    public HairPaintDraft(HairPaintSource source, Color baseColor, string? stored, int pixelBudget)
     {
         Source = source;
         BaseColor = baseColor;
+        _pixelBudget = Math.Clamp(pixelBudget, 0, MarkingPixelPaint.MaxPixels);
         if (!MarkingPixelPaint.TryDecode(stored, out var saved))
             return;
 
         foreach (var (index, color) in saved)
         {
             var (direction, x, y) = MarkingPixelPaint.GetPosition(index);
-            if (IsEditable(direction, x, y))
+            if (!AtLimit && IsEditable(direction, x, y))
                 _colors[index] = color;
         }
     }
