@@ -17,6 +17,7 @@
         blacklist:
           components:
           - Xenomorph
+          - FaceHugger # Arcane
       effectProto: InXenoResinEffect
       time: 1
   - type: Sprite

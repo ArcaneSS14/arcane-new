@@ -1,7 +1,7 @@
 - type: marking
   id: VulpTail
   bodyPart: Tail
-  groupWhitelist: [ Vulpkanin, Human ]
+  groupWhitelist: [ Vulpkanin, Human, Felinid ]
   sprites:
     - sprite: _Arcane/Mobs/Customization/Vulpkanin/legacy_vulp_tail.rsi
       state: vulp

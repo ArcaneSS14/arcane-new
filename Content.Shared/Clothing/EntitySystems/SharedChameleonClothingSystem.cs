@@ -98,7 +98,7 @@ public abstract partial class SharedChameleonClothingSystem : EntitySystem
         if (!HasComp<IdCardComponent>(uid))
         {
             var meta = MetaData(uid);
-            _metaData.SetEntityName(uid, proto.Name, meta);
+            _metaData.SetEntityName(uid, component.OutfitCustomName ?? proto.Name, meta); // Arcane-Edit: proto.Name > component.OutfitCustomName ?? proto.Name
             _metaData.SetEntityDescription(uid, proto.Description, meta);
         }
 

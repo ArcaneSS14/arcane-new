@@ -314,6 +314,11 @@ public sealed partial class DirectionalLayeringSystem : EntitySystem
         // Harpy wings are right-arm markings; the arm itself keeps its normal order.
         var keys = profile.Species == HarpySpecies ? new List<object>() : new List<object> { wingLayer };
         AddMarkingLayerKeys(ent, wingLayer, keys);
+        if (profile.Species == "Moth")
+        {
+            keys.Add(HumanoidVisualLayers.WingsOverlay);
+            AddMarkingLayerKeys(ent, HumanoidVisualLayers.WingsOverlay, keys);
+        }
         return FilterExisting(ent, keys, ears, tail);
     }
 

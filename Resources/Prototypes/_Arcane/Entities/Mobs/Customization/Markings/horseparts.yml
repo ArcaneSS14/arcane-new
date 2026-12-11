@@ -1,7 +1,7 @@
 - type: marking
   id: HorseTail
   bodyPart: Tail
-  groupWhitelist: [ Human, Vulpkanin, Slime ]
+  groupWhitelist: [ Human, Vulpkanin, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/horse_markings.rsi
     state: horse_tail_standard
@@ -9,7 +9,7 @@
 - type: marking
   id: HorseTailAnimated
   bodyPart: Tail
-  groupWhitelist: [ Human, Vulpkanin, Slime ]
+  groupWhitelist: [ Human, Vulpkanin, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/horse_markings.rsi
     state: horse_tail_wagging
@@ -18,7 +18,7 @@
   id: HorseEars
   bodyPart: HeadTop
   underHair: true
-  groupWhitelist: [ Human, Vulpkanin, Slime ]
+  groupWhitelist: [ Human, Vulpkanin, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/horse_markings.rsi
     state: horse_ears_inner

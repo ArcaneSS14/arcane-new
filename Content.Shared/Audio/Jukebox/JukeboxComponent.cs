@@ -74,9 +74,10 @@ public sealed class JukeboxSelectedMessage(ProtoId<JukeboxPrototype> songId) : B
 }
 
 [Serializable, NetSerializable]
-public sealed class JukeboxSetTimeMessage(float songTime) : BoundUserInterfaceMessage
+public sealed class JukeboxSetTimeMessage(float songTime, NetEntity? audioStream = null) : BoundUserInterfaceMessage // Arcane-Edit: float songTime > float songTime, NetEntity? audioStream = null
 {
     public float SongTime { get; } = songTime;
+    public NetEntity? AudioStream { get; } = audioStream; // Arcane
 }
 
 // Arcane-Start

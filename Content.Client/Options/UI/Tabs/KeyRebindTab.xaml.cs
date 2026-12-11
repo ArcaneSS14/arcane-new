@@ -130,6 +130,8 @@ namespace Content.Client.Options.UI.Tabs
             }
             if (_currentlyRebinding != null)
                 _currentlyRebinding.Button.Text = Loc.GetString("ui-options-key-prompt");
+
+            _keyConflictsDirty = true;
         }
 
         // Arcane-End
@@ -402,6 +404,7 @@ namespace Content.Client.Options.UI.Tabs
         {
             base.EnteredTree();
 
+            _keyConflictsDirty = true; // Arcane
             _inputManager.FirstChanceOnKeyEvent += InputManagerOnFirstChanceOnKeyEvent;
             _inputManager.OnKeyBindingAdded += OnKeyBindAdded;
             _inputManager.OnKeyBindingRemoved += OnKeyBindRemoved;
@@ -428,6 +431,7 @@ namespace Content.Client.Options.UI.Tabs
 
         private void OnKeyBindModified(IKeyBinding bind, bool removal)
         {
+            _keyConflictsDirty = true; // Arcane
             if (!_keyControls.TryGetValue(bind.Function, out var keyControl))
             {
                 return;
@@ -530,6 +534,7 @@ namespace Content.Client.Options.UI.Tabs
             }
 
             _currentlyRebinding = button;
+            button.SetConflictActions([]); // Arcane
             _currentlyRebinding.Button.Text = Loc.GetString("ui-options-key-prompt");
 
             if (button.Binding != null)
@@ -546,6 +551,7 @@ namespace Content.Client.Options.UI.Tabs
         protected override void FrameUpdate(FrameEventArgs args)
         {
             base.FrameUpdate(args);
+            RefreshKeyConflicts(); // Arcane
 
             if (_deferCommands.Count == 0)
             {
@@ -572,16 +578,12 @@ namespace Content.Client.Options.UI.Tabs
                 Function = function;
                 var name = new Label
                 {
-                    Text = Loc.GetString(
-                        $"ui-options-function-{CaseConversion.PascalToKebab(function.FunctionName)}"),
+                    Text = GetBindingActionName(function), // Arcane-Edit: Direct lookup > shared action name
                     HorizontalExpand = true,
                     HorizontalAlignment = HAlignment.Left
                 };
 
-                // Arcane-Start
-                parent._reloadLocalizedText.Add(() => name.Text = Loc.GetString(
-                    $"ui-options-function-{CaseConversion.PascalToKebab(function.FunctionName)}"));
-                // Arcane-End
+                parent._reloadLocalizedText.Add(() => name.Text = GetBindingActionName(function)); // Arcane
                 BindButton1 = new BindButton(parent, this, StyleClass.ButtonOpenRight);
                 BindButton2 = new BindButton(parent, this, StyleClass.ButtonOpenLeft);
                 ResetButton = new Button { Text = Loc.GetString("ui-options-bind-reset"), StyleClasses = { StyleClass.Negative } };

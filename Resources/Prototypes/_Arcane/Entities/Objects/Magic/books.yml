@@ -17,5 +17,8 @@
     - type: Store
       refundAllowed: false
       ownerOnly: true
+      buyerWhitelist:
+        components:
+        - Faoli
       balance:
         WizCoin: 2

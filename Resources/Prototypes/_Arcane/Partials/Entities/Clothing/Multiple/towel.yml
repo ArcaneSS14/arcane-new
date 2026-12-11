@@ -1,0 +1,4 @@
+- type: entity
+  id: BaseTowel
+  components:
+  - type: FloorCleaner

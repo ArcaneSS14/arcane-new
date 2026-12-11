@@ -77,6 +77,9 @@ public sealed partial class HeartRateSystem : EntitySystem
             return;
 
         var maybeBody = _body.GetBody(uid);
+        if (maybeBody == null && !heart.CanStopOutsideBody)
+            return;
+
         var beyondCritical = Math.Max(0, heart.CurrentRate / heart.CriticalRate - 1);
         var inactive = maybeBody is null // The heart is outside a body
             || !TryComp<MobStateComponent>(maybeBody, out var mobState) // Or the body is not a mob

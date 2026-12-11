@@ -1,0 +1,8 @@
+- type: construction
+  parent: BaseUtilityWallmount
+  id: NanoChemWallTerminal
+  name: nanochem-header
+  graph: NanoChemWallTerminal
+  targetNode: terminal
+  conditions:
+  - !type:WallmountCondition

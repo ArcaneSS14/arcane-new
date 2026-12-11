@@ -214,6 +214,18 @@
     - 0,0,1,4
     - 0,2,3,4
     - 4,0,5,4
+  - type: Speech
+    speechVerb: Felinid
+    speechSounds: Alto
+  - type: Vocal
+    emoteSounds: MaleFelinid
+  - type: Tag
+    tags:
+    - CanPilot
+    - FootstepSound
+    - DoorBumpOpener
+    - AnomalyHost
+    - FelinidEmotes
   - type: NoShoesSilentFootsteps
 
 - type: entity

@@ -14,3 +14,5 @@ ui-options-actions-bar-free-placement = Перетаскивать кнопки 
 ui-options-actions-bar-layout-reset = Сбросить
 ui-options-actions-bar-layout-reset-tooltip = Вернуть панель действий и все кнопки быстрого доступа на исходные места.
 ui-options-hud-theme-ninja = Ниндзя
+
+arcane-keybind-conflict-heading = Также назначено на:

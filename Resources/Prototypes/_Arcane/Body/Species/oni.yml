@@ -72,7 +72,7 @@
       FootLeft: OrganOniFootLeft
       FootRight: OrganOniFootRight
       Brain: OrganHumanBrain
-      Eyes: OrganHumanEyes
+      Eyes: OrganOniEyes
       Tongue: OrganHumanTongue
       Appendix: OrganHumanAppendix
       Ears: OrganHumanEars
@@ -215,3 +215,12 @@
 - type: entity
   parent: [ OrganBaseFootRight, OrganOniExternal ]
   id: OrganOniFootRight
+
+- type: entity
+  parent: OrganHumanEyes
+  id: OrganOniEyes
+  suffix: oni
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: Oni

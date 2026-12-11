@@ -51,6 +51,7 @@ public sealed partial class ThunderdomeSystem : GameRuleSystem<ThunderdomeRuleCo
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        UpdatePopulation();
         var rules = EntityQueryEnumerator<ThunderdomeRuleComponent, ActiveGameRuleComponent>();
         while (rules.MoveNext(out _, out var rule, out _))
         {

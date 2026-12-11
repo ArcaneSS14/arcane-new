@@ -10,6 +10,12 @@ using Robust.Client.Graphics;
 using Robust.Client.UserInterface.XAML;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing;
+// Arcane-Start
+using Content.Client.UserInterface.Motion;
+using Content.Client._Arcane.PDA;
+using Content.Shared.MedicalScanner;
+using Robust.Client.ResourceManagement;
+// Arcane-End
 
 namespace Content.Client.PDA
 {
@@ -19,6 +25,7 @@ namespace Content.Client.PDA
         [Dependency] private IClipboardManager _clipboard = null!;
         [Dependency] private IGameTiming _gameTiming = default!;
         [Dependency] private IEntitySystemManager _entitySystem = default!;
+        [Dependency] private IResourceCache _resourceCache = default!; // Arcane
         private readonly AlertLevelSystem _alert = default!;
         private readonly GameTicker _gameTicker;
 
@@ -26,6 +33,12 @@ namespace Content.Client.PDA
         public const int ProgramListView = 1;
         public const int SettingsView = 2;
         public const int ProgramContentView = 3;
+        // Arcane-Start
+        /// <summary>
+        /// View index of the built-in MedTek scanner screen inside <c>ViewContainer</c>.
+        /// </summary>
+        public const int HealthScanViewIndex = 4;
+        // Arcane-End
 
 
         private string _pdaOwner = Loc.GetString("comp-pda-ui-unknown");
@@ -38,10 +51,55 @@ namespace Content.Client.PDA
 
 
         private int _currentView;
+        // Arcane-Start
+        private PdaInteriorPalette? _interiorPalette;
+        private PdaInteriorThemeBoxes? _themeBoxes;
+        private int _lastDisplayedSecond = -1;
+        private readonly HashSet<Control> _observedProgramControls = new();
+        private readonly HashSet<Control> _pendingThemeControls = new();
+        private readonly List<Control> _themeFlushBuffer = new();
+        private bool _themeFlushQueued;
+        private Color? _homeTextColor;
+        private bool _hasOwnerInfo;
+        private bool _hasIdInfo;
+        private Action? _refreshOwnerCopyVisuals;
+        private Action? _refreshIdCopyVisuals;
+
+        /// <summary>
+        /// Active CRT interior palette applied to this PDA window, if initialized.
+        /// </summary>
+        public PdaInteriorPalette? InteriorPalette => _interiorPalette;
+        // Arcane-End
 
         public event Action<EntityUid>? OnProgramItemPressed;
         public event Action<EntityUid>? OnUninstallButtonPressed;
         public event Action<EntityUid>? OnInstallButtonPressed;
+        // Arcane-Start
+        /// <summary>
+        /// Raised when the user navigates away from the built-in MedTek scanner view.
+        /// </summary>
+        public event Action? OnLeftMedTekView;
+
+        /// <summary>
+        /// Raised when the secondary criminal history tab is selected.
+        /// </summary>
+        public event Action? OnHistoryTabSelected;
+
+        /// <summary>
+        /// Raised when the secondary criminal history tab is closed.
+        /// </summary>
+        public event Action? OnHistoryCloseRequested;
+
+        /// <summary>
+        /// Raised when the active program header tab is pressed while a sub-tab is open.
+        /// </summary>
+        public event Action? OnProgramTitleSelected;
+
+        /// <summary>
+        /// Raised after <see cref="ChangeView"/> switches the visible view index.
+        /// </summary>
+        public event Action<int>? OnViewChanged;
+        // Arcane-End
         public PdaMenu()
         {
             IoCManager.InjectDependencies(this);
@@ -54,17 +112,25 @@ namespace Content.Client.PDA
             HomeButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/home.png"));
             FlashLightToggleButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/light.png"));
             EjectPenButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/pencil.png"));
-            EjectPaperButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/eject.png")); // Arcane
             EjectIdButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/eject.png"));
             EjectPaiButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/pai.png"));
-            PowerOffButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/close.svg.192dpi.png")); // Arcane
             ProgramCloseButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/Nano/cross.svg.png"));
+            HistoryCloseButton.IconTexture = new SpriteSpecifier.Texture(new("/Textures/Interface/Nano/cross.svg.png")); // Arcane
 
 
-            HomeButton.OnPressed += _ => ToHomeScreen();
+            // Arcane-Edit-Start: Leave MedTek view and hide program header on Home press
+            HomeButton.OnPressed += _ =>
+            {
+                NotifyLeftMedTek();
+                if (_currentView == HealthScanViewIndex)
+                    HideProgramHeader();
+                ToHomeScreen();
+            };
+            // Arcane-Edit-End
 
             ProgramListButton.OnPressed += _ =>
             {
+                NotifyLeftMedTek(); // Arcane
                 HomeButton.IsCurrent = false;
                 ProgramListButton.IsCurrent = true;
                 SettingsButton.IsCurrent = false;
@@ -76,6 +142,7 @@ namespace Content.Client.PDA
 
             SettingsButton.OnPressed += _ =>
             {
+                NotifyLeftMedTek(); // Arcane
                 HomeButton.IsCurrent = false;
                 ProgramListButton.IsCurrent = false;
                 SettingsButton.IsCurrent = true;
@@ -84,31 +151,73 @@ namespace Content.Client.PDA
                 ChangeView(SettingsView);
             };
 
+            // Arcane-Start
+            HistoryTab.OnPressed += _ =>
+            {
+                if (!HistoryTab.Visible)
+                    return;
+
+                ShowHistoryTab();
+            };
+
+            HistoryCloseButton.OnPressed += _ => CloseHistoryTab();
+            // Arcane-End
+
             ProgramTitle.OnPressed += _ =>
             {
                 HomeButton.IsCurrent = false;
                 ProgramListButton.IsCurrent = false;
                 SettingsButton.IsCurrent = false;
                 ProgramTitle.IsCurrent = true;
+                // Arcane-Start
+                HistoryTab.IsCurrent = false;
+                OnProgramTitleSelected?.Invoke();
+
+                if (_currentView == HealthScanViewIndex)
+                    return;
+                // Arcane-End
 
                 ChangeView(ProgramContentView);
             };
 
             ProgramCloseButton.OnPressed += _ =>
             {
+                NotifyLeftMedTek(); // Arcane
                 HideProgramHeader();
                 ToHomeScreen();
             };
 
-            PdaOwnerButton.OnPressed += _ =>
-            {
-                _clipboard.SetText(_pdaOwner);
-            };
+            // Arcane-Edit-Start: visible copy icons and CRT hover/click feedback for owner and ID rows
+            var copyIcons = PdaCopyIcons.Load(_resourceCache);
+            Color GetHomeCopyTint() => _homeTextColor ?? _interiorPalette?.Fg ?? Color.White;
 
-            IdInfoButton.OnPressed += _ =>
-            {
-                _clipboard.SetText(_owner + ", " + _jobTitle);
-            };
+            _refreshOwnerCopyVisuals = PdaCopyFeedback.Attach(
+                PdaOwnerButton,
+                PdaOwnerCopyIcon,
+                () => _hasOwnerInfo ? _pdaOwner : null,
+                _clipboard,
+                copyIcons,
+                GetHomeCopyTint,
+                iconSize: 14f,
+                idleAlpha: 0.48f,
+                rightPadding: 4f,
+                showFailureOnEmpty: false);
+
+            _refreshIdCopyVisuals = PdaCopyFeedback.Attach(
+                IdInfoButton,
+                IdInfoCopyIcon,
+                () => _hasIdInfo ? _owner + ", " + _jobTitle : null,
+                _clipboard,
+                copyIcons,
+                GetHomeCopyTint,
+                iconSize: 14f,
+                idleAlpha: 0.48f,
+                rightPadding: 4f,
+                showFailureOnEmpty: false);
+
+            PdaOwnerButton.Visible = false;
+            IdInfoCopyIcon.Visible = false;
+            // Arcane-Edit-End
 
             StationNameButton.OnPressed += _ =>
             {
@@ -140,8 +249,10 @@ namespace Content.Client.PDA
 
 
 
+            ConfigureLandscapeLayout(); // Arcane
+            ObserveProgramSubtree(ProgramView); // Arcane
             HideAllViews();
-            ToHomeScreen();
+            HomeButton.IsCurrent = false; // Arcane-Edit: let RestoreView set the initial active tab
         }
 
         public void UpdateState(PdaUpdateState state)
@@ -154,10 +265,21 @@ namespace Content.Client.PDA
                 PdaOwnerLabel.SetMarkup(Loc.GetString("comp-pda-ui-owner",
                     ("actualOwnerName", FormattedMessage.RemoveMarkupPermissive(_pdaOwner))));
                 PdaOwnerLabel.Visible = true;
+                // Arcane-Start
+                _hasOwnerInfo = true;
+                PdaOwnerButton.Visible = true;
+                _refreshOwnerCopyVisuals?.Invoke();
+                // Arcane-End
             }
             else
             {
                 PdaOwnerLabel.Visible = false;
+                // Arcane-Start
+                _hasOwnerInfo = false;
+                _pdaOwner = string.Empty;
+                PdaOwnerButton.Visible = false;
+                _refreshOwnerCopyVisuals?.Invoke();
+                // Arcane-End
             }
 
 
@@ -169,10 +291,22 @@ namespace Content.Client.PDA
                 IdInfoLabel.SetMarkup(Loc.GetString("comp-pda-ui",
                     ("owner", FormattedMessage.RemoveMarkupPermissive(_owner)),
                     ("jobTitle", FormattedMessage.RemoveMarkupPermissive(_jobTitle))));
+                // Arcane-Start
+                _hasIdInfo = true;
+                IdInfoCopyIcon.Visible = true;
+                _refreshIdCopyVisuals?.Invoke();
+                // Arcane-End
             }
             else
             {
                 IdInfoLabel.SetMarkup(Loc.GetString("comp-pda-ui-blank"));
+                // Arcane-Start
+                _hasIdInfo = false;
+                _owner = string.Empty;
+                _jobTitle = string.Empty;
+                IdInfoCopyIcon.Visible = false;
+                _refreshIdCopyVisuals?.Invoke();
+                // Arcane-End
             }
 
             _stationName = state.StationName ?? Loc.GetString("comp-pda-ui-unknown");
@@ -181,6 +315,7 @@ namespace Content.Client.PDA
 
 
             var stationTime = _gameTiming.CurTime.Subtract(_gameTicker.RoundStartTimeSpan);
+            _lastDisplayedSecond = (int) stationTime.TotalSeconds; // Arcane
 
             StationTimeLabel.SetMarkup(Loc.GetString("comp-pda-ui-station-time",
                 ("time", stationTime.ToString("hh\\:mm\\:ss"))));
@@ -211,7 +346,6 @@ namespace Content.Client.PDA
 
             EjectIdButton.IsActive = state.PdaOwnerInfo.IdOwner != null || state.PdaOwnerInfo.JobTitle != null;
             EjectPenButton.IsActive = state.HasPen;
-            EjectPaperButton.IsActive = state.HasPaper; // Arcane
             EjectPaiButton.IsActive = state.HasPai;
             ActivateMusicButton.Visible = state.CanPlayMusic;
             ShowUplinkButton.Visible = state.HasUplink;
@@ -230,7 +364,8 @@ namespace Content.Client.PDA
                     Text = Loc.GetString("comp-pda-io-no-programs-available"),
                     HorizontalAlignment = HAlignment.Center,
                     VerticalAlignment = VAlignment.Center,
-                    VerticalExpand = true
+                    VerticalExpand = true,
+                    FontColorOverride = _interiorPalette?.Fg ?? Color.FromHex("#1A1A1A"), // Arcane
                 });
 
                 return;
@@ -256,6 +391,7 @@ namespace Content.Client.PDA
                     if (currentItem is PdaProgramItem programItem)
                     {
                         programItem.SetCartridge(cartridge);
+                        ApplyProgramItemTheme(programItem); // Arcane
                         continue;
                     }
 
@@ -267,12 +403,14 @@ namespace Content.Client.PDA
                 item.OnProgramItemPressed += uid => OnProgramItemPressed?.Invoke(uid);
                 item.OnUninstallButtonPressed += uid => OnUninstallButtonPressed?.Invoke(uid);
                 item.OnInstallButtonPressed += uid => OnInstallButtonPressed?.Invoke(uid);
+                ApplyProgramItemTheme(item); // Arcane
                 ProgramList.AddChild(item);
             }
 
-            //Add a filler item to the last row when it only contains one item
-            if (programs.Count % 2 == 0)
-                 ProgramList.AddChild(new Control() { HorizontalExpand = true });
+            // Arcane-Edit-Start: grid columns do not need a trailing layout item
+            // if (programs.Count % 2 == 0)
+            //     ProgramList.AddChild(new Control() { HorizontalExpand = true });
+            // Arcane-Edit-End
         }
 
         /// <summary>
@@ -295,22 +433,56 @@ namespace Content.Client.PDA
         {
             ProgramTitle.IsCurrent = false;
             ProgramTitle.Visible = false;
+            NavSpacer.Visible = true; // Arcane
             ProgramCloseButton.Visible = false;
             ProgramListButton.Visible = true;
             SettingsButton.Visible = true;
+            CloseHistoryTab(); // Arcane
         }
+
+        // Arcane-Start
+        /// <summary>
+        /// Opens the secondary criminal history tab next to the active program tab.
+        /// </summary>
+        public void ShowHistoryTab()
+        {
+            HistoryTab.Visible = true;
+            HistoryTab.IsCurrent = true;
+            HistoryCloseButton.Visible = true;
+            ProgramTitle.IsCurrent = false;
+            OnHistoryTabSelected?.Invoke();
+        }
+
+        /// <summary>
+        /// Closes the secondary criminal history tab and reselects the active program tab.
+        /// </summary>
+        public void CloseHistoryTab()
+        {
+            if (!HistoryTab.Visible && !HistoryCloseButton.Visible)
+                return;
+
+            HistoryTab.Visible = false;
+            HistoryTab.IsCurrent = false;
+            HistoryCloseButton.Visible = false;
+            if (ProgramTitle.Visible)
+                ProgramTitle.IsCurrent = true;
+            OnHistoryCloseRequested?.Invoke();
+        }
+        // Arcane-End
 
         /// <summary>
         /// Changes the current view to the program content view (view 3), sets the program title and sets the tabs `IsCurrent` flag accordingly
         /// </summary>
         public void ToProgramView(string title)
         {
+            CloseHistoryTab(); // Arcane
             HomeButton.IsCurrent = false;
             ProgramListButton.IsCurrent = false;
             SettingsButton.IsCurrent = false;
             ProgramTitle.IsCurrent = false;
             ProgramTitle.IsCurrent = true;
             ProgramTitle.Visible = true;
+            NavSpacer.Visible = false; // Arcane
             ProgramCloseButton.Visible = true;
             ProgramListButton.Visible = false;
             SettingsButton.Visible = false;
@@ -318,6 +490,334 @@ namespace Content.Client.PDA
             ProgramTitle.LabelText = title;
             ChangeView(ProgramContentView);
         }
+
+        // Arcane-Start
+        /// <summary>
+        /// Whether the menu is currently showing the built-in MedTek health scanner view.
+        /// </summary>
+        public bool IsOnHealthScanView => _currentView == HealthScanViewIndex;
+
+        /// <summary>
+        /// Updates the built-in MedTek scanner control without forcing a view transition.
+        /// </summary>
+        public void UpdateHealthScanData(HealthAnalyzerUiState state)
+        {
+            HealthScanView.Populate(state);
+        }
+
+        /// <summary>
+        /// Populates and switches to the built-in MedTek health scanner view.
+        /// </summary>
+        public void ShowHealthScan(HealthAnalyzerUiState state)
+        {
+            HealthScanView.SetMedicalChartWidth(MedicalScreenWidth);
+            HealthScanView.Populate(state);
+
+            if (_currentView == HealthScanViewIndex)
+                return;
+
+            CloseHistoryTab();
+            HomeButton.IsCurrent = false;
+            ProgramListButton.IsCurrent = false;
+            SettingsButton.IsCurrent = false;
+            ProgramTitle.IsCurrent = true;
+            ProgramTitle.Visible = true;
+            NavSpacer.Visible = false; // Arcane
+            ProgramCloseButton.Visible = true;
+            ProgramListButton.Visible = false;
+            SettingsButton.Visible = false;
+            ProgramTitle.LabelText = Loc.GetString("comp-pda-ui-health-scan-title");
+            ChangeView(HealthScanViewIndex);
+        }
+
+        /// <summary>
+        /// Restores a previously active non-MedTek view index.
+        /// </summary>
+        public void RestoreView(int view)
+        {
+            if (view is < HomeView or > ProgramContentView ||
+                (view == ProgramContentView && ProgramView.ChildCount == 0))
+                view = HomeView;
+
+            switch (view)
+            {
+                case HomeView:
+                    HideProgramHeader();
+                    ToHomeScreen();
+                    break;
+                case ProgramListView:
+                    HomeButton.IsCurrent = false;
+                    ProgramListButton.IsCurrent = true;
+                    SettingsButton.IsCurrent = false;
+                    ProgramTitle.IsCurrent = false;
+                    ChangeView(ProgramListView);
+                    break;
+                case SettingsView:
+                    HomeButton.IsCurrent = false;
+                    ProgramListButton.IsCurrent = false;
+                    SettingsButton.IsCurrent = true;
+                    ProgramTitle.IsCurrent = false;
+                    ChangeView(SettingsView);
+                    break;
+                case ProgramContentView:
+                    HomeButton.IsCurrent = false;
+                    ProgramListButton.IsCurrent = false;
+                    SettingsButton.IsCurrent = false;
+                    ProgramTitle.IsCurrent = !HistoryTab.IsCurrent;
+                    ProgramTitle.Visible = true;
+                    NavSpacer.Visible = false;
+                    ProgramCloseButton.Visible = true;
+                    ProgramListButton.Visible = false;
+                    SettingsButton.Visible = false;
+                    ChangeView(ProgramContentView);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Applies the derived CRT interior palette and optional explicit home-label color across the menu chrome and active controls.
+        /// </summary>
+        public void ApplyInteriorTheme(in PdaInteriorPalette palette, Color? explicitText)
+        {
+            _interiorPalette = palette;
+            _themeBoxes = PdaInteriorTheme.CreateBoxes(palette);
+
+            ApplyMonitorTheme(palette);
+
+            ApplyLandscapeChrome(palette, explicitText);
+
+            ApplySettingsButtonTheme(AccessRingtoneButton, palette);
+            ApplySettingsButtonTheme(ActivateMusicButton, palette);
+            ApplySettingsButtonTheme(ShowUplinkButton, palette);
+            ApplySettingsButtonTheme(ShowJobListingsButton, palette);
+            ApplySettingsButtonTheme(LockUplinkButton, palette);
+
+            ApplyHomeText(explicitText);
+
+            OsLabel.FontColorOverride = palette.FooterFg;
+            ProductLabel.FontColorOverride = palette.FooterFg;
+            AddressLabel.FontColorOverride = palette.FooterFg;
+            ContentFooterPanel.PanelOverride = null;
+            FooterStripe.ModulateSelfOverride = palette.FooterStripe;
+            NavAccentLine.PanelOverride = new StyleBoxFlat { BackgroundColor = palette.Divider };
+
+            HealthScanView.UsePdaInteriorTheme(palette);
+
+            foreach (var child in ProgramList.Children)
+            {
+                if (child is PdaProgramItem item)
+                    ApplyProgramItemTheme(item);
+                else if (child is Label emptyLabel)
+                    emptyLabel.FontColorOverride = palette.Fg;
+            }
+
+            ThemeProgramView();
+        }
+
+        /// <summary>
+        /// Re-applies the active interior palette to all controls currently mounted inside <c>ProgramView</c>.
+        /// </summary>
+        public void ThemeProgramView()
+        {
+            if (_interiorPalette is not { } palette)
+                return;
+
+            var boxes = _themeBoxes ??= PdaInteriorTheme.CreateBoxes(palette);
+            foreach (var child in ProgramView.Children)
+                PdaInteriorTheme.ApplyTo(child, palette, boxes);
+        }
+
+        /// <summary>
+        /// Re-applies the active interior palette to a specific subtree inside this PDA menu.
+        /// </summary>
+        public void ApplyThemeTo(Control control)
+        {
+            if (_interiorPalette is not { } palette)
+                return;
+
+            var boxes = _themeBoxes ??= PdaInteriorTheme.CreateBoxes(palette);
+            PdaInteriorTheme.ApplyTo(control, palette, boxes);
+        }
+
+        private void NotifyLeftMedTek()
+        {
+            if (_currentView == HealthScanViewIndex)
+                OnLeftMedTekView?.Invoke();
+        }
+
+        protected override void EnteredTree()
+        {
+            base.EnteredTree();
+            if (_observedProgramControls.Count == 0)
+                ObserveProgramSubtree(ProgramView);
+        }
+
+        protected override void ExitedTree()
+        {
+            ClearProgramSubtreeObservers();
+            base.ExitedTree();
+        }
+
+        protected override void Resized()
+        {
+            base.Resized();
+            ResizeLandscapeLayout();
+            HealthScanView.SetMedicalChartWidth(MedicalScreenWidth);
+        }
+
+        private void ObserveProgramSubtree(Control control)
+        {
+            if (_observedProgramControls.Add(control))
+            {
+                control.OnChildAdded += OnProgramSubtreeChildAdded;
+                control.OnChildRemoved += OnProgramSubtreeChildRemoved;
+            }
+
+            if (control != ProgramView
+                && (control.HasStyleClass(PdaInteriorTheme.SkipAutoThemeClass) || control is IPdaThemeable))
+            {
+                return;
+            }
+
+            foreach (var child in control.Children)
+                ObserveProgramSubtree(child);
+        }
+
+        private void UnobserveProgramSubtree(Control control)
+        {
+            if (_observedProgramControls.Remove(control))
+            {
+                control.OnChildAdded -= OnProgramSubtreeChildAdded;
+                control.OnChildRemoved -= OnProgramSubtreeChildRemoved;
+            }
+
+            _pendingThemeControls.Remove(control);
+            foreach (var child in control.Children)
+                UnobserveProgramSubtree(child);
+        }
+
+        private void ClearProgramSubtreeObservers()
+        {
+            foreach (var control in _observedProgramControls)
+            {
+                control.OnChildAdded -= OnProgramSubtreeChildAdded;
+                control.OnChildRemoved -= OnProgramSubtreeChildRemoved;
+            }
+
+            _observedProgramControls.Clear();
+            _pendingThemeControls.Clear();
+            _themeFlushBuffer.Clear();
+            _themeFlushQueued = false;
+        }
+
+        private void OnProgramSubtreeChildAdded(Control child)
+        {
+            ObserveProgramSubtree(child);
+            QueueProgramTheme(child);
+        }
+
+        private void OnProgramSubtreeChildRemoved(Control child)
+        {
+            UnobserveProgramSubtree(child);
+        }
+
+        private void QueueProgramTheme(Control child)
+        {
+            if (_interiorPalette == null || IsInsideAutoThemeSkip(child))
+                return;
+
+            _pendingThemeControls.Add(child);
+            if (_themeFlushQueued)
+                return;
+
+            _themeFlushQueued = true;
+            UserInterfaceManager.DeferAction(FlushPendingProgramThemes);
+        }
+
+        private void FlushPendingProgramThemes()
+        {
+            _themeFlushQueued = false;
+            if (_interiorPalette is not { } palette || _pendingThemeControls.Count == 0)
+            {
+                _pendingThemeControls.Clear();
+                return;
+            }
+
+            var boxes = _themeBoxes ??= PdaInteriorTheme.CreateBoxes(palette);
+            _themeFlushBuffer.Clear();
+            foreach (var control in _pendingThemeControls)
+            {
+                if (!HasQueuedThemeAncestor(control))
+                    _themeFlushBuffer.Add(control);
+            }
+
+            _pendingThemeControls.Clear();
+            foreach (var control in _themeFlushBuffer)
+            {
+                if (!control.Disposed && control.IsInsideTree && !IsInsideAutoThemeSkip(control))
+                    PdaInteriorTheme.ApplyTo(control, palette, boxes);
+            }
+
+            _themeFlushBuffer.Clear();
+        }
+
+        private bool HasQueuedThemeAncestor(Control control)
+        {
+            for (var current = control.Parent; current != null && current != ProgramView; current = current.Parent)
+            {
+                if (_pendingThemeControls.Contains(current))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private bool IsInsideAutoThemeSkip(Control control)
+        {
+            for (var current = control; current != null && current != ProgramView; current = current.Parent)
+            {
+                if (current.HasStyleClass(PdaInteriorTheme.SkipAutoThemeClass)
+                    || (current != control && current is IPdaThemeable))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void ApplyHomeText(Color? text)
+        {
+            _homeTextColor = text;
+            PdaOwnerLabel.ModulateSelfOverride = text;
+            IdInfoLabel.ModulateSelfOverride = text;
+            StationNameLabel.ModulateSelfOverride = text;
+            StationTimeLabel.ModulateSelfOverride = text;
+            CurrentDateLabel.ModulateSelfOverride = text;
+            StationAlertLevelInstructions.ModulateSelfOverride = text;
+            _refreshOwnerCopyVisuals?.Invoke();
+            _refreshIdCopyVisuals?.Invoke();
+        }
+
+        private void ApplyProgramItemTheme(PdaProgramItem item)
+        {
+            if (_interiorPalette is not { } palette)
+                return;
+
+            item.ThemeNormalBg = palette.ItemBg;
+            item.ThemeHoverBg = Color.InterpolateBetween(palette.ItemBg, palette.Fg, 0.32f);
+            item.ThemeFg = palette.Fg;
+            item.InstallButton.ModulateSelfOverride = null;
+        }
+
+        private static void ApplySettingsButtonTheme(PdaSettingsButton button, in PdaInteriorPalette palette)
+        {
+            button.ThemeNormalBg = palette.ItemBg;
+            button.ThemeHoverBg = palette.ItemHover;
+            button.ThemeFg = palette.Fg;
+            button.ThemeDisabledFg = palette.FgMuted;
+        }
+        // Arcane-End
 
 
         /// <summary>
@@ -328,9 +828,16 @@ namespace Content.Client.PDA
             if (ViewContainer.ChildCount <= view)
                 return;
 
+            // Arcane-Edit-Start: animate panel switches and raise OnViewChanged
+            var previousView = _currentView;
             ViewContainer.GetChild(_currentView).Visible = false;
-            ViewContainer.GetChild(view).Visible = true;
+            var nextView = ViewContainer.GetChild(view);
+            nextView.Visible = true;
             _currentView = view;
+            if (previousView != view && nextView.VisibleInTree)
+                UserInterfaceManager.GetUIController<UiMotionUIController>().AnimatePanel(nextView);
+            OnViewChanged?.Invoke(view);
+            // Arcane-Edit-End
         }
 
         private void HideAllViews()
@@ -347,6 +854,13 @@ namespace Content.Client.PDA
             base.Draw(handle);
 
             var stationTime = _gameTiming.CurTime.Subtract(_gameTicker.RoundStartTimeSpan);
+            // Arcane-Start
+            var totalSeconds = (int) stationTime.TotalSeconds;
+            if (totalSeconds == _lastDisplayedSecond)
+                return;
+
+            _lastDisplayedSecond = totalSeconds;
+            // Arcane-End
 
             StationTimeLabel.SetMarkup(Loc.GetString("comp-pda-ui-station-time",
                 ("time", stationTime.ToString("hh\\:mm\\:ss"))));

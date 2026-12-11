@@ -121,7 +121,13 @@ namespace Content.Server.Administration.Systems
 
             SubscribeLocalEvent<GameRunLevelChangedEvent>(OnGameRunLevelChanged);
             SubscribeNetworkEvent<BwoinkClientTypingUpdated>(OnClientTypingUpdated);
-            SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _activeConversations.Clear());
+            // Arcane-Edit-Start: also clear AHelp anti-spam state on round restart
+            SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+            {
+                _activeConversations.Clear();
+                ResetAHelpAntiSpam();
+            });
+            // Arcane-Edit-End
 
         	_rateLimit.Register(
                 RateLimitKey,

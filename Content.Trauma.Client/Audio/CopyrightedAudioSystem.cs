@@ -25,6 +25,7 @@ public sealed partial class CopyrightedAudioSystem : EntitySystem
         base.Initialize();
 
         Subs.CVar(_cfg, TraumaCVars.StreamerMode, x => { StreamerMode = x; UpdateSounds(); }, true);
+        InitializeJukeboxMute(); // Arcane
     }
 
     // total dmca ANNIHILATION
@@ -46,6 +47,8 @@ public sealed partial class CopyrightedAudioSystem : EntitySystem
     {
         if (!TerminatingOrDeleted(ent))
             SetMuted(ent, false);
+
+        _locallyMutedJukeboxes.Remove(ent); // Arcane
     }
 
     /// <summary>
@@ -63,8 +66,13 @@ public sealed partial class CopyrightedAudioSystem : EntitySystem
     public void SetMuted(EntityUid uid, bool muted = true)
     {
         muted &= StreamerMode;
-        var state = muted ? AudioState.Paused : AudioState.Playing;
+        // Arcane-Edit-Start: Preserve the jukebox's replicated pause/stop state in both streamer modes.
         var audio = _query.Comp(uid);
+        if (TryMuteJukebox(uid, audio, muted))
+            return;
+
+        var state = muted ? AudioState.Paused : AudioState.Playing;
+        // Arcane-Edit-End
         _audio.SetState(uid, state, force: true, component: audio);
 
         // prevent server state trolling it (jukebox mostly)

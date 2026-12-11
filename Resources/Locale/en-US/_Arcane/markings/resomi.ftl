@@ -35,3 +35,11 @@ marking-HairResomiPointy = Resomi Pointy
 marking-HairResomiTwies = Resomi Twies
 marking-HairResomiUpright = Resomi Upright
 marking-HairResomiLong = Resomi Long
+
+marking-ResomiFeathersBig = Large tail feathers
+marking-ResomiFeathersBig-tail = Tail
+marking-ResomiFeathersBig-resomibigtail = Feathers
+marking-ResomiEars = Resomi ears
+marking-ResomiEars-resomi_ears = Ears
+marking-ResomiFluffyChest = Fluffy chest
+marking-ResomiFluffyChest-resomifluffchest = Fluff

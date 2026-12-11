@@ -261,3 +261,7 @@ marking-IPCTailRat = Rat Tail
 marking-IPCTailSegmented = Segmented
 marking-IPCTailUSB = USB
 marking-WingsRoboticRGB = RGB wings
+
+marking-WingsMinimalistic = Minimalistic wings
+marking-WingsMinimalistic-minimalistic_base = Frame
+marking-WingsMinimalistic-minimalistic_light = Lights

@@ -18,6 +18,7 @@
       MedTekCartridge: alert-red
       AstroNavCartridge: radarntos
       NanoChatCartridge: request
+      PdaMessengerCartridge: request # Arcane
   # Arcane-End
   - type: Appearance
     appearanceDataInit:
