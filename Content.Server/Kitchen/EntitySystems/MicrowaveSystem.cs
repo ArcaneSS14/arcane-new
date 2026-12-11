@@ -502,7 +502,7 @@ namespace Content.Server.Kitchen.EntitySystems
             SetAppearance(ent, MicrowaveVisualState.Broken, ent.Comp);
             StopCooking(ent);
             _container.EmptyContainer(ent.Comp.Storage);
-            UpdateUserInterfaceState(ent, ent.Comp);
+            UpdateUserInterfaceState(ent, ent.Comp, isCooking: false); // Arcane-Edit: Publish the stopped state before deferred removal.
         }
 
         private void OnPowerChanged(Entity<MicrowaveComponent> ent, ref PowerChangedEvent args)
@@ -512,7 +512,7 @@ namespace Content.Server.Kitchen.EntitySystems
                 SetAppearance(ent, MicrowaveVisualState.Idle, ent.Comp);
                 StopCooking(ent);
             }
-            UpdateUserInterfaceState(ent, ent.Comp);
+            UpdateUserInterfaceState(ent, ent.Comp, args.Powered ? null : false); // Arcane-Edit: Power loss stops cooking immediately.
         }
 
         private void OnAnchorChanged(EntityUid uid, MicrowaveComponent component, ref AnchorStateChangedEvent args)
@@ -532,11 +532,11 @@ namespace Content.Server.Kitchen.EntitySystems
             Wzhzhzh(ent.Owner, ent.Comp, null);
         }
 
-        public void UpdateUserInterfaceState(EntityUid uid, MicrowaveComponent component)
+        public void UpdateUserInterfaceState(EntityUid uid, MicrowaveComponent component, bool? isCooking = null) // Arcane-Edit: Deferred removal cannot signal the final state yet.
         {
             _userInterface.SetUiState(uid, MicrowaveUiKey.Key, new MicrowaveUpdateUserInterfaceState(
                 GetNetEntityArray(component.Storage.ContainedEntities.ToArray()),
-                HasComp<ActiveMicrowaveComponent>(uid),
+                isCooking ?? HasComp<ActiveMicrowaveComponent>(uid), // Arcane-Edit
                 component.CurrentCookTimeButtonIndex,
                 component.CurrentCookTimerTime,
                 component.CurrentCookTimeEnd
@@ -785,7 +785,7 @@ namespace Content.Server.Kitchen.EntitySystems
 
                 _container.EmptyContainer(microwave.Storage);
                 microwave.CurrentCookTimeEnd = TimeSpan.Zero;
-                UpdateUserInterfaceState(uid, microwave);
+                UpdateUserInterfaceState(uid, microwave, isCooking: false); // Arcane-Edit: The timer has finished even though the component still exists.
                 _audio.PlayPvs(microwave.FoodDoneSound, uid);
                 StopCooking((uid, microwave));
             }
