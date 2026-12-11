@@ -10,6 +10,7 @@ using Robust.Client.UserInterface.Controllers;
 // Arcane-Start
 using Content.Arcane.Common.Thunderdome;
 using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 // Arcane-End
 
 namespace Content.Client.UserInterface.Systems.Ghost;
@@ -20,6 +21,13 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
     [Dependency] private IEntityNetworkManager _net = default!;
     [Dependency] private IConfigurationManager _configuration = default!; // Arcane
     [UISystemDependency] private readonly GhostSystem? _system = default;
+    // Arcane-Start: pace rapid close/reopen without leaving an empty window.
+    [Dependency] private IGameTiming _warpTiming = default!;
+    private static readonly TimeSpan WarpRequestSpacing = TimeSpan.FromMilliseconds(850);
+    private TimeSpan _nextWarpRequest;
+    private int _warpRequestGeneration;
+    private bool _awaitingWarpResponse;
+    // Arcane-End
 
     private GhostGui? Gui => UIManager.GetActiveUIWidgetOrNull<GhostGui>();
 
@@ -107,9 +115,15 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
     private void OnWarpsResponse(GhostWarpsResponseEvent msg)
     {
-        if (Gui?.TargetWindow is not { } window)
+        if (Gui?.TargetWindow is not { IsOpen: true } window) // Arcane-Edit: { } > { IsOpen: true }
             return;
 
+        // Arcane-Start: Late responses cannot acknowledge a new menu opening.
+        if (msg.RequestId != _warpRequestGeneration)
+            return;
+
+        _awaitingWarpResponse = false;
+        // Arcane-End
         window.UpdateWarps(msg.Warps);
         window.Populate();
     }
@@ -182,9 +196,44 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
 
     private void RequestWarps()
     {
-        _system?.RequestWarps();
-        Gui?.TargetWindow.Populate();
-        Gui?.TargetWindow.OpenCentered();
+        // Arcane-Edit-Start: one snapshot per menu opening.
+        if (Gui?.TargetWindow is not { } window)
+            return;
+
+        var alreadyOpen = window.IsOpen;
+        var viewport = UIManager.WindowRoot.Size;
+        if (viewport.X > 0 && viewport.Y > 0)
+        {
+            window.MinSize = System.Numerics.Vector2.Min(window.MinSize, viewport);
+            window.SetSize = System.Numerics.Vector2.Min(window.SetSize, viewport);
+        }
+
+        window.OpenCentered();
+        if (!alreadyOpen)
+        {
+            window.Populate();
+            var generation = ++_warpRequestGeneration;
+            var delay = _nextWarpRequest - _warpTiming.RealTime;
+            if (delay > TimeSpan.Zero)
+                Timer.Spawn(delay, () => RequestIfOpen(isRetry: false));
+            else
+                RequestIfOpen(isRetry: false);
+
+            void RequestIfOpen(bool isRetry)
+            {
+                if (generation != _warpRequestGeneration || !window.IsOpen || Gui?.TargetWindow != window ||
+                    (isRetry && !_awaitingWarpResponse) || _system is not { IsGhost: true } system)
+                    return;
+
+                _nextWarpRequest = _warpTiming.RealTime + WarpRequestSpacing;
+                _awaitingWarpResponse = true;
+                system.RequestWarps(generation);
+
+                // An early request can be dropped by the server's cooldown. Keep one retry pending until a reply.
+                Timer.Spawn(WarpRequestSpacing, () => RequestIfOpen(isRetry: true));
+            }
+        }
+        // Arcane-Edit-End
     }
 
     private void GhostRolesPressed()
