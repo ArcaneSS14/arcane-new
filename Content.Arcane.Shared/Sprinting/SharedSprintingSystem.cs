@@ -26,8 +26,6 @@ using Content.Arcane.Common.CCVar;
 using Content.Goobstation.Common.Weapons.Ranged;
 using Content.Shared.Item;
 using Content.Shared.Weapons.Ranged.Components;
-using Content.Shared.Weapons.Ranged.Events;
-using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable.Components;
 using Robust.Shared.Configuration;
 
@@ -55,7 +53,6 @@ namespace Content.Arcane.Shared.Sprinting
             SubscribeLocalEvent<SprinterComponent, KnockedDownEvent>(OnSprintDisablingEvent);
             SubscribeLocalEvent<SprinterComponent, StunnedEvent>(OnSprintDisablingEvent);
             SubscribeLocalEvent<SprinterComponent, DownedEvent>(OnSprintDisablingEvent);
-            SubscribeLocalEvent<GunComponent, GunGetAmmoSpreadEvent>(OnGetAmmoSpread, after: [typeof(GunSpreadModifierSystem)]);
 
             Subs.CVar(_cfg, ArcaneCVars.SprintEnabled, value => SprintEnabled = value, true);
         }
@@ -119,19 +116,6 @@ namespace Content.Arcane.Shared.Sprinting
             args.FlatAngle += IsTwoHandedGun(args.Gun)
                 ? ent.Comp.SprintTwoHandedSpreadBonus
                 : ent.Comp.SprintOneHandedSpreadBonus;
-        }
-
-        private void OnGetAmmoSpread(Entity<GunComponent> ent, ref GunGetAmmoSpreadEvent args)
-        {
-            if (args.User is not { } user
-                || !TryComp<SprinterComponent>(user, out var sprinter)
-                || !sprinter.IsSprinting)
-                return;
-
-            var bonus = IsTwoHandedGun(ent.Owner)
-                ? sprinter.SprintTwoHandedSpreadBonus
-                : sprinter.SprintOneHandedSpreadBonus;
-            args.Spread = new Angle(args.Spread.Theta * sprinter.SprintSpreadMultiplier + bonus.Theta);
         }
 
         private bool IsTwoHandedGun(EntityUid gun)
