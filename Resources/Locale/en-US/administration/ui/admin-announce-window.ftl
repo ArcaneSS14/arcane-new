@@ -30,6 +30,11 @@ admin-announce-clear-thumbnail = Clear
 admin-announce-icon-small = Header icon (small)
 admin-announce-icon-large = Body icon (large)
 admin-announce-icon-frame = Frame icons
+admin-announce-format = Format
+admin-announce-format-card = Card
+admin-announce-format-compact = Compact (legacy)
+admin-announce-heading-color = Heading color
+admin-announce-body-color = Text color
 # Arcane-End
 
 cmd-announceui-desc = Opens the announcement UI.

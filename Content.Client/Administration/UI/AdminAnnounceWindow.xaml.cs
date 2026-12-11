@@ -57,12 +57,13 @@ namespace Content.Client.Administration.UI
                 : Color.Gold;
             UseCustomAnnouncementColor.Pressed = true;
             AnnouncementColorPicker.Visible = true;
-            UseCustomAnnouncementColor.OnToggled += args => AnnouncementColorPicker.Visible = args.Pressed;
+            UseCustomAnnouncementColor.OnToggled += args => AnnouncementColorPicker.Visible = !CompactAnnouncement && args.Pressed;
             ChooseSmallThumbnail.OnPressed += _ => OpenThumbnailPicker(small: true);
             ChooseLargeThumbnail.OnPressed += _ => OpenThumbnailPicker(small: false);
             ClearSmallThumbnail.OnPressed += _ => SetThumbnail(null, small: true);
             ClearLargeThumbnail.OnPressed += _ => SetThumbnail(null, small: false);
             OnClose += () => _spritePicker?.Close();
+            InitializeCompactOptions();
             InitializePreview();
             // Arcane-End
         }

@@ -32,10 +32,26 @@ public sealed partial class ChatSystem
         bool playSound = true,
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null)
-    {
-        var sender = announcement.Sender ?? Loc.GetString("chat-manager-sender-announcement");
+        => DispatchGlobalAnnouncement(announcement, message, playSound, announcementSound, colorOverride, announcement.Sender, null);
 
-        var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", FormattedMessage.EscapeText(sender)), ("message", FormattedMessage.EscapeText(message)));
+    /// <summary>
+    /// Broadcasts an announcement as plain chat text with optional custom markup from the server.
+    /// </summary>
+    public void DispatchCompactGlobalAnnouncement(string message, string? sender, string compactMarkup)
+        => DispatchGlobalAnnouncement(null, message, true, null, null, sender, compactMarkup);
+
+    private void DispatchGlobalAnnouncement(
+        ChatAnnouncement? announcement,
+        string message,
+        bool playSound,
+        SoundSpecifier? announcementSound,
+        Color? colorOverride,
+        string? sender,
+        string? compactMarkup)
+    {
+        sender ??= Loc.GetString("chat-manager-sender-announcement");
+
+        var wrappedMessage = compactMarkup ?? Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", FormattedMessage.EscapeText(sender)), ("message", FormattedMessage.EscapeText(message)));
         _chatManager.ChatMessageToAll(announcement, ChatChannel.Radio, message, wrappedMessage, default, false, true, colorOverride);
         if (playSound)
         {
@@ -81,8 +97,19 @@ public sealed partial class ChatSystem
         Color? colorOverride = null,
         LocId? senderLocId = null,
         ArrivalPortraitSnapshot? arrivalPortrait = null)
+        => DispatchStationAnnouncement(source, new ChatAnnouncement(kind, sender, senderLocId, arrivalPortrait),
+            message, sender, playDefaultSound, announcementSound, colorOverride);
+
+    /// <summary>
+    /// Uses the original station chat format and keeps the existing local audience, sound, and logging.
+    /// </summary>
+    public void DispatchCompactStationAnnouncement(EntityUid source, string message, string? sender = null,
+        bool playDefaultSound = true)
+        => DispatchStationAnnouncement(source, null, message, sender, playDefaultSound, null, null);
+
+    private void DispatchStationAnnouncement(EntityUid source, ChatAnnouncement? announcement, string message, string? sender,
+        bool playDefaultSound, SoundSpecifier? announcementSound, Color? colorOverride)
     {
-        var announcement = new ChatAnnouncement(kind, sender, senderLocId, arrivalPortrait);
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
         var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", FormattedMessage.EscapeText(sender)), ("message", FormattedMessage.EscapeText(message)));

@@ -49,9 +49,16 @@ namespace Content.Server.Administration.UI
                     if (string.IsNullOrWhiteSpace(text))
                         break;
 
-                    Color? colorOverride = doAnnounce.ColorOverride is { R: >= 0f and <= 1f, G: >= 0f and <= 1f, B: >= 0f and <= 1f } color
-                        ? color.WithAlpha(1f)
-                        : null;
+                    if (doAnnounce.Compact)
+                    {
+                        DispatchCompactAnnouncement(doAnnounce, text);
+                        StateDirty();
+                        if (doAnnounce.CloseAfter)
+                            Close();
+                        break;
+                    }
+
+                    var colorOverride = ValidateColor(doAnnounce.ColorOverride);
                     var kind = doAnnounce.AnnounceType == AdminAnnounceType.Server ? AnnouncementKind.Server : AnnouncementKind.Custom;
                     var preset = doAnnounce.Preset is { } selected && selected.Id is { Length: > 0 and <= 80 }
                         && _announcePrototypes.TryIndex(selected, out _) ? doAnnounce.Preset : null;

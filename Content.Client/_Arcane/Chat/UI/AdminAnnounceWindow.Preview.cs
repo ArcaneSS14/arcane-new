@@ -3,6 +3,7 @@ using System.Text;
 using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
 using Content.Goobstation.UIKit.UserInterface.Controls;
+using Content.Shared.Chat;
 using Robust.Client.Graphics;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -14,6 +15,30 @@ public sealed partial class AdminAnnounceWindow
     private readonly DynamicLocalizationManager _previewLocale = IoCManager.Resolve<DynamicLocalizationManager>();
     private CustomOutputPanel _liveAnnouncementPreview = default!;
     private bool _previewDirty = true;
+
+    public bool CompactAnnouncement => AnnouncementFormat.SelectedId == 1;
+    public Color CompactHeadingColor => CompactHeadingColorPicker.Color;
+    public Color CompactBodyColor => CompactBodyColorPicker.Color;
+
+    private void InitializeCompactOptions()
+    {
+        AnnouncementFormat.AddItem(_localization.GetString("admin-announce-format-card"), 0);
+        AnnouncementFormat.AddItem(_localization.GetString("admin-announce-format-compact"), 1);
+        AnnouncementFormat.SelectId(0);
+        CompactHeadingColorPicker.Color = AnnouncementColorPicker.Color;
+        CompactBodyColorPicker.Color = AnnouncementCardPresentation.BodyColor;
+        CompactHeadingColorPicker.OnColorChanged += _ => _previewDirty = true;
+        CompactBodyColorPicker.OnColorChanged += _ => _previewDirty = true;
+        AnnouncementFormat.OnItemSelected += args =>
+        {
+            AnnouncementFormat.SelectId(args.Id);
+            var compact = CompactAnnouncement;
+            CardPresetOptions.Visible = CardIconOptions.Visible = CardColorOptions.Visible = !compact;
+            AnnouncementColorPicker.Visible = !compact && UseCustomAnnouncementColor.Pressed;
+            CompactColorOptions.Visible = compact;
+            _previewDirty = true;
+        };
+    }
 
     private void InitializePreview()
     {
@@ -63,27 +88,34 @@ public sealed partial class AdminAnnounceWindow
     }
 
     /// <summary>
-    /// Renders the draft with the chat card control, without sending any network message.
+    /// Renders both formats locally using the same chat output as the recipient.
     /// </summary>
     private void RefreshPreview()
     {
+        var heading = PreviewLine(Announcer.Text, 80);
+        var body = PreviewBody();
+        _liveAnnouncementPreview.Clear();
+        if (CompactAnnouncement)
+        {
+            var markup = CompactAnnouncementText.Format(heading, body, CompactHeadingColor, CompactBodyColor);
+            _liveAnnouncementPreview.AddMessage(FormattedMessage.FromMarkupOrThrow(markup), tagsAllowed: null);
+            return;
+        }
+
         var preset = AnnouncementPresetPicker.Preset;
         var accent = AnnouncementColor?.WithAlpha(1f) ?? preset?.Accent ?? Color.White;
         var badge = PreviewLine(AnnouncementBadge.Text, 24) ??
             (preset == null ? string.Empty : _localization.GetString(preset.Badge).ToUpperInvariant());
-        var heading = PreviewLine(Announcer.Text, 80);
-
         var text = new FormattedMessage();
         AnnouncementCardPresentation.AddHeading(text, heading ?? badge, accent);
         text.PushColor(AnnouncementCardPresentation.BodyColor);
-        text.AddText(PreviewBody());
+        text.AddText(body);
         text.Pop();
 
         var thumbnail = LargeThumbnailPreview.Texture is { } large
             ? AnnouncementCardPresentation.CreateThumbnail(large, accent, FrameAnnouncementIcon)
             : null;
 
-        _liveAnnouncementPreview.Clear();
         _liveAnnouncementPreview.AddCard(text, accent, heading == null ? null : badge, thumbnail,
             SmallThumbnailPreview.Texture, emphasizePortrait: true, frameIcon: FrameAnnouncementIcon, allowBoth: true);
     }

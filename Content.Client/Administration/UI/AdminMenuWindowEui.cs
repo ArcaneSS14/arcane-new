@@ -28,6 +28,9 @@ namespace Content.Client.Administration.UI
                 AnnounceType =  (AdminAnnounceType) (_window.AnnounceMethod.SelectedMetadata ?? AdminAnnounceType.Station),
                 CloseAfter = !_window.KeepWindowOpen.Pressed,
                 // Arcane-Start
+                Compact = _window.CompactAnnouncement,
+                CompactHeadingColor = _window.CompactHeadingColor,
+                CompactBodyColor = _window.CompactBodyColor,
                 ColorOverride = _window.AnnouncementColor,
                 Preset = _window.AnnouncementPreset,
                 Badge = _window.AnnouncementBadgeText,

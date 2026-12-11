@@ -29,6 +29,9 @@ namespace Content.Shared.Administration
             public AdminAnnounceType AnnounceType;
             // Arcane-Start
             public Color? ColorOverride;
+            public bool Compact;
+            public Color? CompactHeadingColor;
+            public Color? CompactBodyColor;
             public ProtoId<AnnouncementPresetPrototype>? Preset;
             public string? Badge;
             public SpriteSpecifier? Thumbnail;
