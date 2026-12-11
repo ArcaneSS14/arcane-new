@@ -14,4 +14,4 @@ ent-QuantumConsoleCircuitboard = квантовая консоль (плата �
     .desc = Компьютерная плата для консоли управления квантовым доменом.
 ent-WashingMachineCircuitboard = стиральная машина (машинная плата)
 ent-DocumentPrinterMachineCircuitboard = микросхема принтера документов
-    .desc = Плата для сборки принтера для печати документов.
+    .desc = Плата для сборки принтера документов.

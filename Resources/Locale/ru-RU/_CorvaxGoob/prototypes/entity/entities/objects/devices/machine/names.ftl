@@ -1,4 +1,4 @@
 # Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
 
-ent-StasisOperatingTableCircuitboard = стазисный операционный стол (машинная плата)
+ent-StasisOperatingTableCircuitboard = плата стазисного операционного стола
     .desc = Машинная плата стазисного операционного стола.

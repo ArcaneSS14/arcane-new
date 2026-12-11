@@ -84,6 +84,6 @@ ent-SmilingRedGuy = ухмыляющийся красный тип
 ent-SmilingTylenol = ухмыляющийся Тайленол
     .desc = { ent-BaseGrinningPal.desc }
 ent-SpawnPodRevMelees = капсула с улучшениями оружия ближнего боя
-ent-SpawnPodRevTraps = капсула с чесночками
+ent-SpawnPodRevTraps = капсула с формой для чесночков
 ent-TrackingImplanterRev = имплантер «Медитрек»
     .desc = Передатчик сообщает по радио революционеров, где находится носитель, если тот впадёт в критическое состояние или погибнет.

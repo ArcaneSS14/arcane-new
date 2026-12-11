@@ -9,4 +9,4 @@ ent-LootSpawnerMedicalMinor = спавнер лечебные припасы
 ent-LootSpawnerMedicalClassy = спавнер лут медицинский
 ent-LootSpawnerScienceMinor = спавнер научных припасов
 ent-LootSpawnerScienceMajor = спавнер научных припасов
-ent-LootSpawnerRoboticsBorgModule = спавнер платы борга
+ent-LootSpawnerRoboticsBorgModule = спавнер модулей киборга
