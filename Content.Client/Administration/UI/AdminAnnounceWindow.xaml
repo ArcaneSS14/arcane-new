@@ -58,7 +58,7 @@
             <CheckBox Name="UseCustomAnnouncementColor" Text="{Loc admin-announce-custom-color}" VerticalAlignment="Center"/>
         </BoxContainer>
         <ColorSelectorSliders Name="AnnouncementColorPicker" Visible="False" IsAlphaVisible="False" />
-        <BoxContainer Name="CompactColorOptions" Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="12" Visible="False">
+        <BoxContainer Name="CompactColorOptions" Orientation="Vertical" HorizontalExpand="True" SeparationOverride="6" Visible="False">
             <BoxContainer Orientation="Vertical" HorizontalExpand="True">
                 <Label Text="{Loc admin-announce-heading-color}"/>
                 <ColorSelectorSliders Name="CompactHeadingColorPicker" IsAlphaVisible="False"/>
