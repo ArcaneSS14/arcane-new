@@ -25,6 +25,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     private static readonly RsiDirection[] Facing = [RsiDirection.South, RsiDirection.West, RsiDirection.North, RsiDirection.East];
     private static readonly int[] ZoomSteps = [50, 75, 100, 125, 150, 200];
     private const int MaxPalette = 16;
+    private const float PreviewInterval = 1f / 12f;
 
     private readonly Func<string?, HumanoidCharacterProfile?> _getCharacter;
     private readonly Action<string?> _save;
@@ -44,6 +45,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     private Vector2i _last;
     private bool _previewPending;
     private bool _previewLoaded;
+    private float _previewCooldown;
 
     internal HairPaintWindow(HairPaintSource source, Marking marking, bool beard, int pixelBudget,
         Func<string?, HumanoidCharacterProfile?> getCharacter, Action<string?> save)
@@ -84,6 +86,7 @@ public sealed partial class HairPaintWindow : FancyWindow
             _canvas.Character = args.Pressed;
             _preview.Visible = args.Pressed;
             _previewPending = args.Pressed;
+            _previewCooldown = 0f;
         };
 
         _swatch = MakeSwatch();
@@ -124,10 +127,12 @@ public sealed partial class HairPaintWindow : FancyWindow
         var scale = new Vector2(_canvas.TileScale / UIScale);
         if (_preview.Scale != scale)
             _preview.Scale = scale;
-        if (!_previewPending)
+        _previewCooldown = MathF.Max(0f, _previewCooldown - args.DeltaSeconds);
+        if (!_previewPending || _previewCooldown > 0f)
             return;
 
         _previewPending = false;
+        _previewCooldown = PreviewInterval;
         if (_getCharacter(MarkingPixelPaint.Encode(_draft.Colors)) is not { } profile)
             return;
 
@@ -230,6 +235,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     private void OnStrokeEnded()
     {
         _draft.EndStroke();
+        _previewCooldown = 0f;
         RefreshPalette();
     }
 
@@ -251,6 +257,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     {
         _canvas.RefreshTexture();
         _previewPending = true;
+        _previewCooldown = 0f;
         RefreshPalette();
     }
 

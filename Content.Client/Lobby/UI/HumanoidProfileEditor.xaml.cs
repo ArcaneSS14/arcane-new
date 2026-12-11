@@ -398,6 +398,7 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public void SetProfile(HumanoidCharacterProfile? profile, int? slot, bool keepBaseline = false) // Arcane-Edit: (profile, slot) > (profile, slot, keepBaseline)
         {
+            _markingsModel.ClosePixelPaint(); // Arcane
             Profile = profile?.Clone();
             // Arcane-Start
             if (!keepBaseline || CharacterSlot != slot)
