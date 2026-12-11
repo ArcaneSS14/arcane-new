@@ -774,8 +774,11 @@ public struct CustomRichTextEntry
 
                         rowFirst = glyphs.Count;
                         rowX = entry.GetWrappedLineIndent(breakIndex);
-                        rowTop += entry.GetWrappedLineHeight(font, scale, 1, breakIndex++);
-                        rowHeight = defaultHeight;
+                        rowTop += entry.GetWrappedLineHeight(font, scale, 1, breakIndex);
+                        rowHeight = breakIndex < entry._cardBodyBreakIndex && entry._cardHeadingLineHeight > 0
+                            ? entry._cardHeadingLineHeight
+                            : defaultHeight;
+                        breakIndex++;
                     }
 
                     var start = offset;
@@ -825,6 +828,21 @@ public struct CustomRichTextEntry
                     continue;
 
                 var heading = _marqueeWidth > 0f && row.Top == 0;
+                var slotRight = _headingIndent + _marqueeWidth;
+                if (heading && (x <= _headingIndent || x >= slotRight))
+                {
+                    // Dragging past the marquee selects through the hidden prefix or suffix.
+                    var left = x <= _headingIndent;
+                    var edgeDistance = Math.Abs(x - (left ? _headingIndent : slotRight));
+                    if (verticalDistance == bestVerticalDistance && edgeDistance >= bestHorizontalDistance)
+                        continue;
+
+                    bestVerticalDistance = verticalDistance;
+                    bestHorizontalDistance = edgeDistance;
+                    bestOffset = left ? _glyphs[row.First].Start : _glyphs[row.End - 1].End;
+                    continue;
+                }
+
                 var rowX = heading ? x + marqueeOffset : x;
                 for (var index = row.First; index < row.End; index++)
                 {
