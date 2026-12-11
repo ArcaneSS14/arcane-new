@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Text;
 using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
-using Content.Client.Stylesheets;
 using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Shared.Administration;
 using Content.Shared.Chat;
+using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -28,8 +28,8 @@ public sealed partial class AdminAnnounceWindow
             MaxHeight = 86,
             CanKeyboardFocus = false,
             ScrollFollowing = false,
+            StyleBoxOverride = new StyleBoxFlat(Color.Transparent),
         };
-        _liveAnnouncementPreview.AddStyleClass(StyleClass.ChatOutput);
         AnnouncementPreviewHost.AddChild(_liveAnnouncementPreview);
 
         Announcer.OnTextChanged += _ => _previewDirty = true;
