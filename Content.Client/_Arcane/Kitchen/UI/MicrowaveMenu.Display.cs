@@ -67,7 +67,11 @@ public sealed partial class MicrowaveMenu
                 HorizontalExpand = true,
                 MinHeight = 28,
                 Disabled = true,
-                StyleClasses = { StyleClass.ButtonOpenBoth },
+                StyleClasses =
+                {
+                    StyleClass.ButtonJoinedVertical,
+                    index == PresetsPerRow + 1 ? StyleClass.ButtonOpenRight : StyleClass.ButtonOpenBoth,
+                },
             };
 
             _presets[preset] = button;

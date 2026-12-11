@@ -52,11 +52,12 @@
                     <PanelContainer.PanelOverride>
                         <gfx:StyleBoxFlat BackgroundColor="#171922" BorderColor="#383B50" BorderThickness="1" />
                     </PanelContainer.PanelOverride>
-                    <!-- Three 68-unit columns and two gaps keep both edges flush at quarter-step UI scales. -->
-                    <BoxContainer Orientation="Vertical" SeparationOverride="2" Margin="7" SetWidth="208">
+                    <!-- Three 68-unit columns and two dividers keep the keypad edges flush at quarter-step UI scales. -->
+                    <BoxContainer Orientation="Vertical" SeparationOverride="1" Margin="7" SetWidth="208"
+                                  HorizontalAlignment="Center">
                         <Button Name="InstantCookButton" Text="{Loc microwave-menu-instant-button}"
                                 ToggleMode="True" Disabled="True" MinHeight="28" TextAlign="Center"
-                                StyleClasses="OpenBoth" />
+                                StyleClasses="OpenLeft JoinedVertical" />
                         <BoxContainer Name="ShortTimeRow" Orientation="Horizontal" SeparationOverride="2" />
                         <BoxContainer Name="LongTimeRow" Orientation="Horizontal" SeparationOverride="2" />
                     </BoxContainer>
@@ -65,11 +66,12 @@
                     <PanelContainer.PanelOverride>
                         <gfx:StyleBoxFlat BackgroundColor="#171922" BorderColor="#383B50" BorderThickness="1" />
                     </PanelContainer.PanelOverride>
-                    <BoxContainer Orientation="Vertical" SeparationOverride="4" Margin="7">
+                    <BoxContainer Orientation="Vertical" SeparationOverride="0" Margin="7" SetWidth="208"
+                                  HorizontalAlignment="Center">
                         <Button Name="StartButton" Access="Public" Text="{Loc microwave-menu-start-button}"
-                                StyleClasses="positive" TextAlign="Center" MinHeight="29" Disabled="True" />
+                                StyleClasses="positive OpenLeft JoinedVertical" TextAlign="Center" MinHeight="29" Disabled="True" />
                         <Button Name="EjectButton" Access="Public" Text="{Loc microwave-menu-eject-all-text}"
-                                ToolTip="{Loc microwave-menu-eject-all-tooltip}" StyleClasses="negative"
+                                ToolTip="{Loc microwave-menu-eject-all-tooltip}" StyleClasses="negative OpenRight JoinedVertical"
                                 TextAlign="Center" MinHeight="29" Disabled="True" />
                     </BoxContainer>
                 </PanelContainer>
