@@ -218,3 +218,7 @@ marking-IPCTailRat = Крысиный хвост
 marking-IPCTailSegmented = Сегментированный хвост
 marking-IPCTailUSB = USB
 marking-WingsRoboticRGB = Крылья с RGB-подсветкой
+
+marking-WingsMinimalistic = Минималистичные крылья
+marking-WingsMinimalistic-minimalistic_base = Каркас
+marking-WingsMinimalistic-minimalistic_light = Подсветка

@@ -1,17 +1,20 @@
 using Content.Arcane.Shared.PDA;
 using Content.Client.Clothing.Systems;
 using Content.Client.PDA;
+using Content.Shared.PDA;
+using Robust.Client.GameObjects;
 
 namespace Content.Arcane.Client.PDA;
 
 /// <summary>
-/// Applies <see cref="PdaSkinPrototype"/> to PDA sprites and shows the screen state.
+/// Applies <see cref="PdaSkinPrototype"/> sprites, window border colors, and screen states.
 /// </summary>
 public sealed partial class PdaSkinSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
 
     private const string FlashlightState = "light_overlay";
     private const string IdLightState = "id_overlay";
@@ -27,21 +30,25 @@ public sealed partial class PdaSkinSystem : EntitySystem
 
     private void OnStartup(Entity<PdaScreenComponent> ent, ref ComponentStartup args)
     {
-        if (MetaData(ent).EntityPrototype is { } proto)
-            ApplySkin(ent, proto);
+        if (MetaData(ent).EntityPrototype is not { } proto)
+            return;
+
+        ApplySpriteSkin(ent, proto);
+        ApplyBorderTheme(ent, proto);
     }
 
     /// <summary>
-    /// A disguise copies its whole sprite over this one, so the skin of the disguise goes on top again.
+    /// A disguise copies its whole sprite over this one, so the skin and border theme of the disguise go on top again.
     /// </summary>
     private void OnChameleonSpriteUpdated(Entity<PdaScreenComponent> ent, ref ChameleonSpriteUpdatedEvent args)
     {
-        ApplySkin(ent, args.Disguise);
+        ApplySpriteSkin(ent, args.Disguise);
+        ApplyBorderTheme(ent, args.Disguise);
     }
 
-    private void ApplySkin(Entity<PdaScreenComponent> ent, EntityPrototype proto)
+    private void ApplySpriteSkin(Entity<PdaScreenComponent> ent, EntityPrototype proto)
     {
-        if (!TryComp<SpriteComponent>(ent, out var sprite) || GetSkin(proto) is not { } skin)
+        if (!TryComp<SpriteComponent>(ent, out var sprite) || GetSkin(proto, forTheme: false) is not { } skin)
             return;
 
         var spriteEnt = (ent.Owner, sprite);
@@ -77,16 +84,49 @@ public sealed partial class PdaSkinSystem : EntitySystem
         if (_sprite.LayerMapTryGet(spriteEnt, PdaVisualizerSystem.PdaVisualLayers.IdLight, out var idLight, false))
             _sprite.LayerSetRsi(spriteEnt, idLight, skin.Sprite, IdLightState);
 
-        if (TryComp<PdaBorderColorComponent>(ent, out var border))
-        {
-            if (skin.BorderColor is { } borderColor)
-                border.BorderColor = borderColor.ToHex();
-            if (skin.AccentColor is { } accentColor)
-                border.AccentVColor = accentColor.ToHex();
-        }
-
         if (TryComp<AppearanceComponent>(ent, out var appearance))
             UpdateScreen(ent, sprite, appearance);
+    }
+
+    private void ApplyBorderTheme(Entity<PdaScreenComponent> ent, EntityPrototype proto)
+    {
+        if (GetSkin(proto, forTheme: true) is not { } skin)
+        {
+            RefreshOpenPda(ent);
+            return;
+        }
+
+        var border = EnsureComp<PdaBorderColorComponent>(ent);
+
+        if (skin.BorderColor is { } borderColor)
+            border.BorderColor = borderColor.ToHex();
+        if (skin.AccentColor is { } accentColor)
+            border.AccentVColor = accentColor.ToHex();
+        if (skin.AccentVColor is not null)
+            border.AccentVColor = NormalizeOptionalHex(skin.AccentVColor);
+        if (skin.AccentHColor is not null)
+            border.AccentHColor = NormalizeOptionalHex(skin.AccentHColor);
+        if (skin.AccentEdgeColor is not null)
+            border.AccentEdgeColor = NormalizeOptionalHex(skin.AccentEdgeColor);
+        if (skin.InterfaceColor is not null)
+            border.InterfaceColor = NormalizeOptionalHex(skin.InterfaceColor);
+        if (skin.TextColor is not null)
+            border.TextColor = NormalizeOptionalHex(skin.TextColor);
+        if (skin.AccentOverlays is not null)
+            border.AccentOverlays = [.. skin.AccentOverlays];
+
+        RefreshOpenPda(ent);
+    }
+
+    private void RefreshOpenPda(EntityUid uid)
+    {
+        if (_ui.TryGetOpenUi<PdaBoundUserInterface>(uid, PdaUiKey.Key, out var bui))
+            bui.RefreshTheme();
+    }
+
+    private static string? NormalizeOptionalHex(string value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     private void OnAppearanceChange(Entity<PdaScreenComponent> ent, ref AppearanceChangeEvent args)
@@ -107,16 +147,18 @@ public sealed partial class PdaSkinSystem : EntitySystem
     }
 
     /// <summary>
-    /// The skin for this PDA's prototype or its closest parent.
+    /// The skin for this PDA's prototype or its closest parent matching the requested mode.
     /// </summary>
-    private PdaSkinPrototype? GetSkin(EntityPrototype proto)
+    private PdaSkinPrototype? GetSkin(EntityPrototype proto, bool forTheme)
     {
-        if (_proto.TryIndex<PdaSkinPrototype>(proto.ID, out var skin))
+        if (_proto.TryIndex<PdaSkinPrototype>(proto.ID, out var skin)
+            && (forTheme ? skin.HasBorderTheme : skin.ApplySprite))
             return skin;
 
         foreach (var parent in _proto.EnumerateAllParents<EntityPrototype>(proto.ID))
         {
-            if (_proto.TryIndex(parent.id, out skin))
+            if (_proto.TryIndex(parent.id, out skin)
+                && (forTheme ? skin.HasBorderTheme : skin.ApplySprite))
                 return skin;
         }
 

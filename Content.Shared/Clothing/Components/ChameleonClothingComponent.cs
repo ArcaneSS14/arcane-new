@@ -33,6 +33,15 @@ public sealed partial class ChameleonClothingComponent : Component
     [DataField(required: true), AutoNetworkedField]
     public EntProtoId? Default;
 
+    // Arcane-Start
+    /// <summary>
+    /// An explicit item name from the admin outfit editor. The name belongs to the item and persists
+    /// through manual, controller-driven, and EMP disguise changes.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public string? OutfitCustomName;
+    // Arcane-End
+
     /// <summary>
     ///     Current user that wears chameleon clothing.
     /// </summary>

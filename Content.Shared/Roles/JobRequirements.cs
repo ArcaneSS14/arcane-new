@@ -41,7 +41,10 @@ public static class JobRequirements
         [NotNullWhen(false)] out FormattedMessage? reason,
         IEntityManager entManager,
         IPrototypeManager protoManager,
-        HumanoidCharacterProfile? profile)
+        // Arcane-Edit-Start
+        HumanoidCharacterProfile? profile,
+        bool ignoreUpperPlaytimeLimits = false)
+        // Arcane-Edit-End
     {
         reason = null;
         if (requirements == null)
@@ -49,6 +52,10 @@ public static class JobRequirements
 
         foreach (var requirement in requirements)
         {
+            // Arcane-Start
+            if (ignoreUpperPlaytimeLimits && requirement.IsUpperPlaytimeLimit)
+                continue;
+            // Arcane-End
             if (!requirement.Check(entManager, protoManager, profile, playTimes, out reason))
                 return false;
         }
@@ -66,6 +73,8 @@ public abstract partial class JobRequirement
 {
     [DataField]
     public bool Inverted;
+
+    public bool IsUpperPlaytimeLimit => Inverted && this is RoleTimeRequirement or DepartmentTimeRequirement or OverallPlaytimeRequirement; // Arcane
 
     public abstract bool Check(
         IEntityManager entManager,

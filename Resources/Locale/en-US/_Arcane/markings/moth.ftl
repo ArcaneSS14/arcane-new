@@ -17,3 +17,19 @@ marking-AntennaUp = Raised antennae
 marking-FluffyCheeks = Fluffy cheeks
 marking-MothWings = Wings
 marking-MothStrippedLegs = Striped legs
+
+marking-WingsPyrausta = Pyrausta wings
+marking-MothWingsCharred-charred_neck = Neck
+marking-MothWingsCharred-charred_primary_front = Wings
+marking-MothWingsMaple-maple_neck = Neck
+marking-MothWingsMaple-maple_primary_front = Wings
+marking-MothWingsMaple-maple_secondary_front = Inner wings
+marking-MothWingsPointy-pointy_neck = Neck
+marking-MothWingsPointy-pointy_primary_front = Wings
+marking-WingsPyrausta-pyr_neck = Neck
+marking-WingsPyrausta-pyr_wing_front = Wings
+marking-WingsPyrausta-pyr_inner_front = Inner wings
+marking-WingsPyrausta-pyr_stripes_front = Stripes
+
+marking-MothFireflyOverlay-firefly_secondary_front = Glow
+markings-layer-WingsOverlay = Wing overlay

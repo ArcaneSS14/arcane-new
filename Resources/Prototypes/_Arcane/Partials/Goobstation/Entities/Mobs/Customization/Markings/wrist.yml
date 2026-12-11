@@ -1,63 +1,63 @@
 - type: marking
   id: WristWatchLeatherRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchColorableRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristBraceletArmRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchHoloLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchGoldLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchGoldRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristBraceletArmLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristBraceletLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchSilverLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchHoloRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchColorableLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristBraceletRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchLeatherLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: WristWatchSilverRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]

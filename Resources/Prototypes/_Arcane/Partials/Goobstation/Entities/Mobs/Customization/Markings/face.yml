@@ -1,123 +1,123 @@
 - type: marking
   id: FaceEyelashLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEyecornerLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceLowercheekLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceBindi
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceLipcornerRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceChesireLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEyebrows
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceFullblush
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEyebrowRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceNeckWide
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy ]
 
 - type: marking
   id: FaceChesireRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceLowercheekRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceGlabella
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEarRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy ]
 
 - type: marking
   id: FaceNosestripe
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceNeckSlim
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy ]
 
 - type: marking
   id: FaceCheekspotLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceCrowRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceCrowLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEyecornerRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEyelashRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEyebrowLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceNeckWideThick
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy ]
 
 - type: marking
   id: FaceCheekspotRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceUnibrow
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceEyestripe
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceLipcornerLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceNosetip
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceNosetape
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Yowie ]
 
 - type: marking
   id: FaceNeckSlimThick
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy ]
 
 - type: marking
   id: FaceEarLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy ]

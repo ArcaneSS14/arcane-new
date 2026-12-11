@@ -1,11 +1,26 @@
 - type: entity
   id: Stunbaton
   components:
+  - type: MeleeBatteryHitsLeft
+    examineText: examine-battery-heavy-hits-left
+  - type: MeleeWeapon
+    attackRate: 1.0
+    damage:
+      types:
+        Blunt: 10
+    bluntStaminaDamageFactor: 1.5
+  - type: StaminaDamageOnHitRequiresCharge
+    requiredCharge: 40
+    lightAttackRequiredCharge: 75
   - type: StaminaDamageOnHit
-    damage: 60
-    overtime: 0
-    lightAttackDamageMultiplier: 1
-    lightAttackOvertimeDamageMultiplier: 1
+    damage: 20
+    overtime: 40
+    lightAttackDamageMultiplier: 3
+    lightAttackOvertimeDamageMultiplier: 0
+  - type: StaminaDamageOnCollide
+    damage: 23
+    sound: /Audio/Weapons/egloves.ogg
+  - type: LandAtCursor
 
 - type: entity
   id: PortableFlasher

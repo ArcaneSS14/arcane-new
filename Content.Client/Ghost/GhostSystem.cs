@@ -211,10 +211,12 @@ namespace Content.Client.Ghost
             GhostRoleCountUpdated?.Invoke(msg);
         }
 
-        public void RequestWarps()
+        // Arcane-Edit-Start: Correlate each response with the opening that requested it.
+        public void RequestWarps(int requestId = 0)
         {
-            RaiseNetworkEvent(new GhostWarpsRequestEvent());
+            RaiseNetworkEvent(new GhostWarpsRequestEvent { RequestId = requestId });
         }
+        // Arcane-Edit-End
 
         public void ReturnToBody()
         {

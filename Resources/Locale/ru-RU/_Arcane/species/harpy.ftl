@@ -16,3 +16,5 @@ chat-speech-verb-harpy-4 = выводит трель
 language-ValyrianStandard-name = Стандартный валирийский
 language-ValyrianStandard-description = Язык, на котором говорят гарпии.
 chat-language-ValyrianStandard-name = Стандартный валирийский
+
+ent-OrganHarpyEyes = глаза гарпии

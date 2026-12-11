@@ -109,6 +109,10 @@ public sealed partial class JoinQueueSystem : EntitySystem
         }
         if (now < _nextScoreBroadcast || now < _nextInfo && !_scoresDirty && !_queueDirty)
             return;
+        _scoresDirty = false;
+        _queueDirty = false;
+        _nextInfo = now + InfoInterval;
+        _nextScoreBroadcast = now + ScoreInterval;
         SendUpdates();
     }
 
@@ -263,17 +267,26 @@ public sealed partial class JoinQueueSystem : EntitySystem
         || session.Status == SessionStatus.Connected
         && _pending.TryGetValue(session.UserId, out var pending) && ReferenceEquals(pending.Session, session);
 
-    private int CountedPlayers() => _players.Sessions.Count(session => IsAdmitted(session)
-        && (_cfg.GetCVar(CCVars.AdminsCountForMaxPlayers) || !_admins.IsAdmin(session)));
+    private bool CountsTowardsLimit(ICommonSession session, bool countAdmins) => countAdmins || !_admins.IsAdmin(session);
+
+    private int AvailableSlots(bool countAdmins)
+    {
+        var maximum = _cfg.GetCVar(CCVars.SoftMaxPlayers);
+        if (maximum <= 0)
+            return 0;
+
+        var admitted = _players.Sessions.Count(session => IsAdmitted(session) && CountsTowardsLimit(session, countAdmins));
+        return Math.Max(0, maximum - admitted);
+    }
 
     private void ProcessQueue()
     {
         if (_shutdown || !_enabled)
             return;
         _queue.Prune(_timing.RealTime);
-        var count = CountedPlayers();
-        var maximum = Math.Max(0, _cfg.GetCVar(CCVars.SoftMaxPlayers));
-        while (count < maximum && _queue.TryReserve(out var entry))
+        var countAdmins = _cfg.GetCVar(CCVars.AdminsCountForMaxPlayers);
+        var slots = AvailableSlots(countAdmins);
+        while (slots > 0 && _queue.TryReserve(out var entry))
         {
             if (entry.Session is not { } session)
                 continue;
@@ -284,8 +297,8 @@ public sealed partial class JoinQueueSystem : EntitySystem
             }
             if (!Admit(entry, countTowardsEstimate: true))
                 continue;
-            if (_cfg.GetCVar(CCVars.AdminsCountForMaxPlayers) || !_admins.IsAdmin(session))
-                count++;
+            if (CountsTowardsLimit(session, countAdmins))
+                slots--;
         }
         QueueChanged();
     }
@@ -338,9 +351,31 @@ public sealed partial class JoinQueueSystem : EntitySystem
 
     private void SendUpdates()
     {
-        if (_shutdown || !_enabled)
+        if (_shutdown || _queue.Entries.Count == 0)
             return;
+
         var entries = _queue.Entries.Where(e => !e.Reserved && e.Session is { } session && IsCurrentConnected(session)).ToArray();
+        var countAdmins = _cfg.GetCVar(CCVars.AdminsCountForMaxPlayers);
+        var slots = AvailableSlots(countAdmins);
+        var firstWaiting = 0;
+        // Match TryReserve: an unfinished privilege check blocks everyone behind it.
+        for (; firstWaiting < entries.Length; firstWaiting++)
+        {
+            var entry = entries[firstWaiting];
+            if (!entry.Ready || slots == 0)
+                break;
+
+            if (CountsTowardsLimit(entry.Session!, countAdmins))
+                slots--;
+        }
+
+        // Entries still being checked do not receive queue UI updates.
+        while (firstWaiting < entries.Length && !entries[firstWaiting].Ready)
+            firstWaiting++;
+
+        if (firstWaiting == entries.Length)
+            return;
+
         foreach (var entry in entries)
             RecordWait(entry);
         var longest = _waits.OrderByDescending(p => p.Value.Seconds).Take(100).ToArray();
@@ -365,8 +400,11 @@ public sealed partial class JoinQueueSystem : EntitySystem
         var maximumPlayers = _cfg.GetCVar(CCVars.SoftMaxPlayers);
         var leaderboardNames = longest.Select(p => p.Value.Name).ToList();
         var leaderboardSeconds = longest.Select(p => p.Value.Seconds).ToList();
-        for (var i = 0; i < entries.Length; i++)
+        for (var i = firstWaiting; i < entries.Length; i++)
         {
+            if (!entries[i].Ready)
+                continue;
+
             var session = entries[i].Session!;
             session.Channel.SendMessage(new QueueUpdateMessage
             {
@@ -387,10 +425,6 @@ public sealed partial class JoinQueueSystem : EntitySystem
                 MiniGameLeaderboard = board,
             });
         }
-        _scoresDirty = false;
-        _queueDirty = false;
-        _nextInfo = _timing.RealTime + InfoInterval;
-        _nextScoreBroadcast = _timing.RealTime + ScoreInterval;
     }
 
     private void OnScore(QueueMiniGameScoreMessage message)

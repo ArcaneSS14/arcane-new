@@ -80,7 +80,7 @@
       FootLeft: OrganHarpyFootLeft
       FootRight: OrganHarpyFootRight
       Brain: OrganHumanBrain
-      Eyes: OrganHumanEyes
+      Eyes: OrganHarpyEyes
       Tongue: OrganHumanTongue
       Appendix: OrganHumanAppendix
       Ears: OrganHumanEars
@@ -270,3 +270,12 @@
 - type: entity
   parent: [ OrganBaseFootRight, OrganHarpyExternal ]
   id: OrganHarpyFootRight
+
+- type: entity
+  parent: OrganHumanEyes
+  id: OrganHarpyEyes
+  suffix: harpy
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: Harpy

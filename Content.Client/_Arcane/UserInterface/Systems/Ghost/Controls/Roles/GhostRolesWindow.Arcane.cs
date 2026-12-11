@@ -109,7 +109,12 @@ public sealed partial class GhostRolesWindow
         var requirements = IoCManager.Resolve<JobRequirementsManager>();
         var groups = roles.GroupBy(role =>
         {
-            var allowed = requirements.IsAllowed(role.RolePrototypes.Item1, role.RolePrototypes.Item2, null, out var reason);
+            var allowed = requirements.IsAllowed(
+                role.RolePrototypes.Item1,
+                role.RolePrototypes.Item2,
+                null,
+                out var reason,
+                role.IgnoreUpperPlaytimeLimits);
             return new RoleKey(role.Name, role.Description, role.Rules, role.Category, allowed, reason);
         });
 

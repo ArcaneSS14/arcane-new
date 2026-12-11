@@ -16,3 +16,5 @@ chat-speech-verb-harpy-4 = trills
 language-ValyrianStandard-name = Valyrian Standard
 language-ValyrianStandard-description = A language spoken by harpies.
 chat-language-ValyrianStandard-name = Valyrian Standard
+
+ent-OrganHarpyEyes = harpy eyes
