@@ -1,1 +1,1 @@
-flavor-complex-plasma = как форон
+flavor-complex-plasma = как плазма

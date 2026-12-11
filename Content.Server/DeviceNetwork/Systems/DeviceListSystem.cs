@@ -20,11 +20,33 @@ public sealed partial class DeviceListSystem : SharedDeviceListSystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<DeviceListComponent, ComponentStartup>(OnStartup); // Arcane
         SubscribeLocalEvent<DeviceListComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<DeviceListComponent, BeforeBroadcastAttemptEvent>(OnBeforeBroadcast);
         SubscribeLocalEvent<DeviceListComponent, BeforePacketSentEvent>(OnBeforePacketSent);
         SubscribeLocalEvent<BeforeSerializationEvent>(OnMapSave);
     }
+
+    // Arcane-Start
+    private void OnStartup(Entity<DeviceListComponent> ent, ref ComponentStartup args)
+    {
+        var changed = false;
+        foreach (var device in ent.Comp.Devices.ToArray())
+        {
+            if (TerminatingOrDeleted(device) || !_deviceNetworkQuery.TryGetComponent(device, out var network))
+            {
+                changed |= ent.Comp.Devices.Remove(device);
+                continue;
+            }
+
+            // Map files may contain only the forward list.
+            network.DeviceLists.Add(ent.Owner);
+        }
+
+        if (changed)
+            Dirty(ent);
+    }
+    // Arcane-End
 
     // Goobstation - Fix desync of configurator lists
     [Conditional("DEBUG")]
@@ -161,7 +183,7 @@ public sealed partial class DeviceListSystem : SharedDeviceListSystem
     public void OnDeviceShutdown(Entity<DeviceListComponent?> list, Entity<DeviceNetworkComponent> device)
     {
         device.Comp.DeviceLists.Remove(list.Owner);
-        if (!Resolve(list.Owner, ref list.Comp))
+        if (TerminatingOrDeleted(list.Owner) || !Resolve(list.Owner, ref list.Comp, false)) // Arcane-Edit: skip owners already shutting down
             return;
 
         list.Comp.Devices.Remove(device);
@@ -226,11 +248,13 @@ public sealed partial class DeviceListSystem : SharedDeviceListSystem
         if (!Resolve(uid, ref deviceList))
             return DeviceListUpdateResult.NoComponent;
 
-        var list = devices.ToList();
+        var list = devices.Where(device => !TerminatingOrDeleted(device) && _deviceNetworkQuery.HasComponent(device)).ToList(); // Arcane-Edit: reject stale device references
         var newDevices = new HashSet<EntityUid>(list);
 
         if (merge)
             newDevices.UnionWith(deviceList.Devices);
+
+        newDevices.RemoveWhere(device => TerminatingOrDeleted(device) || !_deviceNetworkQuery.HasComponent(device)); // Arcane
 
         if (newDevices.Count > deviceList.DeviceLimit)
         {
@@ -253,9 +277,9 @@ public sealed partial class DeviceListSystem : SharedDeviceListSystem
             if (!_deviceNetworkQuery.TryGetComponent(device, out var comp))
                 continue;
 
-            if (!deviceList.Devices.Add(device))
-                continue;
-
+            // Arcane-Edit-Start: also repair missing reverse links for existing entries
+            deviceList.Devices.Add(device);
+            // Arcane-Edit-End
             comp.DeviceLists.Add(uid);
         }
 

@@ -119,12 +119,18 @@ namespace Content.Shared.Movement.Components
         // Arcane-Start
         [AutoNetworkedField]
         public bool ApplyGroundSpeedPenaltiesInWeightlessness;
+
+        [AutoNetworkedField]
+        public float WeightlessWalkPenalty = 1f;
+
+        [AutoNetworkedField]
+        public float WeightlessSprintPenalty = 1f;
         // Arcane-End
 
         [ViewVariables]
-        public float WeightlessWalkSpeed => WeightlessModifier * BaseWalkSpeed * (ApplyGroundSpeedPenaltiesInWeightlessness ? MathF.Min(1f, WalkSpeedModifier) : 1f); // Arcane-Edit: WeightlessModifier * BaseWalkSpeed > apply movement penalties to flight
+        public float WeightlessWalkSpeed => WeightlessModifier * BaseWalkSpeed * (ApplyGroundSpeedPenaltiesInWeightlessness ? WeightlessWalkPenalty : 1f); // Arcane-Edit: WeightlessModifier * BaseWalkSpeed > apply movement penalties to flight
         [ViewVariables]
-        public float WeightlessSprintSpeed => WeightlessModifier * BaseSprintSpeed * (ApplyGroundSpeedPenaltiesInWeightlessness ? MathF.Min(1f, SprintSpeedModifier) : 1f); // Arcane-Edit: WeightlessModifier * BaseSprintSpeed > apply movement penalties to flight
+        public float WeightlessSprintSpeed => WeightlessModifier * BaseSprintSpeed * (ApplyGroundSpeedPenaltiesInWeightlessness ? WeightlessSprintPenalty : 1f); // Arcane-Edit: WeightlessModifier * BaseSprintSpeed > apply movement penalties to flight
 
         /// <summary>
         /// The acceleration applied to mobs when moving and weightless.

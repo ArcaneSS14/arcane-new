@@ -21,6 +21,12 @@ public sealed partial class SpeciesInfoPrototype : IPrototype
     [DataField]
     public ResPath? Description;
 
+    /// <summary>
+    /// Resolve the description using the guidebook's localized document paths.
+    /// </summary>
+    [DataField]
+    public bool LocalizeDescription;
+
     [DataField]
     public List<LocId> Pros = new();
 

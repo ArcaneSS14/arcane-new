@@ -21,6 +21,7 @@ public sealed partial class NewsReaderUiFragment : BoxContainer
     public NewsReaderUiFragment()
     {
         RobustXamlLoader.Load(this);
+        InitializeDiscussion(); // Arcane
 
         Next.OnPressed += _ => OnNextButtonPressed?.Invoke();
         Prev.OnPressed += _ => OnPrevButtonPressed?.Invoke();

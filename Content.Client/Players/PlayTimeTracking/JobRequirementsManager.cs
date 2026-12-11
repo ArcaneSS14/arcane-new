@@ -103,7 +103,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         List<ProtoId<JobPrototype>>? jobs,
         List<ProtoId<AntagPrototype>>? antags,
         HumanoidCharacterProfile? profile,
-        [NotNullWhen(false)] out FormattedMessage? reason)
+        // Arcane-Edit-Start
+        [NotNullWhen(false)] out FormattedMessage? reason,
+        bool ignoreUpperPlaytimeLimits = false)
+        // Arcane-Edit-End
     {
         reason = null;
 
@@ -120,7 +123,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         {
             foreach (var proto in jobs)
             {
-                if (!IsAllowed(_prototypes.Index(proto), profile, out reason))
+                if (!IsAllowed(_prototypes.Index(proto), profile, out reason, ignoreUpperPlaytimeLimits)) // Arcane-Edit: propagate reinforcement timer policy
                     return false;
             }
         }
@@ -134,7 +137,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
     public bool IsAllowed(
         JobPrototype job,
         HumanoidCharacterProfile? profile,
-        [NotNullWhen(false)] out FormattedMessage? reason)
+        // Arcane-Edit-Start
+        [NotNullWhen(false)] out FormattedMessage? reason,
+        bool ignoreUpperPlaytimeLimits = false)
+        // Arcane-Edit-End
     {
         // Check the player's bans
         if (_jobBans.Contains(job.ID))
@@ -149,7 +155,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
 
         // Check other role requirements
         var reqs = _entManager.System<SharedRoleSystem>().GetRoleRequirements(job);
-        if (!CheckRoleRequirements(reqs, profile, out reason))
+        if (!CheckRoleRequirements(reqs, profile, out reason, ignoreUpperPlaytimeLimits)) // Arcane-Edit: apply reinforcement timer policy
             return false;
 
         return true;
@@ -183,7 +189,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
     }
 
     // This must be private so code paths can't accidentally skip requirement overrides. Call this through IsAllowed()
-    private bool CheckRoleRequirements(HashSet<JobRequirement>? requirements, HumanoidCharacterProfile? profile, [NotNullWhen(false)] out FormattedMessage? reason)
+    private bool CheckRoleRequirements(HashSet<JobRequirement>? requirements, HumanoidCharacterProfile? profile, [NotNullWhen(false)] out FormattedMessage? reason, bool ignoreUpperPlaytimeLimits = false) // Arcane-Edit: optional upper timer exemption
     {
         reason = null;
 
@@ -193,6 +199,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         var reasons = new List<string>();
         foreach (var requirement in requirements)
         {
+            // Arcane-Start
+            if (ignoreUpperPlaytimeLimits && requirement.IsUpperPlaytimeLimit)
+                continue;
+            // Arcane-End
             if (requirement.Check(_entManager, _prototypes, profile, _roles, out var jobReason))
                 continue;
 

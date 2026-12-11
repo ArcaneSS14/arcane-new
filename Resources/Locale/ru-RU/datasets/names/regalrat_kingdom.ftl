@@ -1,5 +1,5 @@
 names-regal-rat-kingdom-dataset-1 = Чумной
-names-regal-rat-kingdom-dataset-2 = Миазмовый
+names-regal-rat-kingdom-dataset-2 = Аммиачный
 names-regal-rat-kingdom-dataset-3 = Туннельный
 names-regal-rat-kingdom-dataset-4 = Хламовый
 names-regal-rat-kingdom-dataset-5 = Мусорный

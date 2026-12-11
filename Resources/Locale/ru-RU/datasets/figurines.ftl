@@ -315,7 +315,7 @@ figurines-space-dragon-5 = Эта станция слишком мала для 
 
 figurines-qm-6 = Да здравствует Каргония!
 figurines-salvage-6 = Дробитель? Сейчас я тебе покажу, кто тут дробитель!
-figurines-atmostech-1 = Я пустил форон в распределительную сеть.
+figurines-atmostech-1 = Я пустил плазму в распределительную сеть.
 figurines-atmostech-6 = Распредсеть? А я думал, это мусоропровод.
 figurines-atmostech-8 = Кто-нибудь ещё слышит, как трещит стекло?
 figurines-atmostech-9 = Обещаю, камера сгорания абсолютно безопасна и ТОЧНО не взорвётся.
@@ -323,7 +323,7 @@ figurines-hos-1 = Корпоративный закон? Какой ещё за�
 figurines-detective-4 = Вперёд, гаджет!
 figurines-security-5 = Травмодубинка? Уж травмировать она точно умеет!
 figurines-security-6 = Корпоративный закон? Впервые слышу.
-figurines-bartender-4 = Рецепт? Форон и рвота. А что?
+figurines-bartender-4 = Рецепт? Плазма и рвота. А что?
 figurines-boxer-6 = Теперь я выступаю только по особым случаям.
 figurines-greytider-6 = Да здравствует революция!
 figurines-lawyer-4 = Согласно корпоративному закону!

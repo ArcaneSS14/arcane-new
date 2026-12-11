@@ -159,6 +159,7 @@ public abstract partial class SharedFlightSystem : EntitySystem
                 if (TryComp<MovementSpeedModifierComponent>(uid, out var movement))
                 {
                     movement.ApplyGroundSpeedPenaltiesInWeightlessness = active;
+                    _movementSpeed.RefreshMovementSpeedModifiers((uid, movement));
                     Dirty(uid, movement);
                 }
 

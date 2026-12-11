@@ -79,24 +79,31 @@ public sealed partial class HumanoidProfileSystem : EntitySystem
     /// <summary>
     /// Takes ID of the species prototype and an age, returns an approximate description
     /// </summary>
-    public string GetAgeRepresentation(ProtoId<SpeciesPrototype> species, int age)
+    public string GetAgeRepresentation(ProtoId<SpeciesPrototype> species, int age, bool localize) // Arcane-Edit: (species, age) > (species, age, localize)
     {
         if (!ProtoMan.TryIndex(species, out var speciesPrototype))
         {
             Log.Error("Tried to get age representation of species that couldn't be indexed: " + species);
-            return Loc.GetString("identity-age-young");
+            return localize ? Loc.GetString("identity-age-young") : "identity-age-young"; // Arcane-Edit: Loc.GetString("identity-age-young") > optionally return the localization key
         }
 
         if (age < speciesPrototype.YoungAge)
         {
-            return Loc.GetString("identity-age-young");
+            return localize ? Loc.GetString("identity-age-young") : "identity-age-young"; // Arcane-Edit: Loc.GetString("identity-age-young") > optionally return the localization key
         }
 
         if (age < speciesPrototype.OldAge)
         {
-            return Loc.GetString("identity-age-middle-aged");
+            return localize ? Loc.GetString("identity-age-middle-aged") : "identity-age-middle-aged"; // Arcane-Edit: Loc.GetString("identity-age-middle-aged") > optionally return the localization key
         }
 
-        return Loc.GetString("identity-age-old");
+        return localize ? Loc.GetString("identity-age-old") : "identity-age-old"; // Arcane-Edit: Loc.GetString("identity-age-old") > optionally return the localization key
     }
+
+    // Arcane-Start: preserve the existing two-argument API
+    public string GetAgeRepresentation(ProtoId<SpeciesPrototype> species, int age)
+    {
+        return GetAgeRepresentation(species, age, localize: true);
+    }
+    // Arcane-End
 }
