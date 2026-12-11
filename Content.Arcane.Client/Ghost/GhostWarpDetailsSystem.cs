@@ -20,7 +20,7 @@ public sealed partial class GhostWarpDetailsSystem : EntitySystem
 
     private void OnDetails(GhostWarpDetailsEvent ev)
     {
-        if (_ui.GetActiveUIWidgetOrNull<GhostGui>()?.TargetWindow is not { } window)
+        if (_ui.GetActiveUIWidgetOrNull<GhostGui>()?.TargetWindow is not { IsOpen: true } window)
             return;
 
         window.SetDetails(ev);

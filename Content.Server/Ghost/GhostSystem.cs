@@ -289,14 +289,14 @@ namespace Content.Server.Ghost
 
         private void OnGhostWarpsRequest(GhostWarpsRequestEvent msg, EntitySessionEventArgs args)
         {
-            if (!CanGhostWarp(args.SenderSession, out var entity))
-            {
-                Log.Warning($"User {args.SenderSession.Name} sent a {nameof(GhostWarpsRequestEvent)} without being a ghost.");
+            // Arcane-Edit-Start: share one authorized request path with the richer warp snapshot.
+            if (!CanGhostWarp(args.SenderSession, out var entity) || !CanRequestWarpSnapshot(args.SenderSession))
                 return;
-            }
 
-            var response = new GhostWarpsResponseEvent(GetPlayerWarps(entity).Concat(GetLocationWarps()).ToList());
+            var response = new GhostWarpsResponseEvent(GetPlayerWarps(entity).Concat(GetCachedWarpLocations()).ToList()) { RequestId = msg.RequestId };
+            // Arcane-Edit-End
             RaiseNetworkEvent(response, args.SenderSession.Channel);
+            RaiseLocalEvent(new GhostWarpSnapshotRequestedEvent(args.SenderSession)); // Arcane
         }
 
         public void GhostWarpRequest(ICommonSession player, NetEntity target)
@@ -307,20 +307,15 @@ namespace Content.Server.Ghost
                 return;
             }
 
-            var realTarget = GetEntity(target);
-
-            // Arcane-Start
-            if (realTarget == attached)
+            // Arcane-Edit-Start: targets can disappear while an open menu still lists them.
+            if (!TryGetEntity(target, out var realTarget) ||
+                realTarget.Value == attached ||
+                TerminatingOrDeleted(realTarget.Value) ||
+                Transform(realTarget.Value).MapID == MapId.Nullspace)
                 return;
-            // Arcane-End
 
-            if (TerminatingOrDeleted(realTarget)) // Arcane-Edit: reject terminating targets as well
-            {
-                Log.Warning($"User {player.Name} tried to warp to an invalid entity id: {target}");
-                return;
-            }
-
-            WarpTo(attached, realTarget);
+            WarpTo(attached, realTarget.Value);
+            // Arcane-Edit-End
         }
 
         private void OnGhostWarpToTargetRequest(GhostWarpToTargetRequestEvent msg, EntitySessionEventArgs args)
