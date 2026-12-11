@@ -38,6 +38,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeReferenceCleanup(); // Arcane
 
         SubscribeLocalEvent<ProjectileComponent, PreventCollideEvent>(PreventCollision);
         SubscribeLocalEvent<EmbeddableProjectileComponent, ProjectileHitEvent>(OnEmbedProjectileHit);
@@ -177,8 +178,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         // Reset whether the projectile has damaged anything if it successfully was removed
         if (TryComp<ProjectileComponent>(uid, out var projectile))
         {
-            projectile.Shooter = null;
-            projectile.Weapon = null;
+            ResetReferences(uid, projectile); // Arcane-Edit: reset shooter/weapon > clear all shot references
             projectile.ProjectileSpent = false;
 
             Dirty(uid, projectile);
@@ -261,11 +261,20 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
     public void SetShooter(EntityUid id, ProjectileComponent component, EntityUid shooterId)
     {
-        if (component.Shooter == shooterId)
+        // Arcane-Edit-Start
+        if (TerminatingOrDeleted(id) || component.Deleted)
             return;
 
-        component.Shooter = TerminatingOrDeleted(shooterId) ? null : shooterId; // Trauma - set it to null if deleted
+        var old = component.Shooter;
+        var shooter = TerminatingOrDeleted(shooterId) ? (EntityUid?) null : shooterId;
+        if (old == shooter)
+            return;
+
+        component.Shooter = shooter;
+        UnlinkReference(id, component, old);
+        LinkReference(id, shooter);
         Dirty(id, component);
+        // Arcane-Edit-End
     }
 
     [Serializable, NetSerializable]

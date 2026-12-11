@@ -41,6 +41,9 @@ public sealed partial class ArcaneSurgeryWorldSystem : EntitySystem
     private void OnPlan(Entity<SurgeryTargetComponent> patient, ref ArcaneSurgeryPlanBuiMsg message)
     {
         var surgeon = message.Actor;
+        if (TerminatingOrDeleted(surgeon) || TerminatingOrDeleted(patient))
+            return;
+
         if (message.Part == NetEntity.Invalid && message.Surgery == null && message.Step == null)
         {
             ClearPlan(patient, surgeon);
@@ -70,6 +73,9 @@ public sealed partial class ArcaneSurgeryWorldSystem : EntitySystem
             target = ToTarget(bodyPart.PartType, bodyPart.Symmetry);
         }
 
+        if (TerminatingOrDeleted(surgeon) || TerminatingOrDeleted(patient) || TerminatingOrDeleted(selected))
+            return;
+
         if (target is { } hudPart)
             _targeting.SetTarget(surgeon, hudPart);
 
@@ -80,10 +86,12 @@ public sealed partial class ArcaneSurgeryWorldSystem : EntitySystem
         // A tool click may have cached the previous chart selection in the legacy plan.
         // A new confirmed chart intent must not fall through to that old selection.
         _tools.SetPlan(surgeon, null, null);
+        RemoveChartPlanLinks(surgeon, plan);
         plan.Patient = patient.Owner;
         plan.Part = selected;
         plan.Surgery = operation;
         plan.Step = message.Step;
+        AddChartPlanLinks(surgeon, plan);
         Dirty(surgeon, plan);
     }
 

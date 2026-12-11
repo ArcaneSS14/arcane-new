@@ -20,6 +20,11 @@ namespace Content.Shared.Ghost.Roles
 
         // Arcane-Start
         /// <summary>
+        /// Whether taking this ghost role ignores upper playtime requirements while keeping minimum thresholds.
+        /// </summary>
+        public bool IgnoreUpperPlaytimeLimits { get; set; }
+
+        /// <summary>
         /// Category shown by the role browser, independent from requirements and raffle state.
         /// </summary>
         public GhostRoleMenuCategory Category { get; set; }

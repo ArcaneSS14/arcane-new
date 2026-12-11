@@ -13,13 +13,33 @@ namespace Content.Client.Cooldown
         [Dependency] private IGameTiming _gameTiming = default!;
         [Dependency] private IPrototypeManager _protoMan = default!;
 
-        private readonly ShaderInstance _shader;
+        private ShaderInstance? _shader; // Arcane-Edit: readonly eager shader > nullable disposable shader
 
         public CooldownGraphic()
         {
             IoCManager.InjectDependencies(this);
-            _shader = _protoMan.Index(Shader).InstanceUnique();
         }
+
+        // Arcane-Start
+        protected override void ExitedTree()
+        {
+            base.ExitedTree();
+
+            _shader?.Dispose();
+            _shader = null;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _shader?.Dispose();
+                _shader = null;
+            }
+
+            base.Dispose(disposing);
+        }
+        // Arcane-End
 
         /// <summary>
         ///     Progress of the cooldown animation.
@@ -45,6 +65,7 @@ namespace Content.Client.Cooldown
                 color = new Color(1f, 1f, 1f, alpha);
             }
 
+            _shader ??= _protoMan.Index(Shader).InstanceUnique(); // Arcane
             _shader.SetParameter("progress", Progress);
             handle.UseShader(_shader);
             handle.DrawRect(PixelSizeBox, color);

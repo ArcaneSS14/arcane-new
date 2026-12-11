@@ -40,6 +40,7 @@ namespace Content.Client.Viewport
 
         private float _sharpnessStrength;
         private ShaderInstance? _sharpnessShader;
+        private bool _sharpnessSubscribed; // Arcane
         private const string SharpnessShader = "Sharpness";
 
         public int CurrentRenderScale => _curRenderScale;
@@ -128,8 +129,49 @@ namespace Content.Client.Viewport
             IoCManager.InjectDependencies(this);
             RectClipContent = true;
 
-            _cfg.OnValueChanged(CCVars.ViewportSharpnessStrength, OnSharpnessStrengthChanged, true);
+            _sharpnessStrength = _cfg.GetCVar(CCVars.ViewportSharpnessStrength) / 10f; // Arcane-Edit: constructor subscription > read initial value and subscribe in EnteredTree
         }
+
+        // Arcane-Start
+        protected override void EnteredTree()
+        {
+            base.EnteredTree();
+
+            if (!_sharpnessSubscribed)
+            {
+                _cfg.OnValueChanged(CCVars.ViewportSharpnessStrength, OnSharpnessStrengthChanged, true);
+                _sharpnessSubscribed = true;
+            }
+        }
+
+        protected override void ExitedTree()
+        {
+            base.ExitedTree();
+
+            ReleaseResources();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                ReleaseResources();
+
+            base.Dispose(disposing);
+        }
+
+        private void ReleaseResources()
+        {
+            if (_sharpnessSubscribed)
+            {
+                _cfg.UnsubValueChanged(CCVars.ViewportSharpnessStrength, OnSharpnessStrengthChanged);
+                _sharpnessSubscribed = false;
+            }
+
+            InvalidateViewport();
+            _sharpnessShader?.Dispose();
+            _sharpnessShader = null;
+        }
+        // Arcane-End
 
         private void OnSharpnessStrengthChanged(int value)
         {

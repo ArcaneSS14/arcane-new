@@ -322,6 +322,11 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
 
     public void SetPlan(EntityUid user, EntityUid? part, EntProtoId? surgery)
     {
+        if (TerminatingOrDeleted(user))
+            return;
+        if (part is { } target && TerminatingOrDeleted(target))
+            (part, surgery) = (null, null);
+
         if (part == null && surgery == null && !HasComp<SurgeryPlanComponent>(user))
             return;
 
@@ -329,6 +334,11 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
         if (plan.Part == part && plan.Surgery == surgery)
             return;
 
+        if (plan.Part != part)
+        {
+            RemoveToolPlanLink(user, plan.Part);
+            AddToolPlanLink(user, part);
+        }
         plan.Part = part;
         plan.Surgery = surgery;
         Dirty(user, plan);
