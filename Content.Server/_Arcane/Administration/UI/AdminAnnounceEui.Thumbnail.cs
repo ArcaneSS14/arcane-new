@@ -13,7 +13,7 @@ public sealed partial class AdminAnnounceEui
 {
     private void DispatchCompactAnnouncement(AdminAnnounceEuiMsg.DoAnnounce request, string text)
     {
-        var heading = AnnouncementLine(request.Announcer, 80);
+        var heading = AnnouncementLine(request.Announcer, ChatAnnouncement.MaxHeadingLength);
         var markup = CompactAnnouncementText.Format(heading, text,
             ValidateColor(request.CompactHeadingColor) ?? Color.Gold,
             ValidateColor(request.CompactBodyColor) ?? Color.White);

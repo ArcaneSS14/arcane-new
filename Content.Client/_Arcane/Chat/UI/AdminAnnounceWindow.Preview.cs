@@ -92,7 +92,7 @@ public sealed partial class AdminAnnounceWindow
     /// </summary>
     private void RefreshPreview()
     {
-        var heading = PreviewLine(Announcer.Text, 80);
+        var heading = PreviewLine(Announcer.Text, ChatAnnouncement.MaxHeadingLength);
         var body = PreviewBody();
         _liveAnnouncementPreview.Clear();
         if (CompactAnnouncement)

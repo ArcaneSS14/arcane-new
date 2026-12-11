@@ -42,7 +42,10 @@ public sealed record ChatAnnouncement(
     ProtoId<AnnouncementPresetPrototype>? Preset = null,
     AnnouncementIconMode IconMode = AnnouncementIconMode.Default,
     bool? FrameIcon = null,
-    SpriteSpecifier? SmallThumbnail = null);
+    SpriteSpecifier? SmallThumbnail = null)
+{
+    public const int MaxHeadingLength = 160;
+}
 
 /// <summary>
 /// Selects how an announcement displays a stock icon or explicitly chosen media.

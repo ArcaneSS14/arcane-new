@@ -1,11 +1,21 @@
 using System.Text;
+using Content.Shared.CCVar;
+using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 using Robust.Client.UserInterface.RichText;
 
 namespace Content.Goobstation.UIKit.UserInterface.Controls;
 
 public sealed partial class CustomOutputPanel
 {
+    [Dependency] private IConfigurationManager _announcementConfig = default!;
+    [Dependency] private IGameTiming _announcementTiming = default!;
+
     private const int MaxCardStripes = 48;
+    private const float MarqueeStartPause = 1.2f;
+    private const float MarqueeEndPause = 1.4f;
+    private const float MarqueeUnitsPerSecond = 45f;
+    private bool _cardsReducedMotion;
     private readonly Vector2[] _cardStripeVertices = new Vector2[MaxCardStripes * 18];
 
     private int CardInsetX => GetCardInsetX(UIScale);
@@ -61,14 +71,22 @@ public sealed partial class CustomOutputPanel
         var textWidth = Math.Max(1f, width - 2 * CardInsetX);
 
         entry.CardBadgeWidth = 0;
+        entry.CardBadgeInkAbove = entry.CardBadgeInkBelow = 0;
         entry.CardBadgeRowHeight = 0;
         entry.CardHeaderReservation = 0;
         if (entry.CardRightBadge is { } badge)
         {
             foreach (var rune in badge.EnumerateRunes())
             {
-                if (font.TryGetCharMetrics(rune, BadgeScale, out var metrics))
-                    entry.CardBadgeWidth += metrics.Advance;
+                if (!font.TryGetCharMetrics(rune, BadgeScale, out var metrics))
+                    continue;
+
+                entry.CardBadgeWidth += metrics.Advance;
+                if (metrics.Height > 0)
+                {
+                    entry.CardBadgeInkAbove = Math.Max(entry.CardBadgeInkAbove, metrics.BearingY);
+                    entry.CardBadgeInkBelow = Math.Max(entry.CardBadgeInkBelow, metrics.Height - metrics.BearingY);
+                }
             }
 
             // On narrow layouts put the badge on its own row instead of crushing the title.
@@ -78,7 +96,16 @@ public sealed partial class CustomOutputPanel
                 entry.CardHeaderReservation = entry.CardBadgeWidth + CardInsetX;
         }
 
+        var headingWidth = Math.Max(1f, textWidth - entry.CardHeadingIndent - entry.CardHeaderReservation);
+        // Keep inline links stationary and let reduced-motion users read the full heading without animation.
+        entry.CardSingleLineHeading = !_announcementConfig.GetCVar(CCVars.ReducedMotion)
+            && entry.Controls is not { Count: > 0 } && headingWidth >= 48 * UIScale;
         entry.Update(_tagManager, font, textWidth, UIScale);
+        entry.CardMarqueeWidth = entry.CardSingleLineHeading && entry.CardHeadingWidth > headingWidth
+            ? headingWidth
+            : 0f;
+        entry.CardMarqueeOffset = entry.CardMarqueeTime = 0;
+        entry.CardMarqueeLastFrame = null;
         var insetY = GetCardInsetY(entry.CardUrgent);
         var headingHeight = entry.CardHeaderHeight > 0 ? entry.CardHeaderHeight : font.GetLineHeight(UIScale);
         var headingBlock = headingHeight + entry.CardBadgeRowHeight;
@@ -91,6 +118,38 @@ public sealed partial class CustomOutputPanel
         entry.SetCardBodyGap(entry.CardBandHeight - entry.CardHeadingTop - headingBlock
             + insetY + (bodyContentHeight - bodyHeight) / 2);
         entry.Height = entry.CardBandHeight + 2 * insetY + bodyContentHeight + CardGap;
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        var reducedMotion = _announcementConfig.GetCVar(CCVars.ReducedMotion);
+        if (_cardsReducedMotion == reducedMotion)
+            return;
+
+        _cardsReducedMotion = reducedMotion;
+        _invalidateEntries();
+    }
+
+    /// <summary>
+    /// Advances only overflowing, visible headings. Selection keeps the displayed position stable.
+    /// </summary>
+    private void AdvanceCardMarquee(ref CustomRichTextEntry entry, int entryIndex)
+    {
+        if (entry.CardMarqueeWidth <= 0f)
+            return;
+
+        var now = _announcementTiming.RealTime;
+        var previous = entry.CardMarqueeLastFrame ?? now;
+        entry.CardMarqueeLastFrame = now;
+        if (_dragPosition != null || _selectionHighlights?.ContainsKey(entryIndex) == true)
+            return;
+
+        var distance = entry.CardHeadingWidth - entry.CardMarqueeWidth;
+        var speed = MarqueeUnitsPerSecond * UIScale;
+        var cycle = MarqueeStartPause + distance / speed + MarqueeEndPause;
+        entry.CardMarqueeTime = (entry.CardMarqueeTime + Math.Clamp((float) (now - previous).TotalSeconds, 0f, 0.1f)) % cycle;
+        entry.CardMarqueeOffset = Math.Clamp((entry.CardMarqueeTime - MarqueeStartPause) * speed, 0f, distance);
     }
 
     /// <summary>
@@ -134,7 +193,8 @@ public sealed partial class CustomOutputPanel
         if (entry.CardInlineIconSize > 0 && entry.CardIcon is { } icon)
         {
             var tileSize = entry.CardInlineIconSize;
-            var top = box.Top + Math.Max(0, (bandHeight - tileSize) / 2);
+            var titleCenter = entry.CardHeadingTop + entry.CardBadgeRowHeight + entry.CardHeaderHeight / 2f;
+            var top = box.Top + Math.Clamp(titleCenter - tileSize / 2f, 0f, Math.Max(0f, bandHeight - tileSize));
             var tile = UIBox2.FromDimensions(box.Left + CardInsetX, top, tileSize, tileSize);
             if (entry.CardFrameIcon)
             {
@@ -152,9 +212,10 @@ public sealed partial class CustomOutputPanel
         {
             var textLeft = contentBox.Left + CardInsetX + entry.CardHeadingIndent;
             var textRight = contentBox.Right - CardInsetX;
+            var rowHeight = entry.CardBadgeRowHeight > 0 ? entry.CardBadgeRowHeight : entry.CardHeaderHeight;
+            var centerY = box.Top + entry.CardHeadingTop + rowHeight / 2f;
             var baseline = new Vector2(Math.Max(textLeft, textRight - entry.CardBadgeWidth),
-                box.Top + entry.CardHeadingTop + font.GetAscent(BadgeScale)
-                    + (font.GetLineHeight(UIScale) - font.GetLineHeight(BadgeScale)) / 2f);
+                centerY + (entry.CardBadgeInkAbove - entry.CardBadgeInkBelow) / 2f);
             var color = AnnouncementCardStyle.Badge(accent);
             foreach (var rune in badge.EnumerateRunes())
             {

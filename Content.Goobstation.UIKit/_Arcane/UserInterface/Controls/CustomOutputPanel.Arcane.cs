@@ -321,8 +321,8 @@ public sealed partial class CustomOutputPanel
                 MeasureSelectionControls(entry, textBox.Width);
                 var layout = GetSelectionLayout(index, entry, font);
                 var origin = entry.GetSelectionOrigin(textBox, textOffset, _scrollBar.PixelSize.X, UIScale);
-                if (layout.FindOffset(origin, textBox, position, ref bestVerticalDistance,
-                    ref bestHorizontalDistance) is { } offset)
+                if (layout.FindOffset(origin, textBox, position, entry.CardMarqueeOffset,
+                    ref bestVerticalDistance, ref bestHorizontalDistance) is { } offset)
                 {
                     best = new TextPosition(index, offset);
                 }

@@ -72,7 +72,7 @@ namespace Content.Server.Administration.UI
                     };
                     var announcement = new ChatAnnouncement(
                         kind,
-                        AnnouncementLine(doAnnounce.Announcer, 80),
+                        AnnouncementLine(doAnnounce.Announcer, ChatAnnouncement.MaxHeadingLength),
                         BadgeOverride: AnnouncementLine(doAnnounce.Badge, 24),
                         Thumbnail: iconMode == AnnouncementIconMode.None ? null : ValidateAnnouncementThumbnail(doAnnounce.Thumbnail),
                         AccentOverride: colorOverride,

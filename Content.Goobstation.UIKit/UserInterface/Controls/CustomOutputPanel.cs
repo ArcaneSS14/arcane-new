@@ -212,7 +212,10 @@ public sealed partial class CustomOutputPanel : Control
 
             // Arcane-Start
             if (entry.CardAccent is { } accent)
+            {
+                AdvanceCardMarquee(ref entry, entryIndex);
                 DrawCard(handle, font, contentBox, entryOffset, entry, accent);
+            }
 
             var (textBox, textOffset) = ResolveEntryTextLayout(contentBox, entryOffset, entry, UIScale);
             // Arcane-End
