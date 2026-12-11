@@ -15,6 +15,7 @@ arcane-hair-paint-east = Right
 arcane-hair-paint-zoom-out = Zoom out
 arcane-hair-paint-zoom-in = Zoom in
 arcane-hair-paint-zoom = { $zoom }%
+arcane-hair-paint-pan = Right-drag to pan when zoomed in
 arcane-hair-paint-grid = Grid
 arcane-hair-paint-character = Character
 arcane-hair-paint-color = Color

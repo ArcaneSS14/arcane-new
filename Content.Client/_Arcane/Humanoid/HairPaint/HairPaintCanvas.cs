@@ -19,14 +19,19 @@ internal sealed class HairPaintCanvas : Control
     private OwnedTexture? _texture;
     private bool _dirty = true;
     private bool _drawing;
+    private bool _panning;
+    private Vector2 _previousPointer;
+    private Vector2 _pan;
     private Vector2i? _hover;
 
     public RsiDirection Direction { get; set; }
-    public int Zoom { get; set; } = 100;
+    public int Zoom { get; private set; } = 100;
     public bool Grid { get; set; } = true;
     public bool Character { get; set; }
     public float TileScale => MathF.Max(1f, MathF.Floor(MathF.Min(PixelSize.X, PixelSize.Y)
         / Math.Max(40, Math.Max(_draft.Source.Size.X, _draft.Source.Size.Y)) * Zoom / 100f));
+
+    public Vector2 PanOffset => ClampPan(_pan);
 
     public event Action<Vector2i>? StrokeStarted;
     public event Action<Vector2i>? StrokeMoved;
@@ -38,6 +43,13 @@ internal sealed class HairPaintCanvas : Control
         _buffer = new Rgba32[draft.Source.Size.X * draft.Source.Size.Y];
         MouseFilter = MouseFilterMode.Stop;
         RectClipContent = true;
+        ToolTip = Loc.GetString("arcane-hair-paint-pan");
+    }
+
+    public void SetZoom(int zoom)
+    {
+        Zoom = zoom;
+        _pan = PanOffset;
     }
 
     public void RefreshTexture() => _dirty = true;
@@ -59,10 +71,18 @@ internal sealed class HairPaintCanvas : Control
         base.ExitedTree();
     }
 
+    private Vector2 ClampPan(Vector2 value)
+    {
+        var size = new Vector2(_draft.Source.Size.X, _draft.Source.Size.Y) * TileScale;
+        var limit = Vector2.Max(Vector2.Zero, (size - new Vector2(PixelSize.X, PixelSize.Y)) / 2f);
+        return Vector2.Clamp(value, -limit, limit);
+    }
+
     private Vector2 Origin()
     {
         var size = new Vector2(_draft.Source.Size.X, _draft.Source.Size.Y) * TileScale;
-        return new Vector2(MathF.Floor((PixelSize.X - size.X) / 2f), MathF.Floor((PixelSize.Y - size.Y) / 2f));
+        var center = (new Vector2(PixelSize.X, PixelSize.Y) - size) / 2f + PanOffset;
+        return new Vector2(MathF.Floor(center.X), MathF.Floor(center.Y));
     }
 
     private Vector2i Cell(Vector2 pos)
@@ -131,7 +151,17 @@ internal sealed class HairPaintCanvas : Control
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
     {
         base.KeyBindDown(args);
-        if (args.Function != EngineKeyFunctions.UIClick)
+        if (args.Function == EngineKeyFunctions.UIRightClick)
+        {
+            FinishStroke();
+            _panning = true;
+            _previousPointer = args.RelativePixelPosition;
+            _hover = null;
+            args.Handle();
+            return;
+        }
+
+        if (args.Function != EngineKeyFunctions.UIClick || _panning)
             return;
 
         var cell = Cell(args.RelativePixelPosition);
@@ -148,11 +178,23 @@ internal sealed class HairPaintCanvas : Control
         base.KeyBindUp(args);
         if (args.Function == EngineKeyFunctions.UIClick)
             FinishStroke();
+        else if (args.Function == EngineKeyFunctions.UIRightClick && _panning)
+        {
+            _panning = false;
+            args.Handle();
+        }
     }
 
     protected override void MouseMove(GUIMouseMoveEventArgs args)
     {
         base.MouseMove(args);
+        if (_panning)
+        {
+            _pan = ClampPan(PanOffset + args.RelativePixelPosition - _previousPointer);
+            _previousPointer = args.RelativePixelPosition;
+            return;
+        }
+
         var cell = Cell(args.RelativePixelPosition);
         _hover = Inside(cell) ? cell : null;
         if (_drawing)
@@ -166,6 +208,7 @@ internal sealed class HairPaintCanvas : Control
     protected override void MouseExited()
     {
         base.MouseExited();
+        _panning = false;
         _hover = null;
         FinishStroke();
     }

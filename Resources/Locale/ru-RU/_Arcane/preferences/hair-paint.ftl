@@ -15,6 +15,7 @@ arcane-hair-paint-east = Справа
 arcane-hair-paint-zoom-out = Уменьшить масштаб
 arcane-hair-paint-zoom-in = Увеличить масштаб
 arcane-hair-paint-zoom = { $zoom }%
+arcane-hair-paint-pan = При увеличении удерживайте правую кнопку мыши, чтобы сдвинуть холст
 arcane-hair-paint-grid = Сетка
 arcane-hair-paint-character = Персонаж
 arcane-hair-paint-color = Цвет

@@ -128,6 +128,12 @@ public sealed partial class HairPaintWindow : FancyWindow
         var scale = new Vector2(_canvas.TileScale / UIScale);
         if (_preview.Scale != scale)
             _preview.Scale = scale;
+
+        var pan = _canvas.PanOffset / UIScale;
+        var margin = new Thickness(pan.X, pan.Y, -pan.X, -pan.Y);
+        if (!_preview.Margin.Equals(margin))
+            _preview.Margin = margin;
+
         _previewCooldown = MathF.Max(0f, _previewCooldown - args.DeltaSeconds);
         if (!_previewPending || _previewCooldown > 0f)
             return;
@@ -200,7 +206,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     {
         _canvas.FinishStroke();
         _zoom = Math.Clamp(_zoom + step, 0, ZoomSteps.Length - 1);
-        _canvas.Zoom = ZoomSteps[_zoom];
+        _canvas.SetZoom(ZoomSteps[_zoom]);
         ZoomLabel.Text = Loc.GetString("arcane-hair-paint-zoom", ("zoom", _canvas.Zoom));
         ZoomOut.Disabled = _zoom == 0;
         ZoomIn.Disabled = _zoom == ZoomSteps.Length - 1;
