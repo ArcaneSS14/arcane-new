@@ -36,14 +36,14 @@
                     <Label Text="{Loc arcane-microwave-cook-time}" Align="Center" VerticalAlignment="Center"
                            StyleClasses="LabelHeading" FontColorOverride="#D0AA78" />
                 </PanelContainer>
-                <PanelContainer MinHeight="76">
+                <PanelContainer MinHeight="86">
                     <PanelContainer.PanelOverride>
                         <gfx:StyleBoxFlat BackgroundColor="#111C23" BorderColor="#354C55" BorderThickness="1" />
                     </PanelContainer.PanelOverride>
                     <Label Name="UnlitSegments" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontColorOverride="#203C3F" Margin="0 0 0 7" />
+                           FontColorOverride="#203C3F" Margin="0 0 0 19" />
                     <Label Name="Countdown" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontColorOverride="#79D3BE" Margin="0 0 0 7" />
+                           FontColorOverride="#79D3BE" Margin="0 0 0 19" />
                     <Label Name="CookingLabel" Text="{Loc arcane-microwave-cooking}" Visible="False"
                            HorizontalAlignment="Center" VerticalAlignment="Bottom"
                            FontColorOverride="#D0AA78" StyleClasses="LabelWeak" Margin="0 0 0 3" />
