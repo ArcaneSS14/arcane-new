@@ -80,7 +80,7 @@ public sealed partial class DelayedKnockdownOnHitSystem : EntitySystem
             if (now < comp.NextKnockdown)
                 continue;
 
-            _stun.TryKnockdown(uid, comp.KnockdownTime, comp.Refresh, stunOnFail: false);
+            _stun.TryKnockdown(uid, comp.KnockdownTime, comp.Refresh); // Arcane-Edit: stunOnFail: false > default true
 
             RemCompDeferred(uid, comp);
         }
@@ -94,8 +94,10 @@ public sealed partial class DelayedKnockdownOnHitSystem : EntitySystem
 
         var (uid, comp) = ent;
 
-        if (!comp.ApplyOnHeavyAttack && args.WideSwing)
+        // Arcane-Edit-Start: apply on light attacks and optional wide swings, never on thrown collisions
+        if (!args.LightAttack && (!comp.ApplyOnHeavyAttack || !args.WideSwing))
             return;
+        // Arcane-Edit-End
 
         if (TryComp(uid, out UseDelayComponent? delay))
             _delay.TryResetDelay((uid, delay), id: comp.UseDelay);
