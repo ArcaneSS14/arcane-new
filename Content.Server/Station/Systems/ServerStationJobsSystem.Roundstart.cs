@@ -84,6 +84,15 @@ public sealed partial class ServerStationJobsSystem
         Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
         IReadOnlyList<EntityUid> stations,
         bool useRoundStartJobs = true)
+        // Arcane-Start
+        => AssignJobs(profiles, stations, null, useRoundStartJobs);
+
+    internal Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)> AssignJobs(
+        Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
+        IReadOnlyList<EntityUid> stations,
+        IReadOnlyDictionary<NetUserId, (ProtoId<JobPrototype> Job, EntityUid Station)>? reservations,
+        bool useRoundStartJobs = true)
+        // Arcane-End
     {
         DebugTools.Assert(stations.Count > 0);
 
@@ -105,7 +114,9 @@ public sealed partial class ServerStationJobsSystem
             stationMinimumJobs.Add(
                 station,
                 useRoundStartJobs
-                    ? GetRequiredJobs(station) // Trauma - use required jobs not fucking roundstart...
+                    // Arcane-Start: do not decrement the shared job-weight prototype.
+                    ? GetRequiredJobs(station).ShallowClone()
+                    // Arcane-End
                     : new Dictionary<ProtoId<JobPrototype>, int>()); // Trauma - non-nullable int
         }
 
@@ -113,6 +124,23 @@ public sealed partial class ServerStationJobsSystem
         // The minimum phase selects players for a job*, and the maximum phase selects jobs for a player.
         var jobCandidates = GetJobCandidates(profiles);
         var playerCandidates = GetPlayerCandidates(jobCandidates);
+
+        // Arcane-Start: consume reserved slots and count them toward the station's required roles.
+        if (reservations is not null)
+        {
+            foreach (var (player, (job, station)) in reservations)
+            {
+                if (!profiles.ContainsKey(player) || !stationJobs.TryGetValue(station, out var jobs)
+                    || !jobs.TryGetValue(job, out var slots) || slots is <= 0)
+                    continue;
+
+                AssignPlayer(player, job, station, stationJobs, jobCandidates, playerCandidates, profiles, assigned);
+                var minimums = stationMinimumJobs[station];
+                if (minimums.TryGetValue(job, out var minimum) && minimum > 0)
+                    minimums[job] = minimum - 1;
+            }
+        }
+        // Arcane-End
 
         // Phase one: complete every required role on a station before considering the next station.
         // Within a station, job priority win over player preference; player preference breaks ties between candidates.

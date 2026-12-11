@@ -68,8 +68,16 @@ namespace Content.Server.GameTicking
             Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
             bool force)
         {
+            // Arcane-Start: resolve explicit jobs before an off-station rule can move their players out of the crew pool.
+            var requests = new CollectRoundstartJobsEvent();
+            RaiseLocalEvent(requests);
+            var reserved = requests.Jobs.Count > 0
+                ? _stationJobs.PlanRoundstartReservations(profiles, GetSpawnableStations(), requests.Jobs)
+                : null;
+            // Arcane-End
+
             // Allow game rules to spawn players by themselves if needed. (For example, nuke ops or wizard)
-            RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force));
+            RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force, reserved?.Keys.ToHashSet())); // Arcane-Edit: force > force, reserved?.Keys.ToHashSet()
 
             var playerNetIds = readyPlayers.Select(o => o.UserId).ToHashSet();
 
@@ -94,7 +102,16 @@ namespace Content.Server.GameTicking
             }
 
             var spawnableStations = GetSpawnableStations();
-            var assignedJobs = _stationJobs.AssignJobs(profiles, spawnableStations);
+            var assignedJobs = _stationJobs.AssignJobs(profiles, spawnableStations, reservations: reserved); // Arcane-Edit: profiles, spawnableStations > profiles, spawnableStations, reservations: reserved
+
+            // Arcane-Start: tell the intended player when capacity or station availability prevented their assignment.
+            foreach (var (player, job) in requests.Jobs)
+            {
+                if ((!assignedJobs.TryGetValue(player, out var assignment) || assignment.Item1 != job)
+                    && _playerManager.TryGetSessionById(player, out var session))
+                    _chatManager.DispatchServerMessage(session, Loc.GetString("roundstart-jobs-notice-unfilled"));
+            }
+            // Arcane-End
 
             _stationJobs.AssignOverflowJobs(ref assignedJobs, playerNetIds, profiles, spawnableStations);
 
