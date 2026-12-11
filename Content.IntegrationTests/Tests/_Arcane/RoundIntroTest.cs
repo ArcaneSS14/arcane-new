@@ -20,6 +20,7 @@ using Content.Shared.StatusIcon;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Shared.Audio;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -91,10 +92,11 @@ public sealed class RoundIntroTest : InteractionTest
                 SEntMan.EventBus.RaiseEvent(EventSource.Local, new PlayerSpawnCompleteEvent(
                     SPlayer, ServerSession, "CargoTechnician", false, false, 1, testStation, viewerProfile));
 
-                // Suppress briefing sound during queued intro delivery.
-                var queuedBriefing = new AntagBriefingSoundEvent(ServerSession, sound);
-                SEntMan.EventBus.RaiseEvent(EventSource.Local, ref queuedBriefing);
-                Assert.That(queuedBriefing.Suppressed, Is.True);
+                // Suppress briefing sound during queued intro delivery through the production entry point.
+                SEntMan.System<ServerAntagSelectionSystem>().SendBriefing(ServerSession, string.Empty, null, sound);
+                Assert.That(
+                    SEntMan.EntityQuery<AudioComponent>().Count(a => a.FileName == sound.Path.ToString()),
+                    Is.EqualTo(0));
 
                 // 21 same-department colleagues on testStation, 1 foreign-station, 1 foreign-department.
                 for (var i = 0; i < dummies.Length; i++)
@@ -142,11 +144,34 @@ public sealed class RoundIntroTest : InteractionTest
                 Assert.That(ev.Colleagues.All(c => !string.IsNullOrEmpty(c.Appearance.Species.Id)), Is.True);
             });
 
+            await Client.WaitAssertion(() =>
+            {
+                var ui = Client.ResolveDependency<IUserInterfaceManager>();
+                var controller = ui.GetUIController<RoundIntroUIController>();
+                Assert.That(controller.IsRevealed, Is.False);
+                Assert.That(
+                    CEntMan.EntityQuery<AudioComponent>().Count(a => a.FileName == sound.Path.ToString()),
+                    Is.EqualTo(0));
+
+                for (var i = 0; i < 20; i++)
+                    controller.FrameUpdate(new FrameEventArgs(0.03f));
+
+                Assert.That(controller.IsRevealed, Is.True);
+                Assert.That(
+                    CEntMan.EntityQuery<AudioComponent>().Count(a => a.FileName == sound.Path.ToString()),
+                    Is.EqualTo(1));
+            });
+
             await Server.WaitAssertion(() =>
             {
-                var midRoundBriefing = new AntagBriefingSoundEvent(ServerSession!, sound);
-                SEntMan.EventBus.RaiseEvent(EventSource.Local, ref midRoundBriefing);
-                Assert.That(midRoundBriefing.Suppressed, Is.False);
+                Assert.That(
+                    SEntMan.EntityQuery<AudioComponent>().Count(a => a.FileName == sound.Path.ToString()),
+                    Is.EqualTo(0));
+
+                SEntMan.System<ServerAntagSelectionSystem>().SendBriefing(ServerSession, string.Empty, null, sound);
+                Assert.That(
+                    SEntMan.EntityQuery<AudioComponent>().Count(a => a.FileName == sound.Path.ToString()),
+                    Is.EqualTo(1));
             });
         }
         finally
@@ -461,7 +486,9 @@ public sealed class RoundIntroTest : InteractionTest
 
                 CEntMan.EventBus.RaiseEvent(EventSource.Network, firstIntro);
                 Assert.That(controller.IsIntroActive, Is.True);
-                Assert.That(viewport!.RenderPaused, Is.True);
+                Assert.That(viewport!.RenderPaused, Is.False);
+                controller.FrameUpdate(new FrameEventArgs(RoundIntroUIController.AbruptFadeDuration + 0.05f));
+                Assert.That(viewport.RenderPaused, Is.True);
 
                 // Skip before 0.65s reveal beat
                 var activeCard = ui.RootControl.Children.OfType<RoundIntroCard>().Single();
@@ -486,6 +513,8 @@ public sealed class RoundIntroTest : InteractionTest
                 var stuckIntro = new RoundIntroEvent(secondNet, "Stuck Subject", null, null, null, null, null, true, null, [], 0);
                 CEntMan.EventBus.RaiseEvent(EventSource.Network, stuckIntro);
                 Assert.That(controller.IsIntroActive, Is.True);
+                Assert.That(viewport.RenderPaused, Is.False);
+                controller.FrameUpdate(new FrameEventArgs(RoundIntroUIController.AbruptFadeDuration + 0.05f));
                 Assert.That(viewport.RenderPaused, Is.True);
                 controller.FrameUpdate(new FrameEventArgs(RoundIntroUIController.HardTimeout + 0.5f));
                 Assert.That(controller.IsIntroActive, Is.False);

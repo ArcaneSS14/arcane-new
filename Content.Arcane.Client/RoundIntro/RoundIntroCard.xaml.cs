@@ -307,6 +307,7 @@ public sealed partial class RoundIntroCard : Control
         IdentityStack.Visible = false;
         _revealed = false;
         _roleApplied = false;
+        _exitAlpha = 1f;
 
         var profile = UiMotionProfile.Standard with
         {
