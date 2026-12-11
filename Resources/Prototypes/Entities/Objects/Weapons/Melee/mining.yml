@@ -6,7 +6,7 @@
   components:
   # <Trauma>
   - type: WeaponClass
-    class: Mining
+    class: Ranged # Arcane-Edit: class: Mining > class: Ranged
   # </Trauma>
   - type: Tag
     tags:
@@ -53,7 +53,7 @@
   components:
   # <Trauma>
   - type: WeaponClass
-    class: Mining
+    class: Ranged # Arcane-Edit: class: Mining > class: Ranged
   - type: PhysicalComposition
     materialComposition:
       Steel: 125
