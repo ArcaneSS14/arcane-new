@@ -50,6 +50,7 @@ public struct CustomRichTextEntry
     internal Control? CardPortrait { get; set; }
     internal Texture? CardIcon { get; set; }
     internal bool CardEmphasizePortrait { get; set; }
+    internal bool CardUrgent { get; set; }
     internal int CardMediaSize;
     internal int CardMediaIndent;
     internal int CardHeaderHeight;

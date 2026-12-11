@@ -23,6 +23,8 @@ public enum AnnouncementKind : byte
     Silicon,
     Custom,
     Server,
+    StationAlert,
+    Evacuation,
 }
 
 /// <summary>

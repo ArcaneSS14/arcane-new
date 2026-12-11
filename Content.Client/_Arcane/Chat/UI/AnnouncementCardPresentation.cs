@@ -15,10 +15,11 @@ internal static class AnnouncementCardPresentation
 {
     public static readonly Color BodyColor = Color.FromHex("#E1E9F5");
 
-    public static void AddHeading(FormattedMessage message, string heading, Color accent)
+    public static void AddHeading(FormattedMessage message, string heading, Color accent, bool urgent = false)
     {
-        message.PushColor(AnnouncementCardStyle.Badge(accent));
-        message.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(SingleLine(heading))}[/bold]");
+        var escaped = FormattedMessage.EscapeText(SingleLine(heading));
+        message.PushColor(urgent ? Color.White : AnnouncementCardStyle.Badge(accent));
+        message.AddMarkupOrThrow(urgent ? $"[bold size=16]{escaped}[/bold]" : $"[bold]{escaped}[/bold]");
         message.Pop();
         message.AddText("\n");
     }

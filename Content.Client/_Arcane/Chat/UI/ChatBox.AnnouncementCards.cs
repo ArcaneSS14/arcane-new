@@ -25,12 +25,13 @@ public partial class ChatBox
 
     private void AddAnnouncementCard(ChatMessage message, ChatAnnouncement announcement)
     {
+        var urgent = announcement.Kind is AnnouncementKind.StationAlert or AnnouncementKind.Evacuation;
         var id = announcement.Preset ?? AnnouncementPresetPrototype.DefaultFor(announcement.Kind);
         _announcementPrototypes.TryIndex(id, out var preset);
         var accent = announcement.AccentOverride ?? preset?.Accent ?? Color.White;
         if (announcement.AccentOverride == null && message.MessageColorOverride is { } configuredColor)
         {
-            if (announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server or AnnouncementKind.Station)
+            if (urgent || announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server or AnnouncementKind.Station)
                 accent = configuredColor.WithAlpha(1f);
             else if (announcement.Kind == AnnouncementKind.Priority)
                 accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1f), 0.45f);
@@ -58,7 +59,7 @@ public partial class ChatBox
         }
 
         var hasHeading = !string.IsNullOrWhiteSpace(sender);
-        AnnouncementCardPresentation.AddHeading(formatted, hasHeading ? sender! : badge, accent);
+        AnnouncementCardPresentation.AddHeading(formatted, hasHeading ? sender! : badge, accent, urgent);
         formatted.PushColor(AnnouncementCardPresentation.BodyColor);
         AddAnnouncementBody(formatted, message);
         formatted.Pop();
@@ -76,7 +77,7 @@ public partial class ChatBox
             large = isCaptainArrival;
         }
 
-        Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail, icon, large);
+        Contents.AddCard(formatted, accent, hasHeading && !urgent ? badge : null, thumbnail, icon, large, urgent);
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {

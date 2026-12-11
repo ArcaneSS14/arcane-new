@@ -8,3 +8,7 @@ arcane-chat-announcement-custom = Announcement
 arcane-chat-announcement-server = Server
 arcane-chat-announcement-captain-arrival = Captain arrival
 arcane-admin-announcement-preview = Preview
+
+arcane-chat-station-alert-heading = { $station }: { $level } alert
+arcane-chat-evacuation-called = Evacuation shuttle called
+arcane-chat-evacuation-recalled = Evacuation shuttle recalled
