@@ -28,7 +28,7 @@ public static class MarkingPixelPaint
     public static bool Supports(MarkingPrototype prototype)
     {
         return Supports(prototype.BodyPart) && prototype.Sprites is [SpriteSpecifier.Rsi]
-            && (prototype.Shaders?.Count ?? 0) == 0;
+            && !prototype.ForcedColoring && (prototype.Shaders?.Count ?? 0) == 0;
     }
 
     public static bool TryGetIndex(RsiDirection direction, int x, int y, out ushort index)
