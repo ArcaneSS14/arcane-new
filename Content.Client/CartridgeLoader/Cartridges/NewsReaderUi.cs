@@ -26,11 +26,11 @@ public sealed partial class NewsReaderUi : UIFragment
 
         _fragment.OnNextButtonPressed += () =>
         {
-            SendNewsReaderMessage(NewsReaderUiAction.Next, userInterface);
+            _fragment.SelectAdjacentArticle(1); // Arcane-Edit: Next action > select the adjacent article by stable ID
         };
         _fragment.OnPrevButtonPressed += () =>
         {
-            SendNewsReaderMessage(NewsReaderUiAction.Prev, userInterface);
+            _fragment.SelectAdjacentArticle(-1); // Arcane-Edit: Prev action > select the adjacent article by stable ID
         };
         _fragment.OnNotificationSwithPressed += () =>
         {

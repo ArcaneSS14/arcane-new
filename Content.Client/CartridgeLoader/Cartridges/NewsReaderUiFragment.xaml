@@ -25,7 +25,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <!-- Arcane-End -->
     <PanelContainer StyleClasses="BackgroundDark"></PanelContainer>
     <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="5,5,5,5">
-        <Button Name="BackToArticles" Text="{Loc news-read-ui-default-title}" HorizontalExpand="True"/> <!-- Arcane -->
+        <!-- Arcane-Start: make the return to the inbox explicit -->
+        <Button Name="BackToArticles" HorizontalExpand="True" MinHeight="32">
+            <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                <Label Text="◀"/>
+                <Label Text="{Loc news-read-ui-default-title}"/>
+            </BoxContainer>
+        </Button>
+        <!-- Arcane-End -->
         <Button
             Name="Prev"
             MinWidth="64"

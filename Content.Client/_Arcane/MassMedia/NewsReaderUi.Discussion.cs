@@ -63,17 +63,13 @@ public sealed partial class NewsReaderUiFragment : IPdaLayoutAware
     internal NewsDiscussionPanel Discussion { get; } = new() { Visible = false, Margin = new Thickness(8, 2, 8, 8) };
     internal int SelectedArticleId { get; private set; }
     internal event Action<int>? OnArticleSelected;
+    private NewsReaderArticleSummary[] _articles = [];
 
     private void InitializeDiscussion()
     {
         AddStyleClass(UiMotionUIController.NoStaggerStyleClass);
-        Prev.Visible = Next.Visible = false;
         BackToArticles.OnPressed += _ => ShowArticleList();
-        ArticleList.ArticleSelected += articleId =>
-        {
-            SelectedArticleId = articleId;
-            OnArticleSelected?.Invoke(articleId);
-        };
+        ArticleList.ArticleSelected += SelectArticle;
         ArticleList.NotificationToggled += () => OnNotificationSwithPressed?.Invoke();
         PageText.Orphan();
         PageTextContainer.AddChild(PageText);
@@ -82,7 +78,27 @@ public sealed partial class NewsReaderUiFragment : IPdaLayoutAware
 
     internal void UpdateArticleList(NewsReaderArticleSummary[] articles, HashSet<int> readArticles, bool notificationOn)
     {
+        _articles = articles;
         ArticleList.UpdateArticles(articles, readArticles, notificationOn);
+    }
+
+    public void SelectAdjacentArticle(int offset)
+    {
+        var index = Array.FindIndex(_articles, article => article.Id == SelectedArticleId);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= _articles.Length)
+            return;
+
+        SelectArticle(_articles[target].Id);
+    }
+
+    public void SelectArticle(int articleId)
+    {
+        if (!Array.Exists(_articles, article => article.Id == articleId))
+            return;
+
+        SelectedArticleId = articleId;
+        OnArticleSelected?.Invoke(articleId);
     }
 
     internal void ShowArticleList()
