@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingUniformGi = белое кимоно
     .desc = Белая куртка и штаны, традиционно используемые в боевых искусствах, часто носятся с поясом.
 ent-ClothingUniformKimonoBlue = синее кимоно

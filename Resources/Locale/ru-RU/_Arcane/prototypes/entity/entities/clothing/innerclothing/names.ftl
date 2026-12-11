@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingUniformNTRBlack = чёрная униформа представителя NanoTrasen
     .desc = Показатель навыка и чувства стиля.
 ent-ClothingUniformNTRBlackSkirt = чёрная униформа представителя NanoTrasen с юбкой

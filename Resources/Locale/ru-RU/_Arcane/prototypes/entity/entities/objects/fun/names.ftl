@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BalloonInteQ = воздушный шарик Интек
     .desc = Мерч, выглядит круто.
 ent-PlushieSynth = плюшевая игрушка-синт

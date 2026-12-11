@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ComputerResearchServerControl = консоль управления серверами РнД
     .desc = Контролирует генерацию очков сети и отображает телеметрию серверов.
 ent-ComputerSupermatter = консоль мониторинга суперматерии

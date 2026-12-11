@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-LavalandTendrilGoliath = шип Некрополя
     .desc = Огромное строение.
     .suffix = Голиаф

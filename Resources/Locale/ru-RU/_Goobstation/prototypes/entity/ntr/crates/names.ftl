@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-NTRCrateSpesosSmall = субсидия кредитов
     .desc = Трудные времена требуют капиталистических решений..
 ent-NTRCratePointDisks = субсидия исследовательских дисков

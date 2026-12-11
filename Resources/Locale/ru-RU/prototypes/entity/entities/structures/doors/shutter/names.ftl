@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ShuttersNormalOpen = ставни
     .suffix = Открытые
     .desc = Страшно подумать, что могут скрывать эти ставни.

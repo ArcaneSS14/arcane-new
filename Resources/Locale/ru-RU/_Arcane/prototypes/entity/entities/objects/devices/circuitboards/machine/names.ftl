@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ResearchDestructiveAnalyzerMachineCircuitboard = деструктивный анализатор (машинная плата)
     .desc = Машинная плата для деструктивного анализатора.
 ent-ResearchExperimentalDestructiveScannerMachineCircuitboard = экспериментальный деструктивный сканер (машинная плата)

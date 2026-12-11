@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AbductorConsole = консоль
     .desc = Компьютер, который используется для слежения за станцией.
 ent-CentCommSectoralConsole = консоль связи ЦК

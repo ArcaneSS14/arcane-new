@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponRifleInteQAKM = АКМ Интек
     .desc = Культовое оружие всех войн. Эта винтовка окрашена в фирменный цвет Интека.
 ent-WeaponRifleM16A4 = M16A4

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-HighSecDoor = бронированная дверь
     .desc = Удерживает плохих снаружи, а хороших внутри.
 ent-AirlockExternal = шлюз

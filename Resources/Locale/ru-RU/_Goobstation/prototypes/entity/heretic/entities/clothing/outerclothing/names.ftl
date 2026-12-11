@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingOuterArmorHeretic = зловещие доспехи
     .desc = Изорванный, пыльный комплект одеяний. Странные глаза вырисовываются изнутри.
 ent-ClothingOuterArmorHereticLock = переменчивая личина

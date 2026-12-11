@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-EngineeringTechFabCircuitboard = инженерный ТехФаб (машинная плата)
     .desc = Печатная плата для инженерного техфаба.
 ent-CargoTechFabCircuitboard = ТехФаб снабжения (машинная плата)

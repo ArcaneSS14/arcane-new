@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FloorTileItemWoodParquet = деревянный паркет
     .desc = Из этого может получиться неплохое метательное оружие.
 ent-FloorTileItemWoodBlack = деревянный чёрный пол

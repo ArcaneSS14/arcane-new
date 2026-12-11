@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DragonSurviveObjective = Выжить
     .desc = Вы должны оставаться в живых, чтобы сохранять контроль.
 ent-StealResearchObjective =

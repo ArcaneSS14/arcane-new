@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingOuterCleanerJumpsuit = комбинезон уборщика на лямках
     .desc = Дешёвый комбинезон с большим карманом посередине.
 ent-ClothingOuterCookApron = поварской фартук

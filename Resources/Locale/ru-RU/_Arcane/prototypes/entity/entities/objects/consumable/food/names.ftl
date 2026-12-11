@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FoodSnackInteQCookies = печеньки Интек
     .desc = Печенье с чем-то чёрным.
 ent-FoodPacketInteQCookiesTrash = пустой пакет печенек Интек

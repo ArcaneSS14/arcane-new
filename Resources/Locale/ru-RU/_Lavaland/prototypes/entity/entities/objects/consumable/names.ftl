@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FoodMealSerakaCap = шляпка серянки
     .desc = Маленькие, очень ароматные грибы, изначально родом из Тизиры.
 ent-FoodMealCactusFruit = плод кактуса

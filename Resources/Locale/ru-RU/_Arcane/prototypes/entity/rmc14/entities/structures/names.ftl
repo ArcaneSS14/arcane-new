@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CMCatwalk = мостик
     .desc = Мостик для удобного маневрирования и прокладки кабелей.
 ent-RMCCatwalkHybrisa = цельный мостик

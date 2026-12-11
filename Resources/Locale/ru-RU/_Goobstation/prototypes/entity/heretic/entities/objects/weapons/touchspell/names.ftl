@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-TouchSpellFleshSurgery = сшивание плоти
     .desc = Давайте попрактикуемся в медицине.
 ent-TouchSpellMansus = Хват Мансуса

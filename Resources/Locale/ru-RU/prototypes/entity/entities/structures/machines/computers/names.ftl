@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ComputerFrame = каркас консоли
     .desc = Строящаяся консоль.
 ent-CentcommComputerComms = коммуникационная консоль Центрального командования

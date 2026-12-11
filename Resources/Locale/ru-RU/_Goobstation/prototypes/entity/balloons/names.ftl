@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BalloonPackageBasic = пакет шариков
     .desc = Пакет, содержащий один случайный шарик.
 ent-BalloonPackagePremium = премиальный пакет шариков

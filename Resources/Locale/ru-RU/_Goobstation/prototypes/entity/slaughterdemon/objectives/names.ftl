@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AnnihilateAllJanitorsObjectiveFluff =
     .desc = Уничтожьте всех уборщиков и их синтетических собратьев, ни одна метла не должна остаться нетронутой.
 ent-SpareCrewObjectiveFluff =

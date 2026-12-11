@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SingularityBeacon = маяк сингулярности
     .desc = Устройство Синдиката, притягивающее сингулярность. Если она вырвалась, и вы видите его — бегите.
 ent-ReinforcementRadioSyndicate = старое радио

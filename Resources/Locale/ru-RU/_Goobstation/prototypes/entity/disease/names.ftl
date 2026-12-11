@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DiseaseFlu = грипп
     .desc = Крайне раздражающий и немного опасный.
 ent-DiseaseCancer = рак

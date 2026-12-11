@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingBackpackMessengerInteQ = сумка мессенджер Интек
     .desc = Прочная сумка для хранения дополнительных патронов и взрывчатых веществ.
 ent-ClothingBackpackMessengerCamouflage = камуфляжная сумка через плечо

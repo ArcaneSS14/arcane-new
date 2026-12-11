@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DrinkBobdaCan = банка бобды
     .desc = Та самая.
 ent-DrinkBlueraspberryBobdaCan = банка бобды со вкусом голубой малины

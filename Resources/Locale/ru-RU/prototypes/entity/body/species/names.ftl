@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobHuman = Урист МакЧеловек
 ent-MobReptilian = Урист МакЯщеролюд
 ent-MobDiona = Урист МакДиона

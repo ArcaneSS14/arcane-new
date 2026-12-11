@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AbductorVictimPaintObjective = Раскрасить станцию.
     .desc = Станция выглядит ужасно. Ты должен раскрасить её всю!
 ent-AbductorVictimPristine = Поддержать станцию в идеальном состоянии.

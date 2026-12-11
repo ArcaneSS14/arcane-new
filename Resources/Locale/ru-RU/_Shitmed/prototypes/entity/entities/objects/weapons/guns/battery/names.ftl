@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponAlien = инопланетный пистолет
     .desc = Является ли это военным преступлением? Возможно.
 ent-WeaponDecloner = деклонер

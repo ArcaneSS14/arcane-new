@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-GrenadeMPAPERS = MP-APERS снаряд (40-мм)
 ent-GrenadeTeargas = слезоточивый снаряд (40-мм)
 ent-CartridgeRocketSingularityBuster = противосингулярная ракета

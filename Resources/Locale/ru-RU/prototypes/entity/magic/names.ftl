@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionKnock = Стук
     .desc = Это заклинание открывает ближайшие двери.
 ent-ActionBlink = Прыжок

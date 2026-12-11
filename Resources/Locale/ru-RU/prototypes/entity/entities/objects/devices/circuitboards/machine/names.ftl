@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FlatpackerMachineCircuitboard = Упаковщик 1001 (машинная плата)
 ent-ShuttleGunSvalinnMachineGunCircuitboard = LSE-400c "Пулемёт Свалинн" (машинная плата)
     .desc = Печатная плата LSE-400c "Пулемёт Свалинн".

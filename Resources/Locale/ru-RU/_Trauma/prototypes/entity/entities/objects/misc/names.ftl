@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SpacePolIDCardChameleon = ID-карта Космопола
     .suffix = Агентская
     .desc = { ent-AgentIDCard.desc }

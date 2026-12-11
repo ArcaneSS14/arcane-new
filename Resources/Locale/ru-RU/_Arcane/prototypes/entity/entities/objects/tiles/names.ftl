@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FloorTileItemGrayConcrete = серая бетонная плитка
     .desc = Из этого может получиться неплохое метательное оружие.
 ent-FloorTileItemGrayConcreteSmooth = серый бетонный пол

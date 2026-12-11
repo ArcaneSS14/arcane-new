@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FishAlien = инопланетная рыба
     .desc = Выглядит мило... И абдукторно.
 ent-FishAngler = рыба-удильщик

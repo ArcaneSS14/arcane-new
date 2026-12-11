@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ParticleAcceleratorEmitterPort = левый сдерживающий излучатель УЧ
     .desc = Запускает Альфа-частицы, не стоит стоять перед ним.
 ent-ParticleAcceleratorEmitterFore = центральный сдерживающий излучатель УЧ

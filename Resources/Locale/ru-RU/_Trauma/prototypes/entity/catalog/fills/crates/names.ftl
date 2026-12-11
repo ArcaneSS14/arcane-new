@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CratePlantBGoneSpray = ящик распылителей Plant-B-Gone
     .desc = Из Монстано. "Назойливые сорняки, встречайте свой смерть!"
 ent-CrateVendingMachineRestockPTechFilled = ящик пополнения ПТех

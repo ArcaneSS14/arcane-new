@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CryostasisBeaker = криостазисная мензурка
     .desc = Используется для хранения химикатов и растворов без протекания реакций.
 ent-ChemistryEmptyVial = флакон

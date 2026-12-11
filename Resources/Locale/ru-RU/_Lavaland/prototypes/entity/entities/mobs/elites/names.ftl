@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-LavalandEliteLegionnaire = легионер
     .desc = Огромный скелет, олицетворяющий ужасающую силу Легиона.
 ent-LavalandElitePandora = пандора

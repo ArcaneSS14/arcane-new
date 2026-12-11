@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FoodBagel = бублик
     .desc = Вкуснейший бублик.
 ent-FoodBagelPoppy = бублик с маком

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingEyesGlassesTeacher = очки учителя
     .desc = Строгие очки для строгого учителя.
 ent-ClothingHeadHatPolicemanHat = фуражка полицейского

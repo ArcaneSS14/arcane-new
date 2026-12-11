@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PonderingOrbRadioactive = шар размышлений (700 радиации)
     .desc = Если вы видите это, то вы вероятно мертвы.
     .suffix = ДЕБАГ

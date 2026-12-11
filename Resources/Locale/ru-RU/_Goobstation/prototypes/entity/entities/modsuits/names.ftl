@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingModsuitContractor = контроллер скафандра контрактника
     .desc = Главный контроллер скафандра контрактника.
 ent-ClothingModsuitGauntletsContractor = перчатки скафандра контрактника

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingBeltMilitaryWebbingCMO = разгрузка главного врача
     .desc = Медицинская разгрузка с глубокими карманами для использования медицинскими специалистами.
 ent-ClothingBeltDeathsquadWebbing = разгрузка оперативника Эскадрона Смерти

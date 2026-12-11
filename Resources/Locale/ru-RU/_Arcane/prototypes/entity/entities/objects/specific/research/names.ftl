@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-RapidPartExchanger = УБЗК
     .desc = Устройство для быстрой замены деталей машин. Хранит запасные компоненты внутри.
 ent-RapidPartExchangerBorg = УБЗК

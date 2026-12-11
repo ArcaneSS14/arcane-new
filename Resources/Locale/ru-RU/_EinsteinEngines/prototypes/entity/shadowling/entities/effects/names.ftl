@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ShadowlingGlareEffect = эффект Кошмарный Взор
 ent-ShadowlingShadowWalkInEffect = эффект Кошмар Теневой шаг вход
 ent-ShadowlingShadowWalkOutEffect = эффект Кошмар Теневой шаг выход

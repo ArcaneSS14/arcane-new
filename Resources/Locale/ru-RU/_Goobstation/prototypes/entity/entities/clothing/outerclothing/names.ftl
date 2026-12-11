@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingOuterSuitHEV = костюм H.E.V
     .desc = Полнотелый защитный костюм, предназначенный для защиты владельца от радиации, энергетических разрядов и тупой силы при работе с опасными материалами.
 ent-SurveillanceWirelessCameraBodyEntertainment = камера NOPRO

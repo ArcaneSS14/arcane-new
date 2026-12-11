@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponTurretSyndicateBroken = сломанная баллистическая турель
     .desc = Автоматическая турель с баллистическим пулемётом.
 ent-WeaponTurretSyndicate = баллистическая турель

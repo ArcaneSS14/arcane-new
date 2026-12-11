@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingUniformJumpskirtTurtleneckWhite = белая водолазка с юбкой
     .desc = Тепло и уютно.
 ent-ClothingUniformJumpskirtTurtleneckBlack = чёрная водолазка с юбкой

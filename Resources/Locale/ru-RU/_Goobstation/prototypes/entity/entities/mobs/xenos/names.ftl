@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CMMobXenoDrone = древний Дрон
     .desc = Инопланетный дрон.
 ent-CMMobXenoBurrower = древний Бурильщик

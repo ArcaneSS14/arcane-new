@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PosterContrabandInteQRecruitment = Набор в Интек
     .desc = Набор в Интек.
 ent-PosterContrabandInteQWorkship = Сотрудничество с Интек

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-TargetHuman = мишень-человек
     .desc = Мишень для стрельбы. На ней изображён человек.
 ent-TargetSyndicate = мишень-синдикат

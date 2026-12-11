@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingUndershirtBabydoll = майка‑куколка
     .desc = майка‑куколка — идеально для кокетливого и эффектного образа.
 ent-ClothingUndershirtBra = бюстгальтер

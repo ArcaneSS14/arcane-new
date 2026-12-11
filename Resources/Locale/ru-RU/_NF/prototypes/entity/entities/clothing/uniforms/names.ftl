@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingUniformJumpsuitMilitaryColorGrey = серый комбинезон
     .desc = Элегантный серый комбинезон, который напомнит вам о старых добрых временах.
     .suffix = Военный

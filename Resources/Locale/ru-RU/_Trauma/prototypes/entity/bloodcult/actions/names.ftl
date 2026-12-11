@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionWraithJaunt = Фазовый сдвиг
     .desc = Заклинание короткого действия, позволяющее проходить сквозь стены без препятствий.
 ent-ActionArtificerGreaterConjuration = Великое призывание

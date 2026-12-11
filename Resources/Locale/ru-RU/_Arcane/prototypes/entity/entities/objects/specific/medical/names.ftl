@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-RegenerativeMeshClosed = регенеративная сеть
     .desc = Помогает даже при тяжёлых ожогах, в том числе химических. Упаковка ещё не вскрыта.
 ent-AdvancedRegenerativeMesh = продвинутая регенеративная сетка

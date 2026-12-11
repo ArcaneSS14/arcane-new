@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BasicGalaticCommonTranslatorImplanter = имплантер
     .suffix = Переводчик Тау-Сети Бейсик
     .desc = Одноразовый шприц, специально предназначенный для введения подкожных имплантов.

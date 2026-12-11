@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-RandomFoodBakedSingle = спавнер случайная выпечка
 ent-RandomMeat = спавнер случайный мясо
 ent-RandomProduce = спавнер случайный плод растения

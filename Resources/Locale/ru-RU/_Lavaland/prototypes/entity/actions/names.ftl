@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionHierophantClubTileMovement = Проклятье Тайлохода
     .desc = Заставляет цель двигаться строго по тайлам.
 ent-ActionHierophantClubBlink = Скачок

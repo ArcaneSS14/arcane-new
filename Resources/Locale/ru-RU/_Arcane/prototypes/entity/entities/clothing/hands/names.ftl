@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingHandsInteQTacticalMaidGloves = тактические перчатки горничной
     .desc = Тактические перчатки для горничных — каждая уважающая себя горничная должна уметь незаметно устранять свои цели.
 ent-ClothingHandsGlovesInteQInfiltrator = перчатки лазутчика

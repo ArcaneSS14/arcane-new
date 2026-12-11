@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MagazineBoxShotgunHighCaliber = коробка ружейных патронов (.8 калибр)
 ent-MagazineBoxShotgunSlugHighCaliber = коробка ружейных патронов (.8 пуля)
 ent-MagazineBoxShotgunIncendiaryHighCaliber = коробка ружейных патронов (.8 зажигательные)

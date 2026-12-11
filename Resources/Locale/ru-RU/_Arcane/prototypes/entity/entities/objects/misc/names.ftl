@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BedsheetInteQ = одеяло Интек
     .desc = Одеяло с нашивкой в виде золотой эмблемы.
 ent-DoubleBedsheetBase =

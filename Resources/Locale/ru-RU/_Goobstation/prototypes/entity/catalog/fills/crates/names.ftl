@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CrateArmoryCombatHardsuit = ящик с боевым скафандром
     .desc = Содержит продвинутый скафандр службы безопасности. Требуется доступ в оружейную для открытия.
 ent-CrateArmoryCombatMedicalHardsuit = ящик с боевым медицинским скафандром

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PinionAirlockAssembly = каркас шлюза
     .desc = Он открывается, он закрывается и он может вас раздавить.
 ent-PinionAirlock = шлюз

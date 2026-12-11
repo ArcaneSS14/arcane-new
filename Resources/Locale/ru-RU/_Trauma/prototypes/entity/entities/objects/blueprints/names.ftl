@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BlueprintExplosivePayload = чертёж разрывного заряда
     .desc = Чертёж со схемами нескольких зарядов.
 ent-BlueprintCaltrops = форма для чесночков

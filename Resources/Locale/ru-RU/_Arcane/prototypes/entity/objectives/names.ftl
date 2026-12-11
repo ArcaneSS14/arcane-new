@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-TeachRandomPersonObjective =
     .desc = Убедитесь, что этот человек хотя бы раз умрёт или окончательно покинет раунд. Он знает, что натворил.
 ent-TeachRandomHeadObjective =

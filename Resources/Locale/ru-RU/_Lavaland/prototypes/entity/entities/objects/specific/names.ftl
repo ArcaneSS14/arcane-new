@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-UndeterminedWeaponShaftMiner = Селектор оружия шахтёра
     .desc = Небольшой пульт, использующий блюспейс технологию для получения оружия по вашему выбору.
 ent-UndeterminedWeaponSalvageSpecialist = Селектор утилизаторского оружия

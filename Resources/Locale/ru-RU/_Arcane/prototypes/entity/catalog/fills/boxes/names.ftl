@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CaseSecurityAKM = охранный кейс с АКМ
     .suffix = СБ, Заполненный
     .desc = { ent-CaseSecurity.desc }

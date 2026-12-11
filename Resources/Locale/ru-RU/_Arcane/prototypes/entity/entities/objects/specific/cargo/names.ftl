@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BitrunningExtensionPlayerAppearanceDisk = битран-расширение: цифровая внешность
     .desc = Позволяет аватару загрузить вашу внешность вместо стандартной человеческой оболочки.
 ent-BitrunningGearSimpleDisk = битран-снаряжение: простое

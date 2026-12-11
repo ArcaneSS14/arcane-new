@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-EncryptionKeyStationMaster = ключ шифрования руководства станции
     .desc = Ключ шифрования, используемый боссами станции.
 ent-DefaultStationBeacon = станционный маяк

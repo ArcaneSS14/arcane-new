@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingHandsGlovesGuerrilla = перчатки партизана
     .desc = Качественные боевые перчатки. Помогают сбивать с ног и поглощают удары током.
 ent-ClothingHandsGlovesDolphin = перчатки дельфина

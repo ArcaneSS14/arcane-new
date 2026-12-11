@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingOuterHardsuitCosmicCult = энтропийная броня
     .desc = Тревожный скафандр, от которого веет онемением при прикосновении. Он пульсирует светом, вызывая ощущение, что вы что-то забыли...
 ent-ClothingHeadHelmetCosmicCult = энтропийный шлем

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SlotMachine = слот-машина
     .desc = Лудомания для асоциальных личностей.
 ent-SlotMachineHighRoller = слот-машина квартирмейстера

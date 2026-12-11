@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MindRoleGhostRole = роль Отшельника Лаваленда
     .desc = Энтити роли сознания
 ent-SpawnPointAdjutant = адъютант

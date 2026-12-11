@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-Megaphone = громкоговоритель
     .desc = Кхм... Раз-раз!
 ent-CargoMegaphone = громкоговоритель снабжения

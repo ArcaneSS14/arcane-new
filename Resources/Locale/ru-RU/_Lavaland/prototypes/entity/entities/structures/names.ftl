@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WallHierophantArena = стена Иерофанта
     .desc = Удерживает воздух внутри, а ассистентов снаружи.
 ent-WallHierophantArenaTemporary = поле Иерофанта

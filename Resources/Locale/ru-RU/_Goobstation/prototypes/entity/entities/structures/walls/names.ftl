@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BarricadeSteel = стальная баррикада
     .desc = Прочная баррикада, созданная, чтобы держать зло снаружи.
 ent-BarricadeSteelFolding = складная стальная баррикада

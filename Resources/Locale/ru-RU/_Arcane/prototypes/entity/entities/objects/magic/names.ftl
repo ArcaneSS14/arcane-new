@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MagicLuminousOrb = светящийся шар
     .desc = Путеводный свет во тьме.
 ent-MagicEmber = эмбер

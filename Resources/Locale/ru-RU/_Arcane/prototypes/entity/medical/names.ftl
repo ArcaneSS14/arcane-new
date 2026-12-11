@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-StatusEffectCritThresholdRaise5 = повышение порога крита на 5%
 ent-StatusEffectCritThresholdRaise10 = повышение порога крита на 10%
 ent-StatusEffectCritThresholdRaise15 = повышение порога крита на 15%

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingHeadHelmetHardsuitCombatStandard = шлем боевого скафандра
     .desc = Бронированный шлем с жёлтым визором и двумя налобными фонарями.
 ent-ClothingHeadHelmetHardsuitCombatOfficer = шлем боевого скафандра службы безопасности

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BorgModuleSyndicateWeaponAdvanced = продвинутый оружейный модуль борга
     .desc = Техническая деталь, дающая боргам новые способности.
 ent-BorgModuleLollypop = леденцовый модуль борга

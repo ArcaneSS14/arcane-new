@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SpawnClownSpider = спавнер клоуна-паука
 ent-SpawnMobBear = спавнер космического медведя
 ent-SpawnMobBehonker = спавнер бехонкера

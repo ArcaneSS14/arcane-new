@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-GoobClothingOuterHardsuitSpirate = модифицированный EVA костюм
     .desc = Модифицированный костюм, позволяющий космическим пиратам высаживаться на шаттлы и станции, избегая пустоты. Обладает дополнительной защитой и легче в движении.
 ent-GoobClothingHeadHelmetHardsuitSpirate = модифицированный EVA шлем

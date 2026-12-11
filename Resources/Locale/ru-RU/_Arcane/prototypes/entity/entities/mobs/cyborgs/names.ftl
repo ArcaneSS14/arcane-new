@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BorgChassisGenericBugborg = борг "жук"
     .desc = { ent-BorgChassisGeneric.desc }
 ent-BorgChassisMiningBugborg = борг-шахтёр "жук"

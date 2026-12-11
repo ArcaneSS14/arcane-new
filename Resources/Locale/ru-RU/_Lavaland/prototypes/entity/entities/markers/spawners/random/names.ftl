@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CrusherWeaponLootSpawner = спавнер случайный оружие крушитель
 ent-CrusherUpgradeLootSpawner = спавнер случайный улучшение крушитель
 ent-ProtoKineticWeaponLootSpawner = спавнер случайный протокинетическое оружие

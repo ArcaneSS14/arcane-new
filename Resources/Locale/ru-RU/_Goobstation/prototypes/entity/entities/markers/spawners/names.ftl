@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SpawnVehicleSecway = спавнер сегвей
 ent-SpawnVehicleATV = спавнер квадроцикл
 ent-SpawnVehicleJanicart = спавнер уборочная машина

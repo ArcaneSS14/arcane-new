@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingOuterHardsuitCombatStandard = боевой скафандр
     .desc = Специально разработанный боевой костюм, предназначенный для защиты пользователя от любого рода противников в условиях пониженного давления.
 ent-ClothingOuterHardsuitCombatOfficer = боевой скафандр службы безопасности

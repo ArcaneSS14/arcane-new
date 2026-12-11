@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingOuterCoatBomberPunkRed = красный панкушный бомбер
     .desc = На улицах нужно быть стилёвым!
 ent-ClothingOuterCoatJacketLeather = кожаная куртка

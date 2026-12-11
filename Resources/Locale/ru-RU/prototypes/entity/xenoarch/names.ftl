@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-TriggerMusic = гармонические звуковые колебания
 ent-TriggerHeat = газ высокой температуры
 ent-TriggerCold = газ низкой температуры

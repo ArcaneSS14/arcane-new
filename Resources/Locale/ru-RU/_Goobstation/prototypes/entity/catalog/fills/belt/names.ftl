@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingBeltMilitaryWebbingCMOFilled = разгрузка главного врача
     .suffix = Заполненный, НЕ ДЛЯ КАРТЫ
     .desc = { ent-ClothingBeltMilitaryWebbingCMO.desc }

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponShuttleMissileVespera = ракетная установка ADMP "ВЕСПЕРА"
     .desc = Скорострельная установка производства Aetherion Dynamics. Может быть активирован удалённо или подключён к системе артеллирийского орудия.
 ent-WeaponShuttleMissileWhirlwind = ракетная установка ASM "СМЕРЧЬ"

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SignalSwitch = переключатель сигнала
     .desc = Это переключатель питания устройств.
 ent-SignalButton = кнопка сигнала

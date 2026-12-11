@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SpawnArmamentsCursader = доспехи крестоносца
 ent-SpawnArmamentsStudent = одеяние студента
 ent-SpawnArmamentsAncient = древние доспехи

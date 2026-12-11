@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionCosmicSiphon = Поглощение энтропии
     .desc = Бесшумно вытягивает энтропию из цели.
 ent-ActionCosmicBlank = Изгнание субъективности

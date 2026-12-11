@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CentcomAgentSkirt = юбка агента ЦК
     .desc = Юбка, которую носят сотрудники юридического отделения ЦК. Пахнет сгоревшим кофе.
 ent-ClothingUniformJumpskirtNanotrasenRepresentative = юбка представителя НаноТрейзен

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SurgeryRoboticOpenShell = Вскрытие корпуса
 ent-SurgeryRoboticOpenEndoskeleton = Вскрытие эндоскелета
 ent-SurgeryRoboticCloseShell = Закрытие корпуса

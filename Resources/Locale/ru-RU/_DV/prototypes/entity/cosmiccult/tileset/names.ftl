@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WallCosmicCult = зловещая стена
     .desc = Странная на вид стена. Долгое созерцание вызывает чувство дискомфорта.
 ent-WallCosmicCultTrimmed = зловещая стена

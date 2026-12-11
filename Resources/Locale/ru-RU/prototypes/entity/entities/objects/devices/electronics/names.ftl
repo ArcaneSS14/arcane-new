@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-RipleyCentralElectronics = центральный модуль управления Рипли
     .desc = Центр управления электрооборудованием меха Рипли.
 ent-RipleyPeripheralsElectronics = модуль управления периферией Рипли

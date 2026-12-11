@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-HydroponicsToolClippers = секатор
     .desc = Инструмент, используемый для взятия образцов с растений.
 ent-PlantBGoneSpray = Plant-B-Gone

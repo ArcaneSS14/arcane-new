@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BluespaceLifeline = блюспейс коридор
     .desc = Телепортирует ваше тело, чтобы спасти жизнь!
 ent-BluespaceLifelineSpawnCore = блюспейс коридор

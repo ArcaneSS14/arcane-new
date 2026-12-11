@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-NoticeBoard = информационная доска
     .desc = Есть ли работа для ведьмака?
 ent-BoxingBell = боксёрский гонг

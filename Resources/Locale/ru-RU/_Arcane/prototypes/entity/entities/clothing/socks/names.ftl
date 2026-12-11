@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingSocksBeer = пивные чулки
     .desc = Пивные чулки.
 ent-ClothingMimeStockings = чулки мима

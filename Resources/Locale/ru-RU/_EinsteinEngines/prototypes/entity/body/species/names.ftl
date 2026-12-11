@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobPlasmaman = Урист МакПлазмалюд
 ent-MobIPC = Урист МакПозитрон
 ent-MobShadow = Урист МакСумеречник

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BarberScissors = парикмахерские ножницы
     .desc = Способны придать причёске любую укладку, на ваш вкус.
 ent-VendingMachineRestockBooze = набор пополнения АлкоМат

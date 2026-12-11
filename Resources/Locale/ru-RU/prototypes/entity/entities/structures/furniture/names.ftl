@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AltarConvertMaint = алтарь техтуннелей
     .desc = Алтарь богов.
 ent-RollerBed = каталка

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingEyesChameleon = солнцезащитные очки
     .desc = Подходят как для СБ, так и для карго.
     .suffix = Хамелеон

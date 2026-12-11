@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-RandomPosterAny = спавнер случайный плакат
 ent-RandomPosterContraband = спавнер случайный контрабанда плакат
 ent-RandomPosterLegit = спавнер случайный легальный плакат

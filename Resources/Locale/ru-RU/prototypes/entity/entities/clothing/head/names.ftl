@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingHeadHatBeretWarden = берет смотрителя
     .desc = Фирменный голубой берет с эмблемой смотрителя. Для офицеров, которые предпочитают стиль безопасности.
 ent-ClothingHeadPyjamaSyndicateBlack = синдикатно-чёрная пижамная шапочка

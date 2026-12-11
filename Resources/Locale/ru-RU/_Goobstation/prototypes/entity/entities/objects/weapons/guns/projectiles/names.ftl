@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BulletPlasmaCutter = болт резака
     .desc = Не самый страшный, но всё равно лучше не ловить его.
 ent-BulletHighCaliber = пуля (.50 антиматериальная)

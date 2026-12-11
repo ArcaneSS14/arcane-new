@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-LavalandEquipmentExplorerSuit = костюм исследователя
     .desc = Бронированный костюм для исследования суровых условий.
     .suffix = Лаваленд

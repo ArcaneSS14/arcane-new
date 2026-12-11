@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobSlimeXenobioBabyGrey = серый слайм
 ent-MobSlimeXenobioBabyOrange = оранжевый слайм
 ent-MobSlimeXenobioBabyPurple = фиолетовый слайм

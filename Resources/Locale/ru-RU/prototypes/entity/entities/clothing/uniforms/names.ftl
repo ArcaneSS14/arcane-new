@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingUniformJumpskirtAtmos = юбка-комбинезон атмосферного техника
     .desc = Я на работе. Я не могу бросить работу. Работа — это дыхание. Я проверяю качество воздуха.
 ent-ClothingUniformJumpskirtChemistry = юбка-комбинезон химика

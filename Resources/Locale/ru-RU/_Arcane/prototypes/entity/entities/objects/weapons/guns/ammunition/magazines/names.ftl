@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MagazineRifle762 = магазин (7.62мм винтовочные)
 ent-MagazineRifle762Empty = магазин (7.62мм любые)
 ent-MagazineRifle762Practice = магазин (7.62мм учебные)

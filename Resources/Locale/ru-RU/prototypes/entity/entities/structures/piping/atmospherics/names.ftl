@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-GasVentPump = вентиляция
     .desc = Имеет клапан и прикреплённый к нему насос.
 ent-GasVentPumpAlt1 = вентиляция

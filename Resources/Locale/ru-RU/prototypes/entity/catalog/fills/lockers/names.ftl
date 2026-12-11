@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClosetL3Filled = шкаф снаряжения 3-го уровня биологической опасности
     .suffix = Заполненный, Обычный
     .desc = { ent-ClosetL3.desc }

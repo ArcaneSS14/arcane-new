@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingEyesGogglessInteQ = жёлтые защитные очки Интек
     .desc = Защищают глаза. Усиленные светофильтры блокируют многие вспышки.
 ent-ClothingEyesNightVisionSecurityGoggles = прибор ночного видения службы безопасности

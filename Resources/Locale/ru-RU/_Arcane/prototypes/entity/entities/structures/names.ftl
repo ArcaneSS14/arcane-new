@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-StairStageWoodLight = ступеньки
     .suffix = Светлое дерево, Одна ступень
     .desc = { ent-Stairs.desc }

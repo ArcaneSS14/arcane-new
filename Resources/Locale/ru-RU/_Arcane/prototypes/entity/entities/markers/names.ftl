@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BitrunningExitMarker = маркер выхода
 ent-BitrunningGoalMarker = маркер цели
 ent-BitrunningObjectiveEncryptedCacheSpawnMarker = спавнер зашифрованного кэша

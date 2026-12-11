@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingCapeBlueShield = плащ офицера "Синий Щит"
     .desc = Деловой и стильный плащ, созданный именно для офицеров «Синий Щит».
 ent-BedsheetBeer = пивное одеяло

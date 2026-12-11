@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DiseaseBehaviorFightImmunity = Сопротивление иммунитету
     .desc = Делает болезнь устойчивой к иммунитету после её развития.
 ent-DiseaseBehaviorSluggish = Чувство вялости

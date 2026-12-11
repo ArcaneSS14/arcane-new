@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BigBox = картонная коробка
     .desc = А? Просто коробка...
 ent-StealthBox = картонная коробка

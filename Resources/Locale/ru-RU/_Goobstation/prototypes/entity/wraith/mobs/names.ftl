@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobSkeletonGoon = злобный скелет
     .desc = Враждебный скелет, призванный Фантомом.
 ent-MobCrunched = учёный-попаданец

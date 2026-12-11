@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingEyesNightVisionGoggles = прибор ночного видения
     .desc = Теперь вы можете видеть в темноте!
 ent-ClothingEyesNightVisionGogglesSyndie = прибор ночного видения синдиката

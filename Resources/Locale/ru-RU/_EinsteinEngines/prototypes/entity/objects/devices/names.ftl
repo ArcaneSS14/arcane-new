@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BasicTauCetiBasicTranslatorImplant = имплант "переводчик Тау-Сети Бейсик"
     .desc = Даёт твоим неграмотным друзьям возможность понимать общий галактический язык.
 ent-TauCetiBasicTranslatorImplant = имплант "продвинутый переводчик Тау-Сети Бейсик"

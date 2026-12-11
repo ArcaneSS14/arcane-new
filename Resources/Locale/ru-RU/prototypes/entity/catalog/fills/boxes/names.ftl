@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BoxMagazine = коробка магазинов
     .desc = Полная коробка магазинов.
 ent-BoxMagazinePistolCaselessRifle = коробка магазинов с .25 безгильзовыми

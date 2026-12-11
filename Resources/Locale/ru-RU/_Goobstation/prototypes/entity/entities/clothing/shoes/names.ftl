@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingShoesWizardSkates = волшебные ролики
     .desc = Пара роликов Федерации Волшебников, наполненных защитным заклинанием от столкновений.
 ent-ClothingShoesSandals = сандали

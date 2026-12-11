@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AlwaysPoweredStrobeLight = стробоскоп
     .desc = ЧТО?! Извини, всё, что я слышу, — это УИИ-УУУ-УИИ-УУУ!
     .suffix = Всегда запитанный

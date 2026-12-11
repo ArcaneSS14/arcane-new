@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingHandsGlovesChronoLegioneer = футуристические перчатки
     .desc = Футуристические перчатки из неизвестного материала, который не оставляет следов.
 ent-ClothingHandsGlovesChronoLegioneerUnremoveable = футуристические перчатки

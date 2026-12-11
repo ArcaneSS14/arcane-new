@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-Torsher = Торшер
     .desc = Нотка уюта даже вдали от родного дома.
 ent-TorsherFilled = { ent-Torsher }

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponMechCombatPulseRifle = eZ-14 mk2 импульсная винтовка
     .desc = Стреляет мощным импульсным лазером.
     .suffix = Оружие меха, Оружие, Боевое, Импульсный

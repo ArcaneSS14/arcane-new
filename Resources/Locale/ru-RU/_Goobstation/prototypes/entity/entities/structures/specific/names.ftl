@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FitnessWeightsBench1 = скамья для жима
     .desc = Вы сидите на нём. Либо по вашей воле, либо по принуждению.
 ent-FitnessWeightLifter = скамья со штангой

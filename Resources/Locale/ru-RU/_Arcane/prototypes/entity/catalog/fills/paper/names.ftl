@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DocumentContractEmploymentCargo = Контракт отдела снабжения
     .desc = Единица бюрократии. Документ, распечатанный на принтере.
 ent-DocumentContractEmploymentCommand = Контракт командования

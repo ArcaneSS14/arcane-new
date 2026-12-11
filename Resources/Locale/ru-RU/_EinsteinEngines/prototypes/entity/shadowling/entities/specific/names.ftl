@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ShadowlingAbilitiesPostHatch = способности Кошмара после вылупления
     .desc = Сущность, содержащая все действия, назначаемые Кошмару после вылупления.
 ent-ShadowlingAbilitiesObtainable = доступные способности Кошмара

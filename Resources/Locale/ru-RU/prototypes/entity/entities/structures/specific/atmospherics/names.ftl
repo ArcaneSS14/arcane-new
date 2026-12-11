@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AirSensor = сенсор воздуха
     .desc = Воздушный сенсор. Чувствует воздух.
 ent-AirSensorAssembly = корпус сенсора воздуха

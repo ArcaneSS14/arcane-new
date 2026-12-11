@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DrinkShotGlass = стопка
     .desc = Идеально подходит для того, чтобы со злостью ударить ей по столу.
 ent-DrinkIceBucket = ведёрко для льда

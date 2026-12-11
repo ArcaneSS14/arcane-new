@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ContractorRansomObjective = Получить выкуп за члена экипажа.
     .desc = Деньжата кончаются... Самое время срубить лёгкого бабла.
 ent-PermaKillRandomPersonObjective =

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BulletSmart = пуля (.160)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 ent-BulletG8Demolishing = пуля (G8 разрушительный)

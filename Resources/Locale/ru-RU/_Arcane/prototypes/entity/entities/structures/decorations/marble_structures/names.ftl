@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ADTmarblelady = леди из мрамора
     .desc = Чудный образец одной из леди ушедшей эпохи.
 ent-ADTmarbleLadyFlower = леди из мрамора с цветами

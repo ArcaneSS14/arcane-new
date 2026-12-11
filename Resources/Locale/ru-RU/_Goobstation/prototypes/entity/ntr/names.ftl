@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-Marlen = марлен
     .desc = Стильный, изящный сувенир из прочной дюраткани от "NanoFashion". Выглядит дорого.
 ent-VendingMachineCigsDeluxe = ShadyCigs Ультра Премиум DLC Делюкс

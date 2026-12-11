@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PelletShotgunBirdshot = дробинка (.50 дробь для птиц)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 ent-PelletShotgun00Buckshot = дробинка (.50 00-дробь)

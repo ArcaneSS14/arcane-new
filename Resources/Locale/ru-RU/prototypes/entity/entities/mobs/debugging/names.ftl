@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobDebugCounter = дебаг счётчик
     .desc = Он умеет считать
     .suffix = ИИ, ДЕБАГ

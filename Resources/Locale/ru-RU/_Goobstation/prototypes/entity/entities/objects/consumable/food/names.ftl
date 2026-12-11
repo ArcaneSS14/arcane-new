@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-FoodBurgerChud = ничего-бургер
     .desc = Бургер на случай, когда ничего не происходит.
 ent-Nevcotta = пень невкотты

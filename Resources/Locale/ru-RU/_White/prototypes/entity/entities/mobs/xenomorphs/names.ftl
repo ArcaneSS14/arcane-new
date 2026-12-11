@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobXenomorphMaid = ксеноморф Горничная
     .desc = Я думаю это должно быть милым?
 ent-MobXenomorphFaceHugger = ксеноморф лицехват

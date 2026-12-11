@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingNeckClassicPonchoWeb = классическое пончо из паутины
     .desc = Все очарование пустынного высокогорья в том виде, в каком его представляют железы паука. Оно липкое!
 ent-ClothingNeckPonchoWeb = пончо из паутины

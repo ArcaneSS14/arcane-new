@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionArtifactActivate = Активировать артефакт
     .desc = Немедленно активирует текущий узел артефакта.
 ent-ComplexXenoArtifactItem = инопланетный артефакт

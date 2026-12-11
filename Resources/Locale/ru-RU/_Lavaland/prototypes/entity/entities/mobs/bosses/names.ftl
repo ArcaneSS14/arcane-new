@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-LavalandBossAshDrake = пепельный дракон
     .desc = Защитник Некрополиса.
 ent-LavalandBossBubblegum = бубльгум

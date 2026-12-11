@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-GrenadeBeanbagShotgun = 40мм резина
 ent-GrenadeBirdshot = 40мм дробь для птиц
     .desc = Для охоты на инопланетных птиц необычного размера.

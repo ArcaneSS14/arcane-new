@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SoapHomemadeBanana = банановое мыло
     .desc = Самодельный брусок мыла. Пахнет... бананом.
 ent-Broomstick = метла

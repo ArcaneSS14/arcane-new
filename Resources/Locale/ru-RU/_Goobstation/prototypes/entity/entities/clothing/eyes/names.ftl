@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingEyesGlassesMedSec = медицинские очки безопасности
     .desc = Солнцезащитные очки с медицинским и охранным ИЛС.
 ent-ClothingEyesPrescriptionGlasses = очки с рецептом

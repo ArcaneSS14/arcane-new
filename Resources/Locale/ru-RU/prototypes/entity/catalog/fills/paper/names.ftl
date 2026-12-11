@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PaperWrittenAMEScribbles = бумага
     .suffix = записки о ДАМ
     .desc = { ent-Paper.desc }

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BriefcaseSyndieLobbyingBundlePlasmamanFilled = коричневый чемодан
     .suffix = Синдикат, Кредиты, Плазмалюд
     .desc = { ent-BriefcaseSyndie.desc }

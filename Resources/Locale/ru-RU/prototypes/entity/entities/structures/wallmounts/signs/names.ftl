@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PosterBroken = порванный плакат
     .desc = Вы не можете разобрать, что было на оригинальном плакате. Он испорчен.
 ent-PosterContrabandFreeTonto = Свободный Тонто

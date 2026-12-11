@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingModsuitResponsoryEngineering = контроллер скафандра инженерного ОБР
     .desc = Основной контроллер скафандра инженерного ОБР.
 ent-ClothingModsuitGauntletsResponsoryEngineering = перчатки скафандра инженерного ОБР

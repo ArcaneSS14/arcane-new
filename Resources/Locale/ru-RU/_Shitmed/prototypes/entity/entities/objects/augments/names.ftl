@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionAugmentOpenToolsPanel = Открыть панель инструментов
     .desc = Получите доступ к инструментам, встроенным в вас.
 ent-AugmentUtilityPanelElectronics = микросхема импланта панели инструментов

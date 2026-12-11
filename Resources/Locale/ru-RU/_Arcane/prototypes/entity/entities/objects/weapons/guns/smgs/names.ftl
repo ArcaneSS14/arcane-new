@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponSubMachineGunInteQSMG = пистолет-пулемёт Интек
     .desc = Пистолет-пулемёт, которым часто пользуются сотрудники Интека. Окрашен в фирменный цвет организации.
 ent-WeaponSubMachineGunP90 = P-90

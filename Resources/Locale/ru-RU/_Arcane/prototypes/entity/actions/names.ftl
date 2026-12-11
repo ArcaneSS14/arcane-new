@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionArcaneScramImplant = УДРАТЬ!
     .desc = Телепортирует вас в случайное место.
 ent-ActionToggleGhostRadioTTS = Переключить озвучку рации

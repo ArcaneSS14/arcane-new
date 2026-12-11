@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-HeatExchangerInline = встроенный радиатор
     .desc = Передаёт тепло между трубой и окружающей средой. Не требует потока газа.
 ent-GasPipeSensorSMHot = датчик газовой трубы

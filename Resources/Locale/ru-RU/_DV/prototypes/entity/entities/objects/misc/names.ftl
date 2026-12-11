@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PaperStationWarrant = ордер станции
     .desc = Бумажный ордер, выданный судебным департаментом.
 ent-PaperFugitiveReport = отчет о беглеце

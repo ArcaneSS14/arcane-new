@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SpawnPointPirateCaptain = спавнер капитан пират
 ent-SpawnPointGeneticist = точка появления генетика
 ent-SpawnPointGhostRoleFugitive = точка появления беглеца

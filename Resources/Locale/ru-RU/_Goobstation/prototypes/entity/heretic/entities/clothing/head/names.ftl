@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingHeadHatHoodHeretic = зловещий капюшон
     .desc = Порванный, покрытый пылью капюшон. Внутри мерцают странные глаза.
 ent-ClothingHeadHatHoodVoidCloakHeretic = капюшон пустоты

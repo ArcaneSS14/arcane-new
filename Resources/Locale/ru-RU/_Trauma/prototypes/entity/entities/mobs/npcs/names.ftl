@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobPurpleSnakeVent = космическая гадюка
     .desc = Грозная пурпурная змея с Kepler-283c.
     .suffix = НЕ СТАВИТЬ НА КАРТУ

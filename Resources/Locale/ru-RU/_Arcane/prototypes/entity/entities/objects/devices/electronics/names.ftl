@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DoorElectronicsInteQVanguard = микросхема шлюза
     .suffix = Интек, Авангард, Закрыт
     .desc = { ent-DoorElectronics.desc }

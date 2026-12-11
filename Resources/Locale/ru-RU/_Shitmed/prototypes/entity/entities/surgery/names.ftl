@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SurgeryOpenIncision = Открытие разреза
 ent-SurgeryStopBloodOutput = Остановить кровотечение
 ent-SurgeryFixDismemberment = Устранить последствия ампутации

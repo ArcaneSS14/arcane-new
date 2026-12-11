@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-PaperMailNFPowerTool = реклама Hazard Fraught
     .suffix = реклама электроинструмента, отформатированная
     .desc = { ent-Paper.desc }

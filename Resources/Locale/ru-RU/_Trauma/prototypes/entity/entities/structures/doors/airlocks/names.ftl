@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AirlockRobotics = { ent-AirlockScience }
     .suffix = Робототехник
     .desc = { ent-AirlockScience.desc }

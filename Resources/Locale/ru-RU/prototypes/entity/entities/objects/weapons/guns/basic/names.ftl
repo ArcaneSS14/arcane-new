@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponWandPolymorphCarp = волшебная палочка карпа
     .desc = На случай, когда вам срочно нужно филе карпа, а клоун выглядит уж очень аппетитно.
 ent-WeaponWandPolymorphMonkey = волшебная палочка обезьяны

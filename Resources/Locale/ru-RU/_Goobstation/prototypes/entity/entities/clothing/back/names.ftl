@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingBackpackStasisBattery = аккумулятор стазиса
     .desc = Хранит энергию для заморозки течения времени, искажая пространство внутри для увеличения ёмкости.
 ent-ClothingBackpackStasisBatteryUnremoveable = аккумулятор стазиса

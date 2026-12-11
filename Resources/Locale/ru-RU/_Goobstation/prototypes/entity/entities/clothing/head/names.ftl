@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingCostumeAbductorHead = костюм пришельца
     .desc = На этикетке написано — Донк Ко. не несёт ответственности за выстрелы по безопасности, вызванные этим продуктом.
 ent-ClothingCostumeGingerbreadHead = маска пряничного человечка

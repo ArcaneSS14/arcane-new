@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-IncompleteMortarAndPestle = незаконченные ступка и пестик
     .desc = Несколько деревянных досок, скреплённых между собой.
 ent-FoodCartHot = тележка горячей еды

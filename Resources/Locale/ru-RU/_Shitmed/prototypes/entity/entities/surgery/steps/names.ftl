@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SurgeryStepOpenIncisionScalpel = Сделать разрез скальпелем
 ent-SurgeryStepClampBleeders = Зажать кровоточащие сосуды
 ent-SurgeryStepCloseBloodOutputs = Восстановить разрушенные ткани

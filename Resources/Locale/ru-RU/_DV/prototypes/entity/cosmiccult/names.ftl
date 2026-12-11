@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-CosmicVoidspawner = спавнер сгустка
 ent-MindRoleCosmicCult = Роль Космического культиста
     .desc = Энтити роли сознания

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponCrusher = топор-крушитель
     .desc = Ранняя версия протокинетического ускорителя.
 ent-WeaponCrusherGlaive = глефа-крушитель

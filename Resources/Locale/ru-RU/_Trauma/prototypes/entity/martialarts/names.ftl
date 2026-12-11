@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionLegSweep = Подсечка
     .desc = Выбивает ноги из-под цели, чтобы сбить её с ног на несколько секунд.
 ent-ActionNeckChop = Удар по шее

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-VinylDiskTuff = виниловая пластинка: trap ops
     .desc = Виниловая пластинка, с записанной на ней музыкой.
 ent-VinylDiskSpaceAsshole = виниловая пластинка: Space Asshole

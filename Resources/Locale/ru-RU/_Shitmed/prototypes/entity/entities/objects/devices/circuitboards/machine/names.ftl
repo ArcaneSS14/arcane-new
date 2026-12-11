@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AutodocCircuitboard = машинная плата автодока
     .desc = Машинная плата для автодока.
 ent-AutodocSyndieCircuitboard = машинная плата автодока

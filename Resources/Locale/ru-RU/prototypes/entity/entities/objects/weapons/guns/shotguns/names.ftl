@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-WeaponShotgunBulldog = Бульдог 2.0
     .desc = Автоматический магазинный дробовик для ближнего боя. Лягается как мул на стероидах.
 ent-WeaponShotgunDoubleBarreled = двуствольное ружьё

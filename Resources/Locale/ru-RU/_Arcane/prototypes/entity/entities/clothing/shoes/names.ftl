@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ClothingShoesBootsInteQInfiltrator = ботинки лазутчика Интек
     .desc = Особая подошва чуть приглушает шаги. Для скрытной операции эти ботинки подошли бы идеально, если бы не фирменная символика Синдиката.
 ent-ClothingShoesBootsAllianceAssassin = силовые ботинки ассасина альянса

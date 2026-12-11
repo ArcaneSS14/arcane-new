@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionHereticVoidPhase = Фаза Пустоты
     .desc = Мгновенно переносит в указанную точку и наносит урон в области 3×3 вокруг неё и места отправления.
 ent-ActionHereticVoidPrison = Тюрьма Пустоты

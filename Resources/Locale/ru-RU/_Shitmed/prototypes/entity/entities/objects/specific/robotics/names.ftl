@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-BorgModuleSurgery = хирургический модуль борга
     .desc = Техническая деталь, дающая боргам новые способности.
 ent-BorgModuleAdvancedSurgery = продвинутый хирургический модуль борга

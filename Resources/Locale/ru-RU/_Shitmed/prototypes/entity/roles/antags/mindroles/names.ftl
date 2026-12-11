@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MindRoleLoneAbductor = Роль одиночного абдуктора
     .desc = Энтити роли сознания
 ent-MindRoleAbductorVictim = Роль похищенного

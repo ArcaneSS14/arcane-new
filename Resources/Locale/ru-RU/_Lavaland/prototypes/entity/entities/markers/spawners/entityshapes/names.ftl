@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-HierophantClubShapeExpandingBox = спавнер атаки Иерофанта расширяющийся квадрат
 ent-HierophantClubShapeRandomCross = спавнер атаки Иерофанта последовательность крестов
 ent-HierophantShapeCrossBishop = спавнер атаки Иерофанта крест слона

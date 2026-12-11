@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-DefaultStationBeaconInteQSizo73 = станционный маяк
     .suffix = Интек, Сизо-73
     .desc = { ent-DefaultStationBeacon.desc }

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-AlwaysPoweredFloorLight = напольный светильник
     .desc = Всегда включённый напольный светильник.
     .suffix = Всегда запитанный

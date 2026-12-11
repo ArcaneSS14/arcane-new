@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-ActionEvolution = Эволюционировать
     .desc = Эволюционируйте в более высшую касту ксеноморфов.
 ent-ActionEvolutionPraetorian = Эволюционировать в Преторианца (500)

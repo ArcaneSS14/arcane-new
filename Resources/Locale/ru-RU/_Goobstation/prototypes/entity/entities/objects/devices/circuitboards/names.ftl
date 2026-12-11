@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-VinylPlayerCircuitboard = виниловый проигрыватель (машинная плата)
     .desc = Печатная плата винилового проигрывателя.
 ent-TapeDeckCircuitboard = магнитофон (машинная плата)

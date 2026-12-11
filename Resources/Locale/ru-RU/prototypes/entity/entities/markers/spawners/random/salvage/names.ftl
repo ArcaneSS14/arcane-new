@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SalvageSpawnerScrapCommon = спавнер обломок лом
 ent-SalvageSpawnerScrapValuable = спавнер обломок лом
 ent-SalvageSpawnerTreasure = спавнер обломок сокровище

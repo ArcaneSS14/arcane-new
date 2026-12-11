@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-MobSkeletonCommander = командир скелетов
     .desc = Крупный скелет, пришедший воодушевлять своих товарищей.
 ent-MobVoidSpiker = тентаклевый монстр

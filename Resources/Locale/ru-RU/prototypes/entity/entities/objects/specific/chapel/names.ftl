@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-Bible = библия
     .desc = Новая межзвёздная версия 2340.
 ent-BibleNecronomicon = священный древний фолиант

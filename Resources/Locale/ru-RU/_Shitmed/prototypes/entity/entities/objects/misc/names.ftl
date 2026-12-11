@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-EggSpiderFertilized = паучье яйцо
     .desc = Это драгоценный камень? Это яйцо? Оно выглядит дорогим.
 ent-AbductorHandcuffs = наручники абдукторов

@@ -1,5 +1,3 @@
-# Переводы сверены по ArcaneSS14/arcane, ревизия dce63776dd4b.
-
 ent-SurveillanceWirelessCameraBodySecurity = бодикамера
     .desc = Камера, закрепленная на теле. Она следит за тобой.
 ent-ClothingNeckCloakHelldiver = плащ верного спасателя
