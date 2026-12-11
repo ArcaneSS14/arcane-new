@@ -303,6 +303,7 @@ namespace Content.Client.Lobby.UI
             _markingsModel.MarkingsReset += OnMarkingChange;
             // Arcane-Start
             _markingsModel.PreviewChanged += UpdateMarkingPreview;
+            _markingsModel.PixelPaintProfile = () => Profile;
             Markings.ShowEarsAboveHairOption = true;
             Markings.EarsAboveHairChanged += OnEarsAboveHairChanged;
             // Arcane-End
