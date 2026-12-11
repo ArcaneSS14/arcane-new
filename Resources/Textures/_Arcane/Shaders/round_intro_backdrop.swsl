@@ -1,0 +1,72 @@
+light_mode unshaded;
+
+uniform highp float uLayer;
+uniform highp float uBackdropAlpha;
+uniform highp vec3 uBeamColor;
+uniform highp float uBeamExpand;
+uniform highp float uBeamIntensity;
+uniform highp float uBeamCenterY;
+uniform highp float uBeamHalfHeight;
+uniform highp float uResolutionY;
+
+void fragment()
+{
+    highp vec2 uv = UV;
+
+    if (uLayer < 0.5)
+    {
+        highp vec2 delta = (uv - vec2(0.5, uBeamCenterY)) * vec2(1.12, 1.35);
+        highp float dist = length(delta);
+        highp float vignette = smoothstep(0.18, 0.92, dist);
+
+        highp vec3 centerColor = vec3(0.022, 0.026, 0.036);
+        highp vec3 edgeColor = vec3(0.004, 0.005, 0.009);
+        highp vec3 bg = mix(centerColor, edgeColor, vignette);
+
+        COLOR = vec4(bg, clamp(uBackdropAlpha, 0.0, 1.0));
+    }
+    else
+    {
+        if (uBackdropAlpha <= 0.001 || uBeamIntensity <= 0.001 || uBeamExpand <= 0.001)
+        {
+            COLOR = vec4(0.0);
+        }
+        else
+        {
+            highp float dx = abs(uv.x - 0.5) * 2.0;
+            highp float reach = max(0.001, uBeamExpand * 1.24);
+            highp float expandMask = 1.0 - smoothstep(reach * 0.42, reach, dx);
+            highp float edgeFade = 1.0 - 0.28 * smoothstep(0.58, 1.0, dx);
+            highp float horiz = expandMask * edgeFade;
+
+            highp float halfH = max(0.04, uBeamHalfHeight);
+            highp float dy = abs(uv.y - uBeamCenterY);
+            highp float resY = max(1.0, uResolutionY);
+            highp float lineWidth = max(0.0015, 2.2 / resY);
+
+            // Broad horizontal band behind the characters plus subtle outer bloom.
+            highp float outerGlow = exp(-pow(dy / (halfH * 1.55), 2.0) * 2.4) * 0.34;
+            highp float coreBand = (1.0 - smoothstep(halfH * 0.55, halfH, dy)) * 0.62;
+            highp float centerSpine = exp(-pow(dy / (halfH * 0.42), 2.0) * 2.2) * 0.28;
+
+            // Crisp luminous horizon lines framing top and bottom edges of the band.
+            highp float dyEdge = abs(dy - halfH);
+            highp float horizonLine = 1.0 - smoothstep(0.0, lineWidth, dyEdge);
+            highp float horizonBloom = exp(-dyEdge / (lineWidth * 4.5)) * 0.42;
+
+            // Transient center impact flash while the beam sweeps outward.
+            highp float flashWeight = 1.0 - smoothstep(0.0, 0.65, uBeamExpand);
+            highp float impactFlash = exp(-dx * 4.2) * exp(-dy / (halfH * 0.72)) * flashWeight * 0.45;
+
+            highp float bandSignal = (outerGlow + coreBand + centerSpine) * horiz * uBeamIntensity;
+            highp float lineSignal = (horizonLine * 0.85 + horizonBloom) * horiz * uBeamIntensity;
+            highp float totalSignal = bandSignal + lineSignal + impactFlash * uBeamIntensity;
+
+            highp vec3 highlightColor = mix(uBeamColor, vec3(0.95, 0.97, 1.0), 0.42);
+            highp vec3 beamRgb = mix(uBeamColor, highlightColor, clamp(lineSignal * 0.75 + impactFlash, 0.0, 1.0));
+            highp float beamAlpha = clamp(totalSignal * 0.64, 0.0, 0.88) * clamp(uBackdropAlpha, 0.0, 1.0);
+
+            COLOR = vec4(beamRgb, beamAlpha);
+        }
+    }
+}

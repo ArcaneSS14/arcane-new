@@ -31,6 +31,7 @@ namespace Content.Client.LateJoin
         [Dependency] private ILogManager _logManager = default!;
 
         public event Action<(NetEntity, string)> SelectedId;
+        public static event Action<(NetEntity Station, string JobId)>? AnyJobSelected; // Arcane
 
         private readonly ClientGameTicker _gameTicker;
         private readonly SpriteSystem _sprites;
@@ -70,6 +71,7 @@ namespace Content.Client.LateJoin
                 var (station, jobId) = x;
                 _sawmill.Info($"Late joining as ID: {jobId}");
                 _consoleHost.ExecuteCommand($"joingame {CommandParsing.Escape(jobId)} {station}");
+                AnyJobSelected?.Invoke(x); // Arcane
                 Close();
             };
 

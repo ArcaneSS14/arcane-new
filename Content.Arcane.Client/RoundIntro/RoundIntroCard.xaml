@@ -1,30 +1,23 @@
 <Control xmlns="https://spacestation14.io"
-         xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+         xmlns:ri="clr-namespace:Content.Arcane.Client.RoundIntro"
          MouseFilter="Stop">
-    <PanelContainer MouseFilter="Ignore">
-        <PanelContainer.PanelOverride>
-            <gfx:StyleBoxFlat BackgroundColor="#000000" />
-        </PanelContainer.PanelOverride>
-    </PanelContainer>
-    <BoxContainer Name="Card" Orientation="Vertical" SeparationOverride="6"
-                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                  MaxWidth="680" Margin="24 12" RectClipContent="True" MouseFilter="Ignore">
-        <SpriteView Name="Portrait" SetSize="176 154" Scale="5 5" Stretch="Fit"
-                    HorizontalAlignment="Center" OverrideDirection="South" MouseFilter="Ignore" />
-        <Label Name="Heading" Text="{Loc 'arcane-round-intro-heading'}" FontColorOverride="#99ABC1"
-               HorizontalAlignment="Center" />
+    <ri:RoundIntroBackdropControl Name="VignetteBackdrop" Layer="0" />
+    <TextureRect Name="AntagEmblem" Visible="False" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
+    <ri:RoundIntroBackdropControl Name="BeamBackdrop" Layer="1" />
+    <Control Name="LineupStage" MouseFilter="Ignore">
+        <Label Name="OverflowLabel" Visible="False" FontColorOverride="#DCE6F5" MouseFilter="Ignore" />
+        <SpriteView Name="Portrait" OverrideDirection="South" Stretch="Fit" Visible="False" MouseFilter="Ignore" />
+    </Control>
+    <Control Name="TitleLayer" Visible="False" MouseFilter="Ignore" />
+    <BoxContainer Name="IdentityStack" Orientation="Vertical" SeparationOverride="6"
+                  MouseFilter="Ignore" Visible="False">
         <Label Name="CharacterName" FontColorOverride="#F2F6FF" Align="Center" ClipText="True" />
-        <BoxContainer Name="RoleRow" Orientation="Horizontal" SeparationOverride="10"
-                      HorizontalAlignment="Center" MouseFilter="Ignore">
-            <TextureRect Name="RoleIcon" MinSize="28 28" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
-            <Label Name="RoleName" FontColorOverride="#EBC784" />
+        <BoxContainer Name="RoleRow" Orientation="Horizontal" SeparationOverride="8"
+                      HorizontalAlignment="Center" MouseFilter="Ignore" Visible="False">
+            <TextureRect Name="RoleIcon" MinSize="26 26" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
+            <Label Name="RoleName" FontColorOverride="#EBC784" Align="Center" />
         </BoxContainer>
-        <Label Name="AntagonistName" Visible="False" FontColorOverride="#F37874" Align="Center" ClipText="True" />
-        <Label Name="StationName" FontColorOverride="#99ABC1" Align="Center" ClipText="True" />
-        <BoxContainer Name="Shift" Orientation="Vertical" SeparationOverride="4"
-                      Margin="0 14 0 0" MouseFilter="Ignore" Visible="False">
-            <Label Text="{Loc 'arcane-round-intro-colleagues'}" FontColorOverride="#99ABC1" Align="Center" />
-        </BoxContainer>
+        <Label Name="StationName" FontColorOverride="#A2B3C8" Align="Center" ClipText="True" />
     </BoxContainer>
     <Button Name="Skip" Text="{Loc 'arcane-round-intro-skip'}" HorizontalAlignment="Right"
             VerticalAlignment="Bottom" Margin="16 12" />

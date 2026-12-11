@@ -1,4 +1,3 @@
-arcane-round-intro-heading = You are
-arcane-round-intro-colleagues = On shift with you
+arcane-round-intro-crew = Crew
+arcane-round-intro-more = +{ $count }
 arcane-round-intro-skip = Skip intro
-arcane-round-intro-antagonist = Hidden role: { $role }

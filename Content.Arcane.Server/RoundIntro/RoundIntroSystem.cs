@@ -1,11 +1,18 @@
 using Content.Arcane.Common.CCVar;
 using Content.Arcane.Shared.RoundIntro;
+using Content.Server.Antag;
+using Content.Shared.Antag;
 using Content.Shared.GameTicking;
 using Content.Shared.Mind;
+using Content.Shared.Preferences;
 using Content.Shared.Roles;
 using Content.Shared.Roles.Jobs;
+using Content.Shared.Station.Components;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
+using Robust.Shared.Player;
 
 namespace Content.Arcane.Server.RoundIntro;
 
@@ -16,63 +23,129 @@ public sealed partial class RoundIntroSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private SharedJobSystem _jobs = default!;
 
-    private const int MaxColleagues = 4;
-    private readonly List<PlayerSpawnCompleteEvent> _pending = new();
+    public const int MaxColleagues = 20;
+
+    private readonly record struct PendingIntro(
+        ICommonSession Player,
+        EntityUid Mob,
+        EntityUid Station,
+        ProtoId<JobPrototype>? JobId,
+        HumanoidCharacterProfile? Profile,
+        bool LateJoin);
+
+    private readonly List<PendingIntro> _pending = new();
+    private readonly HashSet<ICommonSession> _pendingSessions = new();
+    private readonly HashSet<ICommonSession> _spawningPool = new();
+    private readonly Dictionary<ICommonSession, SoundSpecifier> _briefingSounds = new();
 
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _pending.Clear());
+        SubscribeLocalEvent<RulePlayerSpawningEvent>(OnBeforePlayerSpawning, before: [typeof(AntagSelectionSystem), typeof(ServerAntagSelectionSystem)]);
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete, before: [typeof(AntagSelectionSystem), typeof(ServerAntagSelectionSystem)]);
+        SubscribeLocalEvent<AfterAntagEntitySelectedEvent>(OnAfterAntagSelected);
+        SubscribeLocalEvent<AntagBriefingSoundEvent>(OnAntagBriefingSound);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ClearPending());
+    }
+
+    private void OnBeforePlayerSpawning(RulePlayerSpawningEvent ev)
+    {
+        if (!_cfg.GetCVar(ArcaneCVars.RoundIntro))
+            return;
+
+        foreach (var player in ev.PlayerPool)
+        {
+            _spawningPool.Add(player);
+        }
     }
 
     private void OnSpawnComplete(PlayerSpawnCompleteEvent ev)
     {
-        if (!ev.Silent && _cfg.GetCVar(ArcaneCVars.RoundIntro))
-            _pending.Add(ev);
+        if (ev.Silent || !_cfg.GetCVar(ArcaneCVars.RoundIntro))
+            return;
+
+        if (!_pendingSessions.Add(ev.Player))
+            return;
+
+        _pending.Add(new PendingIntro(ev.Player, ev.Mob, ev.Station, ev.JobId, ev.Profile, ev.LateJoin));
+    }
+
+    private void OnAfterAntagSelected(ref AfterAntagEntitySelectedEvent ev)
+    {
+        if (!_cfg.GetCVar(ArcaneCVars.RoundIntro) || ev.Session is not { } session)
+            return;
+
+        if (!_spawningPool.Contains(session) || !_pendingSessions.Add(session))
+            return;
+
+        _pending.Add(new PendingIntro(session, ev.EntityUid, EntityUid.Invalid, null, null, false));
+    }
+
+    private void OnAntagBriefingSound(ref AntagBriefingSoundEvent ev)
+    {
+        if (!_cfg.GetCVar(ArcaneCVars.RoundIntro))
+            return;
+
+        if (!_pendingSessions.Contains(ev.Session) && !_spawningPool.Contains(ev.Session))
+            return;
+
+        _briefingSounds.TryAdd(ev.Session, ev.Sound);
+        ev.Suppressed = true;
     }
 
     public override void Update(float frameTime)
     {
-        if (_pending.Count == 0)
+        if (_pending.Count == 0 && _spawningPool.Count == 0 && _briefingSounds.Count == 0)
             return;
 
+        var delivered = new HashSet<ICommonSession>();
         if (_cfg.GetCVar(ArcaneCVars.RoundIntro))
-            SendIntros();
+            SendIntros(delivered);
 
-        _pending.Clear();
+        foreach (var (session, sound) in _briefingSounds)
+        {
+            if (!delivered.Contains(session) && session.Status == SessionStatus.InGame)
+                _audio.PlayGlobal(sound, session);
+        }
+
+        ClearPending();
     }
 
-    private void SendIntros()
+    private void ClearPending()
     {
-        var departments = new Dictionary<ProtoId<JobPrototype>, List<DepartmentPrototype>>();
-        // Store only enough public crew entries to show a full card, including if one entry is the viewer.
+        _pending.Clear();
+        _pendingSessions.Clear();
+        _spawningPool.Clear();
+        _briefingSounds.Clear();
+    }
+
+    private void SendIntros(HashSet<ICommonSession> delivered)
+    {
+        var primaryDepartments = new Dictionary<ProtoId<JobPrototype>, string?>();
         var crew = new Dictionary<(EntityUid, string), List<(EntityUid, RoundIntroColleague)>>();
+
         foreach (var spawn in _pending)
         {
             if (spawn.LateJoin || spawn.Player.Status != SessionStatus.InGame ||
                 spawn.Player.AttachedEntity != spawn.Mob || TerminatingOrDeleted(spawn.Mob) ||
-                spawn.JobId is not { } job)
+                spawn.JobId is not { } job || spawn.Profile is not { } profile ||
+                !IsValidStation(spawn.Station))
                 continue;
 
-            if (!departments.TryGetValue(job, out var choices))
-            {
-                _jobs.TryGetAllDepartments(job, out choices);
-                departments.Add(job, choices);
-            }
+            var deptId = ResolvePrimaryDepartment(job, primaryDepartments);
+            if (deptId == null)
+                continue;
 
-            foreach (var department in choices)
-            {
-                var key = (spawn.Station, department.ID);
-                if (!crew.TryGetValue(key, out var members))
-                    crew.Add(key, members = new());
-                if (members.Count <= MaxColleagues)
-                    members.Add((spawn.Mob, new RoundIntroColleague(Name(spawn.Mob), job)));
-            }
+            var key = (spawn.Station, deptId);
+            if (!crew.TryGetValue(key, out var members))
+                crew.Add(key, members = new());
+
+            members.Add((spawn.Mob, new RoundIntroColleague(Name(spawn.Mob), job, BuildPublicAppearance(profile))));
         }
 
         foreach (var spawn in _pending)
@@ -82,11 +155,12 @@ public sealed partial class RoundIntroSystem : EntitySystem
                 !_minds.TryGetMind(spawn.Player, out var mindId, out var mind) || mind.OwnedEntity != entity)
                 continue;
 
-            var isCrewBody = entity == spawn.Mob;
-            ProtoId<JobPrototype>? job = isCrewBody && spawn.JobId is { } jobId ? jobId : null;
+            var isCrewBody = entity == spawn.Mob && spawn.Profile != null;
+            ProtoId<JobPrototype>? job = isCrewBody ? spawn.JobId : null;
             ProtoId<JobAlternateTitlePrototype>? alternateTitle = null;
-            if (job is { } baseJob && _cfg.GetCVar(ArcaneCVars.AlternateJobTitlesEnabled)
-                && spawn.Profile.JobAlternateTitles.TryGetValue(baseJob, out var title)
+            if (job is { } baseJob && spawn.Profile is { } profile
+                && _cfg.GetCVar(ArcaneCVars.AlternateJobTitlesEnabled)
+                && profile.JobAlternateTitles.TryGetValue(baseJob, out var title)
                 && _prototypes.TryIndex(baseJob, out var jobPrototype)
                 && jobPrototype.AlternateTitles.Contains(title)
                 && _prototypes.HasIndex(title))
@@ -103,32 +177,88 @@ public sealed partial class RoundIntroSystem : EntitySystem
             }
 
             var colleagues = new List<RoundIntroColleague>(MaxColleagues);
-            if (!spawn.LateJoin && job is { } crewJob && departments.TryGetValue(crewJob, out var choices))
+            var extraColleagueCount = 0;
+            if (!spawn.LateJoin && job is { } crewJob && IsValidStation(spawn.Station))
             {
-                DepartmentPrototype? best = null;
-                foreach (var choice in choices)
+                var deptId = ResolvePrimaryDepartment(crewJob, primaryDepartments);
+                if (deptId != null && crew.TryGetValue((spawn.Station, deptId), out var members))
                 {
-                    if (best == null || (choice.Primary && !best.Primary) ||
-                        (choice.Primary == best.Primary && DepartmentUIComparer.Instance.Compare(choice, best) < 0))
-                        best = choice;
-                }
-
-                if (best != null && crew.TryGetValue((spawn.Station, best.ID), out var members))
-                {
+                    var totalPeers = 0;
                     foreach (var (member, info) in members)
                     {
-                        if (member != entity && colleagues.Count < MaxColleagues)
+                        if (member == entity)
+                            continue;
+
+                        totalPeers++;
+                        if (colleagues.Count < MaxColleagues)
                             colleagues.Add(info);
                     }
+
+                    extraColleagueCount = Math.Max(0, totalPeers - colleagues.Count);
                 }
             }
 
-            var station = isCrewBody && !TerminatingOrDeleted(spawn.Station)
+            var station = isCrewBody && IsValidStation(spawn.Station)
                 ? Name(spawn.Station)
                 : null;
-            RaiseNetworkEvent(new RoundIntroEvent(GetNetEntity(entity), Name(entity), job, alternateTitle,
-                alternateTitle != null ? spawn.Profile.Gender : null, antagonist, station, colleagues.ToArray()),
+
+            _briefingSounds.TryGetValue(spawn.Player, out var revealSound);
+
+            RaiseNetworkEvent(new RoundIntroEvent(
+                    GetNetEntity(entity),
+                    Name(entity),
+                    job,
+                    alternateTitle,
+                    alternateTitle != null ? spawn.Profile?.Gender : null,
+                    antagonist,
+                    station,
+                    spawn.LateJoin,
+                    revealSound,
+                    colleagues.ToArray(),
+                    extraColleagueCount),
                 spawn.Player.Channel);
+            delivered.Add(spawn.Player);
         }
+    }
+
+    private bool IsValidStation(EntityUid station)
+    {
+        return station.IsValid() && !TerminatingOrDeleted(station) && HasComp<StationDataComponent>(station);
+    }
+
+    private string? ResolvePrimaryDepartment(
+        ProtoId<JobPrototype> job,
+        Dictionary<ProtoId<JobPrototype>, string?> cache)
+    {
+        if (cache.TryGetValue(job, out var cached))
+            return cached;
+
+        if (_jobs.TryGetPrimaryDepartment(job.Id, out var primary))
+        {
+            cache.Add(job, primary.ID);
+            return primary.ID;
+        }
+
+        _jobs.TryGetAllDepartments(job, out var choices);
+        DepartmentPrototype? best = null;
+        foreach (var choice in choices)
+        {
+            if (best == null || DepartmentUIComparer.Instance.Compare(choice, best) < 0)
+                best = choice;
+        }
+
+        var id = best?.ID;
+        cache.Add(job, id);
+        return id;
+    }
+
+    private static RoundIntroColleagueAppearance BuildPublicAppearance(HumanoidCharacterProfile profile)
+    {
+        return new RoundIntroColleagueAppearance(
+            profile.Species,
+            profile.Sex,
+            profile.Appearance,
+            profile.Scale,
+            profile.Customization.Clone());
     }
 }

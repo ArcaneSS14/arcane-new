@@ -1,0 +1,4 @@
+- files: ["syndicate_emblem.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Rasterized in white from /tg/station13 syndicate-logo.svg"
+  source: "https://github.com/tgstation/tgstation/blob/2118c24327f1863794f137e12288607011c44eeb/tgui/packages/tgfont/icons/syndicate-logo.svg"
