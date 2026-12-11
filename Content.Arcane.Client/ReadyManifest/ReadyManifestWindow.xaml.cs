@@ -25,7 +25,7 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
     {
         Listing.DisposeAllChildren();
         Manage.Visible = state.CanManage;
-        AddReservations(state);
+        AddPersonalAssignment(state.OwnJob);
         var jobCharacters = state.JobCharacters;
 
         var sprite = _systems.GetEntitySystem<SpriteSystem>();
@@ -78,9 +78,14 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
                     Orientation = BoxContainer.LayoutOrientation.Vertical,
                     Margin = new Thickness(20, 0, 0, 5),
                 };
-                foreach (var name in names.OrderBy(n => n))
+                foreach (var character in names.OrderByDescending(row => row.Reserved).ThenBy(row => row.Name))
                 {
-                    namesBox.AddChild(new Label { Text = "• " + name, FontColorOverride = Color.LightGray });
+                    namesBox.AddChild(new Label
+                    {
+                        Text = "• " + character.Name,
+                        FontColorOverride = character.Reserved ? Color.FromHex("#FF6E6E") : Color.LightGray,
+                        ToolTip = character.Reserved ? Loc.GetString("roundstart-jobs-manifest-priority") : null,
+                    });
                 }
 
                 Listing.AddChild(namesBox);
@@ -88,52 +93,15 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
         }
     }
 
-    private void AddReservations(ReadyManifestEuiState state)
+    private void AddPersonalAssignment(ProtoId<JobPrototype>? own)
     {
-        if (state.Reservations.Count == 0)
+        if (own is not { } job || !_proto.TryIndex(job, out var ownJob))
             return;
 
-        var stripe = new StripeBack();
-        stripe.AddChild(new Label
-        {
-            StyleClasses = { "LabelBig" },
-            Text = Loc.GetString("roundstart-jobs-manifest-header"),
-            Align = Label.AlignMode.Center,
-        });
-        Listing.AddChild(stripe);
-
-        if (state.OwnJob is { } own && _proto.TryIndex(own, out var ownJob))
-        {
-            var text = new FormattedMessage();
-            text.AddText(Loc.GetString("roundstart-jobs-manifest-own", ("job", ownJob.LocalizedName)));
-            var description = new RichTextLabel();
-            description.SetMessage(text, defaultColor: Color.PaleGreen);
-            Listing.AddChild(description);
-        }
-
-        var sprites = _systems.GetEntitySystem<SpriteSystem>();
-        foreach (var (job, count) in state.Reservations
-                     .Where(pair => _proto.TryIndex(pair.Key, out _))
-                     .OrderBy(pair => _proto.Index(pair.Key).LocalizedName))
-        {
-            var definition = _proto.Index(job);
-            var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 5 };
-            if (_proto.TryIndex(definition.Icon, out var icon))
-            {
-                row.AddChild(new TextureRect
-                {
-                    Texture = sprites.Frame0(icon.Icon),
-                    MinSize = new Vector2(18, 18),
-                    Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                    VerticalAlignment = VAlignment.Center,
-                });
-            }
-
-            row.AddChild(new Label
-            {
-                Text = Loc.GetString("roundstart-jobs-manifest-count", ("job", definition.LocalizedName), ("count", count)),
-            });
-            Listing.AddChild(row);
-        }
+        var text = new FormattedMessage();
+        text.AddText(Loc.GetString("roundstart-jobs-manifest-own", ("job", ownJob.LocalizedName)));
+        var description = new RichTextLabel();
+        description.SetMessage(text, defaultColor: Color.PaleGreen);
+        Listing.AddChild(description);
     }
 }

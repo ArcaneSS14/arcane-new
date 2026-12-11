@@ -17,3 +17,8 @@ public sealed class CollectRoundstartJobsEvent
 /// The server has changed a lobby player's readiness.
 /// </summary>
 public sealed class LobbyReadinessChangedEvent;
+
+/// <summary>
+/// Reports allocation of an accepted pre-round reservation, including the ordinary fallback job.
+/// </summary>
+public sealed record RoundstartReservationResolvedEvent(NetUserId Player, ProtoId<JobPrototype>? Assigned, bool Honored);

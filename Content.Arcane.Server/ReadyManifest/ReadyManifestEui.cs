@@ -8,7 +8,7 @@ public sealed class ReadyManifestEui(ReadyManifestSystem system, RoundstartJobsS
 {
     public override EuiStateBase GetNewState()
     {
-        return new ReadyManifestEuiState(system.CurrentManifest, jobs.PublicCounts(), jobs.OwnJob(Player.UserId), jobs.CanManage(Player));
+        return new ReadyManifestEuiState(system.CurrentManifest, jobs.OwnJob(Player.UserId), jobs.CanManage(Player));
     }
 
     public override void HandleMessage(EuiMessageBase msg)

@@ -16,11 +16,14 @@ roundstart-jobs-player-row = { $name } · { $status } · { $job }
 roundstart-jobs-selection = Selected: { $name } → { $job }
 roundstart-jobs-select-player = Select a player, then a job.
 roundstart-jobs-manage = Manage assignments
-roundstart-jobs-manifest-header = Event reservations
-roundstart-jobs-manifest-count = { $job }: { $count }
 roundstart-jobs-manifest-own = Your assigned job if ready: { $job }.
 roundstart-jobs-unavailable = Only administrators in the pre-round lobby can edit event assignments.
 roundstart-jobs-invalid = The player or job is no longer available for assignment.
 roundstart-jobs-notice = { $admin } reserved the { $job } job for you. Ready up in the lobby before the round starts.
 roundstart-jobs-notice-removed = Your event job reservation was removed. Standard job selection will apply.
 roundstart-jobs-notice-unfilled = Your event job was not available at round start. Standard job selection applied.
+
+roundstart-jobs-admin-action = Round-start jobs
+roundstart-jobs-lock-round = Round in progress
+roundstart-jobs-lock-no-lobby = The pre-round lobby is disabled.
+roundstart-jobs-manifest-priority = Admin-assigned priority

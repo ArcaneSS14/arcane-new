@@ -10,17 +10,21 @@ namespace Content.Arcane.Shared.ReadyManifest;
 public sealed class RequestReadyManifestMessage : EntityEventArgs;
 
 /// <summary>
-/// Ready player preferences, public reservation counts, and the viewer's own assignment.
+/// A ready character's public name and whether it has priority for this job.
+/// </summary>
+[Serializable, NetSerializable]
+public readonly record struct ReadyManifestCharacter(string Name, bool Reserved);
+
+/// <summary>
+/// Public ready players by job and the viewer's own assignment.
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class ReadyManifestEuiState(
-    Dictionary<ProtoId<JobPrototype>, List<string>> jobCharacters,
-    Dictionary<ProtoId<JobPrototype>, int> reservations,
+    Dictionary<ProtoId<JobPrototype>, List<ReadyManifestCharacter>> jobCharacters,
     ProtoId<JobPrototype>? ownJob,
     bool canManage) : EuiStateBase
 {
-    public readonly Dictionary<ProtoId<JobPrototype>, List<string>> JobCharacters = jobCharacters;
-    public readonly Dictionary<ProtoId<JobPrototype>, int> Reservations = reservations;
+    public readonly Dictionary<ProtoId<JobPrototype>, List<ReadyManifestCharacter>> JobCharacters = jobCharacters;
     public readonly ProtoId<JobPrototype>? OwnJob = ownJob;
     public readonly bool CanManage = canManage;
 }

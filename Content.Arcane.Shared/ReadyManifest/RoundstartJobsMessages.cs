@@ -24,10 +24,22 @@ public readonly record struct RosterPlayer(NetUserId User, string Name, RosterPl
 /// The administrator's live roster and the jobs available for selection.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class RoundstartJobsState(RosterPlayer[] players, ProtoId<JobPrototype>[] jobs) : EuiStateBase
+public sealed class RoundstartJobsState(RosterPlayer[] players, ProtoId<JobPrototype>[] jobs, RosterLockReason lockReason = RosterLockReason.None) : EuiStateBase
 {
     public readonly RosterPlayer[] Players = players;
     public readonly ProtoId<JobPrototype>[] Jobs = jobs;
+    public readonly RosterLockReason LockReason = lockReason;
+}
+
+/// <summary>
+/// Explains why the administrator can read the roster window but cannot make changes.
+/// </summary>
+[Serializable, NetSerializable]
+public enum RosterLockReason : byte
+{
+    None,
+    RoundInProgress,
+    LobbyDisabled,
 }
 
 /// <summary>

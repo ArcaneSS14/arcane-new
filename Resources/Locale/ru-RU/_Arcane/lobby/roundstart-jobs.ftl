@@ -16,11 +16,14 @@ roundstart-jobs-player-row = { $name } · { $status } · { $job }
 roundstart-jobs-selection = Выбрано: { $name } → { $job }
 roundstart-jobs-select-player = Выберите игрока, затем должность.
 roundstart-jobs-manage = Управлять назначениями
-roundstart-jobs-manifest-header = Ивентовые назначения
-roundstart-jobs-manifest-count = { $job }: { $count }
 roundstart-jobs-manifest-own = Ваша должность при готовности: «{ $job }».
 roundstart-jobs-unavailable = Управлять назначениями может только администратор до старта раунда.
 roundstart-jobs-invalid = Игрок или должность больше недоступны для назначения.
 roundstart-jobs-notice = Администратор { $admin } назначил вам должность «{ $job }». Нажмите «Готов» в лобби до начала раунда.
 roundstart-jobs-notice-removed = Ваше ивентовое назначение снято. Должность распределится в обычном порядке.
 roundstart-jobs-notice-unfilled = На старте не удалось выдать вашу ивентовую должность. Сработало обычное распределение.
+
+roundstart-jobs-admin-action = Должности на старте раунда
+roundstart-jobs-lock-round = Раунд идёт
+roundstart-jobs-lock-no-lobby = Предраундовое лобби отключено.
+roundstart-jobs-manifest-priority = Приоритет назначен администратором

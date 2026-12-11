@@ -9,6 +9,7 @@ using Content.Server.GameTicking;
 using Content.Server.GameTicking.Events;
 using Content.Server.Players.JobWhitelist;
 using Content.Shared.Administration;
+using Content.Shared.Administration.Logs;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
@@ -18,11 +19,12 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.ReadyManifest;
 
 /// <summary>
-/// Owns pre-round roster administration and projects the public reservation counts.
+/// Owns pre-round roster administration and records decisions and allocation outcomes.
 /// </summary>
 public sealed partial class RoundstartJobsSystem : EntitySystem
 {
@@ -37,15 +39,18 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private EuiManager _euis = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private const int MaxReservations = 512;
     private static readonly SoundPathSpecifier NoticeSound = new("/Audio/Effects/adminhelp.ogg");
     private readonly Dictionary<ICommonSession, RoundstartJobsEui> _windows = new();
+    private readonly Dictionary<NetUserId, TimeSpan> _nextRejectionAudit = new();
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<CollectRoundstartJobsEvent>(Collect);
+        SubscribeLocalEvent<RoundstartReservationResolvedEvent>(OnReservationResolved);
         SubscribeLocalEvent<LobbyReadinessChangedEvent>(_ => Refresh());
         SubscribeLocalEvent<PlayerJoinedLobbyEvent>(_ => Refresh());
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
@@ -61,12 +66,18 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         base.Shutdown();
     }
 
-    public bool CanManage(ICommonSession player) => player.Status == SessionStatus.InGame
-        && _ticker.LobbyEnabled && !_ticker.IsStartingRound && _ticker.RunLevel == GameRunLevel.PreRoundLobby && _admins.HasAdminFlag(player, AdminFlags.Admin);
+    private bool CanOpen(ICommonSession player) => player.Status == SessionStatus.InGame
+        && _admins.HasAdminFlag(player, AdminFlags.Admin);
+
+    private RosterLockReason LockReason => !_ticker.LobbyEnabled ? RosterLockReason.LobbyDisabled
+        : _ticker.IsStartingRound || _ticker.RunLevel != GameRunLevel.PreRoundLobby ? RosterLockReason.RoundInProgress
+        : RosterLockReason.None;
+
+    public bool CanManage(ICommonSession player) => CanOpen(player) && LockReason == RosterLockReason.None;
 
     public bool TryOpen(ICommonSession player)
     {
-        if (!CanManage(player))
+        if (!CanOpen(player))
             return false;
 
         if (_windows.ContainsKey(player))
@@ -83,8 +94,9 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
     public RoundstartJobsState BuildState(ICommonSession viewer)
     {
-        if (!CanManage(viewer))
-            return new([], []);
+        var locked = LockReason;
+        if (!CanOpen(viewer) || locked != RosterLockReason.None)
+            return new([], [], locked);
 
         var rows = new List<RosterPlayer>();
         var reservations = GetRoster()?.Reservations;
@@ -120,21 +132,6 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         return new RoundstartJobsState(rows.ToArray(), jobs);
     }
 
-    /// <summary>
-    /// Numeric counts disclose no target accounts or character names.
-    /// </summary>
-    public Dictionary<ProtoId<JobPrototype>, int> PublicCounts()
-    {
-        var result = new Dictionary<ProtoId<JobPrototype>, int>();
-        if (GetRoster() is not { } roster)
-            return result;
-
-        foreach (var entry in roster.Reservations.Values)
-            result[entry.Job] = result.GetValueOrDefault(entry.Job) + 1;
-
-        return result;
-    }
-
     public ProtoId<JobPrototype>? OwnJob(NetUserId player)
     {
         return GetRoster() is { } roster && roster.Reservations.TryGetValue(player, out var entry)
@@ -144,44 +141,57 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
     public void SetJob(ICommonSession actor, NetUserId target, ProtoId<JobPrototype>? job)
     {
-        if (!CanManage(actor))
+        if (!CanOpen(actor))
             return;
 
         var roster = GetRoster();
+        var prior = default(RoundstartJobReservation);
+        var hasPrior = roster?.Reservations.TryGetValue(target, out prior) == true;
+        var oldJob = hasPrior ? prior.Job.Id : null;
+        var online = TryGetLobbyPlayer(target, out var player);
+        var targetName = online ? player.Name : hasPrior ? prior.Name : null;
+        var author = new AuditParticipant(actor.Name, actor.UserId);
+        var recipient = new AuditParticipant(targetName, target);
+        var requested = job?.Id;
+        if (!CanManage(actor))
+        {
+            AuditRejection(author, recipient, oldJob, requested, LockReason.ToString());
+            return;
+        }
+
         if (job is null)
         {
-            if (roster == null || !roster.Reservations.Remove(target, out var removed))
+            if (roster == null || !roster.Reservations.Remove(target))
                 return;
 
-            _logs.Add(LogType.AdminMessage, LogImpact.Medium,
-                $"Roundstart roster: {actor:Player} removed {removed.Job} from {removed.Name} ({target}).");
-            if (TryGetLobbyPlayer(target, out var online))
-                _chat.DispatchServerMessage(online, Loc.GetString("roundstart-jobs-notice-removed"));
+            Audit(author, recipient, oldJob, null, "removed");
+            if (online)
+                _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice-removed"));
         }
         else
         {
             // New reservations may only target current lobby players; existing ones can be edited offline.
-            var online = TryGetLobbyPlayer(target, out var player);
-            var hasPrior = roster?.Reservations.TryGetValue(target, out _) == true;
-            if ((!online && !hasPrior)
-                || (!hasPrior && roster?.Reservations.Count >= MaxReservations)
-                || !_prototypes.TryIndex(job.Value, out var definition)
-                || !definition.SetPreference
-                || (_bans.GetJobBans(target)?.Contains(job.Value) ?? false)
-                || (online && _config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job.Value)))
+            var reason = !online && !hasPrior ? "target-not-in-lobby"
+                : !hasPrior && roster?.Reservations.Count >= MaxReservations ? "roster-limit"
+                : (_bans.GetJobBans(target)?.Contains(job.Value) ?? false) ? "role-ban"
+                : online && _config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job.Value) ? "role-whitelist"
+                : null;
+            if (!_prototypes.TryIndex(job.Value, out var definition) || !definition.SetPreference)
+                reason ??= "invalid-job";
+
+            if (reason != null || definition == null)
             {
+                AuditRejection(author, recipient, oldJob, requested, reason ?? "invalid-job");
                 _chat.DispatchServerMessage(actor, Loc.GetString("roundstart-jobs-invalid"));
                 return;
             }
 
             roster ??= AddComp<RoundstartJobRosterComponent>(Spawn());
-            if (hasPrior && roster.Reservations[target].Job == job)
+            if (hasPrior && prior.Job == job)
                 return;
 
-            var name = online ? player.Name : roster.Reservations[target].Name;
-            roster.Reservations[target] = new RoundstartJobReservation(name, job.Value, roster.NextOrder++);
-            _logs.Add(LogType.AdminMessage, LogImpact.Medium,
-                $"Roundstart roster: {actor:Player} assigned {job} to {name} ({target}).");
+            roster.Reservations[target] = new RoundstartJobReservation(targetName!, job.Value, roster.NextOrder++, actor.Name, actor.UserId);
+            Audit(author, recipient, oldJob, requested, hasPrior ? "changed" : "assigned");
             if (online)
             {
                 _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice",
@@ -191,6 +201,39 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         }
 
         Refresh();
+    }
+
+    private void Audit(AuditParticipant actor, AuditParticipant target, string? oldJob, string? newJob, string result)
+    {
+        _logs.Add(LogType.RoundstartJobAssignment, LogImpact.Medium,
+            $"Round-start jobs: {result:action}; admin {actor:admin}; target {target:target}; {oldJob ?? "none":oldJob} -> {newJob ?? "none":newJob}; round {_ticker.RoundId:round}.");
+    }
+
+    private void AuditRejection(AuditParticipant actor, AuditParticipant target, string? oldJob, string? newJob, string reason)
+    {
+        // Repeated invalid messages (including during a lock) cannot flood the moderation log.
+        if (_nextRejectionAudit.TryGetValue(actor.Id, out var next) && _timing.RealTime < next)
+            return;
+
+        _nextRejectionAudit[actor.Id] = _timing.RealTime + TimeSpan.FromSeconds(2);
+        Audit(actor, target, oldJob, newJob, $"rejected ({reason})");
+    }
+
+    private void OnReservationResolved(RoundstartReservationResolvedEvent ev)
+    {
+        if (GetRoster()?.Reservations.TryGetValue(ev.Player, out var entry) != true)
+            return;
+
+        Audit(new AuditParticipant(entry.AdminName, entry.AdminId), new AuditParticipant(entry.Name, ev.Player),
+            entry.Job.Id, ev.Assigned?.Id, ev.Honored ? "allocated" : "fallback-slot-unavailable");
+    }
+
+    private sealed record AuditParticipant(string? Name, NetUserId Id) : IAdminLogsPlayerValue
+    {
+        // Unrecognized inputs must not try to link an arbitrary GUID in the player log index.
+        IEnumerable<NetUserId> IAdminLogsPlayerValue.Players => Name is null ? [] : [Id];
+
+        public override string ToString() => $"{Name ?? "unknown"} ({Id})";
     }
 
     private RoundstartJobRosterComponent? GetRoster()
@@ -207,6 +250,29 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
             && status != PlayerGameStatus.JoinedGame;
     }
 
+    /// <summary>
+    /// The public manifest only highlights eligible ready players, using the same check as the allocator.
+    /// The private assignment can still be displayed before the player is ready.
+    /// </summary>
+    public ProtoId<JobPrototype>? EligibleReadyJob(NetUserId player)
+    {
+        return OwnJob(player) is { } job && GetEligibilityFailure(player, job) == null
+            ? (ProtoId<JobPrototype>?) job
+            : null;
+    }
+
+    private string? GetEligibilityFailure(NetUserId id, ProtoId<JobPrototype> job)
+    {
+        if (!TryGetLobbyPlayer(id, out var player)
+            || !_ticker.PlayerGameStatuses.TryGetValue(id, out var status) || status != PlayerGameStatus.ReadyToPlay)
+            return "not-ready";
+        if (!_prototypes.TryIndex(job, out var definition) || !definition.SetPreference)
+            return "invalid-job";
+        if (_bans.GetJobBans(id)?.Contains(job) == true)
+            return "role-ban";
+        return _config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job) ? "role-whitelist" : null;
+    }
+
     private void Collect(CollectRoundstartJobsEvent args)
     {
         if (GetRoster() is not { } roster)
@@ -214,11 +280,13 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
         foreach (var (id, entry) in roster.Reservations.OrderBy(pair => pair.Value.Order))
         {
-            if (!_ticker.PlayerGameStatuses.TryGetValue(id, out var status) || status != PlayerGameStatus.ReadyToPlay
-                || !_prototypes.TryIndex(entry.Job, out var job) || !job.SetPreference
-                || (_bans.GetJobBans(id)?.Contains(entry.Job) ?? false)
-                || (_config.GetCVar(CCVars.GameRoleWhitelist) && TryGetLobbyPlayer(id, out var player) && !_whitelist.IsAllowed(player, entry.Job)))
+            var reason = GetEligibilityFailure(id, entry.Job);
+            if (reason != null)
+            {
+                Audit(new AuditParticipant(entry.AdminName, entry.AdminId), new AuditParticipant(entry.Name, id),
+                    entry.Job.Id, null, $"not-allocated ({reason})");
                 continue;
+            }
 
             args.Jobs.Add(id, entry.Job);
         }
@@ -227,19 +295,21 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     private void Reset()
     {
         GetRoster()?.Reservations.Clear();
-        foreach (var window in _windows.Values.ToArray())
-            window.Close();
+        _nextRejectionAudit.Clear();
+        Refresh();
     }
 
     private void OnRunLevelChanged(GameRunLevelChangedEvent args)
     {
-        if (args.New != GameRunLevel.PreRoundLobby)
+        if (args.New == GameRunLevel.InRound)
             Reset();
+        else
+            Refresh();
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
     {
-        if (!CanManage(args.Player) && _windows.TryGetValue(args.Player, out var window))
+        if (!CanOpen(args.Player) && _windows.TryGetValue(args.Player, out var window))
             window.Close();
     }
 

@@ -15,4 +15,4 @@ public sealed partial class RoundstartJobRosterComponent : Component
 /// <summary>
 /// The name remains visible to staff while the account is offline.
 /// </summary>
-public readonly record struct RoundstartJobReservation(string Name, ProtoId<JobPrototype> Job, long Order);
+public readonly record struct RoundstartJobReservation(string Name, ProtoId<JobPrototype> Job, long Order, string AdminName, NetUserId AdminId);

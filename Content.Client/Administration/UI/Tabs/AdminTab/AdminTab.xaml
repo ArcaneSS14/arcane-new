@@ -21,6 +21,11 @@
             <cc:CommandButton Command="announceui" Text="{Loc admin-player-actions-window-announce}">
                 <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/announcement.png" />
             </cc:CommandButton>
+            <!-- Arcane-Start -->
+            <cc:CommandButton Command="roundstartjobs" Text="{Loc roundstart-jobs-admin-action}">
+                <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/roundstart-jobs.png" />
+            </cc:CommandButton>
+            <!-- Arcane-End -->
             <cc:UICommandButton Command="callshuttle" Text="{Loc admin-player-actions-window-shuttle}"
                                 WindowType="{x:Type at:AdminShuttleWindow}">
                 <arcane:AdminActionIcon Asset="/Textures/_Arcane/Interface/AdminMenu/shuttle.png" />

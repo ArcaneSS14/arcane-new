@@ -3,33 +3,38 @@
                Title="{Loc 'roundstart-jobs-title'}"
                SetSize="740 510"
                MinSize="560 400">
-    <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="8">
-        <Label Text="{Loc 'roundstart-jobs-title'}" StyleClasses="LabelBig" />
-        <Label Name="Summary" />
-        <BoxContainer Orientation="Horizontal" SeparationOverride="10" VerticalExpand="True">
-            <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4">
-                <controls:StripeBack>
-                    <Label Text="{Loc 'roundstart-jobs-players'}" Margin="6 3" />
-                </controls:StripeBack>
-                <LineEdit Name="PlayerFilter" PlaceHolder="{Loc 'roundstart-jobs-player-search'}" />
-                <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
-                    <BoxContainer Name="Players" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
-                </ScrollContainer>
+    <Control>
+        <BoxContainer Name="Roster" Orientation="Vertical" SeparationOverride="8" Margin="8">
+            <Label Text="{Loc 'roundstart-jobs-title'}" StyleClasses="LabelBig" />
+            <Label Name="Summary" />
+            <BoxContainer Orientation="Horizontal" SeparationOverride="10" VerticalExpand="True">
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4">
+                    <controls:StripeBack>
+                        <Label Text="{Loc 'roundstart-jobs-players'}" Margin="6 3" />
+                    </controls:StripeBack>
+                    <LineEdit Name="PlayerFilter" PlaceHolder="{Loc 'roundstart-jobs-player-search'}" />
+                    <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+                        <BoxContainer Name="Players" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
+                    </ScrollContainer>
+                </BoxContainer>
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4">
+                    <controls:StripeBack>
+                        <Label Text="{Loc 'roundstart-jobs-jobs'}" Margin="6 3" />
+                    </controls:StripeBack>
+                    <LineEdit Name="JobFilter" PlaceHolder="{Loc 'roundstart-jobs-job-search'}" />
+                    <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+                        <BoxContainer Name="Jobs" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
+                    </ScrollContainer>
+                </BoxContainer>
             </BoxContainer>
-            <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4">
-                <controls:StripeBack>
-                    <Label Text="{Loc 'roundstart-jobs-jobs'}" Margin="6 3" />
-                </controls:StripeBack>
-                <LineEdit Name="JobFilter" PlaceHolder="{Loc 'roundstart-jobs-job-search'}" />
-                <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
-                    <BoxContainer Name="Jobs" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
-                </ScrollContainer>
+            <Label Name="Selection" ClipText="True" HorizontalExpand="True" />
+            <BoxContainer Orientation="Horizontal" SeparationOverride="4" HorizontalAlignment="Right">
+                <Button Name="Remove" Text="{Loc 'roundstart-jobs-remove'}" Disabled="True" />
+                <Button Name="Assign" Text="{Loc 'roundstart-jobs-assign'}" Disabled="True" />
             </BoxContainer>
         </BoxContainer>
-        <Label Name="Selection" ClipText="True" HorizontalExpand="True" />
-        <BoxContainer Orientation="Horizontal" SeparationOverride="4" HorizontalAlignment="Right">
-            <Button Name="Remove" Text="{Loc 'roundstart-jobs-remove'}" Disabled="True" />
-            <Button Name="Assign" Text="{Loc 'roundstart-jobs-assign'}" Disabled="True" />
-        </BoxContainer>
-    </BoxContainer>
+        <PanelContainer Name="LockOverlay" Visible="False" MouseFilter="Stop">
+            <Label Name="LockMessage" StyleClasses="LabelBig" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </PanelContainer>
+    </Control>
 </DefaultWindow>

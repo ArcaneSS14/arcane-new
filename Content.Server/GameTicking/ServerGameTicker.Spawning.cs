@@ -115,6 +115,16 @@ namespace Content.Server.GameTicking
 
             _stationJobs.AssignOverflowJobs(ref assignedJobs, playerNetIds, profiles, spawnableStations);
 
+            // Arcane-Start: audit the reservation after the normal fallback path has also run.
+            foreach (var (player, job) in requests.Jobs)
+            {
+                var assigned = assignedJobs.GetValueOrDefault(player);
+                var honored = reserved?.TryGetValue(player, out var planned) == true
+                    && assigned.Item1 == job && assigned.Item2 == planned.Station;
+                RaiseLocalEvent(new RoundstartReservationResolvedEvent(player, assigned.Item1, honored));
+            }
+            // Arcane-End
+
             // Calculate extended access for stations.
             var stationJobCounts = spawnableStations.ToDictionary(e => e, _ => 0);
             foreach (var (netUser, (job, station)) in assignedJobs)

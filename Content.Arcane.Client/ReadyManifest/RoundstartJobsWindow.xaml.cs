@@ -18,6 +18,7 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
     private ProtoId<JobPrototype>[] _jobs = [];
     private NetUserId? _player;
     private ProtoId<JobPrototype>? _job;
+    private bool _locked;
 
     public event Action<NetUserId, ProtoId<JobPrototype>?>? ChangeRequested;
 
@@ -42,6 +43,21 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
 
     public void Update(RoundstartJobsState state)
     {
+        _locked = state.LockReason != RosterLockReason.None;
+        LockOverlay.Visible = _locked;
+        LockMessage.Text = Loc.GetString(state.LockReason == RosterLockReason.LobbyDisabled
+            ? "roundstart-jobs-lock-no-lobby"
+            : "roundstart-jobs-lock-round");
+        Roster.Modulate = _locked ? Color.White.WithAlpha(0.24f) : Color.White;
+        PlayerFilter.Editable = JobFilter.Editable = !_locked;
+        if (_locked)
+        {
+            RefreshPlayers();
+            RefreshJobs();
+            RefreshSelection();
+            return;
+        }
+
         _players = state.Players;
         if (_player is { } current && !_players.Any(item => item.User == current))
             _player = null;
@@ -81,6 +97,7 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
                 TextAlign = Label.AlignMode.Left,
                 ClipText = true,
                 ToggleMode = true,
+                Disabled = _locked,
                 Pressed = _player == item.User,
             };
             row.OnPressed += _ =>
@@ -126,6 +143,7 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
                 ToolTip = job.LocalizedDescription,
                 TextAlign = Label.AlignMode.Left,
                 ToggleMode = true,
+                Disabled = _locked,
                 Pressed = _job?.Id == job.ID,
                 HorizontalExpand = true,
             };
@@ -142,7 +160,7 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
 
     private void Change(ProtoId<JobPrototype>? job)
     {
-        if (_player is { } player)
+        if (!_locked && _player is { } player)
             ChangeRequested?.Invoke(player, job);
     }
 
@@ -161,8 +179,8 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
         var visibleJob = _job is { } selected && (JobName(selected).Contains(JobFilter.Text.Trim(), StringComparison.OrdinalIgnoreCase)
             || selected.Id.Contains(JobFilter.Text.Trim(), StringComparison.OrdinalIgnoreCase));
         Selection.Text = Loc.GetString("roundstart-jobs-selection", ("name", row.Name), ("job", JobName(_job)));
-        Remove.Disabled = !visiblePlayer || row.Job is null;
-        Assign.Disabled = !visiblePlayer || !visibleJob || row.Job == _job;
+        Remove.Disabled = _locked || !visiblePlayer || row.Job is null;
+        Assign.Disabled = _locked || !visiblePlayer || !visibleJob || row.Job == _job;
     }
 
     private string JobName(ProtoId<JobPrototype>? job) =>

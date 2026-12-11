@@ -39,9 +39,9 @@ public sealed partial class ReadyManifestSystem : EntitySystem
     /// <summary>
     /// The manifest all open windows show, built once per refresh instead of once per viewer.
     /// </summary>
-    private Dictionary<ProtoId<JobPrototype>, List<string>>? _manifest;
+    private Dictionary<ProtoId<JobPrototype>, List<ReadyManifestCharacter>>? _manifest;
 
-    public Dictionary<ProtoId<JobPrototype>, List<string>> CurrentManifest => _manifest ??= BuildManifest();
+    public Dictionary<ProtoId<JobPrototype>, List<ReadyManifestCharacter>> CurrentManifest => _manifest ??= BuildManifest();
 
     public override void Initialize()
     {
@@ -103,13 +103,13 @@ public sealed partial class ReadyManifestSystem : EntitySystem
         _openEuis.Remove(session);
     }
 
-    public Dictionary<ProtoId<JobPrototype>, List<string>> BuildManifest()
+    public Dictionary<ProtoId<JobPrototype>, List<ReadyManifestCharacter>> BuildManifest()
     {
         var weights = _proto.TryIndex(JobWeightPrototype.Default, out var weightProto)
             ? weightProto.Weights
             : new Dictionary<ProtoId<JobPrototype>, int>();
 
-        var manifest = new Dictionary<ProtoId<JobPrototype>, List<string>>();
+        var manifest = new Dictionary<ProtoId<JobPrototype>, List<ReadyManifestCharacter>>();
         foreach (var (userId, status) in _gameTicker.PlayerGameStatuses)
         {
             if (status != PlayerGameStatus.ReadyToPlay
@@ -117,15 +117,23 @@ public sealed partial class ReadyManifestSystem : EntitySystem
                 || preferences.SelectedCharacter is not { } profile)
                 continue;
 
+            // Keep the character's ordinary preferences for fallback, without duplicating the reserved job.
+            var reserved = _jobs.EligibleReadyJob(userId);
+            if (reserved is { } reservedJob)
+                manifest.GetOrNew(reservedJob).Add(new ReadyManifestCharacter(profile.Name, true));
+
             foreach (var (job, priority) in profile.JobPriorities)
             {
+                if (reserved == job)
+                    continue;
+
                 var include = priority == JobPriority.High
                               || priority > JobPriority.Never && weights.GetValueOrDefault(job) >= MinJobWeightForAutoInclude;
                 if (!include)
                     continue;
 
                 // One entry per ready player: names are not unique between accounts.
-                manifest.GetOrNew(job).Add(profile.Name);
+                manifest.GetOrNew(job).Add(new ReadyManifestCharacter(profile.Name, false));
             }
         }
 
