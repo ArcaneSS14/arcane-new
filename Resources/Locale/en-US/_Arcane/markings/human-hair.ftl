@@ -33,3 +33,18 @@ marking-HumanHairWolfcutF = Wolfcut (female)
 
 marking-HumanHairBobWithTail = Bob with a ponytail
 marking-HumanHairCloudy = Cloudy
+
+marking-HumanHairFailedHairdo = Failed hairdo
+marking-HumanHairFailedHairdo-failed_hairdo = Hair
+marking-HumanHairPunkWithHairClips = Punk with hair clips
+marking-HumanHairPunkWithHairClips-punk_with_hair_clips = Hair
+marking-HumanHairShortSpaghetti = Short spaghetti
+marking-HumanHairShortSpaghetti-short_spaghetti = Hair
+marking-HumanHairSlob = Slob
+marking-HumanHairSlob-slob = Hair
+marking-HumanHairSpaghettiWithPonytail = Spaghetti with ponytail
+marking-HumanHairSpaghettiWithPonytail-spaghetti_with_ponytail = Hair
+marking-HumanHairSlobWithDreadlocks = Slob with dreadlocks
+marking-HumanHairSlobWithDreadlocks-slob_with_dreadlocks = Hair
+marking-HumanHairSlobWithDreadlocks-dreadlock_clips_1 = Hair clips 1
+marking-HumanHairSlobWithDreadlocks-dreadlock_clips_2 = Hair clips 2

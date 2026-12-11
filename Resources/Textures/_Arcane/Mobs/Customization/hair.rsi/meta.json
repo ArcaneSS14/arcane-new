@@ -1,7 +1,7 @@
 {
     "version": 1,
     "license": "CC-BY-SA-3.0",
-    "copyright": "Made by seraphimttt, theanemone, bulbo44kkey, tinry. (Discord), r.t.r. , rewafflution, NeGhostea, seemah",
+    "copyright": "Made by seraphimttt, theanemone, bulbo44kkey, tinry. (Discord), r.t.r. , rewafflution, NeGhostea, seemah, azra",
     "size": {
         "x": 32,
         "y": 32
@@ -145,6 +145,38 @@
         },
         {
             "name": "cloudy",
+            "directions": 4
+        },
+        {
+            "name": "failed_hairdo",
+            "directions": 4
+        },
+        {
+            "name": "punk_with_hair_clips",
+            "directions": 4
+        },
+        {
+            "name": "short_spaghetti",
+            "directions": 4
+        },
+        {
+            "name": "slob",
+            "directions": 4
+        },
+        {
+            "name": "spaghetti_with_ponytail",
+            "directions": 4
+        },
+        {
+            "name": "slob_with_dreadlocks",
+            "directions": 4
+        },
+        {
+            "name": "dreadlock_clips_1",
+            "directions": 4
+        },
+        {
+            "name": "dreadlock_clips_2",
             "directions": 4
         }
     ]
