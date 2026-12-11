@@ -123,7 +123,7 @@ public sealed partial class CustomOutputPanel
         DrawCardStripes(handle, box, AnnouncementCardStyle.Stripe(accent, entry.CardUrgent));
 
         // Darken the pattern under body text without interrupting the diagonal bands.
-        var bodyInset = MathF.Ceiling(3 * UIScale);
+        var bodyInset = MathF.Ceiling(5 * UIScale);
         if (box.Width > 2 * bodyInset && box.Bottom - band.Bottom > bodyInset)
         {
             var body = new UIBox2(box.Left + bodyInset, band.Bottom, box.Right - bodyInset, box.Bottom - bodyInset);
