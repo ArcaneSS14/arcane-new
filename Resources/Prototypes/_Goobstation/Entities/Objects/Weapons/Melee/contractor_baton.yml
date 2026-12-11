@@ -40,6 +40,6 @@
   - type: MeleeWeapon
     bluntStaminaDamageFactor: 0
   - type: StaminaDamageOnHit
-    damage: 60
+    damage: 80 # Arcane-Edit: 60 > 80
   - type: StunBorgsOnHit
   - type: TogglePreventStaminaDamage
