@@ -29,10 +29,7 @@ internal sealed class HairPaintDraft
 
         foreach (var (index, color) in saved)
         {
-            var frame = MarkingPixelPaint.FrameSize;
-            var direction = (RsiDirection) (index / (frame * frame));
-            var x = index % frame;
-            var y = index / frame % frame;
+            var (direction, x, y) = MarkingPixelPaint.GetPosition(index);
             if (IsEditable(direction, x, y))
                 _colors[index] = color;
         }

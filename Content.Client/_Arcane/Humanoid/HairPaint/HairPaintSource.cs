@@ -23,10 +23,10 @@ internal sealed class HairPaintSource(Vector2i size, Rgba32[][] frames)
 
     public static bool IsSupported(MarkingPrototype prototype, SpriteSystem sprites)
     {
-        if (prototype.Sprites.Count != 1 || prototype.Sprites[0] is not SpriteSpecifier.Rsi rsi)
+        if (!MarkingPixelPaint.Supports(prototype) || prototype.Sprites[0] is not SpriteSpecifier.Rsi rsi)
             return false;
 
-        if (prototype.ForcedColoring || prototype.Shaders?.ContainsKey(rsi.RsiState) == true)
+        if (prototype.ForcedColoring)
             return false;
 
         var state = sprites.GetState(rsi);
@@ -41,7 +41,7 @@ internal sealed class HairPaintSource(Vector2i size, Rgba32[][] frames)
             return null;
 
         var size = sprites.GetState(rsi).Size;
-        var path = new ResPath("/Textures") / rsi.RsiPath;
+        var path = SpriteSystem.TextureRoot / rsi.RsiPath;
         var frameStart = 0;
         Image<Rgba32>? image = null;
         try

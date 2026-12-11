@@ -11,6 +11,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Graphics.RSI;
+using Robust.Shared.Timing;
 
 namespace Content.Client._Arcane.Humanoid.HairPaint;
 
@@ -143,7 +144,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     {
         var label = Loc.GetString(key);
         var button = new Button { MinSize = new Vector2(32, 32), ToggleMode = toggle, ToolTip = label };
-        var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5, MouseFilter = MouseFilterMode.Ignore };
+        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 5, MouseFilter = MouseFilterMode.Ignore };
         var icon = new TextureRect
         {
             Texture = IoCManager.Resolve<IResourceCache>().GetTexture(texture),
