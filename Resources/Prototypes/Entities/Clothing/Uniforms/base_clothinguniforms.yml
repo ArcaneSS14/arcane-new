@@ -29,6 +29,7 @@
   # Underwear is worn under the jumpsuit (Orion #208)
   - type: SlotBlock
     slots: UNDERSHIRT, UNDERWEAR, PLUG # Arcane-Edit: UNDERSHIRT, UNDERWEAR > UNDERSHIRT, UNDERWEAR, PLUG
+    selfAccessibleSlots: UNDERSHIRT, UNDERWEAR # Arcane
   - type: ToolRefinable
     refineResult:
     - id: MaterialCloth1
@@ -61,6 +62,7 @@
   # The underwear stays reachable but hidden under a skirt
   - type: SlotBlock
     slots: UNDERSHIRT, PLUG # Arcane-Edit: UNDERSHIRT > UNDERSHIRT, PLUG
+    selfAccessibleSlots: UNDERSHIRT # Arcane
     hiddenSlots: UNDERWEAR # Arcane
   # Arcane-Start
   # Skirt tags belong to skirt bases
@@ -102,6 +104,7 @@
   # The underwear stays reachable but hidden under a skirt
   - type: SlotBlock
     slots: UNDERSHIRT, PLUG # Arcane-Edit: UNDERSHIRT > UNDERSHIRT, PLUG
+    selfAccessibleSlots: UNDERSHIRT # Arcane
     hiddenSlots: UNDERWEAR # Arcane
   - type: Tag # Goob - add Skirt tag
     tags:

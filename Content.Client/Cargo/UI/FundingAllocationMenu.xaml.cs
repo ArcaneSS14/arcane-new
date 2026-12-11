@@ -30,6 +30,7 @@ public sealed partial class FundingAllocationMenu : FancyWindow
     private bool _allowPrimaryAccountAllocation;
     private bool _allowPrimaryCutAdjustment;
     private bool _lockboxCutEnabled;
+    private bool _cfgSubscribed; // Arcane
 
     private double _primaryCut;
     private double _lockboxCut;
@@ -72,12 +73,46 @@ public sealed partial class FundingAllocationMenu : FancyWindow
             SaveButton.Disabled = true;
         };
 
-        _cfg.OnValueChanged(CCVars.AllowPrimaryAccountAllocation, enabled => { _allowPrimaryAccountAllocation = enabled; }, true);
-        _cfg.OnValueChanged(CCVars.AllowPrimaryCutAdjustment, enabled => { _allowPrimaryCutAdjustment = enabled; }, true);
-        _cfg.OnValueChanged(CCVars.LockboxCutEnabled, enabled => { _lockboxCutEnabled = enabled; }, true);
+        // Arcane-Edit-Start: read initial CVar values and manage subscriptions across EnteredTree/ExitedTree
+        _allowPrimaryAccountAllocation = _cfg.GetCVar(CCVars.AllowPrimaryAccountAllocation);
+        _allowPrimaryCutAdjustment = _cfg.GetCVar(CCVars.AllowPrimaryCutAdjustment);
+        _lockboxCutEnabled = _cfg.GetCVar(CCVars.LockboxCutEnabled);
+        // Arcane-Edit-End
 
         BuildEntries();
     }
+
+    // Arcane-Start
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+
+        if (_cfgSubscribed)
+            return;
+
+        _cfg.OnValueChanged(CCVars.AllowPrimaryAccountAllocation, OnAllowPrimaryAccountAllocationChanged, true);
+        _cfg.OnValueChanged(CCVars.AllowPrimaryCutAdjustment, OnAllowPrimaryCutAdjustmentChanged, true);
+        _cfg.OnValueChanged(CCVars.LockboxCutEnabled, OnLockboxCutEnabledChanged, true);
+        _cfgSubscribed = true;
+    }
+
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+
+        if (!_cfgSubscribed)
+            return;
+
+        _cfg.UnsubValueChanged(CCVars.AllowPrimaryAccountAllocation, OnAllowPrimaryAccountAllocationChanged);
+        _cfg.UnsubValueChanged(CCVars.AllowPrimaryCutAdjustment, OnAllowPrimaryCutAdjustmentChanged);
+        _cfg.UnsubValueChanged(CCVars.LockboxCutEnabled, OnLockboxCutEnabledChanged);
+        _cfgSubscribed = false;
+    }
+
+    private void OnAllowPrimaryAccountAllocationChanged(bool enabled) => _allowPrimaryAccountAllocation = enabled;
+    private void OnAllowPrimaryCutAdjustmentChanged(bool enabled) => _allowPrimaryCutAdjustment = enabled;
+    private void OnLockboxCutEnabledChanged(bool enabled) => _lockboxCutEnabled = enabled;
+    // Arcane-End
 
     private IEnumerable<KeyValuePair<ProtoId<CargoAccountPrototype>, int>> EditableAccounts(StationBankAccountComponent bank)
     {

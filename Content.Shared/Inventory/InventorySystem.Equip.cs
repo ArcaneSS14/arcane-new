@@ -114,7 +114,7 @@ public abstract partial class InventorySystem
         // before we drop the item, check that it can be equipped in the first place.
         if (!CanEquip(actor, held.Value, ev.Slot, out var reason))
         {
-            _popup.PopupCursor(Loc.GetString(reason), actor);
+            _popup.PopupCursor(reason, actor); // Arcane-Edit: reason is already localized
             return;
         }
 
@@ -154,7 +154,7 @@ public abstract partial class InventorySystem
         if (!force && !CanEquip(actor, target, itemUid, slot, out var reason, slotDefinition, inventory, clothing, containerSlot: slotContainer))
         {
             if (!silent)
-                _popup.PopupCursor(Loc.GetString(reason), actor);
+                _popup.PopupCursor(reason, actor); // Arcane-Edit: reason is already localized
             return false;
         }
 
@@ -245,7 +245,7 @@ public abstract partial class InventorySystem
     /// <param name="uid">The entity equipping the item.</param>
     /// <param name="itemUid">The item being equipped.</param>
     /// <param name="slot">The slot into which the item is being equipped.</param>
-    /// <param name="reason">The reason the equipping check failed.</param>
+    /// <param name="reason">The localized reason the equipping check failed.</param> <!-- Arcane-Edit: loc-id > localized denial -->
     /// <param name="slotDefinition">The definition of the slot.</param>
     /// <param name="inventory">The target's inventory component.</param>
     /// <param name="clothing">The item's clothing component.</param>
@@ -265,7 +265,7 @@ public abstract partial class InventorySystem
     /// <param name="target">The entity on which the item is being equipped.</param>
     /// <param name="itemUid">The item being equipped.</param>
     /// <param name="slot">The slot into which the item is being equipped.</param>
-    /// <param name="reason">The reason the equipping check failed.</param>
+    /// <param name="reason">The localized reason the equipping check failed.</param> <!-- Arcane-Edit: loc-id > localized denial -->
     /// <param name="slotDefinition">The definition of the slot.</param>
     /// <param name="inventory">The target's inventory component.</param>
     /// <param name="clothing">The item's clothing component.</param>
@@ -291,7 +291,7 @@ public abstract partial class InventorySystem
         ClothingComponent? clothing, ItemComponent? item, ContainerSlot? containerSlot, bool assumeEmpty)
     // Arcane-End
     {
-        reason = "inventory-component-can-equip-cannot";
+        reason = Loc.GetString("inventory-component-can-equip-cannot"); // Arcane-Edit: loc-id > localized denial
         if (!Resolve(target, ref inventory, false))
             return false;
 
@@ -332,20 +332,20 @@ public abstract partial class InventorySystem
         if (clothing == null && !fittingInPocket
             || clothing != null && !clothing.Slots.HasFlag(slotDefinition.SlotFlags) && !fittingInPocket)
         {
-            reason = "inventory-component-can-equip-does-not-fit";
+            reason = Loc.GetString("inventory-component-can-equip-does-not-fit"); // Arcane-Edit: loc-id > localized denial
             return false;
         }
 
         if (actor is { } user && !CanAccess(user, target, itemUid)) // Arcane-Edit: Require actor reach > require reach only for an acting character
         {
-            reason = "interaction-system-user-interaction-cannot-reach";
+            reason = Loc.GetString("interaction-system-user-interaction-cannot-reach"); // Arcane-Edit: loc-id > localized denial
             return false;
         }
 
         if (_whitelistSystem.IsWhitelistFail(slotDefinition.Whitelist, itemUid) ||
             _whitelistSystem.IsWhitelistPass(slotDefinition.Blacklist, itemUid))
         {
-            reason = "inventory-component-can-equip-does-not-fit";
+            reason = Loc.GetString("inventory-component-can-equip-does-not-fit"); // Arcane-Edit: loc-id > localized denial
             return false;
         }
 
@@ -356,7 +356,8 @@ public abstract partial class InventorySystem
             RaiseLocalEvent(actingEntity, attemptEvent, true);
             if (attemptEvent.Cancelled)
             {
-                reason = attemptEvent.Reason ?? reason;
+                if (attemptEvent.Reason is { } denial)
+                    reason = attemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
                 return false;
             }
         }
@@ -367,7 +368,10 @@ public abstract partial class InventorySystem
 
         if (targetAttemptEvent.Cancelled)
         {
-            reason = targetAttemptEvent.Reason ?? reason;
+            // Arcane-Edit-Start
+            if (targetAttemptEvent.Reason is { } denial)
+                reason = targetAttemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
+            // Arcane-Edit-End
             return false;
         }
 
@@ -375,7 +379,10 @@ public abstract partial class InventorySystem
         RaiseLocalEvent(itemUid, itemAttemptEvent, true);
         if (itemAttemptEvent.Cancelled)
         {
-            reason = itemAttemptEvent.Reason ?? reason;
+            // Arcane-Edit-Start
+            if (itemAttemptEvent.Reason is { } denial)
+                reason = itemAttemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
+            // Arcane-Edit-End
             return false;
         }
         return true;
@@ -489,7 +496,7 @@ public abstract partial class InventorySystem
         if (!force && !CanUnequip(actor, target, slot, out var reason, slotContainer, slotDefinition, inventory))
         {
             if (!silent)
-                _popup.PopupCursor(Loc.GetString(reason), actor);
+                _popup.PopupCursor(reason, actor); // Arcane-Edit: reason is already localized
             return false;
         }
 
@@ -583,7 +590,7 @@ public abstract partial class InventorySystem
 
     public bool CanUnequip(EntityUid actor, EntityUid target, string slot, [NotNullWhen(false)] out string? reason, ContainerSlot? containerSlot = null, SlotDefinition? slotDefinition = null, InventoryComponent? inventory = null)
     {
-        reason = "inventory-component-can-unequip-cannot";
+        reason = Loc.GetString("inventory-component-can-unequip-cannot"); // Arcane-Edit: loc-id > localized denial
         if (!Resolve(target, ref inventory, false))
             return false;
 
@@ -599,7 +606,7 @@ public abstract partial class InventorySystem
         // make sure the user can actually reach the target
         if (!CanAccess(actor, target, itemUid))
         {
-            reason = "interaction-system-user-interaction-cannot-reach";
+            reason = Loc.GetString("interaction-system-user-interaction-cannot-reach"); // Arcane-Edit: loc-id > localized denial
             return false;
         }
 
@@ -608,7 +615,10 @@ public abstract partial class InventorySystem
 
         if (attemptEvent.Cancelled)
         {
-            reason = attemptEvent.Reason ?? reason;
+            // Arcane-Edit-Start
+            if (attemptEvent.Reason is { } denial)
+                reason = attemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
+            // Arcane-Edit-End
             return false;
         }
 
@@ -617,7 +627,10 @@ public abstract partial class InventorySystem
 
         if (targetAttemptEvent.Cancelled)
         {
-            reason = targetAttemptEvent.Reason ?? reason;
+            // Arcane-Edit-Start
+            if (targetAttemptEvent.Reason is { } denial)
+                reason = targetAttemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
+            // Arcane-Edit-End
             return false;
         }
 
@@ -625,7 +638,10 @@ public abstract partial class InventorySystem
         RaiseLocalEvent(itemUid, itemAttemptEvent, true);
         if (itemAttemptEvent.Cancelled)
         {
-            reason = itemAttemptEvent.Reason ?? reason;
+            // Arcane-Edit-Start
+            if (itemAttemptEvent.Reason is { } denial)
+                reason = itemAttemptEvent.ReasonLocalized ? denial : Loc.GetString(denial);
+            // Arcane-Edit-End
             return false;
         }
 

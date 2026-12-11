@@ -125,7 +125,7 @@ public sealed partial class GhostTargetWindow
                     continue;
 
                 entries.Add(new WarpEntry(antag.Entity, antag.DisplayName, antag.AntagonistName, null, null, null,
-                    WarpSectionKind.Antagonists, antag.Kind, new(Kind: GhostWarpAccentKind.Negative), antag.Portrait, antag.Description, antag.Weight, antag.Dead));
+                    WarpSectionKind.Antagonists, antag.Kind, new(AntagonistWarpColor, GhostWarpAccentKind.Negative), antag.Portrait, antag.Description, antag.Weight, antag.Dead));
             }
 
             foreach (var player in details.Players)
@@ -149,7 +149,7 @@ public sealed partial class GhostTargetWindow
                         GhostWarpPlayerState.Left => WarpSectionKind.Left,
                         GhostWarpPlayerState.Ghost => WarpSectionKind.Ghosts,
                         _ => WarpSectionKind.Alive,
-                    }, player.Kind, new(department?.Color, GhostWarpAccentKind.Primary), player.Portrait, Dead: player.State == GhostWarpPlayerState.Dead));
+                    }, player.Kind, new(department != null ? GetDepartmentWarpColor(department) : null, GhostWarpAccentKind.Primary), player.Portrait, Dead: player.State == GhostWarpPlayerState.Dead));
             }
         }
 
@@ -161,7 +161,7 @@ public sealed partial class GhostTargetWindow
             var place = _warpPoints.Contains(target);
             entries.Add(new WarpEntry(target, name, null, null, null, null,
                 place ? WarpSectionKind.Places : WarpSectionKind.Other,
-                GhostWarpTargetKind.Other, new(Kind: place ? GhostWarpAccentKind.Primary : GhostWarpAccentKind.Secondary)));
+                GhostWarpTargetKind.Other, place ? new(LocationWarpColor, GhostWarpAccentKind.Primary) : new(Kind: GhostWarpAccentKind.Secondary)));
         }
 
         _portraits.Reconcile(entries.Where(entry => entry.Portrait.HasValue)
@@ -218,7 +218,7 @@ public sealed partial class GhostTargetWindow
         CategoryBar.RemoveAllChildren();
         _categoryButtons.Clear();
         AddCategory(All, Loc.GetString("ghost-warp-category-all"), new(Kind: GhostWarpAccentKind.Highlight));
-        AddIfPresent(new(WarpCategoryKind.Places), Loc.GetString("ghost-warp-category-places"), new(Kind: GhostWarpAccentKind.Primary));
+        AddIfPresent(new(WarpCategoryKind.Places), Loc.GetString("ghost-warp-category-places"), new(LocationWarpColor, GhostWarpAccentKind.Primary));
 
         foreach (var id in MainDepartments)
         {
@@ -226,7 +226,7 @@ public sealed partial class GhostTargetWindow
                 AddDepartment(dep);
         }
 
-        AddIfPresent(new(WarpCategoryKind.Antagonists), Loc.GetString("ghost-warp-section-antagonists"), new(Kind: GhostWarpAccentKind.Negative));
+        AddIfPresent(new(WarpCategoryKind.Antagonists), Loc.GetString("ghost-warp-section-antagonists"), new(AntagonistWarpColor, GhostWarpAccentKind.Negative));
         AddIfPresent(new(WarpCategoryKind.Synthetics), Loc.GetString("ghost-warp-category-synthetics"), new(Kind: GhostWarpAccentKind.Primary));
         AddIfPresent(new(WarpCategoryKind.Fauna), Loc.GetString("ghost-warp-category-fauna"), new(Kind: GhostWarpAccentKind.Positive));
         AddIfPresent(new(WarpCategoryKind.Ghosts), Loc.GetString("ghost-warp-section-ghosts"), new(Kind: GhostWarpAccentKind.Primary));
@@ -258,7 +258,7 @@ public sealed partial class GhostTargetWindow
         }
 
         void AddDepartment(DepartmentPrototype department) => AddIfPresent(new(WarpCategoryKind.Department, department),
-            Loc.GetString(department.Name), new(department.Color));
+            Loc.GetString(department.Name), new(GetDepartmentWarpColor(department)));
     }
 
     private void AddCategory(WarpCategory category, string label, GhostWarpAccent accent)

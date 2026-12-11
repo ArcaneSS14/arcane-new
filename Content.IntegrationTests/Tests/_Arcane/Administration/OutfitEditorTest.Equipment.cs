@@ -16,6 +16,18 @@ public sealed partial class OutfitEditorTest
 {
     private const string GrayUniform = "ClothingUniformJumpsuitColorGrey";
     private const string BlueUniform = "ClothingUniformJumpsuitColorBlue";
+    private const string HardBlockingShoes = "OutfitEditorTestHardBlockingShoes";
+
+    [TestPrototypes]
+    private const string HardBlockingShoesPrototype = """
+        - type: entity
+          parent: ClothingShoesColorBlack
+          id: OutfitEditorTestHardBlockingShoes
+          components:
+          - type: SlotBlock
+            slots: SOCKS
+            selfAccessibleSlots: NONE
+        """;
 
     [Test]
     public async Task CaptainPresetDoesNotSpawnOverriddenPdaAndDropsPreviousEquipmentIntact()
@@ -184,7 +196,7 @@ public sealed partial class OutfitEditorTest
             var target = SEntMan.GetEntity(net);
             var inventory = SEntMan.System<InventorySystem>();
             var oldUniform = EquipForOutfitTest(target, "jumpsuit", GrayUniform);
-            var shoes = EquipForOutfitTest(target, "shoes", Shoes);
+            var shoes = EquipForOutfitTest(target, "shoes", HardBlockingShoes);
             var socks = SEntMan.SpawnAtPosition(socksPrototype, SEntMan.GetComponent<TransformComponent>(target).Coordinates);
             try
             {
