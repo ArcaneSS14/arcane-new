@@ -233,8 +233,7 @@ public sealed partial class MarkingManager
                 markingSets[targetLayer] = targetList;
             }
 
-            if (!targetList.Any(existing => existing.MarkingId == marking.MarkingId))
-                targetList.Add(marking);
+            targetList.Add(marking);
         }
         // Arcane-End
     }
