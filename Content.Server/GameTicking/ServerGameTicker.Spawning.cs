@@ -311,6 +311,10 @@ namespace Content.Server.GameTicking
                 }
 
                 var portrait = new ArrivalPortraitSnapshot(character.Species, character.Sex, character.Appearance, jobId, hairGradient);
+                var arrivalColor = jobPrototype.JoinNotifyCrew ? Color.Gold : (Color?) null;
+                if (jobId == "Captain")
+                    arrivalColor = Color.FromHex("#FFE056");
+
                 _chatSystem.DispatchStationAnnouncement(station, AnnouncementKind.Station,
                     Loc.GetString(arrivalText,
                         ("character", MetaData(mob).EntityName),
@@ -318,7 +322,7 @@ namespace Content.Server.GameTicking
                         ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(arrivalJobName))),
                     Loc.GetString("latejoin-arrival-sender"),
                     playDefaultSound: false,
-                    colorOverride: jobPrototype.JoinNotifyCrew ? Color.Gold : null,
+                    colorOverride: arrivalColor,
                     senderLocId: "latejoin-arrival-sender",
                     arrivalPortrait: portrait);
                 // Arcane-Edit-End

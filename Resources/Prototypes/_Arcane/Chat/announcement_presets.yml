@@ -25,7 +25,7 @@
 - type: announcementPreset
   id: CentralCommand
   badge: arcane-chat-announcement-centcom
-  accent: "#FFE056"
+  accent: "#FFD700"
   order: 40
 
 - type: announcementPreset
