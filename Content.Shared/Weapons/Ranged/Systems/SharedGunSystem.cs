@@ -533,7 +533,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (mapDirection == Vector2.Zero)
             return;
         var mapAngle = mapDirection.ToAngle();
-        var angle = GetRecoilAngle(Timing.CurTime, gun, mapDirection.ToAngle(), user); // Trauma - pass user
+        var angle = GetRecoilAngle(Timing.CurTime, gun, mapAngle, user); // Arcane-Edit: mapDirection.ToAngle() > mapAngle
         // </Trauma>
 
         userImpulse = true;
@@ -657,8 +657,10 @@ public abstract partial class SharedGunSystem : EntitySystem
                 var spreadEvent = new GunGetAmmoSpreadEvent(ammoSpreadComp.Spread, user); // Trauma - pass user
                 RaiseLocalEvent(gun, ref spreadEvent);
 
-                var angles = LinearSpread(mapAngle - spreadEvent.Spread / 2,
-                    mapAngle + spreadEvent.Spread / 2, ammoSpreadComp.Count);
+                // Arcane-Edit-Start
+                var angles = LinearSpread(angle - spreadEvent.Spread / 2,
+                    angle + spreadEvent.Spread / 2, ammoSpreadComp.Count);
+                // Arcane-Edit-End
 
                 ShootOrThrow(ammoEnt, angles[0].ToVec(), gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                 shotProjectiles.Add(ammoEnt);

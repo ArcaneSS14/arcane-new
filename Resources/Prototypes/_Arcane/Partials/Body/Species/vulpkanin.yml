@@ -1,3 +1,32 @@
+- type: markingsGroup
+  id: Vulpkanin
+  limits:
+    enum.HumanoidVisualLayers.FacialHair:
+      onlyGroupWhitelisted: false
+    enum.HumanoidVisualLayers.HeadTop:
+      limit: 3
+    enum.HumanoidVisualLayers.HeadSide:
+      limit: 2
+      required: false
+    enum.HumanoidVisualLayers.Overlay:
+      limit: 2
+      required: false
+    enum.HumanoidVisualLayers.LHand:
+      limit: 3
+    enum.HumanoidVisualLayers.RHand:
+      limit: 3
+
+- type: entity
+  id: MobVulpkanin
+  components:
+  - type: Tag
+    tags:
+    - CanPilot
+    - FootstepSound
+    - DoorBumpOpener
+    - AnomalyHost
+    - VulpEmotes
+
 - type: entity
   id: OrganVulpkaninMetabolizer
   components:

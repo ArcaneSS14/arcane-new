@@ -1,7 +1,7 @@
 - type: marking
   id: KitsuneTail
   bodyPart: Tail
-  groupWhitelist: [ Human, Oni, Vulpkanin, Slime ]
+  groupWhitelist: [ Human, Oni, Vulpkanin, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/Kitsune.rsi
     state: Tail
@@ -11,7 +11,7 @@
 - type: marking
   id: KitsuneTripleTail
   bodyPart: Tail
-  groupWhitelist: [ Human, Oni, Vulpkanin, Slime ]
+  groupWhitelist: [ Human, Oni, Vulpkanin, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/Kitsune.rsi
     state:  TripleTail
@@ -21,7 +21,7 @@
 - type: marking
   id: KitsuneNineTails
   bodyPart: Tail
-  groupWhitelist: [ Human, Oni, Vulpkanin, Slime ]
+  groupWhitelist: [ Human, Oni, Vulpkanin, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/Kitsune.rsi
     state:  NineTails
@@ -32,7 +32,7 @@
   id: KitsuneEarsFox
   bodyPart: HeadTop
   underHair: true
-  groupWhitelist: [ Human, Oni, Vulpkanin, Slime ]
+  groupWhitelist: [ Human, Oni, Vulpkanin, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/Kitsune.rsi
     state: ears

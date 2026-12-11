@@ -44,6 +44,7 @@
     CartridgeBicaridine: 2
     CartridgeDermaline: 2
     # </Trauma>
+    PolymerBaton: 1 # Arcane
   # security officers need to follow a diet regimen!
   contrabandInventory:
     WeaponMeleeNeedle: 2

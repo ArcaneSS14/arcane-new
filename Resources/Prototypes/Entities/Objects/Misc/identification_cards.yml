@@ -8,6 +8,7 @@
   # <Trauma>
   - type: MiningPoints
   - type: NanoChatCard
+  - type: PdaMessengerId # Arcane
   - type: EmitSoundOnPickup
     sound:
       path: /Audio/_Goobstation/Items/handling/card_pickup.ogg
