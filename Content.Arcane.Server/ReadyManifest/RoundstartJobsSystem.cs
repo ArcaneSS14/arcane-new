@@ -44,7 +44,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     private const int MaxReservations = 512;
     private static readonly SoundPathSpecifier NoticeSound = new("/Audio/Effects/adminhelp.ogg");
     private readonly Dictionary<ICommonSession, RoundstartJobsEui> _windows = new();
-    private readonly Dictionary<NetUserId, TimeSpan> _nextRejectionAudit = new();
+    private readonly Dictionary<Guid, TimeSpan> _nextRejectionAudit = new();
 
     public override void Initialize()
     {
@@ -150,8 +150,8 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         var oldJob = hasPrior ? prior.Job.Id : null;
         var online = TryGetLobbyPlayer(target, out var player);
         var targetName = online ? player.Name : hasPrior ? prior.Name : null;
-        var author = new AuditParticipant(actor.Name, actor.UserId);
-        var recipient = new AuditParticipant(targetName, target);
+        var author = new AuditParticipant(actor.Name, actor.UserId.UserId);
+        var recipient = new AuditParticipant(targetName, target.UserId);
         var requested = job?.Id;
         if (!CanManage(actor))
         {
@@ -205,8 +205,9 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
     private void Audit(AuditParticipant actor, AuditParticipant target, string? oldJob, string? newJob, string result)
     {
+        var roundId = _ticker.RoundId;
         _logs.Add(LogType.RoundstartJobAssignment, LogImpact.Medium,
-            $"Round-start jobs: {result:action}; admin {actor:admin}; target {target:target}; {oldJob ?? "none":oldJob} -> {newJob ?? "none":newJob}; round {_ticker.RoundId:round}.");
+            $"Round-start jobs: {result:action}; admin {actor:admin}; target {target:target}; {oldJob ?? "none":oldJob} -> {newJob ?? "none":newJob}; round {roundId}.");
     }
 
     private void AuditRejection(AuditParticipant actor, AuditParticipant target, string? oldJob, string? newJob, string reason)
@@ -224,14 +225,14 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         if (GetRoster()?.Reservations.TryGetValue(ev.Player, out var entry) != true)
             return;
 
-        Audit(new AuditParticipant(entry.AdminName, entry.AdminId), new AuditParticipant(entry.Name, ev.Player),
+        Audit(new AuditParticipant(entry.AdminName, entry.AdminId.UserId), new AuditParticipant(entry.Name, ev.Player.UserId),
             entry.Job.Id, ev.Assigned?.Id, ev.Honored ? "allocated" : "fallback-slot-unavailable");
     }
 
-    private sealed record AuditParticipant(string? Name, NetUserId Id) : IAdminLogsPlayerValue
+    private sealed record AuditParticipant(string? Name, Guid Id) : IAdminLogsPlayerValue
     {
         // Unrecognized inputs must not try to link an arbitrary GUID in the player log index.
-        IEnumerable<NetUserId> IAdminLogsPlayerValue.Players => Name is null ? [] : [Id];
+        IEnumerable<NetUserId> IAdminLogsPlayerValue.Players => Name is null ? [] : [new NetUserId(Id)];
 
         public override string ToString() => $"{Name ?? "unknown"} ({Id})";
     }
@@ -283,7 +284,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
             var reason = GetEligibilityFailure(id, entry.Job);
             if (reason != null)
             {
-                Audit(new AuditParticipant(entry.AdminName, entry.AdminId), new AuditParticipant(entry.Name, id),
+                Audit(new AuditParticipant(entry.AdminName, entry.AdminId.UserId), new AuditParticipant(entry.Name, id.UserId),
                     entry.Job.Id, null, $"not-allocated ({reason})");
                 continue;
             }
