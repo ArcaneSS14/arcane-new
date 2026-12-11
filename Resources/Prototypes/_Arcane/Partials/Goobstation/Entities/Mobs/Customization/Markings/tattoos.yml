@@ -1,15 +1,15 @@
 - type: marking
   id: TattooTribal1
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Tajaran, Rodentia, Shadowkin ]
 
 - type: marking
   id: TattooNanotrasenChest
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid ]
 
 - type: marking
   id: TattooLoops
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Tajaran, Rodentia, Shadowkin ]
 
 - type: marking
   id: BuffChest
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni ]

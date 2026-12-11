@@ -43,12 +43,34 @@ public sealed partial class ChameleonClothingSystem : SharedChameleonClothingSys
         }
 
         // Edgecase for PDAs to include visuals when UI is open
-        if (TryComp(uid, out PdaBorderColorComponent? borderColor)
-            && proto.TryComp(out PdaBorderColorComponent? otherBorderColor, Factory))
+        if (TryComp(uid, out PdaBorderColorComponent? borderColor)) // Arcane-Edit: move proto check inward
         {
-            borderColor.BorderColor = otherBorderColor.BorderColor;
-            borderColor.AccentHColor = otherBorderColor.AccentHColor;
-            borderColor.AccentVColor = otherBorderColor.AccentVColor;
+            // Arcane-Start
+            if (proto.TryComp(out PdaBorderColorComponent? otherBorderColor, Factory))
+            {
+            // Arcane-End
+                // Arcane-Edit-Start: Indent under inner proto check
+                borderColor.BorderColor = otherBorderColor.BorderColor;
+                borderColor.AccentHColor = otherBorderColor.AccentHColor;
+                borderColor.AccentVColor = otherBorderColor.AccentVColor;
+                // Arcane-Edit-End
+                // Arcane-Start
+                borderColor.AccentEdgeColor = otherBorderColor.AccentEdgeColor;
+                borderColor.InterfaceColor = otherBorderColor.InterfaceColor;
+                borderColor.TextColor = otherBorderColor.TextColor;
+                borderColor.AccentOverlays = [.. otherBorderColor.AccentOverlays];
+            }
+            else
+            {
+                borderColor.BorderColor = "#717059";
+                borderColor.AccentHColor = null;
+                borderColor.AccentVColor = null;
+                borderColor.AccentEdgeColor = null;
+                borderColor.InterfaceColor = null;
+                borderColor.TextColor = null;
+                borderColor.AccentOverlays.Clear();
+            }
+            // Arcane-End
         }
 
         // Arcane-Start

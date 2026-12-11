@@ -569,7 +569,7 @@ entities:
         - node:
             cleanable: True
             color: '#9FED5896'
-            id: weh
+            id: snake
           decals:
             451: -11,20
     - type: GridAtmosphere

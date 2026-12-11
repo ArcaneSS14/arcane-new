@@ -23,6 +23,9 @@ public abstract partial class SharedJukeboxSystem : EntitySystem
     /// </summary>
     public static float SliderToVolume(float slider)
     {
+        if (!float.IsFinite(slider) || slider <= JukeboxComponent.MinSlider)
+            return float.NegativeInfinity;
+
         var value = Math.Clamp(slider, JukeboxComponent.MinSlider, JukeboxComponent.MaxSlider);
         return JukeboxComponent.MinVolume + (value - JukeboxComponent.MinSlider)
             * (JukeboxComponent.MaxVolume - JukeboxComponent.MinVolume)

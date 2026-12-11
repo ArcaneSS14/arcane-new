@@ -13,6 +13,7 @@ public sealed partial class EscapeMenu : DefaultWindow
     public EscapeMenu()
     {
         RobustXamlLoader.Load(this);
+        InitializeJoinedSections(); // Arcane
 
         // TODO: removed with https://github.com/space-wizards/space-station-14/pull/44431
         var uriOpener = IoCManager.Resolve<IUriOpener>();

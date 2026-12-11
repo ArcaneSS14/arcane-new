@@ -160,7 +160,10 @@
         - id: WantedListCartridge
         - id: MedTekCartridge
         - id: AstroNavCartridge
-        - id: NanoChatCartridge
+        # Arcane-Edit-Start
+        # - id: NanoChatCartridge
+        - id: PdaMessengerCartridge
+        # Arcane-Edit-End
 
 - type: entity
   parent: NavyCaptainPDA
@@ -229,7 +232,10 @@
         children:
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
-        - id: NanoChatCartridge
+        # Arcane-Edit-Start
+        # - id: NanoChatCartridge
+        - id: PdaMessengerCartridge
+        # Arcane-Edit-End
 
 - type: entity
   parent: BaseMedicalPDA

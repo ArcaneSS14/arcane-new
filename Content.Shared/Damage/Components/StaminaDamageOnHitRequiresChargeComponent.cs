@@ -15,4 +15,13 @@ public sealed partial class StaminaDamageOnHitRequiresChargeComponent : Componen
     /// </summary>
     [DataField(required: true), AutoNetworkedField]
     public float RequiredCharge;
+
+    // Arcane-Start
+    /// <summary>
+    /// Optional override for the battery charge required for a light (LMB) attack.
+    /// Defaults to <see cref="RequiredCharge"/> when null.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float? LightAttackRequiredCharge;
+    // Arcane-End
 }

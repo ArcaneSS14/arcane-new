@@ -21,8 +21,20 @@ internal sealed partial class ConstructionMenuPresenter
     {
         _knowledge = _entManager.System<CommonKnowledgeSystem>();
 
-        _cfg.OnValueChanged(GoobCVars.AutoFocusSearchOnBuildMenu, x => _autoFocusSearch = x, true);
+        _cfg.OnValueChanged(GoobCVars.AutoFocusSearchOnBuildMenu, OnAutoFocusSearchChanged, true); // Arcane-Edit: capturing lambda > named handler unsubscribed on Dispose
     }
+
+    // Arcane-Start
+    private void DisposeTrauma()
+    {
+        _cfg.UnsubValueChanged(GoobCVars.AutoFocusSearchOnBuildMenu, OnAutoFocusSearchChanged);
+    }
+
+    private void OnAutoFocusSearchChanged(bool value)
+    {
+        _autoFocusSearch = value;
+    }
+    // Arcane-End
 
     bool CanUnderstand(ConstructionPrototype recipe)
     {

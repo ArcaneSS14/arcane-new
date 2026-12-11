@@ -31,7 +31,8 @@ public sealed partial class SharedCondomSystem : EntitySystem
             return;
 
         args.Cancel();
-        args.Reason = Loc.GetString("condom-wrong-sex");
+        args.Reason = "condom-wrong-sex";
+        args.ReasonLocalized = false;
     }
 
     /// <summary>

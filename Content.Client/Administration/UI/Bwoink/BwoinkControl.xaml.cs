@@ -29,14 +29,17 @@ namespace Content.Client.Administration.UI.Bwoink
         public AdminAHelpUIHandler AHelpHelper = default!;
 
         private PlayerInfo? _currentPlayer;
+        // Arcane-Start
+        private int _newPlayerThreshold;
+        private bool _subscriptionsActive;
+        // Arcane-End
 
         public BwoinkControl()
         {
             RobustXamlLoader.Load(this);
             IoCManager.InjectDependencies(this);
 
-            var newPlayerThreshold = 0;
-            _cfg.OnValueChanged(CCVars.NewPlayerThreshold, (val) => { newPlayerThreshold = val; }, true);
+            _newPlayerThreshold = _cfg.GetCVar(CCVars.NewPlayerThreshold); // Arcane-Edit: local lambda subscription > field managed via EnteredTree/ExitedTree
 
             var uiController = _ui.GetUIController<AHelpUIController>();
             if (uiController.UIHelper is not AdminAHelpUIHandler helper)
@@ -44,8 +47,7 @@ namespace Content.Client.Administration.UI.Bwoink
 
             AHelpHelper = helper;
 
-            _adminManager.AdminStatusUpdated += UpdateButtons;
-            UpdateButtons();
+            UpdateButtons(); // Arcane-Edit: constructor AdminStatusUpdated subscription moved to EnteredTree/ExitedTree
 
             AdminOnly.OnToggled += args => PlaySound.Disabled = args.Pressed;
 
@@ -94,11 +96,13 @@ namespace Content.Client.Administration.UI.Bwoink
             bool IsNewPlayer(PlayerInfo info)
             {
                 // Don't show every disconnected player as new, don't show 0-minute players as new if threshold is
-                if (newPlayerThreshold <= 0 || info.OverallPlaytime is null && !info.Connected)
+                // Arcane-Edit-Start: use field updated by unsubscribable handler
+                if (_newPlayerThreshold <= 0 || info.OverallPlaytime is null && !info.Connected)
                     return false;
 
                 return (info.OverallPlaytime is null
-                        || info.OverallPlaytime < TimeSpan.FromMinutes(newPlayerThreshold));
+                        || info.OverallPlaytime < TimeSpan.FromMinutes(_newPlayerThreshold));
+                // Arcane-Edit-End
             }
 
             ChannelSelector.Comparison = (a, b) =>
@@ -198,6 +202,41 @@ namespace Content.Client.Administration.UI.Bwoink
                 uiController.PopOut();
             };
         }
+
+        // Arcane-Start
+        protected override void EnteredTree()
+        {
+            base.EnteredTree();
+
+            if (_subscriptionsActive)
+                return;
+
+            _cfg.OnValueChanged(CCVars.NewPlayerThreshold, OnNewPlayerThresholdChanged, true);
+            if (AHelpHelper != null)
+            {
+                _adminManager.AdminStatusUpdated += UpdateButtons;
+                UpdateButtons();
+            }
+
+            _subscriptionsActive = true;
+        }
+
+        protected override void ExitedTree()
+        {
+            base.ExitedTree();
+
+            if (!_subscriptionsActive)
+                return;
+
+            _cfg.UnsubValueChanged(CCVars.NewPlayerThreshold, OnNewPlayerThresholdChanged);
+            if (AHelpHelper != null)
+                _adminManager.AdminStatusUpdated -= UpdateButtons;
+
+            _subscriptionsActive = false;
+        }
+
+        private void OnNewPlayerThresholdChanged(int val) => _newPlayerThreshold = val;
+        // Arcane-End
 
         public void OnBwoink(NetUserId channel)
         {

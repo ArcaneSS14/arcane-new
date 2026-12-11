@@ -1,15 +1,15 @@
 - type: marking
   id: MakeupLips
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Oni, Harpy, Yowie ]
 
 - type: marking
   id: MakeupNailPolishLeft
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]
 
 - type: marking
   id: MakeupBlush
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Harpy, Yowie ]
 
 - type: marking
   id: MakeupNailPolishRight
-  groupWhitelist: [ Demon ]
+  groupWhitelist: [ Demon, Felinid, Vulpkanin, Oni, Yowie ]

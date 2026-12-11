@@ -69,14 +69,48 @@ public abstract partial class SharedDecalSystem : EntitySystem
 
     private void OnGridStartup(EntityUid uid, DecalGridComponent component, ComponentStartup args)
     {
+        // Arcane-Start: drop invalid map decals before spawning so chunk entries always reference live entities
+        HashSet<string>? missingPrototypes = null;
+        var skippedCount = 0;
+        // Arcane-End
         foreach (var (indices, chunk) in component.ChunkCollection.ChunkCollection)
         {
+            List<Decal>? invalidDecals = null; // Arcane
             // spawn decal entities from the map's data
             foreach (var data in chunk.Decals)
             {
+                // Arcane-Start
+                if (!ProtoMan.HasIndex<DecalPrototype>(data.Id))
+                {
+                    missingPrototypes ??= new HashSet<string>();
+                    missingPrototypes.Add(data.Id);
+                    invalidDecals ??= new List<Decal>();
+                    invalidDecals.Add(data);
+                    skippedCount++;
+                    continue;
+                }
+                // Arcane-End
+
                 AddDecal(uid, data, chunk, indices);
             }
+
+            // Arcane-Start
+            if (invalidDecals != null)
+            {
+                foreach (var invalid in invalidDecals)
+                    chunk.Decals.Remove(invalid);
+            }
+            // Arcane-End
         }
+
+        // Arcane-Start
+        if (missingPrototypes is { Count: > 0 })
+        {
+            var ordered = new List<string>(missingPrototypes);
+            ordered.Sort(StringComparer.Ordinal);
+            Log.Warning($"Grid {ToPrettyString(uid)} skipped {skippedCount} decal(s) with unknown prototype(s): {string.Join(", ", ordered)}");
+        }
+        // Arcane-End
     }
 
     private void OnStartup(Entity<DecalComponent> ent, ref ComponentStartup args)

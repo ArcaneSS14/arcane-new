@@ -573,7 +573,7 @@
         scaleProbability: false
         conditions:
         - !type:MetabolizerTypeCondition
-          type: [ Rat, Vox, Bloodsucker, Synth ] # Arcane-Edit: [ Rat, Vox, Bloodsucker ] > [..., Synth]
+          type: [ Rat, Vox, Bloodsucker, Synth, Vulpkanin ] # Arcane-Edit: [ Rat, Vox, Bloodsucker ] > [..., Synth, Vulpkanin]
           inverted: true
         - !type:ReagentCondition
           reagent: UncookedAnimalProteins

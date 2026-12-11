@@ -4,12 +4,32 @@ using System.Linq;
 using Content.Trauma.Common.CartridgeLoader.Cartridges;
 using Content.Trauma.Shared.CartridgeLoader.Cartridges;
 using Robust.Shared.Timing;
+// Arcane-Start
+using Content.Client._Arcane.PDA;
+using Content.Client.UserInterface.Controls;
+// Arcane-End
 
 namespace Content.Trauma.Client.CartridgeLoader.Cartridges;
 
 [GenerateTypedNameReferences]
-public sealed partial class NanoChatUiFragment : BoxContainer
+public sealed partial class NanoChatUiFragment : BoxContainer, IPdaLayoutAware // Arcane-Edit: handle portrait layout
 {
+    // Arcane-Start
+    /// <inheritdoc />
+    public void ApplyPdaLayout(bool landscape, float width)
+    {
+        var split = landscape && width >= 520f;
+        ChatView.Orientation = split ? LayoutOrientation.Horizontal : LayoutOrientation.Vertical;
+        ChatSidebar.SetHeight = split ? float.NaN : 112f;
+        ChatSidebar.VerticalExpand = split;
+        ChatSidebar.HorizontalExpand = !split;
+        ChatSidebar.MaxWidth = split ? 150f : float.PositiveInfinity;
+        ChatSidebarScroll.MinWidth = split ? 145f : 0f;
+        ChatDivider.Orientation = split ? Separator.OrientationMode.Vertical : Separator.OrientationMode.Horizontal;
+        ChatDivider.Margin = split ? new Thickness(3, 0) : new Thickness(0, 3);
+    }
+    // Arcane-End
+
     [Dependency] private IGameTiming _timing = default!;
 
     private readonly NewChatPopup _newChatPopup;
