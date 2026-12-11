@@ -18,6 +18,7 @@ namespace Content.Shared.PDA
         public bool HasJobBoard; // Trauma
         public bool CanPlayMusic;
         public string? Address;
+        public bool Landscape; // Arcane
 
         public PdaUpdateState(
             List<NetEntity> programs,
@@ -31,7 +32,10 @@ namespace Content.Shared.PDA
             bool hasUplink = false,
             bool hasJobBoard = false, // Trauma
             bool canPlayMusic = false,
-            string? address = null)
+            // Arcane-Edit-Start: Include the physical PDA orientation on initial open
+            string? address = null,
+            bool landscape = false)
+            // Arcane-Edit-End
             : base(programs, activeUI)
         {
             FlashlightEnabled = flashlightEnabled;
@@ -44,6 +48,7 @@ namespace Content.Shared.PDA
             CanPlayMusic = canPlayMusic;
             StationName = stationName;
             Address = address;
+            Landscape = landscape; // Arcane
         }
     }
 

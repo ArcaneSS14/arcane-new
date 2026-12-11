@@ -43,7 +43,7 @@ A direct `dotnet build <project>.csproj --no-restore` builds that project and it
 | `Content.Server.Database` | Core: Server persistence models and database integration. | `Content.Shared.Database` | [Guide](Core/Content.Server.Database/AGENTS.md) |
 | `Content.Shared` | Core: Shared gameplay contracts, components, systems, and behavior for this owner | `Content.Trauma.Common`, `Content.Goobstation.Common`, `Content.Lavaland.Common`, `Content.Medical.Common`, `Content.Factory.Common`, `Content.Common`, `Content.Shared.Database` | [Guide](Core/Content.Shared/AGENTS.md) |
 | `Content.Shared.Database` | Core: Database contracts shared between server-side persistence consumers. | — | [Guide](Core/Content.Shared.Database/AGENTS.md) |
-| `Content.Tests` | Core: Unit tests for content assemblies | `Content.Common`, `Content.Trauma.Client`, `Content.Trauma.Server`, `Content.Client`, `Content.Server`, `Content.Shared` | [Guide](Core/Content.Tests/AGENTS.md) |
+| `Content.Tests` | Core: Unit tests for content assemblies | `Content.Arcane.Client`, `Content.Common`, `Content.Trauma.Client`, `Content.Trauma.Server`, `Content.Client`, `Content.Server`, `Content.Shared` | [Guide](Core/Content.Tests/AGENTS.md) |
 | `Content.Tools` | Core: Repository developer tooling | — | [Guide](Core/Content.Tools/AGENTS.md) |
 | `Content.Trauma.Client` | Trauma: Client-side presentation, visuals, UI, XAML, input, and feedback for this owner | `Content.Goobstation.Client`, `Content.Trauma.Shared`, `Content.Client` | [Guide](Trauma/Content.Trauma.Client/AGENTS.md) |
 | `Content.Trauma.Common` | Trauma: Low-level shared types and contracts for this owner | `Content.Common` | [Guide](Trauma/Content.Trauma.Common/AGENTS.md) |

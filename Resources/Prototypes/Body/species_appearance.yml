@@ -5,6 +5,7 @@
   - type: Sprite
     layers:
     - map: [ "enum.HumanoidVisualLayers.WingsBehind" ] # Trauma
+    - map: [ "enum.HumanoidVisualLayers.WingsOverlayBehind" ] # Arcane
 
     # Torso
     - map: [ "enum.HumanoidVisualLayers.Chest" ]
@@ -86,6 +87,7 @@
     - map: [ "enum.HumanoidVisualLayers.Tail" ]
     - map: [ "enum.HumanoidVisualLayers.TailOverlay" ]
     - map: [ "enum.HumanoidVisualLayers.Wings" ] # Trauma
+    - map: [ "enum.HumanoidVisualLayers.WingsOverlay" ] # Arcane
 
     # Stuff that goes in front of stuff that goes in front of equipment
     - map: [ "mask" ]

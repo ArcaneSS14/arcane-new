@@ -125,6 +125,7 @@ public abstract partial class SharedGhostSystem : EntitySystem
 [Serializable, NetSerializable]
 public sealed class GhostWarpsRequestEvent : EntityEventArgs
 {
+    public int RequestId { get; init; } // Arcane
 }
 
 /// <summary>
@@ -169,6 +170,8 @@ public sealed class GhostWarpsResponseEvent : EntityEventArgs
     {
         Warps = warps;
     }
+
+    public int RequestId { get; init; } // Arcane
 
     /// <summary>
     /// A list of warp points.

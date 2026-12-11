@@ -3860,7 +3860,7 @@ entities:
             6432: -12.57935,8.816344
         - node:
             color: '#FFFFFFFF'
-            id: bushsnowBTwo
+            id: bushsnowb2
           decals:
             3858: 21.272743,-19.44053
         - node:
@@ -5225,7 +5225,7 @@ entities:
             4: 5,0
         - node:
             color: '#FFFFFFFF'
-            id: bushsnowAOne
+            id: bushsnowa1
           decals:
             1934: -15.152405,1.4588928
             1937: -13.275543,8.393829
@@ -5233,7 +5233,7 @@ entities:
             1964: -9.92868,-15.92218
         - node:
             color: '#FFFFFFFF'
-            id: bushsnowAThree
+            id: bushsnowa3
           decals:
             1940: -1.8982849,14.220062
             1948: 21.96762,7.767151
@@ -5241,7 +5241,7 @@ entities:
             1958: 0.21139526,-16.336975
         - node:
             color: '#FFFFFFFF'
-            id: bushsnowATwo
+            id: bushsnowa2
           decals:
             1946: 17.81137,10.720245
             1962: -14.959015,-4.1174316

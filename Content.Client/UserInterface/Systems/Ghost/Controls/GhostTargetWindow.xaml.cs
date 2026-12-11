@@ -38,76 +38,23 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls
                 .OrderBy(w => w.IsWarpPoint)
                 .ThenBy(w => w.DisplayName, Comparer<string>.Create(
                     (x, y) => string.Compare(x, y, StringComparison.Ordinal)))
-                .Select(w =>
-                {
-                    var name = w.IsWarpPoint
-                        ? Loc.GetString("ghost-target-window-current-button", ("name", w.DisplayName))
-                        : w.DisplayName;
-
-                    return (name, w.Entity);
-                })
+                .Select(w => (w.DisplayName, w.Entity)) // Arcane-Edit: prefixed warp point label > display name
                 .ToList();
         }
 
-        public void Populate()
-        {
-            ButtonContainer.RemoveAllChildren();
-            _warpSections.Clear(); // Arcane
-            AddButtons();
-        }
-
-        private void AddButtons()
-        {
-            // Arcane-Start: grouped list when the server sent player details
-            if (_players != null && _antagonists != null)
-            {
-                AddGroupedButtons();
-                return;
-            }
-            // Arcane-End
-
-            foreach (var (name, warpTarget) in _warps)
-            {
-                var currentButtonRef = new Button
-                {
-                    Text = name,
-                    TextAlign = Label.AlignMode.Right,
-                    HorizontalAlignment = HAlignment.Center,
-                    VerticalAlignment = VAlignment.Center,
-                    SizeFlagsStretchRatio = 1,
-                    MinSize = new Vector2(340, 20),
-                    ClipText = true,
-                };
-
-                currentButtonRef.OnPressed += _ => WarpClicked?.Invoke(warpTarget);
-                currentButtonRef.Visible = ButtonIsVisible(currentButtonRef);
-
-                ButtonContainer.AddChild(currentButtonRef);
-            }
-        }
-
-        private bool ButtonIsVisible(Button button)
-        {
-            return string.IsNullOrEmpty(_searchText) || button.Text == null || button.Text.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private void UpdateVisibleButtons()
-        {
-            foreach (var child in ButtonContainer.Children)
-            {
-                if (child is Button button)
-                    button.Visible = ButtonIsVisible(button);
-            }
-
-            UpdateGroupedVisibility(); // Arcane
-        }
+        // Arcane-Edit-Start
+        /// <summary>
+        /// Schedules a single rebuild after the stock targets and portrait details arrive.
+        /// </summary>
+        public void Populate() => _needsRebuild = true;
+        // Arcane-Edit-End
 
         private void OnSearchTextChanged(LineEdit.LineEditEventArgs args)
         {
-            _searchText = args.Text;
-
-            UpdateVisibleButtons();
-            // Reset scroll bar so they can see the relevant results.
+            // Arcane-Edit-Start
+            _searchText = args.Text.Trim();
+            UpdateWarpVisibility();
+            // Arcane-Edit-End
             GhostScroll.SetScrollValue(Vector2.Zero);
         }
     }

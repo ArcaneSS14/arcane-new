@@ -1,4 +1,5 @@
 # Default
+
 - type: marking
   id: FeroxiEars
   bodyPart: HeadTop
@@ -29,6 +30,7 @@
     state: feroxi-snout
 
 # Ears Markings
+
 - type: marking
   id: FeroxiEarsTips
   bodyPart: HeadTop
@@ -43,6 +45,7 @@
     state: feroxi-ears-tips
 
 # Snout Markings
+
 - type: marking
   id: FeroxiSnoutStripe
   bodyPart: Snout
@@ -98,6 +101,7 @@
     state: feroxi-snout-nurse
 
 # Tail Markings
+
 - type: marking
   id: FeroxiTail
   bodyPart: Tail
@@ -251,7 +255,7 @@
 - type: marking
   id: FeroxiTipTwoToneTail
   bodyPart: Tail
-  groupWhitelist: [ Feroxi, Human, Slime ]
+  groupWhitelist: [ Feroxi, Human, Slime, Felinid ]
   sprites:
   - sprite: _Arcane/Mobs/Customization/Feroxi/tail_markings.rsi #RedTerror Goob Resprite
     state: feroxi-tail
@@ -285,6 +289,7 @@
     state: feroxi-dorsal-tip
 
 # Body Markings
+
 - type: marking
   id: FeroxiHeadStripesTiger
   bodyPart: Head
@@ -326,6 +331,7 @@
     state: feroxi-torso-stripes-tiger
 
 # Leg Markings
+
 - type: marking
   id: FeroxiLLegStripesBlitz #RedTerror Goob Resprite
   bodyPart: LLeg
@@ -359,6 +365,7 @@
     state: feroxi-Rleg-stripes-tiger #RedTerror Goob Resprite
 
 # Arm Markings
+
 - type: marking
   id: FeroxiLArmStripesBlitz #RedTerror Goob Resprite
   bodyPart: LArm
@@ -393,6 +400,7 @@
 
 #goob station
 # Goob Ears Markings
+
 - type: marking
   id: FeroxiEarsTiger
   bodyPart: HeadTop
@@ -558,6 +566,7 @@
     state: feroxi-dorsal-tip
 
 # Goob Body Markings
+
 - type: marking
   id: FeroxiHeadStripesTigerAlt
   bodyPart: Head
@@ -591,7 +600,6 @@
   sprites:
   - sprite: _Arcane/Mobs/Customization/Feroxi/body_markings.rsi
     state: feroxi-Rhand-tip
-
 
 - type: marking
   id: FeroxiLHandStripesTiger
