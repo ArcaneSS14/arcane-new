@@ -69,6 +69,7 @@ stack-canvas-tile =
        *[other] холстовые плитки
     }
 ent-FloorTileItemCanvas = холстовый пол
+    .desc = Из этого может получиться неплохое метательное оружие.
 
 paint-tool-empty = Инструмент израсходован: { CAPITALIZE($tool) }.
 paint-frame-applied = Вы оформляете картину в раму: { $painting }.

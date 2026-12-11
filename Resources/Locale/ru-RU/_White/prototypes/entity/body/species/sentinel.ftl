@@ -1,0 +1,1 @@
+ent-OrganXenomorphHeadSentinel = голова
