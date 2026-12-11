@@ -19,9 +19,11 @@ internal static class AnnouncementCardPresentation
     {
         var escaped = FormattedMessage.EscapeText(SingleLine(heading));
         message.PushColor(urgent ? Color.White : AnnouncementCardStyle.Badge(accent));
-        message.AddMarkupOrThrow(urgent ? $"[bold size=16]{escaped}[/bold]" : $"[bold]{escaped}[/bold]");
+        // Measure the break with the larger font so the striped band fits the full heading.
+        message.AddMarkupOrThrow(urgent ? $"[bold size=16]{escaped}\n[/bold]" : $"[bold]{escaped}[/bold]");
         message.Pop();
-        message.AddText("\n");
+        if (!urgent)
+            message.AddText("\n");
     }
 
     public static string SingleLine(string text) => text.Replace('\r', ' ').Replace('\n', ' ');
