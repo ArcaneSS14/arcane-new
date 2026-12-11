@@ -20,5 +20,11 @@ public sealed partial class SlotBlockComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public SlotFlags HiddenSlots = SlotFlags.NONE;
+
+    /// <summary>
+    /// Of the blocked slots, those the wearer can still equip and unequip on themselves.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public SlotFlags SelfAccessibleSlots = SlotFlags.NONE;
     // Arcane-End
 }

@@ -682,6 +682,7 @@ namespace Content.Client.Construction.UI
             _systemManager.SystemUnloaded -= OnSystemUnloaded;
 
             _placementManager.PlacementChanged -= OnPlacementChanged;
+            DisposeTrauma(); // Arcane
         }
 
         private void OnSystemLoaded(object? sender, SystemChangedArgs args)

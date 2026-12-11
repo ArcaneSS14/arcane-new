@@ -1,1 +1,1 @@
-phlogiston-plasma-created = Смесь пузырится, и из неё поднимается форон!
+phlogiston-plasma-created = Смесь пузырится, и из неё поднимается плазма!

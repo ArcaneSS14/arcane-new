@@ -277,7 +277,7 @@ public abstract partial class SharedStrippableSystem : EntitySystem
 
         if (!_inventorySystem.CanUnequip(user, target, slot, out var reason))
         {
-            _popupSystem.PopupCursor(Loc.GetString(reason), user);
+            _popupSystem.PopupCursor(reason, user); // Arcane-Edit: inventory reason is already localized
             return false;
         }
 

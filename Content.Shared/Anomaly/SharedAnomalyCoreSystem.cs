@@ -25,6 +25,7 @@ public sealed partial class SharedAnomalyCoreSystem : EntitySystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private INetManager _net = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    private readonly List<EntityUid> _decayingCores = new();
     // Arcane-End
 
     public override void Initialize()
@@ -100,6 +101,7 @@ public sealed partial class SharedAnomalyCoreSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        _decayingCores.Clear(); // Arcane
         var query = EntityQueryEnumerator<AnomalyCoreComponent>();
         while (query.MoveNext(out var uid, out var component))
         {
@@ -108,8 +110,18 @@ public sealed partial class SharedAnomalyCoreSystem : EntitySystem
 
             //When time runs out, we completely decompose
             if (component.DecayMoment < _gameTiming.CurTime)
-                Decay(uid, component);
+                _decayingCores.Add(uid); // Arcane-Edit: defer replacement until the component query is finished
         }
+
+        // Arcane-Start: decay can spawn another core or remove a later entry
+        foreach (var uid in _decayingCores)
+        {
+            if (!TerminatingOrDeleted(uid) && TryComp<AnomalyCoreComponent>(uid, out var core)
+                && !core.IsDecayed && core.DecayMoment < _gameTiming.CurTime)
+                Decay(uid, core);
+        }
+        _decayingCores.Clear();
+        // Arcane-End
     }
 
     private void Decay(EntityUid uid, AnomalyCoreComponent component)

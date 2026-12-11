@@ -1,7 +1,6 @@
 job-name-alt-assistant-2 = посетитель
 job-name-alt-botanist-3 = Фермер
 job-name-alt-seccadet-4 = кадет СБ
-job-name-alt-radiohost-3 = Отправитель
 job-name-alt-borg-3 = Робот
 
 job-alt-title-reminder = Мы не рекомендуем вам использовать звание [color=#33ccff]"{ $altTitle }"[/color] в качестве предлога для того, чтобы отказываться от вашей основной работы (ваша должность - [color=#ffffff]{ $jobName }[/color]).
@@ -185,6 +184,7 @@ job-name-alt-mime-3 = молчун
 job-name-alt-mime-4 = пантомим
 job-name-alt-radiohost-1 = диджей станции
 job-name-alt-radiohost-2 = радиоведущий
+job-name-alt-radiohost-3 = диктор
 job-name-alt-radiohost-4 = ведущий эфира
 job-name-alt-stationai-1 = автоматизированный надзиратель
 job-name-alt-stationai-2 = искусственный интеллект станции
