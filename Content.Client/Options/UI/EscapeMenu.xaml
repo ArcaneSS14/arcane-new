@@ -9,27 +9,36 @@
                 Resizable="False">
 <!-- Arcane-Edit-End -->
 
+    <!-- Arcane-Edit-Start: Connect buttons within their existing sections. -->
     <BoxContainer Orientation="Vertical" SeparationOverride="4" MinWidth="150">
-		<!-- Trauma -->
-        <Button Access="Public" Name="PatronPerksButton" Text="{Loc 'rmc-ui-patron-perks'}" StyleClasses="Caution" Visible="False" />
-        <changelog:ChangelogButton Access="Public" Name="ChangelogButton"/> <!-- moved from below -->
-        <Button Access="Public" Name="SourceCodeButton" Text="{Loc 'ui-escape-source-code'}" />
-		<!-- /Trauma -->
-        <ui:VoteCallMenuButton />
+        <BoxContainer Name="CommunityButtons" Orientation="Vertical" SeparationOverride="0">
+            <!-- Trauma -->
+            <Button Access="Public" Name="PatronPerksButton" Text="{Loc 'rmc-ui-patron-perks'}" StyleClasses="Caution" Visible="False" />
+            <changelog:ChangelogButton Access="Public" Name="ChangelogButton" />
+            <Button Access="Public" Name="SourceCodeButton" Text="{Loc 'ui-escape-source-code'}" />
+            <!-- /Trauma -->
+            <ui:VoteCallMenuButton />
+        </BoxContainer>
         <controls:Separator StyleClasses="LowDivider" Margin="0 2.5 0 2.5"/>
-        <Button Access="Public" Name="RulesButton" Text="{Loc 'ui-escape-rules'}" StyleClasses="OpenLeft" />
-        <Button Access="Public" Name="GuidebookButton" Text="{Loc 'ui-escape-guidebook'}" StyleClasses="OpenBoth" />
-        <Button Access="Public" Name="WikiButton" Text="{Loc 'ui-escape-wiki'}" StyleClasses="OpenBoth" />
-        <!-- Moved ChangelogButton to the top -->
-        <Button Access="Public" Name="FeedbackButton" Text="{Loc 'ui-escape-feedback'}" StyleClasses="OpenBoth"/>
-        <Button Access="Public" Name="BugReportButton" Text="{Loc 'ui-escape-bug-report'}" StyleClasses="OpenBoth"/>
-        <Button Access="Public" Name="AdminRemarksButton" Text="{Loc 'ui-escape-remarks'}" StyleClasses="OpenRight"/>
+        <BoxContainer Name="HelpButtons" Orientation="Vertical" SeparationOverride="0">
+            <Button Access="Public" Name="RulesButton" Text="{Loc 'ui-escape-rules'}" />
+            <Button Access="Public" Name="GuidebookButton" Text="{Loc 'ui-escape-guidebook'}" />
+            <Button Access="Public" Name="WikiButton" Text="{Loc 'ui-escape-wiki'}" />
+            <Button Access="Public" Name="FeedbackButton" Text="{Loc 'ui-escape-feedback'}" />
+            <Button Access="Public" Name="BugReportButton" Text="{Loc 'ui-escape-bug-report'}" />
+            <Button Access="Public" Name="AdminRemarksButton" Text="{Loc 'ui-escape-remarks'}" />
+        </BoxContainer>
         <controls:Separator StyleClasses="LowDivider" Margin="0 2.5 0 2.5"/>
-        <cc:CommandButton Command="achievements" Text="{Loc 'achievements-button'}" /> <!-- Arcane -->
-        <Button Access="Public" Name="OptionsButton" Text="{Loc 'ui-escape-options'}" />
-        <Button Access="Public" Name="CharacterButton" Text="{Loc 'ui-escape-character'}" /> <!-- Arcane -->
+        <BoxContainer Name="PersonalButtons" Orientation="Vertical" SeparationOverride="0">
+            <cc:CommandButton Command="achievements" Text="{Loc 'achievements-button'}" /> <!-- Arcane -->
+            <Button Access="Public" Name="OptionsButton" Text="{Loc 'ui-escape-options'}" />
+            <Button Access="Public" Name="CharacterButton" Text="{Loc 'ui-escape-character'}" /> <!-- Arcane -->
+        </BoxContainer>
         <controls:Separator StyleClasses="LowDivider" Margin="0 2.5 0 2.5"/>
-        <Button Access="Public" Name="DisconnectButton" Text="{Loc 'ui-escape-disconnect'}" StyleClasses="negative OpenLeft" />
-        <Button Access="Public" Name="QuitButton" Text="{Loc 'ui-escape-quit'}" StyleClasses="negative OpenRight" />
+        <BoxContainer Name="ExitButtons" Orientation="Vertical" SeparationOverride="0">
+            <Button Access="Public" Name="DisconnectButton" Text="{Loc 'ui-escape-disconnect'}" StyleClasses="negative" />
+            <Button Access="Public" Name="QuitButton" Text="{Loc 'ui-escape-quit'}" StyleClasses="negative" />
+        </BoxContainer>
     </BoxContainer>
+    <!-- Arcane-Edit-End -->
 </ui1:EscapeMenu>

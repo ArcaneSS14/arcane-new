@@ -10,7 +10,7 @@ stack-unprocessed-coal = необработанный уголь
 stack-unprocessed-artifact-fragment-ore = незавершённый фрагмент артефакта
 stack-legion-skull = череп легиона
 
-stack-unprocessed-plasma-ore = необработанная фороновая руда
+stack-unprocessed-plasma-ore = необработанная плазменная руда
 stack-watcher-wing = крыло наблюдателя
 stack-magma-wing = крыло магматического наблюдателя
 stack-ice-wing = крыло ледяного наблюдателя

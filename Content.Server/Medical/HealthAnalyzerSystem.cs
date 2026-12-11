@@ -24,6 +24,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 using Content.Server.Body.Systems;
 using Content.Shared.Body.Systems;
+using Content.Shared.PDA; // Arcane
 
 namespace Content.Server.Medical;
 
@@ -70,7 +71,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             // <Shitmed>
             if (IsPartInvalid(component.CurrentBodyPart))
             {
-                BeginAnalyzingEntity((uid, component), patient, null);
+                BeginAnalyzingEntity((uid, component), patient, null, openUi: false); // Arcane-Edit: keep current PDA tab
                 continue;
             }
             // </Shitmed>
@@ -124,7 +125,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             _audio.PlayPvs(uid.Comp.ScanningEndSound, uid);
 
         OpenUserInterface(args.User, uid);
-        BeginAnalyzingEntity(uid, args.Target.Value);
+        BeginAnalyzingEntity(uid, args.Target.Value, openUi: true); // Arcane-Edit: switch PDA to MedTek on scan
         args.Handled = true;
     }
 
@@ -157,10 +158,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 
     private void OpenUserInterface(EntityUid user, EntityUid analyzer)
     {
-        if (!_uiSystem.HasUi(analyzer, HealthAnalyzerUiKey.Key))
+        Enum uiKey = HasComp<PdaComponent>(analyzer) ? PdaUiKey.Key : HealthAnalyzerUiKey.Key; // Arcane
+        if (!_uiSystem.HasUi(analyzer, uiKey)) // Arcane-Edit: HealthAnalyzerUiKey.Key > uiKey
             return;
 
-        _uiSystem.OpenUi(analyzer, HealthAnalyzerUiKey.Key, user);
+        _uiSystem.OpenUi(analyzer, uiKey, user); // Arcane-Edit: HealthAnalyzerUiKey.Key > uiKey
     }
 
     /// <summary>
@@ -168,8 +170,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     /// </summary>
     /// <param name="healthAnalyzer">The health analyzer that should receive the updates</param>
     /// <param name="target">The entity to start analyzing</param>
+    /// <param name="part">Optional selected body part entity to inspect</param>
+    /// <param name="openUi">Whether to immediately switch an open PDA interface to the MedTek view</param>
     private void BeginAnalyzingEntity(Entity<HealthAnalyzerComponent> healthAnalyzer, EntityUid target,
-        EntityUid? part = null) // Trauma
+        EntityUid? part = null, // Arcane-Edit: EntityUid? part = null > add comma for openUi
+        bool openUi = false) // Arcane
     {
         //Link the health analyzer to the scanned entity
         healthAnalyzer.Comp.ScannedEntity = target;
@@ -177,7 +182,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 
         _toggle.TryActivate(healthAnalyzer.Owner);
 
-        UpdateScannedUser(healthAnalyzer, target, true);
+        UpdateScannedUser(healthAnalyzer, target, true, openUi); // Arcane-Edit: pass openUi
     }
 
     /// <summary>
@@ -216,19 +221,23 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     /// <param name="healthAnalyzer">The health analyzer</param>
     /// <param name="target">The entity being scanned</param>
     /// <param name="scanMode">True makes the UI show ACTIVE, False makes the UI show INACTIVE</param>
-    public void UpdateScannedUser(EntityUid healthAnalyzer, EntityUid target, bool scanMode)
+    /// <param name="openUi">Whether an open PDA UI should switch directly to the MedTek view</param>
+    public void UpdateScannedUser(EntityUid healthAnalyzer, EntityUid target, bool scanMode, bool openUi = false) // Arcane-Edit: added openUi
     {
-        if (!_uiSystem.HasUi(healthAnalyzer, HealthAnalyzerUiKey.Key)
+        // Arcane-Edit-Start
+        Enum uiKey = HasComp<PdaComponent>(healthAnalyzer) ? PdaUiKey.Key : HealthAnalyzerUiKey.Key;
+        if (!_uiSystem.HasUi(healthAnalyzer, uiKey)
             || !HasComp<DamageableComponent>(target))
             return;
+        // Arcane-Edit-End
 
         var uiState = GetHealthAnalyzerUiState(healthAnalyzer, target); // Trauma - pass the health analyzer...
         uiState.ScanMode = scanMode;
 
         _uiSystem.ServerSendUiMessage(
             healthAnalyzer,
-            HealthAnalyzerUiKey.Key,
-            new HealthAnalyzerScannedUserMessage(uiState)
+            uiKey, // Arcane-Edit: HealthAnalyzerUiKey.Key > uiKey
+            new HealthAnalyzerScannedUserMessage(uiState, openUi) // Arcane-Edit: pass openUi
         );
     }
 

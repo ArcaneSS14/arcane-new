@@ -28,6 +28,11 @@ public sealed partial class CrewManifestListing : BoxContainer
     private List<(DepartmentPrototype Department, List<CrewManifestEntry> Entries)>? _sections;
     private LineEdit? _searchBar;
 
+    /// <summary>
+    /// Raised after the manifest entries are rebuilt or filtered.
+    /// </summary>
+    public event Action? OnRefreshed;
+
     public LineEdit? SearchBar
     {
         get => _searchBar;
@@ -217,6 +222,8 @@ public sealed partial class CrewManifestListing : BoxContainer
                 HorizontalExpand = true,
             });
         }
+
+        OnRefreshed?.Invoke();
     }
     // Arcane-End
 }

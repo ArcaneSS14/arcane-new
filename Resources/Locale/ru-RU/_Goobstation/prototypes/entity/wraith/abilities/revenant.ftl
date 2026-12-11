@@ -1,0 +1,1 @@
+ent-RevenantAbilities = Способности Ревенанта

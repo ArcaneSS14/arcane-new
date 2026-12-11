@@ -19,3 +19,10 @@
   id: JackBootsTallHeels
   equipment:
     shoes: ClothingShoesBootsJackTallHeels
+
+# Melee
+- type: loadout
+  id: SecurityMeleePolyBaton
+  storage:
+    back:
+    - PolymerBaton

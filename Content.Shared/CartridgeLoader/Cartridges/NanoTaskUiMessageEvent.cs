@@ -20,9 +20,15 @@ public sealed partial class NanoTaskAddTask : INanoTaskUiMessagePayload
     /// </summary>
     public readonly NanoTaskItem Item;
 
-    public NanoTaskAddTask(NanoTaskItem item)
+    /// <summary>
+    /// Correlates the server response with the editor that submitted this create.
+    /// </summary>
+    public readonly Guid RequestId; // Arcane
+
+    public NanoTaskAddTask(NanoTaskItem item, Guid requestId = default) // Arcane-Edit: carry create request ID
     {
         Item = item;
+        RequestId = requestId; // Arcane
     }
 }
 
@@ -89,3 +95,16 @@ public sealed class NanoTaskUiMessageEvent : CartridgeMessageEvent
         Payload = payload;
     }
 }
+
+// Arcane-Start
+/// <summary>
+///     Authoritative result for a <see cref="NanoTaskAddTask"/> request, sent directly to the requesting actor
+///     instead of sharing the loader UI state slot.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class NanoTaskCreateResultMessage(Guid requestId, LocId? error) : BoundUserInterfaceMessage
+{
+    public readonly Guid RequestId = requestId;
+    public readonly LocId? Error = error;
+}
+// Arcane-End
