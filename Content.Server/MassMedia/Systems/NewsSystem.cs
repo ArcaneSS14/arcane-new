@@ -132,7 +132,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
         if (!TryGetArticles(ent, out var articles))
             return;
 
-        if ((uint)msg.ArticleNum >= (uint)articles.Count || articles[msg.ArticleNum].DiscussionId != msg.DiscussionId) // Arcane-Edit: validate index and stable article identity
+        if ((uint)msg.ArticleNum >= (uint)articles.Count || articles[msg.ArticleNum].DiscussionId != msg.DiscussionId) // Arcane-Edit: msg.ArticleNum >= articles.Count > (uint)msg.ArticleNum >= (uint)articles.Count || articles[msg.ArticleNum].DiscussionId != msg.DiscussionId
             return;
 
         var article = articles[msg.ArticleNum];
@@ -144,7 +144,7 @@ public sealed partial class NewsSystem : SharedNewsSystem
             );
 
             RemoveDiscussion(article.DiscussionId); // Arcane
-            articles.RemoveAt(msg.ArticleNum);
+            RemoveReaderArticle(articles, msg.ArticleNum); // Arcane-Edit: articles.RemoveAt(msg.ArticleNum) > RemoveReaderArticle(articles, msg.ArticleNum)
             _audio.PlayPvs(ent.Comp.ConfirmSound, ent);
         }
         else

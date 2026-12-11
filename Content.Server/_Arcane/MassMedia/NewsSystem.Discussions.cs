@@ -181,7 +181,8 @@ public sealed partial class NewsSystem
                 _discussionLimits.TryGetValue(user, out var limit) && limit.Used < 16 &&
                 _discussions.TryGetValue(request.ArticleId, out var current) &&
                 current.Viewers.TryGetValue(viewer, out var existing))
-                SendDiscussion(viewer, request.ArticleId, current, existing, false, NewsDiscussionPostResult.RateLimited);
+                SendDiscussion(viewer, request.ArticleId, current, existing, false, NewsDiscussionPostResult.RateLimited,
+                    submissionId: request.SubmissionId);
             return;
         }
 
@@ -192,7 +193,8 @@ public sealed partial class NewsSystem
                 _discussions[request.ArticleId] = opened = new Discussion();
 
             var watch = new DiscussionWatch(user, station, cartridge, Math.Clamp(request.Value, 0,
-                (NewsDiscussionLimits.CommentsPerArticle - 1) / NewsDiscussionLimits.PageSize));
+                Math.Min((NewsDiscussionLimits.CommentsPerArticle - 1) / NewsDiscussionLimits.PageSize,
+                    Math.Max(0, opened.Comments.Count - 1) / NewsDiscussionLimits.PageSize)));
             EnsureComp<NewsDiscussionViewerComponent>(viewer.Device);
             opened.Viewers[viewer] = watch;
             _openDiscussions[viewer] = request.ArticleId;
@@ -230,17 +232,19 @@ public sealed partial class NewsSystem
                 if (discussion.Locked || discussion.Comments.Count >= NewsDiscussionLimits.CommentsPerArticle ||
                     text is null || text.Length > NewsDiscussionLimits.CommentLength || string.IsNullOrWhiteSpace(text))
                 {
-                    SendDiscussion(viewer, request.ArticleId, discussion, currentWatch, false, NewsDiscussionPostResult.Unavailable);
+                    SendDiscussion(viewer, request.ArticleId, discussion, currentWatch, false, NewsDiscussionPostResult.Unavailable,
+                        submissionId: request.SubmissionId);
                     return;
                 }
 
                 text = text.Trim();
-                var author = _identity.GetEntityIdentity(viewer.Actor);
-                discussion.Comments.Add(new NewsDiscussionComment(++discussion.NextComment, author, text, _ticker.RoundDuration()));
+                var author = _identity.GetEntityIdentitySnapshot(viewer.Actor);
+                discussion.Comments.Add(new NewsDiscussionComment(++discussion.NextComment, author.Name ?? string.Empty,
+                    text, _ticker.RoundDuration(), author));
                 _adminLogger.Add(LogType.Chat, LogImpact.Low,
                     $"{ToPrettyString(viewer.Actor):actor} commented on news article {article.Title}: {text}");
                 discussion.Viewers[viewer] = currentWatch with { Page = 0 };
-                PublishDiscussion(request.ArticleId, discussion, true, viewer);
+                PublishDiscussion(request.ArticleId, discussion, true, viewer, request.SubmissionId);
                 break;
 
             case NewsDiscussionAction.SetLocked:
@@ -261,7 +265,7 @@ public sealed partial class NewsSystem
                 var deleted = discussion.Comments[index];
                 discussion.Comments.RemoveAt(index);
                 _adminLogger.Add(LogType.Chat, LogImpact.Medium,
-                    $"{ToPrettyString(viewer.Actor):actor} deleted news comment by {deleted.Author} on {article.Title}: {deleted.Text}");
+                    $"{ToPrettyString(viewer.Actor):actor} deleted news comment by {deleted.AuthorIdentity?.Localize() ?? deleted.Author} on {article.Title}: {deleted.Text}");
                 PublishDiscussion(request.ArticleId, discussion, true);
                 break;
         }
@@ -284,7 +288,8 @@ public sealed partial class NewsSystem
         return allowed;
     }
 
-    private void PublishDiscussion(int articleId, Discussion discussion, bool includeComments, DiscussionViewer? postedBy = null)
+    private void PublishDiscussion(int articleId, Discussion discussion, bool includeComments, DiscussionViewer? postedBy = null,
+        Guid submissionId = default)
     {
         Dictionary<int, NewsDiscussionComment[]>? pages = includeComments ? new() : null;
         // The snapshot also allows removal of closed, deactivated or moved viewers during iteration.
@@ -302,7 +307,8 @@ public sealed partial class NewsSystem
                 discussion.Viewers[viewer] = activeWatch = watch with { Page = page };
 
             SendDiscussion(viewer, articleId, discussion, activeWatch, includeComments,
-                viewer == postedBy ? NewsDiscussionPostResult.Posted : NewsDiscussionPostResult.None, pages);
+                viewer == postedBy ? NewsDiscussionPostResult.Posted : NewsDiscussionPostResult.None, pages,
+                submissionId: viewer == postedBy ? submissionId : default);
         }
     }
 
@@ -326,7 +332,8 @@ public sealed partial class NewsSystem
     private void SendDiscussion(DiscussionViewer viewer, int articleId, Discussion discussion, DiscussionWatch watch,
         bool includeComments, NewsDiscussionPostResult result = NewsDiscussionPostResult.None,
         Dictionary<int, NewsDiscussionComment[]>? pages = null,
-        NewsDiscussionOpenResult openResult = NewsDiscussionOpenResult.None)
+        NewsDiscussionOpenResult openResult = NewsDiscussionOpenResult.None,
+        Guid submissionId = default)
     {
         var count = discussion.Comments.Count;
         var page = Math.Min(watch.Page, Math.Max(0, count - 1) / NewsDiscussionLimits.PageSize);
@@ -343,6 +350,6 @@ public sealed partial class NewsSystem
         _ui.ServerSendUiMessage(viewer.Device, viewer.Key,
             new NewsDiscussionUpdateMessage(articleId, page, count, discussion.Locked,
                 (int[])discussion.Counts.Clone(), discussion.Reactions.GetValueOrDefault(watch.User), comments,
-                watch.Cartridge == null && CanUse(viewer.Actor, viewer.Device), result, openResult), viewer.Actor);
+                watch.Cartridge == null && CanUse(viewer.Actor, viewer.Device), result, openResult, submissionId), viewer.Actor);
     }
 }

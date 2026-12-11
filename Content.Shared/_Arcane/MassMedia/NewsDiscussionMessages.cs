@@ -1,4 +1,5 @@
 using Content.Shared.CartridgeLoader;
+using Content.Shared.IdentityManagement;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Arcane.MassMedia;
@@ -43,7 +44,8 @@ public enum NewsDiscussionOpenResult : byte
 }
 
 [Serializable, NetSerializable]
-public sealed record NewsDiscussionComment(int Id, string Author, string Text, TimeSpan Time);
+public sealed record NewsDiscussionComment(int Id, string Author, string Text, TimeSpan Time,
+    IdentityNameSnapshot? AuthorIdentity = null);
 
 [Serializable, NetSerializable]
 public sealed record NewsDiscussionRequest(
@@ -51,7 +53,8 @@ public sealed record NewsDiscussionRequest(
     NewsDiscussionAction Action,
     int Value = 0,
     bool Enabled = false,
-    string? Text = null);
+    string? Text = null,
+    Guid SubmissionId = default);
 
 [Serializable, NetSerializable]
 public sealed class NewsReaderDiscussionMessage(NewsDiscussionRequest request) : CartridgeMessageEvent
@@ -85,7 +88,8 @@ public sealed class NewsDiscussionUpdateMessage(
     NewsDiscussionComment[]? comments,
     bool canModerate,
     NewsDiscussionPostResult postResult = NewsDiscussionPostResult.None,
-    NewsDiscussionOpenResult openResult = NewsDiscussionOpenResult.None) : BoundUserInterfaceMessage
+    NewsDiscussionOpenResult openResult = NewsDiscussionOpenResult.None,
+    Guid submissionId = default) : BoundUserInterfaceMessage
 {
     public readonly int ArticleId = articleId;
     public readonly int Page = page;
@@ -97,4 +101,5 @@ public sealed class NewsDiscussionUpdateMessage(
     public readonly bool CanModerate = canModerate;
     public readonly NewsDiscussionPostResult PostResult = postResult;
     public readonly NewsDiscussionOpenResult OpenResult = openResult;
+    public readonly Guid SubmissionId = submissionId;
 }

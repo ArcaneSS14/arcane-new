@@ -7,6 +7,26 @@ namespace Content.Server.MassMedia.Systems;
 
 public sealed partial class NewsSystem
 {
+    private void RemoveReaderArticle(List<NewsArticle> articles, int index)
+    {
+        var selected = new List<(NewsReaderCartridgeComponent Reader, int ArticleId)>();
+        var query = EntityQueryEnumerator<NewsReaderCartridgeComponent>();
+        while (query.MoveNext(out var uid, out var reader))
+        {
+            if (TryGetArticles(uid, out var readerArticles) && ReferenceEquals(readerArticles, articles) &&
+                (uint)reader.ArticleNumber < (uint)articles.Count)
+                selected.Add((reader, EnsureDiscussionId(articles, reader.ArticleNumber).DiscussionId));
+        }
+
+        articles.RemoveAt(index);
+        foreach (var (reader, articleId) in selected)
+        {
+            var surviving = articles.FindIndex(article => article.DiscussionId == articleId);
+            if (surviving >= 0)
+                reader.ArticleNumber = surviving;
+        }
+    }
+
     private NewsReaderArticleSummary[] GetReaderArticleSummaries(List<NewsArticle> articles)
     {
         var summaries = new NewsReaderArticleSummary[articles.Count];

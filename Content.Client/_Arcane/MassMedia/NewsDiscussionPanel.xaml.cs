@@ -35,6 +35,7 @@ public sealed partial class NewsDiscussionPanel : PanelContainer, IPdaThemeable
     private string? _feedbackKey;
     private NewsDiscussionUpdateMessage? _state;
     private string? _submitted;
+    private Guid _submissionId;
     private float _submissionTimeout;
     private float _openTimeout;
     private int _requestedPage;
@@ -159,12 +160,13 @@ public sealed partial class NewsDiscussionPanel : PanelContainer, IPdaThemeable
             OpenError.Visible = false;
         }
 
-        if (state.PostResult != NewsDiscussionPostResult.None)
+        if (state.PostResult != NewsDiscussionPostResult.None && _submitted != null && state.SubmissionId == _submissionId)
         {
             if (state.PostResult == NewsDiscussionPostResult.Posted && CommentField.Text == _submitted)
                 CommentField.Text = string.Empty;
 
             _submitted = null;
+            _submissionTimeout = 0f;
             SetPostFeedback(state.PostResult switch
             {
                 NewsDiscussionPostResult.Posted => null,
@@ -268,12 +270,13 @@ public sealed partial class NewsDiscussionPanel : PanelContainer, IPdaThemeable
 
     private void AddComment(NewsDiscussionComment comment, bool canModerate)
     {
+        var author = comment.AuthorIdentity?.Localize() ?? comment.Author;
         var card = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2, Margin = new Thickness(2, 2, 2, 3) };
         var line = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8 };
         var name = new Label
         {
-            Text = comment.Author,
-            ToolTip = comment.Author,
+            Text = author,
+            ToolTip = author,
             ClipText = true,
             HorizontalExpand = true,
             VerticalAlignment = VAlignment.Center,
@@ -313,8 +316,9 @@ public sealed partial class NewsDiscussionPanel : PanelContainer, IPdaThemeable
             return;
 
         _submitted = CommentField.Text;
+        _submissionId = Guid.NewGuid();
         _submissionTimeout = 5f;
-        Send(NewsDiscussionAction.Post, text: _submitted);
+        Send(NewsDiscussionAction.Post, text: _submitted, submissionId: _submissionId);
         UpdateComposer();
     }
 
@@ -368,9 +372,10 @@ public sealed partial class NewsDiscussionPanel : PanelContainer, IPdaThemeable
         OpenErrorText.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("arcane-news-open-busy")));
     }
 
-    private void Send(NewsDiscussionAction action, int value = 0, bool enabled = false, string? text = null)
+    private void Send(NewsDiscussionAction action, int value = 0, bool enabled = false, string? text = null,
+        Guid submissionId = default)
     {
         if (ArticleId > 0)
-            Request?.Invoke(new NewsDiscussionRequest(ArticleId, action, value, enabled, text));
+            Request?.Invoke(new NewsDiscussionRequest(ArticleId, action, value, enabled, text, submissionId));
     }
 }
