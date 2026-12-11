@@ -128,8 +128,9 @@ Our own changes carry Arcane markers only:
 
 * one added line: trailing `// Arcane` or `# Arcane`, no `-Start` / `-End`
 * two or more added lines: `// Arcane-Start` / `// Arcane-End`, `# Arcane-Start` / `# Arcane-End`
-* one changed line: trailing `// Arcane-Edit: <old> > <new>` or `# Arcane-Edit: <old> > <new>`; see the [sound-path exception](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
+* one changed line: trailing `// Arcane-Edit: <old> > <new>` or `# Arcane-Edit: <old> > <new>`; see the [sound-path and C# `///` XML-doc rules](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
 * two or more changed lines: `// Arcane-Edit-Start` / `// Arcane-Edit-End`, `# Arcane-Edit-Start` / `# Arcane-Edit-End`
+* inherited C# `///` XML-doc lines: never append `// Arcane...` or split `///` with `//`; use XML comments under [Marker syntax](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
 * over 5 changed lines: keep the active change inside an `Arcane-Edit` block; handle removals under [the marker rule](.agents/rules/arcane-edit-markers.md#more-than-five-modified-lines)
 * removed inherited C# blocks: follow [deletion handling](.agents/rules/arcane-edit-markers.md#deleted-c-blocks)
 * merge only contiguous Arcane blocks of the same kind into one pair; never bridge unchanged or unrelated content, or merge an `Arcane-Start` block into an `Arcane-Edit-Start` block
