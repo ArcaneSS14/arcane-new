@@ -15,6 +15,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mech.Components;
+using Content.Shared._Arcane.Mech; // Arcane
 using Content.Shared.Mech.Equipment.Components;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
@@ -64,12 +65,14 @@ public abstract partial class SharedMechSystem : EntitySystem
         SubscribeLocalEvent<MechPilotComponent, AttackAttemptEvent>(OnAttackAttempt);
 
         InitializeRelay();
+        InitializeMechCrew(); // Arcane
     }
 
     private void OnToggleEquipmentAction(EntityUid uid, MechComponent component, MechToggleEquipmentEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || HasComp<MechCrewComponent>(uid) && GetEquipmentOperator((uid, component)) != args.Performer) // Arcane
             return;
+
         args.Handled = true;
         CycleEquipment(uid);
     }
@@ -79,13 +82,15 @@ public abstract partial class SharedMechSystem : EntitySystem
         if (args.Handled)
             return;
         args.Handled = true;
-        TryEject(uid, component);
+        if (HasComp<MechCrewComponent>(uid)) // Arcane
+            TryEject(uid, component, args.Performer);
+        else
+            TryEject(uid, component);
     }
 
     private void RelayInteractionEvent(EntityUid uid, MechComponent component, UserActivateInWorldEvent args)
     {
-        var pilot = component.PilotSlot.ContainedEntity;
-        if (pilot == null)
+        if (GetEquipmentOperator((uid, component)) == null) // Arcane
             return;
 
         // TODO why is this being blocked?
@@ -174,7 +179,18 @@ public abstract partial class SharedMechSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return;
 
-        TryEject(uid, component);
+        // Arcane-Start: Breakage dismounts both crew members, including when either seat is empty.
+        if (TryComp<MechCrewComponent>(uid, out var crew))
+        {
+            if (component.PilotSlot.ContainedEntity is { } driver)
+                TryExitCrewSeat((uid, component), crew, driver, force: true);
+            if (crew.GunnerSlot?.ContainedEntity is { } gunner)
+                TryExitCrewSeat((uid, component), crew, gunner, force: true);
+        }
+        else
+            TryEject(uid, component);
+        // Arcane-End
+
         var equipment = new List<EntityUid>(component.EquipmentContainer.ContainedEntities);
         foreach (var ent in equipment)
         {
@@ -182,6 +198,10 @@ public abstract partial class SharedMechSystem : EntitySystem
         }
 
         component.Broken = true;
+        // Arcane-Start
+        var ev = new MechBrokenEvent();
+        RaiseLocalEvent(uid, ref ev);
+        // Arcane-End
         UpdateAppearance(uid, component);
     }
 
@@ -219,34 +239,54 @@ public abstract partial class SharedMechSystem : EntitySystem
         Dirty(uid, component);
     }
 
+    // Arcane-Start
+    public bool CanInsertEquipment(Entity<MechComponent> mech, Entity<MechEquipmentComponent> equipment)
+    {
+        if (mech.Comp.Broken || mech.Comp.EquipmentContainer.Contains(equipment) ||
+            mech.Comp.EquipmentContainer.ContainedEntities.Count >= mech.Comp.MaxEquipmentAmount ||
+            _whitelistSystem.IsWhitelistFail(mech.Comp.EquipmentWhitelist, equipment))
+            return false;
+
+        if (mech.Comp.MountLimits is not { } limits)
+            return true;
+
+        var mount = equipment.Comp.Mount;
+        if (!limits.TryGetValue(mount, out var remaining) || remaining <= 0)
+            return false;
+
+        foreach (var installed in mech.Comp.EquipmentContainer.ContainedEntities)
+        {
+            if (TryComp<MechEquipmentComponent>(installed, out var other) && other.Mount == mount && --remaining <= 0)
+                return false;
+        }
+
+        return true;
+    }
+
     /// <summary>
-    /// Inserts an equipment item into the mech.
+    /// Inserts an equipment item into the mech if it has an available compatible mount.
     /// </summary>
-    /// <param name="uid"></param>
-    /// <param name="toInsert"></param>
-    /// <param name="component"></param>
-    /// <param name="equipmentComponent"></param>
-    public void InsertEquipment(EntityUid uid, EntityUid toInsert, MechComponent? component = null,
+    public bool InsertEquipment(EntityUid uid, EntityUid toInsert, MechComponent? component = null,
         MechEquipmentComponent? equipmentComponent = null)
     {
-        if (!Resolve(uid, ref component))
-            return;
+        if (!Resolve(uid, ref component) || !Resolve(toInsert, ref equipmentComponent) ||
+            !CanInsertEquipment((uid, component), (toInsert, equipmentComponent)))
+            return false;
 
-        if (!Resolve(toInsert, ref equipmentComponent))
-            return;
-
-        if (component.EquipmentContainer.ContainedEntities.Count >= component.MaxEquipmentAmount)
-            return;
-
-        if (_whitelistSystem.IsWhitelistFail(component.EquipmentWhitelist, toInsert))
-            return;
-
+        var previousOwner = equipmentComponent.EquipmentOwner;
         equipmentComponent.EquipmentOwner = uid;
-        _container.Insert(toInsert, component.EquipmentContainer);
+        if (!_container.Insert(toInsert, component.EquipmentContainer))
+        {
+            equipmentComponent.EquipmentOwner = previousOwner;
+            return false;
+        }
+
         var ev = new MechEquipmentInsertedEvent(uid);
         RaiseLocalEvent(toInsert, ref ev);
         UpdateUserInterface(uid, component);
+        return true;
     }
+    // Arcane-End
 
     /// <summary>
     /// Removes an equipment item from a mech.
@@ -341,14 +381,9 @@ public abstract partial class SharedMechSystem : EntitySystem
     }
 
     /// <summary>
-    /// Checks if the pilot is present
+    /// Returns whether neither crew seat is occupied.
     /// </summary>
-    /// <param name="component"></param>
-    /// <returns>Whether or not the pilot is present</returns>
-    public bool IsEmpty(MechComponent component)
-    {
-        return component.PilotSlot.ContainedEntity == null;
-    }
+    public bool IsEmpty(Entity<MechComponent> mech) => GetFirstOccupant(mech) == null; // Arcane
 
     /// <summary>
     /// Checks if an entity can be inserted into the mech.
@@ -362,7 +397,12 @@ public abstract partial class SharedMechSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return false;
 
-        return IsEmpty(component) && _actionBlocker.CanMove(toInsert);
+        // Arcane-Start
+        if (TryComp<MechCrewComponent>(uid, out var crew))
+            return CanEnterCrewSeat((uid, component), crew, toInsert);
+
+        return IsEmpty((uid, component)) && _actionBlocker.CanMove(toInsert);
+        // Arcane-End
     }
 
     /// <summary>
@@ -389,6 +429,9 @@ public abstract partial class SharedMechSystem : EntitySystem
 
         if (toInsert == null || component.PilotSlot.ContainedEntity == toInsert)
             return false;
+
+        if (TryComp<MechCrewComponent>(uid, out var crew)) // Arcane
+            return TryEnterCrewSeat((uid, component), crew, toInsert.Value);
 
         if (!CanInsert(uid, toInsert.Value, component))
             return false;
@@ -417,6 +460,9 @@ public abstract partial class SharedMechSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return false;
 
+        if (TryComp<MechCrewComponent>(uid, out var crew)) // Arcane
+            return TryExitCrewSeat((uid, component), crew, pilot);
+
         // <Trauma> - take pilot from the arg and only use the current pilot as a fallback
         if (!pilot.IsValid())
         {
@@ -444,7 +490,8 @@ public abstract partial class SharedMechSystem : EntitySystem
         if (args.Handled)
             return;
 
-        if (!TryComp<MechComponent>(component.Mech, out var mech))
+        if (!TryComp<MechComponent>(component.Mech, out var mech) ||
+            HasComp<MechCrewComponent>(component.Mech) && GetEquipmentOperator((component.Mech, mech)) != uid) // Arcane
             return;
 
         var weapon = mech.CurrentSelectedEquipment ?? component.Mech;
@@ -454,7 +501,8 @@ public abstract partial class SharedMechSystem : EntitySystem
 
     private void OnCanAttackFromContainer(EntityUid uid, MechPilotComponent component, CanAttackFromContainerEvent args)
     {
-        args.CanAttack = true;
+        args.CanAttack = !HasComp<MechCrewComponent>(component.Mech) || // Arcane
+            TryComp<MechComponent>(component.Mech, out var mech) && GetEquipmentOperator((component.Mech, mech)) == uid;
     }
 
     private void OnAttackAttempt(EntityUid uid, MechPilotComponent component, AttackAttemptEvent args)
@@ -469,7 +517,8 @@ public abstract partial class SharedMechSystem : EntitySystem
         if (!Resolve(uid, ref component, ref appearance, false))
             return;
 
-        _appearance.SetData(uid, MechVisuals.Open, IsEmpty(component), appearance);
+        _appearance.SetData(uid, MechVisuals.Open, IsEmpty((uid, component)), appearance); // Arcane
+        UpdateCrewAppearance((uid, component), appearance); // Arcane
         _appearance.SetData(uid, MechVisuals.Broken, component.Broken, appearance);
     }
 

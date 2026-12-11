@@ -1,4 +1,5 @@
 using Content.Shared.FixedPoint;
+using Content.Shared.Mech.Equipment.Components; // Arcane
 using Content.Shared.Whitelist;
 using Robust.Shared.Containers;
 using Robust.Shared.GameStates;
@@ -89,6 +90,9 @@ public sealed partial class MechComponent : Component
     /// </summary>
     [DataField("maxEquipmentAmount"), ViewVariables(VVAccess.ReadWrite)]
     public int MaxEquipmentAmount = 3;
+
+    [DataField] // Arcane
+    public Dictionary<MechEquipmentMount, int>? MountLimits;
 
     /// <summary>
     /// A whitelist for inserting equipment items.

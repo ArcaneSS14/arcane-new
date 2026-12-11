@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Interaction.Events;
+using Content.Shared.Mech.Components; // Arcane
 using Robust.Shared.Containers;
+using Content.Shared._Arcane.Mech; // Arcane
 
 namespace Content.Trauma.Shared.Interaction;
 
@@ -26,6 +28,19 @@ public sealed partial class ContainerInteractionSystem : EntitySystem
         // allow the same container, neither of them being inside containers or we are not in a container
         if (ourContainer == theirContainer || ourContainer == null)
             return;
+
+        // Arcane-Start: only the seated pilot's relay to its chassis skips this check.
+        if (args.Relay is { } relay && ourContainer.Owner == relay &&
+            TryComp<MechComponent>(relay, out var mech) && mech.PilotSlot == ourContainer)
+            return;
+
+        // Arcane-End
+
+        // Arcane-Start
+        if (theirContainer?.Owner == ourContainer.Owner && HasComp<MechCockpitCompartmentComponent>(target) &&
+            TryComp<MechComponent>(ourContainer.Owner, out var chassis) && chassis.PilotSlot == ourContainer)
+            return;
+        // Arcane-End
 
         // if they are different containers, allow it if one entity is contained by the other, directly or indirectly
         args.Cancelled = !_transform.ContainsEntity(ent, target) && !_transform.ContainsEntity(target, ent.AsNullable());

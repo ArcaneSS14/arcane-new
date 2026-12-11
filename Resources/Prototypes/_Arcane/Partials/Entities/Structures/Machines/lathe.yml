@@ -4,6 +4,9 @@
   - type: Lathe
     dynamicPacks:
     - MechWeaponsArcane
+  - type: EmagLatheRecipes
+    emagStaticPacks:
+    - ArcaneSabotagedExosuitFrames
 
 - type: entity
   id: SecurityTechFab

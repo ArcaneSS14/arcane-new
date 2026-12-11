@@ -1,0 +1,24 @@
+- type: constructionGraph
+  id: ArcaneSavannah
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: savannah
+      steps:
+      - tool: Anchoring
+        doAfter: 1
+      - material: Cable
+        amount: 10
+      - component: PowerCell
+        name: construction-graph-component-power-cell
+        store: battery-container
+        icon:
+          sprite: Objects/Power/power_cells.rsi
+          state: small
+      - tool: Screwing
+        doAfter: 1
+  - node: savannah
+    actions:
+    - !type:BuildMech
+      mechPrototype: ArcaneMechSavannah

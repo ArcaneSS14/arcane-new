@@ -44,6 +44,9 @@
   - MechAirTank
   - MechThruster
   - MechEquipmentGrabber
+  - ArcaneMechEquipmentRepairDroid
+  - ArcaneMechEquipmentRcd
+  - ArcaneMechEquipmentExtinguisher
   - RipleyUpgradeKit
   - RipleyMKIIHarness
   position: -9,5
@@ -102,7 +105,17 @@
   technologyPrerequisites:
   - MechAssembly
   - ChemSynthesis
-  # TODO
+  recipeUnlocks:
+  - ArcaneOdysseusHarness
+  - ArcaneOdysseusHead
+  - ArcaneOdysseusLArm
+  - ArcaneOdysseusRArm
+  - ArcaneOdysseusLLeg
+  - ArcaneOdysseusRLeg
+  - ArcaneOdysseusCentralElectronics
+  - ArcaneOdysseusPeripheralsElectronics
+  - ArcaneMountedMedicalBeam
+  - ArcaneMountedSleeper
   position: -7,6
 
 - type: technology
@@ -133,6 +146,8 @@
   - ClarkePeripheralsElectronics
   - MechEquipmentDrill
   - MechEquipmentKineticAccelerator
+  - ArcaneMechPlasmaCutter
+  - ArcaneMechMineralScanner
   position: -7,7
 
 - type: technology
@@ -156,6 +171,8 @@
   recipeUnlocks:
   - WeaponMechCombatDisabler
   - WeaponMechCombatFlashbangLauncher
+  - ArcanePaddyConversionKit
+  - ArcanePaddyClaw
   position: -9,6
 
 - type: technology
@@ -175,6 +192,7 @@
   technologyPrerequisites:
   - MechCombat
   recipeUnlocks:
+  - ArcaneSavannahChassis
   - DurandArmor
   - DurandHarness
   - DurandHead
@@ -240,8 +258,8 @@
   name: research-technology-mech-infiltrator-name
   description: research-technology-mech-infiltrator-desc
   icon:
-    sprite: Interface/Misc/research_disciplines.rsi
-    state: experimental
+    sprite: Objects/Specific/Mech/mecha.rsi
+    state: phazon
   discipline: Robotics
   tier: 4
   announceChannels:
@@ -252,7 +270,8 @@
   technologyPrerequisites:
   - MechLight
   - AnomalyResearch
-  # TODO
+  recipeUnlocks:
+  - ArcanePhazonChassis
   position: -7,11
 
 - type: technology

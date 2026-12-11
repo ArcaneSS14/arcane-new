@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "tgstation/tgstation at 8a66482f6d18860f3414eae7400e0f12cd36c5fd, icons/mob/rideables/coop_mech.dmi; frames extracted without edits.",
+  "size": {
+    "x": 32,
+    "y": 40
+  },
+  "states": [
+    {
+      "name": "savannah_ivanov_1_1",
+      "directions": 4
+    },
+    {
+      "name": "savannah_ivanov_0_1",
+      "directions": 4
+    },
+    {
+      "name": "savannah_ivanov_1_0",
+      "directions": 4
+    },
+    {
+      "name": "savannah_ivanov_0_0",
+      "directions": 4
+    },
+    {
+      "name": "savannah_ivanov-broken"
+    },
+    {
+      "name": "savannah_ivanov_leap_1_1",
+      "directions": 4
+    },
+    {
+      "name": "savannah_ivanov_leap_0_1",
+      "directions": 4
+    }
+  ]
+}

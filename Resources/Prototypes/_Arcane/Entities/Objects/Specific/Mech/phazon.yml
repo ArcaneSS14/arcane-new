@@ -1,0 +1,86 @@
+- type: entity
+  id: ArcaneMechPhazon
+  parent: [BaseMech, CombatMech, BaseScienceContraband]
+  name: Phazon
+  description: A lightweight experimental exosuit developed for Nanotrasen research.
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    sprite: Objects/Specific/Mech/mecha.rsi
+    layers:
+    - state: phazon
+      map: ["enum.MechVisualLayers.Base"]
+    - state: paper
+      sprite: Structures/Storage/Crates/labels.rsi
+      map: ["enum.PaperLabelVisuals.Layer"]
+  - type: Mech
+    baseState: phazon
+    openState: phazon-open
+    brokenState: phazon-broken
+    maxIntegrity: 200
+    airtight: true
+    pilotWhitelist:
+      components:
+      - HumanoidProfile
+  - type: AccessReader
+    access: [["Security"], ["Research"]]
+  - type: MechPilotAccess
+  - type: PhazonPhase
+  - type: PhazonDrive
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 15
+        Structural: 9
+  - type: CanMoveInAir
+  - type: MovementAlwaysTouching
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 2.5
+
+- type: entity
+  id: ArcaneMechPhazonBattery
+  parent: ArcaneMechPhazon
+  suffix: Battery
+  components:
+  - type: ContainerFill
+    containers:
+      mech-battery-slot:
+      - PowerCellHigh
+
+- type: entity
+  id: ArcanePhazonChassis
+  parent: BaseMechPart
+  name: Phazon chassis
+  description: The preassembled frame of a Phazon, ready for wiring and a power cell.
+  components:
+  - type: Sprite
+    drawdepth: Items
+    noRot: true
+    sprite: Objects/Specific/Mech/mecha.rsi
+    state: phazon-open
+  - type: ContainerContainer
+    containers:
+      battery-container: !type:Container
+        ents: [ ]
+  - type: Construction
+    graph: ArcanePhazon
+    node: start
+    defaultTarget: phazon
+
+- type: entity
+  id: ArcaneActionPhazonPhase
+  parent: BaseMechAction
+  name: Toggle phasing
+  description: Lets the Phazon pass through walls at the cost of battery charge.
+  components:
+  - type: Action
+    icon:
+      sprite: Interface/Actions/actions_mecha.rsi
+      state: mech_phasing_off
+    iconOn:
+      sprite: Interface/Actions/actions_mecha.rsi
+      state: mech_phasing_on
+  - type: InstantAction
+    event: !type:PhazonPhaseActionEvent

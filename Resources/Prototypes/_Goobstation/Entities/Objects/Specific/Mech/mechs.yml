@@ -106,6 +106,10 @@
   name: Clarke
   description: A fast-moving mech for space travel. It has built-in trusts.
   components:
+  # Arcane-Start
+  - type: ClarkeOreHold
+  - type: ClarkeRescueSeat
+  # Arcane-End
   - type: Sprite
     drawdepth: Mobs
     noRot: true

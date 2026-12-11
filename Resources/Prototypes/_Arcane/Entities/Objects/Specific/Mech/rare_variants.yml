@@ -1,0 +1,128 @@
+- type: entity
+  id: ArcaneMechDarkHonker
+  parent: [MechHonker, BaseSyndicateContraband]
+  name: Dark H.O.N.K.
+  description: A reinforced Syndicate clown-support exosuit painted black for maximum fun. HONK!
+  components:
+  - type: Sprite
+    layers: !Clear
+    - state: darkhonker
+      map: ["enum.MechVisualLayers.Base"]
+  - type: Mech
+    baseState: darkhonker
+    openState: darkhonker-open
+    brokenState: darkhonker-broken
+    maxIntegrity: 300
+    maxEquipmentAmount: 5
+    mountLimits:
+      Tool: 2
+      Utility: 3
+    equipmentWhitelist:
+      tags: [SpecialMech, ArcaneDarkHonkerEquipment, ArcaneMechCabinEquipment]
+    startingEquipment:
+    - MechEquipmentHorn
+    - ArcaneDarkHonkerBananaMortar
+    - ArcaneMechAirReserve
+    - ArcaneMechIonThruster
+    - ArcaneMechRadio
+  - type: AccessReader
+    access: [["SyndicateAgent"], ["NuclearOperative"]]
+  - type: MechPilotAccess
+  - type: ContainerFill
+    containers:
+      mech-battery-slot: [PowerCellHyper]
+  - type: Damageable
+    damageModifierSet: MediumArmorSyndi
+  - type: Contraband
+    severity: Syndicate
+    allowedDepartments: !Clear []
+
+- type: entity
+  id: ArcaneDarkHonkerBananaMortar
+  parent: [BaseMechWeaponRange, BaseSyndicateContraband]
+  name: bombanana mortar
+  description: Launches explosive banana peels. Its eight rounds cannot be replenished in the field.
+  components:
+  - type: Sprite
+    state: mecha_bananamrtr
+  - type: Gun
+    minAngle: 24
+    maxAngle: 25
+    fireRate: 0.5
+    selectedMode: SemiAuto
+    availableModes: [SemiAuto]
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/grenade_launcher.ogg
+    soundEmpty:
+      path: /Audio/Weapons/Guns/Empty/lmg_empty.ogg
+  - type: AmmoCounter
+  - type: BasicEntityAmmoProvider
+    proto: TrashBananaPeelExplosive
+    capacity: 8
+  - type: Tag
+    tags: [ArcaneDarkHonkerEquipment]
+
+- type: entity
+  id: ArcaneMechDeathRipley
+  parent: [MechRipley2, BaseCentcommContraband]
+  name: DEATH-RIPLEY
+  description: A pressurized power loader with an ominous paint job and a surprisingly ordinary cargo hold.
+  components:
+  - type: Sprite
+    layers: !Clear
+    - state: deathripley
+      map: ["enum.MechVisualLayers.Base"]
+  - type: Mech
+    baseState: deathripley
+    openState: deathripley-open
+    brokenState: deathripley-broken
+    startingEquipment: [ArcaneDeathRipleyPropClamp]
+  - type: ContainerFill
+    containers:
+      mech-battery-slot: [PowerCellHigh]
+  - type: Tag
+    tags: !Clear [DoorBumpOpener, FootstepSound]
+  - type: Contraband
+    allowedDepartments: !Clear [CentralCommand]
+
+- type: entity
+  id: ArcaneDeathRipleyPropClamp
+  parent: MechEquipmentGrabber
+  name: KILL CLAMP
+  description: A regular cargo clamp with a threatening name painted on it.
+  components:
+  - type: MechGrabber
+    maxContents: 15
+
+- type: entity
+  id: ArcaneMechDeathRipleyCombat
+  parent: ArcaneMechDeathRipley
+  suffix: Combat
+  description: A pressurized power loader with a reinforced hydraulic clamp built for close combat.
+  components:
+  - type: AccessReader
+    access: [["CentralCommand"]]
+  - type: MechPilotAccess
+  - type: Mech
+    equipmentWhitelist:
+      tags: [IndustrialMech, ArcaneDeathRipleyCombatEquipment]
+    startingEquipment: !Clear [ArcaneDeathRipleyCombatClamp]
+
+- type: entity
+  id: ArcaneDeathRipleyCombatClamp
+  parent: [ArcaneDeathRipleyPropClamp, BaseCentcommContraband]
+  suffix: Combat
+  description: A reinforced hydraulic clamp that can carry cargo or deliver a crushing blow.
+  components:
+  - type: Tag
+    tags: !Clear [ArcaneDeathRipleyCombatEquipment]
+  - type: MeleeWeapon
+    altDisarm: false
+    attackRate: 0.67
+    angle: 0
+    damage:
+      types:
+        Blunt: 25
+        Slash: 10
+    soundHit:
+      path: /Audio/Mecha/sound_mecha_hydraulic.ogg

@@ -1,0 +1,75 @@
+- type: entity
+  id: ArcaneMechReticence
+  parent: [BaseMech, BaseSyndicateContraband]
+  name: Reticence
+  description: A lightweight, silent theatrical exosuit designed for mime performances.
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    sprite: Objects/Specific/Mech/mecha.rsi
+    layers:
+    - state: reticence
+      map: ["enum.MechVisualLayers.Base"]
+  - type: FootstepModifier
+    footstepSoundCollection: null
+  - type: Mech
+    baseState: reticence
+    openState: reticence-open
+    brokenState: reticence-broken
+    maxIntegrity: 120
+    maxEquipmentAmount: 6
+    mountLimits:
+      Tool: 2
+      Utility: 3
+      Power: 1
+    mechToPilotDamageMultiplier: 0.6
+    airtight: true
+    pilotWhitelist:
+      components: [HumanoidProfile]
+    equipmentWhitelist:
+      tags: [ArcaneMechUtilityEquipment, IndustrialMech, ArcaneReticenceEquipment, ArcaneMechCabinEquipment]
+  - type: AccessReader
+    access: [["Theatre"], ["Research"]]
+  - type: MechPilotAccess
+  - type: ReticenceSupply
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.4
+    baseSprintSpeed: 4
+  - type: MeleeWeapon
+    hidden: true
+    attackRate: 1
+    damage:
+      types:
+        Blunt: 11
+        Structural: 8
+
+- type: entity
+  id: ArcaneMechReticenceBattery
+  parent: ArcaneMechReticence
+  suffix: Battery
+  components:
+  - type: ContainerFill
+    containers:
+      mech-battery-slot:
+      - PowerCellHigh
+
+- type: entity
+  id: ArcaneReticenceChassis
+  parent: [BaseMechPart, BaseSyndicateContraband]
+  name: Reticence chassis
+  description: An unpowered frame of a silent theatrical exosuit.
+  components:
+  - type: Sprite
+    drawdepth: Items
+    noRot: true
+    sprite: Objects/Specific/Mech/mecha.rsi
+    state: reticence-open
+  - type: ContainerContainer
+    containers:
+      battery-container: !type:Container
+        ents: [ ]
+  - type: Construction
+    graph: ArcaneReticence
+    node: start
+    defaultTarget: reticence

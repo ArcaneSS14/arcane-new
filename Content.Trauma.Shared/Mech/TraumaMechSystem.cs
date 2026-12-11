@@ -22,7 +22,7 @@ public sealed partial class TraumaMechSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnShotAttempted(Entity<MechEquipmentComponent> ent, ref ShotAttemptedEvent args)
     {
-        if (ent.Comp.EquipmentOwner is not {} mech || !_mechQuery.HasComp(mech))
+        if (ent.Comp.EquipmentOwner is not {} mech || !_mechQuery.TryComp(mech, out var owner) || owner.Energy <= 0) // Arcane-Edit
         {
             args.Cancel();
             return;

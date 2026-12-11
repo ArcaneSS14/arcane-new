@@ -116,10 +116,20 @@ namespace Content.Shared.Movement.Components
          * Final values
          */
 
+        // Arcane-Edit-Start
+        [AutoNetworkedField, ViewVariables]
+        public float? WeightlessWalkOnlySpeedCap;
+
         [ViewVariables]
-        public float WeightlessWalkSpeed => WeightlessModifier * BaseWalkSpeed;
+        public float WeightlessWalkSpeed => WeightlessWalkOnlySpeedCap is { } cap
+            ? MathF.Min(cap, WeightlessModifier * MathF.Min(BaseWalkSpeed, BaseSprintSpeed))
+            : WeightlessModifier * BaseWalkSpeed;
+
         [ViewVariables]
-        public float WeightlessSprintSpeed => WeightlessModifier * BaseSprintSpeed;
+        public float WeightlessSprintSpeed => WeightlessWalkOnlySpeedCap.HasValue
+            ? WeightlessWalkSpeed
+            : WeightlessModifier * BaseSprintSpeed;
+        // Arcane-Edit-End
 
         /// <summary>
         /// The acceleration applied to mobs when moving and weightless.

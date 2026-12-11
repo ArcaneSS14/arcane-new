@@ -6,6 +6,7 @@ using Content.Shared.StatusIcon;
 using Content.Shared.StatusIcon.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Hands; // Goobstation
+using Content.Shared.Mech.Components; // Arcane
 
 namespace Content.Client.Overlays;
 
@@ -25,7 +26,30 @@ public sealed partial class ShowHealthIconsSystem : EquipmentHudSystem<ShowHealt
 
         SubscribeLocalEvent<InjurableComponent, GetStatusIconsEvent>(OnGetStatusIconsEvent);
         SubscribeLocalEvent<ShowHealthIconsComponent, AfterAutoHandleStateEvent>(OnHandleState);
+
+        // Arcane-Start
+        SubscribeLocalEvent<MechPilotComponent, RefreshEquipmentHudEvent<ShowHealthIconsComponent>>(OnMechHud);
+        SubscribeLocalEvent<MechPilotComponent, AfterAutoHandleStateEvent>(OnMechPilotState);
+        SubscribeLocalEvent<MechPilotComponent, ComponentRemove>(OnMechPilotRemoved);
+        // Arcane-End
     }
+
+    // Arcane-Start
+    private void OnMechHud(Entity<MechPilotComponent> ent, ref RefreshEquipmentHudEvent<ShowHealthIconsComponent> args)
+    {
+        if (ent.Comp.Deleted || !TryComp<ShowHealthIconsComponent>(ent.Comp.Mech, out var hud))
+            return;
+
+        args.Active = true;
+        args.Components.Add(hud);
+    }
+
+    private void OnMechPilotState(Entity<MechPilotComponent> ent, ref AfterAutoHandleStateEvent args)
+        => RefreshOverlay();
+
+    private void OnMechPilotRemoved(Entity<MechPilotComponent> ent, ref ComponentRemove args)
+        => RefreshOverlay();
+    // Arcane-End
 
     protected override void UpdateInternal(RefreshEquipmentHudEvent<ShowHealthIconsComponent> component)
     {

@@ -1,0 +1,13 @@
+- type: entity
+  id: ArcaneMechEquipmentRcd
+  parent: [BaseMechEquipment, BaseRcdCore]
+  name: mounted rapid construction device
+  description: An industrial exosuit module that builds and dismantles structures using compressed matter.
+  components:
+  - type: Sprite
+    state: mecha_rcd
+  - type: MountedRcd
+  - type: UIFragment
+    ui: !type:MountedRcdUi
+  - type: Tag
+    tags: [IndustrialMech]

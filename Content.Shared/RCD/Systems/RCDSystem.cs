@@ -32,6 +32,7 @@ using Robust.Shared.Serialization;
 using System.Linq;
 
 // Arcane-Start
+using Content.Shared._Arcane.Mech;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.EntitySystems;
 // Arcane-End
@@ -72,6 +73,7 @@ public sealed partial class RCDSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeMountedRcd(); // Arcane
 
         SubscribeLocalEvent<RCDComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<RCDComponent, ExaminedEvent>(OnExamine);
@@ -152,38 +154,50 @@ public sealed partial class RCDSystem : EntitySystem
 
     private void OnAfterInteract(EntityUid uid, RCDComponent component, AfterInteractEvent args)
     {
-        if (args.Handled || !args.CanReach)
+        if (args.Handled || !args.CanReach || HasComp<MountedRcdComponent>(uid)) // Arcane-Edit
             return;
 
-        var user = args.User;
-        var location = args.ClickLocation;
+        args.Handled = TryStartOperation(uid, component, args.User, args.ClickLocation, args.Target); // Arcane
+    }
+
+    // Arcane-Edit-Start: share operation setup while retaining the handheld interaction contract
+    private bool TryStartOperation(EntityUid uid, RCDComponent component, EntityUid user,
+        EntityCoordinates location, EntityUid? target, EntityUid? mountedHost = null, uint mountedRevision = 0)
+    {
         var prototype = ProtoMan.Index(component.ProtoId);
 
         // Initial validity checks
         if (!location.IsValid(EntityManager))
-            return;
+            return false;
 
         // Get grid corresponding to user's click location.
         // If that doesn't exist, try using the one they're standing on.
         // In the future we might want to also check adjacent spaces for grids,
         // in case the user is floating in space for whatever reason.
         var clickGridUid = _transform.GetGrid(location);
-        var userGridUid = _transform.GetGrid(user);
+        var userGridUid = _transform.GetGrid(mountedHost ?? user);
         var gridUid = clickGridUid.HasValue ? clickGridUid : userGridUid;
 
         if (!TryComp<MapGridComponent>(gridUid, out var mapGrid))
         {
             _popup.PopupEntity(Loc.GetString("rcd-component-no-valid-grid"), uid, user);
-            return;
+            return false;
         }
         var tile = _mapSystem.GetTileRef(gridUid.Value, mapGrid, location);
         var position = _mapSystem.TileIndicesFor(gridUid.Value, mapGrid, location);
 
-        if (!IsRCDOperationStillValid(uid, component, gridUid.Value, mapGrid, tile, position, component.ConstructionDirection, args.Target, args.User))
-            return;
+        var direction = component.ConstructionDirection;
+        if (mountedHost is { } host && prototype.Rotation == RcdRotation.Camera)
+        {
+            direction = (_transform.GetWorldRotation(host) - _transform.GetWorldRotation(gridUid.Value)).GetCardinalDir();
+        }
+
+        if (!IsRCDOperationStillValid(uid, component, gridUid.Value, mapGrid, tile, position,
+                direction, target, user, mountedHost: mountedHost, mountedRevision: mountedRevision))
+            return false;
 
         if (!_net.IsServer)
-            return;
+            return false;
 
         // Get the starting cost, delay, and effect from the prototype
         var cost = prototype.Cost;
@@ -198,9 +212,9 @@ public sealed partial class RCDSystem : EntitySystem
             case RcdMode.Deconstruct:
 
                 // Deconstructing an object
-                if (args.Target != null)
+                if (target != null)
                 {
-                    if (TryComp<RCDDeconstructableComponent>(args.Target, out var destructible))
+                    if (TryComp<RCDDeconstructableComponent>(target, out var destructible))
                     {
                         cost = destructible.Cost;
                         delay = destructible.Delay;
@@ -245,15 +259,17 @@ public sealed partial class RCDSystem : EntitySystem
         var ev = new RCDDoAfterEvent(
             GetNetCoordinates(location),
             GetNetEntity(gridUid.Value),
-            component.ConstructionDirection,
+            direction,
             component.ProtoId,
             cost,
-            GetNetEntity(effect));
-        var doAfterArgs = new DoAfterArgs(EntityManager, user, delay, ev, uid, target: args.Target, used: uid)
+            GetNetEntity(effect),
+            GetNetEntity(mountedHost),
+            mountedRevision);
+        var doAfterArgs = new DoAfterArgs(EntityManager, user, delay, ev, uid, target: target, used: uid)
         {
-            NeedHand = true,
+            NeedHand = mountedHost == null,
             BreakOnDamage = true,
-            BreakOnHandChange = true,
+            BreakOnHandChange = mountedHost == null,
             BreakOnMove = true,
             AttemptFrequency = AttemptFrequency.EveryTick,
             CancelDuplicate = false,
@@ -261,16 +277,35 @@ public sealed partial class RCDSystem : EntitySystem
             MultiplyDelay = false, // Goobstation
         };
 
-        args.Handled = true;
+        if (mountedHost != null)
+        {
+            // Validate from the chassis every tick instead of applying the pilot's handheld range.
+            doAfterArgs.DistanceThreshold = null;
+            doAfterArgs.RequireCanInteract = false;
+        }
 
         if (!_doAfter.TryStartDoAfter(doAfterArgs))
             QueueDel(effect);
+
+        return true;
     }
+    // Arcane-Edit-End
 
     private void OnDoAfterAttempt(EntityUid uid, RCDComponent component, DoAfterAttemptEvent<RCDDoAfterEvent> args)
     {
         if (args.Event?.DoAfter?.Args == null)
             return;
+
+        // Arcane-Start
+        var mountedHost = GetEntity(args.Event.MountedHost);
+        if (args.Event.MountedHost != null && !_net.IsServer)
+            return;
+        if (args.Event.MountedHost != null && mountedHost == null)
+        {
+            args.Cancel();
+            return;
+        }
+        // Arcane-End
 
         // Exit if the RCD prototype has changed
         if (component.ProtoId != args.Event.StartingProtoId)
@@ -292,8 +327,11 @@ public sealed partial class RCDSystem : EntitySystem
         var tile = _mapSystem.GetTileRef(gridUid, mapGrid, location);
         var position = _mapSystem.TileIndicesFor(gridUid, mapGrid, location);
 
-        if (!IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Event.Direction, args.Event.Target, args.Event.User))
+        // Arcane-Edit-Start
+        if (!IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Event.Direction,
+                args.Event.Target, args.Event.User, mountedHost: mountedHost, mountedRevision: args.Event.MountedRevision))
             args.Cancel();
+        // Arcane-Edit-End
     }
 
     private void OnDoAfter(EntityUid uid, RCDComponent component, RCDDoAfterEvent args)
@@ -311,6 +349,12 @@ public sealed partial class RCDSystem : EntitySystem
 
         args.Handled = true;
 
+        // Arcane-Start
+        var mountedHost = GetEntity(args.MountedHost);
+        if (args.MountedHost != null && (!_net.IsServer || mountedHost == null))
+            return;
+        // Arcane-End
+
         var gridUid = GetEntity(args.TargetGridId);
 
         if (!TryComp<MapGridComponent>(gridUid, out var mapGrid))
@@ -321,16 +365,23 @@ public sealed partial class RCDSystem : EntitySystem
         var position = _mapSystem.TileIndicesFor(gridUid, mapGrid, location);
 
         // Ensure the RCD operation is still valid
-        if (!IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Direction, args.Target, args.User))
-        {
+        // Arcane-Edit-Start
+        if (!IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Direction,
+                args.Target, args.User, mountedHost: mountedHost, mountedRevision: args.MountedRevision))
             return;
+
+        var succeeded = FinalizeRCDOperation(uid, component, gridUid, mapGrid, tile, position,
+            args.Direction, args.Target, args.User, mountedHost != null);
+
+        if (mountedHost is { } chassis)
+        {
+            if (!succeeded)
+                return;
+            _audio.PlayPvs(component.SuccessSound, chassis);
         }
-
-        // Finalize the operation (this should handle prediction properly)
-        FinalizeRCDOperation(uid, component, gridUid, mapGrid, tile, position, args.Direction, args.Target, args.User);
-
-        // Play audio and consume charges
-        _audio.PlayPredicted(component.SuccessSound, uid, args.User);
+        else
+            _audio.PlayPredicted(component.SuccessSound, uid, args.User);
+        // Arcane-Edit-End
         // <Trauma>
         var proto = ProtoMan.Index(args.StartingProtoId);
         if (proto.Mode == RcdMode.Deconstruct)
@@ -389,7 +440,8 @@ public sealed partial class RCDSystem : EntitySystem
         return IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, component.ConstructionDirection, target, user, popMsgs);
     }
 
-    public bool IsRCDOperationStillValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user, bool popMsgs = true)
+    public bool IsRCDOperationStillValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user, bool popMsgs = true,
+        EntityUid? mountedHost = null, uint mountedRevision = 0) // Arcane-Edit
     {
         var prototype = ProtoMan.Index(component.ProtoId);
 
@@ -414,9 +466,13 @@ public sealed partial class RCDSystem : EntitySystem
         }
 
         // Exit if the target / target location is obstructed
-        var unobstructed = (target == null)
-            ? _interaction.InRangeUnobstructed(user, _mapSystem.GridTileToWorld(gridUid, mapGrid, position), popup: popMsgs)
-            : _interaction.InRangeUnobstructed(user, target.Value, popup: popMsgs);
+        // Arcane-Edit-Start: crew identity stays the pilot for access; only geometry is from the chassis.
+        var unobstructed = mountedHost is { } host
+            ? IsMountedOperationStillValid(uid, host, mountedRevision, user, gridUid, mapGrid, position, target)
+            : target == null
+                ? _interaction.InRangeUnobstructed(user, _mapSystem.GridTileToWorld(gridUid, mapGrid, position), popup: popMsgs)
+                : _interaction.InRangeUnobstructed(user, target.Value, popup: popMsgs);
+        // Arcane-Edit-End
 
         if (!unobstructed)
             return false;
@@ -680,21 +736,21 @@ public sealed partial class RCDSystem : EntitySystem
 
     #region Entity construction/deconstruction
 
-    private void FinalizeRCDOperation(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user)
+    private bool FinalizeRCDOperation(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user, bool mounted) // Arcane-Edit
     {
         if (!_net.IsServer)
-            return;
+            return false; // Arcane-Edit
 
         var prototype = ProtoMan.Index(component.ProtoId);
 
         if (prototype.Prototype == null)
-            return;
+            return false; // Arcane-Edit
 
         switch (prototype.Mode)
         {
             case RcdMode.ConstructTile:
                 if (!_tileDefMan.TryGetDefinition(prototype.Prototype, out var tileDef))
-                    return;
+                    return false; // Arcane-Edit
 
                 _tile.ReplaceTile(tile, (ContentTileDefinition)tileDef, gridUid, mapGrid);
                 _adminLogger.Add(LogType.RCD, LogImpact.High, $"{ToPrettyString(user):user} used RCD to set grid: {gridUid} {position} to {prototype.Prototype}");
@@ -714,7 +770,7 @@ public sealed partial class RCDSystem : EntitySystem
                         rotation = Angle.Zero;
                         break;
                     case RcdRotation.Camera:
-                        rotation = Transform(uid).LocalRotation;
+                        rotation = mounted ? direction.ToAngle() : Transform(uid).LocalRotation; // Arcane-Edit
                         break;
                     case RcdRotation.User:
                         rotation = direction.ToAngle();
@@ -733,8 +789,9 @@ public sealed partial class RCDSystem : EntitySystem
                 if (target == null)
                 {
                     // Deconstruct tile, don't drop tile as item
-                    if (_tile.DeconstructTile(tile, spawnItem: false))
-                        _adminLogger.Add(LogType.RCD, LogImpact.High, $"{ToPrettyString(user):user} used RCD to set grid: {gridUid} tile: {position} open to space");
+                    if (!_tile.DeconstructTile(tile, spawnItem: false)) // Arcane-Edit
+                        return false; // Arcane
+                    _adminLogger.Add(LogType.RCD, LogImpact.High, $"{ToPrettyString(user):user} used RCD to set grid: {gridUid} tile: {position} open to space");
                 }
                 else
                 {
@@ -745,6 +802,8 @@ public sealed partial class RCDSystem : EntitySystem
 
                 break;
         }
+
+        return true; // Arcane
     }
 
     #endregion
@@ -783,6 +842,14 @@ public sealed partial class RCDDoAfterEvent : DoAfterEvent
     [DataField("fx")]
     public NetEntity? Effect { get; private set; }
 
+    // Arcane-Start
+    [DataField]
+    public NetEntity? MountedHost { get; private set; }
+
+    [DataField]
+    public uint MountedRevision { get; private set; }
+    // Arcane-End
+
     private RCDDoAfterEvent() { }
 
     public RCDDoAfterEvent(
@@ -792,7 +859,9 @@ public sealed partial class RCDDoAfterEvent : DoAfterEvent
         ProtoId<RCDPrototype>
         startingProtoId,
         int cost,
-        NetEntity? effect = null)
+        NetEntity? effect = null,
+        NetEntity? mountedHost = null, // Arcane
+        uint mountedRevision = 0) // Arcane
     {
         Location = location;
         TargetGridId = targetGridId;
@@ -800,6 +869,8 @@ public sealed partial class RCDDoAfterEvent : DoAfterEvent
         StartingProtoId = startingProtoId;
         Cost = cost;
         Effect = effect;
+        MountedHost = mountedHost; // Arcane
+        MountedRevision = mountedRevision; // Arcane
     }
 
     public override DoAfterEvent Clone()

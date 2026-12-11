@@ -1,0 +1,24 @@
+- type: constructionGraph
+  id: ArcaneReticence
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: reticence
+      steps:
+      - tool: Anchoring
+        doAfter: 1
+      - material: Cable
+        amount: 5
+      - component: PowerCell
+        name: construction-graph-component-power-cell
+        store: battery-container
+        icon:
+          sprite: Objects/Power/power_cells.rsi
+          state: small
+      - tool: Screwing
+        doAfter: 1
+  - node: reticence
+    actions:
+    - !type:BuildMech
+      mechPrototype: ArcaneMechReticence

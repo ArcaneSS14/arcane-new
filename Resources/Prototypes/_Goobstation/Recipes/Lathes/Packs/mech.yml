@@ -53,6 +53,18 @@
   - GygaxRLeg
   - RipleyUpgradeKit
   - RipleyMKIIHarness
+  # Arcane-Start
+  - ArcanePaddyConversionKit
+  - ArcanePaddyClaw
+  - ArcaneOdysseusHarness
+  - ArcaneOdysseusHead
+  - ArcaneOdysseusLArm
+  - ArcaneOdysseusRArm
+  - ArcaneOdysseusLLeg
+  - ArcaneOdysseusRLeg
+  - ArcanePhazonChassis
+  - ArcaneSavannahChassis
+  # Arcane-End
 
 - type: latheRecipePack
   id: MechWeaponsSalvage
@@ -97,3 +109,7 @@
   recipes:
   - HamtrCentralElectronics
   - HamtrPeripheralsElectronics
+  # Arcane-Start
+  - ArcaneOdysseusCentralElectronics
+  - ArcaneOdysseusPeripheralsElectronics
+  # Arcane-End

@@ -1,0 +1,10 @@
+- type: latheRecipe
+  id: ArcanePhazonChassis
+  parent: BaseMechPartRecipe
+  result: ArcanePhazonChassis
+  completetime: 20
+  materials:
+    Steel: 7500
+    Glass: 2500
+    Plasteel: 2500
+    BSCrystal: 100

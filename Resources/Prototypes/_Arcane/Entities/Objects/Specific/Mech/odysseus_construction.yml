@@ -1,0 +1,168 @@
+- type: entity
+  id: ArcaneBaseOdysseusPart
+  parent: BaseMechPart
+  abstract: true
+  components:
+  - type: Sprite
+    drawdepth: Items
+    noRot: false
+    sprite: _Arcane/ADT/Objects/Specific/Mech/odysseus_construction.rsi
+
+- type: entity
+  id: ArcaneOdysseusHarness
+  parent: ArcaneBaseOdysseusPart
+  name: odysseus harness
+  description: The reinforced frame of the Odysseus medical exosuit.
+  components:
+  - type: Appearance
+  - type: ItemMapper
+    sprite: _Arcane/ADT/Objects/Specific/Mech/odysseus_construction.rsi
+    mapLayers:
+      odysseus_head+o:
+        whitelist:
+          tags: [ArcaneOdysseusHead]
+      odysseus_l_arm+o:
+        whitelist:
+          tags: [ArcaneOdysseusLArm]
+      odysseus_r_arm+o:
+        whitelist:
+          tags: [ArcaneOdysseusRArm]
+      odysseus_l_leg+o:
+        whitelist:
+          tags: [ArcaneOdysseusLLeg]
+      odysseus_r_leg+o:
+        whitelist:
+          tags: [ArcaneOdysseusRLeg]
+  - type: ContainerContainer
+    containers:
+      mech-assembly-container: !type:Container
+      battery-container: !type:Container
+  - type: MechAssemblyVisuals
+    statePrefix: odysseus
+  - type: Sprite
+    state: odysseus_torso+o
+    noRot: true
+  - type: PartAssembly
+    containerId: mech-assembly-container
+    parts:
+      ArcaneOdysseus:
+      - ArcaneOdysseusHead
+      - ArcaneOdysseusLArm
+      - ArcaneOdysseusRArm
+      - ArcaneOdysseusLLeg
+      - ArcaneOdysseusRLeg
+  - type: Construction
+    graph: ArcaneOdysseus
+    node: start
+
+- type: entity
+  id: ArcaneBaseOdysseusLimb
+  parent: ArcaneBaseOdysseusPart
+  abstract: true
+  components:
+  - type: Item
+    size: Ginormous
+
+- type: entity
+  id: ArcaneOdysseusHead
+  parent: ArcaneBaseOdysseusLimb
+  name: odysseus head
+  description: The head of the Odysseus medical exosuit.
+  components:
+  - type: Sprite
+    state: odysseus_head
+  - type: Tag
+    tags: [ArcaneOdysseusHead]
+
+- type: Tag
+  id: ArcaneOdysseusHead
+
+- type: entity
+  id: ArcaneOdysseusLArm
+  parent: ArcaneBaseOdysseusLimb
+  name: odysseus left arm
+  description: The left arm of the Odysseus medical exosuit.
+  components:
+  - type: Sprite
+    state: odysseus_l_arm
+  - type: Tag
+    tags: [ArcaneOdysseusLArm]
+
+- type: Tag
+  id: ArcaneOdysseusLArm
+
+- type: entity
+  id: ArcaneOdysseusRArm
+  parent: ArcaneBaseOdysseusLimb
+  name: odysseus right arm
+  description: The right arm of the Odysseus medical exosuit.
+  components:
+  - type: Sprite
+    state: odysseus_r_arm
+  - type: Tag
+    tags: [ArcaneOdysseusRArm]
+
+- type: Tag
+  id: ArcaneOdysseusRArm
+
+- type: entity
+  id: ArcaneOdysseusLLeg
+  parent: ArcaneBaseOdysseusLimb
+  name: odysseus left leg
+  description: The left leg of the Odysseus medical exosuit.
+  components:
+  - type: Sprite
+    state: odysseus_l_leg
+  - type: Tag
+    tags: [ArcaneOdysseusLLeg]
+
+- type: Tag
+  id: ArcaneOdysseusLLeg
+
+- type: entity
+  id: ArcaneOdysseusRLeg
+  parent: ArcaneBaseOdysseusLimb
+  name: odysseus right leg
+  description: The right leg of the Odysseus medical exosuit.
+  components:
+  - type: Sprite
+    state: odysseus_r_leg
+  - type: Tag
+    tags: [ArcaneOdysseusRLeg]
+
+- type: Tag
+  id: ArcaneOdysseusRLeg
+
+- type: entity
+  id: ArcaneOdysseusCentralElectronics
+  parent: BaseElectronics
+  name: odysseus central control module
+  description: An electronics board for the Odysseus medical exosuit.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/module.rsi
+    state: mainboard
+  - type: Tag
+    tags: [ArcaneOdysseusCentralElectronics]
+  - type: GuideHelp
+    guides: [Robotics]
+
+- type: Tag
+  id: ArcaneOdysseusCentralElectronics
+
+- type: entity
+  id: ArcaneOdysseusPeripheralsElectronics
+  parent: BaseElectronics
+  name: odysseus peripherals control module
+  description: An electronics board for the Odysseus medical exosuit.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/module.rsi
+    state: id_mod
+  - type: Tag
+    tags: [ArcaneOdysseusPeripheralsElectronics]
+  - type: GuideHelp
+    guides: [Robotics]
+
+- type: Tag
+  id: ArcaneOdysseusPeripheralsElectronics

@@ -1,0 +1,46 @@
+- type: entity
+  id: ArcaneMechOdysseus
+  parent: BaseMech
+  name: Odysseus
+  description: A lightweight exosuit for rapid medical response. Its cockpit overlays patient health indicators.
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    sprite: _Arcane/ADT/Objects/Specific/Mech/odysseus.rsi
+    layers:
+    - state: odysseus
+      map: ["enum.MechVisualLayers.Base"]
+  - type: FootstepModifier
+    footstepSoundCollection:
+      path: /Audio/Mecha/sound_mecha_powerloader_step.ogg
+  - type: Mech
+    baseState: odysseus
+    openState: odysseus-open
+    brokenState: odysseus-broken
+    maxIntegrity: 170
+    maxEquipmentAmount: 2
+    mechToPilotDamageMultiplier: 0.6
+    pilotWhitelist:
+      components: [HumanoidProfile]
+    equipmentWhitelist:
+      tags: [ArcaneMedicalMechEquipment, ArcaneMechUtilityEquipment]
+  - type: AccessReader
+    access: [["Medical"], ["Research"]]
+  - type: MechPilotAccess
+  - type: ShowHealthIcons
+  - type: MechSleeperHost
+  - type: MountedMediGunHost
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.4
+    baseSprintSpeed: 4.1
+  - type: MeleeWeapon
+    hidden: true
+    attackRate: 1
+    damage:
+      types:
+        Blunt: 11
+        Structural: 8
+
+- type: Tag
+  id: ArcaneMedicalMechEquipment

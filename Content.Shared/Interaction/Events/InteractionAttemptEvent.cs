@@ -9,6 +9,15 @@ namespace Content.Shared.Interaction.Events
         public bool Cancelled;
         public readonly EntityUid Uid = uid;
         public readonly EntityUid? Target = target;
+
+        // Arcane-Start: carry the imminent interaction relay for preflight checks.
+        public InteractionAttemptEvent(EntityUid uid, EntityUid? target, EntityUid? relay) : this(uid, target)
+        {
+            Relay = relay;
+        }
+
+        public readonly EntityUid? Relay;
+        // Arcane-End
     }
 
     /// <summary>

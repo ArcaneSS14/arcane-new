@@ -1,0 +1,7 @@
+- type: latheRecipe
+  id: ArcaneMechEquipmentExtinguisher
+  result: ArcaneMechEquipmentExtinguisher
+  categories: [MechEquipment]
+  completetime: 8
+  materials:
+    Steel: 500

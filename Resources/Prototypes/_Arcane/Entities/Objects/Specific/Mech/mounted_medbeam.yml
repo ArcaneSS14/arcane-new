@@ -1,0 +1,30 @@
+- type: entity
+  id: ArcaneMountedMedicalBeam
+  parent: BaseMechEquipment
+  name: mounted medical beam
+  description: An Odysseus module that treats one patient in line of sight using the mech's battery.
+  suffix: Mech Equipment
+  components:
+  - type: Sprite
+    state: mecha_medigun
+  - type: MountedMediGun
+  - type: MediGun
+    frequency: 0.2
+    batteryWithdraw: 2
+    healing:
+      types:
+        Blunt: -2
+        Slash: -2
+        Piercing: -2
+        Heat: -2
+        Ballistic: -2
+    uberHealing:
+      types: {}
+    soundOnTarget:
+      path: /Audio/_Goobstation/Weapons/Effects/energy_reload.ogg
+  - type: ItemToggle
+    predictable: false
+  - type: UseDelay
+    delay: 1.0
+  - type: Tag
+    tags: [ArcaneMedicalMechEquipment]

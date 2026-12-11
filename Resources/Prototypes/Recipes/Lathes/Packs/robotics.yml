@@ -84,6 +84,7 @@
     - MechEquipmentGrabber
     - MechEquipmentHorn
     - MechEquipmentGrabberSmall
+    - ArcaneMechEquipmentRepairDroid # Arcane
     # Arcane-Start
     - MechEquipmentHonkerBananaMortar
     - MechEquipmentHonkerMousetrapMortar

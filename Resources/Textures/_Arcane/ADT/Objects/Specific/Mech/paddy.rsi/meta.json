@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Paddy sprites from AdventureTimeSS14/space_station_ADT at https://github.com/AdventureTimeSS14/space_station_ADT/tree/f7eddc6cd93f51473281fdeb617917784e33bf56/Resources/Textures/Objects/Specific/Mech/mecha.rsi. ADT attributes the mech sprites to tgstation at https://github.com/tgstation/tgstation/commit/82f92cb983e3cdedb52cbb35122760e835dfd6d0.",
+  "size": { "x": 32, "y": 32 },
+  "states": [
+    { "name": "paddy", "directions": 4 },
+    { "name": "paddy-open" },
+    { "name": "paddy-broken" }
+  ]
+}

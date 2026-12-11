@@ -1,0 +1,10 @@
+- type: latheRecipe
+  id: ArcaneSavannahChassis
+  parent: BaseMechPartRecipe
+  result: ArcaneSavannahChassis
+  completetime: 25
+  materials:
+    Steel: 10000
+    Glass: 2500
+    Plasteel: 5000
+    Silver: 1000

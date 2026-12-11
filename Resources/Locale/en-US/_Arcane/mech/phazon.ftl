@@ -1,0 +1,10 @@
+ent-ArcaneMechPhazon = Phazon
+    .desc = A lightweight experimental exosuit developed for Nanotrasen research.
+ent-ArcaneMechPhazonBattery = { ent-ArcaneMechPhazon }
+    .desc = { ent-ArcaneMechPhazon.desc }
+    .suffix = Battery
+ent-ArcanePhazonChassis = Phazon chassis
+    .desc = The preassembled frame of a Phazon, ready for wiring and a power cell.
+ent-ArcaneActionPhazonPhase = Toggle phasing
+    .desc = Lets the Phazon pass through walls at the cost of battery charge.
+arcane-phazon-eject-blocked = Move the exosuit clear of the wall before ejecting.

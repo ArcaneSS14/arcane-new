@@ -7,7 +7,9 @@ namespace Content.Shared.Mech;
 public enum MechVisuals : byte
 {
     Open, //whether or not it's open and has a rider
-    Broken //if it broke and no longer works.
+    Broken, //if it broke and no longer works.
+    CrewOccupancy, // Arcane
+    SkyfallPose, // Arcane
 }
 
 [Serializable, NetSerializable]

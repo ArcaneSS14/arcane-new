@@ -446,7 +446,7 @@ namespace Content.Shared.Interaction
             if (_relayQuery.TryComp(user, out var relay) && relay.RelayEntity is not null)
             {
                 // TODO this needs to be handled better. This probably bypasses many complex can-interact checks in weird roundabout ways.
-                if (_actionBlockerSystem.CanInteract(user, target))
+                if (_actionBlockerSystem.CanInteract(user, target, relay.RelayEntity)) // Arcane-Edit: validate the relay without bypassing other pilot restrictions
                 {
                     UserInteraction(relay.RelayEntity.Value,
                         coordinates,

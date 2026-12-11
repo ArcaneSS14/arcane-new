@@ -1,0 +1,10 @@
+- type: latheRecipe
+  id: ArcaneMechEquipmentRcd
+  result: ArcaneMechEquipmentRcd
+  categories: [MechEquipment]
+  completetime: 15
+  materials:
+    Steel: 1500
+    Plasma: 1250
+    Gold: 1000
+    Silver: 1000

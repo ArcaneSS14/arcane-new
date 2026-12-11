@@ -12,12 +12,12 @@ public abstract partial class SharedDestructibleSystem : EntitySystem
     /// </summary>
     public bool DestroyEntity(EntityUid owner) => DestroyEntity(owner, null); // Arcane-Edit: inline implementation > compatible overload
 
-    public bool DestroyEntity(EntityUid owner, EntityUid? cause) // Arcane
+    public bool DestroyEntity(EntityUid owner, EntityUid? cause, (EntityUid Actor, EntityUid Tool)? gathering = null) // Arcane
     {
         if (!CanDestroy(owner))
             return false;
 
-        var eventArgs = new DestructionEventArgs { Cause = cause }; // Arcane-Edit: no cause > pass cause
+        var eventArgs = new DestructionEventArgs { Cause = cause, Gathering = gathering }; // Arcane-Edit: pass destruction and gathering attribution
         RaiseLocalEvent(owner, eventArgs);
 
         PredictedQueueDel(owner);
@@ -59,7 +59,10 @@ public sealed class DestructionAttemptEvent : CancellableEntityEventArgs
 /// </summary>
 public sealed class DestructionEventArgs : EntityEventArgs
 {
-    public EntityUid? Cause; // Arcane
+    // Arcane-Start
+    public EntityUid? Cause;
+    public (EntityUid Actor, EntityUid Tool)? Gathering;
+    // Arcane-End
 }
 
 /// <summary>
