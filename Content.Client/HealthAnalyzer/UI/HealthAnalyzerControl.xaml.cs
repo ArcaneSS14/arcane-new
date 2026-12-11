@@ -20,9 +20,12 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 // Arcane-Start
-using Content.Client._Arcane.Medical;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Motion;
+using Content.Client._Arcane.Medical;
+using Content.Client._Arcane.PDA;
+using Robust.Client.UserInterface;
 // Arcane-End
 
 namespace Content.Client.HealthAnalyzer.UI;
@@ -31,13 +34,14 @@ namespace Content.Client.HealthAnalyzer.UI;
 // health analyzer item and the cryo pod UI.
 
 [GenerateTypedNameReferences]
-public sealed partial class HealthAnalyzerControl : BoxContainer
+public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable // Arcane-Edit: BoxContainer > BoxContainer, IPdaThemeable
 {
     private readonly IEntityManager _entityManager;
     private readonly SpriteSystem _spriteSystem;
     private readonly IPrototypeManager _prototypes;
     private readonly IResourceCache _cache;
     private readonly DamageableSystem _damageable;
+    private PdaInteriorPalette? _pdaPalette; // Arcane
 
     public HealthAnalyzerControl()
     {
@@ -100,6 +104,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             ? Identity.Name(target.Value, _entityManager)
             : Loc.GetString("health-analyzer-window-entity-unknown-text"));
         NameLabel.SetMessage(name);
+        NameLabel.ModulateSelfOverride = _pdaPalette?.Fg; // Arcane
 
         SpeciesLabel.Text =
             _entityManager.TryGetComponent<HumanoidProfileComponent>(target.Value,
@@ -202,8 +207,9 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         public readonly RichTextLabel Label = new() { HorizontalExpand = true };
         private string? _text;
 
-        public void SetText(string text)
+        public void SetText(string text, Color? tint = null)
         {
+            Label.ModulateSelfOverride = tint;
             if (_text == text)
                 return;
 
@@ -228,6 +234,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         foreach (var (groupId, view) in _diagnosticGroups)
             view.Container.Visible = groups.TryGetValue(groupId, out var amount) && amount > 0;
 
+        var tint = _pdaPalette?.Fg;
         var rank = 0;
         foreach (var (groupId, amount) in groups.OrderByDescending(pair => pair.Value)
                      .ThenBy(pair => pair.Key.Id, StringComparer.Ordinal))
@@ -264,14 +271,14 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
             rank++;
             view.Title.SetText(Loc.GetString("health-analyzer-window-damage-group-text",
-                ("damageGroup", group.LocalizedName), ("amount", amount)));
+                ("damageGroup", group.LocalizedName), ("amount", amount)), tint);
 
             foreach (var (type, row) in view.Rows)
             {
                 row.Label.Visible = damageDict.TryGetValue(type, out var value) && value > 0;
                 if (row.Label.Visible)
                     row.SetText(" · " + Loc.GetString("health-analyzer-window-damage-type-text",
-                        ("damageType", _prototypes.Index(type).LocalizedName), ("amount", value)));
+                        ("damageType", _prototypes.Index(type).LocalizedName), ("amount", value)), tint);
             }
         }
 
@@ -305,11 +312,108 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             heading.FontColorOverride = MedicalChartPalette.Accent;
     }
 
+    /// <inheritdoc />
+    void IPdaThemeable.ApplyPdaTheme(in PdaInteriorPalette palette)
+        => UsePdaInteriorTheme(palette);
+
+    /// <summary>
+    /// Applies a CRT PDA interior <paramref name="palette"/> to the single-screen medical scanner view.
+    /// </summary>
+    public void UsePdaInteriorTheme(in PdaInteriorPalette palette)
+    {
+        AddStyleClass(UiMotionUIController.NoStaggerStyleClass);
+        _pdaPalette = palette;
+        DetailsScroll.MinWidth = 0;
+        ReturnButton.UsePdaPalette(palette);
+
+        VitalsDivider.ColorOverride = palette.Divider;
+        AlertsDivider.ColorOverride = palette.Divider;
+        DiseasesDivider.ColorOverride = palette.Divider;
+        ChartDivider.ColorOverride = palette.Divider;
+
+        var panelStyle = new StyleBoxFlat
+        {
+            BackgroundColor = PdaInteriorTheme.GetSurfaceColor(palette, 0.45f, 0.92f),
+            BorderColor = palette.ButtonBorder.WithAlpha(0.55f),
+            BorderThickness = new Thickness(1),
+        };
+        foreach (var panel in new[] { PatientPanel, ConditionsPanel, ChemicalsSection, DamageSection, OrgansSection })
+        {
+            panel.RemoveStyleClass(StyleClass.BackgroundPanelDark);
+            panel.PanelOverride = panelStyle;
+        }
+
+        var headingColor = PdaInteriorTheme.IsDark(palette.Fg)
+            ? palette.Fg
+            : Color.InterpolateBetween(palette.NavBorder, palette.Fg, 0.45f);
+        foreach (var heading in new[] { ConditionsHeading, ChemicalsHeading, DamageHeading, OrgansHeading })
+            heading.FontColorOverride = headingColor;
+
+        foreach (var valueLabel in new[]
+                 {
+                     NoPatientDataText,
+                     TemperatureLabel,
+                     BloodLabel,
+                     DamageLabel,
+                     DamageLabelVital,
+                     BpmLabel,
+                 })
+        {
+            valueLabel.FontColorOverride = palette.Fg;
+        }
+
+        foreach (var mutedLabel in new[]
+                 {
+                     TempCaptionLabel,
+                     BloodCaptionLabel,
+                     DamageCaptionLabel,
+                     VitalCaptionLabel,
+                     BpmCaptionLabel,
+                     StatusSepLabel,
+                     SpeciesLabel,
+                     PartNameLabel,
+                     NoChemicalsLabel,
+                     NoOrgansLabel,
+                 })
+        {
+            mutedLabel.FontColorOverride = palette.FgMuted;
+        }
+
+        NameLabel.ModulateSelfOverride = palette.Fg;
+        PartDamageLabel.ModulateSelfOverride = palette.Fg;
+        NoDamageLabel.ModulateSelfOverride = palette.FgMuted;
+
+        foreach (var view in _diagnosticGroups.Values)
+        {
+            view.Title.Label.ModulateSelfOverride = palette.Fg;
+            foreach (var row in view.Rows.Values)
+                row.Label.ModulateSelfOverride = palette.Fg;
+        }
+
+        TintChildLabels(OrgansContainer, palette.Fg);
+        TintChildLabels(ChemicalsContainer, palette.Fg);
+        TintChildLabels(DiseasesContainer, palette.Fg);
+    }
+
+    private static void TintChildLabels(Control control, Color color)
+    {
+        if (control is Label label)
+            label.FontColorOverride = color;
+        else if (control is RichTextLabel richText)
+            richText.ModulateSelfOverride = color;
+
+        foreach (var child in control.Children)
+            TintChildLabels(child, color);
+    }
+
     public void SetMedicalChartWidth(float windowWidth)
     {
         _hasExplicitWidth = true;
-        var stacked = windowWidth < StackedWindowWidth;
-        var patientWidth = stacked ? float.NaN : Math.Clamp(windowWidth * 0.43f, DefaultPatientWidth, 420f);
+        var inPda = _pdaPalette.HasValue;
+        var stacked = windowWidth < (inPda ? 600f : StackedWindowWidth);
+        var patientWidth = stacked ? float.NaN
+            : inPda ? Math.Clamp(windowWidth * 0.46f, 312f, 420f)
+            : Math.Clamp(windowWidth * 0.43f, DefaultPatientWidth, 420f);
         ApplyDashboardLayout(stacked, patientWidth, windowWidth < 340f, 0f);
     }
 
@@ -384,11 +488,12 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         return _spriteSystem.Frame0(rsiSprite);
     }
 
-    private static Label CreateDiagnosticItemLabel(string text)
+    private Label CreateDiagnosticItemLabel(string text) // Arcane-Edit: static Label > Label, to inherit the active palette
     {
         return new Label
         {
             Text = text,
+            FontColorOverride = _pdaPalette?.Fg, // Arcane
         };
     }
 

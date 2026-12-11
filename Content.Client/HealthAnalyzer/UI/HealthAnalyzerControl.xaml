@@ -53,24 +53,24 @@
                         </PanelContainer>
                             <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center" SeparationOverride="4">
                                 <RichTextLabel Name="NameLabel" />
-                                <Label Name="SpeciesLabel" StyleClasses="LabelWeak" />
+                                <Label Name="SpeciesLabel" StyleClasses="LabelWeak" ClipText="True" />
                                 <BoxContainer Orientation="Horizontal" SeparationOverride="4">
                                     <Label Name="StatusLabel"/>
-                                    <Label Text="·" StyleClasses="LabelWeak"/>
+                                    <Label Name="StatusSepLabel" Text="·" StyleClasses="LabelWeak"/>
                                     <Label Name="ScanModeLabel"/>
                                 </BoxContainer>
-                                <Label Name="PartNameLabel" Visible="False" StyleClasses="LabelWeak"/>
+                                <Label Name="PartNameLabel" Visible="False" StyleClasses="LabelWeak" ClipText="True"/>
                             </BoxContainer>
                         </BoxContainer>
                         <chart:MedicalChartButton Name="ReturnButton" Text="{Loc 'health-analyzer-window-return-button-text'}" Visible="False"/>
-                        <controls:Separator StyleClasses="LowDivider"/>
+                        <controls:Separator Name="VitalsDivider" StyleClasses="LowDivider"/>
                         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
                             <BoxContainer Orientation="Vertical" SeparationOverride="3">
-                                <Label Text="{Loc 'health-analyzer-window-entity-temperature-text'}" StyleClasses="LabelWeak"/>
-                                <Label Text="{Loc 'health-analyzer-window-entity-blood-level-text'}" StyleClasses="LabelWeak"/>
-                                <Label Text="{Loc 'health-analyzer-window-entity-damage-total-text'}" StyleClasses="LabelWeak"/>
-                                <Label Text="{Loc 'health-analyzer-window-entity-damage-vital-text'}" StyleClasses="LabelWeak"/>
-                                <Label Text="{Loc 'health-analyzer-window-entity-bpm-text'}" StyleClasses="LabelWeak"/>
+                                <Label Name="TempCaptionLabel" Text="{Loc 'health-analyzer-window-entity-temperature-text'}" StyleClasses="LabelWeak"/>
+                                <Label Name="BloodCaptionLabel" Text="{Loc 'health-analyzer-window-entity-blood-level-text'}" StyleClasses="LabelWeak"/>
+                                <Label Name="DamageCaptionLabel" Text="{Loc 'health-analyzer-window-entity-damage-total-text'}" StyleClasses="LabelWeak"/>
+                                <Label Name="VitalCaptionLabel" Text="{Loc 'health-analyzer-window-entity-damage-vital-text'}" StyleClasses="LabelWeak"/>
+                                <Label Name="BpmCaptionLabel" Text="{Loc 'health-analyzer-window-entity-bpm-text'}" StyleClasses="LabelWeak"/>
                             </BoxContainer>
                             <BoxContainer Orientation="Vertical" SeparationOverride="3">
                                 <Label Name="TemperatureLabel"/>

@@ -455,9 +455,13 @@ public sealed partial class HealthAnalyzerControl
     #region Drawing
 
     // Arcane-Start
-    private static RichTextLabel CreateWrappingDiagnosticLabel(string text)
+    private RichTextLabel CreateWrappingDiagnosticLabel(string text)
     {
-        var label = new RichTextLabel { HorizontalExpand = true };
+        var label = new RichTextLabel
+        {
+            HorizontalExpand = true,
+            ModulateSelfOverride = _pdaPalette?.Fg,
+        };
         label.SetMessage(text);
         return label;
     }
