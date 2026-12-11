@@ -34,6 +34,8 @@ namespace Content.IntegrationTests.Tests._Arcane;
 [TestFixture]
 public sealed class RoundIntroTest : InteractionTest
 {
+    private static readonly ProtoId<AntagSpecifierPrototype> WizardSpecifier = "Wizard";
+
     protected override string PlayerPrototype => "MobHuman";
 
     public override PoolSettings PoolSettings => new()
@@ -204,7 +206,7 @@ public sealed class RoundIntroTest : InteractionTest
                 var dummyRule = SEntMan.SpawnEntity(null, MapCoordinates.Nullspace);
                 spawnedEntities.Add(dummyRule);
                 var antagComp = SEntMan.AddComponent<AntagSelectionComponent>(dummyRule);
-                var wizSpec = SProtoMan.Index<AntagSpecifierPrototype>("Wizard");
+                var wizSpec = SProtoMan.Index(WizardSpecifier);
 
                 SEntMan.EventBus.RaiseEvent(EventSource.Local, new RulePlayerSpawningEvent(
                     new List<ICommonSession> { ServerSession },
