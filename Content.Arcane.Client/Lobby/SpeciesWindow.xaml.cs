@@ -126,7 +126,11 @@ public sealed partial class SpeciesWindow : FancyWindow
         if (info != null)
             AddProsCons(info);
 
-        if (info?.Description is { } description)
+        if (info is { LocalizeDescription: true, Description: { } localizedDescription })
+        {
+            _parsing.TryAddMarkup(DetailInfoContainer, new GuideEntry { Text = localizedDescription });
+        }
+        else if (info?.Description is { } description)
         {
             using var file = _resources.ContentFileReadText(description);
             _parsing.TryAddMarkup(DetailInfoContainer, file.ReadToEnd());

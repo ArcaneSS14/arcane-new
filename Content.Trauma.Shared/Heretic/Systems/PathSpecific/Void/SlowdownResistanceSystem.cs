@@ -45,6 +45,13 @@ public sealed class SlowdownResistanceSystem : EntitySystem
 
         args.WalkModifier = ModifySlowdown(args.WalkModifier, reduction);
         args.SprintModifier = ModifySlowdown(args.SprintModifier, reduction);
+
+        // Arcane-Start
+        if (args.FlightWalkPenalty is { } walkPenalty)
+            args.FlightWalkPenalty = ModifySlowdown(walkPenalty, reduction);
+        if (args.FlightSprintPenalty is { } sprintPenalty)
+            args.FlightSprintPenalty = ModifySlowdown(sprintPenalty, reduction);
+        // Arcane-End
     }
 
     private float ModifySlowdown(float movementModifier, float reduction)
