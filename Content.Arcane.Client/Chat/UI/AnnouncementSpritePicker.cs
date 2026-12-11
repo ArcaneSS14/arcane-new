@@ -8,9 +8,12 @@ using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
-namespace Content.Client._Arcane.Chat.UI;
+namespace Content.Arcane.Client.Chat.UI;
 
-public sealed class AnnouncementSpritePicker : DefaultWindow
+/// <summary>
+/// Lets administrators choose a bundled object icon, texture, or RSI state.
+/// </summary>
+internal sealed class AnnouncementSpritePicker : DefaultWindow
 {
     private const int ResultLimit = 64;
     private static readonly ResPath TextureRoot = new("/Textures");

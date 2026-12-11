@@ -23,7 +23,7 @@ namespace Content.Client.Administration.UI
         // Arcane-Start
         [Dependency] private IEntityManager _entities = default!;
         [Dependency] private IPrototypeManager _prototypes = default!;
-        private AnnouncementSpritePicker? _spritePicker;
+        private BaseWindow? _spritePicker;
         private bool _presetSelectedByAdmin;
 
         public Color? AnnouncementColor => UseCustomAnnouncementColor.Pressed ? AnnouncementColorPicker.Color : null;
@@ -47,7 +47,7 @@ namespace Content.Client.Administration.UI
             AnnounceMethod.AddItem(_localization.GetString("admin-announce-type-server"));
             AnnounceMethod.SetItemMetadata(1, AdminAnnounceType.Server);
             AnnounceMethod.OnItemSelected += AnnounceMethodOnOnItemSelected;
-            Announcement.OnTextChanged += _ => RefreshAnnounceButton(); // Arcane-Edit: also react to pasting or clearing text
+            Announcement.OnTextChanged += _ => RefreshAnnounceButton(); // Arcane-Edit: Announcement.OnKeyBindUp += AnnouncementOnOnTextChanged > Announcement.OnTextChanged += _ => RefreshAnnounceButton()
             // Arcane-Start
             AnnouncementPresetPicker.Suggest(AnnouncementKind.Custom);
             AnnouncementPresetPicker.OnItemSelected += _ => _presetSelectedByAdmin = true;
@@ -68,7 +68,7 @@ namespace Content.Client.Administration.UI
             // Arcane-End
         }
 
-        private void RefreshAnnounceButton() // Arcane-Edit: drive enablement from text edits
+        private void RefreshAnnounceButton() // Arcane-Edit: AnnouncementOnOnTextChanged(GUIBoundKeyEventArgs args) > RefreshAnnounceButton()
         {
             AnnounceButton.Disabled = Rope.Collapse(Announcement.TextRope).TrimStart() == "";
         }
@@ -92,8 +92,8 @@ namespace Content.Client.Administration.UI
             if (_spritePicker is { IsOpen: true })
                 return;
 
-            var picker = new AnnouncementSpritePicker();
-            picker.OnPicked += sprite => SetThumbnail(sprite, small);
+            if (AnnouncementIconPickerFactory?.Invoke(sprite => SetThumbnail(sprite, small)) is not { } picker)
+                return;
             picker.OnClose += () => _spritePicker = null;
             _spritePicker = picker;
             picker.OpenCentered();

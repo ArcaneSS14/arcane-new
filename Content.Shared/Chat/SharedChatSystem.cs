@@ -511,7 +511,8 @@ public abstract partial class SharedChatSystem : EntitySystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null,
         LocId? senderLocId = null,
-        ArrivalPortraitSnapshot? arrivalPortrait = null)
+        ArrivalPortraitSnapshot? arrivalPortrait = null,
+        StationAlertHeading? alertHeading = null)
     { }
     // Arcane-End
 

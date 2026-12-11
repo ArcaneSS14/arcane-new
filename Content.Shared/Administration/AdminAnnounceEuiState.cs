@@ -1,9 +1,11 @@
 using Content.Shared.Eui;
 using Robust.Shared.Serialization;
 
-using Content.Shared.Chat; // Arcane
-using Robust.Shared.Prototypes; // Arcane
-using Robust.Shared.Utility; // Arcane
+// Arcane-Start
+using Content.Shared.Chat;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
+// Arcane-End
 
 namespace Content.Shared.Administration
 {

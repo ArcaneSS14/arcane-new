@@ -8,7 +8,7 @@ namespace Content.Server.GameTicking;
 public sealed partial class ServerGameTicker
 {
     private void AnnounceCommandArrival(EntityUid station, ProtoId<JobPrototype> jobId, HumanoidCharacterProfile character,
-        bool notifyCrew, string body)
+        bool notifyCrew, string body, ProtoId<JobAlternateTitlePrototype>? alternateTitle)
     {
         ArrivalHairGradient? hairGradient = null;
         if (character.Customization.HairGradientEnabled)
@@ -21,7 +21,8 @@ public sealed partial class ServerGameTicker
                 character.Customization.HairGradientOffset);
         }
 
-        var portrait = new ArrivalPortraitSnapshot(character.Species, character.Sex, character.Appearance, jobId, hairGradient);
+        var portrait = new ArrivalPortraitSnapshot(character.Species, character.Sex, character.Appearance, jobId, hairGradient,
+            alternateTitle, alternateTitle != null ? character.Gender : null);
         var arrivalColor = notifyCrew ? Color.Gold : (Color?) null;
         if (jobId == "Captain")
             arrivalColor = Color.FromHex("#FFE056");

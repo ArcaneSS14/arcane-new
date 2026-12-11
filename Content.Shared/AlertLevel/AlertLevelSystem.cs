@@ -190,8 +190,9 @@ public sealed partial class AlertLevelSystem : EntitySystem
             var announcement = AlertLevelAnnouncement(prototype);
             var instructions = AlertLevelInstructions(prototype);
             var body = string.IsNullOrWhiteSpace(instructions) ? announcement : $"{announcement}\n\n{instructions}";
+            var stationName = MetaData(station.Owner).EntityName;
             var heading = Loc.GetString("arcane-chat-station-alert-heading",
-                ("station", MetaData(station.Owner).EntityName),
+                ("station", stationName),
                 ("level", prototype.LocalizedName));
             // Arcane-End
             // Arcane-Edit-Start: Present the code in the heading, separately from the instructions.
@@ -201,7 +202,8 @@ public sealed partial class AlertLevelSystem : EntitySystem
                 body,
                 playDefaultSound: playDefault,
                 colorOverride: prototype.Color,
-                sender: heading);
+                sender: heading,
+                alertHeading: new StationAlertHeading(stationName, prototype.ID));
             // Arcane-Edit-End
         }
 

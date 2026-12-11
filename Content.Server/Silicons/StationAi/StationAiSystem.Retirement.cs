@@ -2,12 +2,12 @@
 using Content.Server.Chat.Systems;
 using Content.Server.EUI;
 using Content.Shared.Eui;
-using Content.Shared.Chat;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Mind;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Robust.Shared.Player;
+using Content.Shared.Chat; // Arcane
 
 namespace Content.Server.Silicons.StationAi;
 
@@ -72,7 +72,7 @@ public sealed partial class StationAiSystem
             return;
         }
 
-        _chat.DispatchStationAnnouncement(core, AnnouncementKind.Silicon, Loc.GetString("station-ai-retire-announcement", ("ai", Name(ai))), // Arcane-Edit: add Silicon kind
+        _chat.DispatchStationAnnouncement(core, AnnouncementKind.Silicon, Loc.GetString("station-ai-retire-announcement", ("ai", Name(ai))), // Arcane-Edit: DispatchStationAnnouncement(core, ...) > DispatchStationAnnouncement(core, AnnouncementKind.Silicon, ...)
             playDefaultSound: false);
         QueueDel(ai);
     }

@@ -74,7 +74,7 @@ public sealed partial class WarDeclaratorSystem : EntitySystem
         if (ev.Status == WarConditionStatus.WarReady)
         {
             var title = Loc.GetString(ent.Comp.SenderTitle);
-            _chat.DispatchGlobalAnnouncement(AnnouncementKind.Syndicate, ent.Comp.Message, title, true, ent.Comp.Sound, ent.Comp.Color, ent.Comp.SenderTitle); // Arcane-Edit: identify Syndicate dispatches
+            _chat.DispatchGlobalAnnouncement(AnnouncementKind.Syndicate, ent.Comp.Message, title, true, ent.Comp.Sound, ent.Comp.Color, ent.Comp.SenderTitle); // Arcane-Edit: DispatchGlobalAnnouncement(ent.Comp.Message, title, ...) > DispatchGlobalAnnouncement(AnnouncementKind.Syndicate, ent.Comp.Message, title, ..., ent.Comp.SenderTitle)
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(args.Actor):player} has declared war with this text: {ent.Comp.Message}");
         }
 

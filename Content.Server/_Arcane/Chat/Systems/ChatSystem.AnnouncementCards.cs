@@ -72,9 +72,10 @@ public sealed partial class ChatSystem
         bool playSound = true,
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null,
-        LocId? senderLocId = null)
+        LocId? senderLocId = null,
+        Color? accentOverride = null)
     {
-        var announcement = new ChatAnnouncement(kind, sender, senderLocId);
+        var announcement = new ChatAnnouncement(kind, sender, senderLocId, AccentOverride: accentOverride);
         sender ??= Loc.GetString("chat-manager-sender-announcement");
 
         var wrappedMessage = Loc.GetString("chat-manager-sender-announcement-wrap-message", ("sender", FormattedMessage.EscapeText(sender)), ("message", FormattedMessage.EscapeText(message)));
@@ -96,8 +97,9 @@ public sealed partial class ChatSystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null,
         LocId? senderLocId = null,
-        ArrivalPortraitSnapshot? arrivalPortrait = null)
-        => DispatchStationAnnouncement(source, new ChatAnnouncement(kind, sender, senderLocId, arrivalPortrait),
+        ArrivalPortraitSnapshot? arrivalPortrait = null,
+        StationAlertHeading? alertHeading = null)
+        => DispatchStationAnnouncement(source, new ChatAnnouncement(kind, sender, senderLocId, arrivalPortrait, AlertHeading: alertHeading),
             message, sender, playDefaultSound, announcementSound, colorOverride);
 
     /// <summary>

@@ -287,11 +287,15 @@ namespace Content.Server.GameTicking
             {
                 // Arcane-Start
                 var arrivalJobName = jobName;
+                ProtoId<JobAlternateTitlePrototype>? arrivalAlternateTitle = null;
                 if (Cfg.GetCVar(ArcaneCVars.AlternateJobTitlesEnabled)
                     && character.JobAlternateTitles.TryGetValue(jobId, out var titleId)
                     && jobPrototype.AlternateTitles.Contains(titleId)
                     && ProtoMan.TryIndex(titleId, out var title))
+                {
                     arrivalJobName = title.LocalizedName(character.Gender);
+                    arrivalAlternateTitle = titleId;
+                }
                 // Arcane-End
 
                 // Arcane-Edit-Start: keep cards for command staff and use compact chat for other crew.
@@ -303,7 +307,7 @@ namespace Content.Server.GameTicking
                     ("entity", mob),
                     ("job", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(arrivalJobName)));
                 if (_jobs.JobIsInDepartment(jobId, "Command"))
-                    AnnounceCommandArrival(station, jobId, character, jobPrototype.JoinNotifyCrew, body);
+                    AnnounceCommandArrival(station, jobId, character, jobPrototype.JoinNotifyCrew, body, arrivalAlternateTitle);
                 else
                     _chatSystem.DispatchCompactStationAnnouncement(station, body, Loc.GetString("latejoin-arrival-sender"),
                         playDefaultSound: false);

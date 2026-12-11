@@ -258,13 +258,13 @@ namespace Content.Server.Communications
             // Arcane-End
             if (comp.Global)
             {
-                _chatSystem.DispatchGlobalAnnouncement(kind, msg, title, announcementSound: comp.Sound, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: pass console presentation
+                _chatSystem.DispatchGlobalAnnouncement(kind, msg, title, announcementSound: comp.Sound, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: DispatchGlobalAnnouncement(msg, title, ...) > DispatchGlobalAnnouncement(kind, msg, title, ..., senderLocId: comp.Title)
 
                 _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(message.Actor):player} has sent the following global announcement: {msg}");
                 return;
             }
 
-            _chatSystem.DispatchStationAnnouncement(uid, kind, msg, title, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: pass console presentation
+            _chatSystem.DispatchStationAnnouncement(uid, kind, msg, title, colorOverride: comp.Color, senderLocId: comp.Title); // Arcane-Edit: DispatchStationAnnouncement(uid, msg, title, ...) > DispatchStationAnnouncement(uid, kind, msg, title, ..., senderLocId: comp.Title)
 
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(message.Actor):player} has sent the following station announcement: {msg}");
 

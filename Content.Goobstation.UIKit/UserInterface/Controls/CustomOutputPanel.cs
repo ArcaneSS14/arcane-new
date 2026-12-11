@@ -275,7 +275,7 @@ public sealed partial class CustomOutputPanel : Control
         var sizeX = _getContentBox().Width;
         foreach (ref var entry in _entries)
         {
-            MeasureOutputEntry(ref entry, font, sizeX); // Arcane-Edit: include decorated-entry padding
+            MeasureOutputEntry(ref entry, font, sizeX); // Arcane-Edit: entry.Update(_tagManager, font, sizeX, UIScale) > MeasureOutputEntry(ref entry, font, sizeX)
             _totalContentHeight += entry.Height + font.GetLineSeparation(UIScale);
         }
 

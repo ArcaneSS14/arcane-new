@@ -1,4 +1,5 @@
 using Content.Arcane.Common.Preferences;
+using Content.Shared.AlertLevel;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Roles;
@@ -42,7 +43,8 @@ public sealed record ChatAnnouncement(
     ProtoId<AnnouncementPresetPrototype>? Preset = null,
     AnnouncementIconMode IconMode = AnnouncementIconMode.Default,
     bool? FrameIcon = null,
-    SpriteSpecifier? SmallThumbnail = null)
+    SpriteSpecifier? SmallThumbnail = null,
+    StationAlertHeading? AlertHeading = null)
 {
     public const int MaxHeadingLength = 160;
 }
@@ -72,7 +74,15 @@ public sealed record ArrivalPortraitSnapshot(
     Sex Sex,
     HumanoidCharacterAppearance Appearance,
     ProtoId<JobPrototype> Job,
-    ArrivalHairGradient? HairGradient = null);
+    ArrivalHairGradient? HairGradient = null,
+    ProtoId<JobAlternateTitlePrototype>? AlternateTitle = null,
+    Gender? Gender = null);
+
+/// <summary>
+/// A station name and alert prototype for resolving the heading in the receiving client's culture.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed record StationAlertHeading(string StationName, ProtoId<AlertLevelPrototype> Level);
 
 /// <summary>
 /// Public hair gradient styling copied from character customization for arrival portraits.

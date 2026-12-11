@@ -35,7 +35,8 @@ public partial class ChatBox
         var accent = announcement.AccentOverride ?? preset?.Accent ?? Color.White;
         if (announcement.AccentOverride == null && message.MessageColorOverride is { } configuredColor)
         {
-            if (urgent || announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server or AnnouncementKind.Station)
+            if (urgent || announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server
+                or AnnouncementKind.Station or AnnouncementKind.Event)
                 accent = configuredColor.WithAlpha(1f);
             else if (announcement.Kind == AnnouncementKind.Priority)
                 accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1f), 0.45f);
@@ -43,7 +44,9 @@ public partial class ChatBox
 
         var badgeText = preset == null ? string.Empty : Loc.GetString(preset.Badge);
         var sender = announcement.Sender;
-        if (announcement.SenderLocId is { } sourceKey && Loc.TryGetString(sourceKey, out var translatedSource))
+        if (announcement.AlertHeading is { } alert && _announcementPrototypes.TryIndex(alert.Level, out var level))
+            sender = Loc.GetString("arcane-chat-station-alert-heading", ("station", alert.StationName), ("level", level.LocalizedName));
+        else if (announcement.SenderLocId is { } sourceKey && Loc.TryGetString(sourceKey, out var translatedSource))
             sender = translatedSource;
         else if (sender == null && announcement.Kind == AnnouncementKind.CentralCommand)
             sender = Loc.GetString("chat-manager-sender-announcement");
@@ -60,9 +63,14 @@ public partial class ChatBox
                     accent = department.ID == "Silicon" ? SiliconArrivalAccent : department.Color.WithAlpha(1f);
             }
 
+            var jobName = arrival.AlternateTitle is { } titleId
+                          && job.AlternateTitles.Contains(titleId)
+                          && _announcementPrototypes.TryIndex(titleId, out var title)
+                ? title.LocalizedName(arrival.Gender)
+                : job.LocalizedName;
             sender = isCaptain
                 ? Loc.GetString("arcane-chat-announcement-captain-arrival")
-                : Loc.GetString("arcane-chat-announcement-role-arrival", ("job", job.LocalizedName));
+                : Loc.GetString("arcane-chat-announcement-role-arrival", ("job", jobName));
             _announcementPrototypes.TryIndex(job.Icon, out arrivalIcon);
         }
 

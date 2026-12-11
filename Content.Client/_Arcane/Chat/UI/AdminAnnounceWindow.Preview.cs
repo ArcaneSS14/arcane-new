@@ -1,10 +1,13 @@
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
 using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Shared.Chat;
 using Robust.Client.Graphics;
+using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -12,9 +15,15 @@ namespace Content.Client.Administration.UI;
 
 public sealed partial class AdminAnnounceWindow
 {
+    /// <summary>
+    /// Lets the owning client module provide an icon picker without a reverse assembly dependency.
+    /// </summary>
+    public static Func<Action<SpriteSpecifier?>, BaseWindow>? AnnouncementIconPickerFactory { get; set; }
+
     private readonly DynamicLocalizationManager _previewLocale = IoCManager.Resolve<DynamicLocalizationManager>();
     private CustomOutputPanel _liveAnnouncementPreview = default!;
     private bool _previewDirty = true;
+    private float _measuredViewportHeight;
 
     public bool CompactAnnouncement => AnnouncementFormat.SelectedId == 1;
     public Color CompactHeadingColor => CompactHeadingColorPicker.Color;
@@ -66,7 +75,7 @@ public sealed partial class AdminAnnounceWindow
     {
         base.EnteredTree();
         _previewLocale.CultureChanged += OnPreviewCultureChanged;
-        _previewDirty = true;
+        RefreshOptionLabels();
     }
 
     protected override void ExitedTree()
@@ -75,11 +84,50 @@ public sealed partial class AdminAnnounceWindow
         base.ExitedTree();
     }
 
-    private void OnPreviewCultureChanged(CultureInfo previous, CultureInfo current) => _previewDirty = true;
+    private void OnPreviewCultureChanged(CultureInfo previous, CultureInfo current) => RefreshOptionLabels();
+
+    private void RefreshOptionLabels()
+    {
+        AnnouncementFormat.SetItemText(AnnouncementFormat.GetIdx(0), _localization.GetString("admin-announce-format-card"));
+        AnnouncementFormat.SetItemText(AnnouncementFormat.GetIdx(1), _localization.GetString("admin-announce-format-compact"));
+        AnnounceMethod.SetItemText(AnnounceMethod.GetIdx(0), _localization.GetString("admin-announce-type-station"));
+        AnnounceMethod.SetItemText(AnnounceMethod.GetIdx(1), _localization.GetString("admin-announce-type-server"));
+        _previewDirty = true;
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        // Leave room above the form for the window chrome and below it for the fixed send row.
+        var viewportHeight = UserInterfaceManager.WindowRoot.Size.Y;
+        _measuredViewportHeight = viewportHeight;
+        if (viewportHeight > 0)
+        {
+            const float headerAndPadding = 60;
+            AnnounceButton.Measure(new Vector2(float.PositiveInfinity));
+            var formHeight = Math.Max(1f, viewportHeight - headerAndPadding - AnnounceButton.DesiredSize.Y);
+            if (AnnouncementFormScroll.MaxHeight != formHeight)
+                AnnouncementFormScroll.MaxHeight = formHeight;
+        }
+
+        return base.MeasureOverride(availableSize);
+    }
 
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        if (Parent is { Size.Y: > 0 } parent)
+        {
+            // The root can resize after this window was measured during a live UI scale change.
+            var windowHeight = Math.Max(MinHeight, parent.Size.Y);
+            if (MaxHeight != windowHeight)
+                MaxHeight = windowHeight;
+            if (_measuredViewportHeight != parent.Size.Y)
+                InvalidateMeasure();
+
+            if (IsMeasureValid && Position.Y + Size.Y > parent.Size.Y)
+                LayoutContainer.SetPosition(this, new Vector2(Position.X, Math.Max(0, parent.Size.Y - Size.Y)));
+        }
+
         if (!_previewDirty || !VisibleInTree)
             return;
 
