@@ -2,11 +2,11 @@
          xmlns:ri="clr-namespace:Content.Arcane.Client.RoundIntro"
          MouseFilter="Stop">
     <ri:RoundIntroBackdropControl Name="VignetteBackdrop" Layer="0" />
-    <TextureRect Name="AntagEmblem" Visible="False" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
-    <ri:RoundIntroBackdropControl Name="BeamBackdrop" Layer="1" />
+    <SpriteView Name="AntagFigure" OverrideDirection="South" Stretch="None" Visible="False" MouseFilter="Ignore" />
+    <ri:RoundIntroBackdropControl Name="AntagFadeOverlay" Layer="1" Visible="False" />
+    <ri:RoundIntroBackdropControl Name="BeamBackdrop" Layer="2" />
     <Control Name="LineupStage" MouseFilter="Ignore">
-        <Label Name="OverflowLabel" Visible="False" FontColorOverride="#DCE6F5" MouseFilter="Ignore" />
-        <SpriteView Name="Portrait" OverrideDirection="South" Stretch="Fit" Visible="False" MouseFilter="Ignore" />
+        <SpriteView Name="Portrait" OverrideDirection="South" Stretch="None" Visible="False" MouseFilter="Ignore" />
     </Control>
     <Control Name="TitleLayer" Visible="False" MouseFilter="Ignore" />
     <BoxContainer Name="IdentityStack" Orientation="Vertical" SeparationOverride="6"
@@ -19,6 +19,6 @@
         </BoxContainer>
         <Label Name="StationName" FontColorOverride="#A2B3C8" Align="Center" ClipText="True" />
     </BoxContainer>
-    <Button Name="Skip" Text="{Loc 'arcane-round-intro-skip'}" HorizontalAlignment="Right"
-            VerticalAlignment="Bottom" Margin="16 12" />
+    <Label Name="SkipHint" Text="{Loc 'arcane-round-intro-skip'}" HorizontalAlignment="Right"
+           VerticalAlignment="Bottom" Margin="24 18" MouseFilter="Ignore" />
 </Control>

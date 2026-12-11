@@ -1,7 +1,8 @@
 namespace Content.Arcane.Client.RoundIntro;
 
 /// <summary>
-///     Draws either the dark vignette backdrop (Layer 0) or the breathing horizontal role beam (Layer 1).
+///     Draws the dark `#020305` backdrop (Layer 0), antagonist figure edge-fade mask (Layer 1),
+///     or crisp horizontal role ribbon with soft vertical spill and floor contact shadow (Layer 2).
 /// </summary>
 public sealed partial class RoundIntroBackdropControl : Control
 {
@@ -14,10 +15,14 @@ public sealed partial class RoundIntroBackdropControl : Control
     public float Layer { get; set; }
     public float BackdropAlpha { get; set; }
     public Color BeamColor { get; set; } = Color.White;
+    public Color BeamCenterColor { get; set; } = Color.White;
     public float BeamExpand { get; set; }
     public float BeamIntensity { get; set; }
-    public float BeamCenterY { get; set; } = 0.48f;
-    public float BeamHalfHeight { get; set; } = 0.155f;
+    public float BeamCenterY { get; set; } = 0.5725f;
+    public float BeamHalfHeight { get; set; } = 0.1125f;
+    public float ShadowAlpha { get; set; }
+    public float ShadowCenterY { get; set; } = 0.702f;
+    public float ShaderTime { get; set; }
 
     public RoundIntroBackdropControl()
     {
@@ -45,14 +50,14 @@ public sealed partial class RoundIntroBackdropControl : Control
         if (BackdropAlpha <= 0.001f)
             return;
 
-        var isBeam = Layer >= 0.5f;
-        if (isBeam && (BeamIntensity <= 0.001f || BeamExpand <= 0.001f))
+        var isRibbonLayer = Layer >= 1.5f;
+        if (isRibbonLayer && ShadowAlpha <= 0.001f && (BeamIntensity <= 0.001f || BeamExpand <= 0.001f))
             return;
 
         if (!_prototypes.HasIndex(ShaderId))
         {
-            if (!isBeam)
-                handle.DrawRect(PixelSizeBox, Color.FromHex("#07080D").WithAlpha(Math.Clamp(BackdropAlpha, 0f, 1f)));
+            if (Layer < 0.5f)
+                handle.DrawRect(PixelSizeBox, Color.FromHex("#020305").WithAlpha(Math.Clamp(BackdropAlpha, 0f, 1f)));
             return;
         }
 
@@ -60,10 +65,14 @@ public sealed partial class RoundIntroBackdropControl : Control
         _shader.SetParameter("uLayer", Layer);
         _shader.SetParameter("uBackdropAlpha", Math.Clamp(BackdropAlpha, 0f, 1f));
         _shader.SetParameter("uBeamColor", new Vector3(BeamColor.R, BeamColor.G, BeamColor.B));
+        _shader.SetParameter("uBeamCenterColor", new Vector3(BeamCenterColor.R, BeamCenterColor.G, BeamCenterColor.B));
         _shader.SetParameter("uBeamExpand", Math.Clamp(BeamExpand, 0f, 1f));
         _shader.SetParameter("uBeamIntensity", Math.Max(0f, BeamIntensity));
         _shader.SetParameter("uBeamCenterY", Math.Clamp(BeamCenterY, 0.05f, 0.95f));
         _shader.SetParameter("uBeamHalfHeight", Math.Clamp(BeamHalfHeight, 0.04f, 0.45f));
+        _shader.SetParameter("uShadowAlpha", Math.Clamp(ShadowAlpha, 0f, 1f));
+        _shader.SetParameter("uShadowCenterY", Math.Clamp(ShadowCenterY, 0.05f, 0.95f));
+        _shader.SetParameter("uTime", Math.Max(0f, ShaderTime));
         _shader.SetParameter("uResolutionY", Math.Max(1f, PixelHeight));
 
         handle.UseShader(_shader);

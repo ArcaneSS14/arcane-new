@@ -3,70 +3,92 @@ light_mode unshaded;
 uniform highp float uLayer;
 uniform highp float uBackdropAlpha;
 uniform highp vec3 uBeamColor;
+uniform highp vec3 uBeamCenterColor;
 uniform highp float uBeamExpand;
 uniform highp float uBeamIntensity;
 uniform highp float uBeamCenterY;
 uniform highp float uBeamHalfHeight;
+uniform highp float uShadowAlpha;
+uniform highp float uShadowCenterY;
+uniform highp float uTime;
 uniform highp float uResolutionY;
+
+highp float chanToLinear(highp float c)
+{
+    return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+
+highp vec3 toLinear(highp vec3 srgb)
+{
+    return vec3(chanToLinear(srgb.r), chanToLinear(srgb.g), chanToLinear(srgb.b));
+}
 
 void fragment()
 {
-    highp vec2 uv = UV;
+    highp vec2 uv = vec2(UV.x, 1.0 - UV.y);
+    highp vec3 darkBg = toLinear(vec3(2.0 / 255.0, 3.0 / 255.0, 5.0 / 255.0));
+    highp vec3 outerBg = toLinear(vec3(1.0 / 255.0, 1.0 / 255.0, 3.0 / 255.0));
+    highp float alphaClamp = clamp(uBackdropAlpha, 0.0, 1.0);
 
     if (uLayer < 0.5)
     {
-        highp vec2 delta = (uv - vec2(0.5, uBeamCenterY)) * vec2(1.12, 1.35);
-        highp float dist = length(delta);
-        highp float vignette = smoothstep(0.18, 0.92, dist);
-
-        highp vec3 centerColor = vec3(0.022, 0.026, 0.036);
-        highp vec3 edgeColor = vec3(0.004, 0.005, 0.009);
-        highp vec3 bg = mix(centerColor, edgeColor, vignette);
-
-        COLOR = vec4(bg, clamp(uBackdropAlpha, 0.0, 1.0));
+        highp vec2 delta = (uv - vec2(0.5, uBeamCenterY)) * vec2(1.10, 1.32);
+        highp float vignette = smoothstep(0.22, 0.96, length(delta));
+        highp vec3 bg = mix(darkBg, outerBg, vignette);
+        COLOR = vec4(bg, alphaClamp);
+    }
+    else if (uLayer < 1.5)
+    {
+        highp float bottomFade = smoothstep(0.62, 0.80, uv.y);
+        highp float sideFade = smoothstep(0.28, 0.46, abs(uv.x - 0.5));
+        highp float topFade = smoothstep(0.14, 0.02, uv.y);
+        highp float maskAlpha = clamp(max(max(bottomFade, sideFade), topFade), 0.0, 1.0) * alphaClamp;
+        COLOR = vec4(darkBg, maskAlpha);
     }
     else
     {
-        if (uBackdropAlpha <= 0.001 || uBeamIntensity <= 0.001 || uBeamExpand <= 0.001)
-        {
-            COLOR = vec4(0.0);
-        }
-        else
+        highp float ribbonAlpha = 0.0;
+        highp vec3 ribbonRgb = vec3(0.0);
+
+        if (uBeamIntensity > 0.001 && uBeamExpand > 0.001)
         {
             highp float dx = abs(uv.x - 0.5) * 2.0;
-            highp float reach = max(0.001, uBeamExpand * 1.24);
-            highp float expandMask = 1.0 - smoothstep(reach * 0.42, reach, dx);
-            highp float edgeFade = 1.0 - 0.28 * smoothstep(0.58, 1.0, dx);
-            highp float horiz = expandMask * edgeFade;
+            highp float reach = max(0.001, uBeamExpand * 1.18);
+            highp float sweep = 1.0 - smoothstep(max(0.0, reach - 0.18), reach, dx);
+            highp float edgeFade = pow(1.0 - smoothstep(0.06, 0.99, dx), 1.35);
+            highp float horiz = sweep * edgeFade;
 
             highp float halfH = max(0.04, uBeamHalfHeight);
             highp float dy = abs(uv.y - uBeamCenterY);
-            highp float resY = max(1.0, uResolutionY);
-            highp float lineWidth = max(0.0015, 2.2 / resY);
+            highp float aa = clamp(2.5 / max(1.0, uResolutionY), 0.001, 0.008);
 
-            // Broad horizontal band behind the characters plus subtle outer bloom.
-            highp float outerGlow = exp(-pow(dy / (halfH * 1.55), 2.0) * 2.4) * 0.34;
-            highp float coreBand = (1.0 - smoothstep(halfH * 0.55, halfH, dy)) * 0.62;
-            highp float centerSpine = exp(-pow(dy / (halfH * 0.42), 2.0) * 2.2) * 0.28;
+            // Crisp horizontal Among Us band with 2-3px antialiased edge and no white rails.
+            highp float ribbonMask = 1.0 - smoothstep(halfH - aa, halfH + aa, dy);
+            highp float outsideDy = max(0.0, dy - halfH);
+            highp float spill = exp(-outsideDy / (halfH * 1.15)) * 0.17 * (1.0 - ribbonMask) * pow(horiz, 1.15);
 
-            // Crisp luminous horizon lines framing top and bottom edges of the band.
-            highp float dyEdge = abs(dy - halfH);
-            highp float horizonLine = 1.0 - smoothstep(0.0, lineWidth, dyEdge);
-            highp float horizonBloom = exp(-dyEdge / (lineWidth * 4.5)) * 0.42;
+            // Subtle living haze shimmer inside the beam and initial impact bloom boost.
+            highp float shimmer = 1.0 + 0.055 * sin(uv.x * 9.0 - uTime * 1.35) * cos(uv.y * 16.0 + uTime * 0.75);
+            highp vec3 baseLin = toLinear(uBeamColor);
+            highp vec3 centerLin = toLinear(uBeamCenterColor);
+            highp float centerWeight = pow(1.0 - smoothstep(0.0, 0.72, dx), 1.4) * (1.0 - 0.35 * clamp(dy / halfH, 0.0, 1.0));
+            highp float bloomBoost = 1.0 + max(0.0, uBeamIntensity - 1.0) * 0.75;
+            highp float intensityScale = clamp(uBeamIntensity, 0.0, 1.22);
 
-            // Transient center impact flash while the beam sweeps outward.
-            highp float flashWeight = 1.0 - smoothstep(0.0, 0.65, uBeamExpand);
-            highp float impactFlash = exp(-dx * 4.2) * exp(-dy / (halfH * 0.72)) * flashWeight * 0.45;
-
-            highp float bandSignal = (outerGlow + coreBand + centerSpine) * horiz * uBeamIntensity;
-            highp float lineSignal = (horizonLine * 0.85 + horizonBloom) * horiz * uBeamIntensity;
-            highp float totalSignal = bandSignal + lineSignal + impactFlash * uBeamIntensity;
-
-            highp vec3 highlightColor = mix(uBeamColor, vec3(0.95, 0.97, 1.0), 0.42);
-            highp vec3 beamRgb = mix(uBeamColor, highlightColor, clamp(lineSignal * 0.75 + impactFlash, 0.0, 1.0));
-            highp float beamAlpha = clamp(totalSignal * 0.64, 0.0, 0.88) * clamp(uBackdropAlpha, 0.0, 1.0);
-
-            COLOR = vec4(beamRgb, beamAlpha);
+            ribbonRgb = mix(baseLin, centerLin, centerWeight) * shimmer * bloomBoost;
+            ribbonAlpha = clamp((ribbonMask * 0.78 + spill) * horiz * intensityScale, 0.0, 0.90);
         }
+
+        // Ground contact shadow ellipse anchoring the character lineup cleanly to a floor plane.
+        highp float sd = length(vec2((uv.x - 0.5) / 0.47, (uv.y - uShadowCenterY) / 0.034));
+        highp float shadowAlpha = (1.0 - smoothstep(0.15, 1.0, sd)) * 0.85 * clamp(uShadowAlpha, 0.0, 1.0);
+        highp vec3 shadowColor = toLinear(vec3(1.0 / 255.0, 1.0 / 255.0, 2.0 / 255.0));
+
+        highp float outA = shadowAlpha + ribbonAlpha * (1.0 - shadowAlpha);
+        highp vec3 outRgb = outA > 0.0001
+            ? (shadowColor * shadowAlpha + ribbonRgb * ribbonAlpha * (1.0 - shadowAlpha)) / outA
+            : vec3(0.0);
+
+        COLOR = vec4(outRgb, outA * alphaClamp);
     }
 }

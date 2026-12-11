@@ -1,13 +1,19 @@
+using System.Text;
 using Content.Arcane.Shared.RoundIntro;
 using Content.Client.UserInterface.Motion;
 using Content.Shared.Body;
 using Content.Shared.CCVar;
 using Content.Shared.Clothing;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
+using Content.Shared.Item;
+using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
 using Content.Shared.Station.Systems;
+using Content.Shared.Toggleable;
 using Robust.Client.Input;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.Configuration;
@@ -17,50 +23,75 @@ using Robust.Shared.Map;
 namespace Content.Arcane.Client.RoundIntro;
 
 /// <summary>
-///     Among Us-style full-screen round introduction overlay with GLSL lighting beam,
-///     background antagonist emblem, client-local colleague lineup, and input containment.
+///     Among Us-style full-screen round introduction overlay with `#020305` cosmic backdrop,
+///     crisp color ribbon lighting, 2x outfitted antagonist silhouette, wide Z-ordered colleague lineup,
+///     suspense pre-reveal phase, and click-anywhere skip handling.
 /// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class RoundIntroCard : Control
 {
     [Dependency] private IConfigurationManager _configuration = default!;
     [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IResourceCache _resources = default!;
 
     internal const float MaxAnimationFrameTime = 1f / 30f;
 
-    private const float BeamExpandDuration = 0.50f;
-    private const float TitleRevealDuration = 0.32f;
-    private const float EmblemRevealDuration = 0.36f;
+    private const float BeamExpandDuration = 0.45f;
+    private const float BeamBloomRiseDuration = 0.08f;
+    private const float BeamBloomSettleDuration = 0.35f;
+    private const float BeamBloomPeak = 1.60f;
+    private const float TitleRevealDuration = 0.22f;
+    private const float FigureRevealDuration = 0.36f;
     private const float PortraitZoomDuration = 0.48f;
     private const float ColleagueWaveStep = 0.036f;
     private const float ColleagueWaveDuration = 0.28f;
-    private const float TargetEmblemAlpha = 0.24f;
+    private const float SkipHintDelay = 1.00f;
+    private const float SkipHintFadeDuration = 0.45f;
+    private const float SkipHintTargetAlpha = 0.32f;
+    private const float TargetFigureAlpha = 0.34f;
     private const float ExitDurationSeconds = 1.00f;
 
-    private static readonly Vector2[] GlowOffsets =
+    private static readonly ProtoId<ShaderPrototype> UnshadedShaderId = "unshaded";
+
+    private static readonly Vector2[] TitleGlowOffsets =
     [
-        new(-2f, 0f),
-        new(2f, 0f),
-        new(0f, -2f),
-        new(0f, 2f),
+        new(-3f, 0f),
+        new(3f, 0f),
+        new(0f, -3f),
+        new(0f, 3f),
+        new(-2f, -2f),
+        new(2f, -2f),
+        new(-2f, 2f),
+        new(2f, 2f),
+    ];
+
+    private static readonly Vector2[] TitleShadowOffsets =
+    [
+        new(0f, 4f),
+        new(-2f, 2f),
+        new(2f, 2f),
+        new(0f, -1f),
     ];
 
     private sealed class TitleTextControl : Control
     {
-        private readonly Label[] _glows = new Label[4];
-        private readonly Label _shadow;
-        private readonly Label _main;
+        private Font? _font;
+        private string _text = string.Empty;
+        private Color _titleColor = Color.White;
+        private Color _glowColor = Color.White;
+        private float _alpha;
+        private float _scale = 1f;
 
         public string Text
         {
-            get => _main.Text ?? string.Empty;
+            get => _text;
             set
             {
-                _main.Text = value;
-                _shadow.Text = value;
-                foreach (var glow in _glows)
-                    glow.Text = value;
+                if (_text == value)
+                    return;
+
+                _text = value;
                 InvalidateMeasure();
             }
         }
@@ -68,52 +99,80 @@ public sealed partial class RoundIntroCard : Control
         public TitleTextControl()
         {
             MouseFilter = MouseFilterMode.Ignore;
-            for (var i = 0; i < _glows.Length; i++)
-            {
-                _glows[i] = new Label { MouseFilter = MouseFilterMode.Ignore, Align = Label.AlignMode.Center };
-                AddChild(_glows[i]);
-            }
-
-            _shadow = new Label { MouseFilter = MouseFilterMode.Ignore, Align = Label.AlignMode.Center };
-            AddChild(_shadow);
-
-            _main = new Label { MouseFilter = MouseFilterMode.Ignore, Align = Label.AlignMode.Center };
-            AddChild(_main);
         }
 
         public void SetFont(Font font)
         {
-            _main.FontOverride = font;
-            _shadow.FontOverride = font;
-            foreach (var glow in _glows)
-                glow.FontOverride = font;
+            _font = font;
             InvalidateMeasure();
         }
 
-        public void SetColors(Color titleColor, Color glowColor, float alpha)
+        public void SetVisualState(Color titleColor, Color glowColor, float alpha, float scale)
         {
-            var clamped = Math.Clamp(alpha, 0f, 1f);
-            _main.FontColorOverride = titleColor.WithAlpha(clamped);
-            _shadow.FontColorOverride = Color.Black.WithAlpha(clamped * 0.78f);
-            var glowWithAlpha = glowColor.WithAlpha(clamped * 0.38f);
-            foreach (var glow in _glows)
-                glow.FontColorOverride = glowWithAlpha;
+            _titleColor = titleColor;
+            _glowColor = glowColor;
+            _alpha = Math.Clamp(alpha, 0f, 1f);
+            _scale = Math.Max(0.1f, scale);
         }
 
         protected override Vector2 MeasureOverride(Vector2 availableSize)
         {
-            _main.Measure(availableSize);
-            return _main.DesiredSize + new Vector2(6f, 6f);
+            if (_font == null || string.IsNullOrEmpty(_text))
+                return Vector2.Zero;
+
+            var uiScale = Math.Max(0.1f, UIScale);
+            var lineHeight = _font.GetLineHeight(uiScale);
+            var lineWidth = 0f;
+            var maxWidth = 0f;
+            var totalHeight = (float) lineHeight;
+
+            foreach (var rune in _text.EnumerateRunes())
+            {
+                if (rune == new Rune('\n'))
+                {
+                    maxWidth = MathF.Max(maxWidth, lineWidth);
+                    lineWidth = 0f;
+                    totalHeight += lineHeight;
+                    continue;
+                }
+
+                if (_font.TryGetCharMetrics(rune, uiScale, out var metrics))
+                    lineWidth += metrics.Advance;
+            }
+
+            maxWidth = MathF.Max(maxWidth, lineWidth);
+            return new Vector2(maxWidth / uiScale + 16f, totalHeight / uiScale + 12f);
         }
 
-        protected override Vector2 ArrangeOverride(Vector2 finalSize)
+        protected override void Draw(DrawingHandleScreen handle)
         {
-            for (var i = 0; i < _glows.Length; i++)
-                _glows[i].Arrange(UIBox2.FromDimensions(GlowOffsets[i], finalSize));
+            if (_font == null || string.IsNullOrEmpty(_text) || _alpha <= 0.001f)
+                return;
 
-            _shadow.Arrange(UIBox2.FromDimensions(new Vector2(0f, 3f), finalSize));
-            _main.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
-            return finalSize;
+            var uiScale = Math.Max(0.1f, UIScale);
+            var prevTransform = handle.GetTransform();
+            try
+            {
+                if (MathF.Abs(_scale - 1f) > 0.0005f)
+                    handle.SetTransform(Matrix3x2.CreateScale(_scale, PixelSize * 0.5f) * prevTransform);
+
+                var dims = handle.GetDimensions(_font, _text, uiScale);
+                var pos = (PixelSize - dims) * 0.5f;
+
+                var glowColor = _glowColor.WithAlpha(_alpha * 0.24f);
+                foreach (var offset in TitleGlowOffsets)
+                    handle.DrawString(_font, pos + offset * uiScale, _text, uiScale, glowColor);
+
+                var shadowColor = Color.Black.WithAlpha(_alpha * 0.88f);
+                foreach (var offset in TitleShadowOffsets)
+                    handle.DrawString(_font, pos + offset * uiScale, _text, uiScale, shadowColor);
+
+                handle.DrawString(_font, pos, _text, uiScale, _titleColor.WithAlpha(_alpha));
+            }
+            finally
+            {
+                handle.SetTransform(prevTransform);
+            }
         }
     }
 
@@ -122,6 +181,9 @@ public sealed partial class RoundIntroCard : Control
         public required SpriteView Sprite;
         public required int PairIndex;
         public required float SideSign;
+        public required float RawScaleX;
+        public required float RawScaleY;
+        public required float BoundsWidth;
         public float WaveProgress;
     }
 
@@ -129,20 +191,28 @@ public sealed partial class RoundIntroCard : Control
     private readonly UiMotionTransition _exitTransition;
     private readonly List<ColleagueSlot> _colleagueSlots = new();
     private readonly List<EntityUid> _colleagueDummies = new();
+    private readonly List<EntityUid> _antagFigureItems = new();
     private readonly float[] _rawOffsets = new float[10];
+    private readonly float[] _pairWideBoost = new float[10];
     private readonly TitleTextControl _titleText;
 
     private RoundIntroRoleVisual _theme = RoundIntroTheme.Crew;
     private FontResource? _boldFont;
     private FontResource? _regularFont;
-    private bool _compactFontsLoaded;
-    private bool _compactMode;
+    private EntityUid? _antagFigureEntity;
+
+    private int _cachedTitleFontSize;
+    private int _cachedNameFontSize;
+    private int _cachedRoleFontSize;
+    private int _cachedStationFontSize;
+    private int _cachedSkipFontSize;
+
     private float _backdropAlpha;
     private float _exitAlpha = 1f;
+    private float _cardElapsed;
     private float _timelineTime;
     private float _revealElapsed;
-    private float _emblemScale = 1f;
-    private float _titleOffsetY;
+    private float _figureScale = 1f;
     private bool _roleApplied;
     private bool _revealed;
     private bool _skipOnce;
@@ -156,9 +226,10 @@ public sealed partial class RoundIntroCard : Control
 
     internal IReadOnlyList<EntityUid> ColleagueDummies => _colleagueDummies;
     internal EntityUid? PortraitEntity => Portrait.Entity?.Owner;
+    internal EntityUid? AntagFigureEntity => _antagFigureEntity;
     internal string CurrentTitleText => _titleText.Text;
     internal bool IsTitleVisible => TitleLayer.Visible;
-    internal bool HasEmblemTexture => AntagEmblem.Texture != null && AntagEmblem.Visible;
+    internal bool HasAntagFigure => AntagFigure.Entity != null && AntagFigure.Visible;
     internal Color CurrentBeamColor => _theme.BeamColor;
 
     internal bool DispatchTestKeyBindDown(GUIBoundKeyEventArgs args)
@@ -172,6 +243,9 @@ public sealed partial class RoundIntroCard : Control
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
 
+        Portrait.SpriteOffset = false;
+        AntagFigure.SpriteOffset = false;
+
         _backdropTransition = new UiMotionTransition(_configuration);
         _exitTransition = new UiMotionTransition(_configuration);
 
@@ -179,9 +253,8 @@ public sealed partial class RoundIntroCard : Control
         TitleLayer.AddChild(_titleText);
         TitleLayer.Visible = false;
 
-        Skip.OnPressed += _ => RequestSkipOnce();
         LoadFontsIfAvailable();
-        ApplyResponsiveTypography(compact: false, compactTitle: false, force: true);
+        ApplyResponsiveTypography(1280f, 720f, force: true);
     }
 
     private void LoadFontsIfAvailable()
@@ -207,6 +280,7 @@ public sealed partial class RoundIntroCard : Control
     {
         _skipOnce = false;
         _exitAlpha = 1f;
+        _cardElapsed = 0f;
         var profile = UiMotionProfile.Standard with
         {
             EnterDuration = TimeSpan.FromSeconds(Math.Max(0f, durationSeconds)),
@@ -218,17 +292,18 @@ public sealed partial class RoundIntroCard : Control
             _backdropTransition.Finish();
 
         ApplyBackdropState();
+        UpdateVisualState();
     }
 
     public void StartRollback(float durationSeconds)
     {
         ClearColleagues();
+        ClearAntagFigure();
         Portrait.SetEntity(null);
         Portrait.Visible = false;
         TitleLayer.Visible = false;
         _titleText.Text = string.Empty;
         _pendingTitle = string.Empty;
-        AntagEmblem.Visible = false;
         IdentityStack.Visible = false;
         _revealed = false;
         _roleApplied = false;
@@ -277,27 +352,33 @@ public sealed partial class RoundIntroCard : Control
     public void ApplyRoleData(RoundIntroEvent data, IPrototypeManager prototypes, SpriteSystem? sprites)
     {
         ClearColleagues();
+        ClearAntagFigure();
 
         _roleApplied = true;
         _revealed = false;
         _timelineTime = 0f;
         _revealElapsed = 0f;
-        _emblemScale = 0.92f;
-        _titleOffsetY = 0f;
+        _figureScale = 0.90f;
 
         _theme = RoundIntroTheme.Resolve(data.Antagonist);
         BeamBackdrop.BeamColor = _theme.BeamColor;
+        BeamBackdrop.BeamCenterColor = _theme.BeamCenterColor;
+        BeamBackdrop.BeamExpand = 0f;
+        BeamBackdrop.BeamIntensity = 0f;
+        BeamBackdrop.ShaderTime = 0f;
 
-        // Keep title hidden and blank until TriggerReveal fires on the impact beat.
+        // Hold title and background figure hidden until TriggerReveal fires at the impact beat.
         TitleLayer.Visible = false;
         _titleText.Text = string.Empty;
         _pendingTitle = ResolveTitleText(data, prototypes);
 
-        var emblemTexture = data.Antagonist != null
-            ? RoundIntroTheme.ResolveEmblemTexture(_theme, _resources, prototypes, sprites)
-            : null;
-        AntagEmblem.Texture = emblemTexture;
-        AntagEmblem.Visible = false;
+        if (data.Antagonist != null && _theme.Figure is { } figureSpec)
+        {
+            _antagFigureEntity = CreateAntagFigure(figureSpec, prototypes, sprites);
+            AntagFigure.SetEntity(_antagFigureEntity);
+        }
+        AntagFigure.Visible = false;
+        AntagFadeOverlay.Visible = false;
 
         CharacterName.Text = data.Name;
         CharacterName.Visible = !string.IsNullOrEmpty(data.Name);
@@ -330,9 +411,7 @@ public sealed partial class RoundIntroCard : Control
         IdentityStack.Visible = true;
 
         if (!data.LateJoin && data.Colleagues.Length > 0)
-            SpawnColleagues(data.Colleagues, data.ExtraColleagueCount, prototypes);
-        else
-            OverflowLabel.Visible = false;
+            SpawnColleagues(data.Colleagues, prototypes);
 
         if (!MotionEnabled())
             TriggerReveal();
@@ -352,6 +431,8 @@ public sealed partial class RoundIntroCard : Control
     public void AdvanceTimeline(float frameTime)
     {
         var dt = Math.Clamp(frameTime, 0f, MaxAnimationFrameTime);
+        _cardElapsed += dt;
+
         if (!MotionEnabled())
         {
             if (!_revealed && _roleApplied)
@@ -379,7 +460,8 @@ public sealed partial class RoundIntroCard : Control
         _revealElapsed = MotionEnabled() ? 0f : 1f;
         _titleText.Text = _pendingTitle;
         TitleLayer.Visible = !string.IsNullOrEmpty(_pendingTitle);
-        AntagEmblem.Visible = AntagEmblem.Texture != null;
+        AntagFigure.Visible = _antagFigureEntity != null;
+        AntagFadeOverlay.Visible = AntagFigure.Visible;
         UpdateVisualState();
         InvalidateArrange();
     }
@@ -414,7 +496,9 @@ public sealed partial class RoundIntroCard : Control
     {
         Portrait.SetEntity(null);
         ClearColleagues();
+        ClearAntagFigure();
         VignetteBackdrop.DisposeShader();
+        AntagFadeOverlay.DisposeShader();
         BeamBackdrop.DisposeShader();
     }
 
@@ -469,6 +553,9 @@ public sealed partial class RoundIntroCard : Control
 
     private string ResolveTitleText(RoundIntroEvent data, IPrototypeManager prototypes)
     {
+        if (_theme.TitleLocKey is { } locKey)
+            return Loc.GetString(locKey).ToUpperInvariant();
+
         if (data.Antagonist is { } antagId && prototypes.TryIndex(antagId, out var antag))
             return Loc.GetString(antag.Name).ToUpperInvariant();
 
@@ -478,31 +565,41 @@ public sealed partial class RoundIntroCard : Control
         return Loc.GetString("arcane-round-intro-crew").ToUpperInvariant();
     }
 
-    private void SpawnColleagues(
-        RoundIntroColleague[] colleagues,
-        int extraColleagueCount,
-        IPrototypeManager prototypes)
+    private void SpawnColleagues(RoundIntroColleague[] colleagues, IPrototypeManager prototypes)
     {
         var count = Math.Min(colleagues.Length, 20);
+        if (count == 0)
+            return;
+
         var visualBody = _entities.System<SharedVisualBodySystem>();
         var humanoidProfile = _entities.System<HumanoidProfileSystem>();
         var stationSpawning = _entities.System<StationSpawningSystem>();
 
-        // Add back-to-front so inner pairs overlap outer shoulders cleanly.
-        for (var i = count - 1; i >= 0; i--)
+        // Strictly back-to-front: L10, R10, ..., L1, R1, then HERO on top.
+        var maxPair = (count - 1) / 2;
+        for (var pair = maxPair; pair >= 0; pair--)
         {
-            var colleague = colleagues[i];
-            var pair = i / 2;
-            var sideSign = (i % 2 == 0) ? -1f : 1f;
+            TryAddColleagueSlot(pair * 2, pair, -1f);
+            TryAddColleagueSlot(pair * 2 + 1, pair, 1f);
+        }
 
-            var dummy = CreateColleagueDummy(colleague, prototypes, visualBody, humanoidProfile, stationSpawning);
+        Portrait.SetPositionInParent(LineupStage.ChildCount - 1);
+
+        void TryAddColleagueSlot(int index, int pairIndex, float sideSign)
+        {
+            if (index >= count)
+                return;
+
+            var dummy = CreateColleagueDummy(colleagues[index], prototypes, visualBody, humanoidProfile, stationSpawning);
             if (dummy == null)
-                continue;
+                return;
 
+            var (rawScaleX, rawScaleY, boundsWidth) = GetSpriteMetrics(dummy.Value);
             var view = new SpriteView
             {
                 OverrideDirection = Direction.South,
-                Stretch = SpriteView.StretchMode.Fit,
+                Stretch = SpriteView.StretchMode.None,
+                SpriteOffset = false,
                 MouseFilter = MouseFilterMode.Ignore,
             };
             view.SetEntity(dummy);
@@ -512,24 +609,13 @@ public sealed partial class RoundIntroCard : Control
             _colleagueSlots.Add(new ColleagueSlot
             {
                 Sprite = view,
-                PairIndex = pair,
+                PairIndex = pairIndex,
                 SideSign = sideSign,
+                RawScaleX = rawScaleX,
+                RawScaleY = rawScaleY,
+                BoundsWidth = boundsWidth,
                 WaveProgress = MotionEnabled() ? 0f : 1f,
             });
-        }
-
-        // Keep OverflowLabel and central Portrait above every colleague layer.
-        OverflowLabel.SetPositionInParent(LineupStage.ChildCount - 1);
-        Portrait.SetPositionInParent(LineupStage.ChildCount - 1);
-
-        if (extraColleagueCount > 0)
-        {
-            OverflowLabel.Text = Loc.GetString("arcane-round-intro-more", ("count", extraColleagueCount));
-            OverflowLabel.Visible = true;
-        }
-        else
-        {
-            OverflowLabel.Visible = false;
         }
     }
 
@@ -586,6 +672,83 @@ public sealed partial class RoundIntroCard : Control
         return dummy;
     }
 
+    private EntityUid? CreateAntagFigure(
+        RoundIntroFigureSpec spec,
+        IPrototypeManager prototypes,
+        SpriteSystem? sprites)
+    {
+        if (spec.SpriteRsi is { } rsiPath && spec.SpriteLayers is { Length: > 0 } layers && sprites != null)
+        {
+            var fig = _entities.SpawnEntity(null, MapCoordinates.Nullspace);
+            var spriteComp = _entities.EnsureComponent<SpriteComponent>(fig);
+            var hasUnshaded = prototypes.HasIndex(UnshadedShaderId);
+            var resPath = new ResPath(rsiPath);
+
+            foreach (var layerSpec in layers)
+            {
+                var idx = sprites.AddLayer((fig, spriteComp), new SpriteSpecifier.Rsi(resPath, layerSpec.State));
+                if (layerSpec.Color is { } col)
+                    spriteComp.LayerSetColor(idx, col);
+                if (layerSpec.Unshaded && hasUnshaded)
+                    spriteComp.LayerSetShader(idx, UnshadedShaderId);
+            }
+
+            return fig;
+        }
+
+        var species = prototypes.Index(HumanoidCharacterProfile.DefaultSpecies);
+        var dummy = _entities.SpawnEntity(species.DollPrototype, MapCoordinates.Nullspace);
+        var profile = HumanoidCharacterProfile.DefaultWithSpecies(species.ID, Sex.Male);
+        _entities.System<SharedVisualBodySystem>().ApplyProfileTo(dummy, profile);
+
+        var inventory = _entities.System<InventorySystem>();
+        TryEquipSlot(inventory, dummy, "jumpsuit", spec.Jumpsuit);
+        TryEquipSlot(inventory, dummy, "outerClothing", spec.OuterClothing);
+        TryEquipSlot(inventory, dummy, "head", spec.Head);
+        TryEquipSlot(inventory, dummy, "mask", spec.Mask);
+        TryEquipSlot(inventory, dummy, "eyes", spec.Eyes);
+        TryEquipSlot(inventory, dummy, "gloves", spec.Gloves);
+        TryEquipSlot(inventory, dummy, "shoes", spec.Shoes);
+
+        if (spec.HeldItem is { } heldProto && prototypes.HasIndex<EntityPrototype>(heldProto))
+        {
+            var held = _entities.SpawnEntity(heldProto, MapCoordinates.Nullspace);
+            if (spec.HeldToggleColor is { } toggleColor)
+            {
+                if (_entities.TryGetComponent<ItemToggleComponent>(held, out var toggle))
+                    toggle.Activated = true;
+
+                var appearance = _entities.System<SharedAppearanceSystem>();
+                appearance.SetData(held, ToggleableVisuals.Color, toggleColor);
+                appearance.SetData(held, ToggleableVisuals.Enabled, true);
+            }
+
+            if (_entities.System<SharedHandsSystem>().TryForcePickupAnyHand(dummy, held, checkActionBlocker: false))
+            {
+                _entities.System<SharedItemSystem>().VisualsChanged(held);
+                _antagFigureItems.Add(held);
+            }
+            else if (_entities.EntityExists(held))
+            {
+                _entities.DeleteEntity(held);
+            }
+        }
+
+        return dummy;
+    }
+
+    private void TryEquipSlot(InventorySystem inventory, EntityUid dummy, string slot, string? protoId)
+    {
+        if (protoId == null || !_prototypes.HasIndex<EntityPrototype>(protoId))
+            return;
+
+        var item = _entities.SpawnEntity(protoId, MapCoordinates.Nullspace);
+        if (inventory.TryEquip(dummy, item, slot, silent: true, force: true))
+            _antagFigureItems.Add(item);
+        else if (_entities.EntityExists(item))
+            _entities.DeleteEntity(item);
+    }
+
     private void ClearColleagues()
     {
         foreach (var slot in _colleagueSlots)
@@ -601,8 +764,24 @@ public sealed partial class RoundIntroCard : Control
                 _entities.DeleteEntity(dummy);
         }
         _colleagueDummies.Clear();
+    }
 
-        OverflowLabel.Visible = false;
+    private void ClearAntagFigure()
+    {
+        AntagFigure.SetEntity(null);
+        AntagFigure.Visible = false;
+        AntagFadeOverlay.Visible = false;
+
+        foreach (var item in _antagFigureItems)
+        {
+            if (_entities.EntityExists(item))
+                _entities.DeleteEntity(item);
+        }
+        _antagFigureItems.Clear();
+
+        if (_antagFigureEntity is { } figure && _entities.EntityExists(figure))
+            _entities.DeleteEntity(figure);
+        _antagFigureEntity = null;
     }
 
     private void ApplyBackdropState()
@@ -610,14 +789,20 @@ public sealed partial class RoundIntroCard : Control
         var alpha = _exitAlpha < 1f ? _exitAlpha : Math.Clamp(_backdropTransition.Opacity, 0f, 1f);
         _backdropAlpha = alpha;
         VignetteBackdrop.BackdropAlpha = alpha;
+        AntagFadeOverlay.BackdropAlpha = alpha;
         BeamBackdrop.BackdropAlpha = alpha;
-        Skip.Modulate = Color.White.WithAlpha(alpha);
     }
 
     private void UpdateVisualState()
     {
         var motion = MotionEnabled();
-        var baseScale = Height < 440f ? 3.2f : 5.0f;
+        var viewportHeight = Height > 1f ? Height : 720f;
+        var heroBaseScale = ComputeHeroBaseScale(viewportHeight);
+
+        var hintP = motion
+            ? EaseOutCubic(Math.Clamp((_cardElapsed - SkipHintDelay) / SkipHintFadeDuration, 0f, 1f))
+            : 1f;
+        SkipHint.Modulate = Color.White.WithAlpha(hintP * SkipHintTargetAlpha * _exitAlpha);
 
         if (!_roleApplied)
         {
@@ -626,14 +811,20 @@ public sealed partial class RoundIntroCard : Control
             StationName.Modulate = Color.White.WithAlpha(identityFade);
             BeamBackdrop.BeamExpand = 0f;
             BeamBackdrop.BeamIntensity = 0f;
+            BeamBackdrop.ShadowAlpha = 0f;
             return;
         }
 
-        // Portrait zoom-in (4.4 -> 5.0) and fade during initial build-up.
+        // Suspense & entrance: hero zoom (0.90 -> 1.00) and fade in cold darkness before reveal.
         var portraitProgress = motion ? EaseOutCubic(Math.Clamp(_timelineTime / PortraitZoomDuration, 0f, 1f)) : 1f;
-        var portraitFactor = 0.88f + 0.12f * portraitProgress;
-        Portrait.Scale = new Vector2(baseScale * portraitFactor);
+        var portraitFactor = 0.90f + 0.10f * portraitProgress;
+        var (_, heroScaleY, _) = GetSpriteMetrics(Portrait.Entity?.Owner);
+        var heroNorm = Math.Clamp(1f / heroScaleY, 0.78f, 1.30f);
+        var heroScale = heroBaseScale * heroNorm * portraitFactor;
+
+        Portrait.Scale = new Vector2(heroScale);
         Portrait.Modulate = Color.White.WithAlpha(portraitProgress * _exitAlpha);
+        BeamBackdrop.ShadowAlpha = portraitProgress * _exitAlpha;
 
         // Identity text & role row fade-in cleanly without waiting for portrait bounds.
         var nameFade = motion ? EaseOutCubic(Math.Clamp(_timelineTime / 0.25f, 0f, 1f)) : 1f;
@@ -644,7 +835,6 @@ public sealed partial class RoundIntroCard : Control
         RoleIcon.Modulate = Color.White.WithAlpha(roleFade * _exitAlpha);
 
         // Colleague outward wave from center.
-        var maxWave = 0f;
         var waveChanged = false;
         foreach (var slot in _colleagueSlots)
         {
@@ -657,54 +847,64 @@ public sealed partial class RoundIntroCard : Control
                 waveChanged = true;
             }
 
-            maxWave = MathF.Max(maxWave, waveP);
-            var brightness = 0.28f + 0.57f * MathF.Pow(0.77f, slot.PairIndex);
+            var brightness = 0.40f + 0.48f * MathF.Pow(0.82f, slot.PairIndex);
             slot.Sprite.Modulate = new Color(brightness, brightness, brightness, waveP * _exitAlpha);
         }
 
-        if (OverflowLabel.Visible)
-        {
-            var overflowAlpha = _colleagueSlots.Count > 0 ? maxWave : 1f;
-            OverflowLabel.Modulate = Color.White.WithAlpha(overflowAlpha * _exitAlpha);
-        }
-
-        // Reveal beat: beam sweep, ±15% breathing, CAPS title, and background antagonist emblem.
+        // Impact beat: crisp ribbon sweep + 1.6x -> 1.0x bloom + +/-15% breath + colored CAPS slam + 2x antag figure.
         if (_revealed)
         {
             var beamExpand = motion ? EaseOutQuint(Math.Clamp(_revealElapsed / BeamExpandDuration, 0f, 1f)) : 1f;
-            var revealFade = motion ? EaseOutCubic(Math.Clamp(_revealElapsed / TitleRevealDuration, 0f, 1f)) : 1f;
-            var breath = motion ? 1f + 0.15f * MathF.Sin(_revealElapsed * 2.4f) : 1f;
-
-            BeamBackdrop.BeamExpand = beamExpand;
-            BeamBackdrop.BeamIntensity = revealFade * breath;
-
-            _titleText.SetColors(_theme.TitleColor, _theme.GlowColor, revealFade * _exitAlpha);
-            var nextTitleOffsetY = motion ? -8f * (1f - revealFade) : 0f;
-            if (MathF.Abs(_titleOffsetY - nextTitleOffsetY) > 0.05f)
+            float beamIntensity;
+            if (!motion)
             {
-                _titleOffsetY = nextTitleOffsetY;
-                waveChanged = true;
+                beamIntensity = 1f;
+            }
+            else if (_revealElapsed < BeamBloomRiseDuration)
+            {
+                beamIntensity = BeamBloomPeak * EaseOutCubic(_revealElapsed / BeamBloomRiseDuration);
+            }
+            else if (_revealElapsed < BeamBloomRiseDuration + BeamBloomSettleDuration)
+            {
+                var settleP = (_revealElapsed - BeamBloomRiseDuration) / BeamBloomSettleDuration;
+                beamIntensity = BeamBloomPeak - (BeamBloomPeak - 1f) * EaseOutCubic(settleP);
+            }
+            else
+            {
+                var holdElapsed = _revealElapsed - (BeamBloomRiseDuration + BeamBloomSettleDuration);
+                beamIntensity = 1f + 0.15f * MathF.Sin(holdElapsed * 2.4f);
             }
 
-            if (AntagEmblem.Visible)
+            BeamBackdrop.BeamExpand = beamExpand;
+            BeamBackdrop.BeamIntensity = beamIntensity;
+            BeamBackdrop.ShaderTime = _revealElapsed;
+
+            var titleP = motion ? EaseOutCubic(Math.Clamp(_revealElapsed / TitleRevealDuration, 0f, 1f)) : 1f;
+            var titleScale = motion ? 1.24f - 0.24f * titleP : 1f;
+            _titleText.SetVisualState(_theme.TitleColor, _theme.GlowColor, titleP * _exitAlpha, titleScale);
+
+            if (AntagFigure.Visible)
             {
-                var emblemP = motion ? EaseOutCubic(Math.Clamp(_revealElapsed / EmblemRevealDuration, 0f, 1f)) : 1f;
-                var nextScale = 0.92f + 0.08f * emblemP;
-                if (MathF.Abs(_emblemScale - nextScale) > 0.0005f)
+                var figP = motion ? EaseOutCubic(Math.Clamp(_revealElapsed / FigureRevealDuration, 0f, 1f)) : 1f;
+                var nextScale = motion ? 0.90f + 0.10f * figP : 1f;
+                if (MathF.Abs(_figureScale - nextScale) > 0.0005f)
                 {
-                    _emblemScale = nextScale;
+                    _figureScale = nextScale;
                     waveChanged = true;
                 }
 
-                var tint = Color.InterpolateBetween(Color.White, _theme.BeamColor, 0.45f);
-                AntagEmblem.Modulate = tint.WithAlpha(emblemP * TargetEmblemAlpha * _exitAlpha);
+                var mult = _theme.Figure?.ScaleMultiplier ?? 2.0f;
+                AntagFigure.Scale = new Vector2(heroBaseScale * mult * _figureScale);
+                var tint = Color.InterpolateBetween(Color.White, _theme.BeamCenterColor, 0.35f);
+                AntagFigure.Modulate = tint.WithAlpha(figP * TargetFigureAlpha * _exitAlpha);
             }
         }
         else
         {
             BeamBackdrop.BeamExpand = 0f;
             BeamBackdrop.BeamIntensity = 0f;
-            _titleText.SetColors(_theme.TitleColor, _theme.GlowColor, 0f);
+            BeamBackdrop.ShaderTime = 0f;
+            _titleText.SetVisualState(_theme.TitleColor, _theme.GlowColor, 0f, 1f);
         }
 
         if (waveChanged)
@@ -714,148 +914,220 @@ public sealed partial class RoundIntroCard : Control
     protected override void Resized()
     {
         base.Resized();
-        ApplyResponsiveTypography(Height < 440f, Height < 540f || Width < 720f, force: false);
+        ApplyResponsiveTypography(Width > 1f ? Width : 1280f, Height > 1f ? Height : 720f, force: false);
         UpdateVisualState();
     }
 
-    private void ApplyResponsiveTypography(bool compact, bool compactTitle, bool force)
+    private void ApplyResponsiveTypography(float viewportWidth, float viewportHeight, bool force)
     {
-        if (!force && _compactMode == compact && _compactFontsLoaded == compactTitle)
-            return;
+        var w = MathF.Max(320f, viewportWidth);
+        var h = MathF.Max(240f, viewportHeight);
 
-        _compactMode = compact;
-        _compactFontsLoaded = compactTitle;
+        var titlePx = Math.Clamp((int) MathF.Round(MathF.Min(h * 0.105f, w * 0.068f)), 36, 114);
+        var namePx = Math.Clamp((int) MathF.Round(h * 0.039f), 22, 42);
+        var rolePx = Math.Clamp((int) MathF.Round(h * 0.027f), 15, 28);
+        var stationPx = Math.Clamp((int) MathF.Round(h * 0.022f), 13, 22);
+        var skipPx = Math.Clamp((int) MathF.Round(h * 0.019f), 12, 18);
 
         if (_boldFont != null)
         {
-            _titleText.SetFont(new VectorFont(_boldFont, compactTitle ? 42 : 64));
-            CharacterName.FontOverride = new VectorFont(_boldFont, compact ? 24 : 30);
-            RoleName.FontOverride = new VectorFont(_boldFont, compact ? 16 : 20);
-            OverflowLabel.FontOverride = new VectorFont(_boldFont, compact ? 14 : 18);
+            if (force || _cachedTitleFontSize != titlePx)
+            {
+                _cachedTitleFontSize = titlePx;
+                _titleText.SetFont(new VectorFont(_boldFont, titlePx));
+            }
+
+            if (force || _cachedNameFontSize != namePx)
+            {
+                _cachedNameFontSize = namePx;
+                CharacterName.FontOverride = new VectorFont(_boldFont, namePx);
+            }
+
+            if (force || _cachedRoleFontSize != rolePx)
+            {
+                _cachedRoleFontSize = rolePx;
+                RoleName.FontOverride = new VectorFont(_boldFont, rolePx);
+            }
         }
 
         if (_regularFont != null)
-            StationName.FontOverride = new VectorFont(_regularFont, compact ? 14 : 16);
+        {
+            if (force || _cachedStationFontSize != stationPx)
+            {
+                _cachedStationFontSize = stationPx;
+                StationName.FontOverride = new VectorFont(_regularFont, stationPx);
+            }
+
+            if (force || _cachedSkipFontSize != skipPx)
+            {
+                _cachedSkipFontSize = skipPx;
+                SkipHint.FontOverride = new VectorFont(_regularFont, skipPx);
+            }
+        }
     }
 
     protected override Vector2 ArrangeOverride(Vector2 finalSize)
     {
         var w = MathF.Max(1f, finalSize.X);
         var h = MathF.Max(1f, finalSize.Y);
-        var compact = h < 440f;
-        ApplyResponsiveTypography(compact, h < 540f || w < 720f, force: false);
+        ApplyResponsiveTypography(w, h, force: false);
 
-        var stageCenterY = h * 0.48f;
-        var basePortraitScale = compact ? 3.2f : 5.0f;
-        var beamHalfHeightPx = compact ? 76f : 112f;
+        var heroBaseScale = ComputeHeroBaseScale(h);
+        var ribbonTop = h * 0.455f;
+        var ribbonBottom = h * 0.690f;
+        var ribbonCenterY = (ribbonTop + ribbonBottom) * 0.5f;
+        var ribbonHalfHeight = (ribbonBottom - ribbonTop) * 0.5f;
+        var heroFeetY = h * 0.702f;
 
-        VignetteBackdrop.BeamCenterY = stageCenterY / h;
-        BeamBackdrop.BeamCenterY = stageCenterY / h;
-        BeamBackdrop.BeamHalfHeight = Math.Clamp(beamHalfHeightPx / h, 0.10f, 0.25f);
+        VignetteBackdrop.BeamCenterY = ribbonCenterY / h;
+        BeamBackdrop.BeamCenterY = ribbonCenterY / h;
+        BeamBackdrop.BeamHalfHeight = ribbonHalfHeight / h;
+        BeamBackdrop.ShadowCenterY = 0.704f;
 
         VignetteBackdrop.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
-        BeamBackdrop.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
 
-        if (AntagEmblem.Visible && AntagEmblem.Texture is { } emblemTex)
+        if (AntagFigure.Visible)
         {
-            var centralHeight = 32f * basePortraitScale;
-            var emblemH = centralHeight * 2f * _emblemScale;
-            var aspect = emblemTex.Width / MathF.Max(1f, emblemTex.Height);
-            var emblemW = emblemH * aspect;
-            var maxW = w * 0.72f;
-            if (emblemW > maxW)
-            {
-                emblemW = maxW;
-                emblemH = emblemW / MathF.Max(0.01f, aspect);
-            }
-
-            AntagEmblem.Arrange(UIBox2.FromDimensions(
-                new Vector2((w - emblemW) * 0.5f, stageCenterY - emblemH * 0.5f),
-                new Vector2(emblemW, emblemH)));
+            var mult = _theme.Figure?.ScaleMultiplier ?? 2.0f;
+            var figScale = heroBaseScale * mult * _figureScale;
+            AntagFigure.Scale = new Vector2(figScale);
+            var figBox = MathF.Max(220f, figScale * 48f);
+            AntagFigure.Arrange(UIBox2.FromDimensions(
+                new Vector2(w * 0.5f - figBox * 0.5f, h * 0.49f - figBox * 0.5f),
+                new Vector2(figBox, figBox)));
         }
 
+        AntagFadeOverlay.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
+        BeamBackdrop.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
+
         LineupStage.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
-        ArrangeLineupChildren(w, stageCenterY, basePortraitScale);
+        var heroHeadTopY = ArrangeLineupChildren(w, h, heroFeetY, heroBaseScale);
 
         if (TitleLayer.Visible)
         {
             _titleText.Measure(finalSize);
             var titleSize = _titleText.DesiredSize;
-            var titleY = Math.Clamp(stageCenterY - beamHalfHeightPx - titleSize.Y - 18f, 20f, MathF.Max(20f, stageCenterY - 88f)) + _titleOffsetY;
+            var maxTitleY = MathF.Max(18f, heroHeadTopY - titleSize.Y - 18f);
+            var idealTitleY = ribbonTop * 0.42f - titleSize.Y * 0.5f;
+            var titleY = Math.Clamp(idealTitleY, 18f, maxTitleY);
             TitleLayer.Arrange(UIBox2.FromDimensions(new Vector2((w - titleSize.X) * 0.5f, titleY), titleSize));
             _titleText.Arrange(UIBox2.FromDimensions(Vector2.Zero, titleSize));
         }
 
         if (IdentityStack.Visible)
         {
-            var idWidth = Math.Clamp(w - 48f, 0f, 680f);
+            var idWidth = Math.Clamp(w - 48f, 0f, 760f);
             IdentityStack.MaxWidth = idWidth;
             IdentityStack.Measure(new Vector2(idWidth, h));
             var idSize = IdentityStack.DesiredSize;
-            var idY = Math.Clamp(stageCenterY + beamHalfHeightPx + 18f, 0f, MathF.Max(0f, h - idSize.Y - 24f));
+            var idY = Math.Clamp(heroFeetY + h * 0.032f, 0f, MathF.Max(0f, h - idSize.Y - 36f));
             IdentityStack.Arrange(UIBox2.FromDimensions(new Vector2((w - idWidth) * 0.5f, idY), new Vector2(idWidth, idSize.Y)));
         }
 
-        Skip.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
+        SkipHint.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
         return finalSize;
     }
 
-    private void ArrangeLineupChildren(float width, float stageCenterY, float basePortraitScale)
+    private float ArrangeLineupChildren(float width, float height, float heroFeetY, float heroBaseScale)
     {
-        _rawOffsets[0] = basePortraitScale * 17.5f;
+        var innerX = heroBaseScale * 23.0f;
+        var edgeMargin = MathF.Max(30f, width * 0.04f);
+        var maxAllowed = MathF.Max(innerX, width * 0.5f - edgeMargin);
+
+        Array.Clear(_pairWideBoost);
         var maxPairUsed = -1;
         foreach (var slot in _colleagueSlots)
         {
             if (slot.PairIndex > maxPairUsed)
                 maxPairUsed = slot.PairIndex;
+            if (slot.PairIndex < 10 && slot.BoundsWidth > 1.25f)
+                _pairWideBoost[slot.PairIndex] = MathF.Max(_pairWideBoost[slot.PairIndex], 0.15f);
         }
 
-        for (var i = 1; i < 10; i++)
-            _rawOffsets[i] = _rawOffsets[i - 1] + ColleagueScale(basePortraitScale, i - 1) * 13.8f;
+        _rawOffsets[0] = innerX;
+        for (var p = 1; p < 10; p++)
+        {
+            var stride = heroBaseScale * (21.5f * MathF.Pow(0.89f, p - 1)) * (1f + _pairWideBoost[p]);
+            _rawOffsets[p] = _rawOffsets[p - 1] + stride;
+        }
 
-        var maxRaw = maxPairUsed >= 0 ? _rawOffsets[maxPairUsed] : _rawOffsets[0];
-        var margin = OverflowLabel.Visible ? 92f : 58f;
-        var maxAllowed = MathF.Max(60f, width * 0.5f - margin);
-        var fit = maxRaw > 0f ? MathF.Min(1f, maxAllowed / maxRaw) : 1f;
-
-        var rightOuterX = width * 0.5f;
+        var stepY = height * 0.0042f;
         foreach (var slot in _colleagueSlots)
         {
             var pair = slot.PairIndex;
-            var colScale = ColleagueScale(basePortraitScale, pair);
-            slot.Sprite.Scale = new Vector2(colScale);
-            var boxSize = MathF.Max(140f, colScale * 36f);
-            var targetX = width * 0.5f + slot.SideSign * (_rawOffsets[pair] * fit);
-            var centerX = targetX - slot.SideSign * (20f * (1f - slot.WaveProgress));
-            var feetY = stageCenterY + 16f * basePortraitScale - pair * 2.2f;
-            var centerY = feetY - 16f * colScale;
+            var slotScale = ColleagueSlotScale(heroBaseScale, pair);
+            var norm = Math.Clamp(1f / slot.RawScaleY, 0.68f, 1.28f);
+            if (slot.BoundsWidth > 1.25f)
+                norm = MathF.Max(0.58f, MathF.Min(norm, 1.25f / slot.BoundsWidth));
 
-            if (slot.SideSign > 0f && targetX > rightOuterX)
-                rightOuterX = targetX;
+            var maxAllowedViewScale = heroBaseScale * 0.84f / slot.RawScaleY;
+            var colViewScale = MathF.Min(slotScale * norm, maxAllowedViewScale);
+            slot.Sprite.Scale = new Vector2(colViewScale);
+
+            var targetX = width * 0.5f + slot.SideSign * ResolvePairOffset(pair, maxPairUsed, innerX, maxAllowed);
+            var centerX = targetX - slot.SideSign * (20f * (1f - slot.WaveProgress));
+            var feetY = heroFeetY - pair * stepY;
+            var centerY = feetY - 15f * colViewScale * slot.RawScaleY;
+            var boxSize = MathF.Max(140f, colViewScale * slot.RawScaleY * 38f);
 
             slot.Sprite.Arrange(UIBox2.FromDimensions(
                 new Vector2(centerX - boxSize * 0.5f, centerY - boxSize * 0.5f),
                 new Vector2(boxSize, boxSize)));
         }
 
-        if (OverflowLabel.Visible)
-        {
-            OverflowLabel.Measure(new Vector2(width, 200f));
-            var badgeSize = OverflowLabel.DesiredSize;
-            var badgeX = MathF.Min(width - badgeSize.X - 16f, rightOuterX + 34f * fit);
-            var badgeY = stageCenterY + 6f * basePortraitScale - badgeSize.Y * 0.5f;
-            OverflowLabel.Arrange(UIBox2.FromDimensions(new Vector2(badgeX, badgeY), badgeSize));
-        }
+        var (_, heroScaleY, _) = GetSpriteMetrics(Portrait.Entity?.Owner);
+        var heroNorm = Math.Clamp(1f / heroScaleY, 0.78f, 1.30f);
+        var heroViewScale = heroBaseScale * heroNorm;
+        var heroCenterY = heroFeetY - 15f * heroViewScale * heroScaleY;
+        var portraitBox = MathF.Max(184f, heroViewScale * heroScaleY * 38f);
 
-        var portraitBox = MathF.Max(184f, basePortraitScale * 36f);
         Portrait.Arrange(UIBox2.FromDimensions(
-            new Vector2(width * 0.5f - portraitBox * 0.5f, stageCenterY - portraitBox * 0.5f),
+            new Vector2(width * 0.5f - portraitBox * 0.5f, heroCenterY - portraitBox * 0.5f),
             new Vector2(portraitBox, portraitBox)));
+
+        return heroFeetY - 30f * heroViewScale * heroScaleY;
     }
 
-    private static float ColleagueScale(float baseScale, int pairIndex)
+    private float ResolvePairOffset(int pair, int maxPairUsed, float innerX, float maxAllowed)
     {
-        return baseScale * (0.34f + 0.54f * MathF.Pow(0.80f, pairIndex));
+        if (maxPairUsed <= 0)
+            return innerX;
+
+        var maxNatural = _rawOffsets[maxPairUsed];
+        if (maxPairUsed >= 5 && maxNatural > innerX + 1f)
+        {
+            var fraction = (_rawOffsets[pair] - innerX) / (maxNatural - innerX);
+            return innerX + fraction * (maxAllowed - innerX);
+        }
+
+        if (maxNatural > maxAllowed && maxNatural > innerX + 1f)
+        {
+            var fraction = (_rawOffsets[pair] - innerX) / (maxNatural - innerX);
+            return innerX + fraction * (maxAllowed - innerX);
+        }
+
+        return _rawOffsets[pair];
+    }
+
+    private (float ScaleX, float ScaleY, float BoundsWidth) GetSpriteMetrics(EntityUid? entity)
+    {
+        if (entity is not { } uid || !_entities.TryGetComponent<SpriteComponent>(uid, out var sprite))
+            return (1f, 1f, 1f);
+
+        var sx = MathF.Max(0.25f, MathF.Abs(sprite.Scale.X));
+        var sy = MathF.Max(0.25f, MathF.Abs(sprite.Scale.Y));
+        var bw = MathF.Max(0.5f, sprite.Bounds.Width * sx);
+        return (sx, sy, bw);
+    }
+
+    private static float ComputeHeroBaseScale(float viewportHeight)
+    {
+        return Math.Clamp(viewportHeight * 0.355f / 32f, 3.6f, 14.0f);
+    }
+
+    private static float ColleagueSlotScale(float heroBaseScale, int pairIndex)
+    {
+        return heroBaseScale * (0.44f + 0.40f * MathF.Pow(0.84f, pairIndex));
     }
 
     private static float EaseOutCubic(float t)

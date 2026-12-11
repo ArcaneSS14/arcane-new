@@ -332,26 +332,33 @@ public sealed class RoundIntroTest : InteractionTest
             Assert.Multiple(() =>
             {
                 Assert.That(crew.BeamColor.B, Is.GreaterThan(crew.BeamColor.R).And.GreaterThan(crew.BeamColor.G));
-                Assert.That(crew.EmblemTexturePath, Is.Null);
+                Assert.That(crew.Figure, Is.Null);
+                Assert.That(crew.TitleLocKey, Is.EqualTo("arcane-round-intro-crew"));
                 Assert.That(traitor.BeamColor.R, Is.GreaterThan(traitor.BeamColor.G).And.GreaterThan(traitor.BeamColor.B));
-                Assert.That(traitor.EmblemTexturePath, Is.Not.Null);
+                Assert.That(traitor.Figure, Is.Not.Null);
+                Assert.That(traitor.TitleLocKey, Is.EqualTo("arcane-round-intro-traitor"));
                 Assert.That(spy.BeamColor.R, Is.GreaterThan(spy.BeamColor.G).And.GreaterThan(spy.BeamColor.B));
-                Assert.That(spy.EmblemTexturePath, Is.Null);
-                Assert.That(spy.EmblemStatusIcon, Is.Null);
-                Assert.That(MathF.Abs(thief.BeamColor.R - thief.BeamColor.B), Is.LessThan(0.15f));
+                Assert.That(spy.Figure, Is.Not.Null);
+                Assert.That(spy.TitleLocKey, Is.EqualTo("arcane-round-intro-spy"));
+                Assert.That(MathF.Abs(thief.BeamColor.R - thief.BeamColor.B), Is.LessThan(0.20f));
+                Assert.That(thief.Figure, Is.Not.Null);
+                Assert.That(thief.TitleLocKey, Is.EqualTo("arcane-round-intro-thief"));
                 Assert.That(heretic.BeamColor.G, Is.GreaterThan(heretic.BeamColor.R).And.GreaterThan(heretic.BeamColor.B));
-                Assert.That(heretic.EmblemStatusIcon?.Id, Is.EqualTo("GhoulHereticMaster"));
-                Assert.That(wizard.BeamColor.R, Is.GreaterThan(0.5f));
+                Assert.That(heretic.Figure, Is.Not.Null);
+                Assert.That(heretic.TitleLocKey, Is.EqualTo("arcane-round-intro-heretic"));
+                Assert.That(wizard.BeamColor.R, Is.GreaterThan(0.45f));
                 Assert.That(wizard.BeamColor.B, Is.GreaterThan(0.8f));
-                Assert.That(wizard.BeamColor.G, Is.LessThan(0.45f));
-                Assert.That(wizard.EmblemStatusIcon?.Id, Is.EqualTo("WizardFaction"));
+                Assert.That(wizard.BeamColor.G, Is.LessThan(0.40f));
+                Assert.That(wizard.Figure, Is.Not.Null);
+                Assert.That(wizard.TitleLocKey, Is.EqualTo("arcane-round-intro-wizard"));
                 Assert.That(blob.BeamColor.R, Is.GreaterThan(0.7f));
                 Assert.That(blob.BeamColor.G, Is.GreaterThan(0.6f));
-                Assert.That(blob.BeamColor.B, Is.LessThan(0.35f));
-                Assert.That(blob.EmblemStatusIcon?.Id, Is.EqualTo("BlobFaction"));
+                Assert.That(blob.BeamColor.B, Is.LessThan(0.25f));
+                Assert.That(blob.Figure, Is.Not.Null);
+                Assert.That(blob.TitleLocKey, Is.EqualTo("arcane-round-intro-blob"));
                 Assert.That(custom.BeamColor, Is.Not.EqualTo(crew.BeamColor));
-                Assert.That(custom.EmblemTexturePath, Is.Null);
-                Assert.That(custom.EmblemStatusIcon, Is.Null);
+                Assert.That(custom.Figure, Is.Null);
+                Assert.That(custom.TitleLocKey, Is.Null);
             });
 
             // Card presentation, real entity portrait, dummy cleanup, and click containment
@@ -400,6 +407,8 @@ public sealed class RoundIntroTest : InteractionTest
                 {
                     Assert.That(card.IsTitleVisible, Is.False);
                     Assert.That(card.CurrentTitleText, Is.Empty);
+                    Assert.That(card.HasAntagFigure, Is.False);
+                    Assert.That(card.AntagFigureEntity, Is.Not.Null);
                     Assert.That(card.ColleagueDummies, Has.Count.EqualTo(3));
                 });
 
@@ -410,9 +419,8 @@ public sealed class RoundIntroTest : InteractionTest
                 Assert.Multiple(() =>
                 {
                     Assert.That(card.IsTitleVisible, Is.True);
-                    Assert.That(card.CurrentTitleText, Is.Not.Empty);
-                    Assert.That(card.CurrentTitleText, Is.EqualTo(card.CurrentTitleText.ToUpperInvariant()));
-                    Assert.That(card.HasEmblemTexture, Is.True);
+                    Assert.That(card.CurrentTitleText, Is.EqualTo(Loc.GetString("arcane-round-intro-traitor").ToUpperInvariant()));
+                    Assert.That(card.HasAntagFigure, Is.True);
                 });
 
                 var clickHandled = card.DispatchTestKeyBindDown(new GUIBoundKeyEventArgs(
@@ -425,8 +433,10 @@ public sealed class RoundIntroTest : InteractionTest
                 Assert.That(clickHandled, Is.True);
                 Assert.That(skipClicks, Is.EqualTo(1));
 
+                var figEnt = card.AntagFigureEntity;
                 var spawnedDummies = card.ColleagueDummies.ToArray();
                 card.DisposeResources();
+                Assert.That(figEnt != null && !CEntMan.EntityExists(figEnt.Value), Is.True);
                 Assert.That(spawnedDummies.All(d => !CEntMan.EntityExists(d)), Is.True);
             }
             finally
@@ -459,7 +469,7 @@ public sealed class RoundIntroTest : InteractionTest
 
                 controller.FrameUpdate(new FrameEventArgs(0.016f));
                 Assert.That(viewport.RenderPaused, Is.False);
-                for (var i = 0; i < 6; i++)
+                for (var i = 0; i < 8; i++)
                     controller.FrameUpdate(new FrameEventArgs(0.3f));
 
                 Assert.That(controller.IsIntroActive, Is.False);
@@ -476,6 +486,21 @@ public sealed class RoundIntroTest : InteractionTest
                 Assert.That(controller.IsIntroActive, Is.True);
                 Assert.That(viewport.RenderPaused, Is.True);
                 controller.FrameUpdate(new FrameEventArgs(RoundIntroUIController.HardTimeout + 0.5f));
+                Assert.That(controller.IsIntroActive, Is.False);
+                Assert.That(viewport.RenderPaused, Is.False);
+
+                // Antagonist reveal sound delays reveal beat cleanly to AntagRevealBeatDelay (0.50s)
+                var antagSound = new SoundPathSpecifier("/Audio/Ambience/Antag/traitor_start.ogg");
+                var delayedNet = new NetEntity(playerNet.Id + 99999);
+                var delayedIntro = new RoundIntroEvent(delayedNet, "Delayed Antag", "MedicalDoctor", null, null, "Traitor", "Station Alpha", true, antagSound, [], 0);
+                CEntMan.EventBus.RaiseEvent(EventSource.Network, delayedIntro);
+                for (var i = 0; i < 12; i++)
+                    controller.FrameUpdate(new FrameEventArgs(0.03f));
+                Assert.That(controller.IsRevealed, Is.False);
+                for (var i = 0; i < 8; i++)
+                    controller.FrameUpdate(new FrameEventArgs(0.03f));
+                Assert.That(controller.IsRevealed, Is.True);
+                controller.FrameUpdate(new FrameEventArgs(RoundIntroUIController.HardTimeout + 1f));
                 Assert.That(controller.IsIntroActive, Is.False);
                 Assert.That(viewport.RenderPaused, Is.False);
 

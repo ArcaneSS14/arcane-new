@@ -42,11 +42,11 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
     internal const float LobbyRollbackDuration = 0.50f;
     internal const float LobbyWaitTimeout = 2.80f;
     internal const float RevealBeatDelay = 0.65f;
+    internal const float AntagRevealBeatDelay = 0.50f;
     internal const float RoundStartShowDuration = 4.00f;
     internal const float LateJoinShowDuration = 2.00f;
     internal const float PortraitFallbackDelay = 1.50f;
     internal const float HardTimeout = 10.00f;
-    private const float AudioDuckDuration = 0.08f;
 
     private static readonly SoundPathSpecifier CrewIntroSound = new("/Audio/_Arcane/Effects/round_intro_crew.ogg");
 
@@ -74,14 +74,11 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
     private float _totalElapsed;
     private float _preFadeWaitElapsed;
     private float _showElapsed;
-    private float _duckElapsed;
-    private float _rampInitialGain = 1f;
     private bool _portraitAttached;
     private bool _revealTriggered;
-    private bool _duckingRamp;
     private bool _isLateJoinPreFade;
     private bool _immediateViewportPause;
-    private bool _resumeViewportBeforeExit;
+    private int _resumeViewportFramesRemaining;
 
     internal bool IsIntroActive => _card != null && _phase != IntroPhase.Idle;
     internal bool IsRevealed => _revealTriggered;
@@ -129,7 +126,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         if (args.NewState is GameplayState && args.OldState is LobbyState)
         {
             _card.SetPositionInParent(UIManager.RootControl.ChildCount - 1);
-            if ((_card.BackdropAlpha >= 1f || _immediateViewportPause) && !_resumeViewportBeforeExit)
+            if ((_card.BackdropAlpha >= 1f || _immediateViewportPause) && _resumeViewportFramesRemaining == 0)
                 SetViewportRenderPaused(true);
             return;
         }
@@ -212,7 +209,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _revealTriggered = false;
         _showElapsed = 0f;
         _isLateJoinPreFade = ev.LateJoin;
-        _resumeViewportBeforeExit = false;
+        _resumeViewportFramesRemaining = 0;
 
         _card!.ApplyRoleData(ev, _prototypes, _sprites);
         TryAttachPlayerPortrait(forceIfEntityExists: false);
@@ -226,7 +223,9 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         }
         else
         {
-            StartRampAudio();
+            if (ev.RevealSound == null)
+                StartRampAudio();
+
             _phase = IntroPhase.Rising;
         }
     }
@@ -234,10 +233,6 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
     private void StartRampAudio()
     {
         _rampAudio = _audio?.PlayGlobal(CrewIntroSound, Filter.Local(), false)?.Entity;
-        if (_rampAudio is { } ramp && EntityManager.TryGetComponent<Robust.Shared.Audio.Components.AudioComponent>(ramp, out var audioComp))
-            _rampInitialGain = audioComp.Gain;
-        else
-            _rampInitialGain = 1f;
     }
 
     private void TriggerRevealBeat(bool immediateReducedMotion = false)
@@ -250,15 +245,9 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _card.TriggerReveal();
 
         if (_data?.RevealSound is { } revealSound)
-        {
             _revealAudio = _audio?.PlayGlobal(revealSound, Filter.Local(), false)?.Entity;
-            if (_rampAudio != null)
-                StartRampDucking();
-        }
-        else if (immediateReducedMotion)
-        {
+        else if (immediateReducedMotion && _rampAudio == null)
             StartRampAudio();
-        }
     }
 
     private RoundIntroCard CreateCard()
@@ -303,7 +292,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _subject = null;
         _portraitAttached = false;
         _revealTriggered = false;
-        _resumeViewportBeforeExit = false;
+        _resumeViewportFramesRemaining = 0;
         _immediateViewportPause = false;
         SetViewportRenderPaused(false);
 
@@ -316,7 +305,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         if (_card == null)
             return;
 
-        if (_phase is IntroPhase.RollingBack or IntroPhase.Exiting)
+        if (_phase is IntroPhase.RollingBack or IntroPhase.Exiting || _resumeViewportFramesRemaining > 0)
             return;
 
         if (!_revealTriggered)
@@ -354,15 +343,15 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
             return;
         }
 
-        if (_duckingRamp)
-            AdvanceAudioDucking(rawDt);
-
-        if (_resumeViewportBeforeExit)
+        if (_resumeViewportFramesRemaining > 0)
         {
-            _resumeViewportBeforeExit = false;
-            _phase = IntroPhase.Exiting;
-            if (_card.BeginExit())
-                Clear(preserveDismissed: true, stopAudio: !_revealTriggered);
+            _resumeViewportFramesRemaining--;
+            if (_resumeViewportFramesRemaining == 0)
+            {
+                _phase = IntroPhase.Exiting;
+                if (_card.BeginExit())
+                    Clear(preserveDismissed: true, stopAudio: !_revealTriggered);
+            }
             return;
         }
 
@@ -457,7 +446,8 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         if (!_portraitAttached)
             TryAttachPlayerPortrait(_showElapsed >= PortraitFallbackDelay);
 
-        if (!_revealTriggered && _showElapsed >= RevealBeatDelay)
+        var revealDelay = _data?.RevealSound != null ? AntagRevealBeatDelay : RevealBeatDelay;
+        if (!_revealTriggered && _showElapsed >= revealDelay)
             TriggerRevealBeat();
 
         var requiredHold = _data?.LateJoin == true ? LateJoinShowDuration : RoundStartShowDuration;
@@ -516,8 +506,8 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
             return;
         }
 
-        // Wait one frame after resuming viewport rendering so the world target is fresh before dissolving.
-        _resumeViewportBeforeExit = true;
+        // Render two live world frames before beginning the exit dissolve so terrain appears immediately.
+        _resumeViewportFramesRemaining = 2;
     }
 
     private void SetViewportRenderPaused(bool paused)
@@ -549,40 +539,8 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _pausedViewport = viewport;
     }
 
-    private void StartRampDucking()
-    {
-        if (_rampAudio == null || _audio == null)
-            return;
-
-        _duckingRamp = true;
-        _duckElapsed = 0f;
-    }
-
-    private void AdvanceAudioDucking(float dt)
-    {
-        if (_rampAudio is not { } ramp || _audio == null ||
-            !EntityManager.TryGetComponent<Robust.Shared.Audio.Components.AudioComponent>(ramp, out var comp))
-        {
-            _duckingRamp = false;
-            _rampAudio = null;
-            return;
-        }
-
-        _duckElapsed += dt;
-        var ratio = Math.Clamp(1f - _duckElapsed / AudioDuckDuration, 0f, 1f);
-        _audio.SetGain(ramp, _rampInitialGain * ratio, comp);
-
-        if (ratio <= 0f)
-        {
-            _audio.Stop(ramp, comp);
-            _rampAudio = null;
-            _duckingRamp = false;
-        }
-    }
-
     private void StopRampAudio()
     {
-        _duckingRamp = false;
         if (_rampAudio is { } ramp && _audio != null)
             _audio.Stop(ramp);
         _rampAudio = null;
@@ -605,7 +563,6 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         }
         else
         {
-            _duckingRamp = false;
             _rampAudio = null;
             _revealAudio = null;
         }
@@ -624,13 +581,11 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _totalElapsed = 0f;
         _preFadeWaitElapsed = 0f;
         _showElapsed = 0f;
-        _duckElapsed = 0f;
         _portraitAttached = false;
         _revealTriggered = false;
-        _duckingRamp = false;
         _isLateJoinPreFade = false;
         _immediateViewportPause = false;
-        _resumeViewportBeforeExit = false;
+        _resumeViewportFramesRemaining = 0;
 
         if (!preserveDismissed)
             _dismissedEntity = null;
