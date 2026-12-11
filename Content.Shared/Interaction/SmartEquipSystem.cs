@@ -136,7 +136,7 @@ public sealed partial class SmartEquipSystem : EntitySystem
 
             if (!_inventory.CanEquip(uid, handItem.Value, equipmentSlot, out var reason))
             {
-                _popup.PopupEntity(Loc.GetString(reason), uid, uid);
+                _popup.PopupEntity(reason, uid, uid); // Arcane-Edit: inventory reason is already localized
                 return;
             }
 
@@ -236,7 +236,7 @@ public sealed partial class SmartEquipSystem : EntitySystem
 
         if (!_inventory.CanUnequip(uid, equipmentSlot, out var inventoryReason))
         {
-            _popup.PopupEntity(Loc.GetString(inventoryReason), uid, uid);
+            _popup.PopupEntity(inventoryReason, uid, uid); // Arcane-Edit: inventory reason is already localized
             return;
         }
 

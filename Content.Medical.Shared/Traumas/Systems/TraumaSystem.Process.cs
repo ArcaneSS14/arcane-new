@@ -266,7 +266,7 @@ public partial class TraumaSystem
                 continue;
 
             var deductions = armour.TraumaDeductions;
-            var deduction = deductions[traumaType];
+            var deduction = deductions.GetValueOrDefault(traumaType, FixedPoint2.Zero); // Arcane-Edit: omitted armor deductions use the component default
             if (!inflicter.Comp.AllowArmourDeduction.Contains(traumaType) || deduction == 0)
                 continue;
 
@@ -348,7 +348,7 @@ public partial class TraumaSystem
         // Even if we get 0.1 damage there's still a chance for injury to be applied, but with the extremely low chance.
         // The more damage, the bigger is the chance.
         var chance = (target.Comp.IntegrityCap / (target.Comp.Integrity + bone.BoneIntegrity)
-             - deduction + woundInflicter.Comp.TraumasChances[TraumaType.BoneDamage]).Float() * multiplier;
+             - deduction + woundInflicter.Comp.TraumasChances.GetValueOrDefault(TraumaType.BoneDamage, FixedPoint2.Zero)).Float() * multiplier; // Arcane-Edit: omitted additive bias defaults to zero
         chance = Math.Clamp(chance, 0f, 1f);
         return SharedRandomExtensions.PredictedProb(_timing, (float) chance, GetNetEntity(target), GetNetEntity(woundInflicter));
     }
@@ -391,7 +391,7 @@ public partial class TraumaSystem
         // so like, like, yeah, we don't want a disabler to induce some EVIL ASS organ damage with a 0,000001% chance and ruin your round
         // Very unlikely to happen if your woundables are in a good condition
         var chance = (target.Comp.Integrity / target.Comp.IntegrityCap / totalIntegrity -
-            deduction + woundInflicter.Comp.TraumasChances[TraumaType.OrganDamage]).Float() * multiplier;
+            deduction + woundInflicter.Comp.TraumasChances.GetValueOrDefault(TraumaType.OrganDamage, FixedPoint2.Zero)).Float() * multiplier; // Arcane-Edit: omitted additive bias defaults to zero
         chance = Math.Clamp(chance, 0f, 1f);
         return SharedRandomExtensions.PredictedProb(_timing, (float) chance, GetNetEntity(target), GetNetEntity(woundInflicter));
     }
@@ -434,7 +434,7 @@ public partial class TraumaSystem
         }
 
         var chance = (1f - (MathF.Pow(target.Comp.Integrity.Float() / target.Comp.IntegrityCap.Float(), 0.5f) +
-            deduction - woundInflicter.Comp.TraumasChances[TraumaType.Dismemberment])).Float() * multiplier;
+            deduction - woundInflicter.Comp.TraumasChances.GetValueOrDefault(TraumaType.Dismemberment, FixedPoint2.Zero))).Float() * multiplier; // Arcane-Edit: omitted additive bias defaults to zero
 
         chance = Math.Clamp(chance, 0f, 1f);
         return SharedRandomExtensions.PredictedProb(_timing, chance, GetNetEntity(target), GetNetEntity(woundInflicter));

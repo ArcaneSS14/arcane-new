@@ -31,6 +31,8 @@ public sealed partial class BwoinkSystem
     private bool CheckAHelpSpam(ICommonSession sender, string text)
     {
         var now = _timing.RealTime;
+        PruneExpiredAHelpQueues(now);
+
         if (!_recentAHelpMessages.TryGetValue(sender.UserId, out var queue))
         {
             queue = new Queue<(string, TimeSpan)>();
@@ -54,7 +56,7 @@ public sealed partial class BwoinkSystem
         if (!isSpam)
             return false;
 
-        queue.Clear();
+        _recentAHelpMessages.Remove(sender.UserId);
 
         var ban = new CreateServerBanInfo(Loc.GetString("bwoink-anti-spam-ban-reason"));
         ban.AddUser(sender.UserId, sender.Name);
@@ -62,5 +64,32 @@ public sealed partial class BwoinkSystem
         ban.WithSeverity(NoteSeverity.High);
         _banManager.CreateServerBan(ban);
         return true;
+    }
+
+    private void PruneExpiredAHelpQueues(TimeSpan now)
+    {
+        List<NetUserId>? expiredUsers = null;
+        foreach (var (userId, queue) in _recentAHelpMessages)
+        {
+            while (queue.Count > 0 && now - queue.Peek().Timestamp > AntiSpamRepeatWindow)
+                queue.Dequeue();
+
+            if (queue.Count == 0)
+            {
+                expiredUsers ??= [];
+                expiredUsers.Add(userId);
+            }
+        }
+
+        if (expiredUsers is null)
+            return;
+
+        foreach (var userId in expiredUsers)
+            _recentAHelpMessages.Remove(userId);
+    }
+
+    private void ResetAHelpAntiSpam()
+    {
+        _recentAHelpMessages.Clear();
     }
 }

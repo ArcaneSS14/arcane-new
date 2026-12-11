@@ -20,6 +20,8 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
+using Content.Client.Bed.Cryostorage;
+using Content.Shared.Bed.Cryostorage;
 
 namespace Content.IntegrationTests.Tests.UserInterface;
 
@@ -268,6 +270,69 @@ public sealed class OptionsLocalizationTest : GameTest
                 Client.CfgMan.SetCVar(CVars.LocCultureName, culture);
             }
         });
+    }
+
+    [Test]
+    public async Task CryostorageRowsRefreshAcrossCultureChangesAndReattachment()
+    {
+        CryostorageEntryControl entry = null!;
+        Button remove = null!;
+        string? removedSlot = null;
+        var originalCulture = Client.CfgMan.GetCVar(CVars.LocCultureName);
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                var ui = Client.ResolveDependency<IUserInterfaceManager>();
+                var loc = Client.ResolveDependency<ILocalizationManager>();
+                entry = new CryostorageEntryControl(new CryostorageContainedPlayerData
+                {
+                    PlayerName = "Cryostorage culture test",
+                    ItemSlots = [("undershirt", "Legacy shirt label", "Shirt")],
+                    HeldItems = new() { ["right"] = "Tool" },
+                });
+                entry.SlotRemoveButtonPressed += slot => removedSlot = slot;
+                ui.RootControl.AddChild(entry);
+                var collapsible = entry.FindControl<Collapsible>("Collapsible");
+                collapsible.BodyVisible = true;
+                var items = entry.FindControl<BoxContainer>("ItemsContainer");
+                var first = items.Children.First();
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, OtherCulture().Name);
+                Assert.That(items.Children.First(), Is.Not.SameAs(first), "An open row must refresh without new server data.");
+                Assert.That(collapsible.BodyVisible, Is.True);
+                var shirt = (CryostorageSlotControl) items.Children.First();
+                Assert.That(shirt.FindControl<RichTextLabel>("SlotLabel").Text,
+                    Is.EqualTo(loc.GetString("cryostorage-ui-label-slot-name", ("slot", loc.GetString("cryostorage-ui-slot-undershirt")))));
+                Assert.That(shirt.Button.Text, Is.EqualTo(loc.GetString("cryostorage-ui-button-remove")));
+                Assert.That(items.Children.Last().FindControl<RichTextLabel>("SlotLabel").Text,
+                    Is.EqualTo(loc.GetString("cryostorage-ui-label-slot-name", ("slot", loc.GetString("cryostorage-ui-filler-hand")))));
+
+                ui.RootControl.RemoveChild(entry);
+                first = items.Children.First();
+                Client.CfgMan.SetCVar(CVars.LocCultureName, OtherCulture().Name);
+                Assert.That(items.Children.First(), Is.SameAs(first), "Detached rows must unsubscribe.");
+                ui.RootControl.AddChild(entry);
+                Assert.That(items.Children.First(), Is.Not.SameAs(first));
+                remove = ((CryostorageSlotControl) items.Children.First()).Button;
+                Assert.That(remove.Text, Is.EqualTo(loc.GetString("cryostorage-ui-button-remove")));
+                Assert.That(collapsible.BodyVisible, Is.True);
+                remove.Mode = BaseButton.ActionMode.Press;
+            });
+            await Client.DoGuiEvent(remove, new GUIBoundKeyEventArgs(
+                EngineKeyFunctions.UIClick, BoundKeyState.Down, default, default, default, default));
+            await Client.DoGuiEvent(remove, new GUIBoundKeyEventArgs(
+                EngineKeyFunctions.UIClick, BoundKeyState.Up, default, default, default, default));
+            await Client.WaitAssertion(() => Assert.That(removedSlot, Is.EqualTo("undershirt")));
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                entry?.Parent?.RemoveChild(entry);
+                Client.CfgMan.SetCVar(CVars.LocCultureName, originalCulture);
+            });
+        }
     }
 
     private CultureInfo OtherCulture()

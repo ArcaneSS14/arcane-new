@@ -5,6 +5,7 @@ using Content.Goobstation.Shared.Disease.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Network; // Arcane
 
 namespace Content.Goobstation.Shared.Virology;
 
@@ -14,6 +15,7 @@ public sealed partial class SharedDiseasePenSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedDiseaseSystem _disease = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private INetManager _net = default!; // Arcane
 
     public override void Initialize()
     {
@@ -59,14 +61,16 @@ public sealed partial class SharedDiseasePenSystem : EntitySystem
 
     private void TryVaccinate(Entity<DiseasePenComponent> ent, AfterInteractEvent args)
     {
-        if (!TryComp<Disease.Components.ImmunityComponent>(args.Target, out var immunity)
-            || ent.Comp.Genotype == null
+        // Arcane-Edit-Start: Apply immunity on the server and play the sound for the injector too.
+        if (_net.IsClient || args.Handled || !args.CanReach
+            || args.Target is not { } target
+            || ent.Comp.Genotype is not { } genotype
             || ent.Comp.Used
-            || args.Target == null)
+            || !_disease.TryAddImmunity(target, genotype))
             return;
 
-        immunity.ImmuneTo.Add(ent.Comp.Genotype.Value);
-
-        _audio.PlayPredicted(ent.Comp.InjectSound, args.User, args.User);
+        args.Handled = true;
+        _audio.PlayPvs(ent.Comp.InjectSound, args.User);
+        // Arcane-Edit-End
     }
 }
