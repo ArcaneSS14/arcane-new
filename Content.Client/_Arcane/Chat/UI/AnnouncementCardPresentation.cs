@@ -33,14 +33,28 @@ internal static class AnnouncementCardPresentation
     /// </summary>
     public static Texture? GetIcon(IResourceCache resources, string preset)
     {
+        var rsiState = preset switch
+        {
+            "Syndicate" => "Syndicate",
+            "Silicon" => "StationAi",
+            _ => null,
+        };
+
+        if (rsiState != null)
+        {
+            var rsiPath = new ResPath("/Textures/Interface/Misc/job_icons.rsi");
+            return resources.TryGetResource<RSIResource>(rsiPath, out var rsi)
+                   && rsi.RSI.TryGetState(rsiState, out var state)
+                ? state.Frame0
+                : null;
+        }
+
         var path = preset switch
         {
             "Station" => "/Textures/Interface/VerbIcons/signal.svg.192dpi.png",
             "CentralCommand" => "/Textures/Interface/examine-star.png",
             "Event" => "/Textures/Interface/VerbIcons/clock.svg.192dpi.png",
             "Priority" => "/Textures/Interface/VerbIcons/smite.svg.192dpi.png",
-            "Syndicate" => "/Textures/Interface/Misc/job_icons.rsi/Syndicate.png",
-            "Silicon" => "/Textures/Interface/Misc/job_icons.rsi/StationAi.png",
             "Server" => "/Textures/Interface/VerbIcons/debug.svg.192dpi.png",
             _ => "/Textures/_Arcane/Interface/AdminMenu/announcement.png",
         };
