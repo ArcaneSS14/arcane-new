@@ -18,7 +18,7 @@ public sealed partial class CustomOutputPanel
     /// Adds a decorated entry to the same layout, scrollback and selection as ordinary output.
     /// </summary>
     public void AddCard(FormattedMessage message, Color accent, string? rightBadge = null, Control? portrait = null,
-        Texture? icon = null, bool emphasizePortrait = false, bool urgent = false, bool frameIcon = false)
+        Texture? icon = null, bool emphasizePortrait = false, bool urgent = false, bool frameIcon = false, bool allowBoth = false)
     {
         if (portrait != null)
         {
@@ -35,6 +35,7 @@ public sealed partial class CustomOutputPanel
             CardEmphasizePortrait = emphasizePortrait,
             CardUrgent = urgent,
             CardFrameIcon = frameIcon,
+            CardAllowBoth = allowBoth,
         };
         AppendEntry(entry);
     }
@@ -47,11 +48,11 @@ public sealed partial class CustomOutputPanel
             return;
         }
 
-        var portraitSize = width < 165 * UIScale ? 38 : entry.CardEmphasizePortrait ? 58 : 46;
+        var portraitSize = width < 165 * UIScale ? 38 : entry.CardEmphasizePortrait ? 64 : 46;
         entry.CardMediaSize = entry.CardPortrait != null && width >= 132 * UIScale
             ? (int) MathF.Ceiling(portraitSize * UIScale)
             : 0;
-        var iconSize = entry.CardMediaSize == 0 && entry.CardIcon != null && width >= 108 * UIScale
+        var iconSize = (entry.CardMediaSize == 0 || entry.CardAllowBoth) && entry.CardIcon != null && width >= 108 * UIScale
             ? (int) MathF.Ceiling(30 * UIScale)
             : 0;
         entry.CardInlineIconSize = iconSize;
@@ -126,7 +127,7 @@ public sealed partial class CustomOutputPanel
         if (box.Width > 2 * bodyInset && box.Bottom - band.Bottom > bodyInset)
         {
             var body = new UIBox2(box.Left + bodyInset, band.Bottom, box.Right - bodyInset, box.Bottom - bodyInset);
-            handle.DrawRect(body, AnnouncementCardStyle.Background(accent).WithAlpha(0.65f));
+            handle.DrawRect(body, AnnouncementCardStyle.Background(accent).WithAlpha(0.85f));
         }
         handle.DrawRect(box, border, filled: false);
 

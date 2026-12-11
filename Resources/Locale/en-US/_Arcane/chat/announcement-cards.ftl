@@ -7,6 +7,7 @@ arcane-chat-announcement-silicon = Silicon
 arcane-chat-announcement-custom = Announcement
 arcane-chat-announcement-server = Server
 arcane-chat-announcement-captain-arrival = Captain arrival
+arcane-chat-announcement-role-arrival = Arrival: { $job }
 arcane-admin-announcement-preview = Preview
 
 arcane-chat-station-alert-heading = { $station }: { $level } alert

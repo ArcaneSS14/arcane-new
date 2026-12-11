@@ -31,8 +31,9 @@ namespace Content.Client.Administration.UI
                 ColorOverride = _window.AnnouncementColor,
                 Preset = _window.AnnouncementPreset,
                 Badge = _window.AnnouncementBadgeText,
-                Thumbnail = _window.SelectedIconMode == AnnouncementIconMode.None ? null : _window.AnnouncementThumbnail,
-                IconMode = _window.SelectedIconMode,
+                Thumbnail = _window.AnnouncementLargeThumbnail,
+                SmallThumbnail = _window.AnnouncementSmallThumbnail,
+                IconMode = AnnouncementIconMode.Independent,
                 FrameIcon = _window.FrameAnnouncementIcon,
                 // Arcane-End
             });

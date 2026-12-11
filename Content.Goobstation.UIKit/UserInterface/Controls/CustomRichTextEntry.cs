@@ -52,6 +52,7 @@ public struct CustomRichTextEntry
     internal bool CardEmphasizePortrait { get; set; }
     internal bool CardUrgent { get; set; }
     internal bool CardFrameIcon { get; set; }
+    internal bool CardAllowBoth { get; set; }
     internal int CardMediaSize;
     internal int CardInlineIconSize;
     internal int CardHeadingIndent;

@@ -41,10 +41,11 @@ public sealed record ChatAnnouncement(
     Color? AccentOverride = null,
     ProtoId<AnnouncementPresetPrototype>? Preset = null,
     AnnouncementIconMode IconMode = AnnouncementIconMode.Default,
-    bool? FrameIcon = null);
+    bool? FrameIcon = null,
+    SpriteSpecifier? SmallThumbnail = null);
 
 /// <summary>
-/// Selects how an admin announcement displays the picked sprite or the preset's stock icon.
+/// Selects how an announcement displays a stock icon or explicitly chosen media.
 /// </summary>
 [Serializable, NetSerializable]
 public enum AnnouncementIconMode : byte
@@ -53,6 +54,10 @@ public enum AnnouncementIconMode : byte
     None,
     Small,
     Large,
+    /// <summary>
+    /// Uses SmallThumbnail and Thumbnail as separate slots, without a stock fallback.
+    /// </summary>
+    Independent,
 }
 
 /// <summary>

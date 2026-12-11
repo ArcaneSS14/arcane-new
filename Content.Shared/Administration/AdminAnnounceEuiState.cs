@@ -32,6 +32,7 @@ namespace Content.Shared.Administration
             public ProtoId<AnnouncementPresetPrototype>? Preset;
             public string? Badge;
             public SpriteSpecifier? Thumbnail;
+            public SpriteSpecifier? SmallThumbnail;
             public AnnouncementIconMode IconMode;
             public bool FrameIcon;
             // Arcane-End

@@ -60,6 +60,7 @@ namespace Content.Server.Administration.UI
                         AnnouncementIconMode.None => AnnouncementIconMode.None,
                         AnnouncementIconMode.Small => AnnouncementIconMode.Small,
                         AnnouncementIconMode.Large => AnnouncementIconMode.Large,
+                        AnnouncementIconMode.Independent => AnnouncementIconMode.Independent,
                         _ => AnnouncementIconMode.Default,
                     };
                     var announcement = new ChatAnnouncement(
@@ -70,7 +71,8 @@ namespace Content.Server.Administration.UI
                         AccentOverride: colorOverride,
                         Preset: preset,
                         IconMode: iconMode,
-                        FrameIcon: doAnnounce.FrameIcon);
+                        FrameIcon: doAnnounce.FrameIcon,
+                        SmallThumbnail: iconMode == AnnouncementIconMode.Independent ? ValidateAnnouncementThumbnail(doAnnounce.SmallThumbnail) : null);
                     // Arcane-End
                     switch (doAnnounce.AnnounceType)
                     {

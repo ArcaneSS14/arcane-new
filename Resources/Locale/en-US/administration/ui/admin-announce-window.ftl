@@ -25,13 +25,11 @@ admin-announce-channel = Channel
 admin-announce-badge = Badge
 admin-announce-badge-placeholder = Default badge
 admin-announce-preset = Preset
-admin-announce-choose-thumbnail = Choose thumbnail…
-admin-announce-clear-thumbnail = Clear thumbnail
-admin-announce-icon-default = Default icon
-admin-announce-icon-none = No icon
-admin-announce-icon-small = Small icon
-admin-announce-icon-large = Large icon
-admin-announce-icon-frame = Icon frame
+admin-announce-choose-thumbnail = Choose…
+admin-announce-clear-thumbnail = Clear
+admin-announce-icon-small = Header icon (small)
+admin-announce-icon-large = Body icon (large)
+admin-announce-icon-frame = Frame icons
 # Arcane-End
 
 cmd-announceui-desc = Opens the announcement UI.

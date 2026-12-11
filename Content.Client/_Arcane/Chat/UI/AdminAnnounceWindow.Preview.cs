@@ -3,10 +3,7 @@ using System.Text;
 using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
 using Content.Goobstation.UIKit.UserInterface.Controls;
-using Content.Shared.Administration;
-using Content.Shared.Chat;
 using Robust.Client.Graphics;
-using Robust.Client.ResourceManagement;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -15,7 +12,6 @@ namespace Content.Client.Administration.UI;
 public sealed partial class AdminAnnounceWindow
 {
     private readonly DynamicLocalizationManager _previewLocale = IoCManager.Resolve<DynamicLocalizationManager>();
-    private readonly IResourceCache _previewResources = IoCManager.Resolve<IResourceCache>();
     private CustomOutputPanel _liveAnnouncementPreview = default!;
     private bool _previewDirty = true;
 
@@ -71,9 +67,6 @@ public sealed partial class AdminAnnounceWindow
     /// </summary>
     private void RefreshPreview()
     {
-        var fallback = AnnounceMethod.SelectedMetadata is AdminAnnounceType.Server
-            ? AnnouncementKind.Server
-            : AnnouncementKind.Custom;
         var preset = AnnouncementPresetPicker.Preset;
         var accent = AnnouncementColor?.WithAlpha(1f) ?? preset?.Accent ?? Color.White;
         var badge = PreviewLine(AnnouncementBadge.Text, 24) ??
@@ -86,13 +79,13 @@ public sealed partial class AdminAnnounceWindow
         text.AddText(PreviewBody());
         text.Pop();
 
-        var stock = SelectedIconMode != AnnouncementIconMode.None
-            ? AnnouncementCardPresentation.GetIcon(_previewResources, preset?.ID ?? AnnouncementPresetPrototype.DefaultFor(fallback).Id)
+        var thumbnail = LargeThumbnailPreview.Texture is { } large
+            ? AnnouncementCardPresentation.CreateThumbnail(large, accent, FrameAnnouncementIcon)
             : null;
-        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(SelectedIconMode, ThumbnailPreview.Texture, stock, accent, FrameAnnouncementIcon);
 
         _liveAnnouncementPreview.Clear();
-        _liveAnnouncementPreview.AddCard(text, accent, heading == null ? null : badge, thumbnail, icon, large, frameIcon: FrameAnnouncementIcon);
+        _liveAnnouncementPreview.AddCard(text, accent, heading == null ? null : badge, thumbnail,
+            SmallThumbnailPreview.Texture, emphasizePortrait: true, frameIcon: FrameAnnouncementIcon, allowBoth: true);
     }
 
     private string PreviewBody()

@@ -2,7 +2,10 @@ using System.Globalization;
 using Content.Arcane.Common.CCVar;
 using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
+using Content.Client.Roles;
 using Content.Shared.Chat;
+using Content.Shared.Roles;
+using Content.Shared.StatusIcon;
 using Robust.Client.GameObjects;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -38,18 +41,32 @@ public partial class ChatBox
                 accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1f), 0.45f);
         }
 
-        var badge = AnnouncementCardPresentation.SingleLine(announcement.BadgeOverride ??
-            (preset == null ? string.Empty : Loc.GetString(preset.Badge).ToUpperInvariant()));
-        var isCaptainArrival = announcement.ArrivalPortrait is { } arrival && arrival.Job.Id == "Captain";
+        var badgeText = preset == null ? string.Empty : Loc.GetString(preset.Badge);
         var sender = announcement.Sender;
         if (announcement.SenderLocId is { } sourceKey && Loc.TryGetString(sourceKey, out var translatedSource))
             sender = translatedSource;
         else if (sender == null && announcement.Kind == AnnouncementKind.CentralCommand)
             sender = Loc.GetString("chat-manager-sender-announcement");
 
-        if (isCaptainArrival)
-            sender = Loc.GetString("arcane-chat-announcement-captain-arrival");
+        JobIconPrototype? arrivalIcon = null;
+        if (announcement.ArrivalPortrait is { } arrival && _announcementPrototypes.TryIndex(arrival.Job, out var job))
+        {
+            var department = ResolveArrivalDepartment(job);
+            var isCaptain = arrival.Job.Id == "Captain";
+            if (department != null)
+            {
+                badgeText = Loc.GetString(department.Name);
+                if (!isCaptain && announcement.AccentOverride == null)
+                    accent = department.ID == "Silicon" ? SiliconArrivalAccent : department.Color.WithAlpha(1f);
+            }
 
+            sender = isCaptain
+                ? Loc.GetString("arcane-chat-announcement-captain-arrival")
+                : Loc.GetString("arcane-chat-announcement-role-arrival", ("job", job.LocalizedName));
+            _announcementPrototypes.TryIndex(job.Icon, out arrivalIcon);
+        }
+
+        var badge = AnnouncementCardPresentation.SingleLine(announcement.BadgeOverride ?? badgeText.ToUpperInvariant());
         var formatted = new FormattedMessage();
         // Keep the existing per-recipient staff follow link, if the chat manager supplied one.
         if (message.WrappedMessage.StartsWith("[cmdlink=", StringComparison.Ordinal)
@@ -65,27 +82,53 @@ public partial class ChatBox
         AddAnnouncementBody(formatted, message);
         formatted.Pop();
         ResetCoalescing();
-        var picked = announcement.IconMode != AnnouncementIconMode.None && announcement.Thumbnail is { } sprite
-            ? _entManager.System<SpriteSystem>().Frame0(sprite)
-            : null;
-        var stock = announcement.IconMode != AnnouncementIconMode.None
+        var frameIcon = announcement.FrameIcon ?? _cfg.GetCVar(ArcaneCVars.AnnouncementIconFrames);
+        var allowBoth = announcement.IconMode == AnnouncementIconMode.Independent;
+        var picked = announcement.IconMode != AnnouncementIconMode.None ? ResolveIcon(announcement.Thumbnail) : null;
+        var stock = announcement.IconMode != AnnouncementIconMode.None && !allowBoth
             ? AnnouncementCardPresentation.GetIcon(_announcementResources, preset?.ID ?? id.Id)
             : null;
-        var frameIcon = announcement.FrameIcon ?? _cfg.GetCVar(ArcaneCVars.AnnouncementIconFrames);
-        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(announcement.IconMode, picked, stock, accent, frameIcon);
+
+        var (thumbnail, icon, large) = allowBoth
+            ? (picked == null ? null : AnnouncementCardPresentation.CreateThumbnail(picked, accent, frameIcon),
+                ResolveIcon(announcement.SmallThumbnail), true)
+            : AnnouncementCardPresentation.ResolveMedia(announcement.IconMode, picked, stock, accent, frameIcon);
+
         if (announcement.IconMode == AnnouncementIconMode.Default && picked == null && announcement.ArrivalPortrait is { } snapshot)
         {
             thumbnail = ArrivalPortraitFactory?.Invoke(snapshot, accent, frameIcon);
-            large = isCaptainArrival;
+            icon = ResolveIcon(arrivalIcon?.Icon) ?? stock;
+            allowBoth = true;
+            large = true;
         }
 
-        Contents.AddCard(formatted, accent, hasHeading && !urgent ? badge : null, thumbnail, icon, large, urgent, frameIcon);
+        Contents.AddCard(formatted, accent, hasHeading && !urgent ? badge : null, thumbnail, icon, large, urgent, frameIcon, allowBoth);
+
+        Robust.Client.Graphics.Texture? ResolveIcon(SpriteSpecifier? sprite) =>
+            sprite == null ? null : _entManager.System<SpriteSystem>().Frame0(sprite);
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {
             var end = wrapped.IndexOf("/]", StringComparison.Ordinal);
             return end >= 0 && FormattedMessage.TryFromMarkup(wrapped[..(end + 2)], out var link) ? link : null;
         }
+    }
+
+    private static readonly Color SiliconArrivalAccent = Color.FromHex("#587D9D");
+
+    /// <summary>
+    /// Uses the duty department when a role also belongs to Command or another secondary group.
+    /// </summary>
+    private DepartmentPrototype? ResolveArrivalDepartment(JobPrototype job)
+    {
+        if (!_entManager.TrySystem<JobSystem>(out var jobs))
+            return null;
+
+        if (jobs.TryGetPrimaryDepartment(job.ID, out var department))
+            return department;
+
+        jobs.TryGetLowestWeightDepartment(job.ID, out department);
+        return department;
     }
 
     /// <summary>

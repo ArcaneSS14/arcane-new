@@ -1,4 +1,3 @@
-using System.Numerics;
 using Content.Arcane.Common.Preferences;
 using Content.Client.Lobby.UI.ProfileEditorControls;
 using Content.Goobstation.UIKit.UserInterface.Controls;
@@ -26,7 +25,6 @@ internal sealed class ArrivalAnnouncementPortrait : PanelContainer
     public ArrivalAnnouncementPortrait(ArrivalPortraitSnapshot portrait, Color accent, bool frameIcon)
     {
         _portrait = portrait;
-        var isCaptain = portrait.Job.Id == "Captain";
         MouseFilter = MouseFilterMode.Ignore;
         RectClipContent = true;
         PanelOverride = new StyleBoxFlat
@@ -41,7 +39,8 @@ internal sealed class ArrivalAnnouncementPortrait : PanelContainer
             VerticalExpand = true,
             MouseFilter = MouseFilterMode.Ignore,
             OverrideDirection = Direction.South,
-            Scale = new Vector2(isCaptain ? 1.4f : 1.15f),
+            Stretch = SpriteView.StretchMode.Fill,
+            Margin = new Thickness(7),
         };
         AddChild(_preview);
     }

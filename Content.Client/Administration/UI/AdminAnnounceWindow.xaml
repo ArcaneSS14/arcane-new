@@ -27,19 +27,29 @@
         <!-- Arcane-End -->
         <TextEdit Name="Announcement" Access="Public" VerticalExpand="True" MinHeight="100" />
 
-        <!-- Arcane-Start: Thumbnail selection -->
-        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="6" Margin="0 3 0 3">
-            <TextureRect Name="ThumbnailPreview" SetSize="34 34" Stretch="KeepAspectCentered" Visible="False"/>
-            <BoxContainer Orientation="Horizontal" SeparationOverride="0" VerticalAlignment="Center">
-                <Button Name="ChooseThumbnail" Text="{Loc admin-announce-choose-thumbnail}"/>
-                <Button Name="ClearThumbnail" Text="{Loc admin-announce-clear-thumbnail}" StyleClasses="OpenLeft" Visible="False"/>
+        <!-- Arcane-Start: Independent header and body icons -->
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4" Margin="0 3 0 3">
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="6">
+                <Label Text="{Loc admin-announce-icon-small}" HorizontalExpand="True" VerticalAlignment="Center"/>
+                <TextureRect Name="SmallThumbnailPreview" SetSize="22 22" Stretch="KeepAspectCentered" Visible="False"/>
+                <BoxContainer Orientation="Horizontal" SeparationOverride="0" VerticalAlignment="Center">
+                    <Button Name="ChooseSmallThumbnail" Text="{Loc admin-announce-choose-thumbnail}"/>
+                    <Button Name="ClearSmallThumbnail" Text="{Loc admin-announce-clear-thumbnail}" StyleClasses="OpenLeft" Visible="False"/>
+                </BoxContainer>
+            </BoxContainer>
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="6">
+                <Label Text="{Loc admin-announce-icon-large}" HorizontalExpand="True" VerticalAlignment="Center"/>
+                <TextureRect Name="LargeThumbnailPreview" SetSize="34 34" Stretch="KeepAspectCentered" Visible="False"/>
+                <BoxContainer Orientation="Horizontal" SeparationOverride="0" VerticalAlignment="Center">
+                    <Button Name="ChooseLargeThumbnail" Text="{Loc admin-announce-choose-thumbnail}"/>
+                    <Button Name="ClearLargeThumbnail" Text="{Loc admin-announce-clear-thumbnail}" StyleClasses="OpenLeft" Visible="False"/>
+                </BoxContainer>
             </BoxContainer>
         </BoxContainer>
         <!-- Arcane-End -->
 
-        <!-- Arcane-Start: Announcement icon size and optional color -->
+        <!-- Arcane-Start: Optional icon frames and color -->
         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
-            <OptionButton Name="AnnouncementIconModePicker" VerticalAlignment="Center"/>
             <CheckBox Name="ShowAnnouncementIconFrame" Text="{Loc admin-announce-icon-frame}" VerticalAlignment="Center"/>
             <CheckBox Name="UseCustomAnnouncementColor" Text="{Loc admin-announce-custom-color}" VerticalAlignment="Center"/>
         </BoxContainer>
