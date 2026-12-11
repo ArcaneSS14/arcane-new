@@ -35,7 +35,14 @@ By default, update `en-US` only. Do not create, change, remove, reorder, or sync
 When Russian is requested, preserve the existing English Fluent contract.
 For plain entity names, descriptions and suffixes already sourced from prototype
 YAML, keep English in YAML and add only the Russian Fluent override. Do not copy
-the YAML text into `en-US`. Group such overrides with their prototype family.
+the YAML text into `en-US`. Name the Russian FTL after the source YAML and
+place it with the same prototype family and module. When a key already has an
+English FTL file, mirror that file's relative path instead.
+
+CI requires nonblank Russian names and descriptions for concrete entity
+prototypes when the corresponding English field exists in YAML or Fluent.
+A new concrete entity with these fields is not exempt just because its
+English text stays in YAML.
 
 Removing, renaming, moving, or reordering English localization does not require an automatic Russian edit. Search code, XAML, prototypes, maps, and the affected English file for stale references after renames or removals.
 

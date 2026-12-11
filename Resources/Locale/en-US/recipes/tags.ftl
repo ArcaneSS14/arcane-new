@@ -38,7 +38,7 @@ construction-graph-tag-voice-trigger = a voice trigger
 construction-graph-tag-signal-trigger = a signal trigger
 construction-graph-tag-proximity-sensor = proximity sensor
 construction-graph-tag-glass-shard = a glass shard
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 construction-graph-tag-plasma-glass-shard = a plasma glass shard
 construction-graph-tag-uranium-glass-shard = a uranium glass shard
 construction-graph-tag-reinforced-glass-shard = a reinforced glass shard

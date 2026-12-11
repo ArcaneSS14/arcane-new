@@ -295,6 +295,25 @@ ent-Tool =
         self.assertEqual(status, 0, output)
         self.assertIn("Entity prototypes without a Russian name: 0", output)
 
+    def test_prototype_display_fields_follow_chains_to_blank_text(self):
+        prototypes = {"entities.yml": "- type: entity\n  id: Fixture\n  name: Fixture\n  description: Test\n"}
+        en = """-leaf = Visible
+-shared = { -leaf }
+label =
+    .primary = { -shared }
+ent-Fixture = { label.primary }
+    .desc = { -shared } { label.primary }
+"""
+        ru = en.replace("= Visible", '= { " " }')
+        kwargs = dict(prototypes=prototypes, require_prototype_names=True, require_prototype_descriptions=True)
+        status, output = self.check_locale(en, ru, **kwargs)
+        self.assertEqual(status, 1, output)
+        self.assertIn("Entity prototypes without a Russian name: 1", output)
+        self.assertIn("Entity prototypes without a Russian description: 1", output)
+
+        status, output = self.check_locale(en, ru.replace("{ -shared }", "{ -shared } Текст"), **kwargs)
+        self.assertEqual(status, 0, output)
+
     def test_prototype_descriptions_use_explicit_parent_reference_and_partial_fields(self):
         prototypes = {
             "entities.yml": """- type: entity

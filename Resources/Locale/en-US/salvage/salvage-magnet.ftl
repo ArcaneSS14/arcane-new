@@ -20,7 +20,7 @@ salvage-asteroid-name = Asteroid
 salvage-magnet-window-title = Salvage magnet
 salvage-expedition-window-progression = Progression
 
-# Arcane: restore plasma terminology.
+# Arcane-Edit: [OrePlasma] Phoron > Plasma
 salvage-magnet-resources = {$resource ->
     [OreIron] Iron
     [OreCoal] Coal

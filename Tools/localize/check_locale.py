@@ -3,7 +3,7 @@
 import argparse
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
@@ -91,7 +91,7 @@ class PatternContract:
     random_calls: Counter[str]
     selectors: tuple[Select, ...]
     references: set[str]
-    blank: bool
+    blank_or_references: bool
 
 
 def ast_nodes(node):
@@ -300,14 +300,45 @@ def pattern_contract(value, field, english, errors):
             random_calls[call] += 1
         elif name not in GRAMMAR_ARITY:
             formatters.add(call)
-    blank = all(
-        isinstance(element, ast.TextElement) and not element.value.strip()
-        or isinstance(element, ast.Placeable)
-        and isinstance(element.expression, ast.StringLiteral)
-        and not element.expression.parse()["value"].strip()
+    blank_or_references = all(
+        (isinstance(element, ast.TextElement) and not element.value.strip())
+        or (isinstance(element, ast.Placeable) and (
+            (isinstance(element.expression, ast.StringLiteral)
+             and not element.expression.parse()["value"].strip())
+            or isinstance(element.expression, ast.MessageReference)
+            or (isinstance(element.expression, ast.TermReference)
+                and element.expression.arguments is None)
+        ))
         for element in value.elements
     )
-    return PatternContract(variables, formatters, random_calls, tuple(select_contracts(value)), references, blank)
+    return PatternContract(variables, formatters, random_calls, tuple(select_contracts(value)),
+                           references, blank_or_references)
+
+
+def nonblank_display_fields(contracts):
+    """Exclude whitespace and references that resolve entirely to whitespace."""
+    dependents = defaultdict(list)
+    remaining = {}
+    ready = deque()
+    for field, contract in contracts.items():
+        if not contract.blank_or_references:
+            continue
+        if not contract.references:
+            ready.append(field)
+            continue
+        remaining[field] = len(contract.references)
+        for reference in contract.references:
+            dependents[reference].append(field)
+
+    blank = set()
+    while ready:
+        field = ready.popleft()
+        blank.add(field)
+        for dependent in dependents.get(field, ()):
+            remaining[dependent] -= 1
+            if remaining[dependent] == 0:
+                ready.append(dependent)
+    return contracts.keys() - blank
 
 
 def catalog(root, *, english=False, logical_prefix=Path()):
@@ -435,8 +466,8 @@ def main():
             yaml_backed = ru_only & yaml_entity_fields(all_sources)
             if check_prototypes:
                 entity_sources = {key: values for key, values in all_sources.items() if not values["abstract"]}
-                english_display = {field for field in en_fields if not en_contracts[field].blank}
-                russian_display = {field for field in ru_fields if not ru_contracts[field].blank}
+                english_display = nonblank_display_fields(en_contracts)
+                russian_display = nonblank_display_fields(ru_contracts)
                 if check_names:
                     prototype_names = missing_entity_field(entity_sources, english_display, russian_display, "name")
                 if args.require_prototype_descriptions:

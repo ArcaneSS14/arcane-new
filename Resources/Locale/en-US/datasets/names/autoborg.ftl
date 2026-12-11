@@ -26,7 +26,7 @@ names-autoborg-dataset-25 = This battery is shit
 names-autoborg-dataset-26 = IM NOT MALF GUYS
 names-autoborg-dataset-27 = I AM ERROR
 names-autoborg-dataset-28 = Carbon Exterminator
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 names-autoborg-dataset-29 = PLASMALOOSE
 names-autoborg-dataset-30 = Taffy
 names-autoborg-dataset-31 = Boop

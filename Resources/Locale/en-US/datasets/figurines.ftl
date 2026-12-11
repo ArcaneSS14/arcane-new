@@ -51,7 +51,7 @@ figurines-ce-4 = SINGULOOSE!
 figurines-ce-5 = TESLOOSE!
 figurines-ce-6 = Power's out again.
 
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 figurines-atmostech-1 = I put plasma in distro.
 figurines-atmostech-2 = I will burn you in a burn chamber.
 figurines-atmostech-3 = Frezon...
@@ -163,7 +163,7 @@ figurines-hop-7 = Has anyone seen Ian?
 figurines-bartender-1 = Where's my monkey?
 figurines-bartender-2 = Sec won't drink.
 figurines-bartender-3 = I mixed a little something in there...
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 figurines-bartender-4 = The recipe? Plasma and vomit. Why?
 figurines-bartender-5 = I need those toxins for my drinks, officer!
 figurines-bartender-6 = Read the room.

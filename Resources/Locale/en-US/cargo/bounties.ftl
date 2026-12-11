@@ -26,7 +26,7 @@ bounty-item-monkey-cube = Monkey cube
 bounty-item-mouse = Dead mouse
 bounty-item-ore-bananium = Bananium ore
 bounty-item-ore-gold = Gold ore
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 bounty-item-ore-plasma = Plasma ore
 bounty-item-ore-silver = Silver ore
 bounty-item-ore-uranium = Uranium ore

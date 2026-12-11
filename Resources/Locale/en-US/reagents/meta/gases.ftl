@@ -1,7 +1,7 @@
 reagent-name-oxygen = oxygen
 reagent-desc-oxygen = An oxidizing, colorless gas.
 
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 reagent-name-plasma = plasma
 reagent-desc-plasma = Funky, space-magic pixie dust. You probably shouldn't eat this, but we both know you will anyways.
 

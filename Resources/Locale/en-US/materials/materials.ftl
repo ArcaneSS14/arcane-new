@@ -21,7 +21,7 @@ materials-biomass = biomass
 materials-cardboard = cardboard
 materials-cloth = cloth
 materials-durathread = durathread
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 materials-plasma = plasma
 materials-plastic = plastic
 materials-wood = wood
@@ -42,7 +42,7 @@ materials-raw-iron = raw iron
 materials-raw-quartz = raw quartz
 materials-raw-gold = raw gold
 materials-raw-silver = raw silver
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 materials-raw-plasma = raw plasma
 materials-raw-uranium = raw uranium
 materials-raw-bananium = raw bananium

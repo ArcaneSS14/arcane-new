@@ -1,5 +1,5 @@
 advertisement-atmosdrobe-1 = Get your inflammable clothing right here!!!
-# Arcane: restore plasma terminology.
+# Arcane-Edit: phoron > plasma
 advertisement-atmosdrobe-2 = Protects you against plasma fires!
 advertisement-atmosdrobe-3 = Enjoy your off-brand engineering clothing!
 advertisement-atmosdrobe-4 = Always under control of your atmosphere!
