@@ -57,7 +57,7 @@ public sealed partial class CustomOutputPanel
             : 0;
         entry.CardInlineIconSize = iconSize;
         entry.CardHeadingIndent = iconSize > 0 ? iconSize + CardInsetX : 0;
-        entry.CardBodyIndent = entry.CardMediaSize > 0 ? entry.CardMediaSize + CardInsetX : entry.CardHeadingIndent;
+        entry.CardBodyIndent = entry.CardMediaSize > 0 ? entry.CardMediaSize + CardInsetX : 0;
         var textWidth = Math.Max(1f, width - 2 * CardInsetX);
 
         entry.CardBadgeWidth = 0;
