@@ -16,22 +16,10 @@ public sealed partial class ConstructionMenu
     // TODO: make this an event a trauma.client system injects with
     public void AddSkillRequirements(ConstructionPrototype proto)
     {
-        var same = proto.Practical == null;
-        RecipeConstructionList.AddChild(new Label()
-        {
-            Text = Loc.GetString("construction-menu-requirement-theory", ("same", same))
-        });
+        // Arcane-Edit-Start: Special recipe gates remain, practical quality skills do not.
         AddSkills(proto.Theory);
-
-        if (proto.Practical is {} practical)
-        {
-            RecipeConstructionList.AddChild(new Label()
-            {
-                Text = Loc.GetString("construction-menu-requirement-practical")
-            });
-            AddSkills(practical);
-        }
     }
+    // Arcane-Edit-End
 
     private void AddSkills(Dictionary<EntProtoId, int> skills)
     {

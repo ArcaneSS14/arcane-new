@@ -28,7 +28,7 @@ public sealed partial class KnowledgeTab : Control
     private readonly SpriteSystem _sprite;
     // Arcane-Start
     private const float RefreshDelay = 0.25f;
-    private const int ExpertMastery = 3;
+    private const int MaxSkillLevel = SkillProgression.MaxSkillLevel;
 
     private static readonly ProtoId<KnowledgeCategoryPrototype> LanguageCategory = "Language";
 
@@ -134,7 +134,7 @@ public sealed partial class KnowledgeTab : Control
             _current.Add(key);
             if (!_entries.TryGetValue(key, out var entry))
             {
-                entry = new KnowledgeEntry(_knowledge, _sprite, groupId != LanguageCategory);
+                entry = new KnowledgeEntry(_sprite, groupId != LanguageCategory);
                 _entries[key] = entry;
                 stack.AddChild(entry);
             }
@@ -146,7 +146,7 @@ public sealed partial class KnowledgeTab : Control
                 continue;
 
             count++;
-            if (_knowledge.GetMastery(info.NetLevel) >= ExpertMastery)
+            if (info.NetLevel >= MaxSkillLevel)
                 experts++;
         }
 

@@ -4,10 +4,8 @@
   graph: PlushieGhostRevenant
   targetNode: plushie
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    TailoringKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -22,8 +20,6 @@
   graph: MoproachShoes
   targetNode: shoes
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    TailoringKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>

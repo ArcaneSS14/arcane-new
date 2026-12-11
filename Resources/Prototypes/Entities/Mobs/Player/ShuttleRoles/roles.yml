@@ -322,9 +322,7 @@
       settings: VisitorChaplain
     # <Trauma>
     - type: KnowledgeGrant
-      skills:
-        LiteracyKnowledge: 26
-        MagicalLiteracyKnowledge: 50
+      skills: {}
     # </Trauma>
 
 - type: entity

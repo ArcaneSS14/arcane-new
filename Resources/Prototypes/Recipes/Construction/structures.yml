@@ -5,8 +5,7 @@
   category: construction-category-structures
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 - type: construction
@@ -49,10 +48,8 @@
   graph: Shutters
   canBuildInImpassable: true
   # <Trauma>
-  theory:
-    AirlocksKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Base
 
@@ -63,12 +60,9 @@
   graph: Girder
   targetNode: girder
   # <Trauma>
-  theory:
-    WallsKnowledge: 0
-    FabricationKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 2
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -138,8 +132,7 @@
   - !type:TileNotBlocked
     failIfSpace: false
   # <Trauma>
-  theory:
-    WallsKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 # endregion Walls
 
@@ -153,11 +146,9 @@
   - !type:TileNotBlocked
     failIfSpace: false
   # <Trauma>
-  theory:
-    WallsKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -265,8 +256,7 @@
   objectType: Structure
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 - type: construction
@@ -287,8 +277,7 @@
   objectType: Structure
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 - type: construction
@@ -309,8 +298,7 @@
   objectType: Structure
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 - type: construction
@@ -332,8 +320,7 @@
   objectType: Structure
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 # region Firelocks
@@ -343,10 +330,8 @@
   graph: Firelock
   targetNode: Firelock
   # <Trauma>
-  theory:
-    InfrastructureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -383,8 +368,7 @@
   graph: BlastDoor
   targetNode: blastdoor
   # <Trauma>
-  practical:
-    MetalworkingKnowledge: 3
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Shutters
 
@@ -402,9 +386,8 @@
   #  targets:
   #  - Lattice
   #  - Plating
-  theory:
-    FurnitureKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Floors
 
@@ -415,10 +398,8 @@
   graph: Barricade
   targetNode: barricadefull
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -428,10 +409,8 @@
   graph: BarricadeDirectional
   targetNode: barricadefull
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Barricades
 
@@ -442,10 +421,8 @@
   graph: Railing
   targetNode: railing
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0 # it's just rods
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -475,10 +452,8 @@
   graph: FenceMetal
   targetNode: straight
   # <Trauma>
-  theory:
-    WallsKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -506,10 +481,8 @@
   graph: FenceWood
   targetNode: straight
   # <Trauma>
-  theory:
-    WallsKnowledge: 0
-  practical:
-    CarvingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -573,10 +546,8 @@
   graph: Airlock
   targetNode: airlock
   # <Trauma>
-  theory:
-    AirlocksKnowledge: 0
-  practical:
-    MechanicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -589,10 +560,8 @@
   id: AirlockShuttle
   graph: AirlockShuttle
   # <Trauma>
-  theory:
-    AirlocksKnowledge: 0
-  practical:
-    MechanicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -601,10 +570,8 @@
   name: construction-recipe-airlock-glass-shuttle
   targetNode: airlockGlass
   # <Trauma>
-  theory:
-    AirlocksKnowledge: 0
-  practical:
-    MechanicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Airlocks
 
@@ -615,11 +582,8 @@
   graph: Windoor
   targetNode: windoor
   # <Trauma>
-  theory:
-    WindowsKnowledge: 0
-    AirlocksKnowledge: 0
-  practical:
-    MechanicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Windoors
 
@@ -633,9 +597,8 @@
   - !type:TileNotBlocked
   - !type:AgainstWall
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -667,10 +630,8 @@
   graph: DoorGraph
   targetNode: silverDoor
   # <Trauma>
-  theory:
-    DoorsKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -678,10 +639,8 @@
   id: WoodDoor
   targetNode: woodDoor
   # <Trauma>
-  theory:
-    DoorsKnowledge: 0
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -699,9 +658,8 @@
   id: PaperDoor
   targetNode: paperDoor
   # <Trauma>
-  theory:
-    DoorsKnowledge: 0
-  practical: {}
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -732,8 +690,7 @@
   graph: CarpStatue
   targetNode: statue
   # <Trauma>
-  practical:
-    CarvingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -744,8 +701,7 @@
   # <Trauma>
   theory:
     BananiumKnowledge: 0
-  practical:
-    CarvingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 # <Trauma>
@@ -767,11 +723,8 @@
   targetNode: solidSecretDoor
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    WallsKnowledge: 0
-    DoorsKnowledge: 0
-    ElectronicsKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -780,11 +733,8 @@
   graph: EnergyGate
   targetNode: energyGate
   # <Trauma>
-  theory:
-    DoorsKnowledge: 0
-  practical:
-    DoorsKnowledge: 1
-    MetalworkingKnowledge: 3
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -793,9 +743,8 @@
   graph: ConveyorGraph
   targetNode: entity
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -804,7 +753,7 @@
   graph: Soil
   targetNode: fungalSoil
   # <Trauma>
-  useQuality: false
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -813,10 +762,8 @@
   graph: StationAiCore
   targetNode: stationAiCore
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 3
-  practical:
-    ElectronicsKnowledge: 3
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -825,8 +772,7 @@
   graph: Bonfire
   targetNode: bonfire
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 - type: construction
@@ -835,9 +781,7 @@
   graph: Bonfire
   targetNode: bonfireStake
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Miscallaneous

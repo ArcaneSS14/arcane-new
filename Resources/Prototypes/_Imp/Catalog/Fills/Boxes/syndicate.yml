@@ -59,7 +59,7 @@
       storagebase: !type:AllSelector
         children:
         - id: WeaponPlasmaAdder
-        - id: SkillChipPistol
+        # Arcane-Edit: Retired legacy skill chip.
         - id: EchionCanister
 
 - type: entity
@@ -72,6 +72,6 @@
       storagebase: !type:AllSelector
         children:
         - id: WeaponPlasmaAkurra
-        - id: SkillChipRifle
+        # Arcane-Edit: Retired legacy skill chip.
         - id: EchionCanister
           amount: 4

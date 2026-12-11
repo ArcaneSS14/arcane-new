@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Trauma.Common.Knowledge; // Arcane
+
 namespace Content.Trauma.Shared.Knowledge;
 
 /// <summary>
-/// A skill curve which takes skills from 0 to 100 and outputs a float around 1 by default.
+/// A skill curve which takes skills from 0 to 5 and outputs a float around 1 by default. <!-- Arcane-Edit: 0..100 > 0..5 -->
 /// Use a graphing calculator when working with these.
 /// </summary>
 [ImplicitDataDefinitionForInheritors]
@@ -39,7 +41,7 @@ public abstract partial class SkillCurve
 
     public float GetCurve(int skill)
         // skill is always within [0, 1] before any variables are applied
-        => GetFinalValue(0.01f * skill);
+        => GetFinalValue(Math.Clamp(skill, SkillProgression.MinSkillLevel, SkillProgression.MaxSkillLevel) / (float) SkillProgression.MaxSkillLevel); // Arcane-Edit: level / 100 > level / 5
 
     internal float GetFinalValue(float x)
     {

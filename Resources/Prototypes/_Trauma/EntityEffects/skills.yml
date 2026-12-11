@@ -5,71 +5,53 @@
   effects:
   - !type:GrantSkills
     skills:
-      MeleeKnowledge: 50
-      ShootingKnowledge: 50
-      WeaponsKnowledge: 50
-      ThrowingKnowledge: 25
-      FirstAidKnowledge: 25
+      MeleeKnowledge: 2 # Arcane-Edit: 50 > revised scale
+      ShootingKnowledge: 2 # Arcane-Edit: 50 > revised scale
+      ThrowingKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      FirstAidKnowledge: 1 # Arcane-Edit: 25 > revised scale
 
 - type: entityEffect
   id: HereticSkills
   effects:
   - !type:GrantSkills
     skills:
-      KnowledgeWeaponsPolearm: 50 # Ice spear
-      KnowledgeWeaponsLongBlade: 50 # Ragged sword
-      KnowledgeWeaponsShortBlade: 50
-      MeleeKnowledge: 50
-      WeaponsKnowledge: 50
-      ThrowingKnowledge: 25
-      FirstAidKnowledge: 25
-      SurgeryKnowledge: 25
-      MagicalLiteracyKnowledge: 88
+      MeleeKnowledge: 2 # Arcane-Edit: 50 > revised scale
+      ThrowingKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      FirstAidKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      SurgeryKnowledge: 1 # Arcane-Edit: 25 > revised scale
 
 - type: entityEffect
   id: GhoulSkills
   effects:
   - !type:GrantTemporarySkills
     skills:
-      KnowledgeWeaponsPolearm: 50 # Ice spear
-      KnowledgeWeaponsLongBlade: 50 # Ragged sword
-      KnowledgeWeaponsShortBlade: 50
-      MeleeKnowledge: 50
-      WeaponsKnowledge: 50
-      ThrowingKnowledge: 25
-      FirstAidKnowledge: 25
-      SurgeryKnowledge: 25
-      MagicalLiteracyKnowledge: 88
+      MeleeKnowledge: 2 # Arcane-Edit: 50 > revised scale
+      ThrowingKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      FirstAidKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      SurgeryKnowledge: 1 # Arcane-Edit: 25 > revised scale
   # For heretic summons
   - !type:GrantSkills
     skills:
-      LiteracyKnowledge: 100
-      LanguageTauCetiBasic: 100
+      LanguageTauCetiBasic: 2 # Arcane-Edit: 100 > 2
 
 - type: entityEffect
   id: GhoulSkillsRemove
   effects:
   - !type:RemoveTemporarySkills
     skills:
-      KnowledgeWeaponsPolearm: 50 # Ice spear
-      KnowledgeWeaponsLongBlade: 50 # Ragged sword
-      KnowledgeWeaponsShortBlade: 50
-      MeleeKnowledge: 50
-      WeaponsKnowledge: 50
-      ThrowingKnowledge: 25
-      FirstAidKnowledge: 25
-      SurgeryKnowledge: 25
-      MagicalLiteracyKnowledge: 88
+      MeleeKnowledge: 2 # Arcane-Edit: 50 > revised scale
+      ThrowingKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      FirstAidKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      SurgeryKnowledge: 1 # Arcane-Edit: 25 > revised scale
 
 - type: entityEffect
   id: ChangelingSkills
   effects:
   - !type:GrantSkills
     skills:
-      MeleeKnowledge: 50
-      WeaponsKnowledge: 50
-      ThrowingKnowledge: 25
-      FirstAidKnowledge: 25
+      MeleeKnowledge: 2 # Arcane-Edit: 50 > revised scale
+      ThrowingKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      FirstAidKnowledge: 1 # Arcane-Edit: 25 > revised scale
 
 - type: entityEffect
   id: WizardSkills
@@ -77,32 +59,24 @@
   - !type:GrantSkills
     skills:
       # Whatever can be sourced from grimoire or wizard den
-      MeleeKnowledge: 88
-      ShootingKnowledge: 88
-      KnowledgeWeaponsPolearm: 88
-      KnowledgeWeaponsLongBlade: 88
-      KnowledgeWeaponsShortBlade: 88
-      KnowledgeWeaponsBludgeon: 88
-      WeaponsKnowledge: 88
-      ThrowingKnowledge: 88
-      FirstAidKnowledge: 88
-      LiteracyKnowledge: 88
-      MagicalLiteracyKnowledge: 88
+      MeleeKnowledge: 4 # Arcane-Edit: 88 > revised scale
+      ShootingKnowledge: 4 # Arcane-Edit: 88 > revised scale
+      ThrowingKnowledge: 4 # Arcane-Edit: 88 > revised scale
+      FirstAidKnowledge: 4 # Arcane-Edit: 88 > revised scale
 
 - type: entityEffect
   id: InsurgentSkills
   effects:
   - !type:GrantSkills
     skills:
-      MeleeKnowledge: 25
-      ShootingKnowledge: 25
-      WeaponsKnowledge: 25
-      ThrowingKnowledge: 25
-      FirstAidKnowledge: 25
+      MeleeKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      ShootingKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      ThrowingKnowledge: 1 # Arcane-Edit: 25 > revised scale
+      FirstAidKnowledge: 1 # Arcane-Edit: 25 > revised scale
 
 - type: entityEffect
   id: SlaughterDemonSkills
   effects:
   - !type:GrantSkills
     skills:
-      MartialArtHellRip: 88
+      MartialArtHellRip: 4 # Arcane-Edit: 88 > 4

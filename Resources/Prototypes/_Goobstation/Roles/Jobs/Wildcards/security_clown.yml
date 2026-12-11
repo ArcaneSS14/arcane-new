@@ -24,11 +24,15 @@
   - External
   - Cryogenics
   special:
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
   - !type:OrganChipsSpecial
     chips:
-    - SkillChipCombatEducation
     - SkillChipClown
-    - SkillChipUnarmed
+    - SkillChipMeleeWeaponT2
+  # Arcane-Edit-End
   - !type:ApplyStatusEffectSpecial
     statusEffects:
     - StatusEffectClumsyClown

@@ -5,10 +5,8 @@
   category: construction-category-utilities
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -76,8 +74,7 @@
   id: WallmountGeneratorAPU
   targetNode: APU
   # <Trauma>
-  practical:
-    ElectronicsKnowledge: 3 # 6 kW!!
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Power
 
@@ -88,11 +85,8 @@
   graph: DisposalMachine
   targetNode: disposal_unit
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -106,10 +100,8 @@
   graph: DisposalPipe
   targetNode: pipe
   # <Trauma>
-  theory:
-    InfrastructureKnowledge: 0 # it's a fucking pipe
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -117,11 +109,8 @@
   id: DisposalTagger
   targetNode: tagger
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -129,12 +118,8 @@
   id: DisposalSignaller
   targetNode: signaller
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -142,10 +127,8 @@
   id: DisposalTrunk
   targetNode: trunk
   # <Trauma>
-  theory:
-    InfrastructureKnowledge: 0 # it's a hole in a pipe
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -154,10 +137,8 @@
   targetNode: router
   mirror: DisposalRouterFlipped
   # <Trauma>
-  theory:
-    InfrastructureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -167,10 +148,8 @@
   targetNode: routerflipped
   mirror: DisposalRouter
   # <Trauma>
-  theory:
-    InfrastructureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -179,12 +158,8 @@
   targetNode: signal_router
   mirror: DisposalSignalRouterFlipped
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -194,12 +169,8 @@
   targetNode: signal_router_flipped
   mirror: DisposalSignalRouter
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -252,11 +223,8 @@
   id: ScreenTimer
   targetNode: screen
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -264,11 +232,8 @@
   id: BrigTimer
   targetNode: brig
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Timers
 
@@ -279,8 +244,6 @@
   graph: WeaponEnergyTurretControlPanel
   targetNode: finish
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 3
-    InfrastructureKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 # endregion Defenses

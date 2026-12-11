@@ -2,15 +2,20 @@
 
 - type: job
   id: Chef
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      MeleeWeaponKnowledge: 1
+      MeleeKnowledge: 1
+    chipPenaltyImmunity: {}
+  - !type:OrganChipsSpecial
+    chips:
+    - SkillChipChef
+  # Arcane-Edit-End
   guides:
   - FoodRecipes
   - CQC
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipEducation
-    - SkillChipShortBlade
-    - SkillChipChef
 
 - type: startingGear
   id: ChefGear

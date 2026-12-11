@@ -7,12 +7,14 @@
     edges:
     # Filter
     - to: filter
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: filterflipped
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
@@ -20,6 +22,7 @@
 
     # Goobstation
     - to: inline_filter
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
@@ -27,18 +30,21 @@
 
     # Mixer
     - to: mixer
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: mixerflipped
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: pneumaticvalve
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2

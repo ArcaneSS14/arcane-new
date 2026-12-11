@@ -5,6 +5,18 @@
   id: MindRoleShadowling
   name: Shadowling Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+  # Arcane-End
   - type: MindRole
     antagPrototype: Shadowling
     exclusiveAntag: true

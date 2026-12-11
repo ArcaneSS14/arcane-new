@@ -4,4 +4,14 @@
 namespace Content.Trauma.Common.Knowledge;
 
 [Serializable, NetSerializable]
-public record struct KnowledgeInfo(string Name, string Desc, Color Color, SpriteSpecifier? Sprite, int LearnedLevel, int NetLevel, int CurrentExp, int ExpCost, string Id); // Arcane-Edit: formatted level > prototype id for stable UI identity
+// Arcane-Edit-Start: The read-only UI payload includes the effective-level breakdown.
+public record struct KnowledgeInfo(string Name, string Desc, Color Color, SpriteSpecifier? Sprite,
+    int LearnedLevel, int NetLevel, int CurrentExp, int ExpCost, string Id)
+{
+    public int RoleLevel;
+    public int AntagLevel;
+    public int ChipLevel;
+    public int EquipmentLevel;
+    public int MaxLevel;
+}
+// Arcane-Edit-End

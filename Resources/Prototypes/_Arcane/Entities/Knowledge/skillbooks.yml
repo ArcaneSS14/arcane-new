@@ -1,0 +1,29 @@
+- type: entity
+  parent: BookSkillbook
+  id: BookSurgery
+  name: surgery handbook
+  description: A practical introduction to surgery.
+  components:
+  - type: Sprite
+    layers:
+    - state: surgery
+  - type: KnowledgeGrantOnUse
+    skills:
+      SurgeryKnowledge: 1
+    experience:
+      SurgeryKnowledge: 15
+
+- type: entity
+  parent: BookSkillbook
+  id: BookShield
+  name: shield handbook
+  description: A practical introduction to using a shield.
+  components:
+  - type: Sprite
+    layers:
+    - state: shield
+  - type: KnowledgeGrantOnUse
+    skills:
+      KnowledgeWeaponsShield: 1
+    experience:
+      KnowledgeWeaponsShield: 15

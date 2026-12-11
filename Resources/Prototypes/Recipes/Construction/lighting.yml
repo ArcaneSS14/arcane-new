@@ -6,10 +6,8 @@
   category: construction-category-utilities
   objectType: Item
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Base
 

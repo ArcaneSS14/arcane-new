@@ -4,10 +4,8 @@
   graph: PowerCellPotato
   targetNode: potatobattery
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -16,10 +14,8 @@
   graph: PotatoAI
   targetNode: potatoai
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -28,8 +24,6 @@
   graph: PotatoAIChip
   targetNode: potatoaichip
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 3
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>

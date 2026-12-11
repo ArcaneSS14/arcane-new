@@ -179,7 +179,10 @@ public abstract partial class SharedToolSystem : EntitySystem
             examineText = Loc.GetString("tool-component-doafter-examine", ("quality", qualitiesText));
 
         var toolEvent = new ToolDoAfterEvent(fuel, doAfterEv, GetNetEntity(target));
-        var doAfterArgs = new DoAfterArgs(EntityManager, user, delay / toolComponent.SpeedModifier, toolEvent, tool, target: target, used: tool)
+        // Arcane-Edit-Start: Tool-use domains may adjust the action duration before it is queued.
+        var skillDelay = new EngineeringToolDelayEvent(tool, toolQualitiesNeeded);
+        RaiseLocalEvent(user, ref skillDelay);
+        var doAfterArgs = new DoAfterArgs(EntityManager, user, delay * skillDelay.Multiplier / toolComponent.SpeedModifier, toolEvent, tool, target: target, used: tool)
         {
             BreakOnDamage = true,
             BreakOnMove = true,
@@ -189,6 +192,7 @@ public abstract partial class SharedToolSystem : EntitySystem
             ExamineText = examineText,
         };
 
+        // Arcane-Edit-End
         var started = _doAfterSystem.TryStartDoAfter(doAfterArgs, out id); // Arcane-Edit
         // Arcane-Start
         if (_net.IsServer && started && id is { } action && _doAfterSystem.IsRunning(action) &&

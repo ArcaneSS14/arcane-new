@@ -9,4 +9,4 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageCheval: 50
+      LanguageCheval: 1 # Arcane-Edit: 50 > 1

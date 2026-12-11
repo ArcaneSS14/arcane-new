@@ -41,6 +41,7 @@
               doAfter: 2
 
         - to: reinforcedGirder
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           completed:
             - !type:SnapToGrid
               southRotation: false
@@ -299,6 +300,7 @@
       entity: ReinforcedGirder
       edges:
         - to: reinforcedWall
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           completed:
             - !type:SnapToGrid
               southRotation: true
@@ -420,6 +422,7 @@
       entity: WallReinforcedChitin
       edges:
         - to: reinforcedGirder
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           completed:
             - !type:SpawnPrototype
               prototype: SheetPlasteel1
@@ -575,10 +578,12 @@
       entity: WallReinforcedRust
       edges:
         - to: reinforcedWall
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - tool: Welding
               doAfter: 5 # Arcane-Edit: 2 > 5
         - to: reinforcedWall
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - tool: Brushing
               doAfter: 4

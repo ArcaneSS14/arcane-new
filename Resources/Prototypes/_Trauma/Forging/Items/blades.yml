@@ -5,17 +5,13 @@
   id: BaseKnife
   category: Blades
   construction: ForgedShortHandle
-  skills:
-    MetalworkingKnowledge: 1
-    WeaponsKnowledge: 1
+  skills: {}
 
 - type: forgedItem
   abstract: true
   parent: BaseKnife
   id: BaseSword
-  skills:
-    MetalworkingKnowledge: 2
-    WeaponsKnowledge: 2
+  skills: {}
 
 # Knives
 

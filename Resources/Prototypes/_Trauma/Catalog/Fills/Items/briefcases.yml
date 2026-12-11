@@ -1,16 +1,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponEDaggerFilled
-  name: secure energy dagger case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: EnergyDaggerBox
-        - id: SkillChipEnergy
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponEDaggerFilled
+#   name: secure energy dagger case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: EnergyDaggerBox
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
 - type: entity
   parent: BriefcaseWeaponSmall
@@ -23,7 +25,7 @@
         children:
         - id: WeaponPistolViper
         - id: MagazinePistolHighCapacity
-        - id: SkillChipPistol
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   parent: BriefcaseWeaponSmall
@@ -36,19 +38,21 @@
         children:
         - id: WeaponPistolCobra
         - id: MagazinePistolCaselessRifle
-        - id: SkillChipPistol
+        # Arcane-Edit: Retired legacy skill chip.
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponCutlassFilled
-  name: secure cutlass case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: RealFoamCutlass
-        - id: SkillChipLongBlade
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponCutlassFilled
+#   name: secure cutlass case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: RealFoamCutlass
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
 - type: entity
   parent: BriefcaseWeaponSmall
@@ -61,127 +65,145 @@
         children:
         - id: WeaponRevolverPythonAP
         - id: SpeedLoaderMagnumAP
-        - id: SkillChipPistol
+        # Arcane-Edit: Retired legacy skill chip.
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponBoxingGlovesFilled
-  name: secure rigged boxing gloves case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: UndeterminedSelectorBoxingRiggedRadial
-        - id: SkillChipUnarmed
-
+# Arcane-Edit-Start: Listing now gives the item directly.
 # - type: entity
-#   id: BriefcaseWeaponSnakesfangFilled
 #   parent: BriefcaseWeaponSmall
-#   name: secure snakesfang case
+#   id: BriefcaseWeaponBoxingGlovesFilled
+#   name: secure rigged boxing gloves case
 #   components:
 #   - type: EntityTableContainerFill
 #     containers:
 #       storagebase: !type:AllSelector
 #         children:
-#         - id: ClothingBeltSheathSnakesfangFilled
-#         - id: SkillChipLongBlade
+#         - id: UndeterminedSelectorBoxingRiggedRadial
+#         # Arcane-Edit: Retired legacy skill chip.
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponBetrayalKnifeFilled
-  name: secure betrayal knife case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: BetrayalKnife
-        - id: SkillChipShortBlade
+# # - type: entity
+# #   id: BriefcaseWeaponSnakesfangFilled
+# #   parent: BriefcaseWeaponSmall
+# #   name: secure snakesfang case
+# #   components:
+# #   - type: EntityTableContainerFill
+# #     containers:
+# #       storagebase: !type:AllSelector
+# #         children:
+# #         - id: ClothingBeltSheathSnakesfangFilled
+# #         - id: SkillChipLongBlade
+# Arcane-Edit-End
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponEnergyCrossbowFilled
-  name: secure energy crossbow case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: WeaponEnergyCrossbow
-        - id: SkillChipPistol
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponBetrayalKnifeFilled
+#   name: secure betrayal knife case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: BetrayalKnife
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponEnergyShieldFilled
-  name: secure energy shield case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: EnergyShield
-        - id: SkillChipShield
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponEnergyCrossbowFilled
+#   name: secure energy crossbow case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: WeaponEnergyCrossbow
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponNorthStarFilled
-  name: secure gloves of the north star case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: ClothingHandsGlovesNorthStar
-        - id: SkillChipUnarmed
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponEnergyShieldFilled
+#   name: secure energy shield case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: EnergyShield
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponEnergyPickaxeFilled
-  name: secure energy pickaxe case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: NFEnergyPickaxe
-        - id: SkillChipEnergy
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponNorthStarFilled
+#   name: secure gloves of the north star case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: ClothingHandsGlovesNorthStar
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponContractorBatonFilled
-  name: secure contractor baton case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: ContractorBaton
-        - id: SkillChipNonLethal
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponEnergyPickaxeFilled
+#   name: secure energy pickaxe case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: NFEnergyPickaxe
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponEnergySwordFilled
-  name: secure energy sword case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: EnergySword
-        - id: SkillChipEnergy
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponContractorBatonFilled
+#   name: secure contractor baton case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: ContractorBaton
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
-- type: entity
-  parent: BriefcaseWeaponSmall
-  id: BriefcaseWeaponAnacondaFilled
-  name: secure anaconda case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: WeaponPistolAnaconda
-        - id: SkillChipPistol
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponEnergySwordFilled
+#   name: secure energy sword case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: EnergySword
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
+
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeaponSmall
+#   id: BriefcaseWeaponAnacondaFilled
+#   name: secure anaconda case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: WeaponPistolAnaconda
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
 - type: entity
   parent: BriefcaseWeapon
@@ -194,7 +216,7 @@
         children:
         - id: WeaponRifleFAL
         - id: MagazineLightRifle20rd
-        - id: SkillChipRifle
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   parent: BriefcaseWeapon
@@ -207,7 +229,7 @@
         children:
         - id: WeaponRifleM90
         - id: MagazineRifle
-        - id: SkillChipRifle
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   parent: BriefcaseWeapon
@@ -220,7 +242,7 @@
         children:
         - id: WeaponRifleEstoc
         - id: MagazineRifle
-        - id: SkillChipRifle
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   parent: BriefcaseWeapon
@@ -233,17 +255,19 @@
         children:
         - id: BowHardlight
 
-- type: entity
-  parent: BriefcaseWeapon
-  id: BriefcaseWeaponFireaxeFilled
-  name: secure Fireaxe case
-  components:
-  - type: EntityTableContainerFill
-    containers:
-      storagebase: !type:AllSelector
-        children:
-        - id: FireAxeFlaming
-        - id: SkillChipBludgeon
+# Arcane-Edit-Start: Listing now gives the item directly.
+# - type: entity
+#   parent: BriefcaseWeapon
+#   id: BriefcaseWeaponFireaxeFilled
+#   name: secure Fireaxe case
+#   components:
+#   - type: EntityTableContainerFill
+#     containers:
+#       storagebase: !type:AllSelector
+#         children:
+#         - id: FireAxeFlaming
+#         # Arcane-Edit: Retired legacy skill chip.
+# Arcane-Edit-End
 
 - type: entity
   parent: BriefcaseWeapon
@@ -256,7 +280,7 @@
         children:
         - id: WeaponLightMachineGunL6
         - id: MagazineLightRifleBox
-        - id: SkillChipHeavy
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   parent: BriefcaseWeapon
@@ -269,7 +293,7 @@
         children:
         - id: WeaponRifleBurner
         - id: MagazineHighCaliber
-        - id: SkillChipHeavy
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   parent: BriefcaseWeaponSmall
@@ -287,7 +311,7 @@
         children:
         - id: WeaponSubMachineSmart
         - id: MagazineSmart
-        - id: SkillChipSMG
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   parent: BriefcaseWeaponSmall
@@ -299,4 +323,4 @@
       storagebase: !type:AllSelector
         children:
         - id: EnergySwordDouble
-        - id: SkillChipEnergy
+        # Arcane-Edit: Retired legacy skill chip.

@@ -40,19 +40,43 @@ public partial record struct KnowledgeProfile
     /// <summary>
     /// Verify potentially outdated/untrusted profile data.
     /// </summary>
-    public static KnowledgeProfile Verify(Dictionary<string, int> mastery, IPrototypeManager proto)
+    // Arcane-Edit-Start: Discard retired choices and reset only the skills if the remaining selection is invalid.
+    public static KnowledgeProfile Verify(Dictionary<string, int> mastery, IPrototypeManager proto, int pointsLimit)
     {
         var profile = new KnowledgeProfile();
-        foreach (var (id, change) in mastery)
+        foreach (var (id, level) in mastery)
+            profile.Mastery.Add(id, level);
+
+        var factory = IoCManager.Resolve<IComponentFactory>();
+        return profile.Sanitize(pointsLimit,
+            id => proto.TryIndex(id, out var entity) &&
+                  entity.TryComp<Components.KnowledgeComponent>(out var knowledge, factory)
+                ? knowledge.Costs
+                : null);
+    }
+
+    public KnowledgeProfile Sanitize(int pointsLimit, Func<EntProtoId, int[]?> costsFor)
+    {
+        var valid = new KnowledgeProfile();
+        foreach (var (id, level) in Mastery)
         {
-            // let's hope nobody ever changes a knowledge prototype to become non-knowledge...
-            if (!proto.HasIndex(id))
+            if (costsFor(id) is not { } costs)
                 continue;
 
-            profile.Mastery[id] = change;
+            if ((uint) level > SkillProgression.MaxSkillLevel || level >= costs.Length)
+                return new KnowledgeProfile();
+
+            var cost = costs[level];
+            if (cost > pointsLimit)
+                return new KnowledgeProfile();
+
+            pointsLimit -= cost;
+            valid.Mastery.Add(id, level);
         }
-        return profile;
+
+        return valid;
     }
+    // Arcane-Edit-End
 
     public bool MemberwiseEquals(KnowledgeProfile other)
     {

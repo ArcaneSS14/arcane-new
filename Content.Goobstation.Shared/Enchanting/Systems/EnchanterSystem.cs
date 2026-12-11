@@ -21,7 +21,6 @@ namespace Content.Goobstation.Shared.Enchanting.Systems;
 /// </summary>
 public sealed partial class EnchanterSystem : EntitySystem
 {
-    [Dependency] private CommonKnowledgeSystem _knowledge = default!;
     [Dependency] private EnchantingSystem _enchanting = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -34,7 +33,6 @@ public sealed partial class EnchanterSystem : EntitySystem
 
     private List<EntProtoId<EnchantComponent>> _pool = new();
 
-    private static readonly EntProtoId MagicalLiteracy = "MagicalLiteracyKnowledge";
 
     [SubscribeLocalEvent]
     private void OnExamined(Entity<EnchanterComponent> ent, ref ExaminedEvent args)
@@ -114,11 +112,7 @@ public sealed partial class EnchanterSystem : EntitySystem
             return false;
         }
 
-        if (_knowledge.GetKnowledge(user, MagicalLiteracy) is not { } skill || _knowledge.GetMastery(skill.Comp) < 1)
-        {
-            _popup.PopupEntity(Loc.GetString("enchanter-no-skill"), item, user);
-            return false;
-        }
+        // Arcane-Edit: The retired literacy skill no longer gates an otherwise valid enchanter.
 
         var random = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(ent), GetNetEntity(user));
         var picking = random.NextFloat(ent.Comp.MinCount, ent.Comp.MaxCount);
@@ -127,7 +121,7 @@ public sealed partial class EnchanterSystem : EntitySystem
         {
             var id = random.Pick(_pool);
             // TODO: Integrate with skills 2
-            var level = (int) random.NextFloat(ent.Comp.MinLevel, _knowledge.GetMastery(skill.Comp) + ent.Comp.AdjustLevel);
+            var level = (int) random.NextFloat(ent.Comp.MinLevel, MathF.Max(ent.Comp.MinLevel, ent.Comp.MinLevel + ent.Comp.AdjustLevel));
             if (_enchanting.Enchant(item, id, level))
                 total += 1f;
         }

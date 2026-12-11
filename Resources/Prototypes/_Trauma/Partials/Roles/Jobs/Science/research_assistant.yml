@@ -2,7 +2,14 @@
 
 - type: job
   id: ResearchAssistant
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      EngineeringKnowledge: 1
+    chipPenaltyImmunity:
+      Engineering: 1.0
   - !type:OrganChipsSpecial
     chips:
-    - SkillChipEducation
+    - SkillChipEngineeringT1
+  # Arcane-Edit-End

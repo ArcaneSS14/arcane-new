@@ -5,6 +5,7 @@
   - node: start
     edges:
     - to: assembly
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       completed:
       - !type:SetAnchor
         value: false
@@ -28,6 +29,7 @@
     - !type:SetAnchor {}
     edges:
     - to: wired
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       conditions:
       - !type:EntityAnchored {}
       steps:
@@ -59,6 +61,7 @@
     # Arcane-Edit-End
     edges:
     - to: electronics
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       conditions:
       - !type:EntityAnchored {}
       steps:
@@ -81,12 +84,14 @@
   - node: electronics
     edges:
     - to: airlock
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       conditions:
       - !type:EntityAnchored {}
       steps:
       - tool: Screwing
         doAfter: 2.5
     - to: glassElectronics
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       conditions:
       - !type:EntityAnchored {}
       steps:
@@ -123,6 +128,7 @@
     # Arcane-Edit-End
     edges:
     - to: glassAirlock
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       conditions:
       - !type:EntityAnchored {}
       steps:

@@ -210,13 +210,14 @@
   technologyPrerequisites:
   - FundamentalScience
   recipeUnlocks:
-  - BasicGalaticCommonTranslatorImplanter
+  - SkillChipEngineeringT2
+  - SkillChipLanguageTauCetiBasic
   - BubblishTranslator
   - DraconicTranslator
   - SolCommonTranslator
   - RootSpeakTranslator
   - MofficTranslator
-  - ChevalTranslatorImplanter
+  - SkillChipLanguageCheval
   - NewKinPidginTranslator
   - KarshanTranslator
   - DwarvishTranslator
@@ -237,15 +238,14 @@
   technologyPrerequisites:
   - BasicTranslation
   recipeUnlocks:
-  - AdvancedGalaticCommonTranslatorImplanter
-  - BubblishTranslatorImplanter
-  - DraconicTranslatorImplanter
-  - SolCommonTranslatorImplanter
-  - RootSpeakTranslatorImplanter
-  - MofficTranslatorImplanter
-  - NewKinPidginTranslatorImplanter
+  - SkillChipLanguageBubblish
+  - SkillChipLanguageDraconic
+  - SkillChipLanguageSolCommon
+  - SkillChipLanguageRootSpeak
+  - SkillChipLanguageMoffic
+  - SkillChipLanguageNewKinPidgin
   - AnimalTranslator
   - XenoTranslator
-  - KarshanTranslatorImplanter
-  - DwarvishTranslatorImplanter
+  - SkillChipLanguageKarshan
+  - SkillChipLanguageDwarvish
   position: -1,9

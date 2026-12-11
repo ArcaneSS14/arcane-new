@@ -16,12 +16,9 @@
     - !type:GrantSkills
       skills:
         EldritchKnowledge: 100
-        LanguageEldritch: 100
+        LanguageEldritch: 2 # Arcane-Edit: 100 > 2
     - !type:GrantTemporarySkills
       skills: &skills
-        KnowledgeWeaponsPolearm: 25
-        KnowledgeWeaponsLongBlade: 25
-        KnowledgeWeaponsShortBlade: 25
         KnowledgeWeaponsShield: 25
     - !type:AddComponents
       components:
@@ -97,7 +94,7 @@
     added:
     - !type:GrantSkills
       skills:
-        LanguageTauCetiBasic: 100
+        LanguageTauCetiBasic: 2 # Arcane-Edit: 100 > 2
 
 - type: entity
   parent: BaseMindRole
@@ -112,4 +109,4 @@
     added:
     - !type:GrantSkills
       skills:
-        LanguageTauCetiBasic: 100
+        LanguageTauCetiBasic: 2 # Arcane-Edit: 100 > 2

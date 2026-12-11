@@ -5,11 +5,9 @@
   category: construction-category-storage
   canRotate: false
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -18,9 +16,8 @@
   category: construction-category-storage
   objectType: Item
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Base
 
@@ -31,8 +28,7 @@
   graph: CrateLivestock
   targetNode: cratelivestock
   # <Trauma>
-  practical:
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -47,9 +43,7 @@
   graph: CrateSecure
   targetNode: cratesecure
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-    ElectronicsKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 - type: construction
@@ -73,8 +67,8 @@
   targetNode: basebigbox
   # <Trauma>
   theory: {} # cardboard
-  practical: {}
-  useQuality: false
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -84,9 +78,8 @@
   graph: BoxCardboard
   targetNode: boxcardboard
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -95,9 +88,8 @@
   graph: CrateCoffin
   targetNode: cratecoffin
   # <Trauma>
-  practical:
-    CarvingKnowledge: 2
-  useQuality: false
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Crates
 

@@ -54,7 +54,12 @@ public abstract partial class SharedMeleeWeaponSystem
             null);
 
     private float CalculateShoveStaminaDamage(EntityUid disarmer, EntityUid disarmed)
-        => TryComp<ShovingComponent>(disarmer, out var shoving) ? shoving.StaminaDamage : ShovingComponent.DefaultStaminaDamage;
+    // Arcane-Edit-Start: Unarmed training adds flat shove stamina damage, independent of weapons.
+    {
+        var baseline = TryComp<ShovingComponent>(disarmer, out var shoving) ? shoving.StaminaDamage : ShovingComponent.DefaultStaminaDamage;
+        return baseline + (_knowledge.GetKnowledge(disarmer, MeleeKnowledge)?.Comp.NetLevel ?? 0);
+    }
+    // Arcane-Edit-End
 
     private void PhysicalShove(EntityUid user, EntityUid target)
     {

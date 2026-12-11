@@ -8,9 +8,5 @@
   placementMode: SnapgridCenter
   canBuildInImpassable: false
   targetNode: detector
-  theory:
-    ElectronicsKnowledge: 0
-    InfrastructureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 2
-    ElectronicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.

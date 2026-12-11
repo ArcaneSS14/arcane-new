@@ -26,11 +26,17 @@
   - External
   - Cryogenics
   special:
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ThrowingKnowledge: 2
+    chipPenaltyImmunity:
+      Medical: 1.0
   - !type:OrganChipsSpecial
     chips:
-    - SkillChipCombatEducation
-    - SkillChipDoctor
-    - SkillChipSurgeon
+    - SkillChipFirstAidT2
+    - SkillChipSurgeryT2
+  # Arcane-Edit-End
   - !type:AddImplantSpecial
     implants: [ MindShieldImplant ]
   - !type:AddComponentSpecial

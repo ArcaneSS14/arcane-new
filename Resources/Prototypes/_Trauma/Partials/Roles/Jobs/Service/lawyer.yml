@@ -5,9 +5,11 @@
   access:
   - !Remove Service # piss off
   special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipEducation
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
+  # Arcane-Edit-End
   # Everyone knows lawyers are soulless.
   - !type:AddComponentSpecial
     components:

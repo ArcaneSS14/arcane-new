@@ -18,7 +18,7 @@ public sealed partial class KnowledgeComponent : Component
     public ProtoId<KnowledgeCategoryPrototype> Category;
 
     /// <summary>
-    /// Current learned level of this knowledge from 0-100.
+    /// Current learned level of this knowledge. <!-- Arcane-Edit: 0-100 > bounded by the knowledge type -->
     /// </summary>
     [DataField(required: true), AutoNetworkedField]
     public int LearnedLevel;
@@ -30,10 +30,13 @@ public sealed partial class KnowledgeComponent : Component
     public int Experience;
 
     /// <summary>
-    /// Experience cost for one roll in the knowledge.
+    /// Experience required for the next learned level. <!-- Arcane-Edit: cost for one roll > next learned level -->
     /// </summary>
-    [DataField]
-    public int ExperienceCost;
+    // Arcane-Edit-Start
+    public int ExperienceCost => LearnedLevel >= MaxLevel ? 0 : SkillProgression.Threshold(LearnedLevel);
+    // Arcane-Edit-End
+
+    [DataField] public int MaxLevel = SkillProgression.MaxSkillLevel; // Arcane
 
     /// <summary>
     /// If true, this knowledge will become permanent, unless a system removes them forcefully.
@@ -67,10 +70,18 @@ public sealed partial class KnowledgeComponent : Component
     public int TemporaryLevel;
 
     /// <summary>
-    /// The combined learned + temporary levels.
+    /// The effective learned and bonus levels. <!-- Arcane-Edit: learned + temporary > learned plus all bonuses -->
     /// </summary>
     [ViewVariables]
-    public int NetLevel => Math.Clamp(LearnedLevel + TemporaryLevel, 0, 100);
+    public int NetLevel => BorgLevel ?? Math.Clamp(LearnedLevel + TemporaryLevel + RoleLevel + AntagLevel + EquipmentLevel, 0, MaxLevel); // Arcane-Edit: 0..100 with temporary > per-type cap with separate bonuses
+
+    // Arcane-Start
+    [AutoNetworkedField] public int RoleLevel;
+    [AutoNetworkedField] public int AntagLevel;
+    [AutoNetworkedField] public int EquipmentLevel;
+    [AutoNetworkedField] public int? BorgLevel;
+    public bool BonusOnly;
+    // Arcane-End
 
     /// <summary>
     /// Temporary experience boosts that are granted by certain equipment.
@@ -92,7 +103,7 @@ public sealed partial class KnowledgeComponent : Component
 
     /// <summary>
     /// Array of point costs for each mastery level, including 0.
-    /// There are 5 of them total by default, removing will decrease the max mastery you can buy.
+    /// The number of entries controls the highest level available to select. <!-- Arcane-Edit: default five mastery tiers > available level choices -->
     /// If this is null, you can't opt in to this knowledge.
     /// </summary>
     [DataField(required: true)]

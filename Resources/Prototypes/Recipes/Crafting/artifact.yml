@@ -4,7 +4,6 @@
   graph: Artifact
   targetNode: done
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>

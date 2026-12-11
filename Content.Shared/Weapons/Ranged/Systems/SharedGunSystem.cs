@@ -533,6 +533,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (mapDirection == Vector2.Zero)
             return;
         var mapAngle = mapDirection.ToAngle();
+        RefreshModifiers(gun.AsNullable(), user); // Arcane: Apply the actual shooter's skill even for one-handed weapons.
         var angle = GetRecoilAngle(Timing.CurTime, gun, mapAngle, user); // Arcane-Edit: mapDirection.ToAngle() > mapAngle
         // </Trauma>
 

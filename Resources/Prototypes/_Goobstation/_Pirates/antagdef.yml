@@ -19,6 +19,23 @@
   id: MindRolePirate
   name: Pirate Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipLimit: 3
+    chips:
+    - SkillChipMeleeWeaponT2
+    - SkillChipShootingT2
+    - SkillChipThrowingT1
+  # Arcane-End
   - type: MindRole
     antagPrototype: Pirate
     exclusiveAntag: true

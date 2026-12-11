@@ -12,10 +12,14 @@
   - Maintenance
   # <Trauma>
   special:
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
   - !type:OrganChipsSpecial
     chips:
     - SkillChipLibrarian
-    - SkillChipLongBlade
+  # Arcane-Edit-End
   # </Trauma>
 
 - type: startingGear

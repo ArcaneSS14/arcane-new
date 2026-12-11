@@ -808,8 +808,10 @@
     - type: TriggerOnSpawn
     - type: EntityEffectOnTrigger
       effects:
-      - !type:InstallOrganChip
-        chip: SkillChipSyndieSoldierTeamLeader
+      # Arcane-Edit-Start: Shuttle roles receive their independent antagonist bonus.
+      - !type:SetSkillAntagBonus
+        bonus: 2
+      # Arcane-Edit-End
     # </Trauma>
     - type: NpcFactionMember
       factions:
@@ -835,8 +837,10 @@
     - type: TriggerOnSpawn
     - type: EntityEffectOnTrigger
       effects:
-      - !type:InstallOrganChip
-        chip: SkillChipSyndieSoldier
+      # Arcane-Edit-Start: Shuttle roles receive their independent antagonist bonus.
+      - !type:SetSkillAntagBonus
+        bonus: 2
+      # Arcane-Edit-End
     # </Trauma>
     - type: NpcFactionMember
       factions:
@@ -862,8 +866,10 @@
     - type: TriggerOnSpawn
     - type: EntityEffectOnTrigger
       effects:
-      - !type:InstallOrganChip
-        chip: SkillChipSyndieVisitor
+      # Arcane-Edit-Start: Shuttle roles receive their independent antagonist bonus.
+      - !type:SetSkillAntagBonus
+        bonus: 2
+      # Arcane-Edit-End
     # </Trauma>
     - type: NpcFactionMember
       factions:
@@ -886,8 +892,10 @@
     - type: TriggerOnSpawn
     - type: EntityEffectOnTrigger
       effects:
-      - !type:InstallOrganChip
-        chip: SkillChipPirateScooner
+      # Arcane-Edit-Start: Shuttle roles receive their independent antagonist bonus.
+      - !type:SetSkillAntagBonus
+        bonus: 2
+      # Arcane-Edit-End
     # </Trauma>
     - type: NpcFactionMember
       factions:
@@ -912,8 +920,10 @@
     - type: TriggerOnSpawn
     - type: EntityEffectOnTrigger
       effects:
-      - !type:InstallOrganChip
-        chip: SkillChipPirateCaptainScooner
+      # Arcane-Edit-Start: Shuttle roles receive their independent antagonist bonus.
+      - !type:SetSkillAntagBonus
+        bonus: 2
+      # Arcane-Edit-End
     # </Trauma>
     - type: NpcFactionMember
       factions:
@@ -940,8 +950,10 @@
     - type: TriggerOnSpawn
     - type: EntityEffectOnTrigger
       effects:
-      - !type:InstallOrganChip
-        chip: SkillChipBlackmarketeer
+      # Arcane-Edit-Start: Shuttle roles receive their independent antagonist bonus.
+      - !type:SetSkillAntagBonus
+        bonus: 2
+      # Arcane-Edit-End
     # </Trauma>
     - type: GhostRole
       name: ghost-role-information-blackmarketeer-name
@@ -963,8 +975,10 @@
     - type: TriggerOnSpawn
     - type: EntityEffectOnTrigger
       effects:
-      - !type:InstallOrganChip
-        chip: SkillChipCossack
+      # Arcane-Edit-Start: Shuttle roles receive their independent antagonist bonus.
+      - !type:SetSkillAntagBonus
+        bonus: 2
+      # Arcane-Edit-End
     # </Trauma>
     - type: RussianAccent
     - type: ScrambledAccent

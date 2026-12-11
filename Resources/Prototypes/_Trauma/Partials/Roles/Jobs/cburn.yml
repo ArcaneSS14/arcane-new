@@ -2,12 +2,29 @@
 
 - type: job
   id: CBURN
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Combat: 1.0
+  - !type:OrganChipsSpecial
+    limit: 3
+    chips:
+    - SkillChipShootingT2
+    - SkillChipMeleeWeaponT2
+    - SkillChipThrowingT2
+  # Arcane-Edit-End
   access:
   - NanotrasenRepresentative
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: CBURNGear

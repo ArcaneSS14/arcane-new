@@ -12,9 +12,8 @@
     - !type:FixedAntagCount
       proto: WizardApprentice
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: WizardSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseGameRule

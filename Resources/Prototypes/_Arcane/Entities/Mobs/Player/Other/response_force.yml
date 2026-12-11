@@ -44,6 +44,8 @@
   parent: [ BaseNanoTrasenERT, BaseResponseForce ]
   id: NanoTrasenERTLeader
   components:
+  - type: StartingRoleKnowledge
+    job: ERTLeader
   - type: GhostRole
     name: ghost-role-information-ert-leader-name
     description: ghost-role-information-ert-leader-description
@@ -60,6 +62,8 @@
   parent: [ BaseNanoTrasenERT, BaseResponseForce ]
   id: NanoTrasenERTJanitor
   components:
+  - type: StartingRoleKnowledge
+    job: ERTJanitor
   - type: GhostRole
     name: ghost-role-information-ert-janitor-name
     description: ghost-role-information-ert-janitor-description
@@ -72,6 +76,8 @@
   parent: [ BaseNanoTrasenERT, BaseResponseForce ]
   id: NanoTrasenERTEngineer
   components:
+  - type: StartingRoleKnowledge
+    job: ERTEngineer
   - type: GhostRole
     name: ghost-role-information-ert-engineer-name
     description: ghost-role-information-ert-engineer-description
@@ -84,6 +90,8 @@
   parent: [ BaseNanoTrasenERT, BaseResponseForce ]
   id: NanoTrasenERTSecurity
   components:
+  - type: StartingRoleKnowledge
+    job: ERTSecurity
   - type: GhostRole
     name: ghost-role-information-ert-security-name
     description: ghost-role-information-ert-security-description
@@ -96,6 +104,8 @@
   parent: [ BaseNanoTrasenERT, BaseResponseForce ]
   id: NanoTrasenERTMedical
   components:
+  - type: StartingRoleKnowledge
+    job: ERTMedical
   - type: GhostRole
     name: ghost-role-information-ert-medical-name
     description: ghost-role-information-ert-medical-description
@@ -503,6 +513,17 @@
   parent: NanoTrasenERTLeader
   id: NanoTrasenERTLeaderGamma
   components:
+  - type: StartingRoleKnowledge
+    job: ERTLeader
+    skills:
+      ShootingKnowledge: 3
+      ThrowingKnowledge: 3
+      MeleeKnowledge: 3
+      MeleeWeaponKnowledge: 3
+      KnowledgeWeaponsShield: 3
+      SurgeryKnowledge: 3
+      FirstAidKnowledge: 3
+      EngineeringKnowledge: 3
   - type: Loadout
     prototypes: [ ERTLeaderGammaAlertGear ]
     roleLoadout: [ RoleSurvivalExtended ]
@@ -511,6 +532,17 @@
   parent: NanoTrasenERTJanitor
   id: NanoTrasenERTJanitorGamma
   components:
+  - type: StartingRoleKnowledge
+    job: ERTJanitor
+    skills:
+      ShootingKnowledge: 3
+      ThrowingKnowledge: 3
+      MeleeKnowledge: 3
+      MeleeWeaponKnowledge: 3
+      KnowledgeWeaponsShield: 3
+      SurgeryKnowledge: 3
+      FirstAidKnowledge: 3
+      EngineeringKnowledge: 3
   - type: Loadout
     prototypes: [ ERTJanitorGammaAlertGear ]
     roleLoadout: [ RoleSurvivalExtended ]
@@ -519,6 +551,17 @@
   parent: NanoTrasenERTEngineer
   id: NanoTrasenERTEngineerGamma
   components:
+  - type: StartingRoleKnowledge
+    job: ERTEngineer
+    skills:
+      ShootingKnowledge: 3
+      ThrowingKnowledge: 3
+      MeleeKnowledge: 3
+      MeleeWeaponKnowledge: 3
+      KnowledgeWeaponsShield: 3
+      SurgeryKnowledge: 3
+      FirstAidKnowledge: 3
+      EngineeringKnowledge: 3
   - type: Loadout
     prototypes: [ ERTEngineerGammaAlertGear ]
     roleLoadout: [ RoleSurvivalExtended ]
@@ -527,6 +570,17 @@
   parent: NanoTrasenERTSecurity
   id: NanoTrasenERTSecurityGamma
   components:
+  - type: StartingRoleKnowledge
+    job: ERTSecurity
+    skills:
+      ShootingKnowledge: 3
+      ThrowingKnowledge: 3
+      MeleeKnowledge: 3
+      MeleeWeaponKnowledge: 3
+      KnowledgeWeaponsShield: 3
+      SurgeryKnowledge: 3
+      FirstAidKnowledge: 3
+      EngineeringKnowledge: 3
   - type: Loadout
     prototypes: [ ERTSecurityGammaAlertGear ]
     roleLoadout: [ RoleSurvivalExtended ]
@@ -535,6 +589,17 @@
   parent: NanoTrasenERTMedical
   id: NanoTrasenERTMedicalGamma
   components:
+  - type: StartingRoleKnowledge
+    job: ERTMedical
+    skills:
+      ShootingKnowledge: 3
+      ThrowingKnowledge: 3
+      MeleeKnowledge: 3
+      MeleeWeaponKnowledge: 3
+      KnowledgeWeaponsShield: 3
+      SurgeryKnowledge: 3
+      FirstAidKnowledge: 3
+      EngineeringKnowledge: 3
   - type: Loadout
     prototypes: [ ERTMedicalGammaAlertGear ]
     roleLoadout: [ RoleSurvivalExtended ]
@@ -691,6 +756,8 @@
   parent: [ CBURNAgent, BaseResponseForce ]
   id: CBURNLeader
   components:
+    - type: StartingRoleKnowledge
+      job: CBURNLeader
     - type: Loadout
       prototypes: [ CBURNLeaderGear ]
 
@@ -712,6 +779,8 @@
   parent: [ DeathSquad, BaseResponseForce ]
   id: DeathSquadLeader
   components:
+    - type: StartingRoleKnowledge
+      job: DeathSquadLeader
     - type: Loadout
       prototypes: [ DeathSquadLeaderGear ]
 

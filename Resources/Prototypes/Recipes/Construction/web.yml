@@ -12,8 +12,7 @@
   # <Trauma>
   theory:
     SpiderCraftKnowledge: 0
-  practical:
-    TailoringKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Base
 
@@ -26,7 +25,7 @@
   conditions:
   - !type:TileNotBlocked
   # <Trauma>
-  useQuality: false
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -60,8 +59,7 @@
   # <Trauma>
   theory:
     SpiderCraftKnowledge: 0
-  practical:
-    TailoringKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction

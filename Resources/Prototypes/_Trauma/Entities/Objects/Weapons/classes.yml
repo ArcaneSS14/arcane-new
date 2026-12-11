@@ -9,43 +9,43 @@
 - type: weaponClass
   id: Bludgeon
   name: bludgeon
-  knowledge: KnowledgeWeaponsBludgeon
+  knowledge: MeleeWeaponKnowledge # Arcane-Edit: KnowledgeWeaponsBludgeon > MeleeWeaponKnowledge
 
 # small blade to stab or slash with
 - type: weaponClass
   id: Knife
   name: knife
-  knowledge: KnowledgeWeaponsShortBlade
+  knowledge: MeleeWeaponKnowledge # Arcane-Edit: KnowledgeWeaponsShortBlade > MeleeWeaponKnowledge
 
 # large blade to stab, slash or parry with
 - type: weaponClass
   id: Sword
   name: sword
-  knowledge: KnowledgeWeaponsLongBlade
+  knowledge: MeleeWeaponKnowledge # Arcane-Edit: KnowledgeWeaponsLongBlade > MeleeWeaponKnowledge
 
 # long usually pointy stick you thrust at people ( ͡° ͜ʖ ͡°)
 - type: weaponClass
   id: Polearm
   name: polearm
-  knowledge: KnowledgeWeaponsPolearm
+  knowledge: MeleeWeaponKnowledge # Arcane-Edit: KnowledgeWeaponsPolearm > MeleeWeaponKnowledge
 
 # trying to zap people without killing them
 - type: weaponClass
   id: NonLethal
   name: non-lethal
-  knowledge: KnowledgeWeaponsNonLethal
+  knowledge: MeleeWeaponKnowledge # Arcane-Edit: KnowledgeWeaponsNonLethal > MeleeWeaponKnowledge
 
 # effectively using a hedge trimmer in combat is harder than it might seem
 - type: weaponClass
   id: Tool
   name: tool
-  knowledge: KnowledgeWeaponsTool
+  knowledge: MeleeWeaponKnowledge # Arcane-Edit: KnowledgeWeaponsTool > MeleeWeaponKnowledge
 
 # energy weapons like eswords
 - type: weaponClass
   id: Energy
   name: energy
-  knowledge: KnowledgeWeaponsEnergy
+  knowledge: MeleeWeaponKnowledge # Arcane-Edit: KnowledgeWeaponsEnergy > MeleeWeaponKnowledge
 
 # shields
 - type: weaponClass
@@ -59,46 +59,46 @@
 - type: weaponClass
   id: Pistol
   name: pistol
-  knowledge: KnowledgeWeaponsPistol
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge
 
 # long arms with a magazine or hand fed: hunting rifles, assault rifles, etc.
 - type: weaponClass
   id: Rifle
   name: rifle
-  knowledge: KnowledgeWeaponsRifle
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge
 
 # Sub machine guns, high rate of fire and tricky to account for recoil.
 - type: weaponClass
   id: SMG
   name: SMG
-  knowledge: KnowledgeWeaponsSMG
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge
 
 # high recoil and awkward loading method
 - type: weaponClass
   id: Shotgun
   name: shotgun
-  knowledge: KnowledgeWeaponsShotgun
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge
 
 # long-range scoped rifles
 - type: weaponClass
   id: Sniper
   name: sniper rifle
-  knowledge: KnowledgeWeaponsSniper
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge
 
 # tf2 heavy weapons guy
 - type: weaponClass
   id: Heavy
   name: heavy weapons
-  knowledge: KnowledgeWeaponsHeavy
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge
 
 # less recoil and more heat management, heavier batteries
 - type: weaponClass
   id: Laser
   name: laser weaponry
-  knowledge: KnowledgeWeaponsLaser
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge
 
 # PKA and other mining weapons
 - type: weaponClass
   id: Mining
   name: mining tool
-  knowledge: KnowledgeWeaponsMining
+  knowledge: ShootingKnowledge # Arcane-Edit: ranged subclass > ShootingKnowledge

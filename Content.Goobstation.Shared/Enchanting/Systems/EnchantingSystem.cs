@@ -20,7 +20,6 @@ public sealed partial class EnchantingSystem : EntitySystem
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private SharedContainerSystem _container = default!;
-    [Dependency] private CommonKnowledgeSystem _knowledge = default!;
     [Dependency] private EntityQuery<EnchantComponent> _query = default!;
     [Dependency] private EntityQuery<EnchantedComponent> _enchantedQuery = default!;
     [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
@@ -32,7 +31,6 @@ public sealed partial class EnchantingSystem : EntitySystem
     private HashSet<Entity<EnchanterComponent>> _enchanters = new();
     private HashSet<Entity<EnchantedComponent>> _enchantedItems = new();
 
-    private static readonly EntProtoId MagicalLiteracy = "MagicalLiteracyKnowledge";
 
     public override void Initialize()
     {
@@ -55,18 +53,13 @@ public sealed partial class EnchantingSystem : EntitySystem
         if (!args.IsInDetailsRange)
             return;
 
-        var mastery = 0;
-        if (_knowledge.GetKnowledge(args.Examiner, MagicalLiteracy) is { } skill)
-            mastery = _knowledge.GetMastery(skill.Comp);
+        // Arcane-Edit: Show the enchant without the retired literacy check.
 
         using (args.PushGroup(nameof(EnchantedComponent)))
         {
             foreach (var uid in ent.Comp.Enchants)
             {
                 var comp = _query.Comp(uid);
-                if (mastery < comp.Level)
-                    continue;
-
                 var key = comp.ShowLevel ? "enchant-examine-level" : "enchant-examine";
                 args.PushMarkup(Loc.GetString(key, ("enchant", uid), ("level", comp.Level)));
             }

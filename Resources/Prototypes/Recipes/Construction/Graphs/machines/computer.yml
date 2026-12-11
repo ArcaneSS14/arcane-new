@@ -5,6 +5,7 @@
     - node: start
       edges:
         - to: frameUnsecured
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           completed:
             - !type:SetAnchor
               value: false
@@ -19,6 +20,7 @@
       entity: ComputerFrame
       edges:
         - to: boardUnsecured
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -44,6 +46,7 @@
       - !type:AppearanceChange
       edges:
         - to: missingWires
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -62,6 +65,7 @@
       - !type:AppearanceChange
       edges:
         - to: monitorMissing
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -81,6 +85,7 @@
         - !type:AppearanceChange
       edges:
         - to: monitorUnsecured
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -103,6 +108,7 @@
       entity: ComputerFrame
       edges:
         - to: computer
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -134,6 +140,7 @@
       entity: ComputerBroken
       edges:
         - to: monitorMissing
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           completed:

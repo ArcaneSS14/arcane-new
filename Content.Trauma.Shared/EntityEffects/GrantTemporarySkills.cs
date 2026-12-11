@@ -25,9 +25,9 @@ public sealed partial class
 
         foreach (var (id, level) in args.Effect.Skills)
         {
-            if (_knowledge.EnsureKnowledge(brain, id) is { } unit)
+            if (_knowledge.EnsureKnowledge(brain, id, popup: false, bonusOnly: true) is { } unit)
             {
-                unit.Comp.TemporaryLevel += level;
+                unit.Comp.EquipmentLevel += level; // Arcane-Edit: mixed temporary level > non-chip modifier
                 Dirty(unit);
             }
         }

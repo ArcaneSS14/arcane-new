@@ -18,9 +18,8 @@
   id: BaseChangelingRule
   components:
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: ChangelingSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
   - type: AntagObjectives
     objectives:
     - ChangelingSurviveObjective

@@ -15,9 +15,6 @@
   - CentralCommand
   - NanotrasenRepresentative
   special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
   - !type:AddImplantSpecial
     implants: [ MindShieldImplant, DeathRattleImplantCentcomm ]
 

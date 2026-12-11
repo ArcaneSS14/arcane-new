@@ -8,10 +8,6 @@
     requiredAge: 21
   access:
   - NanotrasenRepresentative
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: CentcommGear

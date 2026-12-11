@@ -10,10 +10,8 @@
   canBuildInImpassable: false
   conditions:
     - !type:TileNotBlocked
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: CdRack
@@ -25,5 +23,4 @@
   canBuildInImpassable: true
   conditions:
     - !type:TileNotBlocked
-  theory:
-    FurnitureKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.

@@ -14,8 +14,19 @@ public sealed partial class BlockFractionModifyKnowledgeSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<KnowledgeHolderComponent, GetBlockFractionEvent>(_knowledge.RelayActiveEvent);
+        SubscribeLocalEvent<KnowledgeHolderComponent, GetBlockFractionEvent>(OnShieldSkill); // Arcane-Edit: apply only with an existing skill unit > apply from level zero
     }
+
+    // Arcane-Start
+    private static readonly EntProtoId Shield = "KnowledgeWeaponsShield";
+
+    private void OnShieldSkill(Entity<KnowledgeHolderComponent> ent, ref GetBlockFractionEvent args)
+    {
+        if (_knowledge.SkillsEnabled && _knowledge.GetContainer(ent) is { } brain)
+            args.Fraction *= SkillProgression.Effect(_knowledge.GetKnowledge(brain, Shield)?.Comp.NetLevel ?? 0);
+        _knowledge.RelayActiveEvent(ent, ref args);
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnBlockFractionModify(Entity<BlockFractionKnowledgeComponent> ent, ref GetBlockFractionEvent args)

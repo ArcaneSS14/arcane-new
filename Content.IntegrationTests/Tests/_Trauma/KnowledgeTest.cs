@@ -4,6 +4,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Shared.Body;
 using Content.Trauma.Common.Knowledge.Components;
 using Content.Trauma.Common.Language;
+using Content.Trauma.Shared.Knowledge.Components; // Arcane
 using Content.Trauma.Shared.Knowledge.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -76,6 +77,10 @@ public sealed class KnowledgeTest : GameTest
             _container.Remove(mmi, mmiSlot);
 
             Assert.That(borgComp.KnowledgeEntity, Is.Null, "Borg knowledge should clear after MMI ejection");
+            // Arcane-Start: A detached brain cannot keep a deleted temporary chassis language selected.
+            var detached = SComp<KnowledgeContainerComponent>(brain);
+            Assert.That(detached.ActiveLanguage is not { } language || detached.KnowledgeDict.ContainsValue(language), Is.True);
+            // Arcane-End
         });
     }
 

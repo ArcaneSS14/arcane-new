@@ -6,60 +6,70 @@
   - node: start
     edges:
     - to: pressurepump
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: volumepump
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: passivegate
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: valve
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: signalvalve
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: pressureregulator
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: port
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: dualportventpump
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: radiator
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: bendradiator
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
@@ -67,12 +77,14 @@
 
     # <Goobstation>
     - to: inlineradiator
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: bendinlineradiator
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2

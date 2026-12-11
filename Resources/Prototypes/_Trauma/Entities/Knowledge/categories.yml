@@ -17,7 +17,7 @@
   components:
   - type: Knowledge
     color: "#f71818"
-    experienceCost: 15
+    # experienceCost: 15 # Arcane-Edit: fixed roll cost > deterministic thresholds
 
 - type: entity
   parent: BaseKnowledge
@@ -27,7 +27,7 @@
   - type: Knowledge
     category: Crafting
     color: "#0ba881"
-    experienceCost: 20
+    # experienceCost: 20 # Arcane-Edit: fixed roll cost > deterministic thresholds
     timeBetweenExperience: 1
 
 - type: entity
@@ -55,7 +55,7 @@
   - type: Knowledge
     category: Recipes
     color: "#f39b29"
-    experienceCost: 20
+    # experienceCost: 20 # Arcane-Edit: fixed roll cost > deterministic thresholds
     timeBetweenExperience: 1
 
 - type: entity
@@ -68,7 +68,8 @@
   - type: Knowledge
     category: Language
     learnedLevel: 0
-    experienceCost: 16
+    maxLevel: 2 # Arcane
+    # experienceCost: 16 # Arcane-Edit: fixed roll cost > deterministic thresholds
     color: "#ADD8E6"
     costs: null # its currently fucked, have to use traits still :(
   - type: LanguageKnowledge
@@ -91,7 +92,7 @@
     state: harm
   - type: Knowledge
     category: MartialArt
-    experienceCost: 10
+    # experienceCost: 10 # Arcane-Edit: fixed roll cost > deterministic thresholds
     timeBetweenExperience: 1 # Arcane
     color: "#c70000"
     costs: null # Being able to learn any of these roundstart is too much

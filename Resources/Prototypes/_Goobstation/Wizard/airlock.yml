@@ -95,8 +95,7 @@
   canBuildInImpassable: false
   conditions:
     - !type:TileNotBlocked
-  theory:
-    AirlocksKnowledge: 0
+  theory: {}
 
 - type: construction
   id: AirlockUraniumGlass
@@ -108,8 +107,7 @@
   canBuildInImpassable: false
   conditions:
     - !type:TileNotBlocked
-  theory:
-    AirlocksKnowledge: 0
+  theory: {}
 
 # Construction
 - type: constructionGraph

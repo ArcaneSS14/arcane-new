@@ -151,6 +151,26 @@
   id: MindRoleNinja
   name: Space Ninja Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    roleBonuses:
+      FirstAidKnowledge: 1
+      ShootingKnowledge: -1
+    chipLimit: 3
+    chips:
+    - SkillChipMeleeWeaponT2
+    - SkillChipThrowingT3
+    - SkillChipEngineeringT2
+  # Arcane-End
   - type: MindRole
     antagPrototype: SpaceNinja
     subtype: role-subtype-ninja
@@ -163,6 +183,18 @@
   id: MindRoleParadoxClone
   name: Paradox Clone Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     antagPrototype: ParadoxClone
     subtype: role-subtype-paradox-clone
@@ -174,6 +206,18 @@
   id: MindRoleNukeops
   name: Nukeops Operative Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+  # Arcane-End
   - type: MindRole
     roleType: TeamAntagonist
     subtype: role-subtype-nukie
@@ -186,6 +230,20 @@
   id: MindRoleNukeopsMedic
   name: Nukeops Medic Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chips:
+    - SkillChipSurgeryT3
+  # Arcane-End
   - type: MindRole
     antagPrototype: NukeopsMedic
 
@@ -194,6 +252,18 @@
   id: MindRoleNukeopsCommander
   name: Nukeops Commander Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+  # Arcane-End
   - type: MindRole
     antagPrototype: NukeopsCommander
 
@@ -202,6 +272,18 @@
   id: MindRoleLoneops
   name: Loneops Operative Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+  # Arcane-End
   - type: MindRole
     roleType: SoloAntagonist
 
@@ -211,6 +293,18 @@
   id: MindRoleHeadRevolutionary
   name: Head Revolutionary Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     antagPrototype: HeadRev
     exclusiveAntag: true
@@ -223,6 +317,18 @@
   id: MindRoleRevolutionary
   name: Revolutionary Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     antagPrototype: Rev
     subtype: role-subtype-revolutionary
@@ -233,6 +339,18 @@
   id: MindRoleThief
   name: Thief Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     antagPrototype: Thief
     subtype: role-subtype-thief
@@ -244,6 +362,18 @@
   id: MindRoleTraitor
   name: Traitor Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     antagPrototype: Traitor
     exclusiveAntag: true
@@ -255,6 +385,18 @@
   id: MindRoleTraitorSleeper
   name: Sleeper Agent Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     antagPrototype: TraitorSleeper
 
@@ -263,6 +405,18 @@
   id: MindRoleTraitorReinforcement
   name: Syndicate Reinforcement Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     roleType: TeamAntagonist
     subtype: role-subtype-traitor-reinforcement
@@ -324,6 +478,18 @@
   id: MindRoleChangeling
   name: Changeling Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   # <Trauma>
   - type: UserInterface
     interfaces:

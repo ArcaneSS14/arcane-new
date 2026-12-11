@@ -66,6 +66,7 @@
   id: LockerFillHeadOfSecurityTrauma
   table: !type:AllSelector
     children:
+    - id: BoxSkillChipsSec # Arcane
     - id: ClothingBeltSheathHeadOfSecurityFilled
     - id: TelescopicShield
     - id: ArmoryOverrideKeyComponents

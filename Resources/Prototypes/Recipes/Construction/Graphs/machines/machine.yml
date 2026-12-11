@@ -9,6 +9,7 @@
         - !type:DeleteEntity
       edges:
         - to: missingWires
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           completed:
             - !type:SetAnchor
               value: false
@@ -17,6 +18,7 @@
               amount: 5
               doAfter: 2.5
         - to: destroyedMachineFrame
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           steps:
             - material: Steel
               amount: 5
@@ -28,6 +30,7 @@
         - !type:EmptyAllContainers
       edges:
         - to: machineFrame
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored
           steps:
@@ -52,6 +55,7 @@
         - !type:MachineFrameRegenerateProgress
       edges:
         - to: machine
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           conditions:
             - !type:EntityAnchored
             - !type:MachineFrameComplete

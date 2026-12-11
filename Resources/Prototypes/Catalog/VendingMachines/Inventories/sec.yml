@@ -25,19 +25,6 @@
     # <Trauma>
     BolaEnergy: 5 # was SecurityBola: 6
     PepperSpray: 3
-    SkillChipShield: 2
-    SkillChipBludgeon: 2
-    SkillChipShortBlade: 2
-    SkillChipPolearm: 2
-    SkillChipNonLethal: 2
-    SkillChipPistol: 2
-    SkillChipRifle: 2
-    SkillChipShotgun: 2
-    SkillChipLaser: 2
-    SkillChipMarksmanship: 2
-    SkillChipLongBlade: 2
-    SkillChipUnarmed: 2
-    SkillChipThrowing: 2
     SecHypo: 2
     CartridgeEpinephrine: 2
     CartridgeSaline: 2
@@ -45,6 +32,13 @@
     CartridgeDermaline: 2
     # </Trauma>
     PolymerBaton: 1 # Arcane
+    # Arcane-Start: Add the updated chip stock.
+    SkillChipShootingT2: 2
+    SkillChipMeleeWeaponT2: 2
+    SkillChipShieldT2: 2
+    SkillChipUnarmedT2: 1
+    SkillChipThrowingT2: 2
+    # Arcane-End
   # security officers need to follow a diet regimen!
   contrabandInventory:
     WeaponMeleeNeedle: 2
@@ -56,6 +50,4 @@
   emaggedInventory:
     SarinGasGrenade: 2
     EmpGrenade: 2
-    SkillChipHeavy: 1
-    SkillChipSniper: 1
   # </Trauma>

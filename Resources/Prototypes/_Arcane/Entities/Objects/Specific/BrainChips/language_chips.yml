@@ -1,0 +1,119 @@
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageTauCetiBasic
+  name: Tau Ceti Basic language chip
+  description: Enables speaking and understanding Tau Ceti Basic.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageTauCetiBasic: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageBubblish
+  name: Bubblish language chip
+  description: Enables speaking and understanding Bubblish.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageBubblish: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageDraconic
+  name: Draconic language chip
+  description: Enables speaking and understanding Draconic.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageDraconic: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageSolCommon
+  name: Sol Common language chip
+  description: Enables speaking and understanding Sol Common.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageSolCommon: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageNovuNederic
+  name: Novu Nederic language chip
+  description: Enables speaking and understanding Novu Nederic.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageNovuNederic: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageRootSpeak
+  name: Root Speak language chip
+  description: Enables speaking and understanding Root Speak.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageRootSpeak: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageMoffic
+  name: Moffic language chip
+  description: Enables speaking and understanding Moffic.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageMoffic: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageAzaziba
+  name: Azaziba language chip
+  description: Enables speaking and understanding Azaziba.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageAzaziba: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageNewKinPidgin
+  name: New Kin Pidgin language chip
+  description: Enables speaking and understanding New Kin Pidgin.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageNewKinPidgin: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageCheval
+  name: Cheval language chip
+  description: Enables speaking and understanding Cheval.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageCheval: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageKarshan
+  name: Karshan language chip
+  description: Enables speaking and understanding Karshan.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageKarshan: 2
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipLanguageDwarvish
+  name: Dwarvish language chip
+  description: Enables speaking and understanding Dwarvish.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      LanguageDwarvish: 2

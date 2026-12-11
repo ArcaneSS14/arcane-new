@@ -227,7 +227,7 @@ namespace Content.Server.Preferences.Managers
                 loadouts,
                 // <Trauma>
                 profile.BarkVoice ?? HumanoidProfileSystem.DefaultBarkVoice,
-                KnowledgeProfile.Verify(profile.KnowledgeMastery, _prototypeManager)
+                KnowledgeProfile.Verify(profile.KnowledgeMastery, _prototypeManager, _prototypeManager.Index(speciesPrototype.Knowledge).PointsLimit) // Arcane-Edit: existing IDs only > discard retired choices and reset over-budget skills
                 // </Trauma>
             ) // Arcane-Edit
                 // Arcane-Start: Restore saved character scale

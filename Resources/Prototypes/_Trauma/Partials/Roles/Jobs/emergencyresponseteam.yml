@@ -2,12 +2,29 @@
 
 - type: job
   id: ERTLeader
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Combat: 1.0
+  - !type:OrganChipsSpecial
+    limit: 3
+    chips:
+    - SkillChipShootingT2
+    - SkillChipMeleeWeaponT2
+    - SkillChipThrowingT2
+  # Arcane-Edit-End
   access:
   - NanotrasenRepresentative
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: ERTLeaderGear
@@ -34,12 +51,29 @@
   access:
   - NanotrasenRepresentative
   special:
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Combat: 1.0
+  - !type:OrganChipsSpecial
+    limit: 3
+    chips:
+    - SkillChipShootingT2
+    - SkillChipMeleeWeaponT2
+    - SkillChipUnarmedT2
+  # Arcane-Edit-End
   - !type:AddComponentSpecial
     components:
     - type: CurseImmune
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: ERTChaplainGear
@@ -64,12 +98,29 @@
 # Engineer
 - type: job
   id: ERTEngineer
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Engineering: 1.0
+  - !type:OrganChipsSpecial
+    limit: 3
+    chips:
+    - SkillChipEngineeringT2
+    - SkillChipMeleeWeaponT2
+    - SkillChipThrowingT2
+  # Arcane-Edit-End
   access:
   - NanotrasenRepresentative
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: ERTEngineerGear
@@ -89,12 +140,29 @@
 # Security
 - type: job
   id: ERTSecurity
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Combat: 1.0
+  - !type:OrganChipsSpecial
+    limit: 3
+    chips:
+    - SkillChipShootingT2
+    - SkillChipMeleeWeaponT2
+    - SkillChipThrowingT2
+  # Arcane-Edit-End
   access:
   - NanotrasenRepresentative
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: ERTSecurityGear
@@ -153,12 +221,29 @@
 # Medical
 - type: job
   id: ERTMedical
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Medical: 1.0
+  - !type:OrganChipsSpecial
+    limit: 3
+    chips:
+    - SkillChipFirstAidT2
+    - SkillChipSurgeryT2
+    - SkillChipThrowingT2
+  # Arcane-Edit-End
   access:
   - NanotrasenRepresentative
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: ERTMedicalGear
@@ -197,12 +282,29 @@
 # Janitor
 - type: job
   id: ERTJanitor
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Combat: 1.0
+  - !type:OrganChipsSpecial
+    limit: 3
+    chips:
+    - SkillChipShootingT2
+    - SkillChipMeleeWeaponT2
+    - SkillChipUnarmedT2
+  # Arcane-Edit-End
   access:
   - NanotrasenRepresentative
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipERT
 
 - type: startingGear
   id: ERTJanitorGear

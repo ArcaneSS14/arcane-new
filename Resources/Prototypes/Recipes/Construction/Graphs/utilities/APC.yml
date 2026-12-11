@@ -5,6 +5,7 @@
     - node: start
       edges:
         - to: apcFrame
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           steps:
             - material: Steel
               amount: 3
@@ -14,6 +15,7 @@
       entity: APCFrame
       edges:
         - to: apc
+          skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
           steps:
             - component: ApcElectronics
               name: construction-graph-component-apc-electronics

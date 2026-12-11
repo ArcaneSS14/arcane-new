@@ -13,4 +13,6 @@ public sealed partial class ModifyKnowledgeGrantComponent : Component
 {
     [DataField(required: true)]
     public Dictionary<EntProtoId, int> Skills = new();
+
+    [DataField] public EntProtoId? BorgCoreSkill; // Arcane
 }

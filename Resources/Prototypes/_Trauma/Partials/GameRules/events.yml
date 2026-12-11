@@ -15,9 +15,8 @@
   components:
   - type: GhostroleAlert
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: ChangelingSkills # W lazy
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
   - type: StationEvent
     weight: 1
     maxOccurrences: 1

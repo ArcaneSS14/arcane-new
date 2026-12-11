@@ -10,17 +10,10 @@ namespace Content.Trauma.Shared.Language.Components;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class LanguageKnowledgeComponent : Component
 {
-    /// <summary>
-    ///     Can this entity speak without any external tools.
-    /// </summary>
-    [DataField]
-    public bool Speaks = true;
-
-    /// <summary>
-    ///     Can this entity this entity understand without any external tools.
-    /// </summary>
-    [DataField]
-    public bool Understands = true;
+    // Arcane-Edit-Start: Native proficiency is the networked Knowledge level, not two flags.
+    public const int UnderstandLevel = 1;
+    public const int SpeakLevel = 2;
+    // Arcane-Edit-End
 
     /// <summary>
     ///     Id of the language this knowledge represents.

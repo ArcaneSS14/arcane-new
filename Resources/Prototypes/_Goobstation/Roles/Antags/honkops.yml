@@ -5,6 +5,10 @@
   id: BaseHonkops
   roleLoadout: [ RoleSurvivalNukieHonkops ]
   components:
+  # Arcane-Start
+  - type: StartingRoleKnowledge
+    chips: [SkillChipClown]
+  # Arcane-End
   # clown
   - type: PermanentStatusEffects
     statusEffects:

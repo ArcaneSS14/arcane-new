@@ -20,6 +20,7 @@ using Content.Shared.Temperature.Components;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Utility;
+using Content.Trauma.Common.Construction; // Arcane
 #if EXCEPTION_TOLERANCE
 // ReSharper disable once RedundantUsingDirective
 using Robust.Shared.Exceptions;
@@ -159,6 +160,17 @@ namespace Content.Server.Construction
             if (!CheckConditions(uid, edge.Conditions))
                 return HandleResult.False;
 
+            // Arcane-Start: Both user interaction and its delayed completion must meet the graph's requirement.
+            var skillUser = ev switch
+            {
+                InteractUsingEvent interaction => interaction.User,
+                ConstructionInteractDoAfterEvent delayed => delayed.User,
+                _ => (EntityUid?) null,
+            };
+            if (!MeetsConstructionSkill(edge, skillUser, showFailure: false))
+                return HandleResult.False;
+            // Arcane-End
+
             var handle = HandleStep(uid, ev, step, validation, out var user, construction);
             if (handle is not HandleResult.True)
                 return handle;
@@ -216,13 +228,13 @@ namespace Content.Server.Construction
 
             UpdatePathfinding(uid, construction);
 
-            // <Trauma>
+            // Arcane-Edit-Start: Practice on completed construction and deconstruction steps.
             if (user is { } trueUser)
             {
-                var evKnowledge = new UpdateItemQualityEvent(trueUser);
-                RaiseLocalEvent(uid, ref evKnowledge);
+                var experience = new ConstructionStepPracticedEvent();
+                RaiseLocalEvent(trueUser, ref experience);
             }
-            // </Trauma>
+            // Arcane-Edit-End
             return HandleResult.True;
         }
 
@@ -300,7 +312,7 @@ namespace Content.Server.Construction
                     {
                         var doAfterEv = new ConstructionInteractDoAfterEvent(EntityManager, interactUsing);
 
-                        var doAfterEventArgs = new DoAfterArgs(EntityManager, interactUsing.User, step.DoAfter, doAfterEv, uid, uid, interactUsing.Used)
+                        var doAfterEventArgs = new DoAfterArgs(EntityManager, interactUsing.User, step.DoAfter * ConstructionSkillDelay(interactUsing.User), doAfterEv, uid, uid, interactUsing.Used) // Arcane-Edit: fixed duration > engineering duration
                         {
                             BreakOnDamage = false,
                             BreakOnMove = true,

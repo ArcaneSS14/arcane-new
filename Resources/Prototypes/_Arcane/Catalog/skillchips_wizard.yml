@@ -1,0 +1,7 @@
+- type: listing
+  id: SpellbookUniversalSkillChip
+  productEntity: SkillChipWizardUniversalT3
+  cost:
+    WizCoin: 1
+  categories:
+  - SpellbookEquipment

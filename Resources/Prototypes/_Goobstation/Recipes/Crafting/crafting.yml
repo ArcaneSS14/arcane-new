@@ -8,12 +8,9 @@
   category: construction-category-misc
   targetNode: stack
   objectType: Item
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
-    FabricationKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: ScrewDouble
@@ -21,9 +18,6 @@
   category: construction-category-misc
   targetNode: stack
   objectType: Item
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
-    FabricationKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.

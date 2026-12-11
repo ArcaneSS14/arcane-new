@@ -1,6 +1,12 @@
 - type: entity
   id: MobSlimePerson
   components:
+  - type: KnowledgeContainer
+    bodyOwned: true
+  - type: KnowledgeGrant
+    skills:
+      FirstAidKnowledge: 0
+      MeleeKnowledge: 0
   - type: Jiggle
   - type: Speech
     allowedEmotes: [ 'Bubble', 'Pop' ]

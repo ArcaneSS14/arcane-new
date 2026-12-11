@@ -2,6 +2,12 @@
 
 - type: job
   id: RadioHost
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
+  # Arcane-Edit-End
   name: job-name-radiohost
   description: job-description-radiohost
   playTimeTracker: JobRadioHost
@@ -12,10 +18,6 @@
   - Maintenance
   - Journalism
   - Service
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipEducation
 
 - type: startingGear
   id: RadioHostGear

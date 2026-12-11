@@ -1,0 +1,39 @@
+- type: entity
+  id: BaseWelder
+  components:
+  - type: DualUseEngineeringTool
+
+- type: entity
+  id: Wrench
+  components:
+  - type: DualUseEngineeringTool
+
+- type: entity
+  id: Multitool
+  components:
+  - type: DualUseEngineeringTool
+
+- type: entity
+  id: Wirecutter
+  components:
+  - type: DualUseEngineeringTool
+
+- type: entity
+  id: BaseScrewdriver
+  components:
+  - type: DualUseEngineeringTool
+
+- type: entity
+  id: BaseCrowbar
+  components:
+  - type: DualUseEngineeringTool
+
+- type: entity
+  id: PowerDrill
+  components:
+  - type: DualUseEngineeringTool
+
+- type: entity
+  id: JawsOfLifeBase
+  components:
+  - type: DualUseEngineeringTool

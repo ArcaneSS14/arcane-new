@@ -6,24 +6,28 @@
   - node: start
     edges:
     - to: ventpump
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: passivevent
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: ventscrubber
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2
         doAfter: 1
 
     - to: outletinjector
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2

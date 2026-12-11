@@ -5,9 +5,14 @@ using Content.Shared.Construction.Prototypes;
 using Content.Shared.Popups;
 using Content.Trauma.Common.Construction;
 using Content.Trauma.Common.Knowledge.Components;
+/* // Arcane-Edit-Start
 using Content.Trauma.Common.Quality;
+*/ // Arcane-Edit-End
 using Content.Trauma.Shared.Forging;
+using Content.Shared.Construction; // Arcane
+/* // Arcane-Edit-Start
 using Content.Trauma.Shared.Knowledge.Quality;
+*/ // Arcane-Edit-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -16,11 +21,9 @@ namespace Content.Trauma.Shared.Knowledge.Systems;
 /// </summary>
 public sealed partial class ConstructionKnowledgeSystem : EntitySystem
 {
-    [Dependency] private QualitySystem _quality = default!;
     [Dependency] private SharedKnowledgeSystem _knowledge = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
 
-    private static readonly ProtoId<QualityPrototype> BaseQuality = "BaseQuality";
     // Arcane-Start
     private const int ConstructionExperience = 5;
     private const int ForgingExperience = 10;
@@ -58,79 +61,23 @@ public sealed partial class ConstructionKnowledgeSystem : EntitySystem
         }
     }
 
+    // Arcane-Edit-Start: Practice replaces quality rolls; construction and forging use Engineering.
     [SubscribeLocalEvent]
     private void OnConstructed(Entity<KnowledgeHolderComponent> ent, ref ConstructedEvent args)
-    {
-        if (!ProtoMan.Resolve<ConstructionPrototype>(args.Prototype, out var proto))
-            return;
+        => AddEngineeringExperience(ent, ConstructionExperience);
 
-        // combines practical and theory knowledge together
-        var levelDeltas = new Dictionary<EntProtoId, int>();
-        if (proto.Practical is { } practical)
-        {
-            foreach (var (id, mastery) in practical)
-            {
-                levelDeltas[id] = mastery;
-            }
-        }
-        foreach (var (id, mastery) in proto.Theory)
-        {
-            if (levelDeltas.TryGetValue(id, out var existing) && existing > mastery)
-                continue;
-
-            levelDeltas[id] = mastery;
-        }
-
-        AddExperience(ent, levelDeltas.Keys, ConstructionExperience); // Arcane
-
-        // ignore quality code if the prototype doesn't want it
-        if (!proto.UseQuality)
-            return;
-
-        var item = args.Entity;
-        var quality = EnsureComp<QualityComponent>(item);
-        // quality is affected by practical skills, something can be easy to understand but hard to pull off
-        foreach (var (id, mastery) in levelDeltas)
-        {
-            quality.LevelDeltas[id] = mastery;
-        }
-        quality.QualityFactors = proto.QualityPrototype ?? BaseQuality;
-        Dirty(item, quality);
-
-        _quality.RollQuality((item, quality), ent);
-    }
+    [SubscribeLocalEvent]
+    private void OnConstructionStep(Entity<KnowledgeHolderComponent> ent, ref ConstructionStepPracticedEvent args)
+        => AddEngineeringExperience(ent, ConstructionExperience);
 
     [SubscribeLocalEvent]
     private void OnForgingCompleted(Entity<KnowledgeHolderComponent> ent, ref ForgingCompletedEvent args)
+        => AddEngineeringExperience(ent, ForgingExperience);
+
+    private void AddEngineeringExperience(EntityUid user, int experience)
     {
-        AddExperience(ent, args.Item.Skills.Keys, ForgingExperience); // Arcane
-
-        var item = args.Target;
-        if (EnsureComp<QualityComponent>(item, out var quality))
-            return;
-
-        // roll quality for fresh items
-        var offset = args.Metal.MasteryOffset;
-        foreach (var (id, mastery) in args.Item.Skills)
-        {
-            quality.LevelDeltas[id] = mastery + offset;
-        }
-        quality.QualityFactors = args.Item.QualityPrototype ?? BaseQuality;
-        Dirty(item, quality);
-
-        _quality.RollQuality((item, quality), ent);
+        if (_knowledge.GetContainer(user) is { } brain)
+            _knowledge.AddExperience(brain, MinimumConstructionSkill.Engineering, experience);
     }
-
-    // Arcane-Start
-    private void AddExperience(EntityUid user, IEnumerable<EntProtoId> skills, int experience)
-    {
-        if (_knowledge.GetContainer(user) is not { } brain)
-            return;
-
-        foreach (var id in skills)
-        {
-            _knowledge.AddExperience(brain, id, experience);
-        }
-    }
-    // Arcane-End
+    // Arcane-Edit-End
 }

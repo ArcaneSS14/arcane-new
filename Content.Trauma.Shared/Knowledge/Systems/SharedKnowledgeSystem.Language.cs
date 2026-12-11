@@ -9,7 +9,11 @@ using Content.Trauma.Common.Language.Components;
 using Content.Trauma.Shared.Language.Components;
 using Content.Trauma.Shared.Language.Events;
 using Content.Trauma.Shared.Language.Systems;
-using Content.Medical.Common.Body; // Arcane
+// Arcane-Start
+using Content.Medical.Common.Body;
+using Content.Shared.Humanoid;
+using Content.Trauma.Common.Language.Systems;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -80,7 +84,7 @@ public abstract partial class SharedKnowledgeSystem
     /// </summary>
     public void ChangeLanguage(Entity<KnowledgeContainerComponent> ent, EntityUid? unit)
     {
-        ent.Comp.ActiveLanguage = null;
+        ent.Comp.ActiveLanguage = unit; // Arcane-Edit: always clear > track the selected native language
         DirtyField(ent, ent.Comp, nameof(KnowledgeContainerComponent.ActiveLanguage));
     }
 
@@ -96,17 +100,16 @@ public abstract partial class SharedKnowledgeSystem
 
     public void UpdateEntityLanguages(Entity<LanguageSpeakerComponent> ent)
     {
-        if (GetContainer(ent.Owner) is not { } brain)
-            return;
-
+        // Arcane-Edit-Start: A speaker without a knowledge container keeps its native lists.
         var ev = new DetermineEntityLanguagesEvent();
-        if (GetKnowledgeWith<LanguageKnowledgeComponent>(brain) is { } known)
+        if (GetKnowledgeWith<LanguageKnowledgeComponent>(ent.Owner) is { } known)
+        // Arcane-Edit-End
         {
             foreach (var language in known)
             {
-                if (language.Comp1.Speaks)
+                if (language.Comp2.NetLevel >= LanguageKnowledgeComponent.SpeakLevel) // Arcane-Edit: boolean > proficiency level 2
                     ev.SpokenLanguages.Add(language.Comp1.LanguageId);
-                if (language.Comp1.Understands)
+                if (language.Comp2.NetLevel >= LanguageKnowledgeComponent.UnderstandLevel) // Arcane-Edit: boolean > proficiency level 1
                     ev.UnderstoodLanguages.Add(language.Comp1.LanguageId);
             }
         }
@@ -117,7 +120,7 @@ public abstract partial class SharedKnowledgeSystem
             {
                 ev.SpokenLanguages.Add(spoken);
             }
-            foreach (var understood in ent.Comp.Speaks)
+            foreach (var understood in ent.Comp.Understands) // Arcane-Edit: spoken > understood
             {
                 ev.UnderstoodLanguages.Add(understood);
             }
@@ -165,7 +168,12 @@ public abstract partial class SharedKnowledgeSystem
         args.Handled = true;
 
         // We add the intrinsically known languages first so other systems can manipulate them easily
-        EnsureKnowledge(brain, LanguageUnit(args.Language), 100);
+        // Arcane-Edit-Start: Speaking always includes comprehension.
+        var level = args.AddSpoken ? LanguageKnowledgeComponent.SpeakLevel
+            : args.AddUnderstood ? LanguageKnowledgeComponent.UnderstandLevel : 0;
+        if (level > 0)
+            EnsureKnowledge(brain, LanguageUnit(args.Language), level);
+        // Arcane-Edit-End
 
         UpdateEntityLanguages(ent);
     }
@@ -180,17 +188,13 @@ public abstract partial class SharedKnowledgeSystem
 
         args.Handled = true;
 
-        var langComp = _langQuery.Comp(unit);
-        if (args.RemoveSpoken && args.RemoveUnderstood)
-        {
-            RemoveKnowledge(brain, id);
-        }
-        else
-        {
-            langComp.Speaks = !args.RemoveSpoken;
-            langComp.Understands = !args.RemoveUnderstood;
-            Dirty(unit, langComp);
-        }
+        // Arcane-Edit-Start: Removing comprehension also removes the ability to speak.
+        if (args.RemoveUnderstood)
+            unit.Comp.LearnedLevel = 0;
+        else if (args.RemoveSpoken)
+            unit.Comp.LearnedLevel = Math.Min(unit.Comp.LearnedLevel, LanguageKnowledgeComponent.UnderstandLevel);
+        Dirty(unit);
+        // Arcane-Edit-End
 
         UpdateEntityLanguages(ent);
     }
@@ -205,6 +209,13 @@ public abstract partial class SharedKnowledgeSystem
     private void OnSpeakerBodyInit(Entity<LanguageSpeakerComponent> ent, ref BodyInitEvent args)
     {
         InitSpeakerLanguages(ent);
+        if (!_timing.ApplyingState && HasComp<HumanoidProfileComponent>(ent) && GetContainer(ent) is { } brain &&
+            GetKnowledge(brain, LanguageUnit(CommonLanguageSystem.FallbackLanguagePrototype)) == null)
+        {
+            // Native Common does not depend on a language chip or occupy one of its slots.
+            EnsureKnowledge(brain, LanguageUnit(CommonLanguageSystem.FallbackLanguagePrototype),
+                LanguageKnowledgeComponent.SpeakLevel, popup: false);
+        }
     }
 
     private void OnSpeakerMapInit(Entity<LanguageSpeakerComponent> ent, ref MapInitEvent args)
@@ -237,20 +248,11 @@ public abstract partial class SharedKnowledgeSystem
 
         foreach (var (lang, speaks) in allLanguages)
         {
-            if (GetKnowledge(brain, LanguageUnit(lang)) is { } existing)
-                continue;
-
-            // Add if you don't know shit.
-            if (EnsureKnowledge(brain, LanguageUnit(lang), 100) is not { } unit)
-            {
+            // Arcane-Edit-Start: Transfer the initial speaker capabilities to native knowledge.
+            var level = speaks ? LanguageKnowledgeComponent.SpeakLevel : LanguageKnowledgeComponent.UnderstandLevel;
+            if (EnsureKnowledge(brain, LanguageUnit(lang), level, popup: false) == null)
                 Log.Error($"Failed to add language knowledge {lang} to {ToPrettyString(ent)}!");
-                continue;
-            }
-
-            var comp = _langQuery.Comp(unit);
-            comp.Speaks = speaks;
-            comp.Understands = true;
-            Dirty(unit, comp);
+            // Arcane-Edit-End
         }
 
         UpdateEntityLanguages(ent);
@@ -267,7 +269,7 @@ public abstract partial class SharedKnowledgeSystem
         var languageId = LanguageUnit(args.Language);
 
         // Try obfuscate speech if can't listen well.
-        if (GetKnowledge(brain, LanguageUnit(args.Language)) is { } unit && GetMastery(unit.Owner) >= 2)
+        if (GetKnowledge(brain, languageId) is { } unit && unit.Comp.NetLevel >= LanguageKnowledgeComponent.UnderstandLevel) // Arcane-Edit: mastery 2 > proficiency 1
             return;
 
         // Use Obfuscate logic through language system.

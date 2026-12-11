@@ -5,6 +5,7 @@
   - node: start
     edges:
     - to: frame1
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       completed:
       - !type:SnapToGrid { }
       steps:
@@ -18,6 +19,7 @@
     - !type:AppearanceChange
     edges:
     - to: frame2
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       conditions:
       - !type:EntityAnchored
         anchored: true
@@ -43,6 +45,7 @@
     - !type:AppearanceChange
     edges:
     - to: frame3
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       conditions:
       - !type:EntityAnchored
         anchored: true
@@ -70,6 +73,7 @@
     - !type:AppearanceChange
     edges:
     - to: frame4
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       conditions:
       - !type:EntityAnchored
         anchored: true
@@ -94,6 +98,7 @@
     - !type:AppearanceChange
     edges:
     - to: Firelock
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       conditions:
       - !type:EntityAnchored
         anchored: true
@@ -101,6 +106,7 @@
       - tool: Anchoring
         doAfter: 1
     - to: FirelockEdge
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       conditions:
       - !type:EntityAnchored
         anchored: true
@@ -108,6 +114,7 @@
       - tool: Welding
         doAfter: 0.5
     - to: FirelockGlassFrame
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       conditions:
       - !type:EntityAnchored
         anchored: true
@@ -140,6 +147,7 @@
   - node: FirelockGlassFrame
     edges:
     - to: FirelockGlass
+      skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
       conditions:
       - !type:EntityAnchored
         anchored: true

@@ -2,6 +2,18 @@
 
 - type: job
   id: Roboticist
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  special:
+  - !type:RoleKnowledgeSpecial
+    skills:
+      EngineeringKnowledge: 2
+    chipPenaltyImmunity:
+      Engineering: 1.0
+  - !type:OrganChipsSpecial
+    chips:
+    - SkillChipEngineeringT2
+    - SkillChipSurgeryT2
+  # Arcane-Edit-End
   name: job-name-roboticist
   description: job-description-roboticist
   playTimeTracker: JobRoboticist
@@ -17,10 +29,6 @@
   - Engineering
   - Maintenance
   - Robotics
-  special:
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipEducation
 
 - type: startingGear
   id: RoboticistGear

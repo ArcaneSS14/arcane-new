@@ -20,13 +20,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  theory:
-    FabricationKnowledge: 4
-  practical:
-    GunsmithingKnowledge: 3
-    WeaponsKnowledge: 2
-    MechanicsKnowledge: 2
-  qualityPrototype: BaseQuality
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: GaussPistol
@@ -35,13 +31,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  theory:
-    FabricationKnowledge: 4
-  practical:
-    GunsmithingKnowledge: 3
-    WeaponsKnowledge: 2
-    MechanicsKnowledge: 2
-  qualityPrototype: BaseQuality
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: GaussImprovMagazine
@@ -50,11 +42,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: GaussImprovAmmo
@@ -63,11 +53,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: barbedbat
@@ -76,12 +64,9 @@
   targetNode: barbedwire
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: ShitCraft
-  theory:
-    FabricationKnowledge: 1
-  practical:
-    WeaponsKnowledge: 4
-    CarvingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: nailbat
@@ -90,12 +75,9 @@
   targetNode: nail
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: ShitCraft
-  theory:
-    FabricationKnowledge: 1
-  practical:
-    WeaponsKnowledge: 4
-    CarvingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: nailboard
@@ -104,12 +86,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: ShitCraft
-  theory:
-    FabricationKnowledge: 1
-  practical:
-    WeaponsKnowledge: 2
-    CarvingKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: IEDSpear
@@ -118,12 +97,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: ShitCraft
-  theory:
-    FabricationKnowledge: 3
-  practical:
-    WeaponsKnowledge: 4
-    CarvingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: PipebombSpear
@@ -132,12 +108,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: ShitCraft
-  theory:
-    FabricationKnowledge: 3
-  practical:
-    WeaponsKnowledge: 4
-    CarvingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: PipeShank
@@ -146,12 +119,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: ShitCraft
-  theory:
-    FabricationKnowledge: 0
-  practical:
-    WeaponsKnowledge: 4
-    CarvingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: WoodenSword
@@ -160,12 +130,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: BaseQuality
-  theory:
-    FabricationKnowledge: 1
-  practical:
-    WeaponsKnowledge: 2
-    CarvingKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: NailSword
@@ -174,12 +141,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: BaseQuality
-  theory:
-    FabricationKnowledge: 2
-  practical:
-    WeaponsKnowledge: 2
-    CarvingKnowledge: 3
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: ScrapSword
@@ -188,13 +152,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: BaseQuality
-  theory:
-    FabricationKnowledge: 2
-  practical:
-    WeaponsKnowledge: 2
-    CarvingKnowledge: 3
-    MetalworkingKnowledge: 3
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: WeldedSword
@@ -203,12 +163,9 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: BaseQuality
-  theory:
-    FabricationKnowledge: 2
-  practical:
-    WeaponsKnowledge: 2
-    MetalworkingKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: BarbCuffs
@@ -217,7 +174,6 @@
   targetNode: finish
   category: construction-category-weapons
   objectType: Item
-  qualityPrototype: BaseQuality
-  theory:
-    FabricationKnowledge: 0
-  useQuality: false
+  # Arcane-Edit: Remove craft quality settings.
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.

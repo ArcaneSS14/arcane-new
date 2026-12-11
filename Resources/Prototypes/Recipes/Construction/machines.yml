@@ -7,10 +7,8 @@
   conditions:
   - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-  practical:
-    MechanicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -21,9 +19,8 @@
   # <Trauma>
   #conditions:
   #- !type:WallmountCondition
-  theory:
-    ElectronicsKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Base
 
@@ -34,10 +31,8 @@
   graph: Computer
   targetNode: computer
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction

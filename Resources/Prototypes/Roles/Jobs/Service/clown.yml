@@ -11,12 +11,17 @@
   - Theatre
   - Maintenance
   special:
-  # <Trauma>
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ThrowingKnowledge: 2
+    chipPenaltyImmunity: {}
   - !type:OrganChipsSpecial
     chips:
-    - SkillChipEducation
-    - SkillChipNonLethal
     - SkillChipClown
+    - SkillChipThrowingT1
+  # Arcane-Edit-End
+  # <Trauma>
   - !type:ApplyStatusEffectSpecial
     statusEffects:
     - StatusEffectClumsyClown

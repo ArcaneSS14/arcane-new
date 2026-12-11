@@ -43,36 +43,12 @@ public abstract partial class SharedLanguageSystem : CommonLanguageSystem
 
     public override string ObfuscateSpeech(string message, LanguagePrototype language, EntityUid messageSource)
     {
-        var ratio = 1.0f;
-        if (_knowledge.GetContainer(messageSource) is { } brain)
-        {
-            if (_knowledge.GetKnowledge(brain, _knowledge.LanguageUnit(language)) is { } skill)
-            {
-                if (_knowledge.GetMastery(skill.Comp) > 1)
-                    ratio = 0.0f;
-                else
-                    ratio = 1.0f - _knowledge.SharpCurve(skill, 0, 26);
-            }
-            else
-            {
-                ratio = 1.0f;
-            }
-        }
-        else
-        {
-            // In case source does not have a knowledge holder then it speaks/listens in perfect tongue.
-            ratio = 0.0f;
-        }
-
-        // Catch incase obfuscation method doesn't use a ratio. Very important, do not remove.
-        if (ratio <= 0.0f)
-            return message;
-
-        _builder.Clear();
-        language.Obfuscation.Obfuscate(_builder, message, this, ratio);
-
-        return _builder.ToString();
+        // Arcane-Edit-Start: The determined speaker list includes working translators.
+        return _knowledge.GetContainer(messageSource) == null || CanSpeak(messageSource, language.ID)
+            ? message
+            : ObfuscateSpeech(message, language);
     }
+    // Arcane-Edit-End
 
     public override int PseudoRandomNumber(int seed, int min, int max)
     {
@@ -117,13 +93,10 @@ public abstract partial class SharedLanguageSystem : CommonLanguageSystem
         if (language == PsychomanticPrototype || language == UniversalPrototype || TryComp<UniversalLanguageSpeakerComponent>(ent, out var uni) && uni.Enabled)
             return true;
 
-        // Kind of important that knowledge holders don't understand everything so they use the obfuscation logic.
-        var canUnderstand = true;
-        if (_knowledge.GetContainer(ent.Owner) is { } brain)
-            canUnderstand = _knowledge.GetKnowledge(brain, _knowledge.LanguageUnit(language)) is { } unit && _knowledge.GetMastery(unit.Comp) >= 2;
-
-        return Resolve(ent, ref ent.Comp, logMissing: false) && ent.Comp.Understands.Contains(language) && canUnderstand;
+        // Arcane-Edit-Start: Native level 1 and external translators both contribute to this list.
+        return Resolve(ent, ref ent.Comp, logMissing: false) && ent.Comp.Understands.Contains(language);
     }
+    // Arcane-Edit-End
 
     public bool CanSpeak(Entity<LanguageSpeakerComponent?> ent, ProtoId<LanguagePrototype> language)
     {

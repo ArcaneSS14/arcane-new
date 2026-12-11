@@ -6,30 +6,35 @@
   - node: start
     edges:
     - to: half
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 1
         doAfter: 1
 
     - to: straight
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 1
         doAfter: 1
 
     - to: bend
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 1
         doAfter: 1
 
     - to: tjunction
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 1
         doAfter: 1
 
     - to: fourway
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 1

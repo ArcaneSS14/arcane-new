@@ -9,6 +9,8 @@ using Content.Shared.Roles;
 using Content.Shared.Station.Systems;
 using Content.Shared.Storage;
 
+using Content.Trauma.Common.Knowledge.Systems;
+
 namespace Content.Server.Administration.UI;
 
 public sealed partial class SetOutfitEui
@@ -115,6 +117,7 @@ public sealed partial class SetOutfitEui
     {
         if (special)
         {
+            _entities.System<CommonKnowledgeSystem>().ClearRoleBonuses(target);
             foreach (var job in OutfitPresetLoadouts.GetJobs(gear, _prototypes))
             {
                 foreach (var effect in job.Special)

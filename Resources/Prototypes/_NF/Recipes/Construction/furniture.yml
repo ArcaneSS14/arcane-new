@@ -13,10 +13,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -31,10 +29,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -49,10 +45,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -67,10 +61,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -85,10 +77,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -103,10 +93,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -121,10 +109,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -139,10 +125,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -157,10 +141,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -175,10 +157,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -193,10 +173,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -211,10 +189,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -229,10 +205,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -247,10 +221,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -265,10 +237,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -283,10 +253,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -301,10 +269,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -319,10 +285,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -337,10 +301,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -355,10 +317,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    MetalworkingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -373,10 +333,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -391,10 +349,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -409,10 +365,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 # Decorations (bonfire, fireplace)
@@ -428,8 +382,7 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 
 # Banners
@@ -445,10 +398,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -463,10 +414,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -481,10 +430,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -499,10 +446,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -517,10 +462,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -535,10 +478,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -553,10 +494,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -571,10 +510,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -589,10 +526,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -607,10 +542,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -625,10 +558,8 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -643,8 +574,6 @@
   conditions:
     - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 1
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>

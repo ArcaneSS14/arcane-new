@@ -1,0 +1,142 @@
+- type: latheRecipe
+  id: SkillChipLanguageTauCetiBasic
+  result: SkillChipLanguageTauCetiBasic
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageBubblish
+  result: SkillChipLanguageBubblish
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageDraconic
+  result: SkillChipLanguageDraconic
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageSolCommon
+  result: SkillChipLanguageSolCommon
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageNovuNederic
+  result: SkillChipLanguageNovuNederic
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageRootSpeak
+  result: SkillChipLanguageRootSpeak
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageMoffic
+  result: SkillChipLanguageMoffic
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageAzaziba
+  result: SkillChipLanguageAzaziba
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageNewKinPidgin
+  result: SkillChipLanguageNewKinPidgin
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageCheval
+  result: SkillChipLanguageCheval
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageKarshan
+  result: SkillChipLanguageKarshan
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipLanguageDwarvish
+  result: SkillChipLanguageDwarvish
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SkillChipEngineeringT2
+  result: SkillChipEngineeringT2
+  categories:
+  - Circuitry
+  completetime: 3
+  materials:
+    Steel: 150
+    Plastic: 100
+    Gold: 50

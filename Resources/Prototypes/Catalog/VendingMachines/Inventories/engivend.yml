@@ -13,6 +13,7 @@
     # ClothingHandsGlovesColorYellow: 6 # Trauma
     BoxInflatable: 2
     ClothingHeadHatCone: 4
+    SkillChipEngineeringT2: 2 # Arcane
   contrabandInventory:
     CowToolboxFilled: 1
     DrinkBeerCan: 3

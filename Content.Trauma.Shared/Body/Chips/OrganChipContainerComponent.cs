@@ -7,13 +7,13 @@ namespace Content.Trauma.Shared.Body.Chips;
 /// <summary>
 /// For organs that can contain some chips with <see cref="OrganChipComponent"/>.
 /// </summary>
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState] // Arcane-Edit: registration only > sync chip capacity
 public sealed partial class OrganChipContainerComponent : Component
 {
     /// <summary>
     /// Maximum number of chips that can be installed.
     /// </summary>
-    [DataField(required: true)]
+    [DataField(required: true), AutoNetworkedField] // Arcane-Edit: prototype-only capacity > replicated capacity
     public int Limit;
 
     [DataField]

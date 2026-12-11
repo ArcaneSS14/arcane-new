@@ -8,29 +8,18 @@
   components:
   - type: EntityTableContainerFill
     containers:
-      entity_storage: !type:GroupSelector
-        rolls: 8
+      # Arcane-Edit-Start: Replace the old assortment.
+      entity_storage: !type:AllSelector
         children:
-        - !type:GroupSelector
-          weight: 0.5 # melee is probably less desired for a raid squad
-          children:
-          - id: SkillChipUnarmed
-          - id: SkillChipBludgeon
-          - id: SkillChipShortBlade
-          - id: SkillChipLongBlade
-          - id: SkillChipPolearm
-          - id: SkillChipNonLethal
-          - id: SkillChipTool
-          - id: SkillChipEnergy
-        - !type:GroupSelector
-          children:
-          - id: SkillChipPistol
-          - id: SkillChipRifle
-          - id: SkillChipShotgun
-          - id: SkillChipSniper
-          - id: SkillChipLaser
-          - id: SkillChipHeavy
-          - id: SkillChipSMG
+        - id: SkillChipShootingT3
+        - id: SkillChipMeleeWeaponT3
+        - id: SkillChipUnarmedT3
+        - id: SkillChipThrowingT3
+        - id: SkillChipShieldT3
+        - id: SkillChipEngineeringT3
+        - id: SkillChipFirstAidT3
+        - id: SkillChipSurgeryT3
+      # Arcane-Edit-End
 
 - type: entity
   parent: CrateSyndicate

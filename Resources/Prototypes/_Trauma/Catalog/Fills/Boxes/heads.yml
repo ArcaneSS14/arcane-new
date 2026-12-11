@@ -17,17 +17,13 @@
   components:
   - type: EntityTableContainerFill
     containers:
+      # Arcane-Edit-Start: Replace the old assortment.
       storagebase: !type:AllSelector
         children:
-        - id: SkillChipEducation
-          amount: 6
-        - id: SkillChipCombatEducation
-          amount: 4
-        - id: SkillChipEchelonEducation
         - id: SkillChipClown
         - id: SkillChipChef
-        - id: SkillChipStoner
-
+        - id: SkillChipLibrarian
+      # Arcane-Edit-End
 
 - type: entity
   parent: BoxSkillChipsBase
@@ -36,10 +32,14 @@
   components:
   - type: EntityTableContainerFill
     containers:
+      # Arcane-Edit-Start: Replace the old assortment.
       storagebase: !type:AllSelector
         children:
-        - id: SkillChipMining
-          amount: 3
+        - id: SkillChipThrowingT2
+          amount: 2
+        - id: SkillChipUnarmedT1
+          amount: 2
+      # Arcane-Edit-End
 
 - type: entity
   parent: BoxSkillChipsBase
@@ -48,12 +48,12 @@
   components:
   - type: EntityTableContainerFill
     containers:
+      # Arcane-Edit-Start: Replace the old assortment.
       storagebase: !type:AllSelector
         children:
-        - id: SkillChipTool
-          amount: 6
-        - id: SkillChipDatabase
-          amount: 6
+        - id: SkillChipEngineeringT2
+          amount: 2
+      # Arcane-Edit-End
 
 - type: entity
   parent: BoxSkillChipsBase
@@ -62,14 +62,14 @@
   components:
   - type: EntityTableContainerFill
     containers:
+      # Arcane-Edit-Start: Replace the old assortment.
       storagebase: !type:AllSelector
         children:
-        - id: SkillChipDoctor
-          amount: 5
-        - id: SkillChipSurgeon
-          amount: 5
-        - id: SkillChipChemist
+        - id: SkillChipFirstAidT2
           amount: 2
+        - id: SkillChipSurgeryT2
+          amount: 2
+      # Arcane-Edit-End
 
 - type: entity
   parent: BoxSkillChipsBase
@@ -78,7 +78,9 @@
   components:
   - type: EntityTableContainerFill
     containers:
+      # Arcane-Edit-Start: Replace the old assortment.
       storagebase: !type:AllSelector
         children:
-        - id: SkillChipDatabase
-          amount: 6
+        - id: SkillChipEngineeringT2
+          amount: 2
+      # Arcane-Edit-End

@@ -14,7 +14,7 @@ namespace Content.IntegrationTests.Tests._Trauma;
 public sealed class BodyTest : GameTest
 {
     private static EntProtoId Urist = "MobHuman";
-    private static EntProtoId<OrganChipComponent>[] TestChips = ["SkillChipLaser", "SkillChipHeavy", "SkillChipMining"];
+    private static EntProtoId<OrganChipComponent>[] TestChips = ["SkillChipShootingT1", "SkillChipEngineeringT1"]; // Arcane-Edit: retired subclasses > two ordinary tier-one chips
     private static ProtoId<PolymorphPrototype> HumanoidPolymorph = "Bananamen";
 
     [SidedDependency(Side.Server)] private BodySystem _body = default!;
@@ -178,7 +178,7 @@ public sealed class BodyTest : GameTest
             {
                 _chip.InstallChip(urist, id);
             }
-            Assert.That(CountChips(urist), Is.EqualTo(3), "Urist should have gained 3 skillchips after installing them");
+            Assert.That(CountChips(urist), Is.EqualTo(TestChips.Length), "Urist should have gained the two ordinary slots worth of skillchips");
 
             if (_polymorph.PolymorphEntity(urist, HumanoidPolymorph) is not { } nana)
             {
@@ -187,7 +187,7 @@ public sealed class BodyTest : GameTest
             }
 
             Assert.That(CountChips(urist), Is.EqualTo(0), "Urist shouldnt have skillchips after being polymorphed");
-            Assert.That(CountChips(nana), Is.EqualTo(3), "Banana should have transferred urist's skillchip from polymorphing");
+            Assert.That(CountChips(nana), Is.EqualTo(TestChips.Length), "Banana should have transferred urist's skillchips from polymorphing");
             SDel(nana);
             SDel(urist);
         });

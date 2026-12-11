@@ -1,5 +1,4 @@
 using Content.Trauma.Common.Knowledge;
-using Content.Trauma.Common.Knowledge.Systems;
 
 namespace Content.Arcane.Client.Knowledge;
 
@@ -8,23 +7,11 @@ namespace Content.Arcane.Client.Knowledge;
 /// </summary>
 public sealed class KnowledgeEntry : PanelContainer
 {
-    private const int MaxLevel = 100;
-
     private static readonly Color PanelColor = Color.FromHex("#1e1e26");
     private static readonly Color BarBackgroundColor = Color.FromHex("#0f0f14");
     private static readonly Color ExperienceColor = Color.FromHex("#4f8fd6");
     private static readonly Color BonusColor = Color.FromHex("#6fcf6f");
     private static readonly Color PenaltyColor = Color.FromHex("#e06c6c");
-    private static readonly Color[] MasteryColors =
-    [
-        Color.FromHex("#9a9aa2"),
-        Color.FromHex("#e6e6e6"),
-        Color.FromHex("#6fcf6f"),
-        Color.FromHex("#4f8fd6"),
-        Color.FromHex("#e6b84f"),
-    ];
-
-    private readonly CommonKnowledgeSystem _knowledge;
     private readonly SpriteSystem _sprite;
     private readonly StyleBoxFlat _stripeStyle = new();
     private readonly StyleBoxFlat _levelStyle = new();
@@ -35,7 +22,6 @@ public sealed class KnowledgeEntry : PanelContainer
         VerticalAlignment = VAlignment.Top,
     };
     private readonly RichTextLabel _name = new() { HorizontalExpand = true };
-    private readonly Label _mastery = new() { VerticalAlignment = VAlignment.Top };
     private readonly ProgressBar _levelBar;
     private readonly ProgressBar _experienceBar;
     private readonly Label _level = CreateValueLabel();
@@ -45,20 +31,18 @@ public sealed class KnowledgeEntry : PanelContainer
 
     private KnowledgeInfo? _info;
 
-    public KnowledgeEntry(CommonKnowledgeSystem knowledge, SpriteSystem sprite, bool showProgress)
+    public KnowledgeEntry(SpriteSystem sprite, bool showProgress)
     {
-        _knowledge = knowledge;
         _sprite = sprite;
 
         MouseFilter = MouseFilterMode.Pass; // for the tooltip to exist
         PanelOverride = new StyleBoxFlat { BackgroundColor = PanelColor };
 
-        _levelBar = CreateBar(_levelStyle, MaxLevel);
+        _levelBar = CreateBar(_levelStyle, SkillProgression.MaxSkillLevel);
         _experienceBar = CreateBar(new StyleBoxFlat { BackgroundColor = ExperienceColor }, 1);
 
         var title = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
         title.AddChild(_name);
-        title.AddChild(_mastery);
 
         var details = new BoxContainer
         {
@@ -106,7 +90,9 @@ public sealed class KnowledgeEntry : PanelContainer
 
         var bonus = info.NetLevel - info.LearnedLevel;
         var signedBonus = bonus > 0 ? $"+{bonus}" : bonus.ToString();
-        ToolTip = $"{info.Desc}\n{Loc.GetString("knowledge-entry-tooltip", ("learned", info.LearnedLevel), ("bonus", signedBonus))}";
+        ToolTip = $"{info.Desc}\n{Loc.GetString("knowledge-entry-tooltip",
+            ("learned", info.LearnedLevel), ("role", info.RoleLevel), ("antag", info.AntagLevel),
+            ("chips", info.ChipLevel), ("equipment", info.EquipmentLevel))}";
 
         _stripeStyle.BackgroundColor = info.Color;
         _levelStyle.BackgroundColor = info.Color;
@@ -114,14 +100,11 @@ public sealed class KnowledgeEntry : PanelContainer
         _name.Text = info.Name;
         _name.Modulate = info.Color;
 
-        var mastery = _knowledge.GetMastery(info.NetLevel);
-        _mastery.Text = _knowledge.GetMasteryString(mastery);
-        _mastery.FontColorOverride = MasteryColors[Math.Clamp(mastery, 0, MasteryColors.Length - 1)];
-
+        _levelBar.MaxValue = info.MaxLevel > 0 ? info.MaxLevel : SkillProgression.MaxSkillLevel;
         _levelBar.Value = info.NetLevel;
         _level.Text = bonus == 0
-            ? Loc.GetString("knowledge-entry-level", ("level", info.NetLevel))
-            : Loc.GetString("knowledge-entry-level-bonus", ("level", info.NetLevel), ("bonus", signedBonus));
+            ? Loc.GetString("knowledge-entry-level", ("level", info.NetLevel), ("max", _levelBar.MaxValue))
+            : Loc.GetString("knowledge-entry-level-bonus", ("level", info.NetLevel), ("max", _levelBar.MaxValue), ("bonus", signedBonus));
         _level.FontColorOverride = bonus switch
         {
             > 0 => BonusColor,
@@ -129,7 +112,7 @@ public sealed class KnowledgeEntry : PanelContainer
             _ => null,
         };
 
-        var maxed = info.LearnedLevel >= MaxLevel;
+        var maxed = info.ExpCost <= 0;
         _experienceBar.MaxValue = Math.Max(info.ExpCost, 1);
         _experienceBar.Value = maxed ? _experienceBar.MaxValue : info.CurrentExp;
         _experience.Text = maxed

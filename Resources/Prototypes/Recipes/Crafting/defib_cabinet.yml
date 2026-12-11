@@ -4,9 +4,7 @@
   graph: DefibrillatorCabinet
   targetNode: done
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>

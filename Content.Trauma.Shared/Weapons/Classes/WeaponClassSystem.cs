@@ -22,8 +22,10 @@ public sealed partial class WeaponClassSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<WeaponClassComponent, ExaminedEvent>(OnExamined);
+        /* // Arcane-Edit-Start
         SubscribeLocalEvent<WeaponClassComponent, GetMeleeDamageEvent>(OnGetMeleeDamage);
         SubscribeLocalEvent<WeaponClassComponent, GetRecoilModifiersEvent>(OnGetRecoilModifiers);
+        */ // Arcane-Edit-End
     }
 
     private void OnExamined(Entity<WeaponClassComponent> ent, ref ExaminedEvent args)
@@ -35,6 +37,7 @@ public sealed partial class WeaponClassSystem : EntitySystem
         args.PushMarkup($"This weapon benefits from [color=green]{name}[/color] training");
     }
 
+    /* // Arcane-Edit-Start: Modifier owners are now the common skill systems.
     private void OnGetMeleeDamage(Entity<WeaponClassComponent> ent, ref GetMeleeDamageEvent args)
     {
         if (!_knowledge.SkillsEnabled)
@@ -55,6 +58,7 @@ public sealed partial class WeaponClassSystem : EntitySystem
         var level = GetSkillLevel(proto, args.User);
         args.Modifier /= proto.AimSpeed.GetCurve(level);
     }
+    */ // Arcane-Edit-End
 
     /// <summary>
     /// Whether an attack counts as unarmed, either bare handed or using an unarmed class weapon like gloves.

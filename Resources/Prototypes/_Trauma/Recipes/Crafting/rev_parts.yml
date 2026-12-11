@@ -8,10 +8,8 @@
   id: BaseRevParts
   graph: RevParts
   objectType: Item
-  practical:
-    FabricationKnowledge: 1
-    MetalworkingKnowledge: 1
-  useQuality: false
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BaseRevParts

@@ -11,10 +11,12 @@
   - Maintenance # TODO Remove maint access for all gimmick jobs once access work is completed
   - Theatre
   special:
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
+  # Arcane-Edit-End
   # <Trauma>
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipEducation
   # </Trauma>
   - !type:GiveItemOnHolidaySpecial
     holiday: MikuDay

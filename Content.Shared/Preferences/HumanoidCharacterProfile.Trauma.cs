@@ -26,7 +26,7 @@ public sealed partial class HumanoidCharacterProfile
     public ProtoId<BarkPrototype> BarkVoice = HumanoidProfileSystem.DefaultBarkVoice;
 
     /// <summary>
-    /// Changes to mastery level of every skill for this character, added to the species masteries.
+    /// Purchased skill levels for this character. <!-- Arcane-Edit: relative to species > no species presets -->
     /// </summary>
     [DataField]
     public KnowledgeProfile Knowledge = new();

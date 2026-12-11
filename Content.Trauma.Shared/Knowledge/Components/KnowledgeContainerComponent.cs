@@ -14,6 +14,14 @@ public sealed partial class KnowledgeContainerComponent : Component
 {
     public const string ContainerId = "knowledge";
 
+    [DataField] public bool BodyOwned; // Arcane
+
+    // Arcane-Start
+    [AutoNetworkedField] public Dictionary<EntProtoId, int> RoleBonuses = new();
+    [AutoNetworkedField] public Dictionary<EntProtoId, int> AntagBonuses = new();
+    [AutoNetworkedField] public Dictionary<SkillChipDebuffCategory, float> ChipDebuffResistances = new();
+    // Arcane-End
+
     /// <summary>
     /// The actual container that contains all knowledge entities.
     /// </summary>

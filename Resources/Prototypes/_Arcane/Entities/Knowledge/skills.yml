@@ -1,0 +1,14 @@
+- type: entity
+  parent: BaseKnowledgeWeaponsMelee
+  id: MeleeWeaponKnowledge
+  name: Melee weapons
+  description: Training in dealing damage with non-unarmed melee weapons.
+
+- type: entity
+  parent: BaseRecipesKnowledge
+  id: EngineeringKnowledge
+  name: Engineering
+  description: Training in construction, deconstruction and use of engineering tools.
+  components:
+  - type: Knowledge
+    costs: [0, 1, 2, 3]

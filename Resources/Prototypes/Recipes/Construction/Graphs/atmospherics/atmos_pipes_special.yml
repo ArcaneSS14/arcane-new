@@ -5,6 +5,7 @@
   - node: start
     edges:
     - to: manifold
+      skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
       steps:
       - material: Steel
         amount: 2

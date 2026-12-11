@@ -309,9 +309,8 @@
       proto: Fugitive
       count: 2
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -338,9 +337,8 @@
       proto: FugitiveHunterSyndicate
       count: 2
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -361,9 +359,8 @@
       proto: FugitiveHunterSpacepol
       count: 2
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -384,9 +381,8 @@
       proto: FugitiveHunterRussian
       count: 4
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -407,6 +403,5 @@
       proto: FugitiveHunterBounty
       count: 1
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.

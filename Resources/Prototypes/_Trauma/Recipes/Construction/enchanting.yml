@@ -7,9 +7,8 @@
   category: construction-category-demonology
   objectType: Structure
   placementMode: SnapgridCenter
-  theory:
-    MagicalLiteracyKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BaseDemonologyRune
@@ -20,19 +19,16 @@
   parent: BaseDemonologyRune
   id: MinorSummoning
   graph: MinorSummoning
-  theory:
-    MagicalLiteracyKnowledge: 3
+  theory: {}
 
 - type: construction
   parent: BaseDemonologyRune
   id: MediumSummoning
   graph: MediumSummoning
-  theory:
-    MagicalLiteracyKnowledge: 4
+  theory: {}
 
 - type: construction
   parent: BaseDemonologyRune
   id: MajorSummoning
   graph: MajorSummoning
-  theory:
-    MagicalLiteracyKnowledge: 5
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.

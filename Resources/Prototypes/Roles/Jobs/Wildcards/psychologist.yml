@@ -14,10 +14,16 @@
   - Chemistry
   # <Trauma>
   special:
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills:
+      FirstAidKnowledge: 1
+    chipPenaltyImmunity:
+      Medical: 0.5
   - !type:OrganChipsSpecial
     chips:
-    - SkillChipEducation
-    - SkillChipChemist
+    - SkillChipFirstAidT1
+  # Arcane-Edit-End
   # </Trauma>
 
 - type: startingGear

@@ -7,18 +7,15 @@
   targetNode: wallDirectional
   canRotate: true
   canBuildInImpassable: true
-  theory:
-    WallsKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BaseStructure
   id: SolarPanel
   graph: SolarPanel
   targetNode: solarassembly
-  theory:
-    ElectronicsKnowledge: 0
+  theory: {}
 
 # Barricades
 
@@ -29,12 +26,8 @@
   targetNode: base
   canRotate: true
   canBuildInImpassable: true
-  theory:
-    FabricationKnowledge: 0
-    WallsKnowledge: 0
-  practical:
-    WallsKnowledge: 1 # good cading is hard
-    MetalworkingKnowledge: 4
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BarricadeSteel
@@ -45,12 +38,8 @@
   parent: BarricadeSteel
   id: BarricadePlasteel
   graph: BarricadePlasteel
-  theory:
-    FabricationKnowledge: 1
-    WallsKnowledge: 0
-  practical:
-    WallsKnowledge: 2
-    MetalworkingKnowledge: 4
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BarricadePlasteel
@@ -63,10 +52,8 @@
   parent: Airlock
   id: AirlockSealed
   targetNode: sealedAirlock
-  theory:
-    AirlocksKnowledge: 1
-  practical:
-    MechanicsKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: AirlockSealed

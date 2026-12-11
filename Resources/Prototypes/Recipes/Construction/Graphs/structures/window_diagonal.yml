@@ -5,30 +5,35 @@
     - node: start
       edges:
         - to: plasmaWindowDiagonal
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: PlasmaGlass
               amount: 2
               doAfter: 2
 
         - to: reinforcedWindowDiagonal
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: ReinforcedGlass
               amount: 2
               doAfter: 2
 
         - to: reinforcedPlasmaWindowDiagonal
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: ReinforcedPlasmaGlass
               amount: 2
               doAfter: 3
 
         - to: uraniumWindowDiagonal
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: UraniumGlass
               amount: 2
               doAfter: 2
 
         - to: reinforcedUraniumWindowDiagonal
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: ReinforcedUraniumGlass
               amount: 2

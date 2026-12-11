@@ -5,6 +5,7 @@ using Content.Trauma.Common.Throwing;
 using Content.Trauma.Shared.Containers;
 using Content.Trauma.Shared.Knowledge.Components;
 using Robust.Shared.Physics.Components;
+using Content.Trauma.Common.Knowledge; // Arcane
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -37,12 +38,10 @@ public sealed partial class ThrowingKnowledgeSystem : EntitySystem
         if (_knowledge.GetContainer(user) is not { } brain)
             return;
 
-        // high throwing skill increases speed
-        if (_knowledge.GetKnowledge(brain, ThrowingKnowledge) is { } throwing &&
-            _knowledge.GetMastery(throwing.Comp) > 2)
-        {
-            baseThrowSpeed *= 0.75f * _knowledge.SharpCurve(throwing, 200, 200);
-        }
+        // Arcane-Edit-Start: Scale throw force at all six levels, neutral at two.
+        if (_knowledge.SkillsEnabled)
+            baseThrowSpeed *= SkillProgression.Effect(_knowledge.GetKnowledge(brain, ThrowingKnowledge)?.Comp.NetLevel ?? 0);
+        // Arcane-Edit-End
 
         // Make it so you gotta throw it further then just at a wall in front.
         // Arcane-Edit-Start: limit distance * 5 > no limit, a too short throw still gives nothing

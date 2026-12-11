@@ -1,0 +1,14 @@
+- type: entity
+  parent: BoxSkillChipsBase
+  id: BoxSkillChipsSec
+  name: security skill chip box
+  description: Contains four tier-two chips for security.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: SkillChipShootingT2
+        - id: SkillChipMeleeWeaponT2
+        - id: SkillChipUnarmedT2
+        - id: SkillChipShieldT2

@@ -367,7 +367,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             ? ProtoMan.Index(category).Name.ToLower()
             : Name(uid);
 
-    public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id)
+    public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id, int? limit = null) // Arcane-Edit: default capacity > explicit loadout override
     {
         var chip = PredictedSpawnNextToOrDrop(id, mob);
         var comp = _query.Comp(chip);
@@ -383,6 +383,14 @@ public sealed partial class OrganChipSystem : EntitySystem
                 Del(chip);
                 return;
             }
+
+            // Arcane-Start: Set the capacity before loading a three-chip role.
+            if (limit is { } capacity && container.Limit != capacity)
+            {
+                container.Limit = capacity;
+                Dirty(organ, container);
+            }
+            // Arcane-End
 
             if (!_container.Insert(chip, container.Container))
             {

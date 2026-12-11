@@ -5,6 +5,7 @@
     - node: start
       edges:
         - to: frame1
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           completed:
             - !type:SetAnchor
               value: false
@@ -20,6 +21,7 @@
         - !type:SetAnchor {}
       edges:
         - to: frame2
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -42,6 +44,7 @@
     - node: frame2
       edges:
         - to: frame3
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -66,6 +69,7 @@
     - node: frame3
       edges:
         - to: frame4
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:
@@ -77,6 +81,7 @@
     - node: frame4
       edges:
         - to: blastdoor
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           conditions:
             - !type:EntityAnchored {}
           steps:

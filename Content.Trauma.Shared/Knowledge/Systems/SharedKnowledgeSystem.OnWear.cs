@@ -9,7 +9,11 @@ using Content.Trauma.Common.Silicons.Borgs;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Knowledge.Components;
 using Content.Trauma.Shared.MartialArts.Components;
-using Content.Trauma.Shared.Silicons.Borgs; // Arcane
+// Arcane-Start
+using Content.Trauma.Common.Knowledge.Components;
+using Content.Trauma.Common.Language.Components;
+using Content.Trauma.Shared.Silicons.Borgs;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -65,7 +69,10 @@ public abstract partial class SharedKnowledgeSystem
     // Arcane-Edit-Start
     {
         if (_borgBrainRelay.ResolveBrain(args.Brain) is { } brain)
+        {
             ApplyKnowledgeModifiers(brain, ent);
+            SetBorgSkills(brain, ent.Comp.UsesBorgSkills, ent.Comp.BorgCoreSkill);
+        }
         RefreshBorgLanguages(ent.Owner);
     }
     // Arcane-Edit-End
@@ -76,6 +83,7 @@ public abstract partial class SharedKnowledgeSystem
     {
         if (_borgBrainRelay.ResolveBrain(args.Brain) is { } brain)
         {
+            SetBorgSkills(brain, false, null);
             RemoveKnowledgeModifiers(brain, ent);
             RefreshBorgLanguages(brain);
         }
@@ -91,23 +99,35 @@ public abstract partial class SharedKnowledgeSystem
     private void OnImplantRemoved(Entity<KnowledgeGrantOnWearComponent> ent, ref ImplantRemovedEvent args)
         => RemoveKnowledgeModifiers(args.Implanted, ent);
 
+    // Arcane-Edit-Start: Both container and organ events recalculate the body instead of subtracting a previous contribution.
     [SubscribeLocalEvent]
     private void OnGrantKnowledgeChip(Entity<KnowledgeGrantOnWearComponent> ent, ref OrganChipInsertedEvent args)
     {
         if (args.Body is { } body)
-            ApplyKnowledgeModifiers(body, ent);
+            RecomputeChipModifiers(body);
     }
 
     [SubscribeLocalEvent]
     private void OnRemoveKnowledgeChip(Entity<KnowledgeGrantOnWearComponent> ent, ref OrganChipRemovedEvent args)
     {
         if (args.Body is { } body)
-            RemoveKnowledgeModifiers(body, ent);
+            RecomputeChipModifiers(body);
     }
+    // Arcane-Edit-End
 
     private void OnModifyGrantMapInit(Entity<ModifyKnowledgeGrantComponent> ent, ref MapInitEvent args)
     {
         AddGrantedSkills(ent.Owner, user: ent.Owner, ent.Comp.Skills);
+        // Arcane-Start: Switching chassis specialties replaces the selected core skill.
+        if (ent.Comp.BorgCoreSkill is { } core && TryComp<KnowledgeGrantOnWearComponent>(ent, out var grant))
+        {
+            grant.BorgCoreSkill = core;
+            DirtyField(ent, grant, nameof(KnowledgeGrantOnWearComponent.BorgCoreSkill));
+            var brain = GetContainer(ent);
+            if (grant.Applied && brain is { } current)
+                SetBorgSkills(current, grant.UsesBorgSkills, core);
+        }
+        // Arcane-End
         RemComp(ent, ent.Comp);
     }
 
@@ -121,9 +141,9 @@ public abstract partial class SharedKnowledgeSystem
         // Handle Skills (Temporary Levels)
         foreach (var (id, level) in ent.Comp.Skills)
         {
-            if (EnsureKnowledge(brain, id) is { } unit)
+            if (EnsureKnowledge(brain, id, popup: false, bonusOnly: true) is { } unit) // Arcane-Edit: normal skill > temporary source
             {
-                unit.Comp.TemporaryLevel += level;
+                unit.Comp.EquipmentLevel += level; // Arcane-Edit: shared temporary sum > equipment only
                 Dirty(unit);
             }
         }
@@ -149,6 +169,7 @@ public abstract partial class SharedKnowledgeSystem
                 Dirty(unit, martial);
             }
         }
+        RefreshEquipmentLanguages(brain); // Arcane
     }
 
     private void RemoveKnowledgeModifiers(EntityUid wearer, Entity<KnowledgeGrantOnWearComponent> ent)
@@ -165,13 +186,10 @@ public abstract partial class SharedKnowledgeSystem
             if (GetKnowledge(brain, id) is not { } unit)
                 continue;
 
-            unit.Comp.TemporaryLevel = Math.Max(0, unit.Comp.TemporaryLevel - level);
-
-            // If they have no real levels and no more temp levels, clean up
-            if (unit.Comp.NetLevel <= 0)
-                RemoveKnowledge(brain, id);
-            else
-                Dirty(unit);
+            // Arcane-Edit-Start: Leave other sources undisturbed and retain learned units at effective level zero.
+            unit.Comp.EquipmentLevel -= level;
+            RemoveEmptyBonusUnit(brain, id, unit);
+            // Arcane-Edit-End
         }
 
         // Remove Experience
@@ -197,6 +215,7 @@ public abstract partial class SharedKnowledgeSystem
                 Dirty(unit, martial);
             }
         }
+        RefreshEquipmentLanguages(brain); // Arcane
     }
 
     /// <summary>
@@ -220,11 +239,18 @@ public abstract partial class SharedKnowledgeSystem
 
         foreach (var (id, level) in skills)
         {
-            if (EnsureKnowledge(brain, id) is { } unit)
+            if (EnsureKnowledge(brain, id, popup: false, bonusOnly: true) is { } unit) // Arcane-Edit: normal skill > temporary source
             {
-                unit.Comp.TemporaryLevel += level;
+                unit.Comp.EquipmentLevel += level; // Arcane-Edit: shared temporary sum > equipment only
                 Dirty(unit);
             }
         }
     }
+    // Arcane-Start
+    private void RefreshEquipmentLanguages(Entity<KnowledgeContainerComponent> brain)
+    {
+        if (brain.Comp.Holder is { } holder && TryComp<LanguageSpeakerComponent>(holder, out var speaker))
+            UpdateEntityLanguages((holder, speaker));
+    }
+    // Arcane-End
 }

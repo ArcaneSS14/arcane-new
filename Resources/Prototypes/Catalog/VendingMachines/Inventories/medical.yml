@@ -9,6 +9,7 @@
     ChemistryBottleEpinephrine: 3
     Syringe: 3
     PillCanisterTricordrazine: 2
+    SkillChipFirstAidT1: 2 # Arcane
   contrabandInventory:
     PillCanisterRandom: 1
   # <Trauma>
@@ -28,6 +29,7 @@
     ChemistryBottleInaprovaline: 3
     Syringe: 3
     PillTricordrazine: 10
+    SkillChipFirstAidT1: 2 # Arcane
   contrabandInventory:
     PillCanisterRandom: 1
   # <Trauma>
@@ -78,6 +80,10 @@
     NitrousOxideTankFilled: 2
     CigPackMedical: 1
     # </Trauma>
+    # Arcane-Start: Add the updated chip stock.
+    SkillChipFirstAidT2: 2
+    SkillChipSurgeryT2: 2
+    # Arcane-End
   contrabandInventory:
     PillCanisterRandom: 3
     PillSpaceDrugs: 3
@@ -102,6 +108,7 @@
     PillTricordrazine: 10
     PillIron: 5
     PillCopper: 5
+    SkillChipFirstAidT1: 2 # Arcane
   contrabandInventory:
     PillCanisterRandom: 1
     PillSpaceDrugs: 3

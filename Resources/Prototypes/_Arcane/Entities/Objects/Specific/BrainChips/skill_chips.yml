@@ -1,0 +1,316 @@
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipShootingT1
+  name: marksmanship skill chip (tier 1)
+  description: Improves marksmanship by 1. Reduces first aid by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Combat
+    skills:
+      ShootingKnowledge: 1
+      FirstAidKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSecurityContraband]
+  id: SkillChipShootingT2
+  name: marksmanship skill chip (tier 2)
+  description: Improves marksmanship by 2. Reduces first aid by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Combat
+    skills:
+      ShootingKnowledge: 2
+      FirstAidKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipShootingT3
+  name: marksmanship skill chip (tier 3)
+  description: Improves marksmanship by 3. Reduces first aid by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Combat
+    skills:
+      ShootingKnowledge: 3
+      FirstAidKnowledge: -1
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipMeleeWeaponT1
+  name: melee weapons skill chip (tier 1)
+  description: Improves melee weapons by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    skills:
+      MeleeWeaponKnowledge: 1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSecurityContraband]
+  id: SkillChipMeleeWeaponT2
+  name: melee weapons skill chip (tier 2)
+  description: Improves melee weapons by 2.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      MeleeWeaponKnowledge: 2
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipMeleeWeaponT3
+  name: melee weapons skill chip (tier 3)
+  description: Improves melee weapons by 3.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      MeleeWeaponKnowledge: 3
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipUnarmedT1
+  name: unarmed combat skill chip (tier 1)
+  description: Improves unarmed combat by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    skills:
+      MeleeKnowledge: 1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSecurityContraband]
+  id: SkillChipUnarmedT2
+  name: unarmed combat skill chip (tier 2)
+  description: Improves unarmed combat by 2.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      MeleeKnowledge: 2
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipUnarmedT3
+  name: unarmed combat skill chip (tier 3)
+  description: Improves unarmed combat by 3.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      MeleeKnowledge: 3
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipThrowingT1
+  name: throwing skill chip (tier 1)
+  description: Improves throwing by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    skills:
+      ThrowingKnowledge: 1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSecurityContraband]
+  id: SkillChipThrowingT2
+  name: throwing skill chip (tier 2)
+  description: Improves throwing by 2.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      ThrowingKnowledge: 2
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipThrowingT3
+  name: throwing skill chip (tier 3)
+  description: Improves throwing by 3.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      ThrowingKnowledge: 3
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipShieldT1
+  name: shield handling skill chip (tier 1)
+  description: Improves shield handling by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    skills:
+      KnowledgeWeaponsShield: 1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSecurityContraband]
+  id: SkillChipShieldT2
+  name: shield handling skill chip (tier 2)
+  description: Improves shield handling by 2.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      KnowledgeWeaponsShield: 2
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipShieldT3
+  name: shield handling skill chip (tier 3)
+  description: Improves shield handling by 3.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      KnowledgeWeaponsShield: 3
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipEngineeringT1
+  name: engineering skill chip (tier 1)
+  description: Improves engineering by 1. Reduces marksmanship by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Engineering
+    skills:
+      EngineeringKnowledge: 1
+      ShootingKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseEngineeringContraband]
+  id: SkillChipEngineeringT2
+  name: engineering skill chip (tier 2)
+  description: Improves engineering by 2. Reduces marksmanship by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Engineering
+    skills:
+      EngineeringKnowledge: 2
+      ShootingKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipEngineeringT3
+  name: engineering skill chip (tier 3)
+  description: Improves engineering by 3. Reduces marksmanship by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Engineering
+    skills:
+      EngineeringKnowledge: 3
+      ShootingKnowledge: -1
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipFirstAidT1
+  name: first aid skill chip (tier 1)
+  description: Improves first aid by 1. Reduces marksmanship, unarmed combat and melee weapon skills by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Medical
+    skills:
+      FirstAidKnowledge: 1
+      ShootingKnowledge: -1
+      MeleeKnowledge: -1
+      MeleeWeaponKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseMedicalContraband]
+  id: SkillChipFirstAidT2
+  name: first aid skill chip (tier 2)
+  description: Improves first aid by 2. Reduces marksmanship, unarmed combat and melee weapon skills by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Medical
+    skills:
+      FirstAidKnowledge: 2
+      ShootingKnowledge: -1
+      MeleeKnowledge: -1
+      MeleeWeaponKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipFirstAidT3
+  name: first aid skill chip (tier 3)
+  description: Improves first aid by 3. Reduces marksmanship, unarmed combat and melee weapon skills by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Medical
+    skills:
+      FirstAidKnowledge: 3
+      ShootingKnowledge: -1
+      MeleeKnowledge: -1
+      MeleeWeaponKnowledge: -1
+
+- type: entity
+  parent: BaseSkillChipMRAM
+  id: SkillChipSurgeryT1
+  name: surgery skill chip (tier 1)
+  description: Improves surgery by 1. Reduces marksmanship, unarmed combat and melee weapon skills by 1.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon_t1
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Medical
+    skills:
+      SurgeryKnowledge: 1
+      ShootingKnowledge: -1
+      MeleeKnowledge: -1
+      MeleeWeaponKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseMedicalContraband]
+  id: SkillChipSurgeryT2
+  name: surgery skill chip (tier 2)
+  description: Improves surgery by 2. Reduces marksmanship, unarmed combat and melee weapon skills by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Medical
+    skills:
+      SurgeryKnowledge: 2
+      ShootingKnowledge: -1
+      MeleeKnowledge: -1
+      MeleeWeaponKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseSyndicateContraband]
+  id: SkillChipSurgeryT3
+  name: surgery skill chip (tier 3)
+  description: Improves surgery by 3. Reduces marksmanship, unarmed combat and melee weapon skills by 1.
+  components:
+  - type: KnowledgeGrantOnWear
+    chipDebuffCategory: Medical
+    skills:
+      SurgeryKnowledge: 3
+      ShootingKnowledge: -1
+      MeleeKnowledge: -1
+      MeleeWeaponKnowledge: -1
+
+- type: entity
+  parent: [BaseSkillChipMRAM, BaseMagicalContraband]
+  id: SkillChipWizardUniversalT3
+  name: universal wizard skill chip (tier 3)
+  description: Raises all eight main skills by three levels without affecting martial arts.
+  components:
+  - type: KnowledgeGrantOnWear
+    skills:
+      ShootingKnowledge: 3
+      MeleeWeaponKnowledge: 3
+      MeleeKnowledge: 3
+      ThrowingKnowledge: 3
+      KnowledgeWeaponsShield: 3
+      EngineeringKnowledge: 3
+      FirstAidKnowledge: 3
+      SurgeryKnowledge: 3

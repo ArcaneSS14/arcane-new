@@ -147,9 +147,8 @@
     objectives:
     - TunnelClownProtectMaintenanceObjective
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: ChangelingSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -175,9 +174,8 @@
     - SingulothKnightSingularityObjective
     - SingulothKnightTeslaObjective
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: HereticSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -202,9 +200,8 @@
     - KillRandomHeadObjective
     - DarkLordDuelObjective
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: HereticSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity # Only has a chance to spawn whenever dark lord spawns
   parent: BaseAntagGhostRoleRule
@@ -222,9 +219,8 @@
     objectives:
     - ChosenOneKillDarkLordObjective
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: HereticSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -250,9 +246,8 @@
     - KillRandomHeadObjective
     - EscapeShuttleObjective
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -278,9 +273,8 @@
     - KillRandomPersonObjective
     - EscapeShuttleObjective
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: HereticSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseAntagGhostRoleRule
@@ -316,9 +310,8 @@
       maxPicks: 15
     maxDifficulty: 4
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   id: ClownGoblinMigration

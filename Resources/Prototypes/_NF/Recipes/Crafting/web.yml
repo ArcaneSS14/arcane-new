@@ -9,8 +9,7 @@
   objectType: Item
   theory:
     SpiderCraftKnowledge: 2
-  practical:
-    TailoringKnowledge: 3
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: ClothingNeckClassicPonchoWeb
@@ -21,8 +20,7 @@
   objectType: Item
   theory:
     SpiderCraftKnowledge: 2
-  practical:
-    TailoringKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: ClothingNeckPonchoWeb
@@ -33,8 +31,7 @@
   objectType: Item
   theory:
     SpiderCraftKnowledge: 2
-  practical:
-    TailoringKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   id: ClothingNeckCloakWeb
@@ -45,5 +42,4 @@
   objectType: Item
   theory:
     SpiderCraftKnowledge: 2
-  practical:
-    TailoringKnowledge: 4
+  # Arcane-Edit: Remove craft quality settings.

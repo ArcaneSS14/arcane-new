@@ -17,6 +17,18 @@
   id: MindRoleGhostRoleFugitive
   name: Fugitive Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 1
+      ThrowingKnowledge: 1
+      MeleeKnowledge: 1
+      MeleeWeaponKnowledge: 1
+      KnowledgeWeaponsShield: 1
+      SurgeryKnowledge: 1
+      FirstAidKnowledge: 1
+      EngineeringKnowledge: 1
+  # Arcane-End
   - type: MindRole
     roleType: SoloAntagonist
     subtype: role-subtype-fugitive

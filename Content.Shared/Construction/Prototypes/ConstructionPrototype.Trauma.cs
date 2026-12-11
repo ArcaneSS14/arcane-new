@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/* // Arcane-Edit-Start
 using Content.Trauma.Common.Quality;
+*/ // Arcane-Edit-End
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array;
 
@@ -15,22 +17,5 @@ public sealed partial class ConstructionPrototype
     [DataField(required: true)]
     public Dictionary<EntProtoId, int> Theory = new();
 
-    /// <summary>
-    /// If non-null, the skills you need to make a normal quality item.
-    /// This lets you make something easy to understand how to make but hard to do well.
-    /// </summary>
-    [DataField]
-    public Dictionary<EntProtoId, int>? Practical;
-
-    /// <summary>
-    /// Optional quality override.
-    /// </summary>
-    [DataField]
-    public ProtoId<QualityPrototype>? QualityPrototype;
-
-    /// <summary>
-    /// Whether to give the resulting item a quality at all.
-    /// </summary>
-    [DataField]
-    public bool UseQuality = true;
+    // Arcane-Edit: Craft quality is no longer rolled.
 }

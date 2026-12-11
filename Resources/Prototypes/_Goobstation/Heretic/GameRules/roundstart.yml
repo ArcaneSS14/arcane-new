@@ -16,9 +16,8 @@
   - type: AntagSelection
     agentName: heretic-roundend-name
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: HereticSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
 
 - type: entity
   parent: BaseHereticRule

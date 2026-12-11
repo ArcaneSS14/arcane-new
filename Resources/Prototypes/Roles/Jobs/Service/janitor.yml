@@ -12,12 +12,16 @@
   - Janitor
   - Maintenance
   special:
-  # <Trauma>
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills:
+      ThrowingKnowledge: 2
+    chipPenaltyImmunity: {}
   - !type:OrganChipsSpecial
     chips:
-    - SkillChipEducation
-    - SkillChipJanitor
-    - SkillChipThrowing
+    - SkillChipMeleeWeaponT1
+  # Arcane-Edit-End
+  # <Trauma>
   # </Trauma>
   - !type:GiveItemOnHolidaySpecial
     holiday: GarbageDay

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.EntityConditions;
+using Content.Trauma.Common.Knowledge; // Arcane
 
 namespace Content.Trauma.Shared.Knowledge.Components;
 
@@ -50,4 +51,11 @@ public sealed partial class KnowledgeGrantOnWearComponent : Component
     /// </summary>
     [DataField]
     public bool Examinable;
+
+    [DataField] public SkillChipDebuffCategory ChipDebuffCategory; // Arcane
+
+    // Arcane-Start
+    [DataField, AutoNetworkedField] public bool UsesBorgSkills;
+    [DataField, AutoNetworkedField] public EntProtoId? BorgCoreSkill;
+    // Arcane-End
 }

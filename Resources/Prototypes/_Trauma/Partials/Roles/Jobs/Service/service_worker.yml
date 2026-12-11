@@ -2,7 +2,12 @@
 
 - type: job
   id: ServiceWorker
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   special:
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
   - !type:OrganChipsSpecial
     chips:
-    - SkillChipEducation
+    - SkillChipEngineeringT1
+  # Arcane-Edit-End

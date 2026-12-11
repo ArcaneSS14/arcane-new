@@ -111,6 +111,9 @@ namespace Content.Server.Construction
             EntityCoordinates coords,
             Angle angle = default)
         {
+            if (!MeetsConstructionSkill(edge, user, showFailure: true)) // Arcane
+                return null; // Arcane
+
             // We need a place to hold our construction items!
             var container = _container.EnsureContainer<Container>(user, materialContainer, out var existed);
 
@@ -262,7 +265,7 @@ namespace Content.Server.Construction
                 return null;
             }
 
-            var doAfterArgs = new DoAfterArgs(EntityManager, user, doAfterTime, new AwaitedDoAfterEvent(), null)
+            var doAfterArgs = new DoAfterArgs(EntityManager, user, doAfterTime * ConstructionSkillDelay(user), new AwaitedDoAfterEvent(), null) // Arcane-Edit: fixed duration > engineering duration
             {
                 BreakOnDamage = true,
                 BreakOnMove = true,
@@ -272,7 +275,7 @@ namespace Content.Server.Construction
                 BlockDuplicate = false,
             };
 
-            if (await _doAfterSystem.WaitDoAfter(doAfterArgs) == DoAfterStatus.Cancelled)
+            if (await _doAfterSystem.WaitDoAfter(doAfterArgs) == DoAfterStatus.Cancelled || !MeetsConstructionSkill(edge, user, showFailure: true)) // Arcane-Edit: cancellation only > recheck the skill before construction
             {
                 FailCleanup();
                 return null;

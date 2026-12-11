@@ -67,20 +67,11 @@
         name: power-cell-slot-component-slot-name-default
         startingItem: PowerCellHigh
   # <Trauma>
+  # Arcane-Edit-Start: Core skill replaces the former additive chassis boosts.
   - type: ModifyKnowledgeGrant
-    skills:
-      FabricationKnowledge: 60
-      DoorsKnowledge: 60
-      AirlocksKnowledge: 60
-      FurnitureKnowledge: 60
-      InfrastructureKnowledge: 60
-      ElectronicsKnowledge: 60
-      WallsKnowledge: 60
-      WindowsKnowledge: 60
-      MetalworkingKnowledge: 60
-      GunsmithingKnowledge: 60
-      MechanicsKnowledge: 60
-      BotsKnowledge: 60
+    skills: {}
+    borgCoreSkill: EngineeringKnowledge
+  # Arcane-Edit-End
   # </Trauma>
 
 - type: entity
@@ -90,6 +81,10 @@
   suffix: with brain
   description: A man-machine hybrid that aims to replicate itself. They love extracting brains to insert into fresh Xenoborg chassis to grow their army. This type is has heavy lasers and is covered in thick armor plates. It may be tougher, but its speed matches its brawn.
   components:
+  # Arcane-Start
+  - type: KnowledgeGrantOnWear
+    borgCoreSkill: null
+  # Arcane-End
   - type: BorgTransponder
     name: heavy xenoborg
     sprite:
@@ -176,18 +171,7 @@
         name: power-cell-slot-component-slot-name-default
         startingItem: PowerCellHigh
   # <Trauma>
-  - type: ModifyKnowledgeGrant
-    skills:
-      FabricationKnowledge: 20
-      DoorsKnowledge: 20
-      AirlocksKnowledge: 20
-      FurnitureKnowledge: 20
-      InfrastructureKnowledge: 20
-      ElectronicsKnowledge: 20
-      WallsKnowledge: 20
-      WindowsKnowledge: 20
-      ShootingKnowledge: 51
-      WeaponsKnowledge: 51
+  # Arcane-Edit: This xenoborg has no specialty above level two.
   # </Trauma>
 
 - type: entity
@@ -197,6 +181,10 @@
   suffix: with brain
   description: A man-machine hybrid that aims to replicate itself. They love extracting brains to insert into fresh Xenoborg chassis to grow their army. This is a scout type, its nimble thrusters allow it to move quickly through space.
   components:
+  # Arcane-Start
+  - type: KnowledgeGrantOnWear
+    borgCoreSkill: null
+  # Arcane-End
   - type: BorgTransponder
     name: scout xenoborg
     sprite:
@@ -245,18 +233,7 @@
         name: power-cell-slot-component-slot-name-default
         startingItem: PowerCellHigh
   # <Trauma>
-  - type: ModifyKnowledgeGrant
-    skills:
-      FabricationKnowledge: 20
-      DoorsKnowledge: 20
-      AirlocksKnowledge: 20
-      FurnitureKnowledge: 20
-      InfrastructureKnowledge: 20
-      ElectronicsKnowledge: 20
-      WallsKnowledge: 20
-      WindowsKnowledge: 20
-      MeleeKnowledge: 51
-      WeaponsKnowledge: 51
+  # Arcane-Edit: This xenoborg has no specialty above level two.
   # </Trauma>
 
 - type: entity
@@ -266,6 +243,10 @@
   suffix: with brain
   description: A man-machine hybrid that aims to replicate itself. They love extracting brains to insert into fresh Xenoborg chassis to grow their army. This one is a stealth type. Its armor shimmers in the light like no other material you've seen.
   components:
+  # Arcane-Start
+  - type: KnowledgeGrantOnWear
+    borgCoreSkill: null
+  # Arcane-End
   - type: BorgTransponder
     name: stealth xenoborg
     sprite:
@@ -313,18 +294,7 @@
         name: power-cell-slot-component-slot-name-default
         startingItem: PowerCellHigh
   # <Trauma>
-  - type: ModifyKnowledgeGrant
-    skills:
-      FabricationKnowledge: 20
-      DoorsKnowledge: 20
-      AirlocksKnowledge: 20
-      FurnitureKnowledge: 20
-      InfrastructureKnowledge: 20
-      ElectronicsKnowledge: 20
-      WallsKnowledge: 20
-      WindowsKnowledge: 20
-      ShootingKnowledge: 51
-      WeaponsKnowledge: 51
+  # Arcane-Edit: This xenoborg has no specialty above level two.
   # </Trauma>
 
 # xenoborgs empty

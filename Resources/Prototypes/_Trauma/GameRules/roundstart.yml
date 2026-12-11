@@ -75,9 +75,8 @@
   id: BaseSpyRule
   components:
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
   - type: SpyRule
   - type: Store
     categories:
@@ -183,8 +182,7 @@
     effects:
     - !type:NestedEffect
       proto: InstallHypoportNukie
-    - !type:InstallOrganChip
-      chip: SkillChipNukie
+    # Arcane-Edit: Starting skills are assigned by the role.
 
 - type: entity
   parent: BaseGameRule

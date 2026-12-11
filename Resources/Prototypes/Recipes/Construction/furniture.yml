@@ -5,10 +5,8 @@
   category: construction-category-furniture
   placementMode: SnapgridCenter
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -91,8 +89,7 @@
   id: ChairWood
   targetNode: chairWood
   # <Trauma>
-  practical:
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -100,8 +97,7 @@
   id: ChairMeat
   targetNode: chairMeat
   # <Trauma>
-  practical:
-    CookingKnowledge: 2 # meat....
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -111,8 +107,7 @@
   startNode: start
   targetNode: chairRitual
   # <Trauma>
-  practical:
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -120,10 +115,8 @@
   id: ChairFolding
   targetNode: chairFolding
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    MechanicsKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -135,9 +128,8 @@
   parent: BaseChair
   id: StoolCard
   targetNode: stoolCard
-  theory:
-    FurnitureKnowledge: 0
-  practical: null
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -145,8 +137,7 @@
   id: ChairWoodBench
   targetNode: chairWoodBench
   # <Trauma>
-  practical:
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -155,8 +146,7 @@
   name: construction-recipe-red-comf-bench
   targetNode: redComfBench
   # <Trauma>
-  practical:
-    TailoringKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -208,9 +198,7 @@
   id: TableWood
   targetNode: TableWood
   # <Trauma>
-  practical:
-    FurnitureKnowledge: 1
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -218,9 +206,7 @@
   id: TableCarpet
   targetNode: TableCarpet
   # <Trauma>
-  practical:
-    FurnitureKnowledge: 1
-    TailoringKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -394,10 +380,8 @@
   conditions:
   - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    TailoringKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -406,10 +390,8 @@
   graph: Bookshelf
   targetNode: bookshelf
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -434,10 +416,8 @@
   conditions:
   - !type:WallmountCondition
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -459,8 +439,6 @@
   conditions:
   - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>

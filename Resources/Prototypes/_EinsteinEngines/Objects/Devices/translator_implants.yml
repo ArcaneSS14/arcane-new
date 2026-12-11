@@ -9,7 +9,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageTauCetiBasic: 50
+      LanguageTauCetiBasic: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -20,7 +20,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageTauCetiBasic: 100
+      LanguageTauCetiBasic: 2 # Arcane-Edit: 100 > 2
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -31,7 +31,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageBubblish: 50
+      LanguageBubblish: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -42,7 +42,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageDraconic: 50
+      LanguageDraconic: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -53,7 +53,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageSolCommon: 50
+      LanguageSolCommon: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -64,7 +64,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageNovuNederic: 50
+      LanguageNovuNederic: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -75,7 +75,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageRootSpeak: 50
+      LanguageRootSpeak: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -86,7 +86,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageMoffic: 50
+      LanguageMoffic: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -97,7 +97,7 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageAzaziba: 50
+      LanguageAzaziba: 1 # Arcane-Edit: 50 > 1
 
 - type: entity
   parent: BaseSubdermalImplant
@@ -108,4 +108,4 @@
   components:
   - type: KnowledgeGrantOnWear
     skills:
-      LanguageNewKinPidgin: 50
+      LanguageNewKinPidgin: 1 # Arcane-Edit: 50 > 1

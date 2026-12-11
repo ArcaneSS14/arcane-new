@@ -20,22 +20,11 @@
 
 ## Melee ##
 
-- type: listing
-  id: UplinkSkillChipUnarmed
-  name: uplink-skill-chip-weapons-unarmed-name
-  description: uplink-skill-chip-weapons-unarmed-desc
-  productEntity: SkillChipUnarmed
-  cost:
-    Telecrystal: 5
-  discountCategory: null # takes away from real sales + cheap enough anyway
-  categories:
-  - UplinkSkills
 
+# Arcane-Edit-Start: Consolidated tier-three listings.
 - type: listing
-  id: UplinkSkillChipBludgeon
-  name: uplink-skill-chip-weapons-bludgeon-name
-  description: uplink-skill-chip-weapons-bludgeon-desc
-  productEntity: SkillChipBludgeon
+  id: UplinkSkillChipShootingT3
+  productEntity: SkillChipShootingT3
   cost:
     Telecrystal: 5
   discountCategory: null
@@ -43,10 +32,8 @@
   - UplinkSkills
 
 - type: listing
-  id: UplinkSkillChipShortBlade
-  name: uplink-skill-chip-weapons-knife-name
-  description: uplink-skill-chip-weapons-knife-desc
-  productEntity: SkillChipShortBlade
+  id: UplinkSkillChipMeleeWeaponT3
+  productEntity: SkillChipMeleeWeaponT3
   cost:
     Telecrystal: 5
   discountCategory: null
@@ -54,10 +41,8 @@
   - UplinkSkills
 
 - type: listing
-  id: UplinkSkillChipLongBlade
-  name: uplink-skill-chip-weapons-sword-name
-  description: uplink-skill-chip-weapons-sword-desc
-  productEntity: SkillChipLongBlade
+  id: UplinkSkillChipUnarmedT3
+  productEntity: SkillChipUnarmedT3
   cost:
     Telecrystal: 5
   discountCategory: null
@@ -65,10 +50,8 @@
   - UplinkSkills
 
 - type: listing
-  id: UplinkSkillChipPolearm
-  name: uplink-skill-chip-weapons-polearm-name
-  description: uplink-skill-chip-weapons-polearm-desc
-  productEntity: SkillChipPolearm
+  id: UplinkSkillChipThrowingT3
+  productEntity: SkillChipThrowingT3
   cost:
     Telecrystal: 5
   discountCategory: null
@@ -76,10 +59,8 @@
   - UplinkSkills
 
 - type: listing
-  id: UplinkSkillChipNonLethal
-  name: uplink-skill-chip-weapons-non-lethal-name
-  description: uplink-skill-chip-weapons-non-lethal-desc
-  productEntity: SkillChipNonLethal
+  id: UplinkSkillChipShieldT3
+  productEntity: SkillChipShieldT3
   cost:
     Telecrystal: 5
   discountCategory: null
@@ -87,10 +68,8 @@
   - UplinkSkills
 
 - type: listing
-  id: UplinkSkillChipTool
-  name: uplink-skill-chip-weapons-tool-name
-  description: uplink-skill-chip-weapons-tool-desc
-  productEntity: SkillChipTool
+  id: UplinkSkillChipEngineeringT3
+  productEntity: SkillChipEngineeringT3
   cost:
     Telecrystal: 5
   discountCategory: null
@@ -98,10 +77,8 @@
   - UplinkSkills
 
 - type: listing
-  id: UplinkSkillChipEnergy
-  name: uplink-skill-chip-weapons-energy-name
-  description: uplink-skill-chip-weapons-energy-desc
-  productEntity: SkillChipEnergy
+  id: UplinkSkillChipFirstAidT3
+  productEntity: SkillChipFirstAidT3
   cost:
     Telecrystal: 5
   discountCategory: null
@@ -109,102 +86,11 @@
   - UplinkSkills
 
 - type: listing
-  id: UplinkSkillChipSmg
-  name: uplink-skill-chip-weapons-smg-name
-  description: uplink-skill-chip-weapons-smg-desc
-  productEntity: SkillChipSMG
+  id: UplinkSkillChipSurgeryT3
+  productEntity: SkillChipSurgeryT3
   cost:
     Telecrystal: 5
   discountCategory: null
   categories:
   - UplinkSkills
-
-## Ranged ##
-
-- type: listing
-  id: UplinkSkillChipPistol
-  name: uplink-skill-chip-weapons-pistol-name
-  description: uplink-skill-chip-weapons-pistol-desc
-  productEntity: SkillChipPistol
-  cost:
-    Telecrystal: 5
-  discountCategory: null
-  categories:
-  - UplinkSkills
-
-- type: listing
-  id: UplinkSkillChipRifle
-  name: uplink-skill-chip-weapons-rifle-name
-  description: uplink-skill-chip-weapons-rifle-desc
-  productEntity: SkillChipRifle
-  cost:
-    Telecrystal: 5
-  discountCategory: null
-  categories:
-  - UplinkSkills
-
-- type: listing
-  id: UplinkSkillChip
-  name: uplink-skill-chip-weapons-shotgun-name
-  description: uplink-skill-chip-weapons-shotgun-desc
-  productEntity: SkillChipShotgun
-  cost:
-    Telecrystal: 5
-  discountCategory: null
-  categories:
-  - UplinkSkills
-
-- type: listing
-  id: UplinkSkillChipSniper
-  name: uplink-skill-chip-weapons-sniper-name
-  description: uplink-skill-chip-weapons-sniper-desc
-  productEntity: SkillChipSniper
-  cost:
-    Telecrystal: 5
-  discountCategory: null
-  categories:
-  - UplinkSkills
-
-- type: listing
-  id: UplinkSkillChipLaser
-  name: uplink-skill-chip-weapons-laser-name
-  description: uplink-skill-chip-weapons-laser-desc
-  productEntity: SkillChipLaser
-  cost:
-    Telecrystal: 5
-  discountCategory: null
-  categories:
-  - UplinkSkills
-
-- type: listing
-  id: UplinkSkillChipHeavy
-  name: uplink-skill-chip-weapons-heavy-name
-  description: uplink-skill-chip-weapons-heavy-desc
-  productEntity: SkillChipHeavy
-  cost:
-    Telecrystal: 5
-  discountCategory: null
-  categories:
-  - UplinkSkills
-
-- type: listing
-  id: UplinkSkillChipNukie
-  name: uplink-skill-chip-gorlex-name
-  description: uplink-skill-chip-gorlex-desc
-  productEntity: SkillChipNukie
-  cost:
-    Telecrystal: 10
-  discountCategory: null
-  categories:
-  - UplinkSkills
-
-- type: listing
-  id: UplinkSkillChipMagicalKnowledge
-  name: uplink-skill-chip-magic-knowledge-name
-  description: uplink-skill-chip-magic-knowledge-desc
-  productEntity: SkillChipMagicalKnowledge
-  cost:
-    Telecrystal: 20
-  discountCategory: null
-  categories:
-  - UplinkSkills
+# Arcane-Edit-End

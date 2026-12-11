@@ -8,6 +8,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
+using Content.Trauma.Common.Knowledge;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Robust.Shared.Configuration;
@@ -152,6 +153,41 @@ namespace Content.IntegrationTests.Tests.Preferences
         private static NetUserId NewUserId()
         {
             return new(Guid.NewGuid());
+        }
+
+        [TestCase(1, true)]
+        [TestCase(3, false)]
+        [TestCase(90, false)]
+        public async Task LegacySkillMapDoesNotResetTheCharacter(int shooting, bool keepShooting)
+        {
+            var server = Pair.Server;
+            var db = GetDb(server);
+            var preferences = (ServerPreferencesManager) server.ResolveDependency<IServerPreferencesManager>();
+            var username = NewUserId();
+            const string characterName = "Fictional Skill Fixture";
+            var profile = new HumanoidCharacterProfile()
+                .WithName(characterName)
+                .WithKnowledge(new KnowledgeProfile(new Dictionary<EntProtoId, int>()
+                {
+                    ["KnowledgeWeaponsRifle"] = 100,
+                    ["ShootingKnowledge"] = shooting,
+                }));
+            await db.InitPrefsAsync(username, new HumanoidCharacterProfile());
+            await db.SaveCharacterSlotAsync(username, profile, 0);
+            await db.MakeCharacterSlotLegacyAsync(username, 0);
+            var stored = await db.GetPlayerPreferencesAsync(username, CancellationToken.None);
+            Assert.That(stored, Is.Not.Null);
+
+            await server.WaitAssertion(() =>
+            {
+                var loaded = (HumanoidCharacterProfile) preferences.ConvertPreferences(stored!).Characters[0];
+                Assert.That(loaded.Name, Is.EqualTo(characterName));
+                Assert.That(loaded.Species, Is.EqualTo(profile.Species));
+                Assert.That(loaded.Knowledge.Mastery.ContainsKey("KnowledgeWeaponsRifle"), Is.False);
+                Assert.That(loaded.Knowledge.Mastery.Count, Is.EqualTo(keepShooting ? 1 : 0));
+                if (keepShooting)
+                    Assert.That(loaded.Knowledge.Mastery["ShootingKnowledge"], Is.EqualTo(shooting));
+            });
         }
 
         private const string InvalidSpecies = "WingusDingus";

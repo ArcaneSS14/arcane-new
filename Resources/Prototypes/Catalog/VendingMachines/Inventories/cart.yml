@@ -55,25 +55,23 @@
     ClothingHeadsetService: 2
     ClothingHeadsetCargo: 2
     ClothingHeadsetMedical: 2
-    SkillChipEducation: 10
-    SkillChipCombatEducation: 5
-    SkillChipEchelonEducation: 1
-    SkillChipDatabase: 5
-    SkillChipLibrarian: 2
-    SkillChipDoctor: 2
-    SkillChipChef: 2
-    SkillChipClown: 2
-    SkillChipJanitor: 2
-    SkillChipSurgeon: 2
-    SkillChipChemist: 2
     # </Trauma>
+    # Arcane-Start: Add the updated chip stock.
+    SkillChipShootingT1: 1
+    SkillChipMeleeWeaponT1: 1
+    SkillChipUnarmedT1: 1
+    SkillChipThrowingT1: 1
+    SkillChipShieldT1: 1
+    SkillChipEngineeringT1: 1
+    SkillChipFirstAidT1: 1
+    SkillChipSurgeryT1: 1
+    # Arcane-End
   contrabandInventory:
     BalloonNT: 2
     LuxuryPen: 1
   emaggedInventory: # Goobstation
     AgentIDCard: 1
     # <Trauma>
-    SkillChipNukie: 1
     SyndiPDANukie: 1
     CyberPen: 1
     # </Trauma>

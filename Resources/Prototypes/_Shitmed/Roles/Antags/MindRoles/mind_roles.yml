@@ -5,6 +5,26 @@
   id: MindRoleLoneAbductor
   name: Lone Abductor Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    roleBonuses: {}
+    chipPenaltyImmunity:
+      Medical: 1.0
+    chipLimit: 3
+    chips:
+    - SkillChipSurgeryT2
+    - SkillChipMeleeWeaponT2
+    - SkillChipUnarmedT2
+  # Arcane-End
   - type: MindRole
     exclusiveAntag: true
     antagPrototype: LoneAbductorAntag
@@ -18,6 +38,26 @@
   id: MindRoleAbductorAgent
   name: Abductor Agent Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    roleBonuses: {}
+    chipPenaltyImmunity:
+      Engineering: 1.0
+    chipLimit: 3
+    chips:
+    - SkillChipMeleeWeaponT2
+    - SkillChipUnarmedT2
+    - SkillChipEngineeringT2
+  # Arcane-End
   - type: MindRole
     antagPrototype: AbductorAgentAntag
     roleType: TeamAntagonist
@@ -27,6 +67,26 @@
   id: MindRoleAbductorScientist
   name: Abductor Scientist Role
   components:
+  # Arcane-Start: Antagonist skill slot and starting implants.
+  - type: AntagSkillLoadout
+    bonuses:
+      ShootingKnowledge: 2
+      ThrowingKnowledge: 2
+      MeleeKnowledge: 2
+      MeleeWeaponKnowledge: 2
+      KnowledgeWeaponsShield: 2
+      SurgeryKnowledge: 2
+      FirstAidKnowledge: 2
+      EngineeringKnowledge: 2
+    roleBonuses: {}
+    chipPenaltyImmunity:
+      Medical: 1.0
+    chipLimit: 3
+    chips:
+    - SkillChipFirstAidT2
+    - SkillChipSurgeryT2
+    - SkillChipUnarmedT2
+  # Arcane-End
   - type: MindRole
     antagPrototype: AbductorScientistAntag
     roleType: TeamAntagonist

@@ -22,7 +22,7 @@
   - !type:TileNotBlocked
   theory:
     RevolutionaryKnowledge: 2
-  useQuality: false
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BaseRevMachine
@@ -90,9 +90,7 @@
   graph: RevTurret
   theory:
     RevolutionaryKnowledge: 2
-    WeaponsKnowledge: 1
-  practical:
-    MechanicsKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BaseRevTurret

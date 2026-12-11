@@ -15,12 +15,12 @@
 - type: latheRecipePack
   id: TranslatorImplanters
   recipes:
-  - BasicGalaticCommonTranslatorImplanter
-  - AdvancedGalaticCommonTranslatorImplanter
-  - BubblishTranslatorImplanter
-  - DraconicTranslatorImplanter
-  - SolCommonTranslatorImplanter
-  - RootSpeakTranslatorImplanter
-  - MofficTranslatorImplanter
-  - ChevalTranslatorImplanter
-  - NewKinPidginTranslatorImplanter
+  - SkillChipEngineeringT2 # Arcane
+  - SkillChipLanguageTauCetiBasic # Arcane-Edit: BasicGalaticCommon implanter > language chip
+  - SkillChipLanguageBubblish # Arcane-Edit: Bubblish implanter > language chip
+  - SkillChipLanguageDraconic # Arcane-Edit: Draconic implanter > language chip
+  - SkillChipLanguageSolCommon # Arcane-Edit: SolCommon implanter > language chip
+  - SkillChipLanguageRootSpeak # Arcane-Edit: RootSpeak implanter > language chip
+  - SkillChipLanguageMoffic # Arcane-Edit: Moffic implanter > language chip
+  - SkillChipLanguageCheval # Arcane-Edit: Cheval implanter > language chip
+  - SkillChipLanguageNewKinPidgin # Arcane-Edit: NewKinPidgin implanter > language chip

@@ -18,6 +18,8 @@ namespace Content.Shared.Construction
         [DataField("to", required:true)]
         public string Target { get; private set; } = string.Empty;
 
+        [DataField] public MinimumConstructionSkill? SkillRequirement; // Arcane
+
         [ViewVariables]
         public IReadOnlyList<IGraphCondition> Conditions => _conditions;
 

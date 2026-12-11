@@ -1,9 +1,9 @@
-knowledge-tab-summary = Изучено: { $count } | Эксперт и выше: { $experts }
+knowledge-tab-summary = Изучено: { $count } | Максимальный уровень: { $experts }
 knowledge-group-title = { $name } ({ $count })
 knowledge-entry-level-label = Уровень
 knowledge-entry-experience-label = Опыт
-knowledge-entry-level = { $level } / 100
-knowledge-entry-level-bonus = { $level } / 100 ({ $bonus })
+knowledge-entry-level = { $level } / { $max }
+knowledge-entry-level-bonus = { $level } / { $max } ({ $bonus })
 knowledge-entry-experience = { $experience } / { $cost }
 knowledge-entry-experience-max = Макс.
-knowledge-entry-tooltip = Изучено: { $learned } | От экипировки и чипов: { $bonus }
+knowledge-entry-tooltip = Изучено: { $learned } | Роль: { $role } | Антагонист: { $antag } | Чипы (с учётом сопротивления): { $chips } | Экипировка: { $equipment }

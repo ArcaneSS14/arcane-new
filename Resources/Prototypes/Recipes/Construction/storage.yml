@@ -7,10 +7,8 @@
   conditions:
   - !type:TileNotBlocked
   # <Trauma>
-  theory:
-    FurnitureKnowledge: 0
-  practical:
-    MetalworkingKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -48,8 +46,7 @@
   graph: GlassBox
   targetNode: glassBox
   # <Trauma>
-  practical:
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Item Cabinets
 
@@ -60,8 +57,7 @@
   targetNode: ShelfWood
   # <Trauma>
   theory: {} # it's 2 pieces of wood
-  practical:
-    CarvingKnowledge: 1 # nailing it to the wall or smth
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -79,8 +75,7 @@
   id: ShelfRWood
   targetNode: ShelfRWood
   # <Trauma>
-  practical:
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -98,8 +93,7 @@
   id: ShelfBar
   targetNode: ShelfBar
   # <Trauma>
-  practical:
-    CarvingKnowledge: 1
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction

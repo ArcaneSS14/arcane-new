@@ -8,9 +8,20 @@
   components:
   - type: EntityTableContainerFill
     containers:
+      # Arcane-Edit-Start: Replace the old assortment.
       entity_storage: !type:AllSelector
         children:
-        - id: SkillChipDatabase
-          amount: 5
-        - id: SkillChipEducation
-          amount: 4
+        - id: SkillChipEngineeringT2
+          amount: 2
+        - id: SkillChipLanguageAzaziba
+        - id: SkillChipLanguageBubblish
+        - id: SkillChipLanguageCheval
+        - id: SkillChipLanguageDraconic
+        - id: SkillChipLanguageDwarvish
+        - id: SkillChipLanguageKarshan
+        - id: SkillChipLanguageMoffic
+        - id: SkillChipLanguageNewKinPidgin
+        - id: SkillChipLanguageNovuNederic
+        - id: SkillChipLanguageRootSpeak
+        - id: SkillChipLanguageSolCommon
+      # Arcane-Edit-End

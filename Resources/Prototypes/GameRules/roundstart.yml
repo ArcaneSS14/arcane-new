@@ -202,8 +202,7 @@
     effects:
     - !type:NestedEffect
       proto: InstallHypoportNukie
-    - !type:InstallOrganChip
-      chip: SkillChipNukie
+    # Arcane-Edit: Starting skills are assigned by the role.
 
 - type: entity
   parent: [ BaseNukeopsRule, BaseRoundstartAntagRule ]
@@ -236,9 +235,8 @@
   # <Trauma>
   - type: RoundEndJobListingsInfo
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: TraitorSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
   # </Trauma>
   - type: TraitorRule
   # TODO: codewords in yml
@@ -327,9 +325,8 @@
   - type: GameRule
     minPlayers: 30
   - type: AntagPlayerEffects
-    effects:
-    - !type:NestedEffect
-      proto: WizardSkills
+    effects: []
+    # Arcane-Edit: Antagonist skill bonus now belongs to the mind role.
   # </Trauma>
   - type: AntagObjectives
     objectives:

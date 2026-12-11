@@ -30,13 +30,10 @@ public sealed partial class
             if (_knowledge.GetKnowledge(brain, id) is not { } unit)
                 continue;
 
-            unit.Comp.TemporaryLevel = Math.Max(0, unit.Comp.TemporaryLevel - level);
-
-            // If they have no real levels and no more temp levels, clean up
-            if (unit.Comp.NetLevel <= 0)
-                _knowledge.RemoveKnowledge(brain, id);
-            else
-                Dirty(unit);
+            // Arcane-Edit-Start: Keep chip, role and learned contributions intact.
+            unit.Comp.EquipmentLevel -= level;
+            _knowledge.RemoveEmptyBonusUnit(brain, id, unit);
+            // Arcane-Edit-End
         }
     }
 }

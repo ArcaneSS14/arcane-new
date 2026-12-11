@@ -3,7 +3,9 @@
 using Content.Shared.Construction.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Tag;
+/* // Arcane-Edit-Start
 using Content.Trauma.Common.Quality;
+*/ // Arcane-Edit-End
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array;
 
 namespace Content.Trauma.Shared.Forging;
@@ -93,21 +95,7 @@ public sealed partial class ForgedItemPrototype : IPrototype, IInheritingPrototy
     [DataField]
     public ResPath? Sprite;
 
-    /// <summary>
-    /// Quality modifier overrides to use for the resulting item.
-    /// </summary>
-    [DataField]
-    public ProtoId<QualityPrototype>? QualityPrototype;
-
-    /// <summary>
-    /// Base skill mastery needed to produce average quality items.
-    /// Can be raised by the metal used.
-    /// </summary>
-    [DataField]
-    public Dictionary<EntProtoId, int> Skills = new()
-    {
-        { "MetalworkingKnowledge", 1 }
-    };
+    // Arcane-Edit: Forging does not use a separate quality or mastery table.
 
     /// <summary>
     /// If non-null, only these metals can be used to forge this item.

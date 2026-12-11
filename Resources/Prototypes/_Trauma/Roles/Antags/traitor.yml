@@ -28,6 +28,6 @@
     back:
     - MagazineShotgun
     - WeaponShotgunHushpup
-    - SkillChipShotgun
+    # Arcane-Edit: Retired legacy skill chip.
     - MagazinePistolCaselessRifle
     - BoxLethalshot

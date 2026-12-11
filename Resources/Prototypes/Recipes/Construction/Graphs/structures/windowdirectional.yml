@@ -18,6 +18,7 @@
               doAfter: 3
 
         - to: plasmaWindowDirectional
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: PlasmaGlass
               amount: 1
@@ -32,17 +33,20 @@
         # Arcane-End
 
         - to: plasmaReinforcedWindowDirectional
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: ReinforcedPlasmaGlass
               amount: 1
               doAfter: 3
         - to: uraniumWindowDirectional
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: UraniumGlass
               amount: 1
               doAfter: 2
 
         - to: uraniumReinforcedWindowDirectional
+          skillRequirement: { skill: EngineeringKnowledge, level: 2 } # Arcane
           steps:
             - material: ReinforcedUraniumGlass
               amount: 1

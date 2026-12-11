@@ -20,10 +20,9 @@
   components:
   - type: EntityTableContainerFill
     containers:
+      # Arcane-Edit-Start: Replace the old assortment.
       entity_storage: !type:AllSelector
         children:
-        - id: SkillChipDatabase
+        - id: SkillChipEngineeringT2
           amount: 3
-        - id: SkillChipTool
-          amount: 3
-        - id: SkillChipBludgeon
+      # Arcane-Edit-End

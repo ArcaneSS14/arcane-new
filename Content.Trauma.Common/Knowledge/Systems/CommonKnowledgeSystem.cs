@@ -10,6 +10,8 @@ namespace Content.Trauma.Common.Knowledge.Systems;
 
 public abstract partial class CommonKnowledgeSystem : EntitySystem
 {
+    public abstract bool ActiveSkills { get; } // Arcane
+    public abstract void ClearRoleBonuses(EntityUid body); // Arcane
     /// <summary>
     /// Gets a knowledge unit based on its entity prototype ID.
     /// </summary>
@@ -52,11 +54,11 @@ public abstract partial class CommonKnowledgeSystem : EntitySystem
     /// <summary>
     /// Curve scale that determines some functionality. Goes from 0 to 1.
     /// </summary>
-    public abstract float SharpCurve(Entity<KnowledgeComponent> knowledge, int offset = 0, float inverseScale = 100.0f);
+    public abstract float SharpCurve(Entity<KnowledgeComponent> knowledge, int offset = 0, float inverseScale = SkillProgression.MaxSkillLevel); // Arcane-Edit: 100 > 5
 
     /// <summary>
     /// Sanitize a profile, removing any invalid skills.
-    /// Does not care about point limits.
+    /// Rejects the entire selection if it contains an invalid level or exceeds the points limit. <!-- Arcane-Edit: ignored point limits > enforces point limits -->
     /// </summary>
     public abstract void EnsureProfileValid([ForbidLiteral] ProtoId<KnowledgeProfilePrototype> parentId, ref KnowledgeProfile profile);
 

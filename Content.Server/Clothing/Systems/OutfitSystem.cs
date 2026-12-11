@@ -16,6 +16,7 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Station.Systems;
 using Content.Shared.Storage;
 using Robust.Shared.Player;
+using Content.Trauma.Common.Knowledge.Systems; // Arcane
 
 namespace Content.Server.Clothing.Systems;
 
@@ -117,6 +118,7 @@ public sealed partial class OutfitSystem : EntitySystem
             // <Trauma>
             if (doSpecial)
             {
+                EntityManager.System<CommonKnowledgeSystem>().ClearRoleBonuses(target); // Arcane
                 foreach (var jobSpecial in job.Special)
                 {
                     jobSpecial.AfterEquip(target);

@@ -10,8 +10,5 @@
   canBuildInImpassable: false
   conditions:
   - !type:TileNotBlocked
-  theory:
-    WeaponsKnowledge: 0
-    FurnitureKnowledge: 0
-  practical:
-    CarvingKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.

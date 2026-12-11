@@ -86,8 +86,7 @@
     effects:
     - !type:NestedEffect
       proto: InstallHypoportNukie
-    - !type:InstallOrganChip
-      chip: SkillChipNukie
+    # Arcane-Edit: Starting skills are assigned by the role.
   # </Trauma>
   - type: NukeOperative
   - type: RandomHumanoidAppearance

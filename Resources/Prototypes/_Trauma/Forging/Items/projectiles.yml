@@ -9,9 +9,7 @@
   sprite: _Trauma/Objects/Specific/Forging/Unfinished/arrowheads.rsi
   work: 150 # theres so many of them and they're very intricate
   amount: 6
-  skills:
-    MetalworkingKnowledge: 1
-    WeaponsKnowledge: 1
+  skills: {}
 
 - type: forgedItem
   id: CoilgunBearings
@@ -20,9 +18,7 @@
   result: CartridgeBallBearingForged
   work: 50
   amount: 30
-  skills:
-    MetalworkingKnowledge: 1
-    GunsmithingKnowledge: 1
+  skills: {}
   whitelist:
   - Steel
 
@@ -33,9 +29,7 @@
   result: CartridgeDiscForged
   work: 50
   amount: 30
-  skills:
-    MetalworkingKnowledge: 1
-    GunsmithingKnowledge: 1
+  skills: {}
   whitelist:
   - Steel
 
@@ -46,8 +40,6 @@
   result: CartridgeShardForged
   work: 100
   amount: 30
-  skills:
-    MetalworkingKnowledge: 1
-    GunsmithingKnowledge: 1
+  skills: {}
   whitelist:
   - Steel

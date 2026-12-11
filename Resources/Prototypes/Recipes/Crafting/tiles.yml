@@ -7,9 +7,8 @@
   category: construction-category-tiles
   objectType: Item
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-  useQuality: false # annoying for construction, masterwork tiles as weapons is sad but not worth the hassle
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 # endregion Base
 

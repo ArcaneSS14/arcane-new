@@ -5,8 +5,7 @@
   category: construction-category-tools
   objectType: Item
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
   # </Trauma>
 # endregion Base
 
@@ -17,11 +16,9 @@
   graph: LogicGate
   targetNode: logic_gate
   # <Trauma>
-  theory:
-    ElectronicsKnowledge: 0
-  practical:
-    ElectronicsKnowledge: 1
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -58,8 +55,7 @@
   graph: MakeshiftMortarAndPestle
   targetNode: mortarAndPestle
   # <Trauma>
-  practical:
-    CarvingKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -68,8 +64,7 @@
   graph: MakeshiftJuicer
   targetNode: juicer
   # <Trauma>
-  practical:
-    CarvingKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -78,9 +73,7 @@
   graph: MakeshiftCentrifuge
   targetNode: makeshiftCentrifuge
   # <Trauma>
-  theory:
-    FabricationKnowledge: 0
-    ElectronicsKnowledge: 0
+  theory: {}
     # TODO: some kind of knowledge that you know about separating liquids by centrifugal forces
   # </Trauma>
 # endregion Miscellaneous

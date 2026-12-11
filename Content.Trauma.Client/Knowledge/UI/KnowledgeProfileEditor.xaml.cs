@@ -44,8 +44,12 @@ public sealed partial class KnowledgeProfileEditor : BoxContainer
 
     public void SetProfile(ProtoId<SpeciesPrototype> species, KnowledgeProfile profile)
     {
+        // Arcane-Edit-Start: The editor no longer applies inherited racial mastery.
+        var parent = _proto.Index(species).Knowledge;
+        _parent = _proto.Index(parent);
         _profile = profile;
-        _parent = _proto.Index(_proto.Index(species).Knowledge);
+        _knowledge.EnsureProfileValid(parent, ref _profile);
+        // Arcane-Edit-End
         ReloadSkills();
         UpdateReset();
     }
@@ -66,22 +70,23 @@ public sealed partial class KnowledgeProfileEditor : BoxContainer
 
             var control = new SkillControl(name, costs);
             control.ToolTip = desc;
-            var racialBase = _parent.Profile.Mastery.GetValueOrDefault(id);
-            var mastery = _profile.Mastery.GetValueOrDefault(id) + racialBase;
-
-            control.SetMastery(_knowledge.GetMasteryString(mastery), mastery, racialBase);
+            // Arcane-Edit-Start: Player selection and point costs use absolute levels.
+            var level = _profile.Mastery.GetValueOrDefault(id);
+            control.SetMastery(level.ToString(), level);
 
             control.OnChangeMastery += diff =>
             {
                 var sum = control.Mastery + diff;
-                if (sum >= costs.Length || sum < racialBase)
+                if (sum >= costs.Length || sum < 0 ||
+                    _knowledge.ProfileCost(_profile) - costs[control.Mastery] + costs[sum] > _parent.PointsLimit)
                     return;
 
-                control.SetMastery(_knowledge.GetMasteryString(sum), sum, racialBase);
+                control.SetMastery(sum.ToString(), sum);
                 if (sum == 0)
                     _profile.Mastery.Remove(id);
                 else
-                    _profile.Mastery[id] = _profile.Mastery.GetValueOrDefault(id) + diff;
+                    _profile.Mastery[id] = sum;
+                // Arcane-Edit-End
 
                 _modified = true;
                 UpdatePoints();

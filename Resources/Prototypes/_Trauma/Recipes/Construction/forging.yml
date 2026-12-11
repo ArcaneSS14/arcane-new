@@ -10,16 +10,14 @@
   canBuildInImpassable: false
   conditions:
   - !type:TileNotBlocked
-  theory:
-    FabricationKnowledge: 0
-  useQuality: false
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BaseForgingStructure
   id: CharcoalOven
   graph: CharcoalOven
-  practical:
-    MetalworkingKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
 
 - type: construction
   parent: BaseForgingStructure
@@ -32,13 +30,11 @@
   id: CharcoalForge
   graph: CharcoalForge
   targetNode: unlit
-  practical:
-    MetalworkingKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.
 
 # TODO: this should just be a heat exchange system for any reagent so you can have water/oil(maybe fire)/napalm (definitely fire) with their own heat capacities
 - type: construction
   parent: BaseForgingStructure
   id: QuenchingBarrel
   graph: QuenchingBarrel
-  practical:
-    MetalworkingKnowledge: 2
+  # Arcane-Edit: Remove craft quality settings.

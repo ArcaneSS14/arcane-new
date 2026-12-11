@@ -4,10 +4,8 @@
   graph: smokeableJoint
   targetNode: joint
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -17,10 +15,8 @@
   graph: smokeableJointRainbow
   targetNode: jointRainbow
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -29,10 +25,8 @@
   graph: smokeableBlunt
   targetNode: blunt
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -42,10 +36,8 @@
   graph: smokeableBluntRainbow
   targetNode: bluntRainbow
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -54,10 +46,8 @@
   graph: smokeableCigarette
   targetNode: cigarette
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 # I wanted to put a hand-grinder here but we need construction graphs that use non-consumed catalysts first.
@@ -68,10 +58,8 @@
   graph: smokeableGroundCannabis
   targetNode: ground
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -80,10 +68,8 @@
   graph: smokeableGroundCannabisRainbow
   targetNode: groundRainbow
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 2
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>
 
 - type: construction
@@ -92,8 +78,6 @@
   graph: smokeableGroundTobacco
   targetNode: ground
   # <Trauma>
-  theory:
-    SmokeablesKnowledge: 0
-  practical:
-    SmokeablesKnowledge: 1
+  theory: {} # Arcane-Edit: Retired skill gates moved to graph data.
+  # Arcane-Edit: Remove craft quality settings.
   # </Trauma>

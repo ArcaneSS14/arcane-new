@@ -15,12 +15,12 @@
   - Kitchen
   - Bar
   special:
+  # Arcane-Edit-Start: Set the role's skill slot and starting chips.
+  - !type:RoleKnowledgeSpecial
+    skills: {}
+    chipPenaltyImmunity: {}
+  # Arcane-Edit-End
   # <Trauma>
-  - !type:OrganChipsSpecial
-    chips:
-    - SkillChipEducation
-    - SkillChipTool
-    - SkillChipStoner
   # </Trauma>
   - !type:GiveItemOnHolidaySpecial
     holiday: FourTwenty

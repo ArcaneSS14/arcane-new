@@ -5,6 +5,7 @@
     - node: start
       edges:
       - to: frame
+        skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
         steps:
         - material: Steel
           amount: 5
@@ -23,6 +24,7 @@
           amount: 5
         - !type:DeleteEntity {}
       - to: parts
+        skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
         steps:
         - material: Cable
           amount: 5
@@ -40,6 +42,7 @@
       entity: BaseSubstationWallFrame
       edges:
       - to: electronics
+        skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
         steps:
         - tag: WallmountSubstationElectronics
           store: board
@@ -84,6 +87,7 @@
     - node: electronics
       edges:
       - to: substation
+        skillRequirement: { skill: EngineeringKnowledge, level: 1 } # Arcane
         steps:
         - tool: Screwing
           doAfter: 2

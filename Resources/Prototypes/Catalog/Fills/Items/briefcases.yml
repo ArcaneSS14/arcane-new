@@ -28,7 +28,7 @@
         - id: ClothingHandsGlovesLatex
         - id: ClothingUniformJumpsuitLawyerBlack
         - id: BarberScissors
-        - id: SkillChipSniper # Trauma
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   id: BriefcaseSyndieLobbyingBundleFilled
@@ -77,7 +77,7 @@
         children:
         - id: WeaponShotgunHushpup
         - id: TreasureCoinIron
-        - id: SkillChipShotgun # Trauma
+        # Arcane-Edit: Retired legacy skill chip.
         - id: MagazineShotgun # Trauma
 
 - type: entity
@@ -98,7 +98,7 @@
         children: # Trauma
         - id: WeaponSubMachineGunC20r
         - id: MagazinePistolSubMachineGun # Trauma
-        - id: SkillChipSMG # Trauma
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   id: BriefcaseWeaponBulldogFilled
@@ -111,7 +111,7 @@
         children:
         - id: WeaponShotgunBulldog
         - id: MagazineShotgun # Trauma
-        - id: SkillChipShotgun # Trauma
+        # Arcane-Edit: Retired legacy skill chip.
 
 - type: entity
   id: BriefcaseWeaponChinaLakeFilled
@@ -125,4 +125,4 @@
         - id: WeaponLauncherChinaLake
         - id: GrenadeFrag
           amount: 2
-        - id: SkillChipHeavy
+        # Arcane-Edit: Retired legacy skill chip.
