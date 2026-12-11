@@ -25,6 +25,8 @@ public struct NewsArticle
 
     [ViewVariables]
     public TimeSpan ShareTime;
+
+    public int DiscussionId; // Arcane
 }
 
 [ByRefEvent]

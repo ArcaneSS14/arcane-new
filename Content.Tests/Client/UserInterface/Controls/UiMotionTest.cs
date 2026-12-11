@@ -93,6 +93,8 @@ public sealed partial class UiMotionTest : RobustUnitTest
     protected override void OverrideIoC()
     {
         IoCManager.Register<IXamlProxyHelper, CompiledXaml>(overwrite: true);
+        IoCManager.RegisterInstance<Content.Shared.Localizations.ContentLocalizationManager>(new Content.Shared.Localizations.ContentLocalizationManager());
+        IoCManager.RegisterInstance<Content.Client.Localizations.DynamicLocalizationManager>(new Content.Client.Localizations.DynamicLocalizationManager());
     }
 
     [OneTimeSetUp]

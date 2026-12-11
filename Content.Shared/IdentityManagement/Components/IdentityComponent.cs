@@ -35,6 +35,7 @@ public sealed class IdentityRepresentation
 
     public string? PresumedName;
     public string? PresumedJob;
+    public IdentityNameSnapshot? Description; // Arcane
 
     public IdentityRepresentation(string trueName, Gender trueGender, string ageString, string? presumedName = null, string? presumedJob = null)
     {

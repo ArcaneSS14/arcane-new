@@ -828,6 +828,11 @@ namespace Content.Client.PDA
             if (ViewContainer.ChildCount <= view)
                 return;
 
+            // Arcane-Start: state refreshes must not restart child entrance animations
+            if (_currentView == view && ViewContainer.GetChild(view).Visible)
+                return;
+            // Arcane-End
+
             // Arcane-Edit-Start: animate panel switches and raise OnViewChanged
             var previousView = _currentView;
             ViewContainer.GetChild(_currentView).Visible = false;
