@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using Content.Shared.Administration;
+using Content.Shared.Chat;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -9,6 +11,26 @@ namespace Content.Server.Administration.UI;
 
 public sealed partial class AdminAnnounceEui
 {
+    private void DispatchCompactAnnouncement(AdminAnnounceEuiMsg.DoAnnounce request, string text)
+    {
+        var heading = AnnouncementLine(request.Announcer, 80);
+        var markup = CompactAnnouncementText.Format(heading, text,
+            ValidateColor(request.CompactHeadingColor) ?? Color.Gold,
+            ValidateColor(request.CompactBodyColor) ?? Color.White);
+        switch (request.AnnounceType)
+        {
+            case AdminAnnounceType.Station:
+                _chatSystem.DispatchCompactGlobalAnnouncement(text, heading, markup);
+                break;
+            case AdminAnnounceType.Server:
+                _chatManager.DispatchServerAnnouncement(null, text, sender: Player, compactMarkup: markup);
+                break;
+        }
+    }
+
+    private static Color? ValidateColor(Color? color) =>
+        color is { R: >= 0f and <= 1f, G: >= 0f and <= 1f, B: >= 0f and <= 1f } valid ? valid.WithAlpha(1f) : null;
+
     [Dependency] private IResourceManager _announceResources = default!;
     [Dependency] private IPrototypeManager _announcePrototypes = default!;
 

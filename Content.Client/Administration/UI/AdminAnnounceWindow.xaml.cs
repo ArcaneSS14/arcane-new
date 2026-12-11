@@ -7,8 +7,8 @@ using Robust.Shared.Utility;
 
 // Arcane-Start
 using Content.Client._Arcane.Chat.UI;
-using Content.Shared.Chat;
 using Content.Client.Stylesheets;
+using Content.Shared.Chat;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
 // Arcane-End
@@ -22,16 +22,18 @@ namespace Content.Client.Administration.UI
 
         // Arcane-Start
         [Dependency] private IEntityManager _entities = default!;
+        [Dependency] private IPrototypeManager _prototypes = default!;
         private AnnouncementSpritePicker? _spritePicker;
         private bool _presetSelectedByAdmin;
-        private bool _colorInitialized;
 
         public Color? AnnouncementColor => UseCustomAnnouncementColor.Pressed ? AnnouncementColorPicker.Color : null;
         public ProtoId<AnnouncementPresetPrototype>? AnnouncementPreset => AnnouncementPresetPicker.Preset is { } preset
             ? new ProtoId<AnnouncementPresetPrototype>(preset.ID)
             : (ProtoId<AnnouncementPresetPrototype>?) null;
         public string AnnouncementBadgeText => AnnouncementBadge.Text;
-        public SpriteSpecifier? AnnouncementThumbnail { get; private set; }
+        public SpriteSpecifier? AnnouncementSmallThumbnail { get; private set; }
+        public SpriteSpecifier? AnnouncementLargeThumbnail { get; private set; }
+        public bool FrameAnnouncementIcon => ShowAnnouncementIconFrame.Pressed;
         // Arcane-End
 
         public AdminAnnounceWindow()
@@ -49,18 +51,20 @@ namespace Content.Client.Administration.UI
             // Arcane-Start
             AnnouncementPresetPicker.Suggest(AnnouncementKind.Custom);
             AnnouncementPresetPicker.OnItemSelected += _ => _presetSelectedByAdmin = true;
-            UseCustomAnnouncementColor.OnToggled += args =>
-            {
-                AnnouncementColorPicker.Visible = args.Pressed;
-                if (!args.Pressed || _colorInitialized)
-                    return;
-
-                _colorInitialized = true;
-                AnnouncementColorPicker.Color = AnnouncementPresetPicker.Preset?.Accent ?? Color.White;
-            };
-            ChooseThumbnail.OnPressed += _ => OpenThumbnailPicker();
-            ClearThumbnail.OnPressed += _ => SetThumbnail(null);
+            var defaultColorPreset = AnnouncementPresetPrototype.DefaultFor(AnnouncementKind.CentralCommand);
+            AnnouncementColorPicker.Color = _prototypes.TryIndex(defaultColorPreset, out var colorPreset)
+                ? colorPreset.Accent
+                : Color.Gold;
+            UseCustomAnnouncementColor.Pressed = true;
+            AnnouncementColorPicker.Visible = true;
+            UseCustomAnnouncementColor.OnToggled += args => AnnouncementColorPicker.Visible = !CompactAnnouncement && args.Pressed;
+            ChooseSmallThumbnail.OnPressed += _ => OpenThumbnailPicker(small: true);
+            ChooseLargeThumbnail.OnPressed += _ => OpenThumbnailPicker(small: false);
+            ClearSmallThumbnail.OnPressed += _ => SetThumbnail(null, small: true);
+            ClearLargeThumbnail.OnPressed += _ => SetThumbnail(null, small: false);
             OnClose += () => _spritePicker?.Close();
+            InitializeCompactOptions();
+            InitializePreview();
             // Arcane-End
         }
 
@@ -80,29 +84,38 @@ namespace Content.Client.Administration.UI
                     : AnnouncementKind.Custom);
             }
             // Arcane-Edit-End
+            _previewDirty = true; // Arcane
         }
         // Arcane-Start
-        private void OpenThumbnailPicker()
+        private void OpenThumbnailPicker(bool small)
         {
             if (_spritePicker is { IsOpen: true })
                 return;
 
             var picker = new AnnouncementSpritePicker();
-            picker.OnPicked += SetThumbnail;
+            picker.OnPicked += sprite => SetThumbnail(sprite, small);
             picker.OnClose += () => _spritePicker = null;
             _spritePicker = picker;
             picker.OpenCentered();
         }
 
-        private void SetThumbnail(SpriteSpecifier? sprite)
+        private void SetThumbnail(SpriteSpecifier? sprite, bool small)
         {
-            AnnouncementThumbnail = sprite;
-            ThumbnailPreview.Texture = sprite == null ? null : _entities.System<SpriteSystem>().Frame0(sprite);
-            ThumbnailPreview.Visible = ClearThumbnail.Visible = sprite != null;
-            if (sprite != null)
-                ChooseThumbnail.AddStyleClass(StyleClass.ButtonOpenRight);
+            if (small)
+                AnnouncementSmallThumbnail = sprite;
             else
-                ChooseThumbnail.RemoveStyleClass(StyleClass.ButtonOpenRight);
+                AnnouncementLargeThumbnail = sprite;
+
+            var preview = small ? SmallThumbnailPreview : LargeThumbnailPreview;
+            var choose = small ? ChooseSmallThumbnail : ChooseLargeThumbnail;
+            var clear = small ? ClearSmallThumbnail : ClearLargeThumbnail;
+            preview.Texture = sprite == null ? null : _entities.System<SpriteSystem>().Frame0(sprite);
+            preview.Visible = clear.Visible = sprite != null;
+            _previewDirty = true;
+            if (sprite != null)
+                choose.AddStyleClass(StyleClass.ButtonOpenRight);
+            else
+                choose.RemoveStyleClass(StyleClass.ButtonOpenRight);
         }
         // Arcane-End
 

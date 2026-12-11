@@ -131,11 +131,11 @@ internal sealed partial class ChatManager : IChatManager
         => DispatchServerAnnouncement(new ChatAnnouncement(AnnouncementKind.Server), message, colorOverride, sender); // Arcane-Edit: Inlined dispatch > forward to announcement-aware overload
 
     // Arcane-Start: Preserve server-channel delivery and logs for customized cards.
-    public void DispatchServerAnnouncement(ChatAnnouncement announcement, string message, Color? colorOverride = null,
-        ICommonSession? sender = null)
+    public void DispatchServerAnnouncement(ChatAnnouncement? announcement, string message, Color? colorOverride = null,
+        ICommonSession? sender = null, string? compactMarkup = null)
     // Arcane-End
     {
-        var wrappedMessage = Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(message)));
+        var wrappedMessage = compactMarkup ?? Loc.GetString("chat-manager-server-wrap-message", ("message", FormattedMessage.EscapeText(message))); // Arcane-Edit: native wrapper > optional compact formatting
         // Arcane-Edit-Start: Pass announcement metadata
         ChatMessageToAll(announcement, ChatChannel.Server, message, wrappedMessage, EntityUid.Invalid, hideChat: false,
             recordReplay: true, colorOverride: colorOverride);

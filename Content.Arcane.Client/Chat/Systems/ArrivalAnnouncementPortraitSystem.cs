@@ -10,8 +10,8 @@ namespace Content.Arcane.Client.Chat.Systems;
 /// </summary>
 public sealed class ArrivalAnnouncementPortraitSystem : EntitySystem
 {
-    private static readonly Func<ArrivalPortraitSnapshot, Color, Control> PortraitFactory =
-        static (portrait, accent) => new ArrivalAnnouncementPortrait(portrait, accent);
+    private static readonly Func<ArrivalPortraitSnapshot, Color, bool, Control> PortraitFactory =
+        static (portrait, accent, frameIcon) => new ArrivalAnnouncementPortrait(portrait, accent, frameIcon);
 
     public override void Initialize()
     {

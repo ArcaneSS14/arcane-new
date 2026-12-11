@@ -13,7 +13,7 @@
 - type: announcementPreset
   id: Priority
   badge: arcane-chat-announcement-priority
-  accent: "#FFA088"
+  accent: "#E0C06F"
   order: 20
 
 - type: announcementPreset
@@ -25,7 +25,7 @@
 - type: announcementPreset
   id: CentralCommand
   badge: arcane-chat-announcement-centcom
-  accent: "#E0C06F"
+  accent: "#FFD700"
   order: 40
 
 - type: announcementPreset
@@ -43,5 +43,5 @@
 - type: announcementPreset
   id: Server
   badge: arcane-chat-announcement-server
-  accent: "#A9BBEC"
+  accent: "#818EFF"
   order: 70

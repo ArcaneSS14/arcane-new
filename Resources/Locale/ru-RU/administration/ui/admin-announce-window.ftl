@@ -15,8 +15,16 @@ admin-announce-channel = Канал
 admin-announce-badge = Бейдж
 admin-announce-badge-placeholder = Стандартный бейдж
 admin-announce-preset = Пресет
-admin-announce-choose-thumbnail = Выбрать миниатюру…
-admin-announce-clear-thumbnail = Убрать миниатюру
+admin-announce-choose-thumbnail = Выбрать…
+admin-announce-clear-thumbnail = Убрать
+admin-announce-icon-small = Иконка в заголовке (маленькая)
+admin-announce-icon-large = Иконка в тексте (большая)
+admin-announce-icon-frame = Рамки иконок
+admin-announce-format = Формат
+admin-announce-format-card = Карточка
+admin-announce-format-compact = Компактное (классика)
+admin-announce-heading-color = Цвет заголовка
+admin-announce-body-color = Цвет текста
 # Arcane-End
 
 cmd-announceui-desc = Открывает интерфейс меню объявлений.

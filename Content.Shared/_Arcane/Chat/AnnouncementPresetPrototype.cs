@@ -20,5 +20,10 @@ public sealed partial class AnnouncementPresetPrototype : IPrototype
     [DataField]
     public int Order { get; private set; }
 
-    public static ProtoId<AnnouncementPresetPrototype> DefaultFor(AnnouncementKind kind) => new(kind.ToString());
+    public static ProtoId<AnnouncementPresetPrototype> DefaultFor(AnnouncementKind kind) => kind switch
+    {
+        AnnouncementKind.StationAlert => new(nameof(AnnouncementKind.Priority)),
+        AnnouncementKind.Evacuation => new(nameof(AnnouncementKind.Station)),
+        _ => new(kind.ToString()),
+    };
 }

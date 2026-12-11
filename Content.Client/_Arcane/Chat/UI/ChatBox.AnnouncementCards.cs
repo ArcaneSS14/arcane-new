@@ -1,11 +1,14 @@
 using System.Globalization;
+using Content.Arcane.Common.CCVar;
+using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
-using Content.Goobstation.UIKit.UserInterface.Controls;
+using Content.Client.Roles;
 using Content.Shared.Chat;
+using Content.Shared.Roles;
+using Content.Shared.StatusIcon;
 using Robust.Client.GameObjects;
-using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -13,9 +16,10 @@ namespace Content.Client.UserInterface.Systems.Chat.Widgets;
 
 public partial class ChatBox
 {
-    public static Func<ArrivalPortraitSnapshot, Color, Control>? ArrivalPortraitFactory { get; set; }
+    public static Func<ArrivalPortraitSnapshot, Color, bool, Control>? ArrivalPortraitFactory { get; set; }
 
     private readonly IPrototypeManager _announcementPrototypes = IoCManager.Resolve<IPrototypeManager>();
+    private readonly IResourceCache _announcementResources = IoCManager.Resolve<IResourceCache>();
     private readonly DynamicLocalizationManager _announcementLocale = IoCManager.Resolve<DynamicLocalizationManager>();
 
     private void OnAnnouncementCultureChanged(CultureInfo previous, CultureInfo current)
@@ -25,24 +29,44 @@ public partial class ChatBox
 
     private void AddAnnouncementCard(ChatMessage message, ChatAnnouncement announcement)
     {
+        var urgent = announcement.Kind is AnnouncementKind.StationAlert or AnnouncementKind.Evacuation;
         var id = announcement.Preset ?? AnnouncementPresetPrototype.DefaultFor(announcement.Kind);
         _announcementPrototypes.TryIndex(id, out var preset);
         var accent = announcement.AccentOverride ?? preset?.Accent ?? Color.White;
         if (announcement.AccentOverride == null && message.MessageColorOverride is { } configuredColor)
         {
-            if (announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server or AnnouncementKind.Station)
+            if (urgent || announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server or AnnouncementKind.Station)
                 accent = configuredColor.WithAlpha(1f);
             else if (announcement.Kind == AnnouncementKind.Priority)
                 accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1f), 0.45f);
         }
 
-        var badge = announcement.BadgeOverride ?? (preset == null ? string.Empty : Loc.GetString(preset.Badge).ToUpperInvariant());
+        var badgeText = preset == null ? string.Empty : Loc.GetString(preset.Badge);
         var sender = announcement.Sender;
         if (announcement.SenderLocId is { } sourceKey && Loc.TryGetString(sourceKey, out var translatedSource))
             sender = translatedSource;
         else if (sender == null && announcement.Kind == AnnouncementKind.CentralCommand)
             sender = Loc.GetString("chat-manager-sender-announcement");
 
+        JobIconPrototype? arrivalIcon = null;
+        if (announcement.ArrivalPortrait is { } arrival && _announcementPrototypes.TryIndex(arrival.Job, out var job))
+        {
+            var department = ResolveArrivalDepartment(job);
+            var isCaptain = arrival.Job.Id == "Captain";
+            if (department != null)
+            {
+                badgeText = Loc.GetString(department.Name);
+                if (!isCaptain && announcement.AccentOverride == null)
+                    accent = department.ID == "Silicon" ? SiliconArrivalAccent : department.Color.WithAlpha(1f);
+            }
+
+            sender = isCaptain
+                ? Loc.GetString("arcane-chat-announcement-captain-arrival")
+                : Loc.GetString("arcane-chat-announcement-role-arrival", ("job", job.LocalizedName));
+            _announcementPrototypes.TryIndex(job.Icon, out arrivalIcon);
+        }
+
+        var badge = AnnouncementCardPresentation.SingleLine(announcement.BadgeOverride ?? badgeText.ToUpperInvariant());
         var formatted = new FormattedMessage();
         // Keep the existing per-recipient staff follow link, if the chat manager supplied one.
         if (message.WrappedMessage.StartsWith("[cmdlink=", StringComparison.Ordinal)
@@ -53,34 +77,58 @@ public partial class ChatBox
         }
 
         var hasHeading = !string.IsNullOrWhiteSpace(sender);
-        if (hasHeading)
-        {
-            formatted.PushColor(Color.FromHex("#F2F5FB"));
-            formatted.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(sender!)}[/bold]");
-            formatted.Pop();
-        }
-        else
-        {
-            formatted.PushColor(AnnouncementCardStyle.Badge(accent));
-            formatted.AddMarkupOrThrow($"[font size=10][bold]{FormattedMessage.EscapeText(badge)}[/bold][/font]");
-            formatted.Pop();
-        }
-
-        formatted.AddText("\n");
-        formatted.PushColor(Color.FromHex("#E1E9F5"));
+        AnnouncementCardPresentation.AddHeading(formatted, hasHeading ? sender! : badge, accent, urgent);
+        formatted.PushColor(AnnouncementCardPresentation.BodyColor);
         AddAnnouncementBody(formatted, message);
         formatted.Pop();
         ResetCoalescing();
-        Control? thumbnail = announcement.Thumbnail is { } sprite
-            ? CreateAnnouncementThumbnail(sprite, accent)
-            : announcement.ArrivalPortrait is { } arrival ? ArrivalPortraitFactory?.Invoke(arrival, accent) : null;
-        Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail);
+        var frameIcon = announcement.FrameIcon ?? _cfg.GetCVar(ArcaneCVars.AnnouncementIconFrames);
+        var allowBoth = announcement.IconMode == AnnouncementIconMode.Independent;
+        var picked = announcement.IconMode != AnnouncementIconMode.None ? ResolveIcon(announcement.Thumbnail) : null;
+        var stock = announcement.IconMode != AnnouncementIconMode.None && !allowBoth
+            ? AnnouncementCardPresentation.GetIcon(_announcementResources, preset?.ID ?? id.Id)
+            : null;
+
+        var (thumbnail, icon, large) = allowBoth
+            ? (picked == null ? null : AnnouncementCardPresentation.CreateThumbnail(picked, accent, frameIcon),
+                ResolveIcon(announcement.SmallThumbnail), true)
+            : AnnouncementCardPresentation.ResolveMedia(announcement.IconMode, picked, stock, accent, frameIcon);
+
+        if (announcement.IconMode == AnnouncementIconMode.Default && picked == null && announcement.ArrivalPortrait is { } snapshot)
+        {
+            thumbnail = ArrivalPortraitFactory?.Invoke(snapshot, accent, frameIcon);
+            icon = ResolveIcon(arrivalIcon?.Icon) ?? stock;
+            allowBoth = true;
+            large = true;
+        }
+
+        Contents.AddCard(formatted, accent, hasHeading && !urgent ? badge : null, thumbnail, icon, large, urgent, frameIcon, allowBoth);
+
+        Robust.Client.Graphics.Texture? ResolveIcon(SpriteSpecifier? sprite) =>
+            sprite == null ? null : _entManager.System<SpriteSystem>().Frame0(sprite);
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {
             var end = wrapped.IndexOf("/]", StringComparison.Ordinal);
             return end >= 0 && FormattedMessage.TryFromMarkup(wrapped[..(end + 2)], out var link) ? link : null;
         }
+    }
+
+    private static readonly Color SiliconArrivalAccent = Color.FromHex("#587D9D");
+
+    /// <summary>
+    /// Uses the duty department when a role also belongs to Command or another secondary group.
+    /// </summary>
+    private DepartmentPrototype? ResolveArrivalDepartment(JobPrototype job)
+    {
+        if (!_entManager.TrySystem<JobSystem>(out var jobs))
+            return null;
+
+        if (jobs.TryGetPrimaryDepartment(job.ID, out var department))
+            return department;
+
+        jobs.TryGetLowestWeightDepartment(job.ID, out department);
+        return department;
     }
 
     /// <summary>
@@ -137,29 +185,4 @@ public partial class ChatBox
                 target.Pop();
         }
     }
-
-    private PanelContainer CreateAnnouncementThumbnail(SpriteSpecifier sprite, Color accent)
-    {
-        var tile = new PanelContainer
-        {
-            MouseFilter = MouseFilterMode.Ignore,
-            PanelOverride = new StyleBoxFlat
-            {
-                BackgroundColor = Color.InterpolateBetween(Color.FromHex("#121823"), accent, 0.1f),
-                BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.4f),
-                BorderThickness = new Thickness(1),
-            },
-        };
-        tile.AddChild(new TextureRect
-        {
-            Texture = _entManager.System<SpriteSystem>().Frame0(sprite),
-            Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            Margin = new Thickness(4),
-            MouseFilter = MouseFilterMode.Ignore,
-        });
-        return tile;
-    }
-
 }

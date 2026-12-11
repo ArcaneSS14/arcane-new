@@ -20,6 +20,8 @@ using Content.Shared.RoundEnd;
 using Content.Shared.Station.Components;
 using Timer = Robust.Shared.Timing.Timer;
 
+using Content.Shared.Chat; // Arcane
+
 namespace Content.Server.RoundEnd
 {
     /// <summary>
@@ -203,17 +205,19 @@ namespace Content.Server.RoundEnd
                 units = "eta-units-minutes";
             }
 
-            _chatSystem.DispatchGlobalAnnouncement(Loc.GetString(text,
-                // <Trauma>
+            // Arcane-Edit-Start: Use the evacuation card without changing the chat channel or sound.
+            _chatSystem.DispatchGlobalAnnouncement(AnnouncementKind.Evacuation, Loc.GetString(text,
                 ("caller", callerName),
                 ("reason", reason),
-                // </Trauma>
                 ("time", time),
                 ("units", Loc.GetString(units))),
                 Loc.GetString(name),
-                false,
-                null,
-                Color.Gold);
+                playSound: false,
+                colorOverride: EvacuationAnnouncementAccent,
+                senderLocId: name == "round-end-system-shuttle-sender-announcement"
+                    ? "arcane-chat-evacuation-called"
+                    : name);
+            // Arcane-Edit-End
 
             _audio.PlayGlobal("/Audio/Announcements/shuttlecalled.ogg", Filter.Broadcast(), true);
 
@@ -267,8 +271,14 @@ namespace Content.Server.RoundEnd
             else
                 _adminLogger.Add(LogType.ShuttleRecalled, LogImpact.High, $"Shuttle recalled{what}");
 
-            _chatSystem.DispatchGlobalAnnouncement(Loc.GetString(text, ("caller", callerName), ("reason", reason)), // Trauma - use text, pass caller and reason
-                Loc.GetString("round-end-system-shuttle-sender-announcement"), false, colorOverride: Color.Gold);
+            // Arcane-Edit-Start: Keep the same evacuation accent and distinguish the recall by its heading.
+            _chatSystem.DispatchGlobalAnnouncement(AnnouncementKind.Evacuation,
+                Loc.GetString(text, ("caller", callerName), ("reason", reason)),
+                Loc.GetString("round-end-system-shuttle-sender-announcement"),
+                playSound: false,
+                colorOverride: EvacuationAnnouncementAccent,
+                senderLocId: "arcane-chat-evacuation-recalled");
+            // Arcane-Edit-End
 
             _audio.PlayGlobal("/Audio/Announcements/shuttlerecalled.ogg", Filter.Broadcast(), true);
 

@@ -35,8 +35,8 @@ namespace Content.Server.Chat.Managers
         void ChatMessageToAll(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null);
 
         // Arcane-Start
-        void DispatchServerAnnouncement(ChatAnnouncement announcement, string message, Color? colorOverride = null,
-            ICommonSession? sender = null);
+        void DispatchServerAnnouncement(ChatAnnouncement? announcement, string message, Color? colorOverride = null,
+            ICommonSession? sender = null, string? compactMarkup = null);
         void ChatMessageToAll(ChatAnnouncement? announcement, ChatChannel channel, string message, string wrappedMessage,
             EntityUid source, bool hideChat, bool recordReplay, Color? colorOverride = null, string? audioPath = null,
             float audioVolume = 0, NetUserId? author = null);

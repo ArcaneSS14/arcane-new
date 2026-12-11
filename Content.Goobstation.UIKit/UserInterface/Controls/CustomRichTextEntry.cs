@@ -48,7 +48,21 @@ public struct CustomRichTextEntry
     internal Color? CardAccent { get; set; }
     internal string? CardRightBadge { get; set; }
     internal Control? CardPortrait { get; set; }
-    internal int CardPortraitIndent;
+    internal Texture? CardIcon { get; set; }
+    internal bool CardEmphasizePortrait { get; set; }
+    internal bool CardUrgent { get; set; }
+    internal bool CardFrameIcon { get; set; }
+    internal bool CardAllowBoth { get; set; }
+    internal int CardMediaSize;
+    internal int CardInlineIconSize;
+    internal int CardHeadingIndent;
+    internal int CardBodyIndent;
+    internal int CardHeadingTop;
+    internal int CardBandHeight;
+    internal int CardPortraitTop;
+    internal int CardHeaderHeight;
+    private int _cardBodyBreakIndex;
+    private int _cardBodyGap;
     internal int CardBadgeWidth;
     internal int CardBadgeRowHeight;
     internal int CardHeaderReservation;
@@ -221,6 +235,9 @@ public struct CustomRichTextEntry
         Height = defaultFont.GetHeight(uiScale);
         // Arcane-Start
         _firstLineExtraHeight = 0;
+        _cardBodyBreakIndex = -1;
+        _cardBodyGap = 0;
+        CardHeaderHeight = 0;
         SelectionLayoutRevision++;
         // Arcane-End
         LineBreaks.Clear();
@@ -229,8 +246,11 @@ public struct CustomRichTextEntry
             maxSizeX -= Margin * uiScale;
 
         int? breakLine;
-        var wordWrap = new CustomWordWrap(CardHeaderReservation > 0 ? Math.Max(1f, maxSizeX - CardHeaderReservation) : maxSizeX); // Arcane-Edit: new CustomWordWrap(maxSizeX) > new CustomWordWrap(CardHeaderReservation > 0 ? Math.Max(1f, maxSizeX - CardHeaderReservation) : maxSizeX)
-        var headerReserved = CardHeaderReservation > 0; // Arcane
+        // Arcane-Edit-Start: reserve heading media and the badge only for announcement cards.
+        var wordWrap = new CustomWordWrap(CardAccent == null
+            ? maxSizeX
+            : Math.Max(1f, maxSizeX - CardHeadingIndent - CardHeaderReservation));
+        // Arcane-Edit-End
         var context = new MarkupDrawingContext(_parent);
         context.Font.Push(defaultFont);
         context.Color.Push(_defaultColor);
@@ -295,11 +315,12 @@ public struct CustomRichTextEntry
             wordWrap.NextRune(rune, out breakLine, out var breakNewLine, out var skip);
             CheckLineBreak(ref src, breakLine);
             CheckLineBreak(ref src, breakNewLine);
-            // Arcane-Start: card body returns to the full width after the heading.
-            if (headerReserved && breakNewLine != null)
+            // Arcane-Start: Record the wrapped heading boundary for both the strip and text geometry.
+            if (src.CardAccent != null && src._cardBodyBreakIndex < 0 && breakNewLine != null)
             {
-                wordWrap.SetMaxWidth(maxSizeX);
-                headerReserved = false;
+                src._cardBodyBreakIndex = src.LineBreaks.Count - 1;
+                src.CardHeaderHeight = src.Height - defaultFont.GetHeight(uiScale);
+                wordWrap.SetMaxWidth(Math.Max(1f, maxSizeX - src.CardBodyIndent));
             }
             // Arcane-End
             outBreakLine = breakLine;
@@ -326,6 +347,17 @@ public struct CustomRichTextEntry
             }
         }
     }
+
+    // Arcane-Start
+    internal void SetCardBodyGap(int gap)
+    {
+        if (_cardBodyBreakIndex >= 0)
+            _cardBodyGap = gap;
+    }
+
+    private readonly int GetWrappedLineIndent(int breakIndex) =>
+        _cardBodyBreakIndex >= 0 && breakIndex >= _cardBodyBreakIndex ? CardBodyIndent : CardHeadingIndent;
+    // Arcane-End
 
     internal readonly void HideControls()
     {
@@ -429,7 +461,10 @@ public struct CustomRichTextEntry
 
         var globalBreakCounter = 0;
         var lineBreakIndex = 0;
-        var baseLine = drawBox.TopLeft + new Vector2(margin - sPixelWidth, defaultFont.GetAscent(uiScale) + verticalOffset);
+        // Arcane-Edit-Start: align the heading with its icon, independently of the portrait.
+        var baseLine = drawBox.TopLeft + new Vector2(margin - sPixelWidth + CardHeadingIndent,
+            defaultFont.GetAscent(uiScale) + verticalOffset);
+        // Arcane-Edit-End
         var baseLineBase = baseLine;
 
         var screenHandle = (DrawingHandleScreen) handle;
@@ -450,7 +485,10 @@ public struct CustomRichTextEntry
                 if (lineBreakIndex < LineBreaks.Count &&
                     LineBreaks[lineBreakIndex] == globalBreakCounter)
                 {
-                    baseLine = new Vector2(drawBox.Left + margin - sPixelWidth, baseLine.Y + GetWrappedLineHeight(font, uiScale, lineHeightScale, lineBreakIndex)); // Arcane-Edit: GetLineHeight > GetWrappedLineHeight
+                    // Arcane-Edit-Start: share the per-line card offset with hit testing.
+                    baseLine = new Vector2(drawBox.Left + margin - sPixelWidth + GetWrappedLineIndent(lineBreakIndex),
+                        baseLine.Y + GetWrappedLineHeight(font, uiScale, lineHeightScale, lineBreakIndex));
+                    // Arcane-Edit-End
                     lineBreakIndex += 1;
                 }
 
@@ -553,7 +591,8 @@ public struct CustomRichTextEntry
 
     // Arcane-Start
     private readonly int GetWrappedLineHeight(Font font, float scale, float lineHeightScale, int lineBreakIndex)
-        => GetLineHeight(font, scale, lineHeightScale) + (lineBreakIndex == 0 ? _firstLineExtraHeight : 0);
+        => GetLineHeight(font, scale, lineHeightScale) + (lineBreakIndex == 0 ? _firstLineExtraHeight : 0)
+            + (lineBreakIndex == _cardBodyBreakIndex ? _cardBodyGap : 0);
 
     internal readonly Vector2 GetSelectionOrigin(UIBox2 box, float verticalOffset, int scrollBarWidth, float scale)
         => new(box.Left + (IsInBox ? Margin / 4 * scale - scrollBarWidth : 0), box.Top + verticalOffset);
@@ -632,7 +671,7 @@ public struct CustomRichTextEntry
             // Replay the finalized layout once on demand. Do not measure the inline controls again.
             var defaultHeight = defaultFont.GetLineHeight(scale);
             var rowFirst = 0;
-            var rowX = 0;
+            var rowX = entry.CardHeadingIndent;
             var rowTop = 0;
             var rowHeight = defaultHeight + entry._firstLineExtraHeight;
             var offset = 0;
@@ -653,7 +692,7 @@ public struct CustomRichTextEntry
                             rows.Add(new SelectionRow(rowFirst, glyphs.Count, rowTop, rowHeight));
 
                         rowFirst = glyphs.Count;
-                        rowX = 0;
+                        rowX = entry.GetWrappedLineIndent(breakIndex);
                         rowTop += entry.GetWrappedLineHeight(font, scale, 1, breakIndex++);
                         rowHeight = defaultHeight;
                     }

@@ -1,6 +1,6 @@
-using System.Numerics;
 using Content.Arcane.Common.Preferences;
 using Content.Client.Lobby.UI.ProfileEditorControls;
+using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Shared.Chat;
 using Content.Shared.Preferences;
 using Robust.Client.Graphics;
@@ -22,15 +22,15 @@ internal sealed class ArrivalAnnouncementPortrait : PanelContainer
     private readonly ProfilePreviewSpriteView _preview;
     private bool _loaded;
 
-    public ArrivalAnnouncementPortrait(ArrivalPortraitSnapshot portrait, Color accent)
+    public ArrivalAnnouncementPortrait(ArrivalPortraitSnapshot portrait, Color accent, bool frameIcon)
     {
         _portrait = portrait;
         MouseFilter = MouseFilterMode.Ignore;
         RectClipContent = true;
         PanelOverride = new StyleBoxFlat
         {
-            BackgroundColor = Color.InterpolateBetween(Color.FromHex("#121823"), accent, 0.1f),
-            BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.4f),
+            BackgroundColor = frameIcon ? AnnouncementCardStyle.IconBackground(accent) : Color.Transparent,
+            BorderColor = frameIcon ? AnnouncementCardStyle.IconBorder(accent) : Color.Transparent,
             BorderThickness = new Thickness(1),
         };
         _preview = new ProfilePreviewSpriteView
@@ -39,7 +39,8 @@ internal sealed class ArrivalAnnouncementPortrait : PanelContainer
             VerticalExpand = true,
             MouseFilter = MouseFilterMode.Ignore,
             OverrideDirection = Direction.South,
-            Scale = new Vector2(1.15f),
+            Stretch = SpriteView.StretchMode.Fill,
+            Margin = new Thickness(7),
         };
         AddChild(_preview);
     }

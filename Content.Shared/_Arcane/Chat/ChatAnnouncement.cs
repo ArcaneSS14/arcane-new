@@ -23,6 +23,8 @@ public enum AnnouncementKind : byte
     Silicon,
     Custom,
     Server,
+    StationAlert,
+    Evacuation,
 }
 
 /// <summary>
@@ -37,7 +39,26 @@ public sealed record ChatAnnouncement(
     string? BadgeOverride = null,
     SpriteSpecifier? Thumbnail = null,
     Color? AccentOverride = null,
-    ProtoId<AnnouncementPresetPrototype>? Preset = null);
+    ProtoId<AnnouncementPresetPrototype>? Preset = null,
+    AnnouncementIconMode IconMode = AnnouncementIconMode.Default,
+    bool? FrameIcon = null,
+    SpriteSpecifier? SmallThumbnail = null);
+
+/// <summary>
+/// Selects how an announcement displays a stock icon or explicitly chosen media.
+/// </summary>
+[Serializable, NetSerializable]
+public enum AnnouncementIconMode : byte
+{
+    Default,
+    None,
+    Small,
+    Large,
+    /// <summary>
+    /// Uses SmallThumbnail and Thumbnail as separate slots, without a stock fallback.
+    /// </summary>
+    Independent,
+}
 
 /// <summary>
 /// Public visual data only. It can render without the character being in the recipient's PVS.
