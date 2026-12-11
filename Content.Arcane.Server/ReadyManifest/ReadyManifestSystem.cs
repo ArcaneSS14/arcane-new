@@ -50,6 +50,19 @@ public sealed partial class ReadyManifestSystem : EntitySystem
         SubscribeNetworkEvent<RequestReadyManifestMessage>(OnRequest);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => CloseWindows());
+        _jobs.ReservationsChanged += RequestRefresh;
+    }
+
+    public override void Shutdown()
+    {
+        _jobs.ReservationsChanged -= RequestRefresh;
+        base.Shutdown();
+    }
+
+    private void RequestRefresh()
+    {
+        // Coalesce any reservation changes in this tick into the next manifest update.
+        _nextRefresh = TimeSpan.Zero;
     }
 
     public override void Update(float frameTime)

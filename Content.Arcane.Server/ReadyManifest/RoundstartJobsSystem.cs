@@ -46,6 +46,8 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     private readonly Dictionary<ICommonSession, RoundstartJobsEui> _windows = new();
     private readonly Dictionary<Guid, TimeSpan> _nextRejectionAudit = new();
 
+    internal event Action? ReservationsChanged;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -201,6 +203,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         }
 
         Refresh();
+        ReservationsChanged?.Invoke();
     }
 
     private void Audit(AuditParticipant actor, AuditParticipant target, string? oldJob, string? newJob, string result)

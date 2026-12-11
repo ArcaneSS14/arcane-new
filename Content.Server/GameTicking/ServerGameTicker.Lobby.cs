@@ -3,16 +3,15 @@ using Content.Trauma.Common.GameTicking;
 // </Trauma>
 using System.Linq;
 using Content.Shared.GameTicking;
-
-// Arcane-Start
-using Content.Server.GameTicking.Events;
-// Arcane-End
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using System.Text;
 using Content.Shared.Station.Components;
 
-using Robust.Shared.Enums; // Arcane
+// Arcane-Start
+using Content.Server.GameTicking.Events;
+using Robust.Shared.Enums;
+// Arcane-End
 
 namespace Content.Server.GameTicking;
 
@@ -219,9 +218,7 @@ public sealed partial class ServerGameTicker
             RaiseNetworkEvent(GetStatusMsg(playerSession), playerSession.Channel);
         }
 
-        // Arcane-Start
-        RaiseLocalEvent(new LobbyReadinessChangedEvent());
-        // Arcane-End
+        RaiseLocalEvent(new LobbyReadinessChangedEvent()); // Arcane
     }
 
     public void ToggleReady(ICommonSession player, bool ready)
@@ -243,9 +240,7 @@ public sealed partial class ServerGameTicker
 
         _playerGameStatuses[player.UserId] = ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
         RaiseNetworkEvent(GetStatusMsg(player), player.Channel);
-        // Arcane-Start
-        RaiseLocalEvent(new LobbyReadinessChangedEvent());
-        // Arcane-End
+        RaiseLocalEvent(new LobbyReadinessChangedEvent()); // Arcane
         // update server info to reflect new ready count
         UpdateInfoText();
     }

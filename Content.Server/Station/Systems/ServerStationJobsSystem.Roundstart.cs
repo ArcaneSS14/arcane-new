@@ -114,9 +114,7 @@ public sealed partial class ServerStationJobsSystem
             stationMinimumJobs.Add(
                 station,
                 useRoundStartJobs
-                    // Arcane-Start: do not decrement the shared job-weight prototype.
-                    ? GetRequiredJobs(station).ShallowClone()
-                    // Arcane-End
+                    ? GetRequiredJobs(station).ShallowClone() // Arcane-Edit: GetRequiredJobs(station) > GetRequiredJobs(station).ShallowClone()
                     : new Dictionary<ProtoId<JobPrototype>, int>()); // Trauma - non-nullable int
         }
 

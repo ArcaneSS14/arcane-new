@@ -149,8 +149,8 @@ public sealed class RulePlayerSpawningEvent
     public IReadOnlySet<NetUserId>? PlayersReservedForJobs { get; }
     // Arcane-End
 
-    // Arcane-Start
     public RulePlayerSpawningEvent(List<ICommonSession> playerPool, IReadOnlyDictionary<NetUserId, HumanoidCharacterProfile> profiles, bool forced)
+        // Arcane-Start
         : this(playerPool, profiles, forced, null)
     {
     }
@@ -158,9 +158,7 @@ public sealed class RulePlayerSpawningEvent
 
     public RulePlayerSpawningEvent(List<ICommonSession> playerPool, IReadOnlyDictionary<NetUserId, HumanoidCharacterProfile> profiles, bool forced, IReadOnlySet<NetUserId>? playersReservedForJobs) // Arcane-Edit: forced > forced, playersReservedForJobs
     {
-        // Arcane-Start
-        PlayersReservedForJobs = playersReservedForJobs;
-        // Arcane-End
+        PlayersReservedForJobs = playersReservedForJobs; // Arcane
         PlayerPool = playerPool;
         Profiles = profiles;
         Forced = forced;
