@@ -14,6 +14,7 @@ public static class MarkingPixelPaint
 {
     public const int FrameSize = 64;
     public const int MaxPixels = 2048;
+    public const int MaxProfilePixels = 2 * MaxPixels;
 
     private const int FrameArea = FrameSize * FrameSize;
     private const int EntrySize = 5;
@@ -87,17 +88,20 @@ public static class MarkingPixelPaint
     }
 
     internal static void Sanitize(Dictionary<HumanoidVisualLayers, List<Marking>> markings,
-        IPrototypeManager prototypes, ref int remaining)
+        ProtoId<MarkingsGroupPrototype> group, IPrototypeManager prototypes, ref int remaining)
     {
+        prototypes.TryIndex(group, out var groupPrototype);
         foreach (var (layer, list) in markings)
         {
+            var canPaint = groupPrototype != null && Supports(layer)
+                && !(groupPrototype.Appearances.GetValueOrDefault(layer)?.MatchSkin ?? false);
             for (var i = 0; i < list.Count; i++)
             {
                 var marking = list[i];
                 if (marking.PixelPaint is not { } paint)
                     continue;
 
-                if (!Supports(layer) || remaining == 0 || !prototypes.TryIndex(marking.MarkingId, out var prototype)
+                if (!canPaint || remaining == 0 || !prototypes.TryIndex(marking.MarkingId, out var prototype)
                     || prototype.BodyPart != layer || !Supports(prototype) || !TryRead(paint, out var bytes)
                     || bytes.Length / EntrySize > remaining)
                 {

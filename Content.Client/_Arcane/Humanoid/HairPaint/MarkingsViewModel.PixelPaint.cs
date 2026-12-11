@@ -52,7 +52,7 @@ public sealed partial class MarkingsViewModel
                 && (index = current.FindIndex(entry => entry.MarkingId == marking.MarkingId)) >= 0;
         }
 
-        var budget = MarkingPixelPaint.MaxPixels;
+        var budget = MarkingPixelPaint.MaxProfilePixels;
         foreach (var (otherOrgan, otherLayers) in _markings)
         foreach (var (otherLayer, otherMarkings) in otherLayers)
         foreach (var other in otherMarkings)

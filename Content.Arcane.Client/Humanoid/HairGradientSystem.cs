@@ -197,7 +197,7 @@ public sealed partial class HairGradientSystem : EntitySystem
         var color = tracked.Colors.GetValueOrDefault(layerId, Color.White);
         shader.SetParameter("paintEnabled", painted ? 1 : 0);
         shader.SetParameter("paintTexture", (Texture?) paint.Texture ?? Texture.Transparent);
-        shader.SetParameter("baseTint", Color.FromSrgb(color));
+        shader.SetParameter("baseTint", color);
         _sprite.LayerSetColor((uid, sprite), index, Color.White.WithAlpha(color.A));
         sprite.LayerSetShader(index, shader);
     }
