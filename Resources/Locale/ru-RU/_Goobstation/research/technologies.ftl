@@ -27,5 +27,5 @@ research-technology-bluespace-construction-storage = Блюспейс храни
 research-technology-extended-communication = Продвинутая коммуникация
 research-technology-radio-music-communication = Радио-музыка
 
-research-technology-weapon-plasma-rifle = Экспериментальная фороновая винтовка
+research-technology-weapon-plasma-rifle = Экспериментальная плазменная винтовка
 research-technology-xeno-biology = Ксенобиология

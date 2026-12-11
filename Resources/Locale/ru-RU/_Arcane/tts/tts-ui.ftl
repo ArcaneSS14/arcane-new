@@ -17,4 +17,5 @@ ui-options-tts-radio-channel-enabled = ТТС
 ui-options-tts-radio-channel-toggle-tooltip = Включает/выключает ТТС на этой частоте
 tts-voice-change-window-title = Выбор голоса
 ent-ActionTTSVoiceChange = Сменить голос
+    .desc = Открыть меню выбора голоса.
 ent-ActionTTSVoiceChange-desc = Открыть меню выбора голоса.

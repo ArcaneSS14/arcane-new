@@ -163,5 +163,5 @@ spray-painter-style-canisters-water-vapor = Водяной пар
 
 spray-painter-ammo-on-examine = В нём { $charges } заряда.
 
-spray-painter-style-cratesecure-plasma = Форон
-spray-painter-style-canisters-plasma = Форон
+spray-painter-style-cratesecure-plasma = Плазма
+spray-painter-style-canisters-plasma = Плазма
