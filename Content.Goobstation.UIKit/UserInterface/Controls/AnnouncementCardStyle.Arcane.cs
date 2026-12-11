@@ -20,6 +20,12 @@ public static class AnnouncementCardStyle
     internal static Color Border(Color accent, bool urgent) =>
         Color.InterpolateBetween(HeaderBase, accent, urgent ? 0.48f : 0.37f);
 
+    /// <summary>
+    /// Centers visible glyphs on a band and snaps the baseline without biasing it upward.
+    /// </summary>
+    internal static float CenterInk(float center, int above, int below) =>
+        MathF.Ceiling(center + (above - below) / 2f);
+
     public static Color Heading(Color accent) => Color.InterpolateBetween(accent, Color.White, 0.58f);
 
     public static Color Badge(Color accent) => Color.InterpolateBetween(accent, Color.White, 0.72f);

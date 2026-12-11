@@ -59,6 +59,7 @@ public struct CustomRichTextEntry
     internal int CardBodyIndent;
     internal int CardHeadingTop;
     internal int CardBandHeight;
+    internal readonly float CardHeadingTopExact => (CardBandHeight - CardHeaderHeight - CardBadgeRowHeight) / 2f;
     internal int CardPortraitTop;
     internal int CardHeaderHeight;
     internal int CardHeadingWidth;
@@ -523,8 +524,9 @@ public struct CustomRichTextEntry
                 if (CardAccent != null && _cardBodyBreakIndex >= lineBreakIndex)
                 {
                     var baseline = baseLine;
-                    baseline.Y += (_cardHeadingLineHeight + _cardHeadingInkAbove - _cardHeadingInkBelow) / 2f
-                        - defaultFont.GetAscent(uiScale);
+                    var rowCenter = baseline.Y - defaultFont.GetAscent(uiScale)
+                        + _cardHeadingLineHeight / 2f + CardHeadingTopExact - CardHeadingTop;
+                    baseline.Y = AnnouncementCardStyle.CenterInk(rowCenter, _cardHeadingInkAbove, _cardHeadingInkBelow);
                     baseLine.X += CardMarqueeWidth > 0f
                         ? DrawMarqueeGlyph(handle, font, rune, baseline, uiScale, color, drawBox.Left + CardHeadingIndent)
                         : font.DrawChar(handle, rune, baseline, uiScale, color);

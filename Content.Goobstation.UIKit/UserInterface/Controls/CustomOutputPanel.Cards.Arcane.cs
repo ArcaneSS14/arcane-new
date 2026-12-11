@@ -193,7 +193,7 @@ public sealed partial class CustomOutputPanel
         if (entry.CardInlineIconSize > 0 && entry.CardIcon is { } icon)
         {
             var tileSize = entry.CardInlineIconSize;
-            var titleCenter = entry.CardHeadingTop + entry.CardBadgeRowHeight + entry.CardHeaderHeight / 2f;
+            var titleCenter = entry.CardHeadingTopExact + entry.CardBadgeRowHeight + entry.CardHeaderHeight / 2f;
             var top = box.Top + Math.Clamp(titleCenter - tileSize / 2f, 0f, Math.Max(0f, bandHeight - tileSize));
             var tile = UIBox2.FromDimensions(box.Left + CardInsetX, top, tileSize, tileSize);
             if (entry.CardFrameIcon)
@@ -213,9 +213,9 @@ public sealed partial class CustomOutputPanel
             var textLeft = contentBox.Left + CardInsetX + entry.CardHeadingIndent;
             var textRight = contentBox.Right - CardInsetX;
             var rowHeight = entry.CardBadgeRowHeight > 0 ? entry.CardBadgeRowHeight : entry.CardHeaderHeight;
-            var centerY = box.Top + entry.CardHeadingTop + rowHeight / 2f;
+            var centerY = box.Top + entry.CardHeadingTopExact + rowHeight / 2f;
             var baseline = new Vector2(Math.Max(textLeft, textRight - entry.CardBadgeWidth),
-                centerY + (entry.CardBadgeInkAbove - entry.CardBadgeInkBelow) / 2f);
+                AnnouncementCardStyle.CenterInk(centerY, entry.CardBadgeInkAbove, entry.CardBadgeInkBelow));
             var color = AnnouncementCardStyle.Badge(accent);
             foreach (var rune in badge.EnumerateRunes())
             {
