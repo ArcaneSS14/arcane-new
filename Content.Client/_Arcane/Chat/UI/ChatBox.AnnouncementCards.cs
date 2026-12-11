@@ -1,12 +1,10 @@
 using System.Globalization;
+using Content.Client._Arcane.Chat.UI;
 using Content.Client.Localizations;
-using Content.Goobstation.UIKit.UserInterface.Controls;
 using Content.Shared.Chat;
 using Robust.Client.GameObjects;
-using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -38,7 +36,7 @@ public partial class ChatBox
                 accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1f), 0.45f);
         }
 
-        var badge = SingleLine(announcement.BadgeOverride ??
+        var badge = AnnouncementCardPresentation.SingleLine(announcement.BadgeOverride ??
             (preset == null ? string.Empty : Loc.GetString(preset.Badge).ToUpperInvariant()));
         var isCaptainArrival = announcement.ArrivalPortrait is { } arrival && arrival.Job.Id == "Captain";
         var sender = announcement.Sender;
@@ -60,51 +58,22 @@ public partial class ChatBox
         }
 
         var hasHeading = !string.IsNullOrWhiteSpace(sender);
-        formatted.PushColor(AnnouncementCardStyle.Badge(accent));
-        var heading = hasHeading ? SingleLine(sender!) : badge;
-        formatted.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(heading)}[/bold]");
-        formatted.Pop();
-
-        formatted.AddText("\n");
-        formatted.PushColor(Color.FromHex("#E1E9F5"));
+        AnnouncementCardPresentation.AddHeading(formatted, hasHeading ? sender! : badge, accent);
+        formatted.PushColor(AnnouncementCardPresentation.BodyColor);
         AddAnnouncementBody(formatted, message);
         formatted.Pop();
         ResetCoalescing();
         Control? thumbnail = announcement.Thumbnail is { } sprite
-            ? CreateAnnouncementThumbnail(sprite, accent)
+            ? AnnouncementCardPresentation.CreateThumbnail(_entManager.System<SpriteSystem>().Frame0(sprite), accent)
             : announcement.ArrivalPortrait is { } snapshot ? ArrivalPortraitFactory?.Invoke(snapshot, accent) : null;
-        var icon = GetAnnouncementIcon(preset?.ID ?? id.Id);
+        var icon = AnnouncementCardPresentation.GetIcon(_announcementResources, preset?.ID ?? id.Id);
         Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail, icon, isCaptainArrival);
-
-        static string SingleLine(string text) => text.Replace('\r', ' ').Replace('\n', ' ');
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {
             var end = wrapped.IndexOf("/]", StringComparison.Ordinal);
             return end >= 0 && FormattedMessage.TryFromMarkup(wrapped[..(end + 2)], out var link) ? link : null;
         }
-    }
-
-    /// <summary>
-    /// Resolves the selected preset's emblem from bundled game assets, without sending it over the network.
-    /// </summary>
-    private Texture? GetAnnouncementIcon(string preset)
-    {
-        var path = preset switch
-        {
-            "Station" => "/Textures/Interface/VerbIcons/signal.svg.192dpi.png",
-            "CentralCommand" => "/Textures/Interface/examine-star.png",
-            "Event" => "/Textures/Interface/VerbIcons/clock.svg.192dpi.png",
-            "Priority" => "/Textures/Interface/VerbIcons/smite.svg.192dpi.png",
-            "Syndicate" => "/Textures/Interface/Misc/job_icons.rsi/Syndicate.png",
-            "Silicon" => "/Textures/Interface/Misc/job_icons.rsi/StationAi.png",
-            "Server" => "/Textures/Interface/VerbIcons/debug.svg.192dpi.png",
-            _ => "/Textures/_Arcane/Interface/AdminMenu/announcement.png",
-        };
-
-        return _announcementResources.TryGetResource<TextureResource>(new ResPath(path), out var resource)
-            ? resource.Texture
-            : null;
     }
 
     /// <summary>
@@ -161,29 +130,4 @@ public partial class ChatBox
                 target.Pop();
         }
     }
-
-    private PanelContainer CreateAnnouncementThumbnail(SpriteSpecifier sprite, Color accent)
-    {
-        var tile = new PanelContainer
-        {
-            MouseFilter = MouseFilterMode.Ignore,
-            PanelOverride = new StyleBoxFlat
-            {
-                BackgroundColor = Color.InterpolateBetween(Color.FromHex("#121823"), accent, 0.1f),
-                BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.4f),
-                BorderThickness = new Thickness(1),
-            },
-        };
-        tile.AddChild(new TextureRect
-        {
-            Texture = _entManager.System<SpriteSystem>().Frame0(sprite),
-            Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            Margin = new Thickness(4),
-            MouseFilter = MouseFilterMode.Ignore,
-        });
-        return tile;
-    }
-
 }

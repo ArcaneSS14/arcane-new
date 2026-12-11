@@ -1,0 +1,72 @@
+using Content.Goobstation.UIKit.UserInterface.Controls;
+using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Utility;
+
+namespace Content.Client._Arcane.Chat.UI;
+
+/// <summary>
+/// Shares the player-facing card presentation with the local announcement editor preview.
+/// </summary>
+internal static class AnnouncementCardPresentation
+{
+    public static readonly Color BodyColor = Color.FromHex("#E1E9F5");
+
+    public static void AddHeading(FormattedMessage message, string heading, Color accent)
+    {
+        message.PushColor(AnnouncementCardStyle.Badge(accent));
+        message.AddMarkupOrThrow($"[bold]{FormattedMessage.EscapeText(SingleLine(heading))}[/bold]");
+        message.Pop();
+        message.AddText("\n");
+    }
+
+    public static string SingleLine(string text) => text.Replace('\r', ' ').Replace('\n', ' ');
+
+    /// <summary>
+    /// Resolves the selected preset's emblem from bundled game assets, without sending it over the network.
+    /// </summary>
+    public static Texture? GetIcon(IResourceCache resources, string preset)
+    {
+        var path = preset switch
+        {
+            "Station" => "/Textures/Interface/VerbIcons/signal.svg.192dpi.png",
+            "CentralCommand" => "/Textures/Interface/examine-star.png",
+            "Event" => "/Textures/Interface/VerbIcons/clock.svg.192dpi.png",
+            "Priority" => "/Textures/Interface/VerbIcons/smite.svg.192dpi.png",
+            "Syndicate" => "/Textures/Interface/Misc/job_icons.rsi/Syndicate.png",
+            "Silicon" => "/Textures/Interface/Misc/job_icons.rsi/StationAi.png",
+            "Server" => "/Textures/Interface/VerbIcons/debug.svg.192dpi.png",
+            _ => "/Textures/_Arcane/Interface/AdminMenu/announcement.png",
+        };
+
+        return resources.TryGetResource<TextureResource>(new ResPath(path), out var resource)
+            ? resource.Texture
+            : null;
+    }
+
+    public static PanelContainer CreateThumbnail(Texture texture, Color accent)
+    {
+        var tile = new PanelContainer
+        {
+            MouseFilter = Control.MouseFilterMode.Ignore,
+            PanelOverride = new StyleBoxFlat
+            {
+                BackgroundColor = Color.InterpolateBetween(Color.FromHex("#121823"), accent, 0.1f),
+                BorderColor = Color.InterpolateBetween(Color.FromHex("#263448"), accent, 0.4f),
+                BorderThickness = new Thickness(1),
+            },
+        };
+        tile.AddChild(new TextureRect
+        {
+            Texture = texture,
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            Margin = new Thickness(4),
+            MouseFilter = Control.MouseFilterMode.Ignore,
+        });
+        return tile;
+    }
+}

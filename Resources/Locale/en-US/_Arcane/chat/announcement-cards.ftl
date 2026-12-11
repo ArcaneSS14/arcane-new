@@ -7,3 +7,4 @@ arcane-chat-announcement-silicon = Silicon
 arcane-chat-announcement-custom = Announcement
 arcane-chat-announcement-server = Server
 arcane-chat-announcement-captain-arrival = Captain arrival
+arcane-admin-announcement-preview = Preview

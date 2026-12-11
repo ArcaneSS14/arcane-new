@@ -51,7 +51,7 @@ public struct CustomRichTextEntry
     internal Texture? CardIcon { get; set; }
     internal bool CardEmphasizePortrait { get; set; }
     internal int CardMediaSize;
-    internal int CardPortraitIndent;
+    internal int CardMediaIndent;
     internal int CardHeaderHeight;
     private int _cardBodyBreakIndex;
     private int _cardBodyGap;

@@ -61,6 +61,7 @@ namespace Content.Client.Administration.UI
             ChooseThumbnail.OnPressed += _ => OpenThumbnailPicker();
             ClearThumbnail.OnPressed += _ => SetThumbnail(null);
             OnClose += () => _spritePicker?.Close();
+            InitializePreview();
             // Arcane-End
         }
 
@@ -80,6 +81,7 @@ namespace Content.Client.Administration.UI
                     : AnnouncementKind.Custom);
             }
             // Arcane-Edit-End
+            _previewDirty = true; // Arcane
         }
         // Arcane-Start
         private void OpenThumbnailPicker()
@@ -99,6 +101,7 @@ namespace Content.Client.Administration.UI
             AnnouncementThumbnail = sprite;
             ThumbnailPreview.Texture = sprite == null ? null : _entities.System<SpriteSystem>().Frame0(sprite);
             ThumbnailPreview.Visible = ClearThumbnail.Visible = sprite != null;
+            _previewDirty = true;
             if (sprite != null)
                 ChooseThumbnail.AddStyleClass(StyleClass.ButtonOpenRight);
             else

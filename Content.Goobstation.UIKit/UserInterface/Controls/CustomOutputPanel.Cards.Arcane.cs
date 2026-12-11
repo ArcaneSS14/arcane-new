@@ -51,8 +51,8 @@ public sealed partial class CustomOutputPanel
             ? (int) MathF.Ceiling(22 * UIScale)
             : 0;
         var mediaWidth = entry.CardMediaSize == 0 ? iconSize : entry.CardMediaSize;
-        entry.CardPortraitIndent = mediaWidth > 0 ? mediaWidth + CardInsetX : 0;
-        var textWidth = Math.Max(1f, width - 2 * CardInsetX - entry.CardPortraitIndent);
+        entry.CardMediaIndent = mediaWidth > 0 ? mediaWidth + CardInsetX : 0;
+        var textWidth = Math.Max(1f, width - 2 * CardInsetX - entry.CardMediaIndent);
 
         entry.CardBadgeWidth = 0;
         entry.CardBadgeRowHeight = 0;
@@ -87,7 +87,7 @@ public sealed partial class CustomOutputPanel
             return (box, offset);
 
         var insetX = GetCardInsetX(scale);
-        box.Left += insetX + entry.CardPortraitIndent;
+        box.Left += insetX + entry.CardMediaIndent;
         box.Right = Math.Max(box.Left, box.Right - insetX);
         return (box, offset + GetCardInsetY(scale) + entry.CardBadgeRowHeight);
     }
@@ -110,11 +110,11 @@ public sealed partial class CustomOutputPanel
         handle.DrawRect(UIBox2.FromDimensions(box.Left, band.Bottom, box.Width, UIScale), border);
         handle.DrawRect(box, border, filled: false);
 
-        if (entry.CardMediaSize == 0 && entry.CardIcon is { } icon && entry.CardPortraitIndent > 0)
+        if (entry.CardMediaSize == 0 && entry.CardIcon is { } icon && entry.CardMediaIndent > 0)
         {
-            var size = entry.CardPortraitIndent - CardInsetX;
-            var top = box.Top + Math.Max(0, (bandHeight - size) / 2);
-            var tile = UIBox2.FromDimensions(box.Left + CardInsetX, top, size, size);
+            var tileSize = entry.CardMediaIndent - CardInsetX;
+            var top = box.Top + Math.Max(0, (bandHeight - tileSize) / 2);
+            var tile = UIBox2.FromDimensions(box.Left + CardInsetX, top, tileSize, tileSize);
             handle.DrawRect(tile, AnnouncementCardStyle.Background(accent));
             handle.DrawRect(tile, border, filled: false);
             var pad = 3 * UIScale;
