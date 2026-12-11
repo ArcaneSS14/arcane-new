@@ -14,6 +14,7 @@
   - NanotrasenRepresentative
   special: # Goobstation
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -26,7 +27,6 @@
     chipPenaltyImmunity:
       Combat: 1.0
   - !type:OrganChipsSpecial
-    limit: 3
     chips:
     - SkillChipShootingT2
     - SkillChipMeleeWeaponT2

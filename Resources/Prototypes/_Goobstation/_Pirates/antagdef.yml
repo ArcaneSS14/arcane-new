@@ -21,6 +21,7 @@
   components:
   # Arcane-Start: Antagonist skill slot and starting implants.
   - type: AntagSkillLoadout
+    neurodock: OrganNeurodockShielded
     bonuses:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -30,7 +31,6 @@
       SurgeryKnowledge: 2
       FirstAidKnowledge: 2
       EngineeringKnowledge: 2
-    chipLimit: 3
     chips:
     - SkillChipMeleeWeaponT2
     - SkillChipShootingT2

@@ -1,0 +1,10 @@
+- type: listing
+  id: UplinkNeurodockShieldedKit
+  name: uplink-neurodock-shielded-kit-name
+  description: uplink-neurodock-shielded-kit-desc
+  icon: { sprite: _Arcane/Objects/Medical/neurodocks.rsi, state: shielded }
+  productEntity: CrateNeurodockShieldedKit
+  cost:
+    Telecrystal: 12
+  categories:
+  - UplinkImplants

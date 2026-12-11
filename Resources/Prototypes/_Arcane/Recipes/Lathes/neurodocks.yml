@@ -1,0 +1,26 @@
+- type: latheRecipe
+  id: OrganNeurodockStandard
+  result: OrganNeurodockStandard
+  completetime: 3
+  materials:
+    Steel: 300
+    Glass: 200
+
+- type: latheRecipe
+  id: OrganNeurodockExperimental
+  result: OrganNeurodockExperimental
+  completetime: 5
+  materials:
+    Steel: 400
+    Glass: 300
+    Gold: 100
+
+- type: latheRecipePack
+  id: MedicalNeurodocksStatic
+  recipes:
+  - OrganNeurodockStandard
+
+- type: latheRecipePack
+  id: MedicalNeurodocksExperimental
+  recipes:
+  - OrganNeurodockExperimental

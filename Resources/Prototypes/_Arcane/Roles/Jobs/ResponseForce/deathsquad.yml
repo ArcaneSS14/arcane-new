@@ -14,6 +14,7 @@
   - NanotrasenRepresentative
   special:
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 10
       ThrowingKnowledge: 10

@@ -153,6 +153,7 @@
   components:
   # Arcane-Start: Antagonist skill slot and starting implants.
   - type: AntagSkillLoadout
+    neurodock: OrganNeurodockShielded
     bonuses:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -165,7 +166,6 @@
     roleBonuses:
       FirstAidKnowledge: 1
       ShootingKnowledge: -1
-    chipLimit: 3
     chips:
     - SkillChipMeleeWeaponT2
     - SkillChipThrowingT3
@@ -208,6 +208,7 @@
   components:
   # Arcane-Start: Antagonist skill slot and starting implants.
   - type: AntagSkillLoadout
+    neurodock: OrganNeurodockShielded
     bonuses:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -232,6 +233,7 @@
   components:
   # Arcane-Start: Antagonist skill slot and starting implants.
   - type: AntagSkillLoadout
+    neurodock: OrganNeurodockShielded
     bonuses:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -254,6 +256,7 @@
   components:
   # Arcane-Start: Antagonist skill slot and starting implants.
   - type: AntagSkillLoadout
+    neurodock: OrganNeurodockShielded
     bonuses:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -274,6 +277,7 @@
   components:
   # Arcane-Start: Antagonist skill slot and starting implants.
   - type: AntagSkillLoadout
+    neurodock: OrganNeurodockShielded
     bonuses:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2

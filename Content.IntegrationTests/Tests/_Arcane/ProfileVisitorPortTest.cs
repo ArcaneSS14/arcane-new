@@ -85,9 +85,9 @@ public sealed class ProfileVisitorPortTest : GameTest
 
     private string?[] Skills(EntityUid body)
     {
-        var brain = Server.System<BodySystem>().GetOrgan(body, "Brain");
-        Assert.That(brain, Is.Not.Null);
-        return SComp<OrganChipContainerComponent>(brain!.Value).Container.ContainedEntities
+        var dock = Server.System<BodySystem>().GetOrgan(body, OrganChipSystem.Neurodock);
+        Assert.That(dock, Is.Not.Null);
+        return SComp<OrganChipContainerComponent>(dock!.Value).Container.ContainedEntities
             .Select(chip => SComp<MetaDataComponent>(chip).EntityPrototype?.ID).ToArray();
     }
 }

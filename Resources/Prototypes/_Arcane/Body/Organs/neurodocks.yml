@@ -1,0 +1,80 @@
+- type: organCategory
+  id: Neurodock
+
+- type: entity
+  id: OrganNeurodockBase
+  parent: BaseItem
+  abstract: true
+  components:
+  - type: Organ
+    category: Neurodock
+  - type: ChildOrgan
+    parents: [Head, Torso]
+  - type: SurgicalImplantTool
+  - type: AuxiliaryOrgan
+  - type: Sprite
+    sprite: _Arcane/Objects/Medical/neurodocks.rsi
+    state: standard
+  - type: Item
+    size: Small
+  - type: OrganChipContainer
+    limit: 2
+  - type: ContainerContainer
+    containers:
+      organ_chips: !type:Container
+
+- type: entity
+  id: OrganNeurodockStandard
+  parent: OrganNeurodockBase
+  name: standard neural dock
+  description: A two-slot implant for installing skill chips.
+  components:
+  - type: Sprite
+    state: standard
+
+- type: entity
+  id: OrganNeurodockExperimental
+  parent: OrganNeurodockBase
+  name: experimental neural dock
+  description: A three-slot implant. An electromagnetic pulse briefly disables its skill chips.
+  components:
+  - type: Sprite
+    state: experimental
+  - type: OrganChipContainer
+    limit: 3
+  - type: NeurodockEmpSensitive
+
+- type: entity
+  id: OrganNeurodockShielded
+  parent: [OrganNeurodockBase, BaseMajorContraband]
+  name: shielded neural dock
+  description: A shielded three-slot implant that keeps its skill chips active during an electromagnetic pulse.
+  components:
+  - type: Sprite
+    state: shielded
+  - type: OrganChipContainer
+    limit: 3
+
+- type: entity
+  id: OrganNeurodockAbductor
+  parent: OrganNeurodockBase
+  name: abductor neural dock
+  description: An alien three-slot implant with a user lock. It is unsafe to transplant into a non-abductor.
+  components:
+  - type: Sprite
+    state: abductor
+  - type: OrganChipContainer
+    limit: 3
+  - type: OrganImplantExplode
+    explosionPrototype: DemolitionCharge
+    totalIntensity: 100
+    slope: 3
+    maxTileIntensity: 20
+    whitelist:
+      tags: [Abductor]
+      components: [Abductor]
+  - type: ChipContainerAccessLock
+    allowExternalInsertion: false
+    allowExternalRemoval: false
+  - type: ImplantedContainerOnly
+    containerIds: [organ_chips]

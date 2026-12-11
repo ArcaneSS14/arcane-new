@@ -7,6 +7,10 @@
   id: MobAbductorAntag
   abstract: true
   components:
+  # Arcane-Start
+  - type: StartingRoleKnowledge
+    neurodock: OrganNeurodockAbductor
+  # Arcane-End
   - type: BlockShuttleRecall
   - type: Abductor
   - type: ActionGrant

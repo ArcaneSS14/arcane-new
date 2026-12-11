@@ -629,6 +629,7 @@
     runningState: icon
     unlitIdleState: unlit
     unlitRunningState: unlit-building
+    staticPacks: [MedicalNeurodocksStatic] # Arcane
     dynamicPacks: # Arcane-Edit: staticPacks > dynamicPacks
     # <Trauma>
     - ParamedHypoStatic
@@ -652,6 +653,7 @@
     # Arcane-Start
     - EmptyMedicalSprayBottlesStatic
     - AbductorMedical
+    - MedicalNeurodocksExperimental
     # Arcane-End
     # Arcane-Edit: the dynamicPacks list is merged into the one above
     # <Trauma>

@@ -10,7 +10,7 @@ public sealed partial class AntagSkillLoadoutComponent : Component
     [DataField] public Dictionary<EntProtoId, int>? RoleBonuses;
     [DataField] public Dictionary<SkillChipDebuffCategory, float> ChipPenaltyImmunity = new();
     [DataField] public List<EntProtoId<OrganChipComponent>> Chips = new();
-    [DataField] public int? ChipLimit;
+    [DataField] public EntProtoId? Neurodock;
 
     public bool AppliedStartingChips;
 }

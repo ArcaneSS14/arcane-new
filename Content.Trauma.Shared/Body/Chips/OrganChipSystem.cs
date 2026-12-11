@@ -15,12 +15,14 @@ using Content.Shared.Verbs;
 using Content.Trauma.Common.MartialArts;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
+using Content.Shared.Whitelist; // Arcane
 
 namespace Content.Trauma.Shared.Body.Chips;
 
 public sealed partial class OrganChipSystem : EntitySystem
 {
     [Dependency] private BodySystem _body = default!;
+    [Dependency] private EntityWhitelistSystem _lockWhitelist = default!; // Arcane
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -171,7 +173,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             var comp = _query.Comp(chip);
             var chipCopy = chip; // amazing language
 
-            var canRemove = comp.CanRemove;
+            var canRemove = comp.CanRemove && CanAccessLockedContainer(ent, user, insert: false); // Arcane-Edit: chip flags only > enforce the organ's access lock
             if (!comp.CanSelfRemove)
                 canRemove &= !isSelf;
             canRemove |= isAdmin; // aghosts can always remove chips
@@ -231,6 +233,9 @@ public sealed partial class OrganChipSystem : EntitySystem
         if (args.Cancelled || args.Target is not { } chip)
             return;
 
+        if (!CanAccessLockedContainer(ent, args.User, insert: true)) // Arcane
+            return; // Arcane
+
         if (!_container.Insert(chip, ent.Comp.Container))
             return;
 
@@ -245,6 +250,14 @@ public sealed partial class OrganChipSystem : EntitySystem
         if (args.Cancelled || args.Target is not { } chip)
             return;
 
+        // Arcane-Start: Validate access and chip flags again when the action completes.
+        if (!CanAccessLockedContainer(ent, args.User, insert: false) ||
+            !_query.TryComp(chip, out var chipComp) ||
+            !_bypassQuery.HasComp(args.User) && (!chipComp.CanRemove ||
+                !chipComp.CanSelfRemove && _body.GetBody(ent.Owner) == args.User))
+            return;
+        // Arcane-End
+
         if (!_container.Remove(chip, ent.Comp.Container))
             return;
 
@@ -257,6 +270,9 @@ public sealed partial class OrganChipSystem : EntitySystem
 
     private void StartInsertingChip(EntityUid organ, EntityUid chip, EntityUid user)
     {
+        if (!CanAccessLockedContainer(organ, user, insert: true)) // Arcane
+            return; // Arcane
+
         if (CheckBodyPopup(organ, chip, user, out var body) is not { } delay)
             return;
 
@@ -298,6 +314,9 @@ public sealed partial class OrganChipSystem : EntitySystem
 
     private void StartRemovingChip(EntityUid organ, EntityUid chip, EntityUid user)
     {
+        if (!CanAccessLockedContainer(organ, user, insert: false)) // Arcane
+            return; // Arcane
+
         if (CheckBodyPopup(organ, chip, user, out var body) is not { } delay)
             return;
 
@@ -329,6 +348,18 @@ public sealed partial class OrganChipSystem : EntitySystem
             BreakOnMove = true
         });
     }
+
+    // Arcane-Start
+    public bool CanAccessLockedContainer(EntityUid organ, EntityUid user, bool insert)
+    {
+        if (!TryComp<ChipContainerAccessLockComponent>(organ, out var access) ||
+            _bypassQuery.HasComp(user) || _body.GetBody(organ) == user ||
+            _lockWhitelist.IsWhitelistPass(access.BypassWhitelist, user))
+            return true;
+
+        return insert ? access.AllowExternalInsertion : access.AllowExternalRemoval;
+    }
+    // Arcane-End
 
     private TimeSpan? CheckBodyPopup(EntityUid organ, EntityUid chip, EntityUid user, out EntityUid? bodyEnt)
     {
@@ -367,7 +398,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             ? ProtoMan.Index(category).Name.ToLower()
             : Name(uid);
 
-    public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id, int? limit = null) // Arcane-Edit: default capacity > explicit loadout override
+    public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id)
     {
         var chip = PredictedSpawnNextToOrDrop(id, mob);
         var comp = _query.Comp(chip);
@@ -383,14 +414,6 @@ public sealed partial class OrganChipSystem : EntitySystem
                 Del(chip);
                 return;
             }
-
-            // Arcane-Start: Set the capacity before loading a three-chip role.
-            if (limit is { } capacity && container.Limit != capacity)
-            {
-                container.Limit = capacity;
-                Dirty(organ, container);
-            }
-            // Arcane-End
 
             if (!_container.Insert(chip, container.Container))
             {

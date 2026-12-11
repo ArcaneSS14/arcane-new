@@ -65,8 +65,11 @@ public sealed partial class AntagSkillLoadoutSystem : EntitySystem
         if (loadout.AppliedStartingChips)
             return;
 
+        if (loadout.Neurodock is { } dock)
+            _chips.SetStartingNeurodock(body, dock);
+
         loadout.AppliedStartingChips = true;
         foreach (var chip in loadout.Chips)
-            _chips.InstallChip(body, chip, loadout.ChipLimit);
+            _chips.InstallChip(body, chip);
     }
 }

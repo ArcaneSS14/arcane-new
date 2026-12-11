@@ -134,13 +134,19 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
                 }
                 // Arcane-Edit-End
 
-                if (_part.GetOrgan(parent, category) is {} oldPart)
-                    _part.RemoveOrgan(parent, oldPart);
+                var oldPart = _part.GetOrgan(parent, category);
+                if (oldPart is { } existing && !_part.RemoveOrgan(parent, existing)) // Arcane
+                {
+                    Del(newPart);
+                    continue;
+                }
 
                 // Arcane-Edit-Start: don't leave a failed augmentation or an empty new slot behind.
                 if (!_part.InsertOrgan(parent, newPart))
                 {
-                    if (addedSlot)
+                    if (oldPart is { } previous)
+                        _part.InsertOrgan(parent, previous);
+                    else if (addedSlot)
                         _part.TryRemoveSlot(parent, category);
                     Del(newPart);
                     Log.Error($"{ToPrettyString(ent)} failed to install {proto} into {ToPrettyString(target)}!");
@@ -174,7 +180,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
         }
 
         // Arcane-Start
-        if (!installed && GetSingleUseImplantEntry(ent.Comp) != null)
+        if (!installed && ent.Comp.OneTimeUse && ent.Comp.Entries.All(entry => entry.NewOrganProto != null))
             return;
         // Arcane-End
 

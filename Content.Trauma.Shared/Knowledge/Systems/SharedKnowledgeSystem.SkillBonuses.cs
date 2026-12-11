@@ -60,7 +60,9 @@ public abstract partial class SharedKnowledgeSystem
         var penalties = new Dictionary<(EntProtoId Skill, SkillChipDebuffCategory Category), int>();
         foreach (var organ in _skillBody.EnumerateOrgans<OrganChipContainerComponent>(body))
         {
-            if (HasComp<EmpDisabledComponent>(organ) || organ.Comp2.Container == null)
+            // The component is still queryable during its shutdown event.
+            if ((TryComp<EmpDisabledComponent>(organ, out var disabled) && disabled.LifeStage < ComponentLifeStage.Stopping)
+                || organ.Comp2.Container == null)
                 continue;
 
             foreach (var chip in organ.Comp2.Container.ContainedEntities)

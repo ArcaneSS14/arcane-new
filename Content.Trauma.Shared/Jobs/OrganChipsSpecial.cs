@@ -13,15 +13,13 @@ public sealed partial class OrganChipsSpecial : JobSpecial
     [DataField(required: true)]
     public List<EntProtoId<OrganChipComponent>> Chips = default!;
 
-    [DataField] public int? Limit; // Arcane: Temporary three-chip loadout bridge.
-
     public override void AfterEquip(EntityUid mob)
     {
         var entMan = IoCManager.Resolve<IEntityManager>();
         var sys = entMan.System<OrganChipSystem>();
         foreach (var id in Chips)
         {
-            sys.InstallChip(mob, id, Limit); // Arcane-Edit: default organ capacity > explicit role override
+            sys.InstallChip(mob, id);
         }
     }
 }

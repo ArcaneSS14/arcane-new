@@ -149,7 +149,7 @@ public sealed partial class BodySystem
     public List<Entity<OrganComponent>> GetExternalOrgans(Entity<BodyComponent?> body, bool logMissing = false)
     {
         var organs = GetOrgans(body, logMissing);
-        organs.RemoveAll(organ => _internalQuery.HasComp(organ));
+        organs.RemoveAll(organ => _internalQuery.HasComp(organ) || HasComp<AuxiliaryOrganComponent>(organ)); // Arcane-Edit: internal organs only > also omit auxiliary implants
         return organs;
     }
 

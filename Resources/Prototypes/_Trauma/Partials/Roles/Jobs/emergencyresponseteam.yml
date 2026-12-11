@@ -5,6 +5,7 @@
   # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   special:
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -17,7 +18,6 @@
     chipPenaltyImmunity:
       Combat: 1.0
   - !type:OrganChipsSpecial
-    limit: 3
     chips:
     - SkillChipShootingT2
     - SkillChipMeleeWeaponT2
@@ -53,6 +53,7 @@
   special:
   # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -65,7 +66,6 @@
     chipPenaltyImmunity:
       Combat: 1.0
   - !type:OrganChipsSpecial
-    limit: 3
     chips:
     - SkillChipShootingT2
     - SkillChipMeleeWeaponT2
@@ -101,6 +101,7 @@
   # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   special:
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -113,7 +114,6 @@
     chipPenaltyImmunity:
       Engineering: 1.0
   - !type:OrganChipsSpecial
-    limit: 3
     chips:
     - SkillChipEngineeringT2
     - SkillChipMeleeWeaponT2
@@ -143,6 +143,7 @@
   # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   special:
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -155,7 +156,6 @@
     chipPenaltyImmunity:
       Combat: 1.0
   - !type:OrganChipsSpecial
-    limit: 3
     chips:
     - SkillChipShootingT2
     - SkillChipMeleeWeaponT2
@@ -224,6 +224,7 @@
   # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   special:
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -236,7 +237,6 @@
     chipPenaltyImmunity:
       Medical: 1.0
   - !type:OrganChipsSpecial
-    limit: 3
     chips:
     - SkillChipFirstAidT2
     - SkillChipSurgeryT2
@@ -285,6 +285,7 @@
   # Arcane-Edit-Start: Set the role's skill slot and starting chips.
   special:
   - !type:RoleKnowledgeSpecial
+    neurodock: OrganNeurodockShielded
     skills:
       ShootingKnowledge: 2
       ThrowingKnowledge: 2
@@ -297,7 +298,6 @@
     chipPenaltyImmunity:
       Combat: 1.0
   - !type:OrganChipsSpecial
-    limit: 3
     chips:
     - SkillChipShootingT2
     - SkillChipMeleeWeaponT2

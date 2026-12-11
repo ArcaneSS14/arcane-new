@@ -25,6 +25,7 @@ namespace Content.IntegrationTests.Tests._Arcane.Knowledge;
 [TestOf(typeof(SharedKnowledgeSystem))]
 public sealed class SkillChipReworkTest : GameTest
 {
+    private static readonly EntProtoId ExperimentalDock = "OrganNeurodockExperimental";
     private static readonly EntProtoId Human = "MobHuman";
     private static readonly EntProtoId Translator = "BubblishTranslator";
     private static readonly EntProtoId Cell = "PowerCellMedium";
@@ -57,10 +58,11 @@ public sealed class SkillChipReworkTest : GameTest
             var mob = SSpawn(Human);
             _knowledge.SetRoleBonuses(mob, new Dictionary<EntProtoId, int> { [Shooting] = 2 },
                 new Dictionary<SkillChipDebuffCategory, float> { [SkillChipDebuffCategory.Medical] = 0.5f });
+            Assert.That(_chips.SetStartingNeurodock(mob, ExperimentalDock), Is.True);
             _chips.InstallChip(mob, MedicalT2);
             _chips.InstallChip(mob, SurgeryT2);
             Assert.That(_knowledge.GetKnowledgeLevel(mob, Shooting), Is.EqualTo(1));
-            _chips.InstallChip(mob, EngineeringT2, 3);
+            _chips.InstallChip(mob, EngineeringT2);
             Assert.That(_knowledge.GetKnowledgeLevel(mob, Shooting), Is.Zero, "half medical immunity does not apply to engineering");
 
             var dock = _body.GetOrgans<OrganChipContainerComponent>(mob)[0];

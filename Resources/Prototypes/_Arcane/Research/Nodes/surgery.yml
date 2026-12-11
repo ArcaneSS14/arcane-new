@@ -94,6 +94,8 @@
   technologyPrerequisites:
   - AdvancedSurgery
   position: 4,13
+  recipeUnlocks:
+  - OrganNeurodockExperimental
   genericUnlocks:
   - unlockDescription: research-technology-unlock-surgery-tend-wounds-combo-upgraded
     icon:

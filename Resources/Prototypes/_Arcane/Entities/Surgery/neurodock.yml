@@ -1,0 +1,77 @@
+- type: entity
+  id: SurgeryInsertNeurodockHead
+  parent: BaseSurgeryInsertOrgan
+  name: Insert neural dock (head)
+  components:
+  - type: SurgeryPartCondition
+    parts: [Head]
+  - type: Surgery
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepInsertNeurodock
+    - SurgeryStepSealOrganWound
+  - type: SurgeryOrganCondition
+    organ: Neurodock
+  - type: SurgeryOrganSlotCondition
+    organSlot: Neurodock
+
+- type: entity
+  id: SurgeryRemoveNeurodockHead
+  parent: BaseSurgeryRemoveOrgan
+  name: Remove neural dock (head)
+  components:
+  - type: SurgeryPartCondition
+    parts: [Head]
+  - type: Surgery
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepClampInternalBleeders
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryOrganCondition
+    organ: Neurodock
+
+- type: entity
+  id: SurgeryInsertNeurodockChest
+  parent: BaseSurgeryInsertOrgan
+  name: Insert neural dock (chest)
+  components:
+  - type: SurgeryPartCondition
+    parts: [Torso]
+  - type: Surgery
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepInsertNeurodock
+    - SurgeryStepSealOrganWound
+  - type: SurgeryOrganCondition
+    organ: Neurodock
+  - type: SurgeryOrganSlotCondition
+    organSlot: Neurodock
+
+- type: entity
+  id: SurgeryRemoveNeurodockChest
+  parent: BaseSurgeryRemoveOrgan
+  name: Remove neural dock (chest)
+  components:
+  - type: SurgeryPartCondition
+    parts: [Torso]
+  - type: Surgery
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepClampInternalBleeders
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryOrganCondition
+    organ: Neurodock
+
+- type: entity
+  id: SurgeryStepInsertNeurodock
+  parent: SurgeryStepBase
+  name: Insert a neural dock
+  components:
+  - type: SurgeryStep
+    tool:
+    - type: SurgicalImplantTool
+    duration: 6
+  - type: Sprite
+    sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
+    state: insertion
+  - type: SurgeryAddOrganStep

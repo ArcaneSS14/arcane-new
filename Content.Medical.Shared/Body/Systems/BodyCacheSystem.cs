@@ -80,16 +80,21 @@ public sealed partial class BodyCacheSystem : CommonBodyCacheSystem
             if (!_childQuery.TryComp(organ, out var child) || child.Parent != null)
                 continue;
 
-            if (GetOrgan(ent.AsNullable(), child.Parents) is not { } parent)
+            // Arcane-Start: Multi-location implants need an actual slot, not just the first existing organ.
+            var parent = HasComp<AuxiliaryOrganComponent>(organ) && _body.GetCategory(organ) is { } category
+                ? GetParentOrgan(ent.AsNullable(), category, child.Parents)
+                : GetOrgan(ent.AsNullable(), child.Parents);
+            if (parent is not { } resolvedParent)
+            // Arcane-End
             {
                 Log.Error($"Organ {ToPrettyString(organ)} expected a parent of {child.Parents[0]} but none was found in {ToPrettyString(ent)}!");
                 continue;
             }
 
-            _relation.Relate(parent, (organ, child));
+            _relation.Relate(resolvedParent, (organ, child)); // Arcane
 
             // let the part track its child too
-            _part.OrganInserted(parent, organ);
+            _part.OrganInserted(resolvedParent, organ); // Arcane
         }
     }
 

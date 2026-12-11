@@ -235,12 +235,9 @@
       Destroyed: 0
   - type: ChildOrgan
     parents: [ Head ]
-  - type: OrganChipContainer
-    limit: 2 # Arcane-Edit: 3 > 2
   - type: ContainerContainer
     containers:
       knowledge: !type:Container
-      organ_chips: !type:Container
 
 - type: entity
   id: OrganBaseEyes

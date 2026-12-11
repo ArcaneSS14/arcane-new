@@ -323,7 +323,7 @@ public sealed partial class SurgerySystem
         if (!TryComp(args.Surgery, out SurgeryOrganConditionComponent? organComp))
             return;
 
-        if (!HasComp<InternalChildOrganComponent>(args.Tool) ||
+        if ((!HasComp<InternalChildOrganComponent>(args.Tool) && !HasComp<SurgicalImplantToolComponent>(args.Tool)) || // Arcane-Edit: tissue organ only > allow a surgical implant without integrity
             _body.GetCategory(args.Tool) is not {} category ||
             category != organComp.Organ ||
             !_part.InsertOrgan(args.Part, args.Tool))

@@ -1,0 +1,352 @@
+- type: entity
+  id: AppearanceAbductor
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceArachnid
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+# Playable through the banana clown ghost role and polymorph, not round-start selection.
+- type: entity
+  id: AppearanceBananaMen
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceChitinid
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceDemon
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceDiona
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceDwarf
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceFeroxi
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceHuman
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceHumanoidXeno
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceHydrakin
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceIPC
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceMoth
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceOni
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearancePlasmaman
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceReptilian
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceResomi
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceRodentia
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceShadowkin
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceSlimePerson
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceSynth
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceTajaran
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceVox
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: AppearanceVulpkanin
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: MobFelinidDummy
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: MobHarpyDummy
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: MobYowieDummy
+  components:
+  - type: InitialBody
+    organs:
+      Neurodock: OrganNeurodockStandard
+
+- type: entity
+  id: OrganSlimePersonTorso
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganIPCTorso
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+# Only heads used by playable humanoids have the socket. IPCs and slimepeople use their torso.
+- type: entity
+  id: OrganAbductorHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganArachnidHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganBananaMenHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganChitinidHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganDemonHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganDionaHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganDwarfHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganFelinidHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganFeroxiHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganHarpyHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganHumanHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganHumanoidXenoHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganHydrakinHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganMothHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganOniHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganPlasmamanHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganReptilianHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganResomiHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganRodentiaHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganShadowkinHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganSynthHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganTajaranHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganVoxHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganVulpkaninHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]
+
+- type: entity
+  id: OrganYowieHead
+  components:
+  - type: AdditionalOrganSlots
+    slots: [Neurodock]

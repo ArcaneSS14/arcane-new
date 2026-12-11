@@ -7,6 +7,7 @@ namespace Content.Trauma.Shared.Jobs;
 public sealed partial class StartingRoleKnowledgeComponent : Component
 {
     [DataField] public ProtoId<JobPrototype>? Job;
+    [DataField] public EntProtoId? Neurodock;
     [DataField] public Dictionary<EntProtoId, int>? Skills;
     [DataField] public List<EntProtoId<OrganChipComponent>> Chips = new();
 }
