@@ -37,7 +37,20 @@ public sealed record ChatAnnouncement(
     string? BadgeOverride = null,
     SpriteSpecifier? Thumbnail = null,
     Color? AccentOverride = null,
-    ProtoId<AnnouncementPresetPrototype>? Preset = null);
+    ProtoId<AnnouncementPresetPrototype>? Preset = null,
+    AnnouncementIconMode IconMode = AnnouncementIconMode.Default);
+
+/// <summary>
+/// Selects how an admin announcement displays the picked sprite or the preset's stock icon.
+/// </summary>
+[Serializable, NetSerializable]
+public enum AnnouncementIconMode : byte
+{
+    Default,
+    None,
+    Small,
+    Large,
+}
 
 /// <summary>
 /// Public visual data only. It can render without the character being in the recipient's PVS.

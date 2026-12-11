@@ -32,6 +32,7 @@ namespace Content.Client.Administration.UI
             : (ProtoId<AnnouncementPresetPrototype>?) null;
         public string AnnouncementBadgeText => AnnouncementBadge.Text;
         public SpriteSpecifier? AnnouncementThumbnail { get; private set; }
+        public AnnouncementIconMode SelectedIconMode => (AnnouncementIconMode) AnnouncementIconModePicker.SelectedId;
         // Arcane-End
 
         public AdminAnnounceWindow()
@@ -58,6 +59,7 @@ namespace Content.Client.Administration.UI
                 _colorInitialized = true;
                 AnnouncementColorPicker.Color = AnnouncementPresetPicker.Preset?.Accent ?? Color.White;
             };
+            InitializeAnnouncementIconMode();
             ChooseThumbnail.OnPressed += _ => OpenThumbnailPicker();
             ClearThumbnail.OnPressed += _ => SetThumbnail(null);
             OnClose += () => _spritePicker?.Close();
@@ -84,6 +86,26 @@ namespace Content.Client.Administration.UI
             _previewDirty = true; // Arcane
         }
         // Arcane-Start
+        private void InitializeAnnouncementIconMode()
+        {
+            AnnouncementIconModePicker.AddItem(_localization.GetString("admin-announce-icon-default"), (int) AnnouncementIconMode.Default);
+            AnnouncementIconModePicker.AddItem(_localization.GetString("admin-announce-icon-none"), (int) AnnouncementIconMode.None);
+            AnnouncementIconModePicker.AddItem(_localization.GetString("admin-announce-icon-small"), (int) AnnouncementIconMode.Small);
+            AnnouncementIconModePicker.AddItem(_localization.GetString("admin-announce-icon-large"), (int) AnnouncementIconMode.Large);
+            AnnouncementIconModePicker.SelectId((int) AnnouncementIconMode.Default);
+            AnnouncementIconModePicker.OnItemSelected += args =>
+            {
+                AnnouncementIconModePicker.SelectId(args.Id);
+                var hidden = SelectedIconMode == AnnouncementIconMode.None;
+                if (hidden)
+                    _spritePicker?.Close();
+
+                ChooseThumbnail.Disabled = ClearThumbnail.Disabled = hidden;
+                ThumbnailPreview.Visible = !hidden && AnnouncementThumbnail != null;
+                _previewDirty = true;
+            };
+        }
+
         private void OpenThumbnailPicker()
         {
             if (_spritePicker is { IsOpen: true })

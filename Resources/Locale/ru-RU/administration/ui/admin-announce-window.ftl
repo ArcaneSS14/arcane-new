@@ -17,6 +17,10 @@ admin-announce-badge-placeholder = Стандартный бейдж
 admin-announce-preset = Пресет
 admin-announce-choose-thumbnail = Выбрать миниатюру…
 admin-announce-clear-thumbnail = Убрать миниатюру
+admin-announce-icon-default = Иконка по умолчанию
+admin-announce-icon-none = Без иконки
+admin-announce-icon-small = Маленькая иконка
+admin-announce-icon-large = Большая иконка
 # Arcane-End
 
 cmd-announceui-desc = Открывает интерфейс меню объявлений.

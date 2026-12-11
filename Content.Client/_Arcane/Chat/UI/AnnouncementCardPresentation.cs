@@ -1,4 +1,5 @@
 using Content.Goobstation.UIKit.UserInterface.Controls;
+using Content.Shared.Chat;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -44,6 +45,26 @@ internal static class AnnouncementCardPresentation
         return resources.TryGetResource<TextureResource>(new ResPath(path), out var resource)
             ? resource.Texture
             : null;
+    }
+
+    /// <summary>
+    /// Maps the stock or picked icon to the same media slots in chat and in the draft preview.
+    /// </summary>
+    public static (Control? Portrait, Texture? Icon, bool Large) ResolveMedia(
+        AnnouncementIconMode mode, Texture? picked, Texture? stock, Color accent)
+    {
+        switch (mode)
+        {
+            case AnnouncementIconMode.None:
+                return (null, null, false);
+            case AnnouncementIconMode.Small:
+                return (null, picked ?? stock, false);
+            case AnnouncementIconMode.Large:
+                var large = picked ?? stock;
+                return (large == null ? null : CreateThumbnail(large, accent), large, true);
+            default:
+                return (picked == null ? null : CreateThumbnail(picked, accent), stock, false);
+        }
     }
 
     public static PanelContainer CreateThumbnail(Texture texture, Color accent)

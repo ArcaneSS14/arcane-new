@@ -55,13 +55,21 @@ namespace Content.Server.Administration.UI
                     var kind = doAnnounce.AnnounceType == AdminAnnounceType.Server ? AnnouncementKind.Server : AnnouncementKind.Custom;
                     var preset = doAnnounce.Preset is { } selected && selected.Id is { Length: > 0 and <= 80 }
                         && _announcePrototypes.TryIndex(selected, out _) ? doAnnounce.Preset : null;
+                    var iconMode = doAnnounce.IconMode switch
+                    {
+                        AnnouncementIconMode.None => AnnouncementIconMode.None,
+                        AnnouncementIconMode.Small => AnnouncementIconMode.Small,
+                        AnnouncementIconMode.Large => AnnouncementIconMode.Large,
+                        _ => AnnouncementIconMode.Default,
+                    };
                     var announcement = new ChatAnnouncement(
                         kind,
                         AnnouncementLine(doAnnounce.Announcer, 80),
                         BadgeOverride: AnnouncementLine(doAnnounce.Badge, 24),
-                        Thumbnail: ValidateAnnouncementThumbnail(doAnnounce.Thumbnail),
+                        Thumbnail: iconMode == AnnouncementIconMode.None ? null : ValidateAnnouncementThumbnail(doAnnounce.Thumbnail),
                         AccentOverride: colorOverride,
-                        Preset: preset);
+                        Preset: preset,
+                        IconMode: iconMode);
                     // Arcane-End
                     switch (doAnnounce.AnnounceType)
                     {

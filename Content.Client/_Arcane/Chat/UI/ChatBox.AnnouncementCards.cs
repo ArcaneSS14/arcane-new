@@ -63,11 +63,20 @@ public partial class ChatBox
         AddAnnouncementBody(formatted, message);
         formatted.Pop();
         ResetCoalescing();
-        Control? thumbnail = announcement.Thumbnail is { } sprite
-            ? AnnouncementCardPresentation.CreateThumbnail(_entManager.System<SpriteSystem>().Frame0(sprite), accent)
-            : announcement.ArrivalPortrait is { } snapshot ? ArrivalPortraitFactory?.Invoke(snapshot, accent) : null;
-        var icon = AnnouncementCardPresentation.GetIcon(_announcementResources, preset?.ID ?? id.Id);
-        Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail, icon, isCaptainArrival);
+        var picked = announcement.IconMode != AnnouncementIconMode.None && announcement.Thumbnail is { } sprite
+            ? _entManager.System<SpriteSystem>().Frame0(sprite)
+            : null;
+        var stock = announcement.IconMode != AnnouncementIconMode.None
+            ? AnnouncementCardPresentation.GetIcon(_announcementResources, preset?.ID ?? id.Id)
+            : null;
+        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(announcement.IconMode, picked, stock, accent);
+        if (announcement.IconMode == AnnouncementIconMode.Default && picked == null && announcement.ArrivalPortrait is { } snapshot)
+        {
+            thumbnail = ArrivalPortraitFactory?.Invoke(snapshot, accent);
+            large = isCaptainArrival;
+        }
+
+        Contents.AddCard(formatted, accent, hasHeading ? badge : null, thumbnail, icon, large);
 
         static FormattedMessage? GetFollowLink(string wrapped)
         {

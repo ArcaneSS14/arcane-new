@@ -4,6 +4,8 @@ using Content.Shared.Eui;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Utility;
 
+using Content.Shared.Chat; // Arcane
+
 namespace Content.Client.Administration.UI
 {
     public sealed class AdminAnnounceEui : BaseEui
@@ -29,7 +31,8 @@ namespace Content.Client.Administration.UI
                 ColorOverride = _window.AnnouncementColor,
                 Preset = _window.AnnouncementPreset,
                 Badge = _window.AnnouncementBadgeText,
-                Thumbnail = _window.AnnouncementThumbnail,
+                Thumbnail = _window.SelectedIconMode == AnnouncementIconMode.None ? null : _window.AnnouncementThumbnail,
+                IconMode = _window.SelectedIconMode,
                 // Arcane-End
             });
 

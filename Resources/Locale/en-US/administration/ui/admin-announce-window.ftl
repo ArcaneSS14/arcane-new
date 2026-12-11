@@ -27,6 +27,10 @@ admin-announce-badge-placeholder = Default badge
 admin-announce-preset = Preset
 admin-announce-choose-thumbnail = Choose thumbnail…
 admin-announce-clear-thumbnail = Clear thumbnail
+admin-announce-icon-default = Default icon
+admin-announce-icon-none = No icon
+admin-announce-icon-small = Small icon
+admin-announce-icon-large = Large icon
 # Arcane-End
 
 cmd-announceui-desc = Opens the announcement UI.

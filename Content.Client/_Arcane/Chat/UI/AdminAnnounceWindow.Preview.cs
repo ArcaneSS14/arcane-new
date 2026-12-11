@@ -85,14 +85,13 @@ public sealed partial class AdminAnnounceWindow
         text.AddText(PreviewBody());
         text.Pop();
 
-        var thumbnail = ThumbnailPreview.Texture is { } texture
-            ? AnnouncementCardPresentation.CreateThumbnail(texture, accent)
+        var stock = SelectedIconMode != AnnouncementIconMode.None
+            ? AnnouncementCardPresentation.GetIcon(_previewResources, preset?.ID ?? AnnouncementPresetPrototype.DefaultFor(fallback).Id)
             : null;
-        var icon = AnnouncementCardPresentation.GetIcon(_previewResources,
-            preset?.ID ?? AnnouncementPresetPrototype.DefaultFor(fallback).Id);
+        var (thumbnail, icon, large) = AnnouncementCardPresentation.ResolveMedia(SelectedIconMode, ThumbnailPreview.Texture, stock, accent);
 
         _liveAnnouncementPreview.Clear();
-        _liveAnnouncementPreview.AddCard(text, accent, heading == null ? null : badge, thumbnail, icon);
+        _liveAnnouncementPreview.AddCard(text, accent, heading == null ? null : badge, thumbnail, icon, large);
     }
 
     private string PreviewBody()

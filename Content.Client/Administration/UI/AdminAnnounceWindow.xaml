@@ -37,8 +37,11 @@
         </BoxContainer>
         <!-- Arcane-End -->
 
-        <!-- Arcane-Start: Optional announcement color -->
-        <CheckBox Name="UseCustomAnnouncementColor" Text="{Loc admin-announce-custom-color}" />
+        <!-- Arcane-Start: Announcement icon size and optional color -->
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+            <OptionButton Name="AnnouncementIconModePicker" VerticalAlignment="Center"/>
+            <CheckBox Name="UseCustomAnnouncementColor" Text="{Loc admin-announce-custom-color}" VerticalAlignment="Center"/>
+        </BoxContainer>
         <ColorSelectorSliders Name="AnnouncementColorPicker" Visible="False" IsAlphaVisible="False" />
         <!-- Arcane-End -->
 
