@@ -67,7 +67,9 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
         if (_job is { } job && !_jobs.Contains(job))
             _job = null;
 
-        Summary.Text = Loc.GetString("roundstart-jobs-summary", ("count", _players.Count(player => player.Job != null)));
+        Summary.Text = Loc.GetString("roundstart-jobs-summary",
+            ("count", _players.Count(player => player.Job != null && !player.Pending)),
+            ("pending", _players.Count(player => player.Pending)));
         RefreshPlayers();
         if (jobsChanged)
             RefreshJobs();
@@ -92,7 +94,9 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
             var row = new Button
             {
                 Text = Loc.GetString("roundstart-jobs-player-row",
-                    ("name", item.Name), ("status", status), ("job", JobName(item.Job))),
+                    ("name", item.Name), ("status", status), ("job", item.Pending
+                        ? Loc.GetString("roundstart-jobs-pending-job", ("job", JobName(item.Job)))
+                        : JobName(item.Job))),
                 HorizontalExpand = true,
                 TextAlign = Label.AlignMode.Left,
                 ClipText = true,

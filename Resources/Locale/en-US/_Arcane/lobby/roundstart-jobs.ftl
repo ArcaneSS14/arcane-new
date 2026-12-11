@@ -1,7 +1,7 @@
 cmd-roundstartjobs-desc = Open the pre-round job assignment roster.
 cmd-roundstartjobs-help = Usage: roundstartjobs
 roundstart-jobs-title = Roundstart job assignments
-roundstart-jobs-summary = Reservations: { $count }. Only players who ready up can receive their role.
+roundstart-jobs-summary = Accepted: { $count } · Awaiting reply: { $pending }. Only ready players receive their assigned job.
 roundstart-jobs-players = Lobby players
 roundstart-jobs-jobs = Job catalogue
 roundstart-jobs-player-search = Search players…
@@ -19,7 +19,7 @@ roundstart-jobs-manage = Manage assignments
 roundstart-jobs-manifest-own = Your assigned job if ready: { $job }.
 roundstart-jobs-unavailable = Only administrators in the pre-round lobby can edit event assignments.
 roundstart-jobs-invalid = The player or job is no longer available for assignment.
-roundstart-jobs-notice = { $admin } reserved the { $job } job for you. Ready up in the lobby before the round starts.
+roundstart-jobs-notice = Administrator { $admin } offered you the { $job } job. Confirm it in the offer window.
 roundstart-jobs-notice-removed = Your event job reservation was removed. Standard job selection will apply.
 roundstart-jobs-notice-unfilled = Your event job was not available at round start. Standard job selection applied.
 
@@ -27,3 +27,17 @@ roundstart-jobs-admin-action = Round-start jobs
 roundstart-jobs-lock-round = Round in progress
 roundstart-jobs-lock-no-lobby = The pre-round lobby is disabled.
 roundstart-jobs-manifest-priority = This player was given priority for this role by administrator: { $admin }.
+
+roundstart-jobs-pending-job = { $job } (awaiting reply)
+roundstart-jobs-offer-title = Job offer
+roundstart-jobs-offer-message = Administrator { $admin } is assigning you the { $job } job. Select Ready to accept the job and ready up for the round.
+roundstart-jobs-offer-seconds = Time left: { $seconds } s
+roundstart-jobs-offer-decline = Decline
+roundstart-jobs-player-accepted = You have been assigned the { $job } job. You are ready for the round.
+roundstart-jobs-player-declined = You declined the { $job } job offer.
+roundstart-jobs-player-timeout = The { $job } job offer expired.
+roundstart-jobs-admin-accepted = { $player } accepted the { $job } job from administrator { $admin } and readied up.
+roundstart-jobs-admin-declined = { $player } declined the { $job } job from administrator { $admin }.
+roundstart-jobs-admin-timeout = { $player } did not answer the { $job } offer from administrator { $admin } within 30 seconds. The offer was declined.
+roundstart-jobs-admin-invalid = The { $job } offer for { $player } from administrator { $admin } is no longer available.
+roundstart-jobs-admin-round-started = { $player } did not accept the { $job } offer from administrator { $admin } before round start.

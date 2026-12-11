@@ -1,7 +1,7 @@
 cmd-roundstartjobs-desc = Открыть список назначений на старт раунда.
 cmd-roundstartjobs-help = Использование: roundstartjobs
 roundstart-jobs-title = Назначения на старт раунда
-roundstart-jobs-summary = Назначено: { $count }. Должность получат только готовые к раунду игроки.
+roundstart-jobs-summary = Подтверждено: { $count } · Ожидают ответа: { $pending }. Должность получат только готовые к раунду игроки.
 roundstart-jobs-players = Игроки в лобби
 roundstart-jobs-jobs = Список должностей
 roundstart-jobs-player-search = Найти игрока…
@@ -19,7 +19,7 @@ roundstart-jobs-manage = Управлять назначениями
 roundstart-jobs-manifest-own = Ваша должность при готовности: «{ $job }».
 roundstart-jobs-unavailable = Управлять назначениями может только администратор до старта раунда.
 roundstart-jobs-invalid = Игрок или должность больше недоступны для назначения.
-roundstart-jobs-notice = Администратор { $admin } назначил вам должность «{ $job }». Нажмите «Готов» в лобби до начала раунда.
+roundstart-jobs-notice = Администратор { $admin } предложил вам должность «{ $job }». Подтвердите её в открывшемся окне.
 roundstart-jobs-notice-removed = Ваше ивентовое назначение снято. Должность распределится в обычном порядке.
 roundstart-jobs-notice-unfilled = На старте не удалось выдать вашу ивентовую должность. Сработало обычное распределение.
 
@@ -27,3 +27,17 @@ roundstart-jobs-admin-action = Должности на старте раунда
 roundstart-jobs-lock-round = Раунд идёт
 roundstart-jobs-lock-no-lobby = Предраундовое лобби отключено.
 roundstart-jobs-manifest-priority = Этот игрок приоритетно назначен на роль администратором: { $admin }.
+
+roundstart-jobs-pending-job = { $job } (ожидает ответа)
+roundstart-jobs-offer-title = Предложение должности
+roundstart-jobs-offer-message = Администратор { $admin } назначает вас на должность «{ $job }». Нажмите «Готов», чтобы подтвердить должность и готовность к раунду.
+roundstart-jobs-offer-seconds = Осталось: { $seconds } с
+roundstart-jobs-offer-decline = Отклонить
+roundstart-jobs-player-accepted = Вам назначена должность «{ $job }». Вы готовы к раунду.
+roundstart-jobs-player-declined = Вы отклонили предложение должности «{ $job }».
+roundstart-jobs-player-timeout = Время ответа на предложение должности «{ $job }» истекло.
+roundstart-jobs-admin-accepted = { $player } принял назначение «{ $job }» от администратора { $admin } и подтвердил готовность.
+roundstart-jobs-admin-declined = { $player } отклонил назначение «{ $job }» от администратора { $admin }.
+roundstart-jobs-admin-timeout = { $player } не ответил на назначение «{ $job }» от администратора { $admin } за 30 секунд. Предложение отклонено.
+roundstart-jobs-admin-invalid = Назначение «{ $job }» для { $player } от администратора { $admin } больше недоступно.
+roundstart-jobs-admin-round-started = Назначение «{ $job }» для { $player } от администратора { $admin } не подтверждено до старта раунда.

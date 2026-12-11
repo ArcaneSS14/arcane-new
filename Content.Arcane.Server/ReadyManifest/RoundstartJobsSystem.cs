@@ -54,7 +54,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         SubscribeLocalEvent<CollectRoundstartJobsEvent>(Collect);
         SubscribeLocalEvent<RoundstartReservationResolvedEvent>(OnReservationResolved);
         SubscribeLocalEvent<LobbyReadinessChangedEvent>(_ => Refresh());
-        SubscribeLocalEvent<PlayerJoinedLobbyEvent>(_ => Refresh());
+        SubscribeLocalEvent<PlayerJoinedLobbyEvent>(OnOfferPlayerJoinedLobby);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Reset());
         _admins.OnPermsChanged += OnPermsChanged;
@@ -101,29 +101,40 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
             return new([], [], locked);
 
         var rows = new List<RosterPlayer>();
-        var reservations = GetRoster()?.Reservations;
+        var roster = GetRoster();
+        var reservations = roster?.Reservations;
+        var offers = roster?.Offers;
         foreach (var (id, status) in _ticker.PlayerGameStatuses)
         {
             if (status == PlayerGameStatus.JoinedGame || !TryGetLobbyPlayer(id, out var player))
                 continue;
 
+            var offer = default(RoundstartJobOffer);
+            var pending = offers?.TryGetValue(id, out offer) == true;
+            var job = pending ? (ProtoId<JobPrototype>?) offer.Reservation.Job
+                : reservations?.TryGetValue(id, out var reservation) == true ? (ProtoId<JobPrototype>?) reservation.Job : null;
             rows.Add(new RosterPlayer(id, player.Name,
                 status == PlayerGameStatus.ReadyToPlay ? RosterPlayerStatus.Ready : RosterPlayerStatus.NotReady,
-                reservations?.TryGetValue(id, out var reservation) == true ? (ProtoId<JobPrototype>?) reservation.Job : null));
+                job, pending));
         }
 
-        if (reservations is not null)
+        if (roster is not null)
         {
             var included = rows.Select(row => row.User).ToHashSet();
-            foreach (var (id, entry) in reservations)
+            foreach (var (id, offer) in roster.Offers)
+                AddOfflineRow(id, offer.Reservation, true);
+            foreach (var (id, entry) in roster.Reservations)
+                AddOfflineRow(id, entry, false);
+
+            void AddOfflineRow(NetUserId id, RoundstartJobReservation entry, bool pending)
             {
-                if (included.Contains(id))
-                    continue;
+                if (!included.Add(id))
+                    return;
 
                 var status = _players.TryGetSessionById(id, out var session) && session.Status == SessionStatus.InGame
                     ? RosterPlayerStatus.NotReady
                     : RosterPlayerStatus.Offline;
-                rows.Add(new RosterPlayer(id, entry.Name, status, entry.Job));
+                rows.Add(new RosterPlayer(id, entry.Name, status, entry.Job, pending));
             }
         }
 
@@ -149,9 +160,11 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         var roster = GetRoster();
         var prior = default(RoundstartJobReservation);
         var hasPrior = roster?.Reservations.TryGetValue(target, out prior) == true;
-        var oldJob = hasPrior ? prior.Job.Id : null;
+        var previousOffer = default(RoundstartJobOffer);
+        var hasOffer = roster?.Offers.TryGetValue(target, out previousOffer) == true;
+        var oldJob = hasOffer ? previousOffer.Reservation.Job.Id : hasPrior ? prior.Job.Id : null;
         var online = TryGetLobbyPlayer(target, out var player);
-        var targetName = online ? player.Name : hasPrior ? prior.Name : null;
+        var targetName = online ? player.Name : hasOffer ? previousOffer.Reservation.Name : hasPrior ? prior.Name : null;
         var author = new AuditParticipant(actor.Name, actor.UserId.UserId);
         var recipient = new AuditParticipant(targetName, target.UserId);
         var requested = job?.Id;
@@ -163,45 +176,48 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
         if (job is null)
         {
-            if (roster == null || !roster.Reservations.Remove(target))
+            if (roster is null || (!hasOffer && !hasPrior))
                 return;
 
+            roster.Offers.Remove(target);
+            roster.Reservations.Remove(target);
+            CloseOfferWindow(target);
             Audit(author, recipient, oldJob, null, "removed");
             if (online)
                 _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice-removed"));
+            RefreshAssignments();
+            return;
         }
-        else
+
+        var reason = !online ? "target-not-in-lobby"
+            : !hasPrior && !hasOffer && roster is { } entries
+                && entries.Reservations.Count + entries.Offers.Keys.Count(id => !entries.Reservations.ContainsKey(id)) >= MaxReservations
+                ? "roster-limit" : GetRoleEligibilityFailure(player, job.Value);
+        if (reason is not null)
         {
-            // New reservations may only target current lobby players; existing ones can be edited offline.
-            var reason = !online && !hasPrior ? "target-not-in-lobby"
-                : !hasPrior && roster?.Reservations.Count >= MaxReservations ? "roster-limit"
-                : (_bans.GetJobBans(target)?.Contains(job.Value) ?? false) ? "role-ban"
-                : online && _config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job.Value) ? "role-whitelist"
-                : null;
-            if (!_prototypes.TryIndex(job.Value, out var definition) || !definition.SetPreference)
-                reason ??= "invalid-job";
-
-            if (reason != null || definition == null)
-            {
-                AuditRejection(author, recipient, oldJob, requested, reason ?? "invalid-job");
-                _chat.DispatchServerMessage(actor, Loc.GetString("roundstart-jobs-invalid"));
-                return;
-            }
-
-            roster ??= AddComp<RoundstartJobRosterComponent>(Spawn());
-            if (hasPrior && prior.Job == job)
-                return;
-
-            roster.Reservations[target] = new RoundstartJobReservation(targetName!, job.Value, roster.NextOrder++, actor.Name, actor.UserId);
-            Audit(author, recipient, oldJob, requested, hasPrior ? "changed" : "assigned");
-            if (online)
-            {
-                _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice",
-                    ("admin", actor.Name), ("job", definition.LocalizedName)));
-                _audio.PlayGlobal(NoticeSound, Filter.SinglePlayer(player), false);
-            }
+            AuditRejection(author, recipient, oldJob, requested, reason);
+            _chat.DispatchServerMessage(actor, Loc.GetString("roundstart-jobs-invalid"));
+            return;
         }
 
+        if (oldJob == requested)
+            return;
+
+        roster ??= AddComp<RoundstartJobRosterComponent>(Spawn());
+        CloseOfferWindow(target);
+        var reservation = new RoundstartJobReservation(player.Name, job.Value, roster.NextOrder++, actor.Name, actor.UserId);
+        var offer = new RoundstartJobOffer(reservation, _timing.RealTime + OfferLifetime);
+        roster.Offers[target] = offer;
+        Audit(author, recipient, oldJob, requested, hasOffer ? "offer-replaced" : "offered");
+        OpenOfferWindow(player, offer);
+        _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice",
+            ("admin", actor.Name), ("job", JobName(job.Value))));
+        _audio.PlayGlobal(NoticeSound, Filter.SinglePlayer(player), false);
+        RefreshAssignments();
+    }
+
+    private void RefreshAssignments()
+    {
         Refresh();
         ReservationsChanged?.Invoke();
     }
@@ -271,9 +287,14 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         if (!TryGetLobbyPlayer(id, out var player)
             || !_ticker.PlayerGameStatuses.TryGetValue(id, out var status) || status != PlayerGameStatus.ReadyToPlay)
             return "not-ready";
+        return GetRoleEligibilityFailure(player, job);
+    }
+
+    private string? GetRoleEligibilityFailure(ICommonSession player, ProtoId<JobPrototype> job)
+    {
         if (!_prototypes.TryIndex(job, out var definition) || !definition.SetPreference)
             return "invalid-job";
-        if (_bans.GetJobBans(id)?.Contains(job) == true)
+        if (_bans.GetJobBans(player.UserId)?.Contains(job) == true)
             return "role-ban";
         return _config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job) ? "role-whitelist" : null;
     }
@@ -299,6 +320,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
     private void Reset()
     {
+        ClearOffers();
         GetRoster()?.Reservations.Clear();
         _nextRejectionAudit.Clear();
         Refresh();

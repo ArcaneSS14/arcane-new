@@ -18,7 +18,7 @@ public enum RosterPlayerStatus : byte
 /// A lobby participant or an existing reservation whose player has disconnected.
 /// </summary>
 [Serializable, NetSerializable]
-public readonly record struct RosterPlayer(NetUserId User, string Name, RosterPlayerStatus Status, ProtoId<JobPrototype>? Job);
+public readonly record struct RosterPlayer(NetUserId User, string Name, RosterPlayerStatus Status, ProtoId<JobPrototype>? Job, bool Pending = false);
 
 /// <summary>
 /// The administrator's live roster and the jobs available for selection.
@@ -57,3 +57,23 @@ public sealed class SetRoundstartJobMessage(NetUserId user, ProtoId<JobPrototype
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class OpenRoundstartJobsMessage : EuiMessageBase;
+
+/// <summary>
+/// The private offer shown to its recipient only.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class RoundstartJobOfferState(ProtoId<JobPrototype> job, string adminName, TimeSpan remaining) : EuiStateBase
+{
+    public readonly ProtoId<JobPrototype> Job = job;
+    public readonly string AdminName = adminName;
+    public readonly TimeSpan Remaining = remaining;
+}
+
+/// <summary>
+/// Answers the offer bound to this EUI.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class RoundstartJobOfferDecision(bool accept) : EuiMessageBase
+{
+    public readonly bool Accept = accept;
+}
