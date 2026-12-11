@@ -10,3 +10,8 @@
   - type: ErpAllowed
   - type: ErpPanelOwner
   - type: TTS
+
+- type: entity
+  id: BaseSpeciesMobOrganicUnperishable
+  components:
+  - type: PainFlash

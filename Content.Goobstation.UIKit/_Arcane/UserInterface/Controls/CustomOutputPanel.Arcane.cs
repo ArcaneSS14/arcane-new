@@ -125,6 +125,8 @@ public sealed partial class CustomOutputPanel
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
     {
         base.KeyBindDown(args);
+        if (args.Handled)
+            return;
 
         if (args.Function == EngineKeyFunctions.UIClick || args.Function == EngineKeyFunctions.TextCursorSelect)
         {
@@ -332,6 +334,11 @@ public sealed partial class CustomOutputPanel
         return best;
     }
 
+    /// <summary>
+    /// Raised after requesting a clipboard write for a non-empty chat selection.
+    /// </summary>
+    public event Action? SelectionCopied;
+
     private void CopySelection()
     {
         var (start, end) = OrderedSelection;
@@ -350,7 +357,10 @@ public sealed partial class CustomOutputPanel
             selection.Append(plainText, from, to - from);
         }
 
-        if (selection.Length != 0)
-            _clipboard.SetText(selection.ToString());
+        if (selection.Length == 0)
+            return;
+
+        _clipboard.SetText(selection.ToString());
+        SelectionCopied?.Invoke();
     }
 }

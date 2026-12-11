@@ -186,6 +186,14 @@ public sealed partial class ActivatableUISystem : EntitySystem
     private void OnBoundInterfaceOpenAttempt(Entity<ActivatableUIComponent> ent,
         ref BoundUserInterfaceMessageAttempt args)
     {
+        // Arcane-Start: Keep opted-in interfaces closed until server state arrives.
+        if (args.Message is OpenBoundInterfaceMessage && WaitForServerOpen(ent.Comp) && Equals(ent.Comp.Key, args.UiKey))
+        {
+            args.Cancel();
+            return;
+        }
+        // Arcane-End
+
         if (args.Message is not OpenBoundInterfaceMessage || ent.Comp.Key != args.UiKey)
             return;
 
@@ -205,6 +213,12 @@ public sealed partial class ActivatableUISystem : EntitySystem
             _uiSystem.CloseUi(uiEntity, key, user);
             return true;
         }
+
+        // Arcane-Start: Server approves opening; a client may only close an already approved interface.
+        // Another player's UI actor is not replicated to us, so do not infer availability from the local actor list.
+        if (WaitForServerOpen(aui))
+            return false;
+        // Arcane-End
 
         if (!_blockerSystem.CanInteract(user, uiEntity) && (!HasComp<GhostComponent>(user) || aui.BlockSpectators))
             return false;

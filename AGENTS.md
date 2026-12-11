@@ -128,8 +128,9 @@ Our own changes carry Arcane markers only:
 
 * one added line: trailing `// Arcane` or `# Arcane`, no `-Start` / `-End`
 * two or more added lines: `// Arcane-Start` / `// Arcane-End`, `# Arcane-Start` / `# Arcane-End`
-* one changed line: trailing `// Arcane-Edit: <old> > <new>` or `# Arcane-Edit: <old> > <new>`; see the [sound-path exception](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
+* one changed line: trailing `// Arcane-Edit: <old> > <new>` or `# Arcane-Edit: <old> > <new>`; see the [sound-path and C# `///` XML-doc rules](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
 * two or more changed lines: `// Arcane-Edit-Start` / `// Arcane-Edit-End`, `# Arcane-Edit-Start` / `# Arcane-Edit-End`
+* inherited C# `///` XML-doc lines: never append `// Arcane...` or split `///` with `//`; use XML comments under [Marker syntax](.agents/rules/arcane-edit-markers.md#marker-syntax-as-it-exists)
 * over 5 changed lines: keep the active change inside an `Arcane-Edit` block; handle removals under [the marker rule](.agents/rules/arcane-edit-markers.md#more-than-five-modified-lines)
 * removed inherited C# blocks: follow [deletion handling](.agents/rules/arcane-edit-markers.md#deleted-c-blocks)
 * merge only contiguous Arcane blocks of the same kind into one pair; never bridge unchanged or unrelated content, or merge an `Arcane-Start` block into an `Arcane-Edit-Start` block
@@ -138,9 +139,9 @@ Our own changes carry Arcane markers only:
 
 Never write `Trauma - `, `<Trauma>`, `Goobstation-`, `/* Trauma`, or any other fork's marker on our own change, whatever the surrounding file uses.
 
-Choose ownership before markers using the [placement table](.agents/rules/architecture-and-ownership.md#owner-local-paths). Owner-local Arcane modules, resources, same-assembly `_Arcane` partials and infrastructure need no wrappers. Mark only required changes in inherited files.
+Choose ownership before markers using the [placement table](.agents/rules/architecture-and-ownership.md#owner-local-paths). Owner-local paths (including `_Arcane` code, test, migration, and resource directories) take no markers; never wrap any new file whole-file in `Arcane-Start` / `Arcane-End` or copy legacy whole-file wrappers.
 
-Arcane changes inside `Content.Trauma.*`, `Resources/_Trauma/**`, `*.Trauma.cs`, `Content.Medical.*`, `Resources/_Shitmed/**`, and vanilla root paths require an Arcane marker when the file format supports comments. If a valid marker cannot be represented, stop before editing and report the limitation rather than corrupting the file or silently leaving an unmarked change.
+Arcane edits to existing inherited files inside `Content.Trauma.*`, `Resources/_Trauma/**`, `*.Trauma.cs`, `Content.Medical.*`, `Resources/_Shitmed/**`, and vanilla root paths (outside `_Arcane`) require an Arcane marker when the file format supports comments. If a valid marker cannot be represented, stop before editing and report the limitation rather than corrupting the file or silently leaving an unmarked change.
 
 Editing a Trauma file is allowed and often correct. Keep it cheap to reconcile:
 

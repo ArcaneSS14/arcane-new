@@ -4,11 +4,15 @@ Document contracts and non-obvious reasoning; comment count is not a quality tar
 
 ## Where comments are expected
 
+### XML doc `<summary>` format
+
+For any new or edited C# XML `<summary>`, put `/// <summary>`, its text line(s), and `/// </summary>` on separate lines (never single-line `/// <summary>...</summary>`). Retain useful multiline explanations; do not imitate legacy single-line summaries or normalize untouched comments.
+
 ### Components and prototype types
 
-Every `[DataField]` member gets an XML doc comment. So do prototype types and the configuration records they expose.
+Every `[DataField]` member gets an XML doc `<summary>`. So do prototype types and the configuration records they expose.
 
-Explain the field contract for YAML authors. Put `<summary>`, its text and `</summary>` on separate `///` lines; retain useful multiline explanations rather than forcing the whole comment into three lines.
+Explain the field contract for YAML authors using the multiline format above.
 
 ```csharp
 /// <summary>

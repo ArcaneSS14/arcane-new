@@ -63,6 +63,14 @@ public abstract class CartridgeLoaderBoundUserInterface : BoundUserInterface
         _activeUiFragment = control;
     }
 
+    // Arcane-Start
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        _activeCartridgeUI?.ReceiveMessage(message);
+    }
+    // Arcane-End
+
     protected void ActivateCartridge(EntityUid cartridgeUid)
     {
         var message = new CartridgeLoaderUiMessage(_entManager.GetNetEntity(cartridgeUid), CartridgeUiMessageAction.Activate);

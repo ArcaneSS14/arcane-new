@@ -52,6 +52,10 @@ public partial class ChatBox : UIWidget
     public ChatBox()
     {
         RobustXamlLoader.Load(this);
+        // Arcane-Start
+        Contents.SelectionCopied += CopySnackbar.ShowConfirmation;
+        Contents.OnKeyBindDown += CopySnackbar.OnChatKeyBindDown;
+        // Arcane-End
         _sawmill = _log.GetSawmill("chat");
 
         ChatInput.Input.OnTextEntered += OnTextEntered;
@@ -314,6 +318,10 @@ public partial class ChatBox : UIWidget
         base.Dispose(disposing);
 
         if (!disposing) return;
+        // Arcane-Start
+        Contents.SelectionCopied -= CopySnackbar.ShowConfirmation;
+        Contents.OnKeyBindDown -= CopySnackbar.OnChatKeyBindDown;
+        // Arcane-End
         _controller.UnregisterChat(this);
         _announcementLocale.CultureChanged -= OnAnnouncementCultureChanged; // Arcane
         ChatInput.Input.OnTextEntered -= OnTextEntered;

@@ -21,4 +21,6 @@ public abstract partial class UIFragment
 
     public abstract void UpdateState(BoundUserInterfaceState state);
 
+    public virtual void ReceiveMessage(BoundUserInterfaceMessage message) { } // Arcane
+
 }

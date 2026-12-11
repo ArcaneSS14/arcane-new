@@ -14,6 +14,6 @@ SPDX-License-Identifier: MIT
 <PanelContainer Name="Panel"/>
 <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="8 4 0 4">
     <Label Name="OptionName"/>
-    <Label Name="OptionDescription"/>
+    <RichTextLabel Name="OptionDescription"/> <!-- Arcane-Edit: Label > RichTextLabel (wrap text in the landscape settings grid) -->
 </BoxContainer>
 </pda:PdaSettingsButton>

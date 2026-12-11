@@ -20,3 +20,7 @@ chat-emote-name-horse-whinny = whinny
 chat-emote-msg-horse-snorts = snorts.
 chat-emote-msg-horse-neighs = neighs.
 chat-emote-msg-horse-whinny = whinnies.
+
+# Shadowkin
+chat-emote-name-mars = Mars
+chat-emote-msg-mars = mars.
