@@ -51,3 +51,5 @@ ghost-warp-section-dead = Погибшие
 ghost-warp-section-left = Вышедшие из тела
 ghost-warp-section-other = Прочие
 global-antagonist-devil-description = Хочет заполучить вашу душу. Перечитайте договор дважды.
+
+location-emergency-shuttle = Эвакуационный шаттл

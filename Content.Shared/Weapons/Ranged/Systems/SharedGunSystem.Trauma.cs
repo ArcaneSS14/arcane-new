@@ -115,11 +115,15 @@ public abstract partial class SharedGunSystem
         if (user != null)
             RaiseLocalEvent(user.Value, ref angleEv);
         RaiseLocalEvent(uid, ref angleEv);
-        random *= angleEv.Modifier;
 
-        var spread = comp.CurrentAngle.Theta * random;
-        var angle = new Angle(direction.Theta + comp.CurrentAngle.Theta * random);
-        DebugTools.Assert(spread <= comp.MaxAngleModified.Theta * angleEv.Modifier);
+        // Arcane-Edit-Start: apply flat recoil angle bonus without clamping to MaxAngleModified
+        var effectiveTheta = Math.Max(0.0, comp.CurrentAngle.Theta * angleEv.Modifier + angleEv.FlatAngle.Theta);
+        var spread = effectiveTheta * random;
+        var angle = new Angle(direction.Theta + spread);
+        var maxAngleTheta = Math.Max(comp.MinAngleModified.Theta, comp.MaxAngleModified.Theta);
+        var maxEffectiveTheta = Math.Max(0.0, maxAngleTheta * angleEv.Modifier + angleEv.FlatAngle.Theta);
+        DebugTools.Assert(Math.Abs(spread) <= maxEffectiveTheta * 0.5 + 1e-6);
+        // Arcane-Edit-End
         return angle;
     }
 

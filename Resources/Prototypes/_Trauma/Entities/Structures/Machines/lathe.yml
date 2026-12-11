@@ -216,7 +216,7 @@
   parent: BaseRevIndustryNoSilo
   id: RevTelesphere
   name: telesphere
-  description: An experimental device, it can be used to remotely steal materials from passing trade ships using phoron. Additionally; it can be used as a material silo for the revolution.
+  description: An experimental device that uses plasma to steal materials from passing trade ships remotely. It can also serve as a material silo for the revolution. # Arcane-Edit: phoron > plasma
   components:
   - type: Sprite
     sprite: _Trauma/Structures/Machines/telesphere.rsi
@@ -394,8 +394,10 @@
 - type: entity
   parent: BaseRevIndustry
   id: RevPlasmaFoundry
-  name: phoron foundry
-  description: An advanced foundry powered by phoron sheets, it melts metals incredibly fast and produces advanced components.
+  # Arcane-Edit-Start: use plasma terminology
+  name: plasma foundry
+  description: An advanced foundry powered by plasma sheets. It melts metals incredibly fast and produces advanced components.
+  # Arcane-Edit-End
   components:
   - type: Sprite
     sprite: _Trauma/Structures/Machines/plasmaforge.rsi

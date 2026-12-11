@@ -12,6 +12,9 @@ public sealed partial class GhostRoleComponent
     [DataField]
     public ProtoId<JobPrototype>? BanJob;
 
+    /// <summary>
+    /// Additional playtime requirements checked directly on this ghost role.
+    /// </summary>
     [DataField]
     public HashSet<JobRequirement>? Requirements;
 }

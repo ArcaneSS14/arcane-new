@@ -3,8 +3,10 @@
 - type: entity
   id: CratePlasmaInternals
   parent: CrateInternals
-  name: internals crate (phoron)
-  description: Contains four breath masks and four phoron internals tanks. Intended for Plasmamen.
+  # Arcane-Edit-Start: use plasma terminology
+  name: internals crate (plasma)
+  description: Contains four breath masks and four plasma internals tanks. Intended for Plasmamen.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:
@@ -20,8 +22,10 @@
 - type: entity
   id: CratePlasmamanEnvirosuit
   parent: CrateInternals
-  name: phoron envirosuit crate
-  description: Contains two full sets of envirosuits, two breath masks, and two phoron internals tanks. Intended for Plasmamen.
+  # Arcane-Edit-Start: use plasma terminology
+  name: plasma envirosuit crate
+  description: Contains two full sets of envirosuits, two breath masks, and two plasma internals tanks. Intended for Plasmamen.
+  # Arcane-Edit-End
   components:
   - type: EntityTableContainerFill
     containers:

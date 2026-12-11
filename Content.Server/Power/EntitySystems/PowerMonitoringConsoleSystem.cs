@@ -15,6 +15,10 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Utility;
 using System.Linq;
 using Content.Shared.NodeContainer;
+// Arcane-Start
+using Content.Shared.GameTicking;
+using Robust.Shared.Map;
+// Arcane-End
 
 namespace Content.Server.Power.EntitySystems;
 
@@ -57,6 +61,10 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
         // Game rule events
         SubscribeLocalEvent<GameRuleStartedEvent>(OnPowerGridCheckStarted);
         SubscribeLocalEvent<GameRuleEndedEvent>(OnPowerGridCheckEnded);
+        // Arcane-Start
+        SubscribeLocalEvent<GridRemovalEvent>(OnGridRemoved);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        // Arcane-End
     }
 
     #region EventHandling
@@ -71,6 +79,18 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
     private void OnConsoleShutdown(EntityUid uid, PowerMonitoringConsoleComponent component, ComponentShutdown args)
     {
         UntrackConsole(uid, Transform(uid).GridUid);
+    }
+
+    private void OnGridRemoved(GridRemovalEvent ev)
+    {
+        _gridPowerCableChunks.Remove(ev.EntityUid);
+        _consolesByGrid.Remove(ev.EntityUid);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _gridPowerCableChunks.Clear();
+        _consolesByGrid.Clear();
     }
     // Arcane-End
 

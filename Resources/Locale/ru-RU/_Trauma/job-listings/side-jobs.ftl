@@ -7,3 +7,9 @@ side-job-steal-description-multiple = Похитьте все экземпляр
 side-job-hack-comms-computer-name = Вызвать линейный крейсер Синдиката
 side-job-hack-comms-computer-description = Отличная работа. Станция ослаблена. Взломайте консоль связи и передайте сигнал всему Синдикату. Они прибудут.
 steal-target-groups-comms-computer = Консоль связи
+
+ent-KillSideJob =
+    .desc = Вас наняли устранить цель. Убейте её и заберите награду. Что с ней случится потом, нас не волнует.
+
+ent-KillHeadSideJob =
+    .desc = Речь уже не просто о заказном убийстве. Нужно запугать НаноТрейзен. Убейте одного из глав отделов.

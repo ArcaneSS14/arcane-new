@@ -100,6 +100,10 @@
     damage:
       types:
         Slash: 5
+  - type: Speech
+    allowedEmotes: [ 'Mars', 'Wurble' ]
+  - type: Vocal
+    emoteSounds: MaleShadowkin
   - type: TypingIndicator
     proto: alien
   - type: CollectiveMind
@@ -112,6 +116,7 @@
     - FootstepSound
     - DoorBumpOpener
     - AnomalyHost
+    - ShadowkinEmotes
   # - type: Respirator # Lore Accurate Shadowkin superdense iron blood.
   #   updateInterval: 6
   #   maxSaturation: 30

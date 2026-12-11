@@ -36846,9 +36846,10 @@ entities:
           decals:
             29508: 78.88351,-35.008846
         - node:
-            id: horizontalline
+            id: thinline
             color: '#0000007B'
             cleanable: True
+            angle: 1.5707963267948966 rad
           decals:
             27079: -43.425922,27.471703
             27080: -42.81481,27.545776
@@ -36858,66 +36859,72 @@ entities:
             27087: -44.319466,31.918613
             27088: -43.708355,31.992687
         - node:
-            id: horizontalline
+            id: thinline
             color: '#05100599'
             cleanable: True
+            angle: 1.5707963267948966 rad
           decals:
             26913: -35.221493,30.98501
             26914: -35.466698,30.972046
         - node:
-            id: horizontalline
+            id: thinline
             color: '#07150799'
             cleanable: True
+            angle: 1.5707963267948966 rad
           decals:
             26908: -35.989548,30.987204
             26909: -35.4289,31.00235
             26910: -35.435383,30.969944
         - node:
-            id: horizontalline
+            id: thinline
             color: '#13381399'
             cleanable: True
+            angle: 1.5707963267948966 rad
           decals:
             26912: -35.396496,30.981733
         - node:
-            id: horizontalline
+            id: thinline
             color: '#205F2199'
             cleanable: True
+            angle: 1.5707963267948966 rad
           decals:
             26911: -35.221493,30.988214
         - node:
-            id: horizontalline
+            id: thinline
             color: '#3B150747'
             cleanable: True
-            angle: -0.17453292519943295 rad
+            angle: 1.3962634015954636 rad
           decals:
             27073: -37.34627,29.687649
             27074: -37.32775,29.724686
         - node:
-            id: horizontalline
+            id: thinline
             color: '#3B150747'
             cleanable: True
+            angle: 1.5707963267948966 rad
           decals:
             27075: -37.352444,29.780241
             27076: -37.179604,29.804934
         - node:
-            id: horizontalline
+            id: thinline
             color: '#5F220C47'
             cleanable: True
-            angle: -0.17453292519943295 rad
+            angle: 1.3962634015954636 rad
           decals:
             27071: -37.253677,29.727612
             27072: -37.290714,29.706167
         - node:
-            id: horizontalline
+            id: thinline
             color: '#5F220C47'
             cleanable: True
+            angle: 1.5707963267948966 rad
           decals:
             27069: -37.488247,29.733784
         - node:
-            id: horizontalline
+            id: thinline
             color: '#5F220C47'
             cleanable: True
-            angle: 0.17453292519943295 rad
+            angle: 1.7453292519943295 rad
           decals:
             27070: -37.32158,29.826376
         - node:
@@ -36927,7 +36934,7 @@ entities:
           decals:
             29484: 81.45217,-39.802708
         - node:
-            id: nanotrasen
+            id: FloorSignNt
             color: '#145EA8FF'
           decals:
             28717: -32,-76
@@ -38180,7 +38187,7 @@ entities:
           decals:
             28831: -51.965385,25.08686
         - node:
-            id: square
+            id: ADTStripWhiteBox
             color: '#2D2D2DFF'
           decals:
             19712: 11.565616,-0.47334903
@@ -38188,7 +38195,7 @@ entities:
             19714: 12.468393,-1.5659416
         - node:
             zIndex: 4
-            id: square
+            id: ADTStripWhiteBox
             color: '#2D2D2DFF'
           decals:
             19715: 12.468393,-1.561312
@@ -38196,7 +38203,7 @@ entities:
             19717: 11.556356,-0.47334903
         - node:
             zIndex: 1
-            id: square
+            id: ADTStripWhiteBox
             color: '#373737FF'
           decals:
             38430: -2.43835,5.5294223
@@ -38222,7 +38229,7 @@ entities:
             38620: -4.5264845,11.530676
         - node:
             zIndex: 2
-            id: square
+            id: ADTStripWhiteBox
             color: '#373737FF'
           decals:
             35588: -11.530246,-1.5598973
@@ -38238,7 +38245,7 @@ entities:
             35604: -10.441256,-4.5574765
             35605: -12.441177,-1.5610385
         - node:
-            id: square
+            id: ADTStripWhiteBox
             color: '#FFFFFFFF'
           decals:
             19711: 11.565616,-0.47334903

@@ -21,4 +21,5 @@ public struct IsRoleAllowedEvent(
     public readonly List<ProtoId<JobPrototype>>? Jobs = jobs;
     public readonly List<ProtoId<AntagPrototype>>? Antags = antags;
     public bool Cancelled = cancelled;
+    public bool IgnoreUpperPlaytimeLimits; // Arcane
 }

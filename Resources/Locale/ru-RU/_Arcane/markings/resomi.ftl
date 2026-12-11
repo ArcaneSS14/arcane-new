@@ -35,3 +35,11 @@ marking-HairResomiUpright = Стоячие
 marking-HairResomiLong = Длинные
 
 marking-HairResomiPointy = Остроконечный хохолок резоми
+
+marking-ResomiFeathersBig = Крупные хвостовые перья
+marking-ResomiFeathersBig-tail = Хвост
+marking-ResomiFeathersBig-resomibigtail = Перья
+marking-ResomiEars = Уши резоми
+marking-ResomiEars-resomi_ears = Уши
+marking-ResomiFluffyChest = Пушистая грудь
+marking-ResomiFluffyChest-resomifluffchest = Пух

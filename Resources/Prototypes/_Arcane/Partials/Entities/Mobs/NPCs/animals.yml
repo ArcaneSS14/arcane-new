@@ -3,3 +3,10 @@
   components:
   - type: TTS
     voice: Broodmother_dota_2
+
+- type: entity
+  id: MobMonkey
+  components:
+  - type: Icon
+    sprite: Mobs/Animals/monkey.rsi
+    state: full

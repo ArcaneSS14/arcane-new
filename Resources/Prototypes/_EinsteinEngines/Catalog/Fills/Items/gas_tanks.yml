@@ -3,8 +3,10 @@
 - type: entity
   parent: EmergencyOxygenTank
   id: EmergencyPlasmaTank
-  name: emergency phoron tank
-  description: An easily portable tank for emergencies. Contains very little phoron, rated for survival use only.
+  # Arcane-Edit-Start: use plasma terminology
+  name: emergency plasma tank
+  description: An easily portable tank for emergencies. Contains very little plasma, rated for survival use only.
+  # Arcane-Edit-End
   components:
   - type: Sprite
     sprite: _EinsteinEngines/Objects/Tanks/emergency.rsi
@@ -38,7 +40,7 @@
 - type: entity
   parent: ExtendedEmergencyOxygenTank
   id: ExtendedEmergencyPlasmaTank
-  name: extended-capacity emergency phoron tank
+  name: extended-capacity emergency plasma tank # Arcane-Edit: phoron > plasma
   description: An emergency tank with extended capacity. Technically rated for prolonged use.
   components:
   - type: Sprite
@@ -73,8 +75,10 @@
 - type: entity
   parent: DoubleEmergencyOxygenTank
   id: DoubleEmergencyPlasmaTank
-  name: phoron internals tank
-  description: A tank of phoron gas designed to be internals for Plasmamen.
+  # Arcane-Edit-Start: use plasma terminology
+  name: plasma internals tank
+  description: A tank of plasma gas designed to be internals for Plasmamen.
+  # Arcane-Edit-End
   components:
   - type: Sprite
     sprite: _EinsteinEngines/Objects/Tanks/double-emergency.rsi
@@ -108,7 +112,7 @@
 - type: entity
   id: PlasmaTankFilledInternals
   parent: PlasmaTankFilled
-  name: phoron tank
+  name: plasma tank # Arcane-Edit: phoron > plasma
   suffix: Filled, Plasmaman Internals
   components:
   - type: GasTank

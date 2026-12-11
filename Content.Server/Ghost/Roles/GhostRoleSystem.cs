@@ -76,6 +76,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(Reset);
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnGhostRoleMenuPrototypesReloaded); // Arcane
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
 
         SubscribeLocalEvent<GhostTakeoverAvailableComponent, MindAddedMessage>(OnMindAdded);
@@ -132,12 +133,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     public void OpenEui(ICommonSession session)
     {
-        if (session.AttachedEntity is not { Valid: true } attached ||
-            !TryComp<GhostComponent>(attached, out var ghost) || !ghost.CanTakeGhostRoles) // Goob edit
+        // Arcane-Edit-Start: avoid replacing an open EUI or rebuilding it repeatedly on rapid reopen.
+        if (!CanOpenGhostRoleMenu(session))
             return;
-
-        if (_openUis.ContainsKey(session))
-            CloseEui(session);
+        // Arcane-Edit-End
 
         var eui = _openUis[session] = new GhostRolesEui();
         _euiManager.OpenEui(eui, session);
@@ -430,17 +429,14 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// </summary>
     public void LeaveRaffle(ICommonSession player, uint identifier)
     {
-        if (!_ghostRoleRaffles.TryGetValue(identifier, out var raffleEnt))
+        // Arcane-Edit-Start: tolerate stale leave clicks without logging or refreshing other viewers.
+        if (!CanUseGhostRoleMenu(player, out _) ||
+            !_ghostRoleRaffles.TryGetValue(identifier, out var raffleEnt) ||
+            !raffleEnt.Comp.CurrentMembers.Remove(player))
             return;
 
-        if (raffleEnt.Comp.CurrentMembers.Remove(player))
-        {
-            UpdateAllEui();
-        }
-        else
-        {
-            Log.Warning($"{player.Name} tried to leave raffle for ghost role {identifier} but they are not in the raffle");
-        }
+        UpdateAllEui();
+        // Arcane-Edit-End
 
         // (raffle ending because all players left is handled in update())
     }
@@ -473,7 +469,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
             !TryComp<GhostComponent>(attached, out var ghost) || !ghost.CanTakeGhostRoles) // Goobstation
             return;
 
-        if (!_ghostRoles.TryGetValue(identifier, out var roleEnt))
+        if (!_ghostRoles.TryGetValue(identifier, out var roleEnt) || !IsAvailableGhostRole(roleEnt)) // Arcane-Edit: registered > available
             return;
 
         TryPrototypes(roleEnt, out var antags, out var jobs);
@@ -486,7 +482,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         }
 
         // Check role requirements
-        if (!IsRoleAllowed(player, jobs, antags) || !MeetsGhostRoleRequirements(player, roleEnt.Comp)) // Arcane-Edit: include ghost-role playtime requirements
+        if (!IsRoleAllowed(player, jobs, antags, roleEnt.Comp.IgnoreUpperPlaytimeLimits) || !MeetsGhostRoleRequirements(player, roleEnt.Comp)) // Arcane-Edit: carry reinforcement timer policy and ghost-role playtime requirements
         {
             Log.Warning($"Server rejected ghost role request '{roleEnt.Comp.RoleName}' for '{player.Name}' - client missed requirement check?");
             return;
@@ -571,9 +567,17 @@ public sealed partial class GhostRoleSystem : EntitySystem
     private bool IsRoleAllowed(
         ICommonSession player,
         List<ProtoId<JobPrototype>>? jobIds,
-        List<ProtoId<AntagPrototype>>? antagIds)
+        // Arcane-Edit-Start
+        List<ProtoId<AntagPrototype>>? antagIds,
+        bool ignoreUpperPlaytimeLimits)
+        // Arcane-Edit-End
     {
-        var ev = new IsRoleAllowedEvent(player, jobIds, antagIds);
+        // Arcane-Edit-Start
+        var ev = new IsRoleAllowedEvent(player, jobIds, antagIds)
+        {
+            IgnoreUpperPlaytimeLimits = ignoreUpperPlaytimeLimits,
+        };
+        // Arcane-Edit-End
         RaiseLocalEvent(ref ev);
 
         return !ev.Cancelled;
@@ -608,13 +612,14 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     public void Follow(ICommonSession player, uint identifier)
     {
-        if (!_ghostRoles.TryGetValue(identifier, out var role))
+        // Arcane-Edit-Start: a stale EUI must not let living players follow or target unavailable roles.
+        if (!CanUseGhostRoleMenu(player, out var attached) ||
+            !_ghostRoles.TryGetValue(identifier, out var role) ||
+            !IsAvailableGhostRole(role))
             return;
 
-        if (player.AttachedEntity == null)
-            return;
-
-        _followerSystem.StartFollowingEntity(player.AttachedEntity.Value, role);
+        _followerSystem.StartFollowingEntity(attached, role);
+        // Arcane-Edit-End
     }
 
     public void GhostRoleInternalCreateMindAndTransfer(ICommonSession player, EntityUid roleUid, EntityUid mob, GhostRoleComponent? role = null)
@@ -709,6 +714,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 : TimeSpan.MinValue;
 
             TryPrototypes((uid, role), out var antags, out var jobs);
+            var (category, icon) = GetGhostRoleMenuInfo(uid, role, antags); // Arcane
 
             roles.Add(new GhostRoleInfo
             {
@@ -717,7 +723,12 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 Description = role.RoleDescription,
                 Rules = role.RoleRules,
                 RolePrototypes = (jobs, antags),
-                Requirements = role.Requirements, // Arcane
+                // Arcane-Start
+                Requirements = role.Requirements,
+                IgnoreUpperPlaytimeLimits = role.IgnoreUpperPlaytimeLimits,
+                Category = category,
+                IconPrototype = icon,
+                // Arcane-End
                 Kind = kind,
                 RafflePlayerCount = rafflePlayerCount,
                 RaffleEndTime = raffleEndTime

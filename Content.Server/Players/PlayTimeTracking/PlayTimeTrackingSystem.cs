@@ -182,7 +182,7 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
 
     private void OnIsRoleAllowed(ref IsRoleAllowedEvent ev)
     {
-        if (!IsAllowed(ev.Player, ev.Jobs) || !IsAllowed(ev.Player, ev.Antags))
+        if (!IsAllowed(ev.Player, ev.Jobs, ev.IgnoreUpperPlaytimeLimits) || !IsAllowed(ev.Player, ev.Antags)) // Arcane-Edit: apply reinforcement timer policy only to jobs
             ev.Cancelled = true;
     }
 
@@ -197,14 +197,14 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
     /// <param name="player">The player.</param>
     /// <param name="jobs">A list of role prototype IDs</param>
     /// <returns>Returns true if all requirements were met or there were no requirements.</returns>
-    public bool IsAllowed(ICommonSession player, List<ProtoId<JobPrototype>>? jobs)
+    public bool IsAllowed(ICommonSession player, List<ProtoId<JobPrototype>>? jobs, bool ignoreUpperPlaytimeLimits = false) // Arcane-Edit: optional upper timer exemption
     {
         if (jobs is null)
             return true;
 
         foreach (var job in jobs)
         {
-            if (!IsAllowed(player, job))
+            if (!IsAllowed(player, job, ignoreUpperPlaytimeLimits)) // Arcane-Edit: propagate upper timer exemption
                 return false;
         }
 
@@ -237,7 +237,7 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
     /// <param name="player">The player.</param>
     /// <param name="job">A list of role prototype IDs</param>
     /// <returns>Returns true if all requirements were met or there were no requirements.</returns>
-    public bool IsAllowed(ICommonSession player, ProtoId<JobPrototype> job)
+    public bool IsAllowed(ICommonSession player, ProtoId<JobPrototype> job, bool ignoreUpperPlaytimeLimits = false) // Arcane-Edit: optional upper timer exemption
     {
         if (!_cfg.GetCVar(CCVars.GameRoleTimers))
             return true;
@@ -256,7 +256,10 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
             EntityManager,
             ProtoMan,
             (HumanoidCharacterProfile?)
-            _preferencesManager.GetPreferences(player.UserId).SelectedCharacter);
+            // Arcane-Edit-Start
+            _preferencesManager.GetPreferences(player.UserId).SelectedCharacter,
+            ignoreUpperPlaytimeLimits);
+            // Arcane-Edit-End
     }
 
     /// <summary>

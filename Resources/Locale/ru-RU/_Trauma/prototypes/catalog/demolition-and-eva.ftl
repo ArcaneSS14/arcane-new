@@ -8,11 +8,11 @@ ent-BoxExplosiveCord = коробка детонирующего шнура
 ent-ClothingBackpackDuffelSyndicateChameleonEVABundle = комплект ВКД «Хамелеон»
     .desc = Внутри всё необходимое для маскировки в открытом космосе.
 
-ent-ClothingOuterHardsuitEVAChameleon =
+ent-ClothingOuterHardsuitEVAChameleon = { ent-ClothingOuterHardsuitEVA }
     .desc = Лёгкий скафандр, обеспечивающий базовую защиту от космического вакуума.
     .suffix = Хамелеон
 
-ent-ClothingHeadHelmetEVAChameleon =
+ent-ClothingHeadHelmetEVAChameleon = { ent-ClothingHeadHelmetEVA }
     .desc = Старый, но проверенный шлем для работы в открытом космосе. Известен тем, что заставляет сотрудников СБ нервничать.
     .suffix = Хамелеон
 # Arcane-End

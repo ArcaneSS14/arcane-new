@@ -1,7 +1,7 @@
 #nullable enable
 using System.Linq;
-using Content.Arcane.Client.Medical.HealthAnalyzer;
 using Content.Arcane.Common.Medical.HealthAnalyzer;
+using Content.Arcane.Shared.Medical.HealthAnalyzer;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Medical.Common.Body;
@@ -95,6 +95,15 @@ public sealed class WoundDiagnosticsTest : GameTest
                 Assert.That(_wounds.TryInduceWound((torso, SComp<WoundableComponent>(torso)), BluntWound, 10, out _), Is.True);
                 Assert.That(_wounds.TryInduceWound((arm, SComp<WoundableComponent>(arm)), BluntWound, 5, out _), Is.True);
                 Assert.That(_damage.GetTotalDamage(patient).Int(), Is.Zero);
+
+                var partDamage = new Dictionary<EntityUid, DamageSpecifier>();
+                var snapshot = new HealthAnalyzerPopulateEvent { PartDiagnosticDamage = partDamage };
+                SEntMan.EventBus.RaiseLocalEvent(patient, ref snapshot);
+                Assert.That(partDamage[torso].GetTotal().Int(), Is.EqualTo(10));
+                Assert.That(partDamage[arm].GetTotal().Int(), Is.EqualTo(5));
+                Assert.That(snapshot.BodyDiagnosticDamage!.GetTotal().Int(),
+                    Is.EqualTo(partDamage.Values.Sum(damage => damage.GetTotal().Int())));
+
                 patientNet = SEntMan.GetNetEntity(patient);
                 torsoNet = SEntMan.GetNetEntity(torso);
                 Server.PlayerMan.SetAttachedEntity(ServerSession, patient);
@@ -112,6 +121,8 @@ public sealed class WoundDiagnosticsTest : GameTest
                 var selected = new HealthAnalyzerPopulateEvent(CEntMan.GetEntity(torsoNet));
                 CEntMan.EventBus.RaiseLocalEvent(patient, ref selected);
                 Assert.That(selected.DiagnosticDamage!.GetTotal().Int(), Is.EqualTo(10));
+                Assert.That(selected.BodyDiagnosticDamage!.GetTotal().Int(), Is.EqualTo(15),
+                    "Selecting a part does not change the summary, even with no raw damage.");
                 Assert.That(selected.Pulse, Is.EqualTo(whole.Pulse));
             });
 
@@ -134,6 +145,8 @@ public sealed class WoundDiagnosticsTest : GameTest
                 var selected = new HealthAnalyzerPopulateEvent(CEntMan.GetEntity(headNet));
                 CEntMan.EventBus.RaiseLocalEvent(patient, ref selected);
                 Assert.That(selected.DiagnosticDamage!.GetTotal().Int(), Is.EqualTo(10), "Raw damage remains visible after wounds heal.");
+                Assert.That(selected.BodyDiagnosticDamage!.GetTotal().Int(), Is.EqualTo(30),
+                    "The selected part and the total remain separate after damage changes.");
 
                 var whole = new HealthAnalyzerPopulateEvent();
                 CEntMan.EventBus.RaiseLocalEvent(patient, ref whole);

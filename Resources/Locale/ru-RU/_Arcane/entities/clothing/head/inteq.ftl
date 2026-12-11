@@ -33,6 +33,7 @@ ent-ClothingHeadHelmetInteQIronTombstone = шлем «Железное надг�
 
 ent-ClothingHeadHelmetSwatInteQ = шлем спецназа
     .desc = Прочный шлем военизированных отрядов с чёрно-оранжевыми полосами.
+    .suffix = Интек
 
 ent-ClothingHeadInteQBeret = берет Интек
     .desc = Коричневый берет с золотой эмблемой.

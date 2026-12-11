@@ -1,3 +1,4 @@
+using Content.Client._Arcane.Medical;
 using System.Globalization;
 using Content.Client.Stylesheets.Stylesheets;
 using Content.Medical.Common.Surgery.Tools;
@@ -27,7 +28,7 @@ public sealed partial class SurgeryChartRow : BoxContainer
     private readonly List<TextureRect> _icons = new();
     private readonly List<SurgeryChartStep> _shownSteps = new();
     private readonly StyleBoxFlat _stripe = new();
-    private readonly StyleBoxFlat _headerStyle = new(Color.FromHex("#29363D"));
+    private readonly StyleBoxFlat _headerStyle = new(MedicalChartPalette.Button);
     private SurgeryChartOperation? _entry;
     private CultureInfo? _headerCulture;
     private CultureInfo? _stepCulture;
@@ -53,9 +54,9 @@ public sealed partial class SurgeryChartRow : BoxContainer
     {
         _headerSelected = selected;
         _headerHovered = hovered;
-        _headerStyle.BackgroundColor = Color.FromHex(selected ? "#183A40" : hovered ? "#34464D" : "#29363D");
+        _headerStyle.BackgroundColor = selected ? MedicalChartPalette.ButtonSelected : hovered ? MedicalChartPalette.ButtonHover : MedicalChartPalette.Button;
         _headerStyle.BorderThickness = selected ? new Thickness(0, 2, 0, 2) : new Thickness(0);
-        _headerStyle.BorderColor = Color.FromHex("#5DC7DB");
+        _headerStyle.BorderColor = MedicalChartPalette.Outline;
     }
 
     internal void SetOperation(SurgeryChartOperation entry, bool open)

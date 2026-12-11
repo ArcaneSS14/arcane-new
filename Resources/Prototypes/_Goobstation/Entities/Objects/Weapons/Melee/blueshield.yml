@@ -32,11 +32,13 @@
         Heat: 1
   - type: ItemToggleExaminableStatus
   - type: ItemToggleRequiresCharge
-    requiredCharge: 80
+    requiredCharge: 40 # Arcane-Edit: 80 > 40
   - type: MeleeBatteryHitsLeft
+    examineText: examine-battery-heavy-hits-left # Arcane
   - type: StaminaDamageOnHitRequiresToggle
   - type: StaminaDamageOnHitRequiresCharge
-    requiredCharge: 80
+    requiredCharge: 40 # Arcane-Edit: 80 > 40
+    lightAttackRequiredCharge: 75 # Arcane
   - type: MeleeWeapon
     angle: 0
     wideAnimationRotation: -135
@@ -78,3 +80,8 @@
           False: {state: icon-off}
   - type: StaticPrice
     price: 1000
+  # Arcane-Start
+  - type: Tag
+    tags:
+    - Stunbaton
+  # Arcane-End

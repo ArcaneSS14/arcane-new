@@ -53,7 +53,7 @@ tiles-mono-floor = моно пол
 tiles-linoleum-floor = линолеумный пол
 tiles-dirty-steel-floor = грязный стальной пол
 tiles-elevator-shaft = пол шахты лифта
-tiles-diamond-plate-floor = пол из алмазных плит
+tiles-diamond-plate-floor = пол из рифлёной стали
 tiles-rock-floor = каменный пол
 tiles-blue-tile = голубая плитка
 tiles-mining-tile = шахтёрская плитка
@@ -167,6 +167,6 @@ tiles-exo-corner-ne = экзодермический угловой пол Се�
 tiles-exo-corner-nw = экзодермический угловой пол Северо-запад
 tiles-exo-corner-se = экзодермический угловой пол Юго-восток
 tiles-exo-corner-sw = экзодермический угловой пол Юго-запад
-tiles-exo-borg = мехадермический пол
+tiles-exo-borg = пол из мечадермиса
 
 tiles-cave-drought = сухая пещера
