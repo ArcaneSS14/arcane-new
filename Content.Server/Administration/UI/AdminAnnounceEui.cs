@@ -66,11 +66,11 @@ namespace Content.Server.Administration.UI
                     switch (doAnnounce.AnnounceType)
                     {
                         case AdminAnnounceType.Server:
-                            _chatManager.DispatchServerAnnouncement(announcement, text, colorOverride, Player); // Arcane-Edit: optional admin-selected color
+                            _chatManager.DispatchServerAnnouncement(announcement, text, colorOverride, Player); // Arcane-Edit: _chatManager.DispatchServerAnnouncement(doAnnounce.Announcement, sender: Player) > _chatManager.DispatchServerAnnouncement(announcement, text, colorOverride, Player)
                             break;
                         // TODO: Per-station announcement support
                         case AdminAnnounceType.Station:
-                            _chatSystem.DispatchGlobalAnnouncement(announcement, text, colorOverride: colorOverride); // Arcane-Edit: use preset aesthetics or the chosen color
+                            _chatSystem.DispatchGlobalAnnouncement(announcement, text, colorOverride: colorOverride); // Arcane-Edit: _chatSystem.DispatchGlobalAnnouncement(doAnnounce.Announcement, doAnnounce.Announcer, colorOverride: Color.Gold) > _chatSystem.DispatchGlobalAnnouncement(announcement, text, colorOverride: colorOverride)
                             break;
                     }
 

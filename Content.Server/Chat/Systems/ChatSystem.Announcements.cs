@@ -34,8 +34,8 @@ public sealed partial class ChatSystem
         Color? colorOverride = null)
     {
         // Arcane-Edit-Start: Keep announcement routing, with card metadata.
-        DispatchFilteredAnnouncement(sender == null ? AnnouncementKind.CentralCommand : AnnouncementKind.Station,
-            filter, message, source, sender, playSound, announcementSound, colorOverride);
+        DispatchFilteredAnnouncement(source, sender == null ? AnnouncementKind.CentralCommand : AnnouncementKind.Station,
+            filter, message, sender, playSound, announcementSound, colorOverride);
         // Arcane-Edit-End
     }
 

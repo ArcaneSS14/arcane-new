@@ -30,7 +30,7 @@ public partial class ChatBox
         var accent = announcement.AccentOverride ?? preset?.Accent ?? Color.White;
         if (announcement.AccentOverride == null && message.MessageColorOverride is { } configuredColor)
         {
-            if (announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server)
+            if (announcement.Kind is AnnouncementKind.Custom or AnnouncementKind.Server or AnnouncementKind.Station)
                 accent = configuredColor.WithAlpha(1f);
             else if (announcement.Kind == AnnouncementKind.Priority)
                 accent = Color.InterpolateBetween(accent, configuredColor.WithAlpha(1f), 0.45f);
@@ -68,7 +68,7 @@ public partial class ChatBox
 
         formatted.AddText("\n");
         formatted.PushColor(Color.FromHex("#E1E9F5"));
-        formatted.AddText(message.Message);
+        AddAnnouncementBody(formatted, message);
         formatted.Pop();
         ResetCoalescing();
         Control? thumbnail = announcement.Thumbnail is { } sprite
@@ -80,6 +80,61 @@ public partial class ChatBox
         {
             var end = wrapped.IndexOf("/]", StringComparison.Ordinal);
             return end >= 0 && FormattedMessage.TryFromMarkup(wrapped[..(end + 2)], out var link) ? link : null;
+        }
+    }
+
+    /// <summary>
+    /// Copies the processed body text and its highlight colors, without the legacy heading or markup actions.
+    /// </summary>
+    private static void AddAnnouncementBody(FormattedMessage target, ChatMessage message)
+    {
+        if (!message.WrappedMessage.Contains("[color=", StringComparison.Ordinal)
+            || !FormattedMessage.TryFromMarkup(message.WrappedMessage, out var wrapped))
+        {
+            target.AddText(message.Message);
+            return;
+        }
+
+        // Match the exact body at the end of the wrapper, regardless of the localized heading.
+        var visible = wrapped.ToString();
+        if (!visible.EndsWith(message.Message, StringComparison.Ordinal))
+        {
+            target.AddText(message.Message);
+            return;
+        }
+
+        var prefixLength = visible.Length - message.Message.Length;
+        var colors = new Stack<Color?>();
+        foreach (var node in wrapped)
+        {
+            if (node.Name == "color")
+            {
+                if (node.Closing)
+                    colors.TryPop(out _);
+                else
+                    colors.Push(node.Value.ColorValue);
+
+                continue;
+            }
+
+            if (node.Name != null || !node.Value.TryGetString(out var text))
+                continue;
+
+            if (prefixLength >= text.Length)
+            {
+                prefixLength -= text.Length;
+                continue;
+            }
+
+            var color = colors.TryPeek(out var activeColor) ? activeColor : null;
+            if (color is { } highlight)
+                target.PushColor(highlight);
+
+            target.AddText(text[prefixLength..]);
+            prefixLength = 0;
+
+            if (color != null)
+                target.Pop();
         }
     }
 

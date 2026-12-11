@@ -1,4 +1,3 @@
-// Arcane-Start
 using System.Text;
 using Robust.Client.UserInterface.RichText;
 
@@ -125,4 +124,3 @@ public sealed partial class CustomOutputPanel
         portrait.Arrange(UIBox2.FromDimensions(position, size));
     }
 }
-// Arcane-End

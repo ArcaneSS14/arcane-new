@@ -48,10 +48,10 @@ public sealed partial class ChatSystem
     /// Delivers an announcement card to the existing filtered audience.
     /// </summary>
     public void DispatchFilteredAnnouncement(
+        EntityUid? source,
         AnnouncementKind kind,
         Filter filter,
         string message,
-        EntityUid? source = null,
         string? sender = null,
         bool playSound = true,
         SoundSpecifier? announcementSound = null,

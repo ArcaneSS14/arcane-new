@@ -45,7 +45,7 @@ public abstract partial class StationEventSystem<T> : GameRuleSystem<T> where T 
         Filter allPlayersInGame = Filter.Empty().AddWhere(GameTicker.UserHasJoinedGame);
 
         if (stationEvent.StartAnnouncement != null)
-            ChatSystem.DispatchFilteredAnnouncement(AnnouncementKind.Event, allPlayersInGame, Loc.TryGetString(stationEvent.StartAnnouncement, out var announcement) ? announcement : stationEvent.StartAnnouncement, playSound: false, colorOverride: stationEvent.StartAnnouncementColor); // Arcane-Edit: identify station event dispatches
+            ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, Loc.TryGetString(stationEvent.StartAnnouncement, out var announcement) ? announcement : stationEvent.StartAnnouncement, playSound: false, colorOverride: stationEvent.StartAnnouncementColor); // Arcane-Edit: ChatSystem.DispatchFilteredAnnouncement(allPlayersInGame, ...) > ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, ...)
 
         Audio.PlayGlobal(stationEvent.StartAudio, allPlayersInGame, true);
     }
@@ -84,7 +84,7 @@ public abstract partial class StationEventSystem<T> : GameRuleSystem<T> where T 
         Filter allPlayersInGame = Filter.Empty().AddWhere(GameTicker.UserHasJoinedGame);
 
         if (stationEvent.EndAnnouncement != null)
-            ChatSystem.DispatchFilteredAnnouncement(AnnouncementKind.Event, allPlayersInGame, Loc.GetString(stationEvent.EndAnnouncement), playSound: false, colorOverride: stationEvent.EndAnnouncementColor); // Arcane-Edit: identify station event dispatches
+            ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, Loc.GetString(stationEvent.EndAnnouncement), playSound: false, colorOverride: stationEvent.EndAnnouncementColor); // Arcane-Edit: ChatSystem.DispatchFilteredAnnouncement(allPlayersInGame, ...) > ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, ...)
 
         Audio.PlayGlobal(stationEvent.EndAudio, allPlayersInGame, true);
     }
