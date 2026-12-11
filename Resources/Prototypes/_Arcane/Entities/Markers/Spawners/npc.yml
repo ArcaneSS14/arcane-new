@@ -227,7 +227,7 @@
   id: SpawnMobDeathSquadPhoronSabre
   name: Death Squad spawner
   categories: [ Spawner ]
-  suffix: AI, Phoron sabre
+  suffix: AI, Plasma Sabre
   components:
   - type: Sprite
     layers:
