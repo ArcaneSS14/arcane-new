@@ -536,6 +536,8 @@
       MeleeKnowledge: -5
       ThrowingKnowledge: -5
       ShieldKnowledge: -5
+  - type: OrganChip
+    canSelfRemove: false
 
 - type: entity
   parent: BaseArcaneSkillChip
