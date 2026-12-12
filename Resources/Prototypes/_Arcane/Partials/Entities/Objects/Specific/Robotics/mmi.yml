@@ -2,3 +2,4 @@
   id: MMI
   components:
   - type: KnowledgeHolder
+  - type: SkillModifiers
