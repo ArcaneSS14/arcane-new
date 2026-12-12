@@ -22,7 +22,7 @@ public sealed partial class CustomOutputPanel
     private static int GetCardInsetX(float scale) => (int) MathF.Ceiling(9 * scale);
     private int GetCardInsetY(bool urgent) => (int) MathF.Ceiling((urgent ? 8 : 6) * UIScale);
     private int CardVerticalMargin => GetCardVerticalMargin(UIScale);
-    private static int GetCardVerticalMargin(float scale) => (int) MathF.Ceiling(4 * scale);
+    private static int GetCardVerticalMargin(float scale) => (int) MathF.Ceiling(8 * scale);
     private float BadgeScale => UIScale * 0.8f;
 
     /// <summary>
