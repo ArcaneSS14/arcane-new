@@ -33,8 +33,12 @@ public sealed partial class CharacterInfoSystem : EntitySystem
 
     private void OnCharacterInfoEvent(CharacterInfoEvent msg, EntitySessionEventArgs args)
     {
-        var entity = GetEntity(msg.NetEntity);
-        var data = new CharacterData(entity, msg.Objectives, msg.Briefing, msg.Job, Name(entity));
+        // Arcane-Edit-Start: Discard replies that arrive after a character swap or deletion.
+        if (!TryGetEntityData(msg.NetEntity, out var entity, out var metadata) || entity != _players.LocalEntity)
+            return;
+
+        var data = new CharacterData(entity.Value, msg.Objectives, msg.Briefing, msg.Job, metadata.EntityName);
+        // Arcane-Edit-End
 
         OnCharacterUpdate?.Invoke(data);
     }

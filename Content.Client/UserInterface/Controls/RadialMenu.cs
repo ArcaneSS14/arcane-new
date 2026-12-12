@@ -69,6 +69,31 @@ public class RadialMenu : BaseWindow
     private string? _backButtonStyleClass;
     private string? _closeButtonStyleClass;
 
+    // Arcane-Start: Keep the emote wheel navigation indicator visible across HUD themes.
+    private bool _explicitNavigation;
+
+    /// <summary>
+    /// Keeps the center control above wheel layers and supplies an icon if the theme omits one.
+    /// </summary>
+    public void ShowExplicitNavigation()
+    {
+        if (ContextualButton is not { Parent: not null } button)
+            return;
+
+        _explicitNavigation = true;
+        button.SetPositionLast();
+        UpdateNavigationGraphic();
+    }
+
+    private void UpdateNavigationGraphic()
+    {
+        if (!_explicitNavigation || ContextualButton is not { } button)
+            return;
+
+        button.SetNavigationFallback(back: _path.Count > 0);
+    }
+    // Arcane-End
+
     /// <summary>
     /// A free floating menu which enables the quick display of one or more radial containers
     /// </summary>
@@ -184,6 +209,7 @@ public class RadialMenu : BaseWindow
         // Set the style class of the button
         if (_path.Count > 0 && ContextualButton != null && BackButtonStyleClass != null)
             ContextualButton.SetOnlyStyleClass(BackButtonStyleClass);
+        UpdateNavigationGraphic(); // Arcane
 
         return result;
     }
@@ -226,6 +252,7 @@ public class RadialMenu : BaseWindow
         // Set the style class of the button
         if (_path.Count == 0 && ContextualButton != null && CloseButtonStyleClass != null)
             ContextualButton.SetOnlyStyleClass(CloseButtonStyleClass);
+        UpdateNavigationGraphic(); // Arcane
     }
 }
 
@@ -274,6 +301,48 @@ public sealed class RadialMenuContextualCentralTextureButton : TextureButton
     public float InnerRadius { get; set; }
 
     public Vector2? ParentCenter { get; set; }
+
+    // Arcane-Start: A fallback may fill an absent style rule, but must not override themed interaction states.
+    private string? _navigationFallbackPath;
+    private Texture? _navigationFallback;
+
+    internal void SetNavigationFallback(bool back)
+    {
+        var path = back ? "Radial/back_normal.png" : "Radial/close_normal.png";
+        if (_navigationFallbackPath == path)
+            return;
+
+        _navigationFallbackPath = path;
+        RefreshNavigationFallback();
+    }
+
+    protected override void OnThemeUpdated()
+    {
+        base.OnThemeUpdated();
+        RefreshNavigationFallback();
+    }
+
+    private void RefreshNavigationFallback()
+    {
+        if (_navigationFallbackPath is { } path)
+        {
+            _navigationFallback = (Theme.ResolveTextureOrNull(path) ??
+                Theme.ResolveTextureOrNull("/Textures/Interface/" + path))?.Texture;
+        }
+    }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        if (_navigationFallback is { } fallback && TextureNormal == null &&
+            (!TryGetStyleProperty<Texture>(StylePropertyTexture, out var styled) || styled == null))
+        {
+            handle.DrawTextureRectRegion(fallback, PixelSizeBox);
+            return;
+        }
+
+        base.Draw(handle);
+    }
+    // Arcane-End
 
     /// <inheritdoc />
     protected override bool HasPoint(Vector2 point)
