@@ -15,7 +15,12 @@ using Content.Shared.Verbs;
 using Content.Trauma.Common.MartialArts;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
-using System.Linq; // Arcane
+// Arcane-Start
+using System.Linq;
+using Content.Arcane.Common.Body.Chips;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Body.Chips;
 
@@ -33,6 +38,7 @@ public sealed partial class OrganChipSystem : EntitySystem
     [Dependency] private EntityQuery<OrganChipComponent> _query = default!;
     [Dependency] private EntityQuery<OrganChipContainerComponent> _containerQuery = default!;
     [Dependency] private EntityQuery<PullableComponent> _pullableQuery = default!;
+    [Dependency] private INetManager _net = default!; // Arcane
 
     public static readonly VerbCategory ChipsCategory = new("verb-categories-organ-chips", "/Textures/_Trauma/Objects/Specific/brain_chips.rsi/icon.png");
 
@@ -295,10 +301,9 @@ public sealed partial class OrganChipSystem : EntitySystem
         else if (body != null)
         {
             var bodyName = Identity.Name(body.Value, EntityManager);
-            var userName = Identity.Name(user, EntityManager);
             // Arcane-Edit-Start
             _popup.PopupEntity(Loc.GetString("organ-chip-insert-other", ("target", bodyName)), user, user, PopupType.Large);
-            _popup.PopupEntity(Loc.GetString("organ-chip-insert-target", ("user", userName)), user, body.Value, PopupType.LargeCaution);
+            PopupPatient(user, body.Value, removing: false);
             // Arcane-Edit-End
         }
         else
@@ -337,10 +342,9 @@ public sealed partial class OrganChipSystem : EntitySystem
         else if (body != null)
         {
             var bodyName = Identity.Name(body.Value, EntityManager);
-            var userName = Identity.Name(user, EntityManager);
             // Arcane-Edit-Start
             _popup.PopupEntity(Loc.GetString("organ-chip-remove-other", ("target", bodyName)), user, user, PopupType.Large);
-            _popup.PopupEntity(Loc.GetString("organ-chip-remove-target", ("user", userName)), user, body.Value, PopupType.LargeCaution);
+            PopupPatient(user, body.Value, removing: true);
             // Arcane-Edit-End
         }
         else
@@ -391,6 +395,16 @@ public sealed partial class OrganChipSystem : EntitySystem
             RaiseLocalEvent(chip, ref args);
         }
     }
+
+    // Arcane-Start
+    private void PopupPatient(EntityUid user, EntityUid patient, bool removing)
+    {
+        if (_net.IsClient || !TryComp<ActorComponent>(patient, out var actor))
+            return;
+
+        RaiseNetworkEvent(new OrganChipPatientPopupEvent(GetNetEntity(user), removing), actor.PlayerSession);
+    }
+    // Arcane-End
 
     private string OrganName(EntityUid uid)
         => _body.GetCategory(uid) is { } category
