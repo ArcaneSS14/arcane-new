@@ -62,6 +62,13 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
 
     private void RefreshLocalizedContent()
     {
+        Title = RosterHeading.Text = Loc.GetString("roundstart-jobs-title");
+        PlayersHeading.Text = Loc.GetString("roundstart-jobs-players");
+        JobsHeading.Text = Loc.GetString("roundstart-jobs-jobs");
+        PlayerFilter.PlaceHolder = Loc.GetString("roundstart-jobs-player-search");
+        JobFilter.PlaceHolder = Loc.GetString("roundstart-jobs-job-search");
+        Remove.Text = Loc.GetString("roundstart-jobs-remove");
+        Assign.Text = Loc.GetString("roundstart-jobs-assign");
         RefreshLockMessage();
         RefreshSummary();
         RefreshPlayers();

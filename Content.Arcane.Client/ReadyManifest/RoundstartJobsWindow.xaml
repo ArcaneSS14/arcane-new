@@ -1,27 +1,26 @@
 <DefaultWindow xmlns="https://spacestation14.io"
                xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls;assembly=Content.Client"
-               Title="{Loc 'roundstart-jobs-title'}"
                SetSize="740 510"
                MinSize="560 400">
     <Control>
         <BoxContainer Name="Roster" Orientation="Vertical" SeparationOverride="8" Margin="8">
-            <Label Text="{Loc 'roundstart-jobs-title'}" StyleClasses="LabelBig" />
+            <Label Name="RosterHeading" StyleClasses="LabelBig" />
             <Label Name="Summary" />
             <BoxContainer Orientation="Horizontal" SeparationOverride="10" VerticalExpand="True">
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4">
                     <controls:StripeBack>
-                        <Label Text="{Loc 'roundstart-jobs-players'}" Margin="6 3" />
+                        <Label Name="PlayersHeading" Margin="6 3" />
                     </controls:StripeBack>
-                    <LineEdit Name="PlayerFilter" PlaceHolder="{Loc 'roundstart-jobs-player-search'}" />
+                    <LineEdit Name="PlayerFilter" />
                     <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
                         <BoxContainer Name="Players" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
                     </ScrollContainer>
                 </BoxContainer>
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4">
                     <controls:StripeBack>
-                        <Label Text="{Loc 'roundstart-jobs-jobs'}" Margin="6 3" />
+                        <Label Name="JobsHeading" Margin="6 3" />
                     </controls:StripeBack>
-                    <LineEdit Name="JobFilter" PlaceHolder="{Loc 'roundstart-jobs-job-search'}" />
+                    <LineEdit Name="JobFilter" />
                     <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
                         <BoxContainer Name="Jobs" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
                     </ScrollContainer>
@@ -29,8 +28,8 @@
             </BoxContainer>
             <Label Name="Selection" ClipText="True" HorizontalExpand="True" />
             <BoxContainer Orientation="Horizontal" SeparationOverride="0" HorizontalAlignment="Right">
-                <Button Name="Remove" StyleClasses="OpenRight" Text="{Loc 'roundstart-jobs-remove'}" Disabled="True" />
-                <Button Name="Assign" StyleClasses="OpenLeft" Text="{Loc 'roundstart-jobs-assign'}" Disabled="True" />
+                <Button Name="Remove" StyleClasses="OpenRight" Disabled="True" />
+                <Button Name="Assign" StyleClasses="OpenLeft" Disabled="True" />
             </BoxContainer>
         </BoxContainer>
         <PanelContainer Name="LockOverlay" Visible="False" MouseFilter="Stop">

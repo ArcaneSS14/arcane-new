@@ -45,8 +45,7 @@ public sealed partial class RoundstartJobOfferWindow : DefaultWindow
     {
         base.EnteredTree();
         _localization.CultureChanged += OnCultureChanged;
-        RefreshMessage();
-        UpdateTimer(refreshText: true);
+        RefreshLocalizedContent();
     }
 
     protected override void ExitedTree()
@@ -55,8 +54,13 @@ public sealed partial class RoundstartJobOfferWindow : DefaultWindow
         base.ExitedTree();
     }
 
-    private void OnCultureChanged(CultureInfo before, CultureInfo after)
+    private void OnCultureChanged(CultureInfo before, CultureInfo after) => RefreshLocalizedContent();
+
+    private void RefreshLocalizedContent()
     {
+        Title = Loc.GetString("roundstart-jobs-offer-title");
+        Decline.Text = Loc.GetString("roundstart-jobs-offer-decline");
+        Accept.Text = Loc.GetString("roundstart-jobs-ready");
         RefreshMessage();
         UpdateTimer(refreshText: true);
     }
