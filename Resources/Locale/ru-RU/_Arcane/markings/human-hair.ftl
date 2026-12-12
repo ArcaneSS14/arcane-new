@@ -34,3 +34,18 @@ marking-HumanHairWolfcutF = Вульфкат (женский)
 
 marking-HumanHairBobWithTail = Каре с хвостиком
 marking-HumanHairCloudy = Облачко
+
+marking-HumanHairFailedHairdo = Неудачная укладка
+marking-HumanHairFailedHairdo-failed_hairdo = Волосы
+marking-HumanHairPunkWithHairClips = Панк с заколками
+marking-HumanHairPunkWithHairClips-punk_with_hair_clips = Волосы
+marking-HumanHairShortSpaghetti = Короткие спагетти
+marking-HumanHairShortSpaghetti-short_spaghetti = Волосы
+marking-HumanHairSlob = Неряха
+marking-HumanHairSlob-slob = Волосы
+marking-HumanHairSpaghettiWithPonytail = Спагетти с хвостиком
+marking-HumanHairSpaghettiWithPonytail-spaghetti_with_ponytail = Волосы
+marking-HumanHairSlobWithDreadlocks = Неряха с дредами
+marking-HumanHairSlobWithDreadlocks-slob_with_dreadlocks = Волосы
+marking-HumanHairSlobWithDreadlocks-dreadlock_clips_1 = Заколки 1
+marking-HumanHairSlobWithDreadlocks-dreadlock_clips_2 = Заколки 2
