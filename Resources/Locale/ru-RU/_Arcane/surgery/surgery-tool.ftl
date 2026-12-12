@@ -23,3 +23,5 @@ surgery-tool-augment-power-cell-slot = слот батареи
 surgery-tool-augment-power-cell-charger = зарядное устройство
 surgery-tool-augment-arm-augment = имплант руки
 surgery-tool-tissue-sample = образец ксено-ткани
+
+surgery-tool-neurodock = нейродок

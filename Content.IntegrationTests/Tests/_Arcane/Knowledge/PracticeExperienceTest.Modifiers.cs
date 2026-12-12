@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Content.Arcane.Shared.Body.Neurodocks;
 using Content.Arcane.Shared.Knowledge;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
@@ -20,20 +21,23 @@ public sealed partial class PracticeExperienceTest
     [SidedDependency(Side.Server)] private readonly SharedContainerSystem _containers = null!;
     [SidedDependency(Side.Server)] private readonly OutfitSystem _outfit = null!;
     [SidedDependency(Side.Server)] private readonly ZombieSystem _zombies = null!;
+    [SidedDependency(Side.Server)] private readonly NeurodockSystem _neurodocks = null!;
+    private static readonly EntProtoId<NeurodockComponent> Shielded = "OrganNeurodockShielded";
 
     private Entity<KnowledgeComponent> Skill(EntityUid user, EntProtoId id)
         => _knowledge.GetKnowledge(_knowledge.GetContainer(user)!.Value, id)!.Value;
 
-    private EntityUid Install(EntityUid user, EntProtoId<OrganChipComponent> id, int limit = 3)
+    private EntityUid Dock(EntityUid user) => _body.GetOrgan(user, NeurodockSystem.Category)!.Value;
+
+    private EntityUid Install(EntityUid user, EntProtoId<OrganChipComponent> id)
     {
-        _chips.InstallChip(user, id, limit);
-        var brain = _knowledge.GetContainer(user)!.Value;
-        return SComp<OrganChipContainerComponent>(brain).Container.ContainedEntities
+        _chips.InstallChip(user, id);
+        return SComp<OrganChipContainerComponent>(Dock(user)).Container.ContainedEntities
             .Single(chip => SEntMan.GetComponent<MetaDataComponent>(chip).EntityPrototype!.ID == id.Id);
     }
 
     private void RemoveChip(EntityUid user, EntityUid chip)
-        => Assert.That(_containers.Remove(chip, SComp<OrganChipContainerComponent>(_knowledge.GetContainer(user)!.Value).Container), Is.True);
+        => Assert.That(_containers.Remove(chip, SComp<OrganChipContainerComponent>(Dock(user)).Container), Is.True);
 
     [TestCase(1, -1)]
     [TestCase(2, -1)]
@@ -43,6 +47,7 @@ public sealed partial class PracticeExperienceTest
         await Server.WaitPost(() =>
         {
             var user = SSpawn(Human);
+            _neurodocks.SetStartingDock(user, Shielded);
             _modifiers.SetRoleBonuses(user, new(), new() { [SkillChipDebuffCategory.Medical] = 0.5f });
             EntProtoId<OrganChipComponent>[] ids = ["SkillChipFirstAidT1", "SkillChipSurgeryT2", "SkillChipFirstAidT3"];
             var chips = ids.Take(count).Select(id => Install(user, id)).ToArray();
