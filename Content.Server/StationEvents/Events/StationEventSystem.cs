@@ -8,6 +8,8 @@ using Content.Shared.GameTicking.Rules;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
 
+using Content.Shared.Chat; // Arcane
+
 namespace Content.Server.StationEvents.Events;
 
 /// <summary>
@@ -43,7 +45,7 @@ public abstract partial class StationEventSystem<T> : GameRuleSystem<T> where T 
         Filter allPlayersInGame = Filter.Empty().AddWhere(GameTicker.UserHasJoinedGame);
 
         if (stationEvent.StartAnnouncement != null)
-            ChatSystem.DispatchFilteredAnnouncement(allPlayersInGame, Loc.TryGetString(stationEvent.StartAnnouncement, out var announcement) ? announcement : stationEvent.StartAnnouncement, playSound: false, colorOverride: stationEvent.StartAnnouncementColor); // Trauma - use Loc.TryGetString
+            ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, Loc.TryGetString(stationEvent.StartAnnouncement, out var announcement) ? announcement : stationEvent.StartAnnouncement, playSound: false, colorOverride: stationEvent.StartAnnouncementColor); // Arcane-Edit: ChatSystem.DispatchFilteredAnnouncement(allPlayersInGame, ...) > ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, ...)
 
         Audio.PlayGlobal(stationEvent.StartAudio, allPlayersInGame, true);
     }
@@ -82,7 +84,7 @@ public abstract partial class StationEventSystem<T> : GameRuleSystem<T> where T 
         Filter allPlayersInGame = Filter.Empty().AddWhere(GameTicker.UserHasJoinedGame);
 
         if (stationEvent.EndAnnouncement != null)
-            ChatSystem.DispatchFilteredAnnouncement(allPlayersInGame, Loc.GetString(stationEvent.EndAnnouncement), playSound: false, colorOverride: stationEvent.EndAnnouncementColor);
+            ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, Loc.GetString(stationEvent.EndAnnouncement), playSound: false, colorOverride: stationEvent.EndAnnouncementColor); // Arcane-Edit: ChatSystem.DispatchFilteredAnnouncement(allPlayersInGame, ...) > ChatSystem.DispatchFilteredAnnouncement(null, AnnouncementKind.Event, allPlayersInGame, ...)
 
         Audio.PlayGlobal(stationEvent.EndAudio, allPlayersInGame, true);
     }

@@ -24,11 +24,19 @@ public sealed partial class StationEventComponent : Component
     [DataField]
     public string? EndAnnouncement;
 
+    // Arcane-Edit-Start: Omitted colors use the announcement preset.
+    /// <summary>
+    /// Optional accent override for the event's opening announcement.
+    /// </summary>
     [DataField]
-    public Color StartAnnouncementColor = Color.Gold;
+    public Color? StartAnnouncementColor;
 
+    /// <summary>
+    /// Optional accent override for the event's closing announcement.
+    /// </summary>
     [DataField]
-    public Color EndAnnouncementColor = Color.Gold;
+    public Color? EndAnnouncementColor;
+    // Arcane-Edit-End
 
     [DataField]
     public SoundSpecifier? StartAudio;
