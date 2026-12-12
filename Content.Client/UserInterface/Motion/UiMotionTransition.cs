@@ -4,7 +4,7 @@ using Robust.Shared.Configuration;
 namespace Content.Client.UserInterface.Motion;
 
 /// <summary>One transition, retargeted from its current values without completion callbacks.</summary>
-internal sealed class UiMotionTransition(IConfigurationManager configuration)
+public sealed class UiMotionTransition(IConfigurationManager configuration)
 {
     private float _elapsed;
     private float _fromOpacity;

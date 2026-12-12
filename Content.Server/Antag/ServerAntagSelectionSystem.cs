@@ -122,7 +122,18 @@ public sealed partial class ServerAntagSelectionSystem : AntagSelectionSystem
         if (session == null)
             return;
 
-        Audio.PlayGlobal(briefingSound, session);
+        // Arcane-Edit-Start: Defer initial antagonist briefing sound to the round intro reveal beat
+        var suppressSound = false;
+        if (briefingSound != null)
+        {
+            var soundEv = new AntagBriefingSoundEvent(session, briefingSound);
+            RaiseLocalEvent(ref soundEv);
+            suppressSound = soundEv.Suppressed;
+        }
+
+        if (!suppressSound)
+            Audio.PlayGlobal(briefingSound, session);
+        // Arcane-Edit-End
         if (!string.IsNullOrEmpty(briefing))
         {
             var wrappedMessage = Loc.GetString("chat-manager-server-wrap-message", ("message", briefing));
@@ -165,3 +176,8 @@ public sealed partial class ServerAntagSelectionSystem : AntagSelectionSystem
         return (ruleEnt, antag);
     }
 }
+
+// Arcane-Start: Raised before global antagonist briefing audio plays so queued round intros can defer it
+[ByRefEvent]
+public record struct AntagBriefingSoundEvent(ICommonSession Session, SoundSpecifier Sound, bool Suppressed = false);
+// Arcane-End

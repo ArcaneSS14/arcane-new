@@ -44,6 +44,7 @@ namespace Content.Client.Viewport
         private const string SharpnessShader = "Sharpness";
 
         public int CurrentRenderScale => _curRenderScale;
+        public bool RenderPaused { get; set; } // Arcane
 
         /// <summary>
         ///     The eye to render.
@@ -200,6 +201,11 @@ namespace Content.Client.Viewport
 
         protected override void Draw(IRenderHandle handle)
         {
+            // Arcane-Start: Pause world rendering while fully covered by an opaque overlay such as the round intro
+            if (RenderPaused)
+                return;
+            // Arcane-End
+
             EnsureViewportCreated();
 
             DebugTools.AssertNotNull(_viewport);
