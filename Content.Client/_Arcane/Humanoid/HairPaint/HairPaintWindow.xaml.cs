@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.Lobby.UI.ProfileEditorControls;
 using Content.Client.Resources;
+using Content.Client._Arcane.UserInterface.Controls.ColorPicker;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Preferences;
@@ -41,7 +42,8 @@ public sealed partial class HairPaintWindow : FancyWindow
     private int _facing;
     private int _zoom = 2;
     private Tool _tool;
-    private bool _refreshColor;
+    private readonly HsvColorPicker _picker = new();
+    private readonly Popup _pickerPopup = new();
     private Color _strokeColor = Color.White;
     private Vector2i _last;
     private bool _previewPending;
@@ -92,12 +94,10 @@ public sealed partial class HairPaintWindow : FancyWindow
 
         _swatch = MakeSwatch();
         CurrentColor.AddChild(_swatch);
-        CurrentColor.OnToggled += args => Picker.Visible = args.Pressed;
-        Picker.OnColorChanged += color =>
-        {
-            if (!_refreshColor)
-                SetColor(color, updatePicker: false);
-        };
+        _pickerPopup.AddChild(_picker);
+        _pickerPopup.OnPopupHide += () => _pickerPopup.Orphan();
+        CurrentColor.OnPressed += _ => OpenPicker();
+        _picker.ColorChanged += color => SetColor(color, updatePicker: false);
         Hex.OnTextEntered += _ => ApplyHex();
         Hex.OnFocusExit += _ => ApplyHex();
 
@@ -276,9 +276,26 @@ public sealed partial class HairPaintWindow : FancyWindow
         if (!updatePicker)
             return;
 
-        _refreshColor = true;
-        Picker.Color = _strokeColor;
-        _refreshColor = false;
+        _picker.Color = _strokeColor;
+    }
+
+    private void OpenPicker()
+    {
+        if (Root is not { } root || _pickerPopup.Visible)
+            return;
+
+        _canvas.FinishStroke();
+        _picker.ReferenceColor = _picker.Color = _strokeColor;
+        root.ModalRoot.AddChild(_pickerPopup);
+        var position = GlobalPosition + new Vector2(Size.X + 8f, 68f);
+        var alternative = GlobalPosition + new Vector2(-8f, 68f);
+        _pickerPopup.Open(UIBox2.FromDimensions(position, Vector2.One), alternative);
+    }
+
+    protected override void ExitedTree()
+    {
+        _pickerPopup.Close();
+        base.ExitedTree();
     }
 
     private void ApplyHex()

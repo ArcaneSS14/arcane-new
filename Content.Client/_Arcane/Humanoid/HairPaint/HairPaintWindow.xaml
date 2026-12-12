@@ -24,14 +24,13 @@
         <PanelContainer StyleClasses="PanelDeep">
             <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="5">
                 <BoxContainer Orientation="Horizontal" SeparationOverride="8">
-                    <Button Name="CurrentColor" MinSize="30 26" ToggleMode="True" ToolTip="{Loc 'arcane-hair-paint-pick-color'}" />
+                    <Button Name="CurrentColor" MinSize="30 26" ToolTip="{Loc 'arcane-hair-paint-pick-color'}" />
                     <Label Text="{Loc 'arcane-hair-paint-color'}" />
                     <LineEdit Name="Hex" MinWidth="88" ToolTip="{Loc 'arcane-hair-paint-hex'}" />
                     <Control HorizontalExpand="True" />
                     <Label Text="{Loc 'arcane-hair-paint-palette'}" StyleClasses="LabelSubText" />
                 </BoxContainer>
                 <BoxContainer Name="Palette" Orientation="Horizontal" SeparationOverride="4" />
-                <ColorSelectorSliders Name="Picker" Visible="False" />
             </BoxContainer>
         </PanelContainer>
 
