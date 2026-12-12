@@ -65,41 +65,43 @@ public sealed partial class NeurodockTest
         });
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task BothInteractionStartAndDoAfterCompletionEnforceCurrentAccess(bool inserting)
+    [Test]
+    public async Task BothInteractionStartAndDoAfterCompletionEnforceCurrentAccess()
     {
-        var map = await Pair.CreateTestMap();
-        EntityUid owner = default, outsider = default, dock = default, chip = default;
-        await Server.WaitAssertion(() =>
+        foreach (var inserting in new[] { true, false })
         {
-            owner = SSpawnAtPosition("MobAbductor", map.GridCoords);
-            outsider = SSpawnAtPosition("MobHuman", map.GridCoords);
-            dock = _docks.SetStartingDock(owner, Alien)!.Value;
-            // Isolate dock policy from the separate hard-grab requirement.
-            SEntMan.RemoveComponent<PullableComponent>(owner);
-            chip = inserting ? SSpawnAtPosition("SkillChipShootingT2", map.GridCoords) : Install(owner, "SkillChipShootingT2");
-            SComp<OrganChipComponent>(chip).LongDelay = TimeSpan.FromSeconds(0.25);
-            if (inserting)
-                Assert.That(Server.System<SharedHandsSystem>().TryPickup(outsider, chip, checkActionBlocker: false), Is.True);
-            SetAccess(dock, inserting, false);
-            StartAccess(dock, owner, outsider, chip, inserting, expectedDisabled: true);
-            Assert.That(SComp<DoAfterComponent>(outsider).DoAfters, Is.Empty);
-            SetAccess(dock, inserting, true);
-            StartAccess(dock, owner, outsider, chip, inserting, expectedDisabled: false);
-            Assert.That(SComp<DoAfterComponent>(outsider).DoAfters, Has.Count.EqualTo(1));
-            SetAccess(dock, inserting, false);
-        });
-        await Pair.RunTicksSync(60);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(Chips(dock).Container.Contains(chip), Is.EqualTo(!inserting), "The completion must recheck the changed permission.");
-            SetAccess(dock, inserting, true);
-            StartAccess(dock, owner, outsider, chip, inserting, expectedDisabled: false);
-        });
-        await Pair.RunTicksSync(60);
-        await Server.WaitAssertion(() =>
-            Assert.That(Chips(dock).Container.Contains(chip), Is.EqualTo(inserting)));
+            var map = await Pair.CreateTestMap();
+            EntityUid owner = default, outsider = default, dock = default, chip = default;
+            await Server.WaitAssertion(() =>
+            {
+                owner = SSpawnAtPosition("MobAbductor", map.GridCoords);
+                outsider = SSpawnAtPosition("MobHuman", map.GridCoords);
+                dock = _docks.SetStartingDock(owner, Alien)!.Value;
+                // Isolate dock policy from the separate hard-grab requirement.
+                SEntMan.RemoveComponent<PullableComponent>(owner);
+                chip = inserting ? SSpawnAtPosition("SkillChipShootingT2", map.GridCoords) : Install(owner, "SkillChipShootingT2");
+                SComp<OrganChipComponent>(chip).LongDelay = TimeSpan.FromSeconds(0.25);
+                if (inserting)
+                    Assert.That(Server.System<SharedHandsSystem>().TryPickup(outsider, chip, checkActionBlocker: false), Is.True);
+                SetAccess(dock, inserting, false);
+                StartAccess(dock, owner, outsider, chip, inserting, expectedDisabled: true);
+                Assert.That(SComp<DoAfterComponent>(outsider).DoAfters, Is.Empty);
+                SetAccess(dock, inserting, true);
+                StartAccess(dock, owner, outsider, chip, inserting, expectedDisabled: false);
+                Assert.That(SComp<DoAfterComponent>(outsider).DoAfters, Has.Count.EqualTo(1));
+                SetAccess(dock, inserting, false);
+            });
+            await Pair.RunTicksSync(60);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(Chips(dock).Container.Contains(chip), Is.EqualTo(!inserting), "The completion must recheck the changed permission.");
+                SetAccess(dock, inserting, true);
+                StartAccess(dock, owner, outsider, chip, inserting, expectedDisabled: false);
+            });
+            await Pair.RunTicksSync(60);
+            await Server.WaitAssertion(() =>
+                Assert.That(Chips(dock).Container.Contains(chip), Is.EqualTo(inserting)));
+        }
     }
 
     private bool AccessAllowed(EntityUid dock, EntityUid chip, EntityUid user, bool inserting)

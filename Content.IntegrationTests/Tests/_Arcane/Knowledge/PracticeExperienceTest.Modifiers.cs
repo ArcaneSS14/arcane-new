@@ -39,39 +39,46 @@ public sealed partial class PracticeExperienceTest
     private void RemoveChip(EntityUid user, EntityUid chip)
         => Assert.That(_containers.Remove(chip, SComp<OrganChipContainerComponent>(Dock(user)).Container), Is.True);
 
-    [TestCase(1, -1)]
-    [TestCase(2, -1)]
-    [TestCase(3, -2)]
-    public async Task MedicalResistanceRoundsTheGroupedPenaltyUp(int count, int penalty)
+    [Test]
+    public async Task MedicalResistanceRoundsTheGroupedPenaltyUp()
     {
-        await Server.WaitPost(() =>
+        foreach (var (count, penalty) in new[] { (1, -1), (2, -1), (3, -2) })
         {
-            var user = SSpawn(Human);
-            _neurodocks.SetStartingDock(user, Shielded);
-            _modifiers.SetRoleBonuses(user, new(), new() { [SkillChipDebuffCategory.Medical] = 0.5f });
-            EntProtoId<OrganChipComponent>[] ids = ["SkillChipFirstAidT1", "SkillChipSurgeryT2", "SkillChipFirstAidT3"];
-            var chips = ids.Take(count).Select(id => Install(user, id)).ToArray();
-            foreach (var id in new EntProtoId[] {Shooting, Unarmed, "MeleeWeaponKnowledge"})
-                Assert.That(Skill(user, id).Comp.TemporaryLevel, Is.EqualTo(penalty));
-            foreach (var chip in chips)
-                RemoveChip(user, chip);
-            Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.Zero);
-            foreach (var chip in chips)
-                SDel(chip);
-        });
+            await Server.WaitPost(() =>
+            {
+                var user = SSpawn(Human);
+                _neurodocks.SetStartingDock(user, Shielded);
+                _modifiers.SetRoleBonuses(user, new(), new() { [SkillChipDebuffCategory.Medical] = 0.5f });
+                EntProtoId<OrganChipComponent>[] ids = ["SkillChipFirstAidT1", "SkillChipSurgeryT2", "SkillChipFirstAidT3"];
+                var chips = ids.Take(count).Select(id => Install(user, id)).ToArray();
+                foreach (var id in new EntProtoId[] {Shooting, Unarmed, "MeleeWeaponKnowledge"})
+                    Assert.That(Skill(user, id).Comp.TemporaryLevel, Is.EqualTo(penalty));
+                foreach (var chip in chips)
+                    RemoveChip(user, chip);
+                Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.Zero);
+                foreach (var chip in chips)
+                    SDel(chip);
+            });
+        }
     }
 
-    [TestCase(SkillChipDebuffCategory.Engineering, "SkillChipEngineeringT2", "ShootingKnowledge")]
-    [TestCase(SkillChipDebuffCategory.Combat, "SkillChipShootingT2", "FirstAidKnowledge")]
-    public async Task FullResistanceCancelsOnlyItsCategory(SkillChipDebuffCategory category, string chip, string penaltySkill)
+    [Test]
+    public async Task FullResistanceCancelsOnlyItsCategory()
     {
-        await Server.WaitPost(() =>
+        foreach (var (category, chip, penaltySkill) in new[]
+                 {
+                     (SkillChipDebuffCategory.Engineering, "SkillChipEngineeringT2", "ShootingKnowledge"),
+                     (SkillChipDebuffCategory.Combat, "SkillChipShootingT2", "FirstAidKnowledge"),
+                 })
         {
-            var user = SSpawn(Human);
-            _modifiers.SetRoleBonuses(user, new(), new() { [category] = 1f });
-            Install(user, chip);
-            Assert.That(Skill(user, penaltySkill).Comp.TemporaryLevel, Is.Zero);
-        });
+            await Server.WaitPost(() =>
+            {
+                var user = SSpawn(Human);
+                _modifiers.SetRoleBonuses(user, new(), new() { [category] = 1f });
+                Install(user, chip);
+                Assert.That(Skill(user, penaltySkill).Comp.TemporaryLevel, Is.Zero);
+            });
+        }
     }
 
     [Test]
@@ -96,23 +103,25 @@ public sealed partial class PracticeExperienceTest
         });
     }
 
-    [TestCase("SkillChipShootingT2")]
-    [TestCase("SkillChipWizardUniversalT3")]
-    public async Task PositiveChipsTakeMaximumInsteadOfAdding(string first)
+    [Test]
+    public async Task PositiveChipsTakeMaximumInsteadOfAdding()
     {
-        await Server.WaitPost(() =>
+        foreach (var first in new[] { "SkillChipShootingT2", "SkillChipWizardUniversalT3" })
         {
-            var user = SSpawn(Human);
-            var a = Install(user, first);
-            var b = Install(user, "SkillChipShootingT3");
-            Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(3));
-            RemoveChip(user, b);
-            Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(first.Contains("Universal") ? 3 : 2));
-            RemoveChip(user, a);
-            Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.Zero);
-            SDel(a);
-            SDel(b);
-        });
+            await Server.WaitPost(() =>
+            {
+                var user = SSpawn(Human);
+                var a = Install(user, first);
+                var b = Install(user, "SkillChipShootingT3");
+                Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(3));
+                RemoveChip(user, b);
+                Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.EqualTo(first.Contains("Universal") ? 3 : 2));
+                RemoveChip(user, a);
+                Assert.That(Skill(user, Shooting).Comp.TemporaryLevel, Is.Zero);
+                SDel(a);
+                SDel(b);
+            });
+        }
     }
 
     [Test]

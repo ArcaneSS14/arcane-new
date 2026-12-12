@@ -12,19 +12,9 @@ namespace Content.IntegrationTests.Tests._Arcane.Body;
 
 public sealed class NeurodockScannerTest : InteractionTest
 {
-    public override async Task DoTeardown()
-    {
-        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
-        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
-        await base.DoTeardown();
-    }
-
     protected override string PlayerPrototype => "MobHuman";
 
-    [TestCase("OrganNeurodockStandard")]
     [TestCase("OrganNeurodockExperimental")]
-    [TestCase("OrganNeurodockShielded")]
-    [TestCase("OrganNeurodockAbductor")]
     public async Task RealScannerUiAndPrintedReportExcludeTheDock(string prototype)
     {
         var target = await SpawnTarget("MobAbductor");

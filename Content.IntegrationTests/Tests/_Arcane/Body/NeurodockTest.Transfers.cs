@@ -44,66 +44,70 @@ public sealed partial class NeurodockTest
         });
     }
 
-    [TestCase("MobHuman")]
-    [TestCase("MobSlimePerson")]
-    public async Task RealUplinkAutosurgeonInstallsShieldedDockAndEjectsOccupiedDockIntact(string prototype)
+    [Test]
+    public async Task RealUplinkAutosurgeonInstallsShieldedDockAndEjectsOccupiedDockIntact()
     {
-        var map = await Pair.CreateTestMap();
-        EntityUid body = default, oldDock = default, chip = default, autosurgeon = default;
-        await Server.WaitAssertion(() =>
+        foreach (var prototype in new[] { "MobHuman", "MobSlimePerson" })
         {
-            body = SSpawnAtPosition(prototype, map.GridCoords);
-            oldDock = Dock(body);
-            chip = Install(body, "SkillChipShootingT2");
-            autosurgeon = SSpawnAtPosition("AutosurgeonNeurodockShielded", map.GridCoords);
-            SComp<AutoSurgeonComponent>(autosurgeon).DoAfterTime = TimeSpan.FromSeconds(0.1);
-            Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(body, null, autosurgeon), Is.True);
-        });
-        await Pair.RunTicksSync(30);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(SComp<AutoSurgeonComponent>(autosurgeon).Used, Is.True);
-            Assert.That(SComp<MetaDataComponent>(Dock(body)).EntityPrototype!.ID, Is.EqualTo("OrganNeurodockShielded"));
-            Assert.That(Chips(Dock(body)).Limit, Is.EqualTo(3));
-            Assert.That(Chips(Dock(body)).Container.Count, Is.Zero);
-            Assert.That(_body.GetBody(oldDock), Is.Null);
-            Assert.That(Chips(oldDock).Container.ContainedEntities, Does.Contain(chip));
-            Assert.That(Bonus(body), Is.Zero);
-        });
+            var map = await Pair.CreateTestMap();
+            EntityUid body = default, oldDock = default, chip = default, autosurgeon = default;
+            await Server.WaitAssertion(() =>
+            {
+                body = SSpawnAtPosition(prototype, map.GridCoords);
+                oldDock = Dock(body);
+                chip = Install(body, "SkillChipShootingT2");
+                autosurgeon = SSpawnAtPosition("AutosurgeonNeurodockShielded", map.GridCoords);
+                SComp<AutoSurgeonComponent>(autosurgeon).DoAfterTime = TimeSpan.FromSeconds(0.1);
+                Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(body, null, autosurgeon), Is.True);
+            });
+            await Pair.RunTicksSync(30);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SComp<AutoSurgeonComponent>(autosurgeon).Used, Is.True);
+                Assert.That(SComp<MetaDataComponent>(Dock(body)).EntityPrototype!.ID, Is.EqualTo("OrganNeurodockShielded"));
+                Assert.That(Chips(Dock(body)).Limit, Is.EqualTo(3));
+                Assert.That(Chips(Dock(body)).Container.Count, Is.Zero);
+                Assert.That(_body.GetBody(oldDock), Is.Null);
+                Assert.That(Chips(oldDock).Container.ContainedEntities, Does.Contain(chip));
+                Assert.That(Bonus(body), Is.Zero);
+            });
+        }
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task UplinkAutosurgeonRemainsUsableWhenTheHeadIsMissing(bool missingAtStart)
+    [Test]
+    public async Task UplinkAutosurgeonRemainsUsableWhenTheHeadIsMissing()
     {
-        var map = await Pair.CreateTestMap();
-        EntityUid body = default, autosurgeon = default;
-        await Server.WaitAssertion(() =>
+        foreach (var missingAtStart in new[] { true, false })
         {
-            body = SSpawnAtPosition("MobHuman", map.GridCoords);
-            var head = _body.GetOrgan(body, "Head")!.Value;
-            autosurgeon = SSpawnAtPosition("AutosurgeonNeurodockShielded", map.GridCoords);
-            SComp<AutoSurgeonComponent>(autosurgeon).DoAfterTime = TimeSpan.FromSeconds(0.1);
-            if (missingAtStart)
-                Assert.That(_body.RemoveOrgan(body, head), Is.True);
-            Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(body, null, autosurgeon), Is.True);
-            if (!missingAtStart)
-                Assert.That(_body.RemoveOrgan(body, head), Is.True);
-        });
-        await Pair.RunTicksSync(30);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(SComp<AutoSurgeonComponent>(autosurgeon).Used, Is.False);
-            Server.System<SharedBuckleSystem>().Unbuckle(body, null);
-            body = SSpawnAtPosition("MobHuman", map.GridCoords);
-            Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(body, null, autosurgeon), Is.True);
-        });
-        await Pair.RunTicksSync(30);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(SComp<AutoSurgeonComponent>(autosurgeon).Used, Is.True);
-            Assert.That(SComp<MetaDataComponent>(Dock(body)).EntityPrototype!.ID, Is.EqualTo(Shielded.Id));
-        });
+            var map = await Pair.CreateTestMap();
+            EntityUid body = default, autosurgeon = default;
+            await Server.WaitAssertion(() =>
+            {
+                body = SSpawnAtPosition("MobHuman", map.GridCoords);
+                var head = _body.GetOrgan(body, "Head")!.Value;
+                autosurgeon = SSpawnAtPosition("AutosurgeonNeurodockShielded", map.GridCoords);
+                SComp<AutoSurgeonComponent>(autosurgeon).DoAfterTime = TimeSpan.FromSeconds(0.1);
+                if (missingAtStart)
+                    Assert.That(_body.RemoveOrgan(body, head), Is.True);
+                Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(body, null, autosurgeon), Is.True);
+                if (!missingAtStart)
+                    Assert.That(_body.RemoveOrgan(body, head), Is.True);
+            });
+            await Pair.RunTicksSync(30);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SComp<AutoSurgeonComponent>(autosurgeon).Used, Is.False);
+                Server.System<SharedBuckleSystem>().Unbuckle(body, null);
+                body = SSpawnAtPosition("MobHuman", map.GridCoords);
+                Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(body, null, autosurgeon), Is.True);
+            });
+            await Pair.RunTicksSync(30);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SComp<AutoSurgeonComponent>(autosurgeon).Used, Is.True);
+                Assert.That(SComp<MetaDataComponent>(Dock(body)).EntityPrototype!.ID, Is.EqualTo(Shielded.Id));
+            });
+        }
     }
 
     [Test]

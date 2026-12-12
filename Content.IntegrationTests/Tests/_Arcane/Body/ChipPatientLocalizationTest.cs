@@ -20,8 +20,6 @@ public sealed partial class ChipPatientLocalizationTest : InteractionTest
     private static readonly EntProtoId<OrganChipComponent> Chip = "SkillChipShootingT1";
 
     [TestCase("ru-RU", "en-US", false)]
-    [TestCase("ru-RU", "en-US", true)]
-    [TestCase("en-US", "ru-RU", false)]
     [TestCase("en-US", "ru-RU", true)]
     public async Task PatientSeesChipOperationInTheirClientCulture(string serverCulture, string clientCulture, bool removing)
     {

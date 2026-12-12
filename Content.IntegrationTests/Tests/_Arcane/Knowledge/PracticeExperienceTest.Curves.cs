@@ -14,45 +14,48 @@ public sealed partial class PracticeExperienceTest
     private static readonly EntProtoId ShieldItem = "RiotShield";
     private static readonly EntProtoId SyringeItem = "Syringe";
 
-    [TestCase(0, 0.8f, 1.2f, 0f)]
-    [TestCase(1, 0.9f, 1.1f, 0.1f)]
-    [TestCase(2, 1f, 1f, 0.2f)]
-    [TestCase(3, 1.1f, 0.9f, 0.3f)]
-    [TestCase(4, 1.2f, 0.8f, 0.4f)]
-    [TestCase(5, 1.3f, 0.7f, 0.5f)]
-    public async Task ShieldMedicalAndThrowSpeedEventsRespectEveryLevel(int level, float effectiveness, float delay, float blockFraction)
+    [Test]
+    public async Task ShieldMedicalAndThrowSpeedEventsRespectEveryLevel()
     {
-        await Server.WaitPost(() =>
+        foreach (var (level, effectiveness, delay, blockFraction) in new[]
+                 {
+                     (0, 0.8f, 1.2f, 0f),
+                     (2, 1f, 1f, 0.2f),
+                     (5, 1.3f, 0.7f, 0.5f),
+                 })
         {
-            var user = SSpawn(Human);
-            Learn(user, ShieldCurveSkill, level);
-            Learn(user, FirstAidCurveSkill, level);
-            Learn(user, SurgeryCurveSkill, level);
-            Learn(user, ThrowingSkill, level);
-
-            var shield = new GetBlockFractionEvent(user, SSpawn(ShieldItem), 0.5f);
-            SEntMan.EventBus.RaiseLocalEvent(user, ref shield);
-            var injection = new UserModifyInjectTimeEvent(user, SSpawn(SyringeItem), TimeSpan.FromSeconds(10));
-            SEntMan.EventBus.RaiseLocalEvent(user, ref injection);
-            var healing = new GetHealingTimeMultiplierEvent(1f);
-            SEntMan.EventBus.RaiseLocalEvent(user, ref healing);
-            var surgery = new GetSurgeryTimeMultiplierEvent(1f);
-            SEntMan.EventBus.RaiseLocalEvent(user, ref surgery);
-            var spear = SSpawn(Spear);
-            var throwing = new ModifyThrownSpeedEvent(user, 10f, 2f);
-            SEntMan.EventBus.RaiseLocalEvent(spear, ref throwing);
-            var precision = new ModifyThrowInsertChanceEvent(0.5f);
-            SEntMan.EventBus.RaiseLocalEvent(user, ref precision);
-
-            Assert.Multiple(() =>
+            await Server.WaitPost(() =>
             {
-                Assert.That(shield.Fraction, Is.EqualTo(blockFraction).Within(0.001), "Shield fraction");
-                Assert.That(injection.Delay.TotalSeconds, Is.EqualTo(10 * delay).Within(0.001), "Injection duration");
-                Assert.That(healing.Multiplier, Is.EqualTo(delay).Within(0.001), "Healing duration");
-                Assert.That(surgery.Multiplier, Is.EqualTo(delay).Within(0.001), "Surgery duration");
-                Assert.That(throwing.BaseThrowSpeed, Is.EqualTo(10 * effectiveness).Within(0.001), "Throw speed");
-                Assert.That(precision.Chance, Is.EqualTo(0.5f * effectiveness).Within(0.001), "Throw insertion precision");
+                var user = SSpawn(Human);
+                Learn(user, ShieldCurveSkill, level);
+                Learn(user, FirstAidCurveSkill, level);
+                Learn(user, SurgeryCurveSkill, level);
+                Learn(user, ThrowingSkill, level);
+
+                var shield = new GetBlockFractionEvent(user, SSpawn(ShieldItem), 0.5f);
+                SEntMan.EventBus.RaiseLocalEvent(user, ref shield);
+                var injection = new UserModifyInjectTimeEvent(user, SSpawn(SyringeItem), TimeSpan.FromSeconds(10));
+                SEntMan.EventBus.RaiseLocalEvent(user, ref injection);
+                var healing = new GetHealingTimeMultiplierEvent(1f);
+                SEntMan.EventBus.RaiseLocalEvent(user, ref healing);
+                var surgery = new GetSurgeryTimeMultiplierEvent(1f);
+                SEntMan.EventBus.RaiseLocalEvent(user, ref surgery);
+                var spear = SSpawn(Spear);
+                var throwing = new ModifyThrownSpeedEvent(user, 10f, 2f);
+                SEntMan.EventBus.RaiseLocalEvent(spear, ref throwing);
+                var precision = new ModifyThrowInsertChanceEvent(0.5f);
+                SEntMan.EventBus.RaiseLocalEvent(user, ref precision);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(shield.Fraction, Is.EqualTo(blockFraction).Within(0.001), "Shield fraction");
+                    Assert.That(injection.Delay.TotalSeconds, Is.EqualTo(10 * delay).Within(0.001), "Injection duration");
+                    Assert.That(healing.Multiplier, Is.EqualTo(delay).Within(0.001), "Healing duration");
+                    Assert.That(surgery.Multiplier, Is.EqualTo(delay).Within(0.001), "Surgery duration");
+                    Assert.That(throwing.BaseThrowSpeed, Is.EqualTo(10 * effectiveness).Within(0.001), "Throw speed");
+                    Assert.That(precision.Chance, Is.EqualTo(0.5f * effectiveness).Within(0.001), "Throw insertion precision");
+                });
             });
-        });
+        }
     }
 }

@@ -21,13 +21,6 @@ namespace Content.IntegrationTests.Tests._Arcane.Body;
 [TestOf(typeof(NeurodockSystem))]
 public sealed partial class NeurodockTest : GameTest
 {
-    public override async Task DoTeardown()
-    {
-        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.Message);
-        TestContext.Out.WriteLine(TestContext.CurrentContext.Result.StackTrace);
-        await base.DoTeardown();
-    }
-
     private static readonly EntProtoId Shooting = "ShootingKnowledge";
     private static readonly EntProtoId<NeurodockComponent> Experimental = "OrganNeurodockExperimental";
     private static readonly EntProtoId<NeurodockComponent> Alien = "OrganNeurodockAbductor";
@@ -92,66 +85,78 @@ public sealed partial class NeurodockTest : GameTest
         });
     }
 
-    [TestCase("MobHuman", "Head")]
-    [TestCase("MobMilira", "Head")]
-    [TestCase("MobSlimePerson", "Torso")]
-    [TestCase("MobIPC", "Torso")]
-    public async Task SlotIsInTheHeadOrTheBrainlessSpeciesChest(string prototype, string parent)
+    [Test]
+    public async Task SlotIsInTheHeadOrTheBrainlessSpeciesChest()
     {
-        await Server.WaitAssertion(() =>
+        foreach (var (prototype, parent) in new[]
+                 {
+                     ("MobHuman", "Head"),
+                     ("MobMilira", "Head"),
+                     ("MobSlimePerson", "Torso"),
+                     ("MobIPC", "Torso"),
+                 })
         {
-            var body = SSpawn(prototype);
-            Assert.That(_parts.GetParentPart(Dock(body)), Is.EqualTo(_body.GetOrgan(body, parent)));
-            Assert.That(_body.GetOrgans<OrganChipContainerComponent>(body), Has.Count.EqualTo(1));
-            if (_knowledge.GetContainer(body) is { } knowledge)
-                Assert.That(SEntMan.HasComponent<OrganChipContainerComponent>(knowledge), Is.False);
-        });
+            await Server.WaitAssertion(() =>
+            {
+                var body = SSpawn(prototype);
+                Assert.That(_parts.GetParentPart(Dock(body)), Is.EqualTo(_body.GetOrgan(body, parent)));
+                Assert.That(_body.GetOrgans<OrganChipContainerComponent>(body), Has.Count.EqualTo(1));
+                if (_knowledge.GetContainer(body) is { } knowledge)
+                    Assert.That(SEntMan.HasComponent<OrganChipContainerComponent>(knowledge), Is.False);
+            });
+        }
     }
 
-    [TestCase("MobMonkey")]
-    [TestCase("MobMouse")]
-    [TestCase("MobDragon")]
-    [TestCase("BorgChassisGeneric")]
-    public async Task NonHumanoidsHaveNoDockAndCannotReceiveOne(string prototype)
+    [Test]
+    public async Task NonHumanoidsHaveNoDockAndCannotReceiveOne()
     {
-        await Server.WaitAssertion(() =>
+        foreach (var prototype in new[] { "MobMonkey", "MobMouse", "MobDragon", "BorgChassisGeneric" })
         {
-            var body = SSpawn(prototype);
-            var dock = SSpawn("OrganNeurodockStandard");
-            Assert.That(_body.GetOrgan(body, NeurodockSystem.Category), Is.Null);
-            Assert.That(SEntMan.HasComponent<NeurodockBodyComponent>(body), Is.False);
-            if (_body.GetOrgan(body, "Head") is { } head)
-                _parts.TryAddSlot(head, NeurodockSystem.Category);
-            Assert.That(_body.InsertOrgan(body, dock), Is.False);
-        });
+            await Server.WaitAssertion(() =>
+            {
+                var body = SSpawn(prototype);
+                var dock = SSpawn("OrganNeurodockStandard");
+                Assert.That(_body.GetOrgan(body, NeurodockSystem.Category), Is.Null);
+                Assert.That(SEntMan.HasComponent<NeurodockBodyComponent>(body), Is.False);
+                if (_body.GetOrgan(body, "Head") is { } head)
+                    _parts.TryAddSlot(head, NeurodockSystem.Category);
+                Assert.That(_body.InsertOrgan(body, dock), Is.False);
+            });
+        }
     }
 
-    [TestCase("OrganNeurodockStandard", 2, false)]
-    [TestCase("OrganNeurodockExperimental", 3, true)]
-    [TestCase("OrganNeurodockShielded", 3, false)]
-    [TestCase("OrganNeurodockAbductor", 3, false)]
-    public async Task DocksHaveTheSpecifiedCapacityNoHealthAndNoScannerData(string prototype, int capacity, bool empSensitive)
+    [Test]
+    public async Task DocksHaveTheSpecifiedCapacityNoHealthAndNoScannerData()
     {
-        var map = await Pair.CreateTestMap();
-        await Server.WaitAssertion(() =>
+        foreach (var (prototype, capacity, empSensitive) in new[]
+                 {
+                     ("OrganNeurodockStandard", 2, false),
+                     ("OrganNeurodockExperimental", 3, true),
+                     ("OrganNeurodockShielded", 3, false),
+                     ("OrganNeurodockAbductor", 3, false),
+                 })
         {
-            var body = SSpawnAtPosition("MobAbductor", map.GridCoords);
-            var dock = _docks.SetStartingDock(body, prototype)!.Value;
-            Assert.That(SEntMan.HasComponent<DamageableComponent>(dock), Is.False);
-            Assert.That(SEntMan.HasComponent<InternalChildOrganComponent>(dock), Is.False);
-            Assert.That(SComp<OrganComponent>(dock).Internal, Is.True);
-            Assert.That(Chips(dock).Limit, Is.EqualTo(capacity));
-            Assert.That(SComp<NeurodockComponent>(dock).EmpSensitive, Is.EqualTo(empSensitive));
-            if (prototype == Shielded.Id)
-                Assert.That(SComp<ContrabandComponent>(dock).Severity.Id, Is.EqualTo("Major"));
-            // These are also the report printer's organ and body-part enumerations.
-            Assert.That(_body.GetInternalOrgans(body).Select(o => o.Owner), Does.Not.Contain(dock));
-            Assert.That(_body.GetExternalOrgans(body).Select(o => o.Owner), Does.Not.Contain(dock));
-            var scanner = Server.System<HealthAnalyzerSystem>().GetHealthAnalyzerUiState((EntityUid?) body, null);
-            Assert.That(scanner.Body!.Keys, Does.Not.Contain(NeurodockSystem.Category));
-            var diagnostics = new HealthAnalyzerPopulateEvent { PartDiagnosticDamage = new() };
-            SEntMan.EventBus.RaiseLocalEvent(body, ref diagnostics);
-            Assert.That(diagnostics.PartDiagnosticDamage.Keys, Does.Not.Contain(dock));
-        });
+            var map = await Pair.CreateTestMap();
+            await Server.WaitAssertion(() =>
+            {
+                var body = SSpawnAtPosition("MobAbductor", map.GridCoords);
+                var dock = _docks.SetStartingDock(body, prototype)!.Value;
+                Assert.That(SEntMan.HasComponent<DamageableComponent>(dock), Is.False);
+                Assert.That(SEntMan.HasComponent<InternalChildOrganComponent>(dock), Is.False);
+                Assert.That(SComp<OrganComponent>(dock).Internal, Is.True);
+                Assert.That(Chips(dock).Limit, Is.EqualTo(capacity));
+                Assert.That(SComp<NeurodockComponent>(dock).EmpSensitive, Is.EqualTo(empSensitive));
+                if (prototype == Shielded.Id)
+                    Assert.That(SComp<ContrabandComponent>(dock).Severity.Id, Is.EqualTo("Major"));
+                // These are also the report printer's organ and body-part enumerations.
+                Assert.That(_body.GetInternalOrgans(body).Select(o => o.Owner), Does.Not.Contain(dock));
+                Assert.That(_body.GetExternalOrgans(body).Select(o => o.Owner), Does.Not.Contain(dock));
+                var scanner = Server.System<HealthAnalyzerSystem>().GetHealthAnalyzerUiState((EntityUid?) body, null);
+                Assert.That(scanner.Body!.Keys, Does.Not.Contain(NeurodockSystem.Category));
+                var diagnostics = new HealthAnalyzerPopulateEvent { PartDiagnosticDamage = new() };
+                SEntMan.EventBus.RaiseLocalEvent(body, ref diagnostics);
+                Assert.That(diagnostics.PartDiagnosticDamage.Keys, Does.Not.Contain(dock));
+            });
+        }
     }
 }

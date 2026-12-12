@@ -62,49 +62,51 @@ public sealed partial class PracticeExperienceTest
         });
     }
 
-    [TestCase("MobHuman")]
-    [TestCase("MobSlimePerson")]
-    public async Task CloningBodyEventCopiesMentalSlotsButNotPhysicalChips(string prototype)
+    [Test]
+    public async Task CloningBodyEventCopiesMentalSlotsButNotPhysicalChips()
     {
-        await Server.WaitPost(() =>
+        foreach (var prototype in new[] { "MobHuman", "MobSlimePerson" })
         {
-            var source = SSpawn(prototype);
-            _neurodocks.SetStartingDock(source, Shielded);
-            var sourceDock = Dock(source);
-            var skill = _knowledge.EnsureKnowledge(_knowledge.GetContainer(source)!.Value, Shooting, 2)!.Value;
-            skill.Comp.Experience = 23;
-            _modifiers.SetRoleBonuses(source, new() { [Shooting] = 1 }, new() { [SkillChipDebuffCategory.Medical] = 0.5f });
-            _modifiers.SetAntagBonuses(source, new() { [Shooting] = 1 });
-            var chip = Install(source, "SkillChipShootingT3");
-            var mind = _minds.CreateMind(null, "skill clone test");
-            _minds.TransferTo(mind, source);
-            ProtoId<Content.Shared.Cloning.CloningSettingsPrototype> settings = "CloningPod";
-            Assert.That(_cloning.TryCloning(source, null, settings, out var clone), Is.True);
-            var copy = clone!.Value;
-            SEntMan.AddComponent<BeingClonedComponent>(copy).Original = source;
-            // This emits TransferredToCloneEvent on the original body through CloningPodSystem.
-            _minds.TransferTo(mind, copy);
-            var brain = _knowledge.GetContainer(copy)!.Value;
-            Assert.Multiple(() =>
+            await Server.WaitPost(() =>
             {
-                Assert.That(Skill(copy, Shooting).Comp.LearnedLevel, Is.EqualTo(2));
-                Assert.That(Skill(copy, Shooting).Comp.Experience, Is.EqualTo(23));
-                Assert.That(Skill(copy, Shooting).Comp.RoleBonus, Is.EqualTo(1));
-                Assert.That(Skill(copy, Shooting).Comp.AntagBonus, Is.EqualTo(1));
-                Assert.That(Skill(copy, Shooting).Comp.TemporaryLevel, Is.Zero);
-                Assert.That(brain.Comp.ChipDebuffResistances[SkillChipDebuffCategory.Medical], Is.EqualTo(0.5f));
-                Assert.That(Dock(copy), Is.Not.EqualTo(sourceDock));
-                Assert.That(SComp<MetaDataComponent>(Dock(copy)).EntityPrototype!.ID, Is.EqualTo("OrganNeurodockStandard"));
-                Assert.That(SComp<OrganChipContainerComponent>(Dock(copy)).Container.ContainedEntities, Is.Empty);
-                Assert.That(SComp<OrganChipContainerComponent>(Dock(copy)).Limit, Is.EqualTo(2));
-                Assert.That(Dock(source), Is.EqualTo(sourceDock));
-                Assert.That(SComp<OrganChipContainerComponent>(sourceDock).Container.ContainedEntities, Does.Contain(chip));
+                var source = SSpawn(prototype);
+                _neurodocks.SetStartingDock(source, Shielded);
+                var sourceDock = Dock(source);
+                var skill = _knowledge.EnsureKnowledge(_knowledge.GetContainer(source)!.Value, Shooting, 2)!.Value;
+                skill.Comp.Experience = 23;
+                _modifiers.SetRoleBonuses(source, new() { [Shooting] = 1 }, new() { [SkillChipDebuffCategory.Medical] = 0.5f });
+                _modifiers.SetAntagBonuses(source, new() { [Shooting] = 1 });
+                var chip = Install(source, "SkillChipShootingT3");
+                var mind = _minds.CreateMind(null, "skill clone test");
+                _minds.TransferTo(mind, source);
+                ProtoId<Content.Shared.Cloning.CloningSettingsPrototype> settings = "CloningPod";
+                Assert.That(_cloning.TryCloning(source, null, settings, out var clone), Is.True);
+                var copy = clone!.Value;
+                SEntMan.AddComponent<BeingClonedComponent>(copy).Original = source;
+                // This emits TransferredToCloneEvent on the original body through CloningPodSystem.
+                _minds.TransferTo(mind, copy);
+                var brain = _knowledge.GetContainer(copy)!.Value;
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Skill(copy, Shooting).Comp.LearnedLevel, Is.EqualTo(2));
+                    Assert.That(Skill(copy, Shooting).Comp.Experience, Is.EqualTo(23));
+                    Assert.That(Skill(copy, Shooting).Comp.RoleBonus, Is.EqualTo(1));
+                    Assert.That(Skill(copy, Shooting).Comp.AntagBonus, Is.EqualTo(1));
+                    Assert.That(Skill(copy, Shooting).Comp.TemporaryLevel, Is.Zero);
+                    Assert.That(brain.Comp.ChipDebuffResistances[SkillChipDebuffCategory.Medical], Is.EqualTo(0.5f));
+                    Assert.That(Dock(copy), Is.Not.EqualTo(sourceDock));
+                    Assert.That(SComp<MetaDataComponent>(Dock(copy)).EntityPrototype!.ID, Is.EqualTo("OrganNeurodockStandard"));
+                    Assert.That(SComp<OrganChipContainerComponent>(Dock(copy)).Container.ContainedEntities, Is.Empty);
+                    Assert.That(SComp<OrganChipContainerComponent>(Dock(copy)).Limit, Is.EqualTo(2));
+                    Assert.That(Dock(source), Is.EqualTo(sourceDock));
+                    Assert.That(SComp<OrganChipContainerComponent>(sourceDock).Container.ContainedEntities, Does.Contain(chip));
+                });
+                _minds.TransferTo(mind, null, createGhost: false);
+                SDel(source);
+                SDel(copy);
+                SDel(mind);
             });
-            _minds.TransferTo(mind, null, createGhost: false);
-            SDel(source);
-            SDel(copy);
-            SDel(mind);
-        });
+        }
     }
 
     [Test]
