@@ -1,10 +1,15 @@
 using System.Linq;
 using Content.Arcane.Shared.Body.Neurodocks;
+using Content.Arcane.Shared.Surgery;
 using Content.Medical.Common.Body;
+using Content.Medical.Common.Targeting;
+using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Surgery;
+using Content.Medical.Shared.Targeting;
 using Content.Server.Atmos.Components;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Standing;
 
 namespace Content.IntegrationTests.Tests._Arcane.Body;
@@ -12,6 +17,7 @@ namespace Content.IntegrationTests.Tests._Arcane.Body;
 public sealed partial class NeurodockTest
 {
     private static readonly EntProtoId<NeurodockComponent> Shielded = "OrganNeurodockShielded";
+    private static readonly EntProtoId InsertNeurodockStep = "SurgeryStepInsertNeurodock";
 
     [TestCase("MobHuman", "Head")]
     [TestCase("MobSlimePerson", "Chest")]
@@ -110,8 +116,25 @@ public sealed partial class NeurodockTest
             foreach (var held in hands.EnumerateHeld(surgeon).ToArray())
                 Assert.That(hands.TryDrop(surgeon, held), Is.True);
             Assert.That(hands.TryPickup(surgeon, tool), Is.True);
-            var started = Server.System<SurgerySystem>().TryDoSurgeryStep(patient, part, surgeon, surgery, step, out var error);
-            Assert.That(started, Is.True, $"{surgery}/{step}: {error}");
+            if (step == InsertNeurodockStep)
+            {
+                var target = SComp<BodyPartComponent>(part).PartType == BodyPartType.Head
+                    ? TargetBodyPart.Head : TargetBodyPart.Chest;
+                Server.System<SharedTargetingSystem>().SetTarget(surgeon, target);
+                var plan = SEntMan.EnsureComponent<ArcaneSurgeryPlanComponent>(surgeon);
+                plan.Patient = patient;
+                plan.Part = part;
+                plan.Surgery = surgery;
+                plan.Step = null;
+                var click = new InteractUsingEvent(surgeon, tool, patient, SComp<TransformComponent>(patient).Coordinates);
+                SEntMan.EventBus.RaiseLocalEvent(patient, click);
+                Assert.That(click.Handled, Is.True, "Clicking the mechanical dock must start the selected insertion step.");
+            }
+            else
+            {
+                var started = Server.System<SurgerySystem>().TryDoSurgeryStep(patient, part, surgeon, surgery, step, out var error);
+                Assert.That(started, Is.True, $"{surgery}/{step}: {error}");
+            }
         });
         await Pair.RunTicksSync(90);
     }
