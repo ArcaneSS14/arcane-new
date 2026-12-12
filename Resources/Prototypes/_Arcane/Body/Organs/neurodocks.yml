@@ -62,7 +62,7 @@
   parent: BaseNeurodock
   id: OrganNeurodockAbductor
   name: alien neural dock
-  description: An alien interface with three protected chip sockets. It reacts violently to an incompatible host.
+  description: An alien interface with three protected chip sockets. It explodes if implanted into an incompatible host.
   components:
   - type: OrganChipContainer
     limit: 3

@@ -2,7 +2,7 @@
   parent: BaseKnowledge
   id: ShootingKnowledge
   name: Shooting
-  description: Controls firearm spread, spread accumulation and camera recoil.
+  description: Changes firearm spread and camera recoil from +20% at level 0 to -30% at level 5. Spread accumulation uses half these changes. Level 2 is neutral.
   components:
   - type: Knowledge
     category: RangedCombat
@@ -14,7 +14,7 @@
   parent: BaseKnowledge
   id: ThrowingKnowledge
   name: Throwing
-  description: Improves the speed and precision of thrown objects.
+  description: Changes throw speed and container insertion precision from -20% at level 0 to +30% at level 5. Level 2 is neutral. It does not change impact damage.
   components:
   - type: Knowledge
     category: Physical
@@ -42,7 +42,7 @@
   parent: BaseKnowledge
   id: MeleeWeaponKnowledge
   name: Melee weapons
-  description: Improves regular damage with melee weapons.
+  description: Changes regular melee weapon damage from -20% at level 0 to +30% at level 5. Level 2 is neutral. It does not increase stamina damage.
   components:
   - type: Knowledge
     category: MeleeCombat
@@ -54,7 +54,7 @@
   parent: BaseKnowledge
   id: ShieldKnowledge
   name: Shields
-  description: Improves the fraction of incoming damage blocked by shields.
+  description: Multiplies the fraction of damage blocked by a shield by 0.8 at level 0, 1 at level 2 and 1.3 at level 5.
   components:
   - type: Knowledge
     category: MeleeCombat
@@ -70,7 +70,7 @@
   parent: BaseKnowledge
   id: SurgeryKnowledge
   name: Surgery
-  description: Improves the speed of surgery steps.
+  description: Surgery steps take 120% of their base time at level 0, 100% at level 2 and 70% at level 5. Other surgery conditions still apply.
   components:
   - type: Knowledge
     category: Medical
@@ -90,7 +90,7 @@
   parent: BaseKnowledge
   id: FirstAidKnowledge
   name: First aid
-  description: Improves injection speed and treatment with ointments and bandages.
+  description: Injections and treatment with ointments or bandages take 120% of their base time at level 0, 100% at level 2 and 70% at level 5.
   components:
   - type: Knowledge
     category: Medical
@@ -114,7 +114,7 @@
   parent: BaseKnowledge
   id: EngineeringKnowledge
   name: Engineering
-  description: Improves tool and construction speed and unlocks advanced construction.
+  description: Tool use and construction take 120% of their base time at level 0, 100% at level 2 and 70% at level 5. Advanced construction requires level 1 or 2. Medical tools are not affected.
   components:
   - type: Knowledge
     category: Crafting

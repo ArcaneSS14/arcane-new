@@ -1,1 +1,1 @@
-surgery-popup-step-SurgeryStepInsertNeurodock = {$user} is connecting a neural dock in {$target}'s {$part}.
+surgery-popup-step-SurgeryStepInsertNeurodock = {$user} is connecting a neural dock. Patient: {$target}. Implant site: {$part}.

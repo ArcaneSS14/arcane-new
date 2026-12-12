@@ -153,7 +153,7 @@ public sealed partial class OrganChipSystem : EntitySystem
         {
             args.Verbs.Add(new()
             {
-                Text = $"No {name} chips installed!",
+                Text = Loc.GetString("organ-chip-empty"), // Arcane-Edit: "No {name} chips installed!" > organ-chip-empty
                 Category = ChipsCategory,
                 Disabled = true
             });
@@ -180,7 +180,11 @@ public sealed partial class OrganChipSystem : EntitySystem
 
             args.Verbs.Add(new()
             {
-                Text = known ? $"Remove {Name(chip)}" : $"Remove {name} chip {++i}",
+                // Arcane-Edit-Start
+                Text = known
+                    ? Loc.GetString("organ-chip-remove-named", ("chip", Name(chip)))
+                    : Loc.GetString("organ-chip-remove-numbered", ("organ", name), ("index", ++i)),
+                // Arcane-Edit-End
                 Category = ChipsCategory,
                 Disabled = !canRemove,
                 Act = () => StartRemovingChip(ent, chipCopy, user)
@@ -206,7 +210,7 @@ public sealed partial class OrganChipSystem : EntitySystem
         var user = args.User;
         if (!comp.Parents.Contains(category))
         {
-            _popup.PopupEntity($"{Name(chip)} can't be installed in a {OrganName(ent)}!", ent, user);
+            _popup.PopupEntity(Loc.GetString("organ-chip-incompatible", ("chip", Name(chip)), ("organ", OrganName(ent))), ent, user); // Arcane-Edit: "{Name(chip)} can't be installed in a {OrganName(ent)}!" > organ-chip-incompatible
             return;
         }
 
@@ -242,7 +246,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             return;
 
         var user = args.User;
-        _popup.PopupEntity($"You inserted a chip into the {OrganName(ent)}.", user, user);
+        _popup.PopupEntity(Loc.GetString("organ-chip-inserted"), user, user); // Arcane-Edit: "You inserted a chip into the {OrganName(ent)}." > organ-chip-inserted
         _adminLog.Add(LogType.Verb, $"{user:user} inserted organ chip {chip:chip} into {ent:target}");
     }
 
@@ -261,7 +265,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             return;
 
         var user = args.User;
-        _popup.PopupEntity($"You pulled a chip out of the {OrganName(ent)}.", user, user);
+        _popup.PopupEntity(Loc.GetString("organ-chip-removed"), user, user); // Arcane-Edit: "You pulled a chip out of the {OrganName(ent)}." > organ-chip-removed
         if (!_hands.TryPickupAnyHand(user, chip))
             _transform.AttachToGridOrMap(chip);
         _adminLog.Add(LogType.Verb, $"{user:user} removed organ chip {chip:chip} from {ent:target}");
@@ -280,24 +284,26 @@ public sealed partial class OrganChipSystem : EntitySystem
         var name = OrganName(organ);
         if (!_containerQuery.TryComp(organ, out var container) || !_container.CanInsert(chip, container.Container))
         {
-            _popup.PopupEntity($"That {name} can't fit any more chips!", user, user);
+            _popup.PopupEntity(Loc.GetString("organ-chip-full", ("organ", name)), user, user); // Arcane-Edit: "That {name} can't fit any more chips!" > organ-chip-full
             return;
         }
 
         if (body == user)
         {
-            _popup.PopupEntity($"You start inserting a chip into your {name}!", user, user, PopupType.Medium);
+            _popup.PopupEntity(Loc.GetString("organ-chip-insert-self"), user, user, PopupType.Medium); // Arcane-Edit: "You start inserting a chip into your {name}!" > organ-chip-insert-self
         }
         else if (body != null)
         {
             var bodyName = Identity.Name(body.Value, EntityManager);
             var userName = Identity.Name(user, EntityManager);
-            _popup.PopupEntity($"You start inserting a chip into {bodyName}'s {name}!", user, user, PopupType.Large);
-            _popup.PopupEntity($"{userName} starts inserting a chip into {name}!", user, body.Value, PopupType.LargeCaution);
+            // Arcane-Edit-Start
+            _popup.PopupEntity(Loc.GetString("organ-chip-insert-other", ("target", bodyName)), user, user, PopupType.Large);
+            _popup.PopupEntity(Loc.GetString("organ-chip-insert-target", ("user", userName)), user, body.Value, PopupType.LargeCaution);
+            // Arcane-Edit-End
         }
         else
         {
-            _popup.PopupEntity($"You start inserting a chip into a {name}!", user, user);
+            _popup.PopupEntity(Loc.GetString("organ-chip-insert-detached", ("organ", name)), user, user); // Arcane-Edit: "You start inserting a chip into a {name}!" > organ-chip-insert-detached
         }
 
         _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager,
@@ -326,18 +332,20 @@ public sealed partial class OrganChipSystem : EntitySystem
         var name = OrganName(organ);
         if (body == user)
         {
-            _popup.PopupEntity($"You start pulling a chip out of your {name}!", user, user, PopupType.Medium);
+            _popup.PopupEntity(Loc.GetString("organ-chip-remove-self"), user, user, PopupType.Medium); // Arcane-Edit: "You start pulling a chip out of your {name}!" > organ-chip-remove-self
         }
         else if (body != null)
         {
             var bodyName = Identity.Name(body.Value, EntityManager);
             var userName = Identity.Name(user, EntityManager);
-            _popup.PopupEntity($"You start pulling a chip out of {bodyName}'s {name}!", user, user, PopupType.Large);
-            _popup.PopupEntity($"{userName} starts pulling a chip out of your {name}!", user, body.Value, PopupType.LargeCaution);
+            // Arcane-Edit-Start
+            _popup.PopupEntity(Loc.GetString("organ-chip-remove-other", ("target", bodyName)), user, user, PopupType.Large);
+            _popup.PopupEntity(Loc.GetString("organ-chip-remove-target", ("user", userName)), user, body.Value, PopupType.LargeCaution);
+            // Arcane-Edit-End
         }
         else
         {
-            _popup.PopupEntity($"You start pulling a chip out of a {name}!", user, user);
+            _popup.PopupEntity(Loc.GetString("organ-chip-remove-detached", ("organ", name)), user, user); // Arcane-Edit: "You start pulling a chip out of a {name}!" > organ-chip-remove-detached
         }
 
         _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager,
@@ -365,7 +373,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             bodyEnt = body;
             if (body != user && !isAdmin && _pullableQuery.TryComp(body, out var pullable) && pullable.GrabStage < GrabStage.Hard)
             {
-                _popup.PopupEntity("You need to hardgrab them first!", body, user);
+                _popup.PopupEntity(Loc.GetString("organ-chip-grab-required"), body, user); // Arcane-Edit: "You need to hardgrab them first!" > organ-chip-grab-required
                 return null;
             }
 
