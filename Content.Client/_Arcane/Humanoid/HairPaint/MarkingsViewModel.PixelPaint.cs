@@ -10,15 +10,17 @@ namespace Content.Client.Humanoid;
 public sealed partial class MarkingsViewModel
 {
     internal Func<HumanoidCharacterProfile?>? PixelPaintProfile { get; set; }
+    internal Func<int?>? PixelPaintSlot { get; set; }
     private HairPaintWindow? _pixelPaintWindow;
 
     internal void OpenPixelPaint(ProtoId<OrganCategoryPrototype> organ, HumanoidVisualLayers layer,
         Marking marking, HairPaintSource source)
     {
-        if (PixelPaintProfile?.Invoke() is not { } profile || !MarkingPixelPaint.Supports(layer))
+        if (PixelPaintProfile?.Invoke() is null || !MarkingPixelPaint.Supports(layer))
             return;
 
         ClosePixelPaint();
+        var slot = PixelPaintSlot?.Invoke();
 
         HumanoidCharacterProfile? Preview(string? paint)
         {
@@ -27,20 +29,27 @@ public sealed partial class MarkingsViewModel
                 return null;
 
             current[index] = current[index] with { PixelPaint = paint };
-            return profile.WithCharacterAppearance(profile.Appearance.WithMarkings(markings));
+            var currentProfile = PixelPaintProfile?.Invoke();
+            return currentProfile?.WithCharacterAppearance(currentProfile.Appearance.WithMarkings(markings));
         }
 
-        void Apply(string? paint)
+        bool Apply(string? paint)
         {
-            // The profile/slot and original selected marking must still be the same.
-            if (!ReferenceEquals(profile, PixelPaintProfile?.Invoke())
+            // Unrelated profile edits can replace the profile object without changing the slot.
+            if (PixelPaintProfile?.Invoke() is null || PixelPaintSlot?.Invoke() != slot
                 || !TryFind(_markings, out var current, out var index)
-                || !marking.Equals(current[index])
-                || string.Equals(marking.PixelPaint, paint, StringComparison.Ordinal))
-                return;
+                || !marking.Equals(current[index]))
+                return false;
+
+            if (string.Equals(marking.PixelPaint, paint, StringComparison.Ordinal))
+                return true;
+
+            if (!MarkingPixelPaint.TryDecode(paint, out var pixels) || pixels.Count > GetBudget())
+                return false;
 
             current[index] = current[index] with { PixelPaint = paint };
             MarkingsChanged?.Invoke(organ, layer);
+            return true;
         }
 
         bool TryFind(Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> sourceMarkings,
@@ -52,30 +61,29 @@ public sealed partial class MarkingsViewModel
                 && (index = current.FindIndex(entry => entry.MarkingId == marking.MarkingId)) >= 0;
         }
 
-        var budget = MarkingPixelPaint.MaxProfilePixels;
-        foreach (var (otherOrgan, otherLayers) in _markings)
-        foreach (var (otherLayer, otherMarkings) in otherLayers)
-        foreach (var other in otherMarkings)
+        int GetBudget()
         {
-            if (otherOrgan == organ && otherLayer == layer && other.MarkingId == marking.MarkingId)
-                continue;
+            var remaining = MarkingPixelPaint.MaxProfilePixels;
+            foreach (var (otherOrgan, otherLayers) in _markings)
+            foreach (var (otherLayer, otherMarkings) in otherLayers)
+            foreach (var other in otherMarkings)
+            {
+                if (otherOrgan == organ && otherLayer == layer && other.MarkingId == marking.MarkingId)
+                    continue;
 
-            if (other.PixelPaint is { } paint && MarkingPixelPaint.TryDecode(paint, out var otherColors))
-                budget -= otherColors.Count;
+                if (other.PixelPaint is { } paint && MarkingPixelPaint.TryDecode(paint, out var otherColors))
+                    remaining -= otherColors.Count;
+            }
+            return remaining;
         }
 
-        var window = new HairPaintWindow(source, marking, layer == HumanoidVisualLayers.FacialHair, budget, Preview, Apply);
+        var window = new HairPaintWindow(source, marking, layer == HumanoidVisualLayers.FacialHair, GetBudget(), Preview, Apply);
         _pixelPaintWindow = window;
-        void CloseOnChange(ProtoId<OrganCategoryPrototype> _, HumanoidVisualLayers __) => ClosePixelPaint();
         window.OnClose += () =>
         {
-            MarkingsReset -= ClosePixelPaint;
-            MarkingsChanged -= CloseOnChange;
             if (_pixelPaintWindow == window)
                 _pixelPaintWindow = null;
         };
-        MarkingsReset += ClosePixelPaint;
-        MarkingsChanged += CloseOnChange;
         window.OpenCentered();
     }
 

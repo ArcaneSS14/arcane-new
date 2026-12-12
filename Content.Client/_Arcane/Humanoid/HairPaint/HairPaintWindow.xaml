@@ -39,6 +39,7 @@
                     </BoxContainer>
                 </PanelContainer>
                 <Label Name="Limit" Text="{Loc 'arcane-hair-paint-limit'}" Visible="False" />
+                <Label Name="SaveError" Text="{Loc 'arcane-hair-paint-save-conflict'}" Visible="False" />
 
                 <BoxContainer Orientation="Horizontal" SeparationOverride="4">
                     <Control HorizontalExpand="True" />

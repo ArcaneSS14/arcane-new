@@ -215,8 +215,6 @@ internal sealed class HairPaintCanvas : Control
         _hover = Inside(cell) ? cell : null;
         if (_drawing)
         {
-            cell = new Vector2i(Math.Clamp(cell.X, 0, _draft.Source.Size.X - 1),
-                Math.Clamp(cell.Y, 0, _draft.Source.Size.Y - 1));
             StrokeMoved?.Invoke(cell);
         }
     }

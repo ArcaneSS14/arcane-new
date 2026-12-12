@@ -1,6 +1,8 @@
 using System.Linq;
 using System.Numerics;
+using System.Globalization;
 using Content.Client.Lobby.UI.ProfileEditorControls;
+using Content.Client.Localizations;
 using Content.Client.Resources;
 using Content.Client.Stylesheets;
 using Content.Client._Arcane.UserInterface.Controls.ColorPicker;
@@ -31,7 +33,10 @@ public sealed partial class HairPaintWindow : FancyWindow
     private const float PreviewInterval = 1f / 12f;
 
     private readonly Func<string?, HumanoidCharacterProfile?> _getCharacter;
-    private readonly Action<string?> _save;
+    private readonly Func<string?, bool> _save;
+    private readonly DynamicLocalizationManager _localization = IoCManager.Resolve<DynamicLocalizationManager>();
+    private readonly List<(Button Button, Label Label, string Key)> _toolbarLabels = new();
+    private readonly bool _beard;
     private readonly HairPaintDraft _draft;
     private readonly HairPaintCanvas _canvas;
     private readonly ProfilePreviewSpriteView _preview;
@@ -53,9 +58,10 @@ public sealed partial class HairPaintWindow : FancyWindow
     private float _previewCooldown;
 
     internal HairPaintWindow(HairPaintSource source, Marking marking, bool beard, int pixelBudget,
-        Func<string?, HumanoidCharacterProfile?> getCharacter, Action<string?> save)
+        Func<string?, HumanoidCharacterProfile?> getCharacter, Func<string?, bool> save)
     {
         RobustXamlLoader.Load(this);
+        _beard = beard;
         Title = Loc.GetString(beard ? "arcane-hair-paint-title-beard" : "arcane-hair-paint-title");
         _getCharacter = getCharacter;
         _save = save;
@@ -114,8 +120,10 @@ public sealed partial class HairPaintWindow : FancyWindow
         {
             _canvas.FinishStroke();
             var value = MarkingPixelPaint.Encode(_draft.Colors);
-            Close();
-            _save(value);
+            if (_save(value))
+                Close();
+            else
+                SaveError.Visible = true;
         };
 
         SetDirection(0);
@@ -137,6 +145,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     {
         base.EnteredTree();
         UserInterfaceManager.WindowRoot.OnResized += OnViewportResized;
+        _localization.CultureChanged += OnCultureChanged;
     }
 
     private void OnViewportResized()
@@ -178,7 +187,7 @@ public sealed partial class HairPaintWindow : FancyWindow
         }
     }
 
-    private static Button AddToolbar(BoxContainer group, string edge, string key, string texture, Action callback, bool toggle = false)
+    private Button AddToolbar(BoxContainer group, string edge, string key, string texture, Action callback, bool toggle = false)
     {
         var label = Loc.GetString(key);
         var button = new Button { MinSize = new Vector2(32, 32), ToggleMode = toggle, ToolTip = label };
@@ -192,7 +201,9 @@ public sealed partial class HairPaintWindow : FancyWindow
             MouseFilter = MouseFilterMode.Ignore,
         };
         row.AddChild(icon);
-        row.AddChild(new Label { Text = label, MouseFilter = MouseFilterMode.Ignore });
+        var text = new Label { Text = label, MouseFilter = MouseFilterMode.Ignore };
+        row.AddChild(text);
+        _toolbarLabels.Add((button, text, key));
         button.AddChild(row);
         button.OnPressed += _ => callback();
         group.AddChild(button);
@@ -323,8 +334,26 @@ public sealed partial class HairPaintWindow : FancyWindow
     protected override void ExitedTree()
     {
         UserInterfaceManager.WindowRoot.OnResized -= OnViewportResized;
+        _localization.CultureChanged -= OnCultureChanged;
         _pickerPopup.Close();
         base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo before, CultureInfo after)
+    {
+        Title = Loc.GetString(_beard ? "arcane-hair-paint-title-beard" : "arcane-hair-paint-title");
+        foreach (var (button, label, key) in _toolbarLabels)
+            button.ToolTip = label.Text = Loc.GetString(key);
+        DirectionLabel.Text = Loc.GetString(_canvas.Direction switch
+        {
+            RsiDirection.West => "arcane-hair-paint-west",
+            RsiDirection.North => "arcane-hair-paint-north",
+            RsiDirection.East => "arcane-hair-paint-east",
+            _ => "arcane-hair-paint-south",
+        });
+        ZoomLabel.Text = Loc.GetString("arcane-hair-paint-zoom", ("zoom", _canvas.Zoom));
+        _canvas.ToolTip = Loc.GetString(_canvas.Character ? "arcane-hair-paint-preview-only" : "arcane-hair-paint-pan");
+        SaveError.Text = Loc.GetString("arcane-hair-paint-save-conflict");
     }
 
     private void ApplyHex()

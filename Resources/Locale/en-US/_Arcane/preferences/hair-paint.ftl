@@ -23,6 +23,7 @@ arcane-hair-paint-pick-color = Open the color picker
 arcane-hair-paint-hex = Enter a color as #RRGGBB
 arcane-hair-paint-palette = Colors in this design
 arcane-hair-paint-limit = Pixel limit reached
+arcane-hair-paint-save-conflict = The marking or available pixel limit changed. Adjust your design or reopen the editor.
 arcane-hair-paint-done = Done
 arcane-hair-paint-cancel = Cancel
 arcane-hair-paint-preview-only = Preview only. Toggle Character again to return to painting.

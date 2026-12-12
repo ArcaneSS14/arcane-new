@@ -304,6 +304,7 @@ namespace Content.Client.Lobby.UI
             // Arcane-Start
             _markingsModel.PreviewChanged += UpdateMarkingPreview;
             _markingsModel.PixelPaintProfile = () => Profile;
+            _markingsModel.PixelPaintSlot = () => CharacterSlot;
             Markings.ShowEarsAboveHairOption = true;
             Markings.EarsAboveHairChanged += OnEarsAboveHairChanged;
             // Arcane-End
