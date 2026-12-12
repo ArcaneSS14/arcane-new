@@ -227,7 +227,7 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
             || selected.Id.Contains(JobFilter.Text.Trim(), StringComparison.OrdinalIgnoreCase));
         Selection.Text = Loc.GetString("roundstart-jobs-selection", ("name", row.Name), ("job", JobName(_job)));
         Remove.Disabled = _locked || !visiblePlayer || row.Job is null;
-        Assign.Disabled = _locked || !visiblePlayer || !visibleJob
+        Assign.Disabled = _locked || !visiblePlayer || !visibleJob || row.Status == RosterPlayerStatus.Offline
             || row.Job == _job && (row.Pending ? row.Status != RosterPlayerStatus.Ready : row.Status == RosterPlayerStatus.Ready);
     }
 

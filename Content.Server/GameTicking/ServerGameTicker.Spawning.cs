@@ -27,9 +27,11 @@ using Robust.Shared.Utility;
 using Content.Arcane.Common.GameTicking;
 
 // Arcane-Start
-using Content.Arcane.Common.Thunderdome;
-using Robust.Shared.Enums;
 using Content.Arcane.Common.CCVar;
+using Content.Arcane.Common.Thunderdome;
+using Content.Server._Arcane.GameTicking.Events;
+using Content.Shared._Arcane.GameTicking.Events;
+using Robust.Shared.Enums;
 // Arcane-End
 
 namespace Content.Server.GameTicking
@@ -68,12 +70,15 @@ namespace Content.Server.GameTicking
             Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
             bool force)
         {
-            // Arcane-Start: resolve explicit jobs before an off-station rule can move their players out of the crew pool.
+            // Arcane-Start: apply slot-changing map effects before protecting reservations from pre-spawn rules.
+            var beforePlanning = new BeforeRoundstartJobPlanningEvent();
+            RaiseLocalEvent(ref beforePlanning);
             var requests = new CollectRoundstartJobsEvent(new Dictionary<NetUserId, ProtoId<JobPrototype>>());
             RaiseLocalEvent(ref requests);
             var reserved = requests.Jobs.Count > 0
                 ? _stationJobs.PlanRoundstartReservations(profiles, GetSpawnableStations(), requests.Jobs)
                 : null;
+            var reservationReadyPlayers = requests.HasReservations ? profiles.Keys.ToHashSet() : null;
             // Arcane-End
 
             // Allow game rules to spawn players by themselves if needed. (For example, nuke ops or wizard)
@@ -104,24 +109,12 @@ namespace Content.Server.GameTicking
             var spawnableStations = GetSpawnableStations();
             var assignedJobs = _stationJobs.AssignJobs(profiles, spawnableStations, reservations: reserved); // Arcane-Edit: profiles, spawnableStations > profiles, spawnableStations, reservations: reserved
 
-            // Arcane-Start: tell the intended player when capacity or station availability prevented their assignment.
-            foreach (var (player, job) in requests.Jobs)
-            {
-                if ((!assignedJobs.TryGetValue(player, out var assignment) || assignment.Item1 != job)
-                    && _playerManager.TryGetSessionById(player, out var session))
-                    _chatManager.DispatchServerMessage(session, Loc.GetString("roundstart-jobs-notice-unfilled"));
-            }
-            // Arcane-End
-
             _stationJobs.AssignOverflowJobs(ref assignedJobs, playerNetIds, profiles, spawnableStations);
 
-            // Arcane-Start: audit the reservation after the normal fallback path has also run.
-            foreach (var (player, job) in requests.Jobs)
+            // Arcane-Start
+            if (reservationReadyPlayers is not null)
             {
-                var assigned = assignedJobs.GetValueOrDefault(player);
-                var honored = reserved?.TryGetValue(player, out var planned) == true
-                    && assigned.Item1 == job && assigned.Item2 == planned.Station;
-                var resolved = new RoundstartReservationResolvedEvent(player, assigned.Item1, honored);
+                var resolved = new RoundstartReservationResolvedEvent(reservationReadyPlayers, assignedJobs, reserved);
                 RaiseLocalEvent(ref resolved);
             }
             // Arcane-End

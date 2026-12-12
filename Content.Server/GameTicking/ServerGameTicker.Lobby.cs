@@ -9,7 +9,7 @@ using System.Text;
 using Content.Shared.Station.Components;
 
 // Arcane-Start
-using Content.Server.GameTicking.Events;
+using Content.Server._Arcane.GameTicking.Events;
 using Robust.Shared.Enums;
 // Arcane-End
 

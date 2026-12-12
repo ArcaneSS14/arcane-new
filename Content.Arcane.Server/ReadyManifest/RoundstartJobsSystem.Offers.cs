@@ -124,7 +124,8 @@ public sealed partial class RoundstartJobsSystem
         if (playerKey is not null && TryGetLobbyPlayer(id, out var player))
             _chat.DispatchServerMessage(player, Loc.GetString(playerKey, ("job", name)));
 
-        var message = Loc.GetString(adminKey, ("player", reservation.Name), ("job", name), ("admin", reservation.AdminName));
+        var message = Loc.GetString(adminKey, ("player", reservation.Name), ("job", name), ("admin", reservation.AdminName),
+            ("seconds", (int) OfferLifetime.TotalSeconds));
         var wrapped = Loc.GetString("chat-manager-send-admin-chat-wrap-message",
             ("adminChannelName", Loc.GetString("chat-manager-admin-channel-name")),
             ("playerName", Loc.GetString("roundstart-jobs-title")), ("message", FormattedMessage.EscapeText(message)));

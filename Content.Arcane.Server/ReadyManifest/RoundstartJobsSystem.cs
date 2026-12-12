@@ -6,7 +6,7 @@ using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
 using Content.Server.EUI;
 using Content.Server.GameTicking;
-using Content.Server.GameTicking.Events;
+using Content.Server._Arcane.GameTicking.Events;
 using Content.Server.Players.JobWhitelist;
 using Content.Server.Station.Events;
 using Content.Shared.Administration;
@@ -262,11 +262,26 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
     private void OnReservationResolved(ref RoundstartReservationResolvedEvent ev)
     {
-        if (GetRoster()?.Reservations.TryGetValue(ev.Player, out var entry) != true)
+        if (GetRoster() is not { } roster)
             return;
 
-        Audit(new AuditParticipant(entry.AdminName, entry.AdminId.UserId), new AuditParticipant(entry.Name, ev.Player.UserId),
-            entry.Job.Id, ev.Assigned?.Id, ev.Honored ? "allocated" : "fallback-reservation-unavailable");
+        foreach (var (id, entry) in roster.Reservations)
+        {
+            var assignment = ev.Assignments.GetValueOrDefault(id);
+            var honored = ev.Reservations?.TryGetValue(id, out var planned) == true
+                && assignment.Job == planned.Job && assignment.Station == planned.Station;
+            var ready = ev.ReadyPlayers.Contains(id);
+            var online = _players.TryGetSessionById(id, out var player) && player.Status == SessionStatus.InGame;
+            var reason = !ready ? "not-ready" : online && !honored ? GetRoleEligibilityFailure(player!, entry.Job) : null;
+            var result = honored ? "allocated"
+                : reason is not null ? $"not-allocated ({reason})" : "fallback-reservation-unavailable";
+
+            Audit(new AuditParticipant(entry.AdminName, entry.AdminId.UserId), new AuditParticipant(entry.Name, id.UserId),
+                entry.Job.Id, assignment.Job?.Id, result);
+
+            if (ready && online && !honored)
+                _chat.DispatchServerMessage(player!, Loc.GetString("roundstart-jobs-notice-unfilled"));
+        }
     }
 
     private sealed record AuditParticipant(string? Name, Guid Id) : IAdminLogsPlayerValue
@@ -331,17 +346,11 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         if (GetRoster() is not { } roster)
             return;
 
+        args.HasReservations |= roster.Reservations.Count > 0;
         foreach (var (id, entry) in roster.Reservations.OrderBy(pair => pair.Value.Order))
         {
-            var reason = GetEligibilityFailure(id, entry.Job);
-            if (reason != null)
-            {
-                Audit(new AuditParticipant(entry.AdminName, entry.AdminId.UserId), new AuditParticipant(entry.Name, id.UserId),
-                    entry.Job.Id, null, $"not-allocated ({reason})");
-                continue;
-            }
-
-            args.Jobs.Add(id, entry.Job);
+            if (GetEligibilityFailure(id, entry.Job) is null)
+                args.Jobs.Add(id, entry.Job);
         }
     }
 

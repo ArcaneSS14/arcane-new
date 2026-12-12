@@ -9,6 +9,7 @@ using Content.Trauma.Shared.Station;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
+using Content.Shared._Arcane.GameTicking.Events; // Arcane
 
 namespace Content.Trauma.Server.Station;
 
@@ -35,7 +36,7 @@ public sealed partial class StationTraitsSystem : EntitySystem
 
         SubscribeLocalEvent<StationTraitsComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<RoundStartingEvent>(OnRoundStarting);
-        SubscribeLocalEvent<RulePlayerSpawningEvent>(OnBeforePlayerSpawning);
+        SubscribeLocalEvent<BeforeRoundstartJobPlanningEvent>(OnBeforeJobPlanning); // Arcane-Edit: RulePlayerSpawningEvent > BeforeRoundstartJobPlanningEvent
 
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
         LoadPrototypes();
@@ -100,7 +101,7 @@ public sealed partial class StationTraitsSystem : EntitySystem
         }
     }
 
-    private void OnBeforePlayerSpawning(RulePlayerSpawningEvent args)
+    private void OnBeforeJobPlanning(ref BeforeRoundstartJobPlanningEvent args) // Arcane-Edit: RulePlayerSpawningEvent > BeforeRoundstartJobPlanningEvent
     {
         if (!_enabled)
             return;
