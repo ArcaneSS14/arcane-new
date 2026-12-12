@@ -33,6 +33,14 @@ public sealed partial class EnchanterComponent : Component
     public float MinLevel = 1f;
 
     /// <summary>
+    // Arcane-Start
+    /// Maximum enchant level before this enchanter's adjustment.
+    /// </summary>
+    [DataField]
+    public float MaxLevel = 5f;
+
+    /// <summary>
+    // Arcane-End
     /// Level adjustment applied to the enchantment based on the used item.
     /// </summary>
     [DataField]
