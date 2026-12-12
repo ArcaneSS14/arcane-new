@@ -139,7 +139,7 @@ public sealed partial class SpyUplinkMenu : FancyWindow
             return;
         }
 
-        RefreshTimeLabel.Visible = true;
+        RefreshContainer.Visible = true; // Arcane-Edit: RefreshTimeLabel > RefreshContainer
         var difference = nextRefresh - _timing.CurTime;
         RefreshTimeLabel.Text = Loc.GetString("spy-uplink-refresh-time", ("time", $"{difference:mm\\:ss}"));
     }

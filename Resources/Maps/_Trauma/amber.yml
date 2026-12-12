@@ -94447,12 +94447,6 @@ entities:
       pos: 7.5,-1.5
     - type: AtmosPipeColor
       color: '#333333FF'
-  - uid: 13381
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 4.5,-0.5
   - uid: 13382
     components:
     - type: Transform
@@ -97320,6 +97314,14 @@ entities:
       pos: 1.5,0.5
     - type: AtmosPipeColor
       color: '#333333FF'
+  # Arcane-Edit-Start: Straight pipe 13381 > junction connecting the pump outlet to the main
+  - uid: 13381
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 4.5,-0.5
+  # Arcane-Edit-End
 - proto: GasPort
   entities:
   - uid: 7154

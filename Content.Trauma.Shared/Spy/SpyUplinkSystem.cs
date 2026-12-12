@@ -67,7 +67,11 @@ public sealed partial class SpyUplinkSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnStateAttempt(Entity<SpyUplinkComponent> ent, ref ComponentGetStateAttemptEvent args)
     {
-        args.Cancelled = !CanGetState(ent.Comp, args.Player);
+        // Arcane-Edit-Start: Existing viewers must receive the final empty rewards state
+        args.Cancelled = !CanGetState(ent.Comp, args.Player) &&
+                         (args.Player?.AttachedEntity is not { } actor ||
+                          !_ui.IsUiOpen(ent.Owner, SpyUplinkUiKey.Key, actor));
+        // Arcane-Edit-End
     }
 
     private bool CanGetState(SpyUplinkComponent uplink, ICommonSession? player)
@@ -275,11 +279,14 @@ public sealed partial class SpyUplinkSystem : EntitySystem
         else if (args.Id == args.Listing)
             listingProto = ProtoMan.Index(args.Listing);
 
-        ent.Comp.AvailableRewards.Remove(args.Id);
-        Dirty(ent);
-
+        // Arcane-Edit-Start: Validate the selection before consuming its reward
         if (listingProto is not { } proto)
             return;
+
+        ent.Comp.AvailableRewards.Remove(args.Id);
+        Dirty(ent);
+        RefreshUi(ent.Owner);
+        // Arcane-Edit-End
 
         var product = PredictedSpawnAtPosition(proto.ProductEntity, Transform(args.Actor).Coordinates);
         _hands.PickupOrDrop(args.Actor, product);

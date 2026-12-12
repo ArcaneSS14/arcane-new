@@ -29,6 +29,16 @@ public sealed partial class PdaMenu
 
         ShowJobListingsButton.Visible = state.HasJobBoard;
 
+        // Arcane-Start
+        RefreshSpyUplinkButton();
+    }
+
+    /// <summary>
+    /// Updates access when uplink components change independently of the PDA UI state.
+    /// </summary>
+    internal void RefreshSpyUplinkButton()
+    {
+        // Arcane-End
         if (PdaEntity is not { } pda)
         {
             ShowSpyUplinkButton.Visible = false;
