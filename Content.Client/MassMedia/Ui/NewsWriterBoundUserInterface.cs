@@ -4,10 +4,12 @@ using Content.Shared.MassMedia.Components;
 using Robust.Client.UserInterface;
 using Robust.Shared.Utility;
 
+using Content.Shared._Arcane.MassMedia; // Arcane
+
 namespace Content.Client.MassMedia.Ui;
 
 [UsedImplicitly]
-public sealed class NewsWriterBoundUserInterface : BoundUserInterface
+public sealed partial class NewsWriterBoundUserInterface : BoundUserInterface // Arcane-Edit: class > partial class
 {
     [ViewVariables]
     private NewsWriterMenu? _menu;
@@ -22,6 +24,7 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
         base.Open();
 
         _menu = this.CreateWindow<NewsWriterMenu>();
+        _menu.DiscussionRequested += request => SendMessage(new NewsWriterDiscussionMessage(request)); // Arcane
 
         _menu.ArticleEditorPanel.PublishButtonPressed += OnPublishButtonPressed;
         _menu.DeleteButtonPressed += OnDeleteButtonPressed;
@@ -69,7 +72,7 @@ public sealed class NewsWriterBoundUserInterface : BoundUserInterface
         if (_menu == null)
             return;
 
-        SendMessage(new NewsWriterDeleteMessage(articleNum));
+        SendMessage(new NewsWriterDeleteMessage(articleNum) { DiscussionId = _menu.DiscussionIdForIndex(articleNum) }); // Arcane-Edit: include stable article identity
     }
 
     private void OnCreateButtonPressed()

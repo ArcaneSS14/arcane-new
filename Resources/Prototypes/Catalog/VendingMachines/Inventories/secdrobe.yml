@@ -35,10 +35,10 @@
     ClothingHeadsetAltSecurityRegular: 3 # Goobstation
     ClothingOuterWinterSecArmoredAlt: 2 # Arcane-Edit: ClothingOuterWinterSec > ClothingOuterWinterSecArmoredAlt
     ClothingOuterWinterSecArmored : 2 # Goobstation
-    ClothingOuterArmorBasic: 2
+    ClothingOuterArmorBasic: 1 # Arcane-Edit: 2 > 1
     ClothingOuterCoatAMG: 1 # Goobstation
     ClothingNeckScarfStripedRed: 3
-    ClothingOuterArmorBasicSlim: 2
+    ClothingOuterArmorBasicSlim: 1 # Arcane-Edit: 2 > 1
     ClothingEyesBlindfold: 1
     ClothingShoesBootsCombat: 1
     ClothingShoesBootsWinterSec: 2

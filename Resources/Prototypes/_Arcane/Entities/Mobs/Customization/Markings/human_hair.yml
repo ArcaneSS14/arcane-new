@@ -907,3 +907,70 @@
   sprites:
     - sprite: _Arcane/Mobs/Customization/hair.rsi
       state: cloudy
+
+- type: marking
+  id: HumanHairFailedHairdo
+  bodyPart: Hair
+  # Resomi use a lower head shape that these sprites don't fit.
+  groupWhitelist: &azraHairGroups
+  - Arachnid
+  - Demon
+  - Felinid
+  - Feroxi
+  - Harpy
+  - Human
+  - IPC
+  - Milira
+  - Oni
+  - Slime
+  - Synth
+  - Tajaran
+  - Vulpkanin
+  - Yowie
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: failed_hairdo
+
+- type: marking
+  id: HumanHairPunkWithHairClips
+  bodyPart: Hair
+  groupWhitelist: *azraHairGroups
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: punk_with_hair_clips
+
+- type: marking
+  id: HumanHairShortSpaghetti
+  bodyPart: Hair
+  groupWhitelist: *azraHairGroups
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: short_spaghetti
+
+- type: marking
+  id: HumanHairSlob
+  bodyPart: Hair
+  groupWhitelist: *azraHairGroups
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: slob
+
+- type: marking
+  id: HumanHairSpaghettiWithPonytail
+  bodyPart: Hair
+  groupWhitelist: *azraHairGroups
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: spaghetti_with_ponytail
+
+- type: marking
+  id: HumanHairSlobWithDreadlocks
+  bodyPart: Hair
+  groupWhitelist: *azraHairGroups
+  sprites:
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: slob_with_dreadlocks
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: dreadlock_clips_1
+  - sprite: _Arcane/Mobs/Customization/hair.rsi
+    state: dreadlock_clips_2

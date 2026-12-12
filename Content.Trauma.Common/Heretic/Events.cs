@@ -50,6 +50,11 @@ public record struct CanStandWhileImmobileEvent(bool CanStand = false);
 public record struct BeforeMovespeedModifierAppliedEvent(float WalkModifier, float SprintModifier) : IInventoryRelayEvent
 {
     public SlotFlags TargetSlots => SlotFlags.WITHOUT_POCKET;
+
+    // Arcane-Start: Optional slowdown-only modifiers for active Milira wing flight.
+    public float? FlightWalkPenalty;
+    public float? FlightSprintPenalty;
+    // Arcane-End
 }
 
 [ByRefEvent]

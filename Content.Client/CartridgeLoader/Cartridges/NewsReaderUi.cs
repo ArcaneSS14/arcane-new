@@ -16,15 +16,21 @@ public sealed partial class NewsReaderUi : UIFragment
 
     public override void Setup(BoundUserInterface userInterface, EntityUid? fragmentOwner)
     {
+        // Arcane-Start: a loader state refresh must not replace an already attached news fragment
+        if (_fragment is { Disposed: false } && ReferenceEquals(_discussionUi, userInterface))
+            return;
+        // Arcane-End
+
         _fragment = new NewsReaderUiFragment();
+        AttachDiscussion(userInterface); // Arcane
 
         _fragment.OnNextButtonPressed += () =>
         {
-            SendNewsReaderMessage(NewsReaderUiAction.Next, userInterface);
+            _fragment.SelectAdjacentArticle(1); // Arcane-Edit: Next action > select the adjacent article by stable ID
         };
         _fragment.OnPrevButtonPressed += () =>
         {
-            SendNewsReaderMessage(NewsReaderUiAction.Prev, userInterface);
+            _fragment.SelectAdjacentArticle(-1); // Arcane-Edit: Prev action > select the adjacent article by stable ID
         };
         _fragment.OnNotificationSwithPressed += () =>
         {
@@ -37,10 +43,20 @@ public sealed partial class NewsReaderUi : UIFragment
         switch (state)
         {
             case NewsReaderBoundUserInterfaceState cast:
+                // Arcane-Start: leave the inbox visible until a selected article arrives
+                if (!PrepareArticleState(cast))
+                    break;
+                // Arcane-End
                 _fragment?.UpdateState(cast.Article, cast.TargetNum, cast.TotalNum, cast.NotificationOn);
+                // Arcane-Start
+                if (_fragment is { } fragment && fragment.Discussion.ArticleId != cast.Article.DiscussionId)
+                    fragment.Discussion.Open(cast.Article.DiscussionId, false);
+                // Arcane-End
                 break;
             case NewsReaderEmptyBoundUserInterfaceState empty:
+                PrepareEmptyState(empty.NotificationOn); // Arcane
                 _fragment?.UpdateEmptyState(empty.NotificationOn);
+                _fragment?.Discussion.Close(); // Arcane
                 break;
         }
     }

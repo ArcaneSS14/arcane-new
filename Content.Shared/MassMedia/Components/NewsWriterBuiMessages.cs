@@ -46,6 +46,7 @@ public sealed class NewsWriterPublishMessage : BoundUserInterfaceMessage
 public sealed class NewsWriterDeleteMessage : BoundUserInterfaceMessage
 {
     public readonly int ArticleNum;
+    public int DiscussionId; // Arcane
 
     public NewsWriterDeleteMessage(int num)
     {
