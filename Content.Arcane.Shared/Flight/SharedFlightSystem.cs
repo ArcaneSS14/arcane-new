@@ -97,21 +97,7 @@ public abstract partial class SharedFlightSystem : EntitySystem
 
             if (component.StaminaDrainRate > 0f)
             {
-                var rate = component.StaminaDrainRate;
-                var modifier = 1f;
-                var modified = false;
-                foreach (var effect in _statusEffects.EnumerateStatusEffects<StaminaModifierStatusEffectComponent>(uid))
-                {
-                    if (!effect.Comp1.Applied)
-                        continue;
-
-                    modified = true;
-                    modifier = Math.Max(modifier, effect.Comp2.Modifier);
-                }
-
-                if (modified)
-                    rate *= modifier * component.StaminaDrainMultiplier;
-
+                var rate = GetEffectiveFlightStaminaDrainRate(uid, component);
                 _stamina.ModifyStaminaDrain(uid, component.StaminaDrainKey, rate);
             }
 
@@ -195,7 +181,11 @@ public abstract partial class SharedFlightSystem : EntitySystem
         }
 
         if (component.StaminaDrainRate > 0f)
-            _stamina.ToggleStaminaDrain(uid, component.StaminaDrainRate, active, false, component.StaminaDrainKey, uid, ignoreResist: true);
+        {
+            if (active)
+                (_, component.ClothingStaminaDrainModifier) = GetFlightClothingModifiers(uid);
+            _stamina.ToggleStaminaDrain(uid, GetEffectiveFlightStaminaDrainRate(uid, component), active, false, component.StaminaDrainKey, uid, ignoreResist: true);
+        }
 
         RaiseLocalEvent(uid, new FlightEvent(uid, component.On, component.IsAnimated));
         _gravity.RefreshWeightless(uid);
@@ -361,7 +351,8 @@ public abstract partial class SharedFlightSystem : EntitySystem
         if (component.ToggleMiliraWingsAction != null && HasComp<JetpackUserComponent>(uid))
             return;
 
-        args.ModifyAcceleration(component.SpeedModifier);
+        var (clothingSpeedMod, _) = GetFlightClothingModifiers(uid);
+        args.ModifyAcceleration(component.SpeedModifier * clothingSpeedMod, component.SpeedModifier);
         args.ModifyFriction(component.FrictionModifier, component.FrictionNoInputModifier);
     }
 
