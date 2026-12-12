@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.Lobby.UI.ProfileEditorControls;
 using Content.Client.Resources;
+using Content.Client.Stylesheets;
 using Content.Client._Arcane.UserInterface.Controls.ColorPicker;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Humanoid.Markings;
@@ -44,6 +45,7 @@ public sealed partial class HairPaintWindow : FancyWindow
     private Tool _tool;
     private readonly HsvColorPicker _picker = new();
     private readonly Popup _pickerPopup = new();
+    private readonly ScrollContainer _pickerScroll = new() { ReturnMeasure = true };
     private Color _strokeColor = Color.White;
     private Vector2i _last;
     private bool _previewPending;
@@ -70,12 +72,12 @@ public sealed partial class HairPaintWindow : FancyWindow
 
         _tools =
         [
-            AddToolbar("arcane-hair-paint-brush", IconRoot + "brush.svg.192dpi.png", () => SelectTool(Tool.Brush), true),
-            AddToolbar("arcane-hair-paint-eraser", IconRoot + "eraser.svg.192dpi.png", () => SelectTool(Tool.Eraser), true),
-            AddToolbar("arcane-hair-paint-eyedropper", IconRoot + "picker.svg.192dpi.png", () => SelectTool(Tool.Eyedropper), true),
+            AddToolbar(Tools, StyleClass.ButtonOpenRight, "arcane-hair-paint-brush", IconRoot + "brush.svg.192dpi.png", () => SelectTool(Tool.Brush), true),
+            AddToolbar(Tools, StyleClass.ButtonOpenBoth, "arcane-hair-paint-eraser", IconRoot + "eraser.svg.192dpi.png", () => SelectTool(Tool.Eraser), true),
+            AddToolbar(Tools, StyleClass.ButtonOpenLeft, "arcane-hair-paint-eyedropper", IconRoot + "picker.svg.192dpi.png", () => SelectTool(Tool.Eyedropper), true),
         ];
-        _undo = AddToolbar("arcane-hair-paint-undo", IconRoot + "undo.svg.192dpi.png", Undo);
-        _reset = AddToolbar("arcane-hair-paint-reset", "/Textures/Interface/VerbIcons/refresh.svg.192dpi.png", Reset);
+        _undo = AddToolbar(History, StyleClass.ButtonOpenRight, "arcane-hair-paint-undo", IconRoot + "undo.svg.192dpi.png", Undo);
+        _reset = AddToolbar(History, StyleClass.ButtonOpenLeft, "arcane-hair-paint-reset", "/Textures/Interface/VerbIcons/refresh.svg.192dpi.png", Reset);
         SelectTool(Tool.Brush);
 
         Previous.OnPressed += _ => SetDirection(-1);
@@ -87,6 +89,8 @@ public sealed partial class HairPaintWindow : FancyWindow
         {
             _canvas.FinishStroke();
             _canvas.Character = args.Pressed;
+            _canvas.ToolTip = Loc.GetString(args.Pressed ? "arcane-hair-paint-preview-only" : "arcane-hair-paint-pan");
+            Grid.Disabled = args.Pressed;
             _preview.Visible = args.Pressed;
             _previewPending = args.Pressed;
             _previewCooldown = 0f;
@@ -94,7 +98,8 @@ public sealed partial class HairPaintWindow : FancyWindow
 
         _swatch = MakeSwatch();
         CurrentColor.AddChild(_swatch);
-        _pickerPopup.AddChild(_picker);
+        _pickerScroll.AddChild(_picker);
+        _pickerPopup.AddChild(_pickerScroll);
         _pickerPopup.OnPopupHide += () => _pickerPopup.Orphan();
         CurrentColor.OnPressed += _ => OpenPicker();
         _picker.ColorChanged += color => SetColor(color, updatePicker: false);
@@ -117,6 +122,27 @@ public sealed partial class HairPaintWindow : FancyWindow
         SetZoom(0);
         SetColor(_draft.BaseColor);
         RefreshPalette();
+    }
+
+    protected override Vector2 MeasureCore(Vector2 availableSize)
+    {
+        var viewport = UserInterfaceManager.WindowRoot.Size;
+        if (viewport.X > 0f && viewport.Y > 0f)
+            availableSize = Vector2.Min(availableSize, viewport);
+
+        return base.MeasureCore(availableSize);
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        UserInterfaceManager.WindowRoot.OnResized += OnViewportResized;
+    }
+
+    private void OnViewportResized()
+    {
+        _pickerPopup.Close();
+        InvalidateMeasure();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -152,10 +178,11 @@ public sealed partial class HairPaintWindow : FancyWindow
         }
     }
 
-    private Button AddToolbar(string key, string texture, Action callback, bool toggle = false)
+    private static Button AddToolbar(BoxContainer group, string edge, string key, string texture, Action callback, bool toggle = false)
     {
         var label = Loc.GetString(key);
         var button = new Button { MinSize = new Vector2(32, 32), ToggleMode = toggle, ToolTip = label };
+        button.StyleClasses.Add(edge);
         var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 5, MouseFilter = MouseFilterMode.Ignore };
         var icon = new TextureRect
         {
@@ -168,7 +195,7 @@ public sealed partial class HairPaintWindow : FancyWindow
         row.AddChild(new Label { Text = label, MouseFilter = MouseFilterMode.Ignore });
         button.AddChild(row);
         button.OnPressed += _ => callback();
-        Toolbar.AddChild(button);
+        group.AddChild(button);
         return button;
     }
 
@@ -286,6 +313,7 @@ public sealed partial class HairPaintWindow : FancyWindow
 
         _canvas.FinishStroke();
         _picker.ReferenceColor = _picker.Color = _strokeColor;
+        _pickerScroll.MaxSize = root.ModalRoot.Size;
         root.ModalRoot.AddChild(_pickerPopup);
         var position = GlobalPosition + new Vector2(Size.X + 8f, 68f);
         var alternative = GlobalPosition + new Vector2(-8f, 68f);
@@ -294,6 +322,7 @@ public sealed partial class HairPaintWindow : FancyWindow
 
     protected override void ExitedTree()
     {
+        UserInterfaceManager.WindowRoot.OnResized -= OnViewportResized;
         _pickerPopup.Close();
         base.ExitedTree();
     }

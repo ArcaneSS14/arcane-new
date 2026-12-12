@@ -9,14 +9,12 @@
         <BoxContainer Orientation="Horizontal" SeparationOverride="8">
             <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="3">
                 <Label Name="CurrentLabel" StyleClasses="LabelSubText" />
-                <PanelContainer Name="CurrentSwatch" MinSize="48 25" HorizontalExpand="True" />
+                <Button Name="CurrentSwatch" MinSize="48 25" HorizontalExpand="True" MouseFilter="Ignore"
+                        CanKeyboardFocus="False" />
             </BoxContainer>
             <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="3">
                 <Label Name="ReferenceLabel" StyleClasses="LabelSubText" />
-                <Button Name="ReferenceButton" MinSize="48 25" HorizontalExpand="True">
-                    <PanelContainer Name="ReferenceSwatch" MinSize="36 13" HorizontalExpand="True"
-                                    VerticalExpand="True" MouseFilter="Ignore" />
-                </Button>
+                <Button Name="ReferenceButton" MinSize="48 25" HorizontalExpand="True" />
             </BoxContainer>
         </BoxContainer>
 

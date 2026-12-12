@@ -25,3 +25,4 @@ arcane-hair-paint-palette = Colors in this design
 arcane-hair-paint-limit = Pixel limit reached
 arcane-hair-paint-done = Done
 arcane-hair-paint-cancel = Cancel
+arcane-hair-paint-preview-only = Preview only. Toggle Character again to return to painting.

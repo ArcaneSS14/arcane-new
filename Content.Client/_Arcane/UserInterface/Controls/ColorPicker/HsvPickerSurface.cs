@@ -17,7 +17,22 @@ public sealed class HsvPickerSurface : Control
     private float _renderedHue = -1f;
     private bool _dragging;
 
-    public bool IsHueStrip { get; set; }
+    private bool _isHueStrip;
+
+    public bool IsHueStrip
+    {
+        get => _isHueStrip;
+        set
+        {
+            if (_isHueStrip == value)
+                return;
+
+            _isHueStrip = value;
+            ReleaseTexture();
+            _pixels = null;
+        }
+    }
+
     public Vector3 Hsv { get; set; }
     public event Action<Vector2>? Sampled;
 
@@ -38,10 +53,15 @@ public sealed class HsvPickerSurface : Control
     {
         _clyde.OnWindowFocused -= WindowFocused;
         _dragging = false;
+        ReleaseTexture();
+        base.ExitedTree();
+    }
+
+    private void ReleaseTexture()
+    {
         _texture?.Dispose();
         _texture = null;
         _renderedHue = -1f;
-        base.ExitedTree();
     }
 
     private void WindowFocused(WindowFocusedEventArgs args)

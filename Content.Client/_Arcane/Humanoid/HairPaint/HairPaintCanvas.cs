@@ -130,7 +130,7 @@ internal sealed class HairPaintCanvas : Control
                 handle.DrawTextureRect(texture, UIBox2.FromDimensions(origin, size));
         }
 
-        if (Grid && scale >= 4)
+        if (!Character && Grid && scale >= 4)
         {
             for (var x = 0; x <= dims.X; x++)
             {
@@ -144,7 +144,7 @@ internal sealed class HairPaintCanvas : Control
             }
         }
 
-        if (_hover is { } cell && _draft.IsEditable(Direction, cell.X, cell.Y))
+        if (!Character && _hover is { } cell && _draft.IsEditable(Direction, cell.X, cell.Y))
             handle.DrawRect(UIBox2.FromDimensions(origin + new Vector2(cell.X, cell.Y) * scale, new Vector2(scale)), CursorColor, false);
     }
 
@@ -176,7 +176,8 @@ internal sealed class HairPaintCanvas : Control
             return;
         }
 
-        if (args.Function != EngineKeyFunctions.UIClick || _panning)
+        // The character sprite can be displaced from the editable source pixel grid.
+        if (args.Function != EngineKeyFunctions.UIClick || _panning || Character)
             return;
 
         var cell = Cell(args.RelativePixelPosition);

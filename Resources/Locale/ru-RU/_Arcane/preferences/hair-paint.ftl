@@ -25,3 +25,4 @@ arcane-hair-paint-palette = Цвета рисунка
 arcane-hair-paint-limit = Достигнут лимит пикселей
 arcane-hair-paint-done = Готово
 arcane-hair-paint-cancel = Отмена
+arcane-hair-paint-preview-only = Предпросмотр. Нажмите «Персонаж» ещё раз, чтобы вернуться к рисованию.
