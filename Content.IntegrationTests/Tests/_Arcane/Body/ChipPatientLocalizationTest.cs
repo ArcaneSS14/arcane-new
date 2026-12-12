@@ -14,7 +14,7 @@ using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Arcane.Body;
 
-public sealed class ChipPatientLocalizationTest : InteractionTest
+public sealed partial class ChipPatientLocalizationTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobHuman";
     private static readonly EntProtoId<OrganChipComponent> Chip = "SkillChipShootingT1";
