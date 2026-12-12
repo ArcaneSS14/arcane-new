@@ -81,18 +81,19 @@ public sealed partial class RoundstartJobsSystem
             return;
         }
 
-        if (LockReason != RosterLockReason.None)
-            return;
-
         if (!accept)
         {
             EndOffer(id, offer, "declined", "roundstart-jobs-admin-declined", "roundstart-jobs-player-declined");
             return;
         }
 
+        if (LockReason != RosterLockReason.None)
+            return;
+
         if (GetRoleEligibilityFailure(player, offer.Reservation.Job) is { } reason)
         {
-            EndOffer(id, offer, $"offer-invalid ({reason})", "roundstart-jobs-admin-invalid", "roundstart-jobs-invalid");
+            EndOffer(id, offer, $"offer-invalid ({reason})", "roundstart-jobs-admin-invalid", reason == PreferencesLoading
+                ? "roundstart-jobs-preferences-loading" : "roundstart-jobs-invalid");
             return;
         }
 

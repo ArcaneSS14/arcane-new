@@ -8,6 +8,7 @@ using Content.Server.EUI;
 using Content.Server.GameTicking;
 using Content.Server._Arcane.GameTicking.Events;
 using Content.Server.Players.JobWhitelist;
+using Content.Server.Preferences.Managers;
 using Content.Server.Station.Events;
 using Content.Shared.Administration;
 using Content.Shared.Administration.Logs;
@@ -35,6 +36,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     [Dependency] private IBanManager _bans = default!;
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private JobWhitelistManager _whitelist = default!;
+    [Dependency] private IServerPreferencesManager _preferences = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IChatManager _chat = default!;
@@ -43,6 +45,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
 
     private const int MaxReservations = 512;
+    private const string PreferencesLoading = "preferences-loading";
     private static readonly SoundPathSpecifier NoticeSound = new("/Audio/Effects/adminhelp.ogg");
     private readonly Dictionary<ICommonSession, RoundstartJobsEui> _windows = new();
     private readonly Dictionary<Guid, TimeSpan> _nextRejectionAudit = new();
@@ -197,7 +200,8 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         if (reason is not null)
         {
             AuditRejection(author, recipient, oldJob, requested, reason);
-            _chat.DispatchServerMessage(actor, Loc.GetString("roundstart-jobs-invalid"));
+            _chat.DispatchServerMessage(actor, Loc.GetString(reason == PreferencesLoading
+                ? "roundstart-jobs-preferences-loading" : "roundstart-jobs-invalid"));
             return;
         }
 
@@ -279,7 +283,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
             Audit(new AuditParticipant(entry.AdminName, entry.AdminId.UserId), new AuditParticipant(entry.Name, id.UserId),
                 entry.Job.Id, assignment.Job?.Id, result);
 
-            if (ready && online && !honored)
+            if (ready && online && assignment.Job != entry.Job)
                 _chat.DispatchServerMessage(player!, Loc.GetString("roundstart-jobs-notice-unfilled"));
         }
     }
@@ -328,6 +332,9 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
     private string? GetRoleEligibilityFailure(ICommonSession player, ProtoId<JobPrototype> job)
     {
+        // HavePreferencesLoaded alone can see a cache entry whose preferences are still being loaded.
+        if (!_preferences.TryGetCachedPreferences(player.UserId, out _))
+            return PreferencesLoading;
         if (!_prototypes.TryIndex(job, out var definition) || !definition.SetPreference)
             return "invalid-job";
         if (_bans.GetJobBans(player.UserId)?.Contains(job) == true)

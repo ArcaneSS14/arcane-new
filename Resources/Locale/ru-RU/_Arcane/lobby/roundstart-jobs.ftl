@@ -19,6 +19,7 @@ roundstart-jobs-manage = Управлять назначениями
 roundstart-jobs-manifest-own = Ваша приоритетная должность: «{ $job }».
 roundstart-jobs-unavailable = Управлять назначениями может только администратор до старта раунда.
 roundstart-jobs-invalid = Игрок или должность больше недоступны для назначения.
+roundstart-jobs-preferences-loading = Настройки персонажа ещё загружаются. Назначение должности пока недоступно.
 roundstart-jobs-notice = Администратор { $admin } предложил вам должность «{ $job }». Подтвердите её в открывшемся окне.
 roundstart-jobs-notice-assigned-ready = Администратор { $admin } назначил вам должность «{ $job }».
 roundstart-jobs-notice-removed = Ваше ивентовое назначение снято. Должность распределится в обычном порядке.

@@ -30,7 +30,6 @@ using Content.Arcane.Common.GameTicking;
 using Content.Arcane.Common.CCVar;
 using Content.Arcane.Common.Thunderdome;
 using Content.Server._Arcane.GameTicking.Events;
-using Content.Shared._Arcane.GameTicking.Events;
 using Robust.Shared.Enums;
 // Arcane-End
 

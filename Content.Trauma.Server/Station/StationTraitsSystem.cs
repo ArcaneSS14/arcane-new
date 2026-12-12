@@ -9,7 +9,7 @@ using Content.Trauma.Shared.Station;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
-using Content.Shared._Arcane.GameTicking.Events; // Arcane
+using Content.Server._Arcane.GameTicking.Events; // Arcane
 
 namespace Content.Trauma.Server.Station;
 

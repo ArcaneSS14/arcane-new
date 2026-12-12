@@ -19,6 +19,7 @@ roundstart-jobs-manage = Manage assignments
 roundstart-jobs-manifest-own = Your priority job: { $job }.
 roundstart-jobs-unavailable = Only administrators in the pre-round lobby can edit event assignments.
 roundstart-jobs-invalid = The player or job is no longer available for assignment.
+roundstart-jobs-preferences-loading = Character preferences are still loading. Job assignment is not available yet.
 roundstart-jobs-notice = Administrator { $admin } offered you the { $job } job. Confirm it in the offer window.
 roundstart-jobs-notice-assigned-ready = Administrator { $admin } assigned you the { $job } job.
 roundstart-jobs-notice-removed = Your event job reservation was removed. Standard job selection will apply.
