@@ -42,9 +42,6 @@
     borgSubtype: default_service
 
 # Syndicate Assault borg
-# Arcane-Start
-
-# Arcane-End
 - type: entity
   id: BorgChassisSyndicateAssault
   components:
@@ -72,9 +69,6 @@
     speedModifier: 1.5
 
 # Syndicate Saboteur borg
-# Arcane-Start
-
-# Arcane-End
 - type: entity
   id: BorgChassisSyndicateSaboteur
   components:
@@ -115,9 +109,6 @@
     - SiliconRadiation # Make IPCs take radiation
 
 # Derelict Generic borg
-# Arcane-Start
-
-# Arcane-End
 - type: entity
   id: BorgChassisDerelict
   components:

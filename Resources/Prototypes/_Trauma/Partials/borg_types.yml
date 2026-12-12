@@ -76,9 +76,6 @@
     speedModifier: 1.5
 
 # Service borg
-# Arcane-Start
-
-# Arcane-End
 - type: borgType
   id: service
   lawset: Clown

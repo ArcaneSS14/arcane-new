@@ -430,9 +430,12 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         if (_langQuery.TryComp(ent, out var languageKnowledge))
         {
             // Arcane-Edit-Start
-            var locKey = ent.Comp.NetLevel >= 2
-                ? "knowledge-language-speaks-understands"
-                : "knowledge-language-understands";
+            var locKey = ent.Comp.NetLevel switch
+            {
+                0 => "knowledge-language-unknown",
+                1 => "knowledge-language-understands",
+                _ => "knowledge-language-speaks-understands",
+            };
             // Arcane-Edit-End
 
             knowledgeInfo.Name = Loc.GetString(locKey, ("language", name));
