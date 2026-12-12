@@ -98,6 +98,7 @@
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardLeader
   name: InteQ vanguard leader spawner
+  description: A marker for spawning an InteQ vanguard leader.
   components:
   - type: Sprite
     sprite: _Arcane/Icons/inteq.rsi
@@ -108,6 +109,7 @@
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardOperative
   name: InteQ vanguard operative spawner
+  description: A marker for spawning an InteQ vanguard operative.
   components:
   - type: Sprite
     sprite: _Arcane/Icons/inteq.rsi
@@ -118,6 +120,7 @@
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardSoldier
   name: InteQ vanguard soldier spawner
+  description: A marker for spawning an InteQ vanguard soldier.
   components:
   - type: Sprite
     sprite: _Arcane/Icons/inteq.rsi
@@ -128,6 +131,7 @@
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardMedic
   name: InteQ vanguard medic spawner
+  description: A marker for spawning an InteQ vanguard medic.
   components:
   - type: Sprite
     sprite: _Arcane/Icons/inteq.rsi

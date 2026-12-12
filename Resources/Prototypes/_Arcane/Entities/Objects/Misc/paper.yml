@@ -28,6 +28,7 @@
   id: InteQSecretDocument
   suffix: InteQ
   name: secret documents
+  description: Confidential documents of the InteQ.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Misc/inteq_bur.rsi

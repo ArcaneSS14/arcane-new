@@ -13,7 +13,7 @@
 - type: entity
   parent: [ClothingHeadHelmetBasic, BaseMajorContraband]
   id: ClothingHeadHelmetInteQDarkTemplar
-  name: brown crusader helmet
+  name: dark crusader helmet
   description: Anti-eretic.
   components:
   - type: Sprite
@@ -24,7 +24,7 @@
 - type: entity
   parent: ClothingHeadHelmetInteQDarkTemplar
   id: ClothingHeadHelmetInteQDarkTemplarAlt
-  name: dark crusader helmet
+  name: brown crusader helmet
   components:
   - type: Sprite
     sprite: _Arcane/Clothing/Head/Helmets/inteq_alt_dark_templar.rsi

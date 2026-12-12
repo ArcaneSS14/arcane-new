@@ -2,11 +2,11 @@ ent-ClothingHeadHelmetSwatInteQ = шлем спецназа
     .desc = Очень прочный шлем, широко используемый военизированными организациями. Его украшает ужасный узор из оранжевых и чёрных полос.
     .suffix = Интек
 
-ent-ClothingHeadHelmetInteQDarkTemplar = коричневый шлем крестоносца
+ent-ClothingHeadHelmetInteQDarkTemplar = шлем тёмного крестоносца
     .desc = Против ереси.
 
-ent-ClothingHeadHelmetInteQDarkTemplarAlt = тёмный шлем крестоносца
-    .desc = Тёмный вариант шлема крестоносца.
+ent-ClothingHeadHelmetInteQDarkTemplarAlt = шлем коричневого крестоносца
+    .desc = Коричневый вариант шлема крестоносца.
 
 ent-ClothingHeadHelmetInteQInfiltrator = шлем лазутчика
     .desc = Легкий шлем с панорамным забралом. Он покрыт защитной пленкой, которая защищает владельца от ярких вспышек, а усиленное стекло может выдержать более одной пули во время выполнения задания.

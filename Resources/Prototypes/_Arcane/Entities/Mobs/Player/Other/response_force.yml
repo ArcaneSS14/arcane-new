@@ -775,6 +775,8 @@
 
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardLeaderERT
+  name: ERT InteQ vanguard leader spawner
+  description: A marker for spawning an ERT InteQ vanguard leader.
   suffix: ERT | InteQ Vanguard Leader
   components:
   - type: Sprite
@@ -785,6 +787,8 @@
 
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardSoldierERT
+  name: ERT InteQ vanguard soldier spawner
+  description: A marker for spawning an ERT InteQ vanguard soldier.
   suffix: ERT | InteQ Vanguard Soldier
   components:
   - type: Sprite
@@ -795,6 +799,8 @@
 
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardMedicERT
+  name: ERT InteQ vanguard medic spawner
+  description: A marker for spawning an ERT InteQ vanguard medic.
   suffix: ERT | InteQ Vanguard Medic
   components:
   - type: Sprite
@@ -837,6 +843,8 @@
 
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardLeaderERT-Strike
+  name: ERT strike InteQ vanguard leader spawner
+  description: A marker for spawning an ERT strike InteQ vanguard leader.
   suffix: ERT-Strike | InteQ Vanguard Leader
   components:
   - type: Sprite
@@ -847,6 +855,8 @@
 
 - type: entity
   id: RandomHumanoidSpawnerInteQVanguardOperativeERT-Strike
+  name: ERT strike InteQ vanguard operative spawner
+  description: A marker for spawning an ERT strike InteQ vanguard operative.
   suffix: ERT-Strike | InteQ Vanguard Operative
   components:
   - type: Sprite

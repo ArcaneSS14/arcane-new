@@ -39,7 +39,8 @@ public sealed partial class GhostRolesWindow
     private readonly HashSet<RoleKey> _expandedRoleGroups = new();
     private GhostRoleMenuCategory? _roleCategory;
     private GhostRoleDetailsWindow? _roleDetails;
-    private bool _hasRoleState;
+    private readonly JobRequirementsManager _jobRequirements = IoCManager.Resolve<JobRequirementsManager>();
+    private IReadOnlyList<GhostRoleInfo>? _roles;
     private bool _refreshRoleIcons;
 
     private void InitializeRoleMenu()
@@ -102,14 +103,34 @@ public sealed partial class GhostRolesWindow
     /// </summary>
     public void SetRoles(IReadOnlyList<GhostRoleInfo> roles)
     {
-        _hasRoleState = true;
+        _roles = roles;
+        RefreshRoles();
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _jobRequirements.Updated += RefreshRoles;
+        RefreshRoles();
+    }
+
+    protected override void ExitedTree()
+    {
+        _jobRequirements.Updated -= RefreshRoles;
+        base.ExitedTree();
+    }
+
+    private void RefreshRoles()
+    {
+        if (_roles is not { } roles)
+            return;
+
         var scroll = RoleScroll.GetScrollValue();
         var systems = IoCManager.Resolve<IEntitySystemManager>();
         var sprites = systems.GetEntitySystem<SpriteSystem>();
-        var requirements = IoCManager.Resolve<JobRequirementsManager>();
         var groups = roles.GroupBy(role =>
         {
-            var allowed = requirements.IsAllowed(
+            var allowed = _jobRequirements.IsAllowed(
                 role.RolePrototypes.Item1,
                 role.RolePrototypes.Item2,
                 null,
@@ -206,7 +227,7 @@ public sealed partial class GhostRolesWindow
             any |= visible;
         }
 
-        NoRolesMessage.Visible = _hasRoleState && !any;
+        NoRolesMessage.Visible = _roles != null && !any;
         NoRolesMessage.Text = _roleCards.Count == 0
             ? Loc.GetString("ghost-roles-window-no-roles-available-label")
             : Loc.GetString("ghost-role-menu-no-results");
