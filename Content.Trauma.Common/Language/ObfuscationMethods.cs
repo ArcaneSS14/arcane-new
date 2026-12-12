@@ -171,7 +171,7 @@ public sealed partial class PhraseObfuscation : ReplacementObfuscation
             if (!content.IsEmpty && (ratio >= 1f || context.PseudoRandomNumber(hashCode + 1337, 0, 1000) < ratio * 1000))
             {
                 var leadingLength = sentence.Length - sentence.TrimStart().Length;
-                builder.Append(sentence[..leadingLength]);
+                builder.Append(message, sentenceBeginIndex, leadingLength);
                 var newLength = (int) Math.Clamp(Math.Pow(sentence.Length, Proportion) - 1, MinPhrases, MaxPhrases);
                 for (var j = 0; j < newLength; j++)
                 {
@@ -182,11 +182,12 @@ public sealed partial class PhraseObfuscation : ReplacementObfuscation
                     builder.Append(Replacement[phraseIdx]);
                 }
 
-                builder.Append(sentence[(leadingLength + content.Length)..]);
+                var trailingStart = leadingLength + content.Length;
+                builder.Append(message, sentenceBeginIndex + trailingStart, sentence.Length - trailingStart);
             }
             else
             {
-                builder.Append(sentence);
+                builder.Append(message, sentenceBeginIndex, sentence.Length);
             }
 
             if (!atEnd)
