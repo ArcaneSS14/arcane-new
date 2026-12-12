@@ -13,12 +13,13 @@
                   MouseFilter="Ignore" Visible="False">
         <Label Name="CharacterName" FontColorOverride="#F2F6FF" Align="Center" ClipText="True" />
         <BoxContainer Name="RoleRow" Orientation="Horizontal" SeparationOverride="8"
-                      HorizontalAlignment="Center" MouseFilter="Ignore" Visible="False">
+                      HorizontalAlignment="Center" MouseFilter="Ignore" RectClipContent="True" Visible="False">
             <TextureRect Name="RoleIcon" MinSize="26 26" Stretch="KeepAspectCentered" MouseFilter="Ignore" />
             <Label Name="RoleName" FontColorOverride="#EBC784" Align="Center" />
         </BoxContainer>
         <Label Name="StationName" FontColorOverride="#A2B3C8" Align="Center" ClipText="True" />
     </BoxContainer>
+    <Control Name="ColleagueNames" MouseFilter="Ignore" RectClipContent="True" Visible="False" />
     <Label Name="SkipHint" Text="{Loc 'arcane-round-intro-skip'}" HorizontalAlignment="Right"
            VerticalAlignment="Bottom" Margin="24 18" MouseFilter="Ignore" />
 </Control>

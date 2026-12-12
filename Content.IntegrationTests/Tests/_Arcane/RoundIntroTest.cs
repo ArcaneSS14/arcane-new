@@ -486,6 +486,9 @@ public sealed class RoundIntroTest : InteractionTest
 
                 CEntMan.EventBus.RaiseEvent(EventSource.Network, firstIntro);
                 Assert.That(controller.IsIntroActive, Is.True);
+                var originalCard = ui.RootControl.Children.OfType<RoundIntroCard>().Single();
+                CEntMan.EventBus.RaiseEvent(EventSource.Network, firstIntro);
+                Assert.That(ui.RootControl.Children.OfType<RoundIntroCard>().Single(), Is.SameAs(originalCard));
                 Assert.That(viewport!.RenderPaused, Is.False);
                 controller.FrameUpdate(new FrameEventArgs(RoundIntroUIController.AbruptFadeDuration + 0.05f));
                 Assert.That(viewport.RenderPaused, Is.True);

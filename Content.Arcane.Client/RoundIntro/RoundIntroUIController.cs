@@ -65,7 +65,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
     private EntityUid? _subject;
     private EntityUid? _rampAudio;
     private EntityUid? _revealAudio;
-    private NetEntity? _dismissedEntity;
+    private readonly HashSet<NetEntity> _dismissedEntities = new();
     private ScalingViewport? _pausedViewport;
     private TimeSpan _preFadeStartTime;
     private TimeSpan _rolledBackStartTime;
@@ -78,7 +78,8 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
     private bool _revealTriggered;
     private bool _revealSoundPlayed;
     private bool _isLateJoinPreFade;
-    private bool _skipPendingIntro;
+    private bool _suppressPendingIntro;
+    private bool _playSkippedBriefing;
     private int _resumeViewportFramesRemaining;
 
     internal bool IsIntroActive => _card != null && _phase != IntroPhase.Idle;
@@ -104,20 +105,22 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         LateJoinGui.AnyJobSelected -= OnLateJoinJobSelected;
         _state.OnStateChanged -= OnStateChanged;
         _client.RunLevelChanged -= OnRunLevelChanged;
-        _dismissedEntity = null;
+        _dismissedEntities.Clear();
         _rolledBackStartTime = TimeSpan.Zero;
-        _skipPendingIntro = false;
-        Clear(preserveDismissed: false);
+        _suppressPendingIntro = false;
+        _playSkippedBriefing = false;
+        Clear();
     }
 
     private void OnRunLevelChanged(object? sender, RunLevelChangedEventArgs args)
     {
         if (args.NewLevel != ClientRunLevel.InGame)
         {
-            _dismissedEntity = null;
+            _dismissedEntities.Clear();
             _rolledBackStartTime = TimeSpan.Zero;
-            _skipPendingIntro = false;
-            Clear(preserveDismissed: false);
+            _suppressPendingIntro = false;
+            _playSkippedBriefing = false;
+            Clear();
         }
     }
 
@@ -129,7 +132,8 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         if (args.NewState is GameplayState && args.OldState is LobbyState)
         {
             _card.SetPositionInParent(UIManager.RootControl.ChildCount - 1);
-            if (_card.BackdropAlpha >= 1f && _resumeViewportFramesRemaining == 0)
+            if (_card.BackdropAlpha >= 1f && _phase is not (IntroPhase.Exiting or IntroPhase.RollingBack)
+                && _resumeViewportFramesRemaining == 0)
                 SetViewportRenderPaused(true);
             return;
         }
@@ -141,41 +145,24 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
             return;
         }
 
-        _skipPendingIntro = false;
-        Clear(preserveDismissed: false);
+        DismissCurrentIntro();
+        Clear();
     }
 
     private void OnLobbyJoined()
     {
-        _dismissedEntity = null;
-        _skipPendingIntro = false;
         if (_card != null && _phase != IntroPhase.Idle && _phase != IntroPhase.RollingBack)
             BeginRollback();
     }
 
     private void OnLobbyStatus(TickerLobbyStatusEvent ev)
     {
-        if (!ev.Paused && ev.YouAreReady && ev.StartTime != _rolledBackStartTime)
-        {
-            _rolledBackStartTime = TimeSpan.Zero;
-            _skipPendingIntro = false;
-        }
-
-        if (!ev.IsRoundStarted && (!ev.YouAreReady || ev.Paused))
-            _skipPendingIntro = false;
-
         if (_phase == IntroPhase.PreFading && !ev.IsRoundStarted && (_isLateJoinPreFade || !ev.YouAreReady || ev.Paused))
             BeginRollback();
     }
 
     private void OnLobbyCountdown(TickerLobbyCountdownEvent ev)
     {
-        if (ev.Paused || ev.StartTime != _rolledBackStartTime)
-            _skipPendingIntro = false;
-
-        if (!ev.Paused && ev.StartTime != _rolledBackStartTime)
-            _rolledBackStartTime = TimeSpan.Zero;
-
         if (_phase == IntroPhase.PreFading && !_isLateJoinPreFade &&
             (ev.Paused || ev.StartTime > _timing.CurTime + TimeSpan.FromSeconds(PreFadeDuration + 0.25f)))
             BeginRollback();
@@ -183,12 +170,10 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
 
     private void OnLateJoinJobSelected((NetEntity Station, string JobId) selection)
     {
-        _skipPendingIntro = false;
-
         if (!_configuration.GetCVar(ArcaneCVars.RoundIntro))
             return;
 
-        if (_state.CurrentState is not LobbyState || _phase != IntroPhase.Idle)
+        if (_state.CurrentState is not LobbyState || _phase is not (IntroPhase.Idle or IntroPhase.RollingBack))
             return;
 
         string? stationName = null;
@@ -207,22 +192,26 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         if (_state.CurrentState is not (LobbyState or GameplayState))
             return;
 
-        if (_dismissedEntity == ev.Entity)
+        if (!_configuration.GetCVar(ArcaneCVars.RoundIntro) ||
+            _dismissedEntities.Contains(ev.Entity) || _data?.Entity == ev.Entity)
             return;
 
-        if (_skipPendingIntro)
+        if (_phase == IntroPhase.PreFading && _isLateJoinPreFade != ev.LateJoin)
+            return;
+
+        if (_suppressPendingIntro || _phase == IntroPhase.RollingBack)
         {
-            _skipPendingIntro = false;
-            _dismissedEntity = ev.Entity;
-            if (ev.RevealSound is { } skippedRevealSound)
+            _dismissedEntities.Add(ev.Entity);
+            if (_playSkippedBriefing && ev.RevealSound is { } skippedRevealSound)
                 _audio?.PlayGlobal(skippedRevealSound, Filter.Local(), false);
+            _playSkippedBriefing = false;
             return;
         }
 
         var reuseExistingCard = _card != null && _phase == IntroPhase.PreFading;
         if (!reuseExistingCard)
         {
-            Clear(preserveDismissed: false);
+            Clear();
             _card = CreateCard();
             _card.StartPreFade(AbruptFadeDuration);
         }
@@ -298,14 +287,15 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         bool lateJoin,
         TimeSpan startTime)
     {
-        Clear(preserveDismissed: false);
+        Clear();
         _card = CreateCard();
         _card.StartPreFade(duration);
         _card.ShowPreviewIdentity(previewName, previewStation);
         _preFadeStartTime = startTime;
         _preFadeWaitElapsed = 0f;
         _isLateJoinPreFade = lateJoin;
-        _skipPendingIntro = false;
+        _suppressPendingIntro = false;
+        _playSkippedBriefing = false;
         _phase = IntroPhase.PreFading;
     }
 
@@ -314,8 +304,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         if (_card == null || _phase == IntroPhase.RollingBack)
             return;
 
-        if (!_isLateJoinPreFade && _preFadeStartTime > TimeSpan.Zero)
-            _rolledBackStartTime = _preFadeStartTime;
+        DismissCurrentIntro();
 
         StopRampAudio();
         StopRevealAudio();
@@ -349,17 +338,31 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
             }
         }
 
-        if (_data != null)
-            _dismissedEntity = _data.Entity;
+        if (_data == null)
+            _playSkippedBriefing = true;
+        DismissCurrentIntro();
 
         if (_phase == IntroPhase.PreFading && _state.CurrentState is LobbyState)
         {
-            _skipPendingIntro = true;
             BeginRollback();
             return;
         }
 
         RequestExit();
+    }
+
+    private void DismissCurrentIntro()
+    {
+        if (!_isLateJoinPreFade && _preFadeStartTime > TimeSpan.Zero)
+            _rolledBackStartTime = _preFadeStartTime;
+
+        if (_data != null)
+        {
+            _dismissedEntities.Add(_data.Entity);
+            return;
+        }
+
+        _suppressPendingIntro = true;
     }
 
     public override void FrameUpdate(FrameEventArgs args)
@@ -376,9 +379,9 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _totalElapsed += rawDt;
         if (_totalElapsed >= HardTimeout)
         {
-            _dismissedEntity = _data?.Entity ?? _dismissedEntity;
+            DismissCurrentIntro();
             SetViewportRenderPaused(false);
-            Clear(preserveDismissed: true);
+            Clear();
             return;
         }
 
@@ -389,7 +392,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
             {
                 _phase = IntroPhase.Exiting;
                 if (_card.BeginExit())
-                    Clear(preserveDismissed: true, stopAudio: !(_revealTriggered || _revealSoundPlayed));
+                    Clear(stopAudio: !(_revealTriggered || _revealSoundPlayed));
             }
             return;
         }
@@ -407,12 +410,12 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
 
             case IntroPhase.RollingBack:
                 if (_card.AdvanceBackdrop(rawDt))
-                    Clear(preserveDismissed: true);
+                    Clear();
                 break;
 
             case IntroPhase.Exiting:
                 if (_card.AdvanceExit(rawDt))
-                    Clear(preserveDismissed: true, stopAudio: !(_revealTriggered || _revealSoundPlayed));
+                    Clear(stopAudio: !(_revealTriggered || _revealSoundPlayed));
                 break;
         }
     }
@@ -426,12 +429,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
             return;
 
         if (_ticker.IsGameStarted || !_ticker.AreWeReady || _ticker.Paused || _ticker.StartTime <= TimeSpan.Zero)
-        {
-            _rolledBackStartTime = TimeSpan.Zero;
-            if (!_ticker.IsGameStarted)
-                _skipPendingIntro = false;
             return;
-        }
 
         if (_ticker.StartTime == _rolledBackStartTime)
             return;
@@ -470,7 +468,8 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
     {
         if (_subject is { } currentSubject && _player.LocalEntity != currentSubject)
         {
-            Clear(preserveDismissed: true);
+            DismissCurrentIntro();
+            Clear();
             return;
         }
 
@@ -498,7 +497,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
             && _subject is { } subject
             && _player.LocalEntity == subject)
         {
-            _dismissedEntity = _data?.Entity ?? _dismissedEntity;
+            DismissCurrentIntro();
             RequestExit();
         }
     }
@@ -543,7 +542,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         SetViewportRenderPaused(false);
         if (!_card.CanAnimateExit())
         {
-            Clear(preserveDismissed: true, stopAudio: !(_revealTriggered || _revealSoundPlayed));
+            Clear(stopAudio: !(_revealTriggered || _revealSoundPlayed));
             return;
         }
 
@@ -594,7 +593,7 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _revealAudio = null;
     }
 
-    private void Clear(bool preserveDismissed, bool stopAudio = true)
+    private void Clear(bool stopAudio = true)
     {
         SetViewportRenderPaused(false);
         if (stopAudio)
@@ -627,8 +626,6 @@ public sealed partial class RoundIntroUIController : UIController, IOnSystemChan
         _revealSoundPlayed = false;
         _isLateJoinPreFade = false;
         _resumeViewportFramesRemaining = 0;
-
-        if (!preserveDismissed)
-            _dismissedEntity = null;
+        _preFadeStartTime = TimeSpan.Zero;
     }
 }

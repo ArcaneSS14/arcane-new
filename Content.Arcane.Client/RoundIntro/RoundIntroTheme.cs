@@ -17,6 +17,7 @@ internal sealed record RoundIntroFigureSpec(
     string? Shoes = null,
     string? HeldItem = null,
     Color? HeldToggleColor = null,
+    string? SecondHeldItem = null,
     string? SpriteRsi = null,
     RoundIntroSpriteLayerSpec[]? SpriteLayers = null,
     float ScaleMultiplier = 2.0f);
@@ -51,13 +52,14 @@ internal static class RoundIntroTheme
 
     private static readonly RoundIntroFigureSpec SyndicateFigure = new(
         Jumpsuit: "ClothingUniformJumpsuitOperative",
-        OuterClothing: "ClothingOuterCoatSyndieCap",
+        OuterClothing: "ClothingOuterVestWeb",
         Mask: "ClothingMaskGasSyndicate",
         Eyes: "ClothingEyesGlassesSunglasses",
         Gloves: "ClothingHandsGlovesColorBlack",
         Shoes: "ClothingShoesBootsJack",
         HeldItem: "EnergySword",
-        HeldToggleColor: Color.FromHex("#FFB0B6"));
+        HeldToggleColor: Color.FromHex("#FFB0B6"),
+        SecondHeldItem: "ToolboxSyndicate");
 
     private static readonly RoundIntroFigureSpec SpyFigure = new(
         Jumpsuit: "ClothingUniformJumpsuitLawyerBlack",
@@ -74,7 +76,8 @@ internal static class RoundIntroTheme
         Head: "ClothingHeadHatHoodHeretic",
         Gloves: "ClothingHandsGlovesColorBlack",
         Shoes: "ClothingShoesBootsJack",
-        HeldItem: "HereticBladeBlade");
+        HeldItem: "HereticBladeBlade",
+        SecondHeldItem: "TouchSpellMansus");
 
     private static readonly RoundIntroFigureSpec WizardFigure = new(
         Jumpsuit: "ClothingUniformJumpsuitColorBlack",
@@ -87,9 +90,10 @@ internal static class RoundIntroTheme
         Jumpsuit: "ClothingUniformJumpsuitColorBlack",
         OuterClothing: "ClothingOuterHoodieBlack",
         Head: "ClothingHeadHatHoodChaplainHood",
-        Mask: "ClothingMaskNeckGaiter",
+        Mask: "KnittedBalaclava",
         Gloves: "ThievingGloves",
-        Shoes: "ClothingShoesBootsJack");
+        Shoes: "ClothingShoesBootsJack",
+        HeldItem: "ClothingBackpackSatchelSmuggler");
 
     private static readonly RoundIntroFigureSpec BlobFigure = new(
         SpriteRsi: "/Textures/_Goobstation/Blob/Mobs/blob.rsi",
@@ -156,10 +160,6 @@ internal static class RoundIntroTheme
                 Color.FromHex("#CC9E00"),
                 TitleLocKey: "arcane-round-intro-blob",
                 Figure: BlobFigure),
-
-            "Nukeops" or "NukeopsMedic" or "NukeopsCommander" => new RoundIntroRoleVisual(
-                NeutralBeam, NeutralCenter, NeutralTitle, NeutralGlow,
-                Figure: SyndicateFigure),
 
             _ => new RoundIntroRoleVisual(NeutralBeam, NeutralCenter, NeutralTitle, NeutralGlow),
         };
