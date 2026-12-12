@@ -13,6 +13,7 @@ using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
 using Content.Shared.Players;
 using Content.Shared.Station.Components;
+using Robust.Client;
 using Robust.Client.Console;
 using Robust.Client.State;
 using Robust.Client.UserInterface;
@@ -23,6 +24,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Localization;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.UnitTesting;
 using ServerQueue = Content.Arcane.Server.JoinQueue.JoinQueueSystem;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -51,7 +53,8 @@ public sealed class JoinQueueNetworkTest : GameTest
     [TestCase(false)]
     public async Task RoundRestartAndReadyCommandsCannotAdmitAWaitingConnection(bool lobby)
     {
-        var (_, session) = await ConnectQueued();
+        // This regression tests admission, independently of the real-time queue UI broadcast.
+        var (_, session) = await ConnectQueued(waitForQueueUi: false);
         await Server.WaitPost(() =>
         {
             Server.ResolveDependency<IConfigurationManager>().SetCVar(CCVars.GameLobbyEnabled, lobby);
@@ -68,7 +71,8 @@ public sealed class JoinQueueNetworkTest : GameTest
             Assert.That(session.AttachedEntity, Is.Null);
             Assert.That(SEntMan.System<ServerQueue>().PlayerInQueueCount, Is.EqualTo(1));
         });
-        await Client.WaitAssertion(() => Assert.That(Client.ResolveDependency<IStateManager>().CurrentState, Is.TypeOf<QueueState>()));
+        await Client.WaitAssertion(() =>
+            Assert.That(Client.ResolveDependency<IBaseClient>().RunLevel, Is.EqualTo(ClientRunLevel.Connected)));
     }
 
     [TestCase(true)]
@@ -147,7 +151,7 @@ public sealed class JoinQueueNetworkTest : GameTest
         await using var other = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
         var otherName = "queue_second_" + Guid.NewGuid().ToString("N")[..10];
         other.Client.SetConnectTarget(Server);
-        await other.Client.WaitPost(() => other.Client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, otherName));
+        await BeginClientConnection(other.Client, otherName);
         ICommonSession? second = null;
         await PumpUntil(() =>
         {
@@ -179,7 +183,7 @@ public sealed class JoinQueueNetworkTest : GameTest
         });
         await PumpUntil(() => initial.Status == SessionStatus.Disconnected);
         await Client.WaitAssertion(() => Assert.That(Client.Session, Is.Null));
-        await Client.WaitPost(() => Client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, name));
+        await BeginClientConnection(Client, name);
         ICommonSession? replacement = null;
         await PumpUntil(() =>
         {
@@ -242,7 +246,7 @@ public sealed class JoinQueueNetworkTest : GameTest
     {
         await Client.WaitPost(() => Client.ResolveDependency<IClientNetManager>().ClientDisconnect("Queue admission regression"));
         await WaitServer(() => previous.Status == SessionStatus.Disconnected);
-        await Client.WaitPost(() => Client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, name));
+        await BeginClientConnection(Client, name);
         ICommonSession? current = null;
         await WaitServer(() =>
         {
@@ -254,7 +258,7 @@ public sealed class JoinQueueNetworkTest : GameTest
         return current!;
     }
 
-    private async Task<(string Name, ICommonSession Session)> ConnectQueued()
+    private async Task<(string Name, ICommonSession Session)> ConnectQueued(bool waitForQueueUi = true)
     {
         await Server.WaitPost(() =>
         {
@@ -266,7 +270,7 @@ public sealed class JoinQueueNetworkTest : GameTest
         });
         var name = "queued_" + Guid.NewGuid().ToString("N")[..12];
         Client.SetConnectTarget(Server);
-        await Client.WaitPost(() => Client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, name));
+        await BeginClientConnection(Client, name);
         ICommonSession? session = null;
         await WaitServer(() =>
         {
@@ -275,10 +279,32 @@ public sealed class JoinQueueNetworkTest : GameTest
                 && Server.ResolveDependency<UserDbDataManager>().IsLoadComplete(session)
                 && SEntMan.System<ServerQueue>().PlayerInQueueCount == 1;
         });
-        // UI coalescing uses real uptime. Advancing simulation ticks does not advance the production stopwatch.
-        await WaitClientRealTime(() => Client.ResolveDependency<IStateManager>().CurrentState is QueueState,
-            "The initial queue update did not reach the client.");
+        if (waitForQueueUi)
+        {
+            // UI coalescing uses real uptime; simulation ticks do not advance the production stopwatch.
+            await WaitClientRealTime(() => Client.ResolveDependency<IStateManager>().CurrentState is QueueState,
+                "The initial queue update did not reach the client.");
+        }
         return (name, session!);
+    }
+
+    private static Task BeginClientConnection(RobustIntegrationTest.ClientIntegrationInstance client, string name)
+    {
+        return client.WaitPost(() =>
+        {
+            // Connecting through the raw transport leaves the client in Initialize, where it discards queue updates.
+            var connection = client.ResolveDependency<IBaseClient>();
+            var previousName = connection.PlayerNameOverride;
+            connection.PlayerNameOverride = name;
+            try
+            {
+                connection.ConnectToServer("localhost", 0);
+            }
+            finally
+            {
+                connection.PlayerNameOverride = previousName;
+            }
+        });
     }
 
     private async Task WaitClientRealTime(Func<bool> predicate, string failure)

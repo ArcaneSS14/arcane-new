@@ -136,9 +136,14 @@ public sealed partial class CustomOutputPanel : Control
     public void AddMessage(FormattedMessage message, Type[]? tagsAllowed)
     {
         var entry = new CustomRichTextEntry(message, this, _tagManager, _entManager, tagsAllowed);
+        // Arcane-Start: Share entry insertion with decorated output
+        AppendEntry(entry);
+    }
 
-        entry.Update(_tagManager, _getFont(), _getContentBox().Width, UIScale);
-
+    private void AppendEntry(CustomRichTextEntry entry)
+    {
+        // Arcane-End
+        MeasureOutputEntry(ref entry, _getFont(), _getContentBox().Width); // Arcane-Edit: entry.Update(...) > MeasureOutputEntry(...)
         _entries.Add(entry);
         var font = _getFont();
         _totalContentHeight += entry.Height;
@@ -205,9 +210,18 @@ public sealed partial class CustomOutputPanel : Control
                 continue;
             }
 
-            // Arcane-Edit-Start
-            entry.Draw(_tagManager, handle, font, contentBox, entryOffset, _scrollBar.PixelSize, context, UIScale,
-                selection: GetPreparedHighlights(entryIndex, entry, font, contentBox.Width));
+            // Arcane-Start
+            if (entry.CardAccent is { } accent)
+            {
+                AdvanceCardMarquee(ref entry, entryIndex);
+                DrawCard(handle, font, contentBox, entryOffset, entry, accent);
+            }
+
+            var (textBox, textOffset) = ResolveEntryTextLayout(contentBox, entryOffset, entry, UIScale);
+            // Arcane-End
+            // Arcane-Edit-Start: Draw the glyphs and prepared selection in the same inset box.
+            entry.Draw(_tagManager, handle, font, textBox, textOffset, _scrollBar.PixelSize, context, UIScale,
+                selection: GetPreparedHighlights(entryIndex, entry, font, textBox.Width));
             // Arcane-Edit-End
 
             entryOffset += entry.Height + lineSeparation;
@@ -261,7 +275,7 @@ public sealed partial class CustomOutputPanel : Control
         var sizeX = _getContentBox().Width;
         foreach (ref var entry in _entries)
         {
-            entry.Update(_tagManager, font, sizeX, UIScale);
+            MeasureOutputEntry(ref entry, font, sizeX); // Arcane-Edit: entry.Update(_tagManager, font, sizeX, UIScale) > MeasureOutputEntry(ref entry, font, sizeX)
             _totalContentHeight += entry.Height + font.GetLineSeparation(UIScale);
         }
 

@@ -6,16 +6,18 @@ using Content.Client.Body;
 using Content.Client.DisplacementMap;
 using Content.Client.Stylesheets.Colorspace;
 using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Arcane.Client.Humanoid;
 
 /// <summary>
-/// Draws hair marking layers with the character's hair gradient (<see cref="CharacterCustomization"/>).
+/// Draws hair marking layers with pixel paint and the character's hair gradient (<see cref="CharacterCustomization"/>).
 /// The body system reports every hair layer it builds; this system keeps one shader per layer and refreshes the
 /// layers when the character's gradient changes.
 /// </summary>
@@ -50,8 +52,12 @@ public sealed partial class HairGradientSystem : EntitySystem
     /// <summary>
     /// Called by the body system for every hair marking layer it adds or updates on <paramref name="target"/>.
     /// </summary>
-    public void OnHairLayer(EntityUid target, string layerId, SpriteSpecifier.Rsi rsi)
+    private void OnHairLayer(EntityUid target, string layerId, SpriteSpecifier.Rsi rsi, bool useGradient, string? encodedPaint)
     {
+        if (!useGradient && encodedPaint is null && (!_tracked.TryGetValue(target, out var existing)
+            || !existing.Layers.ContainsKey(layerId)))
+            return;
+
         var tracked = _tracked.GetOrNew(target);
         if (TryComp<SpriteComponent>(target, out var sprite)
             && _sprite.LayerMapTryGet((target, sprite), layerId, out var index, false)
@@ -62,8 +68,9 @@ public sealed partial class HairGradientSystem : EntitySystem
             if (!tracked.Shaders.TryGetValue(layerId, out var gradient) || !ReferenceEquals(layer.Shader, gradient))
                 tracked.OriginalShaders[layerId] = (layer.Shader, layer.ShaderPrototype?.Id);
         }
-        tracked.Layers[layerId] = rsi;
-        Apply(target, tracked, layerId, rsi);
+        tracked.Layers[layerId] = (rsi, useGradient);
+        UpdatePaint(tracked, layerId, rsi, encodedPaint);
+        Apply(target, tracked, layerId, rsi, useGradient);
     }
 
     /// <summary>
@@ -75,13 +82,13 @@ public sealed partial class HairGradientSystem : EntitySystem
         if (!_tracked.TryGetValue(target, out var tracked))
             return;
 
-        foreach (var (layerId, rsi) in tracked.Layers.ToArray())
-            Apply(target, tracked, layerId, rsi);
+        foreach (var (layerId, (rsi, useGradient)) in tracked.Layers.ToArray())
+            Apply(target, tracked, layerId, rsi, useGradient);
     }
 
     private void OnHairLayerApplied(Entity<SpriteComponent> ent, ref HairMarkingLayerAppliedEvent args)
     {
-        OnHairLayer(ent.Owner, args.LayerId, args.Rsi);
+        OnHairLayer(ent.Owner, args.LayerId, args.Rsi, args.UseGradient, args.PixelPaint);
     }
 
     private void OnLayersChanged(Entity<SpriteComponent> ent, ref VisualBodyLayersChangedEvent args)
@@ -93,11 +100,7 @@ public sealed partial class HairGradientSystem : EntitySystem
         {
             if (_sprite.LayerMapTryGet(ent.AsNullable(), layerId, out _, false))
                 continue;
-            tracked.Layers.Remove(layerId);
-            tracked.Colors.Remove(layerId);
-            tracked.OriginalShaders.Remove(layerId);
-            if (tracked.Shaders.Remove(layerId, out var shader))
-                shader.Dispose();
+            RemoveLayer(tracked, layerId);
         }
 
         if (tracked.Layers.Count == 0)
@@ -123,8 +126,8 @@ public sealed partial class HairGradientSystem : EntitySystem
             if (Equals(tracked.Applied, profile.Customization))
                 continue;
 
-            foreach (var (layerId, rsi) in tracked.Layers.ToArray())
-                Apply(uid, tracked, layerId, rsi);
+            foreach (var (layerId, (rsi, useGradient)) in tracked.Layers.ToArray())
+                Apply(uid, tracked, layerId, rsi, useGradient);
             tracked.Applied = profile.Customization.Clone();
         }
 
@@ -138,22 +141,20 @@ public sealed partial class HairGradientSystem : EntitySystem
         }
     }
 
-    private void Apply(EntityUid uid, Tracked tracked, string layerId, SpriteSpecifier.Rsi rsi)
+    private void Apply(EntityUid uid, Tracked tracked, string layerId, SpriteSpecifier.Rsi rsi, bool useGradient)
     {
         if (!TryComp<SpriteComponent>(uid, out var sprite) ||
             !_sprite.LayerMapTryGet((uid, sprite), layerId, out var index, false))
         {
             // The marking is gone.
-            tracked.Layers.Remove(layerId);
-            tracked.Colors.Remove(layerId);
-            tracked.OriginalShaders.Remove(layerId);
-            if (tracked.Shaders.Remove(layerId, out var stale))
-                stale.Dispose();
+            RemoveLayer(tracked, layerId);
             return;
         }
 
         var customization = CompOrNull<HumanoidProfileComponent>(uid)?.Customization;
-        if (customization is not { HairGradientEnabled: true })
+        var gradientEnabled = useGradient && customization is { HairGradientEnabled: true };
+        var painted = tracked.Paint.TryGetValue(layerId, out var paint);
+        if (!gradientEnabled && !painted)
         {
             if (tracked.Shaders.Remove(layerId, out var old))
             {
@@ -170,13 +171,17 @@ public sealed partial class HairGradientSystem : EntitySystem
             tracked.Shaders[layerId] = shader;
         }
 
-        var colors = customization.HairGradientColors;
-        var roots = colors.Count > 0 ? colors[0] : Color.Black;
-        var tips = colors.Count > 1 ? colors[1] : roots;
-        shader.SetParameter("rootsLab", ToOklab(roots));
-        shader.SetParameter("tipsLab", ToOklab(tips));
-        shader.SetParameter("gradientStyle", (int) customization.HairGradientStyle);
-        shader.SetParameter("gradientOffset", customization.HairGradientOffset);
+        shader.SetParameter("gradientEnabled", gradientEnabled ? 1 : 0);
+        if (gradientEnabled && customization != null)
+        {
+            var colors = customization.HairGradientColors;
+            var roots = colors.Count > 0 ? colors[0] : Color.Black;
+            var tips = colors.Count > 1 ? colors[1] : roots;
+            shader.SetParameter("rootsLab", ToOklab(roots));
+            shader.SetParameter("tipsLab", ToOklab(tips));
+            shader.SetParameter("gradientStyle", (int) customization.HairGradientStyle);
+            shader.SetParameter("gradientOffset", customization.HairGradientOffset);
+        }
         var displacementKey = DisplacementMapSystem.BuildDisplacementLayerKey(layerId);
         var displaced = displacementKey != null && _sprite.LayerMapTryGet((uid, sprite), displacementKey, out _, false);
         shader.SetParameter("applyDisplacement", displaced ? 1 : 0);
@@ -184,11 +189,15 @@ public sealed partial class HairGradientSystem : EntitySystem
         // The shader cannot tell which direction is drawn, so it compares UV against each direction's atlas frame.
         var state = _sprite.GetState(rsi);
         shader.SetParameter("frameWidth", (float) state.Size.X);
+        shader.SetParameter("frameSouth", GetFrameUv(state, RsiDirection.South));
         shader.SetParameter("frameNorth", GetFrameUv(state, RsiDirection.North));
         shader.SetParameter("frameEast", GetFrameUv(state, RsiDirection.East));
         shader.SetParameter("frameWest", GetFrameUv(state, RsiDirection.West));
-        if (tracked.Colors.TryGetValue(layerId, out var color))
-            _sprite.LayerSetColor((uid, sprite), index, Color.White.WithAlpha(color.A));
+        var color = tracked.Colors.GetValueOrDefault(layerId, Color.White);
+        shader.SetParameter("paintEnabled", painted ? 1 : 0);
+        shader.SetParameter("paintTexture", (Texture?) paint.Texture ?? Texture.Transparent);
+        shader.SetParameter("baseTint", color);
+        _sprite.LayerSetColor((uid, sprite), index, Color.White.WithAlpha(color.A));
         sprite.LayerSetShader(index, shader);
     }
 
@@ -226,6 +235,52 @@ public sealed partial class HairGradientSystem : EntitySystem
         }
 
         tracked.Shaders.Clear();
+        foreach (var paint in tracked.Paint.Values)
+            paint.Texture.Dispose();
+        tracked.Paint.Clear();
+    }
+
+    private void UpdatePaint(Tracked tracked, string layerId, SpriteSpecifier.Rsi rsi, string? encoded)
+    {
+        if (tracked.Paint.TryGetValue(layerId, out var previous))
+        {
+            if (previous.Encoded == encoded && previous.Rsi == rsi)
+                return;
+
+            tracked.Paint.Remove(layerId);
+            previous.Texture.Dispose();
+        }
+
+        if (encoded is null || !MarkingPixelPaint.TryDecode(encoded, out var pixels))
+            return;
+
+        var state = _sprite.GetState(rsi);
+        var (width, height) = state.Size;
+        if (state.RsiDirections != RsiDirectionType.Dir4 || state.IsAnimated ||
+            width > MarkingPixelPaint.FrameSize || height > MarkingPixelPaint.FrameSize)
+            return;
+
+        using var image = new SixLabors.ImageSharp.Image<Rgba32>(width * 4, height);
+        foreach (var (index, color) in pixels)
+        {
+            var (direction, x, y) = MarkingPixelPaint.GetPosition(index);
+            if (x < width && y < height)
+                image[(int) direction * width + x, y] = new Rgba32(color.RByte, color.GByte, color.BByte, 255);
+        }
+
+        if (Texture.LoadFromImage(image, "Hair pixel paint") is OwnedTexture texture)
+            tracked.Paint[layerId] = new(rsi, encoded, texture);
+    }
+
+    private static void RemoveLayer(Tracked tracked, string layerId)
+    {
+        tracked.Layers.Remove(layerId);
+        tracked.Colors.Remove(layerId);
+        tracked.OriginalShaders.Remove(layerId);
+        if (tracked.Shaders.Remove(layerId, out var shader))
+            shader.Dispose();
+        if (tracked.Paint.Remove(layerId, out var paint))
+            paint.Texture.Dispose();
     }
 
     private static Vector3 ToOklab(Color color)
@@ -248,9 +303,12 @@ public sealed partial class HairGradientSystem : EntitySystem
             (height - region.Top) / height);
     }
 
+    private readonly record struct PaintedLayer(SpriteSpecifier.Rsi Rsi, string Encoded, OwnedTexture Texture);
+
     private sealed partial class Tracked
     {
-        public readonly Dictionary<string, SpriteSpecifier.Rsi> Layers = new();
+        public readonly Dictionary<string, (SpriteSpecifier.Rsi Rsi, bool UseGradient)> Layers = new();
+        public readonly Dictionary<string, PaintedLayer> Paint = new();
         public readonly Dictionary<string, ShaderInstance> Shaders = new();
         public readonly Dictionary<string, Color> Colors = new();
         public readonly Dictionary<string, (ShaderInstance? Shader, string? Prototype)> OriginalShaders = new();

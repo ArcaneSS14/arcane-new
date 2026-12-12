@@ -146,6 +146,11 @@ public abstract partial class AntagSelectionSystem : GameRuleSystem<AntagSelecti
         var weightedPool = GetWeightedPlayerPool(pool);
         while (RobustRandom.TryPickAndTake(weightedPool, out var session))
         {
+            // Arcane-Start: reserve the player's crew body; normal post-spawn antag eligibility is unchanged.
+            if (args.PlayersReservedForJobs?.Contains(session.UserId) == true)
+                continue;
+            // Arcane-End
+
             // Antag distributed so we remove the session.
             if (!PreAssignAntag(session, ref _preSpawnRules))
                 continue;

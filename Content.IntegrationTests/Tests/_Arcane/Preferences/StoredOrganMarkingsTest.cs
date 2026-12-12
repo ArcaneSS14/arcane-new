@@ -2,12 +2,23 @@ using System.Text.Json;
 using Content.Arcane.Common.Preferences;
 using Content.Server.Database;
 using Robust.Shared.Serialization.Markdown.Mapping;
+using Robust.Shared.Serialization.Markdown.Value;
 
 namespace Content.IntegrationTests.Tests._Arcane.Preferences;
 
 [TestFixture]
 public sealed class StoredOrganMarkingsTest
 {
+    [Test]
+    public void JsonNullRemainsDistinctFromTheStringNull()
+    {
+        using var document = JsonDocument.Parse("""{"empty":null,"literal":"null"}""");
+        var node = (MappingDataNode) document.RootElement.ToDataNode();
+        Assert.That(((ValueDataNode) node["empty"]).IsNull, Is.True);
+        Assert.That(((ValueDataNode) node["literal"]).IsNull, Is.False);
+        Assert.That(((ValueDataNode) node["literal"]).Value, Is.EqualTo("null"));
+    }
+
     [Test]
     public void EditingKnownLayersPreservesUnknownLayersAndTheirOrgan()
     {

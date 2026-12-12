@@ -178,6 +178,7 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
         var skinColor = appearance.SkinColor;
         var eyeColor = ClampColor(appearance.EyeColor); // not using ClampEyeColorToStrategy so characters can have fun eye colours
         var validatedMarkings = appearance.Markings.ShallowClone();
+        var remainingPaintPixels = MarkingPixelPaint.MaxProfilePixels; // Arcane
 
         if (proto.TryIndex(species, out var speciesProto))
         {
@@ -206,6 +207,7 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
                 markingManager.EnsureValidLayers(actualMarkings, organData.Value.Layers);
                 markingManager.EnsureValidLimits(actualMarkings, organData.Value.Group, organData.Value.Layers, skinColor, eyeColor);
                 markingManager.EnsureValidSponsors(actualMarkings, sponsorPrototypes); // Arcane
+                MarkingPixelPaint.Sanitize(actualMarkings, organData.Value.Group, proto, ref remainingPaintPixels); // Arcane
 
                 validatedMarkings[organ] = actualMarkings;
             }

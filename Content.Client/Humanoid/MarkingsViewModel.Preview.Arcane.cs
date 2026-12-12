@@ -67,6 +67,7 @@ public sealed partial class MarkingsViewModel
         {
             Forced = marking.Forced,
             IsChildMarking = marking.IsChildMarking,
+            PixelPaint = id == marking.MarkingId.Id ? marking.PixelPaint : null,
         };
     }
 }

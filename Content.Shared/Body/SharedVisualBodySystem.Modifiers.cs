@@ -130,7 +130,7 @@ public abstract partial class SharedVisualBodySystem
 
     private void OnSetModifiers(Entity<VisualBodyComponent> ent, ref HumanoidMarkingModifierMarkingSetMessage args)
     {
-        var markingsEvt = new ApplyOrganMarkingsEvent(args.Markings);
+        var markingsEvt = new ApplyOrganMarkingsEvent(SanitizePaintRequest(ent.Owner, args.Markings)); // Arcane-Edit: args.Markings > SanitizePaintRequest(ent.Owner, args.Markings)
         RaiseLocalEvent(ent, ref markingsEvt);
     }
 
@@ -142,7 +142,7 @@ public abstract partial class SharedVisualBodySystem
     [PublicAPI]
     public void ApplyMarkings(EntityUid ent, Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> markings)
     {
-        var markingsEvt = new ApplyOrganMarkingsEvent(markings);
+        var markingsEvt = new ApplyOrganMarkingsEvent(SanitizePaintRequest(ent, markings)); // Arcane-Edit: markings > SanitizePaintRequest(ent, markings)
         RaiseLocalEvent(ent, ref markingsEvt);
     }
 

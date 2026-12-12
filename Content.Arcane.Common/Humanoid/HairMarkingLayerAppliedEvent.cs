@@ -4,4 +4,5 @@ namespace Content.Arcane.Common.Humanoid;
 /// Raised after the body renderer assigns a hair marking layer its base color and shader.
 /// </summary>
 [ByRefEvent]
-public readonly record struct HairMarkingLayerAppliedEvent(string LayerId, SpriteSpecifier.Rsi Rsi);
+public readonly record struct HairMarkingLayerAppliedEvent(string LayerId, SpriteSpecifier.Rsi Rsi,
+    bool UseGradient = true, string? PixelPaint = null);

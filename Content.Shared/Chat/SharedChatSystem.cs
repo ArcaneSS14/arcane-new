@@ -498,6 +498,24 @@ public abstract partial class SharedChatSystem : EntitySystem
         SoundSpecifier? announcementSound = null,
         Color? colorOverride = null)
     { }
+    // Arcane-Start
+    /// <summary>
+    /// Sends a station announcement with an explicit card category.
+    /// </summary>
+    public virtual void DispatchStationAnnouncement(
+        EntityUid source,
+        AnnouncementKind kind,
+        string message,
+        string? sender = null,
+        bool playDefaultSound = true,
+        SoundSpecifier? announcementSound = null,
+        Color? colorOverride = null,
+        LocId? senderLocId = null,
+        ArrivalPortraitSnapshot? arrivalPortrait = null,
+        StationAlertHeading? alertHeading = null)
+    { }
+    // Arcane-End
+
 }
 
 // Trauma - moved to Content.Common

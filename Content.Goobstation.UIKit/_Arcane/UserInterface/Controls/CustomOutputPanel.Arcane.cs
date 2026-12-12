@@ -284,7 +284,8 @@ public sealed partial class CustomOutputPanel
                 var to = index == end.Entry ? end.Offset : int.MaxValue;
                 if (from < to)
                 {
-                    MeasureSelectionControls(entry, box.Width);
+                    var (textBox, _) = ResolveEntryTextLayout(box, entryOffset, entry, UIScale);
+                    MeasureSelectionControls(entry, textBox.Width);
                     var prepared = PrepareSelection(index, entry, font, from, to);
                     if (prepared.Spans.Count != 0)
                         highlights.Add(index, prepared);
@@ -316,11 +317,12 @@ public sealed partial class CustomOutputPanel
 
             if (entryOffset + entry.Height >= 0)
             {
-                MeasureSelectionControls(entry, box.Width);
+                var (textBox, textOffset) = ResolveEntryTextLayout(box, entryOffset, entry, UIScale);
+                MeasureSelectionControls(entry, textBox.Width);
                 var layout = GetSelectionLayout(index, entry, font);
-                var origin = entry.GetSelectionOrigin(box, entryOffset, _scrollBar.PixelSize.X, UIScale);
-                if (layout.FindOffset(origin, box, position, ref bestVerticalDistance,
-                    ref bestHorizontalDistance) is { } offset)
+                var origin = entry.GetSelectionOrigin(textBox, textOffset, _scrollBar.PixelSize.X, UIScale);
+                if (layout.FindOffset(origin, textBox, position, entry.CardMarqueeOffset,
+                    ref bestVerticalDistance, ref bestHorizontalDistance) is { } offset)
                 {
                     best = new TextPosition(index, offset);
                 }

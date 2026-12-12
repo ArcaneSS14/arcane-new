@@ -55,6 +55,13 @@ public sealed partial class ServerGameTicker
     [ViewVariables]
     private bool _startingRound;
 
+    // Arcane-Start
+    /// <summary>
+    /// The round-start procedure has begun, but the lobby run level may not have changed yet.
+    /// </summary>
+    public bool IsStartingRound => _startingRound;
+    // Arcane-End
+
     private RoundEndMessageEvent.RoundEndPlayerInfo[]? _replayRoundPlayerInfo;
 
     private string? _replayRoundText;
