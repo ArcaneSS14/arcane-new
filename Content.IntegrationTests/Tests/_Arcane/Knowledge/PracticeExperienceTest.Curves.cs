@@ -14,13 +14,13 @@ public sealed partial class PracticeExperienceTest
     private static readonly EntProtoId ShieldItem = "RiotShield";
     private static readonly EntProtoId SyringeItem = "Syringe";
 
-    [TestCase(0, 0.8f, 1.2f)]
-    [TestCase(1, 0.9f, 1.1f)]
-    [TestCase(2, 1f, 1f)]
-    [TestCase(3, 1.1f, 0.9f)]
-    [TestCase(4, 1.2f, 0.8f)]
-    [TestCase(5, 1.3f, 0.7f)]
-    public async Task ShieldMedicalAndThrowSpeedEventsRespectEveryLevel(int level, float effectiveness, float delay)
+    [TestCase(0, 0.8f, 1.2f, 0f)]
+    [TestCase(1, 0.9f, 1.1f, 0.1f)]
+    [TestCase(2, 1f, 1f, 0.2f)]
+    [TestCase(3, 1.1f, 0.9f, 0.3f)]
+    [TestCase(4, 1.2f, 0.8f, 0.4f)]
+    [TestCase(5, 1.3f, 0.7f, 0.5f)]
+    public async Task ShieldMedicalAndThrowSpeedEventsRespectEveryLevel(int level, float effectiveness, float delay, float blockFraction)
     {
         await Server.WaitPost(() =>
         {
@@ -46,7 +46,7 @@ public sealed partial class PracticeExperienceTest
 
             Assert.Multiple(() =>
             {
-                Assert.That(shield.Fraction, Is.EqualTo(0.5f * effectiveness).Within(0.001), "Shield fraction");
+                Assert.That(shield.Fraction, Is.EqualTo(blockFraction).Within(0.001), "Shield fraction");
                 Assert.That(injection.Delay.TotalSeconds, Is.EqualTo(10 * delay).Within(0.001), "Injection duration");
                 Assert.That(healing.Multiplier, Is.EqualTo(delay).Within(0.001), "Healing duration");
                 Assert.That(surgery.Multiplier, Is.EqualTo(delay).Within(0.001), "Surgery duration");
