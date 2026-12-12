@@ -572,12 +572,16 @@ public abstract partial class SharedGunSystem : EntitySystem
                 case CartridgeAmmoComponent cartridge:
                     if (!cartridge.Spent)
                     {
-                        var uid = PredictedSpawnAtPosition(cartridge.Prototype, fromEnt);
-                        // <Trauma>
-                        var cartEv = new CartridgeFiredEvent(uid);
-                        RaiseLocalEvent(ent!.Value, ref cartEv);
-                        // </Trauma>
-                        CreateAndFireProjectiles(uid, cartridge);
+                        // Arcane-Edit-Start: Keep cartridge projectiles server-side to avoid replacing a second, predicted trajectory.
+                        if (_netManager.IsServer)
+                        {
+                            var uid = Spawn(cartridge.Prototype, fromEnt);
+                            var cartEv = new CartridgeFiredEvent(uid);
+                            RaiseLocalEvent(ent!.Value, ref cartEv);
+                            CreateAndFireProjectiles(uid);
+                        }
+                        PlayShotFeedback(cartridge);
+                        // Arcane-Edit-End
 
                         RaiseLocalEvent(ent!.Value, new AmmoShotEvent()
                         {
@@ -605,7 +609,8 @@ public abstract partial class SharedGunSystem : EntitySystem
                 case AmmoComponent newAmmo:
                     if (ent == null)
                         break;
-                    CreateAndFireProjectiles(ent.Value, newAmmo);
+                    CreateAndFireProjectiles(ent.Value); // Arcane-Edit: creation and feedback > creation only
+                    PlayShotFeedback(newAmmo); // Arcane
 
                     break;
                 case HitscanAmmoComponent:
@@ -650,7 +655,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
         // </Goob>
 
-        void CreateAndFireProjectiles(EntityUid ammoEnt, AmmoComponent ammoComp)
+        void CreateAndFireProjectiles(EntityUid ammoEnt) // Arcane-Edit: creation and feedback > creation only
         {
             if (TryComp<ProjectileSpreadComponent>(ammoEnt, out var ammoSpreadComp))
             {
@@ -681,10 +686,15 @@ public abstract partial class SharedGunSystem : EntitySystem
                 ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                 shotProjectiles.Add(ammoEnt);
             }
+        }
 
-            MuzzleFlash(gun, ammoComp, mapDirection.ToAngle(), user);
+        // Arcane-Start
+        void PlayShotFeedback(AmmoComponent ammo)
+        {
+            MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user);
             Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user);
         }
+        // Arcane-End
     }
 
     public void ShootProjectile(EntityUid uid, Vector2 direction, Vector2 gunVelocity, EntityUid? gunUid, EntityUid? user = null, float speed = ProjectileSpeed,
