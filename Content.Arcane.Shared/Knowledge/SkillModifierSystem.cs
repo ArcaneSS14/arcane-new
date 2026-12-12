@@ -8,6 +8,7 @@ using Content.Trauma.Common.Silicons.Borgs;
 using Content.Trauma.Common.Wizard;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Knowledge.Systems;
+using Content.Trauma.Shared.MartialArts.Components;
 using Content.Trauma.Shared.Wizard;
 using Robust.Shared.Timing;
 
@@ -187,7 +188,8 @@ public sealed partial class SkillModifierSystem : EntitySystem
             Dirty(unit);
 
             if (Array.IndexOf(MainSkills, id) < 0 && unit.Comp.LearnedLevel == 0 && unit.Comp.TemporaryLevel == 0 &&
-                unit.Comp.EquipmentLevel == 0 && unit.Comp.RoleBonus == 0 && unit.Comp.AntagBonus == 0)
+                unit.Comp.EquipmentLevel == 0 && unit.Comp.RoleBonus == 0 && unit.Comp.AntagBonus == 0 &&
+                (unit.Comp.Experience == 0 || HasComp<MartialArtsKnowledgeComponent>(unit)))
                 _knowledge.RemoveKnowledge(brain, id);
         }
         Dirty(brain);

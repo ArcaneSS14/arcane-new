@@ -18,6 +18,7 @@ public sealed partial class AntagSkillBonusSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<AntagSkillBonusComponent, RoleGotAddedEvent>(OnRoleAdded);
+        SubscribeLocalEvent<AntagSkillBonusComponent, RoleGotRemovedEvent>(OnRoleRemoved);
         SubscribeLocalEvent<SkillModifiersComponent, MindAddedMessage>(OnMindAdded,
             after: [typeof(SharedKnowledgeSystem)]);
     }
@@ -26,6 +27,20 @@ public sealed partial class AntagSkillBonusSystem : EntitySystem
     {
         if (args.Mob is { } body)
             Apply(body, ent.Comp.Bonus);
+    }
+
+    private void OnRoleRemoved(Entity<AntagSkillBonusComponent> ent, ref RoleGotRemovedEvent args)
+    {
+        if (args.Mob is not { } body || !TryComp<MindComponent>(args.Mind, out var mind))
+            return;
+
+        var bonus = 0;
+        foreach (var role in mind.MindRoleContainer.ContainedEntities)
+        {
+            if (role != ent.Owner && !Deleted(role) && TryComp<AntagSkillBonusComponent>(role, out var remaining))
+                bonus = remaining.Bonus;
+        }
+        Apply(body, bonus);
     }
 
     private void OnMindAdded(Entity<SkillModifiersComponent> ent, ref MindAddedMessage args)

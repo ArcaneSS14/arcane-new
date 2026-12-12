@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Arcane-Start
+using System.Linq;
+// Arcane-End
 using Content.Factory.Common.Construction;
 using Content.Shared.Construction.Prototypes;
 using Content.Shared.Popups;
@@ -73,7 +76,7 @@ public sealed partial class ConstructionKnowledgeSystem : EntitySystem
         if (!ProtoMan.Resolve<ConstructionPrototype>(args.Prototype, out var proto))
             return;
 
-        AddExperience(ent, proto.Theory.Keys, ConstructionExperience); // Arcane-Edit
+        AddExperience(ent, proto.Theory.Keys.Append(EngineeringKnowledge).Distinct(), ConstructionExperience); // Arcane-Edit: successful construction trains Engineering independently of theory gates
     }
 
     [SubscribeLocalEvent]

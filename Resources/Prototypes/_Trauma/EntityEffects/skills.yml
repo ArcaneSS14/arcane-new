@@ -3,27 +3,18 @@
 - type: entityEffect
   id: TraitorSkills
   effects:
-  - !type:GrantSkills
-    skills:
-      # Arcane-Edit-Start
-      MeleeKnowledge: 2
-      ShootingKnowledge: 2
-      ThrowingKnowledge: 1
-      FirstAidKnowledge: 1
-      # Arcane-Edit-End
+  # Arcane-Edit-Start
+  - !type:AntagKnowledgeBonus
+    bonus: 1
+  # Arcane-Edit-End
 
 - type: entityEffect
   id: HereticSkills
   effects:
-  - !type:GrantSkills
-    skills:
-      # Arcane-Edit-Start
-      MeleeWeaponKnowledge: 2
-      MeleeKnowledge: 2
-      ThrowingKnowledge: 1
-      FirstAidKnowledge: 1
-      SurgeryKnowledge: 1
-      # Arcane-Edit-End
+  # Arcane-Edit-Start
+  - !type:AntagKnowledgeBonus
+    bonus: 1
+  # Arcane-Edit-End
 
 - type: entityEffect
   id: GhoulSkills
@@ -58,39 +49,26 @@
 - type: entityEffect
   id: ChangelingSkills
   effects:
-  - !type:GrantSkills
-    skills:
-      # Arcane-Edit-Start
-      MeleeKnowledge: 2
-      ThrowingKnowledge: 1
-      FirstAidKnowledge: 1
-      # Arcane-Edit-End
+  # Arcane-Edit-Start
+  - !type:AntagKnowledgeBonus
+    bonus: 1
+  # Arcane-Edit-End
 
 - type: entityEffect
   id: WizardSkills
   effects:
-  - !type:GrantSkills
-    skills:
-      # Whatever can be sourced from grimoire or wizard den
-      # Arcane-Edit-Start
-      MeleeKnowledge: 4
-      ShootingKnowledge: 4
-      MeleeWeaponKnowledge: 4
-      ThrowingKnowledge: 4
-      FirstAidKnowledge: 4
-      # Arcane-Edit-End
+  # Arcane-Edit-Start
+  - !type:AntagKnowledgeBonus
+    bonus: 2
+  # Arcane-Edit-End
 
 - type: entityEffect
   id: InsurgentSkills
   effects:
-  - !type:GrantSkills
-    skills:
-      # Arcane-Edit-Start
-      MeleeKnowledge: 1
-      ShootingKnowledge: 1
-      ThrowingKnowledge: 1
-      FirstAidKnowledge: 1
-      # Arcane-Edit-End
+  # Arcane-Edit-Start
+  - !type:AntagKnowledgeBonus
+    bonus: 2
+  # Arcane-Edit-End
 
 - type: entityEffect
   id: SlaughterDemonSkills
