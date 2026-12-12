@@ -14,10 +14,7 @@ using Robust.Client.UserInterface;
 using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-// Arcane-Start
-using Content.Client._Arcane.Humanoid.HairPaint;
-using Robust.Client.ResourceManagement;
-// Arcane-End
+using Content.Client._Arcane.Humanoid.HairPaint; // Arcane
 
 namespace Content.Client.Humanoid;
 
@@ -226,12 +223,20 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
     // Arcane-Start
     private void OpenPixelPaint()
     {
-        if (GetSelectedMarking() is not { } marking || marking.MarkingId != _markingPrototype.ID)
+        if (PixelPaintButton.Disabled || GetSelectedMarking() is not { } marking
+            || marking.MarkingId != _markingPrototype.ID
+            || _markingsModel.PixelPaintProfile?.Invoke() is not { } profile)
             return;
 
-        var resources = IoCManager.Resolve<IResourceCache>();
-        if (HairPaintSource.TryLoad(_markingPrototype, _sprite, resources) is { } source)
-            _markingsModel.OpenPixelPaint(_organ, _layer, marking, source);
+        PixelPaintButton.Disabled = true;
+        HairPaintSource.Read(_markingPrototype, _sprite, PixelPaintButton, source =>
+        {
+            PixelPaintButton.Disabled = false;
+            if (source != null && PixelPaintButton.Visible && IsInsideTree
+                && ReferenceEquals(profile, _markingsModel.PixelPaintProfile?.Invoke())
+                && GetSelectedMarking() is { } current && marking.Equals(current))
+                _markingsModel.OpenPixelPaint(_organ, _layer, marking, source);
+        });
     }
 
     private Marking? GetSelectedMarking()

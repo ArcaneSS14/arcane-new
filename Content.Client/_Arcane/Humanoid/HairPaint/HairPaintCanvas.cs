@@ -16,6 +16,7 @@ internal sealed class HairPaintCanvas : Control
     private static readonly Color CursorColor = Color.FromHex("#c9e6ff");
     private readonly HairPaintDraft _draft;
     private readonly Rgba32[] _buffer;
+    private readonly IClyde _clyde = IoCManager.Resolve<IClyde>();
     private OwnedTexture? _texture;
     private bool _dirty = true;
     private bool _drawing;
@@ -62,13 +63,32 @@ internal sealed class HairPaintCanvas : Control
         StrokeEnded?.Invoke();
     }
 
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _clyde.OnWindowFocused += WindowFocused;
+    }
+
     protected override void ExitedTree()
     {
+        _clyde.OnWindowFocused -= WindowFocused;
+        _panning = false;
+        _hover = null;
         FinishStroke();
         _texture?.Dispose();
         _texture = null;
         _dirty = true;
         base.ExitedTree();
+    }
+
+    private void WindowFocused(WindowFocusedEventArgs args)
+    {
+        if (args.Focused || args.Window != Root?.Window)
+            return;
+
+        _panning = false;
+        _hover = null;
+        FinishStroke();
     }
 
     private Vector2 ClampPan(Vector2 value)
@@ -138,13 +158,8 @@ internal sealed class HairPaintCanvas : Control
             _buffer[y * dims.X + x] = new Rgba32(color.RByte, color.GByte, color.BByte, color.AByte);
         }
 
-        if (_texture is null)
-        {
-            using var image = SixLabors.ImageSharp.Image.LoadPixelData<Rgba32>(_buffer, dims.X, dims.Y);
-            _texture = IoCManager.Resolve<IClyde>().LoadTextureFromImage(image, "Hair paint preview");
-        }
-        else
-            _texture.SetSubImage<Rgba32>(Vector2i.Zero, dims, _buffer);
+        _texture ??= _clyde.CreateBlankTexture<Rgba32>(dims, "Hair paint preview");
+        _texture.SetSubImage<Rgba32>(Vector2i.Zero, dims, _buffer);
         _dirty = false;
     }
 
