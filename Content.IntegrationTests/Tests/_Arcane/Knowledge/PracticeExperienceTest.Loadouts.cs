@@ -53,8 +53,10 @@ public sealed partial class PracticeExperienceTest
             var mob = SEntMan.System<RandomHumanoidSystem>().SpawnRandomHumanoid(settings, EntityCoordinates.Invalid, "ERT skill test");
             Assert.That(SkillModifierSystem.MainSkills.Select(id => Skill(mob, id).Comp.RoleBonus), Is.All.EqualTo(bonus));
             var brain = _knowledge.GetContainer(mob)!.Value;
-            Assert.That(SComp<OrganChipContainerComponent>(brain).Limit, Is.EqualTo(3));
-            Assert.That(SComp<OrganChipContainerComponent>(brain).Container.ContainedEntities, Has.Count.EqualTo(3));
+            var dock = Dock(mob);
+            Assert.That(SComp<MetaDataComponent>(dock).EntityPrototype!.ID, Is.EqualTo("OrganNeurodockShielded"));
+            Assert.That(SComp<OrganChipContainerComponent>(dock).Limit, Is.EqualTo(3));
+            Assert.That(SComp<OrganChipContainerComponent>(dock).Container.ContainedEntities, Has.Count.EqualTo(3));
             Assert.That(brain.Comp.ChipDebuffResistances, Has.Count.EqualTo(1));
             SDel(mob);
         });

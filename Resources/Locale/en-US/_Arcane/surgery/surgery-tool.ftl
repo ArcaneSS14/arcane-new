@@ -23,3 +23,5 @@ surgery-tool-augment-power-cell-slot = power cell slot
 surgery-tool-augment-power-cell-charger = power cell charger
 surgery-tool-augment-arm-augment = arm augment
 surgery-tool-tissue-sample = xeno tissue sample
+
+surgery-tool-neurodock = neural dock

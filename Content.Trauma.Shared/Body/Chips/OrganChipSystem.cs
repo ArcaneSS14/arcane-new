@@ -176,6 +176,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             if (!comp.CanSelfRemove)
                 canRemove &= !isSelf;
             canRemove |= isAdmin; // aghosts can always remove chips
+            canRemove &= CanAccessChip(ent, chip, user, inserting: false, silent: true); // Arcane
 
             args.Verbs.Add(new()
             {
@@ -232,6 +233,11 @@ public sealed partial class OrganChipSystem : EntitySystem
         if (args.Cancelled || args.Target is not { } chip)
             return;
 
+        // Arcane-Start
+        if (!CanAccessChip(ent, chip, args.User, inserting: true))
+            return;
+        // Arcane-End
+
         if (!_container.Insert(chip, ent.Comp.Container))
             return;
 
@@ -246,6 +252,11 @@ public sealed partial class OrganChipSystem : EntitySystem
         if (args.Cancelled || args.Target is not { } chip)
             return;
 
+        // Arcane-Start
+        if (!CanAccessChip(ent, chip, args.User, inserting: false))
+            return;
+        // Arcane-End
+
         if (!_container.Remove(chip, ent.Comp.Container))
             return;
 
@@ -258,6 +269,11 @@ public sealed partial class OrganChipSystem : EntitySystem
 
     private void StartInsertingChip(EntityUid organ, EntityUid chip, EntityUid user)
     {
+        // Arcane-Start
+        if (!CanAccessChip(organ, chip, user, inserting: true))
+            return;
+        // Arcane-End
+
         if (CheckBodyPopup(organ, chip, user, out var body) is not { } delay)
             return;
 
@@ -299,6 +315,11 @@ public sealed partial class OrganChipSystem : EntitySystem
 
     private void StartRemovingChip(EntityUid organ, EntityUid chip, EntityUid user)
     {
+        // Arcane-Start
+        if (!CanAccessChip(organ, chip, user, inserting: false))
+            return;
+        // Arcane-End
+
         if (CheckBodyPopup(organ, chip, user, out var body) is not { } delay)
             return;
 
@@ -368,7 +389,7 @@ public sealed partial class OrganChipSystem : EntitySystem
             ? ProtoMan.Index(category).Name.ToLower()
             : Name(uid);
 
-    public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id, int? limit = null) // Arcane-Edit: public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id) > public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id, int? limit = null)
+    public void InstallChip(EntityUid mob, [ForbidLiteral] EntProtoId<OrganChipComponent> id) // Arcane-Edit: Role capacity override > organ-defined capacity
     {
         var chip = PredictedSpawnNextToOrDrop(id, mob);
         var comp = _query.Comp(chip);
@@ -384,12 +405,6 @@ public sealed partial class OrganChipSystem : EntitySystem
                 // Arcane-Start
                 Del(chip);
                 return;
-            }
-
-            if (limit is { } capacity && container.Limit != capacity)
-            {
-                container.Limit = capacity;
-                Dirty(organ, container);
             }
 
             // Reapplying job specials should not spawn a duplicate physical chip.
