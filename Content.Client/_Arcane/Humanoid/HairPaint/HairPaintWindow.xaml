@@ -39,15 +39,15 @@
                     </BoxContainer>
                 </PanelContainer>
                 <Label Name="Limit" Text="{Loc 'arcane-hair-paint-limit'}" Visible="False" />
+
+                <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                    <Control HorizontalExpand="True" />
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="0">
+                        <Button Name="Cancel" Text="{Loc 'arcane-hair-paint-cancel'}" MinWidth="104" StyleClasses="OpenRight" />
+                        <Button Name="Done" Text="{Loc 'arcane-hair-paint-done'}" MinWidth="104" StyleClasses="OpenLeft Positive" />
+                    </BoxContainer>
+                </BoxContainer>
             </BoxContainer>
         </ScrollContainer>
-
-        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
-            <Control HorizontalExpand="True" />
-            <BoxContainer Orientation="Horizontal" SeparationOverride="0">
-                <Button Name="Cancel" Text="{Loc 'arcane-hair-paint-cancel'}" MinWidth="104" StyleClasses="OpenRight" />
-                <Button Name="Done" Text="{Loc 'arcane-hair-paint-done'}" MinWidth="104" StyleClasses="OpenLeft Positive" />
-            </BoxContainer>
-        </BoxContainer>
     </BoxContainer>
 </controls:FancyWindow>
