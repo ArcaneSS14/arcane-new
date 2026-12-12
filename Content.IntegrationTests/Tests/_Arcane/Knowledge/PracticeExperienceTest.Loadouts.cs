@@ -1,10 +1,10 @@
 using System.Linq;
+using Content.Arcane.Shared.Body.Neurodocks;
 using Content.Arcane.Shared.Knowledge;
 using Content.Server.Humanoid.Systems;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Trauma.Shared.Body.Chips;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.Knowledge;
@@ -48,14 +48,45 @@ public sealed partial class PracticeExperienceTest
     [TestCase("NanoTrasenERTMedicalGamma", 3)]
     public async Task RandomHumanoidErtAppliesJobSkillsAndThreeChipsBeforeGammaOverride(string settings, int bonus)
     {
-        await Server.WaitPost(() =>
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
         {
-            var mob = SEntMan.System<RandomHumanoidSystem>().SpawnRandomHumanoid(settings, EntityCoordinates.Invalid, "ERT skill test");
+            var mob = SEntMan.System<RandomHumanoidSystem>().SpawnRandomHumanoid(settings, map.GridCoords, "ERT skill test");
             Assert.That(SkillModifierSystem.MainSkills.Select(id => Skill(mob, id).Comp.RoleBonus), Is.All.EqualTo(bonus));
             var brain = _knowledge.GetContainer(mob)!.Value;
-            Assert.That(SComp<OrganChipContainerComponent>(brain).Limit, Is.EqualTo(3));
-            Assert.That(SComp<OrganChipContainerComponent>(brain).Container.ContainedEntities, Has.Count.EqualTo(3));
+            var dock = Dock(mob);
+            Assert.That(SComp<MetaDataComponent>(dock).EntityPrototype!.ID, Is.EqualTo("OrganNeurodockShielded"));
+            Assert.That(SComp<OrganChipContainerComponent>(dock).Limit, Is.EqualTo(3));
+            Assert.That(SComp<OrganChipContainerComponent>(dock).Container.ContainedEntities, Has.Count.EqualTo(3));
             Assert.That(brain.Comp.ChipDebuffResistances, Has.Count.EqualTo(1));
+            SDel(mob);
+        });
+    }
+
+    [TestCase("NanoTrasenERTLeader")]
+    [TestCase("NanoTrasenERTLeaderGamma")]
+    public async Task ChangingAnErtOutfitPreservesItsOperatedDockAndCurrentSkills(string settings)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var mob = Server.System<RandomHumanoidSystem>().SpawnRandomHumanoid(settings, map.GridCoords, "ERT outfit test");
+            EntProtoId<NeurodockComponent> experimental = "OrganNeurodockExperimental";
+            var dock = _neurodocks.SetStartingDock(mob, experimental)!.Value;
+            var chip = Install(mob, "SkillChipShootingT1");
+            _modifiers.SetRoleBonuses(mob, new() { [Shooting] = 4 }, new());
+
+            Assert.That(_outfit.SetOutfit(mob, "ERTLeaderGear", doSpecial: false), Is.True);
+            Assert.That(Dock(mob), Is.EqualTo(dock));
+            Assert.That(SComp<OrganChipContainerComponent>(dock).Container.ContainedEntities, Is.EqualTo(new[] { chip }));
+            Assert.That(Skill(mob, Shooting).Comp.RoleBonus, Is.EqualTo(4));
+
+            Assert.That(_body.RemoveOrgan(mob, dock), Is.True);
+            Assert.That(_outfit.SetOutfit(mob, "ERTLeaderGear", doSpecial: false), Is.True);
+            Assert.That(_body.GetOrgan(mob, NeurodockSystem.Category), Is.Null,
+                "Changing clothes must not recreate a surgically removed dock.");
+            Assert.That(SComp<OrganChipContainerComponent>(dock).Container.ContainedEntities, Is.EqualTo(new[] { chip }));
+            Assert.That(Skill(mob, Shooting).Comp.RoleBonus, Is.EqualTo(4));
             SDel(mob);
         });
     }

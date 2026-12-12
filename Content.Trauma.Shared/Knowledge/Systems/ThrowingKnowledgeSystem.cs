@@ -5,7 +5,10 @@ using Content.Trauma.Common.Throwing;
 using Content.Trauma.Shared.Containers;
 using Content.Trauma.Shared.Knowledge.Components;
 using Robust.Shared.Physics.Components;
-using Content.Trauma.Common.Knowledge.Systems; // Arcane
+// Arcane-Start
+using Content.Shared.Damage.Components;
+using Content.Trauma.Common.Knowledge.Systems;
+// Arcane-End
 
 namespace Content.Trauma.Shared.Knowledge.Systems;
 
@@ -22,6 +25,7 @@ public sealed partial class ThrowingKnowledgeSystem : EntitySystem
         SubscribeLocalEvent<KnowledgeHolderComponent, ModifyThrowInsertChanceEvent>(_knowledge.RelayEvent);
         SubscribeLocalEvent<ThrowInsertKnowledgeComponent, ModifyThrowInsertChanceEvent>(OnModifyThrowInsertChance);
         SubscribeLocalEvent<PhysicsComponent, ModifyThrownSpeedEvent>(OnModifyThrowSpeed);
+        SubscribeLocalEvent<DamageOtherOnHitComponent, BeforeDamageOtherOnHitEvent>(OnModifyThrowDamage); // Arcane
     }
 
     private void OnModifyThrowInsertChance(Entity<ThrowInsertKnowledgeComponent> ent, ref ModifyThrowInsertChanceEvent args)
@@ -51,4 +55,14 @@ public sealed partial class ThrowingKnowledgeSystem : EntitySystem
 
         args.BaseThrowSpeed = baseThrowSpeed;
     }
+
+    // Arcane-Start
+    private void OnModifyThrowDamage(Entity<DamageOtherOnHitComponent> ent, ref BeforeDamageOtherOnHitEvent args)
+    {
+        if (args.Cancelled || !_knowledge.SkillsEnabled || args.User is not { } user || _knowledge.GetContainer(user) == null)
+            return;
+
+        args.BaseDamage *= CommonKnowledgeSystem.SkillMultiplier(_knowledge.GetKnowledgeLevel(user, ThrowingKnowledge));
+    }
+    // Arcane-End
 }
