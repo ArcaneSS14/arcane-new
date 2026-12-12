@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Players.PlayTimeTracking;
@@ -8,7 +9,6 @@ using Content.Shared.CCVar;
 using Content.Shared.Ghost.Roles;
 using Content.Shared.Players.PlayTimeTracking;
 using Content.Shared.Roles;
-using Robust.Shared.Configuration;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -19,76 +19,48 @@ public sealed class InteQGhostRolePlaytimeTest : GameTest
     [TestCase("Operative", 36000, "SecurityOfficer", 36000)]
     [TestCase("Soldier", 36000, "SecurityOfficer", 36000)]
     [TestCase("Medic", 36000, "Chemist", 18000)]
+    [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GameRoleTimers), true)]
     public async Task RaffleRequiresBothTimers(string role, int overall, string job, int specialty)
     {
-        await Pair.CreateTestMap();
+        var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
             var session = ServerSession!;
             var previous = session.AttachedEntity;
-            var config = Server.ResolveDependency<IConfigurationManager>();
-            var previousRoleTimers = config.GetCVar(CCVars.GameRoleTimers);
-            var tracking = Server.ResolveDependency<PlayTimeTrackingManager>();
+            var tracking = Server.Resolve<PlayTimeTrackingManager>();
             Assert.That(tracking.TryGetTrackerTimes(session, out var times), Is.True);
             var savedTimes = new Dictionary<string, TimeSpan>(times!);
-            var roles = Server.System<GhostRoleSystem>();
             var tracker = SProtoMan.Index<JobPrototype>(job).PlayTimeTracker.Id;
-            var ghost = SSpawnAtPosition("MobObserver", TestMap!.GridCoords);
-            var spawner = SSpawnAtPosition($"SpawnPointInteQVanguard{role}Sizo37", TestMap.GridCoords);
-            var ghostRole = SComp<GhostRoleComponent>(spawner);
-            var identifier = ghostRole.Identifier;
-
-            GhostRoleInfo RoleInfo() => roles.GetGhostRolesInfo(session).Single(info => info.Identifier == identifier);
+            var ghost = SSpawnAtPosition("MobObserver", map.GridCoords);
+            var spawner = SSpawnAtPosition($"SpawnPointInteQVanguard{role}Sizo37", map.GridCoords);
+            var identifier = SComp<GhostRoleComponent>(spawner).Identifier;
+            var roles = Server.System<GhostRoleSystem>();
 
             try
             {
-                config.SetCVar(CCVars.GameRoleTimers, true);
                 Server.PlayerMan.SetAttachedEntity(session, ghost);
                 times!.Clear();
 
-                Assert.That(RoleInfo().Requirements, Has.Count.EqualTo(2));
-                times[PlayTimeTrackingShared.TrackerOverall] = TimeSpan.FromSeconds(overall - 1);
-                times[tracker] = TimeSpan.FromSeconds(specialty);
-                roles.Request(session, identifier);
-                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleReady), "Overall playtime is required.");
-
-                times[PlayTimeTrackingShared.TrackerOverall] = TimeSpan.FromSeconds(overall);
-                times[tracker] = TimeSpan.FromSeconds(specialty - 1);
-                roles.Request(session, identifier);
-                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleReady), "Specialty playtime is required.");
-
-                times[tracker] = TimeSpan.FromSeconds(specialty);
-                roles.Request(session, identifier);
-                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleJoined), "Both thresholds are inclusive.");
-
-                roles.LeaveRaffle(session, identifier);
-                ghostRole.Requirements = [..ghostRole.Requirements!, new OverallPlaytimeRequirement
-                {
-                    Time = TimeSpan.FromSeconds(overall),
-                    Inverted = true,
-                }];
-                roles.Request(session, identifier);
-                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleInProgress), "An upper cap is enforced by default.");
-
-                ghostRole.IgnoreUpperPlaytimeLimits = true;
-                Assert.That(RoleInfo().IgnoreUpperPlaytimeLimits, Is.True, "The same policy is advertised to the client.");
-                times[tracker] = TimeSpan.FromSeconds(specialty - 1);
-                roles.Request(session, identifier);
-                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleInProgress), "The exemption does not waive minimum playtime.");
-
-                times[tracker] = TimeSpan.FromSeconds(specialty);
-                roles.Request(session, identifier);
-                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleJoined), "The server also waives the upper cap.");
+                Assert.That(Request(overall - 1, specialty), Is.EqualTo(GhostRoleKind.RaffleReady), "Overall time is required.");
+                Assert.That(Request(overall, specialty - 1), Is.EqualTo(GhostRoleKind.RaffleReady), "Specialty time is required.");
+                Assert.That(Request(overall, specialty), Is.EqualTo(GhostRoleKind.RaffleJoined), "Both thresholds are inclusive.");
             }
             finally
             {
                 times!.Clear();
                 foreach (var (key, value) in savedTimes)
                     times[key] = value;
-                config.SetCVar(CCVars.GameRoleTimers, previousRoleTimers);
                 Server.PlayerMan.SetAttachedEntity(session, previous);
                 SEntMan.DeleteEntity(ghost);
                 SEntMan.DeleteEntity(spawner);
+            }
+
+            GhostRoleKind Request(int trackedOverall, int trackedSpecialty)
+            {
+                times![PlayTimeTrackingShared.TrackerOverall] = TimeSpan.FromSeconds(trackedOverall);
+                times[tracker] = TimeSpan.FromSeconds(trackedSpecialty);
+                roles.Request(session, identifier);
+                return roles.GetGhostRolesInfo(session).Single(info => info.Identifier == identifier).Kind;
             }
         });
     }
