@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/10/2026 11:21:23
-  entityCount: 27813
+  entityCount: 27818 # Arcane-Edit: 27813 > 27818
 maps:
 - 1
 grids:
@@ -123925,15 +123925,40 @@ entities:
     - type: Transform
       parent: 15
       pos: 44.62283,-41.561237
-- proto: MicroManipulatorStockPart
+- proto: MicroServoStockPart # Arcane-Edit: MicroManipulatorStockPart > MicroServoStockPart
   entities:
   - uid: 24241
     components:
     - type: Transform
       parent: 15
       pos: -54.502743,-39.904083
-    - type: Stack
-      count: 6
+  # Arcane-Edit-Start: Stack count 6 > six individual machine parts
+  - uid: 27814
+    components:
+    - type: Transform
+      parent: 15
+      pos: -54.502743,-39.904083
+  - uid: 27815
+    components:
+    - type: Transform
+      parent: 15
+      pos: -54.502743,-39.904083
+  - uid: 27816
+    components:
+    - type: Transform
+      parent: 15
+      pos: -54.502743,-39.904083
+  - uid: 27817
+    components:
+    - type: Transform
+      parent: 15
+      pos: -54.502743,-39.904083
+  - uid: 27818
+    components:
+    - type: Transform
+      parent: 15
+      pos: -54.502743,-39.904083
+  # Arcane-Edit-End
 - proto: MicrophoneInstrument
   entities:
   - uid: 16704
