@@ -552,3 +552,18 @@
       MeleeKnowledge: -5
       ThrowingKnowledge: -5
       ShieldKnowledge: -5
+
+- type: entity
+  parent: [BaseArcaneSkillChip, BaseSyndicateContraband]
+  id: SkillChipKravMaga
+  name: Krav Maga skill chip
+  description: Grants Krav Maga techniques and two levels of Unarmed combat while installed in a neural dock. Only the strongest positive chip bonus to each skill applies.
+  components:
+  - type: Sprite
+    sprite: _Trauma/Objects/Syndicate/syndicate_brain_chip.rsi
+    layers:
+    - state: icon
+  - type: SkillChipModifiers
+    skills:
+      MartialArtKravMaga: 1
+      MeleeKnowledge: 2

@@ -112,6 +112,13 @@ keep YAML-sourced English entity text in YAML.
 The uplink kit is a single-use autosurgeon preloaded with one Shielded dock. It
 uses the existing slot in the head or torso and ejects the replaced dock intact.
 
+The inactive Krav Maga implant is replaced by `SkillChipKravMaga`, using the
+existing Syndicate chip sprite. One dock slot grants the existing three Krav Maga
+actions and a temporary Unarmed bonus of +2, subject to normal chip stacking and
+the level-5 cap. The uplink listing stays in Implants and costs 25 TC (previously
+35 TC). Both legacy implant/implanter entity IDs migrate to the chip; the
+Syndicate implants bundle and MercenaryCaptain starting grant also use the chip.
+
 ![Standard, Experimental, Shielded and Abductor neural docks](neurodocks.png)
 
 The preview enlarges the four original 32×32 frames with nearest-neighbor sampling.

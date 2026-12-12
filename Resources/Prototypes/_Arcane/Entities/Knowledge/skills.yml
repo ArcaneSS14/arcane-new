@@ -30,7 +30,7 @@
   parent: BaseKnowledge
   id: MeleeKnowledge
   name: Unarmed combat
-  description: Adds one point of punch and shove stamina damage per level.
+  description: Adds one point of punch damage and one point of shove stamina damage per level.
   components:
   - type: Knowledge
     category: MeleeCombat

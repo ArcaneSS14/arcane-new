@@ -21,3 +21,6 @@ uplink-skill-chip-firstaid-t3-desc = While installed: First aid +3, Shooting -1,
 
 uplink-skill-chip-surgery-t3-name = Surgery skill chip T3
 uplink-skill-chip-surgery-t3-desc = While installed: Surgery +3, Shooting -1, Unarmed combat -1, Melee weapons -1. Only the strongest positive chip bonus to each skill applies. Resistance to medical chip penalties may reduce the negative effects.
+
+uplink-skill-chip-krav-maga-name = Krav Maga skill chip
+uplink-skill-chip-krav-maga-desc = Grants Krav Maga techniques and two levels of Unarmed combat while installed in a neural dock. Only the strongest positive chip bonus to each skill applies.
