@@ -31,7 +31,10 @@ public sealed partial class PracticeExperienceTest
     private static readonly EntProtoId Gauze = "Gauze";
 
     [TestCase(0, 1.2f, 1.1f)]
+    [TestCase(1, 1.1f, 1.05f)]
     [TestCase(2, 1f, 1f)]
+    [TestCase(3, 0.9f, 0.95f)]
+    [TestCase(4, 0.8f, 0.9f)]
     [TestCase(5, 0.7f, 0.85f)]
     public async Task RecoilCalculationRefreshesSpreadCameraAndHalfWeightAccumulation(int level, float penalty, float accumulation)
     {
@@ -45,6 +48,7 @@ public sealed partial class PracticeExperienceTest
             SEntMan.System<SharedGunSystem>().GetRecoilAngle(SGameTiming.CurTime, (gun, component), Angle.Zero, user);
             Assert.Multiple(() =>
             {
+                Assert.That(component.MinAngleModified.Degrees, Is.EqualTo(component.MinAngle.Degrees * penalty).Within(0.001));
                 Assert.That(component.MaxAngleModified.Degrees, Is.EqualTo(component.MaxAngle.Degrees * penalty).Within(0.001));
                 Assert.That(component.AngleIncreaseModified.Degrees, Is.EqualTo(component.AngleIncrease.Degrees * accumulation).Within(0.001));
                 Assert.That(component.CameraRecoilScalarModified, Is.EqualTo(component.CameraRecoilScalar * penalty).Within(0.001));
@@ -53,6 +57,10 @@ public sealed partial class PracticeExperienceTest
     }
 
     [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
     [TestCase(5)]
     public async Task ActualShoveAddsOneStaminaDamagePerUnarmedLevel(int level)
     {
@@ -71,8 +79,13 @@ public sealed partial class PracticeExperienceTest
         });
     }
 
-    [Test]
-    public async Task ToolUsePipelineStartsWithTheEngineeringDelay()
+    [TestCase(0, 1.2)]
+    [TestCase(1, 1.1)]
+    [TestCase(2, 1.0)]
+    [TestCase(3, 0.9)]
+    [TestCase(4, 0.8)]
+    [TestCase(5, 0.7)]
+    public async Task ToolUsePipelineStartsWithTheEngineeringDelay(int level, double multiplier)
     {
         var map = await Pair.CreateTestMap();
         await Server.WaitPost(() =>
@@ -80,7 +93,7 @@ public sealed partial class PracticeExperienceTest
             var user = SSpawnAtPosition(Human, map.GridCoords);
             var tool = SSpawnAtPosition(Crowbar, map.GridCoords);
             var target = SSpawnAtPosition(Human, map.GridCoords);
-            Learn(user, Engineering, 5);
+            Learn(user, Engineering, level);
             Assert.That(_hands.TryPickupAnyHand(user, tool), Is.True);
             var tools = SEntMan.System<SharedToolSystem>();
             ProtoId<ToolQualityPrototype> prying = "Prying";
@@ -88,12 +101,15 @@ public sealed partial class PracticeExperienceTest
                 new WeldFinishedEvent(), out var id), Is.True);
             Assert.That(id, Is.Not.Null);
             var action = SComp<DoAfterComponent>(user).DoAfters.Values.Single();
-            Assert.That(action.Args.Delay.TotalSeconds, Is.EqualTo(7).Within(0.001));
+            Assert.That(action.Args.Delay.TotalSeconds, Is.EqualTo(10 * multiplier).Within(0.001));
         });
     }
 
     [TestCase(0)]
+    [TestCase(1)]
     [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
     [TestCase(5)]
     public async Task PunchDamageAddsExactlyOnePerLevel(int level)
     {
@@ -106,8 +122,13 @@ public sealed partial class PracticeExperienceTest
         });
     }
 
-    [Test]
-    public async Task HeldWeaponDamageScalesButItsStaminaHitDoesNot()
+    [TestCase(0, 0.8f)]
+    [TestCase(1, 0.9f)]
+    [TestCase(2, 1f)]
+    [TestCase(3, 1.1f)]
+    [TestCase(4, 1.2f)]
+    [TestCase(5, 1.3f)]
+    public async Task HeldWeaponDamageScalesButItsStaminaHitDoesNot(int level, float multiplier)
     {
         await Server.WaitPost(() =>
         {
@@ -128,8 +149,8 @@ public sealed partial class PracticeExperienceTest
             }
             HitTarget(targetA);
             var stamina = _stamina.GetStaminaDamage(targetA);
-            Learn(user, MeleeWeapon, 5);
-            Assert.That(_melee.GetDamage(weapon, user).GetTotal().Float(), Is.EqualTo(baseDamage * 1.3f).Within(0.01f));
+            Learn(user, MeleeWeapon, level);
+            Assert.That(_melee.GetDamage(weapon, user).GetTotal().Float(), Is.EqualTo(baseDamage * multiplier).Within(0.01f));
             HitTarget(targetB);
             Assert.That(_stamina.GetStaminaDamage(targetB), Is.EqualTo(stamina).Within(0.01f));
             Assert.That(stamina, Is.GreaterThan(0));
@@ -139,6 +160,8 @@ public sealed partial class PracticeExperienceTest
     [TestCase(0, 1.2)]
     [TestCase(1, 1.1)]
     [TestCase(2, 1.0)]
+    [TestCase(3, 0.9)]
+    [TestCase(4, 0.8)]
     [TestCase(5, 0.7)]
     public async Task EngineeringScalesToolAndConstructionDelayButExcludesMedicalTools(int level, double multiplier)
     {
