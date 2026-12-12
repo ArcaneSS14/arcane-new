@@ -14,8 +14,11 @@
   name: Medical Responsory modsuit control unit
   description: The main controller for a Medical Responsory modsuit.
   components:
-  - type: MultiToggleableClothing
-    clothingPrototypes:
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
+    theme: ModThemeResponsory
+    parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetResponsoryMedical
       gloves: ClothingModsuitGauntletsResponsoryMedical
       outerClothing: ClothingModsuitChestplateResponsoryMedical

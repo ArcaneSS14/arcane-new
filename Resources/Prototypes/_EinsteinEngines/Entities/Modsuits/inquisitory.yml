@@ -14,8 +14,11 @@
   name: Inquisitory modsuit control unit
   description: The main controller for a Inquisitory modsuit.
   components:
-  - type: MultiToggleableClothing
-    clothingPrototypes:
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
+    theme: ModThemeResponsory
+    parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetInquisitory
       gloves: ClothingModsuitGauntletsInquisitory
       outerClothing: ClothingModsuitChestplateInquisitory

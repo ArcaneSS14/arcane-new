@@ -6,6 +6,7 @@ using Content.Shared.Interaction.Components;
 using Content.Trauma.Common.Cloning;
 using Content.Trauma.Common.Clothing;
 using Robust.Shared.Containers;
+using Content.Arcane.Common.ModSuits; // Arcane
 
 namespace Content.Trauma.Shared.Cloning;
 
@@ -26,6 +27,12 @@ public sealed partial class TraumaCloningSystem : EntitySystem
         {
             foreach (var contained in container.ContainedEntities)
             {
+                // Arcane-Start: linked MOD parts are restored by their control unit.
+                var resolve = new ResolveEquipmentCopyItemEvent(contained);
+                RaiseLocalEvent(contained, ref resolve);
+                if (resolve.Item != contained)
+                    continue;
+                // Arcane-End
                 if (!_attachedQuery.HasComp(contained) || !_multiAttachedQuery.HasComp(contained))
                     EnsureComp<UnremoveableComponent>(contained);
             }

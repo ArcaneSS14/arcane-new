@@ -7,10 +7,17 @@
   name: Apocryphal modsuit control unit
   description: The main controller for a Apocryphal modsuit.
   components:
+  - type: ContainerFill # Arcane
+    containers:
+      mod-core:
+      - ModsuitCoreVortexCell
   - type: Sprite
     sprite: _EinsteinEngines/Clothing/NanoTrasen/Modsuits/apocryphal.rsi
-  - type: MultiToggleableClothing
-    clothingPrototypes:
+  # Arcane-Edit-Start: use the modular control and its attached parts.
+  - type: ModSuit
+    theme: ModThemeApocryphal
+    parts:
+  # Arcane-Edit-End
       head: ClothingModsuitHelmetApocryphal
       gloves: ClothingModsuitGauntletsApocryphal
       outerClothing: ClothingModsuitChestplateApocryphal

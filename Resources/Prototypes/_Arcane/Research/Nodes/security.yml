@@ -81,6 +81,19 @@
   - TargetSyndicate
   - WeaponFlareGunSecurity
   - Flash
+  - ModsuitModuleVisorSecurity
+  - ModsuitModuleMegaphone
+  - ModsuitModuleEmpShield
+  - ModsuitModulePepperShoulders
+  - ModsuitModuleRestraintAssist
+  - ModsuitModuleBulwark
+  - ModsuitModuleHolster
+  - ModsuitModuleCriminalCapture
+  - ModsuitModuleMagneticHarness
+  - ModsuitModulePathfinder
+  - ModsuitModuleProjectileDampener
+  - ModsuitModuleShootingAssistant
+  - ModsuitPlatingBrigMed
   position: 0,-1
 
 - type: technology
@@ -103,6 +116,8 @@
   - NightVision
   recipeUnlocks:
   - ClothingEyesThermalVisionGoggles
+  - ModsuitModuleThermalVisor
+  - ModsuitModuleShockAbsorber
   position: 3,-4
 
 - type: technology
