@@ -53,7 +53,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<CollectRoundstartJobsEvent>(Collect);
         SubscribeLocalEvent<RoundstartReservationResolvedEvent>(OnReservationResolved);
-        SubscribeLocalEvent<LobbyReadinessChangedEvent>(_ => Refresh());
+        SubscribeLocalEvent<LobbyReadinessChangedEvent>((ref LobbyReadinessChangedEvent _) => Refresh());
         SubscribeLocalEvent<PlayerJoinedLobbyEvent>(OnOfferPlayerJoinedLobby);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Reset());
@@ -253,13 +253,13 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         Audit(actor, target, oldJob, newJob, $"rejected ({reason})");
     }
 
-    private void OnReservationResolved(RoundstartReservationResolvedEvent ev)
+    private void OnReservationResolved(ref RoundstartReservationResolvedEvent ev)
     {
         if (GetRoster()?.Reservations.TryGetValue(ev.Player, out var entry) != true)
             return;
 
         Audit(new AuditParticipant(entry.AdminName, entry.AdminId.UserId), new AuditParticipant(entry.Name, ev.Player.UserId),
-            entry.Job.Id, ev.Assigned?.Id, ev.Honored ? "allocated" : "fallback-slot-unavailable");
+            entry.Job.Id, ev.Assigned?.Id, ev.Honored ? "allocated" : "fallback-reservation-unavailable");
     }
 
     private sealed record AuditParticipant(string? Name, Guid Id) : IAdminLogsPlayerValue
@@ -285,7 +285,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
     }
 
     /// <summary>
-    /// The public manifest only highlights eligible ready players, using the same check as the allocator.
+    /// The public manifest only highlights ready reservations that pass the lobby checks.
     /// The private assignment can still be displayed before the player is ready.
     /// </summary>
     public RoundstartJobReservation? EligibleReadyReservation(NetUserId player)
@@ -313,7 +313,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
         return _config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job) ? "role-whitelist" : null;
     }
 
-    private void Collect(CollectRoundstartJobsEvent args)
+    private void Collect(ref CollectRoundstartJobsEvent args)
     {
         if (GetRoster() is not { } roster)
             return;

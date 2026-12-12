@@ -1,4 +1,6 @@
+using System.Globalization;
 using Content.Arcane.Shared.ReadyManifest;
+using Content.Client.Localizations;
 using Content.Shared.Roles;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Timing;
@@ -14,7 +16,9 @@ public sealed partial class RoundstartJobOfferWindow : DefaultWindow
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private DynamicLocalizationManager _localization = default!;
 
+    private RoundstartJobOfferState? _offer;
     private TimeSpan? _deadline;
     private int _seconds = -1;
     private bool _answered;
@@ -31,12 +35,41 @@ public sealed partial class RoundstartJobOfferWindow : DefaultWindow
 
     public void ShowOffer(RoundstartJobOfferState offer)
     {
+        _offer = offer;
+        _deadline = _timing.RealTime + offer.Remaining;
+        RefreshMessage();
+        UpdateTimer();
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _localization.CultureChanged += OnCultureChanged;
+        RefreshMessage();
+        UpdateTimer(refreshText: true);
+    }
+
+    protected override void ExitedTree()
+    {
+        _localization.CultureChanged -= OnCultureChanged;
+        base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo before, CultureInfo after)
+    {
+        RefreshMessage();
+        UpdateTimer(refreshText: true);
+    }
+
+    private void RefreshMessage()
+    {
+        if (_offer is not { } offer)
+            return;
+
         var job = _prototypes.TryIndex<JobPrototype>(offer.Job, out var prototype) ? prototype.LocalizedName : offer.Job.Id;
         var message = new FormattedMessage();
         message.AddText(Loc.GetString("roundstart-jobs-offer-message", ("job", job), ("admin", offer.AdminName)));
         Message.SetMessage(message);
-        _deadline = _timing.RealTime + offer.Remaining;
-        UpdateTimer();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -45,13 +78,13 @@ public sealed partial class RoundstartJobOfferWindow : DefaultWindow
         UpdateTimer();
     }
 
-    private void UpdateTimer()
+    private void UpdateTimer(bool refreshText = false)
     {
         if (_deadline is not { } deadline)
             return;
 
         var seconds = (int) Math.Ceiling(Math.Max(0, (deadline - _timing.RealTime).TotalSeconds));
-        if (seconds == _seconds)
+        if (!refreshText && seconds == _seconds)
             return;
 
         _seconds = seconds;

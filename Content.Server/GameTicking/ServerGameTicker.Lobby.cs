@@ -218,7 +218,10 @@ public sealed partial class ServerGameTicker
             RaiseNetworkEvent(GetStatusMsg(playerSession), playerSession.Channel);
         }
 
-        RaiseLocalEvent(new LobbyReadinessChangedEvent()); // Arcane
+        // Arcane-Start
+        var readinessChanged = new LobbyReadinessChangedEvent();
+        RaiseLocalEvent(ref readinessChanged);
+        // Arcane-End
     }
 
     public void ToggleReady(ICommonSession player, bool ready)
@@ -240,7 +243,10 @@ public sealed partial class ServerGameTicker
 
         _playerGameStatuses[player.UserId] = ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
         RaiseNetworkEvent(GetStatusMsg(player), player.Channel);
-        RaiseLocalEvent(new LobbyReadinessChangedEvent()); // Arcane
+        // Arcane-Start
+        var readinessChanged = new LobbyReadinessChangedEvent();
+        RaiseLocalEvent(ref readinessChanged);
+        // Arcane-End
         // update server info to reflect new ready count
         UpdateInfoText();
     }

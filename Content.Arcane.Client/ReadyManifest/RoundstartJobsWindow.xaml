@@ -28,9 +28,9 @@
                 </BoxContainer>
             </BoxContainer>
             <Label Name="Selection" ClipText="True" HorizontalExpand="True" />
-            <BoxContainer Orientation="Horizontal" SeparationOverride="4" HorizontalAlignment="Right">
-                <Button Name="Remove" Text="{Loc 'roundstart-jobs-remove'}" Disabled="True" />
-                <Button Name="Assign" Text="{Loc 'roundstart-jobs-assign'}" Disabled="True" />
+            <BoxContainer Orientation="Horizontal" SeparationOverride="0" HorizontalAlignment="Right">
+                <Button Name="Remove" StyleClasses="OpenRight" Text="{Loc 'roundstart-jobs-remove'}" Disabled="True" />
+                <Button Name="Assign" StyleClasses="OpenLeft" Text="{Loc 'roundstart-jobs-assign'}" Disabled="True" />
             </BoxContainer>
         </BoxContainer>
         <PanelContainer Name="LockOverlay" Visible="False" MouseFilter="Stop">

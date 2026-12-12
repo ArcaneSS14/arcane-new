@@ -4,9 +4,9 @@
     <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="10">
         <RichTextLabel Name="Message" HorizontalExpand="True" />
         <Label Name="Remaining" StyleClasses="LabelSubText" HorizontalAlignment="Left" />
-        <BoxContainer Orientation="Horizontal" SeparationOverride="6" HorizontalAlignment="Right">
-            <Button Name="Decline" Text="{Loc 'roundstart-jobs-offer-decline'}" Disabled="True" />
-            <Button Name="Accept" Text="{Loc 'roundstart-jobs-ready'}" StyleClasses="positive" Disabled="True" />
+        <BoxContainer Orientation="Horizontal" SeparationOverride="0" HorizontalAlignment="Right">
+            <Button Name="Decline" StyleClasses="OpenRight" Text="{Loc 'roundstart-jobs-offer-decline'}" Disabled="True" />
+            <Button Name="Accept" Text="{Loc 'roundstart-jobs-ready'}" StyleClasses="OpenLeft positive" Disabled="True" />
         </BoxContainer>
     </BoxContainer>
 </DefaultWindow>

@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Linq;
 using Content.Arcane.Shared.ReadyManifest;
+using Content.Client.Localizations;
 using Content.Shared.Roles;
 using Robust.Client.UserInterface.CustomControls;
 
@@ -13,7 +15,9 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
 {
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IEntitySystemManager _systems = default!;
+    [Dependency] private DynamicLocalizationManager _localization = default!;
 
+    private RosterLockReason _lockReason;
     private RosterPlayer[] _players = [];
     private ProtoId<JobPrototype>[] _jobs = [];
     private NetUserId? _player;
@@ -41,13 +45,37 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
         RefreshSelection();
     }
 
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _localization.CultureChanged += OnCultureChanged;
+        RefreshLocalizedContent();
+    }
+
+    protected override void ExitedTree()
+    {
+        _localization.CultureChanged -= OnCultureChanged;
+        base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo before, CultureInfo after) => RefreshLocalizedContent();
+
+    private void RefreshLocalizedContent()
+    {
+        RefreshLockMessage();
+        RefreshSummary();
+        RefreshPlayers();
+        RefreshJobs();
+        RefreshSelection();
+    }
+
     public void Update(RoundstartJobsState state)
     {
-        _locked = state.LockReason != RosterLockReason.None;
+        var wasLocked = _locked;
+        _lockReason = state.LockReason;
+        _locked = _lockReason != RosterLockReason.None;
         LockOverlay.Visible = _locked;
-        LockMessage.Text = Loc.GetString(state.LockReason == RosterLockReason.LobbyDisabled
-            ? "roundstart-jobs-lock-no-lobby"
-            : "roundstart-jobs-lock-round");
+        RefreshLockMessage();
         Roster.Modulate = _locked ? Color.White.WithAlpha(0.24f) : Color.White;
         PlayerFilter.Editable = JobFilter.Editable = !_locked;
         if (_locked)
@@ -67,14 +95,22 @@ public sealed partial class RoundstartJobsWindow : DefaultWindow
         if (_job is { } job && !_jobs.Contains(job))
             _job = null;
 
-        Summary.Text = Loc.GetString("roundstart-jobs-summary",
-            ("count", _players.Count(player => player.Job != null && !player.Pending)),
-            ("pending", _players.Count(player => player.Pending)));
+        RefreshSummary();
         RefreshPlayers();
-        if (jobsChanged)
+        if (jobsChanged || wasLocked)
             RefreshJobs();
         RefreshSelection();
     }
+
+    private void RefreshLockMessage() =>
+        LockMessage.Text = Loc.GetString(_lockReason == RosterLockReason.LobbyDisabled
+            ? "roundstart-jobs-lock-no-lobby"
+            : "roundstart-jobs-lock-round");
+
+    private void RefreshSummary() =>
+        Summary.Text = Loc.GetString("roundstart-jobs-summary",
+            ("count", _players.Count(player => player.Job != null && !player.Pending)),
+            ("pending", _players.Count(player => player.Pending)));
 
     private void RefreshPlayers()
     {

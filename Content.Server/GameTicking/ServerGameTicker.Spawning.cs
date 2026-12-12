@@ -69,8 +69,8 @@ namespace Content.Server.GameTicking
             bool force)
         {
             // Arcane-Start: resolve explicit jobs before an off-station rule can move their players out of the crew pool.
-            var requests = new CollectRoundstartJobsEvent();
-            RaiseLocalEvent(requests);
+            var requests = new CollectRoundstartJobsEvent(new Dictionary<NetUserId, ProtoId<JobPrototype>>());
+            RaiseLocalEvent(ref requests);
             var reserved = requests.Jobs.Count > 0
                 ? _stationJobs.PlanRoundstartReservations(profiles, GetSpawnableStations(), requests.Jobs)
                 : null;
@@ -121,7 +121,8 @@ namespace Content.Server.GameTicking
                 var assigned = assignedJobs.GetValueOrDefault(player);
                 var honored = reserved?.TryGetValue(player, out var planned) == true
                     && assigned.Item1 == job && assigned.Item2 == planned.Station;
-                RaiseLocalEvent(new RoundstartReservationResolvedEvent(player, assigned.Item1, honored));
+                var resolved = new RoundstartReservationResolvedEvent(player, assigned.Item1, honored);
+                RaiseLocalEvent(ref resolved);
             }
             // Arcane-End
 
