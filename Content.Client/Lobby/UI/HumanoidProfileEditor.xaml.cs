@@ -303,6 +303,8 @@ namespace Content.Client.Lobby.UI
             _markingsModel.MarkingsReset += OnMarkingChange;
             // Arcane-Start
             _markingsModel.PreviewChanged += UpdateMarkingPreview;
+            _markingsModel.PixelPaintProfile = () => Profile;
+            _markingsModel.PixelPaintSlot = () => CharacterSlot;
             Markings.ShowEarsAboveHairOption = true;
             Markings.EarsAboveHairChanged += OnEarsAboveHairChanged;
             // Arcane-End
@@ -397,6 +399,7 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public void SetProfile(HumanoidCharacterProfile? profile, int? slot, bool keepBaseline = false) // Arcane-Edit: (profile, slot) > (profile, slot, keepBaseline)
         {
+            _markingsModel.ClosePixelPaint(); // Arcane
             Profile = profile?.Clone();
             // Arcane-Start
             if (!keepBaseline || CharacterSlot != slot)
@@ -463,6 +466,14 @@ namespace Content.Client.Lobby.UI
             base.EnteredTree();
             ReloadPreview();
         }
+
+        // Arcane-Start
+        protected override void ExitedTree()
+        {
+            _markingsModel.ClosePixelPaint();
+            base.ExitedTree();
+        }
+        // Arcane-End
 
         private void UpdateSaveButton()
         {

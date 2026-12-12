@@ -12,6 +12,13 @@
 
         <Button Name="SelectButton" ToggleMode="True" HorizontalExpand="True" />
 
+        <!-- Arcane-Start -->
+        <Button Name="PixelPaintButton" Visible="False" ToolTip="{Loc 'arcane-hair-paint-open'}">
+            <TextureRect TexturePath="/Textures/_Arcane/Interface/Paint/brush.svg.192dpi.png"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="KeepAspectCentered" SetSize="24 24" />
+        </Button>
+        <!-- Arcane-End -->
+
         <Button Name="ColorsButton" ToggleMode="True" Visible="False">
             <TextureRect TexturePath="/Textures/Interface/palette.svg.png" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Scale" SetSize="24 24" />
         </Button>

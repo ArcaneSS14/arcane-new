@@ -65,6 +65,7 @@ public sealed partial class ServerPreferencesManager
             {
                 IsChildMarking = previous.IsChildMarking,
                 Forced = previous.Forced,
+                PixelPaint = previous.MarkingId.Id == name ? previous.PixelPaint : null,
             };
             return;
         }

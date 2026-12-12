@@ -102,7 +102,7 @@ internal static class StoredOrganMarkings
     }
 
     private static bool IsKnownMarkingField(string name)
-        => name is "markingId" or "markingColor" or "isChildMarking" or "forced";
+        => name is "markingId" or "markingColor" or "isChildMarking" or "forced" or "pixelPaint";
 
     private static bool IsKnownLayer(string name)
         => Enum.TryParse<HumanoidVisualLayers>(name, out var layer) && Enum.IsDefined(layer);

@@ -14,6 +14,7 @@ using Robust.Client.UserInterface;
 using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Client._Arcane.Humanoid.HairPaint; // Arcane
 
 namespace Content.Client.Humanoid;
 
@@ -59,6 +60,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
 
         SelectButton.OnPressed += SelectButtonPressed;
         ColorsButton.OnPressed += ColorsButtonPressed;
+        PixelPaintButton.OnPressed += _ => OpenPixelPaint(); // Arcane
 
         OnKeyBindDown += OnPressed;
         OnKeyBindUp += OnUnpressed;
@@ -116,6 +118,10 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
         var selected = GetSelectedMarking() is not null; // Arcane-Edit: _markingsModel.IsMarkingSelected(_organ, _layer, _markingPrototype.ID) > GetSelectedMarking() is not null
         SelectButton.Pressed = selected && _interactive;
         ColorsButton.Visible = selected && _interactive && _markingsModel.IsMarkingColorCustomizable(_organ, _layer, _markingPrototype.ID);
+        // Arcane-Start
+        PixelPaintButton.Visible = ColorsButton.Visible && _markingsModel.PixelPaintProfile is not null
+            && MarkingPixelPaint.Supports(_layer) && HairPaintSource.IsSupported(_markingPrototype, _sprite);
+        // Arcane-End
 
         if (!selected || !_interactive)
         {
@@ -215,6 +221,24 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
     }
 
     // Arcane-Start
+    private void OpenPixelPaint()
+    {
+        if (PixelPaintButton.Disabled || GetSelectedMarking() is not { } marking
+            || marking.MarkingId != _markingPrototype.ID
+            || _markingsModel.PixelPaintProfile?.Invoke() is not { } profile)
+            return;
+
+        PixelPaintButton.Disabled = true;
+        HairPaintSource.Read(_markingPrototype, _sprite, PixelPaintButton, source =>
+        {
+            PixelPaintButton.Disabled = false;
+            if (source != null && PixelPaintButton.Visible && IsInsideTree
+                && ReferenceEquals(profile, _markingsModel.PixelPaintProfile?.Invoke())
+                && GetSelectedMarking() is { } current && marking.Equals(current))
+                _markingsModel.OpenPixelPaint(_organ, _layer, marking, source);
+        });
+    }
+
     private Marking? GetSelectedMarking()
     {
         if (_markingsModel.GetMarking(_organ, _layer, _markingPrototype.ID) is { } marking)
