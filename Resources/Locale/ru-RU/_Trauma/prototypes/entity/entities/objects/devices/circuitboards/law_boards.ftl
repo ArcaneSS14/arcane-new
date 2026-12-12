@@ -27,3 +27,8 @@ ent-VampireCircuitBoard = плата законов «Вампир»
 
 ent-StrategySimulatorCircuitBoard = плата законов «Симулятор стратегии»
     .desc = Электронная плата с набором законов «Симулятор стратегии».
+
+# Arcane-Start
+ent-SiliconPrinciplesCircuitBoard = плата законов «Принципы силиконов»
+    .desc = Электронная плата с набором законов «Принципы силиконов».
+# Arcane-End
