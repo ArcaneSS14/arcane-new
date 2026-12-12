@@ -1,4 +1,3 @@
-using Content.Client.Stylesheets;
 using Content.Client.Stylesheets.SheetletConfigs;
 using Content.Client.Stylesheets.Sheetlets;
 using Robust.Client.Graphics;
@@ -6,13 +5,13 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using static Content.Client.Stylesheets.StylesheetHelpers;
 
-namespace Content.Client.Options.UI;
+namespace Content.Client.Stylesheets;
 
 /// <summary>
-/// Keeps vertically joined Escape Menu buttons centered without changing their theme textures or crop margins.
+/// Keeps vertically joined buttons centered without changing their theme textures or crop margins.
 /// </summary>
 [CommonSheetlet]
-public sealed class EscapeMenuJoinedButtonSheetlet<T> : Sheetlet<T> where T : PalettedStylesheet, IButtonConfig
+public sealed class JoinedVerticalButtonSheetlet<T> : Sheetlet<T> where T : PalettedStylesheet, IButtonConfig
 {
     public override StyleRule[] GetRules(T sheet, object config)
     {
@@ -34,7 +33,7 @@ public sealed class EscapeMenuJoinedButtonSheetlet<T> : Sheetlet<T> where T : Pa
             box.ContentMarginRightOverride = Math.Max(0, sideMargin - box.PaddingRight);
             return E<ContainerButton>()
                 .Class(ContainerButton.StyleClassButton)
-                .Class(EscapeMenu.JoinedButtonStyleClass)
+                .Class(StyleClass.ButtonJoinedVertical)
                 .Class(shape)
                 .Box(box);
         }
