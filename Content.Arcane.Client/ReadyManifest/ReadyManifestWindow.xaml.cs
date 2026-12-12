@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.Linq;
+using Content.Arcane.Shared.ReadyManifest;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Roles;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.Localization;
 
 namespace Content.Arcane.Client.ReadyManifest;
 
@@ -10,16 +13,37 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
 {
     [Dependency] private IEntitySystemManager _systems = default!;
     [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private ILocalizationManager _localization = default!;
+
+    private ReadyManifestEuiState? _renderedState;
+    private CultureInfo? _renderedCulture;
+
+    public event Action? ManageRequested;
 
     public ReadyManifestWindow()
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
+        Manage.OnPressed += _ => ManageRequested?.Invoke();
     }
 
-    public void Rebuild(Dictionary<ProtoId<JobPrototype>, List<string>> jobCharacters)
+    public void Rebuild(ReadyManifestEuiState state)
     {
+        // Keep hovered rows alive when the periodic server update has no visual changes.
+        var culture = _localization.DefaultCulture;
+        if (_renderedState is { } previous && Equals(_renderedCulture, culture)
+            && previous.CanManage == state.CanManage && previous.OwnJob == state.OwnJob
+            && previous.JobCharacters.Count == state.JobCharacters.Count
+            && previous.JobCharacters.All(entry => state.JobCharacters.TryGetValue(entry.Key, out var current)
+                                                  && entry.Value.SequenceEqual(current)))
+            return;
+
+        _renderedState = state;
+        _renderedCulture = culture;
         Listing.DisposeAllChildren();
+        Manage.Visible = state.CanManage;
+        AddPersonalAssignment(state.OwnJob);
+        var jobCharacters = state.JobCharacters;
 
         var sprite = _systems.GetEntitySystem<SpriteSystem>();
         var departments = _proto.EnumeratePrototypes<DepartmentPrototype>()
@@ -51,6 +75,8 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
             });
             Listing.AddChild(stripe);
 
+            // Lighten department colors for text on the dark manifest background.
+            var priorityColor = Color.InterpolateBetween(department.Color, Color.White, 0.4f);
             foreach (var job in jobs)
             {
                 var names = jobCharacters[job.ID];
@@ -71,13 +97,33 @@ public sealed partial class ReadyManifestWindow : DefaultWindow
                     Orientation = BoxContainer.LayoutOrientation.Vertical,
                     Margin = new Thickness(20, 0, 0, 5),
                 };
-                foreach (var name in names.OrderBy(n => n))
+                foreach (var character in names.OrderByDescending(row => row.Reserved).ThenBy(row => row.Name))
                 {
-                    namesBox.AddChild(new Label { Text = "• " + name, FontColorOverride = Color.LightGray });
+                    namesBox.AddChild(new Label
+                    {
+                        Text = "• " + character.Name,
+                        FontColorOverride = character.Reserved ? priorityColor : Color.LightGray,
+                        MouseFilter = character.Reserved ? MouseFilterMode.Pass : MouseFilterMode.Ignore,
+                        ToolTip = character.AssignedBy is { } admin
+                            ? Loc.GetString("roundstart-jobs-manifest-priority", ("admin", admin))
+                            : null,
+                    });
                 }
 
                 Listing.AddChild(namesBox);
             }
         }
+    }
+
+    private void AddPersonalAssignment(ProtoId<JobPrototype>? own)
+    {
+        if (own is not { } job || !_proto.TryIndex(job, out var ownJob))
+            return;
+
+        var text = new FormattedMessage();
+        text.AddText(Loc.GetString("roundstart-jobs-manifest-own", ("job", ownJob.LocalizedName)));
+        var description = new RichTextLabel();
+        description.SetMessage(text, defaultColor: Color.PaleGreen);
+        Listing.AddChild(description);
     }
 }

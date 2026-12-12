@@ -8,7 +8,10 @@ using Robust.Shared.Player;
 using System.Text;
 using Content.Shared.Station.Components;
 
-using Robust.Shared.Enums; // Arcane
+// Arcane-Start
+using Content.Server._Arcane.GameTicking.Events;
+using Robust.Shared.Enums;
+// Arcane-End
 
 namespace Content.Server.GameTicking;
 
@@ -214,6 +217,11 @@ public sealed partial class ServerGameTicker
             _playerGameStatuses[playerUserId] = status; // Arcane-Edit: Moved after the admitted-session check.
             RaiseNetworkEvent(GetStatusMsg(playerSession), playerSession.Channel);
         }
+
+        // Arcane-Start
+        var readinessChanged = new LobbyReadinessChangedEvent();
+        RaiseLocalEvent(ref readinessChanged);
+        // Arcane-End
     }
 
     public void ToggleReady(ICommonSession player, bool ready)
@@ -235,6 +243,10 @@ public sealed partial class ServerGameTicker
 
         _playerGameStatuses[player.UserId] = ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
         RaiseNetworkEvent(GetStatusMsg(player), player.Channel);
+        // Arcane-Start
+        var readinessChanged = new LobbyReadinessChangedEvent();
+        RaiseLocalEvent(ref readinessChanged);
+        // Arcane-End
         // update server info to reflect new ready count
         UpdateInfoText();
     }

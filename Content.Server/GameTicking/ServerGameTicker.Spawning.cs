@@ -27,9 +27,10 @@ using Robust.Shared.Utility;
 using Content.Arcane.Common.GameTicking;
 
 // Arcane-Start
-using Content.Arcane.Common.Thunderdome;
-using Robust.Shared.Enums;
 using Content.Arcane.Common.CCVar;
+using Content.Arcane.Common.Thunderdome;
+using Content.Server._Arcane.GameTicking.Events;
+using Robust.Shared.Enums;
 // Arcane-End
 
 namespace Content.Server.GameTicking
@@ -68,8 +69,19 @@ namespace Content.Server.GameTicking
             Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
             bool force)
         {
+            // Arcane-Start: apply slot-changing map effects before protecting reservations from pre-spawn rules.
+            var beforePlanning = new BeforeRoundstartJobPlanningEvent();
+            RaiseLocalEvent(ref beforePlanning);
+            var requests = new CollectRoundstartJobsEvent(new Dictionary<NetUserId, ProtoId<JobPrototype>>());
+            RaiseLocalEvent(ref requests);
+            var reserved = requests.Jobs.Count > 0
+                ? _stationJobs.PlanRoundstartReservations(profiles, GetSpawnableStations(), requests.Jobs)
+                : null;
+            var reservationReadyPlayers = requests.HasReservations ? profiles.Keys.ToHashSet() : null;
+            // Arcane-End
+
             // Allow game rules to spawn players by themselves if needed. (For example, nuke ops or wizard)
-            RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force));
+            RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force, reserved?.Keys.ToHashSet())); // Arcane-Edit: force > force, reserved?.Keys.ToHashSet()
 
             var playerNetIds = readyPlayers.Select(o => o.UserId).ToHashSet();
 
@@ -94,9 +106,17 @@ namespace Content.Server.GameTicking
             }
 
             var spawnableStations = GetSpawnableStations();
-            var assignedJobs = _stationJobs.AssignJobs(profiles, spawnableStations);
+            var assignedJobs = _stationJobs.AssignJobs(profiles, spawnableStations, reservations: reserved); // Arcane-Edit: profiles, spawnableStations > profiles, spawnableStations, reservations: reserved
 
             _stationJobs.AssignOverflowJobs(ref assignedJobs, playerNetIds, profiles, spawnableStations);
+
+            // Arcane-Start
+            if (reservationReadyPlayers is not null)
+            {
+                var resolved = new RoundstartReservationResolvedEvent(reservationReadyPlayers, assignedJobs, reserved);
+                RaiseLocalEvent(ref resolved);
+            }
+            // Arcane-End
 
             // Calculate extended access for stations.
             var stationJobCounts = spawnableStations.ToDictionary(e => e, _ => 0);

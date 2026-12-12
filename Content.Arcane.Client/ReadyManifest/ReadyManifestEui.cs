@@ -13,6 +13,7 @@ public sealed class ReadyManifestEui : BaseEui
     public ReadyManifestEui()
     {
         _window.OnClose += () => SendMessage(new CloseEuiMessage());
+        _window.ManageRequested += () => SendMessage(new OpenRoundstartJobsMessage());
     }
 
     public override void Opened()
@@ -30,6 +31,6 @@ public sealed class ReadyManifestEui : BaseEui
         base.HandleState(state);
 
         if (state is ReadyManifestEuiState manifest)
-            _window.Rebuild(manifest.JobCharacters);
+            _window.Rebuild(manifest);
     }
 }

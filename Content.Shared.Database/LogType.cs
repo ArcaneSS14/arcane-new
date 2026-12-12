@@ -541,5 +541,10 @@ public enum LogType
 
     /// <summary>An administrator-only AHelp conversation message.</summary>
     AhelpAdminOnly = 5006,
+
+    /// <summary>
+    /// Changes and round-start outcomes for administrative job reservations.
+    /// </summary>
+    RoundstartJobAssignment = 5007,
     // Arcane-End
 }

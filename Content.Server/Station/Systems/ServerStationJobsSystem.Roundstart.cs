@@ -84,6 +84,15 @@ public sealed partial class ServerStationJobsSystem
         Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
         IReadOnlyList<EntityUid> stations,
         bool useRoundStartJobs = true)
+        // Arcane-Start
+        => AssignJobs(profiles, stations, null, useRoundStartJobs);
+
+    internal Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)> AssignJobs(
+        Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
+        IReadOnlyList<EntityUid> stations,
+        IReadOnlyDictionary<NetUserId, (ProtoId<JobPrototype> Job, EntityUid Station)>? reservations,
+        bool useRoundStartJobs = true)
+        // Arcane-End
     {
         DebugTools.Assert(stations.Count > 0);
 
@@ -105,7 +114,7 @@ public sealed partial class ServerStationJobsSystem
             stationMinimumJobs.Add(
                 station,
                 useRoundStartJobs
-                    ? GetRequiredJobs(station) // Trauma - use required jobs not fucking roundstart...
+                    ? GetRequiredJobs(station).ShallowClone() // Arcane-Edit: GetRequiredJobs(station) > GetRequiredJobs(station).ShallowClone()
                     : new Dictionary<ProtoId<JobPrototype>, int>()); // Trauma - non-nullable int
         }
 
@@ -113,6 +122,25 @@ public sealed partial class ServerStationJobsSystem
         // The minimum phase selects players for a job*, and the maximum phase selects jobs for a player.
         var jobCandidates = GetJobCandidates(profiles);
         var playerCandidates = GetPlayerCandidates(jobCandidates);
+
+        // Arcane-Start: consume reserved slots and count them toward the station's required roles.
+        if (reservations is not null)
+        {
+            var antags = _antag.GetAntagJobs();
+            foreach (var (player, (job, station)) in reservations)
+            {
+                if (!profiles.ContainsKey(player) || !stationJobs.TryGetValue(station, out var jobs)
+                    || !jobs.TryGetValue(job, out var slots) || slots is <= 0
+                    || !IsEligibleForJobIgnoringPreferences(player, job, antags))
+                    continue;
+
+                AssignPlayer(player, job, station, stationJobs, jobCandidates, playerCandidates, profiles, assigned);
+                var minimums = stationMinimumJobs[station];
+                if (minimums.TryGetValue(job, out var minimum) && minimum > 0)
+                    minimums[job] = minimum - 1;
+            }
+        }
+        // Arcane-End
 
         // Phase one: complete every required role on a station before considering the next station.
         // Within a station, job priority win over player preference; player preference breaks ties between candidates.
@@ -460,28 +488,12 @@ public sealed partial class ServerStationJobsSystem
         var candidates = new HashSet<NetUserId>();
         var antags = _antag.GetAntagJobs();
 
-        foreach (var (userId, _) in profiles)
+        foreach (var userId in profiles.Keys) // Arcane-Edit: var (userId, _) in profiles > var userId in profiles.Keys
         {
-            if (!_player.TryGetSessionById(userId, out var session))
-                continue;
-
-            var jobs = new List<ProtoId<JobPrototype>> { job };
-            var ev = new StationJobsGetCandidatesEvent(userId, jobs);
-            RaiseLocalEvent(ref ev);
-
-            if (!jobs.Contains(job))
-                continue;
-
-            var roleBans = _banManager.GetJobBans(userId);
-            var (whitelist, blacklist) = antags.GetValueOrDefault(session);
-            if ((whitelist != null && !whitelist.Contains(job)) ||
-                (blacklist != null && blacklist.Contains(job)) ||
-                (roleBans != null && roleBans.Contains(job)))
-            {
-                continue;
-            }
-
-            candidates.Add(userId);
+            // Arcane-Edit-Start: Share the required-role eligibility checks with reservations.
+            if (IsEligibleForJobIgnoringPreferences(userId, job, antags))
+                candidates.Add(userId);
+            // Arcane-Edit-End
         }
 
         if (candidates.Count > 0)

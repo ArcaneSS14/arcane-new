@@ -142,8 +142,23 @@ public sealed class RulePlayerSpawningEvent
     public IReadOnlyDictionary<NetUserId, HumanoidCharacterProfile> Profiles { get; }
     public bool Forced { get; }
 
+    // Arcane-Start
+    /// <summary>
+    /// Players with a valid round-start station reservation, protected from replacement bodies during pre-spawn selection.
+    /// </summary>
+    public IReadOnlySet<NetUserId>? PlayersReservedForJobs { get; }
+    // Arcane-End
+
     public RulePlayerSpawningEvent(List<ICommonSession> playerPool, IReadOnlyDictionary<NetUserId, HumanoidCharacterProfile> profiles, bool forced)
+        // Arcane-Start
+        : this(playerPool, profiles, forced, null)
     {
+    }
+    // Arcane-End
+
+    public RulePlayerSpawningEvent(List<ICommonSession> playerPool, IReadOnlyDictionary<NetUserId, HumanoidCharacterProfile> profiles, bool forced, IReadOnlySet<NetUserId>? playersReservedForJobs) // Arcane-Edit: forced > forced, playersReservedForJobs
+    {
+        PlayersReservedForJobs = playersReservedForJobs; // Arcane
         PlayerPool = playerPool;
         Profiles = profiles;
         Forced = forced;
