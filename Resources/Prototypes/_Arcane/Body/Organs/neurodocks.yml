@@ -19,9 +19,6 @@
   - type: ContainerContainer
     containers:
       organ_chips: !type:Container
-  - type: Sprite
-    sprite: _Arcane/Objects/Specific/neurodocks.rsi
-    state: standard
   - type: Item
     size: Tiny
 
@@ -30,6 +27,10 @@
   id: OrganNeurodockStandard
   name: standard neural dock
   description: A compact internal interface with two sockets for neural training chips.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Specific/neurodocks.rsi
+    state: standard
 
 - type: entity
   parent: BaseNeurodock
@@ -42,6 +43,7 @@
   - type: OrganChipContainer
     limit: 3
   - type: Sprite
+    sprite: _Arcane/Objects/Specific/neurodocks.rsi
     state: experimental
 
 - type: entity
@@ -53,6 +55,7 @@
   - type: OrganChipContainer
     limit: 3
   - type: Sprite
+    sprite: _Arcane/Objects/Specific/neurodocks.rsi
     state: shielded
 
 - type: entity
@@ -64,6 +67,7 @@
   - type: OrganChipContainer
     limit: 3
   - type: Sprite
+    sprite: _Arcane/Objects/Specific/neurodocks.rsi
     state: abductor
   - type: ChipContainerAccessLock
     allowExternalRemoval: false
