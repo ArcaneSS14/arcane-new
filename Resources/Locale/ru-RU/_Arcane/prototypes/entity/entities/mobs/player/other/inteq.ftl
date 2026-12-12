@@ -1,7 +1,11 @@
-ent-RandomHumanoidSpawnerInteQVanguardLeader = Интек Коммандер Авангарда
+ent-RandomHumanoidSpawnerInteQVanguardLeader = спавнер командира авангарда Интек
+    .desc = Маркер появления командира авангарда Интек.
 
-ent-RandomHumanoidSpawnerInteQVanguardOperative = Интек Авангард Оперативник
+ent-RandomHumanoidSpawnerInteQVanguardMedic = спавнер медика авангарда Интек
+    .desc = Маркер появления медика авангарда Интек.
 
-ent-RandomHumanoidSpawnerInteQVanguardSoldier = Интек Авангард Солдат
+ent-RandomHumanoidSpawnerInteQVanguardOperative = спавнер оперативника авангарда Интек
+    .desc = Маркер появления оперативника авангарда Интек.
 
-ent-RandomHumanoidSpawnerInteQVanguardMedic = Интек Авангард Медик
+ent-RandomHumanoidSpawnerInteQVanguardSoldier = спавнер бойца авангарда Интек
+    .desc = Маркер появления бойца авангарда Интек.

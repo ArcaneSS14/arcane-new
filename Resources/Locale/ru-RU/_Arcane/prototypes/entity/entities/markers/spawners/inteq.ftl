@@ -2,31 +2,49 @@ ent-MindRoleGhostRoleInteQAntagonist = Роль антагониста Инте�
     .desc = { ent-MindRoleGhostRoleNeutral.desc }
 
 ent-SpawnMobCarpBrownInteQ = спавнер карпа Интек
+    .desc = Маркер появления карпа Интек.
 
 ent-SpawnMobInteQAgent = спавнер агента Интек
+    .desc = Маркер появления агента Интек.
 
-ent-SpawnMobInteQAgentRandom = спавнер агента Интек
+ent-SpawnMobInteQAgentRandom = случайный спавнер агента Интек
+    .desc = Маркер возможного появления агента Интек.
 
 ent-SpawnMobInteQVanguardLeader = спавнер командира авангарда Интек
+    .desc = Маркер появления командира авангарда Интек.
 
 ent-SpawnMobInteQVanguardMedic = спавнер медика авангарда Интек
+    .desc = Маркер появления медика авангарда Интек.
 
 ent-SpawnMobInteQVanguardOperative = спавнер оперативника авангарда Интек
+    .desc = Маркер появления оперативника авангарда Интек.
 
-ent-SpawnMobInteQVanguardSoldier = спавнер солдата авангарда Интек
+ent-SpawnMobInteQVanguardSoldier = спавнер бойца авангарда Интек
+    .desc = Маркер появления бойца авангарда Интек.
 
-ent-SpawnPointInteQVanguardLeader = капсула командира авангарда Интек
+ent-SpawnPointInteQ = криокапсула Интек
+    .desc = Капсула пробуждения бойца Интек.
 
-ent-SpawnPointInteQVanguardLeaderSizo37 = капсула командира авангарда Интек
+ent-SpawnPointInteQVanguardLeader = криокапсула командира авангарда Интек
+    .desc = Капсула пробуждения командира авангарда Интек.
 
-ent-SpawnPointInteQVanguardMedic = капсула медика авангарда Интек
+ent-SpawnPointInteQVanguardLeaderSizo37 = криокапсула командира авангарда Интек (СИЗО-73)
+    .desc = Капсула пробуждения командира авангарда Интек (СИЗО-73).
 
-ent-SpawnPointInteQVanguardMedicSizo37 = капсула медика авангарда Интек
+ent-SpawnPointInteQVanguardMedic = криокапсула медика авангарда Интек
+    .desc = Капсула пробуждения медика авангарда Интек.
 
-ent-SpawnPointInteQVanguardOperative = капсула оперативника авангарда Интек
+ent-SpawnPointInteQVanguardMedicSizo37 = криокапсула медика авангарда Интек (СИЗО-73)
+    .desc = Капсула пробуждения медика авангарда Интек (СИЗО-73).
 
-ent-SpawnPointInteQVanguardOperativeSizo37 = капсула оперативника авангарда Интек
+ent-SpawnPointInteQVanguardOperative = криокапсула оперативника авангарда Интек
+    .desc = Капсула пробуждения оперативника авангарда Интек.
 
-ent-SpawnPointInteQVanguardSoldier = капсула солдата авангарда Интек
+ent-SpawnPointInteQVanguardOperativeSizo37 = криокапсула оперативника авангарда Интек (СИЗО-73)
+    .desc = Капсула пробуждения оперативника авангарда Интек (СИЗО-73).
 
-ent-SpawnPointInteQVanguardSoldierSizo37 = капсула солдата авангарда Интек
+ent-SpawnPointInteQVanguardSoldier = криокапсула бойца авангарда Интек
+    .desc = Капсула пробуждения бойца авангарда Интек.
+
+ent-SpawnPointInteQVanguardSoldierSizo37 = криокапсула бойца авангарда Интек (СИЗО-73)
+    .desc = Капсула пробуждения бойца авангарда Интек (СИЗО-73).

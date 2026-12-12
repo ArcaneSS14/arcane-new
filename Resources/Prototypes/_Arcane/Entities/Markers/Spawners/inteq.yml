@@ -9,6 +9,7 @@
 
 - type: entity
   name: InteQ Vanguard Leader spawner
+  description: A marker for spawning an InteQ vanguard leader.
   id: SpawnMobInteQVanguardLeader
   parent: MarkerBase
   components:
@@ -23,6 +24,7 @@
 
 - type: entity
   name: InteQ Vanguard Operative spawner
+  description: A marker for spawning an InteQ vanguard operative.
   id: SpawnMobInteQVanguardOperative
   parent: MarkerBase
   components:
@@ -37,6 +39,7 @@
 
 - type: entity
   name: InteQ Vanguard Soldier spawner
+  description: A marker for spawning an InteQ vanguard soldier.
   id: SpawnMobInteQVanguardSoldier
   parent: MarkerBase
   components:
@@ -51,6 +54,7 @@
 
 - type: entity
   name: InteQ Vanguard Medic spawner
+  description: A marker for spawning an InteQ vanguard medic.
   id: SpawnMobInteQVanguardMedic
   parent: MarkerBase
   components:
@@ -69,6 +73,7 @@
   parent: MarkerBase
   id: SpawnMobInteQAgent
   name: InteQ agent spawner
+  description: A marker for spawning an InteQ agent.
   components:
   - type: Sprite
     layers:
@@ -83,6 +88,7 @@
   parent: MarkerBase
   id: SpawnMobInteQAgentRandom
   name: InteQ agent spawner
+  description: A marker with a chance to spawn an InteQ agent.
   suffix: 20%
   components:
   - type: Sprite
@@ -99,6 +105,7 @@
   parent: MarkerBase
   id: SpawnMobCarpBrownInteQ
   name: InteQ carp spawner
+  description: A marker for spawning an InteQ carp.
   components:
   - type: Sprite
     layers:
@@ -116,6 +123,7 @@
   abstract: true
   id: SpawnPointInteQ
   name: InteQ sleeper
+  description: A sleeper pod for an InteQ vanguard member.
   suffix: Spawner, Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
@@ -153,10 +161,12 @@
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardLeader
   name: InteQ Vanguard Leader sleeper
+  description: A sleeper for an InteQ vanguard leader.
   suffix: Spawner, Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguardLeader
     name: ghost-role-information-inteq-vanguard-leader
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -173,10 +183,12 @@
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardOperative
   name: InteQ Vanguard Operative sleeper
+  description: A sleeper for an InteQ vanguard operative.
   suffix: Spawner, Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-operative
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -193,10 +205,12 @@
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardSoldier
   name: InteQ Vanguard Soldier sleeper
+  description: A sleeper for an InteQ vanguard soldier.
   suffix: Spawner, Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-soldier
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -213,10 +227,12 @@
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardMedic
   name: InteQ Vanguard Medic sleeper
+  description: A sleeper for an InteQ vanguard medic.
   suffix: Spawner, Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-medic
     description: ghost-role-information-inteq-vanguard-description
     rules: ghost-role-information-rules-team-antagonist
@@ -234,22 +250,24 @@
 - type: entity
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardLeaderSizo37
-  name: InteQ Vanguard Leader sleeper
+  name: SIZO-73 InteQ vanguard leader sleeper
+  description: A sleeper for a SIZO-73 InteQ vanguard leader.
   suffix: Spawner, Sizo-73 Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguardLeader
     name: ghost-role-information-inteq-vanguard-leader
     description: ghost-role-information-inteq-vanguard-leader-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 76000
-    # - !type:DepartmentTimeRequirement
-    #   department: Command
-    #   time: 18000
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 76000
+    - !type:DepartmentTimeRequirement
+      department: Command
+      time: 18000
   - type: CloningAppearance
     startingGear: InteQVanguardLeaderSizoGear
     components:
@@ -258,6 +276,8 @@
       - InteQVanguardLeaderNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ
@@ -269,22 +289,24 @@
 - type: entity
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardOperativeSizo37
-  name: InteQ Vanguard Operative sleeper
+  name: SIZO-73 InteQ vanguard operative sleeper
+  description: A sleeper for a SIZO-73 InteQ vanguard operative.
   suffix: Spawner, Sizo-73 Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-operative
     description: ghost-role-information-inteq-vanguard-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 36000
-    # - !type:DepartmentTimeRequirement
-    #   department: Security
-    #   time: 36000
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 36000
+    - !type:DepartmentTimeRequirement
+      department: Security
+      time: 36000
   - type: CloningAppearance
     startingGear: InteQVanguardOperativeSizoGear
     components:
@@ -293,6 +315,8 @@
       - InteQVanguardNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ
@@ -304,22 +328,24 @@
 - type: entity
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardSoldierSizo37
-  name: InteQ Vanguard Soldier sleeper
+  name: SIZO-73 InteQ vanguard soldier sleeper
+  description: A sleeper for a SIZO-73 InteQ vanguard soldier.
   suffix: Spawner, Sizo-73 Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-soldier
     description: ghost-role-information-inteq-vanguard-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 36000
-    # - !type:DepartmentTimeRequirement
-    #   department: Security
-    #   time: 36000
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 36000
+    - !type:DepartmentTimeRequirement
+      department: Security
+      time: 36000
   - type: CloningAppearance
     startingGear: InteQVanguardSoldierSizoGear
     components:
@@ -328,6 +354,8 @@
       - InteQVanguardNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ
@@ -339,22 +367,24 @@
 - type: entity
   parent: SpawnPointInteQ
   id: SpawnPointInteQVanguardMedicSizo37
-  name: InteQ Vanguard Medic sleeper
+  name: SIZO-73 InteQ vanguard medic sleeper
+  description: A sleeper for a SIZO-73 InteQ vanguard medic.
   suffix: Spawner, Sizo-73 Ghost Role, Player Appearance
   components:
   - type: GhostTakeoverAvailable
   - type: GhostRole
+    job: InteQVanguard
     name: ghost-role-information-inteq-vanguard-medic
     description: ghost-role-information-inteq-vanguard-SIZO-description
     rules: ghost-role-information-inteq-SIZO-rules
     raffle:
       settings: default
-    # requirements:
-    # - !type:OverallPlaytimeRequirement
-    #   time: 36000
-    # - !type:RoleTimeRequirement
-    #   role: JobChemist
-    #   time: 18000
+    requirements:
+    - !type:OverallPlaytimeRequirement
+      time: 36000
+    - !type:RoleTimeRequirement
+      role: JobChemist
+      time: 18000
   - type: CloningAppearance
     startingGear: InteQVanguardMedicSizoGear
     components:
@@ -363,6 +393,8 @@
       - InteQVanguardNamesPrefix
       - NamesMilitaryLast
       nameFormat: name-format-standard
+    - type: Recruited
+      organization: organization-inteq
     - type: AutoImplant
       implants:
       - DeathRattleImplantInteQ

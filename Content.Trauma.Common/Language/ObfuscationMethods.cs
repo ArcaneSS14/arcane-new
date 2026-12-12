@@ -156,42 +156,46 @@ public sealed partial class PhraseObfuscation : ReplacementObfuscation
         var sentenceBeginIndex = 0;
         var hashCode = 0;
 
-        for (var i = 0; i < message.Length; i++)
+        // Arcane-Edit-Start: Preserve punctuation and include the final character in a sentence.
+        for (var i = 0; i <= message.Length; i++)
         {
-            var ch = char.ToLower(message[i]);
-            if (!IsPunctuation(ch) && i != message.Length - 1)
+            var atEnd = i == message.Length;
+            if (!atEnd && !IsPunctuation(message[i]))
             {
-                hashCode = hashCode * 31 + ch;
+                hashCode = hashCode * 31 + char.ToLower(message[i]);
                 continue;
             }
 
-            var length = i - sentenceBeginIndex;
-            if (length >= 0)
+            var sentence = message.AsSpan(sentenceBeginIndex, i - sentenceBeginIndex);
+            var content = sentence.Trim();
+            if (!content.IsEmpty && (ratio >= 1f || context.PseudoRandomNumber(hashCode + 1337, 0, 1000) < ratio * 1000))
             {
-                var roll = context.PseudoRandomNumber(hashCode + 1337, 0, 1000);
-
-                if (roll < (ratio * 1000))
+                var leadingLength = sentence.Length - sentence.TrimStart().Length;
+                builder.Append(message, sentenceBeginIndex, leadingLength);
+                var newLength = (int) Math.Clamp(Math.Pow(sentence.Length, Proportion) - 1, MinPhrases, MaxPhrases);
+                for (var j = 0; j < newLength; j++)
                 {
-                    var newLength = (int) Math.Clamp(Math.Pow(length, Proportion) - 1, MinPhrases, MaxPhrases);
-
-                    for (var j = 0; j < newLength; j++)
-                    {
-                        var phraseIdx = context.PseudoRandomNumber(hashCode + j, 0, Replacement.Count - 1);
-                        var phrase = Replacement[phraseIdx];
-                        builder.Append(phrase);
+                    if (j > 0)
                         builder.Append(Separator);
-                    }
-                }
-                else
-                {
-                    builder.Append(message.Substring(sentenceBeginIndex, length));
-                }
-            }
-            sentenceBeginIndex = i + 1;
 
-            if (IsPunctuation(ch))
-                builder.Append(ch).Append(' '); // TODO: this will turn '...' into '. . . '
+                    var phraseIdx = context.PseudoRandomNumber(hashCode + j, 0, Replacement.Count - 1);
+                    builder.Append(Replacement[phraseIdx]);
+                }
+
+                var trailingStart = leadingLength + content.Length;
+                builder.Append(message, sentenceBeginIndex + trailingStart, sentence.Length - trailingStart);
+            }
+            else
+            {
+                builder.Append(message, sentenceBeginIndex, sentence.Length);
+            }
+
+            if (!atEnd)
+                builder.Append(message[i]);
+
+            sentenceBeginIndex = i + 1;
         }
+        // Arcane-Edit-End
     }
 
     private static bool IsPunctuation(char ch)

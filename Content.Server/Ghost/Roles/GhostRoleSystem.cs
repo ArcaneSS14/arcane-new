@@ -482,7 +482,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         }
 
         // Check role requirements
-        if (!IsRoleAllowed(player, jobs, antags, roleEnt.Comp.IgnoreUpperPlaytimeLimits)) // Arcane-Edit: carry the reinforcement timer policy
+        if (!IsRoleAllowed(player, jobs, antags, roleEnt.Comp.IgnoreUpperPlaytimeLimits) || !MeetsGhostRoleRequirements(player, roleEnt.Comp)) // Arcane-Edit: Check job and antagonist eligibility > Also check ghost role requirements
         {
             Log.Warning($"Server rejected ghost role request '{roleEnt.Comp.RoleName}' for '{player.Name}' - client missed requirement check?");
             return;
@@ -591,6 +591,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (!_ghostRoles.TryGetValue(identifier, out var role))
             return false;
+
+        // Arcane-Start
+        if (!MeetsGhostRoleRequirements(player, role.Comp))
+            return false;
+        // Arcane-End
 
         var ev = new TakeGhostRoleEvent(player);
         RaiseLocalEvent(role, ref ev);
@@ -719,6 +724,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 Rules = role.RoleRules,
                 RolePrototypes = (jobs, antags),
                 // Arcane-Start
+                Requirements = role.Requirements,
                 IgnoreUpperPlaytimeLimits = role.IgnoreUpperPlaytimeLimits,
                 Category = category,
                 IconPrototype = icon,

@@ -5,6 +5,7 @@
   parent: BaseItem
   id: BaseMagazineBoxInteQ
   name: ammunition box
+  description: A faction-issued box for InteQ ammunition.
   components:
   - type: BallisticAmmoProvider
     mayTransfer: true
@@ -26,6 +27,7 @@
   parent: BaseMagazineBoxInteQ
   id: MagazineBoxPistolInteQ
   name: ammunition box (.35 auto)
+  description: An InteQ box of .35 auto pistol ammunition.
   components:
   - type: BallisticAmmoProvider
     proto: CartridgePistol
@@ -41,6 +43,7 @@
   parent: BaseMagazineBoxInteQ
   id: MagazineBoxLightRifleInteQ
   name: ammunition box (.30 rifle)
+  description: An InteQ box of .30 rifle ammunition.
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeLightRifle
@@ -56,6 +59,7 @@
   parent: BaseMagazineBoxInteQ
   id: MagazineBoxShotgunInteQ
   name: ammunition box (.50 pellet)
+  description: An InteQ box of .50 pellet shotgun shells.
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgun
@@ -66,3 +70,19 @@
     layers:
       - state: icon
       - state: 50
+
+- type: entity
+  parent: BaseMagazineBoxInteQ
+  id: MagazineBoxRifle762InteQ
+  name: ammunition box (7.62mm rifle)
+  description: An InteQ box of 7.62mm rifle ammunition.
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeRifle762
+    whitelist:
+      tags:
+      - CartridgeRifle762
+  - type: Sprite
+    layers:
+    - state: icon
+    - state: 762x39

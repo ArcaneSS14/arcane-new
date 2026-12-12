@@ -10,6 +10,7 @@
   - type: GhostTakeoverAvailable
   - type: GhostRole
     banJob: GhostRoleInteQ
+    job: InteQVanguard
     allowSpeech: true
     allowMovement: true
     name: ghost-role-information-inteq-agent-name
@@ -46,8 +47,6 @@
   - type: NpcFactionMember
     factions:
       - InteQHostile
-  # - type: Damageable
-  #   damageModifierSet: Biological
   - type: MovementSpeedModifier
     baseWalkSpeed: 2
     baseSprintSpeed: 3

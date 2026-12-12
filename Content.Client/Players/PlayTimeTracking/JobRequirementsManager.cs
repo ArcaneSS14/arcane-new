@@ -103,9 +103,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         List<ProtoId<JobPrototype>>? jobs,
         List<ProtoId<AntagPrototype>>? antags,
         HumanoidCharacterProfile? profile,
-        // Arcane-Edit-Start
+        // Arcane-Edit-Start: Support reinforcement timer policy and ghost-role playtime requirements.
         [NotNullWhen(false)] out FormattedMessage? reason,
-        bool ignoreUpperPlaytimeLimits = false)
+        bool ignoreUpperPlaytimeLimits = false,
+        HashSet<JobRequirement>? extraRequirements = null)
         // Arcane-Edit-End
     {
         reason = null;
@@ -128,7 +129,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
             }
         }
 
-        return true;
+        return CheckRoleRequirements(extraRequirements, profile, out reason, ignoreUpperPlaytimeLimits); // Arcane-Edit: Check job and antagonist requirements > Also check ghost role requirements
     }
 
     /// <summary>

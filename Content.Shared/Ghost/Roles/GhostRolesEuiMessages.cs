@@ -20,6 +20,11 @@ namespace Content.Shared.Ghost.Roles
 
         // Arcane-Start
         /// <summary>
+        /// Additional playtime requirements checked directly on this ghost role.
+        /// </summary>
+        public HashSet<JobRequirement>? Requirements;
+
+        /// <summary>
         /// Whether taking this ghost role ignores upper playtime requirements while keeping minimum thresholds.
         /// </summary>
         public bool IgnoreUpperPlaytimeLimits { get; set; }

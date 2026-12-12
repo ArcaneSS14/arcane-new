@@ -5,7 +5,8 @@ ent-BoxFolderSecretInteQ = папка для секретных документ
     .suffix = Интек
     .desc = { ent-BoxFolderBaseEmpty.desc }
 
-ent-InteQSecretDocument = секретные документы
-
 ent-EtherealPaper = эфирная бумага
     .desc = Бумага, сотканная из нитей реальности и Фаоля. На что только не пойдешь ради бюрократии?
+
+ent-InteQSecretDocument = секретные документы Интек
+    .desc = Конфиденциальные документы организации.
