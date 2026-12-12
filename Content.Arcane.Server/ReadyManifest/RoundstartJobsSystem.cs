@@ -8,6 +8,7 @@ using Content.Server.EUI;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Events;
 using Content.Server.Players.JobWhitelist;
+using Content.Server.Station.Events;
 using Content.Shared.Administration;
 using Content.Shared.Administration.Logs;
 using Content.Shared.CCVar;
@@ -202,7 +203,7 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
 
         var alreadyReady = _ticker.PlayerGameStatuses.TryGetValue(target, out var status)
             && status == PlayerGameStatus.ReadyToPlay;
-        if (oldJob == requested && !(alreadyReady && hasOffer))
+        if (oldJob == requested && (hasOffer ? !alreadyReady : alreadyReady))
             return;
 
         roster ??= AddComp<RoundstartJobRosterComponent>(Spawn());
@@ -218,6 +219,12 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
                 ("admin", actor.Name), ("job", jobName)));
             RefreshAssignments();
             return;
+        }
+
+        if (roster.Reservations.Remove(target))
+        {
+            Audit(author, recipient, prior.Job.Id, null, "removed-for-offer");
+            _chat.DispatchServerMessage(player, Loc.GetString("roundstart-jobs-notice-removed"));
         }
 
         var offer = new RoundstartJobOffer(reservation, _timing.RealTime + OfferLifetime);
@@ -310,7 +317,13 @@ public sealed partial class RoundstartJobsSystem : EntitySystem
             return "invalid-job";
         if (_bans.GetJobBans(player.UserId)?.Contains(job) == true)
             return "role-ban";
-        return _config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job) ? "role-whitelist" : null;
+        if (_config.GetCVar(CCVars.GameRoleWhitelist) && !_whitelist.IsAllowed(player, job))
+            return "role-whitelist";
+
+        var jobs = new List<ProtoId<JobPrototype>> { job };
+        var ev = new StationJobsGetCandidatesEvent(player.UserId, jobs);
+        RaiseLocalEvent(ref ev);
+        return jobs.Contains(job) ? null : "role-requirements";
     }
 
     private void Collect(ref CollectRoundstartJobsEvent args)
