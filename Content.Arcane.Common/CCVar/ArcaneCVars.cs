@@ -97,7 +97,7 @@ public sealed partial class ArcaneCVars
         CVarDef.Create("chat.runechat_post_typing_lifetime", 2f, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     public static readonly CVarDef<bool> PainFlashEnabled =
-        CVarDef.Create("accessibility.pain_flash_enabled", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("accessibility.pain_flash_enabled", false, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
     ///     Intensity multiplier for the pain flash overlay. Zero disables the effect and one is full intensity.

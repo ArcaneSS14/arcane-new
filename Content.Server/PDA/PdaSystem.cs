@@ -209,7 +209,6 @@ namespace Content.Server.PDA
             var address = GetDeviceNetAddress(uid);
             var hasInstrument = HasComp<InstrumentComponent>(uid);
             var showUplink = TryGetUnlockedStore(uid, out _);
-            var showJobBoard = showUplink && HasComp<RemoteJobListingsComponent>(uid);
 
             pda.CurrentDate = ServerDate; // DeltaV - PDA date
             UpdateStationName(uid, pda);
@@ -241,12 +240,13 @@ namespace Content.Server.PDA
                 },
                 pda.StationName,
                 showUplink,
-                showJobBoard, // Trauma
                 hasInstrument,
                 // Arcane-Edit-Start: Include the physical PDA orientation on initial open
                 address,
                 pda.Landscape);
                 // Arcane-Edit-End
+
+            state.HasJobBoard = showUplink && HasComp<RemoteJobListingsComponent>(uid); // Trauma
 
             _ui.SetUiState(uid, PdaUiKey.Key, state);
         }

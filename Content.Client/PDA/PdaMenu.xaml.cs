@@ -47,7 +47,6 @@ namespace Content.Client.PDA
         private string _stationName = Loc.GetString("comp-pda-ui-unknown");
         private string _alertLevel = Loc.GetString("comp-pda-ui-unknown");
         private string _instructions = Loc.GetString("comp-pda-ui-unknown");
-        private string _currentDate = Loc.GetString("comp-pda-ui-unknown"); // DeltaV - PDA date
 
 
         private int _currentView;
@@ -240,14 +239,7 @@ namespace Content.Client.PDA
                 _clipboard.SetText(_instructions);
             };
 
-            // Begin DeltaV additions
-            CurrentDateButton.OnPressed += _ =>
-            {
-                _clipboard.SetText(_currentDate);
-            };
-            // End DeltaV additions
-
-
+            SetupPda(); // Trauma
 
             ConfigureLandscapeLayout(); // Arcane
             ObserveProgramSubtree(ProgramView); // Arcane
@@ -333,15 +325,6 @@ namespace Content.Client.PDA
                 ("instructions", _instructions))
             );
 
-            // Begin DeltaV additions
-            if (state.PdaOwnerInfo.CurrentDate is { } curDate)
-                _currentDate = curDate.ToString("dd MMMM yyyy");
-                CurrentDateLabel.SetMarkup(Loc.GetString(
-                    "comp-pda-ui-current-date",
-                    ("date", _currentDate)
-                ));
-            // End DeltaV additions
-
             AddressLabel.Text = state.Address?.ToUpper() ?? " - ";
 
             EjectIdButton.IsActive = state.PdaOwnerInfo.IdOwner != null || state.PdaOwnerInfo.JobTitle != null;
@@ -349,8 +332,9 @@ namespace Content.Client.PDA
             EjectPaiButton.IsActive = state.HasPai;
             ActivateMusicButton.Visible = state.CanPlayMusic;
             ShowUplinkButton.Visible = state.HasUplink;
-            ShowJobListingsButton.Visible = state.HasJobBoard; // Trauma
             LockUplinkButton.Visible = state.HasUplink;
+
+            StateUpdate(state); // Trauma
         }
 
         public void UpdateAvailablePrograms(List<(EntityUid, CartridgeComponent)> programs)

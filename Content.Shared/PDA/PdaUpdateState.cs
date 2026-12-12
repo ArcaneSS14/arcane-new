@@ -4,7 +4,7 @@ using Robust.Shared.Serialization;
 namespace Content.Shared.PDA
 {
     [Serializable, NetSerializable]
-    public sealed class PdaUpdateState : CartridgeLoaderUiState // WTF is this. what. I ... fuck me I just want net entities to work
+    public sealed partial class PdaUpdateState : CartridgeLoaderUiState // WTF is this. what. I ... fuck me I just want net entities to work // Trauma - made partial
         // TODO purge this shit
         //AAAAAAAAAAAAAAAA
     {
@@ -15,7 +15,6 @@ namespace Content.Shared.PDA
         public PdaIdInfoText PdaOwnerInfo;
         public string? StationName;
         public bool HasUplink;
-        public bool HasJobBoard; // Trauma
         public bool CanPlayMusic;
         public string? Address;
         public bool Landscape; // Arcane
@@ -30,7 +29,6 @@ namespace Content.Shared.PDA
             PdaIdInfoText pdaOwnerInfo,
             string? stationName,
             bool hasUplink = false,
-            bool hasJobBoard = false, // Trauma
             bool canPlayMusic = false,
             // Arcane-Edit-Start: Include the physical PDA orientation on initial open
             string? address = null,
@@ -44,7 +42,6 @@ namespace Content.Shared.PDA
             HasPai = hasPai;
             PdaOwnerInfo = pdaOwnerInfo;
             HasUplink = hasUplink;
-            HasJobBoard = hasJobBoard; // Trauma
             CanPlayMusic = canPlayMusic;
             StationName = stationName;
             Address = address;

@@ -295,15 +295,9 @@ namespace Content.Server.Voting.Managers
             }
             // Trim the vote options
             var maxCount = _cfg.GetCVar(TraumaCVars.MapVoteOptions);
-            if (maps.Count > maxCount + 1 && maxCount > 0)
+            while (maxCount > 0 && maps.Count > maxCount) // Arcane-Edit: Any limit > positive limits only
             {
-                var randomMap = _random.Pick(maps);
-                options.Options.Add(("Random", randomMap.Key));
-                maps.Remove(randomMap.Key);
-                while (maps.Count > maxCount)
-                {
-                    maps.Remove(_random.Pick(maps.Keys));
-                }
+                maps.Remove(_random.Pick(maps.Keys));
             }
             // </Trauma>
 
@@ -318,7 +312,6 @@ namespace Content.Server.Voting.Managers
 
             vote.OnFinished += (_, args) =>
             {
-                // Random can select a map removed from the options dictionary. // Arcane
                 GameMapPrototype picked;
                 if (args.Winner == null)
                 {
