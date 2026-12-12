@@ -1,6 +1,6 @@
 # Neural docks: architecture and acceptance criteria
 
-Status: specification only. The runtime implementation is a later change.
+Status: runtime implementation in PR #246. Acceptance checks are required below.
 This layer depends on [the skills rework, PR #245](https://github.com/ArcaneSS14/arcane-new/pull/245).
 
 ## Ownership and scope
@@ -31,6 +31,12 @@ or integrity behavior must not be inherited just to obtain an organ relation.
 Only playable humanoid bodies receive a default dock. Configure species anatomy
 explicitly enough to exclude monkeys, mice, other simple mobs, dragons and borgs.
 Include newly available playable species when validating this set.
+
+`NeurodockBodyComponent` opts in each eligible body. Before `InitialBodySystem`
+creates the anatomy, the dock is added to that body's existing initial-organ
+template. This retains the inherited appearance's organs and lets body restoration
+recreate the default dock. On body initialization, the configured Head or Torso
+receives the slot and the dock is related to that part before generic linking.
 
 The dock attaches to Head for ordinary humanoids and Torso for slimepeople or
 other playable bodies whose knowledge container is in the chest. Cloning creates
@@ -70,6 +76,8 @@ Only the Experimental variant opts into EMP disabling. Handle the standard
 `EmpPulseEvent` by setting `Affected` and `Disabled`, then use the standard
 `EmpDisabledComponent` lifecycle to recompute chip effects and restore them when
 the disabled state ends. Verify restoration against the actual removal lifecycle.
+The server owns these startup/shutdown handlers and replicates the updated skill
+state; the client's existing EMP startup subscription continues to own visual effects.
 
 Use a real area EMP pulse in tests. `SharedEmpSystem` already uses entity lookup
 with contained entities, including nested containers. No custom EMP timer or
@@ -83,7 +91,7 @@ checks embedded in C#:
 | Component | Contract |
 | --- | --- |
 | `OrganImplantExplodeComponent` | Any organ can specify `ExplosionPrototype`, `TotalIntensity`, `Slope`, `MaxTileIntensity`, an entity `Whitelist` and `Blacklist`. Implantation into a body failing the whitelist or matching the blacklist triggers the configured high-explosive detonation on the server. |
-| `ChipContainerAccessLockComponent` | Any organ chip container can configure `AllowExternalRemoval`, `AllowExternalInsertion` and optional `BypassWhitelist`. Check both verb visibility and the authoritative start/completion paths. Preserve the admin `BypassInteractionChecksComponent` bypass. |
+| `ChipContainerAccessLockComponent` | Any organ chip container can configure `AllowExternalRemoval`, `AllowExternalInsertion` and optional `BypassWhitelist`. Check both verb availability and the authoritative start/completion paths. Preserve the admin `BypassInteractionChecksComponent` bypass. |
 | `ImplantedContainerOnlyComponent` | Any organ can list `ContainerIds`, such as `organ_chips`, whose items cannot be inserted or removed while that organ is outside a body. Enforce direct container attempts as well as interactions. |
 
 The Abductor dock must prevent external chip extraction and chip manipulation
@@ -101,10 +109,13 @@ family with valid RSI metadata and source attribution. Add nonempty Russian
 prototype names and descriptions for every concrete dock, kit and surgery entity;
 keep YAML-sourced English entity text in YAML.
 
-Keep logical commits for anatomy/storage, lifecycle/EMP, reusable policies,
-surgery, distribution/assets/localization and integration coverage. This draft
-remains documentation-only until implementation starts; rewrite its PR title and
-description around the completed runtime delta before requesting review.
+The uplink kit is a single-use autosurgeon preloaded with one Shielded dock. It
+uses the existing slot in the head or torso and ejects the replaced dock intact.
+
+![Standard, Experimental, Shielded and Abductor neural docks](neurodocks.png)
+
+The preview enlarges the four original 32×32 frames with nearest-neighbor sampling.
+Game assets are in `Resources/Textures/_Arcane/Objects/Specific/neurodocks.rsi`.
 
 ## Required acceptance tests
 
@@ -125,4 +136,4 @@ description around the completed runtime delta before requesting review.
   MMI regressions. Update transfer assertions to keep chips with the dock rather
   than with the brain; preserve the existing borg skill profiles.
 - Run build, YAML/prototype/localization/RSI validation, marker and whitespace
-  checks, and the complete GitHub CI before moving the runtime PR to review.
+  checks, and the complete GitHub CI before completing the runtime PR handoff.
