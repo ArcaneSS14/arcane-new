@@ -15,11 +15,8 @@ namespace Content.IntegrationTests.Tests._Arcane.Preferences;
 
 public sealed partial class CharacterCustomizationTest
 {
-    [TestCase("LiteracyKnowledge", 100, "ShootingKnowledge", 1, 1)]
-    [TestCase("ShootingKnowledge", 100, "ThrowingKnowledge", 0, 0)]
-    [TestCase("ShootingKnowledge", 2, "ThrowingKnowledge", 1, 0)]
-    public async Task LegacyDatabaseKnowledgeDoesNotResetTheCharacter(string first, int firstLevel,
-        string second, int secondLevel, int remaining)
+    [Test]
+    public async Task LegacyDatabaseKnowledgeDoesNotResetTheCharacter()
     {
         using var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
@@ -29,30 +26,38 @@ public sealed partial class CharacterCustomizationTest
             Server.Resolve<Robust.Shared.Serialization.Manager.ISerializationManager>(), false);
         try
         {
-            var user = new NetUserId(Guid.NewGuid());
-            var manager = (ServerPreferencesManager) Server.Resolve<IServerPreferencesManager>();
-            HumanoidCharacterProfile seed = null!;
-            await Server.WaitPost(() => seed = new HumanoidCharacterProfile().WithName("Legacy Skill Tester")
-                .WithAge(37).WithFlavorText("Preserved biography")
-                .WithKnowledge(new KnowledgeProfile(new Dictionary<EntProtoId, int>
-                {
-                    [first] = firstLevel, [second] = secondLevel,
-                })));
-            await db.InitPrefsAsync(user, seed);
-            var stored = (await db.GetPlayerPreferencesAsync(user))!.Profiles.Single();
-            await Server.WaitAssertion(() =>
+            foreach (var (first, firstLevel, second, secondLevel, remaining) in new[]
+                     {
+                         ("LiteracyKnowledge", 100, "ShootingKnowledge", 1, 1),
+                         ("ShootingKnowledge", 100, "ThrowingKnowledge", 0, 0),
+                         ("ShootingKnowledge", 2, "ThrowingKnowledge", 1, 0),
+                     })
             {
-                var canonical = manager.ConvertProfiles(stored);
-                var presented = canonical.Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection);
-                Assert.Multiple(() =>
+                var user = new NetUserId(Guid.NewGuid());
+                var manager = (ServerPreferencesManager) Server.Resolve<IServerPreferencesManager>();
+                HumanoidCharacterProfile seed = null!;
+                await Server.WaitPost(() => seed = new HumanoidCharacterProfile().WithName("Legacy Skill Tester")
+                    .WithAge(37).WithFlavorText("Preserved biography")
+                    .WithKnowledge(new KnowledgeProfile(new Dictionary<EntProtoId, int>
+                    {
+                        [first] = firstLevel, [second] = secondLevel,
+                    })));
+                await db.InitPrefsAsync(user, seed);
+                var stored = (await db.GetPlayerPreferencesAsync(user))!.Profiles.Single();
+                await Server.WaitAssertion(() =>
                 {
-                    Assert.That(canonical.Knowledge.Mastery, Has.Count.EqualTo(remaining));
-                    Assert.That(presented.Knowledge.Mastery, Has.Count.EqualTo(remaining));
-                    Assert.That(presented.Name, Is.EqualTo("Legacy Skill Tester"));
-                    Assert.That(presented.Age, Is.EqualTo(37));
-                    Assert.That(presented.FlavorText, Is.EqualTo("Preserved biography"));
+                    var canonical = manager.ConvertProfiles(stored);
+                    var presented = canonical.Validated(ServerSession!, SEntMan.EntitySysManager.DependencyCollection);
+                    Assert.Multiple(() =>
+                    {
+                        Assert.That(canonical.Knowledge.Mastery, Has.Count.EqualTo(remaining));
+                        Assert.That(presented.Knowledge.Mastery, Has.Count.EqualTo(remaining));
+                        Assert.That(presented.Name, Is.EqualTo("Legacy Skill Tester"));
+                        Assert.That(presented.Age, Is.EqualTo(37));
+                        Assert.That(presented.FlavorText, Is.EqualTo("Preserved biography"));
+                    });
                 });
-            });
+            }
         }
         finally
         {
