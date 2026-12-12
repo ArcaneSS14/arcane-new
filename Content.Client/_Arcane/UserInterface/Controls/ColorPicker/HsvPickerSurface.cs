@@ -1,6 +1,7 @@
 using System.Numerics;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
+using Robust.Shared.Graphics;
 using Robust.Shared.Input;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -12,6 +13,7 @@ public sealed class HsvPickerSurface : Control
     private const int Samples = 64;
     private readonly IClyde _clyde = IoCManager.Resolve<IClyde>();
     private OwnedTexture? _texture;
+    private Rgba32[]? _pixels;
     private float _renderedHue = -1f;
     private bool _dragging;
 
@@ -133,7 +135,7 @@ public sealed class HsvPickerSurface : Control
     private void UpdateTexture()
     {
         var size = new Vector2i(Samples, IsHueStrip ? 1 : Samples);
-        var pixels = new Rgba32[size.X * size.Y];
+        var pixels = _pixels ??= new Rgba32[size.X * size.Y];
         for (var y = 0; y < size.Y; y++)
         {
             var t = (float) y / (Samples - 1);
@@ -146,7 +148,8 @@ public sealed class HsvPickerSurface : Control
             }
         }
 
-        _texture ??= _clyde.CreateBlankTexture<Rgba32>(size, nameof(HsvPickerSurface));
+        _texture ??= _clyde.CreateBlankTexture<Rgba32>(size, nameof(HsvPickerSurface),
+            new TextureLoadParameters { Srgb = true, SampleParameters = new TextureSampleParameters { Filter = true } });
         _texture.SetSubImage<Rgba32>(Vector2i.Zero, size, pixels);
         _renderedHue = Hsv.X;
     }
