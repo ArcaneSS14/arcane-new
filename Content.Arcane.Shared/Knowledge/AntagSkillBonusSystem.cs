@@ -1,3 +1,4 @@
+using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Trauma.Common.Knowledge.Components;
 using Content.Trauma.Common.Roles;
