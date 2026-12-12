@@ -554,7 +554,7 @@ public sealed partial class BodySystem
     {
         foreach (var child in _relation.AllChildren(part))
         {
-            if (!_internalQuery.HasComp(child))
+            if (!_internalQuery.HasComp(child) && _organQuery.CompOrNull(child)?.Internal != true) // Arcane-Edit: Physiological internals > all internal organs
                 return false;
         }
 
