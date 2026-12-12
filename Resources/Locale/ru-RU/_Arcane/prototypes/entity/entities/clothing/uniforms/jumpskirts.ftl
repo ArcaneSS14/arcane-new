@@ -1,3 +1,15 @@
+ent-ClothingUniformJumpskirtInteQFormalDress = официальное платье Интек
+    .desc = Униформа Интек выполнена в элегантном стиле, в ней даже жалко выделывать крутые трюки.
+
+ent-ClothingUniformJumpskirtInteQOperative = юбка-комбинезон оперативника Интек
+    .desc = Униформа для сотрудников разведки, выполняющих тактические операции в глубоком космосе.
+
+ent-ClothingUniformJumpskirtInteQMedical = медицинская юбка Интек
+    .desc = Юбка, которая символизирует нашу жизнь.
+
+ent-ClothingUniformJumpskirtInteQTacticalMaid = тактическая юбка горничной
+    .desc = Предполагается, что у лучших горничных должны быть дизайнерские костюмы.
+
 ent-ClothingUniformJumpskirtElegantMaid = элегантная форма горничной
     .desc = Назови меня хозяином и принеси пивчански.
 

@@ -35,7 +35,8 @@ public sealed class InteQGhostRolePlaytimeTest : GameTest
             var tracker = SProtoMan.Index<JobPrototype>(job).PlayTimeTracker.Id;
             var ghost = SSpawnAtPosition("MobObserver", TestMap!.GridCoords);
             var spawner = SSpawnAtPosition($"SpawnPointInteQVanguard{role}Sizo37", TestMap.GridCoords);
-            var identifier = SComp<GhostRoleComponent>(spawner).Identifier;
+            var ghostRole = SComp<GhostRoleComponent>(spawner);
+            var identifier = ghostRole.Identifier;
 
             GhostRoleInfo RoleInfo() => roles.GetGhostRolesInfo(session).Single(info => info.Identifier == identifier);
 
@@ -59,6 +60,25 @@ public sealed class InteQGhostRolePlaytimeTest : GameTest
                 times[tracker] = TimeSpan.FromSeconds(specialty);
                 roles.Request(session, identifier);
                 Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleJoined), "Both thresholds are inclusive.");
+
+                roles.LeaveRaffle(session, identifier);
+                ghostRole.Requirements = [..ghostRole.Requirements!, new OverallPlaytimeRequirement
+                {
+                    Time = TimeSpan.FromSeconds(overall),
+                    Inverted = true,
+                }];
+                roles.Request(session, identifier);
+                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleInProgress), "An upper cap is enforced by default.");
+
+                ghostRole.IgnoreUpperPlaytimeLimits = true;
+                Assert.That(RoleInfo().IgnoreUpperPlaytimeLimits, Is.True, "The same policy is advertised to the client.");
+                times[tracker] = TimeSpan.FromSeconds(specialty - 1);
+                roles.Request(session, identifier);
+                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleInProgress), "The exemption does not waive minimum playtime.");
+
+                times[tracker] = TimeSpan.FromSeconds(specialty);
+                roles.Request(session, identifier);
+                Assert.That(RoleInfo().Kind, Is.EqualTo(GhostRoleKind.RaffleJoined), "The server also waives the upper cap.");
             }
             finally
             {

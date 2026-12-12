@@ -13,6 +13,9 @@ ent-LanguageMarish = Язык
 ent-LanguageNehina = Язык
     .desc = Умение говорить на языке и понимать его.
 
+ent-LanguageOldFastCodes = Язык
+    .desc = Умение говорить на языке и понимать его.
+
 ent-LanguageSchechi = Язык
     .desc = Умение говорить на языке и понимать его.
 

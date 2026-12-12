@@ -27733,7 +27733,7 @@ entities:
       delay: 300
     - type: Explosive
       canCreateVacuum: False
-      totalIntensity: 250000
+      totalIntensity: 200000
       intensitySlope: 6
       maxIntensity: 200
     - type: Physics

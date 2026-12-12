@@ -129,7 +129,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
             }
         }
 
-        return CheckRoleRequirements(extraRequirements, profile, out reason, ignoreUpperPlaytimeLimits); // Arcane-Edit: also check requirements specific to this role
+        return CheckRoleRequirements(extraRequirements, profile, out reason, ignoreUpperPlaytimeLimits); // Arcane-Edit: Check job and antagonist requirements > Also check ghost role requirements
     }
 
     /// <summary>

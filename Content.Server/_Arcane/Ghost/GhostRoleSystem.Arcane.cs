@@ -18,6 +18,6 @@ public sealed partial class GhostRoleSystem
         if (!_ghostRolePlaytime.TryGetTrackerTimes(player, out var playTimes))
             return false;
 
-        return JobRequirements.TryRequirementsMet(requirements, playTimes, out _, EntityManager, ProtoMan, null);
+        return JobRequirements.TryRequirementsMet(requirements, playTimes, out _, EntityManager, ProtoMan, null, role.IgnoreUpperPlaytimeLimits);
     }
 }

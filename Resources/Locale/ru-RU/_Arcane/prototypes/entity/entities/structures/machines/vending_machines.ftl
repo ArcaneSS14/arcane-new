@@ -1,3 +1,10 @@
+ent-VendingMachineInteQDrobe = ИнтекШкаф
+    .desc = Гардеробная машина, закодированная Интек, содержит элитную одежду для различных операций.
+
+ent-VendingMachineInteQDrobeNerf = ИнтекШкаф
+    .suffix = Для секреток на станции
+    .desc = { ent-VendingMachineInteQDrobe.desc }
+
 ent-CaptainDrobe = КапитанШкаф
     .desc = Стильная униформа для сильного лидера!
 

@@ -1,3 +1,6 @@
+ent-ClothingEyesGogglessInteQ = жёлтые защитные очки Интек
+    .desc = Защищают глаза. Усиленные светофильтры блокируют многие вспышки.
+
 ent-ClothingEyesNightVisionSecurityGoggles = прибор ночного видения службы безопасности
     .desc = { ent-ClothingEyesNightVisionGoggles.desc }
 

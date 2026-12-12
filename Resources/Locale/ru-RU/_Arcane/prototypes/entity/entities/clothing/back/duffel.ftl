@@ -1,3 +1,12 @@
+ent-ClothingBackpackDuffelInteQ = боевой вещмешок
+    .desc = Большой вещмешок для оружия и припасов.
+
+ent-ClothingBackpackDuffelInteQAmmo = боевой вещмешок
+    .desc = Большой вещмешок для оружия и боеприпасов.
+
+ent-ClothingBackpackDuffelInteQMedical = боевой вещмешок
+    .desc = Большой вещмешок для оружия и медицинского снаряжения.
+
 ent-ClothingBackpackDuffelWhiteCaptain = белый вещмешок капитана
     .desc = Большой вещмешок для дополнительных капитанских пожитков. Теперь в белом цвете.
 

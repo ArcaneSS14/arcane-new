@@ -16,6 +16,18 @@ ent-ClothingHeadHatBowsCommandMaid = чепчик с бантиками
 ent-ClothingHeadHatBlackCommandMaid = чёрный чепчик
     .desc = Изысканная шапочка для безупречной особы.
 
+ent-ClothingHeadInteQBeret = берет Интек
+    .desc = Коричневый берет с золотой эмблемой.
+
+ent-ClothingHeadInteQHonorableBeret = почётный берет Интек
+    .desc = Белый берет с эмблемой.
+
+ent-ClothingHeadHatInteQMAA = фуражка мастера по оружию Интек
+    .desc = Шляпа мастера по оружию, выглядит устрашающе, сомневаюсь, что вам понравится общаться с её обладателем...
+
+ent-ClothingHeadHatInteQTacticalMaidHeadband = тактическая головная повязка горничной
+    .desc = Красная повязка на голове — не воображайте себя Рэмбо и не берите в руки несколько пулемётов.
+
 ent-ClothingHeadHelmetKendoMen = фехтовальная маска
     .desc = Квинтэссенция головного доспеха практикующего кендо.
 

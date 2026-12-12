@@ -125,12 +125,11 @@
     factions:
       - InteQ
   - type: LanguageSpeaker
-    currentLanguage: Carptongue
+    currentLanguage: TauCetiBasic
     speaks:
-    - Carptongue
-    - OldFastCodes
+    - OldFastCodes # Uhhh
     understands:
-    - Carptongue
+    - TauCetiBasic
     - OldFastCodes
   - type: ActiveRadio
     channels:
