@@ -17,6 +17,7 @@ public sealed partial class ChipPatientLocalizationTest
     {
         CultureInfo? previousServer = null, previousClient = null;
         NetEntity networkUser = default, networkAction = default;
+        string? serverExpected = null;
         try
         {
             await Server.WaitPost(() =>
@@ -39,6 +40,7 @@ public sealed partial class ChipPatientLocalizationTest
                     SComp<MetaDataComponent>(uid).EntityPrototype?.ID == "ActionLegSweep");
                 networkUser = SEntMan.GetNetEntity(SPlayer);
                 networkAction = SEntMan.GetNetEntity(action);
+                serverExpected = Server.ResolveDependency<ILocalizationManager>().GetString("knowledge-combo-prepared", ("move", action));
             });
             await Pair.RunTicksSync(10);
             await Client.WaitAssertion(() =>
@@ -58,7 +60,8 @@ public sealed partial class ChipPatientLocalizationTest
                 var labels = CEntMan.System<PopupSystem>().WorldLabels;
                 Assert.That(labels.Count(label => label.Text == expected), Is.EqualTo(1),
                     $"Expected: {expected}; received: {string.Join(" | ", labels.Select(label => label.Text))}");
-                Assert.That(labels.Any(label => label.Text.StartsWith("You prepare to do a")), Is.False);
+                Assert.That(serverExpected, Is.Not.EqualTo(expected));
+                Assert.That(labels.Any(label => label.Text == serverExpected), Is.False, "Server-culture preparation must not be sent to the client");
             });
         }
         finally
