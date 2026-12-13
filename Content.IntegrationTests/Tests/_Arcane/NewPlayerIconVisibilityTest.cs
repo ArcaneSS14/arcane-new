@@ -25,6 +25,7 @@ public sealed class NewPlayerIconVisibilityTest : InteractionTest
             observer = SEntMan.SpawnAttachedTo("MobObserver", coords);
             SEntMan.EnsureComponent<ShowNewPlayerIconComponent>(observer);
             var newcomer = SEntMan.SpawnAttachedTo("MobHuman", coords);
+            SEntMan.EnsureComponent<NewPlayerIconComponent>(newcomer);
             target = SEntMan.GetNetEntity(newcomer);
             SEntMan.EnsureComponent<ShowNewPlayerIconComponent>(SPlayer);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, observer);
@@ -35,7 +36,7 @@ public sealed class NewPlayerIconVisibilityTest : InteractionTest
         {
             var icon = CProtoMan.Index(NewcomerIcon);
             Assert.That(icon.IsShaded, Is.False);
-            Assert.That(IsVisible(CEntMan.GetEntity(target), icon), Is.True);
+            Assert.That(HasVisibleIcon(CEntMan.GetEntity(target), icon), Is.True);
         });
 
         await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession!, SPlayer));
@@ -44,10 +45,13 @@ public sealed class NewPlayerIconVisibilityTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             var icon = CProtoMan.Index(NewcomerIcon);
-            Assert.That(IsVisible(CEntMan.GetEntity(target), icon), Is.False);
+            Assert.That(HasVisibleIcon(CEntMan.GetEntity(target), icon), Is.False);
             Assert.That(IsVisible(CPlayer, icon), Is.False, "The owner must not bypass the ghost-only filter.");
         });
     }
+
+    private bool HasVisibleIcon(EntityUid uid, StatusIconData icon)
+        => CEntMan.System<StatusIconSystem>().GetStatusIcons(uid).Contains(icon) && IsVisible(uid, icon);
 
     private bool IsVisible(EntityUid uid, StatusIconData icon)
         => CEntMan.System<StatusIconSystem>().IsVisible((uid, CEntMan.GetComponent<MetaDataComponent>(uid)), icon);

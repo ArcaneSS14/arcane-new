@@ -59,7 +59,7 @@
     - Raw
     - Meat
   - type: Perishable
-    # raw meat normally starts to rot after 5 minutes at the base rate
+    # raw meat rots in 5 minutes, get it into the freezer fast
     rotAfter: 300
     # Arcane-Start
     decayRate: 0.5

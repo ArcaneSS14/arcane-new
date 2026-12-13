@@ -377,10 +377,8 @@
 
 - type: entity
   parent: [FoodDoughBase, BaseSlicingRefinableFood]
-  # Arcane-Edit-Start
-  abstract: true
-  id: ArcaneDoughBase
-  # Arcane-Edit-End
+  abstract: true # Arcane
+  id: ArcaneDoughBase # Arcane-Edit: FoodDough > ArcaneDoughBase
   name: dough
   description: A piece of dough.
   components:

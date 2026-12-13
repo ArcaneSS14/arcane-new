@@ -32,7 +32,7 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
         Dirty(uid, component);
     }
 
-    protected virtual void OnShutdown(EntityUid uid, CombatModeComponent component, ref ComponentShutdown args) // Arcane-Edit: Allows client indicator cleanup
+    protected virtual void OnShutdown(EntityUid uid, CombatModeComponent component, ref ComponentShutdown args) // Arcane-Edit: private void > protected virtual void
     {
         _actionsSystem.RemoveAction(uid, component.CombatToggleActionEntity);
 

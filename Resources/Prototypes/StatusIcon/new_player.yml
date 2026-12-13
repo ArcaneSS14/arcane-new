@@ -5,7 +5,7 @@
     sprite: /Textures/Interface/Misc/new_player_icon.rsi
     state: new_player_icon
   visibleToGhosts: false # Only visible to whitelisted player ghosts. This is false here as otherwise it would be visible to ALL ghosts!
-  visibleToOwner: false # Arcane: The owner does not bypass the ghost-only whitelist
+  visibleToOwner: false # Arcane
   locationPreference: Fixed
   offsetHorizontal: 11
   isShaded: false # Arcane-Edit: true > false

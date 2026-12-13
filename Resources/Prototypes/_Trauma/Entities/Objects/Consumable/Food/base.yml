@@ -2,16 +2,9 @@
 
 - type: entity
   abstract: true
-  # Arcane-Edit-Start: Preserve heating and burning independently of spoilage.
-  parent: [ArcaneHeatSensitiveFood, ArcaneFoodSpoilage]
-  id: BasePerishableFood
-
-- type: entity
-  abstract: true
   parent: FoodBase
-  id: ArcaneHeatSensitiveFood
+  id: ArcaneHeatSensitiveFood # Arcane-Edit: BasePerishableFood > ArcaneHeatSensitiveFood
   components:
-  # Arcane-Edit-End
   - type: AtmosExposed
   - type: Temperature
     temperature: 290
@@ -47,3 +40,10 @@
   - type: Appearance
   - type: Extractable
     grindableSolutionName: food
+
+# Arcane-Start
+- type: entity
+  abstract: true
+  parent: [ArcaneHeatSensitiveFood, ArcaneFoodSpoilage]
+  id: BasePerishableFood
+# Arcane-End

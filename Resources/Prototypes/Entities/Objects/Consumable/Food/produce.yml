@@ -36,8 +36,8 @@
 # For produce that can be immediately eaten
 
 - type: entity
-  parent: [SolutionTiny, FoodInjectableBase]
-  id: ArcaneProduceBase # Arcane-Edit: FoodProduceBase > ArcaneProduceBase
+  parent: [SolutionTiny, FoodInjectableBase, ArcaneFoodSpoilage] # Arcane-Edit: [SolutionTiny, FoodInjectableBase] > [SolutionTiny, FoodInjectableBase, ArcaneFoodSpoilage]
+  id: FoodProduceBase
   abstract: true
   components:
   - type: Sprite
@@ -49,13 +49,6 @@
     grindableSolutionName: food
 
 # Subclasses
-
-# Arcane-Start
-- type: entity
-  abstract: true
-  parent: [ArcaneProduceBase, ArcaneFoodSpoilage]
-  id: FoodProduceBase
-# Arcane-End
 
 - type: entity
   parent: ProduceBaseRuminant

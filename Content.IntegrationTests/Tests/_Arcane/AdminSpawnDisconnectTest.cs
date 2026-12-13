@@ -27,13 +27,15 @@ public sealed class AdminSpawnDisconnectTest : InteractionTest
         var net = Client.ResolveDependency<IClientNetManager>();
         var name = ServerSession!.Name;
 
+        EntitySpawnWindow entities = null!;
+        TileSpawnWindow tiles = null!;
         await Client.WaitAssertion(() =>
         {
             Assert.That(states.CurrentState, Is.InstanceOf<GameplayState>());
             ui.GetUIController<EntitySpawningUIController>().ToggleWindow();
             ui.GetUIController<TileSpawningUIController>().ToggleWindow();
-            var entities = ui.GetFirstWindow<EntitySpawnWindow>();
-            var tiles = ui.GetFirstWindow<TileSpawnWindow>();
+            entities = ui.GetFirstWindow<EntitySpawnWindow>();
+            tiles = ui.GetFirstWindow<TileSpawnWindow>();
             Assert.That(entities.IsOpen && tiles.IsOpen, Is.True);
             placement.ToggleEraser();
             Assert.That(placement.IsActive, Is.True);
@@ -56,6 +58,25 @@ public sealed class AdminSpawnDisconnectTest : InteractionTest
         await Client.WaitPost(() => net.ClientConnect(null!, 0, name));
         await Pair.RunTicksSync(20);
         await Pair.RunUntilSynced();
-        await Client.WaitAssertion(() => Assert.That(baseClient.RunLevel, Is.EqualTo(ClientRunLevel.InGame)));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(baseClient.RunLevel, Is.EqualTo(ClientRunLevel.InGame));
+            closedWithInput = tilesClosedWithInput = false;
+            ui.GetUIController<EntitySpawningUIController>().ToggleWindow();
+            ui.GetUIController<TileSpawningUIController>().ToggleWindow();
+            Assert.That(entities.IsOpen && tiles.IsOpen, Is.True);
+            placement.ToggleEraser();
+            Assert.That(placement.IsActive, Is.True);
+        });
+
+        await Server.WaitPost(() => ServerSession!.Channel.Disconnect("Second placement window disconnect"));
+        await Pair.RunTicksSync(20);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(baseClient.RunLevel, Is.EqualTo(ClientRunLevel.Initialize));
+            Assert.That(placement.IsActive, Is.False);
+            Assert.That(closedWithInput && tilesClosedWithInput, Is.True,
+                "Reopened windows must also close before the input system is unloaded.");
+        });
     }
 }
