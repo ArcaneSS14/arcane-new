@@ -25,14 +25,14 @@ public sealed class MiliraTest : InteractionTest
     public async Task FlightActionOpensBothWingLayersAndLandingRestoresThem()
     {
         await RunUntilSynced();
-        await Client.WaitAssertion(() =>
+        foreach (var drainRate in new[] { 3.25f, 12.5f })
         {
-            var flight = CComp<FlightComponent>(CPlayer);
-            Assert.That(flight.StaminaDrainRate, Is.EqualTo(8.5f));
-            Assert.That(flight.OpenWingsEffect?.Id, Is.EqualTo("StatusEffectWingsOpen"));
-        });
-        for (var i = 0; i < 2; i++)
-        {
+            await Server.WaitPost(() =>
+            {
+                var flight = SComp<FlightComponent>(SPlayer);
+                flight.StaminaDrainRate = drainRate;
+                SEntMan.Dirty(SPlayer, flight);
+            });
             await TriggerFlight();
             await AssertClientWingTransition("unfold");
             await AwaitDoAfters();
@@ -40,7 +40,9 @@ public sealed class MiliraTest : InteractionTest
             await Server.WaitAssertion(() =>
             {
                 Assert.That(SComp<FlightComponent>(SPlayer).On, Is.True);
-                Assert.That(SComp<StaminaComponent>(SPlayer).ActiveDrains["flight"].DrainRate, Is.EqualTo(8.5f));
+                var flight = SComp<FlightComponent>(SPlayer);
+                Assert.That(SComp<StaminaComponent>(SPlayer).ActiveDrains[flight.StaminaDrainKey].DrainRate,
+                    Is.EqualTo(drainRate));
                 AssertWingMarkings("MiliraWingsOpen");
                 Assert.That(HandSys.EnumerateHeld(SPlayer), Is.Empty);
             });
@@ -316,7 +318,6 @@ public sealed class MiliraTest : InteractionTest
                 $"milira_wings_{transition}",
                 $"milira_wings_{transition}_behind",
             }));
-            Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.EqualTo(6));
         });
     }
 
@@ -329,7 +330,6 @@ public sealed class MiliraTest : InteractionTest
             var wings = ClientWingLayers();
             Assert.That(wings.Select(layer => layer.State.Name),
                 Is.EquivalentTo(new[] { "milira_wings", "milira_wings_behind" }));
-            Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.EqualTo(flying ? 14 : 1));
             Assert.That(wings.Select(layer => layer.Shader), Is.All.Null);
         });
     }

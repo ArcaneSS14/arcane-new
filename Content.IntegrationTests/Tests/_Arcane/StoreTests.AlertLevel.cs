@@ -29,8 +29,9 @@ public sealed partial class StoreTests
             var stores = SEntMan.System<StoreSystem>();
             var alerts = SEntMan.System<AlertLevelSystem>();
             var listing = store.FullListingsCatalog.Single(item => item.ID == "Bioweapon");
-            Assert.That(listing.Cost["Spesos"], Is.EqualTo(FixedPoint2.New(25000)));
-            store.Balance["Spesos"] = 50000;
+            var price = listing.Cost["Spesos"];
+            var initialBalance = price * 2;
+            store.Balance["Spesos"] = initialBalance;
             listing.RestockTime = TimeSpan.Zero;
 
             foreach (var level in new[] { "Green", "Blue", "Yellow", "Violet", "Amber", "Red", "Gamma", "Epsilon", "DeltaNuke", "DeltaBlob", "DeltaDelam", "DeltaSling", "Omicron", "Octarine" })
@@ -69,11 +70,11 @@ public sealed partial class StoreTests
 
             // Even a forged request using a previously visible listing must be rejected.
             SEntMan.EventBus.RaiseLocalEvent(caller, new StoreBuyListingMessage(listing.ID, null) { Actor = human });
-            Assert.That(store.Balance["Spesos"], Is.EqualTo(FixedPoint2.New(50000)),
+            Assert.That(store.Balance["Spesos"], Is.EqualTo(initialBalance),
                 "A stale red-alert listing must not authorize a purchase after downgrade.");
             alerts.SetLevel(station, "Red", playSound: false, announce: false, force: true);
             SEntMan.EventBus.RaiseLocalEvent(caller, new StoreBuyListingMessage(listing.ID, null) { Actor = human });
-            Assert.That(store.Balance["Spesos"], Is.EqualTo(FixedPoint2.New(25000)));
+            Assert.That(store.Balance["Spesos"], Is.EqualTo(initialBalance - price));
             ui.CloseUi(view, StoreUiKey.Key);
             SEntMan.DeleteEntity(station);
         });

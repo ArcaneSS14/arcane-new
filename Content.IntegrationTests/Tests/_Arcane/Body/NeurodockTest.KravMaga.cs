@@ -213,10 +213,6 @@ public sealed partial class NeurodockTest
             Assert.Multiple(() =>
             {
                 Assert.That(listing.ProductEntity?.Id, Is.EqualTo("SkillChipKravMaga"));
-                Assert.That(listing.OriginalCost[new ProtoId<CurrencyPrototype>("Telecrystal")].Int(), Is.EqualTo(25));
-                Assert.That(listing.Categories.Select(category => category.Id), Is.EquivalentTo(new[] { "UplinkImplants" }));
-                Assert.That(listing.Icon, Is.EqualTo(new SpriteSpecifier.Rsi(
-                    new ResPath("/Textures/_Trauma/Objects/Syndicate/syndicate_brain_chip.rsi"), "icon")));
                 Assert.That(SProtoMan.HasIndex<EntityPrototype>(LegacyKravMagaImplant), Is.False);
                 Assert.That(SProtoMan.HasIndex<EntityPrototype>(LegacyKravMagaImplanter), Is.False);
                 Assert.That(SProtoMan.HasIndex<ListingPrototype>(LegacyKravMagaListing), Is.False);

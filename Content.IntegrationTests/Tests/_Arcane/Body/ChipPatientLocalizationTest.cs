@@ -24,6 +24,8 @@ public sealed partial class ChipPatientLocalizationTest : InteractionTest
     public async Task PatientSeesChipOperationInTheirClientCulture(string serverCulture, string clientCulture, bool removing)
     {
         CultureInfo? previousServer = null, previousClient = null;
+        string? serverExpected = null;
+        var key = removing ? "organ-chip-remove-target" : "organ-chip-insert-target";
         try
         {
             await Server.WaitPost(() =>
@@ -45,6 +47,8 @@ public sealed partial class ChipPatientLocalizationTest : InteractionTest
             {
                 SEntMan.EnsureComponent<BypassInteractionChecksComponent>(surgeon);
                 networkSurgeon = SEntMan.GetNetEntity(surgeon);
+                serverExpected = Server.ResolveDependency<ILocalizationManager>().GetString(key,
+                    ("user", Identity.Name(surgeon, SEntMan)));
                 if (removing)
                     SEntMan.System<OrganChipSystem>().InstallChip(SPlayer, Chip);
             });
@@ -73,11 +77,13 @@ public sealed partial class ChipPatientLocalizationTest : InteractionTest
                 var user = CEntMan.GetEntity(networkSurgeon);
                 var locale = Client.ResolveDependency<ILocalizationManager>();
                 Assert.That(locale.DefaultCulture?.Name, Is.EqualTo(clientCulture));
-                var key = removing ? "organ-chip-remove-target" : "organ-chip-insert-target";
                 var expected = locale.GetString(key, ("user", Identity.Name(user, CEntMan)));
                 var labels = CEntMan.System<PopupSystem>().WorldLabels;
-                Assert.That(labels.Any(label => label.Text == expected), Is.True,
+                Assert.That(labels.Count(label => label.Text == expected), Is.EqualTo(1),
                     $"Expected: {expected}; received: {string.Join(" | ", labels.Select(label => label.Text))}");
+                Assert.That(serverExpected, Is.Not.EqualTo(expected));
+                Assert.That(labels.Any(label => label.Text == serverExpected), Is.False,
+                    "The patient must not receive a duplicate translated in the server's culture.");
             });
         }
         finally
