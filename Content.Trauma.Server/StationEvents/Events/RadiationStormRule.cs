@@ -6,6 +6,7 @@ using Content.Trauma.Server.StationEvents.Components;
 using Content.Server.StationEvents;
 using Content.Server.StationEvents.Components;
 using Content.Shared.GameTicking.Components;
+using Content.Shared.Station.Components;
 using Content.Shared.StatusEffectNew;
 // Arcane-End
 
@@ -29,8 +30,8 @@ public sealed partial class RadiationStormRule : StationEventSystem<RadiationSto
         base.Started(ent, ref args);
 
         if (!CanScheduleStorm(ent) ||
-            !Station.TryGetRandomStation(out var station) ||
-            Station.GetStationGridUid(station.Value) is not { } grid ||
+            !Station.TryGetRandomStation<StationEventEligibleComponent>(out var station) ||
+            Station.GetStationGridUid((station.Value.Owner, station.Value.Comp1)) is not { } grid ||
             Transform(grid).MapUid is not { } map)
             return;
 
