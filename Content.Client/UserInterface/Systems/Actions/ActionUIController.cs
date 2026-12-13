@@ -796,6 +796,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void ClearActions()
     {
+        _removedActionSlots.Clear(); // Arcane
         Customization?.ClearSlots(_actions); // Arcane
         _container?.ClearActionData();
     }

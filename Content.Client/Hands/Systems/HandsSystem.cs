@@ -274,11 +274,12 @@ namespace Content.Client.Hands.Systems
         }
 
         // Arcane-Start
-        public bool TryGetHeldLayerKeys(Entity<HandsComponent> ent, HandLocation location,
+        public bool TryGetHeldLayerKeys(Entity<HandsComponent?> ent, HandLocation location,
             [NotNullWhen(true)] out IReadOnlyCollection<string>? keys)
         {
             keys = null;
-            if (!ent.Comp.ShowInHands || !ent.Comp.RevealedLayers.TryGetValue(location, out var revealed) || revealed.Count == 0)
+            if (!Resolve(ent, ref ent.Comp, false) || !ent.Comp.ShowInHands ||
+                !ent.Comp.RevealedLayers.TryGetValue(location, out var revealed) || revealed.Count == 0)
                 return false;
 
             keys = revealed;
