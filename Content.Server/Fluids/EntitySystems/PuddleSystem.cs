@@ -65,7 +65,10 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
 
         SubscribeLocalEvent<PuddleComponent, SpreadNeighborsEvent>(OnPuddleSpread);
         SubscribeLocalEvent<PuddleComponent, SlipEvent>(OnPuddleSlip);
-        SubscribeLocalEvent<ChasmComponent, MapInitEvent>(OnChasmMapInit); // Arcane
+        // Arcane-Start
+        SubscribeLocalEvent<ChasmComponent, MapInitEvent>(OnChasmMapInit);
+        SubscribeLocalEvent<TagComponent, AnchorStateChangedEvent>(OnCatwalkAnchorChanged);
+        // Arcane-End
     }
 
     // TODO: This can be predicted once https://github.com/space-wizards/RobustToolbox/pull/5849 is merged
@@ -602,8 +605,23 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     // Arcane-Start
     private void OnChasmMapInit(Entity<ChasmComponent> ent, ref MapInitEvent args)
     {
-        var xform = Transform(ent);
-        if (xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
+        DrainPuddleAtOpenChasm(Transform(ent));
+    }
+
+    private void OnCatwalkAnchorChanged(Entity<TagComponent> ent, ref AnchorStateChangedEvent args)
+    {
+        if (args.Anchored || !_tags.HasTag(ent.Comp, CatwalkTag))
+            return;
+
+        // Unanchoring or deleting the cover removes it from the cell before changing its coordinates.
+        DrainPuddleAtOpenChasm(args.Transform);
+    }
+
+    private void DrainPuddleAtOpenChasm(TransformComponent xform)
+    {
+        if (xform.GridUid is not { } gridUid ||
+            TerminatingOrDeleted(gridUid) ||
+            !TryComp<MapGridComponent>(gridUid, out var grid))
             return;
 
         var tile = _map.GetTileRef(gridUid, grid, xform.Coordinates);
