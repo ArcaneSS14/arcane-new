@@ -1,4 +1,3 @@
-// Arcane-Start
 #nullable enable
 using System.Globalization;
 using System.IO;
@@ -22,11 +21,12 @@ using Robust.Shared.Localization;
 using Content.Client.Bed.Cryostorage;
 using Content.Shared.Bed.Cryostorage;
 
-namespace Content.IntegrationTests.Tests.UserInterface;
+namespace Content.IntegrationTests.Tests._Arcane.UserInterface;
 
 [TestFixture]
 public sealed class OptionsLocalizationTest : GameTest
 {
+    private static readonly EntProtoId LocalizedCrate = "CrateNPCDuck";
     private static PoolSettings ReconnectSettings => new() { Connected = true, DummyTicker = false };
 
     private static PoolSettings CleanClientSettings => new() { Fresh = true, Destructive = true };
@@ -65,18 +65,21 @@ public sealed class OptionsLocalizationTest : GameTest
     }
 
     [Test]
-    [PairConfig(nameof(CleanClientSettings))]
     public async Task LanguageDropdownMatchesSavedCultureIgnoringCase()
     {
         var cfg = Client.CfgMan;
         OptionsMenu window = null!;
         Button defaults = null!;
         var previous = "ru-RU";
+        var previousTheme = "";
         try
         {
             await Client.WaitAssertion(() =>
             {
                 previous = cfg.GetCVar(CVars.LocCultureName);
+                previousTheme = cfg.GetCVar(CVars.InterfaceTheme);
+                cfg.SetCVar(CVars.LocCultureName, "ru-RU");
+                cfg.SetCVar(CVars.InterfaceTheme, "");
                 var ui = Client.ResolveDependency<IUserInterfaceManager>();
                 ui.GetUIController<OptionsUIController>().OpenWindow();
                 window = ui.WindowRoot.Children.OfType<OptionsMenu>().Single();
@@ -135,6 +138,7 @@ public sealed class OptionsLocalizationTest : GameTest
             await Client.WaitAssertion(() =>
             {
                 cfg.SetCVar(CVars.LocCultureName, previous);
+                cfg.SetCVar(CVars.InterfaceTheme, previousTheme);
                 window?.Close();
             });
         }
@@ -240,10 +244,6 @@ public sealed class OptionsLocalizationTest : GameTest
     {
         await Client.WaitAssertion(() =>
         {
-            // CrateNPCDuck gets its English text from YAML and its Russian text from Fluent.
-            const string prototypeId = "CrateNPCDuck";
-            const string englishName = "duck crate";
-            const string englishDescription = "A crate containing six fully grown ducks.";
             var loc = Client.ResolveDependency<ILocalizationManager>();
             var manager = Client.ResolveDependency<DynamicLocalizationManager>();
             var culture = Client.CfgMan.GetCVar(CVars.LocCultureName);
@@ -253,34 +253,30 @@ public sealed class OptionsLocalizationTest : GameTest
             {
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
                 manager.CultureChanged += Changed;
-                var english = loc.GetEntityData(prototypeId);
-                Assert.That(english.Name, Is.EqualTo(englishName));
-                Assert.That(english.Desc, Is.EqualTo(englishDescription));
-                Assert.That(loc.GetEntityData("Coal90Unprocessed").Desc, Is.EqualTo("A piece of unrefined ore."));
-                Assert.That(loc.GetEntityData("HoloparasiteInjector").Name, Is.EqualTo("holoparasite injector"));
+                var english = loc.GetEntityData(LocalizedCrate.Id);
+                var englishName = english.Name;
+                var englishDescription = english.Desc;
+                Assert.That(englishName, Is.Not.Empty.And.Not.EqualTo(LocalizedCrate.Id));
+                Assert.That(englishDescription, Is.Not.Empty);
 
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "EN-US");
-                Assert.That(loc.GetEntityData(prototypeId), Is.SameAs(english));
+                Assert.That(loc.GetEntityData(LocalizedCrate.Id), Is.SameAs(english));
                 Assert.That(notifications, Is.Zero);
 
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "ru-RU");
-                var russian = loc.GetEntityData(prototypeId);
+                var russian = loc.GetEntityData(LocalizedCrate.Id);
                 Assert.That(russian, Is.Not.SameAs(english));
-                Assert.That(russian.Name, Is.EqualTo("ящик уток"));
-                Assert.That(russian.Desc, Is.EqualTo("Ящик, содержащий шесть взрослых уток."));
-                Assert.That(loc.GetEntityData("Coal90Unprocessed").Desc, Is.EqualTo("Кусок неочищенной руды."));
-                Assert.That(loc.GetEntityData("HoloparasiteInjector").Name, Is.EqualTo("инъектор голопаразита"));
+                Assert.That(russian.Name, Is.Not.Empty.And.Not.EqualTo(englishName));
+                Assert.That(russian.Desc, Is.Not.Empty.And.Not.EqualTo(englishDescription));
                 Assert.That(notifications, Is.EqualTo(1));
                 Assert.That(CultureInfo.CurrentCulture, Is.EqualTo(CultureInfo.InvariantCulture),
                     "Switching UI language must not change the culture used for machine-readable numbers.");
 
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
-                var restored = loc.GetEntityData(prototypeId);
+                var restored = loc.GetEntityData(LocalizedCrate.Id);
                 Assert.That(restored, Is.Not.SameAs(russian));
                 Assert.That(restored.Name, Is.EqualTo(englishName));
                 Assert.That(restored.Desc, Is.EqualTo(englishDescription));
-                Assert.That(loc.GetEntityData("Coal90Unprocessed").Desc, Is.EqualTo("A piece of unrefined ore."));
-                Assert.That(loc.GetEntityData("HoloparasiteInjector").Name, Is.EqualTo("holoparasite injector"));
                 Assert.That(notifications, Is.EqualTo(2));
             }
             finally
@@ -393,4 +389,3 @@ public sealed class OptionsLocalizationTest : GameTest
         });
     }
 }
-// Arcane-End

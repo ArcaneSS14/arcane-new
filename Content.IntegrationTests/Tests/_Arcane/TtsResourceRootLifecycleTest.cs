@@ -7,7 +7,7 @@ using Robust.Shared.Utility;
 namespace Content.IntegrationTests.Tests._Arcane;
 
 [TestFixture, Order(1)]
-public sealed class TtsResourceRootLifecycleTest : GameTest
+public sealed class TtsResourceRootLifecycleTest
 {
     [Test]
     public async Task ShutdownLeavesMountedRootEmptyAndReadable()
