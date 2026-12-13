@@ -24,6 +24,11 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 
+// Arcane-Start
+using Content.Shared.Chasm;
+using Content.Shared.Tag;
+// Arcane-End
+
 namespace Content.Server.Fluids.EntitySystems;
 
 /// <summary>
@@ -42,6 +47,12 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     [Dependency] private EntityQuery<PuddleComponent> _puddleQuery = default!;
     [Dependency] private EntityQuery<EvaporationSparkleComponent> _evaporationSparklesQuery = default!;
 
+    // Arcane-Start
+    [Dependency] private TagSystem _tags = default!;
+    [Dependency] private EntityQuery<ChasmComponent> _chasmQuery = default!;
+    private static readonly ProtoId<TagPrototype> CatwalkTag = "Catwalk";
+    // Arcane-End
+
     /*
      * TODO: Need some sort of way to do blood slash / vomit solution spill on its own
      * This would then evaporate into the puddle tile below
@@ -54,6 +65,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
 
         SubscribeLocalEvent<PuddleComponent, SpreadNeighborsEvent>(OnPuddleSpread);
         SubscribeLocalEvent<PuddleComponent, SlipEvent>(OnPuddleSlip);
+        SubscribeLocalEvent<ChasmComponent, MapInitEvent>(OnChasmMapInit); // Arcane
     }
 
     // TODO: This can be predicted once https://github.com/space-wizards/RobustToolbox/pull/5849 is merged
@@ -528,6 +540,14 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
             return false;
         }
 
+        // Arcane-Start
+        if (IsOpenChasm(gridId, mapGrid, tileRef.GridIndices))
+        {
+            puddleUid = EntityUid.Invalid;
+            return false;
+        }
+        // Arcane-End
+
         if (tileReact)
         {
             // First, do all tile reactions
@@ -578,6 +598,41 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     }
 
     #endregion
+
+    // Arcane-Start
+    private void OnChasmMapInit(Entity<ChasmComponent> ent, ref MapInitEvent args)
+    {
+        var xform = Transform(ent);
+        if (xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
+            return;
+
+        var tile = _map.GetTileRef(gridUid, grid, xform.Coordinates);
+        if (TryGetPuddle(tile, out var puddle) && IsOpenChasm(gridUid, grid, tile.GridIndices))
+            QueueDel(puddle);
+    }
+
+    private bool IsOpenChasm(EntityUid gridUid, MapGridComponent grid, Vector2i indices)
+    {
+        var anchored = _map.GetAnchoredEntities(gridUid, grid, indices);
+        while (anchored.MoveNext(out var uid))
+        {
+            if (!_chasmQuery.HasComp(uid.Value))
+                continue;
+
+            // Use the same cover as the chasm's step trigger.
+            var covers = _map.GetAnchoredEntities(gridUid, grid, indices);
+            while (covers.MoveNext(out var cover))
+            {
+                if (_tags.HasTag(cover.Value, CatwalkTag))
+                    return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+    // Arcane-End
 
     /// <summary>
     /// Tries to get the relevant puddle entity for a tile.
