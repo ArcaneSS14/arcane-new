@@ -3,11 +3,14 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.NewPlayer;
 using Content.Shared.StatusIcon;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class NewPlayerIconVisibilityTest : InteractionTest
 {
+    private static readonly ProtoId<StatusIconPrototype> NewcomerIcon = "NewPlayerIcon";
+
     protected override string PlayerPrototype => "MobHuman";
     public override PoolSettings PoolSettings => new() { Connected = true, DummyTicker = false, Dirty = true };
 
@@ -30,7 +33,7 @@ public sealed class NewPlayerIconVisibilityTest : InteractionTest
 
         await Client.WaitAssertion(() =>
         {
-            var icon = CProtoMan.Index<StatusIconPrototype>("NewPlayerIcon");
+            var icon = CProtoMan.Index(NewcomerIcon);
             Assert.That(icon.IsShaded, Is.False);
             Assert.That(IsVisible(CEntMan.GetEntity(target), icon), Is.True);
         });
@@ -40,7 +43,7 @@ public sealed class NewPlayerIconVisibilityTest : InteractionTest
 
         await Client.WaitAssertion(() =>
         {
-            var icon = CProtoMan.Index<StatusIconPrototype>("NewPlayerIcon");
+            var icon = CProtoMan.Index(NewcomerIcon);
             Assert.That(IsVisible(CEntMan.GetEntity(target), icon), Is.False);
             Assert.That(IsVisible(CPlayer, icon), Is.False, "The owner must not bypass the ghost-only filter.");
         });
