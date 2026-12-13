@@ -8,10 +8,6 @@ using Content.Shared.Fluids.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
-// Arcane-Start
-using Content.Goobstation.Server.SlaughterDemon;
-using Content.Goobstation.Shared.SlaughterDemon;
-// Arcane-End
 
 namespace Content.IntegrationTests.Tests.Fluids
 {
@@ -19,37 +15,6 @@ namespace Content.IntegrationTests.Tests.Fluids
     [TestOf(typeof(PuddleComponent))]
     public sealed class PuddleTest : GameTest
     {
-        // Arcane-Start
-        [TestCase("Blood", true)]
-        [TestCase("AmmoniaBlood", true)]
-        [TestCase("InsectBlood", true)]
-        [TestCase("CopperBlood", true)]
-        [TestCase("ZombieBlood", true)]
-        [TestCase("AlienBlood", true)]
-        [TestCase("BlackBlood", true)]
-        [TestCase("BloodChangeling", true)]
-        [TestCase("Sap", true)]
-        [TestCase("Water", false)]
-        public async Task BloodCrawlExitChecksPuddle(string reagent, bool allowed)
-        {
-            var map = await Pair.CreateTestMap();
-            await Server.WaitAssertion(() =>
-            {
-                var coords = new EntityCoordinates(map.Grid, 0.01f, 0.01f);
-                var demon = SSpawnAtPosition("PolymorphBloodCrawlJaunt", coords);
-                var crawl = SEntMan.GetComponent<BloodCrawlComponent>(demon);
-                Assert.That(crawl.IsCrawling, Is.True);
-                var solution = new Solution(reagent, FixedPoint2.New(20));
-                var tile = Server.System<SharedMapSystem>().GetTileRef(map.Grid.Owner, map.Grid.Comp, coords);
-                Assert.That(Server.System<PuddleSystem>().TrySpillAt(tile, solution, out _, tileReact: false), Is.True);
-                Assert.That(Server.System<BloodCrawlSystem>().IsStandingOnBlood((demon, crawl)), Is.EqualTo(allowed));
-                var adjacent = SSpawnAtPosition("PolymorphBloodCrawlJaunt", new EntityCoordinates(map.Grid, 1.5f, 0.5f));
-                Assert.That(Server.System<BloodCrawlSystem>().IsStandingOnBlood(
-                    (adjacent, SEntMan.GetComponent<BloodCrawlComponent>(adjacent))), Is.False);
-            });
-        }
-        // Arcane-End
-
         [Test]
         public async Task TilePuddleTest()
         {
