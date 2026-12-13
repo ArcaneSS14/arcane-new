@@ -55,7 +55,7 @@
     languageId: Karshan
 
 - type: entity
-  parent: BaseLanguageKnowledge
+  parent: [BaseLanguageKnowledge]
   id: LanguageMiliran
   components:
   - type: LanguageKnowledge
