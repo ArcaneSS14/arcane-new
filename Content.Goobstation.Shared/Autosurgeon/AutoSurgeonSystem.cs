@@ -155,10 +155,12 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
 
             // TODO: continue if all OrganComponents are present on the organ
             if (entry.OrganComponents is { Count: > 0 } organComps) // Arcane-Edit: {} > { Count: > 0 }
-            {
+            { // Arcane
                 EntityManager.AddComponents(organ, organComps);
-                installed = true; // Arcane
+                // Arcane-Start
+                installed = true;
             }
+            // Arcane-End
 
             if (entry.UserComponents is {} comps)
             {

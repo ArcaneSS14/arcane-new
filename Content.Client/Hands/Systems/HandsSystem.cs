@@ -50,10 +50,6 @@ namespace Content.Client.Hands.Systems
             SubscribeLocalEvent<HandsComponent, ComponentShutdown>(OnHandsShutdown);
             SubscribeLocalEvent<HandsComponent, ComponentHandleState>(HandleComponentState);
             SubscribeLocalEvent<HandsComponent, VisualsChangedEvent>(OnVisualsChanged);
-            // Arcane-Start
-            SubscribeLocalEvent<HandsComponent, MoveEvent>(OnHeldLayerFacingChanged);
-            UpdatesAfter.Add(typeof(Content.Client.Eye.EyeLerpingSystem));
-            // Arcane-End
 
             OnHandSetActive += OnHandActivated;
         }
@@ -278,12 +274,23 @@ namespace Content.Client.Hands.Systems
         }
 
         // Arcane-Start
+        public bool TryGetHeldLayerKeys(Entity<HandsComponent> ent, HandLocation location,
+            [NotNullWhen(true)] out IReadOnlyCollection<string>? keys)
+        {
+            keys = null;
+            if (!ent.Comp.ShowInHands || !ent.Comp.RevealedLayers.TryGetValue(location, out var revealed) || revealed.Count == 0)
+                return false;
+
+            keys = revealed;
+            return true;
+        }
+
         /// <summary>
         ///     Checks whether the hand contributes a visible sprite layer.
         /// </summary>
         public bool HasVisibleHeldLayers(Entity<HandsComponent, SpriteComponent> ent, HandLocation location)
         {
-            if (!ent.Comp1.ShowInHands || !ent.Comp1.RevealedLayers.TryGetValue(location, out var layers))
+            if (!TryGetHeldLayerKeys((ent.Owner, ent.Comp1), location, out var layers))
                 return false;
 
             foreach (var key in layers)
@@ -358,7 +365,7 @@ namespace Content.Client.Hands.Systems
                     continue;
                 }
 
-                var index = ReserveHeldLayer((ent, sprite), handComp, hand.Value.Location, key); // Arcane-Edit: LayerMapReserve > ReserveHeldLayer
+                var index = _sprite.LayerMapReserve((ent, sprite), key);
 
                 // In case no RSI is given, use the item's base RSI as a default. This cuts down on a lot of unnecessary yaml entries.
                 if (layerData.RsiPath == null

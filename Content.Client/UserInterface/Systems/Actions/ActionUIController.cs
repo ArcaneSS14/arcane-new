@@ -317,10 +317,17 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     {
         // Arcane-Start
         Customization?.UpdateSlots(_actions);
-        foreach (var (slot, _) in _removedActionSlots)
+        foreach (var (slot, reserved) in _removedActionSlots)
         {
-            if (slot >= _actions.Count || _actions[slot] != null)
+            if (!EntityManager.EntityExists(reserved) || (slot < _actions.Count && _actions[slot] != null))
+            {
                 _removedActionSlots.Remove(slot);
+                continue;
+            }
+
+            // Pin reconciliation trims empty cells at the end; reserved hotkeys must survive it.
+            while (_actions.Count <= slot)
+                _actions.Add(null);
         }
         if (SelectingTargetFor is { } action && Customization?.IsUnavailable(action) == true)
             StopTargeting();
