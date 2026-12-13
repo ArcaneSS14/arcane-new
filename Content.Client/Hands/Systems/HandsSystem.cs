@@ -50,6 +50,7 @@ namespace Content.Client.Hands.Systems
             SubscribeLocalEvent<HandsComponent, ComponentShutdown>(OnHandsShutdown);
             SubscribeLocalEvent<HandsComponent, ComponentHandleState>(HandleComponentState);
             SubscribeLocalEvent<HandsComponent, VisualsChangedEvent>(OnVisualsChanged);
+            SubscribeLocalEvent<HandsComponent, MoveEvent>(OnHeldLayerFacingChanged); // Arcane
 
             OnHandSetActive += OnHandActivated;
         }
@@ -354,7 +355,7 @@ namespace Content.Client.Hands.Systems
                     continue;
                 }
 
-                var index = _sprite.LayerMapReserve((ent, sprite), key);
+                var index = ReserveHeldLayer((ent, sprite), handComp, hand.Value.Location, key); // Arcane-Edit: LayerMapReserve > ReserveHeldLayer
 
                 // In case no RSI is given, use the item's base RSI as a default. This cuts down on a lot of unnecessary yaml entries.
                 if (layerData.RsiPath == null
