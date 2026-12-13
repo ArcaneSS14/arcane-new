@@ -41,6 +41,7 @@ using Robust.Shared.Timing;
 
 // Arcane-Start
 using Content.Client.Localizations;
+using Robust.Client.UserInterface.CustomControls;
 // Arcane-End
 
 namespace Content.Client.Entry
@@ -174,6 +175,16 @@ namespace Content.Client.Entry
             _documentParsingManager.Initialize();
             _titleWindowManager.Initialize();
             _feedbackManager.Initialize();
+
+            // Arcane-Start: Close placement windows while the input system is still loaded
+            _baseClient.PlayerLeaveServer += (_, _) =>
+            {
+                if (_userInterfaceManager.TryGetFirstWindow<EntitySpawnWindow>(out var entities))
+                    entities?.Close();
+                if (_userInterfaceManager.TryGetFirstWindow<TileSpawnWindow>(out var tiles))
+                    tiles?.Close();
+            };
+            // Arcane-End
 
             _baseClient.RunLevelChanged += (_, args) =>
             {
