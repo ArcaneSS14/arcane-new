@@ -9,6 +9,8 @@ using Content.Trauma.Shared.Paper;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Paper;
 using Content.Trauma.Common.Paper;
+using Robust.Client.Graphics;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Utility;
 
@@ -28,6 +30,13 @@ public sealed class PaperPortTest : InteractionTest
         await Pair.RunUntilSynced();
         Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out var bui), Is.True);
         Assert.That(bui, Is.TypeOf<ArcanePaperBoundUserInterface>());
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<ArcanePaperWindow>(out var window), Is.True);
+            var background = window!.FindControl<PanelContainer>("PaperBackground");
+            Assert.That(background.PanelOverride, Is.InstanceOf<StyleBoxTexture>());
+            Assert.That(((StyleBoxTexture) background.PanelOverride!).Texture, Is.Not.Null);
+        });
 
         await SendBui(PaperComponent.PaperUiKey.Key,
             new PaperFieldMessage(PaperFieldKind.Signature, 0, "Forged", original));
