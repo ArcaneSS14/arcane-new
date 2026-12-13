@@ -166,7 +166,7 @@ public sealed class ActionBarPortTest : InteractionTest
                 if (removePin)
                 {
                     var pinnedSlot = Array.FindLastIndex(Slots(), action => action != null) + 1;
-                    Assert.That(actions.GetClientActions().Any(action => CEntMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == unavailable), Is.False);
+                    Assert.That(actions.GetClientActions().Any(action => CEntMan.GetComponent<MetaDataComponent>(action).EntityPrototype?.ID == unavailable.Id), Is.False);
                     pins.SetPinned(unavailable, true, pinnedSlot);
                     Assert.That(pins.GetPosition(unavailable), Is.EqualTo(pinnedSlot));
                     var afterPin = Grant();
