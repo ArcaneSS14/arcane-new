@@ -37,7 +37,7 @@
 
 - type: entity
   parent: [SolutionTiny, FoodInjectableBase]
-  id: FoodProduceBase
+  id: ArcaneProduceBase # Arcane-Edit: FoodProduceBase > ArcaneProduceBase
   abstract: true
   components:
   - type: Sprite
@@ -49,6 +49,13 @@
     grindableSolutionName: food
 
 # Subclasses
+
+# Arcane-Start
+- type: entity
+  abstract: true
+  parent: [ArcaneProduceBase, ArcaneFoodSpoilage]
+  id: FoodProduceBase
+# Arcane-End
 
 - type: entity
   parent: ProduceBaseRuminant
@@ -1327,7 +1334,7 @@
 # Slices
 
 - type: entity
-  parent: FoodInjectableBase
+  parent: [FoodInjectableBase, ArcaneFoodSpoilage] # Arcane-Edit: FoodInjectableBase > [FoodInjectableBase, ArcaneFoodSpoilage]
   id: ProduceSliceBase
   abstract: true
   components:

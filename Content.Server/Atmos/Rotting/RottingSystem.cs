@@ -86,7 +86,7 @@ public sealed partial class RottingSystem : SharedRottingSystem
             if (IsRotten(uid) || !IsRotProgressing(uid, perishable))
                 continue;
 
-            perishable.RotAccumulator += perishable.PerishUpdateRate * GetRotRate(uid);
+            perishable.RotAccumulator += perishable.PerishUpdateRate * (GetRotRate(uid) * perishable.DecayRate); // Arcane-Edit: apply per-prototype decay rate
             DirtyField(uid, perishable, nameof(PerishableComponent.RotAccumulator));
             if (perishable.RotAccumulator >= perishable.RotAfter)
             {
@@ -106,7 +106,7 @@ public sealed partial class RottingSystem : SharedRottingSystem
 
             if (!IsRotProgressing(uid, perishable))
                 continue;
-            rotting.TotalRotTime += rotting.RotUpdateRate * GetRotRate(uid);
+            rotting.TotalRotTime += rotting.RotUpdateRate * (GetRotRate(uid) * perishable.DecayRate); // Arcane-Edit: apply per-prototype decay rate
 
             if (rotting.DealDamage)
             {
