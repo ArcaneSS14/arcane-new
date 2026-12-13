@@ -5,6 +5,14 @@
   parent: FoodBase
   id: ArcaneHeatSensitiveFood # Arcane-Edit: BasePerishableFood > ArcaneHeatSensitiveFood
   components:
+  # Arcane-Edit-Start: Inherit spoilage only for perishable food.
+  # - type: Perishable
+  #   rotAfter: 1200
+  #   molsPerSecondPerUnitMass: 0
+  # - type: RotInto
+  #   entity: FoodRot
+  #   stage: 1
+  # Arcane-Edit-End
   - type: AtmosExposed
   - type: Temperature
     temperature: 290
