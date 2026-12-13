@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Arcane.Client.Flight;
 using Content.Arcane.Shared.Flight;
 using Content.Client.Actions;
 using Content.IntegrationTests.Tests.Interaction;
@@ -47,7 +48,17 @@ public sealed class MiliraTest : InteractionTest
             await AssertClientWingAnimation(true);
             await TriggerFlight();
             await RunUntilSynced();
-            await AssertClientWingTransition("fold");
+            await AwaitClientWingPose(MiliraWingPose.Folded);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(CComp<FlightComponent>(CPlayer).MiliraLanding, Is.EqualTo(MiliraLanding.Voluntary));
+                AssertTransition("land", 13);
+                var animation = CEntMan.System<MiliraWingAnimationSystem>();
+                // Landing starts at the current wingbeat, so its remaining duration varies.
+                for (var frame = 0; frame < 15 && ClientWingLayers()[0].State.Name.Contains("_land"); frame++)
+                    animation.FrameUpdate(0.05f);
+                AssertTransition("fold", 9);
+            });
             await AssertLanded();
         }
     }
@@ -241,10 +252,13 @@ public sealed class MiliraTest : InteractionTest
         await AwaitClientWingPose(MiliraWingPose.Open);
         await Client.WaitAssertion(() =>
         {
+            CEntMan.System<MiliraWingAnimationSystem>().FrameUpdate(0.75f);
             var wings = ClientWingLayers();
             Assert.That(wings.Select(layer => layer.State.Name),
-                Is.EquivalentTo(new[] { "milira_wings_unfold", "milira_wings_unfold_behind" }));
-            Assert.That(wings.Select(layer => layer.AutoAnimated), Is.All.False);
+                Is.EquivalentTo(new[] { "milira_wings_idle", "milira_wings_idle_behind" }));
+            Assert.That(wings.Select(layer => layer.AutoAnimated), Is.All.True);
+            Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.EqualTo(24));
+            Assert.That(wings.SelectMany(layer => layer.ActualState!.GetDelays()), Is.All.InRange(0.173f, 0.174f));
         });
     }
 
@@ -306,18 +320,20 @@ public sealed class MiliraTest : InteractionTest
 
     private async Task AssertClientWingTransition(string transition)
     {
-        await AwaitClientWingPose(transition == "fold" ? MiliraWingPose.Folded : MiliraWingPose.Opening);
-        await Client.WaitAssertion(() =>
+        await AwaitClientWingPose(MiliraWingPose.Opening);
+        await Client.WaitAssertion(() => AssertTransition(transition, 6));
+    }
+
+    private void AssertTransition(string transition, int frames)
+    {
+        var wings = ClientWingLayers();
+        Assert.That(wings.Select(layer => layer.State.Name), Is.EquivalentTo(new[]
         {
-            var wings = ClientWingLayers();
-            TestContext.Out.WriteLine($"Expected {transition}, got {string.Join(", ", wings.Select(layer => layer.State.Name))}");
-            Assert.That(wings.Select(layer => layer.State.Name), Is.EquivalentTo(new[]
-            {
-                $"milira_wings_{transition}",
-                $"milira_wings_{transition}_behind",
-            }));
-            Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.EqualTo(6));
-        });
+            $"milira_wings_{transition}",
+            $"milira_wings_{transition}_behind",
+        }));
+        Assert.That(wings.Select(layer => layer.AutoAnimated), Is.All.False);
+        Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.EqualTo(frames));
     }
 
     private async Task AssertClientWingAnimation(bool flying)
@@ -325,7 +341,7 @@ public sealed class MiliraTest : InteractionTest
         await AwaitClientWingPose(flying ? MiliraWingPose.Flying : MiliraWingPose.Folded);
         await Client.WaitAssertion(() =>
         {
-            CEntMan.System<AnimationPlayerSystem>().FrameUpdate(0.31f);
+            CEntMan.System<MiliraWingAnimationSystem>().FrameUpdate(1.3f);
             var wings = ClientWingLayers();
             Assert.That(wings.Select(layer => layer.State.Name),
                 Is.EquivalentTo(new[] { "milira_wings", "milira_wings_behind" }));

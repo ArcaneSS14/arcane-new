@@ -220,6 +220,7 @@
   - NewKinPidginTranslator
   - KarshanTranslator
   - DwarvishTranslator
+  - MiliranTranslator
   position: -1,8
 
 - type: technology
