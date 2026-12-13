@@ -281,6 +281,11 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (_actions.Contains(action))
             return;
 
+        // Arcane-Start
+        if (TryRestoreRemovedAction(action))
+            return;
+        // Arcane-End
+
         _actions.Add(action);
     }
 
@@ -299,8 +304,11 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         // Arcane-Edit-Start: Keep subsequent hotkeys when an action disappears.
         for (var i = 0; i < _actions.Count; i++)
         {
-            if (_actions[i] == actionId)
-                _actions[i] = null;
+            if (_actions[i] != actionId)
+                continue;
+
+            _actions[i] = null;
+            _removedActionSlots[i] = actionId;
         }
         // Arcane-Edit-End
     }
@@ -309,6 +317,11 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     {
         // Arcane-Start
         Customization?.UpdateSlots(_actions);
+        foreach (var (slot, _) in _removedActionSlots)
+        {
+            if (slot >= _actions.Count || _actions[slot] != null)
+                _removedActionSlots.Remove(slot);
+        }
         if (SelectingTargetFor is { } action && Customization?.IsUnavailable(action) == true)
             StopTargeting();
         // Arcane-End
@@ -841,7 +854,10 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void OnComponentUnlinked()
     {
-        Customization?.ClearSlots(_actions); // Arcane
+        // Arcane-Start
+        _removedActionSlots.Clear();
+        Customization?.ClearSlots(_actions);
+        // Arcane-End
         _container?.ClearActionData();
         QueueWindowUpdate();
         StopTargeting();
@@ -856,6 +872,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         actions.Sort(ActionComparer);
 
         Customization?.ClearSlots(_actions); // Arcane
+        _removedActionSlots.Clear(); // Arcane
         _actions.Clear();
         foreach (var (action, _) in actions)
         {

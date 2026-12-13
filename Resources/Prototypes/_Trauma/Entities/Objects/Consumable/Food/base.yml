@@ -5,7 +5,6 @@
   parent: FoodBase
   id: ArcaneHeatSensitiveFood # Arcane-Edit: BasePerishableFood > ArcaneHeatSensitiveFood
   components:
-  # Arcane: Perishable and RotInto moved to ArcaneFoodSpoilage.
   - type: AtmosExposed
   - type: Temperature
     temperature: 290
@@ -42,7 +41,7 @@
   - type: Extractable
     grindableSolutionName: food
 
-# Arcane-Start
+# Arcane-Start: Inherit spoilage separately from heat sensitivity.
 - type: entity
   abstract: true
   parent: [ArcaneHeatSensitiveFood, ArcaneFoodSpoilage]

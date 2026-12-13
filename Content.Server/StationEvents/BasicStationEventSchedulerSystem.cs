@@ -52,7 +52,7 @@ namespace Content.Server.StationEvents
 
                 if (eventScheduler.TimeUntilNextEvent > 0)
                 {
-                    eventScheduler.TimeUntilNextEvent -= frameTime * (eventScheduler.IgnoreEventSpeedup ? 1f : _event.EventSpeedup); // Arcane-Edit: Always use real time for opted-in rules
+                    eventScheduler.TimeUntilNextEvent -= frameTime * (eventScheduler.IgnoreEventSpeedup ? 1f : _event.EventSpeedup); // Arcane-Edit: _event.EventSpeedup > (eventScheduler.IgnoreEventSpeedup ? 1f : _event.EventSpeedup)
                     continue;
                 }
 

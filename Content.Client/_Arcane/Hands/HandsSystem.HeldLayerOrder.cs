@@ -2,12 +2,31 @@ using Content.Shared.Hands.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Graphics.RSI;
+using Robust.Shared.Maths;
 
 namespace Content.Client.Hands.Systems;
 
 public sealed partial class HandsSystem
 {
     [Dependency] private IEyeManager _handEye = default!;
+    private Angle _previousHandViewRotation;
+
+    public override void FrameUpdate(float frameTime)
+    {
+        base.FrameUpdate(frameTime);
+
+        var viewRotation = _handEye.CurrentEye.Rotation;
+        if (_previousHandViewRotation == viewRotation)
+            return;
+
+        _previousHandViewRotation = viewRotation;
+        var query = EntityQueryEnumerator<HandsComponent, SpriteComponent>();
+        while (query.MoveNext(out var uid, out var hands, out var sprite))
+        {
+            if (!sprite.EnableDirectionOverride)
+                RefreshHeldLayerOrder((uid, hands), sprite);
+        }
+    }
 
     private HandLocation GetNearHandForProfile(EntityUid uid, SpriteComponent sprite)
     {
@@ -58,10 +77,14 @@ public sealed partial class HandsSystem
 
     private void OnHeldLayerFacingChanged(Entity<HandsComponent> ent, ref MoveEvent args)
     {
-        if ((!args.ParentChanged && args.OldRotation == args.NewRotation) || !ent.Comp.ShowInHands ||
-            !ent.Comp.RevealedLayers.ContainsKey(HandLocation.Left) ||
-            !ent.Comp.RevealedLayers.ContainsKey(HandLocation.Right) ||
-            !TryComp<SpriteComponent>(ent, out var sprite))
+        if ((args.ParentChanged || args.OldRotation != args.NewRotation) && TryComp<SpriteComponent>(ent, out var sprite))
+            RefreshHeldLayerOrder(ent, sprite);
+    }
+
+    private void RefreshHeldLayerOrder(Entity<HandsComponent> ent, SpriteComponent sprite)
+    {
+        if (!ent.Comp.ShowInHands || !ent.Comp.RevealedLayers.ContainsKey(HandLocation.Left) ||
+            !ent.Comp.RevealedLayers.ContainsKey(HandLocation.Right))
             return;
 
         var near = GetNearHandForProfile(ent, sprite);

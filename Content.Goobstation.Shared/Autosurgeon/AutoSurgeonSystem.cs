@@ -154,7 +154,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
             // If we didn't replace it, then we try to upgrade it.
 
             // TODO: continue if all OrganComponents are present on the organ
-            if (entry.OrganComponents is { Count: > 0 } organComps) // Arcane-Edit: Require an applied upgrade
+            if (entry.OrganComponents is { Count: > 0 } organComps) // Arcane-Edit: {} > { Count: > 0 }
             {
                 EntityManager.AddComponents(organ, organComps);
                 installed = true; // Arcane
@@ -178,7 +178,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
         }
 
         // Arcane-Start
-        if (!installed)
+        if (!installed) // Do not spend the device on an operation that applied nothing.
             return;
         // Arcane-End
 

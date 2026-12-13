@@ -50,7 +50,10 @@ namespace Content.Client.Hands.Systems
             SubscribeLocalEvent<HandsComponent, ComponentShutdown>(OnHandsShutdown);
             SubscribeLocalEvent<HandsComponent, ComponentHandleState>(HandleComponentState);
             SubscribeLocalEvent<HandsComponent, VisualsChangedEvent>(OnVisualsChanged);
-            SubscribeLocalEvent<HandsComponent, MoveEvent>(OnHeldLayerFacingChanged); // Arcane
+            // Arcane-Start
+            SubscribeLocalEvent<HandsComponent, MoveEvent>(OnHeldLayerFacingChanged);
+            UpdatesAfter.Add(typeof(Content.Client.Eye.EyeLerpingSystem));
+            // Arcane-End
 
             OnHandSetActive += OnHandActivated;
         }
