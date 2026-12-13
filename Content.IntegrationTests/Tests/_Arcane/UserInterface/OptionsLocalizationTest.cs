@@ -21,7 +21,8 @@ using Robust.Shared.Localization;
 using Content.Client.Bed.Cryostorage;
 using Content.Shared.Bed.Cryostorage;
 
-namespace Content.IntegrationTests.Tests._Arcane.UserInterface;
+// CI selects shards by fully qualified name; retain the fixture's original assignment.
+namespace Content.IntegrationTests.Tests.UserInterface;
 
 [TestFixture]
 public sealed class OptionsLocalizationTest : GameTest
