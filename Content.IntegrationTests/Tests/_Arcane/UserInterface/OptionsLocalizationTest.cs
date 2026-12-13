@@ -18,6 +18,7 @@ using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.Input;
 using Robust.Shared.Localization;
+using Robust.Shared.Prototypes;
 using Content.Client.Bed.Cryostorage;
 using Content.Shared.Bed.Cryostorage;
 
@@ -257,6 +258,9 @@ public sealed class OptionsLocalizationTest : GameTest
                 var english = loc.GetEntityData(LocalizedCrate.Id);
                 var englishName = english.Name;
                 var englishDescription = english.Desc;
+                var prototype = Client.ResolveDependency<IPrototypeManager>().Index(LocalizedCrate);
+                Assert.That(englishName, Is.EqualTo(prototype.SetName), "The child's declared name takes precedence over its parent's fallback.");
+                Assert.That(englishDescription, Is.EqualTo(prototype.SetDesc));
                 Assert.That(englishName, Is.Not.Empty.And.Not.EqualTo(LocalizedCrate.Id));
                 Assert.That(englishDescription, Is.Not.Empty);
 

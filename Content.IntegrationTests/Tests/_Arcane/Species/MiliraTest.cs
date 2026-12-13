@@ -12,6 +12,7 @@ using Content.Shared.Item.ItemToggle;
 using Content.Shared.Movement.Components;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._Arcane.Species;
 
@@ -330,6 +331,10 @@ public sealed class MiliraTest : InteractionTest
             var wings = ClientWingLayers();
             Assert.That(wings.Select(layer => layer.State.Name),
                 Is.EquivalentTo(new[] { "milira_wings", "milira_wings_behind" }));
+            var sheet = new ResPath(flying
+                ? "/Textures/_Arcane/Mobs/Species/Milira/wings_open.rsi"
+                : "/Textures/_Arcane/Mobs/Species/Milira/wings.rsi");
+            Assert.That(wings.Select(layer => layer.ActualRsi?.Path), Is.All.EqualTo(sheet));
             Assert.That(wings.Select(layer => layer.Shader), Is.All.Null);
         });
     }

@@ -79,10 +79,10 @@ public sealed partial class ChipPatientLocalizationTest : InteractionTest
                 Assert.That(locale.DefaultCulture?.Name, Is.EqualTo(clientCulture));
                 var expected = locale.GetString(key, ("user", Identity.Name(user, CEntMan)));
                 var labels = CEntMan.System<PopupSystem>().WorldLabels;
-                Assert.That(labels.Count(label => label.Text == expected), Is.EqualTo(1),
+                Assert.That(labels.Where(label => MatchesPopup(label, expected, locale)).Sum(label => label.Repeats), Is.EqualTo(1),
                     $"Expected: {expected}; received: {string.Join(" | ", labels.Select(label => label.Text))}");
                 Assert.That(serverExpected, Is.Not.EqualTo(expected));
-                Assert.That(labels.Any(label => label.Text == serverExpected), Is.False,
+                Assert.That(labels.Any(label => MatchesPopup(label, serverExpected!, locale)), Is.False,
                     "The patient must not receive a duplicate translated in the server's culture.");
             });
         }
@@ -93,5 +93,13 @@ public sealed partial class ChipPatientLocalizationTest : InteractionTest
             if (previousServer != null)
                 await Server.WaitPost(() => Server.ResolveDependency<ILocalizationManager>().SetCulture(previousServer));
         }
+    }
+
+    private static bool MatchesPopup(PopupSystem.PopupLabel label, string message, ILocalizationManager locale)
+    {
+        var text = label.Repeats == 1
+            ? message
+            : locale.GetString("popup-system-repeated-popup-stacking-wrap", ("popup-message", message), ("count", label.Repeats));
+        return label.Text == text;
     }
 }
