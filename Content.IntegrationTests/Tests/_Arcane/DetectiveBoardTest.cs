@@ -160,14 +160,27 @@ public sealed class DetectiveBoardTest : InteractionTest
         await Client.WaitAssertion(AssertCanStartCase);
 
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Second"));
+        var second = NetEntity.Invalid;
         await Server.WaitAssertion(() =>
         {
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
             Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(1));
             var folder = cases.ContainedEntities[0];
-            Assert.That(SEntMan.GetNetEntity(folder), Is.Not.EqualTo(first));
+            second = SEntMan.GetNetEntity(folder);
+            Assert.That(second, Is.Not.EqualTo(first));
             Assert.That(SEntMan.GetComponent<DetectiveCaseComponent>(folder).Title, Is.EqualTo("Second"));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(folder).EntityName, Is.EqualTo("Second"));
+        });
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Rename, second, text: "  "));
+        await Server.WaitAssertion(() =>
+        {
+            var folder = SEntMan.GetEntity(second);
+            Assert.That(SEntMan.GetComponent<DetectiveCaseComponent>(folder).Title, Is.Empty);
+            var metadata = SEntMan.GetComponent<MetaDataComponent>(folder);
+            Assert.That(metadata.EntityName, Is.Not.Empty);
+            Assert.That(metadata.EntityName, Is.EqualTo(metadata.EntityPrototype!.Name));
         });
 
         void AssertCanStartCase()
@@ -232,10 +245,81 @@ public sealed class DetectiveBoardTest : InteractionTest
         await Pair.RunUntilSynced();
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.RenameCard, netFolder, 1,
             text: ""), target: netFolder);
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Remove, netFolder, 1),
+            target: netFolder);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<DetectiveCaseComponent>(folder).Cards[1].CustomTitle,
+                Is.EqualTo("Main lab report"));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(item).EntityName, Is.EqualTo(originalName));
+        });
+
+        await Interact();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.RenameCard, netFolder, 1,
+            text: ""));
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.GetComponent<DetectiveCaseComponent>(folder).Cards[1].CustomTitle, Is.Empty);
             Assert.That(SEntMan.GetComponent<MetaDataComponent>(item).EntityName, Is.EqualTo(originalName));
+        });
+    }
+
+    [Test]
+    public async Task ClosingCaseSealsItsContentsButKeepsTheFolderTransferable()
+    {
+        await SpawnTarget("ArcaneDetectiveBoard");
+        var board = STarget!.Value;
+        await Server.WaitPost(() => SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer));
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Archive"));
+
+        var folder = EntityUid.Invalid;
+        var netFolder = NetEntity.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(1));
+            folder = cases.ContainedEntities[0];
+            netFolder = SEntMan.GetNetEntity(folder);
+        });
+
+        var report = ToServer(await PlaceInHands("ForensicReportPaper"));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
+        var sheet = ToServer(await PlaceInHands("PaperOffice"));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.DeleteCase, netFolder));
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Rename, netFolder,
+            text: "Should not rename"));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Note, netFolder,
+            text: "Should not write"));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.TakeBlank, netFolder));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Remove, netFolder, 1));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Resize, netFolder, 1,
+            position: new Vector2i(250, 250), size: new Vector2i(300, 300)));
+
+        var other = ToServer(await PlaceInHands("ForensicReportPaper"));
+        await Interact();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
+        await Server.WaitAssertion(() => Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(other)));
+        await Drop();
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.TakeCase, netFolder));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(folder));
+            var data = SEntMan.GetComponent<DetectiveCaseComponent>(folder);
+            Assert.That(data.Sealed, Is.True);
+            Assert.That(data.Title, Is.EqualTo("Archive"));
+            Assert.That(data.Cards, Has.Count.EqualTo(1));
+            Assert.That(data.Cards[1].Position, Is.EqualTo(new Vector2i(12, 12)));
+            Assert.That(data.Cards[1].Size, Is.EqualTo(DetectiveBoardRules.CardSize));
+            Assert.That(SEntMan.GetComponent<PaperComponent>(sheet).Content, Is.Empty);
+
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(folder, DetectiveCaseComponent.EvidenceContainer, out var evidence), Is.True);
+            Assert.That(evidence!.ContainedEntities, Is.EquivalentTo(new[] { report, sheet }));
         });
     }
 

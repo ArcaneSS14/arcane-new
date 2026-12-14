@@ -6,6 +6,7 @@ using Content.Arcane.Shared.Paint;
 using Content.Goobstation.Shared.TapeRecorder;
 using Content.Server.Administration.Logs;
 using Content.Shared.ActionBlocker;
+using Content.Shared.CartridgeLoader.Cartridges;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Forensics.Components;
@@ -54,7 +55,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<DetectiveBoardComponent, InteractUsingEvent>(OnBoardUse);
-        SubscribeLocalEvent<DetectiveCaseComponent, InteractUsingEvent>(OnCaseUse);
         SubscribeLocalEvent<DetectiveBoardComponent, BoundUIOpenedEvent>(OnBoardOpen);
         SubscribeLocalEvent<DetectiveCaseComponent, BoundUIOpenedEvent>(OnCaseOpen);
         SubscribeLocalEvent<DetectiveBoardComponent, BoundUIClosedEvent>(OnBoardClose);
@@ -115,31 +115,34 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 !_containers.Insert(ev.Used, cases))
                 return;
 
+            _ui.TryOpenUi(board.Owner, DetectiveBoardKey.Key, ev.User);
             if (_views.TryGetValue((board.Owner, ev.User), out var view))
                 view.Selected = ev.Used;
 
             Record(ev.User, board.Owner, "inserted", ev.Used);
             Refresh(board.Owner);
-            _ui.TryOpenUi(board.Owner, DetectiveBoardKey.Key, ev.User);
             return;
         }
 
-        if (_views.TryGetValue((board.Owner, ev.User), out var opened) && opened.Selected is { } folder &&
-            cases.Contains(folder) && TryComp<DetectiveCaseComponent>(folder, out var data) &&
-            Classify(ev.Used) != null)
-        {
-            ev.Handled = true;
-            Attach((folder, data), ev.User, ev.Used);
-        }
-    }
-
-    private void OnCaseUse(Entity<DetectiveCaseComponent> folder, ref InteractUsingEvent ev)
-    {
-        if (ev.Handled || !CanReach(ev.User, folder.Owner) || Classify(ev.Used) == null)
+        if (Classify(ev.Used) == null)
             return;
 
         ev.Handled = true;
-        Attach(folder, ev.User, ev.Used);
+        if (!_ui.TryOpenUi(board.Owner, DetectiveBoardKey.Key, ev.User) ||
+            !_views.TryGetValue((board.Owner, ev.User), out var opened))
+            return;
+
+        var folder = opened.Selected;
+        if (folder == null && cases.ContainedEntities.Count == 1)
+            folder = cases.ContainedEntities[0];
+
+        // Never redirect evidence to another case when the selected one is sealed.
+        if (folder is { } chosen && cases.Contains(chosen) && TryComp<DetectiveCaseComponent>(chosen, out var data) &&
+            !data.Sealed)
+        {
+            opened.Selected = chosen;
+            Attach((chosen, data), ev.User, ev.Used);
+        }
     }
 
     private void OnBoardCommand(Entity<DetectiveBoardComponent> ent, ref DetectiveBoardCommandMessage ev)
@@ -153,7 +156,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         var user = ev.Actor;
         if (!_views.TryGetValue((owner, user), out var view) ||
             !_ui.IsUiOpen(owner, DetectiveBoardKey.Key, user) || !CanReach(user, owner) ||
-            ev.Text == null || ev.Text.Length > DetectiveBoardRules.NoteLimit)
+            (!isBoard && !_hands.IsHolding(user, owner)) || ev.Text == null || ev.Text.Length > DetectiveBoardRules.NoteLimit)
             return;
 
         var now = _timing.RealTime;
@@ -219,20 +222,34 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         if (view.Selected != folderUid)
             return;
 
+        // Inspection remains available in a handheld folder or sealed archive.
+        if (ev.Command == DetectiveCommand.Inspect)
+        {
+            Inspect(owner, user, folder, ev.Card, ev.Other);
+            return;
+        }
+
+        // Taking a folder transfers it without changing its evidence or seal.
+        if (isBoard && ev.Command == DetectiveCommand.TakeCase)
+        {
+            if (EjectFolder(owner, folder.Item1, user))
+                Record(user, owner, "took", folder.Item1);
+            return;
+        }
+
+        if (!isBoard || data.Sealed)
+            return;
+
         switch (ev.Command)
         {
             case DetectiveCommand.Rename:
                 Rename(folder, ev.Text);
                 RefreshCase(folder.Item1);
                 break;
-            case DetectiveCommand.TakeCase when isBoard:
-                if (EjectFolder(owner, folder.Item1, user))
-                    Record(user, owner, "took", folder.Item1);
-                break;
             case DetectiveCommand.DeleteCase:
-                Record(user, owner, "closed and discarded", folder.Item1);
-                ReleaseEvidence(folder.Item1);
-                QueueDel(folder.Item1);
+                data.Sealed = true;
+                Record(user, owner, "sealed", folder.Item1);
+                RefreshCase(folder.Item1);
                 break;
             case DetectiveCommand.Note:
                 WriteNote(folder, user, ev.Text);
@@ -263,9 +280,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             case DetectiveCommand.Unlink:
                 ChangeLink(folder, ev.Card, ev.Other, ev.Command == DetectiveCommand.Link, ev.FirstRight, ev.SecondRight);
                 break;
-            case DetectiveCommand.Inspect:
-                Inspect(owner, user, folder, ev.Card, ev.Other);
-                break;
             case DetectiveCommand.Remove:
                 RemoveCard(folder, user, ev.Card);
                 break;
@@ -284,7 +298,10 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             return;
 
         folder.Comp.Title = title;
-        _meta.SetEntityName(folder.Owner, title);
+        if (title.Length != 0)
+            _meta.SetEntityName(folder.Owner, title);
+        else if (Prototype(folder.Owner) is { } prototype)
+            _meta.SetEntityName(folder.Owner, prototype.Name);
     }
 
     private bool EjectFolder(EntityUid board, EntityUid folder, EntityUid user)
@@ -302,8 +319,11 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         => !paper.EditingDisabled && paper.StampedBy.Count == 0 && string.IsNullOrWhiteSpace(paper.Content);
 
     private bool IsStockPaper(EntityUid item)
-        => !HasComp<PhotographComponent>(item) && Classify(item) == DetectiveEvidenceKind.Paper &&
-           TryComp<PaperComponent>(item, out var paper) && IsPlainBlank(paper);
+    {
+        return MetaData(item).EntityPrototype?.ID is "Paper" or "PaperOffice" &&
+               !HasComp<PhotographComponent>(item) && !HasComp<NanoTaskPrintedComponent>(item) &&
+               TryComp<PaperComponent>(item, out var paper) && IsPlainBlank(paper);
+    }
 
     private IEnumerable<EntityUid> BlankSheets(Entity<DetectiveCaseComponent> folder, BaseContainer evidence)
         => evidence.ContainedEntities.Where(item => !TerminatingOrDeleted(item) && IsStockPaper(item) &&
@@ -311,7 +331,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
     private void Attach(Entity<DetectiveCaseComponent> folder, EntityUid actor, EntityUid item)
     {
-        if (_hands.GetActiveItem(actor) != item || Classify(item) == null ||
+        if (folder.Comp.Sealed || _hands.GetActiveItem(actor) != item || Classify(item) == null ||
             !HasComp<Content.Shared.Item.ItemComponent>(item) || !_hands.CanDrop(actor, item) ||
             !FindContainer(folder.Owner, DetectiveCaseComponent.EvidenceContainer, out var evidence))
             return;
@@ -537,6 +557,9 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             return;
 
         var isBoard = HasComp<DetectiveBoardComponent>(owner);
+        if (!isBoard && !_hands.IsHolding(user, owner))
+            return;
+
         List<EntityUid> accessible = isBoard
             ? FindContainer(owner, DetectiveBoardComponent.CasesContainer, out var cases)
                 ? cases.ContainedEntities.Where(it => HasComp<DetectiveCaseComponent>(it) && !TerminatingOrDeleted(it)).ToList()
@@ -544,7 +567,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             : [owner];
 
         if (view.Selected is not { } chosen || !accessible.Contains(chosen))
-            view.Selected = accessible.Count == 0 ? null : accessible[0];
+            view.Selected = accessible.Count == 1 ? accessible[0] : null;
 
         if (view.PreviewFolder != view.Selected)
         {
@@ -555,8 +578,10 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         var folders = accessible.Select(uid => new DetectiveCaseEntry(GetNetEntity(uid), Comp<DetectiveCaseComponent>(uid).Title)).ToArray();
         var cards = new List<DetectiveCardEntry>();
         DetectiveLink[] links = [];
+        var isSealed = false;
         if (view.Selected is { } folder && TryComp<DetectiveCaseComponent>(folder, out var data))
         {
+            isSealed = data.Sealed;
             foreach (var (id, card) in data.Cards)
             {
                 if (card.Item is not { } item || !SourceStillPresent(folder, item) || Classify(item) is not { } kind)
@@ -564,7 +589,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
                 var title = card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
                 cards.Add(new DetectiveCardEntry(id, card.Position, card.IsNote ? DetectiveEvidenceKind.Note : kind,
-                    title, Preview(item, user, kind), card.Size, card.CustomTitle));
+                    title, card.Size, card.CustomTitle));
             }
 
             var listed = cards.Select(card => card.Id).ToHashSet();
@@ -576,7 +601,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             ? BlankSheets((current, selectedCase), stock).Count()
             : 0;
         _ui.ServerSendUiMessage(owner, DetectiveBoardKey.Key, new DetectiveBoardSnapshot(isBoard, folders,
-            view.Selected is { } selected ? GetNetEntity(selected) : NetEntity.Invalid, cards.ToArray(), links, stockCount), user);
+            view.Selected is { } selected ? GetNetEntity(selected) : NetEntity.Invalid, cards.ToArray(), links, stockCount, isSealed), user);
 
         if (view.Selected is not { } photoFolder || !TryComp<DetectiveCaseComponent>(photoFolder, out var contents))
             return;
@@ -633,11 +658,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         return null;
     }
 
-    private string Preview(EntityUid item, EntityUid user, DetectiveEvidenceKind kind)
-        => kind is DetectiveEvidenceKind.Paper or DetectiveEvidenceKind.Forensics && CanReadPaper(item, user)
-            ? Shorten(PaperText(item), 110)
-            : "";
-
     private bool CanReadPaper(EntityUid item, EntityUid user)
     {
         var userAttempt = new UserOpenActivatableUIAttemptEvent(user, item, silent: true);
@@ -649,9 +669,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         RaiseLocalEvent(item, paperAttempt);
         return !paperAttempt.Cancelled;
     }
-
-    private string PaperText(EntityUid item)
-        => TryComp<PaperComponent>(item, out var paper) ? FormattedMessage.RemoveMarkupPermissive(paper.Content) : "";
 
     private void Inspect(EntityUid workspace, EntityUid user, Entity<DetectiveCaseComponent> folder, int id, int page)
     {
@@ -671,7 +688,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         {
             case DetectiveEvidenceKind.Photo:
                 pixels = Comp<ScenePhotoComponent>(item).Pixels;
-                text = Loc.GetString("scene-photo-credit");
                 break;
             case DetectiveEvidenceKind.Drawing:
                 drawing = LimitDrawing(Comp<PaintSurfaceComponent>(item).Image!);
@@ -730,6 +746,4 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
         return new PaintImage(width, height, new List<Color>(original.Palette), pixels);
     }
-
-    private static string Shorten(string text, int limit) => text.Length <= limit ? text : text[..limit] + "…";
 }

@@ -16,6 +16,7 @@ public sealed partial class DetectiveCaseComponent : Component
     public const string EvidenceContainer = "evidence";
 
     [DataField] public string Title = "";
+    [DataField] public bool Sealed;
     [DataField] public int NextCard;
     [DataField] public Dictionary<int, DetectiveCard> Cards = new();
     [DataField] public List<DetectiveLink> Links = new();
@@ -149,7 +150,7 @@ public sealed class DetectiveBoardCommandMessage(
 public sealed record DetectiveCaseEntry(NetEntity Folder, string Name);
 
 [Serializable, NetSerializable]
-public sealed record DetectiveCardEntry(int Id, Vector2i Position, DetectiveEvidenceKind Kind, string Title, string Preview, Vector2i Size, string CustomTitle);
+public sealed record DetectiveCardEntry(int Id, Vector2i Position, DetectiveEvidenceKind Kind, string Title, Vector2i Size, string CustomTitle);
 
 [Serializable, NetSerializable]
 public sealed class DetectiveBoardSnapshot(
@@ -158,7 +159,8 @@ public sealed class DetectiveBoardSnapshot(
     NetEntity selected,
     DetectiveCardEntry[] cards,
     DetectiveLink[] links,
-    int blankPaper) : BoundUserInterfaceMessage
+    int blankPaper,
+    bool isSealed) : BoundUserInterfaceMessage
 {
     public readonly bool IsBoard = isBoard;
     public readonly DetectiveCaseEntry[] Cases = cases;
@@ -166,6 +168,9 @@ public sealed class DetectiveBoardSnapshot(
     public readonly DetectiveCardEntry[] Cards = cards;
     public readonly DetectiveLink[] Links = links;
     public readonly int BlankPaper = blankPaper;
+    public readonly bool IsSealed = isSealed;
+
+    public bool CanEdit => IsBoard && !IsSealed;
 }
 
 [Serializable, NetSerializable]

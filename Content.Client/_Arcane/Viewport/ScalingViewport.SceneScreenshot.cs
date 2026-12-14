@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client.Outline;
 using Robust.Client.Graphics;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
@@ -32,7 +33,8 @@ public sealed partial class ScalingViewport
         photograph.ClearWhenMissingEye = world.ClearWhenMissingEye;
 
         var worldToImage = photograph.GetWorldToLocalMatrix();
-        SceneScreenshotPass.Render(photograph);
+        var outlines = _entityManager.System<InteractionOutlineSystem>();
+        SceneScreenshotPass.Render(photograph, outlines);
         photograph.RenderTarget.CopyPixelsToMemory<Rgba32>(image =>
         {
             using (image)
@@ -52,13 +54,13 @@ internal static class SceneScreenshotPass
     public static bool SuppressHud(IClydeViewport viewport)
         => ReferenceEquals(_viewport, viewport);
 
-    public static void Render(IClydeViewport viewport)
+    public static void Render(IClydeViewport viewport, InteractionOutlineSystem outlines)
     {
         var previous = _viewport;
         _viewport = viewport;
         try
         {
-            viewport.Render();
+            outlines.RenderWithoutInteractionOutline(viewport.Render);
         }
         finally
         {

@@ -11,6 +11,7 @@ internal sealed class BoardCanvas : Container
 {
     private const float MinZoom = 0.35f;
     private const float MaxZoom = 1.8f;
+    private const float ThreadHitRadius = 6f;
     private static readonly Color Outside = Color.FromHex("#332820");
     private static readonly Color Cork = Color.FromHex("#6f482e");
     private static readonly Color Rim = Color.FromHex("#ab7653");
@@ -31,15 +32,34 @@ internal sealed class BoardCanvas : Container
     private BoundKeyFunction? _panButton;
     private (int Card, bool Right)? _threadSource;
     private (int Card, Vector2 Pixel, TimeSpan Time)? _lastBodyClick;
+    private bool _editingEnabled = true;
 
     public event Action<int>? Selected;
     public event Action<int, bool>? PinClicked;
     public event Action? ThreadCancelled;
     public event Action<int, Vector2>? ContextRequested;
+    public event Action<DetectiveLink, Vector2>? ThreadContextRequested;
     public event Action<int, Vector2>? NameRequested;
     public event Action<int>? OpenRequested;
     public event Action<int, Vector2i>? Moved;
     public event Action<int, Vector2i, Vector2i>? CardResized;
+
+    public bool EditingEnabled
+    {
+        get => _editingEnabled;
+        set
+        {
+            if (_editingEnabled == value)
+                return;
+
+            _editingEnabled = value;
+            foreach (var card in _cards.Values)
+                card.CancelGesture();
+
+            if (!value && _threadSource != null)
+                CancelThread();
+        }
+    }
 
     public BoardCanvas()
     {
@@ -90,7 +110,7 @@ internal sealed class BoardCanvas : Container
     }
 
     public void SetThreadSource(int? card, bool right)
-        => _threadSource = card is { } id && _cards.ContainsKey(id) ? (id, right) : null;
+        => _threadSource = EditingEnabled && card is { } id && _cards.ContainsKey(id) ? (id, right) : null;
 
     private void OnPinClicked(int card, bool right)
     {
@@ -234,6 +254,14 @@ internal sealed class BoardCanvas : Container
             return;
 
         _lastBodyClick = null;
+        if (EditingEnabled && args.Function == EngineKeyFunctions.UIRightClick &&
+            FindThread(args.RelativePosition) is { } link)
+        {
+            ThreadContextRequested?.Invoke(link, GlobalPosition + args.RelativePosition);
+            args.Handle();
+            return;
+        }
+
         _panButton = args.Function;
         UserInterfaceManager.ControlFocused = this;
         args.Handle();
@@ -287,7 +315,7 @@ internal sealed class BoardCanvas : Container
             if (!_cards.TryGetValue(link.First, out var one) || !_cards.TryGetValue(link.Second, out var two))
                 continue;
 
-            DrawThread(handle, PinPosition(one, link.FirstRight), PinPosition(two, link.SecondRight));
+            DrawThread(handle, PinPosition(one, link.FirstRight) * UIScale, PinPosition(two, link.SecondRight) * UIScale);
         }
 
         if (_threadSource is not { } source || !_cards.TryGetValue(source.Card, out var card))
@@ -298,11 +326,37 @@ internal sealed class BoardCanvas : Container
             return;
 
         var end = Vector2.Clamp(mouse.Position - GlobalPosition, Vector2.Zero, Size) * UIScale;
-        DrawThread(handle, PinPosition(card, source.Right), end);
+        DrawThread(handle, PinPosition(card, source.Right) * UIScale, end);
     }
 
     private Vector2 PinPosition(Card card, bool right)
-        => (_offset + ((Vector2) card.CardPosition + card.PinOffset(right)) * _zoom) * UIScale;
+        => _offset + ((Vector2) card.CardPosition + card.PinOffset(right)) * _zoom;
+
+    private DetectiveLink? FindThread(Vector2 point)
+    {
+        var bestDistance = ThreadHitRadius * ThreadHitRadius;
+        DetectiveLink? nearest = null;
+        foreach (var link in _links)
+        {
+            if (!_cards.TryGetValue(link.First, out var first) || !_cards.TryGetValue(link.Second, out var second))
+                continue;
+
+            var start = PinPosition(first, link.FirstRight);
+            var segment = PinPosition(second, link.SecondRight) - start;
+            var lengthSquared = segment.LengthSquared();
+            var offset = lengthSquared > 0f
+                ? Math.Clamp(Vector2.Dot(point - start, segment) / lengthSquared, 0f, 1f)
+                : 0f;
+            var distance = Vector2.DistanceSquared(point, start + segment * offset);
+            if (distance > bestDistance || nearest != null && distance == bestDistance)
+                continue;
+
+            nearest = link;
+            bestDistance = distance;
+        }
+
+        return nearest;
+    }
 
     private static void DrawThread(DrawingHandleScreen handle, Vector2 from, Vector2 to)
     {
@@ -394,7 +448,7 @@ internal sealed class BoardCanvas : Container
         {
             _background.BackgroundColor = selected ? SelectedPaper : Paper;
             if (_entry is { } current && current.CustomTitle == entry.CustomTitle &&
-                current.Kind == entry.Kind && current.Preview == entry.Preview && ReferenceEquals(preview, _preview))
+                current.Kind == entry.Kind && ReferenceEquals(preview, _preview))
                 return;
 
             _entry = entry;
@@ -411,18 +465,6 @@ internal sealed class BoardCanvas : Container
                     Stretch = TextureRect.StretchMode.KeepAspectCentered,
                     MouseFilter = MouseFilterMode.Ignore,
                 });
-            }
-            else if (!string.IsNullOrEmpty(entry.Preview))
-            {
-                var previewLabel = new RichTextLabel
-                {
-                    RectClipContent = true,
-                    MouseFilter = MouseFilterMode.Ignore,
-                };
-                var msg = new FormattedMessage();
-                msg.AddText(entry.Preview);
-                previewLabel.SetMessage(msg, tagsAllowed: Array.Empty<Type>(), defaultColor: Ink);
-                _column.AddChild(previewLabel);
             }
 
             UpdateContentScale();
@@ -472,11 +514,6 @@ internal sealed class BoardCanvas : Container
             {
                 if (control is TextureRect preview)
                     preview.SetSize = new Vector2(MathF.Min(contentWidth, previewHeight));
-                if (control is RichTextLabel text)
-                {
-                    text.MaxWidth = contentWidth;
-                    text.MaxHeight = previewHeight;
-                }
             }
         }
 
@@ -485,6 +522,9 @@ internal sealed class BoardCanvas : Container
             base.Draw(handle);
             DrawPin(handle, right: false);
             DrawPin(handle, right: true);
+            if (!_board.EditingEnabled)
+                return;
+
             var extent = Size * UIScale;
             var inset = 2f * UIScale;
             var grip = Vector2.Min(new Vector2(ResizeBorder * UIScale), extent * 0.25f);
@@ -561,7 +601,7 @@ internal sealed class BoardCanvas : Container
             if (args.Function != EngineKeyFunctions.UIClick)
                 return;
 
-            if (TryGetPin(args.RelativePosition, out var right))
+            if (_board.EditingEnabled && TryGetPin(args.RelativePosition, out var right))
             {
                 _board.OnPinClicked(_id, right);
                 args.Handle();
@@ -577,10 +617,12 @@ internal sealed class BoardCanvas : Container
 
             _origin = CardPosition;
             _originSize = CardSize;
-            _resizeEdge = GetResizeEdge(args.RelativePosition);
+            _resizeEdge = _board.EditingEnabled ? GetResizeEdge(args.RelativePosition) : Vector2i.Zero;
             _pointer = GlobalPosition + args.RelativePosition;
             _moved = false;
-            DefaultCursorShape = _resizeEdge == Vector2i.Zero ? CursorShape.Move : ResizeCursor(_resizeEdge);
+            DefaultCursorShape = !_board.EditingEnabled
+                ? CursorShape.Arrow
+                : _resizeEdge == Vector2i.Zero ? CursorShape.Move : ResizeCursor(_resizeEdge);
             UserInterfaceManager.ControlFocused = this;
             args.Handle();
         }
@@ -589,7 +631,9 @@ internal sealed class BoardCanvas : Container
         {
             if (_pointer is not { } pointer)
             {
-                DefaultCursorShape = TryGetPin(args.RelativePosition, out _)
+                DefaultCursorShape = !_board.EditingEnabled
+                    ? CursorShape.Arrow
+                    : TryGetPin(args.RelativePosition, out _)
                     ? CursorShape.Hand
                     : _board._threadSource != null
                         ? CursorShape.Arrow
@@ -603,6 +647,12 @@ internal sealed class BoardCanvas : Container
 
             _moved = true;
             _board._lastBodyClick = null;
+            if (!_board.EditingEnabled)
+            {
+                args.Handle();
+                return;
+            }
+
             delta /= _zoom;
             var movement = new Vector2i((int) MathF.Round(delta.X), (int) MathF.Round(delta.Y));
             if (_resizeEdge == Vector2i.Zero)
@@ -640,9 +690,9 @@ internal sealed class BoardCanvas : Container
             // A rejected change may not receive a snapshot. Only the server can commit a rectangle.
             SetGeometry(_serverPosition, _serverSize);
             DefaultCursorShape = CursorShape.Arrow;
-            if (resizing && (_origin != destination || _originSize != size))
+            if (_board.EditingEnabled && resizing && (_origin != destination || _originSize != size))
                 CardResized?.Invoke(destination, size);
-            else if (!resizing && _origin != destination)
+            else if (_board.EditingEnabled && !resizing && _origin != destination)
                 Moved?.Invoke(destination);
             else if (!resizing && !_moved)
                 _board.OnBodyClicked(_id, args.PointerLocation.Position);
@@ -654,6 +704,11 @@ internal sealed class BoardCanvas : Container
         protected override void ControlFocusExited()
         {
             base.ControlFocusExited();
+            CancelGesture();
+        }
+
+        public void CancelGesture()
+        {
             if (!IsDragging)
                 return;
 

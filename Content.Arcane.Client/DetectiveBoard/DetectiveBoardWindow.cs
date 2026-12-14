@@ -23,6 +23,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
     private readonly BoxContainer _detail = new() { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6, Margin = new Thickness(0, 0, 12, 0) };
     private readonly LineEdit _input = new() { HorizontalExpand = true };
     private readonly Button _paperStock = new();
+    private readonly Label _caseStatus = new() { Visible = false, VerticalAlignment = VAlignment.Center };
     private readonly Button _newCase = new() { Name = "NewCaseButton", Visible = false };
     private readonly Label _instructions = new()
     {
@@ -35,13 +36,14 @@ public sealed class DetectiveBoardWindow : FancyWindow
     private readonly Button _fitView;
     private readonly DynamicLocalizationManager _localization = IoCManager.Resolve<DynamicLocalizationManager>();
     private Action? _refreshDetailLocalization;
-    private readonly BoardCanvas _canvas = new();
+    private readonly BoardCanvas _canvas = new() { EditingEnabled = false };
     private readonly Dictionary<int, OwnedTexture> _previews = new();
     private NetEntity _selected = NetEntity.Invalid;
     private int? _card;
     private (int Card, bool Right)? _pin;
     private Popup? _context;
     private int? _contextCard;
+    private DetectiveLink? _contextThread;
     private bool _openRequested;
     private bool _renameRequested;
     private ArcanePaperWindow? _paperWindow;
@@ -52,6 +54,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
     private OwnedTexture? _viewerImage;
     private Action? _refreshViewerLocalization;
     private DetectiveBoardSnapshot? _snapshot;
+    private bool CanEdit => _selected != NetEntity.Invalid && _snapshot is { CanEdit: true };
 
     public event Action<DetectiveBoardCommandMessage>? Command;
 
@@ -80,6 +83,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
         root.AddChild(inputRow);
         var viewRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8 };
         viewRow.AddChild(_instructions);
+        viewRow.AddChild(_caseStatus);
         _paperStock.Visible = false;
         _paperStock.OnPressed += _ => Send(DetectiveCommand.TakeBlank);
         viewRow.AddChild(_paperStock);
@@ -113,6 +117,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
         _canvas.PinClicked += OnPinClicked;
         _canvas.ThreadCancelled += CancelThread;
         _canvas.ContextRequested += ShowContext;
+        _canvas.ThreadContextRequested += ShowThreadContext;
         _canvas.OpenRequested += id => RequestOpen(id);
         _canvas.NameRequested += ShowFullName;
     }
@@ -211,6 +216,9 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
         public JoinedButton(string edge)
         {
+            if (string.IsNullOrEmpty(edge))
+                return;
+
             _openLeft = edge != StyleClass.ButtonOpenRight;
             _openRight = edge != StyleClass.ButtonOpenLeft;
             StyleClasses.Add(edge);
@@ -233,8 +241,15 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
     private void Send(DetectiveCommand command, int card = 0, int other = 0, Vector2i point = default,
         string text = "", Vector2i size = default, bool firstRight = false, bool secondRight = false)
-        => Command?.Invoke(new DetectiveBoardCommandMessage(command, _selected, card, other, point, text, size,
+    {
+        if (command is not (DetectiveCommand.Inspect or DetectiveCommand.NewCase or DetectiveCommand.TakeCase) && !CanEdit)
+            return;
+        if ((command is DetectiveCommand.NewCase or DetectiveCommand.TakeCase) && _snapshot is not { IsBoard: true })
+            return;
+
+        Command?.Invoke(new DetectiveBoardCommandMessage(command, _selected, card, other, point, text, size,
             firstRight: firstRight, secondRight: secondRight));
+    }
 
     private void SendInput(DetectiveCommand action, int max)
     {
@@ -250,6 +265,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
     public void UpdateBoard(DetectiveBoardSnapshot snapshot)
     {
+        var wasEditable = CanEdit;
         _snapshot = snapshot;
         if (_selected != snapshot.Selected)
         {
@@ -275,9 +291,19 @@ public sealed class DetectiveBoardWindow : FancyWindow
         }
         if (_pin is { } pin && !Array.Exists(snapshot.Cards, entry => entry.Id == pin.Card))
             CancelThread();
-        if (_contextCard is { } context && !Array.Exists(snapshot.Cards, entry => entry.Id == context))
+        if (wasEditable && !CanEdit)
+        {
+            CancelThread();
             CloseContext();
+            ShowSelection();
+        }
+        else if ((_contextCard is { } context && !Array.Exists(snapshot.Cards, entry => entry.Id == context)) ||
+                 (_contextThread is { } thread && !Array.Exists(snapshot.Links, link => link.First == thread.First && link.Second == thread.Second)))
+        {
+            CloseContext();
+        }
 
+        _canvas.EditingEnabled = CanEdit;
         RefreshBoardControls(snapshot);
         _canvas.SetCards(snapshot.Cards, snapshot.Links, _previews, _card, _pin?.Card, updateGeometry: true);
         RefreshCardTitle();
@@ -296,12 +322,15 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
         // A board still accepts new cases when its last folder has been removed.
         _newCase.Visible = snapshot.IsBoard;
+        _input.Visible = snapshot.IsBoard;
+        _caseStatus.Visible = snapshot.IsSealed;
+        _caseStatus.Text = Loc.GetString("detective-case-sealed");
 
         _actions.RemoveAllChildren();
-        _paperStock.Visible = _selected != NetEntity.Invalid;
+        _paperStock.Visible = CanEdit;
         _paperStock.Text = Loc.GetString("detective-paper-stock", ("count", snapshot.BlankPaper));
         _paperStock.Disabled = snapshot.BlankPaper == 0;
-        if (_selected != NetEntity.Invalid)
+        if (CanEdit)
         {
             AddAction("detective-rename", "/Textures/Interface/pencil.png", StyleClass.ButtonOpenRight,
                 () => SendInput(DetectiveCommand.Rename, DetectiveBoardRules.TitleLimit));
@@ -312,24 +341,31 @@ public sealed class DetectiveBoardWindow : FancyWindow
                 note.ToolTip = Loc.GetString("detective-note-needs-paper");
             AddAction("detective-attach", "/Textures/Interface/Bwoink/pinned.png", StyleClass.ButtonOpenBoth,
                 () => Send(DetectiveCommand.AttachHeld));
-            if (snapshot.IsBoard)
-                AddAction("detective-take", VerbIcons + "pickup.svg.192dpi.png", StyleClass.ButtonOpenBoth,
-                    () => Send(DetectiveCommand.TakeCase));
-            AddAction("detective-delete-case", VerbIcons + "close.svg.192dpi.png", StyleClass.ButtonOpenLeft, ConfirmDelete);
         }
+
+        if (snapshot.IsBoard && _selected != NetEntity.Invalid)
+            AddAction("detective-take", VerbIcons + "pickup.svg.192dpi.png",
+                CanEdit ? StyleClass.ButtonOpenBoth : "",
+                () => Send(DetectiveCommand.TakeCase));
+
+        if (CanEdit)
+            AddAction("detective-delete-case", VerbIcons + "close.svg.192dpi.png", StyleClass.ButtonOpenLeft, ConfirmSeal);
     }
 
-    private void ConfirmDelete()
+    private void ConfirmSeal()
     {
+        if (!CanEdit)
+            return;
+
         ResetDetail();
         AddLocalizedDetailText(() => Loc.GetString("detective-delete-warning"));
         _detail.AddChild(DetailButton("detective-delete-confirm", () => Send(DetectiveCommand.DeleteCase)));
     }
 
     private void OnSelect(int id)
-        => Select(id, inspect: true);
+        => Select(id);
 
-    private void Select(int id, bool inspect)
+    private void Select(int id)
     {
         if (_card != id)
         {
@@ -340,13 +376,24 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
         if (_snapshot is { } snapshot)
             _canvas.SetCards(snapshot.Cards, snapshot.Links, _previews, _card, _pin?.Card);
-        if (inspect)
-            Send(DetectiveCommand.Inspect, id);
+        ShowSelection();
+    }
+
+    private void ShowSelection()
+    {
+        ResetDetail();
+        if (_card is not { } id || FindCard(id) is not { } card)
+            return;
+
+        _detailTitle = new RichTextLabel();
+        _detail.AddChild(_detailTitle);
+        SetDetailText(_detailTitle, CardTitle(card));
+        _detail.AddChild(DetailButton("detective-context-open", () => RequestOpen(id)));
     }
 
     private void OnPinClicked(int id, bool right)
     {
-        if (_snapshot is not { } snapshot || !Array.Exists(snapshot.Cards, card => card.Id == id))
+        if (!CanEdit || _snapshot is not { } snapshot || !Array.Exists(snapshot.Cards, card => card.Id == id))
             return;
 
         if (_pin is not { } source)
@@ -373,21 +420,22 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
         var remove = Array.Exists(snapshot.Links, link => link.First == first && link.Second == second);
         CancelThread();
-        Select(id, inspect: false);
+        Select(id);
         _openRequested = false;
         _renameRequested = false;
-        ResetDetail();
         Send(remove ? DetectiveCommand.Unlink : DetectiveCommand.Link, first, second,
             firstRight: firstRight, secondRight: secondRight);
-        Send(DetectiveCommand.Inspect, id);
     }
 
     private void StartThread(int id, bool right)
     {
+        if (!CanEdit || FindCard(id) == null)
+            return;
+
         _pin = (id, right);
         _canvas.SetThreadSource(id, right);
         RefreshInstructions();
-        Select(id, inspect: true);
+        Select(id);
     }
 
     private void CancelThread()
@@ -403,21 +451,37 @@ public sealed class DetectiveBoardWindow : FancyWindow
             return;
 
         var menu = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(4) };
-        foreach (var (key, action) in new (string, Action)[]
+        AddContextAction(menu, "detective-context-open", () => RequestOpen(id));
+        if (CanEdit)
         {
-            ("detective-context-open", () => RequestOpen(id)),
-            ("detective-context-link", () => StartThread(id, false)),
-            ("detective-context-rename", () => RequestOpen(id, rename: true)),
-            ("detective-remove", () => Send(DetectiveCommand.Remove, id)),
-        })
-        {
-            menu.AddChild(Button(key, () =>
-            {
-                CloseContext();
-                action();
-            }));
+            AddContextAction(menu, "detective-context-link", () => StartThread(id, false));
+            AddContextAction(menu, "detective-context-rename", () => RequestOpen(id, rename: true));
+            AddContextAction(menu, "detective-remove", () => Send(DetectiveCommand.Remove, id));
         }
+
         OpenCardPopup(id, position, menu);
+    }
+
+    private void AddContextAction(BoxContainer menu, string key, Action action)
+    {
+        menu.AddChild(Button(key, () =>
+        {
+            CloseContext();
+            action();
+        }));
+    }
+
+    private void ShowThreadContext(DetectiveLink link, Vector2 position)
+    {
+        if (!CanEdit || _snapshot is not { } snapshot ||
+            !Array.Exists(snapshot.Links, current => current.First == link.First && current.Second == link.Second))
+            return;
+
+        var menu = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(4) };
+        AddContextAction(menu, "detective-break-thread",
+            () => Send(DetectiveCommand.Unlink, link.First, link.Second,
+                firstRight: link.FirstRight, secondRight: link.SecondRight));
+        OpenCardPopup(link.First, position, menu, link);
     }
 
     private void ShowFullName(int id, Vector2 position)
@@ -430,7 +494,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
         OpenCardPopup(id, position, title);
     }
 
-    private void OpenCardPopup(int id, Vector2 position, Control child)
+    private void OpenCardPopup(int id, Vector2 position, Control child, DetectiveLink? thread = null)
     {
         CloseContext();
         if (Root is not { } root)
@@ -443,10 +507,12 @@ public sealed class DetectiveBoardWindow : FancyWindow
         popup.AddChild(panel);
         _context = popup;
         _contextCard = id;
+        _contextThread = thread;
         popup.OnPopupHide += () =>
         {
             _context = null;
             _contextCard = null;
+            _contextThread = null;
             popup.Orphan();
         };
         root.ModalRoot.AddChild(popup);
@@ -460,7 +526,8 @@ public sealed class DetectiveBoardWindow : FancyWindow
         if (FindCard(id) == null)
             return;
 
-        Select(id, inspect: false);
+        rename &= CanEdit;
+        Select(id);
         if (_titleEditor != null && (_paperWindow != null || _viewer != null))
         {
             _paperWindow?.MoveToFront();
@@ -494,7 +561,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
             SetDetailText(_detailTitle, title);
         if (_viewer != null)
             _viewer.Title = title;
-        _titleEditor?.Refresh(title, DefaultTitle(card), card.CustomTitle);
+        _titleEditor?.Refresh(title, DefaultTitle(card), card.CustomTitle, CanEdit);
     }
 
     public void SetPreview(DetectivePhotoPreview preview)
@@ -516,22 +583,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
         if (detail.Folder != _selected || detail.Card != _card)
             return;
 
-        ResetDetail();
         var card = FindCard(detail.Card);
-        _detailTitle = new RichTextLabel();
-        _detail.AddChild(_detailTitle);
-        SetDetailText(_detailTitle, card != null ? CardTitle(card) : detail.Title);
-
-        if (detail.Paper != null)
-            _detail.AddChild(DetailButton("detective-open-paper", () => OpenPaper(detail)));
-        else if (card?.Kind == DetectiveEvidenceKind.Photo)
-            AddLocalizedDetailText(() => Loc.GetString("scene-photo-credit"));
-        else if (!string.IsNullOrEmpty(detail.Text))
-            AddDetailText(detail.Text);
-
-        if (detail.Pages > 1)
-            _detail.AddChild(PageControls(detail, refresh => _refreshDetailLocalization += refresh));
-
         var open = _openRequested;
         var rename = _renameRequested;
         _openRequested = false;
@@ -604,8 +656,10 @@ public sealed class DetectiveBoardWindow : FancyWindow
         ResetViewerBody();
         RefreshCardTitle();
 
-        if (detail.Pixels is { Length: ScenePhotoRules.PixelBytes } pixels)
-            _viewerImage = ScenePhotoTexture.Create(pixels);
+        var isPhoto = kind == DetectiveEvidenceKind.Photo;
+        var hasPhoto = isPhoto && detail.Pixels is { Length: ScenePhotoRules.PixelBytes };
+        if (hasPhoto)
+            _viewerImage = ScenePhotoTexture.Create(detail.Pixels!);
         else if (detail.Drawing is { } drawing && drawing.Width <= DetectiveBoardRules.DrawingSizeLimit &&
                  drawing.Height <= DetectiveBoardRules.DrawingSizeLimit && drawing.IsValid())
             _viewerImage = PaintTextures.Create(IoCManager.Resolve<IClyde>(), drawing, "detective-evidence-drawing");
@@ -620,13 +674,13 @@ public sealed class DetectiveBoardWindow : FancyWindow
                 Texture = _viewerImage,
             });
         }
-        if (kind == DetectiveEvidenceKind.Photo)
+        if (hasPhoto)
         {
             var disclaimer = ScenePhotoTexture.Disclaimer();
             body.AddChild(disclaimer);
             _refreshViewerLocalization += () => ScenePhotoTexture.SetDisclaimer(disclaimer);
         }
-        if (!string.IsNullOrEmpty(detail.Text))
+        if (!isPhoto && !string.IsNullOrEmpty(detail.Text))
         {
             var text = new RichTextLabel { HorizontalExpand = true };
             SetDetailText(text, detail.Text);
@@ -644,13 +698,6 @@ public sealed class DetectiveBoardWindow : FancyWindow
         var button = Button(key, action);
         _refreshDetailLocalization += () => button.Text = Loc.GetString(key);
         return button;
-    }
-
-    private void AddDetailText(string text)
-    {
-        var label = new RichTextLabel();
-        SetDetailText(label, text);
-        _detail.AddChild(label);
     }
 
     private void AddLocalizedDetailText(Func<string> getText)
@@ -723,6 +770,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
         private readonly Button _save = new() { Visible = false };
         private readonly Label _error = new() { Visible = false };
         private string _customTitle = "";
+        private bool _canEdit;
 
         public CardTitleEditor(Action<string> submit)
         {
@@ -747,7 +795,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
             void Save()
             {
-                if (!_edit.Visible || _save.Disabled)
+                if (!_canEdit || !_edit.Visible || _save.Disabled)
                     return;
 
                 var text = _edit.Text.Trim();
@@ -760,9 +808,18 @@ public sealed class DetectiveBoardWindow : FancyWindow
             }
         }
 
-        public void Refresh(string title, string defaultTitle, string customTitle)
+        public void Refresh(string title, string defaultTitle, string customTitle, bool canEdit)
         {
             _customTitle = customTitle;
+            _canEdit = canEdit;
+            if (!canEdit)
+            {
+                _edit.Visible = false;
+                _save.Visible = false;
+                _error.Visible = false;
+                _title.Visible = true;
+            }
+            _pencil.Visible = canEdit && !_edit.Visible;
             SetDetailText(_title, title);
             _pencil.ToolTip = Loc.GetString("detective-context-rename");
             _edit.PlaceHolder = string.IsNullOrEmpty(defaultTitle) ? Loc.GetString("detective-card-name") : defaultTitle;
@@ -772,6 +829,9 @@ public sealed class DetectiveBoardWindow : FancyWindow
 
         public void BeginEdit()
         {
+            if (!_canEdit)
+                return;
+
             if (!_edit.Visible)
             {
                 _title.Visible = false;
