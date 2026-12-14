@@ -16,6 +16,7 @@ public sealed partial class TileEmissionOverlay : Overlay
     private SharedMapSystem _mapSystem;
     private SharedTransformSystem _xformSystem;
 
+    private readonly IEntityManager _entManager; // Arcane
     private readonly EntityLookupSystem _lookup;
 
     private readonly EntityQuery<TransformComponent> _xformQuery;
@@ -29,6 +30,7 @@ public sealed partial class TileEmissionOverlay : Overlay
     {
         IoCManager.InjectDependencies(this);
 
+        _entManager = entManager; // Arcane
         _lookup = entManager.System<EntityLookupSystem>();
         _mapSystem = entManager.System<SharedMapSystem>();
         _xformSystem = entManager.System<SharedTransformSystem>();
@@ -41,6 +43,15 @@ public sealed partial class TileEmissionOverlay : Overlay
     {
         if (args.Viewport.Eye == null)
             return;
+
+        // Arcane-Start: No emission can be drawn without a tile emitter.
+        if (_entManager.Count<TileEmissionComponent>() == 0)
+        {
+            _grids.Clear();
+            _entities.Clear();
+            return;
+        }
+        // Arcane-End
 
         var mapId = args.MapId;
         var worldHandle = args.WorldHandle;
