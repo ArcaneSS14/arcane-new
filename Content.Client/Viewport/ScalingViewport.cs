@@ -300,8 +300,7 @@ namespace Content.Client.Viewport
             }
         }
 
-        // Arcane-Start: Share the scale calculation between render allocation and resize.
-        private int CalculateRenderScale()
+        private int CalculateRenderScale() // Arcane-Edit: RegenerateViewport > CalculateRenderScale
         {
             var vpSizeBase = ViewportSize;
             var ourSize = PixelSize;
@@ -322,12 +321,13 @@ namespace Content.Client.Viewport
             }
 
             // Always has to be at least one to avoid passing 0,0 to the viewport constructor
-            return Math.Max(1, renderScale);
+            return Math.Max(1, renderScale); // Arcane-Edit: Assign clamped scale > Return clamped scale
         }
-        // Arcane-End
 
+        // Arcane-Start: Separate render target creation from the reusable scale calculation.
         private void RegenerateViewport()
         {
+        // Arcane-End
             DebugTools.AssertNull(_viewport);
 
             var renderScale = CalculateRenderScale(); // Arcane-Edit: Inlined scale calculation > shared helper

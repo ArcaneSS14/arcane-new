@@ -83,7 +83,7 @@ public sealed partial class TileEmissionOverlay : Overlay
                 if (_entities.Count == 0)
                     continue;
 
-                worldHandle.SetTransform(Matrix3x2.Multiply(_xformSystem.GetWorldMatrix(grid.Owner), invMatrix)); // Arcane-Edit: Set the transform once per grid
+                worldHandle.SetTransform(Matrix3x2.Multiply(_xformSystem.GetWorldMatrix(grid.Owner), invMatrix)); // Arcane-Edit: Per-entity transform > Per-grid transform
 
                 foreach (var ent in _entities)
                 {

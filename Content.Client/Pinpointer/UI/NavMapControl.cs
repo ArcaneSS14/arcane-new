@@ -292,11 +292,11 @@ public partial class NavMapControl : MapGridControl
         _recenter.Disabled = DrawRecenter();
 
         // Update zoom text
-        // Arcane-Edit-Start: The label invalidates its layout whenever Text is assigned.
+        // Arcane-Start: The label invalidates its layout whenever Text is assigned.
         var zoomText = Loc.GetString("navmap-zoom", ("value", $"{(DefaultDisplayedRange / WorldRange):0.0}"));
         if (_zoom.Text != zoomText)
-            _zoom.Text = zoomText;
-        // Arcane-Edit-End
+        // Arcane-End
+            _zoom.Text = zoomText; // Arcane-Edit: Direct localization > Reuse formatted text
 
         // Update offset with physics local center
         var offset = Offset;
@@ -349,11 +349,11 @@ public partial class NavMapControl : MapGridControl
         // Draw map lines
         if (TileLines.Any())
         {
-            // Arcane-Edit-Start
-            ref var lines = ref _wallVertices;
+            ref var lines = ref _wallVertices; // Arcane-Edit: Temporary list > Reused scratch buffer
+            // Arcane-Start
             lines.Clear();
             lines.EnsureCapacity(TileLines.Count * 2);
-            // Arcane-Edit-End
+            // Arcane-End
 
             foreach (var (o, t) in TileLines)
             {
@@ -371,11 +371,11 @@ public partial class NavMapControl : MapGridControl
         // Draw map rects
         if (TileRects.Any())
         {
-            // Arcane-Edit-Start: DrawingHandle copies the previous batch before the scratch buffer is reused.
-            ref var rects = ref _wallVertices;
+            ref var rects = ref _wallVertices; // Arcane-Edit: Temporary list > Reused scratch buffer
+            // Arcane-Start: DrawingHandle copies the previous batch before the scratch buffer is reused.
             rects.Clear();
             rects.EnsureCapacity(TileRects.Count * 8);
-            // Arcane-Edit-End
+            // Arcane-End
 
             foreach (var (lt, rb) in TileRects)
             {
