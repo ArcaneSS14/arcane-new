@@ -137,8 +137,25 @@ namespace Content.Client.Gameplay
             if (eye == null)
                 return null;
 
-            var first = GetClickableEntities(coordinates, eye).FirstOrDefault();
-            return first.IsValid() ? first : null;
+            // Arcane-Edit-Start: Only rank the winner when the caller doesn't need the full hit list.
+            var spriteTree = _entityManager.EntitySysManager.GetEntitySystem<SpriteTreeSystem>();
+            var entities = spriteTree.QueryAabb(coordinates.MapId, Box2.CenteredAround(coordinates.Position, new Vector2(1, 1)));
+            var clickables = _entityManager.System<ClickableSystem>();
+            (EntityUid Uid, int Depth, uint RenderOrder, float Bottom)? best = null;
+
+            foreach (var entity in entities)
+            {
+                if (!clickables.CheckClick((entity.Uid, null, entity.Component, entity.Transform), coordinates.Position, eye, true,
+                        out var depth, out var renderOrder, out var bottom))
+                    continue;
+
+                var hit = (entity.Uid, depth, renderOrder, bottom);
+                if (best is not { } current || _comparer.Compare(hit, current) < 0)
+                    best = hit;
+            }
+
+            return best is { } winner && winner.Uid.IsValid() ? winner.Uid : null;
+            // Arcane-Edit-End
         }
 
         public IEnumerable<EntityUid> GetClickableEntities(EntityCoordinates coordinates, bool excludeFaded = true)
