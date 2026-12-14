@@ -71,6 +71,7 @@ public sealed partial class PhotographySystem : EntitySystem
 
         FormattedMessage? description = null;
         string? nameText = null;
+        var captureAllowed = true; // Arcane
         if (target != null)
         {
             description = _examine.GetExamineText(target.Value, user);
@@ -88,6 +89,7 @@ public sealed partial class PhotographySystem : EntitySystem
             RaiseLocalEvent(target.Value, ref ev);
             if (ev.Cancelled)
             {
+                captureAllowed = false; // Arcane
                 description = null;
                 nameText = null;
             }
@@ -104,6 +106,14 @@ public sealed partial class PhotographySystem : EntitySystem
             Dirty(spawned, photoComp);
 
             _hands.PickupOrDrop(user, spawned, dropNear: true);
+
+            // Arcane-Start
+            if (captureAllowed && user is { } photographer)
+            {
+                var printed = new PhotographPrintedEvent(spawned, target, photographer);
+                RaiseLocalEvent(camera.Owner, ref printed);
+            }
+            // Arcane-End
         }
     }
 }

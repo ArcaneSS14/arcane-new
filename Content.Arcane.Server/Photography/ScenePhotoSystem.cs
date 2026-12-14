@@ -1,0 +1,196 @@
+using Content.Arcane.Shared.Photography;
+using Content.Shared.ActionBlocker;
+using Content.Shared.GameTicking;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Photography;
+using Content.Shared.Verbs;
+using Robust.Shared.Map;
+using Robust.Shared.Player;
+using Robust.Shared.Timing;
+
+namespace Content.Arcane.Server.Photography;
+
+public sealed partial class ScenePhotoSystem : EntitySystem
+{
+    private static readonly TimeSpan CaptureTimeout = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan CaptureInterval = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(10);
+
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private ISharedPlayerManager _players = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+
+    private readonly Dictionary<NetUserId, Capture> _pending = new();
+    private readonly Dictionary<NetUserId, TimeSpan> _nextCapture = new();
+    private readonly HashSet<EntityUid> _stored = new();
+    private readonly HashSet<(EntityUid Photo, EntityUid Viewer)> _sentImages = new();
+    private readonly List<NetUserId> _expired = new();
+    private TimeSpan _nextSweep;
+    private uint _ticket;
+
+    private readonly record struct Capture(uint Ticket, EntityUid Actor, EntityUid Camera, EntityUid Photo, TimeSpan Until);
+
+    public override void Initialize()
+    {
+        SubscribeLocalEvent<PictureTakerComponent, PhotographPrintedEvent>(OnPrinted);
+        SubscribeLocalEvent<ScenePhotoComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<ScenePhotoComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<ScenePhotoComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
+        SubscribeLocalEvent<ScenePhotoComponent, BoundUIClosedEvent>(OnClose);
+        Subs.BuiEvents<ScenePhotoComponent>(ScenePhotoUiKey.Key, s => s.Event<ScenePhotoLoadMessage>(OnLoad));
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeNetworkEvent<SceneCaptureReply>(OnCapture);
+    }
+
+    private void OnStartPhoto(EntityUid uid)
+    {
+        _stored.Add(uid);
+        if (!_ui.HasUi(uid, ScenePhotoUiKey.Key))
+            _ui.SetUi(uid, ScenePhotoUiKey.Key, new InterfaceData("ScenePhotoBoundUserInterface"));
+    }
+
+    private void OnStartup(Entity<ScenePhotoComponent> ent, ref ComponentStartup args)
+    {
+        if (ScenePhotoRules.ValidImage(ent.Comp.Pixels))
+            OnStartPhoto(ent.Owner);
+    }
+
+    private void OnShutdown(Entity<ScenePhotoComponent> ent, ref ComponentShutdown args)
+    {
+        _stored.Remove(ent.Owner);
+        _sentImages.RemoveWhere(entry => entry.Photo == ent.Owner);
+    }
+
+    private bool CanShoot(EntityUid actor, EntityUid camera)
+        => !TerminatingOrDeleted(actor) && !TerminatingOrDeleted(camera) &&
+           _hands.GetActiveItem(actor) == camera && _blocker.CanInteract(actor, camera) &&
+           TryComp<EyeComponent>(actor, out var eye) && eye.Target == null && eye.DrawFov;
+
+    private void OnPrinted(Entity<PictureTakerComponent> ent, ref PhotographPrintedEvent ev)
+    {
+        if (_stored.Count + _pending.Count >= ScenePhotoRules.LiveLimit ||
+            !CanShoot(ev.Photographer, ent.Owner) ||
+            !_players.TryGetSessionByEntity(ev.Photographer, out var session) ||
+            _nextCapture.GetValueOrDefault(session.UserId) > _timing.RealTime)
+            return;
+
+        var actor = Transform(ev.Photographer);
+        MapCoordinates center;
+        if (ev.Subject is { } subject && !TerminatingOrDeleted(subject))
+        {
+            if (!_interaction.InRangeUnobstructed(ev.Photographer, subject, ScenePhotoRules.SubjectRange))
+                return;
+            center = _transform.GetMapCoordinates(subject);
+        }
+        else
+        {
+            var origin = _transform.GetMapCoordinates(ev.Photographer);
+            var position = origin.Position + _transform.GetWorldRotation(actor).ToWorldVec();
+            var aim = new MapCoordinates(position, origin.MapId);
+            center = _interaction.InRangeUnobstructed(origin, aim, ScenePhotoRules.SubjectRange) ? aim : origin;
+        }
+
+        if (actor.MapUid is not { } map || actor.MapID != center.MapId)
+            return;
+
+        var now = _timing.RealTime;
+        var ticket = ++_ticket;
+        _pending[session.UserId] = new Capture(ticket, ev.Photographer, ent.Owner, ev.Photograph, now + CaptureTimeout);
+        _nextCapture[session.UserId] = now + CaptureInterval;
+        var coordinates = _transform.ToCoordinates(map, center);
+        RaiseNetworkEvent(new SceneCaptureRequest(ticket, GetNetCoordinates(coordinates)), session.Channel);
+    }
+
+    private void OnCapture(SceneCaptureReply reply, EntitySessionEventArgs args)
+    {
+        var session = args.SenderSession;
+        if (!_pending.TryGetValue(session.UserId, out var shot) || reply.Ticket != shot.Ticket)
+            return;
+
+        _pending.Remove(session.UserId);
+        if (shot.Until < _timing.RealTime || session.AttachedEntity != shot.Actor ||
+            !ScenePhotoRules.ValidImage(reply.Pixels) || !CanShoot(shot.Actor, shot.Camera) ||
+            TerminatingOrDeleted(shot.Photo) || _stored.Count >= ScenePhotoRules.LiveLimit)
+            return;
+
+        var photo = EnsureComp<ScenePhotoComponent>(shot.Photo);
+        photo.Pixels = reply.Pixels;
+        OnStartPhoto(shot.Photo);
+    }
+
+    private bool CanView(EntityUid viewer, EntityUid photo)
+        => _blocker.CanInteract(viewer, photo) && _interaction.IsAccessible(viewer, photo) &&
+           _interaction.InRangeUnobstructed(viewer, photo);
+
+    private void OnVerbs(Entity<ScenePhotoComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || !ScenePhotoRules.ValidImage(ent.Comp.Pixels))
+            return;
+
+        var viewer = args.User;
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Text = Loc.GetString("scene-photo-view"),
+            Act = () =>
+            {
+                if (!TerminatingOrDeleted(ent.Owner) && CanView(viewer, ent.Owner))
+                    _ui.TryOpenUi(ent.Owner, ScenePhotoUiKey.Key, viewer);
+            },
+        });
+    }
+
+    private void OnLoad(Entity<ScenePhotoComponent> ent, ref ScenePhotoLoadMessage args)
+    {
+        if (!_ui.IsUiOpen(ent.Owner, ScenePhotoUiKey.Key, args.Actor) ||
+            ent.Comp.Pixels is not { Length: ScenePhotoRules.PixelBytes } pixels ||
+            !CanView(args.Actor, ent.Owner) || !_sentImages.Add((ent.Owner, args.Actor)))
+            return;
+
+        _ui.ServerSendUiMessage(ent.Owner, ScenePhotoUiKey.Key, new ScenePhotoImageMessage(pixels), args.Actor);
+    }
+
+    private void OnClose(Entity<ScenePhotoComponent> ent, ref BoundUIClosedEvent args)
+    {
+        if (Equals(args.UiKey, ScenePhotoUiKey.Key))
+            _sentImages.Remove((ent.Owner, args.Actor));
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        _pending.Clear();
+        _nextCapture.Clear();
+        _sentImages.Clear();
+    }
+
+    public override void Update(float frameTime)
+    {
+        var now = _timing.RealTime;
+        if (now < _nextSweep)
+            return;
+
+        _nextSweep = now + SweepInterval;
+        foreach (var (user, shot) in _pending)
+        {
+            if (shot.Until <= now)
+                _expired.Add(user);
+        }
+        foreach (var user in _expired)
+            _pending.Remove(user);
+
+        _expired.Clear();
+        foreach (var (user, time) in _nextCapture)
+        {
+            if (time <= now)
+                _expired.Add(user);
+        }
+        foreach (var user in _expired)
+            _nextCapture.Remove(user);
+
+        _expired.Clear();
+    }
+}
