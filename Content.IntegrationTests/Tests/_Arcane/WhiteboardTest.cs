@@ -224,6 +224,33 @@ public sealed class WhiteboardTest : InteractionTest
     }
 
     [Test]
+    public async Task SavedPixelsWithMismatchedSizeAreNotRestored()
+    {
+        await SpawnTarget("ArcanePortableWhiteboard");
+        await Server.WaitAssertion(() =>
+        {
+            var target = STarget!.Value;
+            var surface = SEntMan.GetComponent<PaintSurfaceComponent>(target);
+            var board = SEntMan.GetComponent<WhiteboardComponent>(target);
+            // The unreleased 56 x 15 format must not be interpreted as a full-size canvas.
+            board.SavedPixels = new byte[56 * 15];
+            board.SavedPixels[0] = 1;
+            board.SavedPalette = [PaintImage.Quantize(surface.Background), Color.Red];
+
+            var loader = SEntMan.System<MapLoaderSystem>();
+            using var output = new StringWriter();
+            Assert.That(loader.TrySaveEntity(target, output), Is.True);
+            using var input = new StringReader(output.ToString());
+            Assert.That(loader.TryLoadEntity(input, "saved drawing of the wrong size", out var loaded), Is.True);
+            var uid = loaded!.Value.Owner;
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(uid).Image!;
+            Assert.That(image.Size, Is.EqualTo(surface.Size));
+            Assert.That(image.Pixels, Is.All.EqualTo((byte) 0));
+            SEntMan.DeleteEntity(uid);
+        });
+    }
+
+    [Test]
     public async Task DrawingSurvivesRotationAndEntitySave()
     {
         await SpawnTarget("ArcanePortableWhiteboard");

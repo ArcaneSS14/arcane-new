@@ -60,15 +60,8 @@ public sealed partial class WhiteboardSystem : EntitySystem
             !TryComp<PaintSurfaceComponent>(ent, out var surface))
             return;
 
-        // Preserve drawings made before the board doubled its resolution.
-        if (surface.Size == new Vector2i(112, 30) && pixels.Length == 56 * 15)
-        {
-            var doubled = new byte[112 * 30];
-            for (var y = 0; y < 30; y++)
-            for (var x = 0; x < 112; x++)
-                doubled[y * 112 + x] = pixels[y / 2 * 56 + x / 2];
-            pixels = doubled;
-        }
+        if (!PaintImage.IsValidSize(surface.Size) || pixels.Length != surface.Size.X * surface.Size.Y)
+            return;
 
         var image = new PaintImage(surface.Size.X, surface.Size.Y, new List<Color>(palette), (byte[]) pixels.Clone());
         _paint.SetImage((ent.Owner, surface), image);

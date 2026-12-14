@@ -127,6 +127,7 @@ public sealed partial class WhiteboardWindow : FancyWindow
         base.ExitedTree();
     }
 
+    // On small viewports, let the scroll container keep the full palette reachable.
     private void UpdateWindowBounds()
     {
         var viewport = UserInterfaceManager.WindowRoot.Size;
@@ -147,6 +148,8 @@ public sealed partial class WhiteboardWindow : FancyWindow
 
         var requested = SetSize;
         SetSize = Vector2.Clamp(requested, MinSize, MaxSize);
+        // BaseWindow honors the minimum when dragging, but not the maximum.
+        // Keep the opposite edge fixed when the top or left hits the maximum.
         var correction = requested - SetSize;
         var offset = new Vector2(
             Position.X != beforePosition.X && requested.X != beforeSize.X ? correction.X : 0f,
