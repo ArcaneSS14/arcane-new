@@ -192,6 +192,54 @@ public sealed class DetectiveBoardTest : InteractionTest
     }
 
     [Test]
+    public async Task EvidenceTitleIsSavedOnTheCardAndCanBeReset()
+    {
+        await SpawnTarget("ArcaneDetectiveBoard");
+        var board = STarget!.Value;
+        await Server.WaitPost(() => SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer));
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Titles"));
+
+        var folder = EntityUid.Invalid;
+        var netFolder = NetEntity.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(1));
+            folder = cases.ContainedEntities[0];
+            netFolder = SEntMan.GetNetEntity(folder);
+        });
+
+        var item = ToServer(await PlaceInHands("ForensicReportPaper"));
+        var originalName = SEntMan.GetComponent<MetaDataComponent>(item).EntityName;
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.RenameCard, netFolder, 1,
+            text: "  Main lab report  "));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.RenameCard, netFolder, 1,
+            text: new string('x', DetectiveBoardRules.TitleLimit + 1)));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.RenameCard, netFolder, 1,
+            text: "Bad\nName"));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.TakeCase, netFolder));
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<DetectiveCaseComponent>(folder).Cards[1].CustomTitle, Is.EqualTo("Main lab report"));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(item).EntityName, Is.EqualTo(originalName));
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(folder));
+            SUiSys.OpenUi(folder, DetectiveBoardKey.Key, SPlayer);
+        });
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.RenameCard, netFolder, 1,
+            text: ""), target: netFolder);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<DetectiveCaseComponent>(folder).Cards[1].CustomTitle, Is.Empty);
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(item).EntityName, Is.EqualTo(originalName));
+        });
+    }
+
+    [Test]
     public async Task ThreadKeepsTheChosenPinsAndUnlinksByCardPair()
     {
         await SpawnTarget("ArcaneDetectiveBoard");

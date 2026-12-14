@@ -1,4 +1,5 @@
 using Content.Arcane.Shared.DetectiveBoard;
+using Robust.Client.Input;
 using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.Input;
@@ -20,6 +21,7 @@ internal sealed class BoardCanvas : Container
     private static readonly Color SelectedPaper = Color.FromHex("#ffe9a3");
 
     private readonly IConfigurationManager _configuration = IoCManager.Resolve<IConfigurationManager>();
+    private readonly IInputManager _input = IoCManager.Resolve<IInputManager>();
     private readonly IGameTiming _timing = IoCManager.Resolve<IGameTiming>();
     private readonly Dictionary<int, Card> _cards = new();
     private DetectiveLink[] _links = [];
@@ -34,6 +36,7 @@ internal sealed class BoardCanvas : Container
     public event Action<int, bool>? PinClicked;
     public event Action? ThreadCancelled;
     public event Action<int, Vector2>? ContextRequested;
+    public event Action<int, Vector2>? NameRequested;
     public event Action<int>? OpenRequested;
     public event Action<int, Vector2i>? Moved;
     public event Action<int, Vector2i, Vector2i>? CardResized;
@@ -109,6 +112,12 @@ internal sealed class BoardCanvas : Container
             CancelThread();
         else
             ContextRequested?.Invoke(card, position);
+    }
+
+    private void OnNameRequested(int card, Vector2 position)
+    {
+        _lastBodyClick = null;
+        NameRequested?.Invoke(card, position);
     }
 
     private void OnBodyClicked(int card, Vector2 pixel)
@@ -316,8 +325,12 @@ internal sealed class BoardCanvas : Container
         private DetectiveCardEntry? _entry;
         private OwnedTexture? _preview;
         private readonly StyleBoxFlat _background = new();
-        private readonly Label _titleLabel = MakeCardLabel();
-        private readonly Label _kindLabel = MakeCardLabel();
+        private readonly Label _titleLabel = new()
+        {
+            FontColorOverride = Ink,
+            MouseFilter = MouseFilterMode.Ignore,
+            ClipText = true,
+        };
         private float _zoom = 1f;
         private bool _moved;
         public bool IsDragging => _pointer != null;
@@ -351,16 +364,8 @@ internal sealed class BoardCanvas : Container
             RectClipContent = true;
             PanelOverride = _background;
             _column.AddChild(_titleLabel);
-            _column.AddChild(_kindLabel);
             AddChild(_column);
         }
-
-        private static Label MakeCardLabel() => new()
-        {
-            FontColorOverride = Ink,
-            MouseFilter = MouseFilterMode.Ignore,
-            ClipText = true,
-        };
 
         public void UpdateGeometry(Vector2i point, Vector2i size)
         {
@@ -388,15 +393,15 @@ internal sealed class BoardCanvas : Container
         public void UpdateContent(DetectiveCardEntry entry, OwnedTexture? preview, bool selected)
         {
             _background.BackgroundColor = selected ? SelectedPaper : Paper;
-            if (_entry is { } current && current.Title == entry.Title && current.Kind == entry.Kind &&
-                current.Preview == entry.Preview && ReferenceEquals(preview, _preview))
+            if (_entry is { } current && current.CustomTitle == entry.CustomTitle &&
+                current.Kind == entry.Kind && current.Preview == entry.Preview && ReferenceEquals(preview, _preview))
                 return;
 
             _entry = entry;
             _preview = preview;
             RefreshLocalization();
-            if (_column.ChildCount > 2)
-                _column.RemoveChild(2);
+            if (_column.ChildCount > 1)
+                _column.RemoveChild(1);
 
             if (preview != null)
             {
@@ -428,7 +433,13 @@ internal sealed class BoardCanvas : Container
             if (_entry is not { } entry)
                 return;
 
-            var kindText = Loc.GetString(entry.Kind switch
+            if (!string.IsNullOrEmpty(entry.CustomTitle))
+            {
+                _titleLabel.Text = entry.CustomTitle;
+                return;
+            }
+
+            _titleLabel.Text = Loc.GetString(entry.Kind switch
             {
                 DetectiveEvidenceKind.Photo => "detective-evidence-photo",
                 DetectiveEvidenceKind.Forensics => "detective-evidence-report",
@@ -438,10 +449,6 @@ internal sealed class BoardCanvas : Container
                 DetectiveEvidenceKind.Drawing => "detective-evidence-drawing",
                 _ => "detective-evidence-note",
             });
-            _kindLabel.Text = kindText;
-            var title = entry.Kind == DetectiveEvidenceKind.Note ? kindText : entry.Title;
-            ToolTip = title;
-            _titleLabel.Text = title;
         }
 
         public void UpdateZoom(float zoom)
@@ -458,10 +465,9 @@ internal sealed class BoardCanvas : Container
             var padding = (PinInset + PinRadius / _zoom + 2f) * _zoom;
             _column.Margin = new Thickness(padding, 4 * _zoom, padding, 5 * _zoom);
             _column.Visible = _zoom >= 0.48f;
-            _kindLabel.Visible = _zoom >= 0.68f;
             _column.SeparationOverride = Math.Max(1, (int) MathF.Round(4 * _zoom));
             var contentWidth = MathF.Max(0f, CardSize.X * _zoom - 2f * padding);
-            var previewHeight = (CardSize.Y - 58f) * _zoom;
+            var previewHeight = (CardSize.Y - 38f) * _zoom;
             foreach (var control in _column.Children)
             {
                 if (control is TextureRect preview)
@@ -538,7 +544,21 @@ internal sealed class BoardCanvas : Container
                 return;
             }
 
-            if (args.Function != EngineKeyFunctions.UIClick || IsDragging)
+            if (IsDragging)
+                return;
+
+            // The default Shift+LMB binding is TextCursorSelect and can replace UIClick.
+            // Also support UIClick if the player configured the binding to allow both combinations.
+            if ((args.Function == EngineKeyFunctions.TextCursorSelect || args.Function == EngineKeyFunctions.UIClick) &&
+                _board._input.IsKeyDown(Keyboard.Key.Shift))
+            {
+                if (_board._threadSource == null)
+                    _board.OnNameRequested(_id, GlobalPosition + args.RelativePosition);
+                args.Handle();
+                return;
+            }
+
+            if (args.Function != EngineKeyFunctions.UIClick)
                 return;
 
             if (TryGetPin(args.RelativePosition, out var right))

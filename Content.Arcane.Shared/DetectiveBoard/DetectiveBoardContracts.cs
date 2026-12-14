@@ -26,6 +26,7 @@ public sealed partial class DetectiveCard
 {
     [DataField] public Vector2i Position;
     [DataField] public Vector2i Size = DetectiveBoardRules.CardSize;
+    [DataField] public string CustomTitle = "";
     [DataField] public EntityUid? Item;
     [DataField] public bool IsNote;
 }
@@ -106,6 +107,7 @@ public enum DetectiveCommand : byte
     Inspect,
     Remove,
     Resize,
+    RenameCard,
 }
 
 [Serializable, NetSerializable]
@@ -147,7 +149,7 @@ public sealed class DetectiveBoardCommandMessage(
 public sealed record DetectiveCaseEntry(NetEntity Folder, string Name);
 
 [Serializable, NetSerializable]
-public sealed record DetectiveCardEntry(int Id, Vector2i Position, DetectiveEvidenceKind Kind, string Title, string Preview, Vector2i Size);
+public sealed record DetectiveCardEntry(int Id, Vector2i Position, DetectiveEvidenceKind Kind, string Title, string Preview, Vector2i Size, string CustomTitle);
 
 [Serializable, NetSerializable]
 public sealed class DetectiveBoardSnapshot(

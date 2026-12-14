@@ -23,6 +23,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 {
     private static readonly EntProtoId FolderPrototype = "ArcaneDetectiveCase";
     private static readonly TimeSpan CommandWindow = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan SyncInterval = TimeSpan.FromMilliseconds(500);
     private const int CommandsPerWindow = 12;
 
     [Dependency] private ActionBlockerSystem _blocker = default!;
@@ -42,6 +43,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         public EntityUid? Selected;
         public bool Ready;
         public TimeSpan WindowEnd;
+        public TimeSpan NextSync;
         public int Commands;
         public EntityUid? PreviewFolder;
         public HashSet<int> Previews = new();
@@ -154,20 +156,21 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             ev.Text == null || ev.Text.Length > DetectiveBoardRules.NoteLimit)
             return;
 
+        var now = _timing.RealTime;
         if (ev.Command == DetectiveCommand.Sync)
         {
-            if (!view.Ready)
-            {
-                view.Ready = true;
-                SendSnapshot(owner, user);
-            }
+            if (now < view.NextSync)
+                return;
+
+            view.Ready = true;
+            view.NextSync = now + SyncInterval;
+            SendSnapshot(owner, user);
             return;
         }
 
         if (!view.Ready)
             return;
 
-        var now = _timing.RealTime;
         if (now >= view.WindowEnd)
         {
             view.WindowEnd = now + CommandWindow;
@@ -247,6 +250,13 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             case DetectiveCommand.Resize when data.Cards.TryGetValue(ev.Card, out var resized):
                 resized.Size = DetectiveBoardRules.ClampSize(ev.Size);
                 resized.Position = DetectiveBoardRules.Clamp(ev.Position, resized.Size);
+                RefreshCase(folder.Item1);
+                break;
+            case DetectiveCommand.RenameCard when data.Cards.TryGetValue(ev.Card, out var renamed):
+                var title = ev.Text.Trim();
+                if (title.Length > DetectiveBoardRules.TitleLimit || title.Any(char.IsControl))
+                    break;
+                renamed.CustomTitle = title;
                 RefreshCase(folder.Item1);
                 break;
             case DetectiveCommand.Link:
@@ -554,7 +564,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
                 var title = card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
                 cards.Add(new DetectiveCardEntry(id, card.Position, card.IsNote ? DetectiveEvidenceKind.Note : kind,
-                    title, Preview(item, user, kind), card.Size));
+                    title, Preview(item, user, kind), card.Size, card.CustomTitle));
             }
 
             var listed = cards.Select(card => card.Id).ToHashSet();
@@ -649,7 +659,9 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             !SourceStillPresent(folder.Owner, item) || Classify(item) is not { } kind)
             return;
 
-        var title = card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
+        var title = card.CustomTitle.Length != 0
+            ? card.CustomTitle
+            : card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
         var text = "";
         byte[]? pixels = null;
         PaintImage? drawing = null;
