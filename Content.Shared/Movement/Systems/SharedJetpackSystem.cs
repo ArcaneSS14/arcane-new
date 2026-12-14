@@ -9,6 +9,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Serialization;
+using Content.Arcane.Common.Augments; // Arcane
 
 namespace Content.Shared.Movement.Systems;
 
@@ -63,6 +64,11 @@ public abstract partial class SharedJetpackSystem : EntitySystem
 
     private void OnMapInit(EntityUid uid, JetpackComponent component, MapInitEvent args)
     {
+        // Arcane-Start
+        if (HasComp<CyberThrustersComponent>(uid))
+            return;
+        // Arcane-End
+
         _actionContainer.EnsureAction(uid, ref component.ToggleActionEntity, component.ToggleAction);
         Dirty(uid, component);
     }
@@ -171,6 +177,11 @@ public abstract partial class SharedJetpackSystem : EntitySystem
 
     private void OnJetpackGetAction(EntityUid uid, JetpackComponent component, GetItemActionsEvent args)
     {
+        // Arcane-Start
+        if (HasComp<CyberThrustersComponent>(uid))
+            return;
+        // Arcane-End
+
         args.AddAction(ref component.ToggleActionEntity, component.ToggleAction);
     }
 

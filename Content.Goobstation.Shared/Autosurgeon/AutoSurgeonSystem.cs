@@ -11,6 +11,10 @@ using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Robust.Shared.Audio.Systems;
 using System.Linq;
+// Arcane-Start
+using Content.Shared.Humanoid;
+using Content.Shared.Whitelist;
+// Arcane-End
 
 namespace Content.Goobstation.Shared.Autosurgeon;
 
@@ -25,6 +29,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!; // Arcane
 
     [SubscribeLocalEvent]
     private void OnStrapped(Entity<AutoSurgeonComponent> ent, ref StrappedEvent args)
@@ -48,9 +53,9 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
 
         // Arcane-Start
         if (GetSingleUseImplantEntry(ent.Comp) is {} implant &&
-            !HasComp<BodyPartComponent>(_body.GetOrgan(target, implant.TargetCategory)))
+            GetImplantError(target, implant) is {} error)
         {
-            _popup.PopupEntity(Loc.GetString("autosurgeon-arm-missing"), ent, user, PopupType.SmallCaution);
+            _popup.PopupEntity(error, ent, user, PopupType.SmallCaution);
             return;
         }
         // Arcane-End
@@ -102,6 +107,13 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
         var coords = Transform(target).Coordinates;
         foreach (var entry in ent.Comp.Entries)
         {
+            // Arcane-Start: The patient or the implant slot may have changed during the operation.
+            if (entry.InstallOnly &&
+                (!TryComp<BuckleComponent>(target, out var buckle) || buckle.BuckledTo != ent.Owner ||
+                 GetImplantError(target, entry) != null))
+                continue;
+            // Arcane-End
+
             if (_body.GetOrgan(target, entry.TargetCategory) is not {} organ)
                 continue;
 
@@ -134,7 +146,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
                 }
                 // Arcane-Edit-End
 
-                if (_part.GetOrgan(parent, category) is {} oldPart)
+                if (!entry.InstallOnly && _part.GetOrgan(parent, category) is {} oldPart) // Arcane-Edit: _part.GetOrgan(...) > !entry.InstallOnly && _part.GetOrgan(...)
                     _part.RemoveOrgan(parent, oldPart);
 
                 // Arcane-Edit-Start: don't leave a failed augmentation or an empty new slot behind.
@@ -190,6 +202,25 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
     }
 
     // Arcane-Start
+    private string? GetImplantError(EntityUid target, AutoSurgeonEntry entry)
+    {
+        var part = _body.GetOrgan(target, entry.TargetCategory);
+        if (!entry.InstallOnly)
+            return HasComp<BodyPartComponent>(part) ? null : Loc.GetString("autosurgeon-arm-missing");
+
+        if (!HasComp<HumanoidProfileComponent>(target) ||
+            !_whitelist.CheckBoth(target, entry.PatientBlacklist) ||
+            part is not {} parent || !HasComp<BodyPartComponent>(parent) ||
+            entry.NewOrganProto is not {} proto ||
+            !ProtoMan.Index(proto).TryGetComponent<OrganComponent>(out var organ, Factory) ||
+            organ.Category is not {} category)
+            return Loc.GetString("autosurgeon-implant-incompatible");
+
+        return _body.GetOrgan(target, category) != null || _part.HasOrgan(parent, category)
+            ? Loc.GetString("autosurgeon-implant-occupied")
+            : null;
+    }
+
     private static AutoSurgeonEntry? GetSingleUseImplantEntry(AutoSurgeonComponent comp)
         => comp.OneTimeUse && comp.Entries is [{ CreateMissingSlot: true, NewOrganProto: not null } entry]
             ? entry

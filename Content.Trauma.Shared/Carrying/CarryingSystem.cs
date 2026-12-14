@@ -29,6 +29,7 @@ using Content.Trauma.Common.Polymorph;
 using Robust.Shared.Map.Components;
 
 // Arcane-Start
+using Content.Arcane.Common.Augments;
 using Content.Shared.Bed.Sleep;
 using Robust.Shared.Timing;
 // Arcane-End
@@ -280,6 +281,7 @@ public sealed partial class CarryingSystem : CommonCarryingSystem
         if (!HasComp<KnockedDownComponent>(carried))
             length *= 2f;
 
+        length *= CompOrNull<HerculeanSpineComponent>(carrier)?.AthleticsMultiplier ?? 1f; // Arcane
         var ev = new CarryDoAfterEvent();
         var args = new DoAfterArgs(EntityManager, carrier, length, ev, carried, target: carried)
         {

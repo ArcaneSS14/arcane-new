@@ -59,7 +59,10 @@
   parent: MedicalCybernetics
   recipes:
   - SecurityCyberneticEyes
-  - BluespaceGroundingImplanter # Arcane
+  # Arcane-Start
+  - BluespaceGroundingImplanter
+  - ExileImplanter
+  # Arcane-End
 
 - type: latheRecipePack
   id: RestraintTechnology

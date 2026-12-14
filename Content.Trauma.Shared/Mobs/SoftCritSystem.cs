@@ -14,6 +14,7 @@ using Content.Trauma.Common.Body;
 using Content.Trauma.Common.CCVar;
 using Content.Trauma.Shared.Medical;
 using Robust.Shared.Configuration;
+using Content.Arcane.Common.Medical.Heart; // Arcane
 
 namespace Content.Trauma.Shared.Mobs;
 
@@ -90,6 +91,10 @@ public sealed partial class SoftCritSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnRefreshSpeed(Entity<SoftCritMobComponent> ent, ref RefreshMovementSpeedModifiersEvent args)
     {
+        // Arcane-Start
+        if (HasComp<CyberneticHeartStabilizedComponent>(ent))
+            return;
+        // Arcane-End
         args.ModifySpeed(SoftCritSpeed);
     }
 

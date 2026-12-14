@@ -21,6 +21,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 using Robust.Shared.Prototypes;
+using Content.Arcane.Common.Teleportation; // Arcane
 
 namespace Content.Shared.Teleportation.Systems;
 
@@ -246,6 +247,16 @@ public abstract partial class SharedPortalSystem : EntitySystem
         if (attemptEv.Cancelled)
             return;
         // </Trauma>
+
+        // Arcane-Start
+        if (targetEntity is { } destination)
+        {
+            var portalAttempt = new PortalTeleportAttemptEvent(subject);
+            RaiseLocalEvent(destination, ref portalAttempt);
+            if (portalAttempt.Cancelled)
+                return;
+        }
+        // Arcane-End
 
         var arrivalSound = CompOrNull<PortalComponent>(targetEntity)?.ArrivalSound ?? ent.Comp.ArrivalSound;
         var departureSound = ent.Comp.DepartureSound;
