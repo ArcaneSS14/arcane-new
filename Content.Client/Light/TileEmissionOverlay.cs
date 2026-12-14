@@ -83,16 +83,13 @@ public sealed partial class TileEmissionOverlay : Overlay
                 if (_entities.Count == 0)
                     continue;
 
-                var gridMatrix = _xformSystem.GetWorldMatrix(grid.Owner);
+                worldHandle.SetTransform(Matrix3x2.Multiply(_xformSystem.GetWorldMatrix(grid.Owner), invMatrix)); // Arcane-Edit: Set the transform once per grid
 
                 foreach (var ent in _entities)
                 {
                     var xform = _xformQuery.Comp(ent);
 
                     var tile = _mapSystem.LocalToTile(grid.Owner, grid, xform.Coordinates);
-                    var matty = Matrix3x2.Multiply(gridMatrix, invMatrix);
-
-                    worldHandle.SetTransform(matty);
 
                     // Yes I am fully aware this leads to overlap. If you really want to have alpha then you'll need
                     // to turn the squares into polys.
