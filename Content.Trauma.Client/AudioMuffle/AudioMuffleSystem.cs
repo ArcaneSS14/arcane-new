@@ -466,23 +466,28 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
             return 0f;
 
         var total = 0f;
-        var toRemove = new List<Entity<SoundBlockerComponent>>();
+        List<Entity<SoundBlockerComponent>>? toRemove = null; // Arcane-Edit: Allocate cleanup storage only for stale blockers.
         foreach (var blocker in blockers)
         {
             if (!Exists(blocker))
             {
-                toRemove.Add(blocker);
+                (toRemove ??= new()).Add(blocker); // Arcane-Edit
                 continue;
             }
 
             total += GetBlockerCost(blocker.Comp);
         }
 
-        foreach (var remove in toRemove)
+        // Arcane-Edit-Start: Preserve deferred removal without allocating on the normal path.
+        if (toRemove != null)
         {
-            remove.Comp.Indices = null;
-            blockers.Remove(remove);
+            foreach (var remove in toRemove)
+            {
+                remove.Comp.Indices = null;
+                blockers.Remove(remove);
+            }
         }
+        // Arcane-Edit-End
 
         if (blockers.Count == 0)
             ReverseBlockerIndicesDict.Remove(tile);
