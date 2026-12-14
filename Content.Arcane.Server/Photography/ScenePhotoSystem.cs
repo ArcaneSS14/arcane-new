@@ -1,9 +1,13 @@
 using Content.Arcane.Shared.Photography;
+using Content.Server.Administration.Logs;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Photography;
+using Content.Shared.UserInterface;
 using Content.Shared.Verbs;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -18,6 +22,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(10);
 
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private IAdminLogManager _logs = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -41,6 +46,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         SubscribeLocalEvent<ScenePhotoComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ScenePhotoComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<ScenePhotoComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
+        SubscribeLocalEvent<ScenePhotoComponent, UseInHandEvent>(OnUsePhoto, before: [typeof(ActivatableUISystem)]);
         SubscribeLocalEvent<ScenePhotoComponent, BoundUIClosedEvent>(OnClose);
         Subs.BuiEvents<ScenePhotoComponent>(ScenePhotoUiKey.Key, s => s.Event<ScenePhotoLoadMessage>(OnLoad));
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -121,11 +127,20 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         var photo = EnsureComp<ScenePhotoComponent>(shot.Photo);
         photo.Pixels = reply.Pixels;
         OnStartPhoto(shot.Photo);
+        _logs.Add(LogType.Action, LogImpact.Low,
+            $"{ToPrettyString(shot.Actor)} printed a scene photograph {ToPrettyString(shot.Photo)} with {ToPrettyString(shot.Camera)}.");
     }
 
     private bool CanView(EntityUid viewer, EntityUid photo)
         => _blocker.CanInteract(viewer, photo) && _interaction.IsAccessible(viewer, photo) &&
            _interaction.InRangeUnobstructed(viewer, photo);
+
+    private void OnUsePhoto(EntityUid uid, ScenePhotoComponent photo, UseInHandEvent ev)
+    {
+        if (!ev.Handled && ScenePhotoRules.ValidImage(photo.Pixels) && _hands.GetActiveItem(ev.User) == uid &&
+            CanView(ev.User, uid))
+            ev.Handled = _ui.TryOpenUi(uid, ScenePhotoUiKey.Key, ev.User);
+    }
 
     private void OnVerbs(Entity<ScenePhotoComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
@@ -136,6 +151,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         args.Verbs.Add(new AlternativeVerb
         {
             Text = Loc.GetString("scene-photo-view"),
+            Priority = 5,
             Act = () =>
             {
                 if (!TerminatingOrDeleted(ent.Owner) && CanView(viewer, ent.Owner))
