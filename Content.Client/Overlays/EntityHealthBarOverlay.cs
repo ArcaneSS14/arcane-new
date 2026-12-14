@@ -106,8 +106,7 @@ public sealed class EntityHealthBarOverlay : Overlay
             if (GetCachedProgress(uid, mobStateComponent, damageableComponent, mobThresholdsComponent) is not { } deathProgress) // Arcane-Edit: CalcProgress > GetCachedProgress
                 continue;
 
-            var worldPosition = _transform.GetWorldPosition(xform);
-            var worldMatrix = Matrix3Helpers.CreateTranslation(worldPosition);
+            var worldMatrix = Matrix3Helpers.CreateTranslation(worldPos); // Arcane-Edit: Reuse the world position used for visibility.
 
             var scaledWorld = Matrix3x2.Multiply(scaleMatrix, worldMatrix);
             var matty = Matrix3x2.Multiply(rotationMatrix, scaledWorld);
@@ -173,7 +172,7 @@ public sealed class EntityHealthBarOverlay : Overlay
     /// </summary>
     private (float ratio, bool inCrit)? CalcProgress(EntityUid uid, MobStateComponent component, DamageableComponent dmg, MobThresholdsComponent thresholds)
     {
-        var totalDamage = _mobThresholdSystem.CheckVitalDamage((uid, dmg)); // Trauma - use vital damage instead of GetTotalDamage
+        FixedPoint2 GetVitalDamage() => _mobThresholdSystem.CheckVitalDamage((uid, dmg)); // Arcane-Edit: Read body-part damage only after finding a usable threshold.
         if (_mobStateSystem.IsAlive(uid, component))
         {
             // Trauma - check softcrit first so it looks like old behaviour
@@ -182,7 +181,7 @@ public sealed class EntityHealthBarOverlay : Overlay
                 !_mobThresholdSystem.TryGetThresholdForState(uid, MobState.Dead, out threshold, thresholds))
                 return (1, false);
 
-            var ratio = 1 - ((FixedPoint2)(totalDamage / threshold)).Float();
+            var ratio = 1 - ((FixedPoint2)(GetVitalDamage() / threshold)).Float(); // Arcane-Edit
             return (ratio, false);
         }
 
@@ -196,7 +195,7 @@ public sealed class EntityHealthBarOverlay : Overlay
                 return (1, true);
             }
 
-            var ratio = 1 - ((totalDamage - critThreshold) / (deadThreshold - critThreshold)).Value.Float();
+            var ratio = 1 - ((GetVitalDamage() - critThreshold) / (deadThreshold - critThreshold)).Value.Float(); // Arcane-Edit
 
             return (ratio, true);
         }

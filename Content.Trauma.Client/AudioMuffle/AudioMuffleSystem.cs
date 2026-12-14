@@ -185,33 +185,41 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         if (HasComp<MapGridComponent>(uid))
             return;
 
-        var oldMap = ev.OldPosition.IsValid(EntityManager)
-            ? _xform.ToMapCoordinates(ev.OldPosition)
-            : MapCoordinates.Nullspace;
-        var newMap = ev.NewPosition.IsValid(EntityManager)
-            ? _xform.ToMapCoordinates(ev.NewPosition)
-            : MapCoordinates.Nullspace;
-
-        if (oldMap == MapCoordinates.Nullspace && newMap == MapCoordinates.Nullspace)
-            return;
-
-        ProcessEntityMove(player, uid, oldMap, newMap);
+        // Arcane-Edit-Start: Convert coordinates only when this move affects the listener or a sound blocker.
+        (MapCoordinates Old, MapCoordinates New)? mapPositions = null;
+        ProcessEntityMove(player, uid, ev, ref mapPositions);
+        // Arcane-Edit-End
 
         var childEnumerator = ev.Entity.Comp1.ChildEnumerator;
         while (childEnumerator.MoveNext(out var child))
         {
-            ProcessEntityMove(player, child, oldMap, newMap);
+            ProcessEntityMove(player, child, ev, ref mapPositions); // Arcane-Edit
         }
     }
 
     private void ProcessEntityMove(EntityUid player,
         EntityUid uid,
-        MapCoordinates oldPosition,
-        MapCoordinates newPosition)
+        // Arcane-Edit-Start
+        in MoveEvent ev,
+        ref (MapCoordinates Old, MapCoordinates New)? mapPositions)
+        // Arcane-Edit-End
     {
         // ResolvePlayer returns "fake" player (ai vision entity) if local entity is ai eye
-        if (_relayedQuery.TryComp(_player.LocalEntity, out var relay) &&
-            uid == relay.RelayEntity && player != relay.RelayEntity)
+        // Arcane-Edit-Start
+        var isRelayedEye = _relayedQuery.TryComp(_player.LocalEntity, out var relay) &&
+                           uid == relay.RelayEntity && player != relay.RelayEntity;
+        SoundBlockerComponent? blocker = null;
+        if (!isRelayedEye && uid != player && !_blockerQuery.TryComp(uid, out blocker))
+            return;
+
+        var (oldPosition, newPosition) = mapPositions ??= (
+            ev.OldPosition.IsValid(EntityManager) ? _xform.ToMapCoordinates(ev.OldPosition) : MapCoordinates.Nullspace,
+            ev.NewPosition.IsValid(EntityManager) ? _xform.ToMapCoordinates(ev.NewPosition) : MapCoordinates.Nullspace);
+        if (oldPosition == MapCoordinates.Nullspace && newPosition == MapCoordinates.Nullspace)
+            return;
+
+        if (isRelayedEye)
+        // Arcane-Edit-End
         {
             PlayerMoved(player, MapCoordinates.Nullspace, _xform.GetMapCoordinates(player));
             return;
@@ -223,7 +231,7 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
             return;
         }
 
-        if (_blockerQuery.TryComp(uid, out var blocker))
+        if (blocker != null) // Arcane-Edit: Reuse the component located before coordinate conversion.
         {
             ResetBlockerMuffle(player, (uid, null, blocker), oldPosition, newPosition);
         }

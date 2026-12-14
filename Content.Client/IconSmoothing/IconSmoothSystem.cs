@@ -354,21 +354,24 @@ public sealed partial class IconSmoothSystem : EntitySystem
         var (chunk, relative) = (SharedMapSystem.GetChunkIndices(tile, ChunkSize), SharedMapSystem.GetChunkRelative(tile, ChunkSize));
         if (!EnsureComp<IconSmoothGridComponent>(grid, out var cacheComp))
         {
-            _workingKeyRing = new HashSet<string> {key};
+            _workingKeyRing.Clear();
+            _workingKeyRing.Add(key);
             AddTileCache((grid,cacheComp), (chunk, relative));
             return;
         }
 
         if (!TryGetCache((grid, cacheComp), (chunk, relative), out var chunkData, out var cache))
         {
-            _workingKeyRing = new HashSet<string> {key};
+            _workingKeyRing.Clear();
+            _workingKeyRing.Add(key);
             AddTileCache((grid,cacheComp), (chunk, relative), chunkData);
             return;
         }
 
         if (_keyCaches[(ushort)cache].Keys is not { } keys)
         {
-            _workingKeyRing = new HashSet<string> {key};
+            _workingKeyRing.Clear();
+            _workingKeyRing.Add(key);
             SetTileCache((grid,cacheComp), (chunk, relative), chunkData, cache.Value);
             Log.Error($"Cache {cache} for grid {ToPrettyString(grid)}, at {tile} chunk: {chunk}, relative {relative} did not correlate to a cached value!");
             return;
@@ -377,7 +380,9 @@ public sealed partial class IconSmoothSystem : EntitySystem
         if (keys.Contains(key))
             return;
 
-        _workingKeyRing = new HashSet<string>(keys) { key };
+        _workingKeyRing.Clear();
+        _workingKeyRing.UnionWith(keys);
+        _workingKeyRing.Add(key);
         SetTileCache((grid, cacheComp), (chunk, relative), chunkData);
         // Properly remove the old cache!
         DecrementRefCount(cache.Value);
@@ -417,7 +422,7 @@ public sealed partial class IconSmoothSystem : EntitySystem
         }
 
         var tileEnumerator = _map.GetAnchoredEntities(grid, grid.Comp, tile);
-        _workingKeyRing = new (4);
+        _workingKeyRing.Clear();
         while (tileEnumerator.MoveNext(out var uid))
         {
             if (uid == removed || !_iconSmoothQuery.TryComp(uid, out var iconSmooth) || !iconSmooth.Enabled)
@@ -501,6 +506,8 @@ public sealed partial class IconSmoothSystem : EntitySystem
         var index = _freeListHead;
         _freeListHead = _keyCaches[index].RefCount;
         _keyCaches[index] = new KeyCache(_workingKeyRing);
+        // The cache now owns the set. Later tile updates must never clear it.
+        _workingKeyRing = new(4);
 
         return (ushort)index;
     }
