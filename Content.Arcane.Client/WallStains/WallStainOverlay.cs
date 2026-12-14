@@ -21,6 +21,7 @@ public sealed partial class WallStainOverlay : Overlay
     private readonly TransformSystem _transform;
     private readonly SpriteSystem _sprites;
     private readonly EntityQuery<SpriteComponent> _spriteQuery;
+    private readonly Dictionary<EntityUid, (int Seed, Vector2[] Offsets)> _splats = new();
     private Texture? _texture;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowFOV;
@@ -67,14 +68,11 @@ public sealed partial class WallStainOverlay : Overlay
 
             var splatRotation = Matrix3x2.CreateRotation((float) (rotation + GetDirectionAngle(stain.Direction)).Theta);
             var count = Math.Clamp(MinSplats + (int) MathF.Round(stain.FillLevel * (MaxSplats - MinSplats)), MinSplats, MaxSplats);
-            var random = new Random(stain.SplatSeed);
+            var offsets = GetSplatOffsets(uid, stain.SplatSeed);
 
             for (var i = 0; i < count; i++)
             {
-                var offset = new Vector2(
-                    ((float) random.NextDouble() - 0.5f) * SplatSpread,
-                    ((float) random.NextDouble() - 0.5f) * SplatSpread);
-                var splatPosition = position + offset;
+                var splatPosition = position + offsets[i];
                 draw.SetTransform(splatRotation * Matrix3x2.CreateTranslation(splatPosition));
                 draw.DrawTextureRect(_texture, rect, stain.Color);
             }
@@ -82,6 +80,26 @@ public sealed partial class WallStainOverlay : Overlay
 
         draw.SetTransform(Matrix3x2.Identity);
     }
+
+    private Vector2[] GetSplatOffsets(EntityUid uid, int seed)
+    {
+        if (_splats.TryGetValue(uid, out var cached) && cached.Seed == seed)
+            return cached.Offsets;
+
+        var offsets = cached.Offsets ?? new Vector2[MaxSplats];
+        var random = new Random(seed);
+        for (var i = 0; i < offsets.Length; i++)
+        {
+            offsets[i] = new Vector2(
+                ((float) random.NextDouble() - 0.5f) * SplatSpread,
+                ((float) random.NextDouble() - 0.5f) * SplatSpread);
+        }
+
+        _splats[uid] = (seed, offsets);
+        return offsets;
+    }
+
+    internal void ForgetStain(EntityUid uid) => _splats.Remove(uid);
 
     private bool IsVisibleSurface(EntityUid? parent)
     {
@@ -101,6 +119,7 @@ public sealed partial class WallStainOverlay : Overlay
 
     protected override void DisposeBehavior()
     {
+        _splats.Clear();
         _texture = null;
         base.DisposeBehavior();
     }
