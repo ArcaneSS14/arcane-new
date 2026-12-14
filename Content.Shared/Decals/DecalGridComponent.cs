@@ -19,7 +19,31 @@ public sealed partial class DecalGridComponent : Component
 
     public sealed class DecalChunk
     {
-        public HashSet<Decal> Decals = new();
+        // Arcane-Edit-Start: Invalidate client spatial indices on membership changes
+        private readonly HashSet<Decal> _decals = new();
+
+        public int Count => _decals.Count;
+        public HashSet<Decal>.Enumerator GetEnumerator() => _decals.GetEnumerator();
+        public uint Revision { get; private set; }
+
+        public void Add(Decal decal)
+        {
+            if (_decals.Add(decal))
+                Revision++;
+        }
+
+        public void Remove(Decal decal)
+        {
+            if (_decals.Remove(decal))
+                Revision++;
+        }
+
+        public void RemoveWhere(Predicate<Decal> predicate)
+        {
+            if (_decals.RemoveWhere(predicate) != 0)
+                Revision++;
+        }
+        // Arcane-Edit-End
     }
 
     [DataRecord]

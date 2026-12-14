@@ -1,0 +1,112 @@
+using System.Numerics;
+using Content.Shared.Decals;
+using static Content.Shared.Decals.DecalGridComponent;
+
+namespace Content.Client.Decals.Overlays;
+
+/// <summary>
+/// A spatial index that enumerates candidates in their original chunk order.
+/// Network state and map data remain owned by the shared decal chunk.
+/// </summary>
+internal sealed class DecalRenderIndex
+{
+    private const int WordSize = 64;
+    // Ordinary chunks are cheaper to scan than to index on their first visible frame.
+    private const int DenseChunkThreshold = 2 * SharedDecalSystem.ChunkSize * SharedDecalSystem.ChunkSize;
+    private const int CellsPerAxis = 4;
+    private const int CellSize = SharedDecalSystem.ChunkSize / CellsPerAxis;
+    private const int OverflowCell = CellsPerAxis * CellsPerAxis;
+    private const int CellsPerWord = OverflowCell + 1;
+
+    private DecalChunk? _chunk;
+    private uint _revision;
+    private Vector2 _origin;
+    private int _count;
+    private Decal[] _ordered = [];
+    private ulong[] _cells = [];
+
+    public static bool WorthIndexing(DecalChunk chunk, Vector2 origin, Box2 bounds)
+    {
+        var extent = new Vector2(SharedDecalSystem.ChunkSize);
+        return chunk.Count > DenseChunkThreshold && !bounds.Contains(new Box2(origin, origin + extent));
+    }
+
+    public void Collect(DecalChunk chunk, Vector2 origin, Box2 bounds, List<Decal> visible)
+    {
+        if (!ReferenceEquals(_chunk, chunk) || _revision != chunk.Revision || _origin != origin)
+            Rebuild(chunk, origin);
+
+        var min = ClampCell(bounds.BottomLeft - origin);
+        var max = ClampCell(bounds.TopRight - origin);
+        var words = (_count + WordSize - 1) / WordSize;
+        for (var word = 0; word < words; word++)
+        {
+            var firstCell = word * CellsPerWord;
+            var mask = _cells[firstCell + OverflowCell];
+            for (var y = min.Y; y <= max.Y; y++)
+            {
+                var row = firstCell + y * CellsPerAxis;
+                for (var x = min.X; x <= max.X; x++)
+                    mask |= _cells[row + x];
+            }
+
+            // Visit only candidates, in their original order even when sort keys tie.
+            while (mask != 0)
+            {
+                var offset = BitOperations.TrailingZeroCount(mask);
+                mask &= mask - 1;
+                var decal = _ordered[word * WordSize + offset];
+                if (bounds.Contains(decal.Coordinates))
+                    visible.Add(decal);
+            }
+        }
+    }
+
+    public static void CollectUnindexed(DecalChunk chunk, Box2 bounds, List<Decal> visible)
+    {
+        foreach (var decal in chunk)
+        {
+            if (bounds.Contains(decal.Coordinates))
+                visible.Add(decal);
+        }
+    }
+
+    private void Rebuild(DecalChunk chunk, Vector2 origin)
+    {
+        var count = chunk.Count;
+        var cellCount = ((count + WordSize - 1) / WordSize) * CellsPerWord;
+        if (_ordered.Length < count)
+            _ordered = new Decal[Math.Max(count, _ordered.Length * 2)];
+        else if (_count > count)
+            Array.Clear(_ordered, count, _count - count);
+
+        if (_cells.Length < cellCount)
+            _cells = new ulong[Math.Max(cellCount, _cells.Length * 2)];
+        else
+            Array.Clear(_cells, 0, cellCount);
+
+        var i = 0;
+        foreach (var decal in chunk)
+        {
+            var relative = (decal.Coordinates - origin) / CellSize;
+            var cell = OverflowCell;
+            // Retain outlying decals, e.g. when a map contains a cross-chunk coordinate.
+            if (relative.X >= 0 && relative.X < CellsPerAxis &&
+                relative.Y >= 0 && relative.Y < CellsPerAxis)
+                cell = (int) relative.Y * CellsPerAxis + (int) relative.X;
+
+            _ordered[i] = decal;
+            _cells[i / WordSize * CellsPerWord + cell] |= 1UL << (i % WordSize);
+            i++;
+        }
+
+        _count = count;
+        _origin = origin;
+        _chunk = chunk;
+        _revision = chunk.Revision;
+    }
+
+    private static Vector2i ClampCell(Vector2 offset) =>
+        new(Math.Clamp((int) MathF.Floor(offset.X / CellSize), 0, CellsPerAxis - 1),
+            Math.Clamp((int) MathF.Floor(offset.Y / CellSize), 0, CellsPerAxis - 1));
+}
