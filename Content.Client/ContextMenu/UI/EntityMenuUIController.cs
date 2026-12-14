@@ -223,6 +223,16 @@ namespace Content.Client.ContextMenu.UI
 
             _entityManager.TryGetComponent(player, out ExaminerComponent? examiner);
 
+            // Arcane-Edit-Start: Keep the examiner filter's allocation out of the closed-menu path.
+            PruneVisibleEntities(player, visibility, examiner);
+        }
+
+        private void PruneVisibleEntities(EntityUid player, MenuVisibility visibility, ExaminerComponent? examiner)
+        {
+            var contextTarget = EntityUid.Invalid;
+            // CanExamine consumes the filter synchronously, so the target can be updated for each item.
+            Content.Shared.Interaction.SharedInteractionSystem.Ignored? ignoreContextTargets = null;
+
             foreach (var entity in Elements.Keys.ToList())
             {
                 if (!_xformQuery.TryGetComponent(entity, out var xform))
@@ -245,10 +255,13 @@ namespace Content.Client.ContextMenu.UI
 
                 var pos = new MapCoordinates(_xform.GetWorldPosition(xform, _xformQuery), xform.MapID);
 
-                if (!_examineSystem.CanExamine(player, pos, e => e == player || e == entity, entity, examiner))
+                contextTarget = entity;
+                ignoreContextTargets ??= e => e == player || e == contextTarget;
+                if (!_examineSystem.CanExamine(player, pos, ignoreContextTargets, entity, examiner))
                     RemoveEntity(entity);
             }
         }
+        // Arcane-Edit-End
 
         /// <summary>
         ///     Add menu elements for a list of grouped entities;
