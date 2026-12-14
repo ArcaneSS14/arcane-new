@@ -25,10 +25,12 @@ internal sealed class DecalRenderIndex
     private Decal[] _ordered = [];
     private ulong[] _cells = [];
 
+    public static bool IsDense(DecalChunk chunk) => chunk.Count > DenseChunkThreshold;
+
     public static bool WorthIndexing(DecalChunk chunk, Vector2 origin, Box2 bounds)
     {
         var extent = new Vector2(SharedDecalSystem.ChunkSize);
-        return chunk.Count > DenseChunkThreshold && !bounds.Contains(new Box2(origin, origin + extent));
+        return IsDense(chunk) && !bounds.Contains(new Box2(origin, origin + extent));
     }
 
     public void Collect(DecalChunk chunk, Vector2 origin, Box2 bounds, List<Decal> visible)

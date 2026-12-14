@@ -102,13 +102,22 @@ public sealed class DecalOverlay : GridOverlay
         _renderIndexes.TryGetValue(owner, out var gridIndex); // Arcane
         while (chunkEnumerator.MoveNext(out var index))
         {
+            // Arcane-Edit-Start: Discard render indices for absent chunks
             if (!decalGrid.ChunkCollection.ChunkCollection.TryGetValue(index.Value, out var chunk))
+            {
+                gridIndex?.Remove(index.Value);
                 continue;
+            }
+            // Arcane-Edit-End
 
-            // Arcane-Edit-Start: Query render cells on large, partially visible chunks
+            // Arcane-Edit-Start: Index large chunks and release sparse ones
             var origin = (Vector2) index.Value * SharedDecalSystem.ChunkSize;
             if (!DecalRenderIndex.WorthIndexing(chunk, origin, gridAABB))
             {
+                // Retain the index when only the viewport changed.
+                if (gridIndex != null && !DecalRenderIndex.IsDense(chunk))
+                    gridIndex.Remove(index.Value);
+
                 DecalRenderIndex.CollectUnindexed(chunk, gridAABB, _decals);
                 continue;
             }
