@@ -23,3 +23,4 @@ whiteboard-window-resolution = { $width } × { $height } px
 whiteboard-window-wipe-help = Use a water-soaked rag to clear the whole board.
 whiteboard-rag-too-dry = The rag does not have enough water to clean the whiteboard.
 whiteboard-wiped = You wipe the whiteboard clean.
+whiteboard-craft-clear-floor = Requires two clear floor tiles.

@@ -23,3 +23,4 @@ whiteboard-window-resolution = { $width } × { $height } пикс.
 whiteboard-window-wipe-help = Чтобы стереть весь рисунок, протрите доску влажной тряпкой.
 whiteboard-rag-too-dry = Тряпка недостаточно влажная, чтобы протереть доску.
 whiteboard-wiped = Вы протираете доску начисто.
+whiteboard-craft-clear-floor = Нужны две свободные плитки пола.

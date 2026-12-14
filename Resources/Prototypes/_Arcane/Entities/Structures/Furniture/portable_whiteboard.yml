@@ -27,6 +27,9 @@
         density: 24
         mask: [MachineMask]
         layer: [MidImpassable, LowImpassable]
+  - type: Construction
+    graph: ArcanePortableWhiteboard
+    node: board
   - type: Rotatable
     rotateWhilePulling: false
   - type: PaintSurface

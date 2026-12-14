@@ -1,0 +1,20 @@
+- type: constructionGraph
+  id: ArcanePortableWhiteboard
+  start: start
+  graph:
+  - node: start
+    actions:
+    - !type:DestroyEntity {}
+    edges:
+    - to: board
+      completed:
+      - !type:SnapToGrid {}
+      steps:
+      - material: MetalRod
+        amount: 4
+        doAfter: 1
+      - material: Plastic
+        amount: 5
+        doAfter: 1
+  - node: board
+    entity: ArcanePortableWhiteboard

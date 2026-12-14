@@ -1,0 +1,7 @@
+- type: construction
+  parent: BaseFurniture
+  id: ArcanePortableWhiteboard
+  graph: ArcanePortableWhiteboard
+  targetNode: board
+  conditions:
+  - !type:WhiteboardBuildSpace
