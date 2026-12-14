@@ -12,3 +12,6 @@
     sprite: _Arcane/Objects/Fun/whiteboard_marker.rsi
     heldPrefix: marker
   - type: WhiteboardMarker
+  - type: Construction
+    graph: ArcaneWhiteboardMarker
+    node: marker
