@@ -300,10 +300,9 @@ namespace Content.Client.Viewport
             }
         }
 
-        private void RegenerateViewport()
+        // Arcane-Start: Share the scale calculation between render allocation and resize.
+        private int CalculateRenderScale()
         {
-            DebugTools.AssertNull(_viewport);
-
             var vpSizeBase = ViewportSize;
             var ourSize = PixelSize;
             var (ratioX, ratioY) = ourSize / (Vector2) vpSizeBase;
@@ -323,8 +322,15 @@ namespace Content.Client.Viewport
             }
 
             // Always has to be at least one to avoid passing 0,0 to the viewport constructor
-            renderScale = Math.Max(1, renderScale);
+            return Math.Max(1, renderScale);
+        }
+        // Arcane-End
 
+        private void RegenerateViewport()
+        {
+            DebugTools.AssertNull(_viewport);
+
+            var renderScale = CalculateRenderScale(); // Arcane-Edit: Inlined scale calculation > shared helper
             _curRenderScale = renderScale;
 
             _viewport = _clyde.CreateViewport(
@@ -343,7 +349,10 @@ namespace Content.Client.Viewport
         {
             base.Resized();
 
-            InvalidateViewport();
+            // Arcane-Edit-Start: UI resizing only changes the render target if it crosses a scale boundary.
+            if (_viewport != null && CalculateRenderScale() != _curRenderScale)
+                InvalidateViewport();
+            // Arcane-Edit-End
         }
 
         private void InvalidateViewport()
