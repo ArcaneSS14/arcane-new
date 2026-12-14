@@ -98,6 +98,15 @@ public sealed partial class FileMidiSource : InstrumentMidiSourceBase
         ReloadTrackList();
     }
 
+    // Arcane-Start
+    internal void StopObservingCollection()
+    {
+        _midiCollection.MidiFileAdded -= AddTrack;
+        _midiCollection.MidiFileRemoved -= RemoveTrack;
+        _midiCollection.MidiFilesReset -= ReloadTrackList;
+    }
+    // Arcane-End
+
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
