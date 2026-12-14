@@ -8,6 +8,15 @@ public sealed partial class ScenePhotoComponent : Component
 {
     [DataField]
     public byte[]? Pixels;
+
+    [DataField]
+    public Guid? AuditId;
+    [DataField]
+    public int AuditRound;
+
+    public EntityUid? LastHolder;
+    public TimeSpan NextPickupLog;
+    public TimeSpan NextDropLog;
 }
 
 public static class ScenePhotoRules
@@ -17,6 +26,8 @@ public static class ScenePhotoRules
     public const float WorldSide = 3f;
     public const float SubjectRange = 6f;
     public const int LiveLimit = 128;
+    public const int PendingLimit = 8;
+    public const int RoundLimit = 256;
 
     public static bool ValidImage(byte[]? pixels) => pixels?.Length == PixelBytes;
 }
@@ -26,13 +37,6 @@ public sealed class SceneCaptureRequest(uint ticket, NetCoordinates center) : En
 {
     public readonly uint Ticket = ticket;
     public readonly NetCoordinates Center = center;
-}
-
-[Serializable, NetSerializable]
-public sealed class SceneCaptureReply(uint ticket, byte[] pixels) : EntityEventArgs
-{
-    public readonly uint Ticket = ticket;
-    public readonly byte[] Pixels = pixels;
 }
 
 [Serializable, NetSerializable]

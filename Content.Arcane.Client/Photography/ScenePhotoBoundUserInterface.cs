@@ -1,3 +1,4 @@
+using Content.Shared.Guidebook;
 using Content.Arcane.Shared.Photography;
 using Content.Client.UserInterface.Controls;
 using JetBrains.Annotations;
@@ -18,6 +19,7 @@ public sealed class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : 
 
         var window = this.CreateWindow<FancyWindow>();
         window.Title = Loc.GetString("scene-photo-title");
+        window.HelpGuidebookIds = new List<ProtoId<GuideEntryPrototype>> { new("ArcaneScenePhotography") };
         window.MinSize = new Vector2(306, 340);
         var content = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, Margin = new Thickness(10) };
         _picture = new TextureRect
@@ -28,7 +30,7 @@ public sealed class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : 
             VerticalExpand = true,
         };
         content.AddChild(_picture);
-        content.AddChild(new Label { Text = Loc.GetString("scene-photo-credit") });
+        content.AddChild(ScenePhotoTexture.Disclaimer());
         window.ContentsContainer.AddChild(content);
         SendMessage(new ScenePhotoLoadMessage());
     }
@@ -58,6 +60,15 @@ public sealed class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : 
 
 public static class ScenePhotoTexture
 {
+    public static RichTextLabel Disclaimer()
+    {
+        var label = new RichTextLabel { MaxWidth = 300 };
+        var message = new FormattedMessage();
+        message.AddText(Loc.GetString("scene-photo-credit"));
+        label.SetMessage(message, tagsAllowed: Array.Empty<Type>());
+        return label;
+    }
+
     public static OwnedTexture Create(byte[] pixels, int side = ScenePhotoRules.Side)
     {
         if (side is < 1 or > ScenePhotoRules.Side || pixels.Length != side * side * 3)

@@ -1,0 +1,12 @@
+<Document>
+# Detective evidence board
+Open the board and create a case. Each case has its own folder, with the original evidence, card positions and threads. Take the folder and hand it to another investigator. They can review it in hand or insert it into a board to continue.
+
+## Evidence and notes
+Select the case, hold an item in the active hand and pin it. You can attach printed photographs, supported physical images, scanner reports, written paper or pads, and tape cassettes. Open a card to read or view the material. The cassette contains recorded lines of speech, displayed as a transcript, not an audio file.
+
+Insert a blank sheet as note stock before adding a written note. The board uses real paper for notes. Removing a card returns the attached item; closing a case returns its evidence. Forensic results still come from the normal scanner and its reports.
+
+## Arrange and connect
+Drag cards to move them. Drag empty space or drag with the right mouse button to pan; use the wheel to zoom or fit the board to the view with the toolbar. Open the first card, choose its thread action, and click the second card. Repeat for the same pair to remove the red thread.
+</Document>

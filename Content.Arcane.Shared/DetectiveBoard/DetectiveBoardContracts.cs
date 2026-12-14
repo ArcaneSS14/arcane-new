@@ -1,3 +1,6 @@
+using Content.Arcane.Shared.Paint;
+using Content.Shared.Paper;
+
 namespace Content.Arcane.Shared.DetectiveBoard;
 
 [RegisterComponent]
@@ -23,7 +26,7 @@ public sealed partial class DetectiveCard
 {
     [DataField] public Vector2i Position;
     [DataField] public EntityUid? Item;
-    [DataField] public string Note = "";
+    [DataField] public bool IsNote;
 }
 
 [DataDefinition, Serializable, NetSerializable]
@@ -43,11 +46,14 @@ public sealed partial record DetectiveLink
 
 public static class DetectiveBoardRules
 {
-    public static readonly Vector2i CanvasSize = new(740, 410);
+    public static readonly Vector2i CanvasSize = new(1200, 720);
     public static readonly Vector2i CardSize = new(150, 100);
     public const int CaseLimit = 8;
     public const int CardLimit = 12;
     public const int LinkLimit = 24;
+    public const int PaperLimit = 12;
+    public const int PaperTextLimit = 10000;
+    public const int DrawingSizeLimit = 128;
     public const int TitleLimit = 48;
     public const int NoteLimit = 700;
     public const int DetailPageLimit = 2500;
@@ -74,6 +80,7 @@ public enum DetectiveCommand : byte
     DeleteCase,
     Note,
     AttachHeld,
+    TakeBlank,
     Move,
     Link,
     Unlink,
@@ -89,6 +96,8 @@ public enum DetectiveEvidenceKind : byte
     Forensics,
     Tape,
     Photo,
+    Fingerprint,
+    Drawing,
 }
 
 [Serializable, NetSerializable]
@@ -120,18 +129,29 @@ public sealed class DetectiveBoardSnapshot(
     DetectiveCaseEntry[] cases,
     NetEntity selected,
     DetectiveCardEntry[] cards,
-    DetectiveLink[] links) : BoundUserInterfaceMessage
+    DetectiveLink[] links,
+    int blankPaper) : BoundUserInterfaceMessage
 {
     public readonly bool IsBoard = isBoard;
     public readonly DetectiveCaseEntry[] Cases = cases;
     public readonly NetEntity Selected = selected;
     public readonly DetectiveCardEntry[] Cards = cards;
     public readonly DetectiveLink[] Links = links;
+    public readonly int BlankPaper = blankPaper;
 }
 
 [Serializable, NetSerializable]
 public sealed class DetectiveEvidenceDetail(
-    NetEntity folder, int card, string title, string text, byte[]? pixels, int page, int pages) : BoundUserInterfaceMessage
+    NetEntity folder,
+    int card,
+    string title,
+    string text,
+    byte[]? pixels,
+    int page,
+    int pages,
+    PaperComponent.PaperBoundUserInterfaceState? paper = null,
+    string? paperPrototype = null,
+    PaintImage? drawing = null) : BoundUserInterfaceMessage
 {
     public readonly NetEntity Folder = folder;
     public readonly int Card = card;
@@ -140,6 +160,9 @@ public sealed class DetectiveEvidenceDetail(
     public readonly byte[]? Pixels = pixels;
     public readonly int Page = page;
     public readonly int Pages = pages;
+    public readonly PaperComponent.PaperBoundUserInterfaceState? Paper = paper;
+    public readonly string? PaperPrototype = paperPrototype;
+    public readonly PaintImage? Drawing = drawing;
 }
 
 [Serializable, NetSerializable]

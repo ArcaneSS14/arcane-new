@@ -1,7 +1,7 @@
 #nullable enable
-using System.Linq;
 using Content.Arcane.Shared.DetectiveBoard;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.Paper;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
@@ -33,7 +33,26 @@ public sealed class DetectiveBoardTest : InteractionTest
 
         var report = ToServer(await PlaceInHands("ForensicReportPaper"));
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
-        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Note, netFolder, text: "Check locker."));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Note, netFolder, text: "No paper."));
+        var sheet = ToServer(await PlaceInHands("PaperOffice"));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(folder, DetectiveCaseComponent.EvidenceContainer, out var evidence), Is.True);
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(sheet));
+            Assert.That(HandSys.CanDrop(SPlayer, sheet), Is.True);
+            Assert.That(containers.CanInsert(sheet, evidence!), Is.True);
+        });
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(folder, DetectiveCaseComponent.EvidenceContainer, out var evidence), Is.True);
+            Assert.That(evidence!.ContainedEntities, Is.EquivalentTo(new[] { report, sheet }));
+            Assert.That(SEntMan.GetComponent<DetectiveCaseComponent>(folder).Cards, Has.Count.EqualTo(1));
+        });
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Note, netFolder, text: "[bold]Check locker.[/bold]"));
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Link, netFolder, 1, 2));
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Link, netFolder, 2, 1));
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Link, netFolder, 1, 500));
@@ -47,10 +66,13 @@ public sealed class DetectiveBoardTest : InteractionTest
             var data = SEntMan.GetComponent<DetectiveCaseComponent>(folder);
             Assert.That(data.Cards[1].Position, Is.EqualTo(DetectiveBoardRules.Clamp(new Vector2i(8500, -3))));
             Assert.That(data.Links, Has.Count.EqualTo(1));
+            Assert.That(data.Cards, Has.Count.EqualTo(2));
             Assert.That(data.Cards[1].Item, Is.EqualTo(report));
-            Assert.That(data.Cards[2].Note, Is.EqualTo("Check locker."));
+            Assert.That(data.Cards[2].Item, Is.EqualTo(sheet));
+            Assert.That(data.Cards[2].IsNote, Is.True);
+            Assert.That(SEntMan.GetComponent<PaperComponent>(sheet).Content, Is.EqualTo("[bold]Check locker.[/bold]"));
             Assert.That(containers.TryGetContainer(folder, DetectiveCaseComponent.EvidenceContainer, out var evidence), Is.True);
-            Assert.That(evidence!.ContainedEntities.Single(), Is.EqualTo(report));
+            Assert.That(evidence!.ContainedEntities, Is.EquivalentTo(new[] { report, sheet }));
             Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(folder));
             Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
             Assert.That(cases!.ContainedEntities, Is.Empty);

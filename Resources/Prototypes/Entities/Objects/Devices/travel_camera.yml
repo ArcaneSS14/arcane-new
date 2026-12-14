@@ -27,6 +27,11 @@
     rechargeDuration: 60
   - type: UseDelay
     delay: 6 # Arcane
+  # Arcane-Start
+  - type: GuideHelp
+    guides:
+    - ArcaneScenePhotography
+  # Arcane-End
   - type: StaticPrice
     price: 100
   - type: Clothing

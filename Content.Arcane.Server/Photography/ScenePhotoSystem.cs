@@ -1,7 +1,5 @@
 using Content.Arcane.Shared.Photography;
-using Content.Server.Administration.Logs;
 using Content.Shared.ActionBlocker;
-using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -22,7 +20,8 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(10);
 
     [Dependency] private ActionBlockerSystem _blocker = default!;
-    [Dependency] private IAdminLogManager _logs = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private ScenePhotoAuditSystem _audit = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -37,6 +36,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     private readonly List<NetUserId> _expired = new();
     private TimeSpan _nextSweep;
     private uint _ticket;
+    private int _roundShots;
 
     private readonly record struct Capture(uint Ticket, EntityUid Actor, EntityUid Camera, EntityUid Photo, TimeSpan Until);
 
@@ -50,7 +50,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         SubscribeLocalEvent<ScenePhotoComponent, BoundUIClosedEvent>(OnClose);
         Subs.BuiEvents<ScenePhotoComponent>(ScenePhotoUiKey.Key, s => s.Event<ScenePhotoLoadMessage>(OnLoad));
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
-        SubscribeNetworkEvent<SceneCaptureReply>(OnCapture);
+        _net.RegisterNetMessage<ScenePhotoUploadMessage>(OnCapture, NetMessageAccept.Server);
     }
 
     private void OnStartPhoto(EntityUid uid)
@@ -79,7 +79,9 @@ public sealed partial class ScenePhotoSystem : EntitySystem
 
     private void OnPrinted(Entity<PictureTakerComponent> ent, ref PhotographPrintedEvent ev)
     {
-        if (_stored.Count + _pending.Count >= ScenePhotoRules.LiveLimit ||
+        if (_pending.Count >= ScenePhotoRules.PendingLimit ||
+            _roundShots + _pending.Count >= ScenePhotoRules.RoundLimit ||
+            _stored.Count + _pending.Count >= ScenePhotoRules.LiveLimit ||
             !CanShoot(ev.Photographer, ent.Owner) ||
             !_players.TryGetSessionByEntity(ev.Photographer, out var session) ||
             _nextCapture.GetValueOrDefault(session.UserId) > _timing.RealTime)
@@ -112,23 +114,24 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         RaiseNetworkEvent(new SceneCaptureRequest(ticket, GetNetCoordinates(coordinates)), session.Channel);
     }
 
-    private void OnCapture(SceneCaptureReply reply, EntitySessionEventArgs args)
+    private void OnCapture(ScenePhotoUploadMessage reply)
     {
-        var session = args.SenderSession;
-        if (!_pending.TryGetValue(session.UserId, out var shot) || reply.Ticket != shot.Ticket)
+        if (!reply.HasPayload || !_players.TryGetSessionByChannel(reply.MsgChannel, out var session) ||
+            !_pending.TryGetValue(session.UserId, out var shot) || reply.Ticket != shot.Ticket)
             return;
 
         _pending.Remove(session.UserId);
         if (shot.Until < _timing.RealTime || session.AttachedEntity != shot.Actor ||
-            !ScenePhotoRules.ValidImage(reply.Pixels) || !CanShoot(shot.Actor, shot.Camera) ||
-            TerminatingOrDeleted(shot.Photo) || _stored.Count >= ScenePhotoRules.LiveLimit)
+            !CanShoot(shot.Actor, shot.Camera) || TerminatingOrDeleted(shot.Photo) ||
+            _stored.Count >= ScenePhotoRules.LiveLimit || _roundShots >= ScenePhotoRules.RoundLimit ||
+            reply.TakePixels() is not { Length: ScenePhotoRules.PixelBytes } pixels)
             return;
 
         var photo = EnsureComp<ScenePhotoComponent>(shot.Photo);
-        photo.Pixels = reply.Pixels;
+        photo.Pixels = pixels;
+        _roundShots++;
         OnStartPhoto(shot.Photo);
-        _logs.Add(LogType.Action, LogImpact.Low,
-            $"{ToPrettyString(shot.Actor)} printed a scene photograph {ToPrettyString(shot.Photo)} with {ToPrettyString(shot.Camera)}.");
+        _audit.LogCapture((shot.Photo, photo), shot.Actor, shot.Camera);
     }
 
     private bool CanView(EntityUid viewer, EntityUid photo)
@@ -181,6 +184,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         _pending.Clear();
         _nextCapture.Clear();
         _sentImages.Clear();
+        _roundShots = 0;
     }
 
     public override void Update(float frameTime)

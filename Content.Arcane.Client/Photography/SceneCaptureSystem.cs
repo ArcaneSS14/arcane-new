@@ -11,12 +11,14 @@ namespace Content.Arcane.Client.Photography;
 /// <summary>Samples the normal game viewport before HUD and screen overlays are drawn.</summary>
 public sealed partial class SceneCaptureSystem : EntitySystem
 {
+    [Dependency] private INetManager _net = default!;
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IStateManager _states = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
+        _net.RegisterNetMessage<ScenePhotoUploadMessage>();
         SubscribeNetworkEvent<SceneCaptureRequest>(OnCaptureRequested);
     }
 
@@ -49,7 +51,11 @@ public sealed partial class SceneCaptureSystem : EntitySystem
             if (!float.IsFinite(worldScale) || worldScale <= 0f)
                 return;
 
-            RaiseNetworkEvent(new SceneCaptureReply(request.Ticket, Sample(frame, middle, worldScale)));
+            _net.ClientSendMessage(new ScenePhotoUploadMessage
+            {
+                Ticket = request.Ticket,
+                Pixels = Sample(frame, middle, worldScale),
+            });
         });
     }
 
