@@ -68,25 +68,19 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                 continue;
             }
 
-            // <Shitmed>
-            if (IsPartInvalid(component.CurrentBodyPart))
-            {
-                BeginAnalyzingEntity((uid, component), patient, null, openUi: false); // Arcane-Edit: keep current PDA tab
-                continue;
-            }
-            // </Shitmed>
-
             component.NextUpdate = _timing.CurTime + component.UpdateInterval;
 
-            //Get distance between health analyzer and the scanned entity
-            //null is infinite range
-            var patientCoordinates = Transform(patient).Coordinates;
-            if (component.MaxScanRange != null && !_transformSystem.InRange(patientCoordinates, transform.Coordinates, component.MaxScanRange.Value))
+            if (!IsPatientInRange(component, transform, patient)) // Arcane-Edit: share range check with panel actions
             {
                 //Range too far, disable updates until they are back in range
                 PauseAnalyzingEntity((uid, component), patient);
                 continue;
             }
+
+            // Arcane-Start: Fall back to the body only when a selected part is no longer attached to this patient.
+            if (component.CurrentBodyPart is { } part && _body.GetBody(part) != patient)
+                component.CurrentBodyPart = null;
+            // Arcane-End
 
             component.IsAnalyzerActive = true;
             UpdateScannedUser(uid, patient, true);
@@ -120,6 +114,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     {
         if (args.Handled || args.Cancelled || args.Target == null || !_cell.HasDrawCharge(uid.Owner, user: args.User))
             return;
+
+        // Arcane-Start
+        if (!Exists(args.Target) || !IsPatientInRange(uid.Comp, Transform(uid), args.Target.Value))
+            return;
+        // Arcane-End
 
         if (!uid.Comp.Silent)
             _audio.PlayPvs(uid.Comp.ScanningEndSound, uid);
@@ -179,6 +178,10 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         //Link the health analyzer to the scanned entity
         healthAnalyzer.Comp.ScannedEntity = target;
         healthAnalyzer.Comp.CurrentBodyPart = part; // Shitmed Change
+        // Arcane-Start
+        healthAnalyzer.Comp.IsAnalyzerActive = true;
+        healthAnalyzer.Comp.NextUpdate = _timing.CurTime + healthAnalyzer.Comp.UpdateInterval;
+        // Arcane-End
 
         _toggle.TryActivate(healthAnalyzer.Owner);
 
@@ -231,7 +234,12 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             return;
         // Arcane-Edit-End
 
-        var uiState = GetHealthAnalyzerUiState(healthAnalyzer, target); // Trauma - pass the health analyzer...
+        // Arcane-Edit-Start: Inactive PDA scans keep the patient link without sampling new vitals.
+        var uiState = !scanMode && uiKey is PdaUiKey.Key
+            ? new HealthAnalyzerUiState(GetNetEntity(target), float.NaN, float.NaN, scanMode,
+                bleeding: new(), unrevivable: null, body: null, vitalDamage: default)
+            : GetHealthAnalyzerUiState(healthAnalyzer, target); // Trauma - pass the health analyzer...
+        // Arcane-Edit-End
         uiState.ScanMode = scanMode;
 
         _uiSystem.ServerSendUiMessage(

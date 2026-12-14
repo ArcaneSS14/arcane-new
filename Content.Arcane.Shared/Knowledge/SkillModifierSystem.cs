@@ -1,5 +1,5 @@
-using Content.Goobstation.Common.Cloning;
 using Content.Shared.Body;
+using Content.Shared.Cloning.Events;
 using Content.Shared.Emp;
 using Content.Shared.Polymorph;
 using Content.Trauma.Common.Knowledge.Components;
@@ -49,7 +49,7 @@ public sealed partial class SkillModifierSystem : EntitySystem
             after: [typeof(SharedKnowledgeSystem)]);
         SubscribeLocalEvent<SkillModifiersComponent, BorgBrainRemovedEvent>(OnBorgBrainRemoved,
             after: [typeof(SharedKnowledgeSystem)]);
-        SubscribeLocalEvent<SkillModifiersComponent, TransferredToCloneEvent>(OnCloned);
+        SubscribeLocalEvent<SkillModifiersComponent, CloningEvent>(OnCloned, after: [typeof(SharedKnowledgeSystem)]);
         SubscribeLocalEvent<SkillModifiersComponent, PolymorphedEvent>(OnPolymorphed,
             after: [typeof(SharedKnowledgeSystem)]);
         SubscribeLocalEvent<AfterMindSwappedEvent>(OnMindSwapped, after: [typeof(SharedWizardSystem)]);
@@ -199,15 +199,16 @@ public sealed partial class SkillModifierSystem : EntitySystem
             _knowledge.UpdateEntityLanguages((holder, speaker));
     }
 
-    private void OnCloned(Entity<SkillModifiersComponent> ent, ref TransferredToCloneEvent args)
+    private void OnCloned(Entity<SkillModifiersComponent> ent, ref CloningEvent args)
     {
-        if (!_net.IsServer || _knowledge.GetContainer(ent) is not { } source)
+        if (!_net.IsServer || args.Settings.ID != "CloningPod" || _knowledge.GetContainer(ent) is not { } source)
             return;
 
-        var target = _knowledge.EnsureKnowledgeContainer(args.Cloned);
+        // The original body may be destroyed before the player accepts the clone.
+        var target = _knowledge.EnsureKnowledgeContainer(args.CloneUid);
         CopySlots(source, target);
         ApplyLearned(target, SnapshotLearned(source));
-        RecomputeChipModifiers(args.Cloned);
+        RecomputeChipModifiers(args.CloneUid);
     }
 
     private void OnPolymorphed(Entity<SkillModifiersComponent> ent, ref PolymorphedEvent args)

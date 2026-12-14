@@ -171,7 +171,8 @@ public abstract partial class SharedKnowledgeSystem
 
             // If they have no real levels and no more temp levels, clean up
             // Arcane-Edit-Start
-            if (unit.Comp.Costs == null && unit.Comp.LearnedLevel == 0 && unit.Comp.Experience == 0 && unit.Comp.EquipmentLevel == 0 &&
+            if (unit.Comp.Costs == null && unit.Comp.LearnedLevel == 0 &&
+                (unit.Comp.Experience == 0 || _artQuery.HasComp(unit)) && unit.Comp.EquipmentLevel == 0 &&
                 unit.Comp.TemporaryLevel == 0 && unit.Comp.RoleBonus == 0 && unit.Comp.AntagBonus == 0)
             // Arcane-Edit-End
                 RemoveKnowledge(brain, id);

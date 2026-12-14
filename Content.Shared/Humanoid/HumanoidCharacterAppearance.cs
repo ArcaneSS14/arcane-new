@@ -186,6 +186,27 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
             var organs = markingManager.GetOrgans(species);
             skinColor = coloration.Strategy.EnsureVerified(skinColor);
 
+            // Arcane-Start: Preserve saved human tail markings on the torso now that they are cosmetic.
+            ProtoId<OrganCategoryPrototype> tail = "Tail";
+            var torso = HumanoidProfileSystem.TorsoCategory;
+            if (species == DefaultSpecies &&
+                !organs.ContainsKey(tail) &&
+                validatedMarkings.Remove(tail, out var savedTail))
+            {
+                var torsoMarkings = validatedMarkings.GetValueOrDefault(torso)?.ShallowClone() ?? new();
+                foreach (var layer in new[] { HumanoidVisualLayers.Tail, HumanoidVisualLayers.TailOverlay })
+                {
+                    if (!savedTail.TryGetValue(layer, out var legacy) || legacy.Count == 0)
+                        continue;
+
+                    var current = torsoMarkings.GetValueOrDefault(layer);
+                    torsoMarkings[layer] = current is null ? legacy : [.. legacy.Except(current), .. current];
+                }
+
+                validatedMarkings[torso] = torsoMarkings;
+            }
+            // Arcane-End
+
             foreach (var (organ, _) in appearance.Markings)
             {
                 if (!organs.ContainsKey(organ))
@@ -200,7 +221,7 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
                     continue;
                 }
 
-                var actualMarkings = appearance.Markings.GetValueOrDefault(organ)?.ToDictionary(pair => pair.Key, pair => new List<Marking>(pair.Value)) ?? new(); // Arcane-Edit: copy lists before validation
+                var actualMarkings = validatedMarkings.GetValueOrDefault(organ)?.ToDictionary(pair => pair.Key, pair => new List<Marking>(pair.Value)) ?? new(); // Arcane-Edit: copy normalized lists before validation
 
                 markingManager.EnsureValidColors(actualMarkings);
                 markingManager.EnsureValidGroupAndSex(actualMarkings, organData.Value.Group, sex);
