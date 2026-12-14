@@ -40,7 +40,6 @@ public sealed partial class IconSmoothSystem : EntitySystem
     private const ushort ChunkSize = MapGridComponent.DefaultChunkSize;
 
     private readonly Queue<Entity<IconSmoothComponent>> _dirtyEntities = new();
-    private readonly HashSet<Entity<IconSmoothComponent>> _queuedEntities = new();
 
     // Storage for similar key hashsets which exist. Entries form a free linked list when not occupied by a set of real values.
     [ViewVariables]
@@ -78,7 +77,11 @@ public sealed partial class IconSmoothSystem : EntitySystem
         // However, I'm pretty sure the caching behavior is more taxing, although that can't be made parallel without engine changes.
         while (_dirtyEntities.TryDequeue(out var entity))
         {
-            _queuedEntities.Remove(entity);
+            // Clear before processing so reentrant invalidation can enqueue again.
+            entity.Comp.SpriteUpdateQueued = false;
+            if (entity.Comp.Deleted)
+                continue;
+
             CalculateNewSprite(entity);
         }
     }
@@ -260,8 +263,11 @@ public sealed partial class IconSmoothSystem : EntitySystem
 
     private void QueueSpriteUpdate(Entity<IconSmoothComponent> entity)
     {
-        if (_queuedEntities.Add(entity))
-            _dirtyEntities.Enqueue(entity);
+        if (entity.Comp.Deleted || entity.Comp.SpriteUpdateQueued)
+            return;
+
+        entity.Comp.SpriteUpdateQueued = true;
+        _dirtyEntities.Enqueue(entity);
     }
 
     private void PopulateAdjacentKeys(Entity<IconSmoothGridComponent, MapGridComponent> grid, Angle localRot, Vector2i pos)
