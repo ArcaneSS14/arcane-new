@@ -263,6 +263,8 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
             return false;
 
         ClearUndo(ent.Owner);
+        var ev = new PaintSurfaceImageReplacedEvent(image, ent.Comp.Background);
+        RaiseLocalEvent(ent.Owner, ref ev);
         return true;
     }
 
@@ -350,3 +352,6 @@ public sealed partial class PaintSurfaceSystem : SharedPaintSurfaceSystem
         public readonly Dictionary<int, (byte Old, byte New)> Changes = new();
     }
 }
+
+[ByRefEvent]
+public readonly record struct PaintSurfaceImageReplacedEvent(PaintImage Image, Color Background);

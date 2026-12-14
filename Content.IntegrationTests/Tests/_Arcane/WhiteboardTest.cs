@@ -1,5 +1,7 @@
 #nullable enable
+using System.Collections.Generic;
 using System.IO;
+using Content.Arcane.Client.Whiteboard;
 using System.Linq;
 using Content.Arcane.Shared.Paint;
 using Content.Arcane.Shared.Whiteboard;
@@ -162,6 +164,62 @@ public sealed class WhiteboardTest : InteractionTest
         {
             Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(paper));
             Assert.That(SUiSys.IsUiOpen(STarget!.Value, WhiteboardUiKey.Key, SPlayer), Is.False);
+        });
+    }
+
+    [Test]
+    public void StrokeQueueRetainsPacketsUntilTheSharedRateAllowsSending()
+    {
+        var sender = new WhiteboardStrokeSendSystem();
+        var first = new Queue<WhiteboardStrokeMessage>();
+        var second = new Queue<WhiteboardStrokeMessage>();
+        var sent = new List<WhiteboardStrokeMessage>();
+        var start = Stroke((1, 0));
+        var end = Stroke((1, 0), (2, 0));
+        var otherBoard = Stroke((3, 0));
+        first.Enqueue(start);
+        first.Enqueue(end);
+        second.Enqueue(otherBoard);
+
+        Assert.That(sender.TrySend(first, TimeSpan.Zero, sent.Add), Is.True);
+        Assert.That(sender.TrySend(first, TimeSpan.FromMilliseconds(1), sent.Add), Is.False);
+        Assert.That(sender.TrySend(second, TimeSpan.FromMilliseconds(1), sent.Add), Is.False);
+        Assert.That(first.Peek(), Is.SameAs(end));
+        Assert.That(second.Peek(), Is.SameAs(otherBoard));
+        Assert.That(sender.TrySend(first, TimeSpan.FromMilliseconds(55), sent.Add), Is.True);
+        Assert.That(sender.TrySend(second, TimeSpan.FromMilliseconds(110), sent.Add), Is.True);
+        Assert.That(sent, Is.EqualTo(new[] { start, end, otherBoard }));
+    }
+
+    [Test]
+    public async Task ReplacingSurfaceImagePersistsWithoutAnyDrawing()
+    {
+        await SpawnTarget("ArcanePortableWhiteboard");
+        await Server.WaitAssertion(() =>
+        {
+            var target = STarget!.Value;
+            var surface = SEntMan.GetComponent<PaintSurfaceComponent>(target);
+            var board = SEntMan.GetComponent<WhiteboardComponent>(target);
+            var paint = SEntMan.System<Content.Arcane.Server.Paint.PaintSurfaceSystem>();
+            var image = new PaintImage(surface.Size.X, surface.Size.Y, surface.Background);
+            image.Pixels[2] = image.FindOrAddColor(Color.Blue, out _);
+            Assert.That(paint.SetImage((target, surface), image), Is.True);
+            Assert.That(board.SavedPixels, Is.EqualTo(image.Pixels));
+            Assert.That(board.SavedPalette, Is.EqualTo(image.Palette));
+
+            var loader = SEntMan.System<MapLoaderSystem>();
+            using var output = new StringWriter();
+            Assert.That(loader.TrySaveEntity(target, output), Is.True);
+            using var input = new StringReader(output.ToString());
+            Assert.That(loader.TryLoadEntity(input, "saved imported drawing", out var loaded), Is.True);
+            var uid = loaded!.Value.Owner;
+            Assert.That(SEntMan.GetComponent<PaintSurfaceComponent>(uid).Image!.GetPixel(2), Is.EqualTo(Color.Blue));
+            SEntMan.DeleteEntity(uid);
+
+            var blank = new PaintImage(surface.Size.X, surface.Size.Y, surface.Background);
+            Assert.That(paint.SetImage((target, surface), blank), Is.True);
+            Assert.That(board.SavedPixels, Is.Null);
+            Assert.That(board.SavedPalette, Is.Null);
         });
     }
 

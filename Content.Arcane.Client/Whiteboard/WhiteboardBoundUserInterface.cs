@@ -13,26 +13,31 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
 {
     private static readonly TimeSpan SendInterval = TimeSpan.FromMilliseconds(55);
     private const int FlushPathLength = PaintBrush.MaxStrokeLength / 2;
+    private const int MaxQueuedPackets = 128;
 
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IClientGameTiming _timing = default!;
 
     private SharedHandsSystem _hands = default!;
     private PaintSurfaceSystem _paint = default!;
+    private WhiteboardStrokeSendSystem _sender = default!;
     private WhiteboardWindow? _window;
     private EntityUid? _marker;
     private readonly List<Vector2i> _points = new(WhiteboardRules.MaxPoints);
+    private readonly Queue<WhiteboardStrokeMessage> _queued = new();
     private bool _drawing;
+    private bool _bridged;
+    private TimeSpan _lastBatch;
     private Color _strokeColor;
     private bool _erasing;
     private int _length;
-    private TimeSpan _lastSent;
 
     protected override void Open()
     {
         base.Open();
         _hands = EntMan.System<SharedHandsSystem>();
         _paint = EntMan.System<PaintSurfaceSystem>();
+        _sender = EntMan.System<WhiteboardStrokeSendSystem>();
         var window = this.CreateWindow<WhiteboardWindow>();
         _window = window;
         if (EntMan.TryGetComponent<PaintSurfaceComponent>(Owner, out var surface))
@@ -65,14 +70,21 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         {
             _drawing = false;
             _points.Clear();
+            _queued.Clear();
             _length = 0;
             _marker = marker;
             window.Canvas.EndStroke();
             window.SetEditable(marker != null);
         }
 
-        if (_drawing && _points.Count > 1 && _timing.RealTime - _lastSent >= SendInterval)
-            Flush(true);
+        var now = _timing.RealTime;
+        if (_drawing && _points.Count > 1 && now - _lastBatch >= SendInterval)
+            QueuePacket(true);
+
+        if (_marker != null)
+            _sender.TrySend(_queued, now, SendMessage);
+
+        UpdateBackpressure(window);
     }
 
     private void StartStroke(Vector2i first)
@@ -90,13 +102,14 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         }
 
         _drawing = true;
+        _bridged = false;
         _length = 0;
         _points.Clear();
         _strokeColor = window.Picker.Color.WithAlpha(1f);
         _erasing = window.Erasing;
-        _lastSent = _timing.RealTime;
         _points.Add(first);
-        Flush(true);
+        QueuePacket(true);
+        UpdateBackpressure(window);
     }
 
     private void ContinueStroke(Vector2i point)
@@ -112,13 +125,12 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
 
         var length = Math.Max(Math.Abs(point.X - last.X), Math.Abs(point.Y - last.Y));
         if (_points.Count >= WhiteboardRules.MaxPoints || _length + length > FlushPathLength)
-            Flush(true);
-
-        if (!_drawing)
-            return;
+            QueuePacket(true);
 
         _points.Add(point);
         _length += length;
+        if (_window is { } window)
+            UpdateBackpressure(window);
     }
 
     private void EndStroke()
@@ -126,32 +138,35 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         if (!_drawing)
             return;
 
-        if (_points.Count > 1)
-            Flush(false);
-
+        QueuePacket(false);
         _drawing = false;
         _points.Clear();
         _length = 0;
     }
 
-    private void Flush(bool continueStroke)
+    private void QueuePacket(bool continueStroke)
     {
-        if (_points.Count == 0 || _marker == null || ActiveMarker() != _marker)
-        {
-            _drawing = false;
-            _points.Clear();
-            _length = 0;
+        if (_points.Count == 0 || (_bridged && _points.Count == 1))
             return;
-        }
 
-        SendMessage(new WhiteboardStrokeMessage(_strokeColor, _points.ToArray(), _erasing));
+        _queued.Enqueue(new WhiteboardStrokeMessage(_strokeColor, _points.ToArray(), _erasing));
         var last = _points[^1];
         _points.Clear();
         _length = 0;
-        _lastSent = _timing.RealTime;
-        // The last point bridges batches so fast pointer movement does not break the line.
+        _lastBatch = _timing.RealTime;
+        // A bridge point overlaps consecutive packets; it is not its own stroke.
+        _bridged = continueStroke;
         if (continueStroke)
             _points.Add(last);
+    }
+
+    private void UpdateBackpressure(WhiteboardWindow window)
+    {
+        // Finish the accepted stroke before pausing input so queued points are not dropped.
+        if (_queued.Count >= MaxQueuedPackets)
+            window.Canvas.EndStroke();
+
+        window.Canvas.Interactive = _marker != null && _queued.Count < MaxQueuedPackets;
     }
 
     protected override void Dispose(bool disposing)

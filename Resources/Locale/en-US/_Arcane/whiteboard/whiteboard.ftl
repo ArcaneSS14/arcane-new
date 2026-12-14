@@ -1,8 +1,3 @@
-ent-ArcanePortableWhiteboard = portable whiteboard
-    .desc = A two-tile whiteboard on a movable stand. Draw and erase with a whiteboard marker, or wipe it clean with a wet rag.
-ent-ArcaneWhiteboardMarker = whiteboard marker
-    .desc = A dry-erase marker with selectable ink color. Made for whiteboards, not paperwork.
-
 whiteboard-window-title = Portable whiteboard
 whiteboard-tool-marker = Marker
 whiteboard-tool-eraser = Eraser

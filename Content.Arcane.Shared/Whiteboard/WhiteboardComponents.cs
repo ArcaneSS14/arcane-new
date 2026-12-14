@@ -57,6 +57,7 @@ public sealed class WhiteboardStrokeMessage(Color color, Vector2i[] points, bool
 public static class WhiteboardRules
 {
     public const int MaxPoints = 24;
+    public const int MessagesPerSecond = 24;
 
     public static bool ValidStroke(ReadOnlySpan<Vector2i> points, Color color, Vector2i size)
         => points.Length <= MaxPoints && color.A == 1f && ValidChannel(color.R) &&

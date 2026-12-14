@@ -17,7 +17,6 @@ namespace Content.Arcane.Server.Whiteboard;
 public sealed partial class WhiteboardSystem : EntitySystem
 {
     private const string RagSolution = "absorbed";
-    private const int MessagesPerSecond = 24;
 
     private static readonly ProtoId<TagPrototype> RagTag = "Rag";
     private static readonly ProtoId<ReagentPrototype> Water = "Water";
@@ -47,6 +46,7 @@ public sealed partial class WhiteboardSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WhiteboardComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<WhiteboardComponent, PaintSurfaceImageReplacedEvent>(OnImageReplaced);
         SubscribeLocalEvent<WhiteboardComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<WhiteboardComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<WhiteboardComponent, ComponentShutdown>(OnShutdown);
@@ -71,8 +71,20 @@ public sealed partial class WhiteboardSystem : EntitySystem
         }
 
         var image = new PaintImage(surface.Size.X, surface.Size.Y, new List<Color>(palette), (byte[]) pixels.Clone());
-        if (_paint.SetImage((ent.Owner, surface), image))
-            SaveImage(ent.Comp, image);
+        _paint.SetImage((ent.Owner, surface), image);
+    }
+
+    private static void OnImageReplaced(Entity<WhiteboardComponent> ent, ref PaintSurfaceImageReplacedEvent args)
+    {
+        if (args.Image.Palette[0] == PaintImage.Quantize(args.Background) &&
+            Array.TrueForAll(args.Image.Pixels, pixel => pixel == 0))
+        {
+            ent.Comp.SavedPixels = null;
+            ent.Comp.SavedPalette = null;
+            return;
+        }
+
+        SaveImage(ent.Comp, args.Image);
     }
 
     private void OnInteractUsing(Entity<WhiteboardComponent> ent, ref InteractUsingEvent args)
@@ -103,7 +115,7 @@ public sealed partial class WhiteboardSystem : EntitySystem
         var bucket = _rate.GetValueOrDefault(actor);
         if (bucket.Until <= now)
             bucket = (now + RateWindow, 0);
-        if (bucket.Count >= MessagesPerSecond)
+        if (bucket.Count >= WhiteboardRules.MessagesPerSecond)
             return false;
 
         _rate[actor] = (bucket.Until, bucket.Count + 1);
@@ -129,7 +141,6 @@ public sealed partial class WhiteboardSystem : EntitySystem
             WhiteboardRules.CompactPalette(image) is { } compact && _paint.SetImage((ent.Owner, surface), compact))
         {
             image = compact;
-            SaveImage(ent.Comp, compact);
         }
 
         var changed = _paint.ApplyStroke((ent.Owner, surface), args.Points, PaintShape.Freehand, 1,
