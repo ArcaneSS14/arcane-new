@@ -72,9 +72,10 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         _sentImages.RemoveWhere(entry => entry.Photo == ent.Owner);
     }
 
-    private bool CanShoot(EntityUid actor, EntityUid camera)
+    // The shutter is already paid for; selecting the other hand does not revoke the capture.
+    internal bool CanFinishCapture(EntityUid actor, EntityUid camera)
         => !TerminatingOrDeleted(actor) && !TerminatingOrDeleted(camera) &&
-           _hands.GetActiveItem(actor) == camera && _blocker.CanInteract(actor, camera) &&
+           _hands.IsHolding(actor, camera) && _blocker.CanInteract(actor, camera) &&
            TryComp<EyeComponent>(actor, out var eye) && eye.Target == null && eye.DrawFov;
 
     private void OnPrinted(Entity<PictureTakerComponent> ent, ref PhotographPrintedEvent ev)
@@ -82,7 +83,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         if (_pending.Count >= ScenePhotoRules.PendingLimit ||
             _roundShots + _pending.Count >= ScenePhotoRules.RoundLimit ||
             _stored.Count + _pending.Count >= ScenePhotoRules.LiveLimit ||
-            !CanShoot(ev.Photographer, ent.Owner) ||
+            _hands.GetActiveItem(ev.Photographer) != ent.Owner || !CanFinishCapture(ev.Photographer, ent.Owner) ||
             !_players.TryGetSessionByEntity(ev.Photographer, out var session) ||
             _nextCapture.GetValueOrDefault(session.UserId) > _timing.RealTime)
             return;
@@ -122,7 +123,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
 
         _pending.Remove(session.UserId);
         if (shot.Until < _timing.RealTime || session.AttachedEntity != shot.Actor ||
-            !CanShoot(shot.Actor, shot.Camera) || TerminatingOrDeleted(shot.Photo) ||
+            !CanFinishCapture(shot.Actor, shot.Camera) || TerminatingOrDeleted(shot.Photo) ||
             _stored.Count >= ScenePhotoRules.LiveLimit || _roundShots >= ScenePhotoRules.RoundLimit ||
             reply.TakePixels() is not { Length: ScenePhotoRules.PixelBytes } pixels)
             return;

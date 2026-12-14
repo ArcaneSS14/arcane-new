@@ -13,6 +13,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Paper;
 using Content.Shared.Photography;
+using Content.Shared.UserInterface;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 
@@ -163,7 +164,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         if (!view.Ready)
             return;
 
-        var now = _timing.CurTime;
+        var now = _timing.RealTime;
         if (now >= view.WindowEnd)
         {
             view.WindowEnd = now + CommandWindow;
@@ -325,11 +326,16 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             return;
 
         var item = BlankSheets(folder, evidence).FirstOrDefault();
-        if (!item.IsValid())
+        if (!item.IsValid() || !TryComp<PaperComponent>(item, out var sheet) || note.Length > sheet.ContentSize)
+            return;
+
+        var attempt = new PaperWriteAttemptEvent(item);
+        RaiseLocalEvent(user, ref attempt);
+        if (attempt.Cancelled)
             return;
 
         // A supply sheet becomes the note itself. The same entity remains in the physical case.
-        _paper.SetContent((item, Comp<PaperComponent>(item)), note, user);
+        _paper.SetContent((item, sheet), note, user);
         AddCard(folder.Comp, new DetectiveCard { Item = item, IsNote = true });
         Record(user, folder.Owner, "wrote a note on", item);
         RefreshCase(folder.Owner);
@@ -351,9 +357,44 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
     private static void AddCard(DetectiveCaseComponent data, DetectiveCard card)
     {
-        var index = data.Cards.Count;
-        card.Position = DetectiveBoardRules.Clamp(new Vector2i(12 + index % 4 * 175, 12 + index / 4 * 122));
+        card.Position = FindUnoccupiedPosition(data.Cards.Values);
         data.Cards.Add(++data.NextCard, card);
+    }
+
+    private static Vector2i FindUnoccupiedPosition(IReadOnlyCollection<DetectiveCard> cards)
+    {
+        var size = DetectiveBoardRules.CardSize;
+
+        bool IsFree(Vector2i point)
+        {
+            foreach (var card in cards)
+            {
+                if (Math.Abs(card.Position.X - point.X) < size.X &&
+                    Math.Abs(card.Position.Y - point.Y) < size.Y)
+                    return false;
+            }
+
+            return true;
+        }
+
+        // Keep the compact four-column layout unless cards have been moved over its slots.
+        for (var index = 0; index < DetectiveBoardRules.CardLimit; index++)
+        {
+            var point = DetectiveBoardRules.Clamp(new Vector2i(12 + index % 4 * 175, 12 + index / 4 * 122));
+            if (IsFree(point))
+                return point;
+        }
+
+        var max = DetectiveBoardRules.CanvasSize - size;
+        for (var y = 0; y <= max.Y; y += size.Y)
+        for (var x = 0; x <= max.X; x += size.X)
+        {
+            var point = new Vector2i(x, y);
+            if (IsFree(point))
+                return point;
+        }
+
+        return Vector2i.Zero;
     }
 
     private void ChangeLink(Entity<DetectiveCaseComponent> folder, int one, int two, bool attach)
@@ -503,7 +544,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
                 var title = card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
                 cards.Add(new DetectiveCardEntry(id, card.Position, card.IsNote ? DetectiveEvidenceKind.Note : kind,
-                    title, Preview(item, kind)));
+                    title, Preview(item, user, kind)));
             }
 
             var listed = cards.Select(card => card.Id).ToHashSet();
@@ -575,10 +616,22 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         return null;
     }
 
-    private string Preview(EntityUid item, DetectiveEvidenceKind kind)
-        => kind is DetectiveEvidenceKind.Paper or DetectiveEvidenceKind.Forensics
+    private string Preview(EntityUid item, EntityUid user, DetectiveEvidenceKind kind)
+        => kind is DetectiveEvidenceKind.Paper or DetectiveEvidenceKind.Forensics && CanReadPaper(item, user)
             ? Shorten(PaperText(item), 110)
             : "";
+
+    private bool CanReadPaper(EntityUid item, EntityUid user)
+    {
+        var userAttempt = new UserOpenActivatableUIAttemptEvent(user, item, silent: true);
+        RaiseLocalEvent(user, userAttempt);
+        if (userAttempt.Cancelled)
+            return false;
+
+        var paperAttempt = new ActivatableUIOpenAttemptEvent(user, silent: true);
+        RaiseLocalEvent(item, paperAttempt);
+        return !paperAttempt.Cancelled;
+    }
 
     private string PaperText(EntityUid item)
         => TryComp<PaperComponent>(item, out var paper) ? FormattedMessage.RemoveMarkupPermissive(paper.Content) : "";
@@ -624,6 +677,9 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 text = transcript.ToString();
                 break;
             default:
+                if (!CanReadPaper(item, user))
+                    break;
+
                 var sheet = Comp<PaperComponent>(item);
                 var content = sheet.Content.Length <= DetectiveBoardRules.PaperTextLimit
                     ? sheet.Content : sheet.Content[..DetectiveBoardRules.PaperTextLimit];

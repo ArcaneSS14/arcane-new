@@ -239,7 +239,7 @@ public sealed class DetectiveBoardWindow : FancyWindow
             AddAction("detective-delete-case", VerbIcons + "close.svg.192dpi.png", StyleClass.ButtonOpenLeft, ConfirmDelete);
         }
 
-        _canvas.SetCards(snapshot.Cards, snapshot.Links, _previews, _card, _pin);
+        _canvas.SetCards(snapshot.Cards, snapshot.Links, _previews, _card, _pin, updatePositions: true);
     }
 
     private void ConfirmDelete()

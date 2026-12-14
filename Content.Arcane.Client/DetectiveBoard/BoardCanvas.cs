@@ -34,73 +34,39 @@ internal sealed class BoardCanvas : Container
     }
 
     public void SetCards(DetectiveCardEntry[] entries, DetectiveLink[] links,
-        Dictionary<int, OwnedTexture> previews, int? selected, int? pin)
+        Dictionary<int, OwnedTexture> previews, int? selected, int? pin, bool updatePositions = false)
     {
-        ClearCards();
+        foreach (var (id, card) in _cards)
+        {
+            if (Array.Exists(entries, entry => entry.Id == id))
+                continue;
+
+            RemoveChild(card);
+            _cards.Remove(id);
+        }
+
         _links = links;
         foreach (var entry in entries)
         {
-            var card = new Card(entry.Position, entry.Id == selected || entry.Id == pin)
+            var id = entry.Id;
+            if (!_cards.TryGetValue(id, out var card))
             {
-                ToolTip = entry.Title,
-            };
-            var title = new Label
-            {
-                Text = Clip(entry.Title, 23),
-                FontColorOverride = Ink,
-                MouseFilter = MouseFilterMode.Ignore,
-                ClipText = true,
-            };
-            var detail = new Label
-            {
-                Text = Loc.GetString(entry.Kind switch
-                {
-                    DetectiveEvidenceKind.Photo => "detective-evidence-photo",
-                    DetectiveEvidenceKind.Forensics => "detective-evidence-report",
-                    DetectiveEvidenceKind.Tape => "detective-evidence-tape",
-                    DetectiveEvidenceKind.Paper => "detective-evidence-paper",
-                    DetectiveEvidenceKind.Fingerprint => "detective-evidence-fingerprint",
-                    DetectiveEvidenceKind.Drawing => "detective-evidence-drawing",
-                    _ => "detective-evidence-note",
-                }),
-                FontColorOverride = Ink,
-                MouseFilter = MouseFilterMode.Ignore,
-                ClipText = true,
-            };
-            card.Column.AddChild(title);
-            card.Column.AddChild(detail);
-            if (previews.TryGetValue(entry.Id, out var preview))
-            {
-                card.Column.AddChild(new TextureRect
-                {
-                    Texture = preview,
-                    SetSize = new Vector2(42, 42),
-                    Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                    MouseFilter = MouseFilterMode.Ignore,
-                });
-            }
-            else if (!string.IsNullOrEmpty(entry.Preview))
-            {
-                var previewLabel = new RichTextLabel
-                {
-                    MaxWidth = 126,
-                    MaxHeight = 41,
-                    RectClipContent = true,
-                    MouseFilter = MouseFilterMode.Ignore,
-                };
-                var msg = new FormattedMessage();
-                msg.AddText(entry.Preview);
-                previewLabel.SetMessage(msg, tagsAllowed: Array.Empty<Type>(), defaultColor: Ink);
-                card.Column.AddChild(previewLabel);
+                card = new Card(entry.Position);
+                card.Clicked += () => Selected?.Invoke(id);
+                card.Dragged += InvalidateArrange;
+                card.Moved += position => Moved?.Invoke(id, position);
+                AddChild(card);
+                _cards.Add(id, card);
             }
 
-            var id = entry.Id;
-            card.Clicked += () => Selected?.Invoke(id);
-            card.Dragged += InvalidateArrange;
-            card.Moved += position => Moved?.Invoke(id, position);
-            AddChild(card);
-            _cards.Add(id, card);
+            if (updatePositions)
+                card.UpdatePosition(entry.Position);
+
+            previews.TryGetValue(id, out var preview);
+            card.UpdateContent(entry, preview, id == selected || id == pin);
         }
+
+        InvalidateArrange();
     }
 
     public void ClearCards()
@@ -246,12 +212,16 @@ internal sealed class BoardCanvas : Container
     {
         private Vector2? _pointer;
         private Vector2i _origin;
+        private Vector2i _serverPosition;
+        private DetectiveCardEntry? _entry;
+        private OwnedTexture? _preview;
+        private readonly StyleBoxFlat _background = new();
         private float _zoom = 1f;
         private bool _moved;
         public bool IsDragging => _pointer != null;
         public Vector2i CardPosition { get; private set; }
 
-        public readonly BoxContainer Column = new()
+        private readonly BoxContainer _column = new()
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             SeparationOverride = 4,
@@ -262,14 +232,82 @@ internal sealed class BoardCanvas : Container
         public event Action? Dragged;
         public event Action<Vector2i>? Moved;
 
-        public Card(Vector2i point, bool selected)
+        public Card(Vector2i point)
         {
-            CardPosition = point;
+            CardPosition = _serverPosition = point;
             // A card owns left-click; pass right-click and wheel through to the board.
             MouseFilter = MouseFilterMode.Pass;
             RectClipContent = true;
-            PanelOverride = new StyleBoxFlat { BackgroundColor = selected ? SelectedPaper : Paper };
-            AddChild(Column);
+            PanelOverride = _background;
+            AddChild(_column);
+        }
+
+        public void UpdatePosition(Vector2i point)
+        {
+            _serverPosition = point;
+            if (!IsDragging)
+                CardPosition = point;
+        }
+
+        public void UpdateContent(DetectiveCardEntry entry, OwnedTexture? preview, bool selected)
+        {
+            _background.BackgroundColor = selected ? SelectedPaper : Paper;
+            if (_entry is { } current && current.Title == entry.Title && current.Kind == entry.Kind &&
+                current.Preview == entry.Preview && ReferenceEquals(preview, _preview))
+                return;
+
+            _entry = entry;
+            _preview = preview;
+            ToolTip = entry.Title;
+            // Only refresh the card's contents: the card itself owns pointer focus.
+            _column.RemoveAllChildren();
+            _column.AddChild(new Label
+            {
+                Text = Clip(entry.Title, 23),
+                FontColorOverride = Ink,
+                MouseFilter = MouseFilterMode.Ignore,
+                ClipText = true,
+            });
+            _column.AddChild(new Label
+            {
+                Text = Loc.GetString(entry.Kind switch
+                {
+                    DetectiveEvidenceKind.Photo => "detective-evidence-photo",
+                    DetectiveEvidenceKind.Forensics => "detective-evidence-report",
+                    DetectiveEvidenceKind.Tape => "detective-evidence-tape",
+                    DetectiveEvidenceKind.Paper => "detective-evidence-paper",
+                    DetectiveEvidenceKind.Fingerprint => "detective-evidence-fingerprint",
+                    DetectiveEvidenceKind.Drawing => "detective-evidence-drawing",
+                    _ => "detective-evidence-note",
+                }),
+                FontColorOverride = Ink,
+                MouseFilter = MouseFilterMode.Ignore,
+                ClipText = true,
+            });
+            if (preview != null)
+            {
+                _column.AddChild(new TextureRect
+                {
+                    Texture = preview,
+                    Stretch = TextureRect.StretchMode.KeepAspectCentered,
+                    MouseFilter = MouseFilterMode.Ignore,
+                });
+            }
+            else if (!string.IsNullOrEmpty(entry.Preview))
+            {
+                var previewLabel = new RichTextLabel
+                {
+                    MaxWidth = 126,
+                    RectClipContent = true,
+                    MouseFilter = MouseFilterMode.Ignore,
+                };
+                var msg = new FormattedMessage();
+                msg.AddText(entry.Preview);
+                previewLabel.SetMessage(msg, tagsAllowed: Array.Empty<Type>(), defaultColor: Ink);
+                _column.AddChild(previewLabel);
+            }
+
+            UpdateContentScale();
         }
 
         public void UpdateZoom(float zoom)
@@ -278,16 +316,21 @@ internal sealed class BoardCanvas : Container
                 return;
 
             _zoom = zoom;
-            Column.Margin = new Thickness(12 * zoom, 4 * zoom, 5 * zoom, 5 * zoom);
-            Column.Visible = zoom >= 0.48f;
-            Column.Children[1].Visible = zoom >= 0.68f;
-            Column.SeparationOverride = Math.Max(1, (int) MathF.Round(4 * zoom));
-            foreach (var control in Column.Children)
+            UpdateContentScale();
+        }
+
+        private void UpdateContentScale()
+        {
+            _column.Margin = new Thickness(12 * _zoom, 4 * _zoom, 5 * _zoom, 5 * _zoom);
+            _column.Visible = _zoom >= 0.48f;
+            _column.Children[1].Visible = _zoom >= 0.68f;
+            _column.SeparationOverride = Math.Max(1, (int) MathF.Round(4 * _zoom));
+            foreach (var control in _column.Children)
             {
                 if (control is TextureRect preview)
-                    preview.SetSize = new Vector2(42 * zoom);
+                    preview.SetSize = new Vector2(42 * _zoom);
                 if (control is RichTextLabel text)
-                    text.MaxHeight = 41 * zoom;
+                    text.MaxHeight = 41 * _zoom;
             }
         }
 
@@ -338,8 +381,12 @@ internal sealed class BoardCanvas : Container
             _pointer = null;
             if (_origin != CardPosition)
                 Moved?.Invoke(CardPosition);
-            else if (!_moved)
-                Clicked?.Invoke();
+            else
+            {
+                RestoreServerPosition();
+                if (!_moved)
+                    Clicked?.Invoke();
+            }
             args.Handle();
         }
 
@@ -350,10 +397,15 @@ internal sealed class BoardCanvas : Container
                 return;
 
             _pointer = null;
-            if (CardPosition == _origin)
+            RestoreServerPosition();
+        }
+
+        private void RestoreServerPosition()
+        {
+            if (CardPosition == _serverPosition)
                 return;
 
-            CardPosition = _origin;
+            CardPosition = _serverPosition;
             Dragged?.Invoke();
         }
     }
