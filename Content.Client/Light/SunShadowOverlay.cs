@@ -47,6 +47,11 @@ public sealed partial class SunShadowOverlay : Overlay
             return;
 
         _grids.Clear();
+        // Arcane-Start: Avoid the grid query when no sun shadow component exists.
+        if (_entManager.Count<SunShadowComponent>() == 0)
+            return;
+        // Arcane-End
+
         _mapSys.FindGridsIntersecting(args.MapId,
             args.WorldBounds.Enlarged(SunShadowComponent.MaxLength),
             ref _grids);
@@ -54,25 +59,7 @@ public sealed partial class SunShadowOverlay : Overlay
         var worldHandle = args.WorldHandle;
         var mapId = args.MapId;
         var worldBounds = args.WorldBounds;
-        var targetSize = viewport.LightRenderTarget.Size;
-
-        var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
-
-        if (res.Target?.Size != targetSize)
-        {
-            res.Target?.Dispose(); // Arcane
-            res.Target = _clyde
-                .CreateRenderTarget(targetSize,
-                    new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
-                    name: "sun-shadow-target");
-
-            if (res.BlurTarget?.Size != targetSize)
-            {
-                res.BlurTarget?.Dispose(); // Arcane
-                res.BlurTarget = _clyde
-                    .CreateRenderTarget(targetSize, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "sun-shadow-blur");
-            }
-        }
+        (IRenderTexture Target, IRenderTexture BlurTarget)? cachedTargets = null; // Arcane
 
         var lightScale = viewport.LightRenderTarget.Size / (Vector2)viewport.Size;
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
@@ -90,6 +77,8 @@ public sealed partial class SunShadowOverlay : Overlay
             // Nowhere to cast to so ignore it.
             if (direction.Equals(Vector2.Zero) || alpha == 0f)
                 continue;
+
+            var res = cachedTargets ??= GetTargets(viewport); // Arcane
 
             // Feature todo: dynamic shadows for mobs and trees. Also ideally remove the fake tree shadows.
             // TODO: Jittering still not quite perfect
@@ -147,7 +136,7 @@ public sealed partial class SunShadowOverlay : Overlay
                 Color.Transparent);
 
             // Slightly blur it just to avoid aliasing issues on the later viewport-wide blur.
-            _clyde.BlurRenderTarget(viewport, res.Target, res.BlurTarget!, eye, 1f);
+            _clyde.BlurRenderTarget(viewport, res.Target, res.BlurTarget, eye, 1f); // Arcane-Edit: GetTargets provides both targets.
 
             // Draw stencil (see roofoverlay).
             args.WorldHandle.RenderInRenderTarget(viewport.LightRenderTarget,
@@ -164,6 +153,33 @@ public sealed partial class SunShadowOverlay : Overlay
                 }, null);
         }
     }
+
+    // Arcane-Edit-Start: Allocate only when a visible grid casts a sun shadow.
+    private (IRenderTexture Target, IRenderTexture BlurTarget) GetTargets(IClydeViewport viewport)
+    {
+        var targetSize = viewport.LightRenderTarget.Size;
+
+        var res = _resources.GetForViewport(viewport, static _ => new CachedResources());
+
+        if (res.Target?.Size != targetSize)
+        {
+            res.Target?.Dispose();
+            res.Target = _clyde
+                .CreateRenderTarget(targetSize,
+                    new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
+                    name: "sun-shadow-target");
+
+            if (res.BlurTarget?.Size != targetSize)
+            {
+                res.BlurTarget?.Dispose();
+                res.BlurTarget = _clyde
+                    .CreateRenderTarget(targetSize, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "sun-shadow-blur");
+            }
+        }
+
+        return (res.Target, res.BlurTarget!);
+    }
+    // Arcane-Edit-End
 
     protected override void DisposeBehavior()
     {
