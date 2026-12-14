@@ -49,6 +49,8 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<DetectiveBoardComponent, InteractUsingEvent>(OnBoardUse);
         SubscribeLocalEvent<DetectiveCaseComponent, InteractUsingEvent>(OnCaseUse);
         SubscribeLocalEvent<DetectiveBoardComponent, BoundUIOpenedEvent>(OnBoardOpen);
@@ -73,16 +75,17 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         => _containers.TryGetContainer(uid, name, out container!);
 
     private void OnBoardOpen(Entity<DetectiveBoardComponent> ent, ref BoundUIOpenedEvent ev) => Open(ent.Owner, ev);
-    private void OnCaseOpen(Entity<DetectiveCaseComponent> ent, ref BoundUIOpenedEvent ev) => Open(ent.Owner, ev);
+    private void OnCaseOpen(Entity<DetectiveCaseComponent> ent, ref BoundUIOpenedEvent ev)
+        => Open(ent.Owner, ev, caseFolder: true);
     private void OnBoardClose(Entity<DetectiveBoardComponent> ent, ref BoundUIClosedEvent ev) => Close(ent.Owner, ev);
     private void OnCaseClose(Entity<DetectiveCaseComponent> ent, ref BoundUIClosedEvent ev) => Close(ent.Owner, ev);
 
-    private void Open(EntityUid owner, BoundUIOpenedEvent ev)
+    private void Open(EntityUid owner, BoundUIOpenedEvent ev, bool caseFolder = false)
     {
         if (!Equals(ev.UiKey, DetectiveBoardKey.Key))
             return;
 
-        if (!CanReach(ev.Actor, owner))
+        if (!CanReach(ev.Actor, owner) || caseFolder && !_hands.IsHolding(ev.Actor, owner))
         {
             _ui.CloseUi(owner, DetectiveBoardKey.Key, ev.Actor);
             return;
@@ -238,12 +241,17 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 TakeBlank(folder, user);
                 break;
             case DetectiveCommand.Move when data.Cards.TryGetValue(ev.Card, out var card):
-                card.Position = DetectiveBoardRules.Clamp(ev.Position);
+                card.Position = DetectiveBoardRules.Clamp(ev.Position, card.Size);
+                RefreshCase(folder.Item1);
+                break;
+            case DetectiveCommand.Resize when data.Cards.TryGetValue(ev.Card, out var resized):
+                resized.Size = DetectiveBoardRules.ClampSize(ev.Size);
+                resized.Position = DetectiveBoardRules.Clamp(ev.Position, resized.Size);
                 RefreshCase(folder.Item1);
                 break;
             case DetectiveCommand.Link:
             case DetectiveCommand.Unlink:
-                ChangeLink(folder, ev.Card, ev.Other, ev.Command == DetectiveCommand.Link);
+                ChangeLink(folder, ev.Card, ev.Other, ev.Command == DetectiveCommand.Link, ev.FirstRight, ev.SecondRight);
                 break;
             case DetectiveCommand.Inspect:
                 Inspect(owner, user, folder, ev.Card, ev.Other);
@@ -266,7 +274,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             return;
 
         folder.Comp.Title = title;
-        _meta.SetEntityName(folder.Owner, string.IsNullOrEmpty(title) ? Loc.GetString("detective-case-untitled") : title);
+        _meta.SetEntityName(folder.Owner, title);
     }
 
     private bool EjectFolder(EntityUid board, EntityUid folder, EntityUid user)
@@ -357,20 +365,18 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
     private static void AddCard(DetectiveCaseComponent data, DetectiveCard card)
     {
-        card.Position = FindUnoccupiedPosition(data.Cards.Values);
+        card.Position = FindUnoccupiedPosition(data.Cards.Values, card.Size);
         data.Cards.Add(++data.NextCard, card);
     }
 
-    private static Vector2i FindUnoccupiedPosition(IReadOnlyCollection<DetectiveCard> cards)
+    private static Vector2i FindUnoccupiedPosition(IReadOnlyCollection<DetectiveCard> cards, Vector2i size)
     {
-        var size = DetectiveBoardRules.CardSize;
-
         bool IsFree(Vector2i point)
         {
             foreach (var card in cards)
             {
-                if (Math.Abs(card.Position.X - point.X) < size.X &&
-                    Math.Abs(card.Position.Y - point.Y) < size.Y)
+                if (point.X < card.Position.X + card.Size.X && point.X + size.X > card.Position.X &&
+                    point.Y < card.Position.Y + card.Size.Y && point.Y + size.Y > card.Position.Y)
                     return false;
             }
 
@@ -380,7 +386,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         // Keep the compact four-column layout unless cards have been moved over its slots.
         for (var index = 0; index < DetectiveBoardRules.CardLimit; index++)
         {
-            var point = DetectiveBoardRules.Clamp(new Vector2i(12 + index % 4 * 175, 12 + index / 4 * 122));
+            var point = DetectiveBoardRules.Clamp(new Vector2i(12 + index % 4 * 175, 12 + index / 4 * 122), size);
             if (IsFree(point))
                 return point;
         }
@@ -397,22 +403,26 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         return Vector2i.Zero;
     }
 
-    private void ChangeLink(Entity<DetectiveCaseComponent> folder, int one, int two, bool attach)
+    private void ChangeLink(Entity<DetectiveCaseComponent> folder, int one, int two, bool attach,
+        bool firstRight, bool secondRight)
     {
         var data = folder.Comp;
         if (one == two || !data.Cards.ContainsKey(one) || !data.Cards.ContainsKey(two))
             return;
 
-        var link = new DetectiveLink(one, two);
+        var link = new DetectiveLink(one, two, firstRight, secondRight);
+        var index = data.Links.FindIndex(existing => existing.First == link.First && existing.Second == link.Second);
         if (attach)
         {
-            if (data.Links.Count >= DetectiveBoardRules.LinkLimit || data.Links.Contains(link))
+            if (data.Links.Count >= DetectiveBoardRules.LinkLimit || index != -1)
                 return;
             data.Links.Add(link);
         }
-        else if (!data.Links.Remove(link))
+        else
         {
-            return;
+            if (index == -1)
+                return;
+            data.Links.RemoveAt(index);
         }
 
         RefreshCase(folder.Owner);
@@ -532,7 +542,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             view.Previews.Clear();
         }
 
-        var folders = accessible.Select(uid => new DetectiveCaseEntry(GetNetEntity(uid), CaseTitle(Comp<DetectiveCaseComponent>(uid)))).ToArray();
+        var folders = accessible.Select(uid => new DetectiveCaseEntry(GetNetEntity(uid), Comp<DetectiveCaseComponent>(uid).Title)).ToArray();
         var cards = new List<DetectiveCardEntry>();
         DetectiveLink[] links = [];
         if (view.Selected is { } folder && TryComp<DetectiveCaseComponent>(folder, out var data))
@@ -544,7 +554,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
                 var title = card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
                 cards.Add(new DetectiveCardEntry(id, card.Position, card.IsNote ? DetectiveEvidenceKind.Note : kind,
-                    title, Preview(item, user, kind)));
+                    title, Preview(item, user, kind), card.Size));
             }
 
             var listed = cards.Select(card => card.Id).ToHashSet();
@@ -591,9 +601,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
         return thumbnail;
     }
-
-    private string CaseTitle(DetectiveCaseComponent data)
-        => string.IsNullOrEmpty(data.Title) ? Loc.GetString("detective-case-untitled") : data.Title;
 
     private bool SourceStillPresent(EntityUid folder, EntityUid item)
         => !TerminatingOrDeleted(item) && FindContainer(folder, DetectiveCaseComponent.EvidenceContainer, out var evidence) &&

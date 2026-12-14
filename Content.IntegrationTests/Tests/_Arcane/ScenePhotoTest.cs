@@ -2,8 +2,12 @@
 using System.IO;
 using Content.Arcane.Server.Photography;
 using Content.Arcane.Shared.Photography;
+using Content.Client.Viewport;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Hands.Components;
+using Content.Shared.Photography;
+using Content.Trauma.Shared.Heretic.Components.PathSpecific.Lock;
+using Robust.Client.State;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 
@@ -11,23 +15,73 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class ScenePhotoTest : InteractionTest
 {
-    [Test]
-    public async Task ChangingActiveHandKeepsCaptureEligible()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ShutterAndUploadRespectHandSwitchAndSceneVisibility(bool protectedScene)
     {
         await Server.WaitPost(() =>
         {
             SEntMan.EnsureComponent<EyeComponent>(SPlayer);
             HandSys.AddHand((SPlayer, Hands), "hand_left", HandLocation.Left);
+            if (protectedScene)
+            {
+                var subject = SEntMan.SpawnEntity("InteractionTestMob", SEntMan.GetCoordinates(PlayerCoords));
+                SEntMan.EnsureComponent<DigitalCamouflageComponent>(subject);
+            }
         });
 
         var camera = ToServer(await PlaceInHands("TravelCamera"));
-        await SwapHands();
-
-        await Server.WaitAssertion(() =>
+        await Client.WaitPost(() =>
         {
-            Assert.That(HandSys.GetActiveItem(SPlayer), Is.Not.EqualTo(camera));
-            Assert.That(SEntMan.System<ScenePhotoSystem>().CanFinishCapture(SPlayer, camera), Is.True);
+            // The test supplies a frame instead of using the headless renderer.
+            if (Client.ResolveDependency<IStateManager>().CurrentState is IMainViewportState state)
+                state.Viewport.Viewport.RenderPaused = true;
         });
+
+        try
+        {
+            await Server.WaitAssertion(() => Assert.That(InteractSys.UseInHandInteraction(SPlayer, camera), Is.True));
+            await SwapHands();
+            await Pair.RunUntilSynced();
+
+            uint? ticket = null;
+            await Client.WaitAssertion(() =>
+            {
+                ticket = CEntMan.System<ScenePhotoCaptureObserverSystem>().Ticket;
+                if (protectedScene)
+                    Assert.That(ticket, Is.Null, "A nearby camouflaged entity must prevent a scene request.");
+                else
+                    Assert.That(ticket, Is.Not.Null, "A normal shutter must send a scene request.");
+            });
+
+            await Server.WaitAssertion(() =>
+            {
+                // In both cases the normal photography system has already issued the paper print.
+                var photo = HandSys.GetActiveItem(SPlayer);
+                Assert.That(photo, Is.Not.Null.And.Not.EqualTo(camera));
+                Assert.That(SEntMan.HasComponent<PhotographComponent>(photo!.Value), Is.True);
+                Assert.That(SEntMan.HasComponent<ScenePhotoComponent>(photo.Value), Is.False);
+                if (protectedScene)
+                    return;
+
+                var pixels = new byte[ScenePhotoRules.PixelBytes];
+                pixels[2] = 220;
+                // The integration transport recycles its input before invoking the NetMessage handler.
+                // Only substitute the frame reader; use the real session, received ticket and completion.
+                SEntMan.System<ScenePhotoSystem>().CompleteCapture(ServerSession!, ticket!.Value, () => pixels);
+                Assert.That(SEntMan.GetComponent<ScenePhotoComponent>(photo.Value).Pixels, Is.EqualTo(pixels));
+                Assert.That(SUiSys.HasUi(photo.Value, ScenePhotoUiKey.Key), Is.True);
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                if (Client.ResolveDependency<IStateManager>().CurrentState is IMainViewportState state)
+                    state.Viewport.Viewport.RenderPaused = false;
+                CEntMan.System<ScenePhotoCaptureObserverSystem>().Ticket = null;
+            });
+        }
     }
 
     [Test]
@@ -52,5 +106,16 @@ public sealed class ScenePhotoTest : InteractionTest
             Assert.That(SUiSys.HasUi(uid, ScenePhotoUiKey.Key), Is.True);
             SEntMan.DeleteEntity(uid);
         });
+    }
+}
+
+public sealed partial class ScenePhotoCaptureObserverSystem : EntitySystem
+{
+    public uint? Ticket { get; set; }
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeNetworkEvent<SceneCaptureRequest>(request => Ticket = request.Ticket);
     }
 }

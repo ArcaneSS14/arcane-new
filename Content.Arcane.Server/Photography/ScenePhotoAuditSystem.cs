@@ -36,7 +36,9 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
         SubscribeLocalEvent<ScenePhotoComponent, GotEquippedHandEvent>(OnPickup);
+        SubscribeLocalEvent<ScenePhotoComponent, GotUnequippedHandEvent>(OnUnequip);
         SubscribeLocalEvent<ScenePhotoComponent, DroppedEvent>(OnDrop);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         SubscribeNetworkEvent<ScenePhotoAuditRequest>(OnRead);
@@ -80,6 +82,13 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
 
     private void OnPickup(Entity<ScenePhotoComponent> photo, ref GotEquippedHandEvent ev)
         => Pickup(photo, ev.User);
+
+    private void OnUnequip(Entity<ScenePhotoComponent> photo, ref GotUnequippedHandEvent ev)
+    {
+        // Moving a photo into storage ends the hold without necessarily dropping it.
+        if (photo.Comp.LastHolder == ev.User)
+            photo.Comp.LastHolder = null;
+    }
 
     private void Pickup(Entity<ScenePhotoComponent> photo, EntityUid actor)
     {

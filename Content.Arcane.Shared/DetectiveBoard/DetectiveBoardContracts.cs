@@ -25,6 +25,7 @@ public sealed partial class DetectiveCaseComponent : Component
 public sealed partial class DetectiveCard
 {
     [DataField] public Vector2i Position;
+    [DataField] public Vector2i Size = DetectiveBoardRules.CardSize;
     [DataField] public EntityUid? Item;
     [DataField] public bool IsNote;
 }
@@ -34,13 +35,20 @@ public sealed partial record DetectiveLink
 {
     [DataField] public int First;
     [DataField] public int Second;
+    [DataField] public bool FirstRight;
+    [DataField] public bool SecondRight;
 
     public DetectiveLink() {}
 
-    public DetectiveLink(int first, int second)
+    public DetectiveLink(int first, int second, bool firstRight = false, bool secondRight = false)
     {
-        First = Math.Min(first, second);
-        Second = Math.Max(first, second);
+        if (first > second)
+            (first, second, firstRight, secondRight) = (second, first, secondRight, firstRight);
+
+        First = first;
+        Second = second;
+        FirstRight = firstRight;
+        SecondRight = secondRight;
     }
 }
 
@@ -48,6 +56,8 @@ public static class DetectiveBoardRules
 {
     public static readonly Vector2i CanvasSize = new(1200, 720);
     public static readonly Vector2i CardSize = new(150, 100);
+    public static readonly Vector2i MinCardSize = new(105, 70);
+    public static readonly Vector2i MaxCardSize = new(450, 300);
     public const int CaseLimit = 8;
     public const int CardLimit = 12;
     public const int LinkLimit = 24;
@@ -58,9 +68,18 @@ public static class DetectiveBoardRules
     public const int NoteLimit = 700;
     public const int DetailPageLimit = 2500;
 
-    public static Vector2i Clamp(Vector2i point)
-        => new(Math.Clamp(point.X, 0, CanvasSize.X - CardSize.X),
-            Math.Clamp(point.Y, 0, CanvasSize.Y - CardSize.Y));
+    public static Vector2i ClampSize(Vector2i size)
+        => new(Math.Clamp(size.X, MinCardSize.X, MaxCardSize.X),
+            Math.Clamp(size.Y, MinCardSize.Y, MaxCardSize.Y));
+
+    public static Vector2i Clamp(Vector2i point) => Clamp(point, CardSize);
+
+    public static Vector2i Clamp(Vector2i point, Vector2i size)
+    {
+        size = ClampSize(size);
+        return new Vector2i(Math.Clamp(point.X, 0, CanvasSize.X - size.X),
+            Math.Clamp(point.Y, 0, CanvasSize.Y - size.Y));
+    }
 }
 
 [Serializable, NetSerializable]
@@ -86,6 +105,7 @@ public enum DetectiveCommand : byte
     Unlink,
     Inspect,
     Remove,
+    Resize,
 }
 
 [Serializable, NetSerializable]
@@ -107,7 +127,10 @@ public sealed class DetectiveBoardCommandMessage(
     int card = 0,
     int other = 0,
     Vector2i position = default,
-    string text = "") : BoundUserInterfaceMessage
+    string text = "",
+    Vector2i size = default,
+    bool firstRight = false,
+    bool secondRight = false) : BoundUserInterfaceMessage
 {
     public readonly DetectiveCommand Command = command;
     public readonly NetEntity Folder = folder;
@@ -115,13 +138,16 @@ public sealed class DetectiveBoardCommandMessage(
     public readonly int Other = other;
     public readonly Vector2i Position = position;
     public readonly string Text = text;
+    public readonly Vector2i Size = size;
+    public readonly bool FirstRight = firstRight;
+    public readonly bool SecondRight = secondRight;
 }
 
 [Serializable, NetSerializable]
 public sealed record DetectiveCaseEntry(NetEntity Folder, string Name);
 
 [Serializable, NetSerializable]
-public sealed record DetectiveCardEntry(int Id, Vector2i Position, DetectiveEvidenceKind Kind, string Title, string Preview);
+public sealed record DetectiveCardEntry(int Id, Vector2i Position, DetectiveEvidenceKind Kind, string Title, string Preview, Vector2i Size);
 
 [Serializable, NetSerializable]
 public sealed class DetectiveBoardSnapshot(

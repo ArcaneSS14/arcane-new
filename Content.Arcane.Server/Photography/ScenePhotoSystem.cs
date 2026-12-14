@@ -28,6 +28,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private ScenePhotoVisibilitySystem _visibility = default!;
 
     private readonly Dictionary<NetUserId, Capture> _pending = new();
     private readonly Dictionary<NetUserId, TimeSpan> _nextCapture = new();
@@ -38,10 +39,11 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     private uint _ticket;
     private int _roundShots;
 
-    private readonly record struct Capture(uint Ticket, EntityUid Actor, EntityUid Camera, EntityUid Photo, TimeSpan Until);
+    private readonly record struct Capture(uint Ticket, EntityUid Actor, EntityUid Camera, EntityUid Photo, MapCoordinates Center, TimeSpan Until);
 
     public override void Initialize()
     {
+        base.Initialize();
         SubscribeLocalEvent<PictureTakerComponent, PhotographPrintedEvent>(OnPrinted);
         SubscribeLocalEvent<ScenePhotoComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ScenePhotoComponent, ComponentShutdown>(OnShutdown);
@@ -73,7 +75,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     }
 
     // The shutter is already paid for; selecting the other hand does not revoke the capture.
-    internal bool CanFinishCapture(EntityUid actor, EntityUid camera)
+    private bool CanFinishCapture(EntityUid actor, EntityUid camera)
         => !TerminatingOrDeleted(actor) && !TerminatingOrDeleted(camera) &&
            _hands.IsHolding(actor, camera) && _blocker.CanInteract(actor, camera) &&
            TryComp<EyeComponent>(actor, out var eye) && eye.Target == null && eye.DrawFov;
@@ -104,12 +106,12 @@ public sealed partial class ScenePhotoSystem : EntitySystem
             center = _interaction.InRangeUnobstructed(origin, aim, ScenePhotoRules.SubjectRange) ? aim : origin;
         }
 
-        if (actor.MapUid is not { } map || actor.MapID != center.MapId)
+        if (actor.MapUid is not { } map || actor.MapID != center.MapId || !_visibility.CanPhotographScene(center))
             return;
 
         var now = _timing.RealTime;
         var ticket = ++_ticket;
-        _pending[session.UserId] = new Capture(ticket, ev.Photographer, ent.Owner, ev.Photograph, now + CaptureTimeout);
+        _pending[session.UserId] = new Capture(ticket, ev.Photographer, ent.Owner, ev.Photograph, center, now + CaptureTimeout);
         _nextCapture[session.UserId] = now + CaptureInterval;
         var coordinates = _transform.ToCoordinates(map, center);
         RaiseNetworkEvent(new SceneCaptureRequest(ticket, GetNetCoordinates(coordinates)), session.Channel);
@@ -117,15 +119,23 @@ public sealed partial class ScenePhotoSystem : EntitySystem
 
     private void OnCapture(ScenePhotoUploadMessage reply)
     {
-        if (!reply.HasPayload || !_players.TryGetSessionByChannel(reply.MsgChannel, out var session) ||
-            !_pending.TryGetValue(session.UserId, out var shot) || reply.Ticket != shot.Ticket)
+        if (!reply.HasPayload || !_players.TryGetSessionByChannel(reply.MsgChannel, out var session))
+            return;
+
+        CompleteCapture(session, reply.Ticket, reply.TakePixels);
+    }
+
+    internal void CompleteCapture(ICommonSession session, uint ticket, Func<byte[]?> takePixels)
+    {
+        if (!_pending.TryGetValue(session.UserId, out var shot) || ticket != shot.Ticket)
             return;
 
         _pending.Remove(session.UserId);
         if (shot.Until < _timing.RealTime || session.AttachedEntity != shot.Actor ||
             !CanFinishCapture(shot.Actor, shot.Camera) || TerminatingOrDeleted(shot.Photo) ||
+            !_visibility.CanPhotographScene(shot.Center) ||
             _stored.Count >= ScenePhotoRules.LiveLimit || _roundShots >= ScenePhotoRules.RoundLimit ||
-            reply.TakePixels() is not { Length: ScenePhotoRules.PixelBytes } pixels)
+            takePixels() is not { Length: ScenePhotoRules.PixelBytes } pixels)
             return;
 
         var photo = EnsureComp<ScenePhotoComponent>(shot.Photo);

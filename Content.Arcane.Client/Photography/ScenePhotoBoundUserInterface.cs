@@ -1,5 +1,7 @@
+using System.Globalization;
 using Content.Shared.Guidebook;
 using Content.Arcane.Shared.Photography;
+using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
 using JetBrains.Annotations;
 using SixLabors.ImageSharp;
@@ -8,8 +10,11 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace Content.Arcane.Client.Photography;
 
 [UsedImplicitly]
-public sealed class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
+public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {
+    [Dependency] private DynamicLocalizationManager _localization = default!;
+    private FancyWindow? _window;
+    private RichTextLabel? _disclaimer;
     private TextureRect? _picture;
     private OwnedTexture? _texture;
 
@@ -17,7 +22,7 @@ public sealed class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : 
     {
         base.Open();
 
-        var window = this.CreateWindow<FancyWindow>();
+        var window = _window = this.CreateWindow<FancyWindow>();
         window.Title = Loc.GetString("scene-photo-title");
         window.HelpGuidebookIds = new List<ProtoId<GuideEntryPrototype>> { new("ArcaneScenePhotography") };
         window.MinSize = new Vector2(306, 340);
@@ -30,9 +35,20 @@ public sealed class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : 
             VerticalExpand = true,
         };
         content.AddChild(_picture);
-        content.AddChild(ScenePhotoTexture.Disclaimer());
+        _disclaimer = ScenePhotoTexture.Disclaimer();
+        content.AddChild(_disclaimer);
         window.ContentsContainer.AddChild(content);
+        _localization.CultureChanged += OnCultureChanged;
         SendMessage(new ScenePhotoLoadMessage());
+    }
+
+    private void OnCultureChanged(CultureInfo before, CultureInfo after)
+    {
+        if (!IsOpened || _window == null || _disclaimer == null)
+            return;
+
+        _window.Title = Loc.GetString("scene-photo-title");
+        ScenePhotoTexture.SetDisclaimer(_disclaimer);
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
@@ -50,9 +66,14 @@ public sealed class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : 
     {
         if (disposing)
         {
+            _localization.CultureChanged -= OnCultureChanged;
+            _window = null;
+            _disclaimer = null;
             if (_picture != null)
                 _picture.Texture = null;
+            _picture = null;
             _texture?.Dispose();
+            _texture = null;
         }
         base.Dispose(disposing);
     }
@@ -63,10 +84,15 @@ public static class ScenePhotoTexture
     public static RichTextLabel Disclaimer()
     {
         var label = new RichTextLabel { MaxWidth = 300 };
+        SetDisclaimer(label);
+        return label;
+    }
+
+    internal static void SetDisclaimer(RichTextLabel label)
+    {
         var message = new FormattedMessage();
         message.AddText(Loc.GetString("scene-photo-credit"));
         label.SetMessage(message, tagsAllowed: Array.Empty<Type>());
-        return label;
     }
 
     public static OwnedTexture Create(byte[] pixels, int side = ScenePhotoRules.Side)

@@ -1,6 +1,6 @@
 - type: entity
-  id: ArcaneDetectiveBoard
   parent: BaseWallmountBoard
+  id: ArcaneDetectiveBoard
   name: detective evidence board
   description: Tracks separate investigations. Take a case folder to hand it over, or insert one to continue working.
   components:
@@ -23,8 +23,8 @@
     node: board
 
 - type: entity
-  id: ArcaneDetectiveCase
   parent: BaseItem
+  id: ArcaneDetectiveCase
   name: case folder
   description: Carries an investigation's layout, connections, and original evidence. Use it in hand to review the case.
   components:
@@ -40,6 +40,7 @@
   - type: ActivatableUI
     key: enum.DetectiveBoardKey.Key
     inHandsOnly: true
+    requireActiveHand: false
   - type: ActivatableUIRequiresVision
   - type: UserInterface
     interfaces:

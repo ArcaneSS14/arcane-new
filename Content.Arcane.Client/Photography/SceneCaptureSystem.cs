@@ -8,16 +8,18 @@ using SixLabors.ImageSharp.Processing;
 
 namespace Content.Arcane.Client.Photography;
 
-/// <summary>Samples the normal game viewport before HUD and screen overlays are drawn.</summary>
+/// <summary>Samples a separate world render with the photographer's eye and without transient HUD.</summary>
 public sealed partial class SceneCaptureSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;
     [Dependency] private IEyeManager _eyes = default!;
     [Dependency] private IStateManager _states = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private ScenePhotoVisibilitySystem _visibility = default!;
 
     public override void Initialize()
     {
+        base.Initialize();
         _net.RegisterNetMessage<ScenePhotoUploadMessage>();
         SubscribeNetworkEvent<SceneCaptureRequest>(OnCaptureRequested);
     }
@@ -33,15 +35,12 @@ public sealed partial class SceneCaptureSystem : EntitySystem
         if (viewport.RenderPaused || _eyes.CurrentMap != center.MapId)
             return;
 
-        viewport.Screenshot(frame =>
+        viewport.ScreenshotScene((frame, worldToImage) =>
         {
-            if (_states.CurrentState != state || _eyes.CurrentMap != center.MapId || viewport.Parent == null)
+            if (_states.CurrentState != state || _eyes.CurrentMap != center.MapId || viewport.Parent == null ||
+                !_visibility.CanPhotographScene(center))
                 return;
 
-            if (!Matrix3x2.Invert(viewport.GetLocalToScreenMatrix(), out var screenToImage))
-                return;
-
-            var worldToImage = viewport.GetWorldToScreenMatrix() * screenToImage;
             var middle = Vector2.Transform(center.Position, worldToImage);
             if (!float.IsFinite(middle.X) || !float.IsFinite(middle.Y) ||
                 middle.X < 0 || middle.Y < 0 || middle.X >= frame.Width || middle.Y >= frame.Height)
