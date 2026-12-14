@@ -44,6 +44,8 @@ public sealed partial class WallStainOverlay : Overlay
             return;
 
         var draw = args.WorldHandle;
+        var lastParent = EntityUid.Invalid;
+        var visibleSurface = false;
         var halfWidth = _texture.Width / PixelsPerMeter;
         var halfHeight = _texture.Height / PixelsPerMeter;
         var rect = new Box2(-halfWidth, -halfHeight, halfWidth, halfHeight);
@@ -55,12 +57,19 @@ public sealed partial class WallStainOverlay : Overlay
             if (stain.FillLevel <= 0f)
                 continue;
 
-            if (stainTransform.MapID != args.MapId ||
-                !_entities.TryGetComponent<StainedWallComponent>(stainTransform.ParentUid, out _) ||
-                !IsVisibleSurface(stainTransform.ParentUid))
-            {
+            if (stainTransform.MapID != args.MapId)
                 continue;
+
+            // Multiple stains can share a surface. Reuse its visibility for consecutive stains.
+            var parent = stainTransform.ParentUid;
+            if (parent != lastParent)
+            {
+                lastParent = parent;
+                visibleSurface = _entities.HasComponent<StainedWallComponent>(parent) && IsVisibleSurface(parent);
             }
+
+            if (!visibleSurface)
+                continue;
 
             var (position, rotation) = _transform.GetWorldPositionRotation(stainTransform);
             if (!args.WorldBounds.Contains(position))
@@ -73,7 +82,8 @@ public sealed partial class WallStainOverlay : Overlay
             for (var i = 0; i < count; i++)
             {
                 var splatPosition = position + offsets[i];
-                draw.SetTransform(splatRotation * Matrix3x2.CreateTranslation(splatPosition));
+                splatRotation.Translation = splatPosition;
+                draw.SetTransform(splatRotation);
                 draw.DrawTextureRect(_texture, rect, stain.Color);
             }
         }
