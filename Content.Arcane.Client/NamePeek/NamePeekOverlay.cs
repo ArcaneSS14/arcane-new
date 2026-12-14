@@ -5,6 +5,8 @@ using Content.Client.Overlays;
 using Content.Client.Stealth;
 using Content.Goobstation.Client.Overlays;
 using Content.Shared.Body;
+using Content.Shared.Examine;
+using Content.Shared.Ghost.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
@@ -116,6 +118,8 @@ public sealed class NamePeekOverlay : Overlay
         _nearbyEntities.Clear();
         _lookup.GetEntitiesIntersecting(args.MapId, args.WorldBounds, _nearbyEntities, LookupFlags.Uncontained);
 
+        var origin = _transform.GetMapCoordinates(player);
+        var spectatorCanSeeThroughWalls = !eye.DrawFov && _entities.HasComponent<GhostComponent>(player);
         foreach (var (uid, mobState) in _nearbyEntities)
         {
             if (uid == player || mobState.CurrentState != MobState.Alive)
@@ -133,7 +137,8 @@ public sealed class NamePeekOverlay : Overlay
             if (mapPosition.MapId != args.MapId)
                 continue;
 
-            if (eye.DrawFov && !_examine.InRangeUnOccluded(player, uid))
+            // Name labels follow sight, not interaction overrides such as telekinesis.
+            if (!spectatorCanSeeThroughWalls && !_examine.InRangeUnOccluded(origin, mapPosition, ExamineSystemShared.ExamineRange, null))
                 continue;
 
             if (checkLighting && nightVisionFloor <= MinimumLightLevel

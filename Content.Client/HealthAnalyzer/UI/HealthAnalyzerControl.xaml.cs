@@ -58,14 +58,16 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
 
     public void Populate(HealthAnalyzerUiState state)
     {
-        var target = _entityManager.GetEntity(state.TargetEntity);
-
-        // Arcane-Edit-Start: Hide stale data and disable printing when the scanner has no patient.
-        var hasPatient = target is not null && _entityManager.HasComponent<DamageableComponent>(target);
+        // Arcane-Edit-Start: Inactive scans can display a snapshot without resolving live patient data.
+        var active = state.ScanMode == true;
+        var target = active ? _entityManager.GetEntity(state.TargetEntity) : null;
+        var hasPatient = active
+            ? target is not null && _entityManager.HasComponent<DamageableComponent>(target)
+            : state.TargetEntity.HasValue;
         NoPatientDataText.Visible = !hasPatient;
         ScanDashboard.Visible = hasPatient;
-        CanPrint = hasPatient && state.ScanMode == true;
-        if (!hasPatient || target is not { } patient)
+        CanPrint = active && hasPatient;
+        if (!hasPatient)
         {
             _target = null;
             return;
@@ -92,10 +94,23 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
         });
         // Arcane-Edit-End
 
+        // Arcane-Start
+        if (!active || target is not { } patient)
+        {
+            _target = null;
+            SpriteView.Visible = false;
+            NoDataTex.Visible = true;
+            PartView.Visible = false;
+            ReturnButton.Visible = false;
+            SetActiveButtons(false);
+            return;
+        }
+        // Arcane-End
+
         // Patient Information
 
         SpriteView.SetEntity(patient); // Arcane-Edit: target.Value > validated patient
-        SpriteView.Visible = state.ScanMode.HasValue && state.ScanMode.Value;
+        SpriteView.Visible = true; // Arcane-Edit: Inactive scans return before drawing the patient.
         NoDataTex.Visible = !SpriteView.Visible;
 
         var name = new FormattedMessage();

@@ -102,11 +102,21 @@ namespace Content.Client.PDA
 
             if (ClientUiState.MedTekSessionActive)
             {
-                _menu.ShowHealthScan(ClientUiState.LastHealthScan ?? default);
+                ShowCachedMedTek();
                 return;
             }
 
             _menu.RestoreView(ClientUiState.LastView);
+        }
+
+        private void ShowCachedMedTek()
+        {
+            if (_menu is not { Disposed: false, IsOnHealthScanView: false })
+                return;
+
+            var saved = ClientUiState.LastHealthScan ?? default;
+            saved.ScanMode = false;
+            _menu.ShowHealthScan(saved);
         }
 
         private void EndMedTekSession()
@@ -134,7 +144,7 @@ namespace Content.Client.PDA
 
             EnsureMenu();
             ClientUiState.MedTekSessionActive = true;
-            _menu?.ShowHealthScan(ClientUiState.LastHealthScan ?? default);
+            ShowCachedMedTek();
             return true;
         }
         // Arcane-End
@@ -280,7 +290,7 @@ namespace Content.Client.PDA
             // Arcane-Start
             if (ClientUiState.MedTekSessionActive)
             {
-                _menu?.ShowHealthScan(ClientUiState.LastHealthScan ?? default);
+                ShowCachedMedTek();
                 return;
             }
 
