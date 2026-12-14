@@ -87,7 +87,8 @@
 - type: latheRecipe
   id: BasicReviverAugment
   result: BasicReviverAugment
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 2000
@@ -99,7 +100,8 @@
 - type: latheRecipe
   id: BasicCyberneticStomach
   result: BasicCyberneticStomach
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 2000
@@ -111,7 +113,8 @@
 - type: latheRecipe
   id: UpgradedCyberneticStomach
   result: UpgradedCyberneticStomach
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 3000
@@ -123,7 +126,8 @@
 - type: latheRecipe
   id: AdvancedCyberneticStomach
   result: AdvancedCyberneticStomach
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 4000
@@ -135,7 +139,8 @@
 - type: latheRecipe
   id: AdvancedCyberneticLiver
   result: AdvancedCyberneticLiver
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 4000
@@ -147,7 +152,8 @@
 - type: latheRecipe
   id: AdvancedCyberneticHeart
   result: AdvancedCyberneticHeart
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 10
   materials:
     Steel: 4000
@@ -159,7 +165,8 @@
 - type: latheRecipe
   id: GlowCyberneticEyes
   result: GlowCyberneticEyes
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 2400
@@ -168,7 +175,8 @@
 - type: latheRecipe
   id: HerculeanSpineAugment
   result: HerculeanSpineAugment
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 2000
@@ -179,7 +187,8 @@
 - type: latheRecipe
   id: CyberThrustersAugment
   result: CyberThrustersAugment
-  categories: [ Robotics ]
+  categories:
+  - Robotics
   completetime: 5
   materials:
     Steel: 8000

@@ -17,6 +17,8 @@ public sealed partial class GlowCyberneticEyesSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<GlowCyberneticEyesComponent, OrganEnabledEvent>(OnEnabled);
         SubscribeLocalEvent<GlowCyberneticEyesComponent, OrganDisabledEvent>(OnDisabled);
         SubscribeLocalEvent<GlowCyberneticEyesComponent, ComponentShutdown>(OnShutdown);

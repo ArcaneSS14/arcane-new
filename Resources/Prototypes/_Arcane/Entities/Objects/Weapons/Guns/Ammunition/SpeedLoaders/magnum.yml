@@ -1,5 +1,5 @@
 - type: entity
-  parent: SpeedLoaderMagnum
+  parent: [SpeedLoaderMagnum]
   id: SpeedLoaderMagnumTrac
   name: speed loader (.45 magnum TRAC)
   description: Designed to quickly load up to six rounds of .45 magnum into an empty revolver. TRAC bullets embed a tracking implant within the target's body.

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Arcane.Common.Augments;
 using Content.Medical.Common.Body;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Movement.Systems;
@@ -34,6 +33,8 @@ public sealed partial class CyberThrustersSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<CyberThrustersComponent, OrganEnabledEvent>(OnEnabled);
         SubscribeLocalEvent<CyberThrustersComponent, OrganDisabledEvent>(OnDisabled);
         SubscribeLocalEvent<CyberThrustersComponent, ToggleActionEvent>(OnToggle);

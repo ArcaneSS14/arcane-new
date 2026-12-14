@@ -24,7 +24,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Content.Trauma.Common.Hands;
-using Content.Arcane.Common.Augments; // Arcane
+using Content.Shared.Movement.Components; // Arcane
 
 namespace Content.Trauma.Shared.Hands;
 

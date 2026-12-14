@@ -1,7 +1,8 @@
 - type: entity
-  parent: BulletMagnum
+  parent: [BulletMagnum]
   id: BulletMagnumTrac
-  categories: [ HideSpawnMenu ]
+  categories:
+  - HideSpawnMenu
   name: bullet (.45 magnum TRAC)
   components:
   - type: Projectile

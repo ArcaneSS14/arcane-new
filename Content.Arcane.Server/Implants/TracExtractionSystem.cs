@@ -24,6 +24,8 @@ public sealed partial class TracExtractionSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<ImplantedComponent, GetVerbsEvent<InteractionVerb>>(OnGetVerbs);
         SubscribeLocalEvent<SubdermalImplantComponent, TracExtractionDoAfterEvent>(OnExtract);
     }

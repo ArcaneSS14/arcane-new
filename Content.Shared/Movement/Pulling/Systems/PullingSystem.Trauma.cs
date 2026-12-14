@@ -31,7 +31,7 @@ using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics.Joints;
 using Robust.Shared.Player;
-using Content.Arcane.Common.Augments; // Arcane
+using Content.Shared.Movement.Components; // Arcane
 
 namespace Content.Shared.Movement.Pulling.Systems;
 

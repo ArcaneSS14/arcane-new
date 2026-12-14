@@ -13,6 +13,8 @@ public sealed partial class BrainImplantSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<BrainImplantComponent, EmpPulseEvent>(OnEmp, after: [typeof(CyberneticsSystem)]);
     }
 

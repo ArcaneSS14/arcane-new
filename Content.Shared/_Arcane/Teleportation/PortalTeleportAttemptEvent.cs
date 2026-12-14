@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-namespace Content.Arcane.Common.Teleportation;
+namespace Content.Shared.Teleportation;
 
 /// <summary>Raised on a linked destination before traversal and the anti-bounce timeout.</summary>
 [ByRefEvent]

@@ -1,5 +1,5 @@
 - type: entity
-  parent: BaseAutosurgeonSyndicate
+  parent: [BaseAutosurgeonSyndicate]
   id: AutosurgeonCnsRebooter
   name: syndicate autosurgeon (CNS rebooter)
   description: Installs a CNS rebooter in the patient's head. Single use.
@@ -12,7 +12,7 @@
       installOnly: true
 
 - type: entity
-  parent: BaseAutosurgeonSyndicate
+  parent: [BaseAutosurgeonSyndicate]
   id: AutosurgeonAntiDrop
   name: syndicate autosurgeon (anti-drop implant)
   description: Installs an anti-drop implant in the patient's head. Single use.
@@ -25,7 +25,7 @@
       installOnly: true
 
 - type: entity
-  parent: BaseAutosurgeonSyndicate
+  parent: [BaseAutosurgeonSyndicate]
   id: AutosurgeonReviver
   name: syndicate autosurgeon (reviver)
   description: Installs a reviver in the patient's torso. Single use.
@@ -35,12 +35,13 @@
     - targetCategory: Torso
       newOrganProto: ReviverAugment
       patientBlacklist:
-        components: [ Silicon ]
+        components:
+        - Silicon
       createMissingSlot: true
       installOnly: true
 
 - type: entity
-  parent: BaseAutosurgeonSyndicate
+  parent: [BaseAutosurgeonSyndicate]
   id: AutosurgeonUpgradedHerculean
   name: syndicate autosurgeon (upgraded Herculean)
   description: Installs an upgraded Herculean spinal implant in the patient's torso. Single use.
@@ -50,6 +51,7 @@
     - targetCategory: Torso
       newOrganProto: UpgradedHerculeanSpineAugment
       patientBlacklist:
-        components: [ Silicon ]
+        components:
+        - Silicon
       createMissingSlot: true
       installOnly: true

@@ -1,7 +1,8 @@
 - type: entity
-  parent: SolutionStomach
+  parent: [SolutionStomach]
   id: SolutionCyberneticStomach
-  categories: [ HideSpawnMenu ]
+  categories:
+  - HideSpawnMenu
   components:
   - type: Solution
     id: stomach
@@ -32,7 +33,7 @@
     updateInterval: 1.4285714
 
 - type: entity
-  parent: BasicCyberneticStomach
+  parent: [BasicCyberneticStomach]
   id: UpgradedCyberneticStomach
   name: upgraded cybernetic stomach
   description: A synthetic stomach that digests food faster than an organic stomach.
@@ -52,7 +53,7 @@
     updateInterval: 0.7142857
 
 - type: entity
-  parent: BasicCyberneticStomach
+  parent: [BasicCyberneticStomach]
   id: AdvancedCyberneticStomach
   name: advanced cybernetic stomach
   description: A robust synthetic stomach that digests food twice as fast as an organic stomach.
@@ -132,7 +133,7 @@
   - type: GlowCyberneticEyes
 
 - type: entity
-  parent: ActionToggleLight
+  parent: [ActionToggleLight]
   id: ActionToggleCyberneticEyes
   name: Toggle eye lights
   description: Turn the lights in your cybernetic eyes on or off.

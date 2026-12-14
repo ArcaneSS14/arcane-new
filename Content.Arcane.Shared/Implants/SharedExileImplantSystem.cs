@@ -19,6 +19,8 @@ public sealed partial class SharedExileImplantSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<ExileImplantedComponent, UserOpenActivatableUIAttemptEvent>(OnUserOpenUIAttempt);
     }
 

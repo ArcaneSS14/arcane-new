@@ -2,7 +2,7 @@
 
 using Robust.Shared.GameStates;
 
-namespace Content.Arcane.Common.Augments;
+namespace Content.Shared.Movement.Components;
 
 /// <summary>
 /// Added to the body by an enabled Herculean spinal implant.

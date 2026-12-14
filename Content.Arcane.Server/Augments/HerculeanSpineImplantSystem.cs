@@ -25,6 +25,8 @@ public sealed partial class HerculeanSpineImplantSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<HerculeanSpineImplantComponent, OrganEnabledEvent>(OnEnabled);
         SubscribeLocalEvent<HerculeanSpineImplantComponent, OrganDisabledEvent>(OnDisabled);
         SubscribeLocalEvent<HerculeanSpineImplantComponent, EmpPulseEvent>(OnEmp, after: [typeof(CyberneticsSystem)]);

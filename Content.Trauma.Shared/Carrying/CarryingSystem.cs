@@ -29,8 +29,8 @@ using Content.Trauma.Common.Polymorph;
 using Robust.Shared.Map.Components;
 
 // Arcane-Start
-using Content.Arcane.Common.Augments;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Movement.Components;
 using Robust.Shared.Timing;
 // Arcane-End
 

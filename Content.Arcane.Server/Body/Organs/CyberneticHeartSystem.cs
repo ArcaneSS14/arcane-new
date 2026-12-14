@@ -1,9 +1,10 @@
-using Content.Arcane.Common.Medical.Heart;
 using Content.Arcane.Shared.Medical.Heart;
 using Content.Medical.Common.Body;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Events;
 using Content.Shared.Body.Systems;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Robust.Shared.Timing;
@@ -20,6 +21,8 @@ public sealed partial class CyberneticHeartSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<BloodstreamComponent, BloodstreamRefreshEvent>(OnBloodstreamRefresh);
         SubscribeLocalEvent<CyberneticHeartComponent, ComponentShutdown>(OnShutdown);
     }
@@ -56,7 +59,7 @@ public sealed partial class CyberneticHeartSystem : EntitySystem
                 || _timing.CurTime < heart.NextStabilization)
                 continue;
 
-            EnsureComp<CyberneticHeartStabilizedComponent>(body);
+            EnsureComp<SoftCritSlowdownSuppressedComponent>(body);
             heart.StabilizedBody = body;
             heart.StabilizationEnd = _timing.CurTime + heart.StabilizationDuration;
             heart.NextStabilization = _timing.CurTime + heart.StabilizationCooldown;
@@ -76,7 +79,7 @@ public sealed partial class CyberneticHeartSystem : EntitySystem
 
         if (!TerminatingOrDeleted(body))
         {
-            RemComp<CyberneticHeartStabilizedComponent>(body);
+            RemComp<SoftCritSlowdownSuppressedComponent>(body);
             _movement.RefreshMovementSpeedModifiers(body);
         }
 

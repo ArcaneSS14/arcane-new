@@ -6,7 +6,7 @@ using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
-namespace Content.Arcane.Shared.Augments;
+namespace Content.Arcane.Server.Augments;
 
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class ReviverImplantComponent : Component

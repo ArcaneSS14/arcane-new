@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Arcane.Common.Augments;
 using Content.Shared.Gravity;
+using Content.Shared.Movement.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Trauma.Common.Weapons;
@@ -16,6 +16,8 @@ public sealed partial class HerculeanSpineSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<HerculeanSpineComponent, GetStandUpTimeEvent>(OnGetStandUpTime);
         SubscribeLocalEvent<HerculeanSpineComponent, BeforeThrowEvent>(OnBeforeThrow);
         SubscribeLocalEvent<HerculeanSpineComponent, GetUserMeleeDamageEvent>(OnGetMeleeDamage);

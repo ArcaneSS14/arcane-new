@@ -5,11 +5,7 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Robust.Shared.Collections;
 using Robust.Shared.Timing;
-
-// Arcane-Start
-using Content.Arcane.Common.Augments;
-using Content.Medical.Common.Body;
-// Arcane-End
+using Content.Medical.Common.Body; // Arcane
 
 namespace Content.Server.Movement.Systems;
 

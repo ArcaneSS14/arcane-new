@@ -25,7 +25,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.Augments; // Arcane
+using Content.Shared.Movement.Components; // Arcane
 
 namespace Content.Shared.Climbing.Systems;
 

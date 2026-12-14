@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Arcane.Common.Medical.Defibrillator;
-using Content.Arcane.Shared.Augments;
 using Content.Arcane.Shared.Medical.Heart;
 using Content.Medical.Common.Body;
 using Content.Medical.Shared.Cybernetics;
@@ -41,8 +40,30 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
+        SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<ReviverImplantComponent, OrganGotRemovedEvent>(OnRemoved);
         SubscribeLocalEvent<ReviverImplantComponent, EmpPulseEvent>(OnEmp, after: [typeof(CyberneticsSystem)]);
+    }
+
+    private void OnMobStateChanged(MobStateChangedEvent args)
+    {
+        if (args.NewMobState != MobState.Alive)
+            return;
+
+        // A disabled implant cannot observe recovery in its normal treatment tick.
+        foreach (var reviver in _body.GetOrgans<ReviverImplantComponent>(args.Target))
+        {
+            if (reviver.Comp.ReviveAt != null && !HasComp<EnabledOrganComponent>(reviver))
+                StartCooldown(reviver.Comp, _timing.CurTime);
+        }
+    }
+
+    private static void StartCooldown(ReviverImplantComponent reviver, TimeSpan now)
+    {
+        reviver.ReviveAt = null;
+        reviver.CooldownUntil = now + reviver.Cost;
     }
 
     private void OnRemoved(Entity<ReviverImplantComponent> ent, ref OrganGotRemovedEvent args)
@@ -51,8 +72,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
             return;
 
         // A transplant must not transfer a pending revival or bypass a recharge.
-        ent.Comp.ReviveAt = null;
-        ent.Comp.CooldownUntil = _timing.CurTime + ent.Comp.Cost;
+        StartCooldown(ent.Comp, _timing.CurTime);
     }
 
     private void OnEmp(Entity<ReviverImplantComponent> ent, ref EmpPulseEvent args)
@@ -98,8 +118,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
             if (!down)
             {
-                reviver.ReviveAt = null;
-                reviver.CooldownUntil = now + reviver.Cost;
+                StartCooldown(reviver, now);
                 _popup.PopupEntity(Loc.GetString("reviver-implant-recharging",
                         ("seconds", (int) reviver.Cost.TotalSeconds)),
                     body,

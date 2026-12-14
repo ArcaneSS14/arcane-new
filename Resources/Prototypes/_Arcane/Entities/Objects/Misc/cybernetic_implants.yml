@@ -21,11 +21,12 @@
     implant: BluespaceGroundingImplant
 
 - type: entity
-  parent: BaseSubdermalImplant
+  parent: [BaseSubdermalImplant]
   id: ExileImplant
+  categories:
+  - HideSpawnMenu
   name: exile implant
   description: Prevents you from returning from away missions.
-  categories: [ HideSpawnMenu ]
   components:
   - type: SubdermalImplant
     whitelist:
@@ -35,17 +36,18 @@
     - type: ExileImplanted
 
 - type: entity
-  parent: TrackingImplant
+  parent: [TrackingImplant]
   id: TracImplant
+  categories:
+  - HideSpawnMenu
   name: TRAC implant
   description: A smaller tracking implant that supplies power for only a few minutes.
-  categories: [ HideSpawnMenu ]
   components:
   - type: TimedDespawn
     lifetime: 300
 
 - type: entity
-  parent: BaseImplantOnlyImplanter
+  parent: [BaseImplantOnlyImplanter]
   id: ExileImplanter
   name: exile implanter
   components:

@@ -15,6 +15,8 @@ public sealed partial class ImplantOnHitSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<ImplantOnHitComponent, ProjectileHitEvent>(OnProjectileHit);
     }
 

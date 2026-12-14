@@ -3,7 +3,7 @@
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
-namespace Content.Arcane.Common.Augments;
+namespace Content.Shared.Movement.Components;
 
 [RegisterComponent, NetworkedComponent]
 public sealed partial class CyberThrustersComponent : Component

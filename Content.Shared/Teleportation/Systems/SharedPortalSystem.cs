@@ -21,7 +21,6 @@ using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 using Robust.Shared.Prototypes;
-using Content.Arcane.Common.Teleportation; // Arcane
 
 namespace Content.Shared.Teleportation.Systems;
 

@@ -9,7 +9,6 @@ using Robust.Shared.Containers;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Serialization;
-using Content.Arcane.Common.Augments; // Arcane
 
 namespace Content.Shared.Movement.Systems;
 
