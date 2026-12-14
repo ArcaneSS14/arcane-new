@@ -62,6 +62,8 @@ ent-BulletMagnumTrac = пуля (.45 магнум TRAC)
 ent-SpeedLoaderMagnumTrac = спидлоадер (.45 магнум TRAC)
     .desc = Предназначен для быстрой зарядки до шести патронов .45 магнум в пустой револьвер. Пули TRAC оставляют в теле цели имплант-трекер.
 
+ent-SolutionCyberneticStomach = кибернетический желудок
+
 ent-BasicCyberneticStomach = базовый кибернетический желудок
     .desc = Простой синтетический желудок, переваривающий пищу медленнее органического.
 ent-UpgradedCyberneticStomach = улучшенный кибернетический желудок
