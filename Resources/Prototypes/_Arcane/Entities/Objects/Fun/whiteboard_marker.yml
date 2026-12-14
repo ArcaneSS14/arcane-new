@@ -1,0 +1,14 @@
+- type: entity
+  id: ArcaneWhiteboardMarker
+  parent: BaseItem
+  name: whiteboard marker
+  description: A dry-erase marker with selectable ink color. Made for whiteboards, not paperwork.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Fun/whiteboard_marker.rsi
+    state: marker
+  - type: Item
+    size: Tiny
+    sprite: _Arcane/Objects/Fun/whiteboard_marker.rsi
+    heldPrefix: marker
+  - type: WhiteboardMarker

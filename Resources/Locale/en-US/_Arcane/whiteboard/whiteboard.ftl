@@ -1,0 +1,25 @@
+ent-ArcanePortableWhiteboard = portable whiteboard
+    .desc = A two-tile whiteboard on a movable stand. Draw and erase with a whiteboard marker, or wipe it clean with a wet rag.
+ent-ArcaneWhiteboardMarker = whiteboard marker
+    .desc = A dry-erase marker with selectable ink color. Made for whiteboards, not paperwork.
+
+whiteboard-window-title = Portable whiteboard
+whiteboard-tool-marker = Marker
+whiteboard-tool-eraser = Eraser
+whiteboard-tool-eyedropper = Eyedropper
+whiteboard-tool-grid = Grid
+whiteboard-tool-color = Color
+whiteboard-ink-black = Graphite
+whiteboard-ink-red = Red
+whiteboard-ink-blue = Blue
+whiteboard-ink-green = Green
+whiteboard-ink-purple = Purple
+whiteboard-ink-orange = Orange
+whiteboard-window-draw = Click for one pixel or drag to draw a line.
+whiteboard-window-erase = Click or drag to erase individual pixels.
+whiteboard-window-sample = Click the drawing to pick up a color.
+whiteboard-window-view = Hold a whiteboard marker in your active hand to edit the drawing.
+whiteboard-window-resolution = { $width } × { $height } px
+whiteboard-window-wipe-help = Use a water-soaked rag to clear the whole board.
+whiteboard-rag-too-dry = The rag does not have enough water to clean the whiteboard.
+whiteboard-wiped = You wipe the whiteboard clean.

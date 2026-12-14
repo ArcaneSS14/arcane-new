@@ -1,0 +1,41 @@
+- type: entity
+  id: ArcanePortableWhiteboard
+  parent: BaseStructureDynamic
+  name: portable whiteboard
+  description: A two-tile whiteboard on a movable stand. Draw and erase with a whiteboard marker, or wipe it clean with a wet rag.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Structures/Furniture/portable_whiteboard.rsi
+    drawdepth: LargeObjects
+    noRot: false
+    snapCardinals: false
+    offset: 0.5, 0
+    layers:
+    - state: board
+    - map: ["paint"]
+      offset: 0, 0.171875
+      scale: 0.5, 0.5
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PolygonShape
+          vertices:
+          - -0.48,-0.45
+          - 1.48,-0.45
+          - 1.48,0.45
+          - -0.48,0.45
+        density: 24
+        mask: [MachineMask]
+        layer: [MidImpassable, LowImpassable]
+  - type: Rotatable
+    rotateWhilePulling: false
+  - type: PaintSurface
+    size: 112, 30
+    background: "#b5bcbb"
+  - type: Whiteboard
+  - type: ActivatableUI
+    key: enum.WhiteboardUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.WhiteboardUiKey.Key:
+        type: WhiteboardBoundUserInterface

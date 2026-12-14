@@ -1,0 +1,109 @@
+using Content.Arcane.Shared.Paint;
+using Content.Shared.FixedPoint;
+
+namespace Content.Arcane.Shared.Whiteboard;
+
+[RegisterComponent]
+public sealed partial class WhiteboardComponent : Component
+{
+    /// <summary>
+    /// Saved indices into the board's palette, in row-major order. Null is a clean board.
+    /// </summary>
+    [DataField]
+    public byte[]? SavedPixels;
+
+    /// <summary>
+    /// Saved colors; palette entry zero is the blank board color.
+    /// </summary>
+    [DataField]
+    public List<Color>? SavedPalette;
+
+    /// <summary>
+    /// Minimum water consumed when a rag clears a nonempty board.
+    /// </summary>
+    [DataField]
+    public FixedPoint2 MinimumWater = FixedPoint2.New(2);
+
+    /// <summary>
+    /// Maximum ethanol left on the rag after a successful wipe.
+    /// </summary>
+    [DataField]
+    public FixedPoint2 EthanolResidue = FixedPoint2.FromHundredths(10);
+
+    [ViewVariables]
+    public EntityUid? LastPainter;
+
+    [ViewVariables]
+    public EntityUid? LastEraser;
+}
+
+[RegisterComponent, NetworkedComponent]
+public sealed partial class WhiteboardMarkerComponent : Component;
+
+[Serializable, NetSerializable]
+public enum WhiteboardUiKey : byte
+{
+    Key,
+}
+
+[Serializable, NetSerializable]
+public sealed class WhiteboardStrokeMessage(Color color, Vector2i[] points, bool erase = false) : BoundUserInterfaceMessage
+{
+    public readonly Color Color = color;
+    public readonly Vector2i[] Points = points;
+    public readonly bool Erase = erase;
+}
+
+public static class WhiteboardRules
+{
+    public const int MaxPoints = 24;
+
+    public static bool ValidStroke(ReadOnlySpan<Vector2i> points, Color color, Vector2i size)
+        => points.Length <= MaxPoints && color.A == 1f && ValidChannel(color.R) &&
+           ValidChannel(color.G) && ValidChannel(color.B) &&
+           PaintBrush.IsValidStroke(points, PaintShape.Freehand, size);
+
+    /// <summary>
+    /// Reclaims unused ink slots without changing the displayed colors or the background index.
+    /// Returns null if every ink slot is still in use.
+    /// </summary>
+    public static PaintImage? CompactPalette(PaintImage image)
+    {
+        var used = new bool[PaintImage.MaxPaletteSize];
+        used[0] = true;
+        foreach (var pixel in image.Pixels)
+            used[pixel] = true;
+
+        var palette = new List<Color>(image.Palette.Count);
+        var remap = new byte[PaintImage.MaxPaletteSize];
+        for (var index = 0; index < image.Palette.Count; index++)
+        {
+            if (!used[index])
+                continue;
+
+            remap[index] = (byte) palette.Count;
+            palette.Add(image.Palette[index]);
+        }
+
+        if (palette.Count == image.Palette.Count)
+            return null;
+
+        var pixels = new byte[image.Pixels.Length];
+        for (var index = 0; index < pixels.Length; index++)
+            pixels[index] = remap[image.Pixels[index]];
+
+        return new PaintImage(image.Width, image.Height, palette, pixels);
+    }
+
+    private static bool ValidChannel(float value) => float.IsFinite(value) && value is >= 0 and <= 1;
+
+    public static (FixedPoint2 Water, FixedPoint2 Ethanol) WipeCost(
+        FixedPoint2 ethanolOnRag,
+        FixedPoint2 minimumWater,
+        FixedPoint2 ethanolResidue)
+    {
+        var ethanol = FixedPoint2.Max(FixedPoint2.Zero, ethanolOnRag - ethanolResidue);
+        var water = FixedPoint2.Max(minimumWater, ethanol + FixedPoint2.FromHundredths(1));
+        return (water, ethanol);
+    }
+}

@@ -1,0 +1,25 @@
+ent-ArcanePortableWhiteboard = переносная маркерная доска
+    .desc = Доска на колёсах шириной в две клетки. На ней можно рисовать и стирать маркером или протереть её начисто влажной тряпкой.
+ent-ArcaneWhiteboardMarker = маркер для доски
+    .desc = Стираемый маркер с выбором цвета чернил. Подходит для доски, но не для бумаг.
+
+whiteboard-window-title = Маркерная доска
+whiteboard-tool-marker = Маркер
+whiteboard-tool-eraser = Ластик
+whiteboard-tool-eyedropper = Пипетка
+whiteboard-tool-grid = Сетка
+whiteboard-tool-color = Цвет
+whiteboard-ink-black = Графитовый
+whiteboard-ink-red = Красный
+whiteboard-ink-blue = Синий
+whiteboard-ink-green = Зелёный
+whiteboard-ink-purple = Фиолетовый
+whiteboard-ink-orange = Оранжевый
+whiteboard-window-draw = Нажмите, чтобы поставить точку, или проведите линию.
+whiteboard-window-erase = Нажмите или проведите ластиком, чтобы стереть отдельные пиксели.
+whiteboard-window-sample = Нажмите на рисунок, чтобы взять цвет.
+whiteboard-window-view = Возьмите маркер для доски в активную руку, чтобы редактировать рисунок.
+whiteboard-window-resolution = { $width } × { $height } пикс.
+whiteboard-window-wipe-help = Чтобы стереть весь рисунок, протрите доску влажной тряпкой.
+whiteboard-rag-too-dry = Тряпка недостаточно влажная, чтобы протереть доску.
+whiteboard-wiped = Вы протираете доску начисто.
