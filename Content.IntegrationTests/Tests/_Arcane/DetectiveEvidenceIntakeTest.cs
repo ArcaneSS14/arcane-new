@@ -100,16 +100,31 @@ public sealed class DetectiveEvidenceIntakeTest : InteractionTest
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, folderNet));
         var access = ToServer(await PlaceInHands("PaperAccessLogs"));
         await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, folderNet));
-        var labelled = ToServer(await PlaceInHands("Paper"));
-        await Server.WaitPost(() => SEntMan.System<PaperSystem>().SetContent(labelled, "Fax: witness statement"));
-        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, folderNet));
+        var fax = EntityUid.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            // The test hand helper prefers stack IDs, and Paper is also the ID of a material stack.
+            fax = SEntMan.SpawnAtPosition("Paper", SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(HandSys.TryPickup(SPlayer, fax, Hands.ActiveHandId!, false, false, false, Hands), Is.True);
+            SEntMan.System<PaperSystem>().SetContent(fax, "Fax: witness statement");
+            Assert.That(SEntMan.GetComponent<PaperComponent>(fax).Content, Is.EqualTo("Fax: witness statement"));
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(fax));
+        });
+        await Pair.RunUntilSynced();
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var caseData = SEntMan.GetComponent<DetectiveCaseComponent>(folder);
+            Assert.That(caseData.Cards.Values.Any(card => card.Item == fax), Is.True,
+                "Plain paper with a fax message should become an evidence card.");
+        });
         var blank = ToServer(await PlaceInHands("PaperOffice"));
-        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, folderNet));
+        await Interact();
 
         await Server.WaitAssertion(() =>
         {
             var cards = SEntMan.GetComponent<DetectiveCaseComponent>(folder).Cards.Values.Select(card => card.Item);
-            Assert.That(cards, Is.EquivalentTo(new[] { analyzer, cargo, request, genetics, diagnosis, access, labelled }));
+            Assert.That(cards, Is.EquivalentTo(new[] { analyzer, cargo, request, genetics, diagnosis, access, fax }));
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainingContainer(blank, out var evidence), Is.True);
             Assert.That(evidence!.Owner, Is.EqualTo(folder));
