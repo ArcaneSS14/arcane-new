@@ -177,7 +177,7 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         if (ev.OldPosition == ev.NewPosition)
             return;
 
-        if (ResolvePlayer() is not { } player)
+        if (ResolvePlayer((ev.Entity.Owner, ev.Entity.Comp1)) is not { } player) // Arcane-Edit: Unconditional listener search > Filter unrelated movement
             return;
 
         var uid = ev.Entity.Owner;
@@ -243,13 +243,40 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         ReverseBlockerIndicesDict.Clear();
     }
 
-    public EntityUid? ResolvePlayer()
+    // Arcane-Start: Check the mover and its immediate children before resolving the AI listener.
+    public EntityUid? ResolvePlayer() => ResolvePlayer(null);
+
+    private bool CanAffectRelayedAudio(Entity<TransformComponent> moved, EntityUid relay)
+    {
+        if (IsRelevant(moved.Owner))
+            return true;
+
+        var children = moved.Comp.ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (IsRelevant(child))
+                return true;
+        }
+
+        return false;
+
+        bool IsRelevant(EntityUid source) => source == relay ||
+            _blockerQuery.HasComp(source) || HasComp<StationAiVisionComponent>(source);
+    }
+    // Arcane-End
+
+    private EntityUid? ResolvePlayer(Entity<TransformComponent>? moved) // Arcane-Edit: ResolvePlayer() > ResolvePlayer(moved)
     {
         if (_player.LocalEntity is not { } player)
             return null;
 
         if (_relayedQuery.TryComp(player, out var relay) && _aiEyeQuery.HasComp(relay.RelayEntity))
         {
+            // Arcane-Start: Avoid the spatial camera lookup for unrelated movement.
+            if (moved is { } mover && !CanAffectRelayedAudio(mover, relay.RelayEntity))
+                return null;
+            // Arcane-End
+
             if (FindNearestAiVisionEntity(relay.RelayEntity) is { } entity)
                 return entity;
 
