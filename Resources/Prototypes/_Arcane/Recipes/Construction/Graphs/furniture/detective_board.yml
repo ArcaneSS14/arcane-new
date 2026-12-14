@@ -1,0 +1,29 @@
+- type: constructionGraph
+  id: ArcaneDetectiveBoard
+  start: start
+  graph:
+  - node: start
+    actions:
+    - !type:DestroyEntity
+    edges:
+    - to: board
+      completed:
+      - !type:SnapToGrid
+      steps:
+      - material: WoodPlank
+        amount: 4
+        doAfter: 2
+
+  - node: board
+    entity: ArcaneDetectiveBoard
+    edges:
+    - to: start
+      completed:
+      - !type:EmptyAllContainers
+        emptyAtUser: true
+      - !type:GivePrototype
+        prototype: MaterialWoodPlank
+        amount: 4
+      steps:
+      - tool: Prying
+        doAfter: 3

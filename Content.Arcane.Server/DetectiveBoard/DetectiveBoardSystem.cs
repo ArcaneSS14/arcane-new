@@ -1,0 +1,567 @@
+using System.Linq;
+using System.Text;
+using Content.Arcane.Shared.DetectiveBoard;
+using Content.Arcane.Shared.Photography;
+using Content.Goobstation.Shared.TapeRecorder;
+using Content.Server.Administration.Logs;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Database;
+using Content.Shared.GameTicking;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Paper;
+using Robust.Shared.Containers;
+using Robust.Shared.Timing;
+
+namespace Content.Arcane.Server.DetectiveBoard;
+
+public sealed partial class DetectiveBoardSystem : EntitySystem
+{
+    private static readonly EntProtoId FolderPrototype = "ArcaneDetectiveCase";
+    private static readonly TimeSpan CommandInterval = TimeSpan.FromMilliseconds(85);
+
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private IAdminLogManager _logs = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
+
+    private readonly Dictionary<(EntityUid Workspace, EntityUid Viewer), View> _views = new();
+    private sealed class View
+    {
+        public EntityUid? Selected;
+        public bool Ready;
+        public TimeSpan NextCommand;
+        public EntityUid? PreviewFolder;
+        public HashSet<int> Previews = new();
+    }
+
+    public override void Initialize()
+    {
+        SubscribeLocalEvent<DetectiveBoardComponent, InteractUsingEvent>(OnBoardUse);
+        SubscribeLocalEvent<DetectiveCaseComponent, InteractUsingEvent>(OnCaseUse);
+        SubscribeLocalEvent<DetectiveBoardComponent, BoundUIOpenedEvent>(OnBoardOpen);
+        SubscribeLocalEvent<DetectiveCaseComponent, BoundUIOpenedEvent>(OnCaseOpen);
+        SubscribeLocalEvent<DetectiveBoardComponent, BoundUIClosedEvent>(OnBoardClose);
+        SubscribeLocalEvent<DetectiveCaseComponent, BoundUIClosedEvent>(OnCaseClose);
+        SubscribeLocalEvent<DetectiveCaseComponent, EntRemovedFromContainerMessage>(OnEvidenceRemoved);
+        SubscribeLocalEvent<DetectiveBoardComponent, EntRemovedFromContainerMessage>(OnFolderRemoved);
+        SubscribeLocalEvent<DetectiveCaseComponent, EntityTerminatingEvent>(OnCaseTerminating);
+        SubscribeLocalEvent<DetectiveBoardComponent, EntityTerminatingEvent>(OnBoardTerminating);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _views.Clear());
+        Subs.BuiEvents<DetectiveBoardComponent>(DetectiveBoardKey.Key, s => s.Event<DetectiveBoardCommandMessage>(OnBoardCommand));
+        Subs.BuiEvents<DetectiveCaseComponent>(DetectiveBoardKey.Key, s => s.Event<DetectiveBoardCommandMessage>(OnCaseCommand));
+    }
+
+    private bool CanReach(EntityUid user, EntityUid owner)
+        => !TerminatingOrDeleted(owner) && !TerminatingOrDeleted(user) &&
+           _blocker.CanInteract(user, owner) && _interaction.IsAccessible(user, owner) &&
+           _interaction.InRangeUnobstructed(user, owner);
+
+    private bool FindContainer(EntityUid uid, string name, out BaseContainer container)
+        => _containers.TryGetContainer(uid, name, out container!);
+
+    private void OnBoardOpen(Entity<DetectiveBoardComponent> ent, ref BoundUIOpenedEvent ev) => Open(ent.Owner, ev);
+    private void OnCaseOpen(Entity<DetectiveCaseComponent> ent, ref BoundUIOpenedEvent ev) => Open(ent.Owner, ev);
+    private void OnBoardClose(Entity<DetectiveBoardComponent> ent, ref BoundUIClosedEvent ev) => Close(ent.Owner, ev);
+    private void OnCaseClose(Entity<DetectiveCaseComponent> ent, ref BoundUIClosedEvent ev) => Close(ent.Owner, ev);
+
+    private void Open(EntityUid owner, BoundUIOpenedEvent ev)
+    {
+        if (!Equals(ev.UiKey, DetectiveBoardKey.Key))
+            return;
+
+        if (!CanReach(ev.Actor, owner))
+        {
+            _ui.CloseUi(owner, DetectiveBoardKey.Key, ev.Actor);
+            return;
+        }
+
+        _views[(owner, ev.Actor)] = new View();
+    }
+
+    private void Close(EntityUid owner, BoundUIClosedEvent ev)
+    {
+        if (Equals(ev.UiKey, DetectiveBoardKey.Key))
+            _views.Remove((owner, ev.Actor));
+    }
+
+    private void OnBoardUse(Entity<DetectiveBoardComponent> board, ref InteractUsingEvent ev)
+    {
+        if (ev.Handled || !CanReach(ev.User, board.Owner) || _hands.GetActiveItem(ev.User) != ev.Used ||
+            !FindContainer(board.Owner, DetectiveBoardComponent.CasesContainer, out var cases))
+            return;
+
+        if (HasComp<DetectiveCaseComponent>(ev.Used))
+        {
+            ev.Handled = true;
+            if (cases.ContainedEntities.Count >= DetectiveBoardRules.CaseLimit || !_hands.CanDrop(ev.User, ev.Used) ||
+                !_containers.Insert(ev.Used, cases))
+                return;
+
+            if (_views.TryGetValue((board.Owner, ev.User), out var view))
+                view.Selected = ev.Used;
+
+            Record(ev.User, board.Owner, "inserted", ev.Used);
+            Refresh(board.Owner);
+            _ui.TryOpenUi(board.Owner, DetectiveBoardKey.Key, ev.User);
+            return;
+        }
+
+        if (_views.TryGetValue((board.Owner, ev.User), out var opened) && opened.Selected is { } folder &&
+            cases.Contains(folder) && TryComp<DetectiveCaseComponent>(folder, out var data) &&
+            Classify(ev.Used) != null)
+        {
+            ev.Handled = true;
+            Attach((folder, data), ev.User, ev.Used);
+        }
+    }
+
+    private void OnCaseUse(Entity<DetectiveCaseComponent> folder, ref InteractUsingEvent ev)
+    {
+        if (ev.Handled || !CanReach(ev.User, folder.Owner) || Classify(ev.Used) == null)
+            return;
+
+        ev.Handled = true;
+        Attach(folder, ev.User, ev.Used);
+    }
+
+    private void OnBoardCommand(Entity<DetectiveBoardComponent> ent, ref DetectiveBoardCommandMessage ev)
+        => Handle(ent.Owner, ev, true);
+
+    private void OnCaseCommand(Entity<DetectiveCaseComponent> ent, ref DetectiveBoardCommandMessage ev)
+        => Handle(ent.Owner, ev, false);
+
+    private void Handle(EntityUid owner, DetectiveBoardCommandMessage ev, bool isBoard)
+    {
+        var user = ev.Actor;
+        if (!_views.TryGetValue((owner, user), out var view) ||
+            !_ui.IsUiOpen(owner, DetectiveBoardKey.Key, user) || !CanReach(user, owner) ||
+            ev.Text == null || ev.Text.Length > DetectiveBoardRules.NoteLimit)
+            return;
+
+        if (ev.Command == DetectiveCommand.Sync)
+        {
+            if (!view.Ready)
+            {
+                view.Ready = true;
+                SendSnapshot(owner, user);
+            }
+            return;
+        }
+
+        if (!view.Ready || view.NextCommand > _timing.CurTime)
+            return;
+
+        view.NextCommand = _timing.CurTime + CommandInterval;
+
+        if (isBoard && ev.Command == DetectiveCommand.NewCase)
+        {
+            if (!FindContainer(owner, DetectiveBoardComponent.CasesContainer, out var cases) ||
+                cases.ContainedEntities.Count >= DetectiveBoardRules.CaseLimit)
+                return;
+
+            var created = Spawn(FolderPrototype, Transform(owner).Coordinates);
+            if (!_containers.Insert(created, cases))
+            {
+                QueueDel(created);
+                return;
+            }
+
+            Rename((created, Comp<DetectiveCaseComponent>(created)), ev.Text);
+            view.Selected = created;
+            Record(user, owner, "created", created);
+            Refresh(owner);
+            return;
+        }
+
+        if (!TryGetEntity(ev.Folder, out var folderUid) || TerminatingOrDeleted(folderUid) ||
+            EntityManager.IsQueuedForDeletion(folderUid.Value) ||
+            !TryComp<DetectiveCaseComponent>(folderUid, out var data) ||
+            !MatchesWorkspace(owner, folderUid.Value, isBoard))
+            return;
+
+        var folder = (folderUid.Value, data);
+        if (ev.Command == DetectiveCommand.SelectCase)
+        {
+            view.Selected = folderUid;
+            SendSnapshot(owner, user);
+            return;
+        }
+
+        if (view.Selected != folderUid)
+            return;
+
+        switch (ev.Command)
+        {
+            case DetectiveCommand.Rename:
+                Rename(folder, ev.Text);
+                RefreshCase(folder.Item1);
+                break;
+            case DetectiveCommand.TakeCase when isBoard:
+                if (EjectFolder(owner, folder.Item1, user))
+                    Record(user, owner, "took", folder.Item1);
+                break;
+            case DetectiveCommand.DeleteCase:
+                Record(user, owner, "closed and discarded", folder.Item1);
+                ReleaseEvidence(folder.Item1);
+                QueueDel(folder.Item1);
+                break;
+            case DetectiveCommand.Note:
+                if (data.Cards.Count < DetectiveBoardRules.CardLimit && !string.IsNullOrWhiteSpace(ev.Text))
+                {
+                    var note = ev.Text.Trim();
+                    if (note.Any(c => char.IsControl(c) && c is not ('\t' or '\n' or '\r')))
+                        return;
+                    AddCard(data, new DetectiveCard { Note = note });
+                    Record(user, folder.Item1, "added a note to", folder.Item1);
+                    RefreshCase(folder.Item1);
+                }
+                break;
+            case DetectiveCommand.AttachHeld when _hands.GetActiveItem(user) is { } item:
+                Attach(folder, user, item);
+                break;
+            case DetectiveCommand.Move when data.Cards.TryGetValue(ev.Card, out var card):
+                card.Position = DetectiveBoardRules.Clamp(ev.Position);
+                RefreshCase(folder.Item1);
+                break;
+            case DetectiveCommand.Link:
+            case DetectiveCommand.Unlink:
+                ChangeLink(folder, ev.Card, ev.Other, ev.Command == DetectiveCommand.Link);
+                break;
+            case DetectiveCommand.Inspect:
+                Inspect(owner, user, folder, ev.Card, ev.Other);
+                break;
+            case DetectiveCommand.Remove:
+                RemoveCard(folder, user, ev.Card);
+                break;
+        }
+    }
+
+    private bool MatchesWorkspace(EntityUid owner, EntityUid folder, bool isBoard)
+        => isBoard
+            ? FindContainer(owner, DetectiveBoardComponent.CasesContainer, out var cases) && cases.Contains(folder)
+            : owner == folder;
+
+    private void Rename(Entity<DetectiveCaseComponent> folder, string value)
+    {
+        var title = value.Trim();
+        if (title.Length > DetectiveBoardRules.TitleLimit || title.Any(char.IsControl))
+            return;
+
+        folder.Comp.Title = title;
+        _meta.SetEntityName(folder.Owner, string.IsNullOrEmpty(title) ? Loc.GetString("detective-case-untitled") : title);
+    }
+
+    private bool EjectFolder(EntityUid board, EntityUid folder, EntityUid user)
+    {
+        if (!FindContainer(board, DetectiveBoardComponent.CasesContainer, out var cases) ||
+            !cases.Contains(folder) || !_containers.Remove(folder, cases, destination: DropLocation(user)))
+            return false;
+
+        _hands.PickupOrDrop(user, folder);
+        Refresh(board);
+        return true;
+    }
+
+    private void Attach(Entity<DetectiveCaseComponent> folder, EntityUid actor, EntityUid item)
+    {
+        if (folder.Comp.Cards.Count >= DetectiveBoardRules.CardLimit || _hands.GetActiveItem(actor) != item ||
+            Classify(item) == null || !HasComp<Content.Shared.Item.ItemComponent>(item) ||
+            !_hands.CanDrop(actor, item) || !FindContainer(folder.Owner, DetectiveCaseComponent.EvidenceContainer, out var evidence) ||
+            !_containers.Insert(item, evidence))
+            return;
+
+        AddCard(folder.Comp, new DetectiveCard { Item = item });
+        Record(actor, folder.Owner, "attached", item);
+        RefreshCase(folder.Owner);
+    }
+
+    private static void AddCard(DetectiveCaseComponent data, DetectiveCard card)
+    {
+        var index = data.Cards.Count;
+        card.Position = DetectiveBoardRules.Clamp(new Vector2i(12 + index % 4 * 175, 12 + index / 4 * 122));
+        data.Cards.Add(++data.NextCard, card);
+    }
+
+    private void ChangeLink(Entity<DetectiveCaseComponent> folder, int one, int two, bool attach)
+    {
+        var data = folder.Comp;
+        if (one == two || !data.Cards.ContainsKey(one) || !data.Cards.ContainsKey(two))
+            return;
+
+        var link = new DetectiveLink(one, two);
+        if (attach)
+        {
+            if (data.Links.Count >= DetectiveBoardRules.LinkLimit || data.Links.Contains(link))
+                return;
+            data.Links.Add(link);
+        }
+        else if (!data.Links.Remove(link))
+        {
+            return;
+        }
+
+        RefreshCase(folder.Owner);
+    }
+
+    private void RemoveCard(Entity<DetectiveCaseComponent> folder, EntityUid user, int id)
+    {
+        if (!folder.Comp.Cards.TryGetValue(id, out var card))
+            return;
+
+        if (card.Item is { } item)
+        {
+            if (FindContainer(folder.Owner, DetectiveCaseComponent.EvidenceContainer, out var evidence) &&
+                evidence.Contains(item) && !_containers.Remove(item, evidence, destination: DropLocation(user)))
+                return;
+
+            if (!TerminatingOrDeleted(item))
+            {
+                _hands.PickupOrDrop(user, item);
+                Record(user, folder.Owner, "removed", item);
+            }
+        }
+
+        DiscardCard(folder.Comp, id);
+        RefreshCase(folder.Owner);
+    }
+
+    private static void DiscardCard(DetectiveCaseComponent data, int id)
+    {
+        data.Cards.Remove(id);
+        data.Links.RemoveAll(link => link.First == id || link.Second == id);
+    }
+
+    private void OnEvidenceRemoved(Entity<DetectiveCaseComponent> folder, ref EntRemovedFromContainerMessage ev)
+    {
+        if (ev.Container.ID != DetectiveCaseComponent.EvidenceContainer)
+            return;
+
+        foreach (var (id, card) in folder.Comp.Cards)
+        {
+            if (card.Item != ev.Entity)
+                continue;
+
+            DiscardCard(folder.Comp, id);
+            RefreshCase(folder.Owner);
+            return;
+        }
+    }
+
+    private void OnFolderRemoved(Entity<DetectiveBoardComponent> board, ref EntRemovedFromContainerMessage ev)
+    {
+        if (ev.Container.ID == DetectiveBoardComponent.CasesContainer)
+            Refresh(board.Owner);
+    }
+
+    private void OnCaseTerminating(Entity<DetectiveCaseComponent> folder, ref EntityTerminatingEvent ev)
+        => ReleaseEvidence(folder.Owner);
+
+    private void OnBoardTerminating(Entity<DetectiveBoardComponent> board, ref EntityTerminatingEvent ev)
+    {
+        if (FindContainer(board.Owner, DetectiveBoardComponent.CasesContainer, out var cases))
+            _containers.EmptyContainer(cases, force: true, destination: DropLocation(board.Owner));
+    }
+
+    private void ReleaseEvidence(EntityUid folder)
+    {
+        if (FindContainer(folder, DetectiveCaseComponent.EvidenceContainer, out var evidence))
+            _containers.EmptyContainer(evidence, force: true, destination: DropLocation(folder));
+    }
+
+    private Robust.Shared.Map.EntityCoordinates DropLocation(EntityUid origin)
+        => _transform.GetMoverCoordinates(origin);
+
+    private void Record(EntityUid actor, EntityUid workspace, string action, EntityUid item)
+        => _logs.Add(LogType.Action, LogImpact.Low, $"Detective case: {ToPrettyString(actor)} {action} {ToPrettyString(item)} at {ToPrettyString(workspace)}");
+
+    private void RefreshCase(EntityUid folder)
+    {
+        Refresh(folder);
+        if (_containers.TryGetContainingContainer(folder, out var cases) &&
+            cases.ID == DetectiveBoardComponent.CasesContainer)
+            Refresh(cases.Owner);
+    }
+
+    private void Refresh(EntityUid owner)
+    {
+        if (TerminatingOrDeleted(owner))
+            return;
+
+        foreach (var actor in _ui.GetActors(owner, DetectiveBoardKey.Key).ToArray())
+            SendSnapshot(owner, actor);
+    }
+
+    private void SendSnapshot(EntityUid owner, EntityUid user)
+    {
+        if (!_views.TryGetValue((owner, user), out var view) || !view.Ready || !CanReach(user, owner))
+            return;
+
+        var isBoard = HasComp<DetectiveBoardComponent>(owner);
+        List<EntityUid> accessible = isBoard
+            ? FindContainer(owner, DetectiveBoardComponent.CasesContainer, out var cases)
+                ? cases.ContainedEntities.Where(it => HasComp<DetectiveCaseComponent>(it) && !TerminatingOrDeleted(it)).ToList()
+                : []
+            : [owner];
+
+        if (view.Selected is not { } chosen || !accessible.Contains(chosen))
+            view.Selected = accessible.Count == 0 ? null : accessible[0];
+
+        if (view.PreviewFolder != view.Selected)
+        {
+            view.PreviewFolder = view.Selected;
+            view.Previews.Clear();
+        }
+
+        var folders = accessible.Select(uid => new DetectiveCaseEntry(GetNetEntity(uid), CaseTitle(Comp<DetectiveCaseComponent>(uid)))).ToArray();
+        var cards = new List<DetectiveCardEntry>();
+        DetectiveLink[] links = [];
+        if (view.Selected is { } folder && TryComp<DetectiveCaseComponent>(folder, out var data))
+        {
+            foreach (var (id, card) in data.Cards)
+            {
+                if (card.Item is { } item)
+                {
+                    if (!SourceStillPresent(folder, item) || Classify(item) is not { } kind)
+                        continue;
+                    cards.Add(new DetectiveCardEntry(id, card.Position, kind, Name(item), Preview(item, kind)));
+                }
+                else
+                {
+                    cards.Add(new DetectiveCardEntry(id, card.Position, DetectiveEvidenceKind.Note,
+                        Loc.GetString("detective-evidence-note"), Shorten(card.Note, 110)));
+                }
+            }
+
+            var listed = cards.Select(card => card.Id).ToHashSet();
+            links = data.Links.Where(link => listed.Contains(link.First) && listed.Contains(link.Second)).ToArray();
+        }
+
+        _ui.ServerSendUiMessage(owner, DetectiveBoardKey.Key, new DetectiveBoardSnapshot(isBoard, folders,
+            view.Selected is { } selected ? GetNetEntity(selected) : NetEntity.Invalid, cards.ToArray(), links), user);
+
+        if (view.Selected is not { } photoFolder || !TryComp<DetectiveCaseComponent>(photoFolder, out var contents))
+            return;
+
+        view.Previews.RemoveWhere(id => !contents.Cards.ContainsKey(id));
+        foreach (var card in cards)
+        {
+            if (card.Kind != DetectiveEvidenceKind.Photo || view.Previews.Contains(card.Id) ||
+                contents.Cards[card.Id].Item is not { } item ||
+                !TryComp<ScenePhotoComponent>(item, out var photo) ||
+                photo.Pixels is not { Length: ScenePhotoRules.PixelBytes } pixels)
+                continue;
+
+            view.Previews.Add(card.Id);
+            var thumbnail = CreatePreview(pixels);
+            _ui.ServerSendUiMessage(owner, DetectiveBoardKey.Key,
+                new DetectivePhotoPreview(GetNetEntity(photoFolder), card.Id, thumbnail), user);
+        }
+    }
+
+    private static byte[] CreatePreview(byte[] pixels)
+    {
+        const int stride = ScenePhotoRules.Side / DetectivePhotoPreview.Side;
+        var thumbnail = new byte[DetectivePhotoPreview.Size];
+        for (var y = 0; y < DetectivePhotoPreview.Side; y++)
+        for (var x = 0; x < DetectivePhotoPreview.Side; x++)
+        {
+            var source = ((y * stride + stride / 2) * ScenePhotoRules.Side + x * stride + stride / 2) * 3;
+            var target = (y * DetectivePhotoPreview.Side + x) * 3;
+            Array.Copy(pixels, source, thumbnail, target, 3);
+        }
+
+        return thumbnail;
+    }
+
+    private string CaseTitle(DetectiveCaseComponent data)
+        => string.IsNullOrEmpty(data.Title) ? Loc.GetString("detective-case-untitled") : data.Title;
+
+    private bool SourceStillPresent(EntityUid folder, EntityUid item)
+        => !TerminatingOrDeleted(item) && FindContainer(folder, DetectiveCaseComponent.EvidenceContainer, out var evidence) &&
+           evidence.Contains(item);
+
+    private DetectiveEvidenceKind? Classify(EntityUid item)
+    {
+        if (TryComp<ScenePhotoComponent>(item, out var photo) && ScenePhotoRules.ValidImage(photo.Pixels))
+            return DetectiveEvidenceKind.Photo;
+        if (HasComp<TapeCassetteComponent>(item))
+            return DetectiveEvidenceKind.Tape;
+        if (TryComp<PaperComponent>(item, out _))
+            return MetaData(item).EntityPrototype?.ID == "ForensicReportPaper"
+                ? DetectiveEvidenceKind.Forensics
+                : DetectiveEvidenceKind.Paper;
+        return null;
+    }
+
+    private string Preview(EntityUid item, DetectiveEvidenceKind kind)
+        => kind is DetectiveEvidenceKind.Paper or DetectiveEvidenceKind.Forensics
+            ? Shorten(PaperText(item), 110)
+            : "";
+
+    private string PaperText(EntityUid item)
+        => TryComp<PaperComponent>(item, out var paper) ? FormattedMessage.RemoveMarkupPermissive(paper.Content) : "";
+
+    private void Inspect(EntityUid workspace, EntityUid user, Entity<DetectiveCaseComponent> folder, int id, int page)
+    {
+        if (!folder.Comp.Cards.TryGetValue(id, out var card))
+            return;
+
+        string title;
+        string text;
+        byte[]? pixels = null;
+        if (card.Item is not { } item)
+        {
+            title = Loc.GetString("detective-evidence-note");
+            text = card.Note;
+        }
+        else
+        {
+            if (!SourceStillPresent(folder.Owner, item) || Classify(item) is not { } kind)
+                return;
+
+            title = Name(item);
+            switch (kind)
+            {
+                case DetectiveEvidenceKind.Photo:
+                    pixels = Comp<ScenePhotoComponent>(item).Pixels;
+                    text = Loc.GetString("scene-photo-credit");
+                    break;
+                case DetectiveEvidenceKind.Tape:
+                    var transcript = new StringBuilder();
+                    foreach (var entry in Comp<TapeCassetteComponent>(item).RecordedData)
+                    {
+                        if (transcript.Length >= 64000)
+                        {
+                            transcript.AppendLine(Loc.GetString("detective-transcript-limit"));
+                            break;
+                        }
+
+                        transcript.Append('[').Append(entry.Timestamp.ToString("0.0")).Append("] ")
+                            .Append(entry.Name ?? "?").Append(": ").AppendLine(entry.Message);
+                    }
+
+                    text = transcript.ToString();
+                    break;
+                default:
+                    text = PaperText(item);
+                    break;
+            }
+        }
+
+        const int length = DetectiveBoardRules.DetailPageLimit;
+        var pages = Math.Max(1, (text.Length + length - 1) / length);
+        page = Math.Clamp(page, 0, pages - 1);
+        var start = page * length;
+        var body = text.Substring(start, Math.Min(length, text.Length - start));
+        _ui.ServerSendUiMessage(workspace, DetectiveBoardKey.Key,
+            new DetectiveEvidenceDetail(GetNetEntity(folder.Owner), id, title, body, pixels, page, pages), user);
+    }
+
+    private static string Shorten(string text, int limit) => text.Length <= limit ? text : text[..limit] + "…";
+}
