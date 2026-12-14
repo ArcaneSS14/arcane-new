@@ -112,10 +112,16 @@ public sealed partial class JukeboxMenu : FancyWindow
     {
         MusicList.Clear();
 
+        // Arcane-Edit-Start: Measure the playlist once, not after each row.
+        var items = new List<ItemList.Item>();
         foreach (var entry in jukeboxProtos)
         {
-            MusicList.AddItem(entry.Name, metadata: entry.ID);
+            items.Add(new ItemList.Item(MusicList) { Text = entry.Name, Metadata = entry.ID });
         }
+
+        if (items.Count > 0)
+            MusicList.Add(items);
+        // Arcane-Edit-End
 
         MusicList.SortItemsByText(); // Arcane
     }

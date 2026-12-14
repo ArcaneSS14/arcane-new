@@ -354,12 +354,18 @@ public sealed partial class FileMidiSource : InstrumentMidiSourceBase
         var filterString = CurrentFilter.Trim().ToLowerInvariant();
         TrackList.Clear();
 
+        var items = new List<ItemList.Item>(); // Arcane
         foreach (var track in _loadedTracks)
         {
             var trackName = track.FilenameWithoutExtension.Trim().ToLowerInvariant();
             if (trackName.Contains(filterString))
-                TrackList.AddItem(track.FilenameWithoutExtension, null, true, track);
+                items.Add(new ItemList.Item(TrackList) { Text = track.FilenameWithoutExtension, Metadata = track }); // Arcane-Edit
         }
+
+        // Arcane-Start: Add the result in one batch so ItemList measures the rows once.
+        if (items.Count > 0)
+            TrackList.Add(items);
+        // Arcane-End
     }
 
     private bool TryGetSelectedTrackPath([NotNullWhen(true)] out ResPath? trackPath)
