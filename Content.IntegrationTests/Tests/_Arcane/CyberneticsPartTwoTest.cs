@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.IO;
 using System.Linq;
 using Content.Arcane.Server.Augments;
 using Content.Arcane.Server.Implants;
 using Content.Arcane.Shared.Implants;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Goobstation.Shared.Autosurgeon;
+using Content.Lavaland.Shared.Shuttles;
 using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Cybernetics;
 using Content.Shared.Antag;
@@ -25,11 +27,13 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Events;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NukeOps;
+using Content.Shared.Salvage.Expeditions;
 using Content.Shared.Toggleable;
 using Content.Shared.Trigger.Components;
 using Content.Shared.Trigger.Components.Effects;
 using Content.Shared.Trigger.Systems;
 using Content.Trauma.Common.Wizard;
+using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Localization;
 using Robust.Shared.Utility;
@@ -45,12 +49,119 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
     private static readonly ProtoId<OrganCategoryPrototype> ArmLeft = "ArmLeft";
     private static readonly ProtoId<OrganCategoryPrototype> ArmRight = "ArmRight";
     private static readonly ProtoId<OrganCategoryPrototype> ArmAugment = "ArmAugment";
+    private static readonly ProtoId<OrganCategoryPrototype> ReviverSlot = "ArcaneReviver";
     private static readonly EntProtoId Human = "MobHuman";
     private static readonly EntProtoId LeftLaserAutosurgeon = "AutosurgeonLeftLaserArm";
     private static readonly EntProtoId TacticalDeniability = "TacticalDeniabilityImplant";
     private static readonly EntProtoId MacroBomb = "MacroBombImplant";
     private static readonly EntProtoId Reinforcement = "ReinforcementRadioSyndicateNukeops";
     private static readonly ProtoId<AntagSpecifierPrototype> Commander = "NukeopsCommander";
+
+    private (EntityUid Patient, EntityUid Torso, EntityUid Implant, ReviverImplantComponent Reviver) InstallReviver()
+    {
+        var area = SEntMan.GetCoordinates(PlayerCoords);
+        var patient = SEntMan.SpawnAttachedTo(Human, area);
+        var implant = SEntMan.SpawnAttachedTo(new EntProtoId("ReviverAugment"), area);
+        var torso = SEntMan.System<BodySystem>().GetOrgan(patient, Torso)!.Value;
+        var anatomy = SEntMan.System<BodyPartSystem>();
+        Assert.That(anatomy.TryAddSlot(torso, ReviverSlot), Is.True);
+        Assert.That(anatomy.InsertOrgan(torso, implant), Is.True);
+        return (patient, torso, implant, SEntMan.GetComponent<ReviverImplantComponent>(implant));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ReviverKeepsRechargeAcrossDisableAndRelapse(bool disableBeforeRecovery)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, _, implant, reviver) = InstallReviver();
+            var bodies = SEntMan.System<BodySystem>();
+            var states = SEntMan.System<MobStateSystem>();
+            states.ChangeMobState(patient, MobState.Critical);
+            reviver.ReviveAt = TimeSpan.Zero;
+            reviver.Cost = reviver.ReviveCost;
+
+            if (disableBeforeRecovery)
+                Assert.That(bodies.DisableOrgan(implant), Is.True);
+            states.ChangeMobState(patient, MobState.Alive);
+            if (!disableBeforeRecovery)
+                Assert.That(bodies.DisableOrgan(implant), Is.True);
+            states.ChangeMobState(patient, MobState.Critical);
+            Assert.That(bodies.EnableOrgan(implant), Is.True);
+
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.CooldownUntil, Is.EqualTo(Server.Timing.CurTime + reviver.ReviveCost));
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+            Assert.That(reviver.ReviveAt, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task ReviverChargesForTheTickThatRestoresConsciousness()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, torso, _, reviver) = InstallReviver();
+            Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Blunt"] = 1 } },
+                ignoreResistances: true, canMiss: false), Is.True);
+            var states = SEntMan.System<MobStateSystem>();
+            states.ChangeMobState(patient, MobState.Critical);
+            reviver.ReviveAt = TimeSpan.Zero;
+            reviver.Cost = reviver.ReviveCost;
+
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+
+            Assert.That(states.IsAlive(patient), Is.True);
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.CooldownUntil,
+                Is.EqualTo(Server.Timing.CurTime + reviver.ReviveCost + reviver.HealCost["Brute"]));
+        });
+    }
+
+    [Test]
+    public async Task MapSaveOmitsTemporaryHeartStabilization()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            // MobHuman is not map-savable. Use a savable entity with a persistent marker as a control.
+            var subject = SEntMan.SpawnAttachedTo(null, SEntMan.GetCoordinates(PlayerCoords));
+            SEntMan.EnsureComponent<ExileImplantedComponent>(subject);
+            SEntMan.EnsureComponent<SoftCritSlowdownSuppressedComponent>(subject);
+            using var saved = new StringWriter();
+            Assert.That(SEntMan.System<MapLoaderSystem>().TrySaveEntity(subject, saved), Is.True);
+            Assert.That(saved.ToString(), Does.Contain("ExileImplanted").And.Not.Contain("SoftCritSlowdownSuppressed"));
+        });
+    }
+
+    [Test]
+    public async Task ExileRejectsCommandsFromPreviouslyOpenedConsoles()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var area = SEntMan.GetCoordinates(PlayerCoords);
+            var patient = SEntMan.SpawnAttachedTo(Human, area);
+            var dock = SEntMan.SpawnAttachedTo(new EntProtoId("ComputerShuttleMiningLavaland"), area);
+            var salvage = SEntMan.SpawnAttachedTo(new EntProtoId("ComputerSalvageExpedition"), area);
+
+            void CheckCommands(bool blocked)
+            {
+                var ftl = new BoundUserInterfaceMessageAttempt(patient, dock, DockingConsoleUiKey.Key,
+                    new DockingConsoleFTLMessage(0));
+                var claim = new BoundUserInterfaceMessageAttempt(patient, salvage, SalvageConsoleUiKey.Expedition,
+                    new ClaimSalvageMessage());
+                SEntMan.EventBus.RaiseLocalEvent(dock, ref ftl);
+                SEntMan.EventBus.RaiseLocalEvent(salvage, ref claim);
+                Assert.That(ftl.Cancelled, Is.EqualTo(blocked));
+                Assert.That(claim.Cancelled, Is.EqualTo(blocked));
+            }
+
+            CheckCommands(false);
+            Assert.That(SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(patient, "ExileImplant"), Is.Not.Null);
+            CheckCommands(true);
+        });
+    }
 
     [TestCase(false)]
     [TestCase(true)]

@@ -38,6 +38,9 @@ public sealed partial class ReviverImplantSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedRottingSystem _rotting = default!;
 
+    // Healing can raise MobStateChangedEvent before the tick's full cost is known.
+    private EntityUid? _treatingImplant;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -52,12 +55,19 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         if (args.NewMobState != MobState.Alive)
             return;
 
-        // A disabled implant cannot observe recovery in its normal treatment tick.
         foreach (var reviver in _body.GetOrgans<ReviverImplantComponent>(args.Target))
         {
-            if (reviver.Comp.ReviveAt != null && !HasComp<EnabledOrganComponent>(reviver))
-                StartCooldown(reviver.Comp, _timing.CurTime);
+            if (reviver.Comp.ReviveAt != null && reviver.Owner != _treatingImplant)
+                FinishTreatment(reviver.Comp, args.Target);
         }
+    }
+
+    private void FinishTreatment(ReviverImplantComponent reviver, EntityUid body)
+    {
+        StartCooldown(reviver, _timing.CurTime);
+        _popup.PopupEntity(Loc.GetString("reviver-implant-recharging", ("seconds", (int) reviver.Cost.TotalSeconds)),
+            body,
+            body);
     }
 
     private static void StartCooldown(ReviverImplantComponent reviver, TimeSpan now)
@@ -118,18 +128,25 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
             if (!down)
             {
-                StartCooldown(reviver, now);
-                _popup.PopupEntity(Loc.GetString("reviver-implant-recharging",
-                        ("seconds", (int) reviver.Cost.TotalSeconds)),
-                    body,
-                    body);
+                FinishTreatment(reviver, body);
                 continue;
             }
 
-            if (mobState.CurrentState == MobState.Dead && now >= reviveAt)
-                TryRevive((uid, reviver), (body, mobState));
+            _treatingImplant = uid;
+            try
+            {
+                if (mobState.CurrentState == MobState.Dead && now >= reviveAt)
+                    TryRevive((uid, reviver), (body, mobState));
 
-            Heal(reviver, body);
+                Heal(reviver, body);
+            }
+            finally
+            {
+                _treatingImplant = null;
+            }
+
+            if (mobState.CurrentState == MobState.Alive)
+                FinishTreatment(reviver, body);
         }
     }
 
