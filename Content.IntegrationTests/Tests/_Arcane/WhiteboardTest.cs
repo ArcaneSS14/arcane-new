@@ -1,15 +1,20 @@
 #nullable enable
 using System.Collections.Generic;
 using System.IO;
-using Content.Arcane.Client.Whiteboard;
 using System.Linq;
+using System.Numerics;
+using Content.Arcane.Client.Paint;
+using Content.Arcane.Client.Whiteboard;
 using Content.Arcane.Shared.Paint;
 using Content.Arcane.Shared.Whiteboard;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
+using Robust.Client.UserInterface;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -347,6 +352,155 @@ public sealed class WhiteboardTest : InteractionTest
             Assert.That(solution!.GetTotalPrototypeQuantity("Water"), Is.EqualTo(FixedPoint2.New(waterLeft)));
             Assert.That(solution.GetTotalPrototypeQuantity("Ethanol"), Is.EqualTo(FixedPoint2.New(ethanolLeft)));
         });
+    }
+
+    [Test]
+    public async Task ClosingWindowDrainsQueuedStrokesBeforeClosingBui()
+    {
+        await SpawnTarget("ArcanePortableWhiteboard");
+        await PlaceInHands("ArcaneWhiteboardMarker");
+        await Interact();
+        await Pair.RunUntilSynced();
+
+        WhiteboardWindow? window = null;
+        await Client.WaitPost(() => Assert.That(TryFindWindow(out window), Is.True));
+        await ClickCanvasPixel(window!.Canvas, (10, 10));
+        await ClickCanvasPixel(window.Canvas, (20, 10));
+        await ClickCanvasPixel(window.Canvas, (30, 10));
+        await Client.WaitPost(window.Close);
+
+        await Client.WaitAssertion(() => Assert.That(window.IsOpen, Is.False));
+        await Server.WaitAssertion(() =>
+            Assert.That(SUiSys.IsUiOpen(STarget!.Value, WhiteboardUiKey.Key, SPlayer), Is.True));
+
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        var closed = false;
+        while (!closed && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+            await RunTicks(3);
+            await Server.WaitPost(() => closed = !SUiSys.IsUiOpen(STarget!.Value, WhiteboardUiKey.Key, SPlayer));
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            var target = STarget!.Value;
+            Assert.That(SUiSys.IsUiOpen(target, WhiteboardUiKey.Key, SPlayer), Is.False);
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(target).Image!;
+            Assert.That(image.Pixels[10 * image.Width + 10], Is.Not.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 20], Is.Not.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 30], Is.Not.Zero);
+        });
+
+        await Interact();
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<WhiteboardWindow>(out _), Is.True);
+            var image = CEntMan.GetComponent<PaintSurfaceComponent>(ToClient(STarget!.Value)).Image!;
+            Assert.That(image.Pixels[10 * image.Width + 10], Is.Not.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 20], Is.Not.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 30], Is.Not.Zero);
+        });
+        await CloseBui(WhiteboardUiKey.Key);
+    }
+
+    [Test]
+    public async Task ForcedCloseDropsQueuedStrokesWithoutSending()
+    {
+        await SpawnTarget("ArcanePortableWhiteboard");
+        await PlaceInHands("ArcaneWhiteboardMarker");
+        await Interact();
+        await Pair.RunUntilSynced();
+        await Task.Delay(70);
+
+        WhiteboardWindow? window = null;
+        await Client.WaitPost(() => Assert.That(TryFindWindow(out window), Is.True));
+        await ClickCanvasPixel(window!.Canvas, (10, 10));
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
+            Assert.That(image.Pixels[10 * image.Width + 10], Is.Not.Zero);
+        });
+
+        await ClickCanvasPixel(window.Canvas, (20, 10));
+        await ClickCanvasPixel(window.Canvas, (30, 10));
+
+        await Server.WaitPost(() =>
+        {
+            var coords = SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(20, 0));
+            SEntMan.System<SharedTransformSystem>().SetCoordinates(SPlayer, coords);
+        });
+        await RunTicks(15);
+
+        await Task.Delay(150);
+        await RunTicks(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var target = STarget!.Value;
+            Assert.That(SUiSys.IsUiOpen(target, WhiteboardUiKey.Key, SPlayer), Is.False);
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(target).Image!;
+            Assert.That(image.Pixels[10 * image.Width + 10], Is.Not.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 20], Is.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 30], Is.Zero);
+        });
+
+        await Server.WaitPost(() =>
+            SEntMan.System<SharedTransformSystem>().SetCoordinates(SPlayer, SEntMan.GetCoordinates(PlayerCoords)));
+        await Pair.RunUntilSynced();
+        await Interact();
+        await Pair.RunUntilSynced();
+        await Task.Delay(150);
+        await RunTicks(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
+            Assert.That(image.Pixels[10 * image.Width + 20], Is.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 30], Is.Zero);
+        });
+        await CloseBui(WhiteboardUiKey.Key);
+    }
+
+    private async Task ClickCanvasPixel(PaintCanvasControl canvas, Vector2i pixel)
+    {
+        GUIBoundKeyEventArgs? down = null;
+        GUIBoundKeyEventArgs? up = null;
+        await Client.WaitPost(() =>
+        {
+            Assert.That(canvas.PixelSize.X, Is.GreaterThan(0));
+            Assert.That(canvas.PixelSize.Y, Is.GreaterThan(0));
+            var fit = MathF.Min(canvas.PixelSize.X / (float) canvas.ImageSize.X,
+                canvas.PixelSize.Y / (float) canvas.ImageSize.Y);
+            var scale = fit >= 1f ? MathF.Floor(fit) : fit;
+            var size = new Vector2(canvas.ImageSize.X, canvas.ImageSize.Y) * scale;
+            var topLeft = (new Vector2(canvas.PixelSize.X, canvas.PixelSize.Y) - size) / 2f;
+            var relativePixelPos = topLeft + new Vector2(pixel.X + 0.5f, pixel.Y + 0.5f) * scale;
+            var relativePos = relativePixelPos / canvas.UIScale;
+            var screenCoords = new ScreenCoordinates(
+                canvas.GlobalPixelPosition + relativePixelPos,
+                canvas.Window?.Id ?? default);
+
+            down = new GUIBoundKeyEventArgs(
+                EngineKeyFunctions.UIClick,
+                BoundKeyState.Down,
+                screenCoords,
+                default,
+                relativePos,
+                relativePixelPos);
+            up = new GUIBoundKeyEventArgs(
+                EngineKeyFunctions.UIClick,
+                BoundKeyState.Up,
+                screenCoords,
+                default,
+                relativePos,
+                relativePixelPos);
+        });
+
+        await Client.DoGuiEvent(canvas, down!);
+        await Client.DoGuiEvent(canvas, up!);
     }
 
     private async Task AssertBlank()

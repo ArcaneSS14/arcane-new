@@ -1,6 +1,6 @@
 - type: entity
-  id: ArcanePortableWhiteboard
   parent: BaseStructureDynamic
+  id: ArcanePortableWhiteboard
   name: portable whiteboard
   description: A two-tile whiteboard on a movable stand. Draw and erase with a whiteboard marker, or wipe it clean with a wet rag.
   components:

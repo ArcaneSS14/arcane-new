@@ -1,6 +1,6 @@
 - type: entity
-  id: ArcaneWhiteboardMarker
   parent: BaseItem
+  id: ArcaneWhiteboardMarker
   name: whiteboard marker
   description: A dry-erase marker with selectable ink color. Made for whiteboards, not paperwork.
   components:

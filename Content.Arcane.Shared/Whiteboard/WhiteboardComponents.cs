@@ -59,6 +59,11 @@ public static class WhiteboardRules
     public const int MaxPoints = 24;
     public const int MessagesPerSecond = 24;
 
+    /// <summary>
+    /// Accepts a non-empty freehand path for <paramref name="size"/> with at most <see cref="MaxPoints"/> points
+    /// inside <see cref="PaintBrush.PointMargin"/> and total length within <see cref="PaintBrush.MaxStrokeLength"/>,
+    /// paired with an opaque color whose RGB channels are finite values in [0, 1].
+    /// </summary>
     public static bool ValidStroke(ReadOnlySpan<Vector2i> points, Color color, Vector2i size)
         => points.Length <= MaxPoints && color.A == 1f && ValidChannel(color.R) &&
            ValidChannel(color.G) && ValidChannel(color.B) &&
@@ -98,6 +103,11 @@ public static class WhiteboardRules
 
     private static bool ValidChannel(float value) => float.IsFinite(value) && value is >= 0 and <= 1;
 
+    /// <summary>
+    /// Computes the water and ethanol consumed by wiping a dirty board: ethanol above
+    /// <paramref name="ethanolResidue"/> is spent (clamped at zero), and water is the larger of
+    /// <paramref name="minimumWater"/> and the spent ethanol plus 0.01u.
+    /// </summary>
     public static (FixedPoint2 Water, FixedPoint2 Ethanol) WipeCost(
         FixedPoint2 ethanolOnRag,
         FixedPoint2 minimumWater,

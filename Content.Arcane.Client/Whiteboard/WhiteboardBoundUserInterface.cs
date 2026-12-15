@@ -3,8 +3,10 @@ using Content.Arcane.Shared.Paint;
 using Content.Arcane.Shared.Whiteboard;
 using Content.Shared.Hands.EntitySystems;
 using JetBrains.Annotations;
+using Robust.Client.GameObjects;
 using Robust.Client.Player;
 using Robust.Client.Timing;
+using Robust.Client.UserInterface;
 
 namespace Content.Arcane.Client.Whiteboard;
 
@@ -20,13 +22,14 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
 
     private SharedHandsSystem _hands = default!;
     private PaintSurfaceSystem _paint = default!;
-    private WhiteboardStrokeSendSystem _sender = default!;
+    private WhiteboardStrokeSendSystem? _sender;
     private WhiteboardWindow? _window;
     private EntityUid? _marker;
     private readonly List<Vector2i> _points = new(WhiteboardRules.MaxPoints);
     private readonly Queue<WhiteboardStrokeMessage> _queued = new();
     private bool _drawing;
     private bool _bridged;
+    private bool _closing;
     private TimeSpan _lastBatch;
     private Color _strokeColor;
     private bool _erasing;
@@ -38,7 +41,14 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         _hands = EntMan.System<SharedHandsSystem>();
         _paint = EntMan.System<PaintSurfaceSystem>();
         _sender = EntMan.System<WhiteboardStrokeSendSystem>();
-        var window = this.CreateWindow<WhiteboardWindow>();
+        var window = this.CreateDisposableControl<WhiteboardWindow>();
+        var ui = EntMan.System<UserInterfaceSystem>();
+        ui.RegisterControl(this, window);
+        window.OnClose += OnWindowClosed;
+        if (ui.TryGetPosition(Owner, UiKey, out var position))
+            window.Open(position);
+        else
+            window.OpenCentered();
         _window = window;
         if (EntMan.TryGetComponent<PaintSurfaceComponent>(Owner, out var surface))
             window.SetImageSize(surface.Size);
@@ -82,7 +92,7 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
             QueuePacket(true);
 
         if (_marker != null)
-            _sender.TrySend(_queued, now, SendMessage);
+            _sender?.TrySend(_queued, now, SendMessage);
 
         UpdateBackpressure(window);
     }
@@ -169,16 +179,72 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         window.Canvas.Interactive = _marker != null && _queued.Count < MaxQueuedPackets;
     }
 
+    private void OnWindowClosed()
+    {
+        if (_closing)
+            return;
+
+        _closing = true;
+        _window?.Canvas.EndStroke();
+        DetachWindow();
+
+        if (DrainOnClose(_timing.RealTime))
+            _sender?.RegisterClosing(this);
+    }
+
+    internal bool DrainOnClose(TimeSpan now)
+    {
+        if (!IsOpened ||
+            !EntMan.TryGetComponent<MetaDataComponent>(Owner, out var meta) ||
+            meta.EntityLifeStage >= EntityLifeStage.Terminating ||
+            _player.LocalEntity is not { } user ||
+            !UiSystem.IsUiOpen(Owner, UiKey, user))
+        {
+            _queued.Clear();
+            return false;
+        }
+
+        if (_marker == null || ActiveMarker() != _marker)
+        {
+            _queued.Clear();
+            Close();
+            return false;
+        }
+
+        if (_queued.Count > 0)
+            _sender?.TrySend(_queued, now, SendMessage);
+
+        if (_queued.Count > 0)
+            return true;
+
+        Close();
+        return false;
+    }
+
+    private void DetachWindow()
+    {
+        if (_window is not { } window)
+            return;
+
+        window.OnClose -= OnWindowClosed;
+        window.FrameUpdated -= Refresh;
+        window.Canvas.StrokeStarted -= StartStroke;
+        window.Canvas.StrokeMoved -= ContinueStroke;
+        window.Canvas.StrokeEnded -= EndStroke;
+        window.Canvas.Texture = null;
+        _window = null;
+    }
+
     protected override void Dispose(bool disposing)
     {
-        if (disposing && _window is { } window)
+        if (disposing)
         {
-            window.FrameUpdated -= Refresh;
-            window.Canvas.StrokeStarted -= StartStroke;
-            window.Canvas.StrokeMoved -= ContinueStroke;
-            window.Canvas.StrokeEnded -= EndStroke;
-            window.Canvas.Texture = null;
-            _window = null;
+            _sender?.CancelClosing(this);
+            _drawing = false;
+            _points.Clear();
+            _queued.Clear();
+            _length = 0;
+            DetachWindow();
         }
         base.Dispose(disposing);
     }
