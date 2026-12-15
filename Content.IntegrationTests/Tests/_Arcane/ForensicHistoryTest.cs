@@ -394,6 +394,26 @@ public sealed class ForensicHistoryTest : InteractionTest
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task MicroscopeCanBeReanchoredWithAWrench(bool onTable)
+    {
+        if (onTable)
+        {
+            var table = ToServer(await Spawn("Table"));
+            await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<TransformComponent>(table).Anchored, Is.True));
+        }
+
+        var microscope = ToServer(await SpawnTarget("ArcaneForensicMicroscope"));
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<TransformComponent>(microscope).Anchored, Is.True));
+
+        await InteractUsing(Wrench);
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<TransformComponent>(microscope).Anchored, Is.False));
+
+        await Interact();
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<TransformComponent>(microscope).Anchored, Is.True));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task InterruptedMicroscopeAllowsInstantRetryAndClosesWhenUnanchored(bool deleteOperator)

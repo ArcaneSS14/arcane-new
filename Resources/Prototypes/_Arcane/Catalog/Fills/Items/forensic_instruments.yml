@@ -64,6 +64,18 @@
   - type: Sprite
     sprite: _Arcane/Objects/Forensics/microscope.rsi
     state: icon
+    drawdepth: LargeObjects
+    offset: 0.0,0.4
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.17,0,0.20,0.4"
+        mask:
+        - TabletopMachineMask
+        layer:
+        - TabletopMachineLayer
   - type: ApcPowerReceiver
     powerLoad: 200
   - type: ArcaneForensicMicroscope
