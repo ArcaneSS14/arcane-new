@@ -59,7 +59,7 @@ public sealed partial class SunShadowOverlay : Overlay
         var worldHandle = args.WorldHandle;
         var mapId = args.MapId;
         var worldBounds = args.WorldBounds;
-        (IRenderTexture Target, IRenderTexture BlurTarget)? cachedTargets = null; // Arcane
+        (IRenderTexture Target, IRenderTexture BlurTarget)? cachedTargets = null; // Arcane-Edit: Eager target allocation > Deferred target lookup
 
         var lightScale = viewport.LightRenderTarget.Size / (Vector2)viewport.Size;
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
@@ -136,7 +136,7 @@ public sealed partial class SunShadowOverlay : Overlay
                 Color.Transparent);
 
             // Slightly blur it just to avoid aliasing issues on the later viewport-wide blur.
-            _clyde.BlurRenderTarget(viewport, res.Target, res.BlurTarget, eye, 1f); // Arcane-Edit: GetTargets provides both targets.
+            _clyde.BlurRenderTarget(viewport, res.Target, res.BlurTarget, eye, 1f); // Arcane-Edit: res.BlurTarget! > res.BlurTarget
 
             // Draw stencil (see roofoverlay).
             args.WorldHandle.RenderInRenderTarget(viewport.LightRenderTarget,
@@ -163,21 +163,26 @@ public sealed partial class SunShadowOverlay : Overlay
 
         if (res.Target?.Size != targetSize)
         {
-            res.Target?.Dispose();
-            res.Target = _clyde
-                .CreateRenderTarget(targetSize,
-                    new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
-                    name: "sun-shadow-target");
-
-            if (res.BlurTarget?.Size != targetSize)
-            {
-                res.BlurTarget?.Dispose();
-                res.BlurTarget = _clyde
-                    .CreateRenderTarget(targetSize, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "sun-shadow-blur");
-            }
+            var previous = res.Target;
+            res.Target = null;
+            previous?.Dispose();
+            res.Target = _clyde.CreateRenderTarget(targetSize,
+                new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
+                name: "sun-shadow-target");
         }
 
-        return (res.Target, res.BlurTarget!);
+        // If the second allocation failed last frame, retry it even when Target already matches.
+        if (res.BlurTarget?.Size != targetSize)
+        {
+            var previous = res.BlurTarget;
+            res.BlurTarget = null;
+            previous?.Dispose();
+            res.BlurTarget = _clyde.CreateRenderTarget(targetSize,
+                new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
+                name: "sun-shadow-blur");
+        }
+
+        return (res.Target, res.BlurTarget);
     }
     // Arcane-Edit-End
 
