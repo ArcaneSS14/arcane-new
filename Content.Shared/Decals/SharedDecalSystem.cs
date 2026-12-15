@@ -56,12 +56,13 @@ public abstract partial class SharedDecalSystem : EntitySystem
             if (!_turf.IsSpace(change.NewTile))
                 continue;
 
-            if (!grid.ChunkCollection.ChunkCollection.TryGetValue(change.ChunkIndex, out var chunk))
+            var tileSize = args.Entity.Comp.TileSize; // Arcane
+            if (!grid.ChunkCollection.ChunkCollection.TryGetValue(GetChunkIndices((Vector2) change.GridIndices * tileSize), out var chunk)) // Arcane-Edit: Map chunk index > Decal chunk containing the tile
                 continue;
 
             foreach (var decal in chunk.Decals)
             {
-                if (GetChunkIndices(decal.Coordinates) == change.GridIndices)
+                if ((decal.Coordinates / tileSize).Floored() == change.GridIndices) // Arcane-Edit: Compare chunk index with tile index > Compare actual tile indices
                     PredictedQueueDel(decal.Ent.Owner);
             }
         }
