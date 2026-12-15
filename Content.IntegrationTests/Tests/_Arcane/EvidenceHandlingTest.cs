@@ -94,30 +94,35 @@ public sealed class EvidenceHandlingTest : InteractionTest
     public async Task DeletedOriginalLeavesASealedEmptyBagThatCanStillBeTornForItsLabel()
     {
         var bag = ToServer(await SpawnTarget(Bag));
-        var original = ToServer(await PlaceInHands("Wrench"));
-        await Interact();
-        var label = ToServer(await PlaceInHands("Paper"));
-        await Interact();
-
         var slots = SEntMan.System<ItemSlotsSystem>();
+        var label = EntityUid.Invalid;
+
         await Server.WaitAssertion(() =>
         {
-            Assert.That(slots.GetItemOrNull(bag, Slot), Is.EqualTo(original));
-            Assert.That(SEntMan.System<LabelSystem>().TryGetLabel<PaperComponent>(bag, out _), Is.True);
+            var coords = SEntMan.GetCoordinates(PlayerCoords);
+            var original = SEntMan.SpawnAtPosition("Wrench", coords);
+            Assert.That(slots.TryInsert(bag, Slot, original, SPlayer), Is.True, "The original should seal the bag.");
+            label = SEntMan.SpawnAtPosition("Paper", coords);
+            SEntMan.System<PaperSystem>().SetContent(label, "Evidence A-7");
+            Assert.That(slots.TryInsert(bag, LabelSystem.ContainerName, label, SPlayer), Is.True,
+                "The written label belongs in the separate label slot.");
+
             SEntMan.DeleteEntity(original);
             Assert.That(slots.GetItemOrNull(bag, Slot), Is.Null);
             Assert.That(SEntMan.GetComponent<MetaDataComponent>(bag).EntityName,
                 Is.EqualTo(Loc.GetString("arcane-evidence-bag-name-missing")));
             var examine = SEntMan.System<ExamineSystemShared>().GetExamineText(bag, SPlayer);
             Assert.That(examine.ToString(), Does.Contain(Loc.GetString("arcane-evidence-bag-examine-missing")));
+            Assert.That(examine.ToString(), Does.Contain("Evidence A-7"));
+
+            var replacement = SEntMan.SpawnAtPosition("Wrench", coords);
+            Assert.That(slots.TryInsert(bag, Slot, replacement, SPlayer), Is.False, "The seal cannot be reused.");
+            Assert.That(HandSys.TryPickup(SPlayer, bag, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
         });
 
-        await PlaceInHands("Wrench");
-        await Interact();
-        await Server.WaitAssertion(() => Assert.That(slots.GetItemOrNull(bag, Slot), Is.Null));
-        await Drop();
-        await Pickup();
-        await UseInHand();
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() => Assert.That(InteractSys.UseInHandInteraction(SPlayer, bag), Is.True,
+            "The sealed bag should start tearing even without the original."));
         await RunTicks(15);
         await AwaitDoAfters();
         await Server.WaitAssertion(() =>

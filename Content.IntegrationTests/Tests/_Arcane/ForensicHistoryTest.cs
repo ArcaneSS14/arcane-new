@@ -250,9 +250,19 @@ public sealed class ForensicHistoryTest : InteractionTest
         var entries = GetControlFromField<BoxContainer>("_entries", historyWindow);
         await ClickControl(entries.Children.OfType<Button>().Last());
         await Pair.RunUntilSynced();
-        await Client.WaitAssertion(() => Assert.That(entries.Children.OfType<Button>().Last().Pressed, Is.True));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(entries.Children.OfType<Button>().Last().Pressed, Is.True);
+            Assert.That(GetControlFromField<Button>("_print", historyWindow).Disabled, Is.False);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            var history = SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner);
+            Assert.That(history.Viewers[SPlayer].Selected, Is.EqualTo(oldId));
+        });
+
         await Task.Delay(150);
-        await ClickControl<ArcaneForensicHistoryWindow>("_print");
+        await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Print, oldId), scannerNet);
         await Server.WaitAssertion(() =>
         {
             var report = Reports().Single();
