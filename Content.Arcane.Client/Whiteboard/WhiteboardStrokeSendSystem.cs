@@ -40,6 +40,12 @@ public sealed partial class WhiteboardStrokeSendSystem : EntitySystem
         return true;
     }
 
+    internal void ResetSendTimeOverride()
+    {
+        SendTimeOverride = null;
+        _nextSend = TimeSpan.Zero;
+    }
+
     internal void RegisterClosing(WhiteboardBoundUserInterface bui)
     {
         if (!_closing.Contains(bui))
@@ -75,8 +81,7 @@ public sealed partial class WhiteboardStrokeSendSystem : EntitySystem
     public override void Shutdown()
     {
         _closing.Clear();
-        _nextSend = TimeSpan.Zero;
-        SendTimeOverride = null;
+        ResetSendTimeOverride();
         base.Shutdown();
     }
 }

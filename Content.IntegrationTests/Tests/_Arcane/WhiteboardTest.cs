@@ -22,6 +22,15 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class WhiteboardTest : InteractionTest
 {
+    private WhiteboardStrokeSendSystem? _controlledSender;
+
+    [TearDown]
+    public async Task ResetStrokeSendClock()
+    {
+        if (_controlledSender is { } sender)
+            await Client.WaitPost(sender.ResetSendTimeOverride);
+    }
+
     [Test]
     public async Task OnlyActiveMarkerDrawsAndReplicates()
     {
@@ -371,11 +380,16 @@ public sealed class WhiteboardTest : InteractionTest
             Assert.That(viewport.X, Is.GreaterThan(0));
             Assert.That(viewport.Y, Is.GreaterThan(0));
             var maxPosition = Vector2.Max(viewport - window!.SetSize, Vector2.Zero);
-            savedPosition = outsideViewport ? viewport + Vector2.One : maxPosition / 2f;
-            LayoutContainer.SetPosition(window, savedPosition);
+            var position = outsideViewport ? viewport + Vector2.One : maxPosition / 3f;
+            LayoutContainer.SetPosition(window, position);
             window.Close();
         });
         await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            var ui = CEntMan.System<SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetPosition(ToClient(STarget!.Value), WhiteboardUiKey.Key, out savedPosition), Is.True);
+        });
         await Interact();
         await Pair.RunUntilSynced();
 
@@ -385,7 +399,8 @@ public sealed class WhiteboardTest : InteractionTest
             var viewport = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Size;
             var maxPosition = Vector2.Max(viewport - window!.SetSize, Vector2.Zero);
             var expected = outsideViewport ? maxPosition : savedPosition;
-            Assert.That(window.Position, Is.EqualTo(expected));
+            // Layout can round fractional coordinates when converting through physical pixels.
+            Assert.That(Vector2.Distance(window.Position, expected), Is.LessThan(0.5f));
         });
         await CloseBui(WhiteboardUiKey.Key);
     }
@@ -499,7 +514,7 @@ public sealed class WhiteboardTest : InteractionTest
             Assert.That(TryFindWindow(out window), Is.True);
             Assert.That(TryGetBui(WhiteboardUiKey.Key, out var active), Is.True);
             bui = (WhiteboardBoundUserInterface) active!;
-            sender = CEntMan.System<WhiteboardStrokeSendSystem>();
+            sender = _controlledSender = CEntMan.System<WhiteboardStrokeSendSystem>();
             sender.SendTimeOverride = Client.Timing.RealTime;
         });
 
