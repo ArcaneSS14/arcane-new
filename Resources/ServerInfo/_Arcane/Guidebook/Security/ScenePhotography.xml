@@ -5,6 +5,8 @@
   <GuideEntityEmbed Entity="PhotographBlack" Caption="Printed photograph"/>
 </Box>
 
+A travel camera is included in the briefcase in the detective locker. You can also choose a travel camera in your character loadout under “Detective equipment”; the optional camera goes into your backpack without replacing the other tools.
+
 ## Take a picture
 Put the travel camera in your active hand and face the scene. Press Z (Use Held Item) to take a picture. The shutter prints a physical photograph. If you have no free hand, look for the print on the floor nearby. The camera has four charges that replenish automatically.
 
@@ -18,4 +20,6 @@ To keep the print as evidence, open a case on the board, hold the print in your 
 
 ## What the camera records
 The 96×96-pixel picture comes from the photographer's game client, not from an authenticated server record. Use other evidence to check what the photo appears to show. If the photograph has no captured image, you cannot open it as a scene picture.
+
+To seal, scan and file the original, see [textlink="Handling and storing evidence" link="ArcaneEvidenceHandlingGuide"].
 </Document>

@@ -14,6 +14,10 @@ using Content.Shared.Forensics.Components;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using Content.Shared.GameTicking;
+using Robust.Shared.Network;
+// Arcane-End
 // todo: remove this stinky LINQy
 
 namespace Content.Shared.Forensics.Systems;
@@ -30,6 +34,11 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private ForensicsSystem _forensicsSystem = default!;
     [Dependency] private TagSystem _tag = default!;
+
+    // Arcane-Start
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private INetManager _net = default!;
+    // Arcane-End
 
     private static readonly ProtoId<TagPrototype> DNASolutionScannableTag = "DNASolutionScannable";
 
@@ -50,13 +59,17 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnDoAfter(Entity<ForensicScannerComponent> scanner, ref ForensicScannerDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled)
+        if (args.Handled || args.Cancelled || _net.IsClient) // Arcane-Edit: Resolve scans on the server
             return;
 
         if (args.Args.Target != null)
         {
+            // Arcane-Start
+            var scanned = new ForensicScanTargetEvent(args.Args.Target.Value);
+            RaiseLocalEvent(scanned.Subject, ref scanned);
+            // Arcane-End
             scanner.Comp.SolutionDNAs.Clear(); // Trauma
-            if (TryComp<ForensicsComponent>(args.Args.Target, out var forensics))
+            if (TryComp<ForensicsComponent>(scanned.Subject, out var forensics)) // Arcane-Edit: target > scan subject
             {
                 scanner.Comp.Fingerprints = forensics.Fingerprints.ToList();
                 scanner.Comp.Fibers = forensics.Fibers.ToList();
@@ -71,15 +84,19 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
                 scanner.Comp.Residues = [];
             }
 
-            if (_tag.HasTag(args.Args.Target.Value, DNASolutionScannableTag))
+            if (_tag.HasTag(scanned.Subject, DNASolutionScannableTag)) // Arcane-Edit: target > scan subject
             {
-                scanner.Comp.SolutionDNAs.AddRange(_forensicsSystem.GetSolutionsDNA(args.Args.Target.Value)); // Trauma - solution instead of touch dna
+                // <Trauma>
+                scanner.Comp.SolutionDNAs.AddRange(_forensicsSystem.GetSolutionsDNA(scanned.Subject)); // Arcane-Edit: target > scan subject
+                // </Trauma>
             }
 
-            scanner.Comp.LastScannedName = Identity.Name(args.Args.Target.Value, EntityManager, args.Args.User);
+            scanner.Comp.LastScannedName = Identity.Name(scanned.Subject, EntityManager, args.Args.User); // Arcane-Edit: target > scan subject
+            scanner.Comp.ScanTime = _ticker.RoundDuration(); // Arcane
 
             DirtyFields(scanner.AsNullable(),
                 null,
+                nameof(ForensicScannerComponent.ScanTime), // Arcane
                 nameof(ForensicScannerComponent.SolutionDNAs), // Trauma
                 nameof(ForensicScannerComponent.Fingerprints),
                 nameof(ForensicScannerComponent.Fibers),
@@ -174,7 +191,7 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
 
     private void OpenUserInterface(EntityUid user, Entity<ForensicScannerComponent> scanner)
     {
-        _uiSystem.OpenUi(scanner.Owner, ForensicScannerUiKey.Key, user, true);
+        _uiSystem.OpenUi(scanner.Owner, ForensicScannerUiKey.Key, user); // Arcane-Edit: Predicted > authoritative server open
 
         UpdateUi(scanner);
     }
@@ -206,6 +223,10 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
 
         var text = new StringBuilder();
 
+        // Arcane-Start
+        if (scanner.Comp.ScanTime is { } scanTime)
+            text.AppendLine(ScanTimeText(scanTime));
+        // Arcane-End
         text.AppendLine(Loc.GetString("forensic-scanner-interface-fingerprints"));
         foreach (var fingerprint in scanner.Comp.Fingerprints)
         {
@@ -274,9 +295,11 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
         scanner.Comp.Fibers = [];
         scanner.Comp.DNAs = [];
         scanner.Comp.LastScannedName = string.Empty;
+        scanner.Comp.ScanTime = null; // Arcane
 
         DirtyFields(scanner.AsNullable(),
             null,
+            nameof(ForensicScannerComponent.ScanTime), // Arcane
             nameof(ForensicScannerComponent.SolutionDNAs), // Trauma
             nameof(ForensicScannerComponent.Fingerprints),
             nameof(ForensicScannerComponent.Fibers),
@@ -285,4 +308,10 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
 
         UpdateUi(scanner);
     }
+
+    // Arcane-Start
+    public static string ScanTimeText(TimeSpan time)
+        => Robust.Shared.Localization.Loc.GetString("forensic-scanner-interface-scan-time",
+            ("time", $"{(int) time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}"));
+    // Arcane-End
 }

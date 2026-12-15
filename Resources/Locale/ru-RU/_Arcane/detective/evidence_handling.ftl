@@ -1,0 +1,16 @@
+guide-entry-arcane-evidence-handling = Упаковка и хранение улик
+forensic-scanner-interface-scan-time = Время сканирования от начала смены: { $time }
+arcane-evidence-bag-sealed = Пакет для улик запечатан.
+arcane-evidence-bag-name-with = запечатанный пакет: { $item }
+arcane-evidence-bag-torn = Пакет порван.
+arcane-evidence-bag-tear = Вскрыть пакет
+arcane-evidence-bag-examine-empty = Пакет пуст. Вложите предмет, чтобы запечатать его.
+arcane-evidence-bag-examine-sealed = Пакет запечатан. При вскрытии он порвётся.
+arcane-evidence-bag-examine-item = Внутри: { $item }
+ent-ArcaneEvidenceBag = пакет для улик
+    .desc = Одноразовый пакет для хранения оригинала улики.
+ent-ArcaneBoxEvidenceBag = коробка пакетов для улик
+    .desc = Внутри пять чистых пакетов для улик.
+ent-ArcaneBriefcaseDetective = чемодан детектива
+    .desc = Штатный набор для осмотра места происшествия и сбора улик.
+loadout-group-arcane-detective-equipment = Снаряжение детектива

@@ -1,0 +1,4 @@
+- type: guideEntry
+  id: ArcaneEvidenceHandlingGuide
+  name: guide-entry-arcane-evidence-handling
+  text: /ServerInfo/_Arcane/Guidebook/Security/EvidenceHandling.xml

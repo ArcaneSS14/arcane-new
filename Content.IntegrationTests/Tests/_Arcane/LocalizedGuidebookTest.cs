@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.Richtext;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Prototypes;
+using Content.Shared.Guidebook;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -20,7 +23,8 @@ public sealed class LocalizedGuidebookTest : GameTest
             try
             {
                 loc.SetCulture(CultureInfo.GetCultureInfo(culture));
-                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography" })
+                var prototypes = Client.ResolveDependency<IPrototypeManager>();
+                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography", "EvidenceHandling" })
                 {
                     var path = parser.ResolveDocumentPath(new ResPath($"/ServerInfo/_Arcane/Guidebook/Security/{name}.xml"));
                     if (culture == "ru-RU")
@@ -28,6 +32,8 @@ public sealed class LocalizedGuidebookTest : GameTest
 
                     var text = resources.ContentFileReadAllText(path);
                     Assert.That(text, Does.Contain("<GuideEntityEmbed"));
+                    foreach (Match link in Regex.Matches(text, """\[textlink="[^"]+" link="([^"]+)"\]"""))
+                        Assert.That(prototypes.HasIndex<GuideEntryPrototype>(link.Groups[1].Value), Is.True, link.Value);
                     using var document = new Document();
                     Assert.That(parser.TryAddMarkup(document, text), Is.True, $"{culture}: {path}");
                 }

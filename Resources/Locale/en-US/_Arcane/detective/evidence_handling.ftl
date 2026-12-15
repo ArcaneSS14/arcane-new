@@ -1,0 +1,16 @@
+guide-entry-arcane-evidence-handling = Handling and storing evidence
+forensic-scanner-interface-scan-time = Round time at scan: { $time }
+arcane-evidence-bag-sealed = The evidence bag is sealed.
+arcane-evidence-bag-name-with = sealed bag: { $item }
+arcane-evidence-bag-torn = The bag has been torn open.
+arcane-evidence-bag-tear = Tear open
+arcane-evidence-bag-examine-empty = The bag is empty. Insert one item to seal it.
+arcane-evidence-bag-examine-sealed = This bag is sealed. Opening it destroys the bag.
+arcane-evidence-bag-examine-item = Contains: { $item }
+ent-ArcaneEvidenceBag = evidence bag
+    .desc = A single-use seal for an original piece of evidence.
+ent-ArcaneBoxEvidenceBag = evidence bag box
+    .desc = A supply of five unused evidence bags.
+ent-ArcaneBriefcaseDetective = detective's briefcase
+    .desc = A station-issue case with tools for documenting and collecting evidence.
+loadout-group-arcane-detective-equipment = Detective equipment

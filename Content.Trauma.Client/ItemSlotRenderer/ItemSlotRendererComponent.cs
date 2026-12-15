@@ -32,4 +32,12 @@ public sealed partial class ItemSlotRendererComponent : Component
 
     [DataField]
     public Vector2i RenderTargetSize = new Vector2i(32, 32);
+    // Arcane-Start
+    // Opt in for containers whose evidence may enter PVS after their sprite was initialized.
+    [DataField]
+    public bool ReadLiveSlot;
+
+    [DataField]
+    public bool ScaleToItem;
+    // Arcane-End
 }

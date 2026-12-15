@@ -42,6 +42,12 @@ public sealed partial class ForensicScannerComponent : Component
     [DataField, AutoNetworkedField]
     public string LastScannedName = string.Empty;
 
+    // Arcane-Start
+    /// <summary>Elapsed round time when the server completed the last scan.</summary>
+    [AutoNetworkedField]
+    public TimeSpan? ScanTime;
+    // Arcane-End
+
     /// <summary>
     /// When will the scanner be ready to print again?
     /// </summary>

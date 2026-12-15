@@ -1,0 +1,13 @@
+- type: loadoutGroup
+  id: ArcaneDetectiveEquipment
+  name: loadout-group-arcane-detective-equipment
+  minLimit: 0
+  maxLimit: 1
+  loadouts:
+  - ArcaneDetectiveTravelCamera
+
+- type: loadout
+  id: ArcaneDetectiveTravelCamera
+  storage:
+    back:
+    - TravelCamera

@@ -1,0 +1,46 @@
+<Document>
+# Handling and storing evidence
+<Box>
+  <GuideEntityEmbed Entity="ArcaneEvidenceBag" Caption="Evidence bag"/>
+  <GuideEntityEmbed Entity="ArcaneBoxEvidenceBag" Caption="Five empty bags"/>
+  <GuideEntityEmbed Entity="ArcaneBriefcaseDetective" Caption="Detective's briefcase"/>
+</Box>
+
+## Before collecting anything
+Open the detective's locker and take the briefcase. Inside are bags, a forensic scanner, sampling pads, a travel camera, evidence markers, a hand labeler, a security holographic projector and a blood tracker. The recorder box is separate. Mark positions and photograph the scene before moving objects. Keep a note of where and when each item was found.
+
+<Box>
+  <GuideEntityEmbed Entity="BoxEvidenceMarkers" Caption="Numbered evidence markers"/>
+  <GuideEntityEmbed Entity="HoloprojectorSecurity" Caption="Security holoprojector"/>
+  <GuideEntityEmbed Entity="HandLabeler" Caption="Hand labeler"/>
+  <GuideEntityEmbed Entity="BloodTrak" Caption="Blood tracker"/>
+  <GuideEntityEmbed Entity="TravelCamera" Caption="Travel camera"/>
+</Box>
+
+The numbered markers show where objects originally lay. A security holographic projector gives you a visible perimeter while you work. The hand labeler marks equipment; for the removable paper on an evidence bag, use the bag's paper-label action instead. BloodTrak works on blood puddles and can track the source for a short time; the forensic scanner is the tool for evidence traces and printed reports.
+
+A travel camera is included in the briefcase in the detective locker. You can also choose a travel camera in your character loadout under “Detective equipment”; the optional camera goes into your backpack without replacing the other tools.
+
+## Seal and label one item
+Put the bag within reach. Hold the evidence in your active hand and use it on the empty bag. After a successful insertion the bag seals automatically. It holds one item up to Large. Storage containers, other evidence bags, scanners and oversized items cannot go inside. The bag depicts its contents; use Examine to check what is inside and whether the seal is intact.
+
+Write a location, time and case name on an ordinary sheet. Attach it using the paper-label action in the bag's right-click menu. The label is outside the seal: you can remove or replace it separately. The label helps keep track of the item, but does not prove who previously handled it.
+
+## Scan and print without opening
+<Box>
+  <GuideEntityEmbed Entity="ForensicScanner" Caption="Forensic scanner"/>
+  <GuideEntityEmbed Entity="BoxForensicPad" Caption="Sampling pads"/>
+  <GuideEntityEmbed Entity="ForensicReportPaper" Caption="Printed report"/>
+</Box>
+Hold the scanner and use it on the sealed bag. It examines the original item through the bag instead of reading traces on the outside. The scanner shows the time of the completed scan measured from the start of the round (hours, minutes, seconds), not when the evidence was found. Use Print to save this result on a separate sheet. A sampling pad can be compared with the fingerprint or fiber data already in the scanner.
+
+## File the original and the report separately
+<Box>
+  <GuideEntityEmbed Entity="filingCabinet" Caption="Filing cabinet"/>
+  <GuideEntityEmbed Entity="ArcaneDetectiveBoard" Caption="Evidence board"/>
+  <GuideEntityEmbed Entity="BoxTapeRecorder" Caption="Recorder box"/>
+</Box>
+Store the sealed original in a filing cabinet. Filing cabinets accept Large items as long as they fit in the grid. Pin the printed report to the [textlink="evidence board" link="ArcaneDetectiveBoardGuide"] together with [textlink="scene photographs" link="ArcaneScenePhotography"], notes and interview tapes. The report can travel in a case folder while the original stays sealed. The recorder box takes a tape recorder and four cassettes; the board can show a cassette transcript, but listening still requires the recorder.
+
+When you need the original, hold the bag and press the use-in-hand key (Z by default), or choose Tear open from its right-click menu. Opening takes two seconds and destroys the bag. The original and any attached label are returned separately. Inspect both before moving on. Use a fresh bag if the original needs sealing again. Spare bags are in the security supplies crate or can be made from plastic in the security techfab from round start.
+</Document>

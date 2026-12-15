@@ -74,3 +74,9 @@
     Steel: 500
     Plastic: 250
     Cloth: 500
+
+- type: latheRecipe
+  id: ArcaneEvidenceBag
+  result: ArcaneEvidenceBag
+  materials:
+    Plastic: 250
