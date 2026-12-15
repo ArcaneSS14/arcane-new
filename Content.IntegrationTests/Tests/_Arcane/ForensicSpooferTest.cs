@@ -1,5 +1,7 @@
 using System.Linq;
+using Content.Arcane.Client.Forensics;
 using Content.Arcane.Server.Forensics;
+using Content.Arcane.Shared.Forensics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.Forensics.Components;
@@ -15,7 +17,8 @@ public sealed class ForensicSpooferTest : InteractionTest
     public async Task CopiesOnlyExistingTraceAndNeverChangesOldEvidence()
     {
         var source = ToServer(await SpawnTarget("Wrench"));
-        var spoofer = ToServer(await PlaceInHands("ArcaneForensicSpoofer"));
+        var spooferNet = await PlaceInHands("ArcaneForensicSpoofer");
+        var spoofer = ToServer(spooferNet);
         var copied = HandFingerprint.Mask(HandFingerprint.OrganicCode("training-A", "left"), 2);
         var original = HandFingerprint.OrganicCode("training-B", "right");
         var report = EntityUid.Invalid;
@@ -35,6 +38,21 @@ public sealed class ForensicSpooferTest : InteractionTest
             Assert.That(labels, Has.None.Contains(copied));
         });
         await UseInHand();
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() => Assert.That(TryFindWindow<ArcaneForensicSpooferWindow>(out _), Is.True));
+
+        const ForensicSpooferUiKey key = ForensicSpooferUiKey.Key;
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, 1, "Captain"), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, 1, new string('x', 33)), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Select, int.MaxValue), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Apply), spooferNet);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SUiSys.TryGetUiState<ForensicSpooferState>(spoofer, key, out var state), Is.True);
+            Assert.That(state!.Applying, Is.True);
+            Assert.That(state.Selected, Is.EqualTo(1));
+            Assert.That(state.Slots, Is.EqualTo(new[] { new ForensicSpooferSlot(1, false, "Captain") }));
+        });
 
         var other = ToServer(await SpawnTarget("Crowbar"));
         await Server.WaitPost(() => SEntMan.EnsureComponent<ForensicsComponent>(other).Fingerprints.Add(original));

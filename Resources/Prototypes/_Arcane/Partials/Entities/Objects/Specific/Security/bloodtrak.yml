@@ -4,3 +4,6 @@
   components:
   - type: Bloodtrak
     requiresAnalyzedSample: true
+  - type: GuideHelp
+    guides:
+    - ArcaneBloodTrakGuide

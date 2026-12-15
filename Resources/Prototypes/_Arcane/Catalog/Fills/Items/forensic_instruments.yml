@@ -213,4 +213,8 @@
     delays:
       forensic-trace:
         length: 2
+  - type: UserInterface
+    interfaces:
+      enum.ForensicSpooferUiKey.Key:
+        type: ArcaneForensicSpooferBoundUserInterface
   - type: ArcaneForensicSpoofer

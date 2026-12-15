@@ -19,6 +19,7 @@ namespace Content.Arcane.Server.Forensics;
 public sealed partial class ArcaneForensicSpooferComponent : Component
 {
     internal readonly List<ImitationTrace> Samples = [];
+    internal readonly Dictionary<int, string> Notes = [];
     internal ImitationTrace? Selected;
     internal bool Applying;
 }
@@ -36,12 +37,14 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IAdminLogManager _logs = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private UseDelaySystem _delay = default!;
 
     public const int LimitPerType = 5;
     private const int SurfaceLimit = 32;
     private const string TraceDelay = "forensic-trace";
     private const int MaxTraceLength = 128;
+    private const ForensicSpooferUiKey Key = ForensicSpooferUiKey.Key;
 
     public override void Initialize()
     {
@@ -50,6 +53,9 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
         SubscribeLocalEvent<ArcaneForensicSpooferComponent, AfterInteractEvent>(OnInteract);
         SubscribeLocalEvent<ArcaneForensicSpooferComponent, UseInHandEvent>(OnUse);
         SubscribeLocalEvent<ArcaneForensicSpooferComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
+        SubscribeLocalEvent<ArcaneForensicSpooferComponent, BoundUIOpenedEvent>(OnOpen);
+        Subs.BuiEvents<ArcaneForensicSpooferComponent>(Key, s => s.Event<ForensicSpooferCommand>(OnCommand));
+        SubscribeLocalEvent<BoundUserInterfaceCheckRangeEvent>(OnUiRange);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -69,8 +75,87 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
         if (args.Handled || !Controlled(device, args.User))
             return;
 
-        Toggle(device, args.User);
-        args.Handled = true;
+        args.Handled = _ui.TryOpenUi(device.Owner, Key, args.User);
+    }
+
+    private void OnUiRange(ref BoundUserInterfaceCheckRangeEvent args)
+    {
+        if (args.UiKey.Equals(Key) && !Controlled(args.Target, args.Actor))
+            args.Result = BoundUserInterfaceRangeResult.Fail;
+    }
+
+    private void OnOpen(Entity<ArcaneForensicSpooferComponent> device, ref BoundUIOpenedEvent args)
+    {
+        if (!args.UiKey.Equals(Key))
+            return;
+
+        if (!Controlled(device, args.Actor))
+        {
+            _ui.CloseUi(device.Owner, Key, args.Actor);
+            return;
+        }
+
+        Refresh(device);
+    }
+
+    private void OnCommand(Entity<ArcaneForensicSpooferComponent> device, ref ForensicSpooferCommand args)
+    {
+        if (!Controlled(device, args.Actor))
+            return;
+
+        var index = args.Slot - 1;
+        switch (args.Action)
+        {
+            case ForensicSpooferAction.Read when device.Comp.Applying:
+                device.Comp.Applying = false;
+                break;
+            case ForensicSpooferAction.Apply when !device.Comp.Applying:
+                device.Comp.Applying = true;
+                break;
+            case ForensicSpooferAction.Select when index >= 0 && index < device.Comp.Samples.Count:
+                if (device.Comp.Selected == device.Comp.Samples[index])
+                    return;
+                device.Comp.Selected = device.Comp.Samples[index];
+                break;
+            case ForensicSpooferAction.Rename when index >= 0 && index < device.Comp.Samples.Count:
+                if (args.Note is not { Length: <= ForensicSpooferCommand.MaxNoteLength } note)
+                    return;
+                foreach (var character in note)
+                {
+                    if (char.IsControl(character) || char.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.Format)
+                        return;
+                }
+
+                note = note.Trim();
+                if (note.Length == 0)
+                {
+                    if (!device.Comp.Notes.Remove(index))
+                        return;
+                }
+                else
+                {
+                    if (device.Comp.Notes.GetValueOrDefault(index) == note)
+                        return;
+                    device.Comp.Notes[index] = note;
+                }
+                break;
+            default:
+                return;
+        }
+
+        Refresh(device);
+    }
+
+    private void Refresh(Entity<ArcaneForensicSpooferComponent> device)
+    {
+        var comp = device.Comp;
+        var slots = new ForensicSpooferSlot[comp.Samples.Count];
+        for (var index = 0; index < slots.Length; index++)
+            slots[index] = new ForensicSpooferSlot(index + 1, comp.Samples[index].Fiber,
+                comp.Notes.GetValueOrDefault(index));
+
+        var selected = comp.Selected is { } sample ? comp.Samples.IndexOf(sample) + 1 : 0;
+        _ui.SetUiState(device.Owner, Key, new ForensicSpooferState(comp.Applying, selected, slots));
     }
 
     private void OnVerbs(Entity<ArcaneForensicSpooferComponent> device, ref GetVerbsEvent<AlternativeVerb> args)
@@ -101,6 +186,7 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
 
                     device.Comp.Selected = sample;
                     device.Comp.Applying = true;
+                    Refresh(device);
                     _popup.PopupEntity(Loc.GetString("arcane-forensic-spoof-apply"), device, user);
                 },
                 DoContactInteraction = false,
@@ -114,6 +200,7 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
             return;
 
         device.Comp.Applying = !device.Comp.Applying;
+        Refresh(device);
         _popup.PopupEntity(Loc.GetString(device.Comp.Applying ? "arcane-forensic-spoof-apply" : "arcane-forensic-spoof-read"),
             device, user);
     }
@@ -153,8 +240,11 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
         }
 
         if (added > 0)
+        {
+            Refresh(device);
             _logs.Add(LogType.Action, LogImpact.Low,
                 $"{ToPrettyString(args.User):user} copied forensic traces from {ToPrettyString(target):target} to {ToPrettyString(device):tool}");
+        }
         _popup.PopupEntity(Loc.GetString("arcane-forensic-spoof-read-result", ("count", added)), target, args.User);
     }
 
@@ -191,11 +281,13 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
         var query = EntityQueryEnumerator<ArcaneForensicSpooferComponent>();
-        while (query.MoveNext(out var _, out var tool))
+        while (query.MoveNext(out var uid, out var tool))
         {
             tool.Samples.Clear();
+            tool.Notes.Clear();
             tool.Selected = null;
             tool.Applying = false;
+            Refresh((uid, tool));
         }
     }
 }

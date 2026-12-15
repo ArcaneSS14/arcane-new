@@ -50,7 +50,7 @@ arcane-forensic-spoof-no-change = No trace was planted.
 arcane-forensic-spoof-applied = Trace planted.
 arcane-forensic-spoof-read-result = New traces copied: { $count }.
 arcane-forensic-spoof-fiber = Fiber slot { $slot }
-arcane-forensic-spoof-print = Fingerprint slot { $slot }
+arcane-forensic-spoof-print = Fingerprint { $slot }
 
 arcane-forensic-origin-id = Source #{ $id }
 arcane-forensic-survey-heading = Trace types
@@ -92,3 +92,9 @@ ent-ArcaneCrateForensicMicroscope = forensic microscope crate
     .desc = Contains one packaged forensic microscope.
 cargoproduct-name-ArcaneForensicMicroscopeSupply = Forensic microscope
 cargoproduct-description-ArcaneForensicMicroscopeSupply = One forensic microscope in a flatpack, without field sampling kits.
+
+arcane-forensic-spoof-title = Forensic trace spoofer
+arcane-forensic-spoof-empty = No traces in memory.
+arcane-forensic-spoof-note = Note (up to 32 characters)
+arcane-forensic-spoof-save = Save
+arcane-forensic-spoof-named-slot = { $note } ({ $slot })

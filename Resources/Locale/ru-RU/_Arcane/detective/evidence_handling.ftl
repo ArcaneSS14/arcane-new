@@ -72,7 +72,7 @@ arcane-forensic-spoof-no-change = След не оставлен.
 arcane-forensic-spoof-applied = След оставлен.
 arcane-forensic-spoof-read-result = Скопировано новых следов: { $count }.
 arcane-forensic-spoof-fiber = Ячейка волокон { $slot }
-arcane-forensic-spoof-print = Ячейка отпечатков { $slot }
+arcane-forensic-spoof-print = Отпечаток { $slot }
 
 ent-ArcaneForensicMicroscopeFlatpack = упаковка криминалистического микроскопа
     .desc = Положите на свободную плитку рядом с источником питания и распакуйте мультитулом.
@@ -117,3 +117,9 @@ ent-ArcaneCrateForensicMicroscope = ящик с криминалистическ
     .desc = Внутри один криминалистический микроскоп в упаковке.
 cargoproduct-name-ArcaneForensicMicroscopeSupply = Криминалистический микроскоп
 cargoproduct-description-ArcaneForensicMicroscopeSupply = Один микроскоп в упаковке, без полевых наборов.
+
+arcane-forensic-spoof-title = Имитатор криминалистических следов
+arcane-forensic-spoof-empty = В памяти нет следов.
+arcane-forensic-spoof-note = Пометка (до 32 символов)
+arcane-forensic-spoof-save = Сохранить
+arcane-forensic-spoof-named-slot = { $note } ({ $slot })

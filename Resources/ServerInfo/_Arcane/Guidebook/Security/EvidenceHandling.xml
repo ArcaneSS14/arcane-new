@@ -60,6 +60,8 @@ The ordinary scanner cannot fully analyze a physical sample. Research unlocks an
 
 BloodTrak only tracks from a fresh physical blood sample that has already been analyzed. Age is measured from the original trace; reanalyzing an archived sample cannot make it fresh. BloodTrak cannot read a puddle directly or read through a sealed bag.
 
+[textlink="BloodTrak: prepare a sample and follow the arrow" link="ArcaneBloodTrakGuide"]
+
 Each instrument keeps its most recent 20 scans, newest first. Select a full result, expand the sections you need, and press “Print selected scan” to make a separate report for the evidence board. The report retains the source, identifiers and round time. DNA trace age is shown only when known. A full analysis does not determine who is guilty. Clearing the history after confirmation only affects the instrument; printed reports and physical samples remain.
 
 ## Record sound inside the game
@@ -76,7 +78,7 @@ Put a cassette in the recorder and start recording. It captures nearby audible l
 <Box>
   <GuideEntityEmbed Entity="ArcaneForensicSpoofer" Caption="Red-screen spoofer"/>
 </Box>
-The red-screen spoofer is a contraband tool. Read a surface to save real traces in its small memory (five prints and five fibers), then choose its numbered slot in the right-click menu and apply it to another reachable surface. The slots show the type of trace, not its contents. It cannot invent an identity, erase old traces, alter a sealed payload or change an existing report. Compare the result with your photos, witness accounts and timeline.
+The red-screen spoofer is a contraband tool. Use it in your active hand (Z by default) to open its memory. Choose “Read traces” and use it on a surface to save existing traces. Select a numbered slot, choose “Plant trace”, and use it on another reachable surface. You can label the selected slot with a note, such as “Captain (1)”. The device stores up to five prints and five fibers; it does not display the traces themselves. It cannot invent an identity, erase old traces, alter a sealed payload or change an existing report.
 
 The optional Detective interface theme is in the normal interface settings. It changes the HUD's appearance, not its actions. No HUD theme appears in scene photographs.
 
