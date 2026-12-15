@@ -4,6 +4,7 @@ using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
+using Content.Trauma.Common.Reagents;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -11,6 +12,8 @@ namespace Content.Arcane.Server.Body.Organs;
 
 public sealed partial class CyberneticLiverSystem : EntitySystem
 {
+    private static readonly ProtoId<ReagentGroupPrototype> Toxins = "Toxins";
+
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -49,6 +52,6 @@ public sealed partial class CyberneticLiverSystem : EntitySystem
 
     private bool IsPoison(ReagentQuantity reagent)
     {
-        return _prototypes.Index<ReagentPrototype>(reagent.Reagent.Prototype).Group.Id == "Toxins";
+        return _prototypes.Index<ReagentPrototype>(reagent.Reagent.Prototype).Group == Toxins;
     }
 }

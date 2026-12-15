@@ -8,15 +8,21 @@ namespace Content.Arcane.Server.Augments;
 [RegisterComponent]
 public sealed partial class HerculeanSpineImplantComponent : Component
 {
-    /// <summary>Components granted to the wearer while the implant is enabled.</summary>
+    /// <summary>
+    /// Components granted to the wearer while the implant is enabled.
+    /// </summary>
     [DataField(required: true)]
     public ComponentRegistry Effects = new();
 
-    /// <summary>Additional damage to the surrounding body part on an EMP pulse.</summary>
+    /// <summary>
+    /// Additional damage to the surrounding body part on an EMP pulse.
+    /// </summary>
     [DataField]
     public DamageSpecifier EmpDamage = new();
 
-    /// <summary>Replacement organ when a gravity core is fitted, or null for a finished upgrade.</summary>
+    /// <summary>
+    /// Replacement organ when a gravity core is fitted, or null for a finished upgrade.
+    /// </summary>
     [DataField]
     public EntProtoId? Upgrade;
 }

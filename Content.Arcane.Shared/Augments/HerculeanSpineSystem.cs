@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Gravity;
 using Content.Shared.Movement.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Trauma.Common.Weapons;
 using Robust.Shared.Network;
+using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Shared.Augments;
 
 public sealed partial class HerculeanSpineSystem : EntitySystem
 {
+    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
+
     [Dependency] private SharedGravitySystem _gravity = default!;
     [Dependency] private INetManager _net = default!;
 
@@ -40,7 +44,7 @@ public sealed partial class HerculeanSpineSystem : EntitySystem
     private void OnGetMeleeDamage(Entity<HerculeanSpineComponent> ent, ref GetUserMeleeDamageEvent args)
     {
         if (args.Weapon == ent.Owner && ent.Comp.UnarmedDamageBonus > 0)
-            args.Damage.DamageDict["Blunt"] = args.Damage.DamageDict.GetValueOrDefault("Blunt") + ent.Comp.UnarmedDamageBonus;
+            args.Damage.DamageDict[Blunt] = args.Damage.DamageDict.GetValueOrDefault(Blunt) + ent.Comp.UnarmedDamageBonus;
     }
 
     private void OnIsWeightless(Entity<HerculeanSpineComponent> ent, ref IsWeightlessEvent args)

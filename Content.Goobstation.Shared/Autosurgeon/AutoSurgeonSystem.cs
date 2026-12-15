@@ -53,9 +53,9 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
 
         // Arcane-Start
         if (GetSingleUseImplantEntry(ent.Comp) is {} implant &&
-            GetImplantError(target, implant) is {} error)
+            GetImplantError(target, implant) is {} error) // Arcane-Edit: !HasComp<BodyPartComponent>(_body.GetOrgan(target, implant.TargetCategory)) > GetImplantError(target, implant) is {} error
         {
-            _popup.PopupEntity(error, ent, user, PopupType.SmallCaution);
+            _popup.PopupEntity(error, ent, user, PopupType.SmallCaution); // Arcane-Edit: Loc.GetString("autosurgeon-arm-missing") > error
             return;
         }
         // Arcane-End

@@ -5,15 +5,21 @@ namespace Content.Arcane.Server.Body.Organs;
 [RegisterComponent]
 public sealed partial class GlowCyberneticEyesComponent : Component
 {
-    /// <summary>Light radius in tiles.</summary>
+    /// <summary>
+    /// Light radius in tiles.
+    /// </summary>
     [DataField]
     public float Radius = 4;
 
-    /// <summary>Energy of the light attached to the wearer.</summary>
+    /// <summary>
+    /// Energy of the light attached to the wearer.
+    /// </summary>
     [DataField]
     public float Energy = 2;
 
-    /// <summary>Action granted by the installed eyes to switch the light on and off.</summary>
+    /// <summary>
+    /// Action granted by the installed eyes to switch the light on and off.
+    /// </summary>
     [DataField]
     public EntProtoId ToggleAction = "ActionToggleCyberneticEyes";
 

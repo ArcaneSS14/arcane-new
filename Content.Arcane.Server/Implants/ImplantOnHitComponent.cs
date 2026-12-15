@@ -7,7 +7,9 @@ namespace Content.Arcane.Server.Implants;
 [RegisterComponent]
 public sealed partial class ImplantOnHitComponent : Component
 {
-    /// <summary>Subdermal implant applied once per target.</summary>
+    /// <summary>
+    /// Subdermal implant applied once per target.
+    /// </summary>
     [DataField(required: true)]
     public EntProtoId Implant;
 }
