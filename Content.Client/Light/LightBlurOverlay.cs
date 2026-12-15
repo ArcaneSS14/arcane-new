@@ -1,8 +1,6 @@
 using Content.Client.Graphics;
-using Content.Shared.Light.Components; // Arcane
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
-using Robust.Shared.Map.Components; // Arcane
 
 namespace Content.Client.Light;
 
@@ -15,7 +13,6 @@ public sealed partial class LightBlurOverlay : Overlay
 
     [Dependency] private IClyde _clyde = default!;
     [Dependency] private IOverlayManager _overlay = default!;
-    [Dependency] private IEntityManager _entManager = default!; // Arcane
 
     public const int ContentZIndex = TileEmissionOverlay.ContentZIndex + 1;
 
@@ -32,14 +29,13 @@ public sealed partial class LightBlurOverlay : Overlay
         if (args.Viewport.Eye == null)
             return;
 
-        // Arcane-Start: The default black target is unchanged when neither light producer can draw.
-        if (!_entManager.HasComponent<MapLightComponent>(args.MapUid) &&
-            _entManager.Count<TileEmissionComponent>() == 0)
-            return;
-        // Arcane-End
-
         var beforeOverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
         var beforeLightRes = beforeOverlay.GetCachedForViewport(args.Viewport);
+
+        // Arcane-Start: A target that was only cleared is already uniform.
+        if (!beforeLightRes.HasLightGeometry)
+            return;
+        // Arcane-End
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
 
         var size = beforeLightRes.EnlargedLightTarget.Size;

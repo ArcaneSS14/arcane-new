@@ -57,7 +57,10 @@ public sealed partial class TileEmissionOverlay : Overlay
         var worldHandle = args.WorldHandle;
         var lightoverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
         var bounds = lightoverlay.EnlargedBounds;
-        var target = lightoverlay.GetCachedForViewport(args.Viewport).EnlargedLightTarget;
+        // Arcane-Edit-Start: Report submissions to the shared light target.
+        var lightRes = lightoverlay.GetCachedForViewport(args.Viewport);
+        var target = lightRes.EnlargedLightTarget;
+        // Arcane-Edit-End
         var viewport = args.Viewport;
         _grids.Clear();
         _mapSystem.FindGridsIntersecting(mapId, bounds, ref _grids, approx: true);
@@ -96,6 +99,7 @@ public sealed partial class TileEmissionOverlay : Overlay
                     // Additionally no shadows so if you make it too big it's going to go through a 1x wall.
                     var local = _lookup.GetLocalBounds(tile, grid.Comp.TileSize).Enlarged(ent.Comp.Range);
                     worldHandle.DrawRect(local, ent.Comp.Color);
+                    lightRes.HasLightGeometry = true; // Arcane
                 }
             }
         }, null);

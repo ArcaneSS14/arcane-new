@@ -88,6 +88,7 @@ public sealed partial class RoofOverlay : Overlay
 
                         var local = _lookup.GetLocalBounds(tileRef, grid.Comp.TileSize);
                         worldHandle.DrawRect(local, color);
+                        lightRes.HasLightGeometry = true; // Arcane
                     }
 
                     // Don't need it for the next stage.
@@ -129,6 +130,7 @@ public sealed partial class RoofOverlay : Overlay
 
                         var local = _lookup.GetLocalBounds(tileRef, grid.Comp.TileSize);
                         worldHandle.DrawRect(local, color.Value);
+                        lightRes.HasLightGeometry = true; // Arcane
                     }
                 }
             }, null);
