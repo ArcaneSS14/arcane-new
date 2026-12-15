@@ -80,3 +80,8 @@
   result: ArcaneEvidenceBag
   materials:
     Plastic: 250
+
+- type: latheRecipePack
+  id: ArcaneEvidenceHandlingStatic
+  recipes:
+  - ArcaneEvidenceBag

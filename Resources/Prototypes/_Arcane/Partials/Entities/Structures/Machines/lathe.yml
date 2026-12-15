@@ -9,6 +9,8 @@
   id: SecurityTechFab
   components:
   - type: Lathe
+    staticPacks:
+    - ArcaneEvidenceHandlingStatic
     dynamicPacks:
     - SecurityWeaponsArcane
 

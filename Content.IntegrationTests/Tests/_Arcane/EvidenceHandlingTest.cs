@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Shared.EvidenceHandling;
 using Content.IntegrationTests.Tests.Interaction;
@@ -7,10 +8,11 @@ using Content.Shared.Forensics.Components;
 using Content.Shared.Item;
 using Content.Shared.Inventory;
 using Content.Shared.Labels.EntitySystems;
-using Content.Shared.Lathe.Prototypes;
+using Content.Shared.Lathe;
 using Content.Shared.Paper;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
+using Content.Shared.Research.Prototypes;
 using Content.Shared.Station.Systems;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
@@ -26,7 +28,7 @@ public sealed class EvidenceHandlingTest : InteractionTest
     private const string Bag = "ArcaneEvidenceBag";
     private const string Slot = ArcaneEvidenceBagComponent.EvidenceSlot;
     private const string TargetPrint = "training-item-print";
-    private static readonly ProtoId<LatheRecipePackPrototype> SecurityEquipment = "SecurityEquipmentStatic";
+    private static readonly ProtoId<LatheRecipePrototype> EvidenceBagRecipe = Bag;
     private const string BagPrint = "training-bag-print";
 
     private static readonly ProtoId<LoadoutGroupPrototype> Trinkets = "Trinkets";
@@ -248,8 +250,15 @@ public sealed class EvidenceHandlingTest : InteractionTest
                     SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype!.ID), Does.Contain(supplied));
             }
 
-            var staticRecipes = ProtoMan.Index(SecurityEquipment);
-            Assert.That(staticRecipes.Recipes.Select(r => r.Id), Does.Contain(Bag));
+            var techFab = SEntMan.SpawnAtPosition("SecurityTechFab", coords);
+            var fab = SEntMan.GetComponent<LatheComponent>(techFab);
+            var recipes = SEntMan.System<SharedLatheSystem>();
+            var staticRecipes = new HashSet<ProtoId<LatheRecipePrototype>>();
+            var dynamicRecipes = new HashSet<ProtoId<LatheRecipePrototype>>();
+            recipes.AddRecipesFromPacks(staticRecipes, fab.StaticPacks);
+            recipes.AddRecipesFromPacks(dynamicRecipes, fab.DynamicPacks);
+            Assert.That(staticRecipes, Does.Contain(EvidenceBagRecipe), "Available before researching any technology.");
+            Assert.That(dynamicRecipes, Does.Not.Contain(EvidenceBagRecipe), "Not gated behind research.");
         });
     }
 }
