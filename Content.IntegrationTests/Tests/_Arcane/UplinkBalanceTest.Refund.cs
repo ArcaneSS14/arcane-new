@@ -142,7 +142,7 @@ public sealed partial class UplinkBalanceTest
                 var product = BuyRefundItem(uplink, buyer, listing);
                 var originalUplink = uplink;
                 var currency = UplinkSystem.TelecrystalCurrencyPrototype;
-                StoreComponent? otherStore = null;
+                StoreComponent otherStore = null;
                 var otherBalance = FixedPoint2.New(17);
                 switch (reason)
                 {
