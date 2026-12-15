@@ -10,6 +10,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Tag;
+using Content.Shared.UserInterface;
 using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Whiteboard;
@@ -26,6 +27,7 @@ public sealed partial class WhiteboardSystem : EntitySystem
     private static readonly TimeSpan LogLimit = TimeSpan.FromSeconds(5);
 
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private ActivatableUISystem _activation = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
@@ -48,6 +50,7 @@ public sealed partial class WhiteboardSystem : EntitySystem
         SubscribeLocalEvent<WhiteboardComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<WhiteboardComponent, PaintSurfaceImageReplacedEvent>(OnImageReplaced);
         SubscribeLocalEvent<WhiteboardComponent, InteractUsingEvent>(OnInteractUsing);
+        SubscribeLocalEvent<WhiteboardComponent, BeforeActivatableUIOpenEvent>(OnBeforeUiOpen);
         SubscribeLocalEvent<WhiteboardComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<WhiteboardComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -85,16 +88,21 @@ public sealed partial class WhiteboardSystem : EntitySystem
         if (args.Handled || !CanReach(ent, args.User))
             return;
 
-        if (HasComp<WhiteboardMarkerComponent>(args.Used))
+        if (HasComp<WhiteboardMarkerComponent>(args.Used) && TryComp<ActivatableUIComponent>(ent, out var activatable))
         {
-            _ui.OpenUi(ent.Owner, WhiteboardUiKey.Key, args.User);
-            args.Handled = true;
+            args.Handled = _activation.InteractUI(args.User, ent.Owner, activatable);
         }
         else if (_tags.HasTag(args.Used, RagTag))
         {
             args.Handled = true;
             TryWipe(ent, args.User, args.Used);
         }
+    }
+
+    private void OnBeforeUiOpen(Entity<WhiteboardComponent> ent, ref BeforeActivatableUIOpenEvent args)
+    {
+        if (CanReach(ent, args.User) && _ui.IsUiOpen(ent.Owner, WhiteboardUiKey.Key, args.User))
+            _ui.ServerSendUiMessage(ent.Owner, WhiteboardUiKey.Key, new WhiteboardReopenMessage(), args.User);
     }
 
     private bool CanReach(EntityUid board, EntityUid actor)

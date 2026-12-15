@@ -58,6 +58,27 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         Refresh();
     }
 
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is not WhiteboardReopenMessage || !IsOpened || _window is not { } window)
+            return;
+
+        if (window.IsOpen)
+        {
+            window.MoveToFront();
+            return;
+        }
+
+        if (!_closing)
+            return;
+
+        _closing = false;
+        _sender?.CancelClosing(this);
+        window.OpenEditor(window.Position);
+        Refresh();
+    }
+
     private EntityUid? ActiveMarker()
     {
         if (_player.LocalEntity is not { } user || _hands.GetActiveItem(user) is not { } held ||
@@ -184,8 +205,8 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
             return;
 
         _closing = true;
+        // Keep the registered editor while the BUI finishes sending. A new interaction can show it again.
         _window?.Canvas.EndStroke();
-        DetachWindow();
 
         if (DrainOnClose(_timing.RealTime))
             _sender?.RegisterClosing(this);

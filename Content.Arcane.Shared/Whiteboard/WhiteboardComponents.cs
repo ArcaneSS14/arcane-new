@@ -54,6 +54,12 @@ public sealed class WhiteboardStrokeMessage(Color color, Vector2i[] points, bool
     public readonly bool Erase = erase;
 }
 
+/// <summary>
+/// Requests that the existing whiteboard session bring its editor back into view.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class WhiteboardReopenMessage : BoundUserInterfaceMessage;
+
 public static class WhiteboardRules
 {
     public const int MaxPoints = 24;

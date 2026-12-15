@@ -27,6 +27,28 @@
         density: 24
         mask: [MachineMask]
         layer: [MidImpassable, LowImpassable]
+  - type: Anchorable
+    additionalAnchorTile: 1, 0
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          PartRodMetal1:
+            min: 2
+            max: 2
+          SheetPlastic1:
+            min: 2
+            max: 2
+      - !type:DoActsBehavior
+        acts: [Destruction]
   - type: Construction
     graph: ArcanePortableWhiteboard
     node: board
@@ -38,6 +60,9 @@
   - type: Whiteboard
   - type: ActivatableUI
     key: enum.WhiteboardUiKey.Key
+    reopenOnInteraction: true
+    serverAuthoritativeOpen: true
+    verbText: whiteboard-verb-open
   - type: UserInterface
     interfaces:
       enum.WhiteboardUiKey.Key:

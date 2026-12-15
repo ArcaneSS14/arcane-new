@@ -4,6 +4,7 @@ ent-ArcaneWhiteboardMarker = маркер для доски
     .desc = Стираемый маркер с выбором цвета чернил. Подходит для доски, но не для бумаг.
 
 whiteboard-window-title = Маркерная доска
+whiteboard-verb-open = Открыть доску
 whiteboard-tool-marker = Маркер
 whiteboard-tool-eraser = Ластик
 whiteboard-tool-eyedropper = Пипетка

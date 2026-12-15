@@ -19,6 +19,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using Robust.Shared.Utility;
 using SharedToolSystem = Content.Shared.Tools.Systems.SharedToolSystem;
+using Content.Shared.Maps; // Arcane
 
 namespace Content.Shared.Construction.EntitySystems;
 
@@ -28,6 +29,7 @@ public sealed partial class AnchorableSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private TurfSystem _turf = default!; // Arcane
     [Dependency] private StationSystem _stationSystem = null!;
     [Dependency] private SharedToolSystem _tool = default!;
     [Dependency] private SharedTransformSystem _transformSystem = default!;
@@ -264,14 +266,13 @@ public sealed partial class AnchorableSystem : EntitySystem
         if (!Resolve(uid, ref anchorable, ref transform))
             return false;
 
+        var rot = SnapAnchorRotation(transform);
         if (TryComp<PhysicsComponent>(uid, out var anchorBody) &&
-            !TileFree(transform.Coordinates, anchorBody))
+            (!TileFree(transform.Coordinates, anchorBody) || !AdditionalAnchorFootprintFree(anchorable, transform, anchorBody, rot)))
         {
             _popup.PopupEntity(Loc.GetString("anchorable-occupied"), uid, userUid);
             return false;
         }
-
-        var rot = Math.Round(transform.LocalRotation / (Math.PI / 2)) * (Math.PI / 2);
 
         if (TryComp<PullableComponent>(uid, out var pullable) && pullable.Puller != null)
             _pulling.TryStopPull(uid, pullable, ignoreGrab: true); // Trauma
@@ -367,6 +368,15 @@ public sealed partial class AnchorableSystem : EntitySystem
         if (!CanAnchorAt(uid, transform.Coordinates, userUid))
             return;
 
+        // Arcane-Start
+        if (anchorable.AdditionalAnchorTile != null && TryComp<PhysicsComponent>(uid, out var anchorBody) &&
+            !AdditionalAnchorFootprintFree(anchorable, transform, anchorBody, SnapAnchorRotation(transform)))
+        {
+            _popup.PopupEntity(Loc.GetString("anchorable-occupied"), uid, userUid);
+            return;
+        }
+        // Arcane-End
+
         if (AnyUnstackable(uid, transform.Coordinates))
         {
             _popup.PopupEntity(Loc.GetString("construction-step-condition-no-unstackable-in-tile"), uid, userUid);
@@ -429,6 +439,35 @@ public sealed partial class AnchorableSystem : EntitySystem
 
         return !attempt.Cancelled;
     }
+
+    // Arcane-Start
+    private static Angle SnapAnchorRotation(TransformComponent transform)
+        => Math.Round(transform.LocalRotation / (Math.PI / 2)) * (Math.PI / 2);
+
+    private bool AdditionalAnchorFootprintFree(AnchorableComponent anchorable, TransformComponent transform,
+        PhysicsComponent body, Angle rotation)
+    {
+        if (anchorable.AdditionalAnchorTile is not { } offset)
+            return true;
+
+        var origin = transform.Coordinates.SnapToGrid(EntityManager);
+        var target = origin.Offset(rotation.RotateVec((System.Numerics.Vector2) offset));
+        return FootprintTileFree(origin, body) && FootprintTileFree(target, body);
+    }
+
+    private bool FootprintTileFree(EntityCoordinates coordinates, PhysicsComponent body)
+    {
+        if (!_turf.TryGetTileRef(coordinates, out var tile) || _turf.IsSpace(tile.Value) ||
+            !_turf.GetContentTileDefinition(tile.Value).Sturdy || !TileFree(coordinates, body))
+        {
+            return false;
+        }
+
+        // Anchored-entity lookup only finds origins, so check hard fixtures that overlap this tile as well.
+        return !_turf.IsTileBlocked(tile.Value.GridUid, tile.Value.GridIndices,
+            (Content.Shared.Physics.CollisionGroup) body.CollisionMask, ignored: body.Owner);
+    }
+    // Arcane-End
 
     public bool CanAnchorAt(Entity<PhysicsComponent?> entity, EntityUid? user = null)
     {

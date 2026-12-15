@@ -1,4 +1,5 @@
 whiteboard-window-title = Portable whiteboard
+whiteboard-verb-open = Open whiteboard
 whiteboard-tool-marker = Marker
 whiteboard-tool-eraser = Eraser
 whiteboard-tool-eyedropper = Eyedropper

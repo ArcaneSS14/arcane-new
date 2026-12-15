@@ -449,6 +449,52 @@ public sealed class WhiteboardTest : InteractionTest
         await CloseBui(WhiteboardUiKey.Key);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task InteractingDuringCloseReopensEditorAndRetainsQueuedStrokes(bool activate)
+    {
+        var (window, bui, sender) = await QueueStrokesAfterFirstSend();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(bui.PendingStrokePackets, Is.EqualTo(2));
+            window.Close();
+            Assert.That(window.IsOpen, Is.False);
+            Assert.That(bui.IsOpened, Is.True);
+        });
+
+        async Task InteractWithBoard()
+        {
+            if (activate)
+                await Activate();
+            else
+                await Interact();
+            await RunTicks(15);
+        }
+
+        await InteractWithBoard();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<WhiteboardWindow>(out var reopened), Is.True);
+            Assert.That(reopened, Is.SameAs(window));
+            Assert.That(bui.PendingStrokePackets, Is.EqualTo(2));
+        });
+
+        await AdvanceStrokeSendTime(sender);
+        await AdvanceStrokeSendTime(sender);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SUiSys.IsUiOpen(STarget!.Value, WhiteboardUiKey.Key, SPlayer), Is.True);
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget.Value).Image!;
+            Assert.That(image.Pixels[10 * image.Width + 20], Is.Not.Zero);
+            Assert.That(image.Pixels[10 * image.Width + 30], Is.Not.Zero);
+        });
+
+        // The same interaction with a visible editor just brings it forward.
+        await InteractWithBoard();
+        await Client.WaitAssertion(() => Assert.That(window.IsOpen, Is.True));
+        await CloseBui(WhiteboardUiKey.Key);
+    }
+
     [Test]
     public async Task ForcedCloseDropsQueuedStrokesWithoutSending()
     {
