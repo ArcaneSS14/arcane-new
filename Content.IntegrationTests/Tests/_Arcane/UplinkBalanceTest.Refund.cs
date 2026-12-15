@@ -140,6 +140,10 @@ public sealed partial class UplinkBalanceTest
                     _ => RefundListing,
                 };
                 var product = BuyRefundItem(uplink, buyer, listing);
+                var originalUplink = uplink;
+                var currency = UplinkSystem.TelecrystalCurrencyPrototype;
+                StoreComponent? otherStore = null;
+                var otherBalance = FixedPoint2.New(17);
                 switch (reason)
                 {
                     case "used":
@@ -148,6 +152,9 @@ public sealed partial class UplinkBalanceTest
                         break;
                     case "wrong uplink":
                         uplink = SSpawnAtPosition(OrdinaryUplink.Id, map.GridCoords);
+                        otherStore = SComp<StoreComponent>(uplink);
+                        otherStore.Balance[currency] = otherBalance;
+                        Assert.That(SHasComp<UplinkRefundStoreComponent>(uplink), Is.True);
                         break;
                     case "not held":
                         var hands = Server.System<SharedHandsSystem>();
@@ -167,8 +174,12 @@ public sealed partial class UplinkBalanceTest
                 }
                 var refunded = ReturnRefundItem(uplink, buyer, product);
                 Assert.That(refunded, Is.False, reason);
-                Assert.That(store.Balance[UplinkSystem.TelecrystalCurrencyPrototype], Is.EqualTo((FixedPoint2) 91));
-                Assert.That(SEntMan.Deleted(product), Is.False);
+                Assert.That(store.Balance[currency], Is.EqualTo((FixedPoint2) 91), reason);
+                if (otherStore != null)
+                    Assert.That(otherStore.Balance[currency], Is.EqualTo(otherBalance), reason);
+                Assert.That(SEntMan.Deleted(product), Is.False, reason);
+                Assert.That(SComp<StoreRefundComponent>(product).StoreEntity, Is.EqualTo(originalUplink), reason);
+                Assert.That(store.BoughtEntities, Does.Contain(product), reason);
             }
         });
     }
@@ -194,7 +205,10 @@ public sealed partial class UplinkBalanceTest
             Assert.That(SHasComp<UplinkRefundStoreComponent>(grimoire), Is.False);
             var wizardProduct = BuyRefundItem(grimoire, buyer, RefundWizardListing);
             Assert.That(SHasComp<UplinkRefundableComponent>(wizardProduct), Is.False);
+            Assert.That(wizardStore.Balance["WizCoin"], Is.EqualTo(wizardBalance - FixedPoint2.New(9)));
             Assert.That(Server.System<StoreSystem>().RefundListing(grimoire, wizardStore, wizardProduct, buyer, false), Is.True);
+            Assert.That(SEntMan.Deleted(wizardProduct), Is.True);
+            Assert.That(wizardStore.BoughtEntities, Does.Not.Contain(wizardProduct));
             Assert.That(wizardStore.Balance["WizCoin"], Is.EqualTo(wizardBalance));
         });
     }
