@@ -13,6 +13,8 @@ using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Paper;
 using Content.Shared.Speech;
+using Content.Shared.Stunnable;
+using Content.Shared.ActionBlocker;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
@@ -105,6 +107,29 @@ public sealed class DetectiveBoardTest : InteractionTest
             Assert.That(SEntMan.EntityExists(report), Is.True);
             Assert.That(containers.TryGetContainingContainer(report, out var remaining) &&
                         remaining.ID == DetectiveCaseComponent.EvidenceContainer, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task FolderRemovedWhileViewerIsStunnedClosesStaleBoard()
+    {
+        await SpawnTarget("ArcaneDetectiveBoard");
+        var board = STarget!.Value;
+        await Interact();
+        await RunTicks(45);
+        await SendBui(DetectiveBoardKey.Key,
+            new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Incident 42"));
+
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            var folder = cases!.ContainedEntities.Single();
+            Assert.That(SUiSys.IsUiOpen(board, DetectiveBoardKey.Key, SPlayer), Is.True);
+            SEntMan.EnsureComponent<StunnedComponent>(SPlayer);
+            Assert.That(SEntMan.System<ActionBlockerSystem>().CanInteract(SPlayer, board), Is.False);
+            Assert.That(containers.Remove(folder, cases, destination: SEntMan.GetCoordinates(TargetCoords)), Is.True);
+            Assert.That(SUiSys.IsUiOpen(board, DetectiveBoardKey.Key, SPlayer), Is.False);
         });
     }
 

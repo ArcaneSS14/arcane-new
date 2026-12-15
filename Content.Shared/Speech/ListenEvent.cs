@@ -12,7 +12,7 @@ public sealed class ListenEvent : EntityEventArgs
     public readonly bool IsRadioTransmission; // Arcane
 
     public ListenEvent(string message, EntityUid source,
-        ProtoId<LanguagePrototype> language, bool isRadioTransmission = false) // Arcane-Edit: carry immutable radio origin
+        ProtoId<LanguagePrototype> language, bool isRadioTransmission = false) // Arcane-Edit: language) > language, bool isRadioTransmission = false)
     {
         Message = message;
         Source = source;

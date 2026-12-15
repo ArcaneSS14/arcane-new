@@ -25,8 +25,8 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
     private static readonly ProtoId<AccessLevelPrototype> Detective = "Detective";
 
     [Dependency] private AccessReaderSystem _access = default!;
+    [Dependency] private BodySystem _body = default!;
     [Dependency] private ForensicsSystem _forensics = default!;
-    [Dependency] private HandOrganSystem _handOrgans = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private StationSystem _station = default!;
     [Dependency] private StationRecordsSystem _records = default!;
@@ -43,7 +43,7 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
             !TryComp<FingerprintComponent>(entity, out var identity) ||
             string.IsNullOrEmpty(identity.Fingerprint) ||
             _hands.GetActiveHand((entity.Owner, entity.Comp)) is not {} hand ||
-            _handOrgans.FindHandOrgan(entity, hand) is not {} organ)
+            FindHandOrgan(entity, hand) is not {} organ)
             return;
 
         var visible = HandFingerprint.CodeLength;
@@ -60,6 +60,17 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
             ? prosthetic.Code ??= _forensics.GenerateFingerprint()
             : HandFingerprint.OrganicCode(identity.Fingerprint, hand);
         args.Evidence.Fingerprints.Add(HandFingerprint.Mask(code, visible));
+    }
+
+    private EntityUid? FindHandOrgan(EntityUid body, string handId)
+    {
+        foreach (var organ in _body.EnumerateOrgans<HandOrganComponent>(body))
+        {
+            if (organ.Comp2.HandID == handId)
+                return organ.Owner;
+        }
+
+        return null;
     }
 
     public IReadOnlyList<ForensicFingerprintTrace> GetTraces(EntityUid uid)

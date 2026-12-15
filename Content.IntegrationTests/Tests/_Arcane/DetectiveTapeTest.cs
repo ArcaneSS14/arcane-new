@@ -83,7 +83,44 @@ public sealed class DetectiveTapeTest : InteractionTest
 
             for (var i = 0; i < 270; i++)
                 listeners.PingListeners(voice, "bounded", false, "TauCetiBasic");
-            Assert.That(Tape(local).Buffer.Count, Is.EqualTo(256));
+            Assert.That(Tape(local).Buffer, Is.Empty);
+            Assert.That(Tape(local).RecordedData.Count, Is.EqualTo(256));
+            Assert.That(SEntMan.GetComponent<TapeRecorderComponent>(local).Mode, Is.EqualTo(TapeRecorderMode.Stopped));
+        });
+    }
+
+    [Test]
+    public async Task FullCassetteCanOverwriteImmediatelyAfterRewind()
+    {
+        var recorder = ToServer(await PlaceInHands("TapeRecorderFilled"));
+        EntityUid voice = default;
+        await Server.WaitAssertion(() =>
+        {
+            voice = SEntMan.SpawnAtPosition("MobHuman", SEntMan.GetCoordinates(PlayerCoords));
+            var listeners = SEntMan.System<ListeningSystem>();
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Recording));
+            for (var i = 0; i <= 256; i++)
+                listeners.PingListeners(voice, "old entry", false, "TauCetiBasic");
+
+            var comp = SEntMan.GetComponent<TapeRecorderComponent>(recorder);
+            Assert.That(comp.Mode, Is.EqualTo(TapeRecorderMode.Stopped));
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Rewinding));
+        });
+
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            var slot = SEntMan.System<SharedContainerSystem>().GetContainer(recorder, "cassette_tape");
+            var tape = SEntMan.GetComponent<TapeCassetteComponent>(slot.ContainedEntities[0]);
+            Assert.That(tape.CurrentPosition, Is.Zero);
+            Assert.That(tape.RecordedData, Has.Count.EqualTo(256));
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Recording));
+            SEntMan.System<ListeningSystem>().PingListeners(voice, "replacement", false, "TauCetiBasic");
+            Assert.That(tape.Buffer, Has.Count.EqualTo(1));
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
+            Assert.That(tape.Buffer, Is.Empty);
+            Assert.That(tape.RecordedData, Has.Count.EqualTo(1));
+            Assert.That(tape.RecordedData[0].Message, Is.EqualTo("replacement"));
         });
     }
 
@@ -110,6 +147,9 @@ public sealed class DetectiveTapeTest : InteractionTest
 
             MapSystem.DeleteMap(otherId);
             SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
+            Assert.That(tape.Buffer, Is.Empty);
+            Assert.That(tape.RecordedData, Has.Count.EqualTo(1));
+            Assert.That(tape.RecordedData[0].AudibleCue, Is.True);
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(recorder, "cassette_tape", null, out _), Is.True);
         });
     }
@@ -228,14 +268,8 @@ public sealed class DetectiveTapeTest : InteractionTest
             var tape = SEntMan.GetComponent<TapeCassetteComponent>(slot.ContainedEntities[0]);
             listeners.PingListeners(voice, "no wall", false, "TauCetiBasic");
             Assert.That(tape.Buffer.Count, Is.EqualTo(1));
-        });
-
-        await Pair.RunTicksSync(1);
-        await Server.WaitAssertion(() =>
-        {
             SEntMan.EventBus.RaiseLocalEvent(local, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
-            var slot = SEntMan.System<SharedContainerSystem>().GetContainer(local, "cassette_tape");
-            var tape = SEntMan.GetComponent<TapeCassetteComponent>(slot.ContainedEntities[0]);
+            Assert.That(tape.Buffer, Is.Empty);
             Assert.That(tape.RecordedData.Count, Is.EqualTo(1));
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(local, "cassette_tape", null, out _), Is.True);
         });

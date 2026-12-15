@@ -25,6 +25,9 @@ namespace Content.Arcane.Server.DetectiveBoard;
 public sealed partial class DetectiveBoardSystem : EntitySystem
 {
     private static readonly EntProtoId FolderPrototype = "ArcaneDetectiveCase";
+    private static readonly EntProtoId PlainPaper = "Paper";
+    private static readonly EntProtoId OfficePaper = "PaperOffice";
+    private static readonly EntProtoId ForensicReport = "ForensicReportPaper";
     private static readonly TimeSpan CommandWindow = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan SyncInterval = TimeSpan.FromMilliseconds(500);
     private const int CommandsPerWindow = 12;
@@ -346,7 +349,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             return false;
 
         _hands.PickupOrDrop(user, folder);
-        Refresh(board);
         return true;
     }
 
@@ -355,7 +357,8 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
     private bool IsStockPaper(EntityUid item)
     {
-        return MetaData(item).EntityPrototype?.ID is "Paper" or "PaperOffice" &&
+        var prototype = MetaData(item).EntityPrototype?.ID;
+        return (PlainPaper.Equals(prototype) || OfficePaper.Equals(prototype)) &&
                !HasComp<PhotographComponent>(item) && !HasComp<NanoTaskPrintedComponent>(item) &&
                TryComp<PaperComponent>(item, out var paper) && IsPlainBlank(paper);
     }
@@ -425,7 +428,6 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
         _hands.PickupOrDrop(user, item);
         Record(user, folder.Owner, "took blank paper", item);
-        RefreshCase(folder.Owner);
     }
 
     private static void AddCard(DetectiveCaseComponent data, DetectiveCard card)
@@ -498,21 +500,21 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         if (!folder.Comp.Cards.TryGetValue(id, out var card))
             return;
 
-        if (card.Item is { } item)
+        if (card.Item is not { } item ||
+            !FindContainer(folder.Owner, DetectiveCaseComponent.EvidenceContainer, out var evidence) ||
+            !evidence.Contains(item))
         {
-            if (FindContainer(folder.Owner, DetectiveCaseComponent.EvidenceContainer, out var evidence) &&
-                evidence.Contains(item) && !_containers.Remove(item, evidence, destination: DropLocation(user)))
-                return;
-
-            if (!TerminatingOrDeleted(item))
-            {
-                _hands.PickupOrDrop(user, item);
-                Record(user, folder.Owner, "removed", item);
-            }
+            DiscardCard(folder.Comp, id);
+            RefreshCase(folder.Owner);
+            return;
         }
 
-        DiscardCard(folder.Comp, id);
-        RefreshCase(folder.Owner);
+        // Successful removal updates cards, links and viewers synchronously in OnEvidenceRemoved.
+        if (!_containers.Remove(item, evidence, destination: DropLocation(user)) || TerminatingOrDeleted(item))
+            return;
+
+        _hands.PickupOrDrop(user, item);
+        Record(user, folder.Owner, "removed", item);
     }
 
     private static void DiscardCard(DetectiveCaseComponent data, int id)
@@ -588,11 +590,18 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
     private void SendSnapshot(EntityUid owner, EntityUid user)
     {
-        if (!_views.TryGetValue((owner, user), out var view) || !view.Ready || !CanReach(user, owner))
+        if (!_views.TryGetValue((owner, user), out var view))
             return;
 
         var isBoard = HasComp<DetectiveBoardComponent>(owner);
-        if (!isBoard && !_hands.IsHolding(user, owner))
+        if (!CanReach(user, owner) || (!isBoard && !_hands.IsHolding(user, owner)))
+        {
+            // Access changed before this update; close rather than leaving a stale case on screen.
+            _ui.CloseUi(owner, DetectiveBoardKey.Key, user);
+            return;
+        }
+
+        if (!view.Ready)
             return;
 
         List<EntityUid> accessible = isBoard
@@ -691,7 +700,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         if (TryComp<PaintSurfaceComponent>(item, out var surface) && surface.Image is { } image && image.IsValid())
             return DetectiveEvidenceKind.Drawing;
         if (TryComp<PaperComponent>(item, out _))
-            return MetaData(item).EntityPrototype?.ID == "ForensicReportPaper"
+            return ForensicReport.Equals(MetaData(item).EntityPrototype?.ID)
                 ? DetectiveEvidenceKind.Forensics
                 : DetectiveEvidenceKind.Paper;
         return null;

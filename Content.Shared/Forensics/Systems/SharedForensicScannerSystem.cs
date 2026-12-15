@@ -60,7 +60,7 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnDoAfter(Entity<ForensicScannerComponent> scanner, ref ForensicScannerDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled || _net.IsClient) // Arcane-Edit: Resolve scans on the server
+        if (args.Handled || args.Cancelled || _net.IsClient) // Arcane-Edit: args.Handled || args.Cancelled > args.Handled || args.Cancelled || _net.IsClient
             return;
 
         if (args.Args.Target != null)
@@ -82,7 +82,7 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
             }
             // Arcane-End
             scanner.Comp.SolutionDNAs.Clear(); // Trauma
-            if (TryComp<ForensicsComponent>(scanned.Subject, out var forensics)) // Arcane-Edit: target > scan subject
+            if (TryComp<ForensicsComponent>(scanned.Subject, out var forensics)) // Arcane-Edit: args.Args.Target > scanned.Subject
             {
                 scanner.Comp.Fingerprints = forensics.Fingerprints.ToList();
                 scanner.Comp.Fibers = forensics.Fibers.ToList();
@@ -97,12 +97,12 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
                 scanner.Comp.Residues = [];
             }
 
-            if (_tag.HasTag(scanned.Subject, DNASolutionScannableTag)) // Arcane-Edit: target > scan subject
+            if (_tag.HasTag(scanned.Subject, DNASolutionScannableTag)) // Arcane-Edit: args.Args.Target.Value > scanned.Subject
             {
-                scanner.Comp.SolutionDNAs.AddRange(_forensicsSystem.GetSolutionsDNA(scanned.Subject)); // Arcane-Edit: target > scan subject
+                scanner.Comp.SolutionDNAs.AddRange(_forensicsSystem.GetSolutionsDNA(scanned.Subject)); // Arcane-Edit: args.Args.Target.Value > scanned.Subject
             }
 
-            scanner.Comp.LastScannedName = Identity.Name(scanned.Subject, EntityManager, args.Args.User); // Arcane-Edit: target > scan subject
+            scanner.Comp.LastScannedName = Identity.Name(scanned.Subject, EntityManager, args.Args.User); // Arcane-Edit: args.Args.Target.Value > scanned.Subject
             scanner.Comp.ScanTime = _ticker.RoundDuration(); // Arcane
 
             DirtyFields(scanner.AsNullable(),
@@ -203,7 +203,7 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
 
     private void OpenUserInterface(EntityUid user, Entity<ForensicScannerComponent> scanner)
     {
-        _uiSystem.OpenUi(scanner.Owner, ForensicScannerUiKey.Key, user); // Arcane-Edit: Predicted > authoritative server open
+        _uiSystem.OpenUi(scanner.Owner, ForensicScannerUiKey.Key, user); // Arcane-Edit: OpenUi(scanner.Owner, ForensicScannerUiKey.Key, user, true) > OpenUi(scanner.Owner, ForensicScannerUiKey.Key, user)
 
         UpdateUi(scanner);
     }

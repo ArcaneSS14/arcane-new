@@ -8,12 +8,6 @@ using Content.Shared.Speech;
 using Content.Shared.Speech.Components;
 using Content.Goobstation.Shared.TapeRecorder;
 using System.Text;
-// Arcane-Start
-using Content.Shared._Arcane.TapeRecorder;
-using Content.Shared.Examine;
-using Content.Shared.Interaction;
-using Content.Shared.Physics;
-// Arcane-End
 
 namespace Content.Goobstation.Server.TapeRecorder;
 
@@ -23,22 +17,11 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
     [Dependency] private HandsSystem _hands = default!;
     [Dependency] private PaperSystem _paper = default!;
 
-    // Arcane-Start
-    [Dependency] private EntityLookupSystem _lookup = default!;
-    [Dependency] private ExamineSystemShared _examine = default!;
-    [Dependency] private SharedInteractionSystem _interaction = default!;
-    [Dependency] private SharedTransformSystem _transform = default!;
-
-    private readonly HashSet<EntityUid> _nearby = [];
-    private const int MaxTapeEntries = 256;
-    // Arcane-End
-
     private StringBuilder _text = new();
 
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<AudibleTapeEvent>(OnAudibleSound); // Arcane
 
         Subs.BuiEvents<TapeRecorderComponent>(TapeRecorderUIKey.Key, subs =>
         {
@@ -75,113 +58,77 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
         }
     }
 
+    // Arcane-Start
     /// <summary>
-    /// Whenever someone speaks within listening range, record it to tape
+    /// Whether this recorder is currently in recording mode with a cassette present.
+    /// Call before performing endpoint audibility checks.
     /// </summary>
-    [SubscribeLocalEvent]
-    private void OnListen(Entity<TapeRecorderComponent> ent, ref ListenEvent args)
-    {
-        // Arcane-Start
-        if (!HasComp<TapeRemoteReceiverComponent>(ent)
-            && CanHear(ent, args.Source, GetListenerRange(ent)))
-            RecordSpeech(ent, args);
-    }
+    public bool IsRecording(Entity<TapeRecorderComponent> recorder)
+        => recorder.Comp.Mode == TapeRecorderMode.Recording &&
+           HasComp<ActiveTapeRecorderComponent>(recorder) &&
+           TryGetTapeCassette(recorder, out _);
 
+    /// <summary>
+    /// Record speech already admitted by the caller's audibility policy. Derives the spoken
+    /// name, voice verb and language from the source; stops the recorder if the cassette is full.
+    /// </summary>
     public void RecordSpeech(Entity<TapeRecorderComponent> ent, ListenEvent args)
     {
-        // Arcane-End
-        // mode should never be set when it isn't active but whatever
-        if (ent.Comp.Mode != TapeRecorderMode.Recording || !HasComp<ActiveTapeRecorderComponent>(ent))
+        if (args.Source == ent.Owner || !TryReserveEntry(ent, out var tape))
             return;
 
-        // No feedback loops
-        if (args.Source == ent.Owner)
-            return;
-
-        if (!TryGetTapeCassette(ent, out var cassette))
-            return;
-
-        // Arcane-Start
-        if (args.IsRadioTransmission || !HasTapeCapacity(cassette.Comp) ||
-            !ProtoMan.TryIndex(args.Language, out var languagePrototype) ||
-            !languagePrototype.SpeechOverride.RequireSpeech)
-            return;
-        // Arcane-End
-
-        // TODO: Handle "Someone" when whispering from far away, needs chat refactor
-
-        //Handle someone using a voice changer
         var nameEv = new TransformSpeakerNameEvent(args.Source, Name(args.Source));
         RaiseLocalEvent(args.Source, nameEv);
 
-        //Add a new entry to the tape
         var verb = _chat.GetSpeechVerb(args.Source, args.Message);
-        var name = nameEv.VoiceName;
-        var pos = cassette.Comp.CurrentPosition;
-        var language = args.Language;
-        cassette.Comp.Buffer.Add(new TapeCassetteRecordedMessage(pos, name, verb, args.Message, language));
-        // Arcane-Start
+        tape.Buffer.Add(new TapeCassetteRecordedMessage(tape.CurrentPosition, nameEv.VoiceName, verb, args.Message, args.Language));
+
         var recorded = new TapeRecordedEvent(ent);
         RaiseLocalEvent(args.Source, ref recorded);
-        // Arcane-End
     }
 
-    // Arcane-Start
-    private float GetListenerRange(EntityUid entity)
-        => TryComp<ActiveListenerComponent>(entity, out var listener) ? listener.Range : 0f;
-
-    public bool CanHear(EntityUid endpoint, EntityUid source, float range)
+    /// <summary>
+    /// Record a caller-localized transcript cue at the current cassette position.
+    /// Cues are printed but are not spoken on playback.
+    /// </summary>
+    public void RecordCue(Entity<TapeRecorderComponent> ent, string source, string transcript)
     {
-        if (range <= 0f || endpoint == source)
+        if (!TryReserveEntry(ent, out var tape))
+            return;
+
+        tape.Buffer.Add(new TapeCassetteRecordedMessage(tape.CurrentPosition, source,
+            SharedChatSystem.DefaultSpeechVerb, transcript, tape.DefaultLanguage) { AudibleCue = true });
+    }
+
+    private bool TryReserveEntry(Entity<TapeRecorderComponent> ent,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out TapeCassetteComponent? tape)
+    {
+        tape = null;
+        if (ent.Comp.Mode != TapeRecorderMode.Recording || !HasComp<ActiveTapeRecorderComponent>(ent)
+            || !TryGetTapeCassette(ent, out var cassette))
             return false;
 
-        var receiver = _transform.GetMapCoordinates(endpoint);
-        var origin = _transform.GetMapCoordinates(source);
-        return _examine.InRangeUnOccluded(receiver, origin, range, predicate: null) &&
-               _interaction.InRangeUnobstructed(receiver, origin, range, (CollisionGroup) Audio.OcclusionCollisionMask,
-                   predicate: uid => uid == endpoint || uid == source);
-    }
-
-    private static bool HasTapeCapacity(TapeCassetteComponent cassette)
-        => cassette.RecordedData.Count + cassette.Buffer.Count < MaxTapeEntries
-           && cassette.CurrentPosition < cassette.MaxCapacity.TotalSeconds;
-
-    private void OnAudibleSound(ref AudibleTapeEvent args)
-    {
-        if (args.Range <= 0f || Count<ActiveTapeRecorderComponent>() == 0)
-            return;
-
-        // The untyped lookup always uses this map's spatial index. Include held recorders
-        // and route the same local candidates to remote microphones without a second search.
-        _nearby.Clear();
-        _lookup.GetEntitiesInRange(args.Source, args.Range, _nearby, LookupFlags.All | LookupFlags.Approximate);
-        foreach (var uid in _nearby)
+        var remaining = cassette.Comp.RecordedData.Count + cassette.Comp.Buffer.Count;
+        if (remaining >= MaxTapeEntries)
         {
-            if (!TryComp<ActiveListenerComponent>(uid, out var listener) || Paused(uid))
-                continue;
-
-            if (!TryComp<TapeRecorderComponent>(uid, out var recorder))
+            var end = RecordingSegmentEnd(cassette.Comp, (float) Timing.TickPeriod.TotalSeconds);
+            foreach (var entry in cassette.Comp.RecordedData)
             {
-                RaiseLocalEvent(uid, ref args, broadcast: false);
-                continue;
+                if (InRecordingSegment(entry, cassette.Comp.CurrentPosition, end))
+                    remaining--;
             }
-
-            if (recorder.Mode == TapeRecorderMode.Recording && HasComp<ActiveTapeRecorderComponent>(uid) &&
-                !HasComp<TapeRemoteReceiverComponent>(uid) &&
-                CanHear(uid, args.Source, Math.Min(args.Range, listener.Range)))
-                RecordSound((uid, recorder), args);
         }
-    }
 
-    public void RecordSound(Entity<TapeRecorderComponent> ent, AudibleTapeEvent args)
-    {
-        if (ent.Comp.Mode != TapeRecorderMode.Recording || !HasComp<ActiveTapeRecorderComponent>(ent)
-            || !TryGetTapeCassette(ent, out var cassette) || !HasTapeCapacity(cassette.Comp))
-            return;
+        if (remaining >= MaxTapeEntries || cassette.Comp.CurrentPosition >= cassette.Comp.MaxCapacity.TotalSeconds)
+        {
+            SetMode(ent, TapeRecorderMode.Stopped);
+            var full = new TapeRecordingFullEvent();
+            RaiseLocalEvent(ent, ref full);
+            return false;
+        }
 
-        cassette.Comp.Buffer.Add(new TapeCassetteRecordedMessage(cassette.Comp.CurrentPosition,
-            Loc.GetString("arcane-tape-sound-source"), SharedChatSystem.DefaultSpeechVerb,
-            Loc.GetString(args.Transcript), cassette.Comp.DefaultLanguage) { AudibleCue = true });
+        tape = cassette.Comp;
+        return true;
     }
     // Arcane-End
 
@@ -235,7 +182,15 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
 }
 
 // Arcane-Start
-/// <summary>Raised on the speaker after their speech is buffered by a tape recorder.</summary>
+/// <summary>
+/// Raised on the speaker once their speech has been accepted into the recorder buffer.
+/// </summary>
 [ByRefEvent]
 public readonly record struct TapeRecordedEvent(EntityUid Recorder);
+
+/// <summary>
+/// Raised on the recorder when it stops because a new entry cannot fit.
+/// </summary>
+[ByRefEvent]
+public readonly record struct TapeRecordingFullEvent;
 // Arcane-End

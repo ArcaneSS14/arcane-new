@@ -96,7 +96,11 @@ internal sealed class BoardCanvas : Container
         MouseFilter = MouseFilterMode.Stop;
     }
 
-    public void SetCards(DetectiveCardEntry[] entries, DetectiveLink[] links,
+    /// <summary>
+    /// Applies the visible cards and links for the selected case. Geometry is refreshed only
+    /// for authoritative snapshots so local dragging is not reset by selection or preview updates.
+    /// </summary>
+    internal void SetCards(DetectiveCardEntry[] entries, DetectiveLink[] links,
         Dictionary<int, OwnedTexture> previews, int? selected, int? pin, bool updateGeometry = false)
     {
         foreach (var (id, card) in _cards)

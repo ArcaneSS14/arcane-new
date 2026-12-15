@@ -34,18 +34,19 @@ public enum ForensicHistoryAction : byte
 }
 
 [Serializable, NetSerializable]
-public sealed class ForensicHistoryCommand(ForensicHistoryAction action, int entry = 0, int version = 0)
+public sealed class ForensicHistoryCommand(ForensicHistoryAction action, int entry = 0, int version = 0, int selectionRequest = 0)
     : BoundUserInterfaceMessage
 {
     public readonly ForensicHistoryAction Action = action;
     public readonly int Entry = entry;
     public readonly int Version = version;
+    public readonly int SelectionRequest = selectionRequest;
 }
 
 [Serializable, NetSerializable]
 public sealed record ForensicScanSummary(int Id, ForensicSourceKind Kind, string Subject, TimeSpan Time, int SampleId,
     string? Package, TimeSpan? CollectedAt = null, int OriginId = 0, bool Analyzed = false,
-    ForensicTraceTypes Present = ForensicTraceTypes.None)
+    ForensicTraceTypes Present = ForensicTraceTypes.None, bool Truncated = false)
 {
     public ForensicSampleIdentity IdentifySample() => new(SampleId, OriginId, Subject, CollectedAt ?? Time);
 }
@@ -68,7 +69,7 @@ public sealed record ForensicTrayView(bool Powered, bool Analyzing, ForensicSour
 
 [Serializable, NetSerializable]
 public sealed class ForensicHistoryView(int version, ForensicScanSummary[] entries, ForensicHistoryDetail? detail,
-    bool microscope, bool canAnalyze, bool advanced = false, ForensicTrayView? tray = null) : BoundUserInterfaceMessage
+    bool microscope, bool canAnalyze, bool advanced = false, ForensicTrayView? tray = null, int selectionRequest = 0) : BoundUserInterfaceMessage
 {
     public readonly int Version = version;
     public readonly ForensicScanSummary[] Entries = entries;
@@ -77,6 +78,13 @@ public sealed class ForensicHistoryView(int version, ForensicScanSummary[] entri
     public readonly bool CanAnalyze = canAnalyze;
     public readonly bool Advanced = advanced;
     public readonly ForensicTrayView? Tray = tray;
+    public readonly int SelectionRequest = selectionRequest;
+}
+
+[Serializable, NetSerializable]
+public sealed class ForensicHistorySelectionRejected(int request) : BoundUserInterfaceMessage
+{
+    public readonly int Request = request;
 }
 
 public static class ForensicReportText

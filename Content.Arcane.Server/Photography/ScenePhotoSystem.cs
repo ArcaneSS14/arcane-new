@@ -5,6 +5,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Photography;
+using Content.Shared.Popups;
 using Content.Shared.UserInterface;
 using Content.Shared.Verbs;
 using Robust.Shared.Map;
@@ -24,6 +25,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     [Dependency] private ScenePhotoAuditSystem _audit = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -82,20 +84,30 @@ public sealed partial class ScenePhotoSystem : EntitySystem
 
     private void OnPrinted(Entity<PictureTakerComponent> ent, ref PhotographPrintedEvent ev)
     {
+        if (!_players.TryGetSessionByEntity(ev.Photographer, out var session))
+            return;
+
+        var now = _timing.RealTime;
+        ExpireCaptures(now);
         if (_pending.Count >= ScenePhotoRules.PendingLimit ||
             _roundShots + _pending.Count >= ScenePhotoRules.RoundLimit ||
             _stored.Count + _pending.Count >= ScenePhotoRules.LiveLimit ||
             _hands.GetActiveItem(ev.Photographer) != ent.Owner || !CanFinishCapture(ev.Photographer, ent.Owner) ||
-            !_players.TryGetSessionByEntity(ev.Photographer, out var session) ||
-            _nextCapture.GetValueOrDefault(session.UserId) > _timing.RealTime)
+            _nextCapture.GetValueOrDefault(session.UserId) > now)
+        {
+            ShowPaperFallback(session);
             return;
+        }
 
         var actor = Transform(ev.Photographer);
         MapCoordinates center;
         if (ev.Subject is { } subject && !TerminatingOrDeleted(subject))
         {
             if (!_interaction.InRangeUnobstructed(ev.Photographer, subject, ScenePhotoRules.SubjectRange))
+            {
+                ShowPaperFallback(session);
                 return;
+            }
             center = _transform.GetMapCoordinates(subject);
         }
         else
@@ -107,9 +119,11 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         }
 
         if (actor.MapUid is not { } map || actor.MapID != center.MapId || !_visibility.CanPhotographScene(center))
+        {
+            ShowPaperFallback(session);
             return;
+        }
 
-        var now = _timing.RealTime;
         var ticket = ++_ticket;
         _pending[session.UserId] = new Capture(ticket, ev.Photographer, ent.Owner, ev.Photograph, center, now + CaptureTimeout);
         _nextCapture[session.UserId] = now + CaptureInterval;
@@ -131,12 +145,18 @@ public sealed partial class ScenePhotoSystem : EntitySystem
             return;
 
         _pending.Remove(session.UserId);
-        if (shot.Until < _timing.RealTime || session.AttachedEntity != shot.Actor ||
+        if (session.AttachedEntity != shot.Actor)
+            return;
+
+        if (shot.Until <= _timing.RealTime ||
             !CanFinishCapture(shot.Actor, shot.Camera) || TerminatingOrDeleted(shot.Photo) ||
             !_visibility.CanPhotographScene(shot.Center) ||
             _stored.Count >= ScenePhotoRules.LiveLimit || _roundShots >= ScenePhotoRules.RoundLimit ||
             takePixels() is not { Length: ScenePhotoRules.PixelBytes } pixels)
+        {
+            ShowPaperFallback(session);
             return;
+        }
 
         var photo = EnsureComp<ScenePhotoComponent>(shot.Photo);
         photo.Pixels = pixels;
@@ -198,6 +218,28 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         _roundShots = 0;
     }
 
+    private void ShowPaperFallback(ICommonSession session)
+        => _popup.PopupCursor(Loc.GetString("scene-photo-paper-fallback"), session, PopupType.SmallCaution);
+
+    private void ExpireCaptures(TimeSpan now)
+    {
+        foreach (var (user, shot) in _pending)
+        {
+            if (shot.Until <= now)
+                _expired.Add(user);
+        }
+
+        foreach (var user in _expired)
+        {
+            var shot = _pending[user];
+            _pending.Remove(user);
+            if (_players.TryGetSessionByEntity(shot.Actor, out var session) && session.UserId == user)
+                ShowPaperFallback(session);
+        }
+
+        _expired.Clear();
+    }
+
     public override void Update(float frameTime)
     {
         var now = _timing.RealTime;
@@ -205,15 +247,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
             return;
 
         _nextSweep = now + SweepInterval;
-        foreach (var (user, shot) in _pending)
-        {
-            if (shot.Until <= now)
-                _expired.Add(user);
-        }
-        foreach (var user in _expired)
-            _pending.Remove(user);
-
-        _expired.Clear();
+        ExpireCaptures(now);
         foreach (var (user, time) in _nextCapture)
         {
             if (time <= now)

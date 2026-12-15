@@ -49,6 +49,10 @@ public sealed class ArcaneForensicHistoryBoundUserInterface(EntityUid owner, Enu
             StopSync();
             _window?.UpdateHistory(history);
         }
+        else if (message is ForensicHistorySelectionRejected rejected)
+        {
+            _window?.SelectionRejected(rejected.Request);
+        }
     }
 
     protected override void Dispose(bool disposing)

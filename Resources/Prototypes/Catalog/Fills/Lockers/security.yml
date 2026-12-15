@@ -146,9 +146,9 @@
     children:
     - id: PoliceBaton # Arcane
     # <Trauma>
-    # - id: BloodTrak # Arcane-Edit: Moved to ArcaneBriefcaseDetective
     - id: BoxTapeRecorder
     # </Trauma>
+    # - id: BloodTrak # Arcane-Edit: BloodTrak in locker > BloodTrak in ArcaneBriefcaseDetective
     - id: ClothingEyesGlassesNoir
     - id: ClothingHeadHatDetGadget
     - id: ClothingNeckTieDet

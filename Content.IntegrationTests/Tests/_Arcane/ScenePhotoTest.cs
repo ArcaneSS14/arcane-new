@@ -11,6 +11,7 @@ using Content.Shared.Charges.Components;
 using Content.Shared.Charges.Systems;
 using Content.Shared.Hands.Components;
 using Content.Shared.Photography;
+using Content.Shared.Popups;
 using Content.Shared.Stunnable;
 using Content.Shared.Timing.Systems;
 using Content.Trauma.Shared.Heretic.Components.PathSpecific.Lock;
@@ -56,7 +57,10 @@ public sealed class ScenePhotoTest : InteractionTest
             uint? ticket = null;
             await Client.WaitAssertion(() =>
             {
-                ticket = CEntMan.System<ScenePhotoCaptureObserverSystem>().Ticket;
+                var observer = CEntMan.System<ScenePhotoCaptureObserverSystem>();
+                ticket = observer.Ticket;
+                Assert.That(observer.PaperFallback, Is.EqualTo(protectedScene),
+                    "The photographer is told when only the paper print is available.");
                 if (protectedScene)
                     Assert.That(ticket, Is.Null, "A nearby camouflaged entity must prevent a scene request.");
                 else
@@ -88,7 +92,9 @@ public sealed class ScenePhotoTest : InteractionTest
             {
                 if (Client.ResolveDependency<IStateManager>().CurrentState is IMainViewportState state)
                     state.Viewport.Viewport.RenderPaused = false;
-                CEntMan.System<ScenePhotoCaptureObserverSystem>().Ticket = null;
+                var observer = CEntMan.System<ScenePhotoCaptureObserverSystem>();
+                observer.Ticket = null;
+                observer.PaperFallback = false;
             });
         }
     }
@@ -230,10 +236,16 @@ public sealed class ScenePhotoTest : InteractionTest
 public sealed partial class ScenePhotoCaptureObserverSystem : EntitySystem
 {
     public uint? Ticket { get; set; }
+    public bool PaperFallback { get; set; }
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeNetworkEvent<SceneCaptureRequest>(request => Ticket = request.Ticket);
+        SubscribeNetworkEvent<PopupCursorEvent>(popup =>
+        {
+            if (popup.Message == Loc.GetString("scene-photo-paper-fallback"))
+                PaperFallback = true;
+        });
     }
 }

@@ -88,9 +88,9 @@ public sealed class HandFingerprintTest : InteractionTest
             var hands = SEntMan.System<SharedHandsSystem>();
             var contact = SEntMan.System<SharedInteractionSystem>();
             var fingerprints = SEntMan.System<ArcaneForensicFingerprintSystem>();
-            var handOrgan = SEntMan.System<HandOrganSystem>().FindHandOrgan(wearer, "left");
-            Assert.That(handOrgan, Is.Not.Null);
-            Assert.That(body.RemoveOrgan(wearer, handOrgan!.Value), Is.True);
+            var handOrgan = body.EnumerateOrgans<HandOrganComponent>(wearer)
+                .Single(organ => organ.Comp2.HandID == "left").Owner;
+            Assert.That(body.RemoveOrgan(wearer, handOrgan), Is.True);
             hands.SetActiveHand(wearer, null);
             contact.DoContactInteraction(wearer, surface);
             Assert.That(fingerprints.GetTraces(surface), Is.Empty);
@@ -107,10 +107,10 @@ public sealed class HandFingerprintTest : InteractionTest
 
             var secondWearer = SEntMan.SpawnAtPosition("MobHuman", coords);
             var secondSurface = SEntMan.SpawnAtPosition("Wrench", coords);
-            var secondOrganicHand = SEntMan.System<HandOrganSystem>().FindHandOrgan(secondWearer, "left");
-            Assert.That(secondOrganicHand, Is.Not.Null);
+            var secondOrganicHand = body.EnumerateOrgans<HandOrganComponent>(secondWearer)
+                .Single(organ => organ.Comp2.HandID == "left").Owner;
             Assert.That(body.RemoveOrgan(wearer, prosthetic), Is.True);
-            Assert.That(body.RemoveOrgan(secondWearer, secondOrganicHand!.Value), Is.True);
+            Assert.That(body.RemoveOrgan(secondWearer, secondOrganicHand), Is.True);
             Assert.That(body.InsertOrgan(secondWearer, prosthetic), Is.True);
             hands.TrySetActiveHand(secondWearer, "left");
             contact.DoContactInteraction(secondWearer, secondSurface);

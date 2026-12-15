@@ -21,12 +21,6 @@ public sealed partial class PoliceTapeAttachedComponent : Component
     public string? StampName;
 
     /// <summary>
-    /// Stamp sprite state retained only for the lifetime of the installed seal.
-    /// </summary>
-    [DataField]
-    public string? StampState;
-
-    /// <summary>
     /// Tint for the seal overlay, independent of the base tape sprite.
     /// </summary>
     [DataField]

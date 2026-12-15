@@ -50,6 +50,7 @@ public sealed partial class EvidenceBagSystem : EntitySystem
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, ContainerIsInsertingAttemptEvent>(OnInsertAttempt);
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, ContainerIsRemovingAttemptEvent>(OnRemoveAttempt);
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, EntInsertedIntoContainerMessage>(OnInserted);
+        SubscribeLocalEvent<ArcaneEvidenceBagComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, ForensicScanTargetEvent>(OnScan);
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, ExaminedEvent>(OnExamine);
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, UseInHandEvent>(OnUseInHand);
@@ -59,6 +60,9 @@ public sealed partial class EvidenceBagSystem : EntitySystem
     }
 
     private EntityUid? Evidence(EntityUid bag) => _slots.GetItemOrNull(bag, Slot);
+
+    private bool IsSealed(EntityUid bag)
+        => _slots.TryGetSlot(bag, Slot, out var slot) && slot.Locked;
 
     private bool TooLarge(ItemComponent item) => _items.GetSizePrototype(item.Size) > _items.GetSizePrototype(MaxSize);
 
@@ -75,7 +79,7 @@ public sealed partial class EvidenceBagSystem : EntitySystem
             return;
         }
 
-        if (Evidence(bag) != null ||
+        if (IsSealed(bag) || Evidence(bag) != null ||
             !TryComp<ItemComponent>(args.EntityUid, out var item) || TooLarge(item) ||
             HasComp<ArcaneEvidenceBagComponent>(args.EntityUid) || HasComp<StorageComponent>(args.EntityUid) ||
             HasComp<HeldSpeedModifierComponent>(args.EntityUid) || HasComp<ForensicScannerComponent>(args.EntityUid))
@@ -84,7 +88,7 @@ public sealed partial class EvidenceBagSystem : EntitySystem
 
     private void OnRemoveAttempt(Entity<ArcaneEvidenceBagComponent> bag, ref ContainerIsRemovingAttemptEvent args)
     {
-        if (args.Container.ID == Slot && _slots.TryGetSlot(bag.Owner, Slot, out var slot) && slot.Locked)
+        if (args.Container.ID == Slot && IsSealed(bag))
             args.Cancel();
     }
 
@@ -96,6 +100,21 @@ public sealed partial class EvidenceBagSystem : EntitySystem
         _slots.SetLock(bag.Owner, Slot, true);
         _meta.SetEntityName(bag, Loc.GetString("arcane-evidence-bag-name-with", ("item", Name(args.Entity))));
         UpdateSize(bag, item);
+    }
+
+    private void OnRemoved(Entity<ArcaneEvidenceBagComponent> bag, ref EntRemovedFromContainerMessage args)
+    {
+        if (args.Container.ID != Slot || TerminatingOrDeleted(bag) || EntityManager.IsQueuedForDeletion(bag))
+            return;
+
+        // A forced removal (such as an expiring original) does not break or reset the seal.
+        _meta.SetEntityName(bag, Loc.GetString("arcane-evidence-bag-name-missing"));
+        if (Prototype(bag) is { } prototype &&
+            prototype.TryComp<ItemComponent>(out var item, EntityManager.ComponentFactory))
+        {
+            _items.SetSize(bag, item.Size);
+            _items.SetShape(bag, item.Shape?.ToList());
+        }
     }
 
     private void UpdateSize(EntityUid bag, ItemComponent item)
@@ -138,7 +157,9 @@ public sealed partial class EvidenceBagSystem : EntitySystem
         }
         else
         {
-            args.PushText(Loc.GetString("arcane-evidence-bag-examine-empty"));
+            args.PushText(Loc.GetString(IsSealed(bag)
+                ? "arcane-evidence-bag-examine-missing"
+                : "arcane-evidence-bag-examine-empty"));
         }
     }
 
@@ -150,7 +171,7 @@ public sealed partial class EvidenceBagSystem : EntitySystem
 
     private void OnVerbs(Entity<ArcaneEvidenceBagComponent> bag, ref GetVerbsEvent<InteractionVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || args.Hands == null || Evidence(bag) == null)
+        if (!args.CanAccess || !args.CanInteract || args.Hands == null || !IsSealed(bag))
             return;
 
         var user = args.User;
@@ -164,7 +185,7 @@ public sealed partial class EvidenceBagSystem : EntitySystem
 
     private bool CanTear(EntityUid bag, EntityUid user)
         => !TerminatingOrDeleted(bag) && !EntityManager.IsQueuedForDeletion(bag) &&
-           Evidence(bag) != null && _blocker.CanInteract(user, bag) &&
+           IsSealed(bag) && _blocker.CanInteract(user, bag) &&
            (_hands.IsHolding(user, bag) || _interaction.IsAccessible(user, bag) &&
             _interaction.InRangeUnobstructed(user, bag));
 

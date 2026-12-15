@@ -118,9 +118,16 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
     private void OnCommand(Entity<ArcaneForensicHistoryComponent> instrument, ref ForensicHistoryCommand args)
     {
         var user = args.Actor;
-        if (!CanUse(instrument, user) || !_ui.IsUiOpen(instrument.Owner, Key, user) ||
+        if (!_ui.IsUiOpen(instrument.Owner, Key, user) ||
             !instrument.Comp.Viewers.TryGetValue(user, out var view))
             return;
+
+        if (!CanUse(instrument, user))
+        {
+            if (args.Action == ForensicHistoryAction.Select && args.SelectionRequest > 0)
+                _ui.CloseUi(instrument.Owner, Key, user);
+            return;
+        }
 
         if (args.Action == ForensicHistoryAction.Select && args.Entry == 0)
         {
@@ -133,18 +140,22 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         }
 
         if (view.NextRequest > _timing.RealTime)
+        {
+            if (args.Action == ForensicHistoryAction.Select && args.SelectionRequest > 0)
+                _ui.ServerSendUiMessage(instrument.Owner, Key, new ForensicHistorySelectionRejected(args.SelectionRequest), user);
             return;
+        }
 
         view.NextRequest = _timing.RealTime + RequestCooldown;
         switch (args.Action)
         {
             case ForensicHistoryAction.Select:
-                if (args.Entry > 0)
+                if (Find(instrument.Comp, args.Entry) != null)
                     view.Selected = args.Entry;
-                Send(instrument, user);
+                Send(instrument, user, args.SelectionRequest);
                 break;
             case ForensicHistoryAction.Print:
-                if (Find(instrument.Comp, args.Entry) is { } selected)
+                if (args.Entry == view.Selected && Find(instrument.Comp, args.Entry) is { } selected)
                     Print(instrument, user, selected);
                 break;
             case ForensicHistoryAction.Clear:
@@ -162,7 +173,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
                 StartAnalysis(instrument, user);
                 break;
             case ForensicHistoryAction.CompareControl:
-                if (Find(instrument.Comp, args.Entry) is { } analysis)
+                if (args.Entry == view.Selected && Find(instrument.Comp, args.Entry) is { } analysis)
                     CompareControl(instrument, user, analysis);
                 break;
         }
@@ -323,19 +334,21 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         var fibers = Array.Empty<string>();
         var residues = Array.Empty<string>();
         var dna = Array.Empty<(string Dna, TimeSpan Timestamp)>();
+        var truncated = false;
         switch (ent.Comp.Kind)
         {
             case ForensicSourceKind.FingerprintLift:
-                prints = Cap(_fingerprints.GetTraces(target).Select(trace => trace.Pattern));
+                prints = Cap(_fingerprints.GetTraces(target).Select(trace => trace.Pattern), out truncated);
                 break;
             case ForensicSourceKind.FiberCollector when traces != null:
-                fibers = Cap(traces.Fibers);
-                residues = Cap(traces.Residues);
+                fibers = Cap(traces.Fibers, out var fibersTruncated);
+                residues = Cap(traces.Residues, out var residuesTruncated);
+                truncated = fibersTruncated || residuesTruncated;
                 break;
             case ForensicSourceKind.BloodSwab:
                 var physical = traces?.DNAs ?? [];
                 var solution = _tags.HasTag(target, ScanSolutions) ? _forensics.GetSolutionsDNA(target) : [];
-                dna = CapDna(physical.Concat(solution));
+                dna = CapDna(physical.Concat(solution), out truncated);
                 break;
         }
 
@@ -360,7 +373,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         if (dna.Length != 0)
             present |= ForensicTraceTypes.Dna;
         var summary = new ForensicScanSummary(0, ent.Comp.Kind, item, _ticker.RoundDuration(), ++_lastSample, null,
-            OriginId: origin.Id, Present: present);
+            OriginId: origin.Id, Present: present, Truncated: truncated);
         AddComp<ArcaneCollectedSampleComponent>(ent).Sample = new ForensicScanEntry(summary, prints, fibers, dna, residues, _timing.CurTime);
         _meta.SetEntityName(ent, Loc.GetString("arcane-forensic-sample-name",
             ("kind", Loc.GetString(ForensicReportText.SourceKey(summary.Kind))), ("id", summary.SampleId)));
@@ -535,17 +548,19 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
             Send(ent, actor);
     }
 
-    private void Send(Entity<ArcaneForensicHistoryComponent> ent, EntityUid actor)
+    private void Send(Entity<ArcaneForensicHistoryComponent> ent, EntityUid actor, int selectionRequest = 0)
     {
         if (!CanUse(ent, actor) || !_ui.IsUiOpen(ent.Owner, Key, actor) ||
             !ent.Comp.Viewers.TryGetValue(actor, out var view))
             return;
 
         var selected = Find(ent.Comp, view.Selected) ?? (ent.Comp.Entries.Count > 0 ? ent.Comp.Entries[0] : null);
+        view.Selected = selected?.Summary.Id ?? 0;
         _ui.ServerSendUiMessage(ent.Owner, Key, new ForensicHistoryView(ent.Comp.Version,
             ent.Comp.Entries.Select(e => e.Summary).ToArray(),
             selected == null ? null : ToDetail(ent, selected, actor),
-            HasComp<ArcaneForensicMicroscopeComponent>(ent), CanAnalyze(ent), ent.Comp.AnalyzeSamples, GetTrayView(ent)), actor);
+            HasComp<ArcaneForensicMicroscopeComponent>(ent), CanAnalyze(ent), ent.Comp.AnalyzeSamples, GetTrayView(ent),
+            selectionRequest), actor);
     }
 
     private ForensicTrayView? GetTrayView(EntityUid instrument)
@@ -577,7 +592,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
             var pattern = scan.Fingerprints[i];
             var partial = pattern.Contains('?');
             var candidates = partial
-                ? Cap(_fingerprints.FindCandidates(actor, instrument, pattern))
+                ? Cap(_fingerprints.FindCandidates(actor, instrument, pattern), out _)
                 : Array.Empty<string>();
             prints[i] = new ForensicFingerprintView(pattern, partial, candidates);
         }
@@ -630,6 +645,9 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         if (scan.Package is { } package)
             text.AppendLine(Loc.GetString("arcane-forensic-in-package", ("package", FormattedMessage.EscapeText(package))));
 
+        if (scan.Truncated)
+            text.AppendLine(Loc.GetString("arcane-forensic-traces-truncated"));
+
         Section(text, "forensic-scanner-interface-fingerprints", detail.Fingerprints.Select(FingerprintLine));
         Section(text, "forensic-scanner-interface-fibers", detail.Fibers);
         Section(text, "arcane-forensic-blood-dna", detail.Dna.Select(ForensicReportText.FormatDna));
@@ -663,14 +681,24 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
     private static string? Clean(string? value)
         => value == null ? null : new string(value.Where(c => !char.IsControl(c)).Take(ValueLimit).ToArray());
 
-    private static string[] Cap(IEnumerable<string> values)
-        => values.Select(x => Clean(x) ?? string.Empty).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Take(PerKindLimit).ToArray();
+    private static string[] Cap(IEnumerable<string> values, out bool truncated)
+    {
+        var entries = values.Select(x => Clean(x) ?? string.Empty)
+            .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Take(PerKindLimit + 1).ToArray();
+        truncated = entries.Length > PerKindLimit;
+        return truncated ? entries[..PerKindLimit] : entries;
+    }
 
-    private static (string Dna, TimeSpan Timestamp)[] CapDna(IEnumerable<(string Dna, TimeSpan Timestamp)> values)
-        => values.Select(trace => (Dna: Clean(trace.Dna) ?? string.Empty, trace.Timestamp))
+    private static (string Dna, TimeSpan Timestamp)[] CapDna(IEnumerable<(string Dna, TimeSpan Timestamp)> values,
+        out bool truncated)
+    {
+        var entries = values.Select(trace => (Dna: Clean(trace.Dna) ?? string.Empty, trace.Timestamp))
             .Where(trace => trace.Dna.Length != 0)
             .GroupBy(trace => trace.Dna)
-            .Take(PerKindLimit)
+            .Take(PerKindLimit + 1)
             .Select(group => group.MaxBy(trace => trace.Timestamp))
             .ToArray();
+        truncated = entries.Length > PerKindLimit;
+        return truncated ? entries[..PerKindLimit] : entries;
+    }
 }

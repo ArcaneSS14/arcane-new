@@ -161,6 +161,51 @@ public sealed class ForensicHistoryTest : InteractionTest
         await Server.WaitAssertion(() => Assert.That(Reports().Single().Content, Does.Contain("soap residue")));
     }
 
+    [TestCase(12)]
+    [TestCase(13)]
+    public async Task FingerprintSampleDisclosesTruncationInViewerAndPrintout(int traceCount)
+    {
+        var film = await PlaceInHands("ArcaneFingerprintLift");
+        var target = ToServer(await SpawnTarget("Wrench"));
+        await Server.WaitPost(() =>
+        {
+            var evidence = SEntMan.EnsureComponent<ForensicsComponent>(target);
+            evidence.Fingerprints.Clear();
+            for (var i = 0; i < traceCount; i++)
+                evidence.Fingerprints.Add($"lift-test-trace-{i}");
+        });
+        await Interact();
+        await Drop();
+
+        var scannerNet = await PlaceInHands("ArcaneAdvancedForensicScanner");
+        var scanner = ToServer(scannerNet);
+        await Interact(film, TargetCoords);
+        await Pair.RunUntilSynced();
+        var id = 0;
+        var truncated = traceCount > 12;
+        await Server.WaitAssertion(() =>
+        {
+            var entry = SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner).Entries.Single();
+            id = entry.Summary.Id;
+            Assert.That(entry.Summary.Truncated, Is.EqualTo(truncated));
+            Assert.That(entry.Fingerprints, Has.Length.EqualTo(12));
+        });
+        await Client.WaitAssertion(() =>
+        {
+            var report = GetControlFromField<BoxContainer>("_report", GetWindow<ArcaneForensicHistoryWindow>());
+            var warning = Client.ResolveDependency<ILocalizationManager>().GetString("arcane-forensic-traces-truncated");
+            Assert.That(report.Children.OfType<RichTextLabel>().Any(label => label.GetMessage() == warning),
+                Is.EqualTo(truncated));
+        });
+
+        await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Print, id), scannerNet);
+        await Server.WaitAssertion(() =>
+        {
+            var warning = Server.ResolveDependency<ILocalizationManager>().GetString("arcane-forensic-traces-truncated");
+            Assert.That(Reports().Single().Content.Contains(warning), Is.EqualTo(truncated));
+        });
+    }
+
     [Test]
     public async Task SelectAndPrintOldScanAfterScanningSomethingElse()
     {
@@ -196,7 +241,18 @@ public sealed class ForensicHistoryTest : InteractionTest
             version = history.Version;
         });
 
+        // The previous entry cannot be printed while the newly scanned entry is selected.
         await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Print, oldId), scannerNet);
+        await Server.WaitAssertion(() => Assert.That(Reports(), Is.Empty));
+
+        await Task.Delay(150);
+        var historyWindow = GetWindow<ArcaneForensicHistoryWindow>();
+        var entries = GetControlFromField<BoxContainer>("_entries", historyWindow);
+        await ClickControl(entries.Children.OfType<Button>().Last());
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() => Assert.That(entries.Children.OfType<Button>().Last().Pressed, Is.True));
+        await Task.Delay(150);
+        await ClickControl<ArcaneForensicHistoryWindow>("_print");
         await Server.WaitAssertion(() =>
         {
             var report = Reports().Single();

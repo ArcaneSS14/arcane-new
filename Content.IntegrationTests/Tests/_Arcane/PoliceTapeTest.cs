@@ -4,6 +4,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Doors.Systems;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Doors.Components;
+using Content.Shared.Examine;
 using Content.Shared.Power;
 using Content.Shared.Stacks;
 using Content.Shared.Verbs;
@@ -74,7 +75,7 @@ public sealed class PoliceTapeTest : InteractionTest
         var approved = ToServer(await PlaceInHands("RubberStampApproved"));
         await Server.WaitPost(() => SEntMan.System<MetaDataSystem>().SetEntityName(approved, "Not the real imprint"));
         await Interact();
-        await AssertStamp("stamp-component-stamped-name-approved", "paper_stamp-ok", Color.FromHex("#00be00"));
+        await AssertStamp("stamp-component-stamped-name-approved", Color.FromHex("#00be00"));
         await Drop();
 
         await Server.WaitPost(() =>
@@ -102,7 +103,6 @@ public sealed class PoliceTapeTest : InteractionTest
         {
             var tape = SEntMan.GetComponent<PoliceTapeAttachedComponent>(door);
             Assert.That(tape.StampName, Is.Null);
-            Assert.That(tape.StampState, Is.Null);
             Assert.That(tape.Visual, Is.Not.Null);
             Assert.That(SEntMan.System<SharedAppearanceSystem>()
                 .TryGetData<Color>(tape.Visual!.Value, PoliceTapeVisuals.StampColor, out _), Is.False);
@@ -110,7 +110,7 @@ public sealed class PoliceTapeTest : InteractionTest
 
         await PlaceInHands("RubberStampDetective");
         await Interact();
-        await AssertStamp("stamp-component-stamped-name-detective", "paper_stamp-detective", Color.FromHex("#754d36"));
+        await AssertStamp("stamp-component-stamped-name-detective", Color.FromHex("#754d36"));
 
         EntityUid visual = default;
         await Server.WaitPost(() =>
@@ -121,15 +121,15 @@ public sealed class PoliceTapeTest : InteractionTest
         await RunTicks(5);
         await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(visual), Is.False));
 
-        async Task AssertStamp(string name, string state, Color color)
+        async Task AssertStamp(string name, Color color)
         {
             var visualNet = NetEntity.Invalid;
             await Server.WaitAssertion(() =>
             {
                 var tape = SEntMan.GetComponent<PoliceTapeAttachedComponent>(door);
-                Assert.That(tape.StampName, Is.EqualTo(name));
-                Assert.That(tape.StampState, Is.EqualTo(state));
-                Assert.That(tape.StampColor, Is.EqualTo(color));
+                var examine = SEntMan.System<ExamineSystemShared>().GetExamineText(door, SPlayer);
+                Assert.That(examine.ToString(), Does.Contain(Loc.GetString("police-tape-examine-stamped",
+                    ("stamp", Loc.GetString(name)))));
                 Assert.That(SEntMan.System<SharedAppearanceSystem>()
                     .TryGetData<Color>(tape.Visual!.Value, PoliceTapeVisuals.StampColor, out var visualColor), Is.True);
                 Assert.That(visualColor, Is.EqualTo(color));

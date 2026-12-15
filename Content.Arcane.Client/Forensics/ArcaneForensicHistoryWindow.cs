@@ -40,6 +40,8 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
     private ForensicScanSummary[]? _renderedEntries;
     private bool _wide;
     private int _confirmationVersion;
+    private int _selectionRequest;
+    private int _pendingSelection;
 
     public event Action<ForensicHistoryCommand>? Command;
 
@@ -91,13 +93,13 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
         };
         _print.OnPressed += _ =>
         {
-            if (_history?.Detail is { Summary.Analyzed: true } detail)
+            if (_pendingSelection == 0 && _history?.Detail is { Summary.Analyzed: true } detail)
                 Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Print, detail.Summary.Id));
         };
         _analyze.OnPressed += _ => Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Analyze));
         _compare.OnPressed += _ =>
         {
-            if (_history?.Detail is { Summary.Analyzed: true } detail)
+            if (_pendingSelection == 0 && _history?.Detail is { Summary.Analyzed: true } detail)
                 Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.CompareControl, detail.Summary.Id));
         };
 
@@ -147,8 +149,14 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
 
     private void OnCultureChanged(CultureInfo before, CultureInfo after) => UpdateText(refreshEntries: true);
 
-    public void UpdateHistory(ForensicHistoryView history)
+    /// <summary>
+    /// Applies a server snapshot. Only the matching selection response releases the pending action lock.
+    /// </summary>
+    internal void UpdateHistory(ForensicHistoryView history)
     {
+        if (history.SelectionRequest == _pendingSelection)
+            _pendingSelection = 0;
+
         if (_history?.Detail?.Summary.Id != history.Detail?.Summary.Id)
         {
             _folded.Clear();
@@ -161,6 +169,25 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
 
         _history = history;
         UpdateText(refreshEntries: _renderedEntries == null || !_renderedEntries.SequenceEqual(history.Entries));
+    }
+
+    internal void SelectionRejected(int request)
+    {
+        if (request != _pendingSelection)
+            return;
+
+        _pendingSelection = 0;
+        UpdateText(refreshEntries: false);
+    }
+
+    private void SelectEntry(int entry)
+    {
+        if (Command == null || _pendingSelection != 0 || _history?.Detail?.Summary.Id == entry)
+            return;
+
+        _pendingSelection = ++_selectionRequest;
+        _compare.Disabled = _print.Disabled = true;
+        Command.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Select, entry, selectionRequest: _pendingSelection));
     }
 
     private void UpdateLayout()
@@ -220,7 +247,8 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
 
         _clear.Disabled = _history is not { Entries.Length: > 0 };
         _compare.Visible = _history?.Detail is { Summary.Analyzed: true, Fingerprints.Length: > 0 };
-        _print.Disabled = _history?.Detail?.Summary.Analyzed != true || _history?.Tray is { Powered: false };
+        _compare.Disabled = _pendingSelection != 0;
+        _print.Disabled = _pendingSelection != 0 || _history?.Detail?.Summary.Analyzed != true || _history?.Tray is { Powered: false };
         _report.DisposeAllChildren();
         if (_history?.Detail is { } detail)
             ShowReport(detail);
@@ -289,7 +317,7 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
                 StyleClasses = { StyleClass.FontSmall },
             });
             button.AddChild(row);
-            button.OnPressed += _ => Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Select, scan.Id));
+            button.OnPressed += _ => SelectEntry(scan.Id);
             _entries.AddChild(button);
         }
     }
@@ -329,6 +357,9 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
             AddText(_report, Loc.GetString("arcane-forensic-survey-detail"));
             return;
         }
+
+        if (summary.Truncated)
+            AddText(_report, Loc.GetString("arcane-forensic-traces-truncated"));
 
         var prints = new string[detail.Fingerprints.Length];
         for (var i = 0; i < detail.Fingerprints.Length; i++)

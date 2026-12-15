@@ -701,7 +701,11 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
         _canvas.SetCards(snapshot.Cards, snapshot.Links, _previews, _card, _pin?.Card);
     }
 
-    public void ShowDetail(DetectiveEvidenceDetail detail)
+    /// <summary>
+    /// Applies an asynchronous detail reply only while its case and card are still selected.
+    /// Opening a viewer or title editor requires a matching local request.
+    /// </summary>
+    internal void ShowDetail(DetectiveEvidenceDetail detail)
     {
         if (detail.Folder != _selected || detail.Card != _card)
             return;

@@ -7,6 +7,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Examine;
 using Content.Shared.Forensics;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Item;
@@ -25,6 +26,7 @@ using Robust.Shared.Audio.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -85,6 +87,44 @@ public sealed class EvidenceHandlingTest : InteractionTest
             loadout.SelectedLoadouts[Trinkets] = [new Loadout { Prototype = ExtraCamera }];
             loadout.EnsureValid(profile, ServerSession!, IoCManager.Instance!);
             Assert.That(loadout.SelectedLoadouts.ContainsKey(Trinkets), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task DeletedOriginalLeavesASealedEmptyBagThatCanStillBeTornForItsLabel()
+    {
+        var bag = ToServer(await SpawnTarget(Bag));
+        var original = ToServer(await PlaceInHands("Wrench"));
+        await Interact();
+        var label = ToServer(await PlaceInHands("Paper"));
+        await Interact();
+
+        var slots = SEntMan.System<ItemSlotsSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(slots.GetItemOrNull(bag, Slot), Is.EqualTo(original));
+            Assert.That(SEntMan.System<LabelSystem>().TryGetLabel<PaperComponent>(bag, out _), Is.True);
+            SEntMan.DeleteEntity(original);
+            Assert.That(slots.GetItemOrNull(bag, Slot), Is.Null);
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(bag).EntityName,
+                Is.EqualTo(Loc.GetString("arcane-evidence-bag-name-missing")));
+            var examine = SEntMan.System<ExamineSystemShared>().GetExamineText(bag, SPlayer);
+            Assert.That(examine.ToString(), Does.Contain(Loc.GetString("arcane-evidence-bag-examine-missing")));
+        });
+
+        await PlaceInHands("Wrench");
+        await Interact();
+        await Server.WaitAssertion(() => Assert.That(slots.GetItemOrNull(bag, Slot), Is.Null));
+        await Drop();
+        await Pickup();
+        await UseInHand();
+        await RunTicks(15);
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(bag), Is.False);
+            Assert.That(SEntMan.EntityExists(label), Is.True);
+            Assert.That(SEntMan.System<SharedContainerSystem>().TryGetContainingContainer(label, out _), Is.False);
         });
     }
 

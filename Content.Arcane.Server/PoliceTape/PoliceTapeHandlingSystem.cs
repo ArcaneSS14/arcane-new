@@ -14,6 +14,7 @@ namespace Content.Arcane.Server.PoliceTape;
 
 public sealed partial class PoliceTapeHandlingSystem : EntitySystem
 {
+    private static readonly EntProtoId Airlock = "Airlock";
     private static readonly EntProtoId Strip = "ArcanePoliceTapeStrip";
     private static readonly EntProtoId Visual = "ArcanePoliceTapeDoorVisual";
     private static readonly Color NeutralTapeInk = Color.FromHex("#4E5563");
@@ -41,7 +42,7 @@ public sealed partial class PoliceTapeHandlingSystem : EntitySystem
 
     private bool IsRegularAirlock(EntityUid target)
         => HasComp<AirlockComponent>(target) && Prototype(target) is { } prototype &&
-           ProtoMan.EnumerateParents(prototype, includeSelf: true).Any(parent => parent.ID == "Airlock");
+           ProtoMan.EnumerateParents(prototype, includeSelf: true).Any(parent => parent.ID == Airlock.Id);
 
     private void OnRollUsed(Entity<PoliceTapeRollComponent> ent, ref AfterInteractEvent args)
     {
@@ -70,7 +71,6 @@ public sealed partial class PoliceTapeHandlingSystem : EntitySystem
             return;
 
         ent.Comp.StampName = stamp.StampedName;
-        ent.Comp.StampState = stamp.StampState;
         ent.Comp.StampColor = stamp.StampedColor.A <= 0f
             ? NeutralTapeInk
             : stamp.StampedColor;

@@ -60,6 +60,10 @@ public sealed partial class SceneCaptureSystem : EntitySystem
         });
     }
 
+    /// <summary>
+    /// Samples a three-tile square from image-space pixels into a 96 × 96 row-major RGB frame.
+    /// The caller supplies a finite center and positive pixels per tile; samples outside the frame remain black.
+    /// </summary>
     public static byte[] Sample(Image<Rgba32> frame, Vector2 center, float pixelsPerTile)
     {
         var result = new byte[ScenePhotoRules.PixelBytes];
