@@ -116,7 +116,7 @@
       [bold]Контрольная пластинка[/bold]
     </Box>
   </ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Возьмите контрольный отпечаток с человека. Использованную пластинку держите в активной руке при сравнении с полным анализом.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Пластинка снимает отпечаток с человека. Использованную пластинку держите в активной руке перед выбором исследованного образца. [textlink="Пошаговый пример" link="ArcaneForensicControlGuide"]</Box></ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Коробка в чемодане или печать из 2 листов стекла и 1 листа пластика после «Оборудования безопасности».</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">

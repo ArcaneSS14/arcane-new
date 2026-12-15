@@ -123,3 +123,4 @@ arcane-forensic-spoof-empty = В памяти нет следов.
 arcane-forensic-spoof-note = Пометка (до 32 символов)
 arcane-forensic-spoof-save = Сохранить
 arcane-forensic-spoof-named-slot = { $note } ({ $slot })
+guide-entry-arcane-forensic-control = Контрольная пластинка и сравнение отпечатков

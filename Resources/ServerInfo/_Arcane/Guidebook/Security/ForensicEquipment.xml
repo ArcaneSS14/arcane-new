@@ -116,7 +116,7 @@
       [bold]Fingerprint reference pad[/bold]
     </Box>
   </ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Take a reference print from a person. Hold the used pad in your active hand when comparing a full analysis.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">A reference comes from a person. Keep the used pad in your active hand for comparison before selecting an analyzed sample. [textlink="Step-by-step example" link="ArcaneForensicControlGuide"]</Box></ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Box in the briefcase or print with two glass sheets and one plastic sheet after researching Security Equipment.</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">

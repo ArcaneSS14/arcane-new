@@ -98,3 +98,4 @@ arcane-forensic-spoof-empty = No traces in memory.
 arcane-forensic-spoof-note = Note (up to 32 characters)
 arcane-forensic-spoof-save = Save
 arcane-forensic-spoof-named-slot = { $note } ({ $slot })
+guide-entry-arcane-forensic-control = Comparing a fingerprint reference

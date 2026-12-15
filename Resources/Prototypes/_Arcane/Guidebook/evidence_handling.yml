@@ -7,6 +7,7 @@
   - ArcaneDetectiveWalkthrough
   - ArcaneDetectiveBugGuide
   - ArcaneBloodTrakGuide
+  - ArcaneForensicControlGuide
 
 - type: guideEntry
   id: ArcaneForensicEquipmentGuide
@@ -27,3 +28,8 @@
   id: ArcaneBloodTrakGuide
   name: guide-entry-arcane-bloodtrak
   text: /ServerInfo/_Arcane/Guidebook/Security/BloodTrak.xml
+
+- type: guideEntry
+  id: ArcaneForensicControlGuide
+  name: guide-entry-arcane-forensic-control
+  text: /ServerInfo/_Arcane/Guidebook/Security/ForensicControl.xml

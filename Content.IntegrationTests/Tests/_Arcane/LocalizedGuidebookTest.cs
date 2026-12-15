@@ -28,7 +28,7 @@ public sealed partial class LocalizedGuidebookTest : GameTest
             {
                 loc.SetCulture(CultureInfo.GetCultureInfo(culture));
                 var prototypes = Client.ResolveDependency<IPrototypeManager>();
-                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography", "EvidenceHandling", "ForensicEquipment", "DetectiveWalkthrough", "DetectiveBug", "BloodTrak" })
+                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography", "EvidenceHandling", "ForensicEquipment", "DetectiveWalkthrough", "DetectiveBug", "BloodTrak", "ForensicControl" })
                 {
                     var path = parser.ResolveDocumentPath(new ResPath($"/ServerInfo/_Arcane/Guidebook/Security/{name}.xml"));
                     if (culture == "ru-RU")

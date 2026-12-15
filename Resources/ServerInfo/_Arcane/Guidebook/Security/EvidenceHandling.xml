@@ -58,6 +58,8 @@ The detective’s locker also contains a microscope flatpack. Place it on a free
 </Box>
 The ordinary scanner cannot fully analyze a physical sample. Research unlocks an advanced scanner that works faster and can fully analyze a separate sample outside a bag. For a control fingerprint, hold a used sampling pad in the active hand. At the microscope or advanced scanner, select a full result and choose “Compare control”. A compatible fragment is not proof of identity.
 
+[textlink="Fingerprint lift vs. reference pad: follow a comparison step by step" link="ArcaneForensicControlGuide"]
+
 BloodTrak only tracks from a fresh physical blood sample that has already been analyzed. Age is measured from the original trace; reanalyzing an archived sample cannot make it fresh. BloodTrak cannot read a puddle directly or read through a sealed bag.
 
 [textlink="BloodTrak: prepare a sample and follow the arrow" link="ArcaneBloodTrakGuide"]
