@@ -1,5 +1,5 @@
 guide-entry-arcane-evidence-handling = Handling and storing evidence
-forensic-scanner-interface-scan-time = Round time at scan: { $time }
+forensic-scanner-interface-scan-time = Round time: { $time }
 arcane-evidence-bag-sealed = The evidence bag is sealed.
 arcane-evidence-bag-name-with = sealed bag: { $item }
 arcane-evidence-bag-torn = The bag has been torn open.

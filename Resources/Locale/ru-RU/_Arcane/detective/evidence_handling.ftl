@@ -1,5 +1,5 @@
 guide-entry-arcane-evidence-handling = Упаковка и хранение улик
-forensic-scanner-interface-scan-time = Время сканирования от начала смены: { $time }
+forensic-scanner-interface-scan-time = Время смены: { $time }
 arcane-evidence-bag-sealed = Пакет для улик запечатан.
 arcane-evidence-bag-name-with = запечатанный пакет: { $item }
 arcane-evidence-bag-torn = Пакет порван.
