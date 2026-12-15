@@ -1,0 +1,17 @@
+<Document>
+# Fiber collector
+[textlink="Back to Forensics" link="Forensics"]
+
+<Box>
+  <GuideEntityEmbed Entity="ArcaneFiberCollector" Caption=""/>
+</Box>
+
+## How it works
+Use the strip on an exposed surface and analyze it afterward. The strip collects fibers and cleaning residues, including residue-only traces. The report identifies materials or substances, not a person.
+
+## Example
+Use a strip even when only cleaning residue remains.
+
+## Related equipment
+[textlink="Forensic field scanner" link="ArcaneForensicsFieldScanner"]; [textlink="Forensic microscope" link="ArcaneForensicsMicroscope"]; [textlink="Advanced forensic scanner" link="ArcaneForensicsAdvancedScanner"].
+</Document>

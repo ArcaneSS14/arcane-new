@@ -1,6 +1,6 @@
 <Document>
-# Detective equipment
-[textlink="Back to working with evidence" link="ArcaneEvidenceHandlingGuide"]
+# Equipment catalog
+[textlink="Back to working with evidence" link="Forensics"]
 
 ## Scene survey and perimeter
 <Table Columns="3">
@@ -10,23 +10,15 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneBriefcaseDetective" Caption="" Scale="1" Margin="0"/>
-      [bold]Detective's briefcase[/bold]
+      [textlink="Detective’s briefcase" link="ArcaneForensicsBriefcase"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Take it to the scene: it holds survey tools, the camera, and consumables.</Box></ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Detective’s locker.</Box></ColorBox>
-  <ColorBox Color="#22242E">
-    <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
-      <GuideEntityEmbed Entity="TravelCamera" Caption="" Scale="1" Margin="0"/>
-      [bold]Travel camera[/bold]
-    </Box>
-  </ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Photograph the scene before collecting anything. The camera prints a physical photo.</Box></ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Briefcase or the Trinkets tab on roles that have it.</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="BoxEvidenceMarkers" Caption="" Scale="1" Margin="0"/>
-      [bold]Numbered markers[/bold]
+      [textlink="Numbered evidence markers" link="ArcaneForensicsEvidenceMarkers"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Mark the original positions of objects and include the numbers in a photo.</Box></ColorBox>
@@ -34,7 +26,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="HoloprojectorSecurity" Caption="" Scale="1" Margin="0"/>
-      [bold]Security holoprojector[/bold]
+      [textlink="Security holoprojector" link="ArcaneForensicsSecurityHoloprojector"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Mark the scene perimeter before collecting traces.</Box></ColorBox>
@@ -42,7 +34,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcanePoliceTapeRoll" Caption="" Scale="1" Margin="0"/>
-      [bold]Police tape[/bold]
+      [textlink="Police tape" link="ArcaneForensicsPoliceTape"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Block a closed airlock. Any stamp leaves a colored seal whose name appears on examination. Tearing removes the seal and returns one strip.</Box></ColorBox>
@@ -50,7 +42,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="HandLabeler" Caption="" Scale="1" Margin="0"/>
-      [bold]Hand labeler[/bold]
+      [textlink="Hand labeler" link="ArcaneForensicsHandLabeler"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Label equipment. Attach a paper label through the bag’s own menu instead.</Box></ColorBox>
@@ -58,7 +50,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneEvidenceBag" Caption="" Scale="1" Margin="0"/>
-      [bold]Evidence bag[/bold]
+      [textlink="Evidence bag" link="ArcaneForensicsEvidenceBag"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Insert one original. The bag seals automatically; right-click to attach a separate paper label.</Box></ColorBox>
@@ -73,7 +65,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ForensicScanner" Caption="" Scale="1" Margin="0"/>
-      [bold]Forensic scanner[/bold]
+      [textlink="Forensic field scanner" link="ArcaneForensicsFieldScanner"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on an item, stain, or sealed bag to see trace categories, not the underlying findings.</Box></ColorBox>
@@ -81,7 +73,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneForensicFieldKit" Caption="" Scale="1" Margin="0"/>
-      [bold]Field sampling kit[/bold]
+      [textlink="Forensic field kit" link="ArcaneForensicsFieldKit"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Two of each collector. Use the right one to collect a physical sample for analysis.</Box></ColorBox>
@@ -89,7 +81,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneFingerprintLift" Caption="" Scale="1" Margin="0"/>
-      [bold]Fingerprint lift[/bold]
+      [textlink="Fingerprint lift" link="ArcaneForensicsFingerprintLift"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on an exposed surface. It cannot recover concealed parts of a print.</Box></ColorBox>
@@ -97,7 +89,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneFiberCollector" Caption="" Scale="1" Margin="0"/>
-      [bold]Fiber collector[/bold]
+      [textlink="Fiber collector" link="ArcaneForensicsFiberCollector"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on an exposed surface to lift fibers and cleaning residues, even if only one is present. Analyze the strip to identify materials or cleaning products, not a specific person.</Box></ColorBox>
@@ -105,7 +97,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneBloodSwab" Caption="" Scale="1" Margin="0"/>
-      [bold]Blood swab[/bold]
+      [textlink="Blood swab" link="ArcaneForensicsBloodSwab"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Collect an exposed blood trace or another compatible source of DNA.</Box></ColorBox>
@@ -113,7 +105,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ForensicPad" Caption="" Scale="1" Margin="0"/>
-      [bold]Fingerprint reference pad[/bold]
+      [textlink="Fingerprint reference pad" link="ArcaneForensicControlGuide"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">A reference comes from a person. Keep the used pad in your active hand for comparison before selecting an analyzed sample. [textlink="Step-by-step example" link="ArcaneForensicControlGuide"]</Box></ColorBox>
@@ -121,7 +113,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneForensicMicroscope" Caption="" Scale="1" Margin="0"/>
-      [bold]Microscope[/bold]
+      [textlink="Forensic microscope" link="ArcaneForensicsMicroscope"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Unpack with a multitool, anchor, and power it. Insert a physical sample and choose Analyze sample.</Box></ColorBox>
@@ -129,7 +121,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneAdvancedForensicScanner" Caption="" Scale="1" Margin="0"/>
-      [bold]Advanced scanner[/bold]
+      [textlink="Advanced forensic scanner" link="ArcaneForensicsAdvancedScanner"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Faster field surveys. Only a separate, unbagged sample can yield a full analysis.</Box></ColorBox>
@@ -137,7 +129,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="BloodTrak" Caption="" Scale="1" Margin="0"/>
-      [bold]Blood tracker[/bold]
+      [textlink="BloodTrak" link="ArcaneBloodTrakGuide"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on a fresh swab that has already been analyzed. Age is measured from the original trace.</Box></ColorBox>
@@ -145,7 +137,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ForensicReportPaper" Caption="" Scale="1" Margin="0"/>
-      [bold]Analysis report[/bold]
+      [textlink="Forensic analysis report" link="ArcaneForensicsForensicReport"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Select and print a full analysis. Pin the paper to the board separately from the original sample.</Box></ColorBox>
@@ -160,7 +152,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="BoxTapeRecorder" Caption="" Scale="1" Margin="0"/>
-      [bold]Tape recorder box[/bold]
+      [textlink="Tape recorder box" link="ArcaneForensicsTapeBox"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">The recorder logs audible local events. A tape carries the transcript; playback needs a recorder.</Box></ColorBox>
@@ -168,7 +160,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneDetectiveBug" Caption="" Scale="1" Margin="0"/>
-      [bold]Room bug[/bold]
+      [textlink="Detective listening bug" link="ArcaneForensicsListeningBug"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Pair with the receiver, turn it on, then put it down. It listens within three tiles and respects barriers.</Box></ColorBox>
@@ -176,7 +168,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneDetectiveReceiver" Caption="" Scale="1" Margin="0"/>
-      [bold]Paired receiver[/bold]
+      [textlink="Detective receiver" link="ArcaneForensicsListeningReceiver"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Pair it with a bug using Security access. It receives within 18 tiles and can record to a cassette.</Box></ColorBox>
@@ -184,7 +176,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneDetectiveBoard" Caption="" Scale="1" Margin="0"/>
-      [bold]Evidence board[/bold]
+      [textlink="Evidence board" link="ArcaneDetectiveBoardGuide"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Organize original documents, photos, reports, and tapes by case; link related cards.</Box></ColorBox>
@@ -192,7 +184,7 @@
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="filingCabinet" Caption="" Scale="1" Margin="0"/>
-      [bold]Filing cabinet[/bold]
+      [textlink="Filing cabinet" link="ArcaneForensicsFilingCabinet"]
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Store sealed originals separately from the documents on the evidence board.</Box></ColorBox>
@@ -200,7 +192,7 @@
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneForensicSpoofer" Caption="" Scale="1" Margin="0"/>
-      [bold]Forensic spoofer[/bold]
+      [textlink="Forensic trace spoofer" link="ArcaneForensicsTraceSpoofer"]
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Plants a copied print or fiber on another surface. It neither erases nor reveals the underlying trace.</Box></ColorBox>

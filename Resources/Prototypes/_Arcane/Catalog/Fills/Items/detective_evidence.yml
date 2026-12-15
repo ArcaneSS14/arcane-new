@@ -94,7 +94,7 @@
       paper_label: !type:ContainerSlot
   - type: GuideHelp
     guides:
-    - ArcaneEvidenceHandlingGuide
+    - ArcaneForensicsEvidenceBag
 
 - type: entity
   parent: BoxCardboard

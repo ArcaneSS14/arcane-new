@@ -18,3 +18,4 @@
   - type: Lathe
     dynamicPacks:
     - ArcaneForensicConsumables
+    - ArcaneDetectiveRecording

@@ -175,6 +175,9 @@
     - id: ArcaneDetectiveBug
     - id: ArcaneDetectiveReceiver
     - id: ArcaneForensicMicroscopeFlatpack
+    - id: ArcaneBoxEvidenceBag
+    - id: BoxForensicPad
+    - id: ArcaneForensicFieldKit
     # Arcane-End
 
 - type: entity

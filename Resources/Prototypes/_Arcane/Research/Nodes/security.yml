@@ -80,6 +80,9 @@
   - ArcaneFingerprintLift
   - ArcaneFiberCollector
   - ArcaneBloodSwab
+  - ArcaneDetectiveBug
+  - TapeRecorder
+  - ArcaneDetectiveReceiver
   - TargetClown
   - TargetHuman
   - TargetSyndicate

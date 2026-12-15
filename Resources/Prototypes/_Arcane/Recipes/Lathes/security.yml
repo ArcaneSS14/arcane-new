@@ -134,3 +134,32 @@
   - ArcaneFingerprintLift
   - ArcaneFiberCollector
   - ArcaneBloodSwab
+
+- type: latheRecipe
+  id: ArcaneDetectiveBug
+  result: ArcaneDetectiveBug
+  categories:
+  - Security
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 100
+    Glass: 100
+
+- type: latheRecipe
+  id: ArcaneDetectiveReceiver
+  result: ArcaneDetectiveReceiver
+  categories:
+  - Security
+  completetime: 3
+  materials:
+    Steel: 250
+    Plastic: 250
+    Glass: 100
+
+- type: latheRecipePack
+  id: ArcaneDetectiveRecording
+  recipes:
+  - TapeRecorder
+  - ArcaneDetectiveBug
+  - ArcaneDetectiveReceiver

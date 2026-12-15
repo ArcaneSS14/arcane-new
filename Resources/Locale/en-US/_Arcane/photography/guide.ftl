@@ -1,1 +1,1 @@
-guide-entry-arcane-scene-photography = Camera and printed photographs
+guide-entry-arcane-scene-photography = Travel camera

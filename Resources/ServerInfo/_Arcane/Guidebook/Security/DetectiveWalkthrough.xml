@@ -31,7 +31,7 @@ Use the ordinary scanner on the stain and the crate handle. Suppose the handle s
 </Box>
 Use the lift and collector on the handle, then use a swab on the stain. Remain still until each collection completes. If there is no suitable trace or the action is interrupted, check that the collector remains unused. Suppose samples 4 and 5 share one source number: they represent two types of trace from one handle. Sample 6 has a different source. Taking another sample from the handle does not prove a separate contact.
 
-If the original can be carried, bag it after sampling. One bag fits one eligible item. Attach a paper label using the bag's context menu. For example: “Case 12-C, marker 2, crate handle, 12:16.” If the item is already sealed, you must open its bag to collect a sample; use a new bag to seal it again. [textlink="Bagging and storing the original" link="ArcaneEvidenceHandlingGuide"].
+If the original can be carried, bag it after sampling. One bag fits one eligible item. Attach a paper label using the bag's context menu. For example: “Case 12-C, marker 2, crate handle, 12:16.” If the item is already sealed, you must open its bag to collect a sample; use a new bag to seal it again. [textlink="Bagging and storing the original" link="Forensics"].
 
 ## 4. Analyze the samples and compare a reference
 <Box>
@@ -59,5 +59,5 @@ A good closing note might say: “The handle at marker 2 carried a fiber and a p
 
 Pass the folder to a colleague. It is read-only in hand; an open case can be edited on a wall-mounted board. To finish the investigation, choose Seal case and confirm. Sealing permanently prevents editing the materials. Store the sealed physical original separately in a filing cabinet and keep its identifying number and storage location with the case.
 
-[textlink="All board controls" link="ArcaneDetectiveBoardGuide"] · [textlink="Taking and viewing photographs" link="ArcaneScenePhotography"]
+[textlink="All board controls" link="ArcaneDetectiveBoardGuide"] · [textlink="Photographs as evidence" link="ArcaneForensicsPrintedPhotograph"]
 </Document>

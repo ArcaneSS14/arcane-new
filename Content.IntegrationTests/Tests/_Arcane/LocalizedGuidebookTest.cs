@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.Controls;
@@ -62,7 +63,7 @@ public sealed partial class LocalizedGuidebookTest : GameTest
             {
                 loc.SetCulture(CultureInfo.GetCultureInfo(culture));
                 ProtoId<GuideEntryPrototype> board = "ArcaneDetectiveBoardGuide";
-                ProtoId<GuideEntryPrototype> evidence = "ArcaneEvidenceHandlingGuide";
+                ProtoId<GuideEntryPrototype> evidence = "Forensics";
                 ProtoId<GuideEntryPrototype> walkthrough = "ArcaneDetectiveWalkthrough";
                 ProtoId<GuideEntryPrototype> camera = "ArcaneScenePhotography";
                 ProtoId<GuideEntryPrototype> bug = "ArcaneDetectiveBugGuide";
@@ -81,6 +82,56 @@ public sealed partial class LocalizedGuidebookTest : GameTest
                 Assert.That(guide.Selected, Is.EqualTo(camera));
                 guide.HandleClick(board);
                 Assert.That(guide.Selected, Is.EqualTo(board));
+            }
+            finally
+            {
+                loc.SetCulture(previousCulture);
+            }
+        });
+    }
+
+    [TestCase("en-US")]
+    [TestCase("ru-RU")]
+    public async Task ForensicsHubListsItsLocalizedItemGuidesWithoutMovingTheCamera(string culture)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var loc = Client.ResolveDependency<ILocalizationManager>();
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var parser = Client.ResolveDependency<DocumentParsingManager>();
+            var resources = Client.ResolveDependency<IResourceManager>();
+            var previousCulture = loc.DefaultCulture!;
+            try
+            {
+                loc.SetCulture(CultureInfo.GetCultureInfo(culture));
+                ProtoId<GuideEntryPrototype> securityId = "Security";
+                ProtoId<GuideEntryPrototype> hubId = "Forensics";
+                ProtoId<GuideEntryPrototype> cameraId = "ArcaneScenePhotography";
+                ProtoId<GuideEntryPrototype> oldHubId = "ArcaneEvidenceHandlingGuide";
+                ProtoId<GuideEntryPrototype> boardId = "ArcaneDetectiveBoardGuide";
+                var security = prototypes.Index(securityId);
+                var hub = prototypes.Index(hubId);
+                Assert.That(security.Children, Does.Contain(hubId).And.Contain(cameraId));
+                Assert.That(security.Children, Does.Not.Contain(oldHubId).And.Not.Contain(boardId));
+                Assert.That(hub.Children, Does.Contain(boardId).And.Not.Contain(cameraId));
+                Assert.That(hub.Children.Count, Is.GreaterThanOrEqualTo(40));
+
+                var hubText = resources.ContentFileReadAllText(parser.ResolveDocumentPath(hub.Text));
+                var links = GuideLinks().Matches(hubText).Select(link => link.Groups[1].Value).ToHashSet();
+                foreach (var child in hub.Children)
+                {
+                    Assert.That(links, Does.Contain(child.Id), child.Id);
+                    var path = parser.ResolveDocumentPath(prototypes.Index(child).Text);
+                    if (culture == "ru-RU")
+                        Assert.That(path.ToString(), Does.Contain("/ru-RU/"), child.Id);
+
+                    var text = resources.ContentFileReadAllText(path);
+                    Assert.That(text, Does.Contain("link=\"Forensics\""), child.Id);
+                    foreach (Match link in GuideLinks().Matches(text))
+                        Assert.That(prototypes.HasIndex<GuideEntryPrototype>(link.Groups[1].Value), Is.True, link.Value);
+                    using var document = new Document();
+                    Assert.That(parser.TryAddMarkup(document, text), Is.True, $"{culture}: {path}");
+                }
             }
             finally
             {

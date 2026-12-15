@@ -1,1 +1,1 @@
-guide-entry-arcane-scene-photography = Фотоаппарат и отпечатки
+guide-entry-arcane-scene-photography = Дорожная камера

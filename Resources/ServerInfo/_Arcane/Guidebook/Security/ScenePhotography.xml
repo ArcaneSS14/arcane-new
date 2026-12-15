@@ -1,5 +1,5 @@
 <Document>
-# Camera and printed photographs
+# Travel camera
 <Box>
   <GuideEntityEmbed Entity="TravelCamera" Caption="Travel camera"/>
   <GuideEntityEmbed Entity="PhotographBlack" Caption="Printed photograph"/>
@@ -13,13 +13,7 @@ Put the travel camera in your active hand and face the scene. Press Z (Use Held 
 ## View and share
 Hold the print in your active hand and press Z, or right-click the print and choose View photograph. Give the print to someone else to share it.
 
-<Box>
-  <GuideEntityEmbed Entity="ArcaneDetectiveBoard" Caption="Detective evidence board"/>
-</Box>
-To keep the print as evidence, open a case on the board, hold the print in your active hand, and choose Pin held item. Double-click its card to view the picture again.
-
 ## What the camera records
 The 96×96-pixel picture comes from the photographer's game client, not from an authenticated server record. Use other evidence to check what the photo appears to show. If the photograph has no captured image, you cannot open it as a scene picture.
 
-To seal, scan and file the original, see [textlink="Handling and storing evidence" link="ArcaneEvidenceHandlingGuide"].
 </Document>

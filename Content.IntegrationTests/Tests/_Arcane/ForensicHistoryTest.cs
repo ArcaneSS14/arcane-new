@@ -507,28 +507,36 @@ public sealed class ForensicHistoryTest : InteractionTest
     }
 
     [Test]
-    public async Task ResearchCanPrintForensicConsumablesAndCargoCanOrderOnlyTheMicroscope()
+    public async Task ResearchCanPrintDetectiveEquipmentAndCargoCanOrderOnlyTheMicroscope()
     {
         await Server.WaitAssertion(() =>
         {
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
-            var technology = prototypes.Index<TechnologyPrototype>("SecurityEquipment");
+            ProtoId<TechnologyPrototype> securityEquipment = "SecurityEquipment";
+            var technology = prototypes.Index(securityEquipment);
             var fabricator = SEntMan.System<SharedLatheSystem>();
-            string[] supplies = ["ForensicPad", "ArcaneFingerprintLift", "ArcaneFiberCollector", "ArcaneBloodSwab"];
+            string[] supplies =
+            [
+                "ForensicPad", "ArcaneFingerprintLift", "ArcaneFiberCollector", "ArcaneBloodSwab",
+                "TapeRecorder", "ArcaneDetectiveBug", "ArcaneDetectiveReceiver"
+            ];
             foreach (var supply in supplies)
                 Assert.That(technology.RecipeUnlocks.Select(recipe => recipe.Id), Does.Contain(supply));
 
             var coordinates = SEntMan.GetCoordinates(PlayerCoords);
-            foreach (var id in new[] { "ScienceTechFab", "Protolathe" })
+            foreach (var id in new[] { "ScienceTechFab", "Protolathe", "SecurityTechFab" })
             {
                 var fab = SEntMan.SpawnAtPosition(id, coordinates);
                 var recipes = new HashSet<ProtoId<LatheRecipePrototype>>();
-                fabricator.AddRecipesFromPacks(recipes, SEntMan.GetComponent<LatheComponent>(fab).DynamicPacks);
+                var lathe = SEntMan.GetComponent<LatheComponent>(fab);
+                fabricator.AddRecipesFromPacks(recipes, lathe.DynamicPacks);
+                fabricator.AddRecipesFromPacks(recipes, lathe.StaticPacks);
                 foreach (var supply in supplies)
                     Assert.That(recipes.Select(recipe => recipe.Id), Does.Contain(supply), id);
             }
 
-            var order = prototypes.Index<CargoProductPrototype>("ArcaneForensicMicroscopeSupply");
+            ProtoId<CargoProductPrototype> microscopeSupply = "ArcaneForensicMicroscopeSupply";
+            var order = prototypes.Index(microscopeSupply);
             var crate = SEntMan.SpawnAtPosition(order.Product, coordinates);
             var contents = SEntMan.System<SharedContainerSystem>().GetContainer(crate, "entity_storage").ContainedEntities;
             Assert.That(contents.Select(item => SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype!.ID),
