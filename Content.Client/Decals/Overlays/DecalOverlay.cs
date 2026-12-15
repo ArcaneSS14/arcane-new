@@ -5,10 +5,7 @@ using Robust.Client.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Enumerators;
 using Robust.Shared.Prototypes;
-// Arcane-Start
-using Robust.Shared.Log;
-using Robust.Shared.Timing;
-// Arcane-End
+using Robust.Shared.Log; // Arcane
 
 namespace Content.Client.Decals.Overlays;
 
@@ -76,28 +73,6 @@ public sealed class DecalOverlay : GridOverlay
     // Arcane-End
 
     internal void OnGridShutdown(EntityUid grid) => _renderIndexes.Remove(grid); // Arcane
-
-    // Arcane-Start: Release sparse caches even when their grid or chunk is not drawn.
-    protected override void FrameUpdate(FrameEventArgs args)
-    {
-        base.FrameUpdate(args);
-
-        if (_renderIndexes.Count == 0)
-            return;
-
-        foreach (var (grid, gridIndexes) in _renderIndexes)
-        {
-            foreach (var (chunk, index) in gridIndexes)
-            {
-                if (!index.IsWorthRetaining)
-                    gridIndexes.Remove(chunk);
-            }
-
-            if (gridIndexes.Count == 0)
-                _renderIndexes.Remove(grid);
-        }
-    }
-    // Arcane-End
 
     protected override void Draw(in OverlayDrawArgs args)
     {

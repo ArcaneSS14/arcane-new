@@ -35,10 +35,6 @@ namespace Content.Shared.Atmos
         /// </summary>
         [NonSerialized]
         public ulong FireTiles;
-
-        // Null means the chunk has not been classified by the client yet.
-        [NonSerialized]
-        public bool? HasHeatDistortion;
         // Arcane-End
 
         public GasOverlayChunk(Vector2i index)
@@ -58,7 +54,6 @@ namespace Content.Shared.Atmos
             // Arcane-Start
             VisibleGasTiles = data.VisibleGasTiles;
             FireTiles = data.FireTiles;
-            HasHeatDistortion = data.HasHeatDistortion;
             // Arcane-End
         }
 
