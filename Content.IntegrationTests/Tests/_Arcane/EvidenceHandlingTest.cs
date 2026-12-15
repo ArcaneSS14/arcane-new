@@ -3,6 +3,8 @@ using System.Linq;
 using Content.Arcane.Shared.EvidenceHandling;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Forensics;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Item;
@@ -16,6 +18,7 @@ using Content.Shared.Research.Prototypes;
 using Content.Shared.Station.Systems;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
@@ -169,6 +172,8 @@ public sealed class EvidenceHandlingTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.EntityExists(bag), Is.False);
+            Assert.That(SEntMan.EntityQuery<AudioComponent>().Any(a => a.FileName == "/Audio/Items/Handcuffs/rope_breakout.ogg"),
+                Is.True, "Tearing the bag must play its sound at the bag's coordinates rather than parenting it to the deleted bag.");
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(SEntMan.EntityExists(item), Is.True);
             Assert.That(SEntMan.EntityExists(paper), Is.True);
@@ -211,6 +216,47 @@ public sealed class EvidenceHandlingTest : InteractionTest
         {
             Assert.That(slots.GetItemOrNull(empty, Slot), Is.Null);
             Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(another));
+        });
+    }
+
+    [Test]
+    public async Task DamageDestroysSealedBagAndEjectsEvidenceWithLabel()
+    {
+        var bag = ToServer(await SpawnTarget(Bag));
+        var item = ToServer(await PlaceInHands("Wrench"));
+        var slots = SEntMan.System<ItemSlotsSystem>();
+        var paper = EntityUid.Invalid;
+
+        await Interact();
+        await Server.WaitPost(() =>
+        {
+            paper = SEntMan.SpawnAtPosition("Paper", SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(HandSys.TryPickup(SPlayer, paper, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
+            SEntMan.System<PaperSystem>().SetContent(paper, "Evidence B-2");
+        });
+        await Pair.RunUntilSynced();
+        await Interact();
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(slots.GetItemOrNull(bag, Slot), Is.EqualTo(item));
+            Assert.That(SEntMan.System<LabelSystem>().TryGetLabel<PaperComponent>(bag, out var label), Is.True);
+            Assert.That(label!.Value.Owner, Is.EqualTo(paper));
+
+            var damage = new DamageSpecifier { DamageDict = new() { ["Blunt"] = 5 } };
+            Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(bag, damage, out _), Is.True);
+        });
+        await RunTicks(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(bag), Is.False);
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(SEntMan.EntityExists(item), Is.True);
+            Assert.That(SEntMan.EntityExists(paper), Is.True);
+            Assert.That(containers.TryGetContainingContainer(item, out _), Is.False);
+            Assert.That(containers.TryGetContainingContainer(paper, out _), Is.False);
+            Assert.That(SEntMan.GetComponent<PaperComponent>(paper).Content, Is.EqualTo("Evidence B-2"));
         });
     }
 

@@ -39,6 +39,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
     [Dependency] private MetaDataSystem _meta = default!;
 
     private readonly Dictionary<(EntityUid Workspace, EntityUid Viewer), View> _views = new();
+    private int _roundCreatedCases;
     private sealed class View
     {
         public EntityUid? Selected;
@@ -63,7 +64,11 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         SubscribeLocalEvent<DetectiveBoardComponent, EntRemovedFromContainerMessage>(OnFolderRemoved);
         SubscribeLocalEvent<DetectiveCaseComponent, EntityTerminatingEvent>(OnCaseTerminating);
         SubscribeLocalEvent<DetectiveBoardComponent, EntityTerminatingEvent>(OnBoardTerminating);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _views.Clear());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            _views.Clear();
+            _roundCreatedCases = 0;
+        });
         Subs.BuiEvents<DetectiveBoardComponent>(DetectiveBoardKey.Key, s => s.Event<DetectiveBoardCommandMessage>(OnBoardCommand));
         Subs.BuiEvents<DetectiveCaseComponent>(DetectiveBoardKey.Key, s => s.Event<DetectiveBoardCommandMessage>(OnCaseCommand));
     }
@@ -187,7 +192,9 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
         if (isBoard && ev.Command == DetectiveCommand.NewCase)
         {
-            if (!FindContainer(owner, DetectiveBoardComponent.CasesContainer, out var cases) ||
+            if (!TryComp<DetectiveBoardComponent>(owner, out var boardComp) ||
+                FreeCasesRemaining(owner) <= 0 ||
+                !FindContainer(owner, DetectiveBoardComponent.CasesContainer, out var cases) ||
                 cases.ContainedEntities.Count >= DetectiveBoardRules.CaseLimit)
                 return;
 
@@ -198,6 +205,8 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 return;
             }
 
+            boardComp.CreatedCases++;
+            _roundCreatedCases++;
             Rename((created, Comp<DetectiveCaseComponent>(created)), ev.Text);
             view.Selected = created;
             Record(user, owner, "created", created);
@@ -284,6 +293,16 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 RemoveCard(folder, user, ev.Card);
                 break;
         }
+    }
+
+    private int FreeCasesRemaining(EntityUid board)
+    {
+        if (!TryComp<DetectiveBoardComponent>(board, out var comp))
+            return 0;
+
+        return Math.Max(0, Math.Min(
+            DetectiveBoardRules.BoardCaseCreationLimit - comp.CreatedCases,
+            DetectiveBoardRules.RoundCaseCreationLimit - _roundCreatedCases));
     }
 
     private bool MatchesWorkspace(EntityUid owner, EntityUid folder, bool isBoard)
@@ -587,7 +606,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 if (card.Item is not { } item || !SourceStillPresent(folder, item) || Classify(item) is not { } kind)
                     continue;
 
-                var title = card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
+                var title = card.IsNote ? "" : Name(item);
                 cards.Add(new DetectiveCardEntry(id, card.Position, card.IsNote ? DetectiveEvidenceKind.Note : kind,
                     title, card.Size, card.CustomTitle));
             }
@@ -600,8 +619,10 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             FindContainer(current, DetectiveCaseComponent.EvidenceContainer, out var stock)
             ? BlankSheets((current, selectedCase), stock).Count()
             : 0;
+        var freeCases = isBoard ? FreeCasesRemaining(owner) : 0;
         _ui.ServerSendUiMessage(owner, DetectiveBoardKey.Key, new DetectiveBoardSnapshot(isBoard, folders,
-            view.Selected is { } selected ? GetNetEntity(selected) : NetEntity.Invalid, cards.ToArray(), links, stockCount, isSealed), user);
+            view.Selected is { } selected ? GetNetEntity(selected) : NetEntity.Invalid, cards.ToArray(), links,
+            stockCount, isSealed, freeCases), user);
 
         if (view.Selected is not { } photoFolder || !TryComp<DetectiveCaseComponent>(photoFolder, out var contents))
             return;
@@ -678,8 +699,9 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
         var title = card.CustomTitle.Length != 0
             ? card.CustomTitle
-            : card.IsNote ? Loc.GetString("detective-evidence-note") : Name(item);
+            : card.IsNote ? "" : Name(item);
         var text = "";
+        var truncated = false;
         byte[]? pixels = null;
         PaintImage? drawing = null;
         PaperComponent.PaperBoundUserInterfaceState? paper = null;
@@ -693,7 +715,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 drawing = LimitDrawing(Comp<PaintSurfaceComponent>(item).Image!);
                 break;
             case DetectiveEvidenceKind.Fingerprint:
-                text = Loc.GetString("forensic-pad-sample", ("sample", Comp<ForensicPadComponent>(item).Sample));
+                text = Comp<ForensicPadComponent>(item).Sample;
                 break;
             case DetectiveEvidenceKind.Tape:
                 var transcript = new StringBuilder();
@@ -701,7 +723,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 {
                     if (transcript.Length >= 64000)
                     {
-                        transcript.AppendLine(Loc.GetString("detective-transcript-limit"));
+                        truncated = true;
                         break;
                     }
 
@@ -716,8 +738,10 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                     break;
 
                 var sheet = Comp<PaperComponent>(item);
-                var content = sheet.Content.Length <= DetectiveBoardRules.PaperTextLimit
-                    ? sheet.Content : sheet.Content[..DetectiveBoardRules.PaperTextLimit];
+                truncated = sheet.Content.Length > DetectiveBoardRules.PaperTextLimit;
+                var content = truncated
+                    ? sheet.Content[..DetectiveBoardRules.PaperTextLimit]
+                    : sheet.Content;
                 paper = new PaperComponent.PaperBoundUserInterfaceState(content, new List<StampDisplayInfo>(sheet.StampedBy),
                     PaperComponent.PaperAction.Read);
                 paperPrototype = MetaData(item).EntityPrototype?.ID;
@@ -731,7 +755,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         var body = text.Substring(start, Math.Min(length, text.Length - start));
         _ui.ServerSendUiMessage(workspace, DetectiveBoardKey.Key,
             new DetectiveEvidenceDetail(GetNetEntity(folder.Owner), id, title, body, pixels, page, pages,
-                paper, paperPrototype, drawing), user);
+                paper, paperPrototype, drawing, truncated), user);
     }
 
     private static PaintImage LimitDrawing(PaintImage original)

@@ -4,19 +4,26 @@ using Content.Arcane.Shared.Photography;
 using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
 using JetBrains.Annotations;
+using Robust.Shared.Timing;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using CancellationTokenSource = System.Threading.CancellationTokenSource;
 
 namespace Content.Arcane.Client.Photography;
 
 [UsedImplicitly]
 public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {
+    private const int LoadRetryIntervalMs = 500;
+    private const int MaxLoadAttempts = 20;
+
     [Dependency] private DynamicLocalizationManager _localization = default!;
     private FancyWindow? _window;
     private RichTextLabel? _disclaimer;
     private TextureRect? _picture;
     private OwnedTexture? _texture;
+    private CancellationTokenSource? _loadRetry;
+    private int _loadAttempts;
 
     protected override void Open()
     {
@@ -38,8 +45,31 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         _disclaimer = ScenePhotoTexture.Disclaimer();
         content.AddChild(_disclaimer);
         window.ContentsContainer.AddChild(content);
+        window.OnClose += StopLoadRetry;
         _localization.CultureChanged += OnCultureChanged;
+        _loadAttempts = 0;
+        _loadRetry = new CancellationTokenSource();
+        Timer.SpawnRepeating(LoadRetryIntervalMs, RequestImage, _loadRetry.Token);
+        RequestImage();
+    }
+
+    private void RequestImage()
+    {
+        if (!IsOpened || _texture != null || _loadAttempts >= MaxLoadAttempts)
+        {
+            StopLoadRetry();
+            return;
+        }
+
+        _loadAttempts++;
         SendMessage(new ScenePhotoLoadMessage());
+    }
+
+    private void StopLoadRetry()
+    {
+        _loadRetry?.Cancel();
+        _loadRetry?.Dispose();
+        _loadRetry = null;
     }
 
     private void OnCultureChanged(CultureInfo before, CultureInfo after)
@@ -56,6 +86,7 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         if (message is not ScenePhotoImageMessage image || _picture == null || !ScenePhotoRules.ValidImage(image.Pixels))
             return;
 
+        StopLoadRetry();
         var texture = ScenePhotoTexture.Create(image.Pixels);
         _picture.Texture = texture;
         _texture?.Dispose();
@@ -66,7 +97,10 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
     {
         if (disposing)
         {
+            StopLoadRetry();
             _localization.CultureChanged -= OnCultureChanged;
+            if (_window != null)
+                _window.OnClose -= StopLoadRetry;
             _window = null;
             _disclaimer = null;
             if (_picture != null)

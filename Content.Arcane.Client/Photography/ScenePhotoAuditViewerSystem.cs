@@ -14,13 +14,33 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
 {
     private const int WindowLimit = 4;
     private const int PendingLimit = 16;
+    private const int MaxRetries = 4;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan MinRetryDelay = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan RetryCushion = TimeSpan.FromMilliseconds(50);
 
     [Dependency] private DynamicLocalizationManager _localization = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
 
     private readonly Dictionary<Guid, AuditWindow> _windows = new();
-    private readonly Dictionary<Guid, TimeSpan> _pending = new();
+    private readonly Dictionary<Guid, PendingRequest> _pending = new();
+    private readonly HashSet<AuditLogButton> _buttons = new();
+    private readonly List<Guid> _expired = new();
+    private TimeSpan _nextRequestAt;
+    private long _nextOrder;
+
+    internal int ActiveButtonCount => _buttons.Count;
+    internal bool HasOpenWindow(Guid id) => _windows.ContainsKey(id);
+    internal bool HasLoadedImage(Guid id) => _windows.TryGetValue(id, out var entry) && entry.Texture != null;
+    internal bool HasPending(Guid id) => _pending.ContainsKey(id);
+
+    internal void CloseWindow(Guid id)
+    {
+        if (_windows.TryGetValue(id, out var entry))
+            entry.Window.Close();
+    }
 
     public override void Initialize()
     {
@@ -34,14 +54,28 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
     {
         AdminLogsControl.LogControlsAdded -= AddControl;
         _localization.CultureChanged -= OnCultureChanged;
+        _buttons.Clear();
         _pending.Clear();
+        _expired.Clear();
+        _nextRequestAt = TimeSpan.Zero;
         foreach (var entry in _windows.Values.ToArray())
             entry.Window.Close();
         base.Shutdown();
     }
 
+    public override void Update(float frameTime)
+    {
+        if (_pending.Count == 0)
+            return;
+
+        PumpQueue(_timing.RealTime);
+    }
+
     private void OnCultureChanged(CultureInfo before, CultureInfo after)
     {
+        foreach (var button in _buttons)
+            button.Text = Loc.GetString("scene-photo-log-view");
+
         foreach (var entry in _windows.Values)
         {
             entry.Window.Title = Loc.GetString("scene-photo-log-title");
@@ -54,11 +88,12 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
 
     private void AddControl(AdminLogLabel label, Control parent, int round)
     {
-        if (label.Log.Type != LogType.Action ||
+        if (!ReferenceEquals(parent.UserInterfaceManager, _ui) ||
+            label.Log.Type != LogType.Action ||
             !ScenePhotoAuditReference.TryFind(label.Log.Message, out var capturedRound, out var id))
             return;
 
-        var button = new Button
+        var button = new AuditLogButton(_buttons, Loc)
         {
             Text = Loc.GetString("scene-photo-log-view"),
             HorizontalAlignment = Control.HAlignment.Left,
@@ -79,31 +114,107 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         parent.AddChild(button);
     }
 
-    private void RequestImage(int round, Guid id)
+    internal void RequestImage(int round, Guid id)
     {
-        var now = _timing.RealTime;
-        // The server can throttle a request without answering. Expire claims before retrying,
-        // and cap them so browsing the admin log cannot grow unbounded client state.
-        foreach (var (pendingId, deadline) in _pending)
-        {
-            if (deadline <= now)
-                _pending.Remove(pendingId);
-        }
-
-        if (_pending.Count >= PendingLimit || !_pending.TryAdd(id, now + RequestTimeout))
+        if (id == Guid.Empty || round < 0)
             return;
 
-        RaiseNetworkEvent(new ScenePhotoAuditRequest(round, id));
+        var now = _timing.RealTime;
+        PruneExpired(now);
+
+        if (_pending.ContainsKey(id) || _pending.Count >= PendingLimit)
+            return;
+
+        _pending.Add(id, new PendingRequest(round, id, ++_nextOrder, now, now + RequestTimeout));
+        PumpQueue(now);
+    }
+
+    private void PruneExpired(TimeSpan now)
+    {
+        _expired.Clear();
+        foreach (var (pendingId, entry) in _pending)
+        {
+            if (entry.Deadline <= now)
+                _expired.Add(pendingId);
+        }
+
+        foreach (var pendingId in _expired)
+            _pending.Remove(pendingId);
+
+        _expired.Clear();
+    }
+
+    private void PumpQueue(TimeSpan now)
+    {
+        PruneExpired(now);
+        if (_pending.Count == 0 || now < _nextRequestAt)
+            return;
+
+        PendingRequest? next = null;
+        foreach (var entry in _pending.Values)
+        {
+            if (entry.InFlight)
+                return;
+
+            if (entry.NextAttempt <= now && (next == null || entry.Order < next.Order))
+                next = entry;
+        }
+
+        if (next == null)
+            return;
+
+        next.InFlight = true;
+        next.Deadline = now + RequestTimeout;
+        RaiseNetworkEvent(new ScenePhotoAuditRequest(next.Round, next.Id));
     }
 
     private void OnImage(ScenePhotoAuditResponse ev)
     {
+        var now = _timing.RealTime;
         // A late response must not bring back a window the admin chose to close.
-        if (!_pending.Remove(ev.Id, out var deadline) || deadline <= _timing.RealTime)
+        if (!_pending.TryGetValue(ev.Id, out var request) || request.Deadline <= now)
+        {
+            _pending.Remove(ev.Id);
+            PumpQueue(now);
             return;
+        }
 
-        var pixels = ev.Pixels is { Length: ScenePhotoRules.PixelBytes } image ? image : null;
-        if (_windows.TryGetValue(ev.Id, out var existing))
+        if (ev.Status == ScenePhotoAuditStatus.RetryLater)
+        {
+            if (request.Retries >= MaxRetries)
+            {
+                _pending.Remove(ev.Id);
+                PumpQueue(now);
+                return;
+            }
+
+            var delay = ev.RetryAfter + RetryCushion;
+            if (delay < MinRetryDelay)
+                delay = MinRetryDelay;
+            else if (delay > MaxRetryDelay)
+                delay = MaxRetryDelay;
+
+            request.Retries++;
+            request.InFlight = false;
+            request.Order = ++_nextOrder;
+            request.NextAttempt = now + delay;
+            request.Deadline = request.NextAttempt + RequestTimeout;
+            if (request.NextAttempt > _nextRequestAt)
+                _nextRequestAt = request.NextAttempt;
+            return;
+        }
+
+        _pending.Remove(ev.Id);
+        var pixels = ev.Status == ScenePhotoAuditStatus.Ok && ev.Pixels is { Length: ScenePhotoRules.PixelBytes } image
+            ? image
+            : null;
+        ShowOrUpdateWindow(ev.Id, pixels);
+        PumpQueue(now);
+    }
+
+    private void ShowOrUpdateWindow(Guid id, byte[]? pixels)
+    {
+        if (_windows.TryGetValue(id, out var existing))
         {
             if (existing.Texture == null && pixels != null)
                 ShowImage(existing, pixels);
@@ -136,11 +247,11 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
             body.AddChild(error);
         }
 
-        _windows.Add(ev.Id, entry);
+        _windows.Add(id, entry);
         window.OnClose += () =>
         {
-            _windows.Remove(ev.Id);
-            _pending.Remove(ev.Id);
+            _windows.Remove(id);
+            _pending.Remove(id);
             window.Dispose();
             entry.Texture?.Dispose();
         };
@@ -164,6 +275,33 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         var disclaimer = ScenePhotoTexture.Disclaimer();
         entry.Disclaimer = disclaimer;
         entry.Body.AddChild(disclaimer);
+    }
+
+    private sealed class AuditLogButton(HashSet<AuditLogButton> active, ILocalizationManager loc) : Button
+    {
+        protected override void EnteredTree()
+        {
+            base.EnteredTree();
+            active.Add(this);
+            Text = loc.GetString("scene-photo-log-view");
+        }
+
+        protected override void ExitedTree()
+        {
+            active.Remove(this);
+            base.ExitedTree();
+        }
+    }
+
+    private sealed class PendingRequest(int round, Guid id, long order, TimeSpan nextAttempt, TimeSpan deadline)
+    {
+        public readonly int Round = round;
+        public readonly Guid Id = id;
+        public long Order = order;
+        public TimeSpan NextAttempt = nextAttempt;
+        public TimeSpan Deadline = deadline;
+        public bool InFlight;
+        public int Retries;
     }
 
     private sealed class AuditWindow(DefaultWindow window, BoxContainer body)

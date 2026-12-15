@@ -1,6 +1,6 @@
 - type: entity
-  id: ArcaneEvidenceBag
   parent: BaseItem
+  id: ArcaneEvidenceBag
   name: evidence bag
   description: A single-use seal for an original piece of evidence.
   components:
@@ -47,6 +47,7 @@
           True: { visible: true }
           False: { visible: false }
   - type: Damageable
+  - type: Injurable
     damageContainer: Inorganic
   - type: Destructible
     thresholds:
@@ -96,8 +97,8 @@
     - ArcaneEvidenceHandlingGuide
 
 - type: entity
-  id: ArcaneBoxEvidenceBag
   parent: BoxCardboard
+  id: ArcaneBoxEvidenceBag
   name: evidence bag box
   description: A supply of five unused evidence bags.
   components:
@@ -123,8 +124,8 @@
           amount: 5
 
 - type: entity
-  id: ArcaneBriefcaseDetective
   parent: BriefcaseBrown
+  id: ArcaneBriefcaseDetective
   name: detective's briefcase
   description: A station-issue case with tools for documenting and collecting evidence.
   components:

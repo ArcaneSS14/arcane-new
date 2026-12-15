@@ -7,6 +7,8 @@ namespace Content.Arcane.Shared.DetectiveBoard;
 public sealed partial class DetectiveBoardComponent : Component
 {
     public const string CasesContainer = "cases";
+
+    [DataField] public int CreatedCases;
 }
 
 /// <summary>A portable case stores layout only; physical evidence remains in its container.</summary>
@@ -61,10 +63,12 @@ public static class DetectiveBoardRules
     public static readonly Vector2i MinCardSize = new(105, 70);
     public static readonly Vector2i MaxCardSize = new(450, 300);
     public const int CaseLimit = 8;
+    public const int BoardCaseCreationLimit = 8;
+    public const int RoundCaseCreationLimit = 32;
     public const int CardLimit = 12;
     public const int LinkLimit = 24;
     public const int PaperLimit = 12;
-    public const int PaperTextLimit = 10000;
+    public const int PaperTextLimit = 12000;
     public const int DrawingSizeLimit = 128;
     public const int TitleLimit = 48;
     public const int NoteLimit = 700;
@@ -160,7 +164,8 @@ public sealed class DetectiveBoardSnapshot(
     DetectiveCardEntry[] cards,
     DetectiveLink[] links,
     int blankPaper,
-    bool isSealed) : BoundUserInterfaceMessage
+    bool isSealed,
+    int freeCasesRemaining = DetectiveBoardRules.BoardCaseCreationLimit) : BoundUserInterfaceMessage
 {
     public readonly bool IsBoard = isBoard;
     public readonly DetectiveCaseEntry[] Cases = cases;
@@ -169,6 +174,7 @@ public sealed class DetectiveBoardSnapshot(
     public readonly DetectiveLink[] Links = links;
     public readonly int BlankPaper = blankPaper;
     public readonly bool IsSealed = isSealed;
+    public readonly int FreeCasesRemaining = freeCasesRemaining;
 
     public bool CanEdit => IsBoard && !IsSealed;
 }
@@ -184,7 +190,8 @@ public sealed class DetectiveEvidenceDetail(
     int pages,
     PaperComponent.PaperBoundUserInterfaceState? paper = null,
     string? paperPrototype = null,
-    PaintImage? drawing = null) : BoundUserInterfaceMessage
+    PaintImage? drawing = null,
+    bool truncated = false) : BoundUserInterfaceMessage
 {
     public readonly NetEntity Folder = folder;
     public readonly int Card = card;
@@ -196,6 +203,7 @@ public sealed class DetectiveEvidenceDetail(
     public readonly PaperComponent.PaperBoundUserInterfaceState? Paper = paper;
     public readonly string? PaperPrototype = paperPrototype;
     public readonly PaintImage? Drawing = drawing;
+    public readonly bool Truncated = truncated;
 }
 
 [Serializable, NetSerializable]

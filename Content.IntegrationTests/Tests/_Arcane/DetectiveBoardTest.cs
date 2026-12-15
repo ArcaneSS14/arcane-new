@@ -2,14 +2,23 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Client.DetectiveBoard;
+using Content.Arcane.Client.Paper;
 using Content.Arcane.Shared.DetectiveBoard;
+using Content.Client.UserInterface.Controls;
+using Content.Goobstation.Shared.TapeRecorder;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Paper;
+using Content.Shared.Speech;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -457,5 +466,372 @@ public sealed class DetectiveBoardTest : InteractionTest
             var size = DetectiveBoardRules.CardSize;
             Assert.That(Math.Abs(delta.X) >= size.X || Math.Abs(delta.Y) >= size.Y, Is.True);
         });
+    }
+
+    private static PoolSettings RoundCapPair => new()
+    {
+        Connected = true,
+        Dirty = true,
+        Fresh = true,
+        Destructive = true,
+    };
+
+    [Test]
+    [PairConfig(nameof(RoundCapPair))]
+    public async Task BoardCapsFreeCaseCreationPerBoardAndRound()
+    {
+        await SpawnTarget("ArcaneDetectiveBoard");
+        var board1 = STarget!.Value;
+        var netBoard1 = SEntMan.GetNetEntity(board1);
+        await Server.WaitPost(() => SUiSys.OpenUi(board1, DetectiveBoardKey.Key, SPlayer));
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        for (var i = 0; i < DetectiveBoardRules.BoardCaseCreationLimit; i++)
+            await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: $"Case {i + 1}"), netBoard1);
+
+        var firstFolder = NetEntity.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board1, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(DetectiveBoardRules.BoardCaseCreationLimit));
+            firstFolder = SEntMan.GetNetEntity(cases.ContainedEntities[^1]);
+        });
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.TakeCase, firstFolder), netBoard1);
+        await Drop();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            var button = Descendants<Button>(window!).Single(x => x.Name == "NewCaseButton");
+            Assert.That(button.Disabled, Is.True);
+        });
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Over board cap"), netBoard1);
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board1, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(DetectiveBoardRules.BoardCaseCreationLimit - 1));
+        });
+
+        await PlaceInHands("ArcaneDetectiveCase");
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board1, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(DetectiveBoardRules.BoardCaseCreationLimit));
+        });
+        await CloseBui(DetectiveBoardKey.Key, netBoard1);
+
+        var remainingBoards = (DetectiveBoardRules.RoundCaseCreationLimit - DetectiveBoardRules.BoardCaseCreationLimit) /
+            DetectiveBoardRules.BoardCaseCreationLimit;
+        for (var b = 0; b < remainingBoards; b++)
+        {
+            var board = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
+            var netBoard = SEntMan.GetNetEntity(board);
+            await Server.WaitPost(() => SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer));
+            await RunTicks(15);
+            await Pair.RunUntilSynced();
+            for (var i = 0; i < DetectiveBoardRules.BoardCaseCreationLimit; i++)
+                await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: $"R{b}-{i}"), netBoard);
+
+            await Server.WaitAssertion(() =>
+            {
+                var containers = SEntMan.System<SharedContainerSystem>();
+                Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+                Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(DetectiveBoardRules.BoardCaseCreationLimit));
+            });
+            await CloseBui(DetectiveBoardKey.Key, netBoard);
+        }
+
+        var lastBoard = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
+        var netLastBoard = SEntMan.GetNetEntity(lastBoard);
+        await Server.WaitPost(() => SUiSys.OpenUi(lastBoard, DetectiveBoardKey.Key, SPlayer));
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            var button = Descendants<Button>(window!).Single(x => x.Name == "NewCaseButton");
+            Assert.That(button.Disabled, Is.True);
+        });
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Over round cap"), netLastBoard);
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(lastBoard, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task LongBookPreservesContentPastTenThousandCharsAndMarksOversizeTruncation()
+    {
+        await SpawnTarget("ArcaneDetectiveBoard");
+        var board = STarget!.Value;
+        var netBoard = SEntMan.GetNetEntity(board);
+        await Server.WaitPost(() => SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer));
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Long book"), netBoard);
+
+        var folder = EntityUid.Invalid;
+        var netFolder = NetEntity.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            folder = cases!.ContainedEntities.Single();
+            netFolder = SEntMan.GetNetEntity(folder);
+        });
+
+        var bookContent = new string('a', 10500) + "MARKER-10500";
+        await Server.WaitAssertion(() =>
+        {
+            var book = SEntMan.SpawnAtPosition("BookRandom", SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(SEntMan.GetComponent<PaperComponent>(book).ContentSize, Is.EqualTo(12000));
+            Assert.That(HandSys.TryPickup(SPlayer, book, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
+            SEntMan.System<PaperSystem>().SetContent(book, bookContent);
+        });
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder), netBoard);
+
+        await Client.WaitPost(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            window!.RequestOpen(1);
+        });
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<ArcanePaperWindow>(out var paperWindow), Is.True);
+            var text = paperWindow!.FindControl<RichTextLabel>("WrittenTextLabel").GetMessage();
+            Assert.That(text, Does.Contain("MARKER-10500"));
+            Assert.That(Descendants<RichTextLabel>(paperWindow).Any(x => x.Name == "PaperTruncationNotice"), Is.False);
+            paperWindow.Close();
+        });
+        await RunTicks(15);
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.DeleteCase, netFolder), netBoard);
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.TakeCase, netFolder), netBoard);
+        await CloseBui(DetectiveBoardKey.Key, netBoard);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(folder));
+            SUiSys.OpenUi(folder, DetectiveBoardKey.Key, SPlayer);
+        });
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitPost(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            window!.RequestOpen(1);
+        });
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<ArcanePaperWindow>(out var paperWindow), Is.True);
+            var text = paperWindow!.FindControl<RichTextLabel>("WrittenTextLabel").GetMessage();
+            Assert.That(text, Does.Contain("MARKER-10500"));
+            Assert.That(Descendants<RichTextLabel>(paperWindow).Any(x => x.Name == "PaperTruncationNotice"), Is.False);
+            paperWindow.Close();
+        });
+        await CloseBui(DetectiveBoardKey.Key, netFolder);
+        await Drop();
+
+        await Server.WaitPost(() => SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer));
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Oversize"), netBoard);
+
+        var folder2 = NetEntity.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            folder2 = SEntMan.GetNetEntity(cases!.ContainedEntities.Single());
+
+            var oversize = SEntMan.SpawnAtPosition("PaperOffice", SEntMan.GetCoordinates(PlayerCoords));
+            var paperComp = SEntMan.GetComponent<PaperComponent>(oversize);
+            paperComp.ContentSize = DetectiveBoardRules.PaperTextLimit + 1000;
+            Assert.That(HandSys.TryPickup(SPlayer, oversize, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
+            SEntMan.System<PaperSystem>().SetContent(oversize,
+                new string('b', DetectiveBoardRules.PaperTextLimit + 500) + "BEYOND-LIMIT");
+        });
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, folder2), netBoard);
+
+        await Client.WaitPost(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            window!.RequestOpen(1);
+        });
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            var loc = Client.ResolveDependency<ILocalizationManager>();
+            var originalCulture = Client.CfgMan.GetCVar(CVars.LocCultureName);
+            try
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
+                Assert.That(TryFindWindow<ArcanePaperWindow>(out var paperWindow), Is.True);
+                var text = paperWindow!.FindControl<RichTextLabel>("WrittenTextLabel").GetMessage();
+                Assert.That(text, Does.Not.Contain("BEYOND-LIMIT"));
+
+                var notice = Descendants<RichTextLabel>(paperWindow).Single(x => x.Name == "PaperTruncationNotice");
+                Assert.That(notice.GetMessage(), Is.EqualTo(loc.GetString("detective-paper-limit")));
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "ru-RU");
+                Assert.That(notice.GetMessage(), Is.EqualTo(loc.GetString("detective-paper-limit")));
+                Assert.That(notice.GetMessage(), Does.Contain("превышает лимит"));
+            }
+            finally
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, originalCulture);
+            }
+        });
+    }
+
+    [Test]
+    public async Task FingerprintAndTruncatedTapeLocalizeOnClientAndRefreshOnCultureChange()
+    {
+        await SpawnTarget("ArcaneDetectiveBoard");
+        var board = STarget!.Value;
+        await Server.WaitPost(() => SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer));
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Viewer loc"));
+
+        var netFolder = NetEntity.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            netFolder = SEntMan.GetNetEntity(cases!.ContainedEntities.Single());
+
+            var pad = SEntMan.SpawnAtPosition("ForensicPad", SEntMan.GetCoordinates(PlayerCoords));
+            var padComp = SEntMan.GetComponent<ForensicPadComponent>(pad);
+            padComp.Used = true;
+            padComp.Sample = "sample-xyz";
+            Assert.That(HandSys.TryPickup(SPlayer, pad, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
+        });
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
+
+        var recorder = EntityUid.Invalid;
+        var tape = EntityUid.Invalid;
+        await Server.WaitPost(() =>
+        {
+            var coords = SEntMan.GetCoordinates(PlayerCoords);
+            recorder = SEntMan.SpawnAtPosition("TapeRecorder", coords);
+            tape = SEntMan.SpawnAtPosition("CassetteTape", coords);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(recorder, "cassette_tape", tape, null, excludeUserAudio: true), Is.True);
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Recording));
+            var listen = new ListenEvent(new string('t', 100), SPlayer, "TauCetiBasic");
+            for (var i = 0; i < 700; i++)
+                SEntMan.EventBus.RaiseLocalEvent(recorder, listen);
+        });
+        await RunTicks(2);
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(recorder, "cassette_tape", SPlayer, out _, excludeUserAudio: true), Is.True);
+            Assert.That(SEntMan.GetComponent<TapeCassetteComponent>(tape).RecordedData, Has.Count.EqualTo(700));
+            Assert.That(HandSys.TryPickup(SPlayer, tape, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
+        });
+        await Pair.RunUntilSynced();
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.AttachHeld, netFolder));
+
+        await Client.WaitPost(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            window!.RequestOpen(1);
+        });
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            var loc = Client.ResolveDependency<ILocalizationManager>();
+            var originalCulture = Client.CfgMan.GetCVar(CVars.LocCultureName);
+            try
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
+                Assert.That(TryFindWindow<DetectiveBoardWindow>(out var boardWindow), Is.True);
+                var viewer = UiMan.WindowRoot.Children.OfType<FancyWindow>().Single(w => w != boardWindow && w.IsOpen);
+                var sampleLabels = Descendants<RichTextLabel>(viewer).Select(l => l.GetMessage() ?? "").ToArray();
+                Assert.That(sampleLabels, Has.Some.EqualTo(loc.GetString("forensic-pad-sample", ("sample", "sample-xyz"))));
+                Assert.That(sampleLabels, Has.Some.Contain("It has a sample: sample-xyz"));
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "ru-RU");
+                sampleLabels = Descendants<RichTextLabel>(viewer).Select(l => l.GetMessage() ?? "").ToArray();
+                Assert.That(sampleLabels, Has.Some.EqualTo(loc.GetString("forensic-pad-sample", ("sample", "sample-xyz"))));
+                Assert.That(sampleLabels, Has.Some.Contain("Она содержит образец: sample-xyz"));
+
+                viewer.Close();
+            }
+            finally
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, originalCulture);
+            }
+        });
+        await RunTicks(15);
+
+        await Client.WaitPost(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            window!.RequestOpen(2);
+        });
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            var loc = Client.ResolveDependency<ILocalizationManager>();
+            var originalCulture = Client.CfgMan.GetCVar(CVars.LocCultureName);
+            try
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
+                Assert.That(TryFindWindow<DetectiveBoardWindow>(out var boardWindow), Is.True);
+                var viewer = UiMan.WindowRoot.Children.OfType<FancyWindow>().Single(w => w != boardWindow && w.IsOpen);
+                var notice = Descendants<RichTextLabel>(viewer).Single(x => x.Name == "TranscriptTruncationNotice");
+                Assert.That(notice.GetMessage(), Is.EqualTo(loc.GetString("detective-transcript-limit")));
+                Assert.That(notice.GetMessage(), Does.Contain("exceeds the display limit"));
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "ru-RU");
+                Assert.That(notice.GetMessage(), Is.EqualTo(loc.GetString("detective-transcript-limit")));
+                Assert.That(notice.GetMessage(), Does.Contain("не помещается целиком"));
+            }
+            finally
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, originalCulture);
+            }
+        });
+    }
+
+    private static IEnumerable<T> Descendants<T>(Control control) where T : Control
+    {
+        foreach (var child in control.Children)
+        {
+            if (child is T match)
+                yield return match;
+
+            foreach (var nested in Descendants<T>(child))
+                yield return nested;
+        }
     }
 }

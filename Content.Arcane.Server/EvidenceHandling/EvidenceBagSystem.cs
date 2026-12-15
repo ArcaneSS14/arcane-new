@@ -38,6 +38,7 @@ public sealed partial class EvidenceBagSystem : EntitySystem
     [Dependency] private SharedItemSystem _items = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private const string Slot = ArcaneEvidenceBagComponent.EvidenceSlot;
     private static readonly ProtoId<ItemSizePrototype> MaxSize = "Large";
@@ -45,6 +46,7 @@ public sealed partial class EvidenceBagSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, ContainerIsInsertingAttemptEvent>(OnInsertAttempt);
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, ContainerIsRemovingAttemptEvent>(OnRemoveAttempt);
         SubscribeLocalEvent<ArcaneEvidenceBagComponent, EntInsertedIntoContainerMessage>(OnInserted);
@@ -185,12 +187,13 @@ public sealed partial class EvidenceBagSystem : EntitySystem
         if (args.Handled || args.Cancelled || !CanTear(bag, args.User))
             return;
 
+        var coords = _transform.GetMoverCoordinates(bag.Owner);
         // Both evidence and its paper label use the native ejectOnBreak behavior.
         if (!_destructible.DestroyEntity(bag, args.User))
             return;
 
         args.Handled = true;
-        _audio.PlayPvs(TearSound, bag.Owner);
+        _audio.PlayPvs(TearSound, coords);
         _popup.PopupEntity(Loc.GetString("arcane-evidence-bag-torn"), args.User, args.User);
     }
 }

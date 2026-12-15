@@ -1,13 +1,22 @@
 #nullable enable
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Content.Arcane.Server.Photography;
 using Content.Arcane.Shared.Photography;
+using Content.Client.UserInterface.Controls;
 using Content.Client.Viewport;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.Charges.Components;
+using Content.Shared.Charges.Systems;
 using Content.Shared.Hands.Components;
 using Content.Shared.Photography;
+using Content.Shared.Stunnable;
+using Content.Shared.Timing.Systems;
 using Content.Trauma.Shared.Heretic.Components.PathSpecific.Lock;
 using Robust.Client.State;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 
@@ -106,6 +115,115 @@ public sealed class ScenePhotoTest : InteractionTest
             Assert.That(SUiSys.HasUi(uid, ScenePhotoUiKey.Key), Is.True);
             SEntMan.DeleteEntity(uid);
         });
+    }
+
+    [Test]
+    public async Task CameraCooldownBlocksRapidUseAndRangedClickInBothOrders()
+    {
+        var target = EntityUid.Invalid;
+        await Server.WaitPost(() =>
+        {
+            SEntMan.EnsureComponent<EyeComponent>(SPlayer);
+            target = SEntMan.SpawnEntity("InteractionTestMob", SEntMan.GetCoordinates(TargetCoords));
+        });
+
+        var camera1 = ToServer(await PlaceInHands("TravelCamera"));
+        await Server.WaitAssertion(() =>
+        {
+            var charges = SEntMan.System<SharedChargesSystem>();
+            var useDelay = SEntMan.System<UseDelaySystem>();
+            var coords = SEntMan.GetCoordinates(TargetCoords);
+            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(4));
+            Assert.That(CountPhotographs(), Is.EqualTo(0));
+
+            InteractSys.InteractUsingRanged(SPlayer, camera1, target, coords, true);
+            Assert.That(CountPhotographs(), Is.EqualTo(1));
+            Assert.That(useDelay.IsDelayed(camera1), Is.True);
+            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(3));
+
+            InteractSys.UseInHandInteraction(SPlayer, camera1);
+            InteractSys.InteractUsingRanged(SPlayer, camera1, target, coords, true);
+            Assert.That(CountPhotographs(), Is.EqualTo(1));
+            Assert.That(charges.GetCurrentCharges(camera1), Is.EqualTo(3));
+
+            foreach (var held in HandSys.EnumerateHeld(SPlayer).ToArray())
+                HandSys.TryDrop(SPlayer, held, checkActionBlocker: false);
+        });
+
+        var camera2 = ToServer(await PlaceInHands("TravelCamera"));
+        await Server.WaitAssertion(() =>
+        {
+            var charges = SEntMan.System<SharedChargesSystem>();
+            var useDelay = SEntMan.System<UseDelaySystem>();
+            var coords = SEntMan.GetCoordinates(TargetCoords);
+            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(4));
+
+            Assert.That(InteractSys.UseInHandInteraction(SPlayer, camera2), Is.True);
+            Assert.That(CountPhotographs(), Is.EqualTo(2));
+            Assert.That(useDelay.IsDelayed(camera2), Is.True);
+            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(3));
+
+            InteractSys.InteractUsingRanged(SPlayer, camera2, target, coords, true);
+            InteractSys.UseInHandInteraction(SPlayer, camera2);
+            Assert.That(CountPhotographs(), Is.EqualTo(2));
+            Assert.That(charges.GetCurrentCharges(camera2), Is.EqualTo(3));
+        });
+    }
+
+    [Test]
+    public async Task PhotoViewerRetriesLoadAfterTransientCanViewFailure()
+    {
+        var photo = ToServer(await SpawnTarget("PhotographBlack"));
+        await Server.WaitPost(() =>
+        {
+            var pixels = new byte[ScenePhotoRules.PixelBytes];
+            pixels[2] = 220;
+            SEntMan.EnsureComponent<ScenePhotoComponent>(photo).Pixels = pixels;
+            SUiSys.SetUi(photo, ScenePhotoUiKey.Key, new InterfaceData("ScenePhotoBoundUserInterface"));
+            Assert.That(SUiSys.TryOpenUi(photo, ScenePhotoUiKey.Key, SPlayer), Is.True);
+            SEntMan.EnsureComponent<StunnedComponent>(SPlayer);
+        });
+        await RunTicks(10);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<FancyWindow>(out var window), Is.True);
+            var rect = Descendants<TextureRect>(window!).Single();
+            Assert.That(rect.Texture, Is.Null);
+        });
+
+        await Server.WaitPost(() => SEntMan.RemoveComponent<StunnedComponent>(SPlayer));
+        await RunTicks(45);
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<FancyWindow>(out var window), Is.True);
+            var rect = Descendants<TextureRect>(window!).Single();
+            Assert.That(rect.Texture, Is.Not.Null);
+        });
+    }
+
+    private int CountPhotographs()
+    {
+        var count = 0;
+        var query = SEntMan.EntityQueryEnumerator<PhotographComponent>();
+        while (query.MoveNext(out _, out _))
+            count++;
+        return count;
+    }
+
+    private static IEnumerable<T> Descendants<T>(Control control) where T : Control
+    {
+        foreach (var child in control.Children)
+        {
+            if (child is T match)
+                yield return match;
+
+            foreach (var nested in Descendants<T>(child))
+                yield return nested;
+        }
     }
 }
 

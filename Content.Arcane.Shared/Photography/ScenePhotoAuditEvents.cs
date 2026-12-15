@@ -8,10 +8,24 @@ public sealed class ScenePhotoAuditRequest(int round, Guid id) : EntityEventArgs
 }
 
 [Serializable, NetSerializable]
-public sealed class ScenePhotoAuditResponse(Guid id, byte[]? pixels) : EntityEventArgs
+public enum ScenePhotoAuditStatus : byte
+{
+    Ok,
+    Missing,
+    RetryLater,
+}
+
+[Serializable, NetSerializable]
+public sealed class ScenePhotoAuditResponse(
+    Guid id,
+    byte[]? pixels,
+    ScenePhotoAuditStatus status = ScenePhotoAuditStatus.Ok,
+    TimeSpan retryAfter = default) : EntityEventArgs
 {
     public readonly Guid Id = id;
     public readonly byte[]? Pixels = pixels;
+    public readonly ScenePhotoAuditStatus Status = status;
+    public readonly TimeSpan RetryAfter = retryAfter;
 }
 
 public static class ScenePhotoAuditReference

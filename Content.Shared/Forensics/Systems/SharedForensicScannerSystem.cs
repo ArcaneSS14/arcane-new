@@ -86,9 +86,7 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
 
             if (_tag.HasTag(scanned.Subject, DNASolutionScannableTag)) // Arcane-Edit: target > scan subject
             {
-                // <Trauma>
                 scanner.Comp.SolutionDNAs.AddRange(_forensicsSystem.GetSolutionsDNA(scanned.Subject)); // Arcane-Edit: target > scan subject
-                // </Trauma>
             }
 
             scanner.Comp.LastScannedName = Identity.Name(scanned.Subject, EntityManager, args.Args.User); // Arcane-Edit: target > scan subject

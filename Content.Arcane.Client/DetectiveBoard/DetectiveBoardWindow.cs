@@ -42,6 +42,7 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
     private bool _openRequested;
     private bool _renameRequested;
     private ArcanePaperWindow? _paperWindow;
+    private RichTextLabel? _paperTruncationNotice;
     private FancyWindow? _viewer;
     private CardTitleEditor? _titleEditor;
     private BoxContainer? _viewerBody;
@@ -126,6 +127,8 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
 
         _canvas.RefreshLocalization();
         _refreshViewerLocalization?.Invoke();
+        if (_paperTruncationNotice is { } paperNotice)
+            SetDetailText(paperNotice, Loc.GetString("detective-paper-limit"));
         RefreshCardTitle();
         CloseContext();
     }
@@ -203,6 +206,17 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
             firstRight: firstRight, secondRight: secondRight));
     }
 
+    private static string? NewCaseBlockReason(DetectiveBoardSnapshot snapshot)
+    {
+        if (snapshot.Cases.Length >= DetectiveBoardRules.CaseLimit)
+            return Loc.GetString("detective-case-limit");
+
+        if (snapshot.FreeCasesRemaining <= 0)
+            return Loc.GetString("detective-case-supply-empty");
+
+        return null;
+    }
+
     private string? NoteBlockReason(DetectiveBoardSnapshot snapshot)
         => snapshot.BlankPaper == 0 ? Loc.GetString("detective-note-needs-paper") :
             snapshot.Cards.Length >= DetectiveBoardRules.CardLimit ? Loc.GetString("detective-card-limit") : null;
@@ -249,7 +263,7 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
 
         prompt.Refresh(snapshot.BlankPaper, prompt.Operation switch
         {
-            DetectiveCommand.NewCase when NewCaseButton.Disabled => Loc.GetString("detective-case-limit"),
+            DetectiveCommand.NewCase => NewCaseBlockReason(snapshot),
             DetectiveCommand.Note => NoteBlockReason(snapshot),
             _ => null,
         });
@@ -320,10 +334,13 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
 
     private void RefreshBoardControls(DetectiveBoardSnapshot snapshot, bool tabsChanged)
     {
+        var newCaseBlocked = NewCaseBlockReason(snapshot);
         NewCaseButton.Visible = snapshot.IsBoard;
-        NewCaseButton.Disabled = snapshot.Cases.Length >= DetectiveBoardRules.CaseLimit;
-        NewCaseButton.ToolTip = Loc.GetString(NewCaseButton.Disabled ? "detective-case-limit" : "detective-new");
+        NewCaseButton.Disabled = newCaseBlocked != null;
+        NewCaseButton.ToolTip = newCaseBlocked ?? Loc.GetString("detective-new");
         _startCase.Visible = snapshot.IsBoard && snapshot.Cases.Length == 0;
+        _startCase.Disabled = newCaseBlocked != null;
+        _startCase.ToolTip = newCaseBlocked;
         CaseMenu.Visible = snapshot.IsBoard && _selected.Valid;
         CaseStatus.Visible = !CanEdit && snapshot.Cases.Length > 0;
         CaseStatus.Text = Loc.GetString(snapshot.IsSealed ? "detective-case-sealed" :
@@ -627,7 +644,7 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
 
     private void CloseContext() => _context?.Close();
 
-    private void RequestOpen(int id, bool rename = false)
+    internal void RequestOpen(int id, bool rename = false)
     {
         if (FindCard(id) == null)
             return;
@@ -784,11 +801,24 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
             body.AddChild(disclaimer);
             _refreshViewerLocalization += () => ScenePhotoTexture.SetDisclaimer(disclaimer);
         }
-        if (!isPhoto && !string.IsNullOrEmpty(detail.Text))
+        if (kind == DetectiveEvidenceKind.Fingerprint)
+        {
+            var sample = new RichTextLabel { HorizontalExpand = true };
+            body.AddChild(sample);
+            _refreshViewerLocalization += () =>
+                SetDetailText(sample, Loc.GetString("forensic-pad-sample", ("sample", detail.Text)));
+        }
+        else if (!isPhoto && !string.IsNullOrEmpty(detail.Text))
         {
             var text = new RichTextLabel { HorizontalExpand = true };
             SetDetailText(text, detail.Text);
             body.AddChild(text);
+        }
+        if (detail.Truncated)
+        {
+            var notice = new RichTextLabel { Name = "TranscriptTruncationNotice", HorizontalExpand = true };
+            body.AddChild(notice);
+            _refreshViewerLocalization += () => SetDetailText(notice, Loc.GetString("detective-transcript-limit"));
         }
         if (detail.Pages > 1)
             body.AddChild(PageControls(detail, refresh => _refreshViewerLocalization += refresh));
@@ -823,15 +853,32 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
 
         window.Populate(state);
         _paperWindow = window;
+        var contentsRoot = window.FindControl<BoxContainer>("ContentsRoot");
         var editor = CreateTitleEditor(detail.Card);
-        window.FindControl<BoxContainer>("ContentsRoot").AddChild(editor);
+        contentsRoot.AddChild(editor);
         editor.SetPositionInParent(1);
+        if (detail.Truncated)
+        {
+            var notice = new RichTextLabel
+            {
+                Name = "PaperTruncationNotice",
+                HorizontalExpand = true,
+                Margin = new Thickness(8, 4),
+            };
+            SetDetailText(notice, Loc.GetString("detective-paper-limit"));
+            var noticePanel = new PanelContainer { Children = { notice } };
+            noticePanel.AddStyleClass("BackgroundPanel");
+            contentsRoot.AddChild(noticePanel);
+            noticePanel.SetPositionInParent(2);
+            _paperTruncationNotice = notice;
+        }
         window.OnClose += () =>
         {
             if (_paperWindow == window)
             {
                 _paperWindow = null;
                 _titleEditor = null;
+                _paperTruncationNotice = null;
             }
             window.Dispose();
         };

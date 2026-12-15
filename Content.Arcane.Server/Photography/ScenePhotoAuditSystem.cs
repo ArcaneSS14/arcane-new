@@ -19,6 +19,8 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
 {
     private static readonly TimeSpan HandlingInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan RequestInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan BusyReplyInterval = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan BusyRetryDelay = TimeSpan.FromMilliseconds(250);
     private const int CacheLimit = 64;
     private const int ParallelReads = 4;
     private const int EncodedLength = ScenePhotoRules.PixelBytes / 3 * 4;
@@ -26,6 +28,7 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
     private readonly Dictionary<Guid, byte[]> _cache = new();
     private readonly Queue<Guid> _ordered = new();
     private readonly Dictionary<NetUserId, TimeSpan> _nextRead = new();
+    private readonly Dictionary<NetUserId, TimeSpan> _nextBusyReply = new();
     private readonly HashSet<NetUserId> _pending = new();
 
     [Dependency] private IAdminLogManager _logs = default!;
@@ -49,6 +52,13 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
         _cache.Clear();
         _ordered.Clear();
         _nextRead.Clear();
+        _nextBusyReply.Clear();
+    }
+
+    internal void ClearCache()
+    {
+        _cache.Clear();
+        _ordered.Clear();
     }
 
     public void LogCapture(Entity<ScenePhotoComponent> photo, EntityUid actor, EntityUid camera)
@@ -148,20 +158,35 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
     {
         var session = args.SenderSession;
         var user = session.UserId;
-        if (!_admin.HasAdminFlag(session, AdminFlags.Logs) || ev.Id == Guid.Empty || ev.Round < 0 ||
-            _nextRead.GetValueOrDefault(user) > _timing.RealTime || _pending.Contains(user))
+        if (!_admin.HasAdminFlag(session, AdminFlags.Logs) || ev.Id == Guid.Empty || ev.Round < 0)
             return;
 
-        _nextRead[user] = _timing.RealTime + RequestInterval;
+        var now = _timing.RealTime;
+        var nextRead = _nextRead.GetValueOrDefault(user);
+        if (nextRead > now || _pending.Contains(user))
+        {
+            var retryAfter = nextRead > now ? nextRead - now : BusyRetryDelay;
+            if (_pending.Contains(user) && retryAfter < BusyRetryDelay)
+                retryAfter = BusyRetryDelay;
+
+            if (now >= _nextBusyReply.GetValueOrDefault(user))
+            {
+                _nextBusyReply[user] = now + BusyReplyInterval;
+                RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, null, ScenePhotoAuditStatus.RetryLater, retryAfter), session);
+            }
+            return;
+        }
+
+        _nextRead[user] = now + RequestInterval;
         if (_cache.TryGetValue(ev.Id, out var cached))
         {
-            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, cached), session);
+            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, cached, ScenePhotoAuditStatus.Ok), session);
             return;
         }
 
         if (_pending.Count >= ParallelReads)
         {
-            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, null), session);
+            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, null, ScenePhotoAuditStatus.RetryLater, RequestInterval), session);
             return;
         }
 
@@ -199,7 +224,10 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
         if (result != null)
             Remember(ev.Id, result);
 
-        RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, result), session);
+        RaiseNetworkEvent(
+            new ScenePhotoAuditResponse(ev.Id, result,
+                result != null ? ScenePhotoAuditStatus.Ok : ScenePhotoAuditStatus.Missing),
+            session);
     }
 
     private static byte[]? Decode(JsonElement json, Guid id)
