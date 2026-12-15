@@ -53,13 +53,18 @@ public sealed partial class PracticeExperienceTest
                 foreach (var point in new[] { settings.Multipliers.First(), settings.Multipliers.Last() }.Distinct())
                 {
                     var user = SSpawn(Human);
+                    var before = ReadMedicalTimeMultipliers(user);
                     Learn(user, skill, point.Key);
-                    var healing = new GetHealingTimeMultiplierEvent(1f);
-                    var surgery = new GetSurgeryTimeMultiplierEvent(1f);
-                    SEntMan.EventBus.RaiseLocalEvent(user, ref healing);
-                    SEntMan.EventBus.RaiseLocalEvent(user, ref surgery);
-                    Assert.That(skill == FirstAidCurveSkill ? healing.Multiplier : surgery.Multiplier,
-                        Is.EqualTo(point.Value).Within(0.001), $"{skill} at configured level {point.Key}");
+                    var after = ReadMedicalTimeMultipliers(user);
+                    var firstAid = skill == FirstAidCurveSkill;
+                    Assert.Multiple(() =>
+                    {
+                        Assert.That(firstAid ? after.Healing : after.Surgery,
+                            Is.EqualTo(point.Value).Within(0.001), $"{skill} at configured level {point.Key}");
+                        Assert.That(firstAid ? after.Surgery : after.Healing,
+                            Is.EqualTo(firstAid ? before.Surgery : before.Healing).Within(0.001),
+                            $"{skill} must not modify the other medical action.");
+                    });
                 }
             }
 
@@ -70,6 +75,15 @@ public sealed partial class PracticeExperienceTest
             SEntMan.EventBus.RaiseLocalEvent(spear, ref throwing);
             Assert.That(throwing.BaseThrowSpeed, Is.EqualTo(13f).Within(0.001));
         });
+    }
+
+    private (float Healing, float Surgery) ReadMedicalTimeMultipliers(EntityUid user)
+    {
+        var healing = new GetHealingTimeMultiplierEvent(1f);
+        var surgery = new GetSurgeryTimeMultiplierEvent(1f);
+        SEntMan.EventBus.RaiseLocalEvent(user, ref healing);
+        SEntMan.EventBus.RaiseLocalEvent(user, ref surgery);
+        return (healing.Multiplier, surgery.Multiplier);
     }
 
     [Test]
