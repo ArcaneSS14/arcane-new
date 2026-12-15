@@ -44,7 +44,6 @@ using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Content.Shared.Item;
-
 using Content.Shared._Arcane.TapeRecorder; // Arcane
 
 namespace Content.Shared.Weapons.Ranged.Systems;

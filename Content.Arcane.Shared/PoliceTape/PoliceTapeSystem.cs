@@ -8,10 +8,29 @@ public sealed partial class PoliceTapeRollComponent : Component;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class PoliceTapeAttachedComponent : Component
 {
-    [DataField] public EntityUid? Visual;
-    [DataField] public string? StampName;
-    [DataField] public string? StampState;
-    [DataField] public Color StampColor;
+    /// <summary>
+    /// Overlay attached to this airlock; removed together with the installed tape.
+    /// </summary>
+    [DataField]
+    public EntityUid? Visual;
+
+    /// <summary>
+    /// Localization key shown on examination; null while the tape is unsealed.
+    /// </summary>
+    [DataField]
+    public string? StampName;
+
+    /// <summary>
+    /// Stamp sprite state retained only for the lifetime of the installed seal.
+    /// </summary>
+    [DataField]
+    public string? StampState;
+
+    /// <summary>
+    /// Tint for the seal overlay, independent of the base tape sprite.
+    /// </summary>
+    [DataField]
+    public Color StampColor;
 }
 
 [RegisterComponent]

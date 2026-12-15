@@ -14,7 +14,9 @@ namespace Content.Arcane.Server.Forensics;
 
 public readonly record struct ForensicFingerprintTrace(string Pattern, bool IsPartial);
 
-/// <summary>Authoritative contact traces and restricted matching against station records.</summary>
+/// <summary>
+/// Authoritative contact traces and restricted matching against station records.
+/// </summary>
 public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
 {
     private const int SurfaceLimit = 32;
@@ -75,7 +77,9 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
         return result;
     }
 
-    /// <summary>The caller must verify that the pattern was already collected by this instrument.</summary>
+    /// <summary>
+    /// The caller must verify that the pattern was already collected by this instrument.
+    /// </summary>
     public bool TryApplyTrace(EntityUid target, string pattern)
     {
         if (!HandFingerprint.IsValid(pattern) || HasComp<IgnoresFingerprintsComponent>(target))
@@ -119,7 +123,9 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
     }
 }
 
-/// <summary>One game-only serial trace per actual cybernetic hand, not per wearer.</summary>
+/// <summary>
+/// One game-only serial trace per actual cybernetic hand, not per wearer.
+/// </summary>
 [RegisterComponent]
 public sealed partial class ProstheticFingerprintComponent : Component
 {

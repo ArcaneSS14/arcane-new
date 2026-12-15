@@ -72,7 +72,9 @@ public sealed class EntitySpokeEvent : EntityEventArgs
     public RadioChannelPrototype? Channel;
 
     // Arcane-Start
-    /// <summary>Whether this speech originated from a radio transmission, even if a radio consumed Channel.</summary>
+    /// <summary>
+    /// Whether this speech originated from a radio transmission, even if a radio consumed Channel.
+    /// </summary>
     public readonly bool IsRadioTransmission;
     // Arcane-End
 

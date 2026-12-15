@@ -3,7 +3,9 @@ using Robust.Shared.Map;
 
 namespace Content.Arcane.Shared.Photography;
 
-/// <summary>Keeps the travel camera subject to the same visibility rules as other cameras.</summary>
+/// <summary>
+/// Keeps the travel camera subject to the same visibility rules as other cameras.
+/// </summary>
 public sealed partial class ScenePhotoVisibilitySystem : EntitySystem
 {
     // Enclose the crop at any camera rotation and allow for sprites extending past their origin.

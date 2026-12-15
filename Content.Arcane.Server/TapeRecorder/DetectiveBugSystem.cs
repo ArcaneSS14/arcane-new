@@ -36,6 +36,8 @@ public sealed partial class DetectiveBugSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<DetectiveBugComponent, InteractUsingEvent>(OnPair);
         SubscribeLocalEvent<DetectiveBugComponent, UseInHandEvent>(OnToggle);
         SubscribeLocalEvent<DetectiveBugComponent, ListenEvent>(OnListen);
@@ -43,7 +45,7 @@ public sealed partial class DetectiveBugSystem : EntitySystem
         SubscribeLocalEvent<TapeRemoteReceiverComponent, ExaminedEvent>(OnExamineReceiver);
         SubscribeLocalEvent<DetectiveBugComponent, EntityTerminatingEvent>(OnBugTerminating);
         SubscribeLocalEvent<TapeRemoteReceiverComponent, EntityTerminatingEvent>(OnReceiverTerminating);
-        SubscribeLocalEvent<AudibleTapeEvent>(OnAudibleSound);
+        SubscribeLocalEvent<DetectiveBugComponent, AudibleTapeEvent>(OnAudibleSound);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
             _receiversByBug.Clear();
@@ -136,14 +138,11 @@ public sealed partial class DetectiveBugSystem : EntitySystem
             _recorder.RecordSpeech((receiver, recorder), args);
     }
 
-    private void OnAudibleSound(ref AudibleTapeEvent args)
+    private void OnAudibleSound(Entity<DetectiveBugComponent> ent, ref AudibleTapeEvent args)
     {
-        foreach (var (bug, receiver) in _receiversByBug)
-        {
-            if (TryComp<DetectiveBugComponent>(bug, out var component) && HasSignal((bug, component), receiver)
-                && TryComp<TapeRecorderComponent>(receiver, out var recorder)
-                && _recorder.CanHear(bug, args.Source, Math.Min(HearingRange, args.Range)))
-                _recorder.RecordSound((receiver, recorder), args);
-        }
+        if (_receiversByBug.TryGetValue(ent, out var receiver) && HasSignal(ent, receiver)
+            && TryComp<TapeRecorderComponent>(receiver, out var recorder)
+            && _recorder.CanHear(ent, args.Source, Math.Min(HearingRange, args.Range)))
+            _recorder.RecordSound((receiver, recorder), args);
     }
 }

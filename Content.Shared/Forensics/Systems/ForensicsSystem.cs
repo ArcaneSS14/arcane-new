@@ -21,7 +21,6 @@ using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
-
 using Content.Shared._Arcane.Forensics; // Arcane
 
 namespace Content.Shared.Forensics.Systems;
@@ -42,7 +41,9 @@ public sealed partial class ForensicsSystem : EntitySystem
 
     [Dependency] private EntityQuery<DnaComponent> _dnaQuery = default!;
     [Dependency] private EntityQuery<FiberComponent> _fiberQuery = default!;
-    // Arcane-Edit: Contact fingerprint lookup belongs to ArcaneForensicFingerprintSystem.
+    /* // Arcane-Edit-Start
+    [Dependency] private EntityQuery<FingerprintComponent> _fingerprintQuery = default!;
+    */ // Arcane-Edit-End
     [Dependency] private EntityQuery<ForensicsComponent> _forensicsQuery = default!;
     [Dependency] private EntityQuery<IgnoresFingerprintsComponent> _ignoresFingerprintsQuery = default!;
     [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;

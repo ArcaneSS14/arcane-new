@@ -3,7 +3,6 @@ using System.Text;
 using Content.Arcane.Shared.Forensics;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Arcane.Forensics;
-using Content.Shared.IdentityManagement;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DoAfter;
@@ -13,15 +12,16 @@ using Content.Shared.Forensics.Components;
 using Content.Shared.Forensics.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Paper;
 using Content.Shared.Popups;
-using Content.Shared.Tag;
-using Robust.Shared.Prototypes;
 using Content.Shared.Power;
+using Content.Shared.Tag;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -46,6 +46,8 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ArcaneForensicFingerprintSystem _fingerprints = default!;
 
+    private readonly HashSet<EntityUid> _analyzing = [];
+
     public const int Limit = 20;
     private const int PerKindLimit = 12;
     private const int ValueLimit = 128;
@@ -57,12 +59,15 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<ArcaneForensicHistoryComponent, BoundUIOpenedEvent>(OnOpen);
         SubscribeLocalEvent<ArcaneForensicHistoryComponent, BoundUIClosedEvent>(OnClose);
         Subs.BuiEvents<ArcaneForensicHistoryComponent>(Key, s => s.Event<ForensicHistoryCommand>(OnCommand));
         SubscribeLocalEvent<ArcaneForensicHistoryComponent, ForensicScannerScanCompletedEvent>(OnScan);
         SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, EntInsertedIntoContainerMessage>(OnMicroscopeInsert);
         SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, EntRemovedFromContainerMessage>(OnMicroscopeRemove);
+        SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, AnchorStateChangedEvent>(OnMicroscopeAnchor);
         SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, PowerChangedEvent>(OnMicroscopePower);
         SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, ArcaneAnalyzeEvidenceDoAfterEvent>(OnAnalysis);
         SubscribeLocalEvent<ArcaneFieldSampleComponent, AfterInteractEvent>(OnCollect);
@@ -73,14 +78,15 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
     }
 
     private bool CanReach(EntityUid user, EntityUid target)
-        => !TerminatingOrDeleted(target) && !EntityManager.IsQueuedForDeletion(target) &&
+        => !TerminatingOrDeleted(user) && !TerminatingOrDeleted(target) && !EntityManager.IsQueuedForDeletion(target) &&
            _blocker.CanInteract(user, target) &&
            (_hands.IsHolding(user, target) ||
             _interaction.IsAccessible(user, target) && _interaction.InRangeUnobstructed(user, target));
 
     private bool CanUse(EntityUid instrument, EntityUid user)
-        => CanReach(user, instrument) && (_hands.IsHolding(user, instrument) ||
-            HasComp<ArcaneForensicMicroscopeComponent>(instrument) && Transform(instrument).Anchored);
+        => CanReach(user, instrument) && (HasComp<ArcaneForensicMicroscopeComponent>(instrument)
+            ? Transform(instrument).Anchored
+            : _hands.IsHolding(user, instrument));
 
     private bool CanAnalyze(EntityUid microscope)
         => TryComp<ArcaneForensicMicroscopeComponent>(microscope, out var component) &&
@@ -90,8 +96,14 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
     private void OnOpen(Entity<ArcaneForensicHistoryComponent> instrument, ref BoundUIOpenedEvent args)
     {
-        if (!args.UiKey.Equals(Key) || !CanUse(instrument, args.Actor))
+        if (!args.UiKey.Equals(Key))
             return;
+
+        if (!CanUse(instrument, args.Actor))
+        {
+            _ui.CloseUi(instrument.Owner, Key, args.Actor);
+            return;
+        }
 
         instrument.Comp.Viewers[args.Actor] = new ForensicHistoryViewer();
         Send(instrument, args.Actor);
@@ -309,6 +321,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         TryComp<ForensicsComponent>(target, out var traces);
         var prints = Array.Empty<string>();
         var fibers = Array.Empty<string>();
+        var residues = Array.Empty<string>();
         var dna = Array.Empty<(string Dna, TimeSpan Timestamp)>();
         switch (ent.Comp.Kind)
         {
@@ -317,6 +330,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
                 break;
             case ForensicSourceKind.FiberCollector when traces != null:
                 fibers = Cap(traces.Fibers);
+                residues = Cap(traces.Residues);
                 break;
             case ForensicSourceKind.BloodSwab:
                 var physical = traces?.DNAs ?? [];
@@ -326,7 +340,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         }
 
         var user = args.Args.User;
-        if (prints.Length + fibers.Length + dna.Length == 0)
+        if (prints.Length + fibers.Length + residues.Length + dna.Length == 0)
         {
             _popup.PopupEntity(Loc.GetString("arcane-forensic-collection-empty"), target, user);
             return;
@@ -336,11 +350,18 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         var origin = EnsureComp<ArcaneForensicOriginComponent>(target);
         if (origin.Id == 0)
             origin.Id = ++_lastOrigin;
-        var present = prints.Length != 0 ? ForensicTraceTypes.Fingerprints :
-            fibers.Length != 0 ? ForensicTraceTypes.Fibers : ForensicTraceTypes.Dna;
+        var present = ForensicTraceTypes.None;
+        if (prints.Length != 0)
+            present |= ForensicTraceTypes.Fingerprints;
+        if (fibers.Length != 0)
+            present |= ForensicTraceTypes.Fibers;
+        if (residues.Length != 0)
+            present |= ForensicTraceTypes.Residues;
+        if (dna.Length != 0)
+            present |= ForensicTraceTypes.Dna;
         var summary = new ForensicScanSummary(0, ent.Comp.Kind, item, _ticker.RoundDuration(), ++_lastSample, null,
             OriginId: origin.Id, Present: present);
-        AddComp<ArcaneCollectedSampleComponent>(ent).Sample = new ForensicScanEntry(summary, prints, fibers, dna, [], _timing.CurTime);
+        AddComp<ArcaneCollectedSampleComponent>(ent).Sample = new ForensicScanEntry(summary, prints, fibers, dna, residues, _timing.CurTime);
         _meta.SetEntityName(ent, Loc.GetString("arcane-forensic-sample-name",
             ("kind", Loc.GetString(ForensicReportText.SourceKey(summary.Kind))), ("id", summary.SampleId)));
         _popup.PopupEntity(Loc.GetString("arcane-forensic-collection-done", ("id", summary.SampleId)), target, user);
@@ -352,6 +373,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
+        _analyzing.Clear();
         _lastSample = 0;
         _lastOrigin = 0;
     }
@@ -368,7 +390,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
             return;
 
         if (ent.Comp.MeasuredSample == args.Entity)
-            _doAfter.Cancel(ent.Comp.Operation);
+            CancelAnalysis(ent);
 
         if (TryComp<ArcaneForensicHistoryComponent>(ent, out var history))
             Refresh((ent.Owner, history));
@@ -377,33 +399,83 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
     private void OnMicroscopePower(Entity<ArcaneForensicMicroscopeComponent> ent, ref PowerChangedEvent args)
     {
         if (!args.Powered)
-            _doAfter.Cancel(ent.Comp.Operation);
+            CancelAnalysis(ent);
 
         if (TryComp<ArcaneForensicHistoryComponent>(ent, out var history))
             Refresh((ent.Owner, history));
     }
 
+    private void OnMicroscopeAnchor(Entity<ArcaneForensicMicroscopeComponent> ent, ref AnchorStateChangedEvent args)
+    {
+        if (!args.Anchored)
+            CancelAnalysis(ent);
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        // A deleted operator takes their DoAfter with them, without sending a cancellation.
+        if (_analyzing.Count > 0)
+            _analyzing.RemoveWhere(ReleaseAbandonedAnalysis);
+    }
+
+    private bool ReleaseAbandonedAnalysis(EntityUid uid)
+    {
+        if (!TryComp<ArcaneForensicMicroscopeComponent>(uid, out var microscope))
+            return true;
+        if (_doAfter.IsRunning(microscope.Operation))
+            return false;
+
+        microscope.Operation = null;
+        microscope.MeasuredSample = null;
+        if (TryComp<ArcaneForensicHistoryComponent>(uid, out var history))
+            Refresh((uid, history));
+        return true;
+    }
+
+    private void CancelAnalysis(Entity<ArcaneForensicMicroscopeComponent> ent)
+    {
+        var operation = ent.Comp.Operation;
+        _analyzing.Remove(ent.Owner);
+        ent.Comp.Operation = null;
+        ent.Comp.MeasuredSample = null;
+        if (_doAfter.IsRunning(operation))
+            _doAfter.Cancel(operation);
+    }
+
     private void StartAnalysis(Entity<ArcaneForensicHistoryComponent> ent, EntityUid user)
     {
         if (!CanAnalyze(ent) || _slots.GetItemOrNull(ent.Owner, SampleSlot) is not { } sample ||
-            !TryComp<ArcaneForensicMicroscopeComponent>(ent, out var microscope) ||
-            !_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, microscope.AnalyzeDelay,
+            !TryComp<ArcaneForensicMicroscopeComponent>(ent, out var microscope))
+            return;
+
+        // Instant actions deliver OnAnalysis inside TryStartDoAfter. Bind the original first,
+        // but do not retain an ID for an operation that completed synchronously.
+        microscope.MeasuredSample = sample;
+        if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, microscope.AnalyzeDelay,
                 new ArcaneAnalyzeEvidenceDoAfterEvent(), ent, target: ent)
             {
                 BreakOnMove = true,
                 BreakOnDamage = true,
-            }, out var operation))
+            }, out var operation) || !_doAfter.IsRunning(operation))
+        {
+            microscope.MeasuredSample = null;
             return;
+        }
 
-        // The user operates the microscope, not the sample behind its tray's occluder.
         microscope.Operation = operation;
-        microscope.MeasuredSample = sample;
+        _analyzing.Add(ent.Owner);
         Refresh(ent);
     }
 
     private void OnAnalysis(Entity<ArcaneForensicMicroscopeComponent> ent, ref ArcaneAnalyzeEvidenceDoAfterEvent args)
     {
-        var measured = ent.Comp.MeasuredSample;
+        if (ent.Comp.MeasuredSample is not { } measured ||
+            ent.Comp.Operation is { } current && current != args.DoAfter.Id)
+            return;
+
+        _analyzing.Remove(ent.Owner);
         ent.Comp.Operation = null;
         ent.Comp.MeasuredSample = null;
         if (!TryComp<ArcaneForensicHistoryComponent>(ent, out var history))
@@ -411,7 +483,8 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
         if (args.Cancelled || args.Handled || !CanUse(ent, args.Args.User) || !_power.IsPowered(ent) ||
             _slots.GetItemOrNull(ent.Owner, SampleSlot) is not { } sample || sample != measured ||
-            TerminatingOrDeleted(sample) || !TryComp<ArcaneCollectedSampleComponent>(sample, out var field))
+            TerminatingOrDeleted(sample) || EntityManager.IsQueuedForDeletion(sample) ||
+            !TryComp<ArcaneCollectedSampleComponent>(sample, out var field))
         {
             Refresh((ent.Owner, history));
             return;
@@ -591,7 +664,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         => value == null ? null : new string(value.Where(c => !char.IsControl(c)).Take(ValueLimit).ToArray());
 
     private static string[] Cap(IEnumerable<string> values)
-        => values.Select(x => Clean(x) ?? string.Empty).Where(x => x.Length != 0).Distinct().Take(PerKindLimit).ToArray();
+        => values.Select(x => Clean(x) ?? string.Empty).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Take(PerKindLimit).ToArray();
 
     private static (string Dna, TimeSpan Timestamp)[] CapDna(IEnumerable<(string Dna, TimeSpan Timestamp)> values)
         => values.Select(trace => (Dna: Clean(trace.Dna) ?? string.Empty, trace.Timestamp))

@@ -9,39 +9,112 @@ public sealed partial class DetectiveBoardComponent : Component
 {
     public const string CasesContainer = "cases";
 
-    [DataField] public int CreatedCases;
+    /// <summary>
+    /// Lifetime count for the board creation limit; removing a folder does not refund it.
+    /// </summary>
+    [DataField]
+    public int CreatedCases;
 }
 
-/// <summary>A portable case stores layout only; physical evidence remains in its container.</summary>
+/// <summary>
+/// A portable case stores layout only; physical evidence remains in its container.
+/// </summary>
 [RegisterComponent]
 public sealed partial class DetectiveCaseComponent : Component
 {
     public const string EvidenceContainer = "evidence";
 
-    [DataField] public string Title = "";
-    [DataField] public bool Sealed;
-    [DataField] public int NextCard;
-    [DataField] public Dictionary<int, DetectiveCard> Cards = new();
-    [DataField] public List<DetectiveLink> Links = new();
+    /// <summary>
+    /// Player-supplied case name. An empty value keeps the prototype name on the folder.
+    /// </summary>
+    [DataField]
+    public string Title = "";
+
+    /// <summary>
+    /// Permanently lock case contents and layout, even after the folder returns to a board.
+    /// </summary>
+    [DataField]
+    public bool Sealed;
+
+    /// <summary>
+    /// Last issued card ID. Removed IDs are not reused by later links or commands.
+    /// </summary>
+    [DataField]
+    public int NextCard;
+
+    /// <summary>
+    /// Layout keyed by stable card ID. Physical originals belong in the evidence container.
+    /// </summary>
+    [DataField]
+    public Dictionary<int, DetectiveCard> Cards = new();
+
+    /// <summary>
+    /// Connections between cards in this folder only, with their chosen pin sides.
+    /// </summary>
+    [DataField]
+    public List<DetectiveLink> Links = new();
 }
 
 [DataDefinition]
 public sealed partial class DetectiveCard
 {
-    [DataField] public Vector2i Position;
-    [DataField] public Vector2i Size = DetectiveBoardRules.CardSize;
-    [DataField] public string CustomTitle = "";
-    [DataField] public EntityUid? Item;
-    [DataField] public bool IsNote;
+    /// <summary>
+    /// Top-left corner in canvas coordinates before the viewer applies pan and zoom.
+    /// </summary>
+    [DataField]
+    public Vector2i Position;
+
+    /// <summary>
+    /// Card dimensions in canvas units, constrained by DetectiveBoardRules.
+    /// </summary>
+    [DataField]
+    public Vector2i Size = DetectiveBoardRules.CardSize;
+
+    /// <summary>
+    /// Optional display label; leaving it empty uses the original item or note label.
+    /// </summary>
+    [DataField]
+    public string CustomTitle = "";
+
+    /// <summary>
+    /// Reference to the physical original in the folder, not a snapshot of its contents.
+    /// </summary>
+    [DataField]
+    public EntityUid? Item;
+
+    /// <summary>
+    /// Treat a sheet created by the board as a note rather than an attached document.
+    /// </summary>
+    [DataField]
+    public bool IsNote;
 }
 
 [DataDefinition, Serializable, NetSerializable]
 public sealed partial record DetectiveLink
 {
-    [DataField] public int First;
-    [DataField] public int Second;
-    [DataField] public bool FirstRight;
-    [DataField] public bool SecondRight;
+    /// <summary>
+    /// Lower of the two linked card IDs, independent of drag direction.
+    /// </summary>
+    [DataField]
+    public int First;
+
+    /// <summary>
+    /// Higher card ID in the canonical pair. Each pair can be linked only once.
+    /// </summary>
+    [DataField]
+    public int Second;
+
+    /// <summary>
+    /// Attach to the right pin of the lower ID card instead of its left pin.
+    /// </summary>
+    [DataField]
+    public bool FirstRight;
+
+    /// <summary>
+    /// Attach to the right pin of the higher ID card instead of its left pin.
+    /// </summary>
+    [DataField]
+    public bool SecondRight;
 
     public DetectiveLink() {}
 

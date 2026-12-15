@@ -3,7 +3,9 @@ using Robust.Shared.Serialization;
 
 namespace Content.Arcane.Shared.Photography;
 
-/// <summary>A fixed-size upload. The synchronous server handler reads pixels only for an accepted shutter ticket.</summary>
+/// <summary>
+/// A fixed-size upload. The synchronous server handler reads pixels only for an accepted shutter ticket.
+/// </summary>
 public sealed class ScenePhotoUploadMessage : NetMessage
 {
     private NetIncomingMessage? _incoming;
@@ -26,7 +28,9 @@ public sealed class ScenePhotoUploadMessage : NetMessage
         _incoming = buffer;
     }
 
-    /// <summary>Call once, before the network receive callback returns and its buffer is recycled.</summary>
+    /// <summary>
+    /// Call once, before the network receive callback returns and its buffer is recycled.
+    /// </summary>
     public byte[]? TakePixels()
     {
         var incoming = _incoming;

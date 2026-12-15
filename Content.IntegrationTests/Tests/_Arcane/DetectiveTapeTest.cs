@@ -11,6 +11,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Speech.EntitySystems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -54,6 +55,33 @@ public sealed class DetectiveTapeTest : InteractionTest
             for (var i = 0; i < 270; i++)
                 listeners.PingListeners(voice, "bounded", false, "TauCetiBasic");
             Assert.That(Tape(local).Buffer.Count, Is.EqualTo(256));
+        });
+    }
+
+    [Test]
+    public async Task NearbyHeldRecorderIgnoresDistantAndOffMapSounds()
+    {
+        var recorder = ToServer(await PlaceInHands("TapeRecorderFilled"));
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Recording));
+            var slot = SEntMan.System<SharedContainerSystem>().GetContainer(recorder, "cassette_tape");
+            var tape = SEntMan.GetComponent<TapeCassetteComponent>(slot.ContainedEntities[0]);
+            var coords = SEntMan.GetCoordinates(PlayerCoords);
+            var far = SEntMan.SpawnAtPosition("Wrench", coords.Offset(new Vector2(6f, 0f)));
+            var otherMap = MapSystem.CreateMap(out var otherId);
+            var other = SEntMan.SpawnAtPosition("Wrench", new EntityCoordinates(otherMap, coords.Position));
+            var near = SEntMan.SpawnAtPosition("Wrench", coords);
+            foreach (var source in new[] { far, other, near })
+            {
+                var cue = new AudibleTapeEvent(source, 3f, "arcane-tape-audible-emote");
+                SEntMan.EventBus.RaiseLocalEvent(source, ref cue, true);
+                Assert.That(tape.Buffer.Count, Is.EqualTo(source == near ? 1 : 0));
+            }
+
+            MapSystem.DeleteMap(otherId);
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(recorder, "cassette_tape", null, out _), Is.True);
         });
     }
 
@@ -111,6 +139,16 @@ public sealed class DetectiveTapeTest : InteractionTest
             transforms.SetCoordinates(voice, SEntMan.GetComponent<TransformComponent>(bug).Coordinates);
             listeners.PingListeners(voice, "out of range", false, "TauCetiBasic");
             Assert.That(Tape(receiver).Buffer.Count, Is.EqualTo(1));
+            var shot = new AudibleTapeEvent(voice, 4f, "arcane-tape-gunshot");
+            SEntMan.EventBus.RaiseLocalEvent(voice, ref shot, true);
+            Assert.That(Tape(receiver).Buffer.Count, Is.EqualTo(1));
+            transforms.SetCoordinates(bug, position);
+            transforms.SetCoordinates(voice, position);
+            SEntMan.EventBus.RaiseLocalEvent(voice, ref shot, true);
+            Assert.That(Tape(receiver).Buffer.Count, Is.EqualTo(2));
+            Assert.That(Tape(receiver).Buffer[1].AudibleCue, Is.True);
+            Assert.That(Tape(stranger).Buffer, Is.Empty);
+
             var slots = SEntMan.System<ItemSlotsSystem>();
             foreach (var recorder in new[] { receiver, stranger })
             {
@@ -147,6 +185,8 @@ public sealed class DetectiveTapeTest : InteractionTest
             var slot = SEntMan.System<SharedContainerSystem>().GetContainer(local, "cassette_tape");
             var tape = SEntMan.GetComponent<TapeCassetteComponent>(slot.ContainedEntities[0]);
             listeners.PingListeners(voice, "behind a wall", false, "TauCetiBasic");
+            var cue = new AudibleTapeEvent(voice, 4f, "arcane-tape-audible-emote");
+            SEntMan.EventBus.RaiseLocalEvent(voice, ref cue, true);
             Assert.That(tape.Buffer, Is.Empty);
             SEntMan.DeleteEntity(wall);
         });

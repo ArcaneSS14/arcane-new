@@ -100,7 +100,7 @@
       [bold]Fiber collector[/bold]
     </Box>
   </ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on an exposed source. A fiber points to a material, not a specific person.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on an exposed surface to lift fibers and cleaning residues, even if only one is present. Analyze the strip to identify materials or cleaning products, not a specific person.</Box></ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Field kit; security techfab from shift start.</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">

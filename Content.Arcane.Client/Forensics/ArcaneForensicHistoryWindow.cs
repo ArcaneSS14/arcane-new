@@ -25,7 +25,7 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
     private readonly Button _print = new();
     private readonly Button _analyze = new();
     private readonly Button _compare = new();
-    private readonly BoxContainer _confirmation = new() { SeparationOverride = 5, Visible = false };
+    private readonly BoxContainer _confirmation = new() { SeparationOverride = 5 };
     private readonly Control _confirmPanel;
     private readonly PanelContainer _trayPanel;
     private readonly RichTextLabel _warning = new() { HorizontalExpand = true };

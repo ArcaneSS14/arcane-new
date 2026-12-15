@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Client.DetectiveBoard;
+using Content.Arcane.Client.Forensics;
 using Content.Arcane.Server.Forensics;
 using Content.Arcane.Shared.Forensics;
 using Content.Arcane.Shared.DetectiveBoard;
@@ -14,6 +15,7 @@ using Content.Shared.Forensics;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Lathe;
 using Content.Shared.Paper;
+using Content.Shared.Power;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
@@ -41,6 +43,7 @@ public sealed class ForensicHistoryTest : InteractionTest
             var forensics = SEntMan.EnsureComponent<ForensicsComponent>(target);
             forensics.Fingerprints.Add("AB?C????");
             forensics.Fibers.Add("navy fabric");
+            forensics.Residues.Add("soap residue");
             forensics.DNAs.Add(("training-DNA", Server.ResolveDependency<IGameTiming>().CurTime));
         });
 
@@ -56,6 +59,9 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(sample.Summary.SampleId, Is.Positive);
             Assert.That(sample.Fingerprints.Length, Is.EqualTo(kind == ForensicSourceKind.FingerprintLift ? 1 : 0));
             Assert.That(sample.Fibers.Length, Is.EqualTo(kind == ForensicSourceKind.FiberCollector ? 1 : 0));
+            Assert.That(sample.Residues.Length, Is.EqualTo(kind == ForensicSourceKind.FiberCollector ? 1 : 0));
+            if (kind == ForensicSourceKind.FiberCollector)
+                Assert.That(sample.Summary.Present, Is.EqualTo(ForensicTraceTypes.Fibers | ForensicTraceTypes.Residues));
             Assert.That(sample.Dna.Length, Is.EqualTo(kind == ForensicSourceKind.BloodSwab ? 1 : 0));
             SEntMan.DeleteEntity(target);
             Assert.That(sample.Summary.Subject, Is.Not.Empty);
@@ -111,6 +117,7 @@ public sealed class ForensicHistoryTest : InteractionTest
                 var descriptions = TraceLabels(viewer).Select(x => x.GetMessage() ?? "").ToArray();
                 Assert.That(descriptions, Has.Some.EqualTo(ForensicReportText.DescribeSample(identity!)));
                 Assert.That(descriptions, Has.None.Contain("navy fabric"));
+                Assert.That(descriptions, Has.None.Contain("soap residue"));
                 viewer.Close();
             });
         }
@@ -126,6 +133,31 @@ public sealed class ForensicHistoryTest : InteractionTest
                     yield return nested;
             }
         }
+    }
+
+    [Test]
+    public async Task ResiduesAloneCanBeAnalyzedAndPrintedFromAStrip()
+    {
+        var strip = await PlaceInHands("ArcaneFiberCollector");
+        var target = ToServer(await SpawnTarget("Wrench"));
+        await Server.WaitPost(() => SEntMan.EnsureComponent<ForensicsComponent>(target).Residues.Add("soap residue"));
+        await Interact();
+        await Drop();
+
+        var scannerNet = await PlaceInHands("ArcaneAdvancedForensicScanner");
+        var scanner = ToServer(scannerNet);
+        await Interact(strip, TargetCoords);
+        var id = 0;
+        await Server.WaitAssertion(() =>
+        {
+            var entry = SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner).Entries.Single();
+            Assert.That(entry.Summary.Present, Is.EqualTo(ForensicTraceTypes.Residues));
+            Assert.That(entry.Summary.Analyzed, Is.True);
+            Assert.That(entry.Residues.Single(), Is.EqualTo("soap residue"));
+            id = entry.Summary.Id;
+        });
+        await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Print, id), scannerNet);
+        await Server.WaitAssertion(() => Assert.That(Reports().Single().Content, Does.Contain("soap residue")));
     }
 
     [Test]
@@ -175,7 +207,21 @@ public sealed class ForensicHistoryTest : InteractionTest
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner).Entries.Count, Is.EqualTo(2)));
         await Task.Delay(150);
-        await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Clear, version: version), scannerNet);
+        await ClickControl<ArcaneForensicHistoryWindow>("_clear");
+        await Client.WaitAssertion(() =>
+        {
+            var window = GetWindow<ArcaneForensicHistoryWindow>();
+            Assert.That(GetControlFromField<Button>("_cancel", window).VisibleInTree, Is.True);
+            Assert.That(GetControlFromField<Button>("_confirm", window).VisibleInTree, Is.True);
+        });
+        await ClickControl<ArcaneForensicHistoryWindow>("_cancel");
+        await Client.WaitAssertion(() => Assert.That(
+            GetControlFromField<Button>("_confirm", GetWindow<ArcaneForensicHistoryWindow>()).VisibleInTree, Is.False));
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner).Entries.Count, Is.EqualTo(2)));
+        await ClickControl<ArcaneForensicHistoryWindow>("_clear");
+        await ClickControl<ArcaneForensicHistoryWindow>("_confirm");
+        await Pair.RunUntilSynced();
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner).Entries, Is.Empty);
@@ -340,8 +386,76 @@ public sealed class ForensicHistoryTest : InteractionTest
         await RunTicks(210);
         await Server.WaitAssertion(() =>
         {
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(microscope);
+            Assert.That(state.Analyzing, Is.False);
+            Assert.That(state.MeasuredSample, Is.Null);
             Assert.That(SEntMan.EntityExists(collector), Is.True);
             Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(microscope).Entries.Count, Is.EqualTo(1));
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task InterruptedMicroscopeAllowsInstantRetryAndClosesWhenUnanchored(bool deleteOperator)
+    {
+        var strip = ToServer(await PlaceInHands("ArcaneFiberCollector"));
+        var source = ToServer(await SpawnTarget("Wrench"));
+        await Server.WaitPost(() => SEntMan.EnsureComponent<ForensicsComponent>(source).Residues.Add("soap"));
+        await Interact();
+        var net = await SpawnTarget("ArcaneForensicMicroscope");
+        var microscope = ToServer(net);
+        const ForensicScannerUiKey key = ForensicScannerUiKey.Key;
+        await Server.WaitPost(() => SEntMan.System<PowerReceiverSystem>().SetNeedsPower(microscope, false));
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var actor = SEntMan.SpawnAtPosition(PlayerPrototype, SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(SUiSys.TryOpenUi(microscope, key, actor), Is.True);
+            var request = new ForensicHistoryCommand(ForensicHistoryAction.Analyze) { Actor = actor, UiKey = key };
+            SEntMan.EventBus.RaiseLocalEvent(microscope, request);
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(microscope);
+            Assert.That(state.Analyzing, Is.True);
+            Assert.That(state.MeasuredSample, Is.EqualTo(strip));
+            if (!deleteOperator)
+            {
+                var loss = new PowerChangedEvent(false, 0);
+                SEntMan.EventBus.RaiseLocalEvent(microscope, ref loss);
+                Assert.That(state.Analyzing, Is.False);
+            }
+
+            SEntMan.DeleteEntity(actor);
+        });
+        await RunTicks(3);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(microscope);
+            Assert.That(state.Analyzing, Is.False);
+            Assert.That(state.MeasuredSample, Is.Null);
+            Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(microscope).Entries, Is.Empty);
+            Assert.That(SEntMan.GetComponent<ArcaneCollectedSampleComponent>(strip).Analyzed, Is.False);
+            state.AnalyzeDelay = TimeSpan.Zero;
+            Assert.That(SUiSys.TryOpenUi(microscope, key, SPlayer), Is.True);
+        });
+        await Pair.RunUntilSynced();
+        await SendBui(key, new ForensicHistoryCommand(ForensicHistoryAction.Analyze), net);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(microscope);
+            Assert.That(state.Analyzing, Is.False);
+            Assert.That(state.MeasuredSample, Is.Null);
+            Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(microscope).Entries.Single().Residues,
+                Does.Contain("soap"));
+            Assert.That(SEntMan.System<ItemSlotsSystem>().GetItemOrNull(microscope,
+                ArcaneForensicMicroscopeComponent.SampleSlot), Is.EqualTo(strip));
+            SEntMan.System<SharedTransformSystem>().Unanchor(microscope);
+            Assert.That(SEntMan.GetComponent<TransformComponent>(microscope).Anchored, Is.False);
+        });
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SUiSys.IsUiOpen(microscope, key, SPlayer), Is.False);
+            Assert.That(SUiSys.TryOpenUi(microscope, key, SPlayer), Is.False);
+            Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(microscope).Viewers, Is.Empty);
         });
     }
 

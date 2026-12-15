@@ -213,8 +213,10 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     {
         var user = args.Actor;
 
-        if (!scanner.Comp.UseLegacyAnalysis) // Arcane
-            return; // Arcane
+        // Arcane-Start
+        if (!scanner.Comp.UseLegacyAnalysis)
+            return;
+        // Arcane-End
 
         if (_gameTiming.CurTime < scanner.Comp.PrintReadyAt)
         {
@@ -305,8 +307,10 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnClear(Entity<ForensicScannerComponent> scanner, ref ForensicScannerClearMessage args)
     {
-        if (!scanner.Comp.UseLegacyAnalysis) // Arcane
-            return; // Arcane
+        // Arcane-Start
+        if (!scanner.Comp.UseLegacyAnalysis)
+            return;
+        // Arcane-End
 
         scanner.Comp.SolutionDNAs.Clear(); // Trauma
         scanner.Comp.Fingerprints = [];

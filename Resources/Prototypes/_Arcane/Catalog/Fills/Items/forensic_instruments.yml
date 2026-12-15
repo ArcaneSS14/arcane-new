@@ -1,7 +1,7 @@
 - type: entity
   abstract: true
-  id: ArcaneBaseFieldSample
   parent: BaseItem
+  id: ArcaneBaseFieldSample
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Forensics/field_samples.rsi
@@ -12,8 +12,8 @@
     - ArcaneEvidenceHandlingGuide
 
 - type: entity
-  id: ArcaneFingerprintLift
   parent: ArcaneBaseFieldSample
+  id: ArcaneFingerprintLift
   name: fingerprint lift
   description: Single-use film for lifting a fingerprint from a surface.
   components:
@@ -23,10 +23,10 @@
     kind: FingerprintLift
 
 - type: entity
-  id: ArcaneFiberCollector
   parent: ArcaneBaseFieldSample
+  id: ArcaneFiberCollector
   name: fiber collector
-  description: Single-use collection strip for taking fabric fibers from a surface.
+  description: Single-use strip for lifting fibers and cleaning residues from exposed surfaces.
   components:
   - type: Sprite
     state: fiber
@@ -34,8 +34,8 @@
     kind: FiberCollector
 
 - type: entity
-  id: ArcaneBloodSwab
   parent: ArcaneBaseFieldSample
+  id: ArcaneBloodSwab
   name: blood swab
   description: Single-use sterile swab for sampling blood and other DNA traces.
   components:
@@ -45,8 +45,8 @@
     kind: BloodSwab
 
 - type: entity
-  id: ArcaneAdvancedForensicScanner
   parent: ForensicScanner
+  id: ArcaneAdvancedForensicScanner
   name: advanced forensic scanner
   description: A researched handheld scanner that can analyze physical samples away from the laboratory.
   components:
@@ -56,8 +56,8 @@
     analyzeSamples: true
 
 - type: entity
-  id: ArcaneForensicMicroscope
   parent: [BaseMachinePowered, BaseMachineDestructible]
+  id: ArcaneForensicMicroscope
   name: forensic microscope
   description: An anchored laboratory instrument for reading collected evidence without consuming the original sample.
   components:
@@ -68,6 +68,7 @@
     powerLoad: 200
   - type: ArcaneForensicMicroscope
   - type: ArcaneForensicHistory
+  - type: ActivatableUIRequiresAnchor
   - type: ActivatableUI
     key: enum.ForensicScannerUiKey.Key
   - type: UserInterface
@@ -92,8 +93,8 @@
     - ArcaneEvidenceHandlingGuide
 
 - type: entity
-  id: ArcaneForensicMicroscopeFlatpack
   parent: BaseFlatpack
+  id: ArcaneForensicMicroscopeFlatpack
   name: forensic microscope flatpack
   description: Unpack with a multitool on a free floor tile near a station power source.
   components:
@@ -101,8 +102,8 @@
     entity: ArcaneForensicMicroscope
 
 - type: entity
-  id: ArcaneForensicFieldKit
   parent: BoxCardboard
+  id: ArcaneForensicFieldKit
   name: field sampling kit
   description: Two each of the fingerprint lifts, fiber collectors and blood swabs used in forensic sampling.
   components:
@@ -129,8 +130,8 @@
           amount: 2
 
 - type: entity
-  id: ArcaneCrateForensicLab
   parent: CrateSecgear
+  id: ArcaneCrateForensicLab
   name: forensic laboratory crate
   description: A powered microscope and a resupply of field sampling tools.
   components:
@@ -156,8 +157,8 @@
   group: market
 
 - type: entity
-  id: ArcaneForensicSpoofer
   parent: [BaseItem, BaseSyndicateContraband]
+  id: ArcaneForensicSpoofer
   name: forensic spoofer
   description: Red-screen imitation scanner that can copy existing traces and plant them elsewhere. It cannot erase anything.
   components:

@@ -11,7 +11,6 @@ using Content.Shared.Tag;
 using Content.Shared.Timing.Components;
 using Content.Shared.Timing.Systems;
 using Robust.Shared.Timing;
-
 using Content.Shared.Forensics; // Arcane
 
 namespace Content.Goobstation.Server.Bloodtrak;

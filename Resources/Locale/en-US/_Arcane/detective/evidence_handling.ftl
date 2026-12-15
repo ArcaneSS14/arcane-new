@@ -39,25 +39,9 @@ arcane-forensic-fingerprint-candidates = Partial trace: { $pattern } · possible
 arcane-forensic-sample-slot = Sample tray
 arcane-forensic-sample-unused = This collector has not been used.
 
-ent-ArcaneFingerprintLift = fingerprint lift
-    .desc = Single-use film for lifting a fingerprint from a surface.
-ent-ArcaneFiberCollector = fiber collector
-    .desc = A single-use strip for picking up fabric fibers.
-ent-ArcaneBloodSwab = blood swab
-    .desc = A sterile swab for sampling blood and other DNA traces.
-ent-ArcaneAdvancedForensicScanner = advanced forensic scanner
-    .desc = Analyzes individual samples outside the laboratory. A direct scan only identifies trace types.
-ent-ArcaneForensicMicroscope = forensic microscope
-    .desc = An anchored laboratory instrument for reading samples without consuming them.
-ent-ArcaneForensicFieldKit = field sampling kit
-    .desc = Contains two fingerprint lifts, two fiber collectors, and two blood swabs.
-ent-ArcaneCrateForensicLab = forensic laboratory crate
-    .desc = A microscope and a resupply of sampling tools.
 cargoproduct-name-ArcaneForensicLabSupply = Forensic laboratory
 cargoproduct-description-ArcaneForensicLabSupply = A microscope, two field sampling kits, and a box of evidence bags.
 
-ent-ArcaneForensicSpoofer = forensic spoofer
-    .desc = Copies existing traces and plants them elsewhere. It cannot erase anything.
 arcane-forensic-spoof-uplink-name = Forensic spoofer
 arcane-forensic-spoof-uplink-description = Copy up to five fingerprint traces and five fabric fibers, then plant a selected trace. Existing evidence is not erased.
 arcane-forensic-spoof-read = Read traces
@@ -67,9 +51,6 @@ arcane-forensic-spoof-applied = Trace planted.
 arcane-forensic-spoof-read-result = New traces copied: { $count }.
 arcane-forensic-spoof-fiber = Fiber slot { $slot }
 arcane-forensic-spoof-print = Fingerprint slot { $slot }
-
-ent-ArcaneForensicMicroscopeFlatpack = forensic microscope flatpack
-    .desc = Unpack with a multitool on a free floor tile near a station power source.
 
 arcane-forensic-origin-id = Source #{ $id }
 arcane-forensic-survey-heading = Trace types

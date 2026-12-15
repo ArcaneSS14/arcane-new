@@ -34,6 +34,7 @@ public sealed partial class TapeRecorderComponent : Component
     /// <summary>
     /// Cooldown of print button
     /// </summary>
+
     [DataField]
     public TimeSpan PrintCooldown = TimeSpan.FromSeconds(4);
 
@@ -81,7 +82,9 @@ public sealed partial class TapeRecorderComponent : Component
 }
 
 // Arcane-Start
-/// <summary>Receiver records its paired source instead of its own local sound.</summary>
+/// <summary>
+/// Receiver records its paired source instead of its own local sound.
+/// </summary>
 [RegisterComponent]
 public sealed partial class TapeRemoteReceiverComponent : Component;
 // Arcane-End

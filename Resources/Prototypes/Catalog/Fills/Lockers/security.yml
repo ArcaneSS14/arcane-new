@@ -170,8 +170,8 @@
     - id: PlushieLizardJobDetective
       prob: 0.02
     - id: Betty # Arcane
-    - id: ArcaneBriefcaseDetective # Arcane
     # Arcane-Start
+    - id: ArcaneBriefcaseDetective
     - id: ArcaneDetectiveBug
     - id: ArcaneDetectiveReceiver
     - id: ArcaneForensicMicroscopeFlatpack

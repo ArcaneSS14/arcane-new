@@ -2,15 +2,27 @@ using Robust.Shared.Map;
 
 namespace Content.Arcane.Shared.Photography;
 
-/// <summary>Printed image bytes; kept on the item, not sent as component state.</summary>
+/// <summary>
+/// Printed image bytes; kept on the item, not sent as component state.
+/// </summary>
 [RegisterComponent]
 public sealed partial class ScenePhotoComponent : Component
 {
+    /// <summary>
+    /// Server-side RGB bytes of the printed scene; null until a valid capture arrives.
+    /// </summary>
     [DataField]
     public byte[]? Pixels;
 
+    /// <summary>
+    /// Stable identifier shared by all audit entries for this exposure, if archived.
+    /// </summary>
     [DataField]
     public Guid? AuditId;
+
+    /// <summary>
+    /// Round containing the archived image referenced by AuditId.
+    /// </summary>
     [DataField]
     public int AuditRound;
 

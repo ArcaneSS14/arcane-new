@@ -25,7 +25,9 @@ public sealed partial class ArcaneForensicSpooferComponent : Component
 
 internal readonly record struct ImitationTrace(string Pattern, bool Fiber);
 
-/// <summary>In-game counterplay. This device copies only traces already present in the simulation.</summary>
+/// <summary>
+/// In-game counterplay. This device copies only traces already present in the simulation.
+/// </summary>
 public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
@@ -43,6 +45,8 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         SubscribeLocalEvent<ArcaneForensicSpooferComponent, AfterInteractEvent>(OnInteract);
         SubscribeLocalEvent<ArcaneForensicSpooferComponent, UseInHandEvent>(OnUse);
         SubscribeLocalEvent<ArcaneForensicSpooferComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);

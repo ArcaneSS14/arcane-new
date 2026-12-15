@@ -17,7 +17,9 @@ public sealed partial class BloodtrakComponent : Component
     public TimeSpan MaximumTrackingDuration = TimeSpan.FromSeconds(480f);
 
     // Arcane-Start
-    /// <summary>Only load blood traces vouched for by a laboratory sample provider.</summary>
+    /// <summary>
+    /// Only load blood traces vouched for by a laboratory sample provider.
+    /// </summary>
     [DataField]
     public bool RequiresAnalyzedSample;
     // Arcane-End

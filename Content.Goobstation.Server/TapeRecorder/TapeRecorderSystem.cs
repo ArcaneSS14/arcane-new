@@ -8,7 +8,6 @@ using Content.Shared.Speech;
 using Content.Shared.Speech.Components;
 using Content.Goobstation.Shared.TapeRecorder;
 using System.Text;
-
 // Arcane-Start
 using Content.Shared._Arcane.TapeRecorder;
 using Content.Shared.Examine;
@@ -25,10 +24,12 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
     [Dependency] private PaperSystem _paper = default!;
 
     // Arcane-Start
+    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
+    private readonly HashSet<EntityUid> _nearby = [];
     private const int MaxTapeEntries = 256;
     // Arcane-End
 
@@ -56,8 +57,10 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
 
         foreach (var message in tape.RecordedData)
         {
-            if (message.AudibleCue) // Arcane
-                continue; // Arcane
+            // Arcane-Start
+            if (message.AudibleCue)
+                continue;
+            // Arcane-End
             if (message.Timestamp < tape.CurrentPosition || message.Timestamp >= segmentEnd)
                 continue;
 
@@ -145,10 +148,26 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
 
     private void OnAudibleSound(ref AudibleTapeEvent args)
     {
-        var query = EntityQueryEnumerator<ActiveTapeRecorderComponent, TapeRecorderComponent, ActiveListenerComponent>();
-        while (query.MoveNext(out var uid, out _, out var recorder, out var listener))
+        if (args.Range <= 0f || Count<ActiveTapeRecorderComponent>() == 0)
+            return;
+
+        // The untyped lookup always uses this map's spatial index. Include held recorders
+        // and route the same local candidates to remote microphones without a second search.
+        _nearby.Clear();
+        _lookup.GetEntitiesInRange(args.Source, args.Range, _nearby, LookupFlags.All | LookupFlags.Approximate);
+        foreach (var uid in _nearby)
         {
-            if (!HasComp<TapeRemoteReceiverComponent>(uid) &&
+            if (!TryComp<ActiveListenerComponent>(uid, out var listener) || Paused(uid))
+                continue;
+
+            if (!TryComp<TapeRecorderComponent>(uid, out var recorder))
+            {
+                RaiseLocalEvent(uid, ref args, broadcast: false);
+                continue;
+            }
+
+            if (recorder.Mode == TapeRecorderMode.Recording && HasComp<ActiveTapeRecorderComponent>(uid) &&
+                !HasComp<TapeRemoteReceiverComponent>(uid) &&
                 CanHear(uid, args.Source, Math.Min(args.Range, listener.Range)))
                 RecordSound((uid, recorder), args);
         }

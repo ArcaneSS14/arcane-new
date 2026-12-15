@@ -100,7 +100,7 @@
       [bold]Сборщик волокон[/bold]
     </Box>
   </ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Примените к открытому источнику. Волокно указывает на ткань, а не на конкретного человека.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Примените к открытой поверхности. Полоска соберёт и волокна, и следы чистящих средств, даже если осталось только мыло. Анализ покажет материал или средство, а не имя человека.</Box></ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Полевой набор; техфаб СБ с начала смены.</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">

@@ -42,7 +42,9 @@ public sealed partial class TapeCassetteRecordedMessage : IComparable<TapeCasset
     public ProtoId<LanguagePrototype>? Language;
 
     // Arcane-Start
-    /// <summary>A transcript-only cue, not speech to be re-broadcast by tape playback.</summary>
+    /// <summary>
+    /// A transcript-only cue, not speech to be re-broadcast by tape playback.
+    /// </summary>
     [DataField]
     public bool AudibleCue;
     // Arcane-End

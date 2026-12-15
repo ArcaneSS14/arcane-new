@@ -14,7 +14,9 @@ using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Photography;
 
-/// <summary>One persistent image per shutter; handling rows reference the same image.</summary>
+/// <summary>
+/// One persistent image per shutter; handling rows reference the same image.
+/// </summary>
 public sealed partial class ScenePhotoAuditSystem : EntitySystem
 {
     private static readonly TimeSpan HandlingInterval = TimeSpan.FromSeconds(1);

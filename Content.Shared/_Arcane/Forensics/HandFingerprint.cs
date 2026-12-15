@@ -2,7 +2,9 @@ using Content.Shared.Forensics.Components;
 
 namespace Content.Shared._Arcane.Forensics;
 
-/// <summary>Requests a server-side trace for the hand involved in a contact.</summary>
+/// <summary>
+/// Requests a server-side trace for the hand involved in a contact.
+/// </summary>
 [ByRefEvent]
 public record struct HandFingerprintContactEvent(EntityUid Target, ForensicsComponent Evidence);
 
@@ -10,7 +12,9 @@ public static class HandFingerprint
 {
     public const int CodeLength = 32;
 
-    /// <summary>Derives a stable game trace, not a cryptographic credential.</summary>
+    /// <summary>
+    /// Derives a stable game trace, not a cryptographic credential.
+    /// </summary>
     public static string OrganicCode(string identity, string hand)
     {
         var seed = ContinueHash(14695981039346656037UL, hand);

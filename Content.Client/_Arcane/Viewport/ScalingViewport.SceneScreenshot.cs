@@ -46,7 +46,9 @@ public sealed partial class ScalingViewport
     }
 }
 
-/// <summary>Identifies only the separate photograph viewport while its world is being drawn.</summary>
+/// <summary>
+/// Identifies only the separate photograph viewport while its world is being drawn.
+/// </summary>
 internal static class SceneScreenshotPass
 {
     private static IClydeViewport? _viewport;

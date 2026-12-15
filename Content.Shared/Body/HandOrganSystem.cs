@@ -28,6 +28,7 @@ public sealed partial class HandOrganSystem : EntitySystem
             _hands.AddHand(body, organ.Comp2.HandID, organ.Comp2.Data);
     }
 
+    // Arcane-Start
     public EntityUid? FindHandOrgan(EntityUid body, string handId)
     {
         foreach (var organ in _body.EnumerateOrgans<HandOrganComponent>(body))
@@ -38,6 +39,7 @@ public sealed partial class HandOrganSystem : EntitySystem
 
         return null;
     }
+    // Arcane-End
 
     public HashSet<string> GetBodyHandIds(EntityUid body)
     {

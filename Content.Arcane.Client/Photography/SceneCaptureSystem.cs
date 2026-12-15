@@ -8,7 +8,9 @@ using SixLabors.ImageSharp.Processing;
 
 namespace Content.Arcane.Client.Photography;
 
-/// <summary>Samples a separate world render with the photographer's eye and without transient HUD.</summary>
+/// <summary>
+/// Samples a separate world render with the photographer's eye and without transient HUD.
+/// </summary>
 public sealed partial class SceneCaptureSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;

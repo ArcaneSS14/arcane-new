@@ -8,6 +8,8 @@ namespace Content.Arcane.Client.Forensics;
 [UsedImplicitly]
 public sealed class ArcaneForensicHistoryBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {
+    private const int MaxSyncAttempts = 20;
+    private int _syncAttempts;
     private ArcaneForensicHistoryWindow? _window;
     private CancellationTokenSource? _initialSync;
 
@@ -17,13 +19,21 @@ public sealed class ArcaneForensicHistoryBoundUserInterface(EntityUid owner, Enu
         _window = this.CreateWindow<ArcaneForensicHistoryWindow>();
         _window.Command += SendMessage;
         _window.OnClose += StopSync;
+        _syncAttempts = 0;
         _initialSync = new CancellationTokenSource();
         Timer.SpawnRepeating(500, RequestInitialHistory, _initialSync.Token);
         RequestInitialHistory();
     }
 
     private void RequestInitialHistory()
-        => SendMessage(new ForensicHistoryCommand(ForensicHistoryAction.Select));
+    {
+        if (_initialSync == null)
+            return;
+
+        SendMessage(new ForensicHistoryCommand(ForensicHistoryAction.Select));
+        if (++_syncAttempts >= MaxSyncAttempts)
+            StopSync();
+    }
 
     private void StopSync()
     {
