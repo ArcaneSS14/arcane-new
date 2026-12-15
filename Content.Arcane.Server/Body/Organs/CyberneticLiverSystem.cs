@@ -45,7 +45,7 @@ public sealed partial class CyberneticLiverSystem : EntitySystem
             {
                 var reagent = chemicals.Contents[i];
                 if (IsPoison(reagent))
-                    _solutions.RemoveReagent(solution.Value, reagent.Reagent, reagent.Quantity);
+                    _solutions.RemoveReagent(solution.Value, reagent);
             }
         }
     }

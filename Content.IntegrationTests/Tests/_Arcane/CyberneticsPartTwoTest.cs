@@ -3,6 +3,7 @@
 using System.IO;
 using System.Linq;
 using Content.Arcane.Server.Augments;
+using Content.Arcane.Server.Body.Organs;
 using Content.Arcane.Server.Implants;
 using Content.Arcane.Shared.Implants;
 using Content.IntegrationTests.Tests.Interaction;
@@ -13,9 +14,13 @@ using Content.Medical.Shared.Cybernetics;
 using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
 using Content.Shared.Body;
+using Content.Shared.Body.Components;
 using Content.Shared.Buckle;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
 using Content.Shared.GameTicking.Rules.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
@@ -46,6 +51,9 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class CyberneticsPartTwoTest : InteractionTest
 {
     private static readonly ProtoId<OrganCategoryPrototype> Torso = "Torso";
+    private static readonly ProtoId<OrganCategoryPrototype> Liver = "Liver";
+    private static readonly ProtoId<ReagentPrototype> Toxin = "Toxin";
+    private static readonly EntProtoId AdvancedLiver = "AdvancedCyberneticLiver";
     private static readonly ProtoId<OrganCategoryPrototype> ArmLeft = "ArmLeft";
     private static readonly ProtoId<OrganCategoryPrototype> ArmRight = "ArmRight";
     private static readonly ProtoId<OrganCategoryPrototype> ArmAugment = "ArmAugment";
@@ -56,6 +64,38 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
     private static readonly EntProtoId MacroBomb = "MacroBombImplant";
     private static readonly EntProtoId Reinforcement = "ReinforcementRadioSyndicateNukeops";
     private static readonly ProtoId<AntagSpecifierPrototype> Commander = "NukeopsCommander";
+
+    [TestCase(1)]
+    [TestCase(5)]
+    [TestCase(6)]
+    public async Task CyberneticLiverFiltersToxinVariantsByCombinedDose(int dose)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var area = SEntMan.GetCoordinates(PlayerCoords);
+            var patient = SEntMan.SpawnAttachedTo(Human, area);
+            var bodies = SEntMan.System<BodySystem>();
+            var liver = SEntMan.SpawnAttachedTo(AdvancedLiver, area);
+            Assert.That(bodies.RemoveOrgan(patient, bodies.GetOrgan(patient, Liver)!.Value), Is.True);
+            Assert.That(bodies.InsertOrgan(patient, liver), Is.True);
+            var tolerance = SEntMan.GetComponent<CyberneticLiverComponent>(liver).Tolerance;
+            var blood = SEntMan.GetComponent<BloodstreamComponent>(patient);
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(patient, blood.BloodSolutionName, out var solution, out var chemicals), Is.True);
+            var tagged = new ReagentId(Toxin.Id, [new DnaData { DNA = "donor" }]);
+            var plain = new ReagentId(Toxin.Id, null);
+            Assert.That(solutions.TryAddReagent(solution!.Value, tagged, dose, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(solution.Value, plain, dose, out _), Is.True);
+            Assert.That(chemicals!.GetReagentQuantity(tagged), Is.EqualTo((FixedPoint2) dose));
+            Assert.That(chemicals.GetReagentQuantity(plain), Is.EqualTo((FixedPoint2) dose));
+
+            SEntMan.System<CyberneticLiverSystem>().Update(0f);
+
+            var expected = dose * 2 > tolerance ? (FixedPoint2) dose : FixedPoint2.Zero;
+            Assert.That(chemicals.GetReagentQuantity(tagged), Is.EqualTo(expected));
+            Assert.That(chemicals.GetReagentQuantity(plain), Is.EqualTo(expected));
+        });
+    }
 
     private (EntityUid Patient, EntityUid Torso, EntityUid Implant, ReviverImplantComponent Reviver) InstallReviver()
     {
