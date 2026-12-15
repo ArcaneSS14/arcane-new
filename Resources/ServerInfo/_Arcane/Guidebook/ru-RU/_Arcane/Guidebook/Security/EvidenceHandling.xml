@@ -13,6 +13,8 @@
   <GuideEntityEmbed Entity="BoxEvidenceMarkers" Caption="Номерные маркеры"/>
   <GuideEntityEmbed Entity="HoloprojectorSecurity" Caption="Охранный голопроектор"/>
   <GuideEntityEmbed Entity="HandLabeler" Caption="Этикетировщик"/>
+</Box>
+<Box>
   <GuideEntityEmbed Entity="BloodTrak" Caption="Анализатор крови"/>
   <GuideEntityEmbed Entity="TravelCamera" Caption="Дорожная камера"/>
 </Box>

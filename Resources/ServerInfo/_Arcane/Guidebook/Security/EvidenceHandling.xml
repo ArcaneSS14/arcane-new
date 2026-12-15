@@ -13,6 +13,8 @@ Open the detective's locker and take the briefcase. Inside are bags, a forensic 
   <GuideEntityEmbed Entity="BoxEvidenceMarkers" Caption="Numbered evidence markers"/>
   <GuideEntityEmbed Entity="HoloprojectorSecurity" Caption="Security holoprojector"/>
   <GuideEntityEmbed Entity="HandLabeler" Caption="Hand labeler"/>
+</Box>
+<Box>
   <GuideEntityEmbed Entity="BloodTrak" Caption="Blood tracker"/>
   <GuideEntityEmbed Entity="TravelCamera" Caption="Travel camera"/>
 </Box>
