@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Content.Arcane.Server.Forensics;
 using Content.Arcane.Shared.EvidenceHandling;
+using Content.Arcane.Shared.Forensics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
@@ -17,6 +19,7 @@ using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.Station.Systems;
 using Content.Shared.Storage;
+using Content.Shared.Stacks;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Containers;
@@ -96,7 +99,7 @@ public sealed class EvidenceHandlingTest : InteractionTest
         await Server.WaitPost(() =>
         {
             SEntMan.EnsureComponent<ForensicsComponent>(item).Fingerprints.Add(TargetPrint);
-            SEntMan.EnsureComponent<ForensicsComponent>(bag).Fingerprints.Add(BagPrint);
+            SEntMan.EnsureComponent<ForensicsComponent>(bag).Fibers.Add(BagPrint);
         });
         await Interact();
         await Server.WaitAssertion(() =>
@@ -128,32 +131,32 @@ public sealed class EvidenceHandlingTest : InteractionTest
         var scanner = ToServer(scannerNet);
         await Interact();
 
+        var surveyId = 0;
         await Server.WaitAssertion(() =>
         {
             var data = SEntMan.GetComponent<ForensicScannerComponent>(scanner);
-            Assert.That(data.Fingerprints, Does.Contain(TargetPrint));
-            Assert.That(data.Fingerprints, Does.Not.Contain(BagPrint));
-            Assert.That(data.ScanTime, Is.Not.Null);
-            Assert.That(data.LastScannedName, Is.EqualTo(SEntMan.GetComponent<MetaDataComponent>(item).EntityName));
+            Assert.That(data.Fingerprints, Is.Empty);
+            Assert.That(data.Fibers, Is.Empty);
+            var entry = SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner).Entries.Single();
+            surveyId = entry.Summary.Id;
+            Assert.That(entry.Summary.Analyzed, Is.False);
+            Assert.That(entry.Summary.Present, Is.EqualTo(ForensicTraceTypes.Fingerprints));
+            Assert.That(entry.Summary.Kind, Is.EqualTo(ForensicSourceKind.Package));
+            Assert.That(entry.Summary.Subject, Is.EqualTo(SEntMan.GetComponent<MetaDataComponent>(item).EntityName));
             Assert.That(slots.GetItemOrNull(bag, Slot), Is.EqualTo(item));
         });
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            Assert.That(CEntMan.GetComponent<ForensicScannerComponent>(CEntMan.GetEntity(scannerNet)).ScanTime, Is.Not.Null);
+            var data = CEntMan.GetComponent<ForensicScannerComponent>(CEntMan.GetEntity(scannerNet));
+            Assert.That(data.Fingerprints, Is.Empty);
+            Assert.That(data.SolutionDNAs, Is.Empty);
         });
-
         await SendBui(ForensicScannerUiKey.Key, new ForensicScannerPrintMessage(), scannerNet);
+        await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Print, surveyId), scannerNet);
         await Server.WaitAssertion(() =>
-        {
-            var reports = SEntMan.EntityQuery<PaperComponent, MetaDataComponent>()
-                .Where(e => e.Item2.EntityPrototype?.ID == "ForensicReportPaper")
-                .Select(e => e.Item1.Content).ToArray();
-            Assert.That(reports, Has.Length.EqualTo(1));
-            Assert.That(reports[0], Does.Contain(TargetPrint));
-            Assert.That(reports[0], Does.Not.Contain(BagPrint));
-            Assert.That(reports[0], Does.Match(@"\d{2}:\d{2}:\d{2}"));
-        });
+            Assert.That(SEntMan.EntityQuery<PaperComponent, MetaDataComponent>()
+                .Any(e => e.Item2.EntityPrototype?.ID == "ForensicReportPaper"), Is.False));
         await CloseBui(ForensicScannerUiKey.Key, scannerNet);
 
         await Pickup(Target);
@@ -274,9 +277,16 @@ public sealed class EvidenceHandlingTest : InteractionTest
             {
                 "ArcaneBoxEvidenceBag", "BoxEvidenceMarkers", "BoxForensicPad", "BloodTrak",
                 "ForensicScanner", "HandLabeler", "TravelCamera", "HoloprojectorSecurity",
+                "ArcaneForensicFieldKit", "ArcanePoliceTapeRoll",
             }));
+            Assert.That(SEntMan.GetComponent<StackComponent>(contents["ArcanePoliceTapeRoll"]).Count, Is.EqualTo(6));
             Assert.That(SEntMan.GetComponent<StorageComponent>(contents["ArcaneBoxEvidenceBag"])
                 .Container.ContainedEntities, Has.Count.EqualTo(5));
+            var fieldTools = SEntMan.GetComponent<StorageComponent>(contents["ArcaneForensicFieldKit"])
+                .Container.ContainedEntities.Select(i => SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype!.ID);
+            Assert.That(fieldTools, Is.EquivalentTo(new[] { "ArcaneFingerprintLift", "ArcaneFingerprintLift",
+                "ArcaneFiberCollector", "ArcaneFiberCollector", "ArcaneBloodSwab", "ArcaneBloodSwab" }));
+
 
             var recorderBox = SEntMan.SpawnAtPosition("BoxTapeRecorder", coords);
             var tapes = SEntMan.GetComponent<StorageComponent>(recorderBox).Container.ContainedEntities

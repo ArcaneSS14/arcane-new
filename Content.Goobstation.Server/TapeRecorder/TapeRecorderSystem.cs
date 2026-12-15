@@ -9,6 +9,13 @@ using Content.Shared.Speech.Components;
 using Content.Goobstation.Shared.TapeRecorder;
 using System.Text;
 
+// Arcane-Start
+using Content.Shared._Arcane.TapeRecorder;
+using Content.Shared.Examine;
+using Content.Shared.Interaction;
+using Content.Shared.Physics;
+// Arcane-End
+
 namespace Content.Goobstation.Server.TapeRecorder;
 
 public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
@@ -17,11 +24,20 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
     [Dependency] private HandsSystem _hands = default!;
     [Dependency] private PaperSystem _paper = default!;
 
+    // Arcane-Start
+    [Dependency] private ExamineSystemShared _examine = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+
+    private const int MaxTapeEntries = 256;
+    // Arcane-End
+
     private StringBuilder _text = new();
 
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<AudibleTapeEvent>(OnAudibleSound); // Arcane
 
         Subs.BuiEvents<TapeRecorderComponent>(TapeRecorderUIKey.Key, subs =>
         {
@@ -40,6 +56,8 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
 
         foreach (var message in tape.RecordedData)
         {
+            if (message.AudibleCue) // Arcane
+                continue; // Arcane
             if (message.Timestamp < tape.CurrentPosition || message.Timestamp >= segmentEnd)
                 continue;
 
@@ -60,6 +78,15 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
     [SubscribeLocalEvent]
     private void OnListen(Entity<TapeRecorderComponent> ent, ref ListenEvent args)
     {
+        // Arcane-Start
+        if (!HasComp<TapeRemoteReceiverComponent>(ent)
+            && CanHear(ent, args.Source, GetListenerRange(ent)))
+            RecordSpeech(ent, args);
+    }
+
+    public void RecordSpeech(Entity<TapeRecorderComponent> ent, ListenEvent args)
+    {
+        // Arcane-End
         // mode should never be set when it isn't active but whatever
         if (ent.Comp.Mode != TapeRecorderMode.Recording || !HasComp<ActiveTapeRecorderComponent>(ent))
             return;
@@ -70,6 +97,13 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
 
         if (!TryGetTapeCassette(ent, out var cassette))
             return;
+
+        // Arcane-Start
+        if (args.IsRadioTransmission || !HasTapeCapacity(cassette.Comp) ||
+            !ProtoMan.TryIndex(args.Language, out var languagePrototype) ||
+            !languagePrototype.SpeechOverride.RequireSpeech)
+            return;
+        // Arcane-End
 
         // TODO: Handle "Someone" when whispering from far away, needs chat refactor
 
@@ -88,6 +122,49 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
         RaiseLocalEvent(args.Source, ref recorded);
         // Arcane-End
     }
+
+    // Arcane-Start
+    private float GetListenerRange(EntityUid entity)
+        => TryComp<ActiveListenerComponent>(entity, out var listener) ? listener.Range : 0f;
+
+    public bool CanHear(EntityUid endpoint, EntityUid source, float range)
+    {
+        if (range <= 0f || endpoint == source)
+            return false;
+
+        var receiver = _transform.GetMapCoordinates(endpoint);
+        var origin = _transform.GetMapCoordinates(source);
+        return _examine.InRangeUnOccluded(receiver, origin, range, predicate: null) &&
+               _interaction.InRangeUnobstructed(receiver, origin, range, (CollisionGroup) Audio.OcclusionCollisionMask,
+                   predicate: uid => uid == endpoint || uid == source);
+    }
+
+    private static bool HasTapeCapacity(TapeCassetteComponent cassette)
+        => cassette.RecordedData.Count + cassette.Buffer.Count < MaxTapeEntries
+           && cassette.CurrentPosition < cassette.MaxCapacity.TotalSeconds;
+
+    private void OnAudibleSound(ref AudibleTapeEvent args)
+    {
+        var query = EntityQueryEnumerator<ActiveTapeRecorderComponent, TapeRecorderComponent, ActiveListenerComponent>();
+        while (query.MoveNext(out var uid, out _, out var recorder, out var listener))
+        {
+            if (!HasComp<TapeRemoteReceiverComponent>(uid) &&
+                CanHear(uid, args.Source, Math.Min(args.Range, listener.Range)))
+                RecordSound((uid, recorder), args);
+        }
+    }
+
+    public void RecordSound(Entity<TapeRecorderComponent> ent, AudibleTapeEvent args)
+    {
+        if (ent.Comp.Mode != TapeRecorderMode.Recording || !HasComp<ActiveTapeRecorderComponent>(ent)
+            || !TryGetTapeCassette(ent, out var cassette) || !HasTapeCapacity(cassette.Comp))
+            return;
+
+        cassette.Comp.Buffer.Add(new TapeCassetteRecordedMessage(cassette.Comp.CurrentPosition,
+            Loc.GetString("arcane-tape-sound-source"), SharedChatSystem.DefaultSpeechVerb,
+            Loc.GetString(args.Transcript), cassette.Comp.DefaultLanguage) { AudibleCue = true });
+    }
+    // Arcane-End
 
     private void OnPrintMessage(Entity<TapeRecorderComponent> ent, ref PrintTapeRecorderMessage args)
     {

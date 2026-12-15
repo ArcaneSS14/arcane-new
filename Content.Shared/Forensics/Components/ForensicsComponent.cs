@@ -11,25 +11,25 @@ public sealed partial class ForensicsComponent : Component
     /// <summary>
     /// Leaves evidence of FingerPrints left by uncovered hands.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField] // Arcane-Edit: Do not replicate source evidence before analysis.
     public HashSet<string> Fingerprints = [];
 
     /// <summary>
     /// Leaves evidence of Fibers left by gloves.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField] // Arcane-Edit: Do not replicate source evidence before analysis.
     public HashSet<string> Fibers = [];
 
     /// <summary>
     /// Leaves evidence of DNA left by bodily fluids.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField] // Arcane-Edit: Do not replicate source evidence before analysis.
     public HashSet<(string, TimeSpan)> DNAs = []; // Trauma - add TimeSpan
 
     /// <summary>
     /// Leaves evidence of Residues left by cleaning products.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField] // Arcane-Edit: Do not replicate source evidence before analysis.
     public HashSet<string> Residues = [];
 
     /// <summary>

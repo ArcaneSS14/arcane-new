@@ -227,6 +227,39 @@ public sealed class ScenePhotoAuditTest : InteractionTest
         });
     }
 
+    [Test]
+    public async Task ReopeningSamePhotoDoesNotAcceptTheCancelledAttemptsReply()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var viewer = CEntMan.System<ScenePhotoAuditViewerSystem>();
+            var id = Guid.NewGuid();
+            viewer.RequestImage(1, id);
+            var first = viewer.ActiveAttempt(id);
+            Assert.That(first, Is.Positive);
+            CEntMan.EventBus.RaiseEvent(EventSource.Network,
+                new ScenePhotoAuditResponse(id, first, null, ScenePhotoAuditStatus.Missing));
+            Assert.That(viewer.HasOpenWindow(id), Is.True);
+
+            viewer.RequestImage(1, id);
+            var cancelled = viewer.ActiveAttempt(id);
+            viewer.CloseWindow(id);
+            viewer.RequestImage(1, id);
+            var current = viewer.ActiveAttempt(id);
+            Assert.That(current, Is.GreaterThan(cancelled));
+            var pixels = new byte[ScenePhotoRules.PixelBytes];
+
+            CEntMan.EventBus.RaiseEvent(EventSource.Network, new ScenePhotoAuditResponse(id, cancelled, pixels));
+            Assert.That(viewer.HasOpenWindow(id), Is.False);
+            Assert.That(viewer.ActiveAttempt(id), Is.EqualTo(current));
+
+            CEntMan.EventBus.RaiseEvent(EventSource.Network, new ScenePhotoAuditResponse(id, current, pixels));
+            Assert.That(viewer.HasLoadedImage(id), Is.True);
+            Assert.That(viewer.HasPending(id), Is.False);
+            viewer.CloseWindow(id);
+        });
+    }
+
     private async Task WaitRealTimeDelay(int milliseconds)
     {
         var elapsed = Stopwatch.StartNew();

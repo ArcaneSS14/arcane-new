@@ -41,6 +41,12 @@ public sealed partial class TapeCassetteRecordedMessage : IComparable<TapeCasset
     [DataField]
     public ProtoId<LanguagePrototype>? Language;
 
+    // Arcane-Start
+    /// <summary>A transcript-only cue, not speech to be re-broadcast by tape playback.</summary>
+    [DataField]
+    public bool AudibleCue;
+    // Arcane-End
+
     public TapeCassetteRecordedMessage(float timestamp, string name, ProtoId<SpeechVerbPrototype> verb, string message, ProtoId<LanguagePrototype>? language)
     {
         Timestamp = timestamp;

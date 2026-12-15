@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Content.Client.Guidebook;
+using Content.Client.Guidebook.Controls;
 using Content.Client.Guidebook.Richtext;
 using Content.Shared.Guidebook;
 using Robust.Shared.ContentPack;
@@ -27,7 +28,7 @@ public sealed partial class LocalizedGuidebookTest : GameTest
             {
                 loc.SetCulture(CultureInfo.GetCultureInfo(culture));
                 var prototypes = Client.ResolveDependency<IPrototypeManager>();
-                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography", "EvidenceHandling" })
+                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography", "EvidenceHandling", "ForensicEquipment", "DetectiveWalkthrough" })
                 {
                     var path = parser.ResolveDocumentPath(new ResPath($"/ServerInfo/_Arcane/Guidebook/Security/{name}.xml"));
                     if (culture == "ru-RU")
@@ -40,6 +41,43 @@ public sealed partial class LocalizedGuidebookTest : GameTest
                     using var document = new Document();
                     Assert.That(parser.TryAddMarkup(document, text), Is.True, $"{culture}: {path}");
                 }
+            }
+            finally
+            {
+                loc.SetCulture(previousCulture);
+            }
+        });
+    }
+
+    [TestCase("en-US")]
+    [TestCase("ru-RU")]
+    public async Task ContextualHelpLinksNavigateOutsideTheInitialArticle(string culture)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var loc = Client.ResolveDependency<ILocalizationManager>();
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var previousCulture = loc.DefaultCulture!;
+            try
+            {
+                loc.SetCulture(CultureInfo.GetCultureInfo(culture));
+                ProtoId<GuideEntryPrototype> board = "ArcaneDetectiveBoardGuide";
+                ProtoId<GuideEntryPrototype> evidence = "ArcaneEvidenceHandlingGuide";
+                ProtoId<GuideEntryPrototype> walkthrough = "ArcaneDetectiveWalkthrough";
+                ProtoId<GuideEntryPrototype> camera = "ArcaneScenePhotography";
+
+                using var guide = new GuidebookWindow();
+                guide.UpdateGuides(new() { [board] = prototypes.Index(board) }, [board], selected: board);
+                Assert.That(guide.Selected, Is.EqualTo(board));
+
+                guide.HandleClick(evidence);
+                Assert.That(guide.Selected, Is.EqualTo(evidence));
+                guide.HandleClick(walkthrough);
+                Assert.That(guide.Selected, Is.EqualTo(walkthrough));
+                guide.HandleClick(camera);
+                Assert.That(guide.Selected, Is.EqualTo(camera));
+                guide.HandleClick(board);
+                Assert.That(guide.Selected, Is.EqualTo(board));
             }
             finally
             {

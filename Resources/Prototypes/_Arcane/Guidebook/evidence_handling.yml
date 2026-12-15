@@ -2,3 +2,16 @@
   id: ArcaneEvidenceHandlingGuide
   name: guide-entry-arcane-evidence-handling
   text: /ServerInfo/_Arcane/Guidebook/Security/EvidenceHandling.xml
+  children:
+  - ArcaneForensicEquipmentGuide
+  - ArcaneDetectiveWalkthrough
+
+- type: guideEntry
+  id: ArcaneForensicEquipmentGuide
+  name: guide-entry-arcane-forensic-equipment
+  text: /ServerInfo/_Arcane/Guidebook/Security/ForensicEquipment.xml
+
+- type: guideEntry
+  id: ArcaneDetectiveWalkthrough
+  name: guide-entry-arcane-detective-walkthrough
+  text: /ServerInfo/_Arcane/Guidebook/Security/DetectiveWalkthrough.xml

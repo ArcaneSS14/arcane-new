@@ -1,0 +1,603 @@
+using System.Linq;
+using System.Text;
+using Content.Arcane.Shared.Forensics;
+using Content.Server.Power.EntitySystems;
+using Content.Shared._Arcane.Forensics;
+using Content.Shared.IdentityManagement;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.DoAfter;
+using Content.Shared.Examine;
+using Content.Shared.Forensics;
+using Content.Shared.Forensics.Components;
+using Content.Shared.Forensics.Systems;
+using Content.Shared.GameTicking;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Paper;
+using Content.Shared.Popups;
+using Content.Shared.Tag;
+using Robust.Shared.Prototypes;
+using Content.Shared.Power;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
+using Robust.Shared.Timing;
+using Robust.Shared.Utility;
+
+namespace Content.Arcane.Server.Forensics;
+
+public sealed partial class ArcaneForensicHistorySystem : EntitySystem
+{
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private ItemSlotsSystem _slots = default!;
+    [Dependency] private PaperSystem _paper = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private PowerReceiverSystem _power = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private ForensicsSystem _forensics = default!;
+    [Dependency] private TagSystem _tags = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private ArcaneForensicFingerprintSystem _fingerprints = default!;
+
+    public const int Limit = 20;
+    private const int PerKindLimit = 12;
+    private const int ValueLimit = 128;
+    private const ForensicScannerUiKey Key = ForensicScannerUiKey.Key;
+    private const string SampleSlot = ArcaneForensicMicroscopeComponent.SampleSlot;
+    private static readonly TimeSpan RequestCooldown = TimeSpan.FromMilliseconds(125);
+    private static readonly ProtoId<TagPrototype> ScanSolutions = "DNASolutionScannable";
+    private static readonly SoundPathSpecifier PrintSound = new("/Audio/Machines/short_print_and_rip.ogg");
+
+    public override void Initialize()
+    {
+        SubscribeLocalEvent<ArcaneForensicHistoryComponent, BoundUIOpenedEvent>(OnOpen);
+        SubscribeLocalEvent<ArcaneForensicHistoryComponent, BoundUIClosedEvent>(OnClose);
+        Subs.BuiEvents<ArcaneForensicHistoryComponent>(Key, s => s.Event<ForensicHistoryCommand>(OnCommand));
+        SubscribeLocalEvent<ArcaneForensicHistoryComponent, ForensicScannerScanCompletedEvent>(OnScan);
+        SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, EntInsertedIntoContainerMessage>(OnMicroscopeInsert);
+        SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, EntRemovedFromContainerMessage>(OnMicroscopeRemove);
+        SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, PowerChangedEvent>(OnMicroscopePower);
+        SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, ArcaneAnalyzeEvidenceDoAfterEvent>(OnAnalysis);
+        SubscribeLocalEvent<ArcaneFieldSampleComponent, AfterInteractEvent>(OnCollect);
+        SubscribeLocalEvent<ArcaneFieldSampleComponent, ExaminedEvent>(OnExamineSample);
+        SubscribeLocalEvent<ArcaneFieldSampleComponent, ArcaneCollectEvidenceDoAfterEvent>(OnCollected);
+        SubscribeLocalEvent<ArcaneCollectedSampleComponent, AnalyzedBloodSampleQuery>(OnBloodSampleQuery);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private bool CanReach(EntityUid user, EntityUid target)
+        => !TerminatingOrDeleted(target) && !EntityManager.IsQueuedForDeletion(target) &&
+           _blocker.CanInteract(user, target) &&
+           (_hands.IsHolding(user, target) ||
+            _interaction.IsAccessible(user, target) && _interaction.InRangeUnobstructed(user, target));
+
+    private bool CanUse(EntityUid instrument, EntityUid user)
+        => CanReach(user, instrument) && (_hands.IsHolding(user, instrument) ||
+            HasComp<ArcaneForensicMicroscopeComponent>(instrument) && Transform(instrument).Anchored);
+
+    private bool CanAnalyze(EntityUid microscope)
+        => TryComp<ArcaneForensicMicroscopeComponent>(microscope, out var component) &&
+           !component.Analyzing && _power.IsPowered(microscope) &&
+           _slots.GetItemOrNull(microscope, SampleSlot) is { } uid &&
+           HasComp<ArcaneCollectedSampleComponent>(uid);
+
+    private void OnOpen(Entity<ArcaneForensicHistoryComponent> instrument, ref BoundUIOpenedEvent args)
+    {
+        if (!args.UiKey.Equals(Key) || !CanUse(instrument, args.Actor))
+            return;
+
+        instrument.Comp.Viewers[args.Actor] = new ForensicHistoryViewer();
+        Send(instrument, args.Actor);
+    }
+
+    private void OnClose(Entity<ArcaneForensicHistoryComponent> instrument, ref BoundUIClosedEvent args)
+    {
+        if (args.UiKey.Equals(Key))
+            instrument.Comp.Viewers.Remove(args.Actor);
+    }
+
+    private void OnCommand(Entity<ArcaneForensicHistoryComponent> instrument, ref ForensicHistoryCommand args)
+    {
+        var user = args.Actor;
+        if (!CanUse(instrument, user) || !_ui.IsUiOpen(instrument.Owner, Key, user) ||
+            !instrument.Comp.Viewers.TryGetValue(user, out var view))
+            return;
+
+        if (args.Action == ForensicHistoryAction.Select && args.Entry == 0)
+        {
+            if (view.NextSync <= _timing.RealTime)
+            {
+                view.NextSync = _timing.RealTime + TimeSpan.FromMilliseconds(400);
+                Send(instrument, user);
+            }
+            return;
+        }
+
+        if (view.NextRequest > _timing.RealTime)
+            return;
+
+        view.NextRequest = _timing.RealTime + RequestCooldown;
+        switch (args.Action)
+        {
+            case ForensicHistoryAction.Select:
+                if (args.Entry > 0)
+                    view.Selected = args.Entry;
+                Send(instrument, user);
+                break;
+            case ForensicHistoryAction.Print:
+                if (Find(instrument.Comp, args.Entry) is { } selected)
+                    Print(instrument, user, selected);
+                break;
+            case ForensicHistoryAction.Clear:
+                if (instrument.Comp.Version != args.Version)
+                {
+                    Send(instrument, user);
+                    return;
+                }
+
+                instrument.Comp.Entries.Clear();
+                instrument.Comp.Version++;
+                Refresh(instrument);
+                break;
+            case ForensicHistoryAction.Analyze:
+                StartAnalysis(instrument, user);
+                break;
+            case ForensicHistoryAction.CompareControl:
+                if (Find(instrument.Comp, args.Entry) is { } analysis)
+                    CompareControl(instrument, user, analysis);
+                break;
+        }
+    }
+
+    private void OnScan(Entity<ArcaneForensicHistoryComponent> instrument, ref ForensicScannerScanCompletedEvent args)
+    {
+        if (!CanUse(instrument, args.User) || !CanReach(args.User, args.Target) || TerminatingOrDeleted(args.Subject))
+            return;
+
+        var packaged = args.Subject != args.Target;
+        var package = packaged ? Clean(Name(args.Target)) : null;
+        if (TryComp<ArcaneCollectedSampleComponent>(args.Subject, out var collector))
+        {
+            var sample = collector.Sample;
+            // A sealed bag is a survey target even if the original it encloses is a collected sample.
+            if (!packaged && instrument.Comp.AnalyzeSamples)
+            {
+                CompleteSample(instrument, args.User, collector);
+                return;
+            }
+
+            var survey = sample.Summary with { Package = package, Analyzed = false };
+            Record(instrument, args.User, new ForensicScanEntry(survey, [], [], [], [], _timing.CurTime));
+            return;
+        }
+
+        TryComp<ForensicsComponent>(args.Subject, out var traces);
+        var present = ForensicTraceTypes.None;
+        if (traces?.Fingerprints.Any(p => !string.IsNullOrWhiteSpace(p)) == true)
+            present |= ForensicTraceTypes.Fingerprints;
+        if (traces?.Fibers.Any(p => !string.IsNullOrWhiteSpace(p)) == true)
+            present |= ForensicTraceTypes.Fibers;
+        if (traces?.DNAs.Count > 0 ||
+            _tags.HasTag(args.Subject, ScanSolutions) && _forensics.GetSolutionsDNA(args.Subject).Count > 0)
+            present |= ForensicTraceTypes.Dna;
+        if (traces?.Residues.Any(p => !string.IsNullOrWhiteSpace(p)) == true)
+            present |= ForensicTraceTypes.Residues;
+
+        var summary = new ForensicScanSummary(0, packaged ? ForensicSourceKind.Package : ForensicSourceKind.Object,
+            Clean(Identity.Name(args.Subject, EntityManager, args.User)) ?? string.Empty,
+            _ticker.RoundDuration(), 0, package, Present: present);
+        Record(instrument, args.User, new ForensicScanEntry(summary, [], [], [], [], _timing.CurTime));
+    }
+
+    private void CompleteSample(Entity<ArcaneForensicHistoryComponent> instrument, EntityUid user,
+        ArcaneCollectedSampleComponent collected)
+    {
+        collected.Analyzed = true;
+        Record(instrument, user, collected.Sample with
+        {
+            Summary = collected.Sample.Summary with { Analyzed = true },
+            MeasuredAt = _timing.CurTime,
+        });
+    }
+
+    private void OnBloodSampleQuery(Entity<ArcaneCollectedSampleComponent> ent, ref AnalyzedBloodSampleQuery args)
+    {
+        if (!ent.Comp.Analyzed || ent.Comp.Sample.Summary.Kind != ForensicSourceKind.BloodSwab ||
+            TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent))
+            return;
+
+        args.Accepted = true;
+        args.Traces = ent.Comp.Sample.Dna;
+    }
+
+    private void CompareControl(Entity<ArcaneForensicHistoryComponent> instrument, EntityUid user, ForensicScanEntry analysis)
+    {
+        if (!analysis.Summary.Analyzed || analysis.Fingerprints.Length == 0 ||
+            _hands.GetActiveItem(user) is not { } held ||
+            !TryComp<ForensicPadComponent>(held, out var pad) || !pad.Used ||
+            !HandFingerprint.IsValid(pad.Sample) || pad.Sample.Contains('?'))
+        {
+            _popup.PopupEntity(Loc.GetString("arcane-forensic-control-needed"), instrument, user);
+            return;
+        }
+
+        var result = CompareReference(pad.Sample, analysis.Fingerprints);
+        var key = result switch
+        {
+            ReferenceMatch.Exact => "arcane-forensic-control-full",
+            ReferenceMatch.CompatibleFragment => "arcane-forensic-control-partial",
+            _ => "arcane-forensic-control-none",
+        };
+        _popup.PopupEntity(Loc.GetString(key), instrument, user);
+    }
+
+    public enum ReferenceMatch : byte
+    {
+        None,
+        CompatibleFragment,
+        Exact,
+    }
+
+    public static ReferenceMatch CompareReference(string reference, IEnumerable<string> fingerprints)
+    {
+        if (!HandFingerprint.IsValid(reference) || reference.Contains('?'))
+            return ReferenceMatch.None;
+
+        var left = HandFingerprint.OrganicCode(reference, "left");
+        var right = HandFingerprint.OrganicCode(reference, "right");
+        var result = ReferenceMatch.None;
+        foreach (var trace in fingerprints)
+        {
+            if (!HandFingerprint.IsValid(trace) ||
+                !(HandFingerprint.Matches(trace, reference) || HandFingerprint.Matches(trace, left) || HandFingerprint.Matches(trace, right)))
+                continue;
+
+            if (!trace.Contains('?'))
+                return ReferenceMatch.Exact;
+
+            result = ReferenceMatch.CompatibleFragment;
+        }
+
+        return result;
+    }
+
+    private void OnExamineSample(Entity<ArcaneFieldSampleComponent> ent, ref ExaminedEvent args)
+    {
+        if (!args.IsInDetailsRange)
+            return;
+
+        args.PushText(TryComp<ArcaneCollectedSampleComponent>(ent, out var collected)
+            ? ForensicReportText.DescribeSample(collected.Sample.Summary.IdentifySample())
+            : Loc.GetString("arcane-forensic-sample-unused"));
+    }
+
+    private void OnCollect(Entity<ArcaneFieldSampleComponent> ent, ref AfterInteractEvent args)
+    {
+        if (args.Handled || !args.CanReach || args.Target is not { } target)
+            return;
+
+        args.DoContactInteraction = false;
+        if (HasComp<ArcaneCollectedSampleComponent>(ent) || !CanCollect(ent, args.User, target))
+            return;
+
+        args.Handled = _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, ent.Comp.CollectionDelay,
+            new ArcaneCollectEvidenceDoAfterEvent(), ent, target: target, used: ent)
+        {
+            BreakOnMove = true,
+            BreakOnDamage = true,
+            NeedHand = true,
+        });
+    }
+
+    private bool CanCollect(EntityUid collector, EntityUid user, EntityUid target)
+        => collector != target && _hands.IsHolding(user, collector) && CanReach(user, target) &&
+           !HasComp<ArcaneFieldSampleComponent>(target) && !HasComp<Content.Arcane.Shared.EvidenceHandling.ArcaneEvidenceBagComponent>(target);
+
+    private void OnCollected(Entity<ArcaneFieldSampleComponent> ent, ref ArcaneCollectEvidenceDoAfterEvent args)
+    {
+        if (args.Cancelled || args.Handled || args.Args.Target is not { } target || HasComp<ArcaneCollectedSampleComponent>(ent) ||
+            !CanCollect(ent, args.Args.User, target))
+            return;
+
+        TryComp<ForensicsComponent>(target, out var traces);
+        var prints = Array.Empty<string>();
+        var fibers = Array.Empty<string>();
+        var dna = Array.Empty<(string Dna, TimeSpan Timestamp)>();
+        switch (ent.Comp.Kind)
+        {
+            case ForensicSourceKind.FingerprintLift:
+                prints = Cap(_fingerprints.GetTraces(target).Select(trace => trace.Pattern));
+                break;
+            case ForensicSourceKind.FiberCollector when traces != null:
+                fibers = Cap(traces.Fibers);
+                break;
+            case ForensicSourceKind.BloodSwab:
+                var physical = traces?.DNAs ?? [];
+                var solution = _tags.HasTag(target, ScanSolutions) ? _forensics.GetSolutionsDNA(target) : [];
+                dna = CapDna(physical.Concat(solution));
+                break;
+        }
+
+        var user = args.Args.User;
+        if (prints.Length + fibers.Length + dna.Length == 0)
+        {
+            _popup.PopupEntity(Loc.GetString("arcane-forensic-collection-empty"), target, user);
+            return;
+        }
+
+        var item = Clean(Identity.Name(target, EntityManager, user)) ?? string.Empty;
+        var origin = EnsureComp<ArcaneForensicOriginComponent>(target);
+        if (origin.Id == 0)
+            origin.Id = ++_lastOrigin;
+        var present = prints.Length != 0 ? ForensicTraceTypes.Fingerprints :
+            fibers.Length != 0 ? ForensicTraceTypes.Fibers : ForensicTraceTypes.Dna;
+        var summary = new ForensicScanSummary(0, ent.Comp.Kind, item, _ticker.RoundDuration(), ++_lastSample, null,
+            OriginId: origin.Id, Present: present);
+        AddComp<ArcaneCollectedSampleComponent>(ent).Sample = new ForensicScanEntry(summary, prints, fibers, dna, [], _timing.CurTime);
+        _meta.SetEntityName(ent, Loc.GetString("arcane-forensic-sample-name",
+            ("kind", Loc.GetString(ForensicReportText.SourceKey(summary.Kind))), ("id", summary.SampleId)));
+        _popup.PopupEntity(Loc.GetString("arcane-forensic-collection-done", ("id", summary.SampleId)), target, user);
+        args.Handled = true;
+    }
+
+    private int _lastSample;
+    private int _lastOrigin;
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _lastSample = 0;
+        _lastOrigin = 0;
+    }
+
+    private void OnMicroscopeInsert(Entity<ArcaneForensicMicroscopeComponent> ent, ref EntInsertedIntoContainerMessage args)
+    {
+        if (args.Container.ID == SampleSlot && TryComp<ArcaneForensicHistoryComponent>(ent, out var history))
+            Refresh((ent.Owner, history));
+    }
+
+    private void OnMicroscopeRemove(Entity<ArcaneForensicMicroscopeComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (args.Container.ID != SampleSlot)
+            return;
+
+        if (ent.Comp.MeasuredSample == args.Entity)
+            _doAfter.Cancel(ent.Comp.Operation);
+
+        if (TryComp<ArcaneForensicHistoryComponent>(ent, out var history))
+            Refresh((ent.Owner, history));
+    }
+
+    private void OnMicroscopePower(Entity<ArcaneForensicMicroscopeComponent> ent, ref PowerChangedEvent args)
+    {
+        if (!args.Powered)
+            _doAfter.Cancel(ent.Comp.Operation);
+
+        if (TryComp<ArcaneForensicHistoryComponent>(ent, out var history))
+            Refresh((ent.Owner, history));
+    }
+
+    private void StartAnalysis(Entity<ArcaneForensicHistoryComponent> ent, EntityUid user)
+    {
+        if (!CanAnalyze(ent) || _slots.GetItemOrNull(ent.Owner, SampleSlot) is not { } sample ||
+            !TryComp<ArcaneForensicMicroscopeComponent>(ent, out var microscope) ||
+            !_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, microscope.AnalyzeDelay,
+                new ArcaneAnalyzeEvidenceDoAfterEvent(), ent, target: ent)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+            }, out var operation))
+            return;
+
+        // The user operates the microscope, not the sample behind its tray's occluder.
+        microscope.Operation = operation;
+        microscope.MeasuredSample = sample;
+        Refresh(ent);
+    }
+
+    private void OnAnalysis(Entity<ArcaneForensicMicroscopeComponent> ent, ref ArcaneAnalyzeEvidenceDoAfterEvent args)
+    {
+        var measured = ent.Comp.MeasuredSample;
+        ent.Comp.Operation = null;
+        ent.Comp.MeasuredSample = null;
+        if (!TryComp<ArcaneForensicHistoryComponent>(ent, out var history))
+            return;
+
+        if (args.Cancelled || args.Handled || !CanUse(ent, args.Args.User) || !_power.IsPowered(ent) ||
+            _slots.GetItemOrNull(ent.Owner, SampleSlot) is not { } sample || sample != measured ||
+            TerminatingOrDeleted(sample) || !TryComp<ArcaneCollectedSampleComponent>(sample, out var field))
+        {
+            Refresh((ent.Owner, history));
+            return;
+        }
+
+        CompleteSample((ent.Owner, history), args.Args.User, field);
+        args.Handled = true;
+    }
+
+    private void Record(Entity<ArcaneForensicHistoryComponent> ent, EntityUid user, ForensicScanEntry entry)
+    {
+        var id = ++ent.Comp.LastEntry;
+        // A re-measurement of the same original is not another independent finding.
+        if (entry.Summary.Analyzed && entry.Summary.SampleId != 0)
+        {
+            var previous = ent.Comp.Entries.FindIndex(item => item.Summary.Analyzed &&
+                item.Summary.SampleId == entry.Summary.SampleId);
+            if (previous != -1)
+            {
+                id = ent.Comp.Entries[previous].Summary.Id;
+                ent.Comp.Entries.RemoveAt(previous);
+            }
+        }
+
+        ent.Comp.Entries.Insert(0, entry with
+        {
+            Summary = entry.Summary.SampleId == 0 ? entry.Summary with { Id = id } : entry.Summary with
+            {
+                Id = id,
+                CollectedAt = entry.Summary.Time,
+                Time = _ticker.RoundDuration(),
+            },
+        });
+        if (ent.Comp.Entries.Count > Limit)
+            ent.Comp.Entries.RemoveAt(Limit);
+        ent.Comp.Version++;
+        if (ent.Comp.Viewers.TryGetValue(user, out var view))
+            view.Selected = id;
+        Refresh(ent);
+    }
+
+    private static ForensicScanEntry? Find(ArcaneForensicHistoryComponent instrument, int id)
+        => instrument.Entries.Find(e => e.Summary.Id == id);
+
+    private void Refresh(Entity<ArcaneForensicHistoryComponent> ent)
+    {
+        foreach (var actor in ent.Comp.Viewers.Keys)
+            Send(ent, actor);
+    }
+
+    private void Send(Entity<ArcaneForensicHistoryComponent> ent, EntityUid actor)
+    {
+        if (!CanUse(ent, actor) || !_ui.IsUiOpen(ent.Owner, Key, actor) ||
+            !ent.Comp.Viewers.TryGetValue(actor, out var view))
+            return;
+
+        var selected = Find(ent.Comp, view.Selected) ?? (ent.Comp.Entries.Count > 0 ? ent.Comp.Entries[0] : null);
+        _ui.ServerSendUiMessage(ent.Owner, Key, new ForensicHistoryView(ent.Comp.Version,
+            ent.Comp.Entries.Select(e => e.Summary).ToArray(),
+            selected == null ? null : ToDetail(ent, selected, actor),
+            HasComp<ArcaneForensicMicroscopeComponent>(ent), CanAnalyze(ent), ent.Comp.AnalyzeSamples, GetTrayView(ent)), actor);
+    }
+
+    private ForensicTrayView? GetTrayView(EntityUid instrument)
+    {
+        if (!TryComp<ArcaneForensicMicroscopeComponent>(instrument, out var microscope))
+            return null;
+
+        ForensicSourceKind? kind = null;
+        var id = 0;
+        if (_slots.GetItemOrNull(instrument, SampleSlot) is { } sample)
+        {
+            if (TryComp<ArcaneFieldSampleComponent>(sample, out var collector))
+                kind = collector.Kind;
+            if (TryComp<ArcaneCollectedSampleComponent>(sample, out var collected))
+                id = collected.Sample.Summary.SampleId;
+        }
+
+        return new ForensicTrayView(_power.IsPowered(instrument), microscope.Analyzing, kind, id);
+    }
+
+    private ForensicHistoryDetail ToDetail(EntityUid instrument, ForensicScanEntry scan, EntityUid actor)
+    {
+        if (!scan.Summary.Analyzed)
+            return new ForensicHistoryDetail(scan.Summary, [], [], [], []);
+
+        var prints = new ForensicFingerprintView[scan.Fingerprints.Length];
+        for (var i = 0; i < scan.Fingerprints.Length; i++)
+        {
+            var pattern = scan.Fingerprints[i];
+            var partial = pattern.Contains('?');
+            var candidates = partial
+                ? Cap(_fingerprints.FindCandidates(actor, instrument, pattern))
+                : Array.Empty<string>();
+            prints[i] = new ForensicFingerprintView(pattern, partial, candidates);
+        }
+
+        var dna = scan.Dna.Select(trace => new ForensicDnaView(trace.Dna,
+            trace.Timestamp > TimeSpan.Zero && trace.Timestamp <= scan.MeasuredAt
+                ? scan.MeasuredAt - trace.Timestamp
+                : null)).ToArray();
+        return new ForensicHistoryDetail(scan.Summary, prints, scan.Fibers, dna, scan.Residues);
+    }
+
+    private void Print(Entity<ArcaneForensicHistoryComponent> ent, EntityUid user, ForensicScanEntry scan)
+    {
+        if (!scan.Summary.Analyzed)
+        {
+            _popup.PopupEntity(Loc.GetString("arcane-forensic-survey-not-printable"), ent, user);
+            return;
+        }
+
+        if (_timing.CurTime < ent.Comp.PrintReadyAt)
+        {
+            _popup.PopupEntity(Loc.GetString("forensic-scanner-printer-not-ready"), ent, user);
+            return;
+        }
+
+        if (HasComp<ArcaneForensicMicroscopeComponent>(ent) && !_power.IsPowered(ent))
+            return;
+
+        ent.Comp.PrintReadyAt = _timing.CurTime + ent.Comp.PrintCooldown;
+        var report = SpawnAtPosition(ent.Comp.ReportPrototype, Transform(ent).Coordinates);
+        _meta.SetEntityName(report, Loc.GetString("forensic-scanner-report-title", ("entity", scan.Summary.Subject)));
+        _paper.SetContent(report, FormatReport(ToDetail(ent, scan, user)));
+        _hands.PickupOrDrop(user, report, checkActionBlocker: false);
+        _audio.PlayPvs(PrintSound, ent);
+    }
+
+    private string FormatReport(ForensicHistoryDetail detail)
+    {
+        var scan = detail.Summary;
+        var text = new StringBuilder();
+        text.Append("[bold]").Append(FormattedMessage.EscapeText(scan.Subject)).AppendLine("[/bold]");
+        text.AppendLine(Loc.GetString("forensic-scanner-interface-scan-time", ("time", ForensicReportText.RoundTime(scan.Time))));
+        text.AppendLine(Loc.GetString(ForensicReportText.SourceKey(scan.Kind)));
+        if (scan.SampleId != 0)
+            text.AppendLine(Loc.GetString("arcane-forensic-sample-id", ("id", scan.SampleId)));
+        if (scan.OriginId != 0)
+            text.AppendLine(Loc.GetString("arcane-forensic-origin-id", ("id", scan.OriginId)));
+        if (scan.CollectedAt is { } collected)
+            text.AppendLine(Loc.GetString("arcane-forensic-collected-at", ("time", ForensicReportText.RoundTime(collected))));
+        if (scan.Package is { } package)
+            text.AppendLine(Loc.GetString("arcane-forensic-in-package", ("package", FormattedMessage.EscapeText(package))));
+
+        Section(text, "forensic-scanner-interface-fingerprints", detail.Fingerprints.Select(FingerprintLine));
+        Section(text, "forensic-scanner-interface-fibers", detail.Fibers);
+        Section(text, "arcane-forensic-blood-dna", detail.Dna.Select(ForensicReportText.FormatDna));
+        Section(text, "forensic-scanner-interface-residues", detail.Residues);
+        if (detail.Fingerprints.Length + detail.Fibers.Length + detail.Dna.Length + detail.Residues.Length == 0)
+            text.AppendLine(Loc.GetString("arcane-forensic-no-traces"));
+
+        return text.ToString();
+    }
+
+    private string FingerprintLine(ForensicFingerprintView fingerprint)
+        => fingerprint.Partial
+            ? Loc.GetString(fingerprint.Candidates.Length > 1 ? "arcane-forensic-fingerprint-candidates" : "arcane-forensic-fingerprint-insufficient",
+                ("pattern", fingerprint.Pattern), ("candidates", string.Join(", ", fingerprint.Candidates)))
+            : Loc.GetString("arcane-forensic-fingerprint-full", ("pattern", fingerprint.Pattern));
+
+    private void Section(StringBuilder report, string header, IEnumerable<string> values)
+    {
+        var first = true;
+        foreach (var value in values)
+        {
+            if (first)
+            {
+                report.AppendLine().Append("[bold]").Append(Loc.GetString(header)).AppendLine("[/bold]");
+                first = false;
+            }
+            report.AppendLine(FormattedMessage.EscapeText(value));
+        }
+    }
+
+    private static string? Clean(string? value)
+        => value == null ? null : new string(value.Where(c => !char.IsControl(c)).Take(ValueLimit).ToArray());
+
+    private static string[] Cap(IEnumerable<string> values)
+        => values.Select(x => Clean(x) ?? string.Empty).Where(x => x.Length != 0).Distinct().Take(PerKindLimit).ToArray();
+
+    private static (string Dna, TimeSpan Timestamp)[] CapDna(IEnumerable<(string Dna, TimeSpan Timestamp)> values)
+        => values.Select(trace => (Dna: Clean(trace.Dna) ?? string.Empty, trace.Timestamp))
+            .Where(trace => trace.Dna.Length != 0)
+            .GroupBy(trace => trace.Dna)
+            .Take(PerKindLimit)
+            .Select(group => group.MaxBy(trace => trace.Timestamp))
+            .ToArray();
+}

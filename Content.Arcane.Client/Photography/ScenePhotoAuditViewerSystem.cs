@@ -4,8 +4,9 @@ using Content.Arcane.Shared.Photography;
 using Content.Client.Administration.UI.CustomControls;
 using Content.Client.Administration.UI.Logs;
 using Content.Client.Localizations;
+using Content.Client.UserInterface.Controls;
 using Content.Shared.Database;
-using Robust.Client.UserInterface.CustomControls;
+using Content.Shared.Guidebook;
 using Robust.Shared.Timing;
 
 namespace Content.Arcane.Client.Photography;
@@ -30,11 +31,13 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
     private readonly List<Guid> _expired = new();
     private TimeSpan _nextRequestAt;
     private long _nextOrder;
+    private long _nextAttempt;
 
     internal int ActiveButtonCount => _buttons.Count;
     internal bool HasOpenWindow(Guid id) => _windows.ContainsKey(id);
     internal bool HasLoadedImage(Guid id) => _windows.TryGetValue(id, out var entry) && entry.Texture != null;
     internal bool HasPending(Guid id) => _pending.ContainsKey(id);
+    internal long ActiveAttempt(Guid id) => _pending.TryGetValue(id, out var request) && request.InFlight ? request.Attempt : 0;
 
     internal void CloseWindow(Guid id)
     {
@@ -164,15 +167,19 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
             return;
 
         next.InFlight = true;
+        next.Attempt = ++_nextAttempt;
         next.Deadline = now + RequestTimeout;
-        RaiseNetworkEvent(new ScenePhotoAuditRequest(next.Round, next.Id));
+        RaiseNetworkEvent(new ScenePhotoAuditRequest(next.Round, next.Id, next.Attempt));
     }
 
     private void OnImage(ScenePhotoAuditResponse ev)
     {
         var now = _timing.RealTime;
-        // A late response must not bring back a window the admin chose to close.
-        if (!_pending.TryGetValue(ev.Id, out var request) || request.Deadline <= now)
+        // A late response cannot satisfy a new attempt for the same photograph.
+        if (!_pending.TryGetValue(ev.Id, out var request) || !request.InFlight || request.Attempt != ev.Attempt)
+            return;
+
+        if (request.Deadline <= now)
         {
             _pending.Remove(ev.Id);
             PumpQueue(now);
@@ -225,10 +232,11 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         if (_windows.Count >= WindowLimit)
             _windows.First().Value.Window.Close();
 
-        var window = new DefaultWindow
+        var window = new FancyWindow
         {
             Title = Loc.GetString("scene-photo-log-title"),
-            MinSize = new Vector2(322, 310),
+            MinSize = new Vector2(322, 340),
+            HelpGuidebookIds = new List<ProtoId<GuideEntryPrototype>> { new("ArcaneScenePhotography") },
         };
         var body = new BoxContainer
         {
@@ -236,7 +244,7 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
             SeparationOverride = 6,
             Margin = new Thickness(8),
         };
-        window.Contents.AddChild(body);
+        window.ContentsContainer.AddChild(body);
         var entry = new AuditWindow(window, body);
         if (pixels != null)
             ShowImage(entry, pixels);
@@ -301,12 +309,13 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         public TimeSpan NextAttempt = nextAttempt;
         public TimeSpan Deadline = deadline;
         public bool InFlight;
+        public long Attempt;
         public int Retries;
     }
 
-    private sealed class AuditWindow(DefaultWindow window, BoxContainer body)
+    private sealed class AuditWindow(FancyWindow window, BoxContainer body)
     {
-        public readonly DefaultWindow Window = window;
+        public readonly FancyWindow Window = window;
         public readonly BoxContainer Body = body;
         public OwnedTexture? Texture;
         public Label? Error;

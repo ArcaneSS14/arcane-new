@@ -37,14 +37,14 @@ Select the case, put the evidence in your active hand and click Pin held item. W
   <GuideEntityEmbed Entity="ForensicReportPaper" Caption="Forensic scanner report"/>
 </Box>
 - Forensic pad: use it to collect a sample first; an unused pad cannot be pinned. Open the card to view the sample as evidence.
-- Scanner report: pin the printed report to keep the scanner results with the case.
+- Scanner report: pin the printed full analysis to keep the results with the case.
 
 <Box>
   <GuideEntityEmbed Entity="CassetteTape" Caption="Tape cassette"/>
 </Box>
 - Tape cassette: remove it from the recorder and pin it. Open the card to read the transcript. Use the recorder for playback.
 
-Pin a blank sheet. Click New note or right-click empty space, enter the text and click Add. Cancel or press Esc to keep the blank sheet. The board uses one real sheet per note. The blank-sheet counter returns one unused sheet when clicked. Removing a card from an open case returns the attached item. Forensic results still come from the normal scanner and its reports.
+Pin a blank sheet. Click New note or right-click empty space, enter the text and click Add. Cancel or press Esc to keep the blank sheet. The board uses one real sheet per note. The blank-sheet counter returns one unused sheet when clicked. Removing a card from an open case returns the attached item. Print a forensic report from a full microscope or advanced scanner record. A field check only tells you what kind of sample to collect.
 
 ## Card names
 Shift-click a card to see its full name. Double-click to open the evidence, or choose View from the right-click menu. Choose Rename card from the menu, or edit the name in the evidence viewer and select Save. Clear the name and save to restore the default. A custom name belongs to the case card, not to the evidence item.

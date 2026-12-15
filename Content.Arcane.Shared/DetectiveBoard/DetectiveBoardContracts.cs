@@ -1,3 +1,4 @@
+using Content.Arcane.Shared.Forensics;
 using Content.Arcane.Shared.Paint;
 using Content.Shared.Paper;
 
@@ -125,6 +126,7 @@ public enum DetectiveEvidenceKind : byte
     Photo,
     Fingerprint,
     Drawing,
+    FieldSample,
 }
 
 [Serializable, NetSerializable]
@@ -191,7 +193,8 @@ public sealed class DetectiveEvidenceDetail(
     PaperComponent.PaperBoundUserInterfaceState? paper = null,
     string? paperPrototype = null,
     PaintImage? drawing = null,
-    bool truncated = false) : BoundUserInterfaceMessage
+    bool truncated = false,
+    ForensicSampleIdentity? fieldSample = null) : BoundUserInterfaceMessage
 {
     public readonly NetEntity Folder = folder;
     public readonly int Card = card;
@@ -204,6 +207,7 @@ public sealed class DetectiveEvidenceDetail(
     public readonly string? PaperPrototype = paperPrototype;
     public readonly PaintImage? Drawing = drawing;
     public readonly bool Truncated = truncated;
+    public readonly ForensicSampleIdentity? FieldSample = fieldSample;
 }
 
 [Serializable, NetSerializable]

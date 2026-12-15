@@ -1,0 +1,14 @@
+arcane-tape-sound-source = Sound
+arcane-tape-audible-emote = Audible vocal sound
+arcane-tape-gunshot = Gunshot
+arcane-bug-no-access = Security access is required to pair this equipment.
+arcane-bug-unpaired = No listening bug paired.
+arcane-bug-paired = Listening bug paired.
+arcane-bug-enabled = The bug is on. Put it down to start listening.
+arcane-bug-disabled = The bug is off.
+arcane-bug-signal = Paired bug: signal received.
+arcane-bug-no-signal = Paired bug: no signal.
+ent-ArcaneDetectiveBug = detective listening bug
+    .desc = A short-range listener. Use a detective receiver on it to pair the devices, turn the bug on and place it in the room.
+ent-ArcaneDetectiveReceiver = detective receiver
+    .desc = Records the paired bug on a cassette rather than listening locally. Examine it to check the connection.

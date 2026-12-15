@@ -46,6 +46,10 @@ public sealed partial class ForensicScannerComponent : Component
     /// <summary>Elapsed round time when the server completed the last scan.</summary>
     [AutoNetworkedField]
     public TimeSpan? ScanTime;
+
+    /// <summary>Use the inherited direct-read and report path. Arcane instruments opt into staged forensics.</summary>
+    [DataField]
+    public bool UseLegacyAnalysis = true;
     // Arcane-End
 
     /// <summary>

@@ -171,6 +171,11 @@
       prob: 0.02
     - id: Betty # Arcane
     - id: ArcaneBriefcaseDetective # Arcane
+    # Arcane-Start
+    - id: ArcaneDetectiveBug
+    - id: ArcaneDetectiveReceiver
+    - id: ArcaneForensicMicroscopeFlatpack
+    # Arcane-End
 
 - type: entity
   id: ClosetBombFilled

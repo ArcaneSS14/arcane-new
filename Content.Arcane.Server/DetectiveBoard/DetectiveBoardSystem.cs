@@ -1,6 +1,8 @@
 using System.Linq;
 using System.Text;
+using Content.Arcane.Server.Forensics;
 using Content.Arcane.Shared.DetectiveBoard;
+using Content.Arcane.Shared.Forensics;
 using Content.Arcane.Shared.Photography;
 using Content.Arcane.Shared.Paint;
 using Content.Goobstation.Shared.TapeRecorder;
@@ -192,8 +194,13 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
 
         if (isBoard && ev.Command == DetectiveCommand.NewCase)
         {
+            if (FreeCasesRemaining(owner) <= 0)
+            {
+                SendSnapshot(owner, user);
+                return;
+            }
+
             if (!TryComp<DetectiveBoardComponent>(owner, out var boardComp) ||
-                FreeCasesRemaining(owner) <= 0 ||
                 !FindContainer(owner, DetectiveBoardComponent.CasesContainer, out var cases) ||
                 cases.ContainedEntities.Count >= DetectiveBoardRules.CaseLimit)
                 return;
@@ -211,6 +218,15 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             view.Selected = created;
             Record(user, owner, "created", created);
             Refresh(owner);
+            // Only the transition to zero changes case creation in other open windows.
+            if (_roundCreatedCases == DetectiveBoardRules.RoundCaseCreationLimit)
+            {
+                foreach (var board in _views.Keys.Select(k => k.Workspace).Distinct().ToArray())
+                {
+                    if (board != owner && HasComp<DetectiveBoardComponent>(board))
+                        Refresh(board);
+                }
+            }
             return;
         }
 
@@ -670,6 +686,8 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
             return DetectiveEvidenceKind.Tape;
         if (TryComp<ForensicPadComponent>(item, out var pad))
             return pad.Used ? DetectiveEvidenceKind.Fingerprint : null;
+        if (HasComp<ArcaneFieldSampleComponent>(item))
+            return HasComp<ArcaneCollectedSampleComponent>(item) ? DetectiveEvidenceKind.FieldSample : null;
         if (TryComp<PaintSurfaceComponent>(item, out var surface) && surface.Image is { } image && image.IsValid())
             return DetectiveEvidenceKind.Drawing;
         if (TryComp<PaperComponent>(item, out _))
@@ -706,6 +724,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         PaintImage? drawing = null;
         PaperComponent.PaperBoundUserInterfaceState? paper = null;
         string? paperPrototype = null;
+        ForensicSampleIdentity? fieldSample = null;
         switch (kind)
         {
             case DetectiveEvidenceKind.Photo:
@@ -716,6 +735,9 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 break;
             case DetectiveEvidenceKind.Fingerprint:
                 text = Comp<ForensicPadComponent>(item).Sample;
+                break;
+            case DetectiveEvidenceKind.FieldSample:
+                fieldSample = Comp<ArcaneCollectedSampleComponent>(item).Sample.Summary.IdentifySample();
                 break;
             case DetectiveEvidenceKind.Tape:
                 var transcript = new StringBuilder();
@@ -755,7 +777,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         var body = text.Substring(start, Math.Min(length, text.Length - start));
         _ui.ServerSendUiMessage(workspace, DetectiveBoardKey.Key,
             new DetectiveEvidenceDetail(GetNetEntity(folder.Owner), id, title, body, pixels, page, pages,
-                paper, paperPrototype, drawing, truncated), user);
+                paper, paperPrototype, drawing, truncated, fieldSample), user);
     }
 
     private static PaintImage LimitDrawing(PaintImage original)

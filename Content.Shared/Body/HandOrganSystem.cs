@@ -28,6 +28,17 @@ public sealed partial class HandOrganSystem : EntitySystem
             _hands.AddHand(body, organ.Comp2.HandID, organ.Comp2.Data);
     }
 
+    public EntityUid? FindHandOrgan(EntityUid body, string handId)
+    {
+        foreach (var organ in _body.EnumerateOrgans<HandOrganComponent>(body))
+        {
+            if (organ.Comp2.HandID == handId)
+                return organ.Owner;
+        }
+
+        return null;
+    }
+
     public HashSet<string> GetBodyHandIds(EntityUid body)
     {
         var ids = new HashSet<string>();

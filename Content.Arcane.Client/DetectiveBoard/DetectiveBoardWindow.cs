@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Linq;
 using Content.Client.ContextMenu.UI;
+using Content.Client.Guidebook;
 using Robust.Shared.Input;
 using Content.Shared.Guidebook;
 using Content.Arcane.Client.Paint;
 using Content.Arcane.Client.Paper;
 using Content.Arcane.Client.Photography;
 using Content.Arcane.Shared.DetectiveBoard;
+using Content.Arcane.Shared.Forensics;
 using Content.Arcane.Shared.Photography;
 using Content.Client.Localizations;
 using Content.Client.Stylesheets;
@@ -773,6 +775,9 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
         }
 
         var viewer = _viewer!;
+        var guide = EvidenceGuide(kind);
+        if (viewer.HelpGuidebookIds is not { Count: 1 } guides || guides[0] != guide)
+            viewer.HelpGuidebookIds = new List<ProtoId<GuideEntryPrototype>> { guide };
         var body = _viewerBody!;
         ResetViewerBody();
         RefreshCardTitle();
@@ -801,7 +806,13 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
             body.AddChild(disclaimer);
             _refreshViewerLocalization += () => ScenePhotoTexture.SetDisclaimer(disclaimer);
         }
-        if (kind == DetectiveEvidenceKind.Fingerprint)
+        if (detail.FieldSample is { } identity)
+        {
+            var sample = new RichTextLabel { HorizontalExpand = true };
+            body.AddChild(sample);
+            _refreshViewerLocalization += () => SetDetailText(sample, ForensicReportText.DescribeSample(identity));
+        }
+        else if (kind == DetectiveEvidenceKind.Fingerprint)
         {
             var sample = new RichTextLabel { HorizontalExpand = true };
             body.AddChild(sample);
@@ -846,6 +857,9 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
         }
 
         var window = new ArcanePaperWindow { ReadOnlyPreview = true };
+        AddPaperPreviewHelp(window, detail.PaperPrototype == "ForensicReportPaper"
+            ? DetectiveEvidenceKind.Forensics
+            : DetectiveEvidenceKind.Paper);
         if (detail.PaperPrototype is { } id &&
             IoCManager.Resolve<IPrototypeManager>().TryIndex<EntityPrototype>(id, out var prototype) &&
             prototype.TryGetComponent<PaperVisualsComponent>(out var visuals, IoCManager.Resolve<IComponentFactory>()))
@@ -884,6 +898,34 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
         };
         RefreshCardTitle();
         window.OpenCentered();
+    }
+
+    private static ProtoId<GuideEntryPrototype> EvidenceGuide(DetectiveEvidenceKind? kind)
+        => new(kind switch
+        {
+            DetectiveEvidenceKind.Photo => "ArcaneScenePhotography",
+            DetectiveEvidenceKind.Forensics or DetectiveEvidenceKind.Fingerprint or DetectiveEvidenceKind.FieldSample
+                => "ArcaneForensicEquipmentGuide",
+            _ => "ArcaneDetectiveBoardGuide",
+        });
+
+    // The native paper window has only a close button, not a FancyWindow title bar.
+    // Reuse the stock button style and help action only for this board-created preview.
+    private static void AddPaperPreviewHelp(ArcanePaperWindow window, DetectiveEvidenceKind kind)
+    {
+        var close = window.FindControl<TextureButton>("CloseButton");
+        if (close.Parent is not PanelContainer panel)
+            return;
+
+        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
+        var help = new TextureButton { VerticalAlignment = VAlignment.Center };
+        help.AddStyleClass(StyleClassWindowHelpButton);
+        help.OnPressed += _ => IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<GuidebookSystem>()
+            .OpenHelp(new List<ProtoId<GuideEntryPrototype>> { EvidenceGuide(kind) });
+        close.Orphan();
+        row.AddChild(help);
+        row.AddChild(close);
+        panel.AddChild(row);
     }
 
     private CardTitleEditor CreateTitleEditor(int id)

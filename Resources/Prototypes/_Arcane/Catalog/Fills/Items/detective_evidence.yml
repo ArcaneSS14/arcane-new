@@ -139,7 +139,9 @@
         children:
         - id: BoxEvidenceMarkers
         - id: ArcaneBoxEvidenceBag
+        - id: ArcanePoliceTapeRoll
         - id: BoxForensicPad
+        - id: ArcaneForensicFieldKit
         - id: BloodTrak
         - id: ForensicScanner
         - id: HandLabeler

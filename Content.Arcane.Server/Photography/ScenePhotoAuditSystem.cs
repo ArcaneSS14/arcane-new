@@ -172,7 +172,7 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
             if (now >= _nextBusyReply.GetValueOrDefault(user))
             {
                 _nextBusyReply[user] = now + BusyReplyInterval;
-                RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, null, ScenePhotoAuditStatus.RetryLater, retryAfter), session);
+                RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, ev.Attempt, null, ScenePhotoAuditStatus.RetryLater, retryAfter), session);
             }
             return;
         }
@@ -180,13 +180,13 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
         _nextRead[user] = now + RequestInterval;
         if (_cache.TryGetValue(ev.Id, out var cached))
         {
-            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, cached, ScenePhotoAuditStatus.Ok), session);
+            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, ev.Attempt, cached), session);
             return;
         }
 
         if (_pending.Count >= ParallelReads)
         {
-            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, null, ScenePhotoAuditStatus.RetryLater, RequestInterval), session);
+            RaiseNetworkEvent(new ScenePhotoAuditResponse(ev.Id, ev.Attempt, null, ScenePhotoAuditStatus.RetryLater, RequestInterval), session);
             return;
         }
 
@@ -225,7 +225,7 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
             Remember(ev.Id, result);
 
         RaiseNetworkEvent(
-            new ScenePhotoAuditResponse(ev.Id, result,
+            new ScenePhotoAuditResponse(ev.Id, ev.Attempt, result,
                 result != null ? ScenePhotoAuditStatus.Ok : ScenePhotoAuditStatus.Missing),
             session);
     }

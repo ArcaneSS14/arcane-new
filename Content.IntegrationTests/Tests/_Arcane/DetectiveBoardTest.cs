@@ -527,6 +527,18 @@ public sealed class DetectiveBoardTest : InteractionTest
         });
         await CloseBui(DetectiveBoardKey.Key, netBoard1);
 
+        // Keep another board open while the final free case is created elsewhere.
+        var lastBoard = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
+        var netLastBoard = SEntMan.GetNetEntity(lastBoard);
+        await Server.WaitPost(() => SUiSys.OpenUi(lastBoard, DetectiveBoardKey.Key, SPlayer));
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
+            Assert.That(Descendants<Button>(window!).Single(x => x.Name == "NewCaseButton").Disabled, Is.False);
+        });
+
         var remainingBoards = (DetectiveBoardRules.RoundCaseCreationLimit - DetectiveBoardRules.BoardCaseCreationLimit) /
             DetectiveBoardRules.BoardCaseCreationLimit;
         for (var b = 0; b < remainingBoards; b++)
@@ -548,10 +560,6 @@ public sealed class DetectiveBoardTest : InteractionTest
             await CloseBui(DetectiveBoardKey.Key, netBoard);
         }
 
-        var lastBoard = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
-        var netLastBoard = SEntMan.GetNetEntity(lastBoard);
-        await Server.WaitPost(() => SUiSys.OpenUi(lastBoard, DetectiveBoardKey.Key, SPlayer));
-        await RunTicks(15);
         await Pair.RunUntilSynced();
 
         await Client.WaitAssertion(() =>
@@ -741,7 +749,8 @@ public sealed class DetectiveBoardTest : InteractionTest
             tape = SEntMan.SpawnAtPosition("CassetteTape", coords);
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(recorder, "cassette_tape", tape, null, excludeUserAudio: true), Is.True);
             SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Recording));
-            var listen = new ListenEvent(new string('t', 100), SPlayer, "TauCetiBasic");
+            // A full playable tape can still exceed the board's display limit with long lines.
+            var listen = new ListenEvent(new string('t', 300), SPlayer, "TauCetiBasic");
             for (var i = 0; i < 700; i++)
                 SEntMan.EventBus.RaiseLocalEvent(recorder, listen);
         });
@@ -750,7 +759,7 @@ public sealed class DetectiveBoardTest : InteractionTest
         {
             SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(recorder, "cassette_tape", SPlayer, out _, excludeUserAudio: true), Is.True);
-            Assert.That(SEntMan.GetComponent<TapeCassetteComponent>(tape).RecordedData, Has.Count.EqualTo(700));
+            Assert.That(SEntMan.GetComponent<TapeCassetteComponent>(tape).RecordedData, Has.Count.EqualTo(256));
             Assert.That(HandSys.TryPickup(SPlayer, tape, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
         });
         await Pair.RunUntilSynced();

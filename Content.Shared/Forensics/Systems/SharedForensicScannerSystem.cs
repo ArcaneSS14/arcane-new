@@ -36,6 +36,7 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     [Dependency] private TagSystem _tag = default!;
 
     // Arcane-Start
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private INetManager _net = default!;
     // Arcane-End
@@ -65,8 +66,20 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
         if (args.Args.Target != null)
         {
             // Arcane-Start
-            var scanned = new ForensicScanTargetEvent(args.Args.Target.Value);
+            var target = args.Args.Target.Value;
+            if (!_handsSystem.IsHolding(args.Args.User, scanner) || TerminatingOrDeleted(target) ||
+                !_interaction.IsAccessible(args.Args.User, target) || !_interaction.InRangeUnobstructed(args.Args.User, target))
+                return;
+
+            var scanned = new ForensicScanTargetEvent(target);
             RaiseLocalEvent(scanned.Subject, ref scanned);
+            if (!scanner.Comp.UseLegacyAnalysis)
+            {
+                var completed = new ForensicScannerScanCompletedEvent(args.Args.User, target, scanned.Subject);
+                RaiseLocalEvent(scanner.Owner, ref completed);
+                OpenUserInterface(args.Args.User, scanner);
+                return;
+            }
             // Arcane-End
             scanner.Comp.SolutionDNAs.Clear(); // Trauma
             if (TryComp<ForensicsComponent>(scanned.Subject, out var forensics)) // Arcane-Edit: target > scan subject
@@ -145,13 +158,14 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
         if (args.Target == null || !args.CanReach)
                 return;
 
+        args.DoContactInteraction = false; // Arcane: Optical reads must not add the operator's trace.
         StartScan(scanner, args.User, args.Target.Value);
     }
 
     [SubscribeLocalEvent]
     private void OnAfterInteractUsing(Entity<ForensicScannerComponent> scanner, ref AfterInteractUsingEvent args)
     {
-        if (args.Handled || !args.CanReach)
+        if (args.Handled || !args.CanReach || !scanner.Comp.UseLegacyAnalysis) // Arcane: Staged comparison requires a selected analyzed record.
                 return;
 
         if (!TryComp<ForensicPadComponent>(args.Used, out var pad))
@@ -198,6 +212,9 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     private void OnPrint(Entity<ForensicScannerComponent> scanner, ref ForensicScannerPrintMessage args)
     {
         var user = args.Actor;
+
+        if (!scanner.Comp.UseLegacyAnalysis) // Arcane
+            return; // Arcane
 
         if (_gameTiming.CurTime < scanner.Comp.PrintReadyAt)
         {
@@ -288,6 +305,9 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnClear(Entity<ForensicScannerComponent> scanner, ref ForensicScannerClearMessage args)
     {
+        if (!scanner.Comp.UseLegacyAnalysis) // Arcane
+            return; // Arcane
+
         scanner.Comp.SolutionDNAs.Clear(); // Trauma
         scanner.Comp.Fingerprints = [];
         scanner.Comp.Fibers = [];

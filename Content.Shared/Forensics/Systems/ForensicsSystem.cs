@@ -22,6 +22,8 @@ using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 
+using Content.Shared._Arcane.Forensics; // Arcane
+
 namespace Content.Shared.Forensics.Systems;
 
 /// <summary>
@@ -40,7 +42,7 @@ public sealed partial class ForensicsSystem : EntitySystem
 
     [Dependency] private EntityQuery<DnaComponent> _dnaQuery = default!;
     [Dependency] private EntityQuery<FiberComponent> _fiberQuery = default!;
-    [Dependency] private EntityQuery<FingerprintComponent> _fingerprintQuery = default!;
+    // Arcane-Edit: Contact fingerprint lookup belongs to ArcaneForensicFingerprintSystem.
     [Dependency] private EntityQuery<ForensicsComponent> _forensicsQuery = default!;
     [Dependency] private EntityQuery<IgnoresFingerprintsComponent> _ignoresFingerprintsQuery = default!;
     [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
@@ -338,8 +340,10 @@ public sealed partial class ForensicsSystem : EntitySystem
                 component.Fibers.Add(string.IsNullOrEmpty(fiber.FiberColor) ? Loc.GetString("forensic-fibers", ("material", fiber.FiberMaterial)) : Loc.GetString("forensic-fibers-colored", ("color", fiber.FiberColor), ("material", fiber.FiberMaterial)));
         }
 
-        if (_fingerprintQuery.TryComp(user, out var fingerprint) && CanAccessFingerprint(user, out _))
-            component.Fingerprints.Add(fingerprint.Fingerprint ?? "");
+        // Arcane-Edit-Start: The server selects the actual contributing hand and stores only the visible trace.
+        var fingerprint = new HandFingerprintContactEvent(target, component);
+        RaiseLocalEvent(user, ref fingerprint);
+        // Arcane-Edit-End
 
         Dirty(target, component);
     }

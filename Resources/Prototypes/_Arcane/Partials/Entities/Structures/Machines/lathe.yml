@@ -13,6 +13,7 @@
     - ArcaneEvidenceHandlingStatic
     dynamicPacks:
     - SecurityWeaponsArcane
+    - ArcaneForensicResearch
 
 - type: entity
   id: MedicalTechFab

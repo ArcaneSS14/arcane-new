@@ -585,7 +585,7 @@ internal sealed class BoardCanvas : Container
                 DetectiveEvidenceKind.Note => SelectedPaper,
                 DetectiveEvidenceKind.Photo => Color.White,
                 DetectiveEvidenceKind.Tape => Tape,
-                DetectiveEvidenceKind.Fingerprint => Sample,
+                DetectiveEvidenceKind.Fingerprint or DetectiveEvidenceKind.FieldSample => Sample,
                 _ => Paper,
             };
             _background.BorderColor = selected ? ActivePin : Rim;
@@ -608,6 +608,7 @@ internal sealed class BoardCanvas : Container
             DetectiveEvidenceKind.Forensics => "ForensicReportPaper",
             DetectiveEvidenceKind.Tape => "CassetteTape",
             DetectiveEvidenceKind.Fingerprint => "ForensicPad",
+            DetectiveEvidenceKind.FieldSample => "ArcaneForensicFieldKit",
             DetectiveEvidenceKind.Drawing => "PaintCanvas",
             _ => "PaperOffice",
         };
@@ -623,7 +624,7 @@ internal sealed class BoardCanvas : Container
                 DetectiveEvidenceKind.Forensics => "detective-evidence-report",
                 DetectiveEvidenceKind.Tape => "detective-evidence-tape",
                 DetectiveEvidenceKind.Paper => "detective-evidence-paper",
-                DetectiveEvidenceKind.Fingerprint => "detective-evidence-fingerprint",
+                DetectiveEvidenceKind.Fingerprint or DetectiveEvidenceKind.FieldSample => "detective-evidence-fingerprint",
                 DetectiveEvidenceKind.Drawing => "detective-evidence-drawing",
                 _ => "detective-evidence-note",
             });

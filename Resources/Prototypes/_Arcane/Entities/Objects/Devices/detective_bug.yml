@@ -1,0 +1,23 @@
+- type: entity
+  id: ArcaneDetectiveBug
+  parent: BaseItem
+  name: detective listening bug
+  description: A short-range listener. Use a detective receiver on it to pair the devices, turn the bug on and place it in the room.
+  components:
+  - type: Sprite
+    sprite: Objects/Devices/camera_bug.rsi
+    state: camera_bug
+  - type: Item
+    size: Tiny
+    sprite: Objects/Devices/camera_bug.rsi
+  - type: ActiveListener
+    range: 3
+  - type: DetectiveBug
+
+- type: entity
+  id: ArcaneDetectiveReceiver
+  parent: TapeRecorderFilled
+  name: detective receiver
+  description: Records the paired bug on a cassette rather than listening locally. Examine it to check the connection.
+  components:
+  - type: TapeRemoteReceiver

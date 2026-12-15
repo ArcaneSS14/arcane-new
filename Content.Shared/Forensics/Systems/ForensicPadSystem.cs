@@ -5,6 +5,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Labels.EntitySystems;
 using Content.Shared.Popups;
+using Content.Shared.Mobs.Components; // Arcane
 
 namespace Content.Shared.Forensics.Systems;
 
@@ -46,6 +47,15 @@ public sealed partial class ForensicPadSystem : EntitySystem
             _popupSystem.PopupEntity(Loc.GetString("forensic-pad-already-used"), args.Target.Value, args.User);
             return;
         }
+
+        // Arcane-Start: In staged forensics a plain pad is a reference from a person, not a scene collector.
+        if (pad.Comp.ControlFingerprintOnly &&
+            (!HasComp<MobStateComponent>(args.Target) || !HasComp<FingerprintComponent>(args.Target)))
+        {
+            _popupSystem.PopupEntity(Loc.GetString("arcane-forensic-control-person-only"), args.Target.Value, args.User);
+            return;
+        }
+        // Arcane-End
 
         if (!_forensics.CanAccessFingerprint(args.Target.Value, out var blocker))
         {

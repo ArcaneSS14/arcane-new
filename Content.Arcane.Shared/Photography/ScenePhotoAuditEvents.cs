@@ -1,10 +1,11 @@
 namespace Content.Arcane.Shared.Photography;
 
 [Serializable, NetSerializable]
-public sealed class ScenePhotoAuditRequest(int round, Guid id) : EntityEventArgs
+public sealed class ScenePhotoAuditRequest(int round, Guid id, long attempt) : EntityEventArgs
 {
     public readonly int Round = round;
     public readonly Guid Id = id;
+    public readonly long Attempt = attempt;
 }
 
 [Serializable, NetSerializable]
@@ -18,11 +19,13 @@ public enum ScenePhotoAuditStatus : byte
 [Serializable, NetSerializable]
 public sealed class ScenePhotoAuditResponse(
     Guid id,
+    long attempt,
     byte[]? pixels,
     ScenePhotoAuditStatus status = ScenePhotoAuditStatus.Ok,
     TimeSpan retryAfter = default) : EntityEventArgs
 {
     public readonly Guid Id = id;
+    public readonly long Attempt = attempt;
     public readonly byte[]? Pixels = pixels;
     public readonly ScenePhotoAuditStatus Status = status;
     public readonly TimeSpan RetryAfter = retryAfter;

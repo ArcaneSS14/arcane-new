@@ -21,13 +21,13 @@ public sealed partial class ListeningSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnSpeak(EntitySpokeEvent ev)
     {
-        PingListeners(ev.Source, ev.Message, ev.IsWhisper, ev.Language.ID); // Trauma - change obfuscated to whisper, add language
+        PingListeners(ev.Source, ev.Message, ev.IsWhisper, ev.Language.ID, ev.IsRadioTransmission); // Arcane-Edit: carry immutable radio origin
     }
 
     /// <summary>
     /// Sends a speech message to entities listening within range.
     /// </summary>
-    public void PingListeners(EntityUid source, string message, bool isWhisper, string language) // Trauma - change obfuscated to whisper, add language
+    public void PingListeners(EntityUid source, string message, bool isWhisper, string language, bool isRadioTransmission = false) // Arcane-Edit: carry immutable radio origin
     {
         // TODO whispering / audio volume? Microphone sensitivity?
         // for now, whispering just arbitrarily reduces the listener's max range.
@@ -37,9 +37,9 @@ public sealed partial class ListeningSystem : EntitySystem
 
         var attemptEv = new ListenAttemptEvent(source);
         // <Trauma> - use language and obfuscate the message here instead of just setting a bool
-        var ev = new ListenEvent(message, source, language);
+        var ev = new ListenEvent(message, source, language, isRadioTransmission); // Arcane-Edit: include radio origin
         var rand = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(source));
-        var obfuscatedEv = !isWhisper ? null : new ListenEvent(_chat.ObfuscateMessageReadability(message, rand), source, language);
+        var obfuscatedEv = !isWhisper ? null : new ListenEvent(_chat.ObfuscateMessageReadability(message, rand), source, language, isRadioTransmission); // Arcane-Edit: include radio origin
         // </Trauma>
         var query = EntityQueryEnumerator<ActiveListenerComponent, TransformComponent>();
 

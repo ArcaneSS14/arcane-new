@@ -85,3 +85,38 @@
   id: ArcaneEvidenceHandlingStatic
   recipes:
   - ArcaneEvidenceBag
+  - ArcaneFingerprintLift
+  - ArcaneFiberCollector
+  - ArcaneBloodSwab
+
+- type: latheRecipe
+  id: ArcaneFingerprintLift
+  result: ArcaneFingerprintLift
+  materials:
+    Plastic: 100
+
+- type: latheRecipe
+  id: ArcaneFiberCollector
+  result: ArcaneFiberCollector
+  materials:
+    Cloth: 100
+
+- type: latheRecipe
+  id: ArcaneBloodSwab
+  result: ArcaneBloodSwab
+  materials:
+    Cloth: 100
+
+- type: latheRecipe
+  id: ArcaneAdvancedForensicScanner
+  result: ArcaneAdvancedForensicScanner
+  materials:
+    Steel: 500
+    Plastic: 300
+    Glass: 250
+    Silver: 100
+
+- type: latheRecipePack
+  id: ArcaneForensicResearch
+  recipes:
+  - ArcaneAdvancedForensicScanner

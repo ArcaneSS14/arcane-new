@@ -8,6 +8,8 @@ using Content.Shared.Speech;
 using Robust.Shared.Audio;
 using Robust.Shared.Random;
 
+using Content.Shared._Arcane.TapeRecorder; // Arcane
+
 namespace Content.Shared.Chat;
 
 public abstract partial class SharedChatSystem
@@ -176,7 +178,19 @@ public abstract partial class SharedChatSystem
         // </Trauma>
 
         if (_net.IsServer) // TODO: replace this call with PlayPredicted when chat is predicted.
-            _audio.PlayPvs(sound, uid, param);
+        // Arcane-Edit-Start
+        {
+            var playback = _audio.PlayPvs(sound, uid, param);
+            if (playback != null)
+            {
+                LocId cue = ProtoMan.TryIndex<EmotePrototype>(emoteId, out var emote)
+                    ? emote.Name
+                    : "arcane-tape-audible-emote";
+                var recordedSound = new AudibleTapeEvent(uid, param.MaxDistance, cue);
+                RaiseLocalEvent(ref recordedSound);
+            }
+        }
+        // Arcane-Edit-End
 
         return true;
     }

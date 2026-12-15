@@ -8,6 +8,8 @@ namespace Content.Shared.Forensics.Components;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ForensicPadComponent : Component
 {
+    [DataField] // Arcane
+    public bool ControlFingerprintOnly; // Arcane
     /// <summary>
     /// The amount of time for the pad to be used to take a sample.
     /// </summary>
