@@ -13,6 +13,9 @@
   - type: ActiveListener
     range: 3
   - type: DetectiveBug
+  - type: GuideHelp
+    guides:
+    - ArcaneDetectiveBugGuide
 
 - type: entity
   parent: TapeRecorderFilled
@@ -21,3 +24,6 @@
   description: Records the paired bug on a cassette rather than listening locally. Examine it to check the connection.
   components:
   - type: TapeRemoteReceiver
+  - type: GuideHelp
+    guides:
+    - ArcaneDetectiveBugGuide

@@ -1,14 +1,17 @@
 using System.Numerics;
 using Content.Arcane.Shared.TapeRecorder;
+using Content.Goobstation.Client.TapeRecorder.UI;
 using Content.Goobstation.Shared.TapeRecorder;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._Arcane.TapeRecorder;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Guidebook;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Speech.EntitySystems;
+using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -18,6 +21,31 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class DetectiveTapeTest : InteractionTest
 {
+    [Test]
+    public async Task DetectiveDevicesExposePairingHelpInExamineAndReceiverWindow()
+    {
+        var receiver = await PlaceInHands("ArcaneDetectiveReceiver");
+        var bug = await Spawn("ArcaneDetectiveBug");
+        await Client.WaitAssertion(() =>
+        {
+            var verbs = CEntMan.System<SharedVerbSystem>();
+            foreach (var target in new[] { bug, receiver })
+            {
+                var examine = verbs.GetLocalVerbs(ToClient(target), CPlayer, typeof(ExamineVerb));
+                Assert.That(examine.Select(verb => verb.Text), Does.Contain(Loc.GetString("guide-help-verb")));
+            }
+        });
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SUiSys.TryOpenUi(ToServer(receiver), TapeRecorderUIKey.Key, SPlayer), Is.True));
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            ProtoId<GuideEntryPrototype> guide = "ArcaneDetectiveBugGuide";
+            Assert.That(GetWindow<TapeRecorderWindow>().HelpGuidebookIds, Is.EqualTo(new[] { guide }));
+        });
+    }
+
     [Test]
     public async Task FilledRecorderAndUnpairedReceiverObserveDifferentSources()
     {

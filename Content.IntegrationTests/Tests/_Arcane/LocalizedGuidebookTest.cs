@@ -28,7 +28,7 @@ public sealed partial class LocalizedGuidebookTest : GameTest
             {
                 loc.SetCulture(CultureInfo.GetCultureInfo(culture));
                 var prototypes = Client.ResolveDependency<IPrototypeManager>();
-                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography", "EvidenceHandling", "ForensicEquipment", "DetectiveWalkthrough" })
+                foreach (var name in new[] { "DetectiveBoard", "ScenePhotography", "EvidenceHandling", "ForensicEquipment", "DetectiveWalkthrough", "DetectiveBug" })
                 {
                     var path = parser.ResolveDocumentPath(new ResPath($"/ServerInfo/_Arcane/Guidebook/Security/{name}.xml"));
                     if (culture == "ru-RU")
@@ -65,6 +65,7 @@ public sealed partial class LocalizedGuidebookTest : GameTest
                 ProtoId<GuideEntryPrototype> evidence = "ArcaneEvidenceHandlingGuide";
                 ProtoId<GuideEntryPrototype> walkthrough = "ArcaneDetectiveWalkthrough";
                 ProtoId<GuideEntryPrototype> camera = "ArcaneScenePhotography";
+                ProtoId<GuideEntryPrototype> bug = "ArcaneDetectiveBugGuide";
 
                 using var guide = new GuidebookWindow();
                 guide.UpdateGuides(new() { [board] = prototypes.Index(board) }, [board], selected: board);
@@ -74,6 +75,8 @@ public sealed partial class LocalizedGuidebookTest : GameTest
                 Assert.That(guide.Selected, Is.EqualTo(evidence));
                 guide.HandleClick(walkthrough);
                 Assert.That(guide.Selected, Is.EqualTo(walkthrough));
+                guide.HandleClick(bug);
+                Assert.That(guide.Selected, Is.EqualTo(bug));
                 guide.HandleClick(camera);
                 Assert.That(guide.Selected, Is.EqualTo(camera));
                 guide.HandleClick(board);

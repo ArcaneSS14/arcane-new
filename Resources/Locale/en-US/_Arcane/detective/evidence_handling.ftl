@@ -86,3 +86,4 @@ arcane-forensic-history-analysis-tip = Analysis: { $name }
 arcane-forensic-history-survey-tip = Survey: { $name }
 arcane-forensic-history-analysis-time = { $time } · Analysis
 arcane-forensic-history-survey-time = { $time } · Survey
+guide-entry-arcane-detective-bug = Detective bug and receiver

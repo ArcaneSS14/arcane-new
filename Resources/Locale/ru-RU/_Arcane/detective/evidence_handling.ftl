@@ -111,3 +111,4 @@ arcane-forensic-history-analysis-tip = Анализ: { $name }
 arcane-forensic-history-survey-tip = Осмотр: { $name }
 arcane-forensic-history-analysis-time = { $time } · Анализ
 arcane-forensic-history-survey-time = { $time } · Осмотр
+guide-entry-arcane-detective-bug = Жучок и приёмник детектива

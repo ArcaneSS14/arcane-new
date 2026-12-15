@@ -70,7 +70,7 @@ Each instrument keeps its most recent 20 scans, newest first. Select a full resu
 </Box>
 Put a cassette in the recorder and start recording. It captures nearby audible local speech, voiced emotes and the sound of shots as timed text. It does not record silent gestures, radio, sounds blocked by walls, or anything while stopped. Stop before taking the cassette out. A cassette holds up to 256 entries and can be pinned to the board for reading; playback requires a recorder.
 
-The detective's locker has a room bug and a receiver. Hold the receiver and apply it to the bug to pair them (security access required). Use the bug in your hand to turn it on, then put it down. It listens within three tiles and respects sound barriers. The paired receiver only gets the signal within 18 tiles on the same level; it does not broadcast to the radio. Examine the receiver for status and use its cassette interface as usual. Pick up or turn off the bug to stop the feed; applying the receiver to the same bug again unpairs it.
+[textlink="Link the bug and receiver: step-by-step instructions" link="ArcaneDetectiveBugGuide"]
 
 ## Other explanations for a trace
 <Box>

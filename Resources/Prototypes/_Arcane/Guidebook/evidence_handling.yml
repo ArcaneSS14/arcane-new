@@ -5,6 +5,7 @@
   children:
   - ArcaneForensicEquipmentGuide
   - ArcaneDetectiveWalkthrough
+  - ArcaneDetectiveBugGuide
 
 - type: guideEntry
   id: ArcaneForensicEquipmentGuide
@@ -15,3 +16,8 @@
   id: ArcaneDetectiveWalkthrough
   name: guide-entry-arcane-detective-walkthrough
   text: /ServerInfo/_Arcane/Guidebook/Security/DetectiveWalkthrough.xml
+
+- type: guideEntry
+  id: ArcaneDetectiveBugGuide
+  name: guide-entry-arcane-detective-bug
+  text: /ServerInfo/_Arcane/Guidebook/Security/DetectiveBug.xml
