@@ -13,4 +13,3 @@ ent-ArcaneBoxEvidenceBag = коробка пакетов для улик
     .desc = Внутри пять чистых пакетов для улик.
 ent-ArcaneBriefcaseDetective = чемодан детектива
     .desc = Штатный набор для осмотра места происшествия и сбора улик.
-loadout-group-arcane-detective-equipment = Снаряжение детектива

@@ -77,7 +77,6 @@
   id: JobDetective
   groups:
   - GroupGrimoire
-  - ArcaneDetectiveEquipment
 
 - type: roleLoadout
   id: JobBotanist

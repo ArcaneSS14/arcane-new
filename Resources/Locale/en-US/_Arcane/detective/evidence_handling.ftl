@@ -13,4 +13,3 @@ ent-ArcaneBoxEvidenceBag = evidence bag box
     .desc = A supply of five unused evidence bags.
 ent-ArcaneBriefcaseDetective = detective's briefcase
     .desc = A station-issue case with tools for documenting and collecting evidence.
-loadout-group-arcane-detective-equipment = Detective equipment

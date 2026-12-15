@@ -21,7 +21,7 @@ Open the detective's locker and take the briefcase. Inside are bags, a forensic 
 
 The numbered markers show where objects originally lay. A security holographic projector gives you a visible perimeter while you work. The hand labeler marks equipment; for the removable paper on an evidence bag, use the bag's paper-label action instead. BloodTrak works on blood puddles and can track the source for a short time; the forensic scanner is the tool for evidence traces and printed reports.
 
-A travel camera is included in the briefcase in the detective locker. You can also choose a travel camera in your character loadout under “Detective equipment”; the optional camera goes into your backpack without replacing the other tools.
+Choose a travel camera under “Trinkets” in character setup. On any role with that tab, it takes one trinket slot and goes into your backpack. The detective also has a camera in the briefcase in their locker, regardless of loadout.
 
 ## Seal and label one item
 Put the bag within reach. Hold the evidence in your active hand and use it on the empty bag. After a successful insertion the bag seals automatically. It holds one item up to Large. Storage containers, other evidence bags, scanners and oversized items cannot go inside. The bag depicts its contents; use Examine to check what is inside and whether the seal is intact.

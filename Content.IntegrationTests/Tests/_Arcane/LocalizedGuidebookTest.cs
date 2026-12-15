@@ -2,14 +2,17 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.Richtext;
+using Content.Shared.Guidebook;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
-using Content.Shared.Guidebook;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
-public sealed class LocalizedGuidebookTest : GameTest
+public sealed partial class LocalizedGuidebookTest : GameTest
 {
+    [GeneratedRegex("""\[textlink="[^"]+" link="([^"]+)"\]""")]
+    private static partial Regex GuideLinks();
+
     [TestCase("en-US")]
     [TestCase("ru-RU")]
     public async Task CameraAndEvidenceGuidesRenderTheirEmbeddedItems(string culture)
@@ -32,7 +35,7 @@ public sealed class LocalizedGuidebookTest : GameTest
 
                     var text = resources.ContentFileReadAllText(path);
                     Assert.That(text, Does.Contain("<GuideEntityEmbed"));
-                    foreach (Match link in Regex.Matches(text, """\[textlink="[^"]+" link="([^"]+)"\]"""))
+                    foreach (Match link in GuideLinks().Matches(text))
                         Assert.That(prototypes.HasIndex<GuideEntryPrototype>(link.Groups[1].Value), Is.True, link.Value);
                     using var document = new Document();
                     Assert.That(parser.TryAddMarkup(document, text), Is.True, $"{culture}: {path}");

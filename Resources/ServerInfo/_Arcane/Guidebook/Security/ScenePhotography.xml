@@ -5,7 +5,7 @@
   <GuideEntityEmbed Entity="PhotographBlack" Caption="Printed photograph"/>
 </Box>
 
-A travel camera is included in the briefcase in the detective locker. You can also choose a travel camera in your character loadout under “Detective equipment”; the optional camera goes into your backpack without replacing the other tools.
+Choose a travel camera under “Trinkets” in character setup. On any role with that tab, it takes one trinket slot and goes into your backpack. The detective also has a camera in the briefcase in their locker, regardless of loadout.
 
 ## Take a picture
 Put the travel camera in your active hand and face the scene. Press Z (Use Held Item) to take a picture. The shutter prints a physical photograph. If you have no free hand, look for the print on the floor nearby. The camera has four charges that replenish automatically.

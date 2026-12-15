@@ -5,14 +5,18 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Forensics;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Item;
+using Content.Shared.Inventory;
 using Content.Shared.Labels.EntitySystems;
 using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Paper;
+using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
+using Content.Shared.Station.Systems;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.IoC;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -25,26 +29,54 @@ public sealed class EvidenceHandlingTest : InteractionTest
     private static readonly ProtoId<LatheRecipePackPrototype> SecurityEquipment = "SecurityEquipmentStatic";
     private const string BagPrint = "training-bag-print";
 
-    private static readonly ProtoId<RoleLoadoutPrototype> Detective = "JobDetective";
-    private static readonly ProtoId<LoadoutGroupPrototype> DetectiveEquipment = "ArcaneDetectiveEquipment";
+    private static readonly ProtoId<LoadoutGroupPrototype> Trinkets = "Trinkets";
     private static readonly ProtoId<LoadoutPrototype> ExtraCamera = "ArcaneDetectiveTravelCamera";
 
-    [Test]
-    public async Task ExtraCameraIsAnOptionalDetectiveBackpackLoadout()
+    [TestCase("JobDetective")]
+    [TestCase("JobPassenger")]
+    [TestCase("JobStationEngineer")]
+    public async Task TravelCameraIsAnOptionalTrinketEquippedInTheBackpack(string roleId)
     {
         await Server.WaitAssertion(() =>
         {
-            var role = ProtoMan.Index(Detective);
-            var choice = ProtoMan.Index(DetectiveEquipment);
-            var camera = ProtoMan.Index(ExtraCamera);
-            Assert.That(role.Groups, Does.Contain(DetectiveEquipment));
-            Assert.That(role.Groups.Any(group => group.Id == "DetectiveJobTrinkets"), Is.True);
+            ProtoId<RoleLoadoutPrototype> rolePrototype = roleId;
+            var role = ProtoMan.Index(rolePrototype);
+            var choice = ProtoMan.Index(Trinkets);
+            Assert.That(role.Groups, Does.Contain(Trinkets));
             Assert.That(choice.MinLimit, Is.Zero);
             Assert.That(choice.DefaultSelected, Is.Zero);
-            Assert.That(choice.Loadouts, Is.EqualTo(new[] { ExtraCamera }));
-            Assert.That(camera.Equipment, Is.Empty);
-            Assert.That(camera.Storage.Single().Key.Id, Is.EqualTo("back"));
-            Assert.That(camera.Storage.Single().Value.Select(id => id.Id), Is.EqualTo(new[] { "TravelCamera" }));
+            Assert.That(choice.MaxLimit, Is.EqualTo(3));
+            Assert.That(choice.Loadouts.Count(id => id == ExtraCamera), Is.EqualTo(1));
+            if (roleId == "JobDetective")
+                Assert.That(role.Groups.Any(group => group.Id == "DetectiveJobTrinkets"), Is.True);
+
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies();
+            var loadout = profile.GetLoadoutOrDefault(roleId, ServerSession, profile.Species, SEntMan, ProtoMan);
+            Assert.That(loadout.SelectedLoadouts[Trinkets], Is.Empty);
+            Assert.That(loadout.AddLoadout(Trinkets, ExtraCamera, ProtoMan), Is.True);
+            loadout.EnsureValid(profile, ServerSession!, IoCManager.Instance!);
+            Assert.That(loadout.SelectedLoadouts[Trinkets].Single().Prototype, Is.EqualTo(ExtraCamera));
+
+            var humanoid = SEntMan.SpawnAtPosition("MobHuman", SEntMan.GetCoordinates(PlayerCoords));
+            SEntMan.System<StationSpawningSystem>().EquipRoleLoadout(humanoid, loadout, role);
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(humanoid, "back", out var backpack), Is.True);
+            var stored = SEntMan.GetComponent<StorageComponent>(backpack!.Value).Container.ContainedEntities;
+            Assert.That(stored.Count(item => SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID == "TravelCamera"),
+                Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task RolesWithoutTrinketsCannotSelectTheCamera()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            const string roleId = "JobBorg";
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies();
+            var loadout = profile.GetLoadoutOrDefault(roleId, ServerSession, profile.Species, SEntMan, ProtoMan);
+            loadout.SelectedLoadouts[Trinkets] = [new Loadout { Prototype = ExtraCamera }];
+            loadout.EnsureValid(profile, ServerSession!, IoCManager.Instance!);
+            Assert.That(loadout.SelectedLoadouts.ContainsKey(Trinkets), Is.False);
         });
     }
 
