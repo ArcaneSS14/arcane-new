@@ -30,5 +30,12 @@
   components:
   - type: VisualOrganMarkings
     markingData:
+      # The partial replaces the full list, not just the tail layer.
       layers:
+      - Chest
       - Tail
+      - Overlay
+      - TailOverlay
+      - UndergarmentTop
+      - UndergarmentBottom
+      - Special
