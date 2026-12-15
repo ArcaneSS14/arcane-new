@@ -35,6 +35,8 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
     private bool _erasing;
     private int _length;
 
+    internal int PendingStrokePackets => _queued.Count;
+
     protected override void Open()
     {
         base.Open();
@@ -45,10 +47,7 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         var ui = EntMan.System<UserInterfaceSystem>();
         ui.RegisterControl(this, window);
         window.OnClose += OnWindowClosed;
-        if (ui.TryGetPosition(Owner, UiKey, out var position))
-            window.Open(position);
-        else
-            window.OpenCentered();
+        window.OpenEditor(ui.TryGetPosition(Owner, UiKey, out var position) ? position : null);
         _window = window;
         if (EntMan.TryGetComponent<PaintSurfaceComponent>(Owner, out var surface))
             window.SetImageSize(surface.Size);

@@ -17,6 +17,9 @@ public sealed partial class WhiteboardStrokeSendSystem : EntitySystem
     private readonly List<WhiteboardBoundUserInterface> _closing = new();
     private TimeSpan _nextSend;
 
+    // Allows integration tests to advance only the send budget, not the game loop.
+    internal TimeSpan? SendTimeOverride { get; set; }
+
     /// <summary>
     /// Sends the head packet of <paramref name="pending"/> when the shared per-player cooldown has elapsed at
     /// <paramref name="now"/>, dequeuing it and advancing the next allowed send time.
@@ -27,6 +30,7 @@ public sealed partial class WhiteboardStrokeSendSystem : EntitySystem
         TimeSpan now,
         Action<WhiteboardStrokeMessage> send)
     {
+        now = SendTimeOverride ?? now;
         if (now < _nextSend || !pending.TryPeek(out var packet))
             return false;
 
@@ -72,6 +76,7 @@ public sealed partial class WhiteboardStrokeSendSystem : EntitySystem
     {
         _closing.Clear();
         _nextSend = TimeSpan.Zero;
+        SendTimeOverride = null;
         base.Shutdown();
     }
 }

@@ -11,6 +11,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -354,33 +355,61 @@ public sealed class WhiteboardTest : InteractionTest
         });
     }
 
-    [Test]
-    public async Task ClosingWindowDrainsQueuedStrokesBeforeClosingBui()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RestoredWindowPositionFitsViewport(bool outsideViewport)
     {
         await SpawnTarget("ArcanePortableWhiteboard");
-        await PlaceInHands("ArcaneWhiteboardMarker");
         await Interact();
         await Pair.RunUntilSynced();
 
-        WhiteboardWindow? window = null;
-        await Client.WaitPost(() => Assert.That(TryFindWindow(out window), Is.True));
-        await ClickCanvasPixel(window!.Canvas, (10, 10));
-        await ClickCanvasPixel(window.Canvas, (20, 10));
-        await ClickCanvasPixel(window.Canvas, (30, 10));
-        await Client.WaitPost(window.Close);
-
-        await Client.WaitAssertion(() => Assert.That(window.IsOpen, Is.False));
-        await Server.WaitAssertion(() =>
-            Assert.That(SUiSys.IsUiOpen(STarget!.Value, WhiteboardUiKey.Key, SPlayer), Is.True));
-
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        var closed = false;
-        while (!closed && DateTime.UtcNow < deadline)
+        var savedPosition = Vector2.Zero;
+        await Client.WaitAssertion(() =>
         {
-            await Task.Delay(20);
-            await RunTicks(3);
-            await Server.WaitPost(() => closed = !SUiSys.IsUiOpen(STarget!.Value, WhiteboardUiKey.Key, SPlayer));
-        }
+            Assert.That(TryFindWindow<WhiteboardWindow>(out var window), Is.True);
+            var viewport = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Size;
+            Assert.That(viewport.X, Is.GreaterThan(0));
+            Assert.That(viewport.Y, Is.GreaterThan(0));
+            var maxPosition = Vector2.Max(viewport - window!.SetSize, Vector2.Zero);
+            savedPosition = outsideViewport ? viewport + Vector2.One : maxPosition / 2f;
+            LayoutContainer.SetPosition(window, savedPosition);
+            window.Close();
+        });
+        await RunTicks(15);
+        await Interact();
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<WhiteboardWindow>(out var window), Is.True);
+            var viewport = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Size;
+            var maxPosition = Vector2.Max(viewport - window!.SetSize, Vector2.Zero);
+            var expected = outsideViewport ? maxPosition : savedPosition;
+            Assert.That(window.Position, Is.EqualTo(expected));
+        });
+        await CloseBui(WhiteboardUiKey.Key);
+    }
+
+    [Test]
+    public async Task ClosingWindowDrainsQueuedStrokesBeforeClosingBui()
+    {
+        var (window, bui, sender) = await QueueStrokesAfterFirstSend();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(bui.PendingStrokePackets, Is.EqualTo(2));
+            window.Close();
+            Assert.That(window.IsOpen, Is.False);
+            Assert.That(bui.IsOpened, Is.True);
+            Assert.That(bui.PendingStrokePackets, Is.EqualTo(2));
+        });
+
+        await AdvanceStrokeSendTime(sender);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(bui.IsOpened, Is.True);
+            Assert.That(bui.PendingStrokePackets, Is.EqualTo(1));
+        });
+        await AdvanceStrokeSendTime(sender);
 
         await Server.WaitAssertion(() =>
         {
@@ -408,34 +437,25 @@ public sealed class WhiteboardTest : InteractionTest
     [Test]
     public async Task ForcedCloseDropsQueuedStrokesWithoutSending()
     {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        await PlaceInHands("ArcaneWhiteboardMarker");
-        await Interact();
-        await Pair.RunUntilSynced();
-        await Task.Delay(70);
-
-        WhiteboardWindow? window = null;
-        await Client.WaitPost(() => Assert.That(TryFindWindow(out window), Is.True));
-        await ClickCanvasPixel(window!.Canvas, (10, 10));
-        await RunTicks(15);
-        await Server.WaitAssertion(() =>
+        var (window, bui, sender) = await QueueStrokesAfterFirstSend();
+        await Client.WaitAssertion(() =>
         {
-            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
-            Assert.That(image.Pixels[10 * image.Width + 10], Is.Not.Zero);
+            Assert.That(bui.PendingStrokePackets, Is.EqualTo(2));
+            Assert.That(window.IsOpen, Is.True);
         });
-
-        await ClickCanvasPixel(window.Canvas, (20, 10));
-        await ClickCanvasPixel(window.Canvas, (30, 10));
-
         await Server.WaitPost(() =>
         {
             var coords = SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(20, 0));
             SEntMan.System<SharedTransformSystem>().SetCoordinates(SPlayer, coords);
         });
         await RunTicks(15);
-
-        await Task.Delay(150);
-        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(window.IsOpen, Is.False);
+            Assert.That(TryGetBui(WhiteboardUiKey.Key, out _, shouldSucceed: false), Is.False);
+            Assert.That(bui.PendingStrokePackets, Is.Zero);
+        });
+        await AdvanceStrokeSendTime(sender);
 
         await Server.WaitAssertion(() =>
         {
@@ -452,8 +472,7 @@ public sealed class WhiteboardTest : InteractionTest
         await Pair.RunUntilSynced();
         await Interact();
         await Pair.RunUntilSynced();
-        await Task.Delay(150);
-        await RunTicks(5);
+        await AdvanceStrokeSendTime(sender);
 
         await Server.WaitAssertion(() =>
         {
@@ -462,6 +481,44 @@ public sealed class WhiteboardTest : InteractionTest
             Assert.That(image.Pixels[10 * image.Width + 30], Is.Zero);
         });
         await CloseBui(WhiteboardUiKey.Key);
+    }
+
+    private async Task<(WhiteboardWindow Window, WhiteboardBoundUserInterface Bui, WhiteboardStrokeSendSystem Sender)>
+        QueueStrokesAfterFirstSend()
+    {
+        await SpawnTarget("ArcanePortableWhiteboard");
+        await PlaceInHands("ArcaneWhiteboardMarker");
+        await Interact();
+        await Pair.RunUntilSynced();
+
+        WhiteboardWindow? window = null;
+        WhiteboardBoundUserInterface? bui = null;
+        WhiteboardStrokeSendSystem? sender = null;
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow(out window), Is.True);
+            Assert.That(TryGetBui(WhiteboardUiKey.Key, out var active), Is.True);
+            bui = (WhiteboardBoundUserInterface) active!;
+            sender = CEntMan.System<WhiteboardStrokeSendSystem>();
+            sender.SendTimeOverride = Client.Timing.RealTime;
+        });
+
+        await ClickCanvasPixel(window!.Canvas, (10, 10));
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
+            Assert.That(image.Pixels[10 * image.Width + 10], Is.Not.Zero);
+        });
+        await ClickCanvasPixel(window.Canvas, (20, 10));
+        await ClickCanvasPixel(window.Canvas, (30, 10));
+        return (window, bui!, sender!);
+    }
+
+    private async Task AdvanceStrokeSendTime(WhiteboardStrokeSendSystem sender)
+    {
+        await Client.WaitPost(() => sender.SendTimeOverride += TimeSpan.FromSeconds(1));
+        await RunTicks(15);
     }
 
     private async Task ClickCanvasPixel(PaintCanvasControl canvas, Vector2i pixel)

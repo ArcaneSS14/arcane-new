@@ -111,12 +111,22 @@ public sealed partial class WhiteboardWindow : FancyWindow
         return (button, label, key);
     }
 
+    internal void OpenEditor(Vector2? savedPosition)
+    {
+        if (savedPosition is { } position)
+            base.Open(position);
+        else
+            OpenCentered();
+
+        // BaseWindow restores the position after adding the window to the tree.
+        UpdateWindowBounds();
+    }
+
     protected override void EnteredTree()
     {
         base.EnteredTree();
         UserInterfaceManager.WindowRoot.OnResized += UpdateWindowBounds;
         _localization.CultureChanged += OnCultureChanged;
-        UpdateWindowBounds();
         RefreshText();
     }
 
