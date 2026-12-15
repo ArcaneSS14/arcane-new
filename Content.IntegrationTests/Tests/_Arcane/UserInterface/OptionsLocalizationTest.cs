@@ -273,6 +273,12 @@ public sealed class OptionsLocalizationTest : GameTest
                 Assert.That(russian, Is.Not.SameAs(english));
                 Assert.That(russian.Name, Is.Not.Empty.And.Not.EqualTo(englishName));
                 Assert.That(russian.Desc, Is.Not.Empty.And.Not.EqualTo(englishDescription));
+                // A Russian parent fallback is not the duck crate's own translation.
+                var key = $"ent-{LocalizedCrate.Id}";
+                Assert.That(loc.TryGetString(key, out var localizedName), Is.True);
+                Assert.That(loc.TryGetString($"{key}.desc", out var localizedDescription), Is.True);
+                Assert.That(russian.Name, Is.EqualTo(localizedName));
+                Assert.That(russian.Desc, Is.EqualTo(localizedDescription));
                 Assert.That(notifications, Is.EqualTo(1));
                 Assert.That(CultureInfo.CurrentCulture, Is.EqualTo(CultureInfo.InvariantCulture),
                     "Switching UI language must not change the culture used for machine-readable numbers.");
