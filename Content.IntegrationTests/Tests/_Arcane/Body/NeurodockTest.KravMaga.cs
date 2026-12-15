@@ -3,6 +3,7 @@ using System.Linq;
 using Content.Medical.Common.Body;
 using Content.Server.Atmos.Components;
 using Content.Server.Gravity;
+using Content.Server.Store.Systems;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.CombatMode;
@@ -14,6 +15,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Roles;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Store;
+using Content.Shared.Store.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee;
 using Content.Trauma.Shared.Jobs;
@@ -34,6 +36,7 @@ public sealed partial class NeurodockTest
     private static readonly string LegacyKravMagaImplant = "KravMagaImplant";
     private static readonly string LegacyKravMagaImplanter = "KravMagaImplanter";
     private static readonly ProtoId<ListingPrototype> KravMagaListing = "UplinkSkillChipKravMaga";
+    private static readonly EntProtoId RegularUplink = "BaseUplinkRadio";
     private static readonly string LegacyKravMagaListing = "UplinkKravMagaImplanter";
     private static readonly ProtoId<JobPrototype> MercenaryCaptain = "MercenaryCaptain";
 
@@ -219,6 +222,12 @@ public sealed partial class NeurodockTest
             });
 
             var user = SSpawn("MobHuman");
+            var uplink = SSpawn(RegularUplink);
+            var store = SComp<StoreComponent>(uplink);
+            var available = Server.System<StoreSystem>().GetAvailableListings(user, uplink, store);
+            Assert.That(available.Select(entry => entry.ID), Does.Contain(KravMagaListing.Id),
+                "The replacement chip must be available in the ordinary uplink catalogue.");
+
             var special = SProtoMan.Index<JobPrototype>(MercenaryCaptain.Id).Special!.OfType<OrganChipsSpecial>().Single();
             Assert.That(special.Chips.Select(chip => chip.Id), Is.EquivalentTo(new[] { "SkillChipKravMaga" }));
             special.AfterEquip(user);
