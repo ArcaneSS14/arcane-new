@@ -18,9 +18,13 @@ public sealed partial class NeurodockTest
     [Test]
     public async Task ResponseJobsInstallShieldedDockBeforeAnyStartingChips()
     {
-        foreach (var id in new[] { "ERTMedical", "DeathSquad" })
+        await Server.WaitAssertion(() =>
         {
-            await Server.WaitAssertion(() =>
+            foreach (var id in new[]
+                     {
+                         "ERTLeader", "ERTChaplain", "ERTEngineer", "ERTSecurity",
+                         "ERTMedical", "ERTJanitor", "CBURN", "DeathSquad",
+                     })
             {
                 var job = SProtoMan.Index<JobPrototype>(id);
                 var body = SSpawn("MobHuman");
@@ -28,40 +32,47 @@ public sealed partial class NeurodockTest
                     special.AfterEquip(body);
                 var dock = job.Special.OfType<NeurodockSpecial>().Single().Prototype;
                 var chips = job.Special.OfType<OrganChipsSpecial>().SelectMany(special => special.Chips);
-                Assert.That(SPrototype(Dock(body))!.ID, Is.EqualTo(dock.Id));
+                Assert.That(dock.Id, Is.EqualTo(Shielded.Id), id);
+                Assert.That(SPrototype(Dock(body))!.ID, Is.EqualTo(Shielded.Id), id);
                 Assert.That(Chips(Dock(body)).Container.ContainedEntities.Select(chip => SPrototype(chip)!.ID),
-                    Is.EquivalentTo(chips.Select(chip => chip.Id)));
-            });
-        }
+                    Is.EquivalentTo(chips.Select(chip => chip.Id)), id);
+                SDel(body);
+            }
+        });
     }
 
     [Test]
     public async Task AntagonistProfilesInitializeTheirDockBeforeChips()
     {
         var map = await Pair.CreateTestMap();
-        foreach (var (specifier, bodyPrototype) in new[]
-                 {
-                     ("NukeopsMedic", "MobHuman"),
-                     ("HonkopsMedic", "MobHuman"),
-                     ("AbductorScientist", "MobAbductor"),
-                 })
+        await Server.WaitAssertion(() =>
         {
-            await Server.WaitAssertion(() =>
+            foreach (var (specifier, isAbductor) in new[]
+                     {
+                         ("SpaceNinja", false), ("NukeopsOperative", false), ("NukeopsCommander", false),
+                         ("LoneOp", false), ("NukeopsMedic", false), ("HonkopsOperative", false),
+                         ("HonkopsCommander", false), ("HonkopsMedic", false), ("Wizard", false),
+                         ("Contractor", false), ("PirateCaptain", false), ("AbductorScientist", true),
+                         ("AbductorAgent", true), ("LoneAbductor", true),
+                     })
             {
+                var bodyPrototype = isAbductor ? "MobAbductor" : "MobHuman";
+                var expectedDock = isAbductor ? Alien.Id : Shielded.Id;
                 var profile = SProtoMan.Index<AntagSpecifierPrototype>(specifier).Components["SkillLoadout"];
                 var overrides = new ComponentRegistry { ["SkillLoadout"] = profile };
                 var body = SEntMan.SpawnAtPosition(bodyPrototype, map.GridCoords, overrides);
                 var settings = (SkillLoadoutComponent) profile.Component;
-                Assert.That(SPrototype(Dock(body))!.ID, Is.EqualTo(settings.Neurodock!.Value.Id));
+                Assert.That(settings.Neurodock?.Id, Is.EqualTo(expectedDock), specifier);
+                Assert.That(SPrototype(Dock(body))!.ID, Is.EqualTo(expectedDock), specifier);
                 Assert.That(Chips(Dock(body)).Container.ContainedEntities.Select(chip => SPrototype(chip)!.ID),
-                    Is.EquivalentTo(settings.Chips.Select(chip => chip.Id)));
+                    Is.EquivalentTo(settings.Chips.Select(chip => chip.Id)), specifier);
                 SDel(body);
-            });
-        }
+            }
+        });
     }
 
     [Test]
-    public async Task MedicalTechfabOffersStandardImmediatelyAndExperimentalThroughLateResearch()
+    public async Task MedicalTechfabOffersStandardImmediatelyAndExperimentalThroughResearch()
     {
         await Server.WaitAssertion(() =>
         {
