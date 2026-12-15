@@ -1,3 +1,4 @@
+using System.Text;
 using Content.Arcane.Shared.DetectiveBoard;
 using Robust.Client.Input;
 using Robust.Shared;
@@ -12,15 +13,23 @@ internal sealed class BoardCanvas : Container
     private const float MinZoom = 0.35f;
     private const float MaxZoom = 1.8f;
     private const float ThreadHitRadius = 6f;
-    private static readonly Color Outside = Color.FromHex("#332820");
-    private static readonly Color Cork = Color.FromHex("#6f482e");
-    private static readonly Color Rim = Color.FromHex("#ab7653");
-    private static readonly Color Thread = Color.FromHex("#ee4e46");
+    private static readonly Color Outside = Color.FromHex("#563E30");
+    private static readonly Color Cork = Color.FromHex("#B78656");
+    private static readonly Color Rim = Color.FromHex("#835638");
+    private static readonly Color Thread = Color.FromHex("#D43648");
     private static readonly Color ActivePin = Color.FromHex("#e48b34");
-    private static readonly Color Paper = Color.FromHex("#f0deb2");
+    private static readonly Color Paper = Color.FromHex("#FFF4DC");
+    private static readonly Color Tape = Color.FromHex("#DAE7EB");
+    private static readonly Color Sample = Color.FromHex("#F7E5D2");
     private static readonly Color Ink = Color.FromHex("#2e201c");
-    private static readonly Color SelectedPaper = Color.FromHex("#ffe9a3");
+    private static readonly Color SelectedPaper = Color.FromHex("#FFE187");
 
+    private static readonly Color HoverThread = Color.FromHex("#FA3446");
+    private static readonly Color PinRim = Color.FromHex("#691126");
+    private static readonly Color Shadow = Color.Black.WithAlpha(0.23f);
+    private readonly DrawVertexUV2DColor[] _vertices = new DrawVertexUV2DColor[(BoardThread.MaxSegments + 1) * 4];
+    private readonly Texture _white = Texture.White;
+    private readonly Foreground _foreground;
     private readonly IConfigurationManager _configuration = IoCManager.Resolve<IConfigurationManager>();
     private readonly IInputManager _input = IoCManager.Resolve<IInputManager>();
     private readonly IGameTiming _timing = IoCManager.Resolve<IGameTiming>();
@@ -29,7 +38,21 @@ internal sealed class BoardCanvas : Container
     private Vector2 _offset;
     private float _zoom = 1f;
     private bool _fitView;
-    private BoundKeyFunction? _panButton;
+    private Vector2? _panStart;
+    private Vector2 _panOffset;
+    private bool _panning;
+
+    internal readonly record struct View(Vector2 Offset, float Zoom, bool Fit);
+
+    internal View CurrentView
+    {
+        get => new(_offset, _zoom, _fitView);
+        set
+        {
+            (_offset, _zoom, _fitView) = value;
+            InvalidateArrange();
+        }
+    }
     private (int Card, bool Right)? _threadSource;
     private (int Card, Vector2 Pixel, TimeSpan Time)? _lastBodyClick;
     private bool _editingEnabled = true;
@@ -38,6 +61,7 @@ internal sealed class BoardCanvas : Container
     public event Action<int, bool>? PinClicked;
     public event Action? ThreadCancelled;
     public event Action<int, Vector2>? ContextRequested;
+    public event Action<Vector2>? BackgroundRequested;
     public event Action<DetectiveLink, Vector2>? ThreadContextRequested;
     public event Action<int, Vector2>? NameRequested;
     public event Action<int>? OpenRequested;
@@ -63,6 +87,9 @@ internal sealed class BoardCanvas : Container
 
     public BoardCanvas()
     {
+        _foreground = new Foreground(this) { MouseFilter = MouseFilterMode.Ignore };
+        AddChild(_foreground);
+        _fitView = true;
         HorizontalExpand = true;
         VerticalExpand = true;
         RectClipContent = true;
@@ -92,6 +119,7 @@ internal sealed class BoardCanvas : Container
                 card.Moved += position => Moved?.Invoke(id, position);
                 card.CardResized += (position, size) => CardResized?.Invoke(id, position, size);
                 AddChild(card);
+                _foreground.SetPositionLast();
                 _cards.Add(id, card);
             }
 
@@ -125,11 +153,13 @@ internal sealed class BoardCanvas : Container
         ThreadCancelled?.Invoke();
     }
 
-    private void OnCardContext(int card, Vector2 position)
+    private void OnCardContext(int card, Vector2 position, bool onHandle)
     {
         _lastBodyClick = null;
         if (_threadSource != null)
             CancelThread();
+        else if (EditingEnabled && !onHandle && FindThread(position - GlobalPosition) is { } link)
+            ThreadContextRequested?.Invoke(link, position);
         else
             ContextRequested?.Invoke(card, position);
     }
@@ -169,14 +199,17 @@ internal sealed class BoardCanvas : Container
     {
         _threadSource = null;
         _lastBodyClick = null;
-        RemoveAllChildren();
+        _panStart = null;
+        _panning = false;
+        foreach (var card in _cards.Values)
+            RemoveChild(card);
         _cards.Clear();
         _links = [];
     }
 
     public void FitView()
     {
-        if (_panButton != null || UserInterfaceManager.ControlFocused is Card { IsDragging: true })
+        if (_panStart != null || UserInterfaceManager.ControlFocused is Card { IsDragging: true })
             return;
 
         _fitView = true;
@@ -187,7 +220,7 @@ internal sealed class BoardCanvas : Container
 
     private void ZoomAt(Vector2 point, float multiplier)
     {
-        if (_panButton != null || UserInterfaceManager.ControlFocused is Card { IsDragging: true })
+        if (_panStart != null || UserInterfaceManager.ControlFocused is Card { IsDragging: true })
             return;
 
         var next = Math.Clamp(_zoom * multiplier, MathF.Min(MinZoom, GetFitZoom(Size)), MaxZoom);
@@ -234,11 +267,28 @@ internal sealed class BoardCanvas : Container
             card.Arrange(UIBox2.FromDimensions(_offset + (Vector2) card.CardPosition * _zoom, cardSize));
         }
 
+        _foreground.Measure(finalSize);
+        _foreground.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
         return finalSize;
     }
 
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
     {
+        if (args.Function == EngineKeyFunctions.CloseModals && (_threadSource != null || _panStart != null))
+        {
+            if (_threadSource != null)
+                CancelThread();
+            if (_panStart != null)
+            {
+                _offset = _panOffset;
+                _panStart = null;
+                _panning = false;
+                InvalidateArrange();
+            }
+            args.Handle();
+            return;
+        }
+
         if (_threadSource != null &&
             (args.Function == EngineKeyFunctions.UIClick || args.Function == EngineKeyFunctions.UIRightClick))
         {
@@ -249,46 +299,58 @@ internal sealed class BoardCanvas : Container
             return;
         }
 
-        if (_panButton != null || UserInterfaceManager.ControlFocused is Card { IsDragging: true } ||
+        if (_panStart != null || UserInterfaceManager.ControlFocused is Card { IsDragging: true } ||
             (args.Function != EngineKeyFunctions.UIClick && args.Function != EngineKeyFunctions.UIRightClick))
             return;
 
         _lastBodyClick = null;
-        if (EditingEnabled && args.Function == EngineKeyFunctions.UIRightClick &&
-            FindThread(args.RelativePosition) is { } link)
+        if (args.Function == EngineKeyFunctions.UIRightClick)
         {
-            ThreadContextRequested?.Invoke(link, GlobalPosition + args.RelativePosition);
+            var position = GlobalPosition + args.RelativePosition;
+            if (EditingEnabled && FindThread(args.RelativePosition) is { } link)
+                ThreadContextRequested?.Invoke(link, position);
+            else
+                BackgroundRequested?.Invoke(position);
             args.Handle();
             return;
         }
 
-        _panButton = args.Function;
+        _panStart = GlobalPosition + args.RelativePosition;
+        _panOffset = _offset;
+        _panning = false;
         UserInterfaceManager.ControlFocused = this;
         args.Handle();
     }
 
     protected override void KeyBindUp(GUIBoundKeyEventArgs args)
     {
-        if (_panButton != args.Function)
+        if (_panStart == null || args.Function != EngineKeyFunctions.UIClick)
             return;
 
-        _panButton = null;
+        _panStart = null;
+        _panning = false;
         args.Handle();
     }
 
     protected override void ControlFocusExited()
     {
         base.ControlFocusExited();
-        _panButton = null;
+        _panStart = null;
+        _panning = false;
     }
 
     protected override void MouseMove(GUIMouseMoveEventArgs args)
     {
-        if (_panButton == null)
+        if (_panStart is not { } start)
             return;
 
+        var delta = args.GlobalPosition - start;
+        if (!_panning && delta.LengthSquared() < 9)
+            return;
+
+        _panning = true;
         _fitView = false;
-        _offset += args.Relative;
+        _offset = _panOffset + delta;
         UpdateOffset(Size);
         InvalidateArrange();
         args.Handle();
@@ -310,44 +372,45 @@ internal sealed class BoardCanvas : Container
         var board = UIBox2.FromDimensions(_offset * UIScale, (Vector2) DetectiveBoardRules.CanvasSize * (_zoom * UIScale));
         handle.DrawRect(board, Cork);
         handle.DrawRect(board, Rim, false);
-        foreach (var link in _links)
+        foreach (var card in _cards.Values)
+            handle.DrawRect(UIBox2.FromDimensions(card.Position * UIScale + new Vector2(3, 5) * UIScale, card.Size * UIScale), Shadow);
+    }
+
+    // One transparent, input-ignoring child keeps all threads above labels and previews.
+    private sealed class Foreground(BoardCanvas board) : Control
+    {
+        protected override void Draw(DrawingHandleScreen handle)
         {
-            if (!_cards.TryGetValue(link.First, out var one) || !_cards.TryGetValue(link.Second, out var two))
-                continue;
-
-            DrawThread(handle, PinPosition(one, link.FirstRight) * UIScale, PinPosition(two, link.SecondRight) * UIScale);
+            base.Draw(handle);
+            board.DrawForeground(handle);
         }
-
-        if (_threadSource is not { } source || !_cards.TryGetValue(source.Card, out var card))
-            return;
-
-        var mouse = UserInterfaceManager.MousePositionScaled;
-        if (Root?.Window?.Id != mouse.Window)
-            return;
-
-        var end = Vector2.Clamp(mouse.Position - GlobalPosition, Vector2.Zero, Size) * UIScale;
-        DrawThread(handle, PinPosition(card, source.Right) * UIScale, end);
     }
 
     private Vector2 PinPosition(Card card, bool right)
-        => _offset + ((Vector2) card.CardPosition + card.PinOffset(right)) * _zoom;
+        => (card.Position + card.PinOffset(right) * _zoom) * UIScale;
+
+    private bool TryGetThread(DetectiveLink link, out BoardThread curve)
+    {
+        curve = default;
+        if (!_cards.TryGetValue(link.First, out var first) || !_cards.TryGetValue(link.Second, out var second))
+            return false;
+
+        curve = new BoardThread(PinPosition(first, link.FirstRight), PinPosition(second, link.SecondRight), UIScale * _zoom);
+        return true;
+    }
 
     private DetectiveLink? FindThread(Vector2 point)
     {
-        var bestDistance = ThreadHitRadius * ThreadHitRadius;
+        var radius = ThreadHitRadius * UIScale;
+        var bestDistance = radius * radius;
         DetectiveLink? nearest = null;
         foreach (var link in _links)
         {
-            if (!_cards.TryGetValue(link.First, out var first) || !_cards.TryGetValue(link.Second, out var second))
+            if (!TryGetThread(link, out var curve))
                 continue;
 
-            var start = PinPosition(first, link.FirstRight);
-            var segment = PinPosition(second, link.SecondRight) - start;
-            var lengthSquared = segment.LengthSquared();
-            var offset = lengthSquared > 0f
-                ? Math.Clamp(Vector2.Dot(point - start, segment) / lengthSquared, 0f, 1f)
-                : 0f;
-            var distance = Vector2.DistanceSquared(point, start + segment * offset);
+            var distance = curve.DistanceSquared(point * UIScale);
+            // Equal distances keep the first link in the snapshot.
             if (distance > bestDistance || nearest != null && distance == bestDistance)
                 continue;
 
@@ -358,10 +421,68 @@ internal sealed class BoardCanvas : Container
         return nearest;
     }
 
-    private static void DrawThread(DrawingHandleScreen handle, Vector2 from, Vector2 to)
+    private void DrawForeground(DrawingHandleScreen handle)
     {
-        handle.DrawLine(from, to, Thread);
-        handle.DrawLine(from + Vector2.UnitY, to + Vector2.UnitY, Thread);
+        var mouse = UserInterfaceManager.MousePositionScaled;
+        var point = mouse.Position - GlobalPosition;
+        var hovered = UserInterfaceManager.CurrentlyHovered;
+        var overCanvas = hovered == this || hovered is Card { Parent: var owner } && owner == this;
+        var highlight = EditingEnabled && _threadSource == null && overCanvas &&
+            (hovered is not Card c || !c.OnHandle(point - c.Position) && !c.IsDragging)
+            ? FindThread(point)
+            : null;
+        var radius = MathF.Max(0.75f, 1.25f * UIScale * Math.Clamp(_zoom, 0.8f, 1.4f));
+        foreach (var link in _links)
+        {
+            if (!TryGetThread(link, out var curve))
+                continue;
+
+            var active = link == highlight;
+            curve.Draw(handle, _white, _vertices, active ? HoverThread : Thread, active ? radius + 1 : radius);
+        }
+
+        if (_threadSource is { } source && _cards.TryGetValue(source.Card, out var first) && Root?.Window?.Id == mouse.Window)
+        {
+            var end = Vector2.Clamp(point, Vector2.Zero, Size) * UIScale;
+            var draft = new BoardThread(PinPosition(first, source.Right), end, UIScale * _zoom);
+            draft.Draw(handle, _white, _vertices, HoverThread, radius);
+        }
+
+        foreach (var card in _cards.Values)
+            card.DrawPins(handle, hovered == card);
+    }
+
+    private bool IsCovered(Card card, Vector2 center)
+    {
+        for (var i = card.GetPositionInParent() + 1; i < ChildCount; i++)
+        {
+            if (GetChild(i) is Card other && UIBox2.FromDimensions(other.Position, other.Size).Contains(center / UIScale))
+                return true;
+        }
+
+        return false;
+    }
+
+    // A clipped, centred label would cut off both ends. Fit to the actual font and UI scale,
+    // remeasuring only when the text or available width changes.
+    internal static string FitCaption(Label label, string title)
+    {
+        if (label.PixelSize.X <= 0 || !label.TryGetStyleProperty<Font>(Label.StylePropertyFont, out var font))
+            return title;
+
+        var ellipsis = font.GetCharMetrics(new Rune('…'), label.UIScale)?.Advance ?? 0;
+        var width = 0;
+        var keep = 0;
+        foreach (var rune in title.EnumerateRunes())
+        {
+            width += font.GetCharMetrics(rune, label.UIScale)?.Advance ?? 0;
+            if (width > label.PixelSize.X)
+                return title[..keep] + "…";
+            if (width + ellipsis <= label.PixelSize.X)
+                keep += rune.Utf16SequenceLength;
+        }
+
+        return title;
     }
 
     private sealed class Card : PanelContainer
@@ -379,9 +500,19 @@ internal sealed class BoardCanvas : Container
         private DetectiveCardEntry? _entry;
         private OwnedTexture? _preview;
         private readonly StyleBoxFlat _background = new();
+        private readonly TextureRect _image = new()
+        {
+            HorizontalAlignment = HAlignment.Center,
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            CanShrink = true,
+            MouseFilter = MouseFilterMode.Ignore,
+        };
+        private bool _selected;
+        private string _caption = "";
         private readonly Label _titleLabel = new()
         {
             FontColorOverride = Ink,
+            Align = Label.AlignMode.Center,
             MouseFilter = MouseFilterMode.Ignore,
             ClipText = true,
         };
@@ -390,7 +521,7 @@ internal sealed class BoardCanvas : Container
         public bool IsDragging => _pointer != null;
         public Vector2i CardPosition { get; private set; }
         public Vector2i CardSize { get; private set; }
-        private float PinRadius => MathF.Max(3f, 4f * _zoom);
+        private float PinRadius => MathF.Max(4f, 6f * _zoom);
         private float PinInset => MathF.Max(Math.Clamp(CardSize.X * 0.06f, 8f, 12f), (PinRadius + 1f) / _zoom);
 
         public Vector2 PinOffset(bool right)
@@ -417,7 +548,9 @@ internal sealed class BoardCanvas : Container
             MouseFilter = MouseFilterMode.Pass;
             RectClipContent = true;
             PanelOverride = _background;
+            _titleLabel.OnResized += () => _titleLabel.Text = FitCaption(_titleLabel, _caption);
             _column.AddChild(_titleLabel);
+            _column.AddChild(_image);
             AddChild(_column);
         }
 
@@ -446,42 +579,45 @@ internal sealed class BoardCanvas : Container
 
         public void UpdateContent(DetectiveCardEntry entry, OwnedTexture? preview, bool selected)
         {
-            _background.BackgroundColor = selected ? SelectedPaper : Paper;
-            if (_entry is { } current && current.CustomTitle == entry.CustomTitle &&
-                current.Kind == entry.Kind && ReferenceEquals(preview, _preview))
+            _selected = selected;
+            _background.BackgroundColor = entry.Kind switch
+            {
+                DetectiveEvidenceKind.Note => SelectedPaper,
+                DetectiveEvidenceKind.Photo => Color.White,
+                DetectiveEvidenceKind.Tape => Tape,
+                DetectiveEvidenceKind.Fingerprint => Sample,
+                _ => Paper,
+            };
+            _background.BorderColor = selected ? ActivePin : Rim;
+            _background.BorderThickness = new Thickness(selected ? 2 : 1);
+            if (_entry == entry && ReferenceEquals(preview, _preview))
                 return;
 
             _entry = entry;
             _preview = preview;
             RefreshLocalization();
-            if (_column.ChildCount > 1)
-                _column.RemoveChild(1);
-
-            if (preview != null)
-            {
-                _column.AddChild(new TextureRect
-                {
-                    Texture = preview,
-                    Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                    MouseFilter = MouseFilterMode.Ignore,
-                });
-            }
-
+            _image.Texture = preview ?? IoCManager.Resolve<IEntityManager>().System<SpriteSystem>()
+                .GetPrototypeIcon(Icon(entry.Kind)).Default;
+            _image.Modulate = entry.Kind == DetectiveEvidenceKind.Fingerprint ? Color.Yellow : Color.White;
             UpdateContentScale();
         }
+
+        private static string Icon(DetectiveEvidenceKind kind) => kind switch
+        {
+            DetectiveEvidenceKind.Photo => "PhotographBlack",
+            DetectiveEvidenceKind.Forensics => "ForensicReportPaper",
+            DetectiveEvidenceKind.Tape => "CassetteTape",
+            DetectiveEvidenceKind.Fingerprint => "ForensicPad",
+            DetectiveEvidenceKind.Drawing => "PaintCanvas",
+            _ => "PaperOffice",
+        };
 
         public void RefreshLocalization()
         {
             if (_entry is not { } entry)
                 return;
 
-            if (!string.IsNullOrEmpty(entry.CustomTitle))
-            {
-                _titleLabel.Text = entry.CustomTitle;
-                return;
-            }
-
-            _titleLabel.Text = Loc.GetString(entry.Kind switch
+            _caption = !string.IsNullOrEmpty(entry.CustomTitle) ? entry.CustomTitle : Loc.GetString(entry.Kind switch
             {
                 DetectiveEvidenceKind.Photo => "detective-evidence-photo",
                 DetectiveEvidenceKind.Forensics => "detective-evidence-report",
@@ -491,6 +627,7 @@ internal sealed class BoardCanvas : Container
                 DetectiveEvidenceKind.Drawing => "detective-evidence-drawing",
                 _ => "detective-evidence-note",
             });
+            _titleLabel.Text = FitCaption(_titleLabel, _caption);
         }
 
         public void UpdateZoom(float zoom)
@@ -504,45 +641,49 @@ internal sealed class BoardCanvas : Container
 
         private void UpdateContentScale()
         {
-            var padding = (PinInset + PinRadius / _zoom + 2f) * _zoom;
-            _column.Margin = new Thickness(padding, 4 * _zoom, padding, 5 * _zoom);
-            _column.Visible = _zoom >= 0.48f;
-            _column.SeparationOverride = Math.Max(1, (int) MathF.Round(4 * _zoom));
-            var contentWidth = MathF.Max(0f, CardSize.X * _zoom - 2f * padding);
-            var previewHeight = (CardSize.Y - 38f) * _zoom;
-            foreach (var control in _column.Children)
-            {
-                if (control is TextureRect preview)
-                    preview.SetSize = new Vector2(MathF.Min(contentWidth, previewHeight));
-            }
+            var height = CardSize.Y * _zoom;
+            var padding = MathF.Max(4, 6 * _zoom);
+            _titleLabel.Visible = height >= 48 && CardSize.X * _zoom >= 72;
+            _column.Margin = new Thickness(padding, padding, padding, padding);
+            _column.SeparationOverride = 2;
+            var previewHeight = height - 2 * padding - (_titleLabel.Visible ? 22 : 0);
+            var width = (CardSize.X - 2 * PinInset) * _zoom - 2 * PinRadius;
+            var side = MathF.Max(0, MathF.Min(width, previewHeight));
+            _image.SetSize = new Vector2(_preview == null ? MathF.Min(side, 94 * _zoom) : side);
         }
 
-        protected override void Draw(DrawingHandleScreen handle)
+        internal void DrawPins(DrawingHandleScreen handle, bool hovered)
         {
-            base.Draw(handle);
-            DrawPin(handle, right: false);
-            DrawPin(handle, right: true);
-            if (!_board.EditingEnabled)
+            DrawPin(handle, false);
+            DrawPin(handle, true);
+            if (!_board.EditingEnabled || !(_selected || hovered || IsDragging))
                 return;
 
             var extent = Size * UIScale;
+            var start = Position * UIScale;
             var inset = 2f * UIScale;
             var grip = Vector2.Min(new Vector2(ResizeBorder * UIScale), extent * 0.25f);
-            DrawResizeCorner(handle, new Vector2(inset, inset), grip);
-            DrawResizeCorner(handle, new Vector2(extent.X - inset, inset), new Vector2(-grip.X, grip.Y));
-            DrawResizeCorner(handle, new Vector2(inset, extent.Y - inset), new Vector2(grip.X, -grip.Y));
-            DrawResizeCorner(handle, extent - new Vector2(inset, inset), -grip);
+            DrawResizeCorner(handle, start + new Vector2(inset, inset), grip);
+            DrawResizeCorner(handle, start + new Vector2(extent.X - inset, inset), new Vector2(-grip.X, grip.Y));
+            DrawResizeCorner(handle, start + new Vector2(inset, extent.Y - inset), new Vector2(grip.X, -grip.Y));
+            DrawResizeCorner(handle, start + extent - new Vector2(inset, inset), -grip);
         }
 
         private void DrawPin(DrawingHandleScreen handle, bool right)
         {
-            var center = PinOffset(right) * (_zoom * UIScale);
-            var radius = new Vector2(PinRadius * UIScale);
+            var center = _board.PinPosition(this, right);
+            if (_board.IsCovered(this, center))
+                return;
+
+            var radius = PinRadius * UIScale;
             var active = _board._threadSource is { } source && source.Card == _id && source.Right == right;
-            var pinColor = active ? ActivePin : Thread;
-            handle.DrawRect(UIBox2.FromDimensions(center - radius, radius * 2f), pinColor);
-            handle.DrawRect(UIBox2.FromDimensions(center - radius, radius * 2f), Ink, false);
+            handle.DrawCircle(center + Vector2.UnitY * UIScale, radius + UIScale, Shadow);
+            handle.DrawCircle(center, radius, PinRim);
+            handle.DrawCircle(center, radius * 0.78f, active ? ActivePin : HoverThread);
+            handle.DrawCircle(center - new Vector2(radius * 0.23f), radius * 0.26f, Color.White.WithAlpha(0.75f));
         }
+
+        internal bool OnHandle(Vector2 point) => TryGetPin(point, out _) || GetResizeEdge(point) != Vector2i.Zero;
 
         private bool TryGetPin(Vector2 point, out bool right)
         {
@@ -576,10 +717,17 @@ internal sealed class BoardCanvas : Container
 
         protected override void KeyBindDown(GUIBoundKeyEventArgs args)
         {
+            if (args.Function == EngineKeyFunctions.CloseModals && IsDragging)
+            {
+                CancelGesture();
+                args.Handle();
+                return;
+            }
+
             if (args.Function == EngineKeyFunctions.UIRightClick)
             {
                 if (!IsDragging)
-                    _board.OnCardContext(_id, GlobalPosition + args.RelativePosition);
+                    _board.OnCardContext(_id, GlobalPosition + args.RelativePosition, OnHandle(args.RelativePosition));
                 args.Handle();
                 return;
             }
@@ -615,6 +763,7 @@ internal sealed class BoardCanvas : Container
                 return;
             }
 
+            SetPositionInParent(_board.ChildCount - 2);
             _origin = CardPosition;
             _originSize = CardSize;
             _resizeEdge = _board.EditingEnabled ? GetResizeEdge(args.RelativePosition) : Vector2i.Zero;
