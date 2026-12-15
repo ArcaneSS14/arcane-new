@@ -85,6 +85,21 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
         if (args.MapId == MapId.Nullspace)
             return false;
 
+        // Arcane-Edit-Start: Discover grids before entering the heat render target
+        var overlayQuery = _entManager.GetEntityQuery<GasTileOverlayComponent>();
+        _intersectingGrids.Clear();
+        _maps.FindGridsIntersecting(args.MapId, args.WorldAABB, ref _intersectingGrids);
+        // Arcane-Edit-End
+
+        // Arcane-Start: Do not touch the distortion target unless a visible chunk can contain heat
+        if (!CanDrawDistortion(args.WorldBounds, overlayQuery))
+        {
+            args.WorldHandle.UseShader(null);
+            args.WorldHandle.SetTransform(Matrix3x2.Identity);
+            return false;
+        }
+        // Arcane-End
+
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
 
         var target = args.Viewport.RenderTarget;
@@ -110,12 +125,8 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
         }
         */ // Arcane-Edit-End
 
-        var overlayQuery = _entManager.GetEntityQuery<GasTileOverlayComponent>();
-
         args.WorldHandle.UseShader(_proto.Index(UnshadedShader).Instance());
 
-        var mapId = args.MapId;
-        var worldAABB = args.WorldAABB;
         var worldBounds = args.WorldBounds;
         var worldHandle = args.WorldHandle;
         var worldToViewportLocal = args.Viewport.GetWorldToLocalMatrix();
@@ -128,8 +139,6 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
         args.WorldHandle.RenderInRenderTarget(res.HeatTarget,
             () =>
             {
-                _intersectingGrids.Clear();
-                _maps.FindGridsIntersecting(mapId, worldAABB, ref _intersectingGrids);
                 foreach (var grid in _intersectingGrids)
                 {
                     if (!overlayQuery.TryGetComponent(grid.Owner, out var comp))
@@ -155,14 +164,7 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
                     worldHandle.SetTransform(gridEntToViewportLocal);
 
                     // We only care about tiles that fit in these bounds
-                    var worldToGridLocal = _xformSys.GetInvWorldMatrix(grid.Owner);
-                    var floatBounds = worldToGridLocal.TransformBox(worldBounds).Enlarged(grid.Comp.TileSize);
-
-                    var localBounds = new Box2i(
-                        (int)MathF.Floor(floatBounds.Left),
-                        (int)MathF.Floor(floatBounds.Bottom),
-                        (int)MathF.Ceiling(floatBounds.Right),
-                        (int)MathF.Ceiling(floatBounds.Top));
+                    var localBounds = GetLocalBounds(grid, worldBounds); // Arcane-Edit: Inline rotated bounds > share with heat preflight
 
                     // for each tile and its gas --->
                     foreach (var chunk in comp.Chunks.Values)
@@ -213,6 +215,42 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
         return true;
     }
 
+    // Arcane-Start
+    private bool CanDrawDistortion(Box2Rotated worldBounds, EntityQuery<GasTileOverlayComponent> overlayQuery)
+    {
+        foreach (var grid in _intersectingGrids)
+        {
+            if (!overlayQuery.TryGetComponent(grid.Owner, out var comp))
+                continue;
+
+            Box2i? localBounds = null;
+            foreach (var chunk in comp.Chunks.Values)
+            {
+                // Treat a chunk without a client classification conservatively.
+                if (chunk.HasHeatDistortion == false)
+                    continue;
+
+                localBounds ??= GetLocalBounds(grid, worldBounds);
+                if (SharedGasTileOverlaySystem.ChunkIntersects(chunk, localBounds.Value))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private Box2i GetLocalBounds(Entity<MapGridComponent> grid, Box2Rotated worldBounds)
+    {
+        var worldToGridLocal = _xformSys.GetInvWorldMatrix(grid.Owner);
+        var bounds = worldToGridLocal.TransformBox(worldBounds).Enlarged(grid.Comp.TileSize);
+        return new Box2i(
+            (int)MathF.Floor(bounds.Left),
+            (int)MathF.Floor(bounds.Bottom),
+            (int)MathF.Ceiling(bounds.Right),
+            (int)MathF.Ceiling(bounds.Top));
+    }
+    // Arcane-End
+
     protected override void Draw(in OverlayDrawArgs args)
     {
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
@@ -245,7 +283,7 @@ public sealed partial class GasTileHeatBlurOverlay : Overlay
     /// <param name="temp">The temperature of the tile.</param>
     /// <returns>The strength of the heat distortion effect.</returns>
     /// <seealso cref="ThermalByte"/>
-    private static float GetHeatDistortionStrength(ThermalByte temp)
+    internal static float GetHeatDistortionStrength(ThermalByte temp) // Arcane-Edit: private > internal for the client gas chunk classifier
     {
         if (!temp.TryGetTemperature(out var kelvinTemp))
         {

@@ -95,10 +95,14 @@ public sealed partial class GasTileOverlaySystem : SharedGasTileOverlaySystem
 
         var visibleGasTiles = 0ul;
         var fireTiles = 0ul;
+        var hasHeatDistortion = false;
 
         for (var i = 0; i < chunk.TileData.Length; i++)
         {
             ref var tile = ref chunk.TileData[i];
+
+            if (!hasHeatDistortion && GasTileHeatBlurOverlay.GetHeatDistortionStrength(tile.ByteGasTemperature) > 0f)
+                hasHeatDistortion = true;
 
             if (tile.FireState != 0)
                 fireTiles |= 1ul << i;
@@ -118,6 +122,7 @@ public sealed partial class GasTileOverlaySystem : SharedGasTileOverlaySystem
 
         chunk.VisibleGasTiles = visibleGasTiles;
         chunk.FireTiles = fireTiles;
+        chunk.HasHeatDistortion = hasHeatDistortion;
     }
     // Arcane-End
 }
