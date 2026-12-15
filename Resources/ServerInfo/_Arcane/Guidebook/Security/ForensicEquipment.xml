@@ -93,7 +93,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on an exposed surface. It cannot recover concealed parts of a print.</Box></ColorBox>
-  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Field kit; security techfab from shift start.</Box></ColorBox>
+  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Field kit or security techfab at shift start. In Research, unlock Security Equipment to print it.</Box></ColorBox>
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneFiberCollector" Caption="" Scale="1" Margin="0"/>
@@ -101,7 +101,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Use on an exposed surface to lift fibers and cleaning residues, even if only one is present. Analyze the strip to identify materials or cleaning products, not a specific person.</Box></ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Field kit; security techfab from shift start.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Field kit or security techfab at shift start. In Research, unlock Security Equipment to print it.</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneBloodSwab" Caption="" Scale="1" Margin="0"/>
@@ -109,7 +109,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Collect an exposed blood trace or another compatible source of DNA.</Box></ColorBox>
-  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Field kit; security techfab from shift start.</Box></ColorBox>
+  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Field kit or security techfab at shift start. In Research, unlock Security Equipment to print it.</Box></ColorBox>
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ForensicPad" Caption="" Scale="1" Margin="0"/>
@@ -117,7 +117,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Take a reference print from a person. Hold the used pad in your active hand when comparing a full analysis.</Box></ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Box of pads in the briefcase.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Box in the briefcase or print with two glass sheets and one plastic sheet after researching Security Equipment.</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneForensicMicroscope" Caption="" Scale="1" Margin="0"/>
@@ -125,7 +125,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Unpack with a multitool, anchor, and power it. Insert a physical sample and choose Analyze sample.</Box></ColorBox>
-  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Flatpack in the detective’s locker or Cargo’s laboratory crate.</Box></ColorBox>
+  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Detective’s locker, Cargo’s laboratory crate, or a separate microscope order under Security.</Box></ColorBox>
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneAdvancedForensicScanner" Caption="" Scale="1" Margin="0"/>

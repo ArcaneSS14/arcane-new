@@ -112,3 +112,8 @@ arcane-forensic-history-survey-tip = Осмотр: { $name }
 arcane-forensic-history-analysis-time = { $time } · Анализ
 arcane-forensic-history-survey-time = { $time } · Осмотр
 guide-entry-arcane-detective-bug = Жучок и приёмник детектива
+
+ent-ArcaneCrateForensicMicroscope = ящик с криминалистическим микроскопом
+    .desc = Внутри один криминалистический микроскоп в упаковке.
+cargoproduct-name-ArcaneForensicMicroscopeSupply = Криминалистический микроскоп
+cargoproduct-description-ArcaneForensicMicroscopeSupply = Один микроскоп в упаковке, без полевых наборов.

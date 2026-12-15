@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Arcane.Shared.TapeRecorder;
 using Content.Goobstation.Client.TapeRecorder.UI;

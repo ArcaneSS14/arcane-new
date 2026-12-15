@@ -23,3 +23,10 @@
     - NeurodocksStatic
     dynamicPacks:
     - NeurodocksDynamic
+
+- type: entity
+  id: Protolathe
+  components:
+  - type: Lathe
+    dynamicPacks:
+    - ArcaneForensicConsumables

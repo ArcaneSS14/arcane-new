@@ -5,11 +5,11 @@
   description: A short-range listener. Use a detective receiver on it to pair the devices, turn the bug on and place it in the room.
   components:
   - type: Sprite
-    sprite: Objects/Devices/camera_bug.rsi
+    sprite: _Arcane/Objects/Devices/detective_bug.rsi
     state: camera_bug
   - type: Item
     size: Tiny
-    sprite: Objects/Devices/camera_bug.rsi
+    sprite: _Arcane/Objects/Devices/detective_bug.rsi
   - type: ActiveListener
     range: 3
   - type: DetectiveBug

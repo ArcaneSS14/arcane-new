@@ -169,6 +169,30 @@
   group: market
 
 - type: entity
+  parent: CrateSecgear
+  id: ArcaneCrateForensicMicroscope
+  name: forensic microscope crate
+  description: Contains one packaged forensic microscope.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: ArcaneForensicMicroscopeFlatpack
+
+- type: cargoProduct
+  id: ArcaneForensicMicroscopeSupply
+  name: cargoproduct-name-ArcaneForensicMicroscopeSupply
+  description: cargoproduct-description-ArcaneForensicMicroscopeSupply
+  icon:
+    sprite: _Arcane/Objects/Forensics/microscope.rsi
+    state: icon
+  product: ArcaneCrateForensicMicroscope
+  cost: 1200
+  category: cargoproduct-category-name-security
+  group: market
+
+- type: entity
   parent: [BaseItem, BaseSyndicateContraband]
   id: ArcaneForensicSpoofer
   name: forensic spoofer

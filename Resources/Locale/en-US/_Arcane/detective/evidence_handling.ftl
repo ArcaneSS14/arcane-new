@@ -87,3 +87,8 @@ arcane-forensic-history-survey-tip = Survey: { $name }
 arcane-forensic-history-analysis-time = { $time } · Analysis
 arcane-forensic-history-survey-time = { $time } · Survey
 guide-entry-arcane-detective-bug = Detective bug and receiver
+
+ent-ArcaneCrateForensicMicroscope = forensic microscope crate
+    .desc = Contains one packaged forensic microscope.
+cargoproduct-name-ArcaneForensicMicroscopeSupply = Forensic microscope
+cargoproduct-description-ArcaneForensicMicroscopeSupply = One forensic microscope in a flatpack, without field sampling kits.

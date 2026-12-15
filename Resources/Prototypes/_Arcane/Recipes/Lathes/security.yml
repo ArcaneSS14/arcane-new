@@ -92,18 +92,24 @@
 - type: latheRecipe
   id: ArcaneFingerprintLift
   result: ArcaneFingerprintLift
+  categories:
+  - Security
   materials:
     Plastic: 100
 
 - type: latheRecipe
   id: ArcaneFiberCollector
   result: ArcaneFiberCollector
+  categories:
+  - Security
   materials:
     Cloth: 100
 
 - type: latheRecipe
   id: ArcaneBloodSwab
   result: ArcaneBloodSwab
+  categories:
+  - Security
   materials:
     Cloth: 100
 
@@ -120,3 +126,11 @@
   id: ArcaneForensicResearch
   recipes:
   - ArcaneAdvancedForensicScanner
+
+- type: latheRecipePack
+  id: ArcaneForensicConsumables
+  recipes:
+  - ForensicPad
+  - ArcaneFingerprintLift
+  - ArcaneFiberCollector
+  - ArcaneBloodSwab

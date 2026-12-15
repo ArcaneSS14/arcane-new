@@ -93,7 +93,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Примените к открытой поверхности. Не восстанавливает скрытую часть следа.</Box></ColorBox>
-  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Полевой набор; техфаб СБ с начала смены.</Box></ColorBox>
+  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Полевой набор или техфаб СБ с начала смены. В НИО печатается после исследования «Оборудование безопасности».</Box></ColorBox>
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneFiberCollector" Caption="" Scale="1" Margin="0"/>
@@ -101,7 +101,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Примените к открытой поверхности. Полоска соберёт и волокна, и следы чистящих средств, даже если осталось только мыло. Анализ покажет материал или средство, а не имя человека.</Box></ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Полевой набор; техфаб СБ с начала смены.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Полевой набор или техфаб СБ с начала смены. В НИО печатается после исследования «Оборудование безопасности».</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneBloodSwab" Caption="" Scale="1" Margin="0"/>
@@ -109,7 +109,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Возьмите образец с открытого следа крови или другого подходящего источника ДНК.</Box></ColorBox>
-  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Полевой набор; техфаб СБ с начала смены.</Box></ColorBox>
+  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Полевой набор или техфаб СБ с начала смены. В НИО печатается после исследования «Оборудование безопасности».</Box></ColorBox>
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ForensicPad" Caption="" Scale="1" Margin="0"/>
@@ -117,7 +117,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Возьмите контрольный отпечаток с человека. Использованную пластинку держите в активной руке при сравнении с полным анализом.</Box></ColorBox>
-  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Коробка пластинок в чемодане.</Box></ColorBox>
+  <ColorBox Color="#22242E"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Коробка в чемодане или печать из 2 листов стекла и 1 листа пластика после «Оборудования безопасности».</Box></ColorBox>
   <ColorBox Color="#272934">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneForensicMicroscope" Caption="" Scale="1" Margin="0"/>
@@ -125,7 +125,7 @@
     </Box>
   </ColorBox>
   <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Распакуйте мультитулом, закрепите, запитайте. Вставьте физический образец и нажмите «Исследовать образец».</Box></ColorBox>
-  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Упаковка в шкафу детектива или ящике лаборатории из снабжения.</Box></ColorBox>
+  <ColorBox Color="#272934"><Box HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4">Шкаф детектива, ящик лаборатории или отдельный заказ микроскопа в карго, категория «Безопасность».</Box></ColorBox>
   <ColorBox Color="#22242E">
     <Box Orientation="Vertical" HorizontalAlignment="Left" Margin="4">
       <GuideEntityEmbed Entity="ArcaneAdvancedForensicScanner" Caption="" Scale="1" Margin="0"/>
