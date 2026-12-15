@@ -46,7 +46,7 @@ public sealed partial class PracticeExperienceTest
                 var target = SSpawnAtPosition(Human, map.GridCoords);
                 var item = SSpawnAtPosition(projectile, map.GridCoords);
                 var expectedStamina = 0f;
-                EmbeddableProjectileComponent? embedding = null;
+                EmbeddableProjectileComponent embedding = null;
                 if (projectile == ThrowingStar)
                 {
                     embedding = SComp<EmbeddableProjectileComponent>(item);
