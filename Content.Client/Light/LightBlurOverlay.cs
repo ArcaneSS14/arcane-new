@@ -32,8 +32,8 @@ public sealed partial class LightBlurOverlay : Overlay
         var beforeOverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
         var beforeLightRes = beforeOverlay.GetCachedForViewport(args.Viewport);
 
-        // Arcane-Start: A target that was only cleared is already uniform.
-        if (!beforeLightRes.HasLightGeometry)
+        // Arcane-Start: A uniform target does not need blurring.
+        if (!beforeLightRes.RequiresLightBlur)
             return;
         // Arcane-End
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());

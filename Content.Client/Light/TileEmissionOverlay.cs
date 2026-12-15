@@ -99,7 +99,7 @@ public sealed partial class TileEmissionOverlay : Overlay
                     // Additionally no shadows so if you make it too big it's going to go through a 1x wall.
                     var local = _lookup.GetLocalBounds(tile, grid.Comp.TileSize).Enlarged(ent.Comp.Range);
                     worldHandle.DrawRect(local, ent.Comp.Color);
-                    lightRes.HasLightGeometry = true; // Arcane
+                    lightRes.RequiresLightBlur = true; // Arcane
                 }
             }
         }, null);

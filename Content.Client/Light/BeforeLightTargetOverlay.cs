@@ -47,7 +47,7 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
                 .CreateRenderTarget(size, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "enlarged-light-copy");
         }
 
-        res.HasLightGeometry = false; // Arcane
+        res.RequiresLightBlur = false; // Arcane
 
         args.WorldHandle.RenderInRenderTarget(res.EnlargedLightTarget,
             () =>
@@ -72,7 +72,7 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
     internal sealed class CachedResources : IDisposable
     {
         public IRenderTexture EnlargedLightTarget = default!;
-        public bool HasLightGeometry; // Arcane
+        public bool RequiresLightBlur; // Arcane
 
         public void Dispose()
         {
