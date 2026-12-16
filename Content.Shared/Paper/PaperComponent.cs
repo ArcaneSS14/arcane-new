@@ -11,6 +11,11 @@ public sealed partial class PaperComponent : Component
     [DataField("content"), AutoNetworkedField]
     public string Content { get; set; } = "";
 
+    /// <summary>
+    ///     Version of the saved text, advanced only when its content changes.
+    /// </summary>
+    [AutoNetworkedField] public uint ContentRevision; // Arcane
+
     [DataField("contentSize")]
     public int ContentSize { get; set; } = 10000;
 
@@ -38,12 +43,14 @@ public sealed partial class PaperComponent : Component
         public readonly string Text;
         public readonly List<StampDisplayInfo> StampedBy;
         public readonly PaperAction Mode;
+        public readonly uint ContentRevision; // Arcane
 
-        public PaperBoundUserInterfaceState(string text, List<StampDisplayInfo> stampedBy, PaperAction mode = PaperAction.Read)
+        public PaperBoundUserInterfaceState(string text, List<StampDisplayInfo> stampedBy, PaperAction mode = PaperAction.Read, uint contentRevision = 0) // Arcane-Edit: include saved text version
         {
             Text = text;
             StampedBy = stampedBy;
             Mode = mode;
+            ContentRevision = contentRevision; // Arcane
         }
     }
 
@@ -52,20 +59,24 @@ public sealed partial class PaperComponent : Component
     {
         public readonly string Text;
         public readonly Guid SaveId; // Arcane
+        public readonly uint ExpectedRevision; // Arcane
 
-        public PaperInputTextMessage(string text, Guid saveId = default) // Arcane-Edit: Correlate each save and its reply
+        public PaperInputTextMessage(string text, Guid saveId = default, uint expectedRevision = 0) // Arcane-Edit: Correlate saves and validate the draft version
         {
             Text = text;
             SaveId = saveId; // Arcane
+            ExpectedRevision = expectedRevision; // Arcane
         }
     }
 
     // Arcane-Start
     [Serializable, NetSerializable]
-    public sealed class PaperSaveResultMessage(Guid saveId, bool accepted) : BoundUserInterfaceMessage
+    public sealed class PaperSaveResultMessage(Guid saveId, bool accepted, uint revision, bool conflict) : BoundUserInterfaceMessage
     {
         public readonly Guid SaveId = saveId;
         public readonly bool Accepted = accepted;
+        public readonly uint Revision = revision;
+        public readonly bool Conflict = conflict;
     }
     // Arcane-End
 

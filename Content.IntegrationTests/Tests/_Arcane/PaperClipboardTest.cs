@@ -9,14 +9,93 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Paper;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
+using Content.Trauma.Shared.Paper;
 using Robust.Client.GameObjects;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class PaperClipboardTest : InteractionTest
 {
+    [Test]
+    public async Task KeyboardRenameAndEjectKeepFocusOnAnAvailableDocument()
+    {
+        await SpawnTarget("BoxFolderClipboardEmpty");
+        var first = await InsertPaper();
+        var second = await InsertPaper();
+        await Server.WaitPost(() =>
+        {
+            var meta = SEntMan.System<MetaDataSystem>();
+            meta.SetEntityName(SEntMan.GetEntity(first), "First sheet");
+            meta.SetEntityName(SEntMan.GetEntity(second), "Second sheet");
+        });
+        await InteractUsing("Pen");
+        await Activate();
+        await Pair.RunUntilSynced();
+
+        await Client.WaitPost(() =>
+        {
+            var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
+            GetControlFromChildren<Label>(label => label.Text == "First sheet", window).GrabKeyboardFocus();
+        });
+
+        await OpenRename();
+        await Press(EngineKeyFunctions.TextSelectAll);
+        await Press(EngineKeyFunctions.TextBackspace);
+        await Press(EngineKeyFunctions.TextSubmit);
+        await Client.WaitAssertion(() => Assert.That(UiMan.KeyboardFocused, Is.InstanceOf<LineEdit>()));
+        await Press(EngineKeyFunctions.TextTabComplete);
+        await Client.WaitAssertion(() => Assert.That(UiMan.KeyboardFocused,
+            Is.InstanceOf<Button>().With.Property("Text").EqualTo(Loc.GetString("paper-clipboard-cancel"))));
+        await Press(EngineKeyFunctions.TextSubmit);
+        await AssertTitleFocus("First sheet");
+
+        await OpenRename();
+        await Press(EngineKeyFunctions.TextReleaseFocus);
+        await AssertTitleFocus("First sheet");
+
+        await OpenRename();
+        await Client.WaitPost(() => ((LineEdit) UiMan.KeyboardFocused!).Text = "Renamed sheet");
+        await Press(EngineKeyFunctions.TextSubmit);
+        await RunTicks(15);
+        await AssertTitleFocus("Renamed sheet");
+
+        await Press(EngineKeyFunctions.TextTabComplete); // Write
+        await Press(EngineKeyFunctions.TextTabComplete); // Rename
+        await Press(EngineKeyFunctions.TextTabComplete); // Eject
+        await Press(EngineKeyFunctions.TextSubmit);
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(UiMan.KeyboardFocused, Is.Not.Null);
+            Assert.That(UiMan.KeyboardFocused!.VisibleInTree, Is.True);
+        });
+        await CloseBui(PaperClipboardUiKey.Key);
+
+        async Task OpenRename()
+        {
+            await Press(EngineKeyFunctions.TextTabComplete); // Write
+            await Press(EngineKeyFunctions.TextTabComplete); // Rename
+            await Press(EngineKeyFunctions.TextSubmit);
+            await Client.WaitAssertion(() => Assert.That(UiMan.KeyboardFocused, Is.InstanceOf<LineEdit>()));
+        }
+
+        Task AssertTitleFocus(string name) => Client.WaitAssertion(() => Assert.That(UiMan.KeyboardFocused,
+            Is.InstanceOf<Label>().With.Property("Text").EqualTo(name)));
+
+        async Task Press(BoundKeyFunction function)
+        {
+            Control focused = null!;
+            await Client.WaitPost(() => focused = UiMan.KeyboardFocused!);
+            Assert.That(focused, Is.Not.Null);
+            await ClickControl(focused, function);
+        }
+    }
+
     [Test]
     public async Task HeldClipboardOpensTheContainedPaperAndClosesItWithTheList()
     {
@@ -45,9 +124,18 @@ public sealed class PaperClipboardTest : InteractionTest
         await Pair.RunUntilSynced();
 
         await Sign();
-        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<PaperComponent>(serverSheet).StampedBy, Is.Empty));
+        var heldPen = await PlaceInHands("Pen");
+        await Server.WaitAssertion(() =>
+        {
+            var paper = SEntMan.GetComponent<PaperComponent>(serverSheet);
+            Assert.That(paper.StampedBy, Is.Empty);
+            // The native alternative signature action must not inherit list access for a held pen.
+            Assert.That(SEntMan.System<SignatureSystem>().TrySignPaper(
+                (serverSheet, paper), SPlayer, SEntMan.GetEntity(heldPen)), Is.False);
+            Assert.That(paper.StampedBy, Is.Empty);
+        });
 
-        await InteractUsing("Pen");
+        await Interact(); // Attach the same pen before signing from the list.
         await Sign();
         await Server.WaitAssertion(() =>
         {
@@ -121,7 +209,9 @@ public sealed class PaperClipboardTest : InteractionTest
 
         await ClickStoredPaper();
         Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out _, sheet), Is.True);
-        await SendBui(PaperComponent.PaperUiKey.Key, new PaperComponent.PaperInputTextMessage("Supply orders"), sheet);
+        uint revision = 0;
+        await Server.WaitPost(() => revision = SEntMan.GetComponent<PaperComponent>(serverSheet).ContentRevision);
+        await SendBui(PaperComponent.PaperUiKey.Key, new PaperComponent.PaperInputTextMessage("Supply orders", expectedRevision: revision), sheet);
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<PaperComponent>(serverSheet).Content, Is.EqualTo("Supply orders")));
         await CloseBui(PaperComponent.PaperUiKey.Key, sheet);
 
@@ -230,7 +320,9 @@ public sealed class PaperClipboardTest : InteractionTest
             Assert.That(SEntMan.GetComponent<PaperComponent>(serverSheet).Mode, Is.EqualTo(PaperComponent.PaperAction.Write));
         });
 
-        await SendBui(PaperComponent.PaperUiKey.Key, new PaperComponent.PaperInputTextMessage(edited), sheet);
+        uint revision = 0;
+        await Server.WaitPost(() => revision = SEntMan.GetComponent<PaperComponent>(serverSheet).ContentRevision);
+        await SendBui(PaperComponent.PaperUiKey.Key, new PaperComponent.PaperInputTextMessage(edited, expectedRevision: revision), sheet);
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<PaperComponent>(serverSheet).Content, Is.EqualTo(edited)));
         await SendBui(PaperComponent.PaperUiKey.Key, new PaperFieldMessage(PaperFieldKind.Signature, 0, "", edited), sheet);
 

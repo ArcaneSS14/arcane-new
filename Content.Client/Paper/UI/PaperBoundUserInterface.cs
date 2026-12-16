@@ -46,7 +46,7 @@ public class PaperBoundUserInterface : BoundUserInterface // Arcane-Edit: Owner-
     {
         // Arcane-Edit-Start
         _saveId = Guid.NewGuid();
-        SendPredictedMessage(new PaperInputTextMessage(text, _saveId));
+        SendMessage(new PaperInputTextMessage(text, _saveId, _window!.DraftRevision));
         // Retain the draft; a reply from an earlier save/window cannot acknowledge it.
         // Arcane-Edit-End
     }
@@ -56,7 +56,7 @@ public class PaperBoundUserInterface : BoundUserInterface // Arcane-Edit: Owner-
     {
         base.ReceiveMessage(message);
         if (message is PaperSaveResultMessage result && result.SaveId == _saveId)
-            _window?.ApplySaveResult(result.Accepted);
+            _window?.ApplySaveResult(result.Accepted, result.Revision, result.Conflict);
     }
     // Arcane-End
 }

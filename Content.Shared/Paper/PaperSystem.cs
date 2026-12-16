@@ -240,6 +240,13 @@ public sealed partial class PaperSystem : EntitySystem
             return;
         }
 
+        // Arcane-Start
+        if (args.ExpectedRevision != entity.Comp.ContentRevision)
+        {
+            SendSaveResult(entity, args, false, conflict: true);
+            return;
+        }
+        // Arcane-End
         if (args.Text.Length <= entity.Comp.ContentSize)
         {
             SetContent(entity, args.Text, args.Actor); // Trauma - pass user
@@ -265,10 +272,10 @@ public sealed partial class PaperSystem : EntitySystem
     }
 
     // Arcane-Start
-    private void SendSaveResult(EntityUid paper, PaperInputTextMessage request, bool accepted)
+    private void SendSaveResult(Entity<PaperComponent> paper, PaperInputTextMessage request, bool accepted, bool conflict = false)
     {
         if (_net.IsServer)
-            _uiSystem.ServerSendUiMessage(paper, PaperUiKey.Key, new PaperSaveResultMessage(request.SaveId, accepted), request.Actor);
+            _uiSystem.ServerSendUiMessage(paper.Owner, PaperUiKey.Key, new PaperSaveResultMessage(request.SaveId, accepted, paper.Comp.ContentRevision, conflict), request.Actor);
     }
     // Arcane-End
 
@@ -377,6 +384,8 @@ public sealed partial class PaperSystem : EntitySystem
     public void SetContent(Entity<PaperComponent> entity, string content,
         EntityUid? user = null) // Trauma
     {
+        if (entity.Comp.Content != content) // Arcane
+            entity.Comp.ContentRevision++; // Arcane
         entity.Comp.Content = content;
         Dirty(entity);
         UpdateUserInterface(entity);
@@ -397,7 +406,7 @@ public sealed partial class PaperSystem : EntitySystem
 
     public void UpdateUserInterface(Entity<PaperComponent> entity) // Trauma - made public
     {
-        _uiSystem.SetUiState(entity.Owner, PaperUiKey.Key, new PaperBoundUserInterfaceState(entity.Comp.Content, entity.Comp.StampedBy, entity.Comp.Mode));
+        _uiSystem.SetUiState(entity.Owner, PaperUiKey.Key, new PaperBoundUserInterfaceState(entity.Comp.Content, entity.Comp.StampedBy, entity.Comp.Mode, entity.Comp.ContentRevision)); // Arcane-Edit: include saved text version
     }
 }
 

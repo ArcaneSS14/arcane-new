@@ -41,6 +41,11 @@ public sealed partial class SignatureSystem : EntitySystem
             return;
 
         var user = args.User;
+        // Arcane-Start
+        if (!CanSignWithTool(ent, user, pen))
+            return;
+        // Arcane-End
+
         args.Verbs.Add(new AlternativeVerb()
         {
             Act = () =>
@@ -59,7 +64,7 @@ public sealed partial class SignatureSystem : EntitySystem
     public bool TrySignPaper(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen)
     {
         // Arcane-Edit-Start
-        if (!TryGetSignatureName(paper, signer, out var signatureName))
+        if (!CanSignWithTool(paper, signer, pen) || !TryGetSignatureName(paper, signer, out var signatureName))
             return false;
         // Arcane-Edit-End
 
@@ -79,6 +84,13 @@ public sealed partial class SignatureSystem : EntitySystem
         _audio.PlayPredicted(paper.Comp.Sound, signer, signer);
         NotifySigned(paper, signer);
         return true;
+    }
+
+    private bool CanSignWithTool(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen)
+    {
+        var query = new PaperWritingToolEvent(signer, pen, paper.Owner);
+        RaiseLocalEvent(paper, ref query);
+        return query.Tool is { } tool && _tag.HasTag(tool, PenTag);
     }
 
     /// <summary>Use the same cancellable signing rules and identity for an inline signature.</summary>

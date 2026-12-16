@@ -48,6 +48,9 @@ namespace Content.Client.Paper.UI
         private bool _hasDraft;
         private bool _populating;
         private string? _pendingSave;
+        private PaperComponent.PaperBoundUserInterfaceState? _latestState;
+        private bool _saveConflict;
+        internal uint DraftRevision { get; private set; }
         // Arcane-End
 
         private int _MaxInputLength = -1;
@@ -264,7 +267,10 @@ namespace Content.Client.Paper.UI
         /// </summary>
         public virtual void Populate(PaperComponent.PaperBoundUserInterfaceState state) // Arcane-Edit
         {
-            bool isEditing = state.Mode == PaperComponent.PaperAction.Write;
+            // Arcane-Edit-Start
+            _latestState = state;
+            bool isEditing = state.Mode == PaperComponent.PaperAction.Write || (_hasDraft && HasSaveConflict());
+            // Arcane-Edit-End
             InputContainer.Visible = isEditing;
             EditButtons.Visible = isEditing;
 
@@ -276,6 +282,7 @@ namespace Content.Client.Paper.UI
             // Preserve local edits, including an empty draft, across prediction and other viewers.
             if (!_hasDraft)
             {
+                DraftRevision = state.ContentRevision;
                 _populating = true;
                 Input.TextRope = Rope.Leaf.Empty;
                 Input.CursorPosition = new TextEdit.CursorPos();
@@ -299,6 +306,7 @@ namespace Content.Client.Paper.UI
             {
                 StampDisplay.AddStamp(CreateStampWidget(stamper)); // Arcane-Edit
             }
+            UpdateFillState(); // Arcane
         }
 
         // Arcane-Start
@@ -348,6 +356,9 @@ namespace Content.Client.Paper.UI
 
         private void RunOnSaved()
         {
+            if (SaveButton.Disabled) // Arcane
+                return; // Arcane
+
             _pendingSave = Rope.Collapse(Input.TextRope); // Arcane
             // Arcane-Edit-Start
             // Framework validation can discard the message without a reply. Keep retry available.
@@ -357,22 +368,42 @@ namespace Content.Client.Paper.UI
         }
 
         // Arcane-Start
-        public void ApplySaveResult(bool accepted)
+        public void ApplySaveResult(bool accepted, uint revision, bool conflict)
         {
             if (_pendingSave == null)
                 return;
 
-            if (accepted && Rope.Collapse(Input.TextRope) == _pendingSave)
-                _hasDraft = false;
+            _saveConflict = conflict;
+            if (accepted)
+            {
+                DraftRevision = revision;
+                if (Rope.Collapse(Input.TextRope) == _pendingSave)
+                    _hasDraft = false;
+            }
             _pendingSave = null;
-            UpdateFillState();
-            if (!accepted)
+
+            if (_latestState is { } state && state.ContentRevision >= revision)
+                Populate(state);
+            else
+                UpdateFillState();
+
+            if (!accepted && !HasSaveConflict())
                 FillStatus.Text = Loc.GetString("paper-ui-save-failed");
         }
+        private bool HasSaveConflict()
+            => _hasDraft && (_saveConflict || _latestState is { } state && state.ContentRevision > DraftRevision);
         // Arcane-End
 
         private void UpdateFillState()
         {
+            // Arcane-Start
+            if (HasSaveConflict())
+            {
+                SaveButton.Disabled = true;
+                FillStatus.Text = Loc.GetString("paper-ui-save-conflict");
+                return;
+            }
+            // Arcane-End
             if (MaxInputLength != -1)
             {
                 var inputLength = Input.TextLength;

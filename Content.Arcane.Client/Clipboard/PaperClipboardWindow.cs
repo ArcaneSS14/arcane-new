@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using Content.Arcane.Shared.Clipboard;
@@ -42,8 +43,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private readonly RichTextLabel _renameHeader = new();
     private readonly BoxContainer _rename = new() { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4, Visible = false };
     private readonly LineEdit _titleInput = new() { HorizontalExpand = true };
-    private readonly Button _save = new();
-    private readonly Button _cancel = new();
+    private readonly Button _save = new() { CanKeyboardFocus = true, KeyboardFocusOnClick = true };
+    private readonly Button _cancel = new() { CanKeyboardFocus = true, KeyboardFocusOnClick = true };
     private readonly List<(NetEntity Paper, PaperClipboardAction Action, Control Control)> _rowControls = [];
     private Popup? _actionsPopup;
     private Control? _mutedListTooltip;
@@ -55,6 +56,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     public PaperClipboardWindow()
     {
         IoCManager.InjectDependencies(this);
+        CanKeyboardFocus = true;
         MinSize = new Vector2(510, 325);
         HelpGuidebookIds = new() { new("ArcanePaperClipboard") };
         _ejectPen = new PaperGlyphButton(Texture(EjectIcon),
@@ -96,6 +98,29 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             args.Handle();
         };
         _titleInput.OnTextEntered += _ => SaveTitle();
+        _titleInput.OnTabComplete += _ => _cancel.GrabKeyboardFocus();
+        _titleInput.OnKeyBindDown += args =>
+        {
+            if (args.Function != EngineKeyFunctions.TextReleaseFocus || !_titleInput.HasKeyboardFocus())
+                return;
+
+            SetRename(null);
+            args.Handle();
+        };
+        _cancel.OnKeyBindDown += args =>
+        {
+            if (!_cancel.HasKeyboardFocus())
+                return;
+
+            if (args.Function == EngineKeyFunctions.TextSubmit || args.Function == EngineKeyFunctions.TextReleaseFocus)
+                SetRename(null);
+            else if (args.Function == EngineKeyFunctions.TextTabComplete)
+                _titleInput.GrabKeyboardFocus();
+            else
+                return;
+
+            args.Handle();
+        };
         _titleInput.OnTextChanged += _ => UpdateSave();
         _save.OnPressed += _ => SaveTitle();
         _cancel.OnPressed += _ => SetRename(null);
@@ -124,10 +149,9 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     public void SetState(PaperClipboardState state)
     {
         _state = state;
+        Refresh();
         if (_selected is { } selected && !Array.Exists(state.Papers, row => row.Entity == selected))
             SetRename(null);
-
-        Refresh();
     }
 
     private void OnCultureChanged(CultureInfo before, CultureInfo after) => Refresh();
@@ -141,6 +165,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             ? Loc.GetString("paper-clipboard-pen", ("name", ResolveName(pen)))
             : Loc.GetString("paper-clipboard-no-pen"), PenCream);
         _ejectPen.ToolTip = Loc.GetString(_state?.Pen == null ? "paper-clipboard-no-pen" : "paper-clipboard-eject-pen");
+        var penWasFocused = _ejectPen.HasKeyboardFocus();
         _ejectPen.Disabled = _state?.Pen == null;
         _renameHeader.SetMessage(Loc.GetString("paper-clipboard-rename-hint", ("limit", PaperClipboardComponent.TitleLimit)), PenCream);
         _renameHeader.Visible = _selected != null;
@@ -150,7 +175,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         UpdateSave();
         _actionsPopup?.Close();
         _mutedListTooltip = null;
-        var focused = _rowControls.Find(entry => entry.Control.HasKeyboardFocus());
+        var focusedIndex = _rowControls.FindIndex(entry => entry.Control.HasKeyboardFocus());
+        var focused = focusedIndex >= 0 ? _rowControls[focusedIndex] : default;
         _rowControls.Clear();
         _documents.RemoveAllChildren();
 
@@ -159,6 +185,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             var hint = new RichTextLabel { HorizontalExpand = true, Margin = new Thickness(4) };
             hint.SetMessage(Loc.GetString("paper-clipboard-empty"), PenCream);
             _documents.AddChild(hint);
+            if (focusedIndex >= 0 || (penWasFocused && _ejectPen.Disabled))
+                FocusRowOrFallback(null, 0);
             return;
         }
 
@@ -262,8 +290,14 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         if (focused.Control is not null)
         {
             var restored = _rowControls.Find(entry => entry.Paper == focused.Paper && entry.Action == focused.Action).Control;
-            if (restored is { CanKeyboardFocus: true, VisibleInTree: true } && restored is not BaseButton { Disabled: true })
-                restored.GrabKeyboardFocus();
+            if (CanFocus(restored))
+                FocusListControl(restored);
+            else
+                FocusRowOrFallback(focused.Paper, focusedIndex);
+        }
+        else if (penWasFocused && _ejectPen.Disabled)
+        {
+            FocusRowOrFallback(null, 0);
         }
     }
 
@@ -434,11 +468,50 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             Send(action, state.Papers[index]);
     }
 
-    private void RestoreRowFocus(NetEntity paper)
+    private void RestoreRowFocus(NetEntity paper) => FocusRowOrFallback(paper, 0);
+
+    private static bool CanFocus([NotNullWhen(true)] Control? control)
+        => control is { CanKeyboardFocus: true, VisibleInTree: true } and not BaseButton { Disabled: true };
+
+    private void FocusRowOrFallback(NetEntity? paper, int startIndex)
     {
-        var title = _rowControls.Find(entry => entry.Paper == paper && entry.Action == PaperClipboardAction.Read).Control;
-        if (title is { CanKeyboardFocus: true, VisibleInTree: true })
-            title.GrabKeyboardFocus();
+        if (!VisibleInTree)
+            return;
+
+        if (paper is { } entity)
+        {
+            var title = _rowControls.Find(entry => entry.Paper == entity && entry.Action == PaperClipboardAction.Read).Control;
+            if (CanFocus(title))
+            {
+                FocusListControl(title);
+                return;
+            }
+        }
+
+        for (var index = Math.Min(startIndex, _rowControls.Count - 1); index >= 0 && index < _rowControls.Count; index++)
+        {
+            var control = _rowControls[index].Control;
+            if (CanFocus(control))
+            {
+                FocusListControl(control);
+                return;
+            }
+        }
+
+        for (var index = Math.Min(startIndex, _rowControls.Count) - 1; index >= 0; index--)
+        {
+            var control = _rowControls[index].Control;
+            if (CanFocus(control))
+            {
+                FocusListControl(control);
+                return;
+            }
+        }
+
+        if (CanFocus(_ejectPen))
+            _ejectPen.GrabKeyboardFocus();
+        else
+            GrabKeyboardFocus();
     }
 
     private string ResolveName(PaperClipboardName name)
@@ -455,7 +528,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         if (!_ejectPen.Disabled)
             options.Add(_ejectPen);
         foreach (var (_, _, control) in _rowControls)
-            if (control is { CanKeyboardFocus: true, VisibleInTree: true } && control is not BaseButton { Disabled: true })
+            if (CanFocus(control))
                 options.Add(control);
 
         if (options.Count == 0)
@@ -466,6 +539,11 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         var next = options[backwards
             ? (index < 0 ? options.Count - 1 : (index + options.Count - 1) % options.Count)
             : (index + 1) % options.Count];
+        FocusListControl(next);
+    }
+
+    private void FocusListControl(Control next)
+    {
         if (next != _ejectPen)
         {
             var top = next.GlobalPosition.Y - _scroll.GlobalPosition.Y;
@@ -483,12 +561,16 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void SetRename(PaperClipboardRow? row)
     {
+        var previous = _selected;
+        var renameHadFocus = _titleInput.HasKeyboardFocus() || _cancel.HasKeyboardFocus() || _save.HasKeyboardFocus();
         _selected = row?.Entity;
         _rename.Visible = row != null;
         _renameHeader.Visible = row != null;
         _titleInput.Text = row is { } selected ? ResolveName(selected.Name) : string.Empty;
         if (row != null)
             _titleInput.GrabKeyboardFocus();
+        else if (previous is { } paper && renameHadFocus)
+            RestoreRowFocus(paper);
         UpdateSave();
     }
 
