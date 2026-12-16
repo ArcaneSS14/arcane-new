@@ -76,7 +76,7 @@ ent-ClothingCloakParamedicPatron = плащ парамедика
 ent-ClothingCloakIan = плащ Иана
     .desc = Уверяем вас, что это ненастоящая собака, а плюшевая игрушка, пришитая к плащу.
 
-ent-ClothingCloakVeteranCap = ветеранский плащ капитана
+ent-ClothingCloakVeteranCap = плащ капитана с меховой отделкой
     .desc = Проверенный временем тёмно-синий плащ с белым мехом и золотой каймой, достойный опытного капитана.
 
 ent-ClothingNeckCloakOuterCommand = плащ офицера ОПЗ
