@@ -12,9 +12,9 @@ namespace Content.Shared.Damage.Systems;
 public sealed partial class SlowOnDamageSystem : EntitySystem
 {
     [Dependency] private MovementSpeedModifierSystem _movementSpeedModifierSystem = default!;
-    [Dependency] private MobThresholdSystem _mobThresholds = default!; // Arcane
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private MobStateSystem _mobState = default!; // Arcane
+    [Dependency] private MobThresholdSystem _mobThresholds = default!; // Arcane
 
     public override void Initialize()
     {
