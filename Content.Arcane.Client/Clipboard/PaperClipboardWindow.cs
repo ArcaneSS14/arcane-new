@@ -19,7 +19,6 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private const string WriteIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_write.png";
     private const string SignIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_sign.png";
     private const string RenameIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_rename.png";
-    private const string MoreIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_more.png";
     private const string EjectIcon = "/Textures/Interface/VerbIcons/eject.svg.192dpi.png";
 
     private static readonly Color Ink = Color.FromHex("#2F241A");
@@ -45,7 +44,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private readonly LineEdit _titleInput = new() { HorizontalExpand = true };
     private readonly Button _save = new();
     private readonly Button _cancel = new();
-    private readonly List<(NetEntity Paper, bool Menu, PaperGlyphButton Button)> _actionButtons = [];
+    private readonly List<(NetEntity Paper, PaperClipboardAction Action, Control Control)> _rowControls = [];
     private Popup? _actionsPopup;
     private Control? _mutedListTooltip;
     private PaperClipboardState? _state;
@@ -61,7 +60,12 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _ejectPen = new PaperGlyphButton(Texture(EjectIcon),
             () => Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.EjectPen)), FocusNext);
 
-        var backing = new PanelContainer { PanelOverride = new StyleBoxFlat(Board) };
+        // Leave the bottom and sides of FancyWindow's native beveled panel uncovered.
+        var backing = new PanelContainer
+        {
+            PanelOverride = new StyleBoxFlat(Board),
+            Margin = new Thickness(10, 0, 10, 10),
+        };
         XamlChildren.Add(backing);
         var layout = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 8, Margin = new Thickness(10) };
         backing.AddChild(layout);
@@ -146,8 +150,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         UpdateSave();
         _actionsPopup?.Close();
         _mutedListTooltip = null;
-        var focused = _actionButtons.Find(entry => entry.Button.HasKeyboardFocus());
-        _actionButtons.Clear();
+        var focused = _rowControls.Find(entry => entry.Control.HasKeyboardFocus());
+        _rowControls.Clear();
         _documents.RemoveAllChildren();
 
         if (_state is not { Papers.Length: > 0 } state)
@@ -175,9 +179,10 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             };
 
             var name = ResolveName(paper.Name);
-            var title = new Label
+            var title = new PaperTitleLabel(panel, surface)
             {
                 Text = name,
+                CanKeyboardFocus = paper.IsPaper,
                 ToolTip = name,
                 TooltipSupplier = GetListTooltip,
                 FontColorOverride = Ink,
@@ -190,11 +195,36 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             title.OnMouseExited += _ => RestoreListTooltip(title);
             title.OnKeyBindDown += args =>
             {
-                if (args.Function == EngineKeyFunctions.UIRightClick && paper.IsPaper)
+                if (paper.IsPaper && args.Function == EngineKeyFunctions.UIRightClick)
                 {
                     ShowActions(paper, title, title.GlobalPosition + args.RelativePosition);
                     args.Handle();
                     return;
+                }
+
+                if (title.HasKeyboardFocus())
+                {
+                    if (args.Function == EngineKeyFunctions.TextTabComplete)
+                    {
+                        FocusNext(title);
+                        args.Handle();
+                        return;
+                    }
+
+                    if (args.Function == EngineKeyFunctions.TextCursorRight)
+                    {
+                        ShowActions(paper, title, title.GlobalPosition + new Vector2(0, title.Size.Y));
+                        args.Handle();
+                        return;
+                    }
+
+                    if (args.Function == EngineKeyFunctions.TextSubmit)
+                    {
+                        MuteListTooltip(title);
+                        RunAction(paper, PaperClipboardAction.Read);
+                        args.Handle();
+                        return;
+                    }
                 }
 
                 // Shift+LMB normally uses TextCursorSelect instead of UIClick.
@@ -212,16 +242,9 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             var actions = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 2 };
             if (paper.IsPaper)
             {
-                PaperGlyphButton more = null!;
-                more = new PaperGlyphButton(Texture(MoreIcon),
-                    () => ShowActions(paper, more, more.GlobalPosition + new Vector2(0, more.Size.Y)), FocusNext)
-                {
-                    ToolTip = Loc.GetString("paper-clipboard-actions"),
-                    TooltipSupplier = GetListTooltip,
-                };
-                _actionButtons.Add((paper.Entity, true, more));
-                more.OnMouseExited += _ => RestoreListTooltip(more);
-                actions.AddChild(more);
+                _rowControls.Add((paper.Entity, PaperClipboardAction.Read, title));
+                AddRowAction(actions, paper, PaperClipboardAction.Write, WriteIcon, "paper-clipboard-write");
+                AddRowAction(actions, paper, PaperClipboardAction.Rename, RenameIcon, "paper-clipboard-rename");
             }
 
             var eject = new PaperGlyphButton(Texture(EjectIcon),
@@ -229,19 +252,40 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             {
                 ToolTip = Loc.GetString("paper-clipboard-eject"),
             };
-            _actionButtons.Add((paper.Entity, false, eject));
+            _rowControls.Add((paper.Entity, PaperClipboardAction.Eject, eject));
             actions.AddChild(eject);
             row.AddChild(actions);
             panel.AddChild(row);
             _documents.AddChild(panel);
         }
 
-        if (focused.Button is not null)
+        if (focused.Control is not null)
         {
-            var restored = _actionButtons.Find(entry => entry.Paper == focused.Paper && entry.Menu == focused.Menu).Button;
-            if (restored is { Disabled: false, VisibleInTree: true })
+            var restored = _rowControls.Find(entry => entry.Paper == focused.Paper && entry.Action == focused.Action).Control;
+            if (restored is { CanKeyboardFocus: true, VisibleInTree: true } && restored is not BaseButton { Disabled: true })
                 restored.GrabKeyboardFocus();
         }
+    }
+
+    private void AddRowAction(BoxContainer actions, PaperClipboardRow paper, PaperClipboardAction action, string icon, string key)
+    {
+        var label = Loc.GetString(key);
+        PaperGlyphButton button = null!;
+        button = new PaperGlyphButton(Texture(icon), () =>
+        {
+            MuteListTooltip(button);
+            RunAction(paper, action);
+        }, FocusNext)
+        {
+            Disabled = !CanRunAction(paper, action),
+            TooltipSupplier = GetListTooltip,
+        };
+        button.ToolTip = button.Disabled
+            ? Loc.GetString("paper-clipboard-disabled-action", ("action", label), ("reason", Loc.GetString("paper-clipboard-attach-first")))
+            : label;
+        button.OnMouseExited += _ => RestoreListTooltip(button);
+        _rowControls.Add((paper.Entity, action, button));
+        actions.AddChild(button);
     }
 
     private Tooltip? GetListTooltip(Control control)
@@ -392,9 +436,9 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void RestoreRowFocus(NetEntity paper)
     {
-        var more = _actionButtons.Find(entry => entry.Paper == paper && entry.Menu).Button;
-        if (more is { Disabled: false, VisibleInTree: true })
-            more.GrabKeyboardFocus();
+        var title = _rowControls.Find(entry => entry.Paper == paper && entry.Action == PaperClipboardAction.Read).Control;
+        if (title is { CanKeyboardFocus: true, VisibleInTree: true })
+            title.GrabKeyboardFocus();
     }
 
     private string ResolveName(PaperClipboardName name)
@@ -405,19 +449,23 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private static StyleBoxFlat Surface(Color fill, Color edge, float thickness = 1)
         => new(fill) { BorderColor = edge, BorderThickness = new Thickness(thickness) };
 
-    private void FocusNext(PaperGlyphButton? current)
+    private void FocusNext(Control? current)
     {
-        var options = new List<PaperGlyphButton>(_actionButtons.Count + 1);
+        var options = new List<Control>(_rowControls.Count + 1);
         if (!_ejectPen.Disabled)
             options.Add(_ejectPen);
-        foreach (var (_, _, button) in _actionButtons)
-            if (!button.Disabled)
-                options.Add(button);
+        foreach (var (_, _, control) in _rowControls)
+            if (control is { CanKeyboardFocus: true, VisibleInTree: true } && control is not BaseButton { Disabled: true })
+                options.Add(control);
 
         if (options.Count == 0)
             return;
 
-        var next = options[(options.IndexOf(current!) + 1) % options.Count];
+        var index = options.IndexOf(current!);
+        var backwards = _input.IsKeyDown(Keyboard.Key.Shift);
+        var next = options[backwards
+            ? (index < 0 ? options.Count - 1 : (index + options.Count - 1) % options.Count)
+            : (index + 1) % options.Count];
         if (next != _ejectPen)
         {
             var top = next.GlobalPosition.Y - _scroll.GlobalPosition.Y;
@@ -459,9 +507,24 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         SetRename(null);
     }
 
+    private sealed class PaperTitleLabel(PanelContainer row, Color normal) : Label
+    {
+        protected override void KeyboardFocusEntered()
+        {
+            base.KeyboardFocusEntered();
+            row.PanelOverride = new StyleBoxFlat(Color.FromHex("#CADBE7"));
+        }
+
+        protected override void KeyboardFocusExited()
+        {
+            base.KeyboardFocusExited();
+            row.PanelOverride = new StyleBoxFlat(normal);
+        }
+    }
+
     private sealed class PaperGlyphButton : ContainerButton
     {
-        public PaperGlyphButton(Texture texture, Action activate, Action<PaperGlyphButton> focusNext)
+        public PaperGlyphButton(Texture texture, Action activate, Action<Control> focusNext)
         {
             SetSize = new Vector2(24);
             VerticalAlignment = VAlignment.Center;

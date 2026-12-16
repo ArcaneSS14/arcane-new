@@ -18,5 +18,4 @@ paper-clipboard-cannot-edit = The attached pen cannot modify this sheet.
 paper-clipboard-attach-first = No pen attached.
 paper-clipboard-disabled-action = { $action }: { $reason }
 guide-entry-arcane-paper-clipboard = Paper clipboard
-paper-clipboard-actions = Document actions
 paper-clipboard-guide = Open the clipboard guide

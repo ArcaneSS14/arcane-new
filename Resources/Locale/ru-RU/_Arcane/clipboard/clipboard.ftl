@@ -18,5 +18,4 @@ paper-clipboard-cannot-edit = Закреплённой ручкой нельзя
 paper-clipboard-attach-first = Ручка не закреплена.
 paper-clipboard-disabled-action = { $action }: { $reason }
 guide-entry-arcane-paper-clipboard = Планшет для бумаг
-paper-clipboard-actions = Действия с листом
 paper-clipboard-guide = Открыть гайд по планшету
