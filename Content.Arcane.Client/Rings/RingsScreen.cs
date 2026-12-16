@@ -37,7 +37,7 @@ internal sealed class RingsScreen : ScrollContainer
     private readonly Texture _bell = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>()
         .Frame0(new SpriteSpecifier.Rsi(new ResPath("/Textures/Objects/Misc/desk_bell.rsi"), "icon-bell"));
 
-    private RingsUiState _state = new(true, new());
+    private RingsSnapshotMessage _state = new(true, true, new());
     private RingsEntry? _editing;
 
     internal RingsScreen(Action<CartridgeMessageEvent> send)
@@ -96,7 +96,7 @@ internal sealed class RingsScreen : ScrollContainer
         _page.RemoveAllChildren();
     }
 
-    internal void Display(RingsUiState state)
+    internal void Display(RingsSnapshotMessage state)
     {
         _state = state;
         if (_editing != null && state.Entries.Contains(_editing))
@@ -112,7 +112,9 @@ internal sealed class RingsScreen : ScrollContainer
         var heading = LocalizedLabel("rings-list");
         heading.AddStyleClass("LabelHeading");
         _page.AddChild(heading);
-        if (!_state.Enabled)
+        if (!_state.NotificationsAllowed)
+            _page.AddChild(LocalizedLabel("rings-notifications-unavailable"));
+        else if (!_state.Enabled)
             _page.AddChild(LocalizedLabel("rings-muted"));
 
         if (_state.Entries.Count == 0)
@@ -140,7 +142,8 @@ internal sealed class RingsScreen : ScrollContainer
             contents.AddChild(new TextureRect { Texture = _bell, VerticalAlignment = VAlignment.Center });
             var labels = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true };
             labels.AddChild(Title(entry));
-            var status = LocalizedLabel(!entry.Available ? "rings-unavailable" : entry.Enabled ? "rings-on" : "rings-off");
+            var status = LocalizedLabel(!entry.Available ? "rings-unavailable"
+                : entry.Enabled && _state.Enabled && _state.NotificationsAllowed ? "rings-on" : "rings-off");
             status.ClipText = true;
             labels.AddChild(status);
             contents.AddChild(labels);

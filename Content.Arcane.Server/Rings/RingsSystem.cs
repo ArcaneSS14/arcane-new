@@ -116,7 +116,7 @@ public sealed partial class RingsSystem : EntitySystem
                 ? label
                 : Loc.GetString("rings-caller", ("bell", label), ("name", caller));
 
-            // Only the PDA message body escapes untrusted labels and presented ID names.
+            // The PDA formats this plain-text body for chat, including the label and the ID name.
             _loader.SendNotification(uid,
                 Loc.GetString("rings-program"),
                 text,
@@ -151,7 +151,10 @@ public sealed partial class RingsSystem : EntitySystem
         if (!PdaUiKey.Key.Equals(args.UiKey) || !_ui.IsUiOpen(ent.Owner, PdaUiKey.Key, args.Actor))
             return;
 
-        if (!CanEdit(ent.Owner, args.Actor) || !_loader.HasProgram<RingsCartridgeComponent>(ent.Owner))
+        if (!CanEdit(ent.Owner, args.Actor)
+            || !_loader.HasProgram<RingsCartridgeComponent>(ent.Owner)
+            || !TryComp<CartridgeLoaderComponent>(ent.Owner, out var loader)
+            || !loader.NotificationsEnabled)
         {
             SendSettings(ent, args.Actor);
             return;
@@ -165,7 +168,8 @@ public sealed partial class RingsSystem : EntitySystem
     private void SendSettings(Entity<RingsReceiverComponent> ent, EntityUid? actor = null)
     {
         var available = _loader.HasProgram<RingsCartridgeComponent>(ent.Owner);
-        var state = new RingsSettingsMessage(available && ent.Comp.Enabled, available);
+        var allowed = TryComp<CartridgeLoaderComponent>(ent.Owner, out var loader) && loader.NotificationsEnabled;
+        var state = new RingsSettingsMessage(available && ent.Comp.Enabled, available, allowed);
         if (actor is { } recipient)
             _ui.ServerSendUiMessage(ent.Owner, PdaUiKey.Key, state, recipient);
         else if (_ui.IsUiOpen(ent.Owner, PdaUiKey.Key))
@@ -234,11 +238,24 @@ public sealed partial class RingsSystem : EntitySystem
             || !HasComp<RingsCartridgeComponent>(loader.ActiveProgram))
             return;
 
-        var entries = new List<RingsEntry>(ent.Comp.Links.Count);
-        foreach (var link in ent.Comp.Links.Values)
+        RingsSnapshotMessage? snapshot = null;
+        foreach (var actor in _ui.GetActors(ent.Owner, PdaUiKey.Key))
+        {
+            if (!CanReach(actor, ent.Owner))
+                continue;
+
+            snapshot ??= CreateSnapshot(ent.Comp, loader.NotificationsEnabled);
+            _ui.ServerSendUiMessage(ent.Owner, PdaUiKey.Key, snapshot, actor);
+        }
+    }
+
+    private static RingsSnapshotMessage CreateSnapshot(RingsReceiverComponent receiver, bool notificationsAllowed)
+    {
+        var entries = new List<RingsEntry>(receiver.Links.Count);
+        foreach (var link in receiver.Links.Values)
             entries.Add(link.Entry);
 
-        _loader.UpdateCartridgeUiState(ent.Owner, new RingsUiState(ent.Comp.Enabled, entries), loader);
+        return new RingsSnapshotMessage(receiver.Enabled, notificationsAllowed, entries);
     }
 
     private void OnBellShutdown(Entity<RingsBellComponent> bell, ref ComponentShutdown args)

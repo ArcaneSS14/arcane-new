@@ -243,8 +243,10 @@ namespace Content.Client.PDA
             if (message is RingsSettingsMessage rings && _menu != null)
             {
                 _menu.RingsNotifications.Visible = rings.Available;
-                _ringsNotificationsConfirmed = rings.Enabled;
+                _menu.RingsNotifications.Disabled = !rings.NotificationsAllowed;
+                _ringsNotificationsConfirmed = rings.Enabled && rings.NotificationsAllowed;
                 _menu.RingsNotifications.Pressed = _ringsNotificationsConfirmed;
+                _menu.RefreshRingsLocalization();
                 return;
             }
 

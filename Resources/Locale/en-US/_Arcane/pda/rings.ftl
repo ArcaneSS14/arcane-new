@@ -9,6 +9,7 @@ rings-already-paired = Bell already paired
 rings-pda-full = This PDA has reached its limit. Unlink a bell first.
 rings-bell-full = Too many PDAs are paired to this bell.
 rings-notifications = Rings notifications
+rings-notifications-unavailable = Notifications are disabled on this PDA
 rings-list = My bells
 rings-muted = Rings notifications are off
 rings-hint = Hold the PDA in your active hand and use it on a desk bell.

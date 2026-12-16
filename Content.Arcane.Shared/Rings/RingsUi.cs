@@ -50,10 +50,16 @@ public sealed record RingsEntry(
     }
 }
 
+/// <summary>
+/// A snapshot of one PDA's rows sent only to its authorized, active Rings viewer.
+/// Do not store it in the PDA's replicated interface state.
+/// </summary>
 [Serializable, NetSerializable]
-public sealed class RingsUiState(bool enabled, List<RingsEntry> entries) : BoundUserInterfaceState
+public sealed class RingsSnapshotMessage(bool enabled, bool notificationsAllowed, List<RingsEntry> entries)
+    : BoundUserInterfaceMessage
 {
     public readonly bool Enabled = enabled;
+    public readonly bool NotificationsAllowed = notificationsAllowed;
     public readonly List<RingsEntry> Entries = entries;
 }
 

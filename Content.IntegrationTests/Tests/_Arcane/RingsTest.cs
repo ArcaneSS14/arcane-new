@@ -168,7 +168,8 @@ public sealed class RingsTest : InteractionTest
     public async Task SilentLoaderSuppressesEvenTheBellOverride()
     {
         await SpawnTarget("DeskBell");
-        var pda = ToServer(await PlaceInHands("NavyCaptainPDA"));
+        var handset = await PlaceInHands("NavyCaptainPDA");
+        var pda = ToServer(handset);
         await Interact();
         Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(pda).Links, Has.Count.EqualTo(1));
         Assert.That(SEntMan.GetComponent<CartridgeLoaderComponent>(pda).NotificationsEnabled, Is.False);
@@ -177,6 +178,32 @@ public sealed class RingsTest : InteractionTest
         Assert.That(SEntMan.GetComponent<RingsBellComponent>(STarget!.Value).NextBroadcast, Is.GreaterThan(STiming.CurTime));
         Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(pda).NextNotification, Is.EqualTo(TimeSpan.Zero));
         Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False);
+
+        await Server.WaitPost(() => SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer));
+        await RunTicks(15);
+        var program = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<RingsCartridgeComponent>(pda)!.Value.Owner;
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            Assert.That(window!.RingsNotifications.Visible, Is.True);
+            Assert.That(window.RingsNotifications.Disabled, Is.True);
+            Assert.That(window.RingsNotifications.Pressed, Is.False);
+            Assert.That(window.RingsNotifications.ToolTip, Is.EqualTo(Loc.GetString("rings-notifications-unavailable")));
+        });
+        await SendBui(PdaUiKey.Key, new RingsSettingsMessage(false), handset);
+        Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(pda).Enabled, Is.True,
+            "The unavailable control must not change the stored preference.");
+        await SendBui(PdaUiKey.Key,
+            new CartridgeLoaderUiMessage(SEntMan.GetNetEntity(program), CartridgeUiMessageAction.Activate),
+            handset);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            var labels = Descendants<Label>(window!.ProgramView).Select(label => label.Text).ToArray();
+            Assert.That(labels, Does.Contain(Loc.GetString("rings-notifications-unavailable")));
+            Assert.That(labels, Does.Contain(Loc.GetString("rings-off")));
+            Assert.That(labels, Does.Not.Contain(Loc.GetString("rings-on")));
+        });
     }
 
     [Test]
@@ -259,7 +286,97 @@ public sealed class RingsTest : InteractionTest
             Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False);
             SEntMan.System<RingerSystem>().RingerPlayRingtone(pda, new SoundPathSpecifier(bell));
             Assert.That(BellSounds(), Is.EqualTo(1));
+            SEntMan.System<RingerSystem>().RingerPlayRingtone(pda, new SoundPathSpecifier(bell));
+            Assert.That(BellSounds(), Is.EqualTo(1), "A playing one-shot must not overlap a second one.");
+            SEntMan.System<RingerSystem>().RingerPlayRingtone(pda);
+            Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False,
+                "The usual notification cannot start while the one-shot is still playing.");
         });
+
+        await RunSeconds(2f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(BellSounds(), Is.Zero);
+            SEntMan.System<RingerSystem>().RingerPlayRingtone(pda);
+            Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task RowsReachOpenRingsWithoutEnteringReplicatedPdaState()
+    {
+        await SpawnTarget("DeskBell");
+        var handset = await PlaceInHands("PassengerPDA");
+        await Interact();
+        var pda = ToServer(handset);
+        var row = SEntMan.GetComponent<RingsReceiverComponent>(pda).Links.Single().Value.Entry;
+        var program = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<RingsCartridgeComponent>(pda)!.Value.Owner;
+
+        await Server.WaitPost(() => SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer));
+        await RunTicks(15);
+        await SendBui(PdaUiKey.Key,
+            new CartridgeLoaderUiMessage(SEntMan.GetNetEntity(program), CartridgeUiMessageAction.Activate),
+            handset);
+        await SendBui(PdaUiKey.Key, new CartridgeUiMessage(
+            new RingsEditMessage(row.Id, "Maintenance counter", row.Color, row.Tone, row.Enabled)), handset);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SUiSys.TryGetUiState<BoundUserInterfaceState>(pda, PdaUiKey.Key, out var state), Is.True);
+            Assert.That(state, Is.InstanceOf<CartridgeLoaderUiState>());
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            Assert.That(Descendants<Label>(window!.ProgramView).Any(label => label.Text == "Maintenance counter"), Is.True);
+        });
+
+        // Closing and reopening still obtains current data without saving it in the shell's state.
+        await CloseBui(PdaUiKey.Key, handset);
+        await Server.WaitPost(() => SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer));
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            Assert.That(Descendants<Label>(window!.ProgramView).Any(label => label.Text == "Maintenance counter"), Is.True);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SUiSys.TryGetUiState<BoundUserInterfaceState>(pda, PdaUiKey.Key, out var state), Is.True);
+            Assert.That(state, Is.InstanceOf<CartridgeLoaderUiState>());
+        });
+    }
+
+    [Test]
+    public async Task ChangingLanguageUpdatesPdaSettingsAndProgramBeforeOpeningRings()
+    {
+        var handset = await PlaceInHands("PassengerPDA");
+        var pda = ToServer(handset);
+        await Server.WaitPost(() => SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer));
+        await RunTicks(15);
+
+        var cfg = Client.CfgMan;
+        var oldCulture = "ru-RU";
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                oldCulture = cfg.GetCVar(CVars.LocCultureName);
+                Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+                var menu = window!;
+                cfg.SetCVar(CVars.LocCultureName, "en-US");
+                var tile = Descendants<PdaProgramItem>(menu).Single(item => item.ToolTip == "Rings");
+                Assert.That(menu.RingsNotifications.Text, Is.EqualTo("Rings notifications"));
+                cfg.SetCVar(CVars.LocCultureName, "ru-RU");
+                Assert.That(tile.ToolTip, Is.EqualTo("Звонки"));
+                Assert.That(menu.RingsNotifications.Text, Is.EqualTo("Уведомления о звонках"));
+                Assert.That(menu.RingsNotifications.Pressed, Is.True);
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => cfg.SetCVar(CVars.LocCultureName, oldCulture));
+        }
     }
 
     [Test]

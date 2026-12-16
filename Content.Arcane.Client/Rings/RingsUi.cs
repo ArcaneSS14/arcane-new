@@ -28,9 +28,12 @@ public sealed partial class RingsUi : UIFragment
     }
 
     /// <inheritdoc />
-    public override void UpdateState(BoundUserInterfaceState state)
+    public override void UpdateState(BoundUserInterfaceState state) { }
+
+    /// <inheritdoc />
+    public override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
-        if (state is RingsUiState rings)
+        if (message is RingsSnapshotMessage rings)
             _screen?.Display(rings);
     }
 }
