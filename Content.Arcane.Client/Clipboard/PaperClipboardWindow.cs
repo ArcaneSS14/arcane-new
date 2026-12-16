@@ -22,11 +22,11 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private const string EjectIcon = "/Textures/Interface/VerbIcons/eject.svg.192dpi.png";
 
     private static readonly Color Ink = Color.FromHex("#2F241A");
-    private static readonly Color Paper = Color.FromHex("#F5E9CE");
-    private static readonly Color PaperAlternate = Color.FromHex("#EADBB8");
+    private static readonly Color Paper = Color.FromHex("#F5EAD3");
+    private static readonly Color PaperAlternate = Color.FromHex("#EFE2C8");
     private static readonly Color PenCream = Color.FromHex("#FFF0D5");
-    private static readonly Color Board = Color.FromHex("#805734");
-    private static readonly Color Frame = Color.FromHex("#533821");
+    private static readonly Color Board = Color.FromHex("#755133");
+    private static readonly Color Frame = Color.FromHex("#563D27");
 
     [Dependency] private DynamicLocalizationManager _locale = default!;
     [Dependency] private IResourceCache _resources = default!;
@@ -34,7 +34,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
 
-    private readonly RichTextLabel _pen = new() { HorizontalExpand = true };
+    private readonly RichTextLabel _pen = new() { HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
     private readonly PaperGlyphButton _ejectPen;
     private readonly Label _heading = new() { FontColorOverride = PenCream, StyleClasses = { "LabelHeading" } };
     private readonly ScrollContainer _scroll = new() { HorizontalExpand = true, VerticalExpand = true, HScrollEnabled = false };
@@ -59,25 +59,21 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _ejectPen = new PaperGlyphButton(Texture(EjectIcon),
             () => Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.EjectPen)), FocusNext);
 
-        var backing = new PanelContainer { PanelOverride = Surface(Board, Frame, 2) };
+        var backing = new PanelContainer { PanelOverride = new StyleBoxFlat(Board) };
         XamlChildren.Add(backing);
         var layout = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 8, Margin = new Thickness(10) };
         backing.AddChild(layout);
 
-        var penPanel = new PanelContainer { PanelOverride = Surface(Frame, Color.FromHex("#A3774E")) };
-        var penRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8, Margin = new Thickness(7) };
+        var penPanel = new PanelContainer { PanelOverride = new StyleBoxFlat(Frame) };
+        var penRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8, Margin = new Thickness(8, 4) };
         penRow.AddChild(_pen);
         penRow.AddChild(_ejectPen);
         penPanel.AddChild(penRow);
         layout.AddChild(penPanel);
 
         layout.AddChild(_heading);
-        var tray = new PanelContainer { PanelOverride = Surface(Color.FromHex("#684627"), Color.FromHex("#A37854")), VerticalExpand = true };
-        _documents.Margin = new Thickness(5);
-        _scroll.Margin = new Thickness(3);
         _scroll.AddChild(_documents);
-        tray.AddChild(_scroll);
-        layout.AddChild(tray);
+        layout.AddChild(_scroll);
 
         _rename.AddChild(_titleInput);
         _rename.AddChild(_save);
@@ -134,6 +130,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     {
         Title = Loc.GetString("paper-clipboard-title");
         _heading.Text = Loc.GetString("paper-clipboard-documents");
+        HelpButton.ToolTip = Loc.GetString("paper-clipboard-guide");
         _pen.SetMessage(_state?.Pen is { } pen
             ? Loc.GetString("paper-clipboard-pen", ("name", ResolveName(pen)))
             : Loc.GetString("paper-clipboard-no-pen"), PenCream);
@@ -164,21 +161,23 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             var surface = index % 2 == 0 ? Paper : PaperAlternate;
             var panel = new PanelContainer
             {
-                PanelOverride = Surface(surface, Color.FromHex("#CCB18B")),
+                PanelOverride = new StyleBoxFlat(surface),
                 HorizontalExpand = true,
             };
             var row = new BoxContainer
             {
                 Orientation = BoxContainer.LayoutOrientation.Horizontal,
                 SeparationOverride = 8,
-                Margin = new Thickness(6, 2),
+                Margin = new Thickness(8, 2, 4, 2),
             };
 
             var name = ResolveName(paper.Name);
             var title = new Label
             {
                 Text = name,
-                ToolTip = name,
+                ToolTip = paper.IsPaper
+                    ? name + "\n" + Loc.GetString(state.Pen == null ? "paper-clipboard-read-shortcuts" : "paper-clipboard-edit-shortcuts")
+                    : name,
                 FontColorOverride = Ink,
                 ClipText = true,
                 HorizontalExpand = true,
@@ -440,8 +439,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     {
         public PaperGlyphButton(Texture texture, Action activate, Action<PaperGlyphButton> focusNext)
         {
-            MinSize = new Vector2(27);
-            SetSize = new Vector2(27);
+            SetSize = new Vector2(24);
             VerticalAlignment = VAlignment.Center;
             CanKeyboardFocus = true;
             KeyboardFocusOnClick = true;
@@ -454,6 +452,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                 VerticalAlignment = VAlignment.Center,
                 MouseFilter = MouseFilterMode.Ignore,
             });
+            UpdateStyle(false);
             OnPressed += _ => activate();
             OnKeyBindDown += args =>
             {
@@ -492,13 +491,14 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         {
             var fill = DrawMode switch
             {
-                DrawModeEnum.Disabled => Color.FromHex("#60564A"),
-                DrawModeEnum.Pressed => Color.FromHex("#1E3D53"),
-                DrawModeEnum.Hover => Color.FromHex("#447DA3"),
-                _ => Color.FromHex("#2F5976"),
+                DrawModeEnum.Disabled => Color.FromHex("#6D5E4F"),
+                DrawModeEnum.Pressed => Color.FromHex("#25394A"),
+                DrawModeEnum.Hover => Color.FromHex("#4E7395"),
+                _ => Color.FromHex("#3B5772"),
             };
-            var border = focused && !Disabled ? Color.FromHex("#FFE7A0") : Color.FromHex("#D3BA96");
-            StyleBoxOverride = Surface(fill, border, 2);
+            StyleBoxOverride = focused && !Disabled
+                ? Surface(fill, Color.FromHex("#FFE7A0"))
+                : new StyleBoxFlat(fill);
         }
     }
 
