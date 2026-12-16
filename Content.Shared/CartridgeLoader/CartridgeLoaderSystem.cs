@@ -1,7 +1,7 @@
 using Content.Shared.Containers.ItemSlots;
-using Robust.Shared.Audio; // Arcane
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
+using Robust.Shared.Audio; // Arcane
 
 namespace Content.Shared.CartridgeLoader;
 

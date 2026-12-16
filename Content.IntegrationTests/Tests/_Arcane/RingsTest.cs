@@ -1,14 +1,24 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Common.PDA;
 using Content.Arcane.Server.Rings;
 using Content.Arcane.Shared.Rings;
+using Content.Client.PDA;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.PDA.Ringer;
 using Content.Shared.Access.Systems;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.PDA;
 using Content.Shared.PDA.Ringer;
+using Content.Shared.Stunnable;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Components;
+using Robust.Shared.Containers;
+using Robust.Shared;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -166,6 +176,163 @@ public sealed class RingsTest : InteractionTest
         Assert.That(SEntMan.GetComponent<RingsBellComponent>(STarget!.Value).NextBroadcast, Is.GreaterThan(STiming.CurTime));
         Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(pda).NextNotification, Is.EqualTo(TimeSpan.Zero));
         Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False);
+    }
+
+    [Test]
+    public async Task SettingsRecoverFromRejectedEditAndTrackCartridge()
+    {
+        var handset = await PlaceInHands("PassengerPDA");
+        var pda = ToServer(handset);
+        var cartridge = EntityUid.Invalid;
+        await Server.WaitPost(() =>
+        {
+            cartridge = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<RingsCartridgeComponent>(pda)!.Value.Owner;
+            SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer);
+        });
+        await RunTicks(15);
+        CheckBox checkBox = null!;
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            checkBox = window!.RingsNotifications;
+            Assert.That(checkBox.Visible, Is.True);
+            Assert.That(checkBox.Pressed, Is.True);
+            checkBox.Mode = BaseButton.ActionMode.Press;
+        });
+
+        await Server.WaitPost(() => SEntMan.EnsureComponent<StunnedComponent>(SPlayer));
+        await ClickControl(checkBox);
+        await RunTicks(8);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            Assert.That(window!.RingsNotifications.Pressed, Is.True);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            SEntMan.RemoveComponent<StunnedComponent>(SPlayer);
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainingContainer(cartridge, out var container), Is.True);
+            Assert.That(containers.Remove(cartridge, container!, force: true), Is.True);
+        });
+        await RunTicks(8);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            Assert.That(window!.RingsNotifications.Visible, Is.False);
+        });
+
+        await CloseBui(PdaUiKey.Key, handset);
+        await Server.WaitPost(() => SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer));
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var window), Is.True);
+            Assert.That(window!.RingsNotifications.Visible, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task BellToneDoesNotOverlapAnActivePdaRingtone()
+    {
+        var pda = ToServer(await PlaceInHands("PassengerPDA"));
+        const string bell = "/Audio/Items/desk_bell_ring.ogg";
+
+        int BellSounds() => SEntMan.EntityQuery<AudioComponent, TransformComponent>()
+            .Count(pair => pair.Item1.FileName == bell && pair.Item2.ParentUid == pda);
+
+        await Server.WaitAssertion(() =>
+        {
+            var ringer = SEntMan.System<RingerSystem>();
+            ringer.RingerPlayRingtone(pda);
+            Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.True);
+
+            ringer.RingerPlayRingtone(pda, new SoundPathSpecifier(bell));
+            Assert.That(BellSounds(), Is.Zero);
+        });
+
+        await RunSeconds(2f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False);
+            SEntMan.System<RingerSystem>().RingerPlayRingtone(pda, new SoundPathSpecifier(bell));
+            Assert.That(BellSounds(), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task ChangingLanguageUpdatesOpenEditorWithoutLosingDraft()
+    {
+        await SpawnTarget("DeskBell");
+        var handset = await PlaceInHands("PassengerPDA");
+        await Interact();
+        var pda = ToServer(handset);
+        var program = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<RingsCartridgeComponent>(pda)!.Value.Owner;
+
+        await Server.WaitPost(() => SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer));
+        await RunTicks(15);
+        await SendBui(PdaUiKey.Key,
+            new CartridgeLoaderUiMessage(SEntMan.GetNetEntity(program), CartridgeUiMessageAction.Activate),
+            handset);
+        await RunTicks(15);
+
+        static IEnumerable<T> Descendants<T>(Control control) where T : Control
+        {
+            foreach (var child in control.Children)
+            {
+                if (child is T candidate)
+                    yield return candidate;
+
+                foreach (var nested in Descendants<T>(child))
+                    yield return nested;
+            }
+        }
+
+        PdaMenu window = null!;
+        Button row = null!;
+        var cfg = Client.CfgMan;
+        var oldCulture = "ru-RU";
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                oldCulture = cfg.GetCVar(CVars.LocCultureName);
+                Assert.That(TryFindWindow<PdaMenu>(out var open), Is.True);
+                window = open!;
+                cfg.SetCVar(CVars.LocCultureName, "en-US");
+                Assert.That(Descendants<Label>(window.ProgramView).Any(label => label.Text == "My bells"), Is.True);
+                row = Descendants<Button>(window.ProgramView).Single(button => button.ToolTip?.Contains("Bell", StringComparison.Ordinal) == true);
+                row.Mode = BaseButton.ActionMode.Press;
+            });
+            await ClickControl(row);
+            await Client.WaitAssertion(() =>
+            {
+                var note = Descendants<LineEdit>(window.ProgramView).Single();
+                var tone = Descendants<OptionButton>(window.ProgramView).Single();
+                var enabled = Descendants<CheckBox>(window.ProgramView).Single();
+                note.Text = "Unsaved cargo label";
+                tone.SelectId((int) RingsTone.Pda);
+                enabled.Pressed = false;
+
+                cfg.SetCVar(CVars.LocCultureName, "ru-RU");
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Descendants<LineEdit>(window.ProgramView).Single(), Is.SameAs(note));
+                    Assert.That(note.Text, Is.EqualTo("Unsaved cargo label"));
+                    Assert.That(note.PlaceHolder, Is.EqualTo("Звонок"));
+                    Assert.That(window.ProgramTitle.LabelText, Is.EqualTo("Звонки"));
+                    Assert.That(tone.SelectedId, Is.EqualTo((int) RingsTone.Pda));
+                    Assert.That(Descendants<Label>(tone).Any(label => label.Text == "Звук КПК"), Is.True);
+                    Assert.That(enabled.Pressed, Is.False);
+                    Assert.That(enabled.Text, Is.EqualTo("Принимать звонки"));
+                });
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => cfg.SetCVar(CVars.LocCultureName, oldCulture));
+        }
     }
 
     [TestCase("EmptyDeskBell")]

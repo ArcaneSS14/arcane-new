@@ -6,13 +6,13 @@ namespace Content.Arcane.Server.Rings;
 /// <summary>
 /// Marks a program for the loader; subscriptions belong to the handset, not the cartridge or its ID card.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, Access(typeof(RingsSystem), Other = AccessPermissions.Read)]
 public sealed partial class RingsCartridgeComponent : Component;
 
 /// <summary>
 /// Only completed desk bells have this reverse index. Its values are receiver-local row IDs.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause, Access(typeof(RingsSystem), Other = AccessPermissions.Read)]
 public sealed partial class RingsBellComponent : Component
 {
     /// <summary>
@@ -28,14 +28,16 @@ public sealed partial class RingsBellComponent : Component
     public TimeSpan BroadcastDelay = TimeSpan.FromSeconds(3);
 
     public int Number;
+    [AutoPausedField]
     public TimeSpan NextBroadcast;
     public readonly Dictionary<EntityUid, int> Receivers = new();
 }
 
 /// <summary>
-/// Private handset state. Only the open Rings UI receives labels and settings.
+/// Handset-owned subscriptions. The current carrier receives the bell label in alerts;
+/// the full list and edit options are only available in the Rings UI.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause, Access(typeof(RingsSystem), Other = AccessPermissions.Read)]
 public sealed partial class RingsReceiverComponent : Component
 {
     /// <summary>
@@ -58,6 +60,7 @@ public sealed partial class RingsReceiverComponent : Component
 
     public bool Enabled = true;
     public int LastRowId;
+    [AutoPausedField]
     public TimeSpan NextNotification;
     public readonly Dictionary<int, RingsLink> Links = new();
 }

@@ -1,6 +1,8 @@
-using Content.Arcane.Shared.Rings;
+using System.Globalization;
 using System.Linq;
+using Content.Arcane.Shared.Rings;
 using Content.Client._Arcane.PDA;
+using Content.Client.Localizations;
 using Content.Client.PDA;
 using Content.Shared.CartridgeLoader;
 
@@ -21,6 +23,8 @@ internal sealed class RingsScreen : ScrollContainer
         [RingsColor.Silver] = Color.FromHex("#CBD4E4"),
     };
 
+    private readonly DynamicLocalizationManager _localization = IoCManager.Resolve<DynamicLocalizationManager>();
+    private readonly List<Action> _refreshLabels = new();
     private readonly Action<CartridgeMessageEvent> _send;
     private readonly BoxContainer _page = new()
     {
@@ -45,6 +49,52 @@ internal sealed class RingsScreen : ScrollContainer
         AddChild(_page);
     }
 
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        _localization.CultureChanged += OnCultureChanged;
+        RefreshLabels();
+    }
+
+    protected override void ExitedTree()
+    {
+        _localization.CultureChanged -= OnCultureChanged;
+        base.ExitedTree();
+    }
+
+    private void OnCultureChanged(CultureInfo before, CultureInfo after)
+    {
+        // Relabel controls in place: the editor's draft, selection and keyboard focus are local.
+        RefreshLabels();
+        if (this.GetSelfAndLogicalAncestors().OfType<PdaMenu>().FirstOrDefault() is { } menu)
+            menu.ProgramTitle.LabelText = Loc.GetString("rings-program");
+    }
+
+    private void RefreshLabels()
+    {
+        foreach (var refresh in _refreshLabels)
+            refresh();
+    }
+
+    private void Localize(Action refresh)
+    {
+        _refreshLabels.Add(refresh);
+        refresh();
+    }
+
+    private Label LocalizedLabel(string key)
+    {
+        var label = new Label();
+        Localize(() => label.Text = Loc.GetString(key));
+        return label;
+    }
+
+    private void ClearPage()
+    {
+        _refreshLabels.Clear();
+        _page.RemoveAllChildren();
+    }
+
     internal void Display(RingsUiState state)
     {
         _state = state;
@@ -57,10 +107,12 @@ internal sealed class RingsScreen : ScrollContainer
     private void ShowList()
     {
         _editing = null;
-        _page.RemoveAllChildren();
-        _page.AddChild(new Label { Text = Loc.GetString("rings-list"), StyleClasses = { "LabelHeading" } });
+        ClearPage();
+        var heading = LocalizedLabel("rings-list");
+        heading.AddStyleClass("LabelHeading");
+        _page.AddChild(heading);
         if (!_state.Enabled)
-            _page.AddChild(new Label { Text = Loc.GetString("rings-muted") });
+            _page.AddChild(LocalizedLabel("rings-muted"));
 
         if (_state.Entries.Count == 0)
         {
@@ -72,24 +124,24 @@ internal sealed class RingsScreen : ScrollContainer
                 Margin = new Thickness(0, 20, 0, 8),
             });
             var hint = new RichTextLabel { HorizontalExpand = true };
-            hint.SetMessage(Loc.GetString("rings-hint"));
+            Localize(() => hint.SetMessage(Loc.GetString("rings-hint")));
             _page.AddChild(hint);
             return;
         }
 
         foreach (var entry in _state.Entries)
         {
-            var row = new Button { HorizontalExpand = true, MinHeight = 58, ToolTip = entry.Label() };
+            var row = new Button { HorizontalExpand = true, MinHeight = 58 };
+            Localize(() => row.ToolTip = entry.Label());
             row.OnPressed += _ => ShowEditor(entry);
             var contents = new BoxContainer { SeparationOverride = 8, HorizontalExpand = true };
             contents.AddChild(Accent(entry.Color));
             contents.AddChild(new TextureRect { Texture = _bell, VerticalAlignment = VAlignment.Center });
             var labels = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true };
             labels.AddChild(Title(entry));
-            var status = !entry.Available
-                ? Loc.GetString("rings-unavailable")
-                : !entry.Enabled ? Loc.GetString("rings-off") : Loc.GetString("rings-on");
-            labels.AddChild(new Label { Text = status, ClipText = true });
+            var status = LocalizedLabel(!entry.Available ? "rings-unavailable" : entry.Enabled ? "rings-on" : "rings-off");
+            status.ClipText = true;
+            labels.AddChild(status);
             contents.AddChild(labels);
             contents.AddChild(new Label { Text = "›", VerticalAlignment = VAlignment.Center });
             row.AddChild(contents);
@@ -99,17 +151,16 @@ internal sealed class RingsScreen : ScrollContainer
         ApplyTheme();
     }
 
-    private static BoxContainer Title(RingsEntry entry)
+    private BoxContainer Title(RingsEntry entry)
     {
-        // Keep the number visible even if a long personal note has to be clipped.
+        // The fixed-size number reserves its space first. The name takes the remaining width:
+        // ClipText alone gives a non-expanding Label zero width.
         var title = new BoxContainer { HorizontalExpand = true, SeparationOverride = 4 };
-        title.AddChild(new Label
-        {
-            Text = entry.Note.Length > 0 ? entry.Note : Loc.GetString("rings-bell"),
-            RectClipContent = true,
-            MaxWidth = 240,
-        });
-        title.AddChild(new Label { Text = $"({entry.Number})" });
+        var name = entry.Note.Length == 0 ? LocalizedLabel("rings-bell") : new Label { Text = entry.Note };
+        name.ClipText = true;
+        name.HorizontalExpand = true;
+        title.AddChild(name);
+        title.AddChild(new Label { Text = $"({entry.Number.ToString(CultureInfo.InvariantCulture)})" });
         return title;
     }
 
@@ -126,10 +177,11 @@ internal sealed class RingsScreen : ScrollContainer
     private void ShowEditor(RingsEntry entry)
     {
         _editing = entry;
-        _page.RemoveAllChildren();
+        ClearPage();
 
         var header = new BoxContainer { SeparationOverride = 8 };
-        var back = new Button { Text = Loc.GetString("rings-back") };
+        var back = new Button();
+        Localize(() => back.Text = Loc.GetString("rings-back"));
         back.OnPressed += _ => ShowList();
         header.AddChild(back);
         header.AddChild(Accent(entry.Color));
@@ -139,9 +191,10 @@ internal sealed class RingsScreen : ScrollContainer
         if (entry.Available)
             AddSettings(entry);
         else
-            _page.AddChild(new Label { Text = Loc.GetString("rings-unavailable") });
+            _page.AddChild(LocalizedLabel("rings-unavailable"));
 
-        var unlink = new Button { Text = Loc.GetString("rings-unlink") };
+        var unlink = new Button();
+        Localize(() => unlink.Text = Loc.GetString("rings-unlink"));
         unlink.OnPressed += _ => _send(new RingsUnlinkMessage(entry.Id));
         unlink.AddStyleClass("negative");
         _page.AddChild(unlink);
@@ -155,16 +208,16 @@ internal sealed class RingsScreen : ScrollContainer
 
     private void AddSettings(RingsEntry entry)
     {
-        _page.AddChild(new Label { Text = Loc.GetString("rings-note") });
+        _page.AddChild(LocalizedLabel("rings-note"));
         var note = new LineEdit
         {
             Text = entry.Note,
-            PlaceHolder = Loc.GetString("rings-bell"),
             IsValid = text => text.Length <= RingsEntry.MaxNoteLength && !text.Any(char.IsControl),
         };
+        Localize(() => note.PlaceHolder = Loc.GetString("rings-bell"));
         _page.AddChild(note);
 
-        _page.AddChild(new Label { Text = Loc.GetString("rings-color") });
+        _page.AddChild(LocalizedLabel("rings-color"));
         var palette = new BoxContainer { SeparationOverride = 4 };
         var selected = entry.Color;
         var group = new ButtonGroup();
@@ -183,9 +236,9 @@ internal sealed class RingsScreen : ScrollContainer
                 ToggleMode = true,
                 Group = group,
                 Pressed = entry.Color == color,
-                ToolTip = Loc.GetString($"rings-color-{color.ToString().ToLowerInvariant()}"),
                 MinHeight = 32,
             };
+            Localize(() => choice.ToolTip = Loc.GetString($"rings-color-{color.ToString().ToLowerInvariant()}"));
             var chip = Accent(color);
             chip.MinHeight = 16;
             chip.Margin = new Thickness(1, 4);
@@ -203,20 +256,27 @@ internal sealed class RingsScreen : ScrollContainer
         }
 
         _page.AddChild(palette);
-        _page.AddChild(new Label { Text = Loc.GetString("rings-sound") });
+        _page.AddChild(LocalizedLabel("rings-sound"));
         var tone = new OptionButton();
-        tone.AddItem(Loc.GetString("rings-sound-bell"), (int) RingsTone.Bell);
-        tone.AddItem(Loc.GetString("rings-sound-pda"), (int) RingsTone.Pda);
+        tone.AddItem(string.Empty, (int) RingsTone.Bell);
+        tone.AddItem(string.Empty, (int) RingsTone.Pda);
         tone.SelectId((int) entry.Tone);
         tone.OnItemSelected += args => tone.SelectId(args.Id);
+        Localize(() =>
+        {
+            tone.SetItemText(tone.GetIdx((int) RingsTone.Bell), Loc.GetString("rings-sound-bell"));
+            tone.SetItemText(tone.GetIdx((int) RingsTone.Pda), Loc.GetString("rings-sound-pda"));
+        });
         _page.AddChild(tone);
 
-        var enabled = new CheckBox { Text = Loc.GetString("rings-receive"), Pressed = entry.Enabled };
+        var enabled = new CheckBox { Pressed = entry.Enabled };
+        Localize(() => enabled.Text = Loc.GetString("rings-receive"));
         _page.AddChild(enabled);
-        var save = new Button { Text = Loc.GetString("rings-save") };
+        var save = new Button();
+        Localize(() => save.Text = Loc.GetString("rings-save"));
         save.OnPressed += _ =>
         {
-            _editing = null;
+            // Keep the editor open until the server actually changes the selected row.
             _send(new RingsEditMessage(entry.Id, note.Text, selected, (RingsTone) tone.SelectedId, enabled.Pressed));
         };
         _page.AddChild(save);

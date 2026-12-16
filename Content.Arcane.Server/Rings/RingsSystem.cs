@@ -44,6 +44,7 @@ public sealed partial class RingsSystem : EntitySystem
         SubscribeLocalEvent<RingsReceiverComponent, RingsSettingsMessage>(OnSettingsChanged);
         SubscribeLocalEvent<RingsCartridgeComponent, CartridgeUiReadyEvent>(OnUiReady);
         SubscribeLocalEvent<RingsCartridgeComponent, CartridgeMessageEvent>(OnEdit);
+        SubscribeLocalEvent<RingsCartridgeComponent, CartridgeAddedEvent>(OnAdded);
         SubscribeLocalEvent<RingsCartridgeComponent, CartridgeRemovedEvent>(OnRemoved);
     }
 
@@ -147,18 +148,28 @@ public sealed partial class RingsSystem : EntitySystem
 
     private void OnSettingsChanged(Entity<RingsReceiverComponent> ent, ref RingsSettingsMessage args)
     {
-        if (!PdaUiKey.Key.Equals(args.UiKey) || !CanEdit(ent.Owner, args.Actor)
-            || !_loader.HasProgram<RingsCartridgeComponent>(ent.Owner))
+        if (!PdaUiKey.Key.Equals(args.UiKey) || !_ui.IsUiOpen(ent.Owner, PdaUiKey.Key, args.Actor))
             return;
 
+        if (!CanEdit(ent.Owner, args.Actor) || !_loader.HasProgram<RingsCartridgeComponent>(ent.Owner))
+        {
+            SendSettings(ent, args.Actor);
+            return;
+        }
+
         ent.Comp.Enabled = args.Enabled;
-        SendSettings(ent, args.Actor);
+        SendSettings(ent);
         Refresh(ent);
     }
 
-    private void SendSettings(Entity<RingsReceiverComponent> ent, EntityUid actor)
+    private void SendSettings(Entity<RingsReceiverComponent> ent, EntityUid? actor = null)
     {
-        _ui.ServerSendUiMessage(ent.Owner, PdaUiKey.Key, new RingsSettingsMessage(ent.Comp.Enabled), actor);
+        var available = _loader.HasProgram<RingsCartridgeComponent>(ent.Owner);
+        var state = new RingsSettingsMessage(available && ent.Comp.Enabled, available);
+        if (actor is { } recipient)
+            _ui.ServerSendUiMessage(ent.Owner, PdaUiKey.Key, state, recipient);
+        else if (_ui.IsUiOpen(ent.Owner, PdaUiKey.Key))
+            _ui.ServerSendUiMessage(ent.Owner, PdaUiKey.Key, state);
     }
 
     private void OnUiReady(Entity<RingsCartridgeComponent> ent, ref CartridgeUiReadyEvent args)
@@ -245,13 +256,22 @@ public sealed partial class RingsSystem : EntitySystem
         bell.Comp.Receivers.Clear();
     }
 
+    private void OnAdded(Entity<RingsCartridgeComponent> program, ref CartridgeAddedEvent args)
+    {
+        if (TryComp<RingsReceiverComponent>(args.Loader.Owner, out var receiver))
+            SendSettings((args.Loader.Owner, receiver));
+    }
+
     private void OnRemoved(Entity<RingsCartridgeComponent> program, ref CartridgeRemovedEvent args)
     {
         var pda = args.Loader.Owner;
-        if (!TerminatingOrDeleted(pda)
-            && TryComp<RingsReceiverComponent>(pda, out var receiver)
-            && !_loader.HasProgram<RingsCartridgeComponent>(args.Loader.AsNullable()))
+        if (TerminatingOrDeleted(pda) || !TryComp<RingsReceiverComponent>(pda, out var receiver))
+            return;
+
+        if (!_loader.HasProgram<RingsCartridgeComponent>(args.Loader.AsNullable()))
             ClearLinks((pda, receiver));
+
+        SendSettings((pda, receiver));
     }
 
     private void OnReceiverShutdown(Entity<RingsReceiverComponent> ent, ref ComponentShutdown args)

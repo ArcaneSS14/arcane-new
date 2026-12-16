@@ -25,6 +25,7 @@ namespace Content.Client.PDA
         // Arcane-Start
         private bool _creatingMenu;
         private bool _hasMedTek;
+        private bool _ringsNotificationsConfirmed;
 
         private PdaClientUiStateComponent ClientUiState =>
             EntMan.EnsureComponent<PdaClientUiStateComponent>(Owner);
@@ -61,6 +62,7 @@ namespace Content.Client.PDA
 
             var (palette, explicitText) = PdaInteriorTheme.ResolveTheme(borderColorComponent);
             _menu.ApplyInteriorTheme(palette, explicitText);
+            _menu.RingsNotifications.Label.FontColorOverride = palette.Fg;
         }
 
         /// <summary>
@@ -191,7 +193,16 @@ namespace Content.Client.PDA
                 SendMessage(new PdaShowRingtoneMessage());
             };
 
-            _menu.RingsNotifications.OnPressed += _ => SendMessage(new RingsSettingsMessage(_menu.RingsNotifications.Pressed)); // Arcane
+            // Arcane-Start
+            _menu.RingsNotifications.OnPressed += _ =>
+            {
+                var checkBox = _menu.RingsNotifications;
+                var requested = checkBox.Pressed;
+                // A message can be rejected by the generic PDA interaction check before Rings sees it.
+                checkBox.Pressed = _ringsNotificationsConfirmed;
+                SendMessage(new RingsSettingsMessage(requested));
+            };
+            // Arcane-End
 
             _menu.ShowUplinkButton.OnPressed += _ =>
             {
@@ -229,12 +240,15 @@ namespace Content.Client.PDA
         {
             base.ReceiveMessage(message);
 
+            // Arcane-Start
             if (message is RingsSettingsMessage rings && _menu != null)
             {
-                _menu.RingsNotifications.Visible = true;
-                _menu.RingsNotifications.Pressed = rings.Enabled;
+                _menu.RingsNotifications.Visible = rings.Available;
+                _ringsNotificationsConfirmed = rings.Enabled;
+                _menu.RingsNotifications.Pressed = _ringsNotificationsConfirmed;
                 return;
             }
+            // Arcane-End
 
             if (message is not HealthAnalyzerScannedUserMessage scanMessage)
                 return;

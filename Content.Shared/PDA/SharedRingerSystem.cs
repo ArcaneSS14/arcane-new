@@ -117,7 +117,8 @@ public abstract partial class SharedRingerSystem : EntitySystem
         // Arcane-Start
         if (soundOverride != null)
         {
-            if (_net.IsServer)
+            // Like the regular ringtone, skip a new sound while this PDA is already ringing.
+            if (_net.IsServer && !ent.Comp.Active)
             {
                 _audio.PlayEntity(soundOverride,
                     Filter.Empty().AddInRange(_xform.GetMapCoordinates(ent.Owner), ent.Comp.Range),
