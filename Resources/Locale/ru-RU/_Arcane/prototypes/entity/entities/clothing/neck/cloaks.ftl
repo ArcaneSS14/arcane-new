@@ -73,11 +73,11 @@ ent-ClothingCloakVirologistPatron = плащ вирусолога
 ent-ClothingCloakParamedicPatron = плащ парамедика
     .desc = Дорогой высококачественный плащ.
 
-ent-ClothingCloakIan = плащ Иана
-    .desc = Уверяем вас, что это ненастоящая собака, а плюшевая игрушка, пришитая к плащу.
-
 ent-ClothingCloakStellaronHunter = плащ охотницы за стеллароном
     .desc = Элегантный чёрный плащ, небрежно накинутый на плечи.
+
+ent-ClothingCloakIan = плащ Иана
+    .desc = Уверяем вас, что это ненастоящая собака, а плюшевая игрушка, пришитая к плащу.
 
 ent-ClothingNeckCloakOuterCommand = плащ офицера ОПЗ
     .desc = Стильный пурпурный плащ с эмблемой ОПЗ.
