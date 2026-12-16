@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Damage;
@@ -74,6 +75,76 @@ public sealed class WhiteboardConstructionTest : InteractionTest
         await SetTile(null, secondTile, MapData.Grid);
         await Pair.RunUntilSynced();
         await StartConstruction("ArcanePortableWhiteboard", shouldSucceed: false);
+    }
+
+    [TestCase(0, 1, 0)]
+    [TestCase(90, 0, 1)]
+    [TestCase(180, -1, 0)]
+    [TestCase(270, 0, -1)]
+    public async Task PlacementRejectsAnOverlappingStandWithOriginOutsideTheFootprint(int degrees, int x, int y)
+    {
+        const string board = "ArcanePortableWhiteboard";
+        var offset = new Vector2(x, y);
+        var second = SEntMan.GetNetCoordinates(SEntMan.GetCoordinates(TargetCoords).Offset(offset));
+        var beyond = SEntMan.GetNetCoordinates(SEntMan.GetCoordinates(TargetCoords).Offset(2 * offset));
+        await SetTile(Plating, second, MapData.Grid);
+        await SetTile(Plating, beyond, MapData.Grid);
+        var obstruction = ToServer(await Spawn(board, beyond));
+        var angle = Angle.FromDegrees(degrees);
+        await Server.WaitAssertion(() =>
+        {
+            var transform = SEntMan.System<SharedTransformSystem>();
+            transform.SetLocalRotation(obstruction, angle + Angle.FromDegrees(180));
+            Assert.That(transform.AnchorEntity(obstruction), Is.True);
+        });
+        await Pair.RunUntilSynced();
+
+        var recipe = ProtoMan.Index<Content.Shared.Construction.Prototypes.ConstructionPrototype>(board);
+        await Client.WaitAssertion(() =>
+            Assert.That(CConSys.TrySpawnGhost(recipe, CEntMan.GetCoordinates(TargetCoords),
+                angle.GetCardinalDir(), out _), Is.False));
+
+        await SpawnEntity((Rod, 4), SEntMan.GetCoordinates(PlayerCoords));
+        await SpawnEntity((Plastic, 5), SEntMan.GetCoordinates(PlayerCoords));
+        await Server.WaitAssertion(() =>
+        {
+            var task = SConstruction.TryStartStructureConstruction(SPlayer, board, SEntMan.GetCoordinates(TargetCoords), angle);
+            Assert.That(task.IsCompletedSuccessfully, Is.True, "Occupied space must not start a build delay.");
+            Assert.That(task.Result, Is.False);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PlacementIsRecheckedBeforeConsumingMaterials(bool placeObstacle)
+    {
+        const string board = "ArcanePortableWhiteboard";
+        var origin = SEntMan.GetCoordinates(TargetCoords);
+        var second = SEntMan.GetNetCoordinates(origin.Offset(Vector2.UnitX));
+        await SetTile(Plating, second, MapData.Grid);
+        await SpawnEntity((Rod, 4), SEntMan.GetCoordinates(PlayerCoords));
+        await SpawnEntity((Plastic, 5), SEntMan.GetCoordinates(PlayerCoords));
+        await Pair.RunUntilSynced();
+
+        Task<bool> started = default!;
+        await Server.WaitPost(() =>
+            started = SConstruction.TryStartStructureConstruction(SPlayer, board, origin, Angle.Zero));
+        Assert.That(started.IsCompleted, Is.False);
+        Assert.That(ActiveDoAfters, Is.Not.Empty);
+
+        if (placeObstacle)
+            await Spawn("WallSolid", second);
+        else
+            await SetTile(null, second, MapData.Grid);
+        await AwaitDoAfters();
+        Assert.That(await started, Is.False);
+
+        await Server.WaitAssertion(() =>
+        {
+            var stacks = SEntMan.EntityQuery<StackComponent>(includePaused: true).ToArray();
+            Assert.That(stacks.Where(x => x.StackTypeId.Id == "MetalRod").Sum(x => x.Count), Is.EqualTo(4));
+            Assert.That(stacks.Where(x => x.StackTypeId.Id == "Plastic").Sum(x => x.Count), Is.EqualTo(5));
+        });
     }
 
     [TestCase(0, 1, 0)]

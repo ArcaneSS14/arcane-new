@@ -70,8 +70,11 @@ public sealed partial class WhiteboardSystem : EntitySystem
         _paint.SetImage((ent.Owner, surface), image);
     }
 
-    private static void OnImageReplaced(Entity<WhiteboardComponent> ent, ref PaintSurfaceImageReplacedEvent args)
+    private void OnImageReplaced(Entity<WhiteboardComponent> ent, ref PaintSurfaceImageReplacedEvent args)
     {
+        // A log entry describes edits made to one version of the picture.
+        Flush(ent.Owner);
+
         if (args.Image.Palette[0] == PaintImage.Quantize(args.Background) &&
             Array.TrueForAll(args.Image.Pixels, pixel => pixel == 0))
         {
@@ -133,10 +136,6 @@ public sealed partial class WhiteboardSystem : EntitySystem
             args.Points == null || !WhiteboardRules.ValidStroke(args.Points, args.Color, image.Size))
             return;
 
-        var existingSession = _sessions.TryGetValue(ent.Owner, out var session) &&
-                              session.Actor == actor && session.Erase == args.Erase;
-        var beforeErase = args.Erase && !existingSession ? image.Clone() : null;
-
         if (!args.Erase && image.Palette.Count == PaintImage.MaxPaletteSize &&
             !image.Palette.Contains(PaintImage.Quantize(args.Color)) &&
             WhiteboardRules.CompactPalette(image) is { } compact && _paint.SetImage((ent.Owner, surface), compact))
@@ -144,15 +143,15 @@ public sealed partial class WhiteboardSystem : EntitySystem
             image = compact;
         }
 
+        // Palette compaction can replace the image and end the previous audit session.
+        var existingSession = _sessions.TryGetValue(ent.Owner, out var session) &&
+                              session.Actor == actor && session.Erase == args.Erase;
+        var beforeErase = args.Erase && !existingSession ? image.Clone() : null;
+
         var changed = _paint.ApplyStroke((ent.Owner, surface), args.Points, PaintShape.Freehand, 1,
             PaintBrushStyle.Round, 0, args.Color, args.Erase);
         if (changed <= 0)
             return;
-
-        if (Array.TrueForAll(image.Pixels, pixel => pixel == 0))
-            ClearImage(ent, surface, image);
-        else
-            SaveImage(ent.Comp, image);
 
         if (args.Erase)
             ent.Comp.LastEraser = actor;
@@ -171,6 +170,12 @@ public sealed partial class WhiteboardSystem : EntitySystem
         }
 
         _sessions[ent.Owner] = session with { LastChange = now, Pixels = session.Pixels + changed };
+
+        // Include the last stroke before clearing the image, which can flush this session.
+        if (Array.TrueForAll(image.Pixels, pixel => pixel == 0))
+            ClearImage(ent, surface, image);
+        else
+            SaveImage(ent.Comp, image);
     }
 
     private void ClearImage(Entity<WhiteboardComponent> ent, PaintSurfaceComponent surface, PaintImage image)

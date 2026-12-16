@@ -1,8 +1,3 @@
-ent-ArcanePortableWhiteboard = переносная маркерная доска
-    .desc = Доска на колёсах шириной в две клетки. На ней можно рисовать и стирать маркером или протереть её начисто влажной тряпкой.
-ent-ArcaneWhiteboardMarker = маркер для доски
-    .desc = Стираемый маркер с выбором цвета чернил. Подходит для доски, но не для бумаг.
-
 whiteboard-window-title = Маркерная доска
 whiteboard-verb-open = Открыть доску
 whiteboard-tool-marker = Маркер

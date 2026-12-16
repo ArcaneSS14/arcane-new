@@ -59,4 +59,52 @@ public sealed class WhiteboardTestAudit : InteractionTest
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!.Pixels[1], Is.Zero));
     }
+
+    [Test]
+    public async Task ReplacingTheImageSeparatesEraseAuditSessions()
+    {
+        await SpawnTarget("ArcanePortableWhiteboard");
+        await PlaceInHands("ArcaneWhiteboardMarker");
+        var name = $"board replacement audit {Guid.NewGuid():N}";
+        await Server.WaitPost(() => SEntMan.System<MetaDataSystem>().SetEntityName(STarget!.Value, name));
+        await Interact();
+        await Pair.RunUntilSynced();
+
+        await Replace(Color.Red);
+        var erase = new WhiteboardStrokeMessage(Color.White, [(1, 0)], true);
+        await SendBui(WhiteboardUiKey.Key, erase);
+        // Pixel 2 stays visible, so this first erasure does not replace the image.
+        await Replace(Color.Blue);
+        await SendBui(WhiteboardUiKey.Key, erase);
+        await CloseBui(WhiteboardUiKey.Key);
+
+        var filter = new LogFilter { Search = name, Types = new HashSet<LogType> { LogType.Paint } };
+        var logs = Server.ResolveDependency<IAdminLogManager>();
+        var previews = new List<Color>();
+        await PoolManager.WaitUntil(Server, async () =>
+        {
+            previews.Clear();
+            await foreach (var json in logs.AllJson(filter))
+            {
+                using (json)
+                {
+                    if (json.RootElement.TryGetProperty("image", out var image) &&
+                        image.GetString() is { } encoded && PaintImageCodec.Decode(encoded) is { } snapshot)
+                        previews.Add(snapshot.GetPixel(1));
+                }
+            }
+
+            return previews.Count >= 2;
+        });
+        Assert.That(previews, Is.EquivalentTo(new[] { Color.Red, Color.Blue }));
+
+        Task Replace(Color color) => Server.WaitAssertion(() =>
+        {
+            var board = STarget!.Value;
+            var surface = SEntMan.GetComponent<PaintSurfaceComponent>(board);
+            var image = new PaintImage(surface.Size.X, surface.Size.Y, surface.Background);
+            image.Pixels[1] = image.Pixels[2] = image.FindOrAddColor(color, out _);
+            Assert.That(SEntMan.System<PaintSurfaceSystem>().SetImage((board, surface), image), Is.True);
+        });
+    }
 }

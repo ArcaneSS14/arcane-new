@@ -183,6 +183,17 @@ public sealed partial class TurfSystem : EntitySystem
         return false;
     }
 
+    // Arcane-Start
+    /// <summary>
+    /// Checks flooring and hard fixtures overlapping the tile, including fixtures originating on a different tile.
+    /// Ignore the entity being anchored when checking for other obstructions.
+    /// </summary>
+    public bool IsSturdyFloorClear(EntityCoordinates coordinates, CollisionGroup mask, EntityUid? ignored = null)
+        => TryGetTileRef(coordinates, out var tile) && !IsSpace(tile.Value) &&
+           GetContentTileDefinition(tile.Value).Sturdy &&
+           !IsTileBlocked(tile.Value.GridUid, tile.Value.GridIndices, mask, ignored: ignored);
+    // Arcane-End
+
     /// <summary>
     /// Returns whether a tile is considered to be space or directly exposed to space.
     /// </summary>

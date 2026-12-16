@@ -456,17 +456,8 @@ public sealed partial class AnchorableSystem : EntitySystem
     }
 
     private bool FootprintTileFree(EntityCoordinates coordinates, PhysicsComponent body)
-    {
-        if (!_turf.TryGetTileRef(coordinates, out var tile) || _turf.IsSpace(tile.Value) ||
-            !_turf.GetContentTileDefinition(tile.Value).Sturdy || !TileFree(coordinates, body))
-        {
-            return false;
-        }
-
-        // Anchored-entity lookup only finds origins, so check hard fixtures that overlap this tile as well.
-        return !_turf.IsTileBlocked(tile.Value.GridUid, tile.Value.GridIndices,
-            (Content.Shared.Physics.CollisionGroup) body.CollisionMask, ignored: body.Owner);
-    }
+        => TileFree(coordinates, body) &&
+           _turf.IsSturdyFloorClear(coordinates, (Content.Shared.Physics.CollisionGroup) body.CollisionMask, ignored: body.Owner);
     // Arcane-End
 
     public bool CanAnchorAt(Entity<PhysicsComponent?> entity, EntityUid? user = null)

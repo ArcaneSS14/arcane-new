@@ -53,7 +53,10 @@ public sealed partial class PaintLogSystem : EntitySystem
         Commit(ref handler, image, LogImpact.Low);
     }
 
-    public void LogWhiteboardPixelErase(EntityUid board, EntityUid user, int pixels, PaintImage image)
+    /// <summary>
+    /// Logs changed pixels and the image before the first erase in the session.
+    /// </summary>
+    internal void LogWhiteboardPixelErase(EntityUid board, EntityUid user, int pixels, PaintImage image)
     {
         var handler = new LogStringHandler(40, 3, _adminLog, out var enabled);
         if (!enabled)
@@ -68,7 +71,10 @@ public sealed partial class PaintLogSystem : EntitySystem
         Commit(ref handler, image, LogImpact.Low);
     }
 
-    public void LogWhiteboardErased(EntityUid board, EntityUid user, PaintImage beforeWipe)
+    /// <summary>
+    /// Logs a full wipe with the last image still visible before the rag was used.
+    /// </summary>
+    internal void LogWhiteboardErased(EntityUid board, EntityUid user, PaintImage beforeWipe)
     {
         var handler = new LogStringHandler(32, 2, _adminLog, out var enabled);
         if (!enabled)

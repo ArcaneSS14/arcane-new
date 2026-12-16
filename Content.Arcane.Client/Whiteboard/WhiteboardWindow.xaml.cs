@@ -195,7 +195,7 @@ public sealed partial class WhiteboardWindow : FancyWindow
         RefreshDrawingTools();
     }
 
-    public void SampleInk(Color color)
+    internal void SampleInk(Color color)
     {
         SetInk(color);
         SelectTool(Tool.Marker);
@@ -218,7 +218,7 @@ public sealed partial class WhiteboardWindow : FancyWindow
         RefreshDrawingTools();
     }
 
-    public void SetEditable(bool editable)
+    internal void SetEditable(bool editable)
     {
         _editable = editable;
         RefreshDrawingTools();
@@ -242,7 +242,7 @@ public sealed partial class WhiteboardWindow : FancyWindow
         });
     }
 
-    public void SetImageSize(Vector2i size)
+    internal void SetImageSize(Vector2i size)
     {
         Canvas.ImageSize = size;
         ResolutionText.Text = Loc.GetString("whiteboard-window-resolution", ("width", size.X), ("height", size.Y));
