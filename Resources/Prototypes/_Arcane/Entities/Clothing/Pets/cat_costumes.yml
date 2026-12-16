@@ -12,6 +12,7 @@
     - innerclothing
     equipSound:
       path: /Audio/Items/jumpsuit_equip.ogg
+  - type: CatClothingVisuals
   - type: ClothingConditions
     reason: entity-condition-popup-not-cat
     conditions:
@@ -53,6 +54,7 @@
     - HEAD
     equipSound:
       collection: GenericEquip
+  - type: CatClothingVisuals
   - type: ClothingConditions
     reason: entity-condition-popup-not-cat
     conditions:

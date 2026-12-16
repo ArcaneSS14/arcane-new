@@ -3,8 +3,11 @@ using Content.Client.Clothing;
 using Content.Arcane.Shared.Clothing.Components;
 using Content.Shared.Clothing;
 using Content.Shared.Item;
+using Content.Shared.Mobs;
 using Content.Shared.Whitelist;
+using Robust.Client.ResourceManagement;
 using Robust.Shared.Containers;
+using Robust.Shared.Serialization.TypeSerializers.Implementations;
 
 namespace Content.Arcane.Client.Clothing.Systems;
 
@@ -13,6 +16,9 @@ public sealed partial class ItemClothingVisualsSystem : EntitySystem
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private AppearanceSystem _appearance = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private IResourceCache _cache = default!;
 
     public override void Initialize()
     {
@@ -20,6 +26,8 @@ public sealed partial class ItemClothingVisualsSystem : EntitySystem
         SubscribeLocalEvent<ArcaneItemClothingVisualsComponent, GetEquipmentVisualsEvent>(
             OnGetEquipmentVisuals,
             after: new[] { typeof(ClientClothingSystem) });
+        SubscribeLocalEvent<CatClothingVisualsComponent, GetEquipmentVisualsEvent>(OnGetCatVisuals,
+            after: [typeof(ClientClothingSystem)]);
         SubscribeLocalEvent<ArcaneItemClothingVisualsComponent, EntInsertedIntoContainerMessage>(OnContainerChanged);
         SubscribeLocalEvent<ArcaneItemClothingVisualsComponent, EntRemovedFromContainerMessage>(OnContainerChanged);
     }
@@ -38,6 +46,37 @@ public sealed partial class ItemClothingVisualsSystem : EntitySystem
             return;
 
         _item.VisualsChanged(ent);
+    }
+
+    private void OnGetCatVisuals(Entity<CatClothingVisualsComponent> ent, ref GetEquipmentVisualsEvent args)
+    {
+        const string head = "head";
+        const string catSuffix = "-cat";
+
+        if (args.Slot is not (ClientClothingSystem.Jumpsuit or head))
+            return;
+
+        foreach (var (key, layer) in args.Layers)
+        {
+            if (key != $"{args.Slot}-0" || layer.State?.EndsWith(catSuffix, StringComparison.Ordinal) != true)
+                continue;
+
+            // Reserve both bookmarks before the first item is inserted, even when the hat goes on first.
+            _sprite.LayerMapReserve(args.Equipee, ClientClothingSystem.Jumpsuit);
+            _sprite.LayerMapReserve(args.Equipee, head);
+
+            // The body and worn slots are rebuilt from the same appearance value, including on initial equip.
+            if (!_appearance.TryGetData<MobState>(args.Equipee, MobStateVisuals.State, out var state) ||
+                state is not (MobState.Critical or MobState.Dead) ||
+                layer.RsiPath == null ||
+                !_cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / layer.RsiPath, out var resource))
+                return;
+
+            var down = $"{layer.State[..^catSuffix.Length]}-dead";
+            if (resource.RSI.TryGetState(down, out _))
+                layer.State = down;
+            return;
+        }
     }
 
     private void OnGetEquipmentVisuals(
