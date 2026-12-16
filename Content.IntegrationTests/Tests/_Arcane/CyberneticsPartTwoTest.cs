@@ -175,6 +175,63 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         });
     }
 
+    private (EntityUid Patient, EntityUid Implant, Entity<ImplanterComponent> Tool) PrepareImplantExtraction(EntProtoId id)
+    {
+        var area = SEntMan.GetCoordinates(PlayerCoords);
+        var patient = SEntMan.SpawnAttachedTo(Human, area);
+        var tool = SEntMan.SpawnAttachedTo(new EntProtoId("Implanter"), area);
+        var implant = SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(patient, id);
+        Assert.That(implant, Is.Not.Null);
+        Assert.That(SEntMan.GetComponent<ImplantedComponent>(patient).ImplantContainer.ContainedEntities,
+            Does.Contain(implant!.Value));
+        return (patient, implant.Value, (tool, SEntMan.GetComponent<ImplanterComponent>(tool)));
+    }
+
+    [Test]
+    public async Task OrdinaryImplanterRejectsExileImplant()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            EntProtoId exile = "ExileImplant";
+            var (patient, implant, tool) = PrepareImplantExtraction(exile);
+            var previous = tool.Comp.DeimplantChosen;
+            Assert.That(previous, Is.Not.EqualTo(exile));
+
+            SEntMan.EventBus.RaiseLocalEvent(tool.Owner, new DeimplantChangeVerbMessage(exile.Id));
+            var selected = tool.Comp.DeimplantChosen;
+
+            // Completion must reject a stale choice even if it bypassed selection.
+            tool.Comp.DeimplantChosen = exile;
+            SEntMan.System<SharedImplanterSystem>().Draw(tool, SPlayer, patient);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(selected, Is.EqualTo(previous));
+                Assert.That(tool.Comp.ImplanterSlot.HasItem, Is.False);
+                Assert.That(SEntMan.GetComponent<ImplantedComponent>(patient).ImplantContainer.ContainedEntities,
+                    Does.Contain(implant));
+            });
+        });
+    }
+
+    [Test]
+    public async Task OrdinaryImplanterExtractsTrackingImplant()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            EntProtoId tracking = "TrackingImplant";
+            var (patient, implant, tool) = PrepareImplantExtraction(tracking);
+            var container = SEntMan.GetComponent<ImplantedComponent>(patient).ImplantContainer;
+
+            SEntMan.EventBus.RaiseLocalEvent(tool.Owner, new DeimplantChangeVerbMessage(tracking.Id));
+            Assert.That(tool.Comp.DeimplantChosen, Is.EqualTo(tracking));
+            SEntMan.System<SharedImplanterSystem>().Draw(tool, SPlayer, patient);
+
+            Assert.That(container.ContainedEntities, Does.Not.Contain(implant));
+            Assert.That(tool.Comp.ImplanterSlot.Item, Is.EqualTo(implant));
+        });
+    }
+
     [Test]
     public async Task ExileRejectsCommandsFromPreviouslyOpenedConsoles()
     {
