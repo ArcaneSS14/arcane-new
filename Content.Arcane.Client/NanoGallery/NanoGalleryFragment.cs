@@ -171,14 +171,22 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
 
     private void BuildDetail(PdaMediaEntry entry)
     {
+        if (_preview == null || _preview.Value.Id != entry.ImageId)
+            _preview = (entry.ImageId, new PdaMediaZoomViewport(240, embedToolbar: false));
+
+        var preview = _preview.Value.View;
+        preview.RefreshLocalization();
+
         _header.AddChild(MakeButton("nano-gallery-back", () => Select(null)));
         _header.AddChild(new Label
         {
             Text = entry.Title,
+            ToolTip = entry.Title,
             ClipText = true,
             HorizontalExpand = true,
             VerticalAlignment = VAlignment.Center,
         });
+        _header.AddChild(preview.Toolbar);
         var delete = new ContainerButton { ToolTip = Loc.GetString("nano-gallery-delete"), SetSize = new Vector2(30, 30) };
         _trashIcon = new TextureRect
         {
@@ -194,11 +202,6 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
         delete.OnPressed += _ => _send(new NanoGalleryEditMessage(entry.ImageId, null));
         _header.AddChild(delete);
 
-        if (_preview == null || _preview.Value.Id != entry.ImageId)
-            _preview = (entry.ImageId, new PdaMediaZoomViewport(240));
-
-        var preview = _preview.Value.View;
-        preview.RefreshLocalization();
         BindThumbnail(entry.ImageId, preview.Image);
         _content.AddChild(preview);
         var source = Loc.GetString(entry.SourceKind switch

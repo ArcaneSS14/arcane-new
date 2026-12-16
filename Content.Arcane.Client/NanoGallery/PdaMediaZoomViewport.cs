@@ -13,8 +13,9 @@ internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
     private readonly TextureRect _fitIcon;
 
     public PdaMediaThumbnail Image => _canvas.Image;
+    public BoxContainer Toolbar { get; }
 
-    public PdaMediaZoomViewport(int height)
+    public PdaMediaZoomViewport(int height, bool embedToolbar = true)
     {
         Orientation = LayoutOrientation.Vertical;
         SeparationOverride = 4;
@@ -31,11 +32,17 @@ internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
             VerticalAlignment = VAlignment.Center,
         };
         _fit.AddChild(_fitIcon);
-        var tools = new BoxContainer { SeparationOverride = 4, HorizontalAlignment = HAlignment.Center };
-        tools.AddChild(_zoomOut);
-        tools.AddChild(_fit);
-        tools.AddChild(_zoomIn);
-        AddChild(tools);
+        Toolbar = new BoxContainer
+        {
+            SeparationOverride = 4,
+            HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Center,
+        };
+        Toolbar.AddChild(_zoomOut);
+        Toolbar.AddChild(_fit);
+        Toolbar.AddChild(_zoomIn);
+        if (embedToolbar)
+            AddChild(Toolbar);
 
         _zoomOut.OnPressed += _ => _canvas.ZoomAtCenter(1f / 1.25f);
         _fit.OnPressed += _ => _canvas.Fit();

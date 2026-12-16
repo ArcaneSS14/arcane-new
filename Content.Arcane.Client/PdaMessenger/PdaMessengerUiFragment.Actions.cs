@@ -351,7 +351,8 @@ public sealed partial class PdaMessengerUiFragment
         for (byte i = 0; i < PdaMessengerConversation.ReactionCount; i++)
         {
             var reaction = i;
-            reactions.AddChild(ActionButton("reaction-" + i, () => { ClosePopup(); Command(PdaMessengerAction.React, message.Id, reaction: reaction); }));
+            reactions.AddChild(ActionButton("reaction-" + i,
+                () => { ClosePopup(); Command(PdaMessengerAction.React, message.Id, reaction: reaction); }, clipText: false));
         }
         list.AddChild(reactions);
         void Add(string label, Action action) => list.AddChild(ActionButton(label, () => { ClosePopup(); action(); }));
