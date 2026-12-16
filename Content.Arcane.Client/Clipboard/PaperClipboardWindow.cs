@@ -50,6 +50,10 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private Control? _mutedListTooltip;
     private PaperClipboardState? _state;
     private NetEntity? _selected;
+    private PaperClipboardName? _renameBase;
+    private Guid _renameRequest;
+    private string? _submittedTitle;
+    private bool _renameRejected;
 
     public event Action<PaperClipboardMessage>? Command;
 
@@ -131,6 +135,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     {
         base.EnteredTree();
         _locale.CultureChanged += OnCultureChanged;
+        if (_ui.KeyboardFocused == null)
+            GrabKeyboardFocus();
         Refresh();
     }
 
@@ -167,7 +173,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _ejectPen.ToolTip = Loc.GetString(_state?.Pen == null ? "paper-clipboard-no-pen" : "paper-clipboard-eject-pen");
         var penWasFocused = _ejectPen.HasKeyboardFocus();
         _ejectPen.Disabled = _state?.Pen == null;
-        _renameHeader.SetMessage(Loc.GetString("paper-clipboard-rename-hint", ("limit", PaperClipboardComponent.TitleLimit)), PenCream);
+        UpdateRenameStatus();
         _renameHeader.Visible = _selected != null;
         _titleInput.PlaceHolder = Loc.GetString("paper-clipboard-new-title");
         _save.Text = Loc.GetString("paper-clipboard-save");
@@ -524,6 +530,16 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void FocusNext(Control? current)
     {
+        if (current == null && !_input.IsKeyDown(Keyboard.Key.Shift))
+        {
+            var first = _rowControls.Find(entry => entry.Action == PaperClipboardAction.Read && CanFocus(entry.Control)).Control;
+            if (first != null)
+            {
+                FocusListControl(first);
+                return;
+            }
+        }
+
         var options = new List<Control>(_rowControls.Count + 1);
         if (!_ejectPen.Disabled)
             options.Add(_ejectPen);
@@ -564,6 +580,10 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         var previous = _selected;
         var renameHadFocus = _titleInput.HasKeyboardFocus() || _cancel.HasKeyboardFocus() || _save.HasKeyboardFocus();
         _selected = row?.Entity;
+        _renameBase = row?.Name;
+        _renameRequest = Guid.Empty;
+        _submittedTitle = null;
+        _renameRejected = false;
         _rename.Visible = row != null;
         _renameHeader.Visible = row != null;
         _titleInput.Text = row is { } selected ? ResolveName(selected.Name) : string.Empty;
@@ -571,7 +591,34 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             _titleInput.GrabKeyboardFocus();
         else if (previous is { } paper && renameHadFocus)
             RestoreRowFocus(paper);
+        UpdateRenameStatus();
         UpdateSave();
+    }
+
+    private void UpdateRenameStatus()
+    {
+        var hint = _renameRejected
+            ? Loc.GetString("paper-clipboard-rename-rejected")
+            : Loc.GetString("paper-clipboard-rename-hint", ("limit", PaperClipboardComponent.TitleLimit));
+        _renameHeader.SetMessage(hint, PenCream);
+    }
+
+    public void ApplyRenameResult(PaperClipboardRenameResult result)
+    {
+        if (_selected == null || _renameRequest == Guid.Empty || result.RequestId != _renameRequest)
+            return;
+
+        _renameRequest = Guid.Empty;
+        if (result.Accepted && _titleInput.Text == _submittedTitle)
+        {
+            SetRename(null);
+            return;
+        }
+
+        if (result.CurrentName is { } current)
+            _renameBase = current;
+        _renameRejected = !result.Accepted;
+        UpdateRenameStatus();
     }
 
     private void UpdateSave()
@@ -585,8 +632,10 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         if (_selected is not { } target || _save.Disabled)
             return;
 
-        Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.Rename, target, _titleInput.Text));
-        SetRename(null);
+        _renameRequest = Guid.NewGuid();
+        _submittedTitle = _titleInput.Text;
+        Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.Rename, target, _submittedTitle, _renameBase,
+            _renameRequest));
     }
 
     private sealed class PaperTitleLabel(PanelContainer row, Color normal) : Label

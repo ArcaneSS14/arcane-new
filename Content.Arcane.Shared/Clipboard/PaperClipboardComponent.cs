@@ -48,12 +48,24 @@ public enum PaperClipboardAction : byte
 }
 
 [Serializable, NetSerializable]
-public sealed class PaperClipboardMessage(PaperClipboardAction action, NetEntity paper = default, string title = "")
+public sealed class PaperClipboardMessage(PaperClipboardAction action, NetEntity paper = default, string title = "",
+    PaperClipboardName? expectedName = null, Guid requestId = default)
     : BoundUserInterfaceMessage
 {
     public readonly PaperClipboardAction Action = action;
     public readonly NetEntity Paper = paper;
     public readonly string Title = title;
+    public readonly PaperClipboardName? ExpectedName = expectedName;
+    public readonly Guid RequestId = requestId;
+}
+
+[Serializable, NetSerializable]
+public sealed class PaperClipboardRenameResult(Guid requestId, bool accepted, PaperClipboardName? currentName = null)
+    : BoundUserInterfaceMessage
+{
+    public readonly Guid RequestId = requestId;
+    public readonly bool Accepted = accepted;
+    public readonly PaperClipboardName? CurrentName = currentName;
 }
 
 [Serializable, NetSerializable]

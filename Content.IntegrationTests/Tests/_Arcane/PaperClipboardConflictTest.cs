@@ -32,8 +32,12 @@ public sealed class PaperClipboardConflictTest : InteractionTest
         await SendBui(PaperUiKey.Key, new PaperInputTextMessage(draft, Guid.NewGuid(), draftRevision));
         Assert.That(await ReadRevision(newer), Is.EqualTo(latestRevision));
 
-        await SendBui(PaperUiKey.Key, new PaperInputTextMessage(reconciled, Guid.NewGuid(), latestRevision));
-        Assert.That(await ReadRevision(reconciled), Is.Not.EqualTo(latestRevision));
+        var save = new PaperInputTextMessage(reconciled, Guid.NewGuid(), latestRevision);
+        await SendBui(PaperUiKey.Key, save);
+        var acceptedRevision = await ReadRevision(reconciled);
+        Assert.That(acceptedRevision, Is.Not.EqualTo(latestRevision));
+        await SendBui(PaperUiKey.Key, new PaperInputTextMessage(reconciled, save.SaveId, latestRevision));
+        Assert.That(await ReadRevision(reconciled), Is.EqualTo(acceptedRevision));
         await CloseBui(PaperUiKey.Key);
 
         async Task<uint> ReadRevision(string expected)

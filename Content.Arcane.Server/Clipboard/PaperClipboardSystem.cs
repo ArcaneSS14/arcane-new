@@ -140,7 +140,11 @@ public sealed partial class PaperClipboardSystem : EntitySystem
         if (!TryGetEntity(args.Paper, out var resolved) || resolved is not { } target ||
             !_containers.TryGetContainer(ent.Owner, StorageComponent.ContainerId, out var storage) ||
             !storage.Contains(target))
+        {
+            if (args.Action == PaperClipboardAction.Rename)
+                ReplyRename(ent, args, false);
             return;
+        }
 
         if (args.Action == PaperClipboardAction.Eject)
         {
@@ -163,45 +167,71 @@ public sealed partial class PaperClipboardSystem : EntitySystem
             case PaperClipboardAction.Sign:
                 // Native signatures can be countersigned even when an imprint has locked text editing.
                 if (_clipboard.GetPen(ent) is { } pen && _tags.HasTag(pen, SignatureSystem.PenTag))
-                    _signatures.TrySignPaper((target, paper), actor, pen);
+                    _signatures.TrySignPaper((target, paper), actor, pen, predicted: false);
                 else
                     _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
                 break;
             case PaperClipboardAction.Rename:
-                if (!PaperClipboardComponent.TryNormalizeTitle(args.Title, out var name))
-                    return;
-
-                if (paper.EditingDisabled)
-                {
-                    _popup.PopupEntity(Loc.GetString("paper-tamper-proof-modified-message"), target, actor);
-                    return;
-                }
-
-                if (!_paper.CanWrite((target, paper), actor, out _))
-                {
-                    _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
-                    return;
-                }
-
-                var attempt = new PaperWriteAttemptEvent(target);
-                RaiseLocalEvent(actor, ref attempt);
-                if (attempt.Cancelled)
-                {
-                    if (attempt.FailReason is { } reason)
-                        _popup.PopupEntity(Loc.GetString(reason), target, actor);
-                    return;
-                }
-
-                var metadata = MetaData(target);
-                if (metadata.EntityName == name)
-                    return;
-
-                _adminLog.Add(LogType.Action, LogImpact.Low,
-                    $"{ToPrettyString(actor):player} renamed clipboard document {ToPrettyString(target):paper} from \"{metadata.EntityName}\" to \"{name}\"");
-                _meta.SetEntityName(target, name, metadata);
+                Rename(ent, (target, paper), args);
                 break;
         }
     }
+
+    private void Rename(EntityUid clipboard, Entity<PaperComponent> paper, PaperClipboardMessage args)
+    {
+        if (!PaperClipboardComponent.TryNormalizeTitle(args.Title, out var name))
+        {
+            ReplyRename(clipboard, args, false);
+            return;
+        }
+
+        if (paper.Comp.EditingDisabled)
+        {
+            _popup.PopupEntity(Loc.GetString("paper-tamper-proof-modified-message"), paper, args.Actor);
+            ReplyRename(clipboard, args, false);
+            return;
+        }
+
+        if (!_paper.CanWrite(paper, args.Actor, out _))
+        {
+            _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), clipboard, args.Actor);
+            ReplyRename(clipboard, args, false);
+            return;
+        }
+
+        var attempt = new PaperWriteAttemptEvent(paper);
+        RaiseLocalEvent(args.Actor, ref attempt);
+        if (attempt.Cancelled)
+        {
+            if (attempt.FailReason is { } reason)
+                _popup.PopupEntity(Loc.GetString(reason), paper, args.Actor);
+            ReplyRename(clipboard, args, false);
+            return;
+        }
+
+        var metadata = MetaData(paper);
+        var current = GetDisplayName(paper);
+        if (metadata.EntityName == name)
+        {
+            ReplyRename(clipboard, args, true, current);
+            return;
+        }
+
+        if (args.ExpectedName != current)
+        {
+            ReplyRename(clipboard, args, false, current);
+            return;
+        }
+
+        _adminLog.Add(LogType.Action, LogImpact.Low,
+            $"{ToPrettyString(args.Actor):player} renamed clipboard document {ToPrettyString(paper):paper} from \"{metadata.EntityName}\" to \"{name}\"");
+        _meta.SetEntityName(paper, name, metadata);
+        ReplyRename(clipboard, args, true, GetDisplayName(paper));
+    }
+
+    private void ReplyRename(EntityUid clipboard, PaperClipboardMessage args, bool accepted, PaperClipboardName? current = null)
+        => _ui.ServerSendUiMessage(clipboard, PaperClipboardUiKey.Key,
+            new PaperClipboardRenameResult(args.RequestId, accepted, current), args.Actor);
 
     private void Refresh(EntityUid clipboard)
     {

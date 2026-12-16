@@ -4,6 +4,7 @@ using Content.Arcane.Client.Clipboard;
 using Content.Arcane.Client.Paper;
 using Content.Arcane.Shared.Clipboard;
 using Content.Arcane.Shared.Paper;
+using Content.Client.Paper.UI;
 using Content.Client.Popups;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Paper;
@@ -37,11 +38,8 @@ public sealed class PaperClipboardTest : InteractionTest
         await Activate();
         await Pair.RunUntilSynced();
 
-        await Client.WaitPost(() =>
-        {
-            var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
-            GetControlFromChildren<Label>(label => label.Text == "First sheet", window).GrabKeyboardFocus();
-        });
+        await Press(EngineKeyFunctions.TextTabComplete);
+        await AssertTitleFocus("First sheet");
 
         await OpenRename();
         await Press(EngineKeyFunctions.TextSelectAll);
@@ -137,11 +135,14 @@ public sealed class PaperClipboardTest : InteractionTest
 
         await Interact(); // Attach the same pen before signing from the list.
         await Sign();
+        await Sign(); // Same name: exactly one imprint, no duplicate confirmation.
         await Server.WaitAssertion(() =>
         {
             var paper = SEntMan.GetComponent<PaperComponent>(serverSheet);
             Assert.That(paper.StampState, Is.EqualTo("paper_stamp-signature"));
             Assert.That(paper.StampedBy.Single().StampedName, Is.EqualTo("Urist Signer"));
+            Assert.That(SEntMan.System<SignatureSystem>().TrySignPaper(
+                (serverSheet, paper), SPlayer, SEntMan.GetEntity(heldPen), predicted: false), Is.False);
         });
 
         await Server.WaitPost(() => SEntMan.System<MetaDataSystem>().SetEntityName(SPlayer, "Urist Witness"));
@@ -171,7 +172,7 @@ public sealed class PaperClipboardTest : InteractionTest
         });
 
         const string literal = "[bold]Shift note[/bold]";
-        await SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(PaperClipboardAction.Rename, sheet, literal));
+        await SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(PaperClipboardAction.Rename, sheet, literal, new PaperClipboardName("Paper", null)));
         await Pair.RunUntilSynced();
 
         await Client.WaitAssertion(() =>
@@ -314,10 +315,26 @@ public sealed class PaperClipboardTest : InteractionTest
 
         await Interact(); // Use the held pen on the clipboard, not the paper.
         await Command(PaperClipboardAction.Write);
-        await Server.WaitAssertion(() =>
+        await Server.WaitAssertion(() => Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null));
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
         {
-            Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null);
-            Assert.That(SEntMan.GetComponent<PaperComponent>(serverSheet).Mode, Is.EqualTo(PaperComponent.PaperAction.Write));
+            var editor = GetControlFromChildren<PaperWindow>(_ => true, UiMan.WindowRoot);
+            Assert.That(GetControlFromChildren<TextEdit>(_ => true, editor).VisibleInTree, Is.True);
+        });
+
+        var reader = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitPost(() =>
+        {
+            var paper = SEntMan.GetComponent<PaperComponent>(serverSheet);
+            SEntMan.System<PaperSystem>().OpenReadView((serverSheet, paper), SEntMan.GetEntity(reader));
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var editor = GetControlFromChildren<PaperWindow>(_ => true, UiMan.WindowRoot);
+            Assert.That(GetControlFromChildren<TextEdit>(_ => true, editor).VisibleInTree, Is.True,
+                "A different reader must not close the active editor.");
         });
 
         uint revision = 0;
@@ -359,8 +376,57 @@ public sealed class PaperClipboardTest : InteractionTest
         await CloseBui(PaperClipboardUiKey.Key);
 
         Task Command(PaperClipboardAction action, string title = "")
-            => SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(action, sheet, title));
+            => SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(action, sheet, title,
+                expectedName: new PaperClipboardName("Paper", null)));
     }
+    [Test]
+    public async Task RenameConflictKeepsDraftAndRequiresAnotherConfirmation()
+    {
+        await SpawnTarget("BoxFolderClipboardEmpty");
+        var sheet = await InsertPaper();
+        await InteractUsing("Pen");
+        await Activate();
+        await Pair.RunUntilSynced();
+        var original = Loc.GetString("paper-clipboard-new-title");
+        LineEdit title = null!;
+        await Client.WaitPost(() =>
+        {
+            var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
+            title = GetControlFromChildren<LineEdit>(edit => edit.PlaceHolder == original, window);
+        });
+
+        var rename = Loc.GetString("paper-clipboard-rename");
+        ContainerButton action = null!;
+        await Client.WaitPost(() =>
+        {
+            var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
+            action = GetControlFromChildren<ContainerButton>(button => button.ToolTip == rename, window);
+        });
+        await ClickControl(action);
+
+        await Client.WaitPost(() => title.Text = "New draft");
+        await Server.WaitPost(() =>
+            SEntMan.System<MetaDataSystem>().SetEntityName(SEntMan.GetEntity(sheet), "Current name"));
+        await Pair.RunUntilSynced();
+
+        await ClickControl(title, EngineKeyFunctions.TextSubmit);
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<MetaDataComponent>(SEntMan.GetEntity(sheet)).EntityName,
+            Is.EqualTo("Current name")));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(title.VisibleInTree, Is.True);
+            Assert.That(title.Text, Is.EqualTo("New draft"));
+        });
+
+        await ClickControl(title, EngineKeyFunctions.TextSubmit);
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<MetaDataComponent>(SEntMan.GetEntity(sheet)).EntityName,
+            Is.EqualTo("New draft")));
+        await Client.WaitAssertion(() => Assert.That(title.VisibleInTree, Is.False));
+        await CloseBui(PaperClipboardUiKey.Key);
+    }
+
     private async Task<NetEntity> InsertPaper()
     {
         // The helper that takes an item specification resolves "Paper" as a stack of crafting material.

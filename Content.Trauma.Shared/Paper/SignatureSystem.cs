@@ -61,7 +61,7 @@ public sealed partial class SignatureSystem : EntitySystem
     /// <summary>
     ///     Tries to add a signature to the paper with signer's name.
     /// </summary>
-    public bool TrySignPaper(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen)
+    public bool TrySignPaper(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen, bool predicted = true) // Arcane-Edit: Signatures from the document list are not predicted.
     {
         // Arcane-Edit-Start
         if (!CanSignWithTool(paper, signer, pen) || !TryGetSignatureName(paper, signer, out var signatureName))
@@ -74,6 +74,10 @@ public sealed partial class SignatureSystem : EntitySystem
             StampedColor = Color.DarkSlateGray, // TODO Make this configurable depending on the pen.
         };
 
+        // Arcane-Start: Identical imprints are a no-op, not another completed signature.
+        if (paper.Comp.StampedBy.Contains(stampInfo))
+            return false;
+        // Arcane-End
         if (!_paper.TryStamp(paper, stampInfo, SignatureStampState))
         {
             _popup.PopupEntity(Loc.GetString("paper-signed-failure", ("target", paper)), signer, signer, PopupType.SmallCaution);
@@ -81,7 +85,10 @@ public sealed partial class SignatureSystem : EntitySystem
         }
 
         // Arcane-Edit-Start
-        _audio.PlayPredicted(paper.Comp.Sound, signer, signer);
+        if (predicted)
+            _audio.PlayPredicted(paper.Comp.Sound, signer, signer);
+        else
+            _audio.PlayPvs(paper.Comp.Sound, signer);
         NotifySigned(paper, signer);
         return true;
     }

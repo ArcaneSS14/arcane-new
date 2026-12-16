@@ -15,6 +15,13 @@ public sealed class PaperClipboardBoundUserInterface(EntityUid owner, Enum uiKey
         _window.Command += SendMessage;
     }
 
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is PaperClipboardRenameResult result)
+            _window?.ApplyRenameResult(result);
+    }
+
     protected override void UpdateState(BoundUserInterfaceState state)
     {
         base.UpdateState(state);

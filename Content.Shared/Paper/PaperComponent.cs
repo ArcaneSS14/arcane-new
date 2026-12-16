@@ -7,14 +7,18 @@ namespace Content.Shared.Paper;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class PaperComponent : Component
 {
-    public PaperAction Mode;
     [DataField("content"), AutoNetworkedField]
     public string Content { get; set; } = "";
 
+    // Arcane-Start
     /// <summary>
     ///     Version of the saved text, advanced only when its content changes.
     /// </summary>
-    [AutoNetworkedField] public uint ContentRevision; // Arcane
+    [AutoNetworkedField] public uint ContentRevision;
+
+    internal readonly HashSet<EntityUid> Editors = new();
+    internal readonly Dictionary<EntityUid, PaperSaveResultMessage> LastSaves = new();
+    // Arcane-End
 
     [DataField("contentSize")]
     public int ContentSize { get; set; } = 10000;
@@ -77,6 +81,14 @@ public sealed partial class PaperComponent : Component
         public readonly bool Accepted = accepted;
         public readonly uint Revision = revision;
         public readonly bool Conflict = conflict;
+    }
+    [Serializable, NetSerializable]
+    public sealed class PaperEditModeQueryMessage : BoundUserInterfaceMessage;
+
+    [Serializable, NetSerializable]
+    public sealed class PaperEditModeMessage(bool editing) : BoundUserInterfaceMessage
+    {
+        public readonly bool Editing = editing;
     }
     // Arcane-End
 

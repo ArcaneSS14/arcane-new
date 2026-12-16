@@ -58,6 +58,13 @@ public sealed partial class PaperSystem : EntitySystem
         SubscribeLocalEvent<PaperComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<PaperComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<PaperComponent, PaperInputTextMessage>(OnInputTextMessage);
+        // Arcane-Start
+        Subs.BuiEvents<PaperComponent>(PaperUiKey.Key, subs =>
+        {
+            subs.Event<PaperEditModeQueryMessage>(OnEditModeQuery);
+            subs.Event<BoundUIClosedEvent>(OnPaperUiClosed);
+        });
+        // Arcane-End
 
         SubscribeLocalEvent<RandomPaperContentComponent, MapInitEvent>(OnRandomPaperContentMapInit);
 
@@ -74,7 +81,6 @@ public sealed partial class PaperSystem : EntitySystem
 
     private void OnInit(Entity<PaperComponent> entity, ref ComponentInit args)
     {
-        entity.Comp.Mode = PaperAction.Read;
         UpdateUserInterface(entity);
 
         if (TryComp<AppearanceComponent>(entity, out var appearance))
@@ -89,7 +95,7 @@ public sealed partial class PaperSystem : EntitySystem
 
     private void BeforeUIOpen(Entity<PaperComponent> entity, ref BeforeActivatableUIOpenEvent args)
     {
-        entity.Comp.Mode = PaperAction.Read;
+        EndEditing(entity, args.User); // Arcane-Edit: Reset only the opening viewer.
         UpdateUserInterface(entity);
     }
 
@@ -166,8 +172,8 @@ public sealed partial class PaperSystem : EntitySystem
     /// </summary>
     public void OpenReadView(Entity<PaperComponent> paper, EntityUid user)
     {
-        paper.Comp.Mode = PaperAction.Read;
         _uiSystem.OpenUi(paper.Owner, PaperUiKey.Key, user);
+        EndEditing(paper, user);
         UpdateUserInterface(paper);
     }
 
@@ -198,10 +204,45 @@ public sealed partial class PaperSystem : EntitySystem
 
         var write = new PaperWriteEvent(user, paper);
         RaiseLocalEvent(pen, ref write);
-        paper.Comp.Mode = PaperAction.Write;
         _uiSystem.OpenUi(paper.Owner, PaperUiKey.Key, user);
+        if (_net.IsServer && _uiSystem.IsUiOpen(paper.Owner, PaperUiKey.Key, user))
+        {
+            paper.Comp.Editors.Add(user);
+            SendEditMode(paper, user);
+        }
         UpdateUserInterface(paper);
         return true;
+    }
+
+    /// <summary>
+    ///     Switches this viewer to reading without changing any other open paper window.
+    /// </summary>
+    public void EndEditing(Entity<PaperComponent> paper, EntityUid user)
+    {
+        if (!_net.IsServer)
+            return;
+
+        paper.Comp.Editors.Remove(user);
+        SendEditMode(paper, user);
+    }
+
+    private void SendEditMode(Entity<PaperComponent> paper, EntityUid user)
+        => _uiSystem.ServerSendUiMessage(paper.Owner, PaperUiKey.Key,
+            new PaperEditModeMessage(paper.Comp.Editors.Contains(user)), user);
+
+    private void OnEditModeQuery(Entity<PaperComponent> paper, ref PaperEditModeQueryMessage args)
+    {
+        if (_net.IsServer)
+            SendEditMode(paper, args.Actor);
+    }
+
+    private void OnPaperUiClosed(Entity<PaperComponent> paper, ref BoundUIClosedEvent args)
+    {
+        if (_net.IsServer && Equals(args.UiKey, PaperUiKey.Key))
+        {
+            paper.Comp.Editors.Remove(args.Actor);
+            paper.Comp.LastSaves.Remove(args.Actor);
+        }
     }
 
     private bool DenyWrite(Entity<PaperComponent> paper, EntityUid user, LocId? reason)
@@ -226,6 +267,16 @@ public sealed partial class PaperSystem : EntitySystem
     private void OnInputTextMessage(Entity<PaperComponent> entity, ref PaperInputTextMessage args)
     {
         // Arcane-Start
+        if (!_net.IsServer)
+            return;
+
+        if (args.SaveId != Guid.Empty && entity.Comp.LastSaves.TryGetValue(args.Actor, out var saved) &&
+            saved.SaveId == args.SaveId)
+        {
+            _uiSystem.ServerSendUiMessage(entity.Owner, PaperUiKey.Key, saved, args.Actor);
+            return;
+        }
+
         if (!CanWrite(entity, args.Actor, out _) || args.Text.Length > entity.Comp.ContentSize)
         {
             SendSaveResult(entity, args, false);
@@ -263,19 +314,23 @@ public sealed partial class PaperSystem : EntitySystem
                 LogImpact.Low,
                 $"{ToPrettyString(args.Actor):player} has written on {ToPrettyString(entity):entity} the following text: {args.Text}");
 
-            _audio.PlayPredicted(entity.Comp.Sound, Transform(entity).Coordinates, args.Actor); // Trauma - predict this shit, play positionally
+            _audio.PlayPvs(entity.Comp.Sound, Transform(entity).Coordinates); // Arcane-Edit: The server-only save must include its author.
         }
 
-        entity.Comp.Mode = PaperAction.Read;
-        UpdateUserInterface(entity);
-        SendSaveResult(entity, args, true); // Arcane
+        // Arcane-Edit-Start: The acknowledgement controls this client's editor; other editors stay open.
+        entity.Comp.Editors.Remove(args.Actor);
+        SendSaveResult(entity, args, true);
+        // Arcane-Edit-End
     }
 
     // Arcane-Start
     private void SendSaveResult(Entity<PaperComponent> paper, PaperInputTextMessage request, bool accepted, bool conflict = false)
     {
-        if (_net.IsServer)
-            _uiSystem.ServerSendUiMessage(paper.Owner, PaperUiKey.Key, new PaperSaveResultMessage(request.SaveId, accepted, paper.Comp.ContentRevision, conflict), request.Actor);
+        var result = new PaperSaveResultMessage(request.SaveId, accepted, paper.Comp.ContentRevision, conflict);
+        if (accepted && request.SaveId != Guid.Empty)
+            paper.Comp.LastSaves[request.Actor] = result;
+
+        _uiSystem.ServerSendUiMessage(paper.Owner, PaperUiKey.Key, result, request.Actor);
     }
     // Arcane-End
 
@@ -384,8 +439,10 @@ public sealed partial class PaperSystem : EntitySystem
     public void SetContent(Entity<PaperComponent> entity, string content,
         EntityUid? user = null) // Trauma
     {
-        if (entity.Comp.Content != content) // Arcane
-            entity.Comp.ContentRevision++; // Arcane
+        // Arcane-Start
+        if (entity.Comp.Content != content)
+            entity.Comp.ContentRevision++;
+        // Arcane-End
         entity.Comp.Content = content;
         Dirty(entity);
         UpdateUserInterface(entity);
@@ -406,7 +463,7 @@ public sealed partial class PaperSystem : EntitySystem
 
     public void UpdateUserInterface(Entity<PaperComponent> entity) // Trauma - made public
     {
-        _uiSystem.SetUiState(entity.Owner, PaperUiKey.Key, new PaperBoundUserInterfaceState(entity.Comp.Content, entity.Comp.StampedBy, entity.Comp.Mode, entity.Comp.ContentRevision)); // Arcane-Edit: include saved text version
+        _uiSystem.SetUiState(entity.Owner, PaperUiKey.Key, new PaperBoundUserInterfaceState(entity.Comp.Content, entity.Comp.StampedBy, contentRevision: entity.Comp.ContentRevision)); // Arcane-Edit: Publish shared text, stamps and version without a viewer mode
     }
 }
 

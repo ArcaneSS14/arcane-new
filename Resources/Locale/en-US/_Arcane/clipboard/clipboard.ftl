@@ -19,3 +19,4 @@ paper-clipboard-attach-first = No pen attached.
 paper-clipboard-disabled-action = { $action }: { $reason }
 guide-entry-arcane-paper-clipboard = Paper clipboard
 paper-clipboard-guide = Open the clipboard guide
+paper-clipboard-rename-rejected = Title not saved. Check the current document before retrying.
