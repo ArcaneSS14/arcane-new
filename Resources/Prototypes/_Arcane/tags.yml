@@ -78,6 +78,9 @@
   id: NoXeno
 
 - type: Tag
+  id: Cat
+
+- type: Tag
   id: FlowerCornflower
 
 - type: Tag
@@ -206,6 +209,3 @@
 
 - type: Tag
   id: MedicalScannerMutation
-
-- type: Tag
-  id: Cat
