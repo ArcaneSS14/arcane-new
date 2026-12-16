@@ -19,6 +19,7 @@
       AstroNavCartridge: radarntos
       NanoChatCartridge: request
       PdaMessengerCartridge: request # Arcane
+      NanoGalleryCartridge: camera # Arcane
   # Arcane-End
   - type: Appearance
     appearanceDataInit:
@@ -126,6 +127,7 @@
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
   - type: ActivatableUI
     key: enum.PdaUiKey.Key
     singleUser: true
@@ -200,6 +202,7 @@
         - id: NewsReaderCartridge
         - id: WantedListCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -216,6 +219,7 @@
         - id: NewsReaderCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -551,6 +555,7 @@
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge
+        - id: NanoGalleryCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -598,6 +603,7 @@
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -951,6 +957,7 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
 
 - type: entity
   parent: BaseSecurityPDA
@@ -1430,6 +1437,7 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: NanoChatCartridge
+        - id: NanoGalleryCartridge # Arcane
 
 - type: entity
   parent: BaseMedicalPDA
@@ -1461,6 +1469,7 @@
         - id: WantedListCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge
+        - id: NanoGalleryCartridge # Arcane
 
 - type: entity
   parent: ClownPDA

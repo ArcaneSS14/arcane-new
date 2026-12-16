@@ -84,6 +84,12 @@ public partial record struct PdaMessengerSendPayload : INetworkPayload
     /// </summary>
     [DataField]
     public string Text;
+
+    [DataField]
+    public Guid? ImageId;
+
+    [DataField]
+    public int? ReplyToId;
 }
 
 /// <summary>
@@ -114,6 +120,15 @@ public partial record struct PdaMessengerDeliverPayload : INetworkPayload
     /// </summary>
     [DataField]
     public PdaMessengerMessage Message;
+
+    [DataField]
+    public int Revision;
+
+    [DataField]
+    public string? Title;
+
+    [DataField]
+    public string? CreatorId;
 }
 
 /// <summary>
@@ -132,6 +147,9 @@ public partial record struct PdaMessengerHistoryRequestPayload : INetworkPayload
     /// </summary>
     [DataField]
     public Dictionary<string, HashSet<int>> KnownMessageIds;
+
+    [DataField]
+    public Dictionary<string, int> Revisions;
 
     /// <summary>
     /// Whether this delta refreshes a still-inserted ID card rather than loading a different card.
@@ -162,4 +180,64 @@ public partial record struct PdaMessengerHistoryPayload : INetworkPayload
     /// </summary>
     [DataField]
     public bool CountUnread;
+}
+
+/// <summary>
+/// A new group is registered only after the station validates all requested participants.
+/// </summary>
+public partial record struct PdaMessengerGroupPayload : INetworkPayload
+{
+    [DataField]
+    public string SenderId;
+
+    [DataField]
+    public string Title;
+
+    [DataField]
+    public List<string> Members;
+}
+
+/// <summary>
+/// Non-append changes need a new revision so offline cards can replace stale entries on reconnect.
+/// </summary>
+public partial record struct PdaMessengerMutationPayload : INetworkPayload
+{
+    [DataField]
+    public string SenderId;
+
+    [DataField]
+    public string ConversationId;
+
+    [DataField]
+    public int MessageId;
+
+    [DataField]
+    public PdaMessengerAction Action;
+
+    [DataField]
+    public string Text;
+
+    [DataField]
+    public bool MarkRead;
+
+    [DataField]
+    public byte Reaction;
+}
+
+/// <summary>
+/// Sends an authoritative replacement to one member, or revokes the thread on exit.
+/// </summary>
+public partial record struct PdaMessengerRefreshPayload : INetworkPayload
+{
+    [DataField]
+    public string RecipientId;
+
+    [DataField]
+    public string ConversationId;
+
+    [DataField]
+    public PdaMessengerConversation? Conversation;
+
+    [DataField]
+    public bool Open;
 }

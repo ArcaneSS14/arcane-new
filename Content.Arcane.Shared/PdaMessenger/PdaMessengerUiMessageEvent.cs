@@ -12,7 +12,8 @@ public interface IPdaMessengerUiMessagePayload;
 /// Client UI request to send a message to a selected recipient user ID.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed record PdaMessengerSendMessage(string RecipientId, string Text) : IPdaMessengerUiMessagePayload;
+public sealed record PdaMessengerSendMessage(string RecipientId, string Text,
+    Guid? ImageId = null, int? ReplyToId = null) : IPdaMessengerUiMessagePayload;
 
 /// <summary>
 /// Client UI notification that a conversation was opened (marking it read) or closed when <see langword="null"/>.
@@ -31,3 +32,39 @@ public sealed class PdaMessengerUiMessageEvent(IPdaMessengerUiMessagePayload pay
     /// </summary>
     public readonly IPdaMessengerUiMessagePayload Payload = payload;
 }
+
+[Serializable, NetSerializable]
+public enum PdaMessengerPresence : byte
+{
+    Active,
+    Inactive,
+    DoNotDisturb,
+}
+
+[Serializable, NetSerializable]
+public enum PdaMessengerAction : byte
+{
+    Mute,
+    Unmute,
+    Leave,
+    Edit,
+    Delete,
+    Pin,
+    Unpin,
+    React,
+    Forward,
+    SaveImage,
+}
+
+[Serializable, NetSerializable]
+public sealed record PdaMessengerCreateGroup(string Title, List<string> Members) : IPdaMessengerUiMessagePayload;
+
+[Serializable, NetSerializable]
+public sealed record PdaMessengerSetPresence(PdaMessengerPresence Presence) : IPdaMessengerUiMessagePayload;
+
+[Serializable, NetSerializable]
+public sealed record PdaMessengerSetBlocked(string UserId, bool Blocked) : IPdaMessengerUiMessagePayload;
+
+[Serializable, NetSerializable]
+public sealed record PdaMessengerCommand(PdaMessengerAction Action, string ConversationId,
+    int MessageId = -1, string Text = "", byte Reaction = 0) : IPdaMessengerUiMessagePayload;

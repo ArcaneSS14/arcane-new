@@ -8,14 +8,17 @@
         <BoxContainer Orientation="Horizontal" Margin="8 4" SeparationOverride="6" HorizontalExpand="True">
             <PanelContainer Name="StatusDot" SetSize="8 8" VerticalAlignment="Center"/>
             <Label Name="StatusLabel" HorizontalExpand="True" ClipText="True" VerticalAlignment="Center"/>
+            <Button Name="PresenceButton" VerticalAlignment="Center"/>
             <Label Name="OnlineCountLabel" VerticalAlignment="Center" Margin="6 0 0 0"/>
         </BoxContainer>
     </PanelContainer>
     <PanelContainer Name="HeaderDivider" SetHeight="1" HorizontalExpand="True"/>
 
-    <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
+    <BoxContainer Name="AuxiliaryPane" Orientation="Vertical" Margin="8 4" SeparationOverride="4" VerticalExpand="True" Visible="False"/>
+    <BoxContainer Name="MainPane" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
         <BoxContainer Name="ContactsPane" Orientation="Vertical" MinWidth="158" HorizontalExpand="True" SizeFlagsStretchRatio="0.7" VerticalExpand="True">
             <BoxContainer Margin="6 6 6 4" Orientation="Horizontal">
+                <Button Name="GroupButton" Text="+"/>
                 <LineEdit Name="SearchInput"
                           HorizontalExpand="True"
                           PlaceHolder="{Loc 'pda-messenger-ui-search'}"/>
@@ -49,16 +52,21 @@
                         <Button Name="BackToContactsButton"
                                 Text="{Loc 'ui-rules-button-back'}"
                                 VerticalAlignment="Center" Visible="False"/>
+                        <BoxContainer Name="ChatPortrait" VerticalAlignment="Center"/>
                         <PanelContainer Name="ChatPeerDot" SetSize="8 8" VerticalAlignment="Center"/>
                         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
                             <Label Name="ChatTitle" StyleClasses="LabelHeading" ClipText="True"/>
                             <Label Name="ChatJobLabel" StyleClasses="LabelSubText" ClipText="True"/>
                         </BoxContainer>
                         <Label Name="ChatPeerStateLabel" VerticalAlignment="Center"/>
+                        <Button Name="FindButton"/>
+                        <Button Name="ChatMenuButton"/>
                     </BoxContainer>
                 </PanelContainer>
                 <PanelContainer Name="ChatHeaderDivider" SetHeight="1" HorizontalExpand="True"/>
 
+                <LineEdit Name="ChatSearchInput" Visible="False" Margin="6 3"/>
+                <Label Name="PinnedLabel" Visible="False" ClipText="True" Margin="8 3"/>
                 <ScrollContainer Name="MessagesScroll"
                                  VerticalExpand="True"
                                  HorizontalExpand="True"
@@ -75,11 +83,13 @@
                        Visible="False"
                        Margin="8 2 8 0"/>
 
+                <Button Name="ComposerContext" Visible="False" ClipText="True" Margin="6 1"/>
                 <PanelContainer Name="ComposerDivider" SetHeight="1" HorizontalExpand="True"/>
                 <BoxContainer Orientation="Horizontal"
                               HorizontalExpand="True"
                               Margin="6 5"
                               SeparationOverride="5">
+                    <Button Name="AttachButton"/>
                     <LineEdit Name="MessageInput"
                               HorizontalExpand="True"
                               PlaceHolder="{Loc 'pda-messenger-ui-input'}"/>

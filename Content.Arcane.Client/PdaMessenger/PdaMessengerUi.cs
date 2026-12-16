@@ -1,4 +1,5 @@
 using Content.Arcane.Shared.PdaMessenger;
+using Content.Arcane.Shared.NanoGallery;
 using Content.Client.UserInterface.Fragments;
 using Content.Shared.CartridgeLoader;
 using JetBrains.Annotations;
@@ -29,8 +30,10 @@ public sealed partial class PdaMessengerUi : UIFragment
 
         _userInterface = userInterface;
         _fragment = new PdaMessengerUiFragment();
-        _fragment.OnSend += (recipientId, text) =>
-            Send(userInterface, new PdaMessengerSendMessage(recipientId, text));
+        _fragment.OnSend += (recipientId, text, image, reply) =>
+            Send(userInterface, new PdaMessengerSendMessage(recipientId, text, image, reply));
+        _fragment.OnAction += payload => Send(userInterface, payload);
+        _fragment.OnMediaRequest += image => userInterface.SendMessage(new CartridgeUiMessage(new PdaMediaImageRequest(image)));
         _fragment.OnOpenConversation += conversationId =>
             Send(userInterface, new PdaMessengerOpenConversation(conversationId));
     }
@@ -40,6 +43,12 @@ public sealed partial class PdaMessengerUi : UIFragment
     {
         if (state is PdaMessengerUiState messengerState)
             _fragment?.UpdateState(messengerState);
+    }
+
+    public override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        if (message is PdaMediaImageMessage image)
+            _fragment?.UpdateMedia(image);
     }
 
     private static void Send(BoundUserInterface userInterface, IPdaMessengerUiMessagePayload payload)

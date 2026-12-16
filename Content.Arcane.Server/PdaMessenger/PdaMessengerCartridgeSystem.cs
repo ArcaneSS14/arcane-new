@@ -1,3 +1,8 @@
+using System.Linq;
+using Content.Arcane.Server.NanoGallery;
+using Content.Arcane.Shared.NanoGallery;
+using Content.Server.PDA.Ringer;
+using Robust.Shared.Timing;
 using System.Diagnostics.CodeAnalysis;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Server.Administration.Logs;
@@ -36,6 +41,10 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
     private static readonly ProtoId<DeviceFrequencyPrototype> ServerFrequency = "PdaMessengerServer";
     private static readonly LocId MutedMessage = "pda-messenger-muted";
 
+    [Dependency] private NanoGallerySystem _gallery = default!;
+    [Dependency] private PdaMediaStoreSystem _media = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private RingerSystem _ringer = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private CartridgeLoaderSystem _cartridgeLoader = default!;
     [Dependency] private IConfigurationManager _config = default!;
@@ -81,6 +90,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         SubscribeLocalEvent<CartridgeLoaderComponent, DeviceNetworkPacketEvent<PdaMessengerContactsPayload>>(OnContacts);
         SubscribeLocalEvent<CartridgeLoaderComponent, DeviceNetworkPacketEvent<PdaMessengerDeliverPayload>>(OnDeliver);
         SubscribeLocalEvent<CartridgeLoaderComponent, DeviceNetworkPacketEvent<PdaMessengerHistoryPayload>>(OnHistory);
+        SubscribeLocalEvent<CartridgeLoaderComponent, DeviceNetworkPacketEvent<PdaMessengerRefreshPayload>>(OnRefresh);
         SubscribeLocalEvent<CartridgeLoaderComponent, EntityTerminatingEvent>(OnLoaderTerminating);
 
         Subs.CVar(_config, ArcanePdaMessengerCVars.Enabled, OnEnabledChanged, true);
@@ -173,6 +183,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
+        ClearChat();
         _usedIds.Clear();
         _mutedPlayers.Clear();
         _pendingSync.Clear();
@@ -300,19 +311,47 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
     private void OnUiMessage(Entity<PdaMessengerCartridgeComponent> ent, ref CartridgeMessageEvent args)
     {
+        var loader = GetEntity(args.LoaderUid);
+        if (!_enabled || !TryComp<CartridgeLoaderComponent>(loader, out var device) ||
+            device.ActiveProgram != ent.Owner || !_ui.IsUiOpen(loader, PdaUiKey.Key, args.Actor) ||
+            !TryCard(loader, out var card) || card.UserId is not { } selfId || ent.Comp.User?.UserId != selfId)
+            return;
+
+        if (args is PdaMediaImageRequest request)
+        {
+            if (_gallery.Contains(loader, request.ImageId) ||
+                TryGetConversation(ent, ent.Comp.OpenConversation, out var thread) &&
+                thread.Messages.Exists(post => post.ImageId == request.ImageId))
+                _media.SendImage(loader, args.Actor, request.ImageId);
+            return;
+        }
+
         if (args is not PdaMessengerUiMessageEvent message)
             return;
 
-        var loader = GetEntity(args.LoaderUid);
         switch (message.Payload)
         {
             case PdaMessengerSendMessage send:
                 Send(ent, loader, args.Actor, send);
                 break;
             case PdaMessengerOpenConversation open:
-                ent.Comp.OpenConversation = open.ConversationId;
-                if (open.ConversationId != null)
-                    ent.Comp.Unread.Remove(open.ConversationId);
+                OpenThread(ent, loader, open.ConversationId);
+                break;
+            case PdaMessengerSetPresence set when Enum.IsDefined(set.Presence) && card.Presence != set.Presence:
+                card.Presence = set.Presence;
+                Register(ent, loader);
+                break;
+            case PdaMessengerSetBlocked block when block.UserId != selfId:
+                if (!block.Blocked)
+                    card.BlockedUserIds.Remove(block.UserId);
+                else if (IsKnownPeer(ent.Comp, selfId, block.UserId))
+                    card.BlockedUserIds.Add(block.UserId);
+                break;
+            case PdaMessengerCreateGroup group:
+                CreateGroup(ent, loader, args.Actor, selfId, card, group);
+                break;
+            case PdaMessengerCommand command:
+                ExecuteCommand(ent, loader, args.Actor, selfId, card, command);
                 break;
         }
 
@@ -348,6 +387,9 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
     private void OnDeliver(Entity<CartridgeLoaderComponent> loader, ref DeviceNetworkPacketEvent<PdaMessengerDeliverPayload> args)
     {
         var data = args.Data;
+        if (!HasComp<PdaMessengerServerComponent>(args.Sender) || !TryCard(loader, out var card) || card.UserId != data.RecipientId)
+            return;
+
         foreach (var messenger in GetMessengers(loader.Owner))
         {
             if (messenger.Comp.Server != args.SenderAddress || messenger.Comp.User?.UserId != data.RecipientId)
@@ -356,6 +398,9 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             var conversation = GetOrCreateConversation(messenger, data.ConversationId);
             conversation.Participants.Clear();
             conversation.Participants.AddRange(data.Participants);
+            conversation.IsGroup = data.Title != null;
+            conversation.Title = data.Title;
+            conversation.CreatorId = data.CreatorId;
             var added = conversation.AddMessage(data.Message, _historyCap);
 
             if (added && data.Message.SenderId != data.RecipientId)
@@ -367,13 +412,19 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 if (!IsReading(messenger, loader, conversation.Id))
                     AddUnread(messenger.Comp, conversation, 1);
 
-                // Escape player-written ID card names before formatting notification header markup.
-                var senderName = FindParticipantName(data.Participants, data.Message.SenderId)
-                                 ?? Loc.GetString("pda-messenger-unknown-name");
-                _cartridgeLoader.SendNotification(loader.Owner,
-                    Loc.GetString("pda-messenger-notification-header", ("sender", FormattedMessage.EscapeText(senderName))),
-                    data.Message.Text,
-                    loader.Comp);
+                if (card.Presence != PdaMessengerPresence.DoNotDisturb && loader.Comp.NotificationsEnabled &&
+                    !card.MutedConversationIds.Contains(conversation.Id))
+                {
+                    // The stock notification also writes a second chat line to the bearer, even with a stolen ID.
+                    // Ring the device normally, but route text only to its authorized session, once.
+                    _ringer.RingerPlayRingtone(loader.Owner);
+                    var sender = data.Participants.Find(member => member.UserId == data.Message.SenderId);
+                    if (sender.UserId != null)
+                    {
+                        var body = data.Message.Text.Length == 0 ? Loc.GetString("pda-messenger-image") : data.Message.Text;
+                        NotifyChat(loader.Owner, data.RecipientId, sender, conversation.Title, conversation.Id, body);
+                    }
+                }
             }
 
             UpdateUi(messenger, loader.Owner);
@@ -383,6 +434,9 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
     private void OnHistory(Entity<CartridgeLoaderComponent> loader, ref DeviceNetworkPacketEvent<PdaMessengerHistoryPayload> args)
     {
         var data = args.Data;
+        if (!HasComp<PdaMessengerServerComponent>(args.Sender) || !TryCard(loader, out var card) || card.UserId != data.UserId)
+            return;
+
         foreach (var messenger in GetMessengers(loader.Owner))
         {
             if (messenger.Comp.Server != args.SenderAddress || messenger.Comp.User?.UserId != data.UserId)
@@ -406,7 +460,17 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     }
                 }
 
+                conversation.IsGroup = downloaded.IsGroup;
+                conversation.CreatorId = downloaded.CreatorId;
+                conversation.Title = downloaded.Title;
+                conversation.PinnedMessageId = downloaded.PinnedMessageId;
+                if (conversation.Revision != downloaded.Revision)
+                {
+                    conversation.Messages.Clear();
+                    conversation.Revision = downloaded.Revision;
+                }
                 conversation.MergeMessages(downloaded.Messages, _historyCap);
+                ClampUnread(messenger.Comp, conversation);
                 if (unseen is { Count: > 0 })
                 {
                     var recovered = 0;
@@ -452,7 +516,14 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
             ent.Comp.OpenConversation = null;
             ent.Comp.KnownDirectoryVersion = -1;
-            ent.Comp.Unread.Clear();
+            ent.Comp.History.Clear();
+            ent.Comp.Unread = new Dictionary<string, int>();
+            ent.Comp.FirstUnreadMessageId = null;
+            if (user is { } mounted && TryCard(loader, out var account))
+            {
+                ent.Comp.History[mounted.UserId] = account.History;
+                ent.Comp.Unread = account.Unread;
+            }
             ent.Comp.OnlineHiddenPeers = new HashSet<string>(StringComparer.Ordinal);
         }
 
@@ -487,7 +558,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             {
                 UserId = current.UserId,
                 KnownMessageIds = knownMessages,
-                CountUnread = !newCard,
+                Revisions = ent.Comp.History[current.UserId].ToDictionary(pair => pair.Key, pair => pair.Value.Revision),
+                CountUnread = true,
             };
             _deviceNetwork.SendPacket(loader, ent.Comp.Server, ref request, _prototype.Index(ServerFrequency).Frequency);
         }
@@ -507,7 +579,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         Entity<PdaMessengerCartridgeComponent> ent,
         EntityUid loader,
         EntityUid actor,
-        PdaMessengerSendMessage send)
+        PdaMessengerSendMessage send,
+        bool forwarding = false)
     {
         if (ent.Comp.Server == null || GetUser(loader) != ent.Comp.User)
             Register(ent, loader);
@@ -516,12 +589,17 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             return;
 
         var text = send.Text.Trim();
-        if (text.Length == 0 || GetSendBlock(actor) != null)
+        if (text.Length == 0 && send.ImageId == null ||
+            text.Length > _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength) ||
+            send.ImageId is { } image && (_media.GetEntry(image) == null || !forwarding && !_gallery.Contains(loader, image)) ||
+            !TryCard(loader, out var card) || !CanPost(card, actor))
             return;
 
         _popup.PopupEntity(Loc.GetString("pda-messenger-typing"), actor, PopupType.Small);
 
-        var conversationId = PdaMessengerConversation.GetId(self.UserId, send.RecipientId);
+        var conversationId = send.RecipientId.StartsWith(PdaMessengerConversation.GroupPrefix, StringComparison.Ordinal)
+            ? send.RecipientId
+            : PdaMessengerConversation.GetId(self.UserId, send.RecipientId);
         var newestBefore = TryGetConversation(ent, conversationId, out var existing) && existing.Messages.Count > 0
             ? existing.Messages[^1].Id
             : -1;
@@ -531,6 +609,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             SenderId = self.UserId,
             RecipientId = send.RecipientId,
             Text = text,
+            ImageId = send.ImageId,
+            ReplyToId = send.ReplyToId,
         };
         _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
 
@@ -542,11 +622,11 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         }
 
         var selfJob = self.FormatJobTitle();
-        var recipientName = FindParticipantName(conversation.Participants, send.RecipientId);
+        var recipientName = conversation.Title ?? FindParticipantName(conversation.Participants, send.RecipientId);
         var recipientJob = FindParticipantJob(conversation.Participants, send.RecipientId);
         _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
             $"{ToPrettyString(actor):player} sent a PDA message as {self.Name} ({selfJob}) "
-            + $"to {recipientName} ({recipientJob}): {text}");
+            + $"to {recipientName} ({recipientJob}): {text} [image={send.ImageId}]");
     }
 
     private void UpdateUi(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader)
@@ -573,6 +653,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
         var summaries = new List<PdaMessengerConversationSummary>();
         var activeMessages = new List<PdaMessengerMessage>();
+        var activeParticipants = new List<PdaMessengerContact>();
+        int? pinned = null;
         var openId = ent.Comp.OpenConversation;
         var validOpenId = (string?) null;
 
@@ -581,7 +663,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             summaries.EnsureCapacity(history.Count);
             foreach (var conv in history.Values)
             {
-                if (!TryFindPeer(conv.Participants, self.UserId, out var storedPeer))
+                var storedPeer = new PdaMessengerContact(conv.Id, conv.Title ?? string.Empty, null);
+                if (!conv.IsGroup && !TryFindPeer(conv.Participants, self.UserId, out storedPeer))
                     continue;
 
                 var isOnline = onlineById.TryGetValue(storedPeer.UserId, out var livePeer);
@@ -600,12 +683,24 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     lastAt,
                     lastId,
                     unread,
-                    isOnline || ent.Comp.OnlineHiddenPeers.Contains(storedPeer.UserId)));
+                    conv.IsGroup || isOnline || ent.Comp.OnlineHiddenPeers.Contains(storedPeer.UserId),
+                    conv.IsGroup,
+                    conv.Participants.Count,
+                    hasMsgs && lastMsg.SenderId == self.UserId,
+                    lastMsg.IsRead,
+                    lastMsg.ImageId != null));
 
                 if (openId == conv.Id)
                 {
                     validOpenId = conv.Id;
                     activeMessages = new List<PdaMessengerMessage>(conv.Messages);
+                    pinned = conv.PinnedMessageId;
+                    foreach (var participant in conv.Participants)
+                    {
+                        activeParticipants.Add(participant.UserId == self.UserId
+                            ? self
+                            : onlineById.GetValueOrDefault(participant.UserId, participant));
+                    }
                 }
             }
 
@@ -631,7 +726,19 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             summaries,
             openId,
             activeMessages,
-            ent.Comp.SendBlocked);
+            ent.Comp.SendBlocked)
+        {
+            FirstUnreadMessageId = ent.Comp.FirstUnreadMessageId,
+            ReplyFocusVersion = ent.Comp.ReplyFocusVersion,
+            PinnedMessageId = pinned,
+            ActiveParticipants = activeParticipants,
+            Gallery = _gallery.GetEntries(loader),
+        };
+        if (TryCard(loader, out var card) && card.UserId == user?.UserId)
+        {
+            state.BlockedUserIds = new HashSet<string>(card.BlockedUserIds);
+            state.MutedConversationIds = new HashSet<string>(card.MutedConversationIds);
+        }
         _cartridgeLoader.UpdateCartridgeUiState(loader, state, loaderComp);
     }
 
@@ -701,7 +808,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         var name = string.IsNullOrWhiteSpace(card.FullName)
             ? Loc.GetString("pda-messenger-unknown-name")
             : card.FullName;
-        return new PdaMessengerContact(messengerId.UserId, name, card.JobTitle, card.CustomJobTitle);
+        return new PdaMessengerContact(messengerId.UserId, name, card.JobTitle, card.CustomJobTitle,
+            messengerId.Presence, messengerId.Portrait);
     }
 
     private bool TryGetServer(EntityUid loader, [NotNullWhen(true)] out string? address)

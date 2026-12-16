@@ -56,6 +56,12 @@ public sealed partial class PdaMessengerCartridgeComponent : Component
     [ViewVariables]
     public string? OpenConversation;
 
+    [ViewVariables]
+    public int? FirstUnreadMessageId;
+
+    [ViewVariables]
+    public int ReplyFocusVersion;
+
     /// <summary>
     /// Reason the holder cannot send messages as last reported to the UI, or <see langword="null"/>.
     /// </summary>

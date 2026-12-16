@@ -47,6 +47,9 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerSendPayload>>(OnSend);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerHistoryRequestPayload>>(OnHistoryRequest);
 
+        SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerGroupPayload>>(OnCreateGroup);
+        SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerMutationPayload>>(OnMutation);
+
         Subs.CVar(_config, ArcanePdaMessengerCVars.Enabled, value => _enabled = value, true);
         Subs.CVar(_config, ArcanePdaMessengerCVars.MaxMessageLength, value => _maxMessageLength = value, true);
         Subs.CVar(_config, ArcanePdaMessengerCVars.HistoryCap, value => _historyCap = Math.Max(1, value), true);
@@ -55,6 +58,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
         _nextMessageId = 0;
+        _nextGroupId = 0;
     }
 
     private void OnPowerChanged(Entity<PdaMessengerServerComponent> ent, ref PowerChangedEvent args)
@@ -101,6 +105,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
         ent.Comp.Directory[user.UserId] = new PdaMessengerDirectoryEntry(
             args.SenderAddress,
+            args.Sender.Owner,
             user,
             _timing.CurTime,
             args.Data.Listed);
@@ -173,25 +178,52 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
         var data = args.Data;
         var text = data.Text.Trim();
-
-        // Sender details are authoritative from the directory so a PDA can only send as its mounted card.
-        if (data.SenderId == data.RecipientId
-            || !ent.Comp.Directory.TryGetValue(data.SenderId, out var sender)
-            || sender.Address != args.SenderAddress
-            || !ent.Comp.Directory.TryGetValue(data.RecipientId, out var recipient)
-            || text.Length == 0
-            || text.Length > _maxMessageLength)
-        {
+        if (data.SenderId == data.RecipientId ||
+            !ent.Comp.Directory.TryGetValue(data.SenderId, out var sender) ||
+            sender.Loader != args.Sender.Owner || sender.Address != args.SenderAddress ||
+            text.Length == 0 && data.ImageId == null || text.Length > _maxMessageLength)
             return;
+
+        PdaMessengerConversation conversation;
+        if (data.RecipientId.StartsWith(PdaMessengerConversation.GroupPrefix, StringComparison.Ordinal))
+        {
+            if (!ent.Comp.Conversations.TryGetValue(data.RecipientId, out var group) || !group.IsGroup ||
+                !group.Participants.Exists(contact => contact.UserId == data.SenderId))
+                return;
+
+            conversation = group;
+        }
+        else
+        {
+            if (!ent.Comp.Directory.TryGetValue(data.RecipientId, out var recipient) ||
+                _cartridges.Blocks(recipient.Loader, data.RecipientId, data.SenderId) ||
+                _cartridges.Blocks(sender.Loader, data.SenderId, data.RecipientId))
+                return;
+
+            var id = PdaMessengerConversation.GetId(data.SenderId, data.RecipientId);
+            if ((!recipient.Listed || data.ReplyToId != null) && !ent.Comp.Conversations.ContainsKey(id))
+                return;
+
+            conversation = GetOrCreateConversation(ent, sender.Contact, recipient.Contact);
         }
 
-        var conversation = GetOrCreateConversation(ent, sender.Contact, recipient.Contact);
-        var message = new PdaMessengerMessage(_nextMessageId++, sender.Contact.UserId, text, _gameTicker.RoundDuration());
+        if (data.ReplyToId is { } reply && !conversation.ContainsId(reply))
+            return;
+
+        var reading = conversation.Participants.Any(member =>
+            member.UserId != data.SenderId && ent.Comp.Directory.TryGetValue(member.UserId, out var target)
+                                           && _cartridges.IsViewing(target.Loader, member.UserId, conversation.Id));
+        var message = new PdaMessengerMessage(_nextMessageId++, sender.Contact.UserId, text, _gameTicker.RoundDuration(),
+            data.ImageId, data.ReplyToId, IsRead: reading);
         if (!conversation.AddMessage(message, _historyCap))
             return;
 
-        Deliver(ent, conversation, message, recipient);
         Deliver(ent, conversation, message, sender);
+        foreach (var member in conversation.Participants)
+        {
+            if (member.UserId != data.SenderId && ent.Comp.Directory.TryGetValue(member.UserId, out var target))
+                Deliver(ent, conversation, message, target);
+        }
     }
 
     private void OnHistoryRequest(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerHistoryRequestPayload> args)
@@ -210,8 +242,14 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         {
             foreach (var id in ids)
             {
-                if (!ent.Comp.Conversations.TryGetValue(id, out var conversation) || conversation.Messages.Count == 0)
+                if (!ent.Comp.Conversations.TryGetValue(id, out var conversation))
                     continue;
+
+                if (!args.Data.Revisions.TryGetValue(id, out var revision) || revision != conversation.Revision)
+                {
+                    conversations.Add(conversation.Snapshot());
+                    continue;
+                }
 
                 knownMessageIds.TryGetValue(id, out var known);
 
@@ -226,12 +264,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
                 if (deltaMessages.Count == 0)
                     continue;
 
-                conversations.Add(new PdaMessengerConversation
-                {
-                    Id = conversation.Id,
-                    Participants = new List<PdaMessengerContact>(conversation.Participants),
-                    Messages = deltaMessages,
-                });
+                conversations.Add(conversation.Snapshot(deltaMessages));
             }
         }
 
@@ -259,6 +292,9 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             ConversationId = conversation.Id,
             Participants = new List<PdaMessengerContact>(conversation.Participants),
             Message = message,
+            Revision = conversation.Revision,
+            Title = conversation.Title,
+            CreatorId = conversation.CreatorId,
         };
         _deviceNetwork.SendPacket(ent.Owner, recipient.Address, ref payload);
     }

@@ -56,6 +56,7 @@ public sealed partial class PdaMessengerServerComponent : Component
 /// </summary>
 public readonly record struct PdaMessengerDirectoryEntry(
     string Address,
+    EntityUid Loader,
     PdaMessengerContact Contact,
     TimeSpan LastSeen,
     bool Listed = true);
