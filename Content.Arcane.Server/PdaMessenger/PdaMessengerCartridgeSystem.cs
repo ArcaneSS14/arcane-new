@@ -420,10 +420,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     _ringer.RingerPlayRingtone(loader.Owner);
                     var sender = data.Participants.Find(member => member.UserId == data.Message.SenderId);
                     if (sender.UserId != null)
-                    {
-                        var body = data.Message.Text.Length == 0 ? Loc.GetString("pda-messenger-image") : data.Message.Text;
-                        NotifyChat(loader.Owner, data.RecipientId, sender, conversation.Title, conversation.Id, body);
-                    }
+                        NotifyChat(loader.Owner, data.RecipientId, sender, conversation.Title, conversation.Id, data.Message.Text);
                 }
             }
 

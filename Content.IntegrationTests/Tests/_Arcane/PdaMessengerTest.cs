@@ -89,6 +89,7 @@ public sealed class PdaMessengerTest : InteractionTest
             var line = history.Single(item => item.Msg.Message == text).Msg;
             Assert.That(line.Channel, Is.EqualTo(ChatChannel.Server));
             Assert.That(line.WrappedMessage, Does.Contain(text));
+            Assert.That(line.WrappedMessage, Does.Contain(Loc.GetString("pda-messenger-chat-reply")));
             const string prefix = "command=\"nanomax-reply ";
             var start = line.WrappedMessage.IndexOf(prefix, StringComparison.Ordinal);
             Assert.That(start, Is.GreaterThanOrEqualTo(0));

@@ -1,3 +1,4 @@
+using Content.Arcane.Shared.PdaMessenger;
 using Content.Shared.Administration;
 using Robust.Shared.Console;
 
@@ -9,7 +10,7 @@ namespace Content.Arcane.Server.PdaMessenger;
 [AnyCommand]
 public sealed partial class PdaMessengerChatReplyCommand : LocalizedEntityCommands
 {
-    public const string CommandName = "nanomax-reply";
+    public const string CommandName = PdaMessengerPrivateChatEvent.ReplyCommand;
 
     [Dependency] private PdaMessengerCartridgeSystem _messenger = default!;
 

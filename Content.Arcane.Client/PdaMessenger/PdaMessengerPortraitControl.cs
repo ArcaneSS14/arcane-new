@@ -42,13 +42,17 @@ internal sealed class PdaMessengerPortraitControl : LayoutContainer
         AddChild(_initials);
         _preview = new ProfilePreviewSpriteView
         {
-            MinSize = new Vector2(size * 1.8f),
+            MinSize = new Vector2(size * 2f),
+            MaxSize = new Vector2(size * 2f),
+            Scale = new Vector2(size / 15f),
             MouseFilter = MouseFilterMode.Ignore,
             OverrideDirection = Direction.South,
-            Stretch = SpriteView.StretchMode.Fill,
+            // Some equipped layers have oversized transparent sprite bounds. Fit to the
+            // humanoid texture scale, not those bounds, so every uniform is cropped at the waist.
+            Stretch = SpriteView.StretchMode.None,
             Visible = false,
         };
-        SetPosition(_preview, new Vector2(-size * 0.4f, -size * 0.14f));
+        SetPosition(_preview, new Vector2(-size * 0.5f, -size * 0.04f));
         AddChild(_preview);
     }
 

@@ -1,7 +1,5 @@
 using Content.Arcane.Shared.PdaMessenger;
-using Content.Server.Chat.Managers;
 using Content.Shared.CartridgeLoader;
-using Content.Shared.Chat;
 using Content.Shared.PDA;
 using Robust.Shared.Player;
 
@@ -10,8 +8,6 @@ namespace Content.Arcane.Server.PdaMessenger;
 public sealed partial class PdaMessengerCartridgeSystem
 {
     private const int MaxChatRepliesPerPlayer = 64;
-
-    [Dependency] private IChatManager _messengerChat = default!;
 
     private readonly Dictionary<NetUserId, Queue<ChatReply>> _chatReplies = new();
 
@@ -39,22 +35,9 @@ public sealed partial class PdaMessengerCartridgeSystem
         var token = Guid.NewGuid();
         replies.Enqueue(new ChatReply(token, loader, recipient.Card, userId, conversationId));
 
-        var senderName = FormattedMessage.EscapeText(sender.Name);
-        var jobTitle = sender.FormatJobTitle();
-        if (!string.IsNullOrWhiteSpace(jobTitle))
-            senderName = Loc.GetString("pda-messenger-chat-sender-job",
-                ("sender", senderName), ("job", FormattedMessage.EscapeText(jobTitle)));
-
-        var escapedText = FormattedMessage.EscapeText(text);
-        var wrapped = groupTitle == null
-            ? Loc.GetString("pda-messenger-chat-direct", ("sender", senderName), ("text", escapedText))
-            : Loc.GetString("pda-messenger-chat-group", ("group", FormattedMessage.EscapeText(groupTitle)),
-                ("sender", senderName), ("text", escapedText));
-
-        var replyLabel = FormattedMessage.EscapeStringParameter(Loc.GetString("pda-messenger-chat-reply"));
-        wrapped += $" [cmdlink=\"{replyLabel}\" command=\"{PdaMessengerChatReplyCommand.CommandName} {token:N}\"/]";
-        _messengerChat.ChatMessageToOne(ChatChannel.Server, text, wrapped, default, false, session.Channel,
-            recordReplay: false, canCoalesce: false);
+        // A single-channel event deliberately uses the non-recording overload.
+        RaiseNetworkEvent(new PdaMessengerPrivateChatEvent(sender.Name, sender.JobTitle, sender.CustomJobTitle,
+            groupTitle, text, token), session.Channel);
     }
 
     /// <summary>

@@ -290,7 +290,7 @@ public sealed partial class PdaMessengerUiFragment
     {
         ClosePopup();
         var popup = new Popup();
-        var panel = new PanelContainer { PanelOverride = _rowNormalBox };
+        var panel = new PanelContainer { MinWidth = 230, PanelOverride = _rowNormalBox };
         var list = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 2 };
         panel.AddChild(list);
         popup.AddChild(panel);
