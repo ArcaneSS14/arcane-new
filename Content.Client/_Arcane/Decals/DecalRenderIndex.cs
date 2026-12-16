@@ -25,15 +25,59 @@ internal sealed class DecalRenderIndex
     private Decal[] _ordered = [];
     private ulong[] _cells = [];
 
-    public static bool IsDense(DecalChunk chunk) => chunk.Count > DenseChunkThreshold;
+    private static bool IsDense(DecalChunk chunk) => chunk.Count > DenseChunkThreshold;
 
-    public static bool WorthIndexing(DecalChunk chunk, Vector2 origin, Box2 bounds)
+    public static void CollectChunk(
+        ref Dictionary<Vector2i, DecalRenderIndex>? indexes,
+        Vector2i indices,
+        DecalChunk? chunk,
+        Box2 bounds,
+        List<Decal> visible)
     {
-        var extent = new Vector2(SharedDecalSystem.ChunkSize);
-        return IsDense(chunk) && !bounds.Contains(new Box2(origin, origin + extent));
+        if (chunk == null || !IsDense(chunk))
+        {
+            if (indexes != null && indexes.Remove(indices, out var stale))
+                stale.Reset();
+
+            if (chunk != null)
+                CollectUnindexed(chunk, bounds, visible);
+
+            return;
+        }
+
+        var origin = (Vector2) indices * SharedDecalSystem.ChunkSize;
+        if (bounds.Contains(new Box2(origin, origin + new Vector2(SharedDecalSystem.ChunkSize))))
+        {
+            if (indexes != null && indexes.TryGetValue(indices, out var cached) &&
+                !ReferenceEquals(cached._chunk, chunk))
+            {
+                indexes.Remove(indices);
+                cached.Reset();
+            }
+
+            CollectUnindexed(chunk, bounds, visible);
+            return;
+        }
+
+        indexes ??= new();
+        if (!indexes.TryGetValue(indices, out var index))
+            indexes.Add(indices, index = new());
+
+        index.Collect(chunk, origin, bounds, visible);
     }
 
-    public void Collect(DecalChunk chunk, Vector2 origin, Box2 bounds, List<Decal> visible)
+    public void Reset()
+    {
+        if (_chunk != null)
+            _chunk.DecalsRemoved -= OnDecalsRemoved;
+
+        _chunk = null;
+        _ordered = [];
+        _cells = [];
+        _count = 0;
+    }
+
+    private void Collect(DecalChunk chunk, Vector2 origin, Box2 bounds, List<Decal> visible)
     {
         if (!ReferenceEquals(_chunk, chunk) || _revision != chunk.Revision || _origin != origin)
             Rebuild(chunk, origin);
@@ -64,7 +108,7 @@ internal sealed class DecalRenderIndex
         }
     }
 
-    public static void CollectUnindexed(DecalChunk chunk, Box2 bounds, List<Decal> visible)
+    private static void CollectUnindexed(DecalChunk chunk, Box2 bounds, List<Decal> visible)
     {
         foreach (var decal in chunk)
         {
@@ -120,11 +164,7 @@ internal sealed class DecalRenderIndex
     {
         if (!IsDense(chunk))
         {
-            _ordered = [];
-            _cells = [];
-            _count = 0;
-            chunk.DecalsRemoved -= OnDecalsRemoved;
-            _chunk = null;
+            Reset();
             return;
         }
 

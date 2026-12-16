@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using Content.Client.Decals.Overlays;
 using Content.Shared.Decals;
 using NUnit.Framework;
@@ -20,7 +19,7 @@ public sealed class DecalRenderIndexTest
         var random = new Random(429581);
         var source = new DecalGridChunkCollection(new());
         var visible = new List<Decal>();
-        var indexes = new ConditionalWeakTable<DecalChunk, DecalRenderIndex>();
+        Dictionary<Vector2i, DecalRenderIndex>? indexes = null;
 
         for (var x = -3; x < 3; x++)
         for (var y = -3; y < 3; y++)
@@ -39,7 +38,7 @@ public sealed class DecalRenderIndexTest
         {
             var x = -64f + i * 0.375f;
             var bounds = new Box2(x, x / 2f, x + 24f, x / 2f + 16f);
-            Collect(source, bounds, visible, indexes);
+            Collect(source, bounds, visible, ref indexes);
             Assert.That(visible, Is.EqualTo(Uncached(source, bounds)), $"Viewport {bounds}");
         }
     }
@@ -49,7 +48,7 @@ public sealed class DecalRenderIndexTest
     {
         var source = new DecalGridChunkCollection(new());
         var visible = new List<Decal>();
-        var indexes = new ConditionalWeakTable<DecalChunk, DecalRenderIndex>();
+        Dictionary<Vector2i, DecalRenderIndex>? indexes = null;
         var main = new DecalChunk();
         var original = NewDecal(new Vector2(0f, 6f));
         var replacement = NewDecal(new Vector2(4f, 8f));
@@ -87,37 +86,40 @@ public sealed class DecalRenderIndexTest
 
         source.ChunkCollection.Remove(left);
         Compare();
+        Assert.That(indexes!.ContainsKey(left), Is.False);
 
         source = new DecalGridChunkCollection(new() { [Vector2i.Zero] = main });
         main.Add(original);
         Compare();
 
+        // Dropping below the dense threshold must remove the cached index on return.
+        Assert.That(indexes!.ContainsKey(Vector2i.Zero), Is.True);
+        main.RemoveWhere(decal => !ReferenceEquals(decal, original));
+        Compare();
+        Assert.That(indexes!.ContainsKey(Vector2i.Zero), Is.False);
+        Assert.That(visible, Is.EqualTo(new[] { original }));
+
         void Compare()
         {
-            Collect(source, bounds, visible, indexes);
+            Collect(source, bounds, visible, ref indexes);
             Assert.That(visible, Is.EqualTo(Uncached(source, bounds)));
         }
     }
 
     private static Decal NewDecal(Vector2 position) => new(position, "line", null, Angle.Zero, 0, false);
 
-    private static void Collect(DecalGridChunkCollection source, Box2 bounds, List<Decal> result, ConditionalWeakTable<DecalChunk, DecalRenderIndex> indexes)
+    private static void Collect(
+        DecalGridChunkCollection source,
+        Box2 bounds,
+        List<Decal> result,
+        ref Dictionary<Vector2i, DecalRenderIndex>? indexes)
     {
         result.Clear();
         var chunks = new ChunkIndicesEnumerator(bounds, SharedDecalSystem.ChunkSize);
         while (chunks.MoveNext(out var index))
         {
-            if (!source.ChunkCollection.TryGetValue(index.Value, out var chunk))
-                continue;
-
-            var origin = (Vector2) index.Value * SharedDecalSystem.ChunkSize;
-            if (!DecalRenderIndex.WorthIndexing(chunk, origin, bounds))
-            {
-                DecalRenderIndex.CollectUnindexed(chunk, bounds, result);
-                continue;
-            }
-
-            indexes.GetValue(chunk, static _ => new DecalRenderIndex()).Collect(chunk, origin, bounds, result);
+            source.ChunkCollection.TryGetValue(index.Value, out var chunk);
+            DecalRenderIndex.CollectChunk(ref indexes, index.Value, chunk, bounds, result);
         }
     }
 
