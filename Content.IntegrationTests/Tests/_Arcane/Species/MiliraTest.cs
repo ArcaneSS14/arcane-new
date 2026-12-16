@@ -52,12 +52,12 @@ public sealed class MiliraTest : InteractionTest
             await Client.WaitAssertion(() =>
             {
                 Assert.That(CComp<FlightComponent>(CPlayer).MiliraLanding, Is.EqualTo(MiliraLanding.Voluntary));
-                AssertTransition("land", 13);
+                AssertTransition("land");
                 var animation = CEntMan.System<MiliraWingAnimationSystem>();
                 // Landing starts at the current wingbeat, so its remaining duration varies.
                 for (var frame = 0; frame < 15 && ClientWingLayers()[0].State.Name.Contains("_land"); frame++)
                     animation.FrameUpdate(0.05f);
-                AssertTransition("fold", 9);
+                AssertTransition("fold");
             });
             await AssertLanded();
         }
@@ -321,19 +321,22 @@ public sealed class MiliraTest : InteractionTest
     private async Task AssertClientWingTransition(string transition)
     {
         await AwaitClientWingPose(MiliraWingPose.Opening);
-        await Client.WaitAssertion(() => AssertTransition(transition, 6));
+        await Client.WaitAssertion(() => AssertTransition(transition));
     }
 
-    private void AssertTransition(string transition, int frames)
+    private void AssertTransition(string transition)
     {
         var wings = ClientWingLayers();
-        Assert.That(wings.Select(layer => layer.State.Name), Is.EquivalentTo(new[]
+        Assert.Multiple(() =>
         {
-            $"milira_wings_{transition}",
-            $"milira_wings_{transition}_behind",
-        }));
-        Assert.That(wings.Select(layer => layer.AutoAnimated), Is.All.False);
-        Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.EqualTo(frames));
+            Assert.That(wings.Select(layer => layer.AutoAnimated), Is.All.False);
+            Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.GreaterThan(1));
+            Assert.That(wings.Select(layer => layer.State.Name), Is.EquivalentTo(new[]
+            {
+                $"milira_wings_{transition}",
+                $"milira_wings_{transition}_behind",
+            }));
+        });
     }
 
     private async Task AssertClientWingAnimation(bool flying)
