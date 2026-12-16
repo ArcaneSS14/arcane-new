@@ -16,29 +16,37 @@ namespace Content.Arcane.Client.NoticeBoard;
 public sealed partial class NoticeBoardWindow : FancyWindow
 {
     private const int MaxPreviewLength = 240;
-    private const float CardWidth = 246;
-    private const float NoteTextWidth = CardWidth - 27; // Slip shadow (3 px) and horizontal padding (12 px each).
+    private const float CardWidth = 222;
+    private const float NoteTextWidth = CardWidth - 28;
 
-    private static readonly StyleBoxFlat Cork = new(Color.FromHex("#77502F"))
+    private static readonly StyleBoxFlat Frame = new(Color.FromHex("#4E301E"))
     {
-        BorderColor = Color.FromHex("#48301F"),
-        BorderThickness = new Thickness(3),
+        BorderColor = Color.FromHex("#372117"),
+        BorderThickness = new Thickness(2),
     };
 
-    private static readonly StyleBoxFlat Shadow = new(Color.FromHex("#563923"));
-    private static readonly StyleBoxFlat Paper = new(Color.FromHex("#F6ECD6"));
-    private static readonly StyleBoxFlat PaperHover = new(Color.FromHex("#FFF7E5"));
-    private static readonly StyleBoxFlat Pin = new(Color.FromHex("#C7333C"))
+    private static readonly StyleBoxFlat Cork = new(Color.FromHex("#74492E"))
     {
-        BorderColor = Color.FromHex("#84232C"),
+        BorderColor = Color.FromHex("#93633D"),
         BorderThickness = new Thickness(1),
     };
 
-    private static readonly Color Ink = Color.FromHex("#3A2719");
+    private static readonly StyleBox Paper = new SlipStyle(Color.FromHex("#F7EEDA"));
+    private static readonly StyleBox PaperHover = new SlipStyle(Color.FromHex("#FFFAEA"));
+    private static readonly StyleBox Pin = new PinStyle();
+    private static readonly StyleBox TakeNormal = new StyleBoxFlat(Color.FromHex("#E8D6B8"));
+    private static readonly StyleBox TakeHover = new StyleBoxFlat(Color.FromHex("#D5B58D"));
+    private static readonly Color Ink = Color.FromHex("#38271B");
 
     [Dependency] private DynamicLocalizationManager _localization = default!;
 
-    private readonly Label _hint = new() { StyleClasses = { "LabelSubText" } };
+    private readonly Label _empty = new()
+    {
+        HorizontalAlignment = HAlignment.Center,
+        VerticalAlignment = VAlignment.Center,
+        FontColorOverride = Color.FromHex("#F2DFC5"),
+        MouseFilter = MouseFilterMode.Ignore,
+    };
     private readonly GridContainer _grid = new() { Columns = 2 };
     private NoticeBoardEntry[] _entries = [];
 
@@ -48,27 +56,27 @@ public sealed partial class NoticeBoardWindow : FancyWindow
     public NoticeBoardWindow()
     {
         IoCManager.InjectDependencies(this);
-        MinSize = new Vector2(584, 376);
-        XamlChildren.Add(new BoxContainer
+        HelpGuidebookIds = new() { new("ArcaneNoticeBoard") };
+        MinSize = new Vector2(538, 288);
+        XamlChildren.Add(new PanelContainer
         {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            Margin = new Thickness(8),
-            SeparationOverride = 8,
+            PanelOverride = Frame,
+            Margin = new Thickness(6),
             Children =
             {
-                _hint,
                 new PanelContainer
                 {
                     PanelOverride = Cork,
-                    VerticalExpand = true,
+                    Margin = new Thickness(4),
                     Children =
                     {
                         new ScrollContainer
                         {
-                            Margin = new Thickness(12),
+                            Margin = new Thickness(9),
                             HScrollEnabled = false,
                             Children = { _grid },
                         },
+                        _empty,
                     },
                 },
             },
@@ -101,7 +109,8 @@ public sealed partial class NoticeBoardWindow : FancyWindow
     private void Redraw()
     {
         Title = Loc.GetString("arcane-notice-board-title");
-        _hint.Text = Loc.GetString(_entries.Length == 0 ? "arcane-notice-board-empty" : "arcane-notice-board-hint");
+        _empty.Text = Loc.GetString("arcane-notice-board-empty");
+        _empty.Visible = _entries.Length == 0;
         _grid.RemoveAllChildren();
 
         foreach (var entry in _entries)
@@ -122,8 +131,8 @@ public sealed partial class NoticeBoardWindow : FancyWindow
         var note = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
-            Margin = new Thickness(12, 8),
-            SeparationOverride = 7,
+            Margin = new Thickness(13, 9, 15, 32),
+            SeparationOverride = 6,
             MouseFilter = MouseFilterMode.Ignore,
             Children =
             {
@@ -131,7 +140,7 @@ public sealed partial class NoticeBoardWindow : FancyWindow
                 {
                     PanelOverride = Pin,
                     HorizontalAlignment = HAlignment.Center,
-                    MinSize = new Vector2(9, 8),
+                    MinSize = new Vector2(16, 13),
                     MouseFilter = MouseFilterMode.Ignore,
                 },
                 title,
@@ -149,56 +158,102 @@ public sealed partial class NoticeBoardWindow : FancyWindow
         Control slip;
         if (entry.Readable)
         {
-            note.AddChild(new Label
-            {
-                Text = Loc.GetString("arcane-notice-board-read"),
-                HorizontalAlignment = HAlignment.Right,
-                FontColorOverride = Ink,
-                MouseFilter = MouseFilterMode.Ignore,
-            });
-            var open = new ContainerButton
-            {
-                StyleBoxOverride = Paper,
-                DefaultCursorShape = CursorShape.Hand,
-                ToolTip = entry.Name,
-                Children = { note },
-            };
-            open.OnMouseEntered += _ => open.StyleBoxOverride = PaperHover;
-            open.OnMouseExited += _ => open.StyleBoxOverride = Paper;
-            open.OnPressed += _ => ReadRequested?.Invoke(entry.Item);
-            slip = open;
+            slip = CreateAction(Paper, PaperHover, note,
+                Loc.GetString("arcane-notice-board-open", ("name", entry.Name)),
+                () => ReadRequested?.Invoke(entry.Item));
         }
         else
         {
             slip = new PanelContainer { PanelOverride = Paper, ToolTip = entry.Name, Children = { note } };
         }
-        slip.MinHeight = 200;
-        slip.Margin = new Thickness(0, 0, 3, 4);
+        slip.MinHeight = 208;
 
-        var take = new Button
+        var take = CreateAction(TakeNormal, TakeHover, new Label
         {
             Text = Loc.GetString("arcane-notice-board-take"),
-            HorizontalAlignment = HAlignment.Right,
-        };
-        take.OnPressed += _ => TakeRequested?.Invoke(entry.Item);
+            Margin = new Thickness(7, 2),
+            FontColorOverride = Ink,
+            MouseFilter = MouseFilterMode.Ignore,
+        }, Loc.GetString("arcane-notice-board-take-hint", ("name", entry.Name)),
+            () => TakeRequested?.Invoke(entry.Item));
+        take.HorizontalAlignment = HAlignment.Right;
+        take.VerticalAlignment = VAlignment.Bottom;
+        take.Margin = new Thickness(0, 0, 12, 12);
 
-        return new BoxContainer
+        // These are sibling controls: taking the sheet never activates the underlying read button.
+        return new PanelContainer
         {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
             MinWidth = CardWidth,
             MaxWidth = CardWidth,
             Margin = new Thickness(5),
-            SeparationOverride = 5,
-            Children =
-            {
-                new PanelContainer
-                {
-                    PanelOverride = Shadow,
-                    Children = { slip },
-                },
-                take,
-            },
+            Children = { slip, take },
         };
+    }
+
+    private static ContainerButton CreateAction(StyleBox normal, StyleBox hover, Control content, string tooltip, Action action)
+    {
+        var control = new ContainerButton
+        {
+            StyleBoxOverride = normal,
+            DefaultCursorShape = CursorShape.Hand,
+            CanKeyboardFocus = true,
+            KeyboardFocusOnClick = true,
+            ToolTip = tooltip,
+            Children = { content },
+        };
+        control.OnMouseEntered += _ => control.StyleBoxOverride = hover;
+        control.OnMouseExited += _ => control.StyleBoxOverride = normal;
+        control.OnPressed += _ => action();
+        control.OnKeyBindDown += args =>
+        {
+            if (args.Function != EngineKeyFunctions.TextSubmit || !control.HasKeyboardFocus())
+                return;
+
+            args.Handle();
+            action();
+        };
+        return control;
+    }
+
+    // Shallow stepped curves at the sheet edges and a small lifted corner, drawn at native UI scale.
+    private sealed class SlipStyle(Color fill) : StyleBox
+    {
+        private static readonly Color Shadow = Color.FromHex("#4B2D1C");
+        private static readonly Color Edge = Color.FromHex("#D8C6A7");
+
+        protected override float GetDefaultContentMargin(Margin margin) => 0;
+
+        protected override void DoDraw(DrawingHandleScreen handle, UIBox2 box, float uiScale)
+        {
+            var (left, top, right, bottom) = (box.Left, box.Top, box.Right, box.Bottom);
+            handle.DrawRect(new UIBox2(left + 3 * uiScale, top + 5 * uiScale, right, bottom), Shadow);
+            right -= 3 * uiScale;
+            bottom -= 4 * uiScale;
+            handle.DrawRect(new UIBox2(left, top + 3 * uiScale, right, bottom - 4 * uiScale), fill);
+            handle.DrawRect(new UIBox2(left + 4 * uiScale, top + uiScale, right - 4 * uiScale, top + 3 * uiScale), fill);
+            handle.DrawRect(new UIBox2(left + 10 * uiScale, top, right - 10 * uiScale, top + uiScale), fill);
+            handle.DrawRect(new UIBox2(left + 4 * uiScale, bottom - 4 * uiScale, right - 6 * uiScale, bottom - uiScale), fill);
+            handle.DrawRect(new UIBox2(left + 11 * uiScale, bottom - uiScale, right - 16 * uiScale, bottom), Edge);
+            handle.DrawRect(new UIBox2(right - 9 * uiScale, bottom - 5 * uiScale, right, bottom - 3 * uiScale), Edge);
+        }
+    }
+
+    private sealed class PinStyle : StyleBox
+    {
+        private static readonly Color Shadow = Color.FromHex("#7E1D25");
+        private static readonly Color Head = Color.FromHex("#BF333B");
+        private static readonly Color Highlight = Color.FromHex("#F38178");
+
+        protected override float GetDefaultContentMargin(Margin margin) => 0;
+
+        protected override void DoDraw(DrawingHandleScreen handle, UIBox2 box, float uiScale)
+        {
+            var center = new Vector2((box.Left + box.Right) / 2, box.Top + 5 * uiScale);
+            handle.DrawLine(center, center + new Vector2(6, 6) * uiScale, Shadow);
+            handle.DrawCircle(center + Vector2.One * uiScale, 4.5f * uiScale, Shadow);
+            handle.DrawCircle(center, 4.5f * uiScale, Head);
+            handle.DrawCircle(center - new Vector2(1.3f, 1.4f) * uiScale, 1.4f * uiScale, Highlight);
+        }
     }
 
     private static FormattedMessage WithInk(string text, bool bold = false)
