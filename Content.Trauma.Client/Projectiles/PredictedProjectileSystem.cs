@@ -7,7 +7,7 @@ using Robust.Client.Physics;
 namespace Content.Trauma.Client.Projectiles;
 
 /// <summary>
-/// Hides the server-spawned projectile when firing a predicted gun.
+/// Keeps server projectiles interpolated instead of predicting their trajectory on the client. <!-- Arcane-Edit: predicted hiding > server interpolation -->
 /// </summary>
 public sealed partial class PredictedProjectileSystem : EntitySystem
 {
@@ -16,7 +16,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnUpdateIsPredicted(Entity<ProjectileComponent> ent, ref UpdateIsPredictedEvent args)
     {
-        args.IsPredicted = true;
+        args.IsPredicted = false; // Arcane-Edit: predicted trajectory > server interpolation
     }
 
     [SubscribeNetworkEvent]
@@ -27,7 +27,8 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
             return;
 
         _physics.UpdateIsPredicted(uid);
-        // TODO: come up with solution to fix the jitter when clientside entity is deleted and serverside one is spawned back at the shooter
-        // clientside components have no way to persist so this may need engine work
+        // Arcane-Edit-Start
+        // Keep interpolation when the shooter's projectile notification arrives.
+        // Arcane-Edit-End
     }
 }
