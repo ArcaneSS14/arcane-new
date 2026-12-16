@@ -28,7 +28,6 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private readonly RichTextLabel _pen = new() { HorizontalExpand = true };
     private readonly PaperGlyphButton _ejectPen;
     private readonly Label _heading = new() { FontColorOverride = PenCream, StyleClasses = { "LabelHeading" } };
-    private readonly RichTextLabel _legend = new();
     private readonly ScrollContainer _scroll = new() { HorizontalExpand = true, VerticalExpand = true, HScrollEnabled = false };
     private readonly BoxContainer _documents = new() { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 3 };
     private readonly RichTextLabel _renameHeader = new();
@@ -46,6 +45,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     {
         IoCManager.InjectDependencies(this);
         MinSize = new Vector2(510, 325);
+        HelpGuidebookIds = [new("ArcanePaperClipboard")];
         _ejectPen = new PaperGlyphButton(Texture(EjectIcon),
             () => Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.EjectPen)), FocusNext);
 
@@ -62,7 +62,6 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         layout.AddChild(penPanel);
 
         layout.AddChild(_heading);
-        layout.AddChild(_legend);
         var tray = new PanelContainer { PanelOverride = Surface(Color.FromHex("#684627"), Color.FromHex("#A37854")), VerticalExpand = true };
         _documents.Margin = new Thickness(5);
         _scroll.Margin = new Thickness(3);
@@ -125,7 +124,6 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _pen.SetMessage(_state?.Pen is { } pen
             ? Loc.GetString("paper-clipboard-pen", ("name", pen))
             : Loc.GetString("paper-clipboard-no-pen"), PenCream);
-        _legend.SetMessage(Loc.GetString("paper-clipboard-action-legend"), PenCream);
         _ejectPen.ToolTip = Loc.GetString(_state?.Pen == null ? "paper-clipboard-no-pen" : "paper-clipboard-eject-pen");
         _ejectPen.Disabled = _state?.Pen == null;
         _renameHeader.SetMessage(Loc.GetString("paper-clipboard-rename-hint", ("limit", PaperClipboardComponent.TitleLimit)), PenCream);

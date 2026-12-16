@@ -10,6 +10,7 @@
   - Chef
   #- Janitorial # Trauma - moved to Civilian
   - Ranching # Trauma
+  - ArcanePaperClipboard # Arcane
 
 - type: guideEntry
   id: Bartender
