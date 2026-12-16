@@ -29,6 +29,7 @@ namespace Content.IntegrationTests.Tests.UserInterface;
 public sealed class OptionsLocalizationTest : GameTest
 {
     private static readonly EntProtoId LocalizedCrate = "CrateNPCDuck";
+    private static readonly EntProtoId InheritedOre = "Coal90Unprocessed";
     private static PoolSettings ReconnectSettings => new() { Connected = true, DummyTicker = false };
 
     private static PoolSettings CleanClientSettings => new() { Fresh = true, Destructive = true };
@@ -74,6 +75,7 @@ public sealed class OptionsLocalizationTest : GameTest
         Button defaults = null!;
         var previous = "ru-RU";
         var previousTheme = "";
+        var previousMode = default(BaseButton.ActionMode);
         try
         {
             await Client.WaitAssertion(() =>
@@ -90,6 +92,7 @@ public sealed class OptionsLocalizationTest : GameTest
                 var theme = misc.FindControl<OptionDropDown>("DropDownHudTheme").Button;
                 var apply = misc.Control.FindControl<Button>("ApplyButton");
                 defaults = misc.Control.FindControl<Button>("DefaultButton");
+                previousMode = defaults.Mode;
 
                 Assert.That(cfg.GetCVar(CVars.InterfaceTheme), Is.Empty,
                     "An unset HUD theme must not make a clean settings tab dirty.");
@@ -141,6 +144,8 @@ public sealed class OptionsLocalizationTest : GameTest
             {
                 cfg.SetCVar(CVars.LocCultureName, previous);
                 cfg.SetCVar(CVars.InterfaceTheme, previousTheme);
+                if (defaults != null)
+                    defaults.Mode = previousMode;
                 window?.Close();
             });
         }
@@ -263,6 +268,8 @@ public sealed class OptionsLocalizationTest : GameTest
                 Assert.That(englishDescription, Is.EqualTo(prototype.SetDesc));
                 Assert.That(englishName, Is.Not.Empty.And.Not.EqualTo(LocalizedCrate.Id));
                 Assert.That(englishDescription, Is.Not.Empty);
+                var inheritedDescription = loc.GetEntityData(InheritedOre.Id).Desc;
+                Assert.That(inheritedDescription, Is.Not.Empty);
 
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "EN-US");
                 Assert.That(loc.GetEntityData(LocalizedCrate.Id), Is.SameAs(english));
@@ -279,6 +286,9 @@ public sealed class OptionsLocalizationTest : GameTest
                 Assert.That(loc.TryGetString($"{key}.desc", out var localizedDescription), Is.True);
                 Assert.That(russian.Name, Is.EqualTo(localizedName));
                 Assert.That(russian.Desc, Is.EqualTo(localizedDescription));
+                Assert.That(loc.GetEntityData(InheritedOre.Id).Desc,
+                    Is.EqualTo(loc.GetString("ent-Coal.desc")).And.Not.EqualTo(inheritedDescription),
+                    "Switching cultures must replace the inherited YAML description through nested Fluent references.");
                 Assert.That(notifications, Is.EqualTo(1));
                 Assert.That(CultureInfo.CurrentCulture, Is.EqualTo(CultureInfo.InvariantCulture),
                     "Switching UI language must not change the culture used for machine-readable numbers.");

@@ -5,6 +5,8 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Weapons.Melee;
+using Content.Trauma.Common.Knowledge.Components;
+using Content.Trauma.Common.Knowledge.Systems;
 
 namespace Content.IntegrationTests.Tests._Arcane.Knowledge;
 
@@ -15,7 +17,7 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task ActivatedStunBatonKeepsItsConfiguredStaminaDamage()
     {
-        const int level = 5;
+        const int level = KnowledgeComponent.MaxSkillLevel;
         var map = await Pair.CreateTestMap();
         EntityUid user = default, target = default, baton = default;
         await Server.WaitPost(() =>
@@ -50,8 +52,8 @@ public sealed partial class PracticeExperienceTest
     [Test]
     public async Task OrdinaryBluntWeaponsKeepTheirNativeStaminaConversion()
     {
-        const int level = 5;
-        const float multiplier = 1.3f;
+        const int level = KnowledgeComponent.MaxSkillLevel;
+        var multiplier = CommonKnowledgeSystem.SkillMultiplier(level);
         var map = await Pair.CreateTestMap();
         EntityUid user = default, target = default, crowbar = default;
         await Server.WaitPost(() =>

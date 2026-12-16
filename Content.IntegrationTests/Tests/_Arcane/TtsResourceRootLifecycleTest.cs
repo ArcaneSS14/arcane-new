@@ -1,6 +1,5 @@
 using System.Reflection;
 using Content.Arcane.Client.TTS;
-using Content.IntegrationTests.Fixtures;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Utility;
 

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Common.Medical.HealthAnalyzer;
 using Content.Arcane.Shared.Body.Neurodocks;
@@ -129,15 +128,15 @@ public sealed partial class NeurodockTest : GameTest
     public async Task DocksHaveNoHealthOrScannerData()
     {
         var map = await Pair.CreateTestMap();
-        foreach (var prototype in new[]
-                 {
-                     "OrganNeurodockStandard",
-                     "OrganNeurodockExperimental",
-                     "OrganNeurodockShielded",
-                     "OrganNeurodockAbductor",
-                 })
+        await Server.WaitAssertion(() =>
         {
-            await Server.WaitAssertion(() =>
+            foreach (var prototype in new[]
+                     {
+                         "OrganNeurodockStandard",
+                         "OrganNeurodockExperimental",
+                         "OrganNeurodockShielded",
+                         "OrganNeurodockAbductor",
+                     })
             {
                 var body = SSpawnAtPosition("MobAbductor", map.GridCoords);
                 var dock = _docks.SetStartingDock(body, prototype)!.Value;
@@ -154,55 +153,39 @@ public sealed partial class NeurodockTest : GameTest
                 var diagnostics = new HealthAnalyzerPopulateEvent { PartDiagnosticDamage = new() };
                 SEntMan.EventBus.RaiseLocalEvent(body, ref diagnostics);
                 Assert.That(diagnostics.PartDiagnosticDamage.Keys, Does.Not.Contain(dock));
-            });
-        }
+            }
+        });
     }
 
     [Test]
     public async Task ChipInsertionEnforcesTheConfiguredCapacity()
     {
-        List<(int Capacity, bool[] Accepted, int Count, bool Removed, bool Reinserted, int FinalCount)> samples = [];
         EntProtoId[] prototypes =
         [
             "SkillChipShootingT1", "SkillChipFirstAidT1", "SkillChipEngineeringT1",
             "SkillChipThrowingT1", "SkillChipSurgeryT1",
         ];
-        await Server.WaitPost(() =>
+        await Server.WaitAssertion(() =>
         {
             foreach (var capacity in new[] { 1, 4 })
             {
                 var body = SSpawn("MobHuman");
                 var container = Chips(Dock(body));
                 container.Limit = capacity;
-                var accepted = new bool[capacity + 1];
                 for (var index = 0; index <= capacity; index++)
                 {
                     var chip = SSpawn(prototypes[index]);
-                    accepted[index] = _containers.Insert(chip, container.Container);
+                    Assert.That(_containers.Insert(chip, container.Container), Is.EqualTo(index < capacity),
+                        $"Chip {index + 1} with capacity {capacity}");
                 }
-                var count = container.Container.Count;
-                var removed = false;
-                var reinserted = false;
-                if (count > 0)
-                {
-                    var chip = container.Container.ContainedEntities.First();
-                    removed = _containers.Remove(chip, container.Container);
-                    reinserted = _containers.Insert(chip, container.Container);
-                }
-                samples.Add((capacity, accepted, count, removed, reinserted, container.Container.Count));
+
+                Assert.That(container.Container.Count, Is.EqualTo(capacity));
+                var installed = container.Container.ContainedEntities.First();
+                Assert.That(_containers.Remove(installed, container.Container), Is.True);
+                Assert.That(_containers.Insert(installed, container.Container), Is.True,
+                    "Removing a chip must free capacity again.");
+                Assert.That(container.Container.Count, Is.EqualTo(capacity));
             }
         });
-        foreach (var sample in samples)
-        {
-            Assert.Multiple(() =>
-            {
-                for (var index = 0; index < sample.Accepted.Length; index++)
-                    Assert.That(sample.Accepted[index], Is.EqualTo(index < sample.Capacity));
-                Assert.That(sample.Count, Is.EqualTo(sample.Capacity));
-                Assert.That(sample.Removed, Is.True);
-                Assert.That(sample.Reinserted, Is.True, "Removing a chip must free capacity again.");
-                Assert.That(sample.FinalCount, Is.EqualTo(sample.Capacity));
-            });
-        }
     }
 }
