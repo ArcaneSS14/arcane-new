@@ -608,9 +608,11 @@ public abstract partial class SharedGunSystem : EntitySystem
                         Audio.PlayPredicted(gun.Comp.SoundEmpty, gun, user);
                     }
 
-                    // Arcane-Start: Discard temporary ammo from client-side providers before ejecting a casing.
-                    if (_netManager.IsClient && !Deleted(ent!.Value) && IsClientSide(ent.Value))
+                    // Arcane-Start: Keep chambered casings; discard only ejected temporary client ammo.
+                    if (_netManager.IsClient && !Deleted(ent!.Value) && IsClientSide(ent.Value) && !Containers.IsEntityInContainer(ent.Value))
                     {
+                        if (!cartridge.DeleteOnSpawn)
+                            PlayEjectSound(cartridge, Transform(ent.Value).Coordinates, user);
                         Del(ent.Value);
                         break;
                     }
@@ -713,15 +715,15 @@ public abstract partial class SharedGunSystem : EntitySystem
                 ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                 shotProjectiles.Add(ammoEnt);
             }
+        // Arcane-Start
         }
 
-        // Arcane-Start
         void PlayShotFeedback(AmmoComponent ammo)
         {
-            MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user);
+        // Arcane-End
+            MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user); // Arcane-Edit: ammoComp > ammo
             Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user);
         }
-        // Arcane-End
     }
 
     public void ShootProjectile(EntityUid uid, Vector2 direction, Vector2 gunVelocity, EntityUid? gunUid, EntityUid? user = null, float speed = ProjectileSpeed,
@@ -825,11 +827,20 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
         if (playSound && TryComp<CartridgeAmmoComponent>(entity, out var cartridge))
         {
-            var audioParams = cartridge.EjectSound?.Params ?? AudioParams.Default;
-            audioParams = audioParams.AddVolume(-1f).WithVariation(SharedContentAudioSystem.DefaultVariation);
-            Audio.PlayPredicted(cartridge.EjectSound, entity, user, audioParams);
+            // Arcane-Edit-Start: Play casing sounds at coordinates so client ammo deletion cannot stop them.
+            PlayEjectSound(cartridge, xform.Coordinates, user);
+            // Arcane-Edit-End
         }
     }
+
+    // Arcane-Start
+    private void PlayEjectSound(CartridgeAmmoComponent cartridge, EntityCoordinates coordinates, EntityUid? user)
+    {
+        var audioParams = cartridge.EjectSound?.Params ?? AudioParams.Default;
+        audioParams = audioParams.AddVolume(-1f).WithVariation(SharedContentAudioSystem.DefaultVariation);
+        Audio.PlayPredicted(cartridge.EjectSound, coordinates, user, audioParams);
+    }
+    // Arcane-End
 
     public IShootable EnsureShootable(EntityUid uid)
     {
