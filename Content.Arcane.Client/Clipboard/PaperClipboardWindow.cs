@@ -1,8 +1,11 @@
 using System.Globalization;
 using System.Linq;
 using Content.Arcane.Shared.Clipboard;
+using Content.Client.ContextMenu.UI;
 using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
+using Content.Client.Verbs.UI;
+using Content.Shared.Verbs;
 using Robust.Client.Input;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.Input;
@@ -28,6 +31,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     [Dependency] private DynamicLocalizationManager _locale = default!;
     [Dependency] private IResourceCache _resources = default!;
     [Dependency] private IInputManager _input = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
 
     private readonly RichTextLabel _pen = new() { HorizontalExpand = true };
     private readonly PaperGlyphButton _ejectPen;
@@ -105,7 +110,9 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     protected override void ExitedTree()
     {
         _locale.CultureChanged -= OnCultureChanged;
-        _actionsPopup?.Close();
+        var popup = _actionsPopup;
+        _actionsPopup = null;
+        popup?.Close();
         base.ExitedTree();
     }
 
@@ -128,7 +135,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         Title = Loc.GetString("paper-clipboard-title");
         _heading.Text = Loc.GetString("paper-clipboard-documents");
         _pen.SetMessage(_state?.Pen is { } pen
-            ? Loc.GetString("paper-clipboard-pen", ("name", pen))
+            ? Loc.GetString("paper-clipboard-pen", ("name", ResolveName(pen)))
             : Loc.GetString("paper-clipboard-no-pen"), PenCream);
         _ejectPen.ToolTip = Loc.GetString(_state?.Pen == null ? "paper-clipboard-no-pen" : "paper-clipboard-eject-pen");
         _ejectPen.Disabled = _state?.Pen == null;
@@ -167,10 +174,11 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                 Margin = new Thickness(6, 2),
             };
 
+            var name = ResolveName(paper.Name);
             var title = new Label
             {
-                Text = paper.Name,
-                ToolTip = paper.Name,
+                Text = name,
+                ToolTip = name,
                 FontColorOverride = Ink,
                 ClipText = true,
                 HorizontalExpand = true,
@@ -226,7 +234,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         if (focused.Button is not null)
         {
             var restored = _actionButtons.Find(entry => entry.Paper == focused.Paper && entry.Menu == focused.Menu).Button;
-            if (restored is { Disabled: false })
+            if (restored is { Disabled: false, VisibleInTree: true })
                 restored.GrabKeyboardFocus();
         }
     }
@@ -239,12 +247,11 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             return;
 
         var popup = new Popup();
-        var panel = new PanelContainer { PanelOverride = Surface(Frame, Color.FromHex("#A3774E")), MinWidth = 160 };
+        // Use the gameplay context-menu frame without joining its global entity/verb menu stack.
+        var panel = new PanelContainer { StyleClasses = { ContextMenuPopup.StyleClassContextMenuPopup }, MinWidth = 160 };
         var menu = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
-            SeparationOverride = 2,
-            Margin = new Thickness(4),
         };
         panel.AddChild(menu);
         popup.AddChild(panel);
@@ -256,51 +263,53 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _actionsPopup = popup;
         popup.OnPopupHide += () =>
         {
-            _actionsPopup = null;
             popup.Orphan();
+            if (_actionsPopup != popup)
+                return;
+
+            _actionsPopup = null;
+            // Popup visibility releases its own focus; an editor or another focused window takes priority.
+            if (_ui.KeyboardFocused == null && VisibleInTree)
+                RestoreRowFocus(paper.Entity);
         };
         root.ModalRoot.AddChild(popup);
         popup.Open(UIBox2.FromDimensions(position, Vector2.One));
-        read.GrabKeyboardFocus();
+        FocusMenuAction(menu, read);
     }
 
-    private ContainerButton AddMenuAction(BoxContainer menu, Popup popup, PaperClipboardRow paper,
+    private VerbMenuElement AddMenuAction(BoxContainer menu, Popup popup, PaperClipboardRow paper,
         PaperClipboardAction action, string icon, string key)
     {
         var title = Loc.GetString(key);
-        var button = new ContainerButton
+        var disabled = !CanRunAction(paper, action);
+        var button = new VerbMenuElement(new Verb
         {
-            StyleClasses = { ContainerButton.StyleClassButton },
+            Text = title,
+            Icon = new SpriteSpecifier.Texture(new ResPath(icon)),
+            Disabled = disabled,
+            Message = disabled
+                ? Loc.GetString("paper-clipboard-disabled-action", ("action", title), ("reason", Loc.GetString("paper-clipboard-attach-first")))
+                : title,
+        })
+        {
             CanKeyboardFocus = true,
-            Disabled = !CanRunAction(paper, action),
+            KeyboardFocusOnClick = true,
         };
-        button.ToolTip = button.Disabled
-            ? Loc.GetString("paper-clipboard-disabled-action", ("action", title), ("reason", Loc.GetString("paper-clipboard-attach-first")))
-            : title;
-        var line = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            SeparationOverride = 6,
-            Margin = new Thickness(4, 2),
-            MouseFilter = MouseFilterMode.Ignore,
-        };
-        line.AddChild(new TextureRect
-        {
-            Texture = Texture(icon),
-            SetSize = new Vector2(16),
-            Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            VerticalAlignment = VAlignment.Center,
-            MouseFilter = MouseFilterMode.Ignore,
-        });
-        line.AddChild(new Label { Text = title, MouseFilter = MouseFilterMode.Ignore });
-        button.AddChild(line);
         void Activate()
         {
             if (button.Disabled)
                 return;
 
-            popup.Close();
-            RunAction(paper, action);
+            if (action == PaperClipboardAction.Rename)
+            {
+                RunAction(paper, action);
+                popup.Close();
+            }
+            else
+            {
+                popup.Close();
+                RunAction(paper, action);
+            }
         }
 
         button.OnPressed += _ => Activate();
@@ -311,20 +320,32 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                 Activate();
                 args.Handle();
             }
-            else if (args.Function == EngineKeyFunctions.TextTabComplete && button.HasKeyboardFocus())
+            else if ((args.Function == EngineKeyFunctions.TextTabComplete ||
+                args.Function == EngineKeyFunctions.TextCursorUp ||
+                args.Function == EngineKeyFunctions.TextCursorDown) && button.HasKeyboardFocus())
             {
-                var options = menu.Children.OfType<ContainerButton>().Where(option => !option.Disabled).ToList();
+                var options = menu.Children.OfType<VerbMenuElement>().Where(option => !option.Disabled).ToList();
                 var current = options.IndexOf(button);
                 if (current < 0)
                     return;
 
-                var step = _input.IsKeyDown(Keyboard.Key.Shift) ? -1 : 1;
-                options[(current + step + options.Count) % options.Count].GrabKeyboardFocus();
+                var step = args.Function == EngineKeyFunctions.TextCursorUp ||
+                    (args.Function == EngineKeyFunctions.TextTabComplete && _input.IsKeyDown(Keyboard.Key.Shift)) ? -1 : 1;
+                FocusMenuAction(menu, options[(current + step + options.Count) % options.Count]);
                 args.Handle();
             }
         };
         menu.AddChild(button);
         return button;
+    }
+
+    private static void FocusMenuAction(BoxContainer menu, VerbMenuElement selected)
+    {
+        foreach (var option in menu.Children.OfType<VerbMenuElement>())
+            option.StyleBoxOverride = option == selected
+                ? Surface(Color.FromHex("#2F4F4F"), Color.FromHex("#718A9A"))
+                : null;
+        selected.GrabKeyboardFocus();
     }
 
     private bool CanRunAction(PaperClipboardRow paper, PaperClipboardAction action)
@@ -345,6 +366,16 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         else
             Send(action, state.Papers[index]);
     }
+
+    private void RestoreRowFocus(NetEntity paper)
+    {
+        var more = _actionButtons.Find(entry => entry.Paper == paper && entry.Menu).Button;
+        if (more is { Disabled: false, VisibleInTree: true })
+            more.GrabKeyboardFocus();
+    }
+
+    private string ResolveName(PaperClipboardName name)
+        => name.Literal ?? (name.PrototypeId is { } prototype ? _loc.GetEntityData(prototype).Name : string.Empty);
 
     private Texture Texture(string path) => _resources.GetResource<TextureResource>(new ResPath(path)).Texture;
 
@@ -384,7 +415,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _selected = row?.Entity;
         _rename.Visible = row != null;
         _renameHeader.Visible = row != null;
-        _titleInput.Text = row?.Name ?? string.Empty;
+        _titleInput.Text = row is { } selected ? ResolveName(selected.Name) : string.Empty;
         if (row != null)
             _titleInput.GrabKeyboardFocus();
         UpdateSave();
@@ -392,8 +423,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void UpdateSave()
     {
-        _save.Disabled = _state?.Pen == null || string.IsNullOrWhiteSpace(_titleInput.Text) ||
-            _titleInput.Text.Length > PaperClipboardComponent.TitleLimit;
+        _save.Disabled = _selected == null || _state?.Pen == null ||
+            !PaperClipboardComponent.TryNormalizeTitle(_titleInput.Text, out _);
     }
 
     private void SaveTitle()

@@ -11,6 +11,7 @@ using Content.Shared.UserInterface;
 using Content.Shared.Verbs;
 using Content.Trauma.Shared.Paper;
 using Robust.Shared.Containers;
+using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Clipboard;
 
@@ -156,7 +157,7 @@ public sealed partial class PaperClipboardSystem : EntitySystem
                     _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
                 break;
             case PaperClipboardAction.Rename:
-                if (args.Title == null || args.Title.Length > PaperClipboardComponent.TitleLimit || args.Title.Any(char.IsControl))
+                if (!PaperClipboardComponent.TryNormalizeTitle(args.Title, out var name))
                     return;
 
                 if (!_paper.CanWrite((target, paper), actor, out _))
@@ -168,10 +169,6 @@ public sealed partial class PaperClipboardSystem : EntitySystem
                 var attempt = new PaperWriteAttemptEvent(target);
                 RaiseLocalEvent(actor, ref attempt);
                 if (attempt.Cancelled)
-                    return;
-
-                var name = args.Title.Trim();
-                if (name.Length == 0)
                     return;
 
                 _meta.SetEntityName(target, name);
@@ -202,9 +199,19 @@ public sealed partial class PaperClipboardSystem : EntitySystem
             if (TerminatingOrDeleted(item))
                 continue;
 
-            rows.Add(new PaperClipboardRow(GetNetEntity(item), MetaData(item).EntityName, HasComp<PaperComponent>(item)));
+            rows.Add(new PaperClipboardRow(GetNetEntity(item), GetDisplayName(item), HasComp<PaperComponent>(item)));
         }
 
-        _ui.SetUiState(clipboard, PaperClipboardUiKey.Key, new PaperClipboardState(pen is { } tool ? MetaData(tool).EntityName : null, rows.ToArray()));
+        _ui.SetUiState(clipboard, PaperClipboardUiKey.Key, new PaperClipboardState(pen is { } tool ? GetDisplayName(tool) : null, rows.ToArray()));
+    }
+    private PaperClipboardName GetDisplayName(EntityUid item)
+    {
+        var metadata = MetaData(item);
+        // Use the raw override rather than comparing localized strings that may happen to match.
+        if (EntityManager.GetComponentState(EntityManager.EventBus, metadata, null, GameTick.Zero)
+            is MetaDataComponentState state)
+            return new PaperClipboardName(state.Name == null ? state.PrototypeId : null, state.Name);
+
+        return new PaperClipboardName(metadata.EntityPrototype?.ID, null);
     }
 }

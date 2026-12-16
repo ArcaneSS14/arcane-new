@@ -64,6 +64,34 @@ public sealed class PaperClipboardTest : InteractionTest
     }
 
     [Test]
+    public async Task ListReplicatesPrototypeNamesAndLiteralOverridesSeparately()
+    {
+        await SpawnTarget("BoxFolderClipboardEmpty");
+        var sheet = await InsertPaper();
+        await InteractUsing("Pen");
+        await Activate();
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CUiSys.TryGetUiState<PaperClipboardState>(CTarget!.Value, PaperClipboardUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Pen, Is.EqualTo(new PaperClipboardName("Pen", null)));
+            Assert.That(state.Papers.Single().Name, Is.EqualTo(new PaperClipboardName("Paper", null)));
+        });
+
+        const string literal = "[bold]Shift note[/bold]";
+        await SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(PaperClipboardAction.Rename, sheet, literal));
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CUiSys.TryGetUiState<PaperClipboardState>(CTarget!.Value, PaperClipboardUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Papers.Single().Name, Is.EqualTo(new PaperClipboardName(null, literal)));
+        });
+        await CloseBui(PaperClipboardUiKey.Key);
+    }
+
+    [Test]
     public async Task EditSignAndEjectUseTheOriginalPaperAndRequireTheAttachedPen()
     {
         const string original = "[bold]Shift record[/bold]\n[signature]";
@@ -108,7 +136,14 @@ public sealed class PaperClipboardTest : InteractionTest
         await SendBui(PaperComponent.PaperUiKey.Key, new PaperComponent.PaperInputTextMessage(edited), sheet);
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<PaperComponent>(serverSheet).Content, Is.EqualTo(edited)));
         await SendBui(PaperComponent.PaperUiKey.Key, new PaperFieldMessage(PaperFieldKind.Signature, 0, "", edited), sheet);
-        await Command(PaperClipboardAction.Rename, renamed);
+
+        await Command(PaperClipboardAction.Rename, "Bad\u0007title");
+        await Command(PaperClipboardAction.Rename, new string(' ', PaperClipboardComponent.TitleLimit) + "a");
+        await Command(PaperClipboardAction.Rename, "   ");
+        await Server.WaitAssertion(() => Assert.That(
+            SEntMan.GetComponent<MetaDataComponent>(serverSheet).EntityName,
+            Is.EqualTo(SEntMan.GetComponent<MetaDataComponent>(serverSheet).EntityPrototype!.Name)));
+        await Command(PaperClipboardAction.Rename, " " + renamed + " ");
 
         await Server.WaitAssertion(() =>
         {

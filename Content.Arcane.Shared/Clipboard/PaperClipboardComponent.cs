@@ -11,6 +11,23 @@ public sealed partial class PaperClipboardComponent : Component
 {
     public const string PenSlot = "pen_slot";
     public const int TitleLimit = 64;
+
+    /// <summary>
+    ///     Validates the raw draft before trimming; the same bounds apply to client and server.
+    /// </summary>
+    public static bool TryNormalizeTitle(string? draft, out string title)
+    {
+        title = string.Empty;
+        if (draft == null || draft.Length > TitleLimit)
+            return false;
+
+        foreach (var character in draft)
+            if (char.IsControl(character))
+                return false;
+
+        title = draft.Trim();
+        return title.Length != 0;
+    }
 }
 
 [Serializable, NetSerializable]
@@ -40,11 +57,17 @@ public sealed class PaperClipboardMessage(PaperClipboardAction action, NetEntity
 }
 
 [Serializable, NetSerializable]
-public sealed class PaperClipboardState(string? pen, PaperClipboardRow[] papers) : BoundUserInterfaceState
+public sealed class PaperClipboardState(PaperClipboardName? pen, PaperClipboardRow[] papers) : BoundUserInterfaceState
 {
-    public readonly string? Pen = pen;
+    public readonly PaperClipboardName? Pen = pen;
     public readonly PaperClipboardRow[] Papers = papers;
 }
 
 [Serializable, NetSerializable]
-public readonly record struct PaperClipboardRow(NetEntity Entity, string Name, bool IsPaper);
+public readonly record struct PaperClipboardRow(NetEntity Entity, PaperClipboardName Name, bool IsPaper);
+
+/// <summary>
+///     Identifies either a default prototype name to localize on the client or a literal name override.
+/// </summary>
+[Serializable, NetSerializable]
+public readonly record struct PaperClipboardName(string? PrototypeId, string? Literal);
