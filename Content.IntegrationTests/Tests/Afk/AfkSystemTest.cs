@@ -126,9 +126,24 @@ public sealed class AfkSystemTest : GameTest
                 NetCoordinates.Invalid,
                 ScreenCoordinates.Invalid);
 
-            HandleInputCmd.Invoke(_afkSystem, [message, new EntitySessionEventArgs(session)]);
+            // Arcane-Edit-Start: Observe the reset without imposing a wall-clock deadline.
+            var reset = false;
+            void OnAction(ICommonSession activeSession) => reset |= activeSession == session;
 
-            Assert.That(_afkManager.IsAfk(session), Is.False, inputType);
+            _afkManager.PlayerDidActionEvent += OnAction;
+            try
+            {
+                HandleInputCmd.Invoke(_afkSystem, [message, new EntitySessionEventArgs(session)]);
+            }
+            finally
+            {
+                _afkManager.PlayerDidActionEvent -= OnAction;
+            }
+
+            // The one-millisecond AFK timeout can expire again before a wall-clock assertion runs.
+            // Observe the actual reset for this session instead.
+            Assert.That(reset, Is.True, inputType);
+            // Arcane-Edit-End
         });
     }
 
