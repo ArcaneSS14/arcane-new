@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using Content.Arcane.Shared.NoticeBoard;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Paper;
+using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
+using Content.Shared.UserInterface;
+using Robust.Shared.Containers;
+using static Content.Shared.Paper.PaperComponent;
+
+namespace Content.Arcane.Server.NoticeBoard;
+
+public sealed partial class NoticeBoardSystem : EntitySystem
+{
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private ActivatableUISystem _activatableUi = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedStorageSystem _storage = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+
+    private const StorageComponent.StorageUiKey BoardKey = StorageComponent.StorageUiKey.Key;
+    private const PaperUiKey PaperKey = PaperUiKey.Key;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        Subs.BuiEvents<NoticeBoardComponent>(BoardKey, subs =>
+        {
+            subs.Event<BoundUIOpenedEvent>(OnOpened);
+            subs.Event<NoticeBoardReadMessage>(OnRead);
+            subs.Event<NoticeBoardTakeMessage>(OnTake);
+        });
+
+        SubscribeLocalEvent<NoticeBoardComponent, EntInsertedIntoContainerMessage>(OnInserted);
+        SubscribeLocalEvent<NoticeBoardComponent, EntRemovedFromContainerMessage>(OnRemoved);
+        SubscribeLocalEvent<EntityRenamedEvent>(OnRenamed);
+    }
+
+    private void OnOpened(Entity<NoticeBoardComponent> board, ref BoundUIOpenedEvent args)
+        => Refresh(board);
+
+    private void OnInserted(Entity<NoticeBoardComponent> board, ref EntInsertedIntoContainerMessage args)
+    {
+        if (args.Container.ID == StorageComponent.ContainerId)
+            Refresh(board);
+    }
+
+    private void OnRemoved(Entity<NoticeBoardComponent> board, ref EntRemovedFromContainerMessage args)
+    {
+        if (args.Container.ID != StorageComponent.ContainerId)
+            return;
+
+        if (!TerminatingOrDeleted(args.Entity) && CanRead(args.Entity))
+            _ui.CloseUi(args.Entity, PaperKey);
+
+        Refresh(board);
+    }
+
+    private void OnRenamed(ref EntityRenamedEvent args)
+    {
+        if (_storage.TryGetContainingStorage(args.Uid, out var storage) && HasComp<NoticeBoardComponent>(storage.Value.Owner))
+            Refresh(storage.Value.Owner);
+    }
+
+    private bool CanRead(EntityUid item)
+        => HasComp<PaperComponent>(item) && _ui.HasUi(item, PaperKey);
+
+    private void Refresh(EntityUid board)
+    {
+        if (TerminatingOrDeleted(board) || !TryComp<StorageComponent>(board, out var storage) ||
+            !_ui.IsUiOpen(board, BoardKey))
+            return;
+
+        var entries = new List<NoticeBoardEntry>(storage.Container.ContainedEntities.Count);
+        foreach (var item in storage.Container.ContainedEntities)
+        {
+            if (TerminatingOrDeleted(item))
+                continue;
+
+            entries.Add(new NoticeBoardEntry(GetNetEntity(item), MetaData(item).EntityName, CanRead(item)));
+        }
+
+        _ui.SetUiState(board, BoardKey, new NoticeBoardState(entries.ToArray()));
+    }
+
+    private bool Validate(EntityUid board, EntityUid user, NetEntity request, out EntityUid item)
+    {
+        item = default;
+        if (TerminatingOrDeleted(board) || TerminatingOrDeleted(user) ||
+            !_ui.IsUiOpen(board, BoardKey, user) ||
+            !_blocker.CanInteract(user, board) || !_blocker.CanComplexInteract(user) ||
+            !_interaction.IsAccessible(user, board) || !_interaction.InRangeUnobstructed(user, board) ||
+            !TryComp<StorageComponent>(board, out var storage) ||
+            !TryGetEntity(request, out var target) || target is not { } uid || TerminatingOrDeleted(uid) ||
+            !storage.Container.Contains(uid) || !_blocker.CanInteract(user, uid))
+            return false;
+
+        item = uid;
+        return true;
+    }
+
+    private void OnRead(Entity<NoticeBoardComponent> board, ref NoticeBoardReadMessage args)
+    {
+        if (!Validate(board, args.Actor, args.Item, out var item) || !CanRead(item) ||
+            _ui.IsUiOpen(item, PaperKey, args.Actor) || !TryComp<ActivatableUIComponent>(item, out var activatable))
+            return;
+
+        _activatableUi.InteractUI(args.Actor, item, activatable, PaperKey);
+    }
+
+    private void OnTake(Entity<NoticeBoardComponent> board, ref NoticeBoardTakeMessage args)
+    {
+        if (Validate(board, args.Actor, args.Item, out var item))
+            _hands.TryPickupAnyHand(args.Actor, item);
+    }
+}
