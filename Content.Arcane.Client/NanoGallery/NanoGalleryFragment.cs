@@ -31,9 +31,11 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable,
     {
         _send = send;
         Orientation = LayoutOrientation.Vertical;
+        HorizontalExpand = true;
+        VerticalExpand = true;
         SeparationOverride = 6;
         AddChild(_capacity);
-        var scroll = new ScrollContainer { VerticalExpand = true };
+        var scroll = new ScrollContainer { HorizontalExpand = true, VerticalExpand = true, HScrollEnabled = false };
         scroll.AddChild(_content);
         AddChild(scroll);
         Rebuild();
