@@ -53,6 +53,7 @@
   id: ChaplainJumpsuit
   loadouts:
   - NunDressPatron
+  - SpiritWarriorAttirePatron
 
 - type: loadoutGroup
   id: ChaplainOuterClothing
@@ -322,6 +323,11 @@
   id: LawyerJumpsuit
   loadouts:
   - LawyerJumpsuitBrown
+
+- type: loadoutGroup
+  id: LawyerNeck
+  loadouts:
+  - StellaronHunterCloakPatron
 
 - type: loadoutGroup
   id: SecurityMelee

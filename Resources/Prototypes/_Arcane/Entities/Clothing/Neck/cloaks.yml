@@ -334,6 +334,16 @@
     sprite: _Arcane/Clothing/Neck/Sponsor/ian_cloak.rsi
 
 - type: entity
+  parent: ClothingNeckBase
+  id: ClothingCloakStellaronHunter
+  name: stellaron hunter cloak
+  description: A sleek black cloak draped effortlessly over the shoulders.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Clothing/Neck/Sponsor/stellaron_hunter_cloak.rsi
+
+- type: entity
   parent: [ClothingNeckBase, BaseCommandContraband]
   id: ClothingNeckCloakOuterCommand
   name: outer command cloak
