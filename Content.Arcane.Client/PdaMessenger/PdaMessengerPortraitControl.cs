@@ -15,7 +15,7 @@ namespace Content.Arcane.Client.PdaMessenger;
 /// <summary>
 /// Renders a waist-up public character portrait without consulting the local user's loadouts or the target's entity.
 /// </summary>
-internal sealed class PdaMessengerPortraitControl : LayoutContainer
+internal sealed class PdaMessengerPortraitControl : Control
 {
     private static readonly ProtoId<InventorySlotPrototype> JumpsuitSlot = "jumpsuit";
     private readonly IPrototypeManager _prototypes = IoCManager.Resolve<IPrototypeManager>();
@@ -29,7 +29,6 @@ internal sealed class PdaMessengerPortraitControl : LayoutContainer
     {
         MouseFilter = MouseFilterMode.Ignore;
         RectClipContent = true;
-        InheritChildMeasure = false;
         MinSize = new Vector2(size);
         MaxSize = new Vector2(size);
         _initials = new Label
@@ -52,8 +51,24 @@ internal sealed class PdaMessengerPortraitControl : LayoutContainer
             Stretch = SpriteView.StretchMode.None,
             Visible = false,
         };
-        SetPosition(_preview, new Vector2(-size * 0.5f, -size * 0.04f));
         AddChild(_preview);
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        _initials.Measure(MinSize);
+        _preview.Measure(MinSize * 2f);
+        return MinSize;
+    }
+
+    protected override Vector2 ArrangeOverride(Vector2 finalSize)
+    {
+        _initials.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
+        // Place the oversized sprite explicitly. LayoutContainer's positional margins account for
+        // the preview's alignment as well, which can shift it by another half of the frame.
+        var position = finalSize * new Vector2(-0.5f, -0.04f);
+        _preview.Arrange(UIBox2.FromDimensions(position, finalSize * 2f));
+        return finalSize;
     }
 
     /// <summary>

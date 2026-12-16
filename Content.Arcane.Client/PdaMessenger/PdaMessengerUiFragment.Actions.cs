@@ -180,9 +180,9 @@ public sealed partial class PdaMessengerUiFragment
         return control;
     }
 
-    private Button ActionButton(string key, Action action)
+    private Button ActionButton(string key, Action action, bool clipText = true)
     {
-        var button = new Button { Text = T(key), StyleBoxOverride = _sendButtonBox, ClipText = true };
+        var button = new Button { Text = T(key), StyleBoxOverride = _sendButtonBox, ClipText = clipText };
         button.Label.FontColorOverride = _palette.Fg;
         button.OnPressed += _ => action();
         return button;
@@ -196,7 +196,7 @@ public sealed partial class PdaMessengerUiFragment
         AuxiliaryPane.Visible = true;
         AuxiliaryPane.RemoveAllChildren();
         var header = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        header.AddChild(ActionButton("back", CloseAux));
+        header.AddChild(ActionButton("back", CloseAux, clipText: false));
         header.AddChild(new Label { Text = title, HorizontalExpand = true, ClipText = true });
         AuxiliaryPane.AddChild(header);
     }
@@ -341,9 +341,9 @@ public sealed partial class PdaMessengerUiFragment
         foreach (var value in new[] { peer.Name, peer.FormatJobTitle(), PresenceText(peer.Presence) })
             AuxiliaryPane.AddChild(new Label { Text = value, Align = Label.AlignMode.Center, ClipText = true });
         var rowButtons = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5, HorizontalAlignment = HAlignment.Center };
-        rowButtons.AddChild(ActionButton("profile-message", CloseAux));
-        rowButtons.AddChild(ActionButton("profile-mute", ToggleMute));
-        rowButtons.AddChild(ActionButton("profile-more", () => ShowProfileMore(peer)));
+        rowButtons.AddChild(ActionButton("profile-message", CloseAux, clipText: false));
+        rowButtons.AddChild(ActionButton("profile-mute", ToggleMute, clipText: false));
+        rowButtons.AddChild(ActionButton("profile-more", () => ShowProfileMore(peer), clipText: false));
         AuxiliaryPane.AddChild(rowButtons);
     }
 
