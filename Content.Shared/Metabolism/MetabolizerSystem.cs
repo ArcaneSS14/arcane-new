@@ -186,9 +186,10 @@ public sealed partial class MetabolizerSystem : EntitySystem
             // Remove $rate, as long as there's enough reagent there to actually remove that much
             var mostToRemove = FixedPoint2.Clamp(rate, 0, quantity);
 
-            // we're done here entirely if this is true
+            // Arcane-Edit-Start: Stop processing reagents but still publish both solutions below.
             if (reagents >= ent.Comp1.MaxReagentsProcessable)
-                return;
+                break;
+            // Arcane-Edit-End
 
             var scale = (float) mostToRemove;
             if (!solutionData.MetabolizeAll)
