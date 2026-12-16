@@ -355,7 +355,7 @@ public sealed partial class WoundSystem
             wound.Comp.MangleSeverity != null &&
             HasWoundsExceedingMangleSeverity(part))
         {
-            _trauma.ApplyMangledTraumas((part, woundable), wound.Owner, severity, user);
+            _trauma.ApplyMangledTraumas((part, woundable), wound.Owner, change, user); // Arcane-Edit: severity > change (only the new wound damage)
         }
 
         WoundSeverityChanged(wound, old, overflow);
