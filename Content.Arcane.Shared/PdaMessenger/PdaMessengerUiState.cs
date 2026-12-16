@@ -80,6 +80,11 @@ public sealed class PdaMessengerUiState(
     public readonly LocId? SendBlocked = sendBlocked;
 
     public List<PdaMessengerContact> ActiveParticipants = new();
+
+    /// <summary>
+    /// Members of the active group with registered PDAs; null when the directory is unavailable.
+    /// </summary>
+    public int? ActiveGroupOnlineCount;
     public int? PinnedMessageId;
     public int? FirstUnreadMessageId;
 

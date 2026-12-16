@@ -39,6 +39,12 @@ public sealed partial class PdaMessengerServerComponent : Component
     public Dictionary<string, PdaMessengerConversation> Conversations = new();
 
     /// <summary>
+    /// First message ID visible to a newly added member, keyed by group and user; omitted for original members.
+    /// </summary>
+    [ViewVariables]
+    public Dictionary<(string GroupId, string UserId), int> GroupHistoryStarts = new();
+
+    /// <summary>
     /// Index of conversation IDs each user participates in, keyed by user ID.
     /// </summary>
     [ViewVariables]

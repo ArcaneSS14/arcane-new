@@ -45,6 +45,7 @@ public sealed partial class PdaMessengerUiFragment
         ChatSearchInput.OnTextChanged += _ => Redraw();
         WireToolbarIcons();
         ChatMenuButton.OnPressed += _ => ShowChatMenu();
+        ChatProfileButton.OnPressed += _ => ShowProfile();
         AttachButton.AddChild(_attachmentGlyph);
         AttachButton.OnPressed += _ => ShowPicker();
         ComposerContext.OnPressed += _ => ResetComposition();
@@ -187,23 +188,28 @@ public sealed partial class PdaMessengerUiFragment
         return button;
     }
 
-    private void BeginAux(string title, Action rebuild, Action? back = null)
+    private void BeginAux(string title, Action rebuild, Action? back = null, bool iconBack = false)
     {
         ClosePopup();
-        _waitingForGroupInfo = null;
+        _refreshAux = null;
+        _isPersonalProfile = false;
         _rebuildAux = rebuild;
         MainPane.Visible = false;
         AuxiliaryPane.Visible = true;
         AuxiliaryPane.RemoveAllChildren();
         var header = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        header.AddChild(ActionButton("back", back ?? CloseAux, clipText: false));
+        header.AddChild(iconBack
+            ? ProfileAction("back", ProfileGlyph("arrow_back"), back ?? CloseAux, iconOnly: true)
+            : ActionButton("back", back ?? CloseAux, clipText: false));
         header.AddChild(new Label { Text = title, HorizontalExpand = true, ClipText = true });
         AuxiliaryPane.AddChild(header);
     }
 
     private void CloseAux()
     {
-        _waitingForGroupInfo = null;
+        ClosePopup();
+        _refreshAux = null;
+        _isPersonalProfile = false;
         _rebuildAux = null;
         AuxiliaryPane.Visible = false;
         AuxiliaryPane.RemoveAllChildren();
@@ -492,13 +498,14 @@ public sealed partial class PdaMessengerUiFragment
     private sealed class MenuGlyph : Control
     {
         public Color Ink { get; set; } = Color.White;
+        public bool Horizontal { get; init; }
 
         protected override void Draw(DrawingHandleScreen handle)
         {
             base.Draw(handle);
             var center = (Vector2) PixelSize / 2f;
             for (var i = -1; i <= 1; i++)
-                handle.DrawCircle(center + new Vector2(0, i * 5 * UIScale), 1.5f * UIScale, Ink);
+                handle.DrawCircle(center + (Horizontal ? new Vector2(i * 5, 0) : new Vector2(0, i * 5)) * UIScale, 1.5f * UIScale, Ink);
         }
     }
 

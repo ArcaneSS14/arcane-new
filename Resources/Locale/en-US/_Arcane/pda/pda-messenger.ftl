@@ -97,8 +97,45 @@ pda-messenger-ui-group-icon-security = Security
 pda-messenger-ui-group-icon-hydroponics = Hydroponics
 pda-messenger-ui-group-icon-kitchen = Kitchen
 pda-messenger-ui-group-icon-telecoms = Telecommunications
+pda-messenger-ui-group-icon-robotics = Robotics
+pda-messenger-ui-group-icon-chemistry = Chemistry
+pda-messenger-ui-group-icon-library = Library
+pda-messenger-ui-group-icon-arcade = Arcade
+pda-messenger-ui-group-icon-bar = Bar
+pda-messenger-ui-group-icon-salvage = Salvage
+pda-messenger-ui-group-icon-mail = Mail
+pda-messenger-ui-group-icon-arrivals = Arrivals
+pda-messenger-ui-group-icon-wrench = Wrench
+pda-messenger-ui-group-icon-flashlight = Flashlight
+pda-messenger-ui-group-icon-guitar = Guitar
+pda-messenger-ui-group-icon-die = Twenty-sided die
+pda-messenger-ui-group-icon-grimoire = Grimoire
+pda-messenger-ui-group-icon-clown-pda = Clown PDA
+pda-messenger-ui-group-icon-mop = Mop
+pda-messenger-ui-group-icon-pizza-box = Pizza box
 
 pda-messenger-ui-blocked-message = Message from a user you blocked
 pda-messenger-ui-direct-blocked = You blocked this user.
 pda-messenger-ui-reveal-blocked-message = Reveal this message
 pda-messenger-ui-hide-blocked-message = Hide message
+
+pda-messenger-ui-group-member-total =
+    { $count ->
+        [one] { $count } member
+       *[other] { $count } members
+    }
+pda-messenger-ui-group-members = Members
+pda-messenger-ui-group-owner = Owner
+pda-messenger-ui-group-members-loading = Loading members…
+pda-messenger-ui-manage-group = Manage
+pda-messenger-ui-group-edit-save = Save
+pda-messenger-ui-group-edit-cancel = Cancel
+pda-messenger-ui-group-add-members = Add members
+pda-messenger-ui-group-add-confirm = Add
+pda-messenger-ui-group-search-members = Search crew
+pda-messenger-ui-group-add-capacity = Places available: { $count }
+pda-messenger-ui-group-full = This group is full.
+pda-messenger-ui-group-no-contacts = No eligible contacts found.
+pda-messenger-ui-group-add-failed = Couldn't add the selected members.
+pda-messenger-ui-group-members-added = Added to the group: { $names }
+pda-messenger-ui-group-member-presence = { $total } · { $online } online

@@ -79,7 +79,7 @@ public sealed partial class PdaMessengerCartridgeSystem
         {
             for (var i = thread.Messages.Count - 1; i >= 0; i--)
             {
-                if (thread.Messages[i].SenderId != me.UserId && --count <= 0)
+                if (thread.Messages[i].GroupMembersAdded == null && thread.Messages[i].SenderId != me.UserId && --count <= 0)
                 {
                     ent.Comp.FirstUnreadMessageId = thread.Messages[i].Id;
                     break;
@@ -150,7 +150,7 @@ public sealed partial class PdaMessengerCartridgeSystem
         if (command.Action is PdaMessengerAction.SaveImage or PdaMessengerAction.Forward)
         {
             var post = thread.Messages.Find(message => message.Id == command.MessageId);
-            if (post.SenderId == null)
+            if (post.SenderId == null || post.GroupMembersAdded != null)
                 return;
 
             if (command.Action == PdaMessengerAction.Forward)

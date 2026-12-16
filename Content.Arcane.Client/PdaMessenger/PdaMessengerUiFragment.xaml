@@ -52,12 +52,16 @@
                         <Button Name="BackToContactsButton"
                                 Text="{Loc 'ui-rules-button-back'}"
                                 VerticalAlignment="Center" Visible="False"/>
-                        <BoxContainer Name="ChatPortrait" VerticalAlignment="Center"/>
-                        <PanelContainer Name="ChatPeerDot" SetSize="8 8" VerticalAlignment="Center"/>
-                        <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
-                            <Label Name="ChatTitle" StyleClasses="LabelHeading" ClipText="True"/>
-                            <Label Name="ChatJobLabel" StyleClasses="LabelSubText" ClipText="True"/>
-                        </BoxContainer>
+                        <ContainerButton Name="ChatProfileButton" HorizontalExpand="True" DefaultCursorShape="Hand">
+                            <BoxContainer Orientation="Horizontal" SeparationOverride="6" HorizontalExpand="True">
+                                <BoxContainer Name="ChatPortrait" VerticalAlignment="Center"/>
+                                <PanelContainer Name="ChatPeerDot" SetSize="8 8" VerticalAlignment="Center"/>
+                                <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
+                                    <Label Name="ChatTitle" StyleClasses="LabelHeading" ClipText="True"/>
+                                    <Label Name="ChatJobLabel" StyleClasses="LabelSubText" ClipText="True"/>
+                                </BoxContainer>
+                            </BoxContainer>
+                        </ContainerButton>
                         <Label Name="ChatPeerStateLabel" VerticalAlignment="Center"/>
                         <Button Name="FindButton" VerticalAlignment="Center"/>
                         <Button Name="ChatMenuButton" VerticalAlignment="Center"/>

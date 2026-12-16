@@ -273,6 +273,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
 
         if (_state != null)
         {
+            _rebuildAux?.Invoke();
             RebuildSidebar();
             UpdateChatPane();
         }
@@ -300,8 +301,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         }
 
         SyncConversation(state);
-        if (_waitingForGroupInfo is { } groupId && state.ActiveConversationId == groupId)
-            ShowGroupInfo(groupId);
+        _refreshAux?.Invoke(state);
 
         if (_pendingSentConversationId != null
             && _pendingSentText != null
@@ -693,6 +693,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         ChatPeerDot.Visible = !group;
         ChatPeerDot.PanelOverride = peerOnline && peer is { } statusPeer ? PresenceDot(statusPeer.Presence) : _offlineDotBox;
         ChatTitle.Text = displayName;
+        ChatProfileButton.ToolTip = T(group ? "group-info" : "profile");
         ChatJobLabel.Text = string.IsNullOrWhiteSpace(jobTitle) ? string.Empty : jobTitle;
         ChatJobLabel.Visible = !string.IsNullOrWhiteSpace(jobTitle);
         ChatPeerStateLabel.Text = Loc.GetString(peerOnline
@@ -782,6 +783,21 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
 
         foreach (var msg in messages)
         {
+            if (msg.GroupMembersAdded is { } memberNames)
+            {
+                next.Add(new Label
+                {
+                    Text = Loc.GetString("pda-messenger-ui-group-members-added", ("names", memberNames)),
+                    Align = Label.AlignMode.Center,
+                    FontColorOverride = _palette.FgMuted,
+                    HorizontalExpand = true,
+                    Margin = new Thickness(0, 3),
+                    ClipText = true,
+                    MouseFilter = MouseFilterMode.Ignore,
+                });
+                continue;
+            }
+
             if (_state?.FirstUnreadMessageId == msg.Id)
                 next.Add(new Label { Text = T("unread-marker"), Align = Label.AlignMode.Center, FontColorOverride = _palette.FgMuted });
 

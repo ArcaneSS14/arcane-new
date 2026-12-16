@@ -605,12 +605,275 @@ public sealed class PdaMessengerTest : InteractionTest
 
         await OpenMessenger(creator);
         await WaitToPost();
+        await Send(creator, new PdaMessengerSetGroupIcon(groupId, PdaMessengerGroupIcon.PizzaBox));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That((byte) PdaMessengerGroupIcon.Cargo, Is.EqualTo(1));
+            Assert.That((byte) PdaMessengerGroupIcon.Telecoms, Is.EqualTo(8));
+            Assert.That((byte) PdaMessengerGroupIcon.PizzaBox, Is.EqualTo(24));
+            Assert.That(Relay.Conversations[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.PizzaBox));
+            Assert.That(Card(member).History[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.PizzaBox));
+        });
+        await WaitToPost();
         await Send(creator, new PdaMessengerSetGroupIcon(groupId, null));
         await Server.WaitAssertion(() =>
         {
             Assert.That(Relay.Conversations[groupId].GroupIcon, Is.Null);
             Assert.That(Card(member).History[groupId].GroupIcon, Is.Null);
         });
+    }
+
+    [Test]
+    public async Task GroupEditorKeepsDraftAcrossPickerAndCommitsOnlyOnSave()
+    {
+        await SetupRelay();
+        var creator = await SpawnMessengerPda(held: true);
+        var member = await SpawnMessengerPda();
+        await RunTicks(30);
+
+        string memberId = null!, groupId = null!;
+        await Server.WaitAssertion(() => memberId = Card(member).UserId!);
+        await OpenMessenger(creator);
+        await Send(creator, new PdaMessengerCreateGroup("Shipping", [memberId]));
+        await WaitToPost();
+        await Server.WaitAssertion(() => groupId = Relay.Conversations.Values.Single(group => group.Title == "Shipping").Id);
+
+        await ClickWindow("chat-menu");
+        await Click(root => Controls<Button>(root.Root!.ModalRoot)
+            .Single(button => button.VisibleInTree && button.Text == Text("group-info")));
+        await Client.WaitAssertion(() =>
+        {
+            var window = GetWindow<PdaMenu>();
+            Assert.That(Controls<Label>(window).Any(label => label.VisibleInTree && label.Text == Text("group-owner")), Is.True);
+            var count = Loc.GetString("pda-messenger-ui-group-member-total", ("count", 2));
+            var presence = Loc.GetString("pda-messenger-ui-group-member-presence", ("total", count), ("online", 2));
+            Assert.That(Controls<Label>(window).Any(label => label.VisibleInTree && label.Text == presence), Is.True);
+        });
+        await ClickWindow("manage-group");
+        await Rename("Draft");
+        await ClickWindow("choose-group-icon");
+        await ClickWindow("group-icon-cargo");
+        await AssertInput("Draft");
+        await ClickWindow("group-edit-cancel");
+        await Server.WaitAssertion(() =>
+        {
+            var group = Relay.Conversations[groupId];
+            Assert.That(group.Title, Is.EqualTo("Shipping"));
+            Assert.That(group.GroupIcon, Is.Null);
+        });
+
+        await ClickWindow("manage-group");
+        await AssertInput("Shipping");
+        await Rename("New shipping");
+        await ClickWindow("choose-group-icon");
+        await ClickWindow("group-icon-medical");
+        await AssertInput("New shipping");
+        await ClickWindow("group-edit-save");
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            var group = Card(member).History[groupId];
+            Assert.That(group.Title, Is.EqualTo("New shipping"));
+            Assert.That(group.GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.Medical));
+        });
+
+        await OpenMessenger(member);
+        await Send(member, new PdaMessengerEditGroup(groupId, "Member cannot edit", null));
+        await OpenMessenger(creator);
+        await WaitToPost();
+        await Send(creator, new PdaMessengerEditGroup(groupId, new string('x', PdaMessengerConversation.MaxTitleLength + 1), null));
+        await Send(creator, new PdaMessengerEditGroup(groupId, "Invalid icon", (PdaMessengerGroupIcon) byte.MaxValue));
+        await Server.WaitAssertion(() =>
+        {
+            var group = Relay.Conversations[groupId];
+            Assert.That(group.Title, Is.EqualTo("New shipping"));
+            Assert.That(group.GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.Medical));
+        });
+
+        static string Text(string key) => Loc.GetString("pda-messenger-ui-" + key);
+
+        Task ClickWindow(string key) => Click(root => Controls<BaseButton>(root)
+            .Last(button => button.VisibleInTree &&
+                (button.ToolTip == Text(key) || button is Button textButton && textButton.Text == Text(key))));
+
+        async Task Click(Func<PdaMenu, BaseButton> find)
+        {
+            BaseButton button = null!;
+            await Client.WaitAssertion(() =>
+            {
+                button = find(GetWindow<PdaMenu>());
+                button.Mode = BaseButton.ActionMode.Press;
+            });
+            await ClickControl(button);
+        }
+
+        LineEdit Input()
+            => Controls<LineEdit>(GetWindow<PdaMenu>())
+                .Single(control => control.VisibleInTree && control.Name == "GroupTitleInput");
+
+        Task Rename(string title)
+            => Client.WaitAssertion(() => Input().SetText(title, invokeEvent: true));
+
+        Task AssertInput(string title)
+            => Client.WaitAssertion(() => Assert.That(Input().Text, Is.EqualTo(title)));
+    }
+
+    [Test]
+    public async Task AddingGroupMembersDoesNotShareHistoryOrAttachmentsFromBeforeJoining()
+    {
+        await SetupRelay();
+        var creator = await SpawnMessengerPda(held: true);
+        var member = await SpawnMessengerPda();
+        var newcomer = await SpawnMessengerPda();
+        await RunTicks(30);
+
+        string groupId = null!, newcomerName = null!, newcomerId = null!, memberId = null!;
+        Guid image = default;
+        await Server.WaitAssertion(() =>
+        {
+            newcomerId = Card(newcomer).UserId!;
+            newcomerName = "New crew member";
+            var newcomerCard = SEntMan.GetComponent<PdaComponent>(ToServer(newcomer)).ContainedId!.Value;
+            Assert.That(SEntMan.System<SharedIdCardSystem>().TryChangeFullName(newcomerCard, newcomerName), Is.True);
+            memberId = Card(member).UserId!;
+            var media = SEntMan.System<PdaMediaStoreSystem>();
+            image = media.Store("Old attachment", PdaMediaSourceKind.Photo,
+                new PdaMediaImage(96, 96, null, new byte[96 * 96 * 3]))!.ImageId;
+            Assert.That(SEntMan.System<NanoGallerySystem>().SaveFromChat(ToServer(creator), SPlayer, image), Is.True);
+        });
+
+        // The relay first saw the stock ID name. An open/close registers the renamed card
+        // through the real PDA path, rather than relying on an idle keepalive timer.
+        await OpenMessenger(newcomer);
+        await CloseBui(PdaUiKey.Key, newcomer);
+        await Server.WaitAssertion(() =>
+            Assert.That(Relay.Directory[newcomerId].Contact.Name, Is.EqualTo(newcomerName)));
+        await OpenMessenger(creator);
+        await Server.WaitAssertion(() => Assert.That(Cartridge(creator).Contacts.Single(contact =>
+            contact.UserId == newcomerId).Name, Is.EqualTo(newcomerName)));
+
+        await Send(creator, new PdaMessengerCreateGroup("Member history", [memberId]));
+        await WaitToPost();
+        await Server.WaitAssertion(() => groupId = Relay.Conversations.Values.Single(group => group.Title == "Member history").Id);
+        await Send(creator, new PdaMessengerSendMessage(groupId, "Before the invitation", image));
+        await WaitToPost();
+
+        var old = -1;
+        await Server.WaitAssertion(() => old = Relay.Conversations[groupId].Messages.Single().Id);
+        await Send(creator, new PdaMessengerCommand(PdaMessengerAction.Pin, groupId, old));
+
+        await OpenMessenger(member);
+        await Send(member, new PdaMessengerAddGroupMembers(groupId, [newcomerId]));
+        await CloseBui(PdaUiKey.Key, member);
+        await OpenMessenger(creator);
+        await WaitToPost();
+        await Send(creator, new PdaMessengerAddGroupMembers(groupId, [newcomerId, newcomerId]));
+        await WaitToPost();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[groupId].Participants, Has.Count.EqualTo(2));
+            Assert.That(Card(newcomer).History.Keys, Does.Not.Contain(groupId));
+        });
+
+        string Text(string key) => Loc.GetString("pda-messenger-ui-" + key);
+        await Click(root => Controls<BaseButton>(root).Last(button =>
+            button.VisibleInTree && button.ToolTip == Text("chat-menu")));
+        await Click(root => Controls<Button>(root.Root!.ModalRoot).Single(button =>
+            button.VisibleInTree && button.Text == Text("group-info")));
+        await Click(root => Controls<BaseButton>(root).Single(button =>
+            button.VisibleInTree && button.ToolTip == Text("group-add-members")));
+        await Click(root => Controls<Button>(root).Single(button => button.VisibleInTree && button.ToolTip == newcomerName));
+        await Click(root => Controls<Button>(root).Single(button =>
+            button.VisibleInTree && button.Text == Text("group-add-confirm")));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[groupId].Participants, Has.Count.EqualTo(3));
+            Assert.That(Card(member).History[groupId].PinnedMessageId, Is.EqualTo(old));
+            var notice = Card(newcomer).History[groupId].Messages.Single();
+            Assert.That(notice.GroupMembersAdded, Is.EqualTo(newcomerName));
+            Assert.That(notice.SenderId, Is.Empty);
+            Assert.That(notice.Text, Is.Empty);
+            Assert.That(Card(newcomer).History[groupId].PinnedMessageId, Is.Null);
+        });
+
+        await Click(root => Controls<BaseButton>(root).Last(button =>
+            button.VisibleInTree && button.ToolTip == Text("back")));
+        await Client.WaitAssertion(() =>
+        {
+            var notice = Controls<Label>(GetWindow<PdaMenu>()).Single(label => label.VisibleInTree &&
+                label.Text == Loc.GetString("pda-messenger-ui-group-members-added", ("names", newcomerName)));
+            Assert.That(notice.MouseFilter, Is.EqualTo(Control.MouseFilterMode.Ignore));
+        });
+
+        var noticeId = -1;
+        await Server.WaitAssertion(() => noticeId = Relay.Conversations[groupId].Messages.Last().Id);
+        await WaitToPost();
+        await Send(creator, new PdaMessengerCommand(PdaMessengerAction.Pin, groupId, noticeId));
+        await WaitToPost();
+        await Send(creator, new PdaMessengerSendMessage(groupId, "Not a replyable entry", ReplyToId: noticeId));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[groupId].Messages, Has.Count.EqualTo(2));
+            Assert.That(Relay.Conversations[groupId].PinnedMessageId, Is.EqualTo(old));
+        });
+
+        // A live reply reaches the new member without the pre-join quote reference.
+        await WaitToPost();
+        await Send(creator, new PdaMessengerSendMessage(groupId, "After the invitation", ReplyToId: old));
+        await OpenMessenger(newcomer);
+        await Send(newcomer, new PdaMessengerOpenConversation(groupId));
+        await Send(newcomer, new PdaMessengerCommand(PdaMessengerAction.SaveImage, groupId, old));
+        await Server.WaitAssertion(() =>
+        {
+            var visible = Card(newcomer).History[groupId];
+            Assert.That(visible.Messages, Has.Count.EqualTo(2));
+            Assert.That(visible.Messages.Last().Text, Is.EqualTo("After the invitation"));
+            Assert.That(visible.Messages.Last().ReplyToId, Is.Null);
+            Assert.That(visible.PinnedMessageId, Is.Null);
+            Assert.That(Card(member).History[groupId].Messages.Last().ReplyToId, Is.EqualTo(old));
+            Assert.That(SEntMan.System<NanoGallerySystem>().Contains(ToServer(newcomer), image), Is.False);
+        });
+
+        // Drop the PDA's registration, mutate group metadata, then reopen with its original ID.
+        // The stale revision forces the server's full per-member snapshot rather than an append delta.
+        EntityUid savedCard = default;
+        await CloseBui(PdaUiKey.Key, newcomer);
+        await Server.WaitAssertion(() =>
+        {
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            Assert.That(slots.TryEject(ToServer(newcomer), PdaComponent.PdaIdSlotId, null, out var saved, doAfter: false), Is.True);
+            savedCard = saved!.Value;
+        });
+        await OpenMessenger(creator);
+        await WaitToPost();
+        await Send(creator, new PdaMessengerEditGroup(groupId, "Renamed during reconnect", null));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(ToServer(newcomer), PdaComponent.PdaIdSlotId, savedCard, null), Is.True);
+        });
+        await OpenMessenger(newcomer);
+        await Server.WaitAssertion(() =>
+        {
+            var refreshed = Card(newcomer).History[groupId];
+            Assert.That(refreshed.Title, Is.EqualTo("Renamed during reconnect"));
+            Assert.That(refreshed.Messages, Has.Count.EqualTo(2));
+            Assert.That(refreshed.Messages[0].GroupMembersAdded, Is.EqualTo(newcomerName));
+            Assert.That(refreshed.Messages.Last().Text, Is.EqualTo("After the invitation"));
+            Assert.That(refreshed.Messages.Last().ReplyToId, Is.Null);
+            Assert.That(refreshed.PinnedMessageId, Is.Null);
+        });
+
+        async Task Click(Func<PdaMenu, BaseButton> find)
+        {
+            BaseButton button = null!;
+            await Client.WaitAssertion(() =>
+            {
+                button = find(GetWindow<PdaMenu>());
+                button.Mode = BaseButton.ActionMode.Press;
+            });
+            await ClickControl(button);
+        }
     }
 
     [Test]
@@ -652,9 +915,7 @@ public sealed class PdaMessengerTest : InteractionTest
             await ClickControl(button);
         }
 
-        Button AuxButton(string key)
-            => Controls<Button>(GetWindow<PdaMenu>())
-                .Single(button => button.VisibleInTree && button.Text == Loc.GetString("pda-messenger-ui-" + key));
+        BaseButton AuxButton(string key) => FindWindowControl(Loc.GetString("pda-messenger-ui-" + key));
 
         await Client.WaitAssertion(() =>
         {
@@ -670,13 +931,25 @@ public sealed class PdaMessengerTest : InteractionTest
         await Click(() => AuxButton("back"));
         await Client.WaitAssertion(() => Assert.That(FindWindowControl(memberName).VisibleInTree, Is.True));
         await Click(() => FindWindowControl(memberName));
-        await Click(() => AuxButton("profile-mute"));
+        await Click(() => AuxButton("mute"));
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() => Assert.That(AuxButton("unmute").VisibleInTree, Is.True));
+        await Click(() => AuxButton("profile-more"));
+        await Click(() => Controls<Button>(GetWindow<PdaMenu>().Root!.ModalRoot)
+            .Single(button => button.VisibleInTree && button.Text == Loc.GetString("pda-messenger-ui-block")));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() => Assert.That(Card(creator).BlockedUserIds, Does.Contain(memberId)));
+        await Client.WaitAssertion(() => Assert.That(AuxButton("profile-message").VisibleInTree, Is.True));
 
+        await Click(() => AuxButton("profile-more"));
+        await Click(() => Controls<Button>(GetWindow<PdaMenu>().Root!.ModalRoot)
+            .Single(button => button.VisibleInTree && button.Text == Loc.GetString("pda-messenger-ui-unblock")));
         await Pair.RunUntilSynced();
         await Server.WaitAssertion(() =>
         {
             Assert.That(Card(creator).MutedConversationIds, Does.Contain(PdaMessengerConversation.GetId(creatorId, memberId)));
             Assert.That(Card(creator).MutedConversationIds, Does.Not.Contain(groupId));
+            Assert.That(Card(creator).BlockedUserIds, Does.Not.Contain(memberId));
             Assert.That(Cartridge(creator).OpenConversation, Is.EqualTo(groupId));
         });
     }

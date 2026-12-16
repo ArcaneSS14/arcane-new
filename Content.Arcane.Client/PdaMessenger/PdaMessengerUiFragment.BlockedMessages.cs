@@ -32,7 +32,11 @@ public sealed partial class PdaMessengerUiFragment
             if (previous != null && !previous.BlockedUserIds.SetEquals(state.BlockedUserIds))
             {
                 ClosePopup();
-                CloseAux();
+                // The personal profile itself shows identity and controls, not messages or media.
+                // Keep it open for its Unblock action, but purge every other auxiliary display.
+                if (!_isPersonalProfile || previous.Self?.UserId != state.Self?.UserId ||
+                    previous.ActiveConversationId != state.ActiveConversationId)
+                    CloseAux();
             }
 
             _revealedBlockedMessages.Clear();

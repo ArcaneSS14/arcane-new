@@ -55,10 +55,19 @@ public enum PdaMessengerAction : byte
     Forward,
     SaveImage,
     SetGroupIcon,
+    EditGroup,
 }
 
 [Serializable, NetSerializable]
 public sealed record PdaMessengerSetGroupIcon(string ConversationId, PdaMessengerGroupIcon? Icon) : IPdaMessengerUiMessagePayload;
+
+/// <summary>Atomically updates the title and icon of a group owned by the active card.</summary>
+[Serializable, NetSerializable]
+public sealed record PdaMessengerEditGroup(string ConversationId, string Title, PdaMessengerGroupIcon? Icon) : IPdaMessengerUiMessagePayload;
+
+/// <summary>Requests adding existing directory contacts to a group owned by the active card.</summary>
+[Serializable, NetSerializable]
+public sealed record PdaMessengerAddGroupMembers(string ConversationId, List<string> Members) : IPdaMessengerUiMessagePayload;
 
 [Serializable, NetSerializable]
 public sealed record PdaMessengerCreateGroup(string Title, List<string> Members) : IPdaMessengerUiMessagePayload;

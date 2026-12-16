@@ -97,8 +97,47 @@ pda-messenger-ui-group-icon-security = Безопасность
 pda-messenger-ui-group-icon-hydroponics = Гидропоника
 pda-messenger-ui-group-icon-kitchen = Кухня
 pda-messenger-ui-group-icon-telecoms = Связь
+pda-messenger-ui-group-icon-robotics = Робототехника
+pda-messenger-ui-group-icon-chemistry = Химия
+pda-messenger-ui-group-icon-library = Библиотека
+pda-messenger-ui-group-icon-arcade = Игровые автоматы
+pda-messenger-ui-group-icon-bar = Бар
+pda-messenger-ui-group-icon-salvage = Утилизаторы
+pda-messenger-ui-group-icon-mail = Почта
+pda-messenger-ui-group-icon-arrivals = Прибытие
+pda-messenger-ui-group-icon-wrench = Гаечный ключ
+pda-messenger-ui-group-icon-flashlight = Фонарик
+pda-messenger-ui-group-icon-guitar = Гитара
+pda-messenger-ui-group-icon-die = Двадцатигранник
+pda-messenger-ui-group-icon-grimoire = Гримуар
+pda-messenger-ui-group-icon-clown-pda = КПК клоуна
+pda-messenger-ui-group-icon-mop = Швабра
+pda-messenger-ui-group-icon-pizza-box = Коробка пиццы
 
 pda-messenger-ui-blocked-message = Сообщение от заблокированного вами пользователя
 pda-messenger-ui-direct-blocked = Вы заблокировали этого пользователя.
 pda-messenger-ui-reveal-blocked-message = Показать это сообщение
 pda-messenger-ui-hide-blocked-message = Скрыть сообщение
+
+pda-messenger-ui-group-member-total =
+    { $count ->
+        [one] { $count } участник
+        [few] { $count } участника
+        [many] { $count } участников
+       *[other] { $count } участников
+    }
+pda-messenger-ui-group-members = Участники
+pda-messenger-ui-group-owner = Владелец
+pda-messenger-ui-group-members-loading = Загружаем участников…
+pda-messenger-ui-manage-group = Управление
+pda-messenger-ui-group-edit-save = Сохранить
+pda-messenger-ui-group-edit-cancel = Отмена
+pda-messenger-ui-group-add-members = Добавить участников
+pda-messenger-ui-group-add-confirm = Добавить
+pda-messenger-ui-group-search-members = Поиск по экипажу
+pda-messenger-ui-group-add-capacity = Свободных мест: { $count }
+pda-messenger-ui-group-full = В группе нет свободных мест.
+pda-messenger-ui-group-no-contacts = Подходящих контактов нет.
+pda-messenger-ui-group-add-failed = Не удалось добавить выбранных участников.
+pda-messenger-ui-group-members-added = В группу добавили: { $names }
+pda-messenger-ui-group-member-presence = { $total } · { $online } в сети

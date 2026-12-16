@@ -48,6 +48,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerHistoryRequestPayload>>(OnHistoryRequest);
 
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerGroupPayload>>(OnCreateGroup);
+        SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerAddGroupMembersPayload>>(OnAddGroupMembers);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerMutationPayload>>(OnMutation);
 
         Subs.CVar(_config, ArcanePdaMessengerCVars.Enabled, value => _enabled = value, true);
@@ -207,7 +208,9 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             conversation = GetOrCreateConversation(ent, sender.Contact, recipient.Contact);
         }
 
-        if (data.ReplyToId is { } reply && !conversation.ContainsId(reply))
+        if (data.ReplyToId is { } reply &&
+            (reply < FirstVisibleMessageId(ent.Comp, conversation.Id, data.SenderId) ||
+             !conversation.Messages.Exists(post => post.Id == reply && post.GroupMembersAdded == null)))
             return;
 
         var reading = conversation.Participants.Any(member =>
@@ -232,7 +235,8 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             return;
 
         var userId = args.Data.UserId;
-        if (!ent.Comp.Directory.TryGetValue(userId, out var user) || user.Address != args.SenderAddress)
+        if (!ent.Comp.Directory.TryGetValue(userId, out var user) ||
+            user.Loader != args.Sender.Owner || user.Address != args.SenderAddress)
             return;
 
         var knownMessageIds = args.Data.KnownMessageIds;
@@ -242,29 +246,28 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         {
             foreach (var id in ids)
             {
-                if (!ent.Comp.Conversations.TryGetValue(id, out var conversation))
+                if (!ent.Comp.Conversations.TryGetValue(id, out var conversation) ||
+                    !conversation.Participants.Exists(participant => participant.UserId == userId))
                     continue;
 
                 if (!args.Data.Revisions.TryGetValue(id, out var revision) || revision != conversation.Revision)
                 {
-                    conversations.Add(conversation.Snapshot());
+                    conversations.Add(SnapshotFor(ent.Comp, conversation, userId));
                     continue;
                 }
 
                 knownMessageIds.TryGetValue(id, out var known);
 
-                var deltaMessages = new List<PdaMessengerMessage>();
-                for (var i = 0; i < conversation.Messages.Count; i++)
+                var firstVisible = FirstVisibleMessageId(ent.Comp, conversation.Id, userId);
+                var delta = new List<PdaMessengerMessage>();
+                foreach (var msg in conversation.Messages)
                 {
-                    var msg = conversation.Messages[i];
-                    if (known == null || !known.Contains(msg.Id))
-                        deltaMessages.Add(msg);
+                    if (msg.Id >= firstVisible && known?.Contains(msg.Id) != true)
+                        delta.Add(VisibleQuote(msg, firstVisible));
                 }
 
-                if (deltaMessages.Count == 0)
-                    continue;
-
-                conversations.Add(conversation.Snapshot(deltaMessages));
+                if (delta.Count > 0)
+                    conversations.Add(SnapshotFor(ent.Comp, conversation, userId, delta));
             }
         }
 
@@ -291,7 +294,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             RecipientId = recipient.Contact.UserId,
             ConversationId = conversation.Id,
             Participants = new List<PdaMessengerContact>(conversation.Participants),
-            Message = message,
+            Message = VisibleQuote(message, FirstVisibleMessageId(ent.Comp, conversation.Id, recipient.Contact.UserId)),
             Revision = conversation.Revision,
             Title = conversation.Title,
             CreatorId = conversation.CreatorId,

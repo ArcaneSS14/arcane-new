@@ -4,50 +4,7 @@ namespace Content.Arcane.Client.PdaMessenger;
 
 public sealed partial class PdaMessengerUiFragment
 {
-    private string? _waitingForGroupInfo;
-
-    private void ShowGroupInfo(string groupId)
-    {
-        if (Summary is not { IsGroup: true } group || group.ConversationId != groupId || _state is not { } state)
-        {
-            CloseAux();
-            return;
-        }
-
-        BeginAux(T("group-info"), () => ShowGroupInfo(groupId));
-        AddGroupIconActions(group);
-        var list = ListArea();
-        if (state.ActiveConversationId != groupId)
-            _waitingForGroupInfo = groupId;
-        else
-        {
-            foreach (var contact in state.ActiveParticipants)
-            {
-                var button = new ContainerButton
-                {
-                    HorizontalExpand = true,
-                    StyleBoxOverride = _rowNormalBox,
-                    ToolTip = contact.Name,
-                };
-                var row = new BoxContainer { SeparationOverride = 5, HorizontalExpand = true };
-                row.AddChild(Portrait(contact, 28, "group-info"));
-                row.AddChild(new Label { Text = contact.Name, ClipText = true, HorizontalExpand = true, FontColorOverride = _palette.Fg });
-                row.AddChild(new Label { Text = PresenceText(contact.Presence), FontColorOverride = _palette.FgMuted });
-                button.AddChild(row);
-                button.OnPressed += _ => ShowGroupMemberProfile(groupId, contact.UserId);
-                list.AddChild(button);
-            }
-        }
-
-        AuxiliaryPane.AddChild(ActionButton("leave-group", () =>
-        {
-            Command(PdaMessengerAction.Leave);
-            RememberDraft();
-            _recipientId = null;
-            CloseAux();
-            UpdatePaneVisibility();
-        }));
-    }
+    private bool _isPersonalProfile;
 
     private void ShowGroupMemberProfile(string groupId, string userId)
     {
@@ -58,52 +15,157 @@ public sealed partial class PdaMessengerUiFragment
             return;
         }
 
-        ShowPersonalProfile(member, () => ShowGroupMemberProfile(groupId, userId), () => ShowGroupInfo(groupId));
+        ShowPersonalProfile(member, groupId);
     }
 
-    private void ShowPersonalProfile(PdaMessengerContact peer, Action? rebuild = null, Action? back = null)
+    private void ShowPersonalProfile(PdaMessengerContact peer, string? sourceGroup = null)
     {
-        var returnToProfile = rebuild ?? ShowProfile;
-        BeginAux(T("profile"), returnToProfile, back);
-        var portrait = Portrait(peer, 72, "profile");
-        portrait.HorizontalAlignment = HAlignment.Center;
-        AuxiliaryPane.AddChild(portrait);
-        foreach (var value in new[] { peer.Name, peer.FormatJobTitle(), PresenceText(peer.Presence) })
-            AuxiliaryPane.AddChild(new Label { Text = value, Align = Label.AlignMode.Center, ClipText = true });
-
-        if (_state is not { Self: { } self } state || self.UserId == peer.UserId)
+        Action back = sourceGroup == null ? CloseAux : () => ShowGroupInfo(sourceGroup);
+        Action rebuild = sourceGroup == null ? ShowProfile : () => ShowGroupMemberProfile(sourceGroup, peer.UserId);
+        BeginAux(T("profile"), rebuild, back, iconBack: true);
+        if (_state is not { Self: { } self } state)
             return;
 
-        var row = new BoxContainer { SeparationOverride = 5, HorizontalAlignment = HAlignment.Center };
-        row.AddChild(ActionButton("profile-message", () => { CloseAux(); SelectPeer(peer); }, clipText: false));
-
-        // This profile can be open over a group; an action must name the private conversation explicitly.
-        var privateId = PdaMessengerConversation.GetId(self.UserId, peer.UserId);
-        if (state.Contacts.Exists(contact => contact.UserId == peer.UserId) ||
-            state.Conversations.Exists(thread => !thread.IsGroup && thread.ConversationId == privateId))
+        _isPersonalProfile = true;
+        var header = new PanelContainer { PanelOverride = _statusBarBox };
+        var hero = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 3 };
+        var portrait = Portrait(peer, 60, "profile");
+        portrait.HorizontalAlignment = HAlignment.Center;
+        var circle = new GroupBadgeCircle(_chatHeaderBox.BorderColor, _chatHeaderBox.BackgroundColor)
         {
-            var muted = state.MutedConversationIds.Contains(privateId);
-            var sound = ActionButton("profile-mute", () =>
-            {
-                OnAction?.Invoke(new PdaMessengerCommand(muted ? PdaMessengerAction.Unmute : PdaMessengerAction.Mute, privateId));
-                (back ?? CloseAux)();
-            }, clipText: false);
+            SetSize = new Vector2(74),
+            HorizontalAlignment = HAlignment.Center,
+            MouseFilter = MouseFilterMode.Ignore,
+        };
+        circle.AddChild(portrait);
+        hero.AddChild(circle);
+        hero.AddChild(ProfileText(peer.Name, _palette.Fg, heading: true));
+        if (peer.FormatJobTitle() is { Length: > 0 } job)
+            hero.AddChild(ProfileText(job, _palette.FgMuted));
+
+        // A visible directory entry is a live identity. A private thread may also carry
+        // live availability; a cached member entry alone cannot establish online presence.
+        var privateId = PdaMessengerConversation.GetId(self.UserId, peer.UserId);
+        var listed = state.Contacts.Exists(contact => contact.UserId == peer.UserId);
+        var privateThread = state.Conversations.Find(thread => !thread.IsGroup && thread.ConversationId == privateId);
+        var status = self.UserId == peer.UserId ? PresenceText(self.Presence)
+            : listed || privateThread.Online ? peer.Presence == PdaMessengerPresence.Active
+                ? T("status-online")
+                : PresenceText(peer.Presence)
+            : privateThread.ConversationId != null ? T("status-offline")
+            : null;
+        if (status != null)
+            hero.AddChild(ProfileText(status, _palette.FgMuted));
+        header.AddChild(hero);
+        AuxiliaryPane.AddChild(header);
+
+        if (self.UserId == peer.UserId)
+            return;
+
+        // A person shown over a group still acts on the direct conversation, not on the group.
+        var canDirect = listed || privateThread.ConversationId != null;
+        var muted = state.MutedConversationIds.Contains(privateId);
+        var row = new BoxContainer { SeparationOverride = 4, HorizontalExpand = true };
+        var write = ProfileAction("profile-message", new ProfileMessageGlyph { Ink = _palette.Fg }, () =>
+        {
+            CloseAux();
+            SelectPeer(peer);
+        });
+        write.Disabled = !canDirect;
+        row.AddChild(write);
+
+        var soundIcon = ProfileSoundGlyph(muted);
+        var sound = ProfileAction("profile-mute", soundIcon, () =>
+            OnAction?.Invoke(new PdaMessengerCommand(muted ? PdaMessengerAction.Unmute : PdaMessengerAction.Mute, privateId)));
+        sound.Disabled = !canDirect;
+
+        void UpdateSound(bool isMuted)
+        {
+            muted = isMuted;
+            soundIcon.ModulateSelfOverride = muted ? _palette.FgMuted : _palette.Fg;
             sound.ToolTip = T(muted ? "unmute" : "mute");
-            row.AddChild(sound);
+            sound.StyleBoxOverride = muted ? _toolbarHover : _toolbarNormal;
         }
 
-        row.AddChild(ActionButton("profile-more", () => ShowProfileMore(peer, returnToProfile), clipText: false));
-        AuxiliaryPane.AddChild(row);
+        UpdateSound(muted);
+        row.AddChild(sound);
+
+        var more = ProfileAction("profile-more", ProfileMenuGlyph());
+        more.OnPressed += _ => ShowPersonalProfileMore(peer.UserId, more);
+        row.AddChild(more);
+        hero.AddChild(row);
+
+        _refreshAux = next =>
+        {
+            if (sourceGroup != null && (next.ActiveConversationId != sourceGroup ||
+                !next.ActiveParticipants.Exists(contact => contact.UserId == peer.UserId)))
+            {
+                back();
+                return;
+            }
+
+            var live = sourceGroup != null ? next.ActiveParticipants.Find(contact => contact.UserId == peer.UserId)
+                : next.Contacts.Find(contact => contact.UserId == peer.UserId);
+            var nextThread = next.Conversations.Find(thread => !thread.IsGroup && thread.ConversationId == privateId);
+            if ((live.UserId != null && live != peer) ||
+                listed != next.Contacts.Exists(contact => contact.UserId == peer.UserId) ||
+                privateThread.ConversationId != nextThread.ConversationId || privateThread.Online != nextThread.Online)
+                rebuild();
+            else if (muted != next.MutedConversationIds.Contains(privateId))
+                UpdateSound(!muted);
+        };
     }
 
-    private void ShowProfileMore(PdaMessengerContact peer, Action back)
+    private Label ProfileText(string value, Color color, bool heading = false)
     {
-        BeginAux(T("profile-more"), () => ShowProfileMore(peer, back), back);
-        var blocked = _state?.BlockedUserIds.Contains(peer.UserId) == true;
-        AuxiliaryPane.AddChild(ActionButton(blocked ? "unblock" : "block", () =>
+        var label = new Label
         {
-            OnAction?.Invoke(new PdaMessengerSetBlocked(peer.UserId, !blocked));
-            back();
-        }));
+            Text = value,
+            Align = Label.AlignMode.Center,
+            ClipText = true,
+            FontColorOverride = color,
+        };
+        if (heading)
+            label.StyleClasses.Add("LabelHeading");
+        return label;
+    }
+
+    private void ShowPersonalProfileMore(string userId, Control anchor)
+    {
+        const float width = 160;
+        var blocked = _state?.BlockedUserIds.Contains(userId) == true;
+        var list = CreatePopup(width);
+        list.AddChild(ActionButton(blocked ? "unblock" : "block", () =>
+        {
+            ClosePopup();
+            OnAction?.Invoke(new PdaMessengerSetBlocked(userId, !blocked));
+        }, clipText: false));
+        OpenProfileActionsPopup(anchor, width);
+    }
+
+    private sealed class ProfileMessageGlyph : Control
+    {
+        public Color Ink { get; init; }
+
+        public ProfileMessageGlyph()
+        {
+            MinSize = new Vector2(18);
+            HorizontalAlignment = HAlignment.Center;
+            MouseFilter = MouseFilterMode.Ignore;
+        }
+
+        protected override void Draw(DrawingHandleScreen handle)
+        {
+            var center = (Vector2) PixelSize / 2f;
+            void Bar(float x, float y, float width, float height)
+                => handle.DrawRect(UIBox2.FromDimensions(center + new Vector2(x, y) * UIScale,
+                    new Vector2(width, height) * UIScale), Ink);
+
+            Bar(-7, -5, 14, 2);
+            Bar(-7, -3, 2, 8);
+            Bar(5, -3, 2, 8);
+            Bar(-2, 3, 7, 2);
+            Bar(-5, 5, 3, 2);
+        }
     }
 }

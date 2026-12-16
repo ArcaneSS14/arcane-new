@@ -198,6 +198,21 @@ public partial record struct PdaMessengerGroupPayload : INetworkPayload
 }
 
 /// <summary>
+/// A registered creator requests adding current directory members to an existing group.
+/// </summary>
+public partial record struct PdaMessengerAddGroupMembersPayload : INetworkPayload
+{
+    [DataField]
+    public string SenderId;
+
+    [DataField]
+    public string ConversationId;
+
+    [DataField]
+    public List<string> Members;
+}
+
+/// <summary>
 /// Non-append changes need a new revision so offline cards can replace stale entries on reconnect.
 /// </summary>
 public partial record struct PdaMessengerMutationPayload : INetworkPayload

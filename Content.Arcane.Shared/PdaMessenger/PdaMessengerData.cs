@@ -18,12 +18,13 @@ public partial record struct PdaMessengerContact(string UserId, string Name, Loc
 }
 
 /// <summary>
-/// A single delivered PDA message stamped with round duration at send time.
+/// A delivered chat entry stamped with round duration. <c>GroupMembersAdded</c> is a localized-by-client
+/// system entry parameter (plain crew names), never an editable or replyable player message.
 /// </summary>
 [DataRecord, Serializable, NetSerializable]
 public partial record struct PdaMessengerMessage(int Id, string SenderId, string Text, TimeSpan SentAt,
     Guid? ImageId = null, int? ReplyToId = null, bool Edited = false, bool IsRead = false,
-    Dictionary<string, byte>? Reactions = null);
+    Dictionary<string, byte>? Reactions = null, string? GroupMembersAdded = null);
 
 /// <summary>
 /// Compact sidebar summary for one conversation without sending its full message history.
@@ -44,7 +45,8 @@ public partial record struct PdaMessengerConversationSummary(
     bool LastHasImage = false,
     PdaMessengerGroupIcon? GroupIcon = null,
     bool CanEditGroupIcon = false,
-    bool LastMessageBlocked = false);
+    bool LastMessageBlocked = false,
+    string? GroupCreatorId = null);
 
 /// <summary>
 /// Direct or group conversation history cached on both the server and participating PDAs.

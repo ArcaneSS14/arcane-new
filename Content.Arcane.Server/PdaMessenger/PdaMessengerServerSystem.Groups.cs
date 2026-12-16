@@ -67,14 +67,20 @@ public sealed partial class PdaMessengerServerSystem
             if (!TrySetGroupIcon(conversation, data.SenderId, data.GroupIcon))
                 return;
         }
+        else if (data.Action == PdaMessengerAction.EditGroup && !data.MarkRead)
+        {
+            if (!TryEditGroup(conversation, data.SenderId, data.Text, data.GroupIcon))
+                return;
+        }
         else if (data.MarkRead)
         {
-            if (!conversation.MarkRead(data.SenderId))
+            if (!conversation.MarkRead(data.SenderId, FirstVisibleMessageId(ent.Comp, conversation.Id, data.SenderId)))
                 return;
         }
         else if (data.Action == PdaMessengerAction.Leave && conversation.IsGroup)
         {
             conversation.Participants.RemoveAll(member => member.UserId == data.SenderId);
+            ent.Comp.GroupHistoryStarts.Remove((conversation.Id, data.SenderId));
             ent.Comp.UserConversations[data.SenderId].Remove(conversation.Id);
             conversation.Revision++;
             var revoked = new PdaMessengerRefreshPayload
@@ -86,7 +92,8 @@ public sealed partial class PdaMessengerServerSystem
             if (conversation.Participants.Count == 0)
                 ent.Comp.Conversations.Remove(conversation.Id);
         }
-        else if (!conversation.TryChange(data.SenderId,
+        else if (data.MessageId < FirstVisibleMessageId(ent.Comp, conversation.Id, data.SenderId) ||
+                 !conversation.TryChange(data.SenderId,
                      new PdaMessengerCommand(data.Action, data.ConversationId, data.MessageId, data.Text, data.Reaction),
                      _maxMessageLength))
             return;
@@ -105,7 +112,7 @@ public sealed partial class PdaMessengerServerSystem
             {
                 RecipientId = member.UserId,
                 ConversationId = conversation.Id,
-                Conversation = conversation.Snapshot(),
+                Conversation = SnapshotFor(ent.Comp, conversation, member.UserId),
                 Open = member.UserId == openFor,
             };
             _deviceNetwork.SendPacket(ent.Owner, target.Address, ref payload);

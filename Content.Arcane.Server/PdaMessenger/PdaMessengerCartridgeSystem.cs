@@ -356,6 +356,12 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             case PdaMessengerSetGroupIcon icon:
                 SetGroupIcon(ent, loader, args.Actor, selfId, card, icon);
                 break;
+            case PdaMessengerAddGroupMembers add:
+                AddGroupMembers(ent, loader, args.Actor, selfId, card, add);
+                break;
+            case PdaMessengerEditGroup edit:
+                EditGroup(ent, loader, args.Actor, selfId, card, edit);
+                break;
             case PdaMessengerCommand command:
                 ExecuteCommand(ent, loader, args.Actor, selfId, card, command);
                 break;
@@ -459,7 +465,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     unseen = new HashSet<int>();
                     foreach (var incoming in downloaded.Messages)
                     {
-                        if (incoming.SenderId != data.UserId && !conversation.ContainsId(incoming.Id))
+                        if (incoming.GroupMembersAdded == null && incoming.SenderId != data.UserId &&
+                            !conversation.ContainsId(incoming.Id))
                             unseen.Add(incoming.Id);
                     }
                 }
@@ -660,6 +667,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         var summaries = new List<PdaMessengerConversationSummary>();
         var activeMessages = new List<PdaMessengerMessage>();
         var activeParticipants = new List<PdaMessengerContact>();
+        int? onlineGroupMembers = null;
         int? pinned = null;
         var openId = ent.Comp.OpenConversation;
         var validOpenId = (string?) null;
@@ -675,8 +683,10 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
                 var isOnline = onlineById.TryGetValue(storedPeer.UserId, out var livePeer);
                 var displayPeer = isOnline ? livePeer : storedPeer;
-                var hasMsgs = conv.Messages.Count > 0;
-                var lastMsg = hasMsgs ? conv.Messages[^1] : default;
+                var messageIndex = conv.IsGroup ? conv.Messages.FindLastIndex(static post => post.GroupMembersAdded == null)
+                    : conv.Messages.Count - 1;
+                var hasMsgs = messageIndex >= 0;
+                var lastMsg = hasMsgs ? conv.Messages[messageIndex] : default;
                 var hidden = hasMsgs && account?.BlockedUserIds.Contains(lastMsg.SenderId) == true;
                 var preview = hasMsgs && !hidden ? TruncatePreview(lastMsg.Text) : string.Empty;
                 var lastId = hasMsgs ? lastMsg.Id : -1;
@@ -698,15 +708,21 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     !hidden && lastMsg.ImageId != null,
                     conv.IsGroup ? conv.GroupIcon : null,
                     conv.IsGroup && conv.CreatorId == self.UserId,
-                    hidden));
+                    hidden,
+                    conv.IsGroup ? conv.CreatorId : null));
 
                 if (openId == conv.Id)
                 {
                     validOpenId = conv.Id;
                     activeMessages = new List<PdaMessengerMessage>(conv.Messages);
                     pinned = conv.PinnedMessageId;
+                    if (conv.IsGroup && status == PdaMessengerStatus.Connected)
+                        onlineGroupMembers = 0;
                     foreach (var participant in conv.Participants)
                     {
+                        if (onlineGroupMembers != null && (participant.UserId == self.UserId ||
+                            onlineById.ContainsKey(participant.UserId) || ent.Comp.OnlineHiddenPeers.Contains(participant.UserId)))
+                            onlineGroupMembers++;
                         activeParticipants.Add(participant.UserId == self.UserId
                             ? self
                             : onlineById.GetValueOrDefault(participant.UserId, participant));
@@ -742,6 +758,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             ReplyFocusVersion = ent.Comp.ReplyFocusVersion,
             PinnedMessageId = pinned,
             ActiveParticipants = activeParticipants,
+            ActiveGroupOnlineCount = onlineGroupMembers,
             Gallery = _gallery.GetEntries(loader),
         };
         if (account != null)
