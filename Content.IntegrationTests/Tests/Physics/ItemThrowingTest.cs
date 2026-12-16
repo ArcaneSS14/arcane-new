@@ -5,11 +5,19 @@ using Content.Shared.Throwing;
 using Robust.Server.GameObjects;
 using Robust.Shared.Physics.Components;
 // Arcane-Start
+using System.Collections.Generic;
+using System.Linq;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Input;
+using Content.Shared.Sound.Components;
 using Content.Shared.Weapons.Misc;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 // Arcane-End
 
 namespace Content.IntegrationTests.Tests.Physics;
@@ -17,6 +25,71 @@ namespace Content.IntegrationTests.Tests.Physics;
 public sealed class ItemThrowingTest : InteractionTest
 {
     // Arcane-Start
+    [Test]
+    public async Task OrdinaryDropKeepsItsImmediateSound()
+    {
+        await PlaceInHands("WeaponFlamethrower");
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var before = CEntMan.EntityQuery<AudioComponent>().Select(a => a.Owner).ToHashSet();
+            Assert.That(CEntMan.System<SharedHandsSystem>().TryDrop(CPlayer), Is.True);
+            Assert.That(CEntMan.EntityQuery<AudioComponent>().Count(a =>
+                CEntMan.GetNetEntity(a.Owner).IsClientSide() && !before.Contains(a.Owner)), Is.EqualTo(1));
+        });
+        await Drop();
+    }
+
+    [TestCase("Pen")]
+    [TestCase("WeaponFlamethrower")]
+    public async Task ThrowSoundWaitsForAuthoritativeLanding(string prototype)
+    {
+        await AddGravity();
+        for (var x = -1; x <= 8; x++)
+        {
+            var coordinates = SEntMan.GetNetCoordinates(new EntityCoordinates(MapData.Grid, new Vector2(x, 0f)));
+            await SetTile("Plating", coordinates,
+                (MapData.Grid, SEntMan.GetComponent<MapGridComponent>(MapData.Grid)));
+        }
+        var pen = await PlaceInHands(prototype);
+        await RunTicks(5);
+        TargetCoords = SEntMan.GetNetCoordinates(
+            Transform.WithEntityId(SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(6f, 0f)), MapData.MapUid));
+        var sounds = new HashSet<EntityUid>();
+        var existingLocalSounds = new HashSet<EntityUid>();
+        await Client.WaitPost(() => existingLocalSounds.UnionWith(
+            CEntMan.EntityQuery<AudioComponent>().Select(a => a.Owner)));
+        var landingSound = (SoundPathSpecifier) Comp<EmitSoundOnLandComponent>(pen).Sound;
+
+        await PressKey(ContentKeyFunctions.ThrowItemInHand, coordinates: TargetCoords);
+        await RunTicks(5);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<ThrownItemComponent>(ToServer(pen)).Landed, Is.False);
+            Assert.That(SEntMan.EntityQuery<AudioComponent>().Any(a => a.FileName == landingSound.Path.ToString()), Is.False,
+                "Releasing an item must not announce a landing before its server flight ends.");
+        });
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.EntityQuery<AudioComponent>().Any(a =>
+                    CEntMan.GetNetEntity(a.Owner).IsClientSide() && !existingLocalSounds.Contains(a.Owner)), Is.False,
+                "A throw must not play an immediate drop or speculative contact sound."));
+
+        for (var tick = 0; tick < 90; tick++)
+        {
+            await RunTicks(1);
+            await Server.WaitPost(() =>
+            {
+                foreach (var audio in SEntMan.EntityQuery<AudioComponent>())
+                {
+                    if (audio.FileName == landingSound.Path.ToString())
+                        sounds.Add(audio.Owner);
+                }
+            });
+        }
+        Assert.That(sounds.Count, Is.EqualTo(1), "An ordinary throw must announce its landing exactly once.");
+        AssertComp<ThrownItemComponent>(hasComp: false, pen);
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task DisarmPredictsHandsOutcomeWithoutPredictingFlight(bool holdingItem)

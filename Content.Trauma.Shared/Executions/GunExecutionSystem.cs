@@ -364,7 +364,7 @@ public sealed partial class GunExecutionSystem : EntitySystem
         }
 
         // Arcane-Start: Client providers can still produce temporary ammo for feedback.
-        if (_net.IsClient && IsClientSide(ammo))
+        if (_net.IsClient && IsClientSide(ammo) && !_container.IsEntityInContainer(ammo))
             QueueDel(ammo);
         // Arcane-End
 

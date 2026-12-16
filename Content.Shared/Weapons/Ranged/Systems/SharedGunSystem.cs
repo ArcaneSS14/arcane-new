@@ -299,7 +299,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         return result;
     }
 
-    private bool AttemptShoot(EntityUid user, Entity<GunComponent> gun)
+    protected bool AttemptShoot(EntityUid user, Entity<GunComponent> gun) // Arcane-Edit: private > protected for predicted burst continuation
     {
         if (gun.Comp.FireRateModified <= 0f ||
             !_actionBlockerSystem.CanAttack(user))
@@ -357,6 +357,10 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         // NextFire has been touched regardless so need to dirty the gun.
         DirtyField(gun.AsNullable(), nameof(GunComponent.NextFire));
+        // Arcane-Start: Both sides must reconcile the progress of the same burst.
+        DirtyField(gun.AsNullable(), nameof(GunComponent.BurstActivated));
+        DirtyField(gun.AsNullable(), nameof(GunComponent.BurstShotsCount));
+        // Arcane-End
 
         // Get how many shots we're actually allowed to make, due to clip size or otherwise.
         // Don't do this in the loop so we still reset NextFire.
@@ -378,7 +382,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
         else
         {
-            shots = Math.Min(shots, gun.Comp.ShotsPerBurstModified - gun.Comp.ShotCounter);
+            shots = Math.Min(shots, gun.Comp.ShotsPerBurstModified - gun.Comp.BurstShotsCount); // Arcane-Edit: ShotCounter > BurstShotsCount
         }
 
         var attemptEv = new AttemptShootEvent(user, null);

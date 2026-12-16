@@ -41,9 +41,9 @@ public sealed partial class TentacleHookSystem : EntitySystem
 
     private void OnTentacleHook(Entity<TentacleHookComponent> ent, ref TentacleHookEvent args)
     {
+        args.Handled = true; // Arcane
+        _audio.PlayPredicted(ent.Comp.HookSound, ent.Owner, ent.Owner); // Arcane-Edit: Feedback after spawn > feedback before authority guard
         // Arcane-Start
-        args.Handled = true;
-        _audio.PlayPredicted(ent.Comp.HookSound, ent.Owner, ent.Owner);
         if (_net.IsClient)
             return;
         // Arcane-End
@@ -62,6 +62,9 @@ public sealed partial class TentacleHookSystem : EntitySystem
         visuals.Target = ent.Owner;
         Dirty(proj, visuals);
 
+        /* // Arcane-Edit-Start: Cast feedback moved before the authority guard.
+        _audio.PlayPredicted(ent.Comp.HookSound, ent.Owner, ent.Owner);
+        */ // Arcane-Edit-End
         _gun.ShootProjectile(proj,
             dir,
             Vector2.Zero,

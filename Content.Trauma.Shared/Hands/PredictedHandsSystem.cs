@@ -181,7 +181,7 @@ public sealed partial class PredictedHandsSystem : EntitySystem
             return true;
 
         // This can grief the above event so we raise it afterwards
-        if (_hands.IsHolding((player, hands), throwEnt, out _) && !_hands.TryDrop(player, throwEnt.Value))
+        if (_hands.IsHolding((player, hands), throwEnt, out _) && !_hands.TryDrop(player, throwEnt.Value, playSound: false)) // Arcane-Edit: Drop sound > landing sound for throws
             return false;
 
         _throwing.TryThrow(
@@ -220,7 +220,7 @@ public sealed partial class PredictedHandsSystem : EntitySystem
             if (throwAttempt.Cancelled)
                 continue;
 
-            if (!_hands.TryDrop(entity.AsNullable(), hand, checkActionBlocker: false))
+            if (!_hands.TryDrop(entity.AsNullable(), hand, checkActionBlocker: false, playSound: false)) // Arcane-Edit: Drop sound > landing sound for throws
                 continue;
 
             // Rotate the item's throw vector a bit for each item
