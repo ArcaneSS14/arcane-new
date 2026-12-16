@@ -54,7 +54,11 @@ public enum PdaMessengerAction : byte
     React,
     Forward,
     SaveImage,
+    SetGroupIcon,
 }
+
+[Serializable, NetSerializable]
+public sealed record PdaMessengerSetGroupIcon(string ConversationId, Guid? ImageId) : IPdaMessengerUiMessagePayload;
 
 [Serializable, NetSerializable]
 public sealed record PdaMessengerCreateGroup(string Title, List<string> Members) : IPdaMessengerUiMessagePayload;

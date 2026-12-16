@@ -87,3 +87,5 @@ pda-messenger-ui-pinned = Pinned: { $message }
 pda-messenger-ui-unread-marker = Unread messages
 pda-messenger-ui-reply-missing = Original message unavailable
 pda-messenger-ui-edited = edited
+pda-messenger-ui-choose-group-icon = Choose group icon
+pda-messenger-ui-remove-group-icon = Remove group icon

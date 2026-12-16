@@ -255,6 +255,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         SearchInput.StyleBoxOverride = _lineEditBox;
         MessageInput.StyleBoxOverride = _lineEditBox;
         SendButton.StyleBoxOverride = AttachButton.StyleBoxOverride = _sendButtonBox;
+        ApplyToolbarTheme(palette);
         _menuGlyph.Ink = palette.Fg;
         _attachmentGlyph.Ink = palette.Fg;
         SendButton.Label.FontColorOverride = palette.Fg;
@@ -335,7 +336,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         }, ("name", state.Self?.Name ?? string.Empty));
 
         PresenceButton.Disabled = GroupButton.Disabled = state.Status != PdaMessengerStatus.Connected;
-        PresenceButton.Text = PresenceText(state.Self?.Presence ?? PdaMessengerPresence.Active);
+        UpdatePresenceIcon(state.Self?.Presence ?? PdaMessengerPresence.Active);
         OnlineCountLabel.Text = Loc.GetString("pda-messenger-ui-online-count", ("count", state.Contacts.Count));
 
         RebuildSidebar();
@@ -535,7 +536,9 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         root.AddChild(topRow);
         root.AddChild(bottomRow);
         var withPortrait = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5, HorizontalExpand = true };
-        withPortrait.AddChild(Portrait(conv.Peer, 36, "sidebar-thread"));
+        withPortrait.AddChild(conv.IsGroup
+            ? GroupIcon(conv.Peer.Name, conv.GroupIconId, 36)
+            : Portrait(conv.Peer, 36, "sidebar-thread"));
         withPortrait.AddChild(root);
         button.AddChild(withPortrait);
 
@@ -659,7 +662,9 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         var displayName = peer?.Name ?? Loc.GetString("pda-messenger-unknown-name");
         var jobTitle = group ? Loc.GetString("pda-messenger-ui-member-count", ("count", summary?.ParticipantCount ?? 0))
             : peer?.FormatJobTitle() ?? string.Empty;
-        if (peer is { } portraitPeer)
+        if (group && summary is { } groupSummary)
+            ShowGroupHeaderIcon(groupSummary);
+        else if (peer is { } portraitPeer)
         {
             if (_headerPortrait == null || _headerPortraitOwner != portraitPeer.UserId)
             {
@@ -671,7 +676,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             else
                 _headerPortrait.SetPortrait(portraitPeer.Portrait, portraitPeer.Name);
         }
-        else if (_headerPortrait != null)
+        else if (ChatPortrait.ChildCount != 0)
         {
             ChatPortrait.RemoveAllChildren();
             _headerPortrait = null;

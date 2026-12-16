@@ -1,8 +1,12 @@
 using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Shared.Paint;
 using Content.Shared.CartridgeLoader;
+using Content.Shared.GameTicking;
 using Content.Shared.Interaction;
+using Content.Shared.PDA;
 using Content.Shared.Popups;
+using Content.Trauma.Common.CCVar;
+using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.NanoGallery;
@@ -12,13 +16,19 @@ public sealed partial class NanoGallerySystem : EntitySystem
     public const int MaxEntries = 20;
     private const int MaxTitleLength = 64;
     private static readonly TimeSpan SaveCooldown = TimeSpan.FromSeconds(5);
+    [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private CartridgeLoaderSystem _cartridges = default!;
+    [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PdaMediaStoreSystem _media = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    private DateTime _stationDate;
 
     public override void Initialize()
     {
+        // The base PDA publishes its date only after the UI has been opened.
+        // Match its station calendar for captures made before the first open.
+        Subs.CVar(_config, TraumaCVars.YearOffset, years => _stationDate = DateTime.Today.AddYears(years), true);
         SubscribeLocalEvent<NanoGalleryCartridgeComponent, CartridgeUiReadyEvent>(OnReady);
         SubscribeLocalEvent<NanoGalleryCartridgeComponent, CartridgeRelayedEvent<AfterInteractEvent>>(OnUse);
         SubscribeLocalEvent<NanoGalleryCartridgeComponent, CartridgeMessageEvent>(OnMessage);
@@ -42,7 +52,7 @@ public sealed partial class NanoGallerySystem : EntitySystem
             !CanSave(cart.Comp, actor))
             return false;
 
-        Save(cart.Comp, actor, entry with { SavedAt = _timing.CurTime });
+        Save(cart.Comp, loader, actor, entry);
         return true;
     }
 
@@ -62,9 +72,14 @@ public sealed partial class NanoGallerySystem : EntitySystem
         return false;
     }
 
-    private void Save(NanoGalleryCartridgeComponent cart, EntityUid actor, PdaMediaEntry entry)
+    private void Save(NanoGalleryCartridgeComponent cart, EntityUid loader, EntityUid actor, PdaMediaEntry entry)
     {
-        cart.Entries.Add(entry);
+        // Keep the PDA's station calendar at addition, not whatever date is current when the image is viewed.
+        var date = TryComp<PdaComponent>(loader, out var pda) && pda.CurrentDate != default
+            ? pda.CurrentDate.Date
+            : _stationDate;
+        var elapsed = _timing.CurTime - _ticker.RoundStartTimeSpan;
+        cart.Entries.Add(entry with { SavedAt = elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed, SavedOn = date });
         cart.NextSave = _timing.CurTime + SaveCooldown;
         _popup.PopupCursor(Loc.GetString("nano-gallery-saved"), actor);
     }
@@ -94,7 +109,7 @@ public sealed partial class NanoGallerySystem : EntitySystem
             return;
         }
 
-        Save(cart.Comp, actor, entry);
+        Save(cart.Comp, args.Loader.Owner, actor, entry);
         if (args.Loader.Comp.ActiveProgram == cart.Owner)
             UpdateUi(cart.Comp, args.Loader.Owner);
     }

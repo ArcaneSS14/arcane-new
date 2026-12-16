@@ -12,6 +12,12 @@ nano-gallery-board = Board
 nano-gallery-rename = Rename
 nano-gallery-delete = Delete
 nano-gallery-back = Back
+nano-gallery-source = Source: { $source }
+nano-gallery-added-date = Added: { $date }
+nano-gallery-added-shift = Shift time: { $time }
+nano-gallery-zoom-out = Zoom out
+nano-gallery-zoom-fit = Fit to view
+nano-gallery-zoom-in = Zoom in
 
 ent-NanoGalleryCartridge = NanoGallery cartridge
     .desc = Stores pictures for viewing and sharing on a PDA.

@@ -41,7 +41,9 @@ public partial record struct PdaMessengerConversationSummary(
     int ParticipantCount = 0,
     bool LastOutgoing = false,
     bool LastRead = false,
-    bool LastHasImage = false);
+    bool LastHasImage = false,
+    Guid? GroupIconId = null,
+    bool CanEditGroupIcon = false);
 
 /// <summary>
 /// Direct or group conversation history cached on both the server and participating PDAs.

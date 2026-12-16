@@ -15,6 +15,7 @@ using Content.Shared.Chat;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.GameTicking;
 using Content.Shared.PDA;
+using Content.Shared.PDA.Ringer;
 using Content.Shared.Preferences;
 using Content.Shared.Roles;
 using Robust.Client.Console;
@@ -28,7 +29,7 @@ public sealed class PdaMessengerTest : InteractionTest
     private EntityUid _relay;
     private EntityUid _station;
 
-    private async Task SetupRelay()
+    private async Task SetupRelay(string prototype = "PdaMessengerServer")
     {
         await Server.WaitAssertion(() =>
         {
@@ -36,7 +37,7 @@ public sealed class PdaMessengerTest : InteractionTest
             var center = SEntMan.GetCoordinates(TargetCoords);
             _station = SEntMan.SpawnAttachedTo("TestStation", center);
             stations.AddGridToStation(_station, MapData.Grid);
-            _relay = SEntMan.SpawnAttachedTo("PdaMessengerServer", center);
+            _relay = SEntMan.SpawnAttachedTo(prototype, center);
             SEntMan.System<PowerReceiverSystem>().SetNeedsPower(_relay, false);
         });
     }
@@ -60,7 +61,7 @@ public sealed class PdaMessengerTest : InteractionTest
     [Test]
     public async Task IssuedIdGetsOnePrivateChatLineAndReplyOpensOnlyItsThread()
     {
-        await SetupRelay();
+        await SetupRelay("TelecomServerFilledCommon");
         var sender = await SpawnMessengerPda();
         var recipient = await SpawnMessengerPda(held: true);
         string recipientId = null!;
@@ -112,6 +113,14 @@ public sealed class PdaMessengerTest : InteractionTest
         await CloseBui(PdaUiKey.Key, recipient);
         await OpenMessenger(sender);
         await WaitToPost();
+        // Wait for the first, audible message's ringtone so an already active ringer cannot mask a restart.
+        var ringing = true;
+        for (var i = 0; i < 10 && ringing; i++)
+        {
+            await RunTicks((int) Math.Ceiling(1 / Server.Timing.TickPeriod.TotalSeconds));
+            await Server.WaitAssertion(() => ringing = SEntMan.GetComponent<RingerComponent>(ToServer(recipient)).Active);
+        }
+        Assert.That(ringing, Is.False, "The original ringtone must have stopped before exercising Do Not Disturb.");
         await Send(sender, new PdaMessengerSendMessage(recipientId, text + " silent"));
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
@@ -123,6 +132,8 @@ public sealed class PdaMessengerTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(Card(recipient).History[id].Messages, Has.Count.EqualTo(2));
+            Assert.That(SEntMan.GetComponent<RingerComponent>(ToServer(recipient)).Active, Is.False,
+                "Do Not Disturb must deliver the message without starting the PDA ringtone or vibration.");
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(ToServer(recipient),
                 PdaComponent.PdaIdSlotId, null, out _, doAfter: false), Is.True);
             var system = SEntMan.System<PdaMessengerCartridgeSystem>();
@@ -260,6 +271,99 @@ public sealed class PdaMessengerTest : InteractionTest
         }
     }
 
+    [TestCase("PassengerPDA", "NanoChatCartridge")]
+    [TestCase("NavyCaptainPDA", "PdaMessengerCartridge")]
+    [TestCase("HighCommandPDA", "PdaMessengerCartridge")]
+    [TestCase("SyndiOperativePDA", "NanoChatCartridge")]
+    public async Task ShippedPdasHaveOneNanoMaxAndRejectDuplicateCartridges(string prototype, string cartridge)
+    {
+        var pda = await Spawn(prototype);
+        var alias = await Spawn("PdaMessengerCartridge");
+        await RunTicks(5);
+        await Server.WaitAssertion(() =>
+        {
+            var uid = SEntMan.GetEntity(pda);
+            var loader = SEntMan.GetComponent<CartridgeLoaderComponent>(uid);
+            var system = SEntMan.System<CartridgeLoaderSystem>();
+            var nanoMax = system.GetAllPrograms(uid)
+                .Single(program => SEntMan.HasComponent<PdaMessengerCartridgeComponent>(program));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(nanoMax).EntityPrototype!.ID, Is.EqualTo(cartridge));
+            Assert.That(system.InstallProgram((uid, loader), "PdaMessengerCartridge"), Is.False);
+            Assert.That(system.InstallProgram((uid, loader), "NanoChatCartridge"), Is.False);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(uid, CartridgeLoaderComponent.CartridgeSlotId,
+                SEntMan.GetEntity(alias), SPlayer), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task OnlyGroupCreatorSetsOwnedIconAndOnlyMembersCanFetchIt()
+    {
+        await SetupRelay();
+        var creator = await SpawnMessengerPda();
+        var member = await SpawnMessengerPda();
+        var outsider = await SpawnMessengerPda();
+        await RunTicks(30);
+
+        string memberId = null!, outsiderId = null!, address = null!;
+        Guid image = default, unowned = default;
+        await Server.WaitAssertion(() =>
+        {
+            memberId = Card(member).UserId!;
+            outsiderId = Card(outsider).UserId!;
+            address = SEntMan.GetComponent<Content.Shared.DeviceNetwork.Components.DeviceNetworkComponent>(_relay).Address;
+            var media = SEntMan.System<PdaMediaStoreSystem>();
+            var pixels = new PdaMediaImage(1, 1, null, new byte[3]);
+            image = media.Store("Icon", PdaMediaSourceKind.Photo, pixels)!.ImageId;
+            unowned = media.Store("Other icon", PdaMediaSourceKind.Photo, pixels)!.ImageId;
+            Assert.That(SEntMan.System<NanoGallerySystem>().SaveFromChat(ToServer(creator), SPlayer, image), Is.True);
+        });
+
+        await OpenMessenger(creator);
+        await Send(creator, new PdaMessengerCreateGroup("Badge", new() { memberId }));
+        string groupId = null!;
+        await Server.WaitAssertion(() => groupId = Relay.Conversations.Values.Single(group => group.Title == "Badge").Id);
+
+        await WaitToPost();
+        await Send(creator, new PdaMessengerSetGroupIcon(groupId, unowned));
+        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[groupId].GroupIconId, Is.Null));
+        await Send(creator, new PdaMessengerSetGroupIcon(groupId, image));
+        await Server.WaitAssertion(() =>
+        {
+            var service = SEntMan.System<PdaMessengerServerSystem>();
+            Assert.That(Relay.Conversations[groupId].GroupIconId, Is.EqualTo(image));
+            Assert.That(Card(member).History[groupId].GroupIconId, Is.EqualTo(image));
+            Assert.That(service.CanFetchGroupIcon(address, ToServer(member), memberId, image), Is.True);
+            Assert.That(service.CanFetchGroupIcon(address, ToServer(outsider), outsiderId, image), Is.False);
+            var uid = ToServer(creator);
+            var programs = SEntMan.System<CartridgeLoaderSystem>();
+            var gallery = programs.TryGetProgram<NanoGalleryCartridgeComponent>(uid)!.Value.Owner;
+            programs.ActivateProgram((uid, SEntMan.GetComponent<CartridgeLoaderComponent>(uid)), gallery);
+        });
+        await Pair.RunUntilSynced();
+        await SendBui(PdaUiKey.Key, new CartridgeUiMessage(new NanoGalleryEditMessage(image, null)), creator);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<NanoGallerySystem>().Contains(ToServer(creator), image), Is.False);
+            Assert.That(SEntMan.System<PdaMessengerServerSystem>()
+                .CanFetchGroupIcon(address, ToServer(member), memberId, image), Is.True);
+        });
+
+        await OpenMessenger(member);
+        await Send(member, new PdaMessengerSetGroupIcon(groupId, null));
+        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[groupId].GroupIconId, Is.EqualTo(image)));
+
+        await OpenMessenger(creator);
+        await WaitToPost();
+        await Send(creator, new PdaMessengerSetGroupIcon(groupId, null));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[groupId].GroupIconId, Is.Null);
+            Assert.That(Card(member).History[groupId].GroupIconId, Is.Null);
+            Assert.That(SEntMan.System<PdaMessengerServerSystem>()
+                .CanFetchGroupIcon(address, ToServer(member), memberId, image), Is.False);
+        });
+    }
+
     private PdaMessengerServerComponent Relay => SEntMan.GetComponent<PdaMessengerServerComponent>(_relay);
 
     private PdaMessengerIdComponent Card(NetEntity pda)
@@ -274,15 +378,7 @@ public sealed class PdaMessengerTest : InteractionTest
 
     private async Task<NetEntity> SpawnMessengerPda(bool held = false)
     {
-        var pda = held ? await PlaceInHands("PassengerPDA") : await Spawn("PassengerPDA");
-        await Server.WaitAssertion(() =>
-        {
-            var uid = SEntMan.GetEntity(pda);
-            var loader = SEntMan.GetComponent<CartridgeLoaderComponent>(uid);
-            var system = SEntMan.System<CartridgeLoaderSystem>();
-            Assert.That(system.InstallProgram((uid, loader), "PdaMessengerCartridge", true), Is.True);
-        });
-        return pda;
+        return held ? await PlaceInHands("PassengerPDA") : await Spawn("PassengerPDA");
     }
 
     private async Task OpenMessenger(NetEntity pda)

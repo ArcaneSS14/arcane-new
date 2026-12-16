@@ -15,7 +15,7 @@ public enum PdaMediaSourceKind : byte
 /// <summary>Compact gallery metadata; pixel data is requested separately.</summary>
 [Serializable, NetSerializable]
 public sealed record PdaMediaEntry(Guid ImageId, string Title, PdaMediaSourceKind SourceKind,
-    int Width, int Height, TimeSpan SavedAt);
+    int Width, int Height, TimeSpan SavedAt, DateTime? SavedOn = null);
 
 /// <summary>Bounded image with either an indexed palette or interleaved RGB bytes.</summary>
 [Serializable, NetSerializable]

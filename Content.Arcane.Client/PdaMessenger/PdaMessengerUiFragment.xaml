@@ -17,8 +17,8 @@
     <BoxContainer Name="AuxiliaryPane" Orientation="Vertical" Margin="8 4" SeparationOverride="4" VerticalExpand="True" Visible="False"/>
     <BoxContainer Name="MainPane" Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
         <BoxContainer Name="ContactsPane" Orientation="Vertical" MinWidth="158" HorizontalExpand="True" SizeFlagsStretchRatio="0.7" VerticalExpand="True">
-            <BoxContainer Margin="6 6 6 4" Orientation="Horizontal">
-                <Button Name="GroupButton" Text="+"/>
+            <BoxContainer Margin="6 6 6 4" Orientation="Horizontal" SeparationOverride="4">
+                <Button Name="GroupButton" VerticalAlignment="Center"/>
                 <LineEdit Name="SearchInput"
                           HorizontalExpand="True"
                           PlaceHolder="{Loc 'pda-messenger-ui-search'}"/>
@@ -59,8 +59,8 @@
                             <Label Name="ChatJobLabel" StyleClasses="LabelSubText" ClipText="True"/>
                         </BoxContainer>
                         <Label Name="ChatPeerStateLabel" VerticalAlignment="Center"/>
-                        <Button Name="FindButton"/>
-                        <Button Name="ChatMenuButton"/>
+                        <Button Name="FindButton" VerticalAlignment="Center"/>
+                        <Button Name="ChatMenuButton" VerticalAlignment="Center"/>
                     </BoxContainer>
                 </PanelContainer>
                 <PanelContainer Name="ChatHeaderDivider" SetHeight="1" HorizontalExpand="True"/>

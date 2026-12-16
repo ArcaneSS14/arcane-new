@@ -1,3 +1,5 @@
+using Content.Arcane.Client.NanoGallery;
+using System.Numerics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -82,4 +84,26 @@ public sealed class PdaMessengerAndTaskTest
         Assert.That(task.Clone().Stage, Is.EqualTo(NanoTaskStage.InProgress));
         Assert.That(task.IsTaskDone, Is.False);
     }
+    [Test]
+    public void GalleryUsesSquareTilesWithAConsistentGutter()
+    {
+        foreach (var (width, expectedColumns) in new[] { (300, 2), (470, 3), (620, 4) })
+        {
+            var (columns, side) = NanoGalleryMosaic.TileMetrics(width);
+            Assert.That(columns, Is.EqualTo(expectedColumns));
+            Assert.That(columns * side + (columns - 1) * 3, Is.EqualTo(width).Within(0.01));
+        }
+    }
+
+    [Test]
+    public void MediaFitPreservesAspectAndPanStopsAtImageEdges()
+    {
+        var viewport = new Vector2(340, 220);
+        var fit = PdaMediaZoomViewport.FitImage(viewport, new Vector2(120, 60));
+        Assert.That(fit, Is.EqualTo(new Vector2(340, 170)));
+        Assert.That(PdaMediaZoomViewport.ClampPan(viewport, fit, new Vector2(100, 100)), Is.EqualTo(Vector2.Zero));
+        Assert.That(PdaMediaZoomViewport.ClampPan(viewport, fit * 2, new Vector2(1000, -1000)),
+            Is.EqualTo(new Vector2(170, -60)));
+    }
+
 }

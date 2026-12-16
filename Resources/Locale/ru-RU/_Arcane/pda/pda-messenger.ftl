@@ -1,7 +1,7 @@
 device-frequency-prototype-name-pda-messenger-server = Сервер мессенджера КПК
 device-address-prefix-pda-messenger-server = PMS-
 
-pda-messenger-program-name = Мессенджер
+pda-messenger-program-name = НаноМакс
 pda-messenger-unknown-name = Неизвестно
 pda-messenger-notification-header = Сообщение от { $sender }
 pda-messenger-not-delivered = Сообщение не доставлено.
@@ -87,3 +87,5 @@ pda-messenger-ui-pinned = Закреплено: { $message }
 pda-messenger-ui-unread-marker = Непрочитанные сообщения
 pda-messenger-ui-reply-missing = Исходное сообщение недоступно
 pda-messenger-ui-edited = изменено
+pda-messenger-ui-choose-group-icon = Выбрать значок группы
+pda-messenger-ui-remove-group-icon = Удалить значок группы

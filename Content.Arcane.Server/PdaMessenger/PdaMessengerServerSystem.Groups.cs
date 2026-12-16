@@ -62,7 +62,12 @@ public sealed partial class PdaMessengerServerSystem
             !conversation.Participants.Exists(member => member.UserId == data.SenderId))
             return;
 
-        if (data.MarkRead)
+        if (data.Action == PdaMessengerAction.SetGroupIcon && !data.MarkRead)
+        {
+            if (!TrySetGroupIcon(conversation, sender.Loader, data.SenderId, data.GroupIconId))
+                return;
+        }
+        else if (data.MarkRead)
         {
             if (!conversation.MarkRead(data.SenderId))
                 return;

@@ -19,6 +19,10 @@ public sealed partial class PdaMessengerConversation
     [DataField]
     public int? PinnedMessageId;
 
+    /// <summary>Image shared with the current group, independent of the creator's personal gallery entry.</summary>
+    [DataField]
+    public Guid? GroupIconId;
+
     /// <summary>
     /// Non-append revision. A stale card needs a complete snapshot, not an ID-only delta.
     /// </summary>
@@ -38,6 +42,7 @@ public sealed partial class PdaMessengerConversation
             Title = Title,
             CreatorId = CreatorId,
             PinnedMessageId = PinnedMessageId,
+            GroupIconId = GroupIconId,
             Revision = Revision,
         };
 

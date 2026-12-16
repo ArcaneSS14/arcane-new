@@ -43,7 +43,7 @@ public sealed partial class PdaMessengerUiFragment
                 ChatSearchInput.Clear();
         };
         ChatSearchInput.OnTextChanged += _ => Redraw();
-        ChatMenuButton.AddChild(_menuGlyph);
+        WireToolbarIcons();
         ChatMenuButton.OnPressed += _ => ShowChatMenu();
         AttachButton.AddChild(_attachmentGlyph);
         AttachButton.OnPressed += _ => ShowPicker();
@@ -59,7 +59,6 @@ public sealed partial class PdaMessengerUiFragment
         SendButton.Text = T("send");
         EmptyChatLabel.Text = T("select-chat");
         GroupButton.ToolTip = T("new-group");
-        FindButton.Text = T("find-short");
         FindButton.ToolTip = ChatSearchInput.PlaceHolder = T("find-chat");
         ChatMenuButton.ToolTip = T("chat-menu");
         AttachButton.ToolTip = T("attach");
@@ -81,6 +80,7 @@ public sealed partial class PdaMessengerUiFragment
         _media.Clear();
         _requests.Clear();
         _images.Clear();
+        _groupIconFallbacks.Clear();
         _members.Clear();
         _groupTitle = null;
         _requestedConversation = _lastServerConversation = null;
@@ -262,17 +262,6 @@ public sealed partial class PdaMessengerUiFragment
         AuxiliaryPane.AddChild(create);
     }
 
-    private void ShowPresence()
-    {
-        BeginAux(T("presence"), ShowPresence);
-        foreach (var status in Enum.GetValues<PdaMessengerPresence>())
-        {
-            var button = new Button { Text = PresenceText(status) };
-            button.OnPressed += _ => { OnAction?.Invoke(new PdaMessengerSetPresence(status)); CloseAux(); };
-            AuxiliaryPane.AddChild(button);
-        }
-    }
-
     private void Command(PdaMessengerAction action, int message = -1, string text = "", byte reaction = 0)
     {
         if (GetConversationId() is { } id)
@@ -286,11 +275,11 @@ public sealed partial class PdaMessengerUiFragment
         CloseAux();
     }
 
-    private BoxContainer CreatePopup()
+    private BoxContainer CreatePopup(float minimumWidth = 230)
     {
         ClosePopup();
         var popup = new Popup();
-        var panel = new PanelContainer { MinWidth = 230, PanelOverride = _rowNormalBox };
+        var panel = new PanelContainer { MinWidth = minimumWidth, PanelOverride = _rowNormalBox };
         var list = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 2 };
         panel.AddChild(list);
         popup.AddChild(panel);
@@ -320,6 +309,7 @@ public sealed partial class PdaMessengerUiFragment
         BeginAux(T(group ? "group-info" : "profile"), ShowProfile);
         if (group)
         {
+            AddGroupIconActions();
             var list = ListArea();
             if (_state is { } state)
                 foreach (var contact in state.ActiveParticipants)
@@ -427,19 +417,31 @@ public sealed partial class PdaMessengerUiFragment
         }
     }
 
-    private void ShowImage(Guid id)
+    private void ShowImage(Guid id, PdaMediaZoomViewport? viewer = null)
     {
-        BeginAux(T("image-preview"), () => ShowImage(id));
-        AuxiliaryPane.AddChild(Thumbnail(id, 260));
+        if (viewer == null)
+        {
+            viewer = new PdaMediaZoomViewport(260);
+            TrackThumbnail(id, viewer.Image);
+        }
+
+        viewer.RefreshLocalization();
+        BeginAux(T("image-preview"), () => ShowImage(id, viewer));
+        AuxiliaryPane.AddChild(viewer);
     }
 
     private PdaMediaThumbnail Thumbnail(Guid id, int height, int width = 340)
     {
         var image = new PdaMediaThumbnail { SetHeight = height, MinWidth = Math.Min(112, width), MaxWidth = width, HorizontalExpand = true };
+        TrackThumbnail(id, image);
+        return image;
+    }
+
+    private void TrackThumbnail(Guid id, PdaMediaThumbnail image)
+    {
         if (_media.TryGetValue(id, out var cached))
             image.SetImage(cached);
         _images.Add((id, image));
-        return image;
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -449,6 +451,7 @@ public sealed partial class PdaMessengerUiFragment
         if (_clock < _nextRequest || !VisibleInTree)
             return;
         _images.RemoveAll(x => x.Image.Disposed || !x.Image.IsInsideTree);
+        _groupIconFallbacks.RemoveAll(icon => icon.Fallback.Disposed || !icon.Fallback.IsInsideTree);
         foreach (var (id, image) in _images)
         {
             var retry = _requests.GetValueOrDefault(id);
@@ -473,6 +476,9 @@ public sealed partial class PdaMessengerUiFragment
         foreach (var (id, image) in _images)
             if (id == message.ImageId && image.IsInsideTree && !image.Disposed)
                 image.SetImage(message.Image);
+        foreach (var (id, fallback) in _groupIconFallbacks)
+            if (id == message.ImageId && fallback.IsInsideTree && !fallback.Disposed)
+                fallback.Visible = false;
     }
 
     private void Redraw()

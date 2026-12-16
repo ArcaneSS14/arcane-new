@@ -17,10 +17,12 @@ public sealed class NanoGalleryTest : InteractionTest
     {
         await SpawnTarget("PaintCanvasSmall");
         var pda = ToServer(await PlaceInHands("PassengerPDA"));
+        DateTime firstDate = default;
         await Server.WaitAssertion(() =>
         {
             var surface = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value);
             surface.Image = new PaintImage(surface.Size.X, surface.Size.Y, Color.Red);
+            SEntMan.GetComponent<PdaComponent>(pda).CurrentDate = default;
             var loader = SEntMan.GetComponent<CartridgeLoaderComponent>(pda);
             Assert.That(loader.ActiveProgram, Is.Null, "Gallery must capture even when it is not the foreground app.");
         });
@@ -33,6 +35,10 @@ public sealed class NanoGalleryTest : InteractionTest
             var entries = SEntMan.System<NanoGallerySystem>().GetEntries(pda);
             Assert.That(entries, Has.Count.EqualTo(1));
             Assert.That(entries[0].SourceKind, Is.EqualTo(PdaMediaSourceKind.Canvas));
+            Assert.That(entries[0].SavedOn, Is.Not.Null, "A fresh PDA should stamp the station date without opening the UI.");
+            firstDate = entries[0].SavedOn!.Value;
+            Assert.That(firstDate.Year, Is.GreaterThan(DateTime.Today.Year));
+            SEntMan.GetComponent<PdaComponent>(pda).CurrentDate = firstDate.AddDays(1);
         });
 
         await RunTicks((int) Math.Ceiling(3 / Server.Timing.TickPeriod.TotalSeconds));
@@ -41,7 +47,14 @@ public sealed class NanoGalleryTest : InteractionTest
 
         await RunTicks((int) Math.Ceiling(2 / Server.Timing.TickPeriod.TotalSeconds));
         await Interact();
-        await AssertCount(pda, 2);
+        await Server.WaitAssertion(() =>
+        {
+            var entries = SEntMan.System<NanoGallerySystem>().GetEntries(pda);
+            Assert.That(entries, Has.Count.EqualTo(2));
+            Assert.That(entries[0].SavedOn, Is.EqualTo(firstDate));
+            Assert.That(entries[1].SavedOn, Is.EqualTo(firstDate.AddDays(1)));
+            Assert.That(entries[1].SavedAt, Is.GreaterThan(entries[0].SavedAt));
+        });
     }
 
     [Test]

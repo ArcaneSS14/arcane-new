@@ -10,6 +10,7 @@ using Content.Server.DeviceNetwork.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared.Access.Components;
 using Content.Shared.CartridgeLoader;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Database;
 using Content.Shared.DeviceNetwork;
 using Content.Shared.DeviceNetwork.Components;
@@ -71,6 +72,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<ProgramInstallationAttempt>(OnMessengerInstall);
+        SubscribeLocalEvent<CartridgeLoaderComponent, ItemSlotInsertAttemptEvent>(OnMessengerInsert);
 
         SubscribeLocalEvent<PdaMessengerIdComponent, MapInitEvent>(OnIdMapInit);
         SubscribeLocalEvent<PdaMessengerIdComponent, EntGotInsertedIntoContainerMessage>(OnIdInserted);
@@ -321,7 +324,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         {
             if (_gallery.Contains(loader, request.ImageId) ||
                 TryGetConversation(ent, ent.Comp.OpenConversation, out var thread) &&
-                thread.Messages.Exists(post => post.ImageId == request.ImageId))
+                thread.Messages.Exists(post => post.ImageId == request.ImageId) ||
+                CanFetchGroupIcon(ent.Comp, loader, selfId, request.ImageId))
                 _media.SendImage(loader, args.Actor, request.ImageId);
             return;
         }
@@ -349,6 +353,9 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 break;
             case PdaMessengerCreateGroup group:
                 CreateGroup(ent, loader, args.Actor, selfId, card, group);
+                break;
+            case PdaMessengerSetGroupIcon icon:
+                SetGroupIcon(ent, loader, args.Actor, selfId, card, icon);
                 break;
             case PdaMessengerCommand command:
                 ExecuteCommand(ent, loader, args.Actor, selfId, card, command);
@@ -461,6 +468,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 conversation.CreatorId = downloaded.CreatorId;
                 conversation.Title = downloaded.Title;
                 conversation.PinnedMessageId = downloaded.PinnedMessageId;
+                conversation.GroupIconId = downloaded.GroupIconId;
                 if (conversation.Revision != downloaded.Revision)
                 {
                     conversation.Messages.Clear();
@@ -685,7 +693,9 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     conv.Participants.Count,
                     hasMsgs && lastMsg.SenderId == self.UserId,
                     lastMsg.IsRead,
-                    lastMsg.ImageId != null));
+                    lastMsg.ImageId != null,
+                    conv.IsGroup ? conv.GroupIconId : null,
+                    conv.IsGroup && conv.CreatorId == self.UserId));
 
                 if (openId == conv.Id)
                 {

@@ -4,19 +4,27 @@ using Content.Client.Localizations;
 using Content.Arcane.Shared.NanoGallery;
 using Content.Client._Arcane.PDA;
 using Content.Shared.CartridgeLoader;
-using Robust.Client.UserInterface;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing;
 
 namespace Content.Arcane.Client.NanoGallery;
 
-internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable, IPdaLayoutAware
+internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
 {
     private readonly DynamicLocalizationManager _locale = IoCManager.Resolve<DynamicLocalizationManager>();
     private readonly Action<CartridgeMessageEvent> _send;
     private readonly LineEdit _title = new() { IsValid = text => text.Length <= 64 };
     private Guid? _editing;
     private readonly Label _capacity = new();
+    private readonly BoxContainer _header = new() { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 8 };
+    private readonly ScrollContainer _scroll = new()
+    {
+        HorizontalExpand = true,
+        VerticalExpand = true,
+        HScrollEnabled = false,
+        ReserveScrollbarSpace = true,
+    };
     private readonly BoxContainer _content = new() { Orientation = LayoutOrientation.Vertical, SeparationOverride = 6 };
     private readonly Dictionary<Guid, PdaMediaImage> _images = new();
     private readonly Dictionary<Guid, PdaMediaThumbnail> _thumbnails = new();
@@ -24,7 +32,8 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable,
     private PdaInteriorPalette? _palette;
     private PdaMediaEntry? _selected;
     private float _nextRequest;
-    private int _columns = 2;
+    private TextureRect? _trashIcon;
+    private (Guid Id, PdaMediaZoomViewport View)? _preview;
     private int _requestCursor;
 
     public NanoGalleryFragment(Action<CartridgeMessageEvent> send)
@@ -35,9 +44,9 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable,
         VerticalExpand = true;
         SeparationOverride = 6;
         AddChild(_capacity);
-        var scroll = new ScrollContainer { HorizontalExpand = true, VerticalExpand = true, HScrollEnabled = false };
-        scroll.AddChild(_content);
-        AddChild(scroll);
+        AddChild(_header);
+        _scroll.AddChild(_content);
+        AddChild(_scroll);
         Rebuild();
     }
 
@@ -108,83 +117,145 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable,
     {
         _palette = palette;
         PdaInteriorTheme.ApplyTo(_capacity, palette);
+        PdaInteriorTheme.ApplyTo(_header, palette);
         PdaInteriorTheme.ApplyTo(_content, palette);
-    }
-
-    public void ApplyPdaLayout(bool landscape, float width)
-    {
-        var columns = width >= 540 ? 4 : width >= 380 ? 3 : 2;
-        if (columns == _columns)
-            return;
-
-        _columns = columns;
-        Rebuild();
+        if (_trashIcon != null)
+            _trashIcon.ModulateSelfOverride = palette.Fg;
     }
 
     private void Rebuild()
     {
+        _capacity.Visible = _selected == null;
         _capacity.Text = Loc.GetString("nano-gallery-capacity", ("count", _entries.Count));
+        _header.RemoveAllChildren();
+        _header.Visible = _selected != null;
+        _trashIcon = null;
         _content.RemoveAllChildren();
         _thumbnails.Clear();
         if (_selected is { } entry)
         {
-            _content.AddChild(MakeButton("nano-gallery-back", () => { _selected = null; Rebuild(); }));
-            _content.AddChild(MakeThumbnail(entry, 192));
-            if (_editing != entry.ImageId)
-            {
-                _title.Text = entry.Title;
-                _editing = entry.ImageId;
-            }
-
-            _content.AddChild(_title);
-            var rename = MakeButton("nano-gallery-rename", () =>
-            {
-                if (string.IsNullOrWhiteSpace(_title.Text))
-                    return;
-
-                _editing = null;
-                _send(new NanoGalleryEditMessage(entry.ImageId, _title.Text));
-            });
-            _content.AddChild(rename);
-            _content.AddChild(MakeButton("nano-gallery-delete", () => _send(new NanoGalleryEditMessage(entry.ImageId, null))));
+            BuildDetail(entry);
         }
         else
         {
             _editing = null;
-            _content.AddChild(new Label { Text = Loc.GetString("nano-gallery-hint"), ClipText = true });
-            var grid = new GridContainer { Columns = _columns };
-            _content.AddChild(grid);
-            foreach (var item in _entries)
-            {
-                var card = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalExpand = true };
-                card.AddChild(MakeThumbnail(item, 64));
-                var source = Loc.GetString(item.SourceKind switch
-                {
-                    PdaMediaSourceKind.Photo => "nano-gallery-photo",
-                    PdaMediaSourceKind.Board => "nano-gallery-board",
-                    _ => "nano-gallery-canvas",
-                });
-                card.AddChild(new Label { Text = $"{source} · {item.SavedAt:hh\\:mm\\:ss}" });
-                card.AddChild(new Label { Text = item.Title, ClipText = true, HorizontalExpand = true });
-                var button = new ContainerButton { ToolTip = item.Title, HorizontalExpand = true };
-                button.OnPressed += _ => { _selected = item; Rebuild(); };
-                button.AddChild(card);
-                grid.AddChild(button);
-            }
+            _preview = null;
+            BuildMosaic();
         }
 
         if (_palette is { } palette)
             ApplyPdaTheme(palette);
     }
 
-    private PdaMediaThumbnail MakeThumbnail(PdaMediaEntry entry, int height)
+    private void BuildMosaic()
     {
-        var thumbnail = new PdaMediaThumbnail { SetHeight = height, HorizontalExpand = true };
-        if (_images.TryGetValue(entry.ImageId, out var image))
-            thumbnail.SetImage(image);
+        if (_entries.Count == 0)
+        {
+            _content.AddChild(new Label { Text = Loc.GetString("nano-gallery-hint"), ClipText = true });
+            return;
+        }
 
-        _thumbnails[entry.ImageId] = thumbnail;
+        var grid = new NanoGalleryMosaic();
+        _content.AddChild(grid);
+        foreach (var item in _entries)
+        {
+            var thumbnail = MakeThumbnail(item, TextureRect.StretchMode.KeepAspectCovered);
+            var button = new ContainerButton { ToolTip = item.Title, StyleBoxOverride = new StyleBoxFlat(Color.Transparent) };
+            button.OnPressed += _ => Select(item);
+            button.AddChild(thumbnail);
+            grid.AddChild(button);
+        }
+    }
+
+    private void BuildDetail(PdaMediaEntry entry)
+    {
+        _header.AddChild(MakeButton("nano-gallery-back", () => Select(null)));
+        _header.AddChild(new Label
+        {
+            Text = entry.Title,
+            ClipText = true,
+            HorizontalExpand = true,
+            VerticalAlignment = VAlignment.Center,
+        });
+        var delete = new ContainerButton { ToolTip = Loc.GetString("nano-gallery-delete"), SetSize = new Vector2(30, 30) };
+        _trashIcon = new TextureRect
+        {
+            Texture = IoCManager.Resolve<IResourceCache>()
+                .GetResource<TextureResource>("/Textures/Interface/VerbIcons/delete_transparent.svg.192dpi.png").Texture,
+            CanShrink = true,
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            SetSize = new Vector2(17, 17),
+            HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Center,
+        };
+        delete.AddChild(_trashIcon);
+        delete.OnPressed += _ => _send(new NanoGalleryEditMessage(entry.ImageId, null));
+        _header.AddChild(delete);
+
+        if (_preview == null || _preview.Value.Id != entry.ImageId)
+            _preview = (entry.ImageId, new PdaMediaZoomViewport(240));
+
+        var preview = _preview.Value.View;
+        preview.RefreshLocalization();
+        BindThumbnail(entry.ImageId, preview.Image);
+        _content.AddChild(preview);
+        var source = Loc.GetString(entry.SourceKind switch
+        {
+            PdaMediaSourceKind.Photo => "nano-gallery-photo",
+            PdaMediaSourceKind.Board => "nano-gallery-board",
+            _ => "nano-gallery-canvas",
+        });
+        _content.AddChild(new Label { Text = Loc.GetString("nano-gallery-source", ("source", source)) });
+        if (entry.SavedOn is { } date)
+        {
+            _content.AddChild(new Label
+            {
+                Text = Loc.GetString("nano-gallery-added-date", ("date", date.ToString("d", IoCManager.Resolve<ILocalizationManager>().DefaultCulture))),
+            });
+        }
+        _content.AddChild(new Label
+        {
+            Text = Loc.GetString("nano-gallery-added-shift", ("time", entry.SavedAt.ToString(@"hh\:mm\:ss"))),
+        });
+
+        if (_editing != entry.ImageId)
+        {
+            _title.Text = entry.Title;
+            _editing = entry.ImageId;
+        }
+
+        var renameRow = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
+        _title.HorizontalExpand = true;
+        renameRow.AddChild(_title);
+        renameRow.AddChild(MakeButton("nano-gallery-rename", () =>
+        {
+            if (string.IsNullOrWhiteSpace(_title.Text))
+                return;
+
+            _editing = null;
+            _send(new NanoGalleryEditMessage(entry.ImageId, _title.Text));
+        }));
+        _content.AddChild(renameRow);
+    }
+
+    private void Select(PdaMediaEntry? entry)
+    {
+        _scroll.VScroll = 0;
+        _selected = entry;
+        Rebuild();
+    }
+
+    private PdaMediaThumbnail MakeThumbnail(PdaMediaEntry entry, TextureRect.StretchMode stretch)
+    {
+        var thumbnail = new PdaMediaThumbnail { CanShrink = true, Stretch = stretch, HorizontalExpand = true };
+        BindThumbnail(entry.ImageId, thumbnail);
         return thumbnail;
+    }
+
+    private void BindThumbnail(Guid id, PdaMediaThumbnail thumbnail)
+    {
+        thumbnail.SetImage(_images.GetValueOrDefault(id));
+        _thumbnails[id] = thumbnail;
     }
 
     private static Button MakeButton(string key, Action action)
