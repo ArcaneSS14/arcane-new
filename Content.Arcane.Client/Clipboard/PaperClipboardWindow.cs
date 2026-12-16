@@ -8,6 +8,7 @@ using Content.Client.Verbs.UI;
 using Content.Shared.Verbs;
 using Robust.Client.Input;
 using Robust.Client.ResourceManagement;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Input;
 
 namespace Content.Arcane.Client.Clipboard;
@@ -178,6 +179,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                 ToolTip = paper.IsPaper
                     ? name + "\n" + Loc.GetString(state.Pen == null ? "paper-clipboard-read-shortcuts" : "paper-clipboard-edit-shortcuts")
                     : name,
+                TooltipSupplier = GetListTooltip,
                 FontColorOverride = Ink,
                 ClipText = true,
                 HorizontalExpand = true,
@@ -189,7 +191,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             {
                 if (args.Function == EngineKeyFunctions.UIRightClick && paper.IsPaper)
                 {
-                    ShowActions(paper, title.GlobalPosition + args.RelativePosition);
+                    ShowActions(paper, title, title.GlobalPosition + args.RelativePosition);
                     args.Handle();
                     return;
                 }
@@ -210,9 +212,10 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             {
                 PaperGlyphButton more = null!;
                 more = new PaperGlyphButton(Texture(MoreIcon),
-                    () => ShowActions(paper, more.GlobalPosition + new Vector2(0, more.Size.Y)), FocusNext)
+                    () => ShowActions(paper, more, more.GlobalPosition + new Vector2(0, more.Size.Y)), FocusNext)
                 {
                     ToolTip = Loc.GetString("paper-clipboard-actions"),
+                    TooltipSupplier = GetListTooltip,
                 };
                 _actionButtons.Add((paper.Entity, true, more));
                 actions.AddChild(more);
@@ -238,7 +241,10 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         }
     }
 
-    private void ShowActions(PaperClipboardRow paper, Vector2 position)
+    private Tooltip? GetListTooltip(Control control)
+        => _actionsPopup == null ? new Tooltip { Text = control.ToolTip } : null;
+
+    private void ShowActions(PaperClipboardRow paper, Control source, Vector2 position)
     {
         _actionsPopup?.Close();
         if (Root is not { } root || _state is not { } state ||
@@ -260,6 +266,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         AddMenuAction(menu, popup, paper, PaperClipboardAction.Rename, RenameIcon, "paper-clipboard-rename");
 
         _actionsPopup = popup;
+        source.HideTooltip();
         popup.OnPopupHide += () =>
         {
             popup.Orphan();
