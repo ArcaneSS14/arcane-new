@@ -112,13 +112,9 @@ public sealed class NoticeBoardTest : InteractionTest
         await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
         Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
 
-        // A failed attempt with both hands occupied must leave the original on the board.
+        // A failed attempt with no empty hand must leave the original on the board.
         await PlaceInHands("PaperOffice");
-        await Server.WaitPost(() =>
-        {
-            Assert.That(HandSys.TryPickupAnyHand(SPlayer, SEntMan.GetEntity(outside)), Is.True);
-            Assert.That(HandSys.TryGetEmptyHand(SPlayer, out _), Is.False);
-        });
+        await Server.WaitAssertion(() => Assert.That(HandSys.TryGetEmptyHand(SPlayer, out _), Is.False));
         await SendBui(BoardKey, new NoticeBoardTakeMessage(notice), board);
         await AssertBoardEntries(notice);
         await DeleteHeldEntity();
