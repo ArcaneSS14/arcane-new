@@ -39,10 +39,14 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
 
         var res = _resources.GetForViewport(args.Viewport, static _ => new CachedResources());
 
-        // This just exists to copy the lightrendertarget and write back to it.
+        res.Ready = false; // Arcane: Dependent passes must not use a target that failed to initialize.
         if (res.EnlargedLightTarget?.Size != size)
         {
-            res.EnlargedLightTarget?.Dispose(); // Arcane
+            // Arcane-Start: Invalidate the cached target before disposal so a failed allocation can be retried.
+            var previous = res.EnlargedLightTarget;
+            res.EnlargedLightTarget = null!;
+            previous?.Dispose();
+            // Arcane-End
             res.EnlargedLightTarget = _clyde
                 .CreateRenderTarget(size, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "enlarged-light-copy");
         }
@@ -53,14 +57,16 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
             () =>
             {
             }, _clyde.GetClearColor(args.MapUid));
+        res.Ready = true; // Arcane
     }
 
-    internal CachedResources GetCachedForViewport(IClydeViewport viewport)
+    // Arcane-Edit-Start: Do not run dependent passes after light-target setup fails.
+    internal CachedResources? GetReadyResources(IClydeViewport viewport)
     {
-        return _resources.GetForViewport(viewport,
-            static _ => throw new InvalidOperationException(
-                "Expected BeforeLightTargetOverlay to have created its resources"));
+        var res = _resources.GetForViewport(viewport, static _ => new CachedResources());
+        return res.Ready ? res : null;
     }
+    // Arcane-Edit-End
 
     protected override void DisposeBehavior()
     {
@@ -72,7 +78,10 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
     internal sealed class CachedResources : IDisposable
     {
         public IRenderTexture EnlargedLightTarget = default!;
-        public bool RequiresLightBlur; // Arcane
+        // Arcane-Start
+        public bool Ready;
+        public bool RequiresLightBlur;
+        // Arcane-End
 
         public void Dispose()
         {

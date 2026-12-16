@@ -108,7 +108,7 @@ public sealed partial class AtmosMonitoringConsoleNavMapControl : NavMapControl
                 subNetwork.Add(start);
                 subNetwork.Add(end);
 
-                _pipeVertices[chunkedLine.Color] = subNetwork; // Arcane-Edit
+                _pipeVertices[chunkedLine.Color] = subNetwork; // Arcane-Edit: pipeNetworks > _pipeVertices
             }
         }
 
@@ -119,24 +119,24 @@ public sealed partial class AtmosMonitoringConsoleNavMapControl : NavMapControl
                 var leftTop = ScalePosition(new Vector2
                     (Math.Min(chunkedLine.Origin.X, chunkedLine.Terminus.X) - LineThickness,
                     Math.Min(chunkedLine.Origin.Y, chunkedLine.Terminus.Y) - LineThickness)
-                    - offset, scale, midpoint); // Arcane-Edit
+                    - offset, scale, midpoint); // Arcane-Edit: Implicit projection > Cached view parameters
 
                 var rightTop = ScalePosition(new Vector2
                     (Math.Max(chunkedLine.Origin.X, chunkedLine.Terminus.X) + LineThickness,
                     Math.Min(chunkedLine.Origin.Y, chunkedLine.Terminus.Y) - LineThickness)
-                    - offset, scale, midpoint); // Arcane-Edit
+                    - offset, scale, midpoint); // Arcane-Edit: Implicit projection > Cached view parameters
 
                 var leftBottom = ScalePosition(new Vector2
                     (Math.Min(chunkedLine.Origin.X, chunkedLine.Terminus.X) - LineThickness,
                     Math.Max(chunkedLine.Origin.Y, chunkedLine.Terminus.Y) + LineThickness)
-                    - offset, scale, midpoint); // Arcane-Edit
+                    - offset, scale, midpoint); // Arcane-Edit: Implicit projection > Cached view parameters
 
                 var rightBottom = ScalePosition(new Vector2
                     (Math.Max(chunkedLine.Origin.X, chunkedLine.Terminus.X) + LineThickness,
                     Math.Max(chunkedLine.Origin.Y, chunkedLine.Terminus.Y) + LineThickness)
-                    - offset, scale, midpoint); // Arcane-Edit
+                    - offset, scale, midpoint); // Arcane-Edit: Implicit projection > Cached view parameters
 
-                if (!_pipeVertices.TryGetValue(chunkedLine.Color, out var pipeVertexUV)) // Arcane-Edit
+                if (!_pipeVertices.TryGetValue(chunkedLine.Color, out var pipeVertexUV)) // Arcane-Edit: pipeVertexUVs > _pipeVertices
                     pipeVertexUV = new ValueList<Vector2>();
 
                 pipeVertexUV.Add(leftBottom);
@@ -146,7 +146,7 @@ public sealed partial class AtmosMonitoringConsoleNavMapControl : NavMapControl
                 pipeVertexUV.Add(rightBottom);
                 pipeVertexUV.Add(rightTop);
 
-                _pipeVertices[chunkedLine.Color] = pipeVertexUV; // Arcane-Edit
+                _pipeVertices[chunkedLine.Color] = pipeVertexUV; // Arcane-Edit: pipeVertexUVs > _pipeVertices
             }
         }
     }

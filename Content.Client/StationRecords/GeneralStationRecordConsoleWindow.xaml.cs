@@ -134,22 +134,26 @@ public sealed partial class GeneralStationRecordConsoleWindow : DefaultWindow
 
         _isPopulating = true;
 
-        // Arcane-Edit-Start: Add the crew list in one layout pass, then restore the selected item quietly.
+        // Arcane-Start
         var items = new List<ItemList.Item>(listing.Count);
         ItemList.Item? selectedItem = null;
+        // Arcane-End
         foreach (var (key, name) in listing)
         {
+            // Arcane-Edit-Start: Stage rows and remember the selection before attaching the batch.
             var item = new ItemList.Item(RecordListing) { Text = name, Metadata = key };
             items.Add(item);
             if (key == selected)
                 selectedItem = item;
+            // Arcane-Edit-End
         }
 
+        // Arcane-Start: Add the crew list in one layout pass, then restore the selection.
         if (items.Count > 0)
             RecordListing.Add(items);
         if (selectedItem != null)
             selectedItem.Selected = true;
-        // Arcane-Edit-End
+        // Arcane-End
         _isPopulating = false;
 
         RecordListing.SortItemsByText();

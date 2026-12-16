@@ -25,6 +25,7 @@ public sealed partial class DecalGridComponent : Component
         public int Count => _decals.Count;
         public HashSet<Decal>.Enumerator GetEnumerator() => _decals.GetEnumerator();
         public uint Revision { get; private set; }
+        public event Action<DecalChunk>? DecalsRemoved;
 
         public void Add(Decal decal)
         {
@@ -34,14 +35,20 @@ public sealed partial class DecalGridComponent : Component
 
         public void Remove(Decal decal)
         {
-            if (_decals.Remove(decal))
-                Revision++;
+            if (!_decals.Remove(decal))
+                return;
+
+            Revision++;
+            DecalsRemoved?.Invoke(this);
         }
 
         public void RemoveWhere(Predicate<Decal> predicate)
         {
-            if (_decals.RemoveWhere(predicate) != 0)
-                Revision++;
+            if (_decals.RemoveWhere(predicate) == 0)
+                return;
+
+            Revision++;
+            DecalsRemoved?.Invoke(this);
         }
         // Arcane-Edit-End
     }

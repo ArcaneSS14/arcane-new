@@ -193,7 +193,7 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
         var childEnumerator = ev.Entity.Comp1.ChildEnumerator;
         while (childEnumerator.MoveNext(out var child))
         {
-            ProcessEntityMove(player, child, ev, ref mapPositions); // Arcane-Edit
+            ProcessEntityMove(player, child, ev, ref mapPositions); // Arcane-Edit: Precomputed positions > Resolve event positions on demand
         }
     }
 
@@ -231,7 +231,7 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
             return;
         }
 
-        if (blocker != null) // Arcane-Edit: Reuse the component located before coordinate conversion.
+        if (blocker != null) // Arcane-Edit: _blockerQuery.TryComp(uid, out var blocker) > blocker != null
         {
             ResetBlockerMuffle(player, (uid, null, blocker), oldPosition, newPosition);
         }
@@ -501,12 +501,12 @@ public sealed partial class AudioMuffleSystem : SharedAudioMuffleSystem
             return 0f;
 
         var total = 0f;
-        List<Entity<SoundBlockerComponent>>? toRemove = null; // Arcane-Edit: Allocate cleanup storage only for stale blockers.
+        List<Entity<SoundBlockerComponent>>? toRemove = null; // Arcane-Edit: Allocate list eagerly > Allocate only on the first stale blocker
         foreach (var blocker in blockers)
         {
             if (!Exists(blocker))
             {
-                (toRemove ??= new()).Add(blocker); // Arcane-Edit
+                (toRemove ??= new()).Add(blocker); // Arcane-Edit: Eager list > Allocate on first stale blocker
                 continue;
             }
 

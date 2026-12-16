@@ -58,10 +58,13 @@ public sealed partial class ParticleOverlay : Overlay
             });
         }
 
+        // Arcane-Edit-End
+
         string? activeShader = null; // track to avoid redundant calls
 
-        foreach (var (_, index) in _visibleEmitters)
+        foreach (var (_, index) in _visibleEmitters) // Arcane-Edit: sorted > _visibleEmitters
         {
+            // Arcane-Edit-Start: Visibility has already been checked when building the sorted list.
             var emitter = emitters[index];
             // Arcane-Edit-End
 

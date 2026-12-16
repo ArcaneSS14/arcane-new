@@ -117,8 +117,10 @@ public sealed partial class AmbientOcclusionOverlay : Overlay
                 FlushAmbientOcclusionPolygons(worldHandle);
             }, Color.Transparent);
 
-        if (hasOccluderPolygons) // Arcane: Blurring a uniformly cleared mask has no effect.
-            _clyde.BlurRenderTarget(viewport, res.AOTarget, res.AOBlurBuffer, viewport.Eye!, BlurMultiplier); // Arcane-Edit
+        // Arcane-Edit-Start: Blurring a uniformly cleared mask has no effect.
+        if (hasOccluderPolygons)
+            _clyde.BlurRenderTarget(viewport, res.AOTarget, res.AOBlurBuffer, viewport.Eye!, BlurMultiplier);
+        // Arcane-Edit-End
 
         // Draw the stencil texture to depth buffer.
         var stencil = _gridStencil.GetNonSpaceStencil(args);

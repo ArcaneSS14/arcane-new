@@ -52,7 +52,8 @@ public sealed partial class RoofOverlay : Overlay
 
         var worldHandle = args.WorldHandle;
         var lightoverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
-        var lightRes = lightoverlay.GetCachedForViewport(args.Viewport);
+        if (lightoverlay.GetReadyResources(args.Viewport) is not { } lightRes) // Arcane-Edit: Require cached resources > Skip when the light target is not ready
+            return; // Arcane
         var bounds = lightoverlay.EnlargedBounds;
         var target = lightRes.EnlargedLightTarget;
 

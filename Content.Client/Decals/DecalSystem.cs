@@ -24,7 +24,6 @@ public sealed partial class DecalSystem : SharedDecalSystem
         _overlay = new DecalOverlay(_sprites, EntityManager, ProtoMan, Log); // Arcane-Edit: pass sawmill for once-per-id missing decal warnings
         _overlayManager.AddOverlay(_overlay);
         ProtoMan.PrototypesReloaded += OnPrototypesReloaded; // Arcane
-        SubscribeLocalEvent<DecalGridComponent, ComponentShutdown>(OnGridShutdown); // Arcane
     }
 
     public void ToggleOverlay()
@@ -53,8 +52,6 @@ public sealed partial class DecalSystem : SharedDecalSystem
 
         _overlayManager.RemoveOverlay(_overlay);
     }
-
-    private void OnGridShutdown(EntityUid uid, DecalGridComponent grid, ComponentShutdown args) => _overlay?.OnGridShutdown(uid); // Arcane
 
     // Arcane-Start
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)

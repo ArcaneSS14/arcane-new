@@ -57,10 +57,9 @@ public sealed partial class TileEmissionOverlay : Overlay
         var worldHandle = args.WorldHandle;
         var lightoverlay = _overlay.GetOverlay<BeforeLightTargetOverlay>();
         var bounds = lightoverlay.EnlargedBounds;
-        // Arcane-Edit-Start: Report submissions to the shared light target.
-        var lightRes = lightoverlay.GetCachedForViewport(args.Viewport);
-        var target = lightRes.EnlargedLightTarget;
-        // Arcane-Edit-End
+        if (lightoverlay.GetReadyResources(args.Viewport) is not { } lightRes) // Arcane-Edit: Require cached resources > Skip when the light target is not ready
+            return; // Arcane
+        var target = lightRes.EnlargedLightTarget; // Arcane-Edit: Access cached target directly > Reuse validated resources
         var viewport = args.Viewport;
         _grids.Clear();
         _mapSystem.FindGridsIntersecting(mapId, bounds, ref _grids, approx: true);
@@ -86,13 +85,18 @@ public sealed partial class TileEmissionOverlay : Overlay
                 if (_entities.Count == 0)
                     continue;
 
-                worldHandle.SetTransform(Matrix3x2.Multiply(_xformSystem.GetWorldMatrix(grid.Owner), invMatrix)); // Arcane-Edit: Per-entity transform > Per-grid transform
+                worldHandle.SetTransform(Matrix3x2.Multiply(_xformSystem.GetWorldMatrix(grid.Owner), invMatrix)); // Arcane-Edit: var gridMatrix = _xformSystem.GetWorldMatrix(grid.Owner) > Set the composed transform once for the grid
 
                 foreach (var ent in _entities)
                 {
                     var xform = _xformQuery.Comp(ent);
 
                     var tile = _mapSystem.LocalToTile(grid.Owner, grid, xform.Coordinates);
+                    /* // Arcane-Edit-Start: The transform is set before this loop.
+                    var matty = Matrix3x2.Multiply(gridMatrix, invMatrix);
+
+                    worldHandle.SetTransform(matty);
+                    */ // Arcane-Edit-End
 
                     // Yes I am fully aware this leads to overlap. If you really want to have alpha then you'll need
                     // to turn the squares into polys.

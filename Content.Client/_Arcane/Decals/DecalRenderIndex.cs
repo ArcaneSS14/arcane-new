@@ -75,6 +75,15 @@ internal sealed class DecalRenderIndex
 
     private void Rebuild(DecalChunk chunk, Vector2 origin)
     {
+        if (!ReferenceEquals(_chunk, chunk))
+        {
+            if (_chunk != null)
+                _chunk.DecalsRemoved -= OnDecalsRemoved;
+
+            _chunk = chunk;
+            chunk.DecalsRemoved += OnDecalsRemoved;
+        }
+
         var count = chunk.Count;
         var cellCount = ((count + WordSize - 1) / WordSize) * CellsPerWord;
         if (_ordered.Length < count)
@@ -104,8 +113,27 @@ internal sealed class DecalRenderIndex
 
         _count = count;
         _origin = origin;
-        _chunk = chunk;
         _revision = chunk.Revision;
+    }
+
+    private void OnDecalsRemoved(DecalChunk chunk)
+    {
+        if (!IsDense(chunk))
+        {
+            _ordered = [];
+            _cells = [];
+            _count = 0;
+            chunk.DecalsRemoved -= OnDecalsRemoved;
+            _chunk = null;
+            return;
+        }
+
+        // Release removed objects even offscreen; later removals before Draw have nothing left to clear.
+        if (_count != 0)
+        {
+            Array.Clear(_ordered, 0, _count);
+            _count = 0;
+        }
     }
 
     private static Vector2i ClampCell(Vector2 offset) =>

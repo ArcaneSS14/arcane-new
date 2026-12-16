@@ -98,7 +98,7 @@ public abstract partial class SharedDecalSystem : EntitySystem
             if (invalidDecals != null)
             {
                 foreach (var invalid in invalidDecals)
-                    chunk.Remove(invalid); // Arcane-Edit: Decals.Remove > Remove
+                    chunk.Remove(invalid);
             }
             // Arcane-End
         }

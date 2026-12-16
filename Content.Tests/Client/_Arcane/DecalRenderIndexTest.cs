@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Content.Client.Decals.Overlays;
 using Content.Shared.Decals;
 using NUnit.Framework;
@@ -19,7 +20,7 @@ public sealed class DecalRenderIndexTest
         var random = new Random(429581);
         var source = new DecalGridChunkCollection(new());
         var visible = new List<Decal>();
-        var indexes = new Dictionary<Vector2i, DecalRenderIndex>();
+        var indexes = new ConditionalWeakTable<DecalChunk, DecalRenderIndex>();
 
         for (var x = -3; x < 3; x++)
         for (var y = -3; y < 3; y++)
@@ -48,7 +49,7 @@ public sealed class DecalRenderIndexTest
     {
         var source = new DecalGridChunkCollection(new());
         var visible = new List<Decal>();
-        var indexes = new Dictionary<Vector2i, DecalRenderIndex>();
+        var indexes = new ConditionalWeakTable<DecalChunk, DecalRenderIndex>();
         var main = new DecalChunk();
         var original = NewDecal(new Vector2(0f, 6f));
         var replacement = NewDecal(new Vector2(4f, 8f));
@@ -100,7 +101,7 @@ public sealed class DecalRenderIndexTest
 
     private static Decal NewDecal(Vector2 position) => new(position, "line", null, Angle.Zero, 0, false);
 
-    private static void Collect(DecalGridChunkCollection source, Box2 bounds, List<Decal> result, Dictionary<Vector2i, DecalRenderIndex> indexes)
+    private static void Collect(DecalGridChunkCollection source, Box2 bounds, List<Decal> result, ConditionalWeakTable<DecalChunk, DecalRenderIndex> indexes)
     {
         result.Clear();
         var chunks = new ChunkIndicesEnumerator(bounds, SharedDecalSystem.ChunkSize);
@@ -116,10 +117,7 @@ public sealed class DecalRenderIndexTest
                 continue;
             }
 
-            if (!indexes.TryGetValue(index.Value, out var renderIndex))
-                indexes[index.Value] = renderIndex = new DecalRenderIndex();
-
-            renderIndex.Collect(chunk, origin, bounds, result);
+            indexes.GetValue(chunk, static _ => new DecalRenderIndex()).Collect(chunk, origin, bounds, result);
         }
     }
 

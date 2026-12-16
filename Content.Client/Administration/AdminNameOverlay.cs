@@ -115,7 +115,7 @@ internal sealed class AdminNameOverlay : Overlay
         var colorDisconnected = Color.White;
         var uiScale = _userInterfaceManager.RootControl.UIScale;
         var lineoffset = new Vector2(0f, 14f) * uiScale;
-        var drawnOverlays = new List<(Vector2 ScreenCenter, Vector2 MapCenter, Vector2 Offset)>(); // Arcane-Edit
+        var drawnOverlays = new List<(Vector2 ScreenCenter, Vector2 MapCenter, Vector2 Offset)>(); // Arcane-Edit: Screen center and offset > Also store map center
 
         // Get all player positions before drawing overlays, so they can be sorted before iteration
         var sortable = new List<(PlayerInfo, Box2, EntityUid, Vector2)>();
@@ -298,7 +298,7 @@ internal sealed class AdminNameOverlay : Overlay
             currentOffset += lineoffset;
 
             //Save the coordinates and size of the text block, for stack merge check
-            drawnOverlays.Add((screenCoordinatesCenter, mapCenter, currentOffset)); // Arcane-Edit
+            drawnOverlays.Add((screenCoordinatesCenter, mapCenter, currentOffset)); // Arcane-Edit: Screen center and offset > Also store map center
         }
     }
 

@@ -90,7 +90,7 @@ public sealed partial class SensorMonitoringWindow : FancyWindow, IComputerWindo
             }
         }
 
-        Update(rebuildControls: true); // Arcane-Edit: Rebuild only when the view structure changes.
+        Update(rebuildControls: true); // Arcane-Edit: Update() > Update(rebuildControls: true)
     }
 
     public void ReceiveMessage(BoundUserInterfaceMessage message)
@@ -256,7 +256,9 @@ public sealed partial class SensorMonitoringWindow : FancyWindow, IComputerWindo
         // Arcane-Edit-End
         private readonly SensorMonitoringWindow _parentWindow;
 
-        public GraphView(Queue<SensorSample> samples, SensorMonitoringWindow parentWindow) // Arcane-Edit: Set range at construction > Set range on refresh
+        // Arcane-Edit-Start: Set range on refresh instead of allocating a new graph.
+        public GraphView(Queue<SensorSample> samples, SensorMonitoringWindow parentWindow)
+        // Arcane-Edit-End
         {
             _samples = samples;
             RectClipContent = true;

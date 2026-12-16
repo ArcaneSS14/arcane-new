@@ -49,13 +49,17 @@ public sealed partial class MiningOverlay : Overlay
         if (viewerComp.LastPingLocation == null)
             return;
 
-        // Arcane-Edit-Start: The scanner's fade is the same for every ore marker in this pass.
+        // Arcane-Start: The scanner's fade is the same for every ore marker in this pass.
         var animTime = (viewerComp.NextPingTime - _timing.CurTime).TotalSeconds;
         var alpha = animTime < viewerComp.AnimationDuration
             ? 0
             : (float) Math.Clamp((animTime - viewerComp.AnimationDuration) / viewerComp.AnimationDuration, 0f, 1f);
+        // Arcane-End
+
+        var scaleMatrix = Matrix3Helpers.CreateScale(Vector2.One);
 
         _viewableEnts.Clear();
+        // Arcane-Start
         if (alpha == 0f)
         {
             handle.SetTransform(Matrix3x2.Identity);
@@ -63,8 +67,7 @@ public sealed partial class MiningOverlay : Overlay
         }
 
         var color = Color.White.WithAlpha(alpha);
-        var scaleMatrix = Matrix3Helpers.CreateScale(Vector2.One);
-        // Arcane-Edit-End
+        // Arcane-End
         _lookup.GetEntitiesInRange(viewerComp.LastPingLocation.Value, viewerComp.ViewRange, _viewableEnts);
         foreach (var ore in _viewableEnts)
         {

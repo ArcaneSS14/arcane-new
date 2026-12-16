@@ -359,7 +359,7 @@ public sealed partial class FileMidiSource : InstrumentMidiSourceBase
         {
             var trackName = track.FilenameWithoutExtension.Trim().ToLowerInvariant();
             if (trackName.Contains(filterString))
-                items.Add(new ItemList.Item(TrackList) { Text = track.FilenameWithoutExtension, Metadata = track }); // Arcane-Edit
+                items.Add(new ItemList.Item(TrackList) { Text = track.FilenameWithoutExtension, Metadata = track }); // Arcane-Edit: AddItem per row > Collect rows for a batched Add
         }
 
         // Arcane-Start: Add the result in one batch so ItemList measures the rows once.

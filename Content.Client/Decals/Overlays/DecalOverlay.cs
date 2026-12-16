@@ -5,7 +5,11 @@ using Robust.Client.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Enumerators;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Log; // Arcane
+// Arcane-Start
+using System.Runtime.CompilerServices;
+using Robust.Shared.Log;
+using static Content.Shared.Decals.DecalGridComponent;
+// Arcane-End
 
 namespace Content.Client.Decals.Overlays;
 
@@ -20,7 +24,7 @@ public sealed class DecalOverlay : GridOverlay
     private readonly Dictionary<string, (Texture Texture, bool SnapCardinals)?> _cachedTextures = new(64); // Arcane-Edit: non-nullable cache > nullable cache with missing-prototype sentinel
 
     private readonly List<Decal> _decals = new();
-    private readonly Dictionary<EntityUid, Dictionary<Vector2i, DecalRenderIndex>> _renderIndexes = new(); // Arcane
+    private readonly ConditionalWeakTable<DecalChunk, DecalRenderIndex> _renderIndexes = new(); // Arcane
 
     public DecalOverlay(
         SpriteSystem sprites,
@@ -72,8 +76,6 @@ public sealed class DecalOverlay : GridOverlay
     }
     // Arcane-End
 
-    internal void OnGridShutdown(EntityUid grid) => _renderIndexes.Remove(grid); // Arcane
-
     protected override void Draw(in OverlayDrawArgs args)
     {
         if (args.MapId == MapId.Nullspace)
@@ -96,39 +98,25 @@ public sealed class DecalOverlay : GridOverlay
         var eyeAngle = args.Viewport.Eye?.Rotation ?? Angle.Zero;
 
         var bounds = args.WorldBounds.Enlarged(1f);
-        var gridAABB = xformSystem.GetInvWorldMatrix(xform).TransformBox(bounds); // Arcane-Edit: Reuse the enlarged viewport bounds.
+        var gridAABB = xformSystem.GetInvWorldMatrix(xform).TransformBox(bounds); // Arcane-Edit: args.WorldBounds.Enlarged(1f) > bounds
         var chunkEnumerator = new ChunkIndicesEnumerator(gridAABB, SharedDecalSystem.ChunkSize);
         _decals.Clear();
-        _renderIndexes.TryGetValue(owner, out var gridIndex); // Arcane
         while (chunkEnumerator.MoveNext(out var index))
         {
-            // Arcane-Edit-Start: Discard render indices for absent chunks
             if (!decalGrid.ChunkCollection.ChunkCollection.TryGetValue(index.Value, out var chunk))
-            {
-                gridIndex?.Remove(index.Value);
                 continue;
-            }
-            // Arcane-Edit-End
 
-            // Arcane-Edit-Start: Index large chunks and release sparse ones
+            // Arcane-Edit-Start: Index partial views of dense chunks without keeping replaced chunks alive.
             var origin = (Vector2) index.Value * SharedDecalSystem.ChunkSize;
-            if (!DecalRenderIndex.WorthIndexing(chunk, origin, gridAABB))
+            if (DecalRenderIndex.WorthIndexing(chunk, origin, gridAABB))
             {
-                // Retain the index when only the viewport changed.
-                if (gridIndex != null && !DecalRenderIndex.IsDense(chunk))
-                    gridIndex.Remove(index.Value);
-
-                DecalRenderIndex.CollectUnindexed(chunk, gridAABB, _decals);
-                continue;
+                _renderIndexes.GetValue(chunk, static _ => new DecalRenderIndex())
+                    .Collect(chunk, origin, gridAABB, _decals);
             }
-
-            if (gridIndex == null)
-                _renderIndexes[owner] = gridIndex = new();
-
-            if (!gridIndex.TryGetValue(index.Value, out var renderIndex))
-                gridIndex[index.Value] = renderIndex = new();
-
-            renderIndex.Collect(chunk, origin, gridAABB, _decals);
+            else
+            {
+                DecalRenderIndex.CollectUnindexed(chunk, gridAABB, _decals);
+            }
             // Arcane-Edit-End
         }
 
