@@ -50,7 +50,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     {
         IoCManager.InjectDependencies(this);
         MinSize = new Vector2(510, 325);
-        HelpGuidebookIds = [new("ArcanePaperClipboard")];
+        HelpGuidebookIds = new() { new("ArcanePaperClipboard") };
         _ejectPen = new PaperGlyphButton(Texture(EjectIcon),
             () => Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.EjectPen)), FocusNext);
 
