@@ -1,0 +1,17 @@
+paper-clipboard-title = Paper clipboard
+paper-clipboard-open = Open document list
+paper-clipboard-pen = Pen: { $name }
+paper-clipboard-no-pen = No pen attached. Use a pen on the clipboard to attach it.
+paper-clipboard-eject-pen = Remove pen
+paper-clipboard-documents = Documents
+paper-clipboard-empty = No documents. Use a sheet on the clipboard to add it.
+paper-clipboard-read = Read
+paper-clipboard-write = Write
+paper-clipboard-sign = Sign
+paper-clipboard-rename = Rename
+paper-clipboard-eject = Take out
+paper-clipboard-rename-hint = Sheet title (up to { $limit } characters)
+paper-clipboard-new-title = Enter a title
+paper-clipboard-save = Save
+paper-clipboard-cancel = Cancel
+paper-clipboard-cannot-edit = The attached pen cannot modify this sheet.

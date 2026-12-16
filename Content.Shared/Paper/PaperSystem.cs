@@ -126,45 +126,14 @@ public sealed partial class PaperSystem : EntitySystem
 
     private void OnInteractUsing(Entity<PaperComponent> entity, ref InteractUsingEvent args)
     {
-        // only allow editing if there are no stamps or when using a cyberpen
-        var editable = entity.Comp.StampedBy.Count == 0 || _tagSystem.HasTag(args.Used, WriteIgnoreStampsTag);
+        // Arcane-Edit-Start: Share the native editor entry point with containers that supply a writing tool.
         if (_tagSystem.HasTag(args.Used, WriteTag))
         {
-            if (editable)
-            {
-                if (entity.Comp.EditingDisabled)
-                {
-                    var paperEditingDisabledMessage = Loc.GetString("paper-tamper-proof-modified-message");
-                    _popupSystem.PopupEntity(paperEditingDisabledMessage, entity, args.User);
-
-                    args.Handled = true;
-                    return;
-                }
-
-                var ev = new PaperWriteAttemptEvent(entity.Owner);
-                RaiseLocalEvent(args.User, ref ev);
-                if (ev.Cancelled)
-                {
-                    if (ev.FailReason is not null)
-                    {
-                        var fileWriteMessage = Loc.GetString(ev.FailReason);
-                        _popupSystem.PopupEntity(fileWriteMessage, entity.Owner, args.User);
-                    }
-
-                    args.Handled = true;
-                    return;
-                }
-
-                var writeEvent = new PaperWriteEvent(args.User, entity);
-                RaiseLocalEvent(args.Used, ref writeEvent);
-
-                entity.Comp.Mode = PaperAction.Write;
-                _uiSystem.OpenUi(entity.Owner, PaperUiKey.Key, args.User);
-                UpdateUserInterface(entity);
-            }
+            TryOpenEditor(entity, args.User, args.Used);
             args.Handled = true;
             return;
         }
+        // Arcane-Edit-End
 
         // If a stamp, attempt to stamp paper
         if (TryComp<StampComponent>(args.Used, out var stampComp) && TryStamp(entity, GetStampInfo(stampComp), stampComp.StampState, args.User)) // Arcane-Edit: TryStamp(entity, GetStampInfo(stampComp), stampComp.StampState) > TryStamp(entity, GetStampInfo(stampComp), stampComp.StampState, args.User)
@@ -188,6 +157,52 @@ public sealed partial class PaperSystem : EntitySystem
             UpdateUserInterface(entity);
         }
     }
+
+    // Arcane-Start
+    /// <summary>
+    ///     Opens the read view for a paper after the caller validates reachability.
+    /// </summary>
+    public void OpenReadView(Entity<PaperComponent> paper, EntityUid user)
+    {
+        paper.Comp.Mode = PaperAction.Read;
+        _uiSystem.OpenUi(paper.Owner, PaperUiKey.Key, user);
+        UpdateUserInterface(paper);
+    }
+
+    /// <summary>
+    ///     Opens the native editor using the user's current writing tool, including container-provided tools.
+    /// </summary>
+    public bool TryOpenEditor(Entity<PaperComponent> paper, EntityUid user)
+        => CanWrite(paper, user, out var pen) && TryOpenEditor(paper, user, pen.Value);
+
+    private bool TryOpenEditor(Entity<PaperComponent> paper, EntityUid user, EntityUid pen)
+    {
+        if (paper.Comp.StampedBy.Count > 0 && !_tagSystem.HasTag(pen, WriteIgnoreStampsTag))
+            return false;
+
+        if (paper.Comp.EditingDisabled)
+        {
+            _popupSystem.PopupEntity(Loc.GetString("paper-tamper-proof-modified-message"), paper, user);
+            return false;
+        }
+
+        var attempt = new PaperWriteAttemptEvent(paper);
+        RaiseLocalEvent(user, ref attempt);
+        if (attempt.Cancelled)
+        {
+            if (attempt.FailReason is { } reason)
+                _popupSystem.PopupEntity(Loc.GetString(reason), paper, user);
+            return false;
+        }
+
+        var write = new PaperWriteEvent(user, paper);
+        RaiseLocalEvent(pen, ref write);
+        paper.Comp.Mode = PaperAction.Write;
+        _uiSystem.OpenUi(paper.Owner, PaperUiKey.Key, user);
+        UpdateUserInterface(paper);
+        return true;
+    }
+    // Arcane-End
 
     private static StampDisplayInfo GetStampInfo(StampComponent stamp)
     {
@@ -326,15 +341,19 @@ public sealed partial class PaperSystem : EntitySystem
     }
 
     // Arcane-Start
-    /// <summary>Recheck the writing tool and access. Signing uses its own cancellable permission event.</summary>
+    /// <summary>
+    ///     Rechecks the writing tool and access. Signing uses its own cancellable permission event.
+    /// </summary>
     public bool CanWrite(Entity<PaperComponent> paper, EntityUid user, [NotNullWhen(true)] out EntityUid? pen, bool signing = false)
     {
-        pen = _hands.GetActiveItem(user);
+        var toolQuery = new PaperWritingToolEvent(user, _hands.GetActiveItem(user), paper.Owner);
+        RaiseLocalEvent(paper, ref toolQuery);
+        pen = toolQuery.Tool;
         return pen is { } tool && _tagSystem.HasTag(tool, WriteTag) &&
             (!paper.Comp.EditingDisabled || signing) &&
             (paper.Comp.StampedBy.Count == 0 || _tagSystem.HasTag(tool, WriteIgnoreStampsTag)) &&
-            _blocker.CanInteract(user, paper.Owner) && _interaction.IsAccessible(user, paper.Owner) &&
-            _interaction.InRangeUnobstructed(user, paper.Owner);
+            _blocker.CanInteract(user, paper.Owner) && _interaction.IsAccessible(user, toolQuery.InteractionTarget) &&
+            _interaction.InRangeUnobstructed(user, toolQuery.InteractionTarget);
     }
     // Arcane-End
 

@@ -1,0 +1,210 @@
+using System.Linq;
+using Content.Arcane.Shared.Clipboard;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Paper;
+using Content.Shared.Popups;
+using Content.Shared.Storage;
+using Content.Shared.Tag;
+using Content.Shared.UserInterface;
+using Content.Shared.Verbs;
+using Content.Trauma.Shared.Paper;
+using Robust.Shared.Containers;
+
+namespace Content.Arcane.Server.Clipboard;
+
+public sealed partial class PaperClipboardSystem : EntitySystem
+{
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private SharedPaperClipboardSystem _clipboard = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private PaperSystem _paper = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SignatureSystem _signatures = default!;
+    [Dependency] private ItemSlotsSystem _slots = default!;
+    [Dependency] private TagSystem _tags = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        Subs.BuiEvents<PaperClipboardComponent>(PaperClipboardUiKey.Key, subs =>
+        {
+            subs.Event<BoundUIOpenedEvent>(OnOpened);
+            subs.Event<BoundUIClosedEvent>(OnClosed);
+            subs.Event<PaperClipboardMessage>(OnCommand);
+        });
+        SubscribeLocalEvent<PaperClipboardComponent, EntInsertedIntoContainerMessage>(OnInserted);
+        SubscribeLocalEvent<PaperClipboardComponent, EntGotInsertedIntoContainerMessage>(OnClipboardStored);
+        SubscribeLocalEvent<PaperClipboardComponent, EntRemovedFromContainerMessage>(OnRemoved);
+        SubscribeLocalEvent<PaperClipboardComponent, GetVerbsEvent<ActivationVerb>>(OnGetVerbs);
+    }
+
+    private void OnGetVerbs(Entity<PaperClipboardComponent> ent, ref GetVerbsEvent<ActivationVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || !_clipboard.CanUse(ent, args.User) ||
+            (TryComp<ActivatableUIComponent>(ent, out var activatable) && Equals(activatable.Key, PaperClipboardUiKey.Key)))
+            return;
+
+        var actor = args.User;
+        args.Verbs.Add(new ActivationVerb
+        {
+            Text = Loc.GetString("paper-clipboard-open"),
+            Act = () =>
+            {
+                if (_clipboard.CanUse(ent, actor))
+                    _ui.OpenUi(ent.Owner, PaperClipboardUiKey.Key, actor);
+            },
+        });
+    }
+
+    private void OnOpened(Entity<PaperClipboardComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        if (!_clipboard.CanUse(ent, args.Actor))
+        {
+            _ui.CloseUi(ent.Owner, PaperClipboardUiKey.Key, args.Actor);
+            return;
+        }
+
+        Refresh(ent);
+    }
+
+    private void OnClosed(Entity<PaperClipboardComponent> ent, ref BoundUIClosedEvent args)
+    {
+        if (!_containers.TryGetContainer(ent.Owner, StorageComponent.ContainerId, out var storage))
+            return;
+
+        foreach (var paper in storage.ContainedEntities)
+            ClosePaper(paper, args.Actor);
+    }
+
+    private void OnInserted(Entity<PaperClipboardComponent> ent, ref EntInsertedIntoContainerMessage args)
+    {
+        if (args.Container.ID == StorageComponent.ContainerId || args.Container.ID == PaperClipboardComponent.PenSlot)
+            Refresh(ent);
+    }
+
+    private void OnClipboardStored(Entity<PaperClipboardComponent> ent, ref EntGotInsertedIntoContainerMessage args)
+        => Refresh(ent);
+
+    private void OnRemoved(Entity<PaperClipboardComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (args.Container.ID == StorageComponent.ContainerId)
+        {
+            foreach (var actor in _ui.GetActors(ent.Owner, PaperClipboardUiKey.Key))
+                ClosePaper(args.Entity, actor);
+        }
+
+        if (args.Container.ID == StorageComponent.ContainerId || args.Container.ID == PaperClipboardComponent.PenSlot)
+            Refresh(ent);
+    }
+
+    private void ClosePaper(EntityUid paper, EntityUid actor)
+    {
+        if (HasComp<PaperComponent>(paper) && _ui.IsUiOpen(paper, PaperComponent.PaperUiKey.Key, actor))
+            _ui.CloseUi(paper, PaperComponent.PaperUiKey.Key, actor);
+    }
+
+    private void OnCommand(Entity<PaperClipboardComponent> ent, ref PaperClipboardMessage args)
+    {
+        var actor = args.Actor;
+        if (!_clipboard.CanUse(ent, actor))
+        {
+            _ui.CloseUi(ent.Owner, PaperClipboardUiKey.Key, actor);
+            return;
+        }
+
+        if (args.Action == PaperClipboardAction.EjectPen)
+        {
+            if (_slots.TryGetSlot(ent.Owner, PaperClipboardComponent.PenSlot, out var slot))
+                _slots.TryEjectToHands(ent.Owner, slot, actor, animateUser: true);
+            return;
+        }
+
+        if (!TryGetEntity(args.Paper, out var resolved) || resolved is not { } target ||
+            !_containers.TryGetContainer(ent.Owner, StorageComponent.ContainerId, out var storage) ||
+            !storage.Contains(target))
+            return;
+
+        if (args.Action == PaperClipboardAction.Eject)
+        {
+            if (_blocker.CanPickup(actor, target, showPopup: true) && _containers.Remove(target, storage))
+                _hands.PickupOrDrop(actor, target, visualSource: ent.Owner);
+            return;
+        }
+
+        if (!TryComp<PaperComponent>(target, out var paper))
+            return;
+
+        switch (args.Action)
+        {
+            case PaperClipboardAction.Read:
+                _paper.OpenReadView((target, paper), actor);
+                break;
+            case PaperClipboardAction.Write:
+                if (!_paper.TryOpenEditor((target, paper), actor))
+                    _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
+                break;
+            case PaperClipboardAction.Sign:
+                // Native signatures can be countersigned even when an imprint has locked text editing.
+                if (_clipboard.GetPen(ent) is { } pen && _tags.HasTag(pen, SignatureSystem.PenTag))
+                    _signatures.TrySignPaper((target, paper), actor, pen);
+                else
+                    _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
+                break;
+            case PaperClipboardAction.Rename:
+                if (args.Title == null || args.Title.Length > PaperClipboardComponent.TitleLimit || args.Title.Any(char.IsControl))
+                    return;
+
+                if (!_paper.CanWrite((target, paper), actor, out _))
+                {
+                    _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
+                    return;
+                }
+
+                var attempt = new PaperWriteAttemptEvent(target);
+                RaiseLocalEvent(actor, ref attempt);
+                if (attempt.Cancelled)
+                    return;
+
+                var name = args.Title.Trim();
+                if (name.Length == 0)
+                    return;
+
+                _meta.SetEntityName(target, name);
+                Refresh(ent);
+                break;
+        }
+    }
+
+    private void Refresh(EntityUid clipboard)
+    {
+        if (!_ui.IsUiOpen(clipboard, PaperClipboardUiKey.Key) ||
+            !_containers.TryGetContainer(clipboard, StorageComponent.ContainerId, out var storage))
+            return;
+
+        foreach (var actor in _ui.GetActors(clipboard, PaperClipboardUiKey.Key).ToArray())
+        {
+            if (!_clipboard.CanUse(clipboard, actor))
+                _ui.CloseUi(clipboard, PaperClipboardUiKey.Key, actor);
+        }
+
+        if (!_ui.IsUiOpen(clipboard, PaperClipboardUiKey.Key))
+            return;
+
+        var pen = _clipboard.GetPen(clipboard);
+        var rows = new List<PaperClipboardRow>(storage.ContainedEntities.Count);
+        foreach (var item in storage.ContainedEntities)
+        {
+            if (TerminatingOrDeleted(item))
+                continue;
+
+            rows.Add(new PaperClipboardRow(GetNetEntity(item), MetaData(item).EntityName, HasComp<PaperComponent>(item)));
+        }
+
+        _ui.SetUiState(clipboard, PaperClipboardUiKey.Key, new PaperClipboardState(pen is { } tool ? MetaData(tool).EntityName : null, rows.ToArray()));
+    }
+}

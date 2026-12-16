@@ -1,0 +1,17 @@
+paper-clipboard-title = Планшет для бумаг
+paper-clipboard-open = Открыть список документов
+paper-clipboard-pen = Ручка: { $name }
+paper-clipboard-no-pen = Ручка не закреплена. Используйте ручку на планшете, чтобы закрепить её.
+paper-clipboard-eject-pen = Снять ручку
+paper-clipboard-documents = Документы
+paper-clipboard-empty = Здесь пока нет документов. Используйте лист на планшете, чтобы прикрепить его.
+paper-clipboard-read = Читать
+paper-clipboard-write = Писать
+paper-clipboard-sign = Подписать
+paper-clipboard-rename = Переименовать
+paper-clipboard-eject = Достать
+paper-clipboard-rename-hint = Название листа (до { $limit } символов)
+paper-clipboard-new-title = Введите название
+paper-clipboard-save = Сохранить
+paper-clipboard-cancel = Отмена
+paper-clipboard-cannot-edit = Закреплённой ручкой нельзя изменить этот лист.

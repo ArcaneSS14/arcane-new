@@ -1,0 +1,72 @@
+using Content.Shared.ActionBlocker;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Interaction;
+using Content.Shared.Paper;
+using Content.Shared.Storage;
+using Robust.Shared.Containers;
+
+namespace Content.Arcane.Shared.Clipboard;
+
+public sealed partial class SharedPaperClipboardSystem : EntitySystem
+{
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private ItemSlotsSystem _slots = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<PaperComponent, PaperWritingToolEvent>(OnWritingTool);
+        SubscribeLocalEvent<PaperComponent, AccessibleOverrideEvent>(OnPaperAccess);
+    }
+
+    /// <summary>
+    ///     Checks reach and current interaction rights; a stale window grants no authority.
+    /// </summary>
+    public bool CanUse(EntityUid clipboard, EntityUid actor)
+        => _blocker.CanInteract(actor, clipboard) && _interaction.IsAccessible(actor, clipboard) &&
+           _interaction.InRangeUnobstructed(actor, clipboard);
+
+    /// <summary>
+    ///     Returns the item in the clipboard's existing dedicated pen slot, if any.
+    /// </summary>
+    public EntityUid? GetPen(EntityUid clipboard)
+        => _slots.TryGetSlot(clipboard, PaperClipboardComponent.PenSlot, out var slot) ? slot.Item : null;
+
+    private void OnPaperAccess(Entity<PaperComponent> paper, ref AccessibleOverrideEvent args)
+    {
+        if (args.Handled || args.Target != paper.Owner ||
+            !TryGetClipboard(paper.Owner, out var clipboard) || !HasDocumentAccess(clipboard, args.User))
+            return;
+
+        // Native paper BUI validation must also recognize a reachable clipboard's document list.
+        args.Handled = true;
+        args.Accessible = true;
+    }
+
+    private void OnWritingTool(Entity<PaperComponent> paper, ref PaperWritingToolEvent args)
+    {
+        if (!TryGetClipboard(paper.Owner, out var clipboard))
+            return;
+
+        // A held pen is not a fallback for papers still clipped to the board.
+        args.Tool = HasDocumentAccess(clipboard, args.User) ? GetPen(clipboard) : null;
+        args.InteractionTarget = clipboard;
+    }
+
+    private bool HasDocumentAccess(EntityUid clipboard, EntityUid actor)
+        => _ui.IsUiOpen(clipboard, PaperClipboardUiKey.Key, actor) && CanUse(clipboard, actor);
+
+    private bool TryGetClipboard(EntityUid paper, out EntityUid clipboard)
+    {
+        clipboard = default;
+        if (!_containers.TryGetContainingContainer(paper, out var container) ||
+            container.ID != StorageComponent.ContainerId || !HasComp<PaperClipboardComponent>(container.Owner))
+            return false;
+
+        clipboard = container.Owner;
+        return true;
+    }
+}
