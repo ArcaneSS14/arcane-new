@@ -102,11 +102,12 @@ internal sealed class RingsScreen : ScrollContainer
     private static BoxContainer Title(RingsEntry entry)
     {
         // Keep the number visible even if a long personal note has to be clipped.
-        var title = new BoxContainer { HorizontalExpand = true };
+        var title = new BoxContainer { HorizontalExpand = true, SeparationOverride = 4 };
         title.AddChild(new Label
         {
             Text = entry.Note.Length > 0 ? entry.Note : Loc.GetString("rings-bell"),
-            ClipText = true,
+            RectClipContent = true,
+            MaxWidth = 240,
         });
         title.AddChild(new Label { Text = $"({entry.Number})" });
         return title;
