@@ -1,10 +1,15 @@
 using System.Linq;
 using Content.Arcane.Client.NoticeBoard;
 using Content.Arcane.Client.Paper;
+using Content.Arcane.Server.Paper;
 using Content.Arcane.Shared.NoticeBoard;
+using Content.Arcane.Shared.Paper;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.Eye.Blinding.Components;
+using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Paper;
 using Content.Shared.Storage;
+using Content.Trauma.Shared.Paper;
 using static Content.Shared.Paper.PaperComponent;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -142,5 +147,87 @@ public sealed class NoticeBoardTest : InteractionTest
                 Assert.That(state!.Entries.Select(entry => entry.Item), Is.EqualTo(expected));
             });
         }
+    }
+    [Test]
+    public async Task PinnedOriginalIsReadOnlyUntilTakenDown()
+    {
+        const string text = "Warehouse schedule: [form]";
+        await Spawn("WallSolid");
+        var board = await SpawnTarget("NoticeBoard");
+        var notice = await PlaceInHands("PaperOffice");
+        await Server.WaitPost(() => SEntMan.System<PaperSystem>().SetContent(SEntMan.GetEntity(notice), text));
+        await Interact();
+        await Activate();
+        await Pair.RunUntilSynced();
+        await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
+
+        var pen = await PlaceInHands("Pen");
+        await Server.WaitAssertion(() =>
+        {
+            var uid = SEntMan.GetEntity(notice);
+            var paper = SEntMan.GetComponent<PaperComponent>(uid);
+            Assert.That(SEntMan.System<PaperFieldSystem>().TryFill((uid, paper), SPlayer,
+                PaperFieldKind.Form, 0, "Monday", text), Is.False);
+            Assert.That(SEntMan.System<SignatureSystem>().TrySignPaper((uid, paper), SPlayer,
+                SEntMan.GetEntity(pen)), Is.False);
+            var stamp = new StampDisplayInfo { StampedName = "Supervisor", StampedColor = Color.Red };
+            Assert.That(SEntMan.System<PaperSystem>().TryStamp((uid, paper), stamp, "paper_stamp-generic", SPlayer), Is.False);
+            Assert.That(paper.Content, Is.EqualTo(text));
+            Assert.That(paper.StampedBy, Is.Empty);
+        });
+
+        await DeleteHeldEntity();
+        await SendBui(BoardKey, new NoticeBoardTakeMessage(notice), board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);
+        await Drop();
+        await PlaceInHands("Pen");
+        await Server.WaitAssertion(() =>
+        {
+            var uid = SEntMan.GetEntity(notice);
+            var paper = SEntMan.GetComponent<PaperComponent>(uid);
+            Assert.That(SEntMan.System<PaperFieldSystem>().TryFill((uid, paper), SPlayer,
+                PaperFieldKind.Form, 0, "Monday", text), Is.True);
+            Assert.That(paper.Content, Is.EqualTo("Warehouse schedule: Monday"));
+        });
+    }
+
+    [Test]
+    public async Task PreviewFollowsViewerSightWithoutChangingPinnedPaper()
+    {
+        var board = await SpawnTarget("NoticeBoard");
+        var notice = await PlaceInHands("PaperOffice");
+        await Interact();
+        await Activate();
+        await Pair.RunUntilSynced();
+        await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
+        await AssertPreviewAllowed(true);
+
+        await Server.WaitPost(() =>
+        {
+            var eyes = SEntMan.EnsureComponent<BlindableComponent>(SPlayer);
+            SEntMan.System<BlindableSystem>().AdjustEyeDamage((SPlayer, eyes), eyes.MaxDamage);
+        });
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(BoardKey, out _, board), Is.True);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);
+        await AssertPreviewAllowed(false);
+
+        await Server.WaitPost(() =>
+        {
+            var eyes = SEntMan.GetComponent<BlindableComponent>(SPlayer);
+            SEntMan.System<BlindableSystem>().AdjustEyeDamage((SPlayer, eyes), -eyes.MaxDamage);
+        });
+        await Pair.RunUntilSynced();
+        await AssertPreviewAllowed(true);
+        await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
+
+        Task AssertPreviewAllowed(bool expected) => Client.WaitAssertion(() =>
+        {
+            var interaction = CEntMan.System<SharedNoticeBoardInteractionSystem>();
+            Assert.That(interaction.CanShowPreview(CPlayer, CEntMan.GetEntity(notice)), Is.EqualTo(expected));
+        });
     }
 }

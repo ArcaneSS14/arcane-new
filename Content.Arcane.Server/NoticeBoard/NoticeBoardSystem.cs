@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using Content.Arcane.Shared.NoticeBoard;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Administration.Logs;
+using Content.Shared.Database;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Paper;
-using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.UserInterface;
@@ -20,7 +21,7 @@ public sealed partial class NoticeBoardSystem : EntitySystem
     [Dependency] private ActivatableUISystem _activatableUi = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
-    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private ISharedAdminLogManager _logs = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
 
@@ -61,8 +62,14 @@ public sealed partial class NoticeBoardSystem : EntitySystem
 
     private void OnInserted(Entity<NoticeBoardComponent> board, ref EntInsertedIntoContainerMessage args)
     {
-        if (args.Container.ID == StorageComponent.ContainerId)
-            Refresh(board);
+        if (args.Container.ID != StorageComponent.ContainerId)
+            return;
+
+        // A window opened while the paper was held must not keep its editable presentation after pinning.
+        if (!TerminatingOrDeleted(args.Entity) && CanRead(args.Entity))
+            _ui.CloseUi(args.Entity, PaperKey);
+
+        Refresh(board);
     }
 
     private void OnRemoved(Entity<NoticeBoardComponent> board, ref EntRemovedFromContainerMessage args)
@@ -144,10 +151,14 @@ public sealed partial class NoticeBoardSystem : EntitySystem
 
         if (!_hands.TryGetEmptyHand(args.Actor, out _))
         {
-            _popup.PopupEntity(Loc.GetString("arcane-notice-board-hands-full"), board, args.Actor);
+            _ui.ServerSendUiMessage(board.Owner, BoardKey, new NoticeBoardHandsFullMessage(), args.Actor);
             return;
         }
 
-        _hands.TryPickupAnyHand(args.Actor, item);
+        if (!_hands.TryPickupAnyHand(args.Actor, item))
+            return;
+
+        _logs.Add(LogType.Storage, LogImpact.Low,
+            $"{ToPrettyString(args.Actor):player} took {ToPrettyString(item):item} down from {ToPrettyString(board):entity}");
     }
 }

@@ -5,6 +5,7 @@ using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Paper;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
@@ -101,6 +102,9 @@ public sealed partial class NoticeBoardWindow : FancyWindow
 
     internal void SetEntries(NoticeBoardEntry[] entries)
     {
+        if (_entries.AsSpan().SequenceEqual(entries))
+            return;
+
         _entries = entries;
         Redraw();
     }
@@ -292,6 +296,7 @@ public sealed partial class NoticeBoardWindow : FancyWindow
     private sealed class NoticePreview(NetEntity item) : RichTextLabel
     {
         private readonly IEntityManager _entities = IoCManager.Resolve<IEntityManager>();
+        private readonly IPlayerManager _players = IoCManager.Resolve<IPlayerManager>();
         private string? _lastContent;
 
         protected override void FrameUpdate(FrameEventArgs args)
@@ -300,7 +305,10 @@ public sealed partial class NoticeBoardWindow : FancyWindow
 
             // The original paper is already replicated by the engine. A board snapshot carries no body text.
             var content = _entities.TryGetEntity(item, out var entity) &&
-                _entities.TryGetComponent<PaperComponent>(entity, out var paper) ? paper.Content : null;
+                _entities.TryGetComponent<PaperComponent>(entity, out var paper) &&
+                _entities.System<SharedNoticeBoardInteractionSystem>().CanShowPreview(_players.LocalEntity, entity.Value)
+                ? paper.Content
+                : null;
             if (ReferenceEquals(content, _lastContent))
                 return;
 

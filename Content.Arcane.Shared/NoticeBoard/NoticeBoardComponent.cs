@@ -29,3 +29,9 @@ public sealed class NoticeBoardTakeMessage(NetEntity item) : BoundUserInterfaceM
 {
     public readonly NetEntity Item = item;
 }
+
+/// <summary>
+/// Notifies just the player who tried to take a notice that they need a free hand.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class NoticeBoardHandsFullMessage : BoundUserInterfaceMessage;

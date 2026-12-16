@@ -1,5 +1,6 @@
 using Content.Arcane.Shared.NoticeBoard;
 using Content.Client.Storage;
+using Content.Shared.Popups;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 
@@ -15,6 +16,13 @@ public sealed class NoticeBoardBoundUserInterface(EntityUid owner, Enum uiKey) :
         _window = this.CreateWindow<NoticeBoardWindow>();
         _window.ReadRequested += item => SendMessage(new NoticeBoardReadMessage(item));
         _window.TakeRequested += item => SendMessage(new NoticeBoardTakeMessage(item));
+    }
+
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is NoticeBoardHandsFullMessage)
+            EntMan.System<SharedPopupSystem>().PopupEntity(Loc.GetString("arcane-notice-board-hands-full"), Owner);
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
