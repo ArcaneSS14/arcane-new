@@ -106,12 +106,13 @@ public sealed class WhiteboardConstructionTest : InteractionTest
 
         await SpawnEntity((Rod, 4), SEntMan.GetCoordinates(PlayerCoords));
         await SpawnEntity((Plastic, 5), SEntMan.GetCoordinates(PlayerCoords));
-        await Server.WaitAssertion(() =>
+        Task<bool> rejected = default!;
+        await Server.WaitPost(() =>
         {
-            var task = SConstruction.TryStartStructureConstruction(SPlayer, board, SEntMan.GetCoordinates(TargetCoords), angle);
-            Assert.That(task.IsCompletedSuccessfully, Is.True, "Occupied space must not start a build delay.");
-            Assert.That(task.Result, Is.False);
+            rejected = SConstruction.TryStartStructureConstruction(SPlayer, board, SEntMan.GetCoordinates(TargetCoords), angle);
         });
+        Assert.That(rejected.IsCompletedSuccessfully, Is.True, "Occupied space must not start a build delay.");
+        Assert.That(await rejected, Is.False);
     }
 
     [TestCase(false)]
