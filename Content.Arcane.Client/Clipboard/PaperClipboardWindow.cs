@@ -9,10 +9,10 @@ namespace Content.Arcane.Client.Clipboard;
 
 public sealed partial class PaperClipboardWindow : FancyWindow
 {
-    private const string ReadIcon = "/Textures/Interface/VerbIcons/examine.svg.192dpi.png";
-    private const string WriteIcon = "/Textures/Interface/pencil.png";
-    private const string SignIcon = "/Textures/Interface/Nano/checkbox_checked.svg.96dpi.png";
-    private const string RenameIcon = "/Textures/Interface/AdminActions/rename.png";
+    private const string ReadIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_read.png";
+    private const string WriteIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_write.png";
+    private const string SignIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_sign.png";
+    private const string RenameIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_rename.png";
     private const string EjectIcon = "/Textures/Interface/VerbIcons/eject.svg.192dpi.png";
 
     private static readonly Color Ink = Color.FromHex("#2F241A");
