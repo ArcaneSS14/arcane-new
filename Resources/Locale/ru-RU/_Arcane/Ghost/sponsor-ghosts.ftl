@@ -13,3 +13,5 @@ custom-ghost-sponsor-jellyfish-name = Медуза
 custom-ghost-sponsor-jellyfish-desc = Парящая медуза.
 custom-ghost-sponsor-cat-name = Кот
 custom-ghost-sponsor-cat-desc = Призрачный кот.
+custom-ghost-sponsor-lightning-mcqueen-name = Молния МакКуин
+custom-ghost-sponsor-lightning-mcqueen-desc = Кчау!

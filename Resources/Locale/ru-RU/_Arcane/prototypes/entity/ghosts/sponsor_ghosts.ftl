@@ -15,3 +15,6 @@ ent-MobObserverSponsorTessTheEvil = наблюдатель
 
 ent-MobObserverSponsorWalker = наблюдатель
     .desc = Буу!
+
+ent-MobObserverSponsorLightningMcQueen = наблюдатель
+    .desc = Буу!

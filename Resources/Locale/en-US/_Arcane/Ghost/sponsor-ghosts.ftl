@@ -13,3 +13,5 @@ custom-ghost-sponsor-jellyfish-name = Jellyfish
 custom-ghost-sponsor-jellyfish-desc = A drifting jellyfish.
 custom-ghost-sponsor-cat-name = Cat
 custom-ghost-sponsor-cat-desc = A ghostly cat.
+custom-ghost-sponsor-lightning-mcqueen-name = Lightning McQueen
+custom-ghost-sponsor-lightning-mcqueen-desc = Kachow!
