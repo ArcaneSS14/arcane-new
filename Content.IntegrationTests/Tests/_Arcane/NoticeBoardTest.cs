@@ -14,7 +14,7 @@ public sealed class NoticeBoardTest : InteractionTest
     private const StorageComponent.StorageUiKey BoardKey = StorageComponent.StorageUiKey.Key;
 
     [Test]
-    public async Task NoticeCanBeReadOnARealWall()
+    public async Task NoticeCanBeReadAndTakenOnARealWall()
     {
         await Spawn("WallSolid");
         var board = await SpawnTarget("NoticeBoard");
@@ -30,6 +30,16 @@ public sealed class NoticeBoardTest : InteractionTest
         Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
         await CloseBui(BoardKey, board);
         Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);
+
+        await Activate();
+        await Pair.RunUntilSynced();
+        await SendBui(BoardKey, new NoticeBoardTakeMessage(notice), board);
+        await Server.WaitAssertion(() =>
+        {
+            var original = SEntMan.GetEntity(notice);
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(original));
+            Assert.That(SEntMan.GetComponent<StorageComponent>(SEntMan.GetEntity(board)).Container.Contains(original), Is.False);
+        });
     }
 
     [Test]
@@ -58,6 +68,23 @@ public sealed class NoticeBoardTest : InteractionTest
         Assert.That(TryGetBui(BoardKey, out var boardBui, board), Is.True);
         Assert.That(boardBui, Is.TypeOf<NoticeBoardBoundUserInterface>());
         await AssertBoardEntries(notice);
+        await Client.WaitAssertion(() =>
+        {
+            var ui = CEntMan.System<SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetUiState<NoticeBoardState>(CEntMan.GetEntity(board), BoardKey, out var state), Is.True);
+            Assert.That(state!.Entries.Single().PrototypeId, Is.EqualTo("PaperOffice"));
+            Assert.That(state.Entries.Single().LiteralName, Is.Null);
+        });
+
+        const string customName = "Shift schedule";
+        await Server.WaitPost(() => SEntMan.System<MetaDataSystem>().SetEntityName(SEntMan.GetEntity(notice), customName));
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            var ui = CEntMan.System<SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetUiState<NoticeBoardState>(CEntMan.GetEntity(board), BoardKey, out var state), Is.True);
+            Assert.That(state!.Entries.Single().LiteralName, Is.EqualTo(customName));
+        });
 
         await SendBui(BoardKey, new NoticeBoardReadMessage(outside), board);
         Assert.That(TryGetBui(PaperUiKey.Key, out _, outside, shouldSucceed: false), Is.False);
@@ -76,6 +103,25 @@ public sealed class NoticeBoardTest : InteractionTest
             Assert.That(paper.Text, Is.EqualTo(text));
             Assert.That(paper.StampedBy, Is.EqualTo(new[] { stamp }));
         });
+
+        // A freestanding board must close the original even though the paper would still pass a range check.
+        await CloseBui(BoardKey, board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);
+        await Activate();
+        await Pair.RunUntilSynced();
+        await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
+
+        // A failed attempt with both hands occupied must leave the original on the board.
+        await PlaceInHands("PaperOffice");
+        await Server.WaitPost(() =>
+        {
+            Assert.That(HandSys.TryPickupAnyHand(SPlayer, SEntMan.GetEntity(outside)), Is.True);
+            Assert.That(HandSys.TryGetEmptyHand(SPlayer, out _), Is.False);
+        });
+        await SendBui(BoardKey, new NoticeBoardTakeMessage(notice), board);
+        await AssertBoardEntries(notice);
+        await DeleteHeldEntity();
 
         await SendBui(BoardKey, new NoticeBoardTakeMessage(notice), board);
         Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);

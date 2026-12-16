@@ -39,6 +39,7 @@ public sealed partial class NoticeBoardWindow : FancyWindow
     private static readonly Color Ink = Color.FromHex("#38271B");
 
     [Dependency] private DynamicLocalizationManager _localization = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
 
     private readonly Label _empty = new()
     {
@@ -119,6 +120,7 @@ public sealed partial class NoticeBoardWindow : FancyWindow
 
     private Control CreateCard(NoticeBoardEntry entry)
     {
+        var name = entry.LiteralName ?? (entry.PrototypeId is { } prototype ? _loc.GetEntityData(prototype).Name : string.Empty);
         var title = new RichTextLabel
         {
             MaxWidth = NoteTextWidth,
@@ -126,7 +128,7 @@ public sealed partial class NoticeBoardWindow : FancyWindow
             RectClipContent = true,
             MouseFilter = MouseFilterMode.Ignore,
         };
-        title.SetMessage(WithInk(entry.Name, bold: true));
+        title.SetMessage(WithInk(name, bold: true));
 
         var note = new BoxContainer
         {
@@ -159,12 +161,12 @@ public sealed partial class NoticeBoardWindow : FancyWindow
         if (entry.Readable)
         {
             slip = CreateAction(Paper, PaperHover, note,
-                Loc.GetString("arcane-notice-board-open", ("name", entry.Name)),
+                Loc.GetString("arcane-notice-board-open", ("name", name)),
                 () => ReadRequested?.Invoke(entry.Item));
         }
         else
         {
-            slip = new PanelContainer { PanelOverride = Paper, ToolTip = entry.Name, Children = { note } };
+            slip = new PanelContainer { PanelOverride = Paper, ToolTip = name, Children = { note } };
         }
         slip.MinHeight = 208;
 
@@ -174,7 +176,7 @@ public sealed partial class NoticeBoardWindow : FancyWindow
             Margin = new Thickness(7, 2),
             FontColorOverride = Ink,
             MouseFilter = MouseFilterMode.Ignore,
-        }, Loc.GetString("arcane-notice-board-take-hint", ("name", entry.Name)),
+        }, Loc.GetString("arcane-notice-board-take-hint", ("name", name)),
             () => TakeRequested?.Invoke(entry.Item));
         take.HorizontalAlignment = HAlignment.Right;
         take.VerticalAlignment = VAlignment.Bottom;

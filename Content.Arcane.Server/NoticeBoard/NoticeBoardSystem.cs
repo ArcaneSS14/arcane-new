@@ -4,10 +4,12 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Paper;
+using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.UserInterface;
 using Robust.Shared.Containers;
+using Robust.Shared.Timing;
 using static Content.Shared.Paper.PaperComponent;
 
 namespace Content.Arcane.Server.NoticeBoard;
@@ -18,6 +20,7 @@ public sealed partial class NoticeBoardSystem : EntitySystem
     [Dependency] private ActivatableUISystem _activatableUi = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
 
@@ -31,6 +34,7 @@ public sealed partial class NoticeBoardSystem : EntitySystem
         Subs.BuiEvents<NoticeBoardComponent>(BoardKey, subs =>
         {
             subs.Event<BoundUIOpenedEvent>(OnOpened);
+            subs.Event<BoundUIClosedEvent>(OnClosed);
             subs.Event<NoticeBoardReadMessage>(OnRead);
             subs.Event<NoticeBoardTakeMessage>(OnTake);
         });
@@ -42,6 +46,18 @@ public sealed partial class NoticeBoardSystem : EntitySystem
 
     private void OnOpened(Entity<NoticeBoardComponent> board, ref BoundUIOpenedEvent args)
         => Refresh(board);
+
+    private void OnClosed(Entity<NoticeBoardComponent> board, ref BoundUIClosedEvent args)
+    {
+        if (!TryComp<StorageComponent>(board, out var storage))
+            return;
+
+        foreach (var item in storage.Container.ContainedEntities)
+        {
+            if (!TerminatingOrDeleted(item) && CanRead(item))
+                _ui.CloseUi(item, PaperKey, args.Actor);
+        }
+    }
 
     private void OnInserted(Entity<NoticeBoardComponent> board, ref EntInsertedIntoContainerMessage args)
     {
@@ -81,10 +97,19 @@ public sealed partial class NoticeBoardSystem : EntitySystem
             if (TerminatingOrDeleted(item))
                 continue;
 
-            entries.Add(new NoticeBoardEntry(GetNetEntity(item), MetaData(item).EntityName, CanRead(item)));
+            entries.Add(CreateEntry(item));
         }
 
         _ui.SetUiState(board, BoardKey, new NoticeBoardState(entries.ToArray()));
+    }
+
+    private NoticeBoardEntry CreateEntry(EntityUid item)
+    {
+        var metadata = MetaData(item);
+        // Preserve the actual override even if it happens to match the server's default localized name.
+        var literal = (EntityManager.GetComponentState(EntityManager.EventBus, metadata, null, GameTick.Zero)
+            as MetaDataComponentState)?.Name;
+        return new NoticeBoardEntry(GetNetEntity(item), metadata.EntityPrototype?.ID, literal, CanRead(item));
     }
 
     private bool Validate(EntityUid board, EntityUid user, NetEntity request, out EntityUid item)
@@ -114,7 +139,15 @@ public sealed partial class NoticeBoardSystem : EntitySystem
 
     private void OnTake(Entity<NoticeBoardComponent> board, ref NoticeBoardTakeMessage args)
     {
-        if (Validate(board, args.Actor, args.Item, out var item))
-            _hands.TryPickupAnyHand(args.Actor, item);
+        if (!Validate(board, args.Actor, args.Item, out var item))
+            return;
+
+        if (!_hands.TryGetEmptyHand(args.Actor, out _))
+        {
+            _popup.PopupEntity(Loc.GetString("arcane-notice-board-hands-full"), board, args.Actor);
+            return;
+        }
+
+        _hands.TryPickupAnyHand(args.Actor, item);
     }
 }

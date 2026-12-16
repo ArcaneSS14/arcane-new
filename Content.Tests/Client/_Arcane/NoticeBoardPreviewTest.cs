@@ -15,4 +15,13 @@ public sealed class NoticeBoardPreviewTest
     {
         Assert.That(NoticeBoardWindow.GetPreviewText(content), Is.EqualTo(expected));
     }
+    [Test]
+    public void PreviewTruncatesWithoutSplittingSurrogatePairs()
+    {
+        var exact = new string('a', 240);
+        var beforePair = new string('a', 239);
+        Assert.That(NoticeBoardWindow.GetPreviewText(exact), Is.EqualTo(exact));
+        Assert.That(NoticeBoardWindow.GetPreviewText(exact + "x"), Is.EqualTo(exact + "…"));
+        Assert.That(NoticeBoardWindow.GetPreviewText(beforePair + "🙂"), Is.EqualTo(beforePair + "…"));
+    }
 }

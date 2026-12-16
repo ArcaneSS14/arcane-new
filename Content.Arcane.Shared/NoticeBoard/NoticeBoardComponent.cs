@@ -16,7 +16,7 @@ public sealed class NoticeBoardState(NoticeBoardEntry[] entries) : BoundUserInte
 }
 
 [Serializable, NetSerializable]
-public readonly record struct NoticeBoardEntry(NetEntity Item, string Name, bool Readable);
+public readonly record struct NoticeBoardEntry(NetEntity Item, string? PrototypeId, string? LiteralName, bool Readable);
 
 [Serializable, NetSerializable]
 public sealed class NoticeBoardReadMessage(NetEntity item) : BoundUserInterfaceMessage

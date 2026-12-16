@@ -1,17 +1,17 @@
 using Content.Arcane.Shared.NoticeBoard;
-using Content.Client.Storage;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 
 namespace Content.Arcane.Client.NoticeBoard;
 
 [UsedImplicitly]
-public sealed class NoticeBoardBoundUserInterface(EntityUid owner, Enum uiKey) : StorageBoundUserInterface(owner, uiKey)
+public sealed class NoticeBoardBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {
     private NoticeBoardWindow? _window;
 
-    protected override void OpenStorageWindow()
+    protected override void Open()
     {
+        base.Open();
         _window = this.CreateWindow<NoticeBoardWindow>();
         _window.ReadRequested += item => SendMessage(new NoticeBoardReadMessage(item));
         _window.TakeRequested += item => SendMessage(new NoticeBoardTakeMessage(item));
