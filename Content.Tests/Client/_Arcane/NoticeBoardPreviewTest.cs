@@ -1,3 +1,5 @@
+#nullable enable
+
 using Content.Arcane.Client.NoticeBoard;
 using NUnit.Framework;
 
