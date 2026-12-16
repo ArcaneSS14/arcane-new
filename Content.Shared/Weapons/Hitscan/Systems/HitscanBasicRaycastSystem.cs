@@ -1,6 +1,9 @@
 // <Trauma>
 using Content.Goobstation.Common.CCVar;
 using Robust.Shared.Configuration;
+/* // Arcane-Edit-Start
+using Robust.Shared.Timing;
+*/ // Arcane-Edit-End
 using Robust.Shared.Network;
 // </Trauma>
 using System.Numerics;
@@ -23,6 +26,9 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
 {
     // <Trauma>
     [Dependency] private IConfigurationManager _cfg = default!;
+    /* // Arcane-Edit-Start
+    [Dependency] private IGameTiming _timing = default!;
+    */ // Arcane-Edit-End
     [Dependency] private INetManager _net = default!;
     // </Trauma>
     [Dependency] private SharedPhysicsSystem _physics = default!;

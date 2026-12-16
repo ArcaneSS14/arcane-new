@@ -47,9 +47,11 @@ public sealed partial class CosmicNovaSystem : EntitySystem
             delta = new(.01f, 0);
 
         args.Handled = true;
-        // Arcane-Start
+        // Arcane-Edit-Start: Play cast feedback before the authoritative launch.
         _audio.PlayPredicted(ent.Comp.NovaCastSFX, ent, ent, AudioParams.Default.WithVariation(0.1f));
         _cult.MalignEcho(ent);
+        // Arcane-Edit-End
+        // Arcane-Start
         if (_net.IsClient)
             return;
         // Arcane-End

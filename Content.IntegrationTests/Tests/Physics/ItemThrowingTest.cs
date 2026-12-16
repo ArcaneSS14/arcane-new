@@ -4,13 +4,78 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Throwing;
 using Robust.Server.GameObjects;
 using Robust.Shared.Physics.Components;
-using Content.Shared.Input; // Arcane
+// Arcane-Start
+using Content.Shared.CombatMode;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Input;
+using Content.Shared.Weapons.Misc;
+using Robust.Shared.GameObjects;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests.Physics;
 
 public sealed class ItemThrowingTest : InteractionTest
 {
     // Arcane-Start
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DisarmPredictsHandsOutcomeWithoutPredictingFlight(bool holdingItem)
+    {
+        NetEntity? pen = holdingItem ? await PlaceInHands("Pen") : null;
+        var attacker = await Spawn("InteractionTestMob");
+        await Client.WaitPost(() => CEntMan.EnsureComponent<Robust.Client.GameObjects.SpriteComponent>(CPlayer));
+        await Server.WaitPost(() => SEntMan.EnsureComponent<StaminaComponent>(SPlayer));
+        await RunTicks(5);
+
+        await Client.WaitAssertion(() =>
+        {
+            var ev = new DisarmedEvent(CPlayer, ToClient(attacker), 1f) { StaminaDamage = 10f };
+            Assert.That(ev.DisarmProbability, Is.EqualTo(1f));
+            CEntMan.EventBus.RaiseLocalEvent(CPlayer, ref ev);
+            Assert.That(ev.Handled, Is.EqualTo(holdingItem));
+            var stamina = CEntMan.System<SharedStaminaSystem>().GetStaminaDamage(CPlayer);
+            Assert.That(stamina, holdingItem ? Is.Zero : Is.GreaterThan(0f));
+            if (pen is { } item)
+            {
+                Assert.That(CEntMan.HasComponent<ThrownItemComponent>(ToClient(item)), Is.False);
+                Assert.That(CEntMan.GetComponent<PhysicsComponent>(ToClient(item)).LinearVelocity, Is.EqualTo(Vector2.Zero));
+            }
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var ev = new DisarmedEvent(SPlayer, ToServer(attacker), 1f) { StaminaDamage = 10f };
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref ev);
+            Assert.That(ev.Handled, Is.EqualTo(holdingItem));
+            var stamina = SEntMan.System<SharedStaminaSystem>().GetStaminaDamage(SPlayer);
+            Assert.That(stamina, holdingItem ? Is.Zero : Is.GreaterThan(0f));
+            if (pen is { } item)
+                Assert.That(SEntMan.HasComponent<ThrownItemComponent>(ToServer(item)), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task ClientTetherReleaseDoesNotCreateThrowState()
+    {
+        var gun = await Spawn("Pen");
+        var target = await Spawn("Pen");
+        await Client.WaitAssertion(() =>
+        {
+            var gunUid = ToClient(gun);
+            var targetUid = ToClient(target);
+            var component = CEntMan.EnsureComponent<TetherGunComponent>(gunUid);
+            component.Tethered = targetUid;
+            CEntMan.EnsureComponent<TetheredComponent>(targetUid).Tetherer = gunUid;
+            Assert.That(CEntMan.HasComponent<ThrownItemComponent>(targetUid), Is.False);
+
+            CEntMan.System<SharedTetherGunSystem>().StopTether(gunUid, component);
+
+            Assert.That(component.Tethered, Is.Null);
+            Assert.That(CEntMan.HasComponent<ThrownItemComponent>(targetUid), Is.False,
+                "Releasing a tether must not invent client-owned throw state.");
+        });
+    }
+
     [Test]
     public async Task ThrowInputUsesServerPhysics()
     {
