@@ -1,7 +1,9 @@
 using System.Linq;
 using Content.Arcane.Shared.Clipboard;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Administration.Logs;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Database;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Paper;
 using Content.Shared.Popups;
@@ -18,6 +20,7 @@ namespace Content.Arcane.Server.Clipboard;
 public sealed partial class PaperClipboardSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private SharedPaperClipboardSystem _clipboard = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -42,6 +45,7 @@ public sealed partial class PaperClipboardSystem : EntitySystem
         SubscribeLocalEvent<PaperClipboardComponent, EntGotInsertedIntoContainerMessage>(OnClipboardStored);
         SubscribeLocalEvent<PaperClipboardComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<PaperClipboardComponent, GetVerbsEvent<ActivationVerb>>(OnGetVerbs);
+        SubscribeLocalEvent<EntityRenamedEvent>(OnItemRenamed);
     }
 
     private void OnGetVerbs(Entity<PaperClipboardComponent> ent, ref GetVerbsEvent<ActivationVerb> args)
@@ -103,6 +107,14 @@ public sealed partial class PaperClipboardSystem : EntitySystem
             Refresh(ent);
     }
 
+    private void OnItemRenamed(ref EntityRenamedEvent args)
+    {
+        if (_containers.TryGetContainingContainer(args.Uid, out var container) &&
+            (container.ID == StorageComponent.ContainerId || container.ID == PaperClipboardComponent.PenSlot) &&
+            HasComp<PaperClipboardComponent>(container.Owner))
+            Refresh(container.Owner);
+    }
+
     private void ClosePaper(EntityUid paper, EntityUid actor)
     {
         if (HasComp<PaperComponent>(paper) && _ui.IsUiOpen(paper, PaperComponent.PaperUiKey.Key, actor))
@@ -146,8 +158,7 @@ public sealed partial class PaperClipboardSystem : EntitySystem
                 _paper.OpenReadView((target, paper), actor);
                 break;
             case PaperClipboardAction.Write:
-                if (!_paper.TryOpenEditor((target, paper), actor))
-                    _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
+                _paper.TryOpenEditor((target, paper), actor, "paper-clipboard-cannot-edit");
                 break;
             case PaperClipboardAction.Sign:
                 // Native signatures can be countersigned even when an imprint has locked text editing.
@@ -160,6 +171,12 @@ public sealed partial class PaperClipboardSystem : EntitySystem
                 if (!PaperClipboardComponent.TryNormalizeTitle(args.Title, out var name))
                     return;
 
+                if (paper.EditingDisabled)
+                {
+                    _popup.PopupEntity(Loc.GetString("paper-tamper-proof-modified-message"), target, actor);
+                    return;
+                }
+
                 if (!_paper.CanWrite((target, paper), actor, out _))
                 {
                     _popup.PopupEntity(Loc.GetString("paper-clipboard-cannot-edit"), ent, actor);
@@ -169,10 +186,19 @@ public sealed partial class PaperClipboardSystem : EntitySystem
                 var attempt = new PaperWriteAttemptEvent(target);
                 RaiseLocalEvent(actor, ref attempt);
                 if (attempt.Cancelled)
+                {
+                    if (attempt.FailReason is { } reason)
+                        _popup.PopupEntity(Loc.GetString(reason), target, actor);
+                    return;
+                }
+
+                var metadata = MetaData(target);
+                if (metadata.EntityName == name)
                     return;
 
-                _meta.SetEntityName(target, name);
-                Refresh(ent);
+                _adminLog.Add(LogType.Action, LogImpact.Low,
+                    $"{ToPrettyString(actor):player} renamed clipboard document {ToPrettyString(target):paper} from \"{metadata.EntityName}\" to \"{name}\"");
+                _meta.SetEntityName(target, name, metadata);
                 break;
         }
     }

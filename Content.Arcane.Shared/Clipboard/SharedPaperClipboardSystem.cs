@@ -51,9 +51,14 @@ public sealed partial class SharedPaperClipboardSystem : EntitySystem
         if (!TryGetClipboard(paper.Owner, out var clipboard))
             return;
 
-        // A held pen is not a fallback for papers still clipped to the board.
-        args.Tool = HasDocumentAccess(clipboard, args.User) ? GetPen(clipboard) : null;
         args.InteractionTarget = clipboard;
+        if (!CanUse(clipboard, args.User))
+            args.Tool = null;
+        else if (_ui.IsUiOpen(clipboard, PaperClipboardUiKey.Key, args.User))
+            args.Tool = GetPen(clipboard);
+        else if (!_ui.IsUiOpen(clipboard, StorageComponent.StorageUiKey.Key, args.User))
+            args.Tool = null;
+        // Only the reachable stock Storage UI, without the document list open, keeps the held tool.
     }
 
     private bool HasDocumentAccess(EntityUid clipboard, EntityUid actor)

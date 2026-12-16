@@ -4,9 +4,12 @@ using Content.Arcane.Client.Clipboard;
 using Content.Arcane.Client.Paper;
 using Content.Arcane.Shared.Clipboard;
 using Content.Arcane.Shared.Paper;
+using Content.Client.Popups;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Paper;
 using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
+using Robust.Client.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 
@@ -88,7 +91,101 @@ public sealed class PaperClipboardTest : InteractionTest
             Assert.That(CUiSys.TryGetUiState<PaperClipboardState>(CTarget!.Value, PaperClipboardUiKey.Key, out var state), Is.True);
             Assert.That(state!.Papers.Single().Name, Is.EqualTo(new PaperClipboardName(null, literal)));
         });
+        await Server.WaitPost(() =>
+        {
+            var meta = SEntMan.System<MetaDataSystem>();
+            meta.SetEntityName(SEntMan.GetEntity(sheet), "Externally renamed sheet");
+            var clipboard = SEntMan.System<SharedPaperClipboardSystem>();
+            meta.SetEntityName(clipboard.GetPen(STarget!.Value)!.Value, "Externally renamed pen");
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CUiSys.TryGetUiState<PaperClipboardState>(CTarget!.Value, PaperClipboardUiKey.Key, out var state), Is.True);
+            Assert.That(state!.Pen, Is.EqualTo(new PaperClipboardName(null, "Externally renamed pen")));
+            Assert.That(state.Papers.Single().Name, Is.EqualTo(new PaperClipboardName(null, "Externally renamed sheet")));
+        });
         await CloseBui(PaperClipboardUiKey.Key);
+    }
+
+    [Test]
+    public async Task StockStorageCanWriteWithHeldPenUnlessDocumentListAlsoRequiresAttachedPen()
+    {
+        await SpawnTarget("BoxFolderQmClipboard");
+        var sheet = await InsertPaper();
+        var serverSheet = SEntMan.GetEntity(sheet);
+        await PlaceInHands("Pen");
+        await Server.WaitPost(() => SEntMan.System<SharedStorageSystem>().OpenStorageUI(STarget!.Value, SPlayer));
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(StorageComponent.StorageUiKey.Key, out _), Is.True);
+
+        await ClickStoredPaper();
+        Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out _, sheet), Is.True);
+        await SendBui(PaperComponent.PaperUiKey.Key, new PaperComponent.PaperInputTextMessage("Supply orders"), sheet);
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<PaperComponent>(serverSheet).Content, Is.EqualTo("Supply orders")));
+        await CloseBui(PaperComponent.PaperUiKey.Key, sheet);
+
+        await Server.WaitPost(() => SUiSys.OpenUi(STarget!.Value, PaperClipboardUiKey.Key, SPlayer));
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(PaperClipboardUiKey.Key, out _), Is.True);
+        Assert.That(TryGetBui(StorageComponent.StorageUiKey.Key, out _), Is.True);
+        await ClickStoredPaper();
+        Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out _, sheet, shouldSucceed: false), Is.False);
+        await CloseBui(PaperClipboardUiKey.Key);
+        await CloseBui(StorageComponent.StorageUiKey.Key);
+
+        async Task ClickStoredPaper()
+        {
+            await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(new StorageInteractWithItemEvent(sheet, Target!.Value)));
+            await RunTicks(15);
+        }
+    }
+
+    [Test]
+    public async Task DisallowedWritesReportTheSpecificReasonOnce()
+    {
+        await SpawnTarget("BoxFolderClipboardEmpty");
+        var sheet = await InsertPaper();
+        var serverSheet = SEntMan.GetEntity(sheet);
+        await InteractUsing("Pen");
+        await Activate();
+        await Pair.RunUntilSynced();
+
+        string blocked = string.Empty, tamperProof = string.Empty, generic = string.Empty;
+        await Server.WaitPost(() =>
+        {
+            var blocker = SEntMan.EnsureComponent<BlockWritingComponent>(SPlayer);
+            blocked = Loc.GetString(blocker.FailWriteMessage);
+            tamperProof = Loc.GetString("paper-tamper-proof-modified-message");
+            generic = Loc.GetString("paper-clipboard-cannot-edit");
+        });
+
+        await SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(PaperClipboardAction.Write, sheet));
+        Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out _, sheet, shouldSucceed: false), Is.False);
+        await CheckPopups(blocked, 1);
+
+        await SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(PaperClipboardAction.Rename, sheet, "Should not change"));
+        await CheckPopups(blocked, 2);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(serverSheet).EntityName, Is.Not.EqualTo("Should not change"));
+            SEntMan.RemoveComponent<BlockWritingComponent>(SPlayer);
+            SEntMan.GetComponent<PaperComponent>(serverSheet).EditingDisabled = true;
+        });
+
+        await SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(PaperClipboardAction.Write, sheet));
+        Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out _, sheet, shouldSucceed: false), Is.False);
+        await CheckPopups(tamperProof, 1);
+        await CloseBui(PaperClipboardUiKey.Key);
+
+        Task CheckPopups(string message, int count) => Client.WaitAssertion(() =>
+        {
+            var popups = CEntMan.System<PopupSystem>().WorldLabels;
+            // The client wraps the message with its repeat count when identical popups stack.
+            Assert.That(popups.Where(popup => popup.Text.Contains(message, StringComparison.Ordinal))
+                .Sum(popup => popup.Repeats), Is.EqualTo(count));
+            Assert.That(popups.Any(popup => popup.Text.Contains(generic, StringComparison.Ordinal)), Is.False);
+        });
     }
 
     [Test]

@@ -129,7 +129,9 @@ public sealed partial class PaperSystem : EntitySystem
         // Arcane-Edit-Start: Share the native editor entry point with containers that supply a writing tool.
         if (_tagSystem.HasTag(args.Used, WriteTag))
         {
-            TryOpenEditor(entity, args.User, args.Used);
+            var tool = ResolveWritingTool(entity, args.User, args.Used).Tool;
+            if (tool is { } pen && _tagSystem.HasTag(pen, WriteTag))
+                TryOpenEditorWithTool(entity, args.User, pen);
             args.Handled = true;
             return;
         }
@@ -170,30 +172,29 @@ public sealed partial class PaperSystem : EntitySystem
     }
 
     /// <summary>
-    ///     Opens the native editor using the user's current writing tool, including container-provided tools.
+    ///     Opens the native editor using the current writing tool. Shows the fallback only when
+    ///     no more specific reason for denial applies.
     /// </summary>
-    public bool TryOpenEditor(Entity<PaperComponent> paper, EntityUid user)
-        => CanWrite(paper, user, out var pen) && TryOpenEditor(paper, user, pen.Value);
-
-    private bool TryOpenEditor(Entity<PaperComponent> paper, EntityUid user, EntityUid pen)
+    public bool TryOpenEditor(Entity<PaperComponent> paper, EntityUid user, LocId? fallback = null)
     {
-        if (paper.Comp.StampedBy.Count > 0 && !_tagSystem.HasTag(pen, WriteIgnoreStampsTag))
-            return false;
+        if (!CanUseWritingTool(paper, user, out var pen))
+            return DenyWrite(paper, user, fallback);
 
+        return TryOpenEditorWithTool(paper, user, pen.Value, fallback);
+    }
+
+    private bool TryOpenEditorWithTool(Entity<PaperComponent> paper, EntityUid user, EntityUid pen, LocId? fallback = null)
+    {
         if (paper.Comp.EditingDisabled)
-        {
-            _popupSystem.PopupEntity(Loc.GetString("paper-tamper-proof-modified-message"), paper, user);
-            return false;
-        }
+            return DenyWrite(paper, user, "paper-tamper-proof-modified-message");
+
+        if (paper.Comp.StampedBy.Count > 0 && !_tagSystem.HasTag(pen, WriteIgnoreStampsTag))
+            return DenyWrite(paper, user, fallback);
 
         var attempt = new PaperWriteAttemptEvent(paper);
         RaiseLocalEvent(user, ref attempt);
         if (attempt.Cancelled)
-        {
-            if (attempt.FailReason is { } reason)
-                _popupSystem.PopupEntity(Loc.GetString(reason), paper, user);
-            return false;
-        }
+            return DenyWrite(paper, user, attempt.FailReason is { } reason ? new LocId(reason) : fallback);
 
         var write = new PaperWriteEvent(user, paper);
         RaiseLocalEvent(pen, ref write);
@@ -201,6 +202,14 @@ public sealed partial class PaperSystem : EntitySystem
         _uiSystem.OpenUi(paper.Owner, PaperUiKey.Key, user);
         UpdateUserInterface(paper);
         return true;
+    }
+
+    private bool DenyWrite(Entity<PaperComponent> paper, EntityUid user, LocId? reason)
+    {
+        if (reason is { } key)
+            _popupSystem.PopupEntity(Loc.GetString(key), paper, user);
+
+        return false;
     }
     // Arcane-End
 
@@ -345,15 +354,23 @@ public sealed partial class PaperSystem : EntitySystem
     ///     Rechecks the writing tool and access. Signing uses its own cancellable permission event.
     /// </summary>
     public bool CanWrite(Entity<PaperComponent> paper, EntityUid user, [NotNullWhen(true)] out EntityUid? pen, bool signing = false)
+        => CanUseWritingTool(paper, user, out pen) && (!paper.Comp.EditingDisabled || signing) &&
+            (paper.Comp.StampedBy.Count == 0 || _tagSystem.HasTag(pen.Value, WriteIgnoreStampsTag));
+
+    private bool CanUseWritingTool(Entity<PaperComponent> paper, EntityUid user, [NotNullWhen(true)] out EntityUid? pen)
     {
-        var toolQuery = new PaperWritingToolEvent(user, _hands.GetActiveItem(user), paper.Owner);
-        RaiseLocalEvent(paper, ref toolQuery);
+        var toolQuery = ResolveWritingTool(paper, user, _hands.GetActiveItem(user));
         pen = toolQuery.Tool;
         return pen is { } tool && _tagSystem.HasTag(tool, WriteTag) &&
-            (!paper.Comp.EditingDisabled || signing) &&
-            (paper.Comp.StampedBy.Count == 0 || _tagSystem.HasTag(tool, WriteIgnoreStampsTag)) &&
             _blocker.CanInteract(user, paper.Owner) && _interaction.IsAccessible(user, toolQuery.InteractionTarget) &&
             _interaction.InRangeUnobstructed(user, toolQuery.InteractionTarget);
+    }
+
+    private PaperWritingToolEvent ResolveWritingTool(Entity<PaperComponent> paper, EntityUid user, EntityUid? candidate)
+    {
+        var query = new PaperWritingToolEvent(user, candidate, paper.Owner);
+        RaiseLocalEvent(paper, ref query);
+        return query;
     }
     // Arcane-End
 
