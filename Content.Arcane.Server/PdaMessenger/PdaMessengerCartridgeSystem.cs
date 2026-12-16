@@ -434,7 +434,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 if (!messenger.Comp.Contacts.Exists(contact => contact.UserId == data.Message.SenderId))
                     messenger.Comp.OnlineHiddenPeers.Add(data.Message.SenderId);
                 if (!IsReading(messenger, loader, conversation.Id))
-                    AddUnread(messenger.Comp, conversation, 1);
+                    AddUnread(messenger.Comp, conversation.Id, data.Message.Id);
 
                 if (card.Presence != PdaMessengerPresence.DoNotDisturb && loader.Comp.NotificationsEnabled &&
                     !card.MutedConversationIds.Contains(conversation.Id) &&
@@ -449,6 +449,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 }
             }
 
+            PruneUnread(messenger.Comp, conversation);
             UpdateUi(messenger, loader.Owner);
         }
     }
@@ -494,15 +495,13 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     conversation.Revision = downloaded.Revision;
                 }
                 conversation.MergeMessages(downloaded.Messages, _historyCap);
-                ClampUnread(messenger.Comp, conversation);
-                if (unseen is { Count: > 0 })
+                if (unseen != null)
                 {
-                    var recovered = 0;
-                    foreach (var message in conversation.Messages)
-                        if (unseen.Contains(message.Id))
-                            recovered++;
-                    AddUnread(messenger.Comp, conversation, recovered);
+                    foreach (var id in unseen)
+                        AddUnread(messenger.Comp, conversation.Id, id);
                 }
+
+                PruneUnread(messenger.Comp, conversation);
             }
 
             UpdateUi(messenger, loader.Owner);
@@ -517,11 +516,12 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                && _ui.IsUiOpen(loader.Owner, PdaUiKey.Key);
     }
 
-    private static void AddUnread(PdaMessengerCartridgeComponent messenger, PdaMessengerConversation conversation, int count)
+    private static void AddUnread(PdaMessengerCartridgeComponent messenger, string conversation, int id)
     {
-        if (count > 0)
-            messenger.Unread[conversation.Id] = Math.Min(messenger.Unread.GetValueOrDefault(conversation.Id) + count,
-                conversation.Messages.Count);
+        if (!messenger.Unread.TryGetValue(conversation, out var unread))
+            messenger.Unread[conversation] = unread = new HashSet<int>();
+
+        unread.Add(id);
     }
 
     private void Register(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader)
@@ -541,7 +541,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             ent.Comp.OpenConversation = null;
             ent.Comp.KnownDirectoryVersion = -1;
             ent.Comp.History.Clear();
-            ent.Comp.Unread = new Dictionary<string, int>();
+            ent.Comp.Unread = new Dictionary<string, HashSet<int>>();
             ent.Comp.FirstUnreadMessageId = null;
             if (user is { } mounted && TryCard(loader, out var account))
             {
@@ -703,7 +703,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 var preview = hasMsgs && !hidden ? TruncatePreview(lastMsg.Text) : string.Empty;
                 var lastId = hasMsgs ? lastMsg.Id : -1;
                 var lastAt = hasMsgs ? lastMsg.SentAt : TimeSpan.Zero;
-                var unread = ent.Comp.Unread.GetValueOrDefault(conv.Id);
+                var unread = ent.Comp.Unread.GetValueOrDefault(conv.Id)?.Count ?? 0;
 
                 summaries.Add(new PdaMessengerConversationSummary(
                     conv.Id,
@@ -752,8 +752,11 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             });
         }
 
-        if (validOpenId == null)
-            openId = null;
+        // The user can open a listed direct contact before either side has ever posted.
+        // Expose that selection to the BUI without creating a conversation or revealing hidden contacts.
+        if (validOpenId == null && user is { } accountUser && openId is { } selected &&
+            IsListedDirectThread(ent.Comp, accountUser.UserId, selected))
+            validOpenId = selected;
 
         ent.Comp.SendBlocked = GetHolderSendBlock(loader);
 
@@ -762,7 +765,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             user,
             new List<PdaMessengerContact>(ent.Comp.Contacts),
             summaries,
-            openId,
+            validOpenId,
             activeMessages,
             ent.Comp.SendBlocked)
         {

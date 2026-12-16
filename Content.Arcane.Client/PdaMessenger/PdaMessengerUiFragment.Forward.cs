@@ -5,7 +5,8 @@ namespace Content.Arcane.Client.PdaMessenger;
 
 public sealed partial class PdaMessengerUiFragment
 {
-    private sealed record ForwardDraft(string SourceConversation, int MessageId, string SourceSender, QuotePreview Preview)
+    private sealed record ForwardDraft(string SourceConversation, int MessageId, string SourceSender,
+        int SourceContentRevision, QuotePreview Preview)
     {
         public string? Recipient;
         public string Search = string.Empty;
@@ -29,7 +30,7 @@ public sealed partial class PdaMessengerUiFragment
         var source = FindCurrentMessage(messageId);
         if (source.Forwarded)
             quote = quote with { Author = source.ForwardedAuthor };
-        ShowForwardPicker(new ForwardDraft(conversation, messageId, source.SenderId, quote with { Image = null }));
+        ShowForwardPicker(new ForwardDraft(conversation, messageId, source.SenderId, source.ContentRevision, quote with { Image = null }));
     }
 
     private void ShowForwardPicker(ForwardDraft draft)
@@ -94,6 +95,9 @@ public sealed partial class PdaMessengerUiFragment
             : Loc.GetString("pda-messenger-ui-forwarded-with-author", ("name", draft.Preview.Author));
         var snippet = draft.Failed ? T("forward-failed") : draft.Preview.Snippet;
         stack.AddChild(BuildQuote(new QuotePreview(headline, snippet, null, !draft.Failed)));
+        if (draft.Failed)
+            return stack;
+
         var actions = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 4 };
         stack.AddChild(actions);
         var change = ActionButton("forward-change-recipient", () => ShowForwardPicker(draft), clipText: false);
@@ -114,14 +118,15 @@ public sealed partial class PdaMessengerUiFragment
 
     private void SubmitForward(ForwardDraft draft, string text)
     {
-        if (draft.Recipient is not { } recipient || draft.Pending != null)
+        if (draft.Recipient is not { } recipient || draft.Pending != null || draft.Failed)
             return;
 
         var token = Guid.NewGuid();
         draft.SentComment = MessageInput.Text;
         draft.Pending = token;
         InvalidateForward();
-        OnAction?.Invoke(new PdaMessengerForwardMessage(token, draft.SourceConversation, draft.MessageId, recipient, text, draft.HideAuthor));
+        OnAction?.Invoke(new PdaMessengerForwardMessage(token, draft.SourceConversation, draft.MessageId, recipient, text,
+            draft.HideAuthor, draft.SourceContentRevision));
     }
 
     internal void UpdateForward(PdaMessengerForwardResult result)

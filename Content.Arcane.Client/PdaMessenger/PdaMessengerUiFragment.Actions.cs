@@ -133,21 +133,27 @@ public sealed partial class PdaMessengerUiFragment
             return;
         if (server != null && server != GetConversationId() && (_recipientId == null || server != _lastServerConversation))
         {
-            foreach (var thread in state.Conversations)
+            var summary = state.Conversations.FirstOrDefault(thread => thread.ConversationId == server);
+            var peer = summary.ConversationId != null ? summary.Peer : default;
+            if (string.IsNullOrEmpty(peer.UserId) && state.Self is { } self)
             {
-                if (thread.ConversationId != server)
-                    continue;
+                // A listed direct contact can be open before a conversation summary exists.
+                peer = state.Contacts.Find(contact => contact.UserId != self.UserId &&
+                    PdaMessengerConversation.GetId(self.UserId, contact.UserId) == server);
+            }
+
+            if (!string.IsNullOrEmpty(peer.UserId))
+            {
                 ClosePopup();
                 CloseAux();
                 ResetComposition();
                 RememberDraft();
                 ChatSearchInput.Visible = false;
                 ChatSearchInput.Clear();
-                _recipientId = thread.Peer.UserId;
-                _selectedFallbackPeer = thread.Peer;
+                _recipientId = peer.UserId;
+                _selectedFallbackPeer = peer;
                 RestoreDraft();
                 _showCompactChat = true;
-                break;
             }
         }
         else if (server != null && server != _lastServerConversation)

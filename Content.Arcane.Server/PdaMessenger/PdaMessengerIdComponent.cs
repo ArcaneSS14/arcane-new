@@ -46,7 +46,7 @@ public sealed partial class PdaMessengerIdComponent : Component
     public readonly Dictionary<string, PdaMessengerConversation> History = new();
 
     [ViewVariables]
-    public readonly Dictionary<string, int> Unread = new();
+    public readonly Dictionary<string, HashSet<int>> Unread = new();
 
     [ViewVariables]
     public TimeSpan NextPost;

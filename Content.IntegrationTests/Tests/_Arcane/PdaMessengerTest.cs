@@ -511,7 +511,7 @@ public sealed partial class PdaMessengerTest : InteractionTest
             var device = Cartridge(recipient);
             Assert.That(device.History[recipientId][groupId].Messages.Select(message => message.Text),
                 Is.EqualTo(new[] { "Check the cargo manifest.", "A notice while muted." }));
-            Assert.That(device.Unread[groupId], Is.GreaterThan(0));
+            Assert.That(device.Unread[groupId], Is.Not.Empty);
         });
 
         var replacement = await SpawnMessengerPda();
@@ -1232,14 +1232,14 @@ public sealed partial class PdaMessengerTest : InteractionTest
         await Send(recipient, new PdaMessengerSetBlocked(forwarderId, true));
         await CloseBui(PdaUiKey.Key, recipient);
         await WaitToPost();
-        await Send(forwarder, new PdaMessengerForwardMessage(Guid.NewGuid(), source, postId, recipientId, "Never deliver just this", false));
+        await Send(forwarder, new PdaMessengerForwardMessage(Guid.NewGuid(), source, postId, recipientId, "Never deliver just this", false, 0));
         await Server.WaitAssertion(() => Assert.That(Card(recipient).History[target].Messages, Has.Count.EqualTo(2)));
 
         await OpenMessenger(author);
         await Send(author, new PdaMessengerCommand(PdaMessengerAction.Delete, source, postId));
         await CloseBui(PdaUiKey.Key, author);
         await WaitToPost();
-        await Send(forwarder, new PdaMessengerForwardMessage(Guid.NewGuid(), source, postId, authorId, "Post was deleted", false));
+        await Send(forwarder, new PdaMessengerForwardMessage(Guid.NewGuid(), source, postId, authorId, "Post was deleted", false, 0));
         await Server.WaitAssertion(() =>
         {
             var history = Card(author).History;

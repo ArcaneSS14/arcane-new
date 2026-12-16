@@ -25,6 +25,7 @@ public sealed partial class PdaMessengerServerSystem
         var post = source.Messages.Find(message => message.Id == data.MessageId);
         var comment = data.Comment.Trim();
         if (string.IsNullOrEmpty(post.SenderId) || post.GroupMembersAdded != null ||
+            post.ContentRevision != data.SourceContentRevision ||
             _cartridges.Blocks(sender.Loader, data.SenderId, post.SenderId) ||
             post.Text.Length == 0 && post.ImageId == null ||
             post.ImageId is { } image && _forwardMedia.GetEntry(image) == null ||
@@ -61,7 +62,7 @@ public sealed partial class PdaMessengerServerSystem
             : new PdaMessengerMessage(_nextMessageId++, data.SenderId, comment, time, IsRead: reading) { SentOn = _stationDate };
         var author = data.HideAuthor ? null
             : post.Forwarded ? post.ForwardedAuthor
-            : source.Participants.Find(member => member.UserId == post.SenderId).Name;
+            : source.Participants.Find(member => member.UserId == post.SenderId).Name ?? post.FormerSenderName;
         var forwarded = new PdaMessengerMessage(_nextMessageId++, data.SenderId, post.Text, time, post.ImageId, IsRead: reading)
         {
             SentOn = _stationDate,

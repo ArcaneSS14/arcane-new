@@ -42,6 +42,7 @@ public sealed partial class PdaMessengerCartridgeSystem
                 Recipient = request.Recipient,
                 Comment = comment.Trim(),
                 HideAuthor = request.HideAuthor,
+                SourceContentRevision = request.SourceContentRevision,
             };
             _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
             accepted = TryGetConversation(ent, target, out var after)

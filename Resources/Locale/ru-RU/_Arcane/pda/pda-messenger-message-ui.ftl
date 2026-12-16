@@ -9,4 +9,4 @@ pda-messenger-ui-forward-hide-author = Скрыть имя автора
 pda-messenger-ui-cancel-forward = Отменить пересылку
 pda-messenger-ui-forwarded = Переслано
 pda-messenger-ui-forwarded-with-author = Переслано · { $name }
-pda-messenger-ui-forward-failed = Не удалось переслать сообщение.
+pda-messenger-ui-forward-failed = Не удалось переслать. Откройте исходное сообщение и выберите «Переслать» заново.

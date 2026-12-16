@@ -45,10 +45,10 @@ public sealed partial class PdaMessengerCartridgeComponent : Component
     public Dictionary<string, Dictionary<string, PdaMessengerConversation>> History = new();
 
     /// <summary>
-    /// Unread message counters keyed by conversation ID.
+    /// Unread message IDs keyed by conversation ID, sourced from the mounted card.
     /// </summary>
     [ViewVariables]
-    public Dictionary<string, int> Unread = new();
+    public Dictionary<string, HashSet<int>> Unread = new();
 
     /// <summary>
     /// Currently open conversation identifier while the user is actively viewing this program, or <see langword="null"/>.

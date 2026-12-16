@@ -93,11 +93,11 @@ public sealed partial class PdaMessengerUiFragment
                     Command(PdaMessengerAction.SaveImage, post.Id);
             });
 
-        if (own)
+        if (own && !message.Forwarded)
         {
             Add("edit", "/Textures/_Arcane/Interface/ink_highlighter.svg.96dpi.png", post =>
             {
-                if (_state?.Self?.UserId != post.SenderId || CurrentForward?.Pending != null)
+                if (post.Forwarded || _state?.Self?.UserId != post.SenderId || CurrentForward?.Pending != null)
                     return;
                 ClearForward();
                 ResetComposition();
@@ -107,6 +107,10 @@ public sealed partial class PdaMessengerUiFragment
                 UpdateComposerContext();
                 MessageInput.GrabKeyboardFocus();
             });
+        }
+
+        if (own)
+        {
             Add("delete", verbIcons + "delete_transparent.svg.192dpi.png", post =>
             {
                 if (_state?.Self?.UserId == post.SenderId)

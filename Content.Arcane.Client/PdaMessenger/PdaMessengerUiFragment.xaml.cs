@@ -894,7 +894,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
                 senderRow.AddChild(Portrait(sender, 28, "message-" + msg.Id));
             senderRow.AddChild(new Label
             {
-                Text = sender.Name ?? Loc.GetString("pda-messenger-unknown-name"),
+                Text = sender.Name ?? msg.FormerSenderName ?? Loc.GetString("pda-messenger-unknown-name"),
                 FontColorOverride = _palette.Fg,
                 RectClipContent = true,
                 HorizontalExpand = true,
@@ -992,7 +992,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         BlockedLabel.Visible = reason != null;
         MessageInput.Editable = _blockedReason == null;
         var forward = CurrentForward;
-        SendButton.Disabled = reason != null || forward?.Pending != null || length == 0 && _edit == null && forward == null;
+        SendButton.Disabled = reason != null || forward is { Pending: not null } or { Failed: true }
+            || length == 0 && _edit == null && forward == null;
         AttachButton.Disabled = _blockedReason != null || _edit != null || forward != null;
         _sendGlyph.Ink = SendButton.Disabled ? _palette.FgMuted : _palette.Fg;
 

@@ -80,6 +80,17 @@ public sealed partial class PdaMessengerServerSystem
         else if (data.Action == PdaMessengerAction.Leave && conversation.IsGroup)
         {
             conversation.Participants.RemoveAll(member => member.UserId == data.SenderId);
+            if (conversation.CreatorId == data.SenderId)
+                conversation.CreatorId = conversation.Participants.Count == 0 ? null : conversation.Participants[0].UserId;
+
+            // Keep the author's label on retained posts, without keeping the former member in the roster.
+            for (var i = 0; i < conversation.Messages.Count; i++)
+            {
+                var message = conversation.Messages[i];
+                if (message.SenderId == data.SenderId && message.FormerSenderName == null)
+                    conversation.Messages[i] = message with { FormerSenderName = sender.Contact.Name };
+            }
+
             ent.Comp.GroupHistoryStarts.Remove((conversation.Id, data.SenderId));
             ent.Comp.UserConversations[data.SenderId].Remove(conversation.Id);
             conversation.Revision++;

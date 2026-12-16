@@ -46,16 +46,23 @@ public sealed partial class PdaMessengerCartridgeSystem
             history.Values.Any(group => group.IsGroup &&
                 group.Participants.Exists(participant => participant.UserId == peerId)));
 
-    private static void ClampUnread(PdaMessengerCartridgeComponent messenger, PdaMessengerConversation conversation)
+    private static void PruneUnread(PdaMessengerCartridgeComponent messenger, PdaMessengerConversation conversation)
     {
-        if (!messenger.Unread.TryGetValue(conversation.Id, out var unread))
-            return;
+        if (messenger.Unread.TryGetValue(conversation.Id, out var unread))
+        {
+            unread.RemoveWhere(id => !conversation.ContainsId(id));
+            if (unread.Count == 0)
+                messenger.Unread.Remove(conversation.Id);
+        }
 
-        if (conversation.Messages.Count == 0)
-            messenger.Unread.Remove(conversation.Id);
-        else
-            messenger.Unread[conversation.Id] = Math.Min(conversation.Messages.Count, unread);
+        if (messenger.OpenConversation == conversation.Id && messenger.FirstUnreadMessageId is { } first &&
+            !conversation.ContainsId(first))
+            messenger.FirstUnreadMessageId = null;
     }
+
+    private static bool IsListedDirectThread(PdaMessengerCartridgeComponent messenger, string userId, string conversationId)
+        => messenger.Contacts.Exists(peer => peer.UserId != userId &&
+            PdaMessengerConversation.GetId(userId, peer.UserId) == conversationId);
 
     private void OpenThread(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, string? id)
     {
@@ -64,7 +71,7 @@ public sealed partial class PdaMessengerCartridgeSystem
 
         if (!TryGetConversation(ent, id, out var thread))
         {
-            if (id == null || ent.Comp.Contacts.Exists(peer => PdaMessengerConversation.GetId(me.UserId, peer.UserId) == id))
+            if (id == null || IsListedDirectThread(ent.Comp, me.UserId, id))
             {
                 ent.Comp.OpenConversation = id;
                 ent.Comp.FirstUnreadMessageId = null;
@@ -74,18 +81,7 @@ public sealed partial class PdaMessengerCartridgeSystem
         }
 
         ent.Comp.OpenConversation = thread.Id;
-        ent.Comp.FirstUnreadMessageId = null;
-        if (ent.Comp.Unread.Remove(thread.Id, out var count))
-        {
-            for (var i = thread.Messages.Count - 1; i >= 0; i--)
-            {
-                if (thread.Messages[i].GroupMembersAdded == null && thread.Messages[i].SenderId != me.UserId && --count <= 0)
-                {
-                    ent.Comp.FirstUnreadMessageId = thread.Messages[i].Id;
-                    break;
-                }
-            }
-        }
+        ent.Comp.FirstUnreadMessageId = ent.Comp.Unread.Remove(thread.Id, out var unread) ? unread.Min() : null;
 
         if (ent.Comp.Server is not { } server ||
             !thread.Messages.Exists(post => post.SenderId != me.UserId && !post.IsRead))
@@ -197,7 +193,7 @@ public sealed partial class PdaMessengerCartridgeSystem
             if (data.Conversation is { } thread)
             {
                 card.History[thread.Id] = thread;
-                ClampUnread(messenger.Comp, thread);
+                PruneUnread(messenger.Comp, thread);
                 if (data.Open)
                 {
                     messenger.Comp.OpenConversation = thread.Id;

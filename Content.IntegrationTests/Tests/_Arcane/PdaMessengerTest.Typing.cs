@@ -110,7 +110,7 @@ public sealed partial class PdaMessengerTest
         }
     }
 
-    private async Task<(NetEntity Sender, NetEntity Recipient, string SenderId, string RecipientId, string Conversation)> SetupTypingPair()
+    private async Task<(NetEntity Sender, NetEntity Recipient, string SenderId, string RecipientId, string Conversation)> SetupTypingPair(bool withHistory = true)
     {
         await SetupRelay("TelecomServerFilledCommon");
         var sender = await SpawnMessengerPda();
@@ -127,7 +127,8 @@ public sealed partial class PdaMessengerTest
         });
         await RunTicks(30);
         await OpenMessenger(sender);
-        await Send(sender, new PdaMessengerSendMessage(recipientId, "typing-test-setup"));
+        if (withHistory)
+            await Send(sender, new PdaMessengerSendMessage(recipientId, "typing-test-setup"));
         await OpenMessenger(recipient);
         await Send(sender, new PdaMessengerOpenConversation(conversation));
         await Send(recipient, new PdaMessengerOpenConversation(conversation));
@@ -139,6 +140,45 @@ public sealed partial class PdaMessengerTest
         });
         await Client.WaitAssertion(() => Assert.That(ViewerTypingLabel().Visible, Is.False));
         return (sender, recipient, senderId, recipientId, conversation);
+    }
+
+    [Test]
+    public async Task TypingBeforeTheFirstMessageDoesNotCreateHistory()
+    {
+        var pair = await SetupTypingPair(withHistory: false);
+        var receipts = await CaptureTyping();
+        try
+        {
+            await Client.WaitPost(() =>
+            {
+                var sender = Controls<PdaMessengerUiFragment>(UiMan.WindowRoot).Single(fragment =>
+                    Controls<Label>(fragment).Any(label => label.Name == "StatusLabel" &&
+                        label.Text?.Contains(TypingAuthorName, StringComparison.Ordinal) == true));
+                var input = Controls<LineEdit>(sender).Single(line => line.Name == "MessageInput");
+                input.GrabKeyboardFocus();
+                input.SetText("Draft only", invokeEvent: true);
+            });
+            await AdvanceTypingTime(0.35);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(receipts.Messages.Single(message => message.Name != null).Entity, Is.EqualTo(pair.Recipient));
+                Assert.That(ViewerTypingLabel().VisibleInTree, Is.True);
+                receipts.Messages.Clear();
+            });
+            await Send(pair.Sender, new PdaMessengerOpenConversation(null));
+            await AdvanceTypingTime(0.35);
+            await AssertTypingCleared(receipts, pair);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(Relay.Conversations.Keys, Does.Not.Contain(pair.Conversation));
+                Assert.That(Card(pair.Sender).History, Is.Empty);
+                Assert.That(Card(pair.Recipient).History, Is.Empty);
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(receipts.EndCapture);
+        }
     }
 
     private Label ViewerTypingLabel()

@@ -41,6 +41,7 @@ public sealed partial class PdaMessengerUiFragment
         var author = _state?.Self is { } self && message.SenderId == self.UserId
             ? self.Name
             : _state?.ActiveParticipants.Find(contact => contact.UserId == message.SenderId).Name
+              ?? message.FormerSenderName
               ?? Loc.GetString("pda-messenger-unknown-name");
         var snippet = string.IsNullOrWhiteSpace(message.Text)
             ? Loc.GetString("pda-messenger-image")

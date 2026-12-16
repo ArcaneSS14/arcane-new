@@ -81,12 +81,12 @@ public sealed partial class PdaMessengerConversation
 
         switch (command.Action)
         {
-            case PdaMessengerAction.Edit when message.SenderId == userId:
+            case PdaMessengerAction.Edit when message.SenderId == userId && !message.Forwarded:
                 var text = command.Text.Trim();
                 if (text.Length > maxLength || text.Length == 0 && message.ImageId == null || text == message.Text)
                     return false;
 
-                Messages[index] = message with { Text = text, Edited = true };
+                Messages[index] = message with { Text = text, Edited = true, ContentRevision = message.ContentRevision + 1 };
                 break;
             case PdaMessengerAction.Delete when message.SenderId == userId:
                 Messages.RemoveAt(index);
