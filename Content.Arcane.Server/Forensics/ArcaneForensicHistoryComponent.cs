@@ -45,4 +45,5 @@ public sealed class ForensicHistoryViewer
     public TimeSpan NextRequest;
     public TimeSpan NextSelection;
     public TimeSpan NextSync;
+    public TimeSpan NextSelectionSync;
 }

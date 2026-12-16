@@ -114,3 +114,4 @@ arcane-forensic-spoof-full-fibers = Fiber memory full ({ $limit }/{ $limit }). N
 arcane-forensic-spoof-full-both = Fingerprint and fiber memory full ({ $limit }/{ $limit }). New traces copied: { $count }.
 arcane-forensic-cleaner-soap = Soap residue detected.
 arcane-forensic-cleaner-space = Space cleaner residue detected.
+arcane-forensic-selection-retry = Could not confirm the selection. Select a record again.

@@ -1,16 +1,19 @@
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using Content.Arcane.Shared.Forensics;
 using Content.Client.Localizations;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Guidebook;
+using Robust.Shared.Timing;
 
 namespace Content.Arcane.Client.Forensics;
 
 public sealed class ArcaneForensicHistoryWindow : FancyWindow
 {
     private const float WideLayoutWidth = 625;
+    private const float SelectionTimeout = 1.5f;
 
     private readonly DynamicLocalizationManager _localization = IoCManager.Resolve<DynamicLocalizationManager>();
     private readonly SpriteSystem _sprites = IoCManager.Resolve<IEntityManager>().System<SpriteSystem>();
@@ -21,6 +24,7 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
     private readonly TextureRect _deviceIcon = Icon(44);
     private readonly Label _historyHeading = Heading();
     private readonly Label _reportHeading = Heading();
+    private readonly RichTextLabel _selectionHint = new();
     private readonly Button _clear = new();
     private readonly Button _print = new();
     private readonly Button _analyze = new();
@@ -40,8 +44,13 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
     private ForensicScanSummary[]? _renderedEntries;
     private bool _wide;
     private int _confirmationVersion;
-    private int _selectionRequest;
+    private static int _lastSelectionRequest;
     private int _pendingSelection;
+    private float _selectionTimeLeft;
+    private bool _resyncing;
+    private bool _selectionUnconfirmed;
+
+    private bool SelectionReady => _pendingSelection == 0 && !_selectionUnconfirmed;
 
     public event Action<ForensicHistoryCommand>? Command;
 
@@ -93,13 +102,13 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
         };
         _print.OnPressed += _ =>
         {
-            if (_pendingSelection == 0 && _history?.Detail is { Summary.Analyzed: true } detail)
+            if (SelectionReady && _history?.Detail is { Summary.Analyzed: true } detail)
                 Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Print, detail.Summary.Id));
         };
         _analyze.OnPressed += _ => Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Analyze));
         _compare.OnPressed += _ =>
         {
-            if (_pendingSelection == 0 && _history?.Detail is { Summary.Analyzed: true } detail)
+            if (SelectionReady && _history?.Detail is { Summary.Analyzed: true } detail)
                 Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.CompareControl, detail.Summary.Id));
         };
 
@@ -123,6 +132,7 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
         details.Margin = new Thickness(8);
         details.VerticalExpand = true;
         details.AddChild(_reportHeading);
+        details.AddChild(_selectionHint);
         details.AddChild(_reportScroll);
         details.AddChild(_compare);
         details.AddChild(_print);
@@ -144,6 +154,8 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
     protected override void ExitedTree()
     {
         _localization.CultureChanged -= OnCultureChanged;
+        _selectionUnconfirmed |= _pendingSelection != 0;
+        StopSelection();
         base.ExitedTree();
     }
 
@@ -154,8 +166,14 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
     /// </summary>
     internal void UpdateHistory(ForensicHistoryView history)
     {
-        if (history.SelectionRequest == _pendingSelection)
-            _pendingSelection = 0;
+        if (history.SelectionRequest != 0)
+        {
+            if (history.SelectionRequest != _pendingSelection)
+                return;
+
+            StopSelection();
+            _selectionUnconfirmed = false;
+        }
 
         if (_history?.Detail?.Summary.Id != history.Detail?.Summary.Id)
         {
@@ -173,19 +191,61 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
 
     internal void SelectionRejected(int request)
     {
-        if (request != _pendingSelection)
+        if (_pendingSelection == 0 || request != _pendingSelection)
             return;
 
-        _pendingSelection = 0;
+        StopSelection();
         UpdateText(refreshEntries: false);
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        if (_pendingSelection == 0)
+            return;
+
+        _selectionTimeLeft -= args.DeltaSeconds;
+        if (_selectionTimeLeft > 0)
+            return;
+
+        _selectionUnconfirmed = true;
+        if (!_resyncing)
+        {
+            // Validate the server's current selection, not the old click.
+            RequestSelection(entry: 0, resync: true);
+            return;
+        }
+
+        // Even a lost resync response must let the player choose again.
+        // Printing/comparison still require a matching authoritative response.
+        StopSelection();
+        UpdateText(refreshEntries: false);
+    }
+
+    private void StopSelection()
+    {
+        _pendingSelection = 0;
+        _resyncing = false;
+        _selectionTimeLeft = 0;
     }
 
     private void SelectEntry(int entry)
     {
-        if (Command == null || _pendingSelection != 0 || _history?.Detail?.Summary.Id == entry)
+        if (_pendingSelection != 0 || !_selectionUnconfirmed && _history?.Detail?.Summary.Id == entry)
             return;
 
-        _pendingSelection = ++_selectionRequest;
+        RequestSelection(entry, resync: false);
+    }
+
+    private void RequestSelection(int entry, bool resync)
+    {
+        if (Command == null)
+            return;
+
+        _resyncing = resync;
+        _selectionTimeLeft = SelectionTimeout;
+        _pendingSelection = Interlocked.Increment(ref _lastSelectionRequest);
+        _selectionHint.Visible = false;
         _compare.Disabled = _print.Disabled = true;
         Command.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Select, entry, selectionRequest: _pendingSelection));
     }
@@ -247,8 +307,11 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
 
         _clear.Disabled = _history is not { Entries.Length: > 0 };
         _compare.Visible = _history?.Detail is { Summary.Analyzed: true, Fingerprints.Length: > 0 };
-        _compare.Disabled = _pendingSelection != 0;
-        _print.Disabled = _pendingSelection != 0 || _history?.Detail?.Summary.Analyzed != true || _history?.Tray is { Powered: false };
+        _compare.Disabled = !SelectionReady;
+        _print.Disabled = !SelectionReady || _history?.Detail?.Summary.Analyzed != true || _history?.Tray is { Powered: false };
+        _selectionHint.Visible = _pendingSelection == 0 && _selectionUnconfirmed;
+        if (_selectionHint.Visible)
+            SetText(_selectionHint, Loc.GetString("arcane-forensic-selection-retry"));
         _report.DisposeAllChildren();
         if (_history?.Detail is { } detail)
             ShowReport(detail);

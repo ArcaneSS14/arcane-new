@@ -139,3 +139,4 @@ arcane-forensic-spoof-full-fibers = Память волокон заполнен
 arcane-forensic-spoof-full-both = Память отпечатков и волокон заполнена ({ $limit }/{ $limit }). Скопировано новых следов: { $count }.
 arcane-forensic-cleaner-soap = Обнаружены следы мыла.
 arcane-forensic-cleaner-space = Обнаружены следы космического очистителя.
+arcane-forensic-selection-retry = Не удалось подтвердить выбор. Нажмите на запись ещё раз.
