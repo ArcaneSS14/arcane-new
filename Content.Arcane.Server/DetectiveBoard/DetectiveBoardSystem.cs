@@ -750,16 +750,16 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 break;
             case DetectiveEvidenceKind.Tape:
                 var transcript = new StringBuilder();
-                foreach (var entry in Comp<TapeCassetteComponent>(item).RecordedData)
+                foreach (var entry in Comp<TapeCassetteComponent>(item).RecordedData.OrderBy(entry => entry.Timestamp))
                 {
-                    if (transcript.Length >= 64000)
+                    var line = $"[{entry.Timestamp:0.0}] {entry.Name ?? "?"}: {entry.Message}";
+                    if (transcript.Length + line.Length + Environment.NewLine.Length > 64000)
                     {
                         truncated = true;
                         break;
                     }
 
-                    transcript.Append('[').Append(entry.Timestamp.ToString("0.0")).Append("] ")
-                        .Append(entry.Name ?? "?").Append(": ").AppendLine(entry.Message);
+                    transcript.AppendLine(line);
                 }
 
                 text = transcript.ToString();

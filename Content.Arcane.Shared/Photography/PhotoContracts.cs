@@ -27,6 +27,8 @@ public sealed partial class ScenePhotoComponent : Component
     public int AuditRound;
 
     public EntityUid? LastHolder;
+    public EntityUid? LastLoggedPickup;
+    public EntityUid? LastLoggedDrop;
     public TimeSpan NextPickupLog;
     public TimeSpan NextDropLog;
 }

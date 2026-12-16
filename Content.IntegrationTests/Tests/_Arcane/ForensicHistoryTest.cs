@@ -10,6 +10,8 @@ using Content.Client.UserInterface.Controls;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Cargo.Prototypes;
+using Content.Shared.Chemistry;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Forensics;
@@ -161,6 +163,59 @@ public sealed class ForensicHistoryTest : InteractionTest
         await Server.WaitAssertion(() => Assert.That(Reports().Single().Content, Does.Contain("soap residue")));
     }
 
+    [Test]
+    public async Task SoapAndSpaceCleanerLeaveOnlyTheirLatestUnexpiredForensicTrace()
+    {
+        var target = ToServer(await SpawnTarget("Wrench"));
+        await PlaceInHands("Soap");
+        await Server.WaitPost(() =>
+        {
+            var evidence = SEntMan.EnsureComponent<ForensicsComponent>(target);
+            evidence.Fingerprints.Add("old-print");
+            evidence.Residues.Add("unrelated-residue");
+        });
+
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var evidence = SEntMan.GetComponent<ForensicsComponent>(target);
+            var active = SEntMan.System<ArcaneForensicCleaningSystem>().GetActiveTrace(target);
+            var component = SEntMan.GetComponent<ArcaneForensicCleaningTraceComponent>(target);
+            var now = Server.ResolveDependency<IGameTiming>().CurTime;
+            Assert.That(evidence.Fingerprints, Is.Empty);
+            Assert.That(evidence.Residues, Is.EquivalentTo(new[] { "unrelated-residue" }));
+            Assert.That(active, Is.EqualTo(ForensicCleaningAgent.Soap));
+            Assert.That(component.ExpiresAt - now, Is.GreaterThan(TimeSpan.FromMinutes(4)));
+            Assert.That(component.ExpiresAt - now, Is.LessThanOrEqualTo(TimeSpan.FromMinutes(5)));
+
+            var reaction = SEntMan.System<ReactiveSystem>();
+            var cleaner = new ReagentQuantity("SpaceCleaner", 1);
+            // Without prints, touching the object with cleaner must not replace the soap mark.
+            reaction.ReactionEntity(target, ReactionMethod.Touch, cleaner);
+            Assert.That(SEntMan.System<ArcaneForensicCleaningSystem>().GetActiveTrace(target), Is.EqualTo(ForensicCleaningAgent.Soap));
+            evidence.Fingerprints.Add("new-print");
+            reaction.ReactionEntity(target, ReactionMethod.Touch, cleaner);
+            Assert.That(evidence.Fingerprints, Is.Empty);
+            Assert.That(SEntMan.System<ArcaneForensicCleaningSystem>().GetActiveTrace(target), Is.EqualTo(ForensicCleaningAgent.SpaceCleaner));
+            Assert.That(component.ExpiresAt - now, Is.EqualTo(TimeSpan.FromMinutes(3)));
+        });
+
+        await Drop();
+        var strip = ToServer(await PlaceInHands("ArcaneFiberCollector"));
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            var sample = SEntMan.GetComponent<ArcaneCollectedSampleComponent>(strip).Sample;
+            Assert.That(sample.Cleaner, Is.EqualTo(ForensicCleaningAgent.SpaceCleaner));
+            Assert.That(sample.Fingerprints, Is.Empty);
+            var trace = SEntMan.GetComponent<ArcaneForensicCleaningTraceComponent>(target);
+            trace.ExpiresAt = Server.ResolveDependency<IGameTiming>().CurTime;
+            Assert.That(SEntMan.System<ArcaneForensicCleaningSystem>().GetActiveTrace(target), Is.EqualTo(ForensicCleaningAgent.None));
+            Assert.That(sample.Cleaner, Is.EqualTo(ForensicCleaningAgent.SpaceCleaner));
+            Assert.That(SEntMan.GetComponent<ForensicsComponent>(target).Residues, Does.Contain("unrelated-residue"));
+        });
+    }
+
     [TestCase(12)]
     [TestCase(13)]
     public async Task FingerprintSampleDisclosesTruncationInViewerAndPrintout(int traceCount)
@@ -245,7 +300,6 @@ public sealed class ForensicHistoryTest : InteractionTest
         await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Print, oldId), scannerNet);
         await Server.WaitAssertion(() => Assert.That(Reports(), Is.Empty));
 
-        await Task.Delay(150);
         var historyWindow = GetWindow<ArcaneForensicHistoryWindow>();
         var entries = GetControlFromField<BoxContainer>("_entries", historyWindow);
         await ClickControl(entries.Children.OfType<Button>().Last());
@@ -261,7 +315,6 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(history.Viewers[SPlayer].Selected, Is.EqualTo(oldId));
         });
 
-        await Task.Delay(150);
         await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Print, oldId), scannerNet);
         await Server.WaitAssertion(() =>
         {

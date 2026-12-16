@@ -21,10 +21,11 @@ public sealed partial class ArcaneForensicSpooferComponent : Component
     internal readonly List<ImitationTrace> Samples = [];
     internal readonly Dictionary<int, string> Notes = [];
     internal ImitationTrace? Selected;
+    internal int LastSampleId;
     internal bool Applying;
 }
 
-internal readonly record struct ImitationTrace(string Pattern, bool Fiber);
+internal readonly record struct ImitationTrace(string Pattern, bool Fiber, int Id = 0);
 
 /// <summary>
 /// In-game counterplay. This device copies only traces already present in the simulation.
@@ -40,7 +41,7 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private UseDelaySystem _delay = default!;
 
-    public const int LimitPerType = 5;
+    public const int LimitPerType = ForensicSpooferState.LimitPerType;
     private const int SurfaceLimit = 32;
     private const string TraceDelay = "forensic-trace";
     private const int MaxTraceLength = 128;
@@ -103,7 +104,8 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
         if (!Controlled(device, args.Actor))
             return;
 
-        var index = args.Slot - 1;
+        var slotId = args.Slot;
+        var index = slotId > 0 ? device.Comp.Samples.FindIndex(sample => sample.Id == slotId) : -1;
         switch (args.Action)
         {
             case ForensicSpooferAction.Read when device.Comp.Applying:
@@ -129,15 +131,25 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
                 note = note.Trim();
                 if (note.Length == 0)
                 {
-                    if (!device.Comp.Notes.Remove(index))
+                    if (!device.Comp.Notes.Remove(args.Slot))
                         return;
                 }
                 else
                 {
-                    if (device.Comp.Notes.GetValueOrDefault(index) == note)
+                    if (device.Comp.Notes.GetValueOrDefault(args.Slot) == note)
                         return;
-                    device.Comp.Notes[index] = note;
+                    device.Comp.Notes[args.Slot] = note;
                 }
+                break;
+            case ForensicSpooferAction.Delete when index >= 0:
+                if (device.Comp.Selected == device.Comp.Samples[index])
+                {
+                    device.Comp.Selected = null;
+                    device.Comp.Applying = false;
+                }
+
+                device.Comp.Samples.RemoveAt(index);
+                device.Comp.Notes.Remove(args.Slot);
                 break;
             default:
                 return;
@@ -151,10 +163,13 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
         var comp = device.Comp;
         var slots = new ForensicSpooferSlot[comp.Samples.Count];
         for (var index = 0; index < slots.Length; index++)
-            slots[index] = new ForensicSpooferSlot(index + 1, comp.Samples[index].Fiber,
-                comp.Notes.GetValueOrDefault(index));
+        {
+            var sample = comp.Samples[index];
+            slots[index] = new ForensicSpooferSlot(sample.Id, index + 1, sample.Fiber,
+                comp.Notes.GetValueOrDefault(sample.Id));
+        }
 
-        var selected = comp.Selected is { } sample ? comp.Samples.IndexOf(sample) + 1 : 0;
+        var selected = comp.Selected?.Id ?? 0;
         _ui.SetUiState(device.Owner, Key, new ForensicSpooferState(comp.Applying, selected, slots));
     }
 
@@ -229,13 +244,15 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
         }
 
         var added = 0;
+        var printsFull = false;
+        var fibersFull = false;
         foreach (var trace in _fingerprints.GetTraces(target))
-            if (AddSample(device.Comp, new ImitationTrace(trace.Pattern, false)))
+            if (AddSample(device.Comp, new ImitationTrace(trace.Pattern, false), ref printsFull))
                 added++;
         if (TryComp<ForensicsComponent>(target, out var traces))
         {
             foreach (var fiber in traces.Fibers)
-                if (AddSample(device.Comp, new ImitationTrace(fiber, true)))
+                if (AddSample(device.Comp, new ImitationTrace(fiber, true), ref fibersFull))
                     added++;
         }
 
@@ -245,12 +262,22 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
             _logs.Add(LogType.Action, LogImpact.Low,
                 $"{ToPrettyString(args.User):user} copied forensic traces from {ToPrettyString(target):target} to {ToPrettyString(device):tool}");
         }
-        _popup.PopupEntity(Loc.GetString("arcane-forensic-spoof-read-result", ("count", added)), target, args.User);
+
+        var feedback = (printsFull, fibersFull) switch
+        {
+            (true, true) => "arcane-forensic-spoof-full-both",
+            (true, false) => "arcane-forensic-spoof-full-prints",
+            (false, true) => "arcane-forensic-spoof-full-fibers",
+            _ when added > 0 => "arcane-forensic-spoof-read-result",
+            _ => "arcane-forensic-spoof-no-new",
+        };
+        _popup.PopupEntity(Loc.GetString(feedback, ("count", added), ("limit", LimitPerType)), target, args.User);
     }
 
-    private static bool AddSample(ArcaneForensicSpooferComponent device, ImitationTrace trace)
+    private static bool AddSample(ArcaneForensicSpooferComponent device, ImitationTrace trace, ref bool full)
     {
-        if (trace.Pattern.Length == 0 || trace.Pattern.Length > MaxTraceLength || device.Samples.Contains(trace))
+        if (trace.Pattern.Length == 0 || trace.Pattern.Length > MaxTraceLength ||
+            device.Samples.Exists(sample => sample.Pattern == trace.Pattern && sample.Fiber == trace.Fiber))
             return false;
 
         var count = 0;
@@ -258,10 +285,14 @@ public sealed partial class ArcaneForensicSpooferSystem : EntitySystem
             if (sample.Fiber == trace.Fiber)
                 count++;
         if (count >= LimitPerType)
+        {
+            full = true;
             return false;
+        }
 
-        device.Samples.Add(trace);
-        device.Selected ??= trace;
+        var stored = trace with { Id = ++device.LastSampleId };
+        device.Samples.Add(stored);
+        device.Selected ??= stored;
         return true;
     }
 

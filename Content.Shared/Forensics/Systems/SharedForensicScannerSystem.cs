@@ -165,7 +165,7 @@ public sealed partial class SharedForensicScannerSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnAfterInteractUsing(Entity<ForensicScannerComponent> scanner, ref AfterInteractUsingEvent args)
     {
-        if (args.Handled || !args.CanReach || !scanner.Comp.UseLegacyAnalysis) // Arcane: Staged comparison requires a selected analyzed record.
+        if (args.Handled || !args.CanReach || !scanner.Comp.UseLegacyAnalysis) // Arcane-Edit: args.Handled || !args.CanReach > args.Handled || !args.CanReach || !scanner.Comp.UseLegacyAnalysis
                 return;
 
         if (!TryComp<ForensicPadComponent>(args.Used, out var pad))

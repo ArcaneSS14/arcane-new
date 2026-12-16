@@ -121,9 +121,21 @@ ent-ArcaneCrateForensicMicroscope = ящик с криминалистическ
 cargoproduct-name-ArcaneForensicMicroscopeSupply = Криминалистический микроскоп
 cargoproduct-description-ArcaneForensicMicroscopeSupply = Один микроскоп в упаковке, без полевых наборов.
 
-arcane-forensic-spoof-title = Имитатор криминалистических следов
+arcane-forensic-spoof-title = Имитатор следов
 arcane-forensic-spoof-empty = В памяти нет следов.
 arcane-forensic-spoof-note = Пометка (до 32 символов)
 arcane-forensic-spoof-save = Сохранить
 arcane-forensic-spoof-named-slot = { $note } ({ $slot })
 guide-entry-arcane-forensic-control = Контрольная пластинка и сравнение отпечатков
+
+arcane-forensic-spoof-capacity = Отпечатки: { $prints }/{ $limit } · Волокна: { $fibers }/{ $limit }
+arcane-forensic-spoof-rename = Переименовать
+arcane-forensic-spoof-delete = Удалить
+arcane-forensic-spoof-cancel = Отмена
+arcane-forensic-spoof-confirm-delete = Удалить «{ $slot }» из памяти?
+arcane-forensic-spoof-no-new = Новых следов не найдено.
+arcane-forensic-spoof-full-prints = Память отпечатков заполнена ({ $limit }/{ $limit }). Скопировано новых следов: { $count }.
+arcane-forensic-spoof-full-fibers = Память волокон заполнена ({ $limit }/{ $limit }). Скопировано новых следов: { $count }.
+arcane-forensic-spoof-full-both = Память отпечатков и волокон заполнена ({ $limit }/{ $limit }). Скопировано новых следов: { $count }.
+arcane-forensic-cleaner-soap = Обнаружены следы мыла.
+arcane-forensic-cleaner-space = Обнаружены следы космического очистителя.

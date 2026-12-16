@@ -5,3 +5,5 @@ scene-photo-paper-fallback = The image could not be saved. You still get a paper
 scene-photo-log-view = View photograph
 scene-photo-log-title = Admin logs: photograph
 scene-photo-log-missing = The photograph is unavailable. Try again if logs are busy.
+scene-photo-log-timeout = The photograph could not be loaded in time.
+scene-photo-log-retry = Retry

@@ -87,6 +87,12 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         if (!_players.TryGetSessionByEntity(ev.Photographer, out var session))
             return;
 
+        if (!ev.CaptureAllowed)
+        {
+            ShowPaperFallback(session);
+            return;
+        }
+
         var now = _timing.RealTime;
         ExpireCaptures(now);
         if (_pending.Count >= ScenePhotoRules.PendingLimit ||

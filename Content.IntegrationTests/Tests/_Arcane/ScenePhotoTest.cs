@@ -25,18 +25,20 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class ScenePhotoTest : InteractionTest
 {
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task ShutterAndUploadRespectHandSwitchAndSceneVisibility(bool protectedScene)
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task ShutterAndUploadRespectHandSwitchAndSceneVisibility(bool protectedScene, bool directTarget)
     {
+        EntityUid? subject = null;
         await Server.WaitPost(() =>
         {
             SEntMan.EnsureComponent<EyeComponent>(SPlayer);
             HandSys.AddHand((SPlayer, Hands), "hand_left", HandLocation.Left);
             if (protectedScene)
             {
-                var subject = SEntMan.SpawnEntity("InteractionTestMob", SEntMan.GetCoordinates(PlayerCoords));
-                SEntMan.EnsureComponent<DigitalCamouflageComponent>(subject);
+                subject = SEntMan.SpawnEntity("InteractionTestMob", SEntMan.GetCoordinates(PlayerCoords));
+                SEntMan.EnsureComponent<DigitalCamouflageComponent>(subject.Value);
             }
         });
 
@@ -50,7 +52,18 @@ public sealed class ScenePhotoTest : InteractionTest
 
         try
         {
-            await Server.WaitAssertion(() => Assert.That(InteractSys.UseInHandInteraction(SPlayer, camera), Is.True));
+            await Server.WaitAssertion(() =>
+            {
+                if (directTarget)
+                {
+                    SEntMan.System<PhotographySystem>().TakePicture(
+                        (camera, SEntMan.GetComponent<PictureTakerComponent>(camera)), subject, SPlayer);
+                }
+                else
+                {
+                    Assert.That(InteractSys.UseInHandInteraction(SPlayer, camera), Is.True);
+                }
+            });
             await SwapHands();
             await Pair.RunUntilSynced();
 

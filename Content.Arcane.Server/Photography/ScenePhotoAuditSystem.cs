@@ -108,9 +108,10 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
             return;
 
         photo.Comp.LastHolder = actor;
-        if (photo.Comp.NextPickupLog > _timing.RealTime)
+        if (photo.Comp.LastLoggedPickup == actor && photo.Comp.NextPickupLog > _timing.RealTime)
             return;
 
+        photo.Comp.LastLoggedPickup = actor;
         photo.Comp.NextPickupLog = _timing.RealTime + HandlingInterval;
         LogHandling(photo, actor, " picked up ");
     }
@@ -118,9 +119,10 @@ public sealed partial class ScenePhotoAuditSystem : EntitySystem
     private void OnDrop(Entity<ScenePhotoComponent> photo, ref DroppedEvent ev)
     {
         photo.Comp.LastHolder = null;
-        if (photo.Comp.NextDropLog > _timing.RealTime)
+        if (photo.Comp.LastLoggedDrop == ev.User && photo.Comp.NextDropLog > _timing.RealTime)
             return;
 
+        photo.Comp.LastLoggedDrop = ev.User;
         photo.Comp.NextDropLog = _timing.RealTime + HandlingInterval;
         LogHandling(photo, ev.User, " dropped ");
     }

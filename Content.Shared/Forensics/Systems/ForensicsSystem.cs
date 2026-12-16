@@ -21,7 +21,11 @@ using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
-using Content.Shared._Arcane.Forensics; // Arcane
+// Arcane-Start
+using Content.Shared._Arcane.Forensics;
+using Content.Shared.Tag;
+using Robust.Shared.Prototypes;
+// Arcane-End
 
 namespace Content.Shared.Forensics.Systems;
 
@@ -33,6 +37,10 @@ public sealed partial class ForensicsSystem : EntitySystem
     // <Trauma>
     [Dependency] private IGameTiming _timing = default!;
     // </Trauma>
+    // Arcane-Start
+    [Dependency] private TagSystem _tags = default!;
+    private static readonly ProtoId<TagPrototype> Soap = "Soap";
+    // Arcane-End
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedDoAfterSystem _doAfterSystem = default!;
@@ -279,7 +287,7 @@ public sealed partial class ForensicsSystem : EntitySystem
     }
 
     [SubscribeLocalEvent]
-    private void OnCleanForensicsDoAfter(Entity<ForensicsComponent> component, ref CleanForensicsDoAfterEvent args)
+    private void OnCleanForensicsDoAfter(Entity<CleansForensicsComponent> component, ref CleanForensicsDoAfterEvent args) // Arcane-Edit: Entity<ForensicsComponent> > Entity<CleansForensicsComponent>
     {
         if (args.Handled || args.Cancelled || args.Args.Target == null)
             return;
@@ -287,6 +295,10 @@ public sealed partial class ForensicsSystem : EntitySystem
         if (!_forensicsQuery.TryComp(args.Target, out var targetComp))
             return;
 
+        // Arcane-Start
+        var soap = _tags.HasTag(component.Owner, Soap);
+        var removedPrints = targetComp.Fingerprints.Count != 0;
+        // Arcane-End
         targetComp.Fibers = [];
         targetComp.Fingerprints = [];
 
@@ -297,8 +309,16 @@ public sealed partial class ForensicsSystem : EntitySystem
         if (_fiberQuery.TryComp(args.Used, out var fiber))
             targetComp.Fibers.Add(string.IsNullOrEmpty(fiber.FiberColor) ? Loc.GetString("forensic-fibers", ("material", fiber.FiberMaterial)) : Loc.GetString("forensic-fibers-colored", ("color", fiber.FiberColor), ("material", fiber.FiberMaterial)));
 
-        if (_residueQuery.TryComp(args.Used, out var residue))
+        if (!soap && _residueQuery.TryComp(args.Used, out var residue)) // Arcane-Edit: TryComp(args.Used, out var residue) > !soap && TryComp(args.Used, out var residue)
             targetComp.Residues.Add(string.IsNullOrEmpty(residue.ResidueColor) ? Loc.GetString("forensic-residue", ("adjective", residue.ResidueAdjective)) : Loc.GetString("forensic-residue-colored", ("color", residue.ResidueColor), ("adjective", residue.ResidueAdjective)));
+
+        // Arcane-Start
+        if (soap && removedPrints)
+        {
+            var cleaned = new ForensicPrintsCleanedEvent(ForensicCleaningAgent.Soap);
+            RaiseLocalEvent(args.Target.Value, ref cleaned);
+        }
+        // Arcane-End
 
         // <Trauma>
         targetComp.Scent = string.Empty; // TODO: move this to using a shower

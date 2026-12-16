@@ -102,3 +102,15 @@ arcane-forensic-spoof-note = Note (up to 32 characters)
 arcane-forensic-spoof-save = Save
 arcane-forensic-spoof-named-slot = { $note } ({ $slot })
 guide-entry-arcane-forensic-control = Comparing a fingerprint reference
+
+arcane-forensic-spoof-capacity = Fingerprints: { $prints }/{ $limit } · Fibers: { $fibers }/{ $limit }
+arcane-forensic-spoof-rename = Rename
+arcane-forensic-spoof-delete = Delete
+arcane-forensic-spoof-cancel = Cancel
+arcane-forensic-spoof-confirm-delete = Delete { $slot } from memory?
+arcane-forensic-spoof-no-new = No new traces found.
+arcane-forensic-spoof-full-prints = Fingerprint memory full ({ $limit }/{ $limit }). New traces copied: { $count }.
+arcane-forensic-spoof-full-fibers = Fiber memory full ({ $limit }/{ $limit }). New traces copied: { $count }.
+arcane-forensic-spoof-full-both = Fingerprint and fiber memory full ({ $limit }/{ $limit }). New traces copied: { $count }.
+arcane-forensic-cleaner-soap = Soap residue detected.
+arcane-forensic-cleaner-space = Space cleaner residue detected.

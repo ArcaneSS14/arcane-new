@@ -17,6 +17,7 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
     private const int PendingLimit = 16;
     private const int MaxRetries = 4;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan QueueTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan MinRetryDelay = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan RetryCushion = TimeSpan.FromMilliseconds(50);
@@ -83,7 +84,9 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         {
             entry.Window.Title = Loc.GetString("scene-photo-log-title");
             if (entry.Error is { } error)
-                error.Text = Loc.GetString("scene-photo-log-missing");
+                error.Text = Loc.GetString(entry.ErrorKey);
+            if (entry.Retry is { } retry)
+                retry.Text = Loc.GetString("scene-photo-log-retry");
             if (entry.Disclaimer is { } disclaimer)
                 ScenePhotoTexture.SetDisclaimer(disclaimer);
         }
@@ -128,7 +131,7 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         if (_pending.ContainsKey(id) || _pending.Count >= PendingLimit)
             return;
 
-        _pending.Add(id, new PendingRequest(round, id, ++_nextOrder, now, now + RequestTimeout));
+        _pending.Add(id, new PendingRequest(round, id, ++_nextOrder, now, now + QueueTimeout));
         PumpQueue(now);
     }
 
@@ -142,7 +145,10 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         }
 
         foreach (var pendingId in _expired)
-            _pending.Remove(pendingId);
+        {
+            if (_pending.TryGetValue(pendingId, out var request))
+                Timeout(request);
+        }
 
         _expired.Clear();
     }
@@ -181,7 +187,7 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
 
         if (request.Deadline <= now)
         {
-            _pending.Remove(ev.Id);
+            Timeout(request);
             PumpQueue(now);
             return;
         }
@@ -190,7 +196,7 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         {
             if (request.Retries >= MaxRetries)
             {
-                _pending.Remove(ev.Id);
+                Timeout(request);
                 PumpQueue(now);
                 return;
             }
@@ -205,7 +211,7 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
             request.InFlight = false;
             request.Order = ++_nextOrder;
             request.NextAttempt = now + delay;
-            request.Deadline = request.NextAttempt + RequestTimeout;
+            request.Deadline = request.NextAttempt + QueueTimeout;
             if (request.NextAttempt > _nextRequestAt)
                 _nextRequestAt = request.NextAttempt;
             return;
@@ -219,12 +225,25 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         PumpQueue(now);
     }
 
-    private void ShowOrUpdateWindow(Guid id, byte[]? pixels)
+    private void Timeout(PendingRequest request)
+    {
+        _pending.Remove(request.Id);
+        ShowOrUpdateWindow(request.Id, null, request.Round);
+    }
+
+    private void ShowOrUpdateWindow(Guid id, byte[]? pixels, int? retryRound = null)
     {
         if (_windows.TryGetValue(id, out var existing))
         {
-            if (existing.Texture == null && pixels != null)
-                ShowImage(existing, pixels);
+            if (pixels != null)
+            {
+                if (existing.Texture == null)
+                    ShowImage(existing, pixels);
+            }
+            else if (existing.Texture == null)
+            {
+                ShowError(existing, id, retryRound);
+            }
             existing.Window.MoveToFront();
             return;
         }
@@ -249,11 +268,7 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         if (pixels != null)
             ShowImage(entry, pixels);
         else
-        {
-            var error = new Label { Text = Loc.GetString("scene-photo-log-missing") };
-            entry.Error = error;
-            body.AddChild(error);
-        }
+            ShowError(entry, id, retryRound);
 
         _windows.Add(id, entry);
         window.OnClose += () =>
@@ -266,11 +281,29 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         window.OpenCentered();
     }
 
+    private void ShowError(AuditWindow entry, Guid id, int? retryRound)
+    {
+        entry.Body.RemoveAllChildren();
+        entry.ErrorKey = retryRound == null ? "scene-photo-log-missing" : "scene-photo-log-timeout";
+        var error = new Label { Text = Loc.GetString(entry.ErrorKey) };
+        entry.Error = error;
+        entry.Body.AddChild(error);
+        entry.Retry = null;
+        if (retryRound is not { } round)
+            return;
+
+        var retry = new Button { Text = Loc.GetString("scene-photo-log-retry") };
+        retry.OnPressed += _ => RequestImage(round, id);
+        entry.Retry = retry;
+        entry.Body.AddChild(retry);
+    }
+
     private static void ShowImage(AuditWindow entry, byte[] pixels)
     {
         var texture = ScenePhotoTexture.Create(pixels);
         entry.Texture = texture;
         entry.Error = null;
+        entry.Retry = null;
         entry.Body.RemoveAllChildren();
         entry.Body.AddChild(new TextureRect
         {
@@ -319,6 +352,8 @@ public sealed partial class ScenePhotoAuditViewerSystem : EntitySystem
         public readonly BoxContainer Body = body;
         public OwnedTexture? Texture;
         public Label? Error;
+        public string ErrorKey = "scene-photo-log-missing";
+        public Button? Retry;
         public RichTextLabel? Disclaimer;
     }
 }

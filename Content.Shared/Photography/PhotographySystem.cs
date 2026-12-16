@@ -117,9 +117,9 @@ public sealed partial class PhotographySystem : EntitySystem
             _hands.PickupOrDrop(user, spawned, dropNear: true);
 
             // Arcane-Start
-            if (captureAllowed && user is { } photographer)
+            if (user is { } photographer)
             {
-                var printed = new PhotographPrintedEvent(spawned, target, photographer);
+                var printed = new PhotographPrintedEvent(spawned, target, photographer, captureAllowed);
                 RaiseLocalEvent(camera.Owner, ref printed);
             }
             // Arcane-End

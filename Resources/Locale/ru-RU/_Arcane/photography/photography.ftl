@@ -5,3 +5,5 @@ scene-photo-paper-fallback = Кадр не сохранён. Бумажный о
 scene-photo-log-view = Посмотреть фотографию
 scene-photo-log-title = Журнал администратора: фотография
 scene-photo-log-missing = Фотография недоступна. Если журнал ещё загружается, попробуйте снова.
+scene-photo-log-timeout = Не удалось загрузить фотографию вовремя.
+scene-photo-log-retry = Повторить

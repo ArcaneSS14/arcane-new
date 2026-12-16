@@ -350,7 +350,7 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
             AddSurveyType(summary.Present, ForensicTraceTypes.Fingerprints, "forensic-scanner-interface-fingerprints", "ArcaneFingerprintLift");
             AddSurveyType(summary.Present, ForensicTraceTypes.Fibers, "forensic-scanner-interface-fibers", "ArcaneFiberCollector");
             AddSurveyType(summary.Present, ForensicTraceTypes.Dna, "arcane-forensic-blood-dna", "ArcaneBloodSwab");
-            AddSurveyType(summary.Present, ForensicTraceTypes.Residues, "forensic-scanner-interface-residues");
+            AddSurveyType(summary.Present, ForensicTraceTypes.Residues, "forensic-scanner-interface-residues", "ArcaneFiberCollector");
             if (summary.Present == ForensicTraceTypes.None)
                 AddText(_report, Loc.GetString("arcane-forensic-no-traces"));
 
@@ -372,8 +372,9 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
         AddSection("forensic-scanner-interface-fingerprints", "ArcaneFingerprintLift", prints);
         AddSection("forensic-scanner-interface-fibers", "ArcaneFiberCollector", detail.Fibers);
         AddSection("arcane-forensic-blood-dna", "ArcaneBloodSwab", detail.Dna.Select(ForensicReportText.FormatDna).ToArray());
-        AddSection("forensic-scanner-interface-residues", null, detail.Residues);
-        if (prints.Length + detail.Fibers.Length + detail.Dna.Length + detail.Residues.Length == 0)
+        var residues = ForensicReportText.ResidueLines(detail);
+        AddSection("forensic-scanner-interface-residues", "ArcaneFiberCollector", residues);
+        if (prints.Length + detail.Fibers.Length + detail.Dna.Length + residues.Length == 0)
             AddText(_report, Loc.GetString("arcane-forensic-no-traces"));
     }
 

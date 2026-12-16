@@ -4,4 +4,4 @@ namespace Content.Shared.Photography;
 /// Raised on the camera after the existing shutter has printed a photograph.
 /// </summary>
 [ByRefEvent]
-public readonly record struct PhotographPrintedEvent(EntityUid Photograph, EntityUid? Subject, EntityUid Photographer);
+public readonly record struct PhotographPrintedEvent(EntityUid Photograph, EntityUid? Subject, EntityUid Photographer, bool CaptureAllowed = true);

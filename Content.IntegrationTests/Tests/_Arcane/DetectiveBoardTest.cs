@@ -784,7 +784,15 @@ public sealed class DetectiveBoardTest : InteractionTest
         {
             SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(recorder, "cassette_tape", SPlayer, out _, excludeUserAudio: true), Is.True);
-            Assert.That(SEntMan.GetComponent<TapeCassetteComponent>(tape).RecordedData, Has.Count.EqualTo(256));
+            var data = SEntMan.GetComponent<TapeCassetteComponent>(tape).RecordedData;
+            Assert.That(data, Has.Count.EqualTo(256));
+            // Model a retained suffix followed by an appended replacement at an earlier time.
+            foreach (var line in data)
+                line.Timestamp += 10;
+            data[0].Timestamp = 8;
+            data[0].Message = "retained later";
+            data[^1].Timestamp = 0;
+            data[^1].Message = "replacement first";
             Assert.That(HandSys.TryPickup(SPlayer, tape, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
         });
         await Pair.RunUntilSynced();
@@ -842,7 +850,12 @@ public sealed class DetectiveBoardTest : InteractionTest
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
                 Assert.That(TryFindWindow<DetectiveBoardWindow>(out var boardWindow), Is.True);
                 var viewer = UiMan.WindowRoot.Children.OfType<FancyWindow>().Single(w => w != boardWindow && w.IsOpen);
-                var notice = Descendants<RichTextLabel>(viewer).Single(x => x.Name == "TranscriptTruncationNotice");
+                var labels = Descendants<RichTextLabel>(viewer).ToArray();
+                var transcript = labels.Select(label => label.GetMessage() ?? "").Single(text => text.Contains("retained later"));
+                Assert.That(transcript.IndexOf("replacement first", System.StringComparison.Ordinal), Is.GreaterThanOrEqualTo(0));
+                Assert.That(transcript.IndexOf("replacement first", System.StringComparison.Ordinal),
+                    Is.LessThan(transcript.IndexOf("retained later", System.StringComparison.Ordinal)));
+                var notice = labels.Single(x => x.Name == "TranscriptTruncationNotice");
                 Assert.That(notice.GetMessage(), Is.EqualTo(loc.GetString("detective-transcript-limit")));
                 Assert.That(notice.GetMessage(), Does.Contain("exceeds the display limit"));
 

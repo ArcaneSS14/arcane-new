@@ -1,4 +1,5 @@
 using Content.Arcane.Shared.Forensics;
+using Content.Shared._Arcane.Forensics;
 using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Server.Forensics;
@@ -35,11 +36,13 @@ public sealed partial class ArcaneForensicHistoryComponent : Component
 }
 
 public sealed record ForensicScanEntry(ForensicScanSummary Summary, string[] Fingerprints,
-    string[] Fibers, (string Dna, TimeSpan Timestamp)[] Dna, string[] Residues, TimeSpan MeasuredAt);
+    string[] Fibers, (string Dna, TimeSpan Timestamp)[] Dna, string[] Residues, TimeSpan MeasuredAt,
+    ForensicCleaningAgent Cleaner = ForensicCleaningAgent.None);
 
 public sealed class ForensicHistoryViewer
 {
     public int Selected;
     public TimeSpan NextRequest;
+    public TimeSpan NextSelection;
     public TimeSpan NextSync;
 }

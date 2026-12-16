@@ -1,3 +1,4 @@
+using Content.Shared._Arcane.Forensics;
 using Content.Shared.DoAfter;
 using Robust.Shared.Serialization;
 
@@ -62,7 +63,7 @@ public sealed record ForensicDnaView(string Signature, TimeSpan? Age);
 
 [Serializable, NetSerializable]
 public sealed record ForensicHistoryDetail(ForensicScanSummary Summary, ForensicFingerprintView[] Fingerprints,
-    string[] Fibers, ForensicDnaView[] Dna, string[] Residues);
+    string[] Fibers, ForensicDnaView[] Dna, string[] Residues, ForensicCleaningAgent Cleaner = ForensicCleaningAgent.None);
 
 [Serializable, NetSerializable]
 public sealed record ForensicTrayView(bool Powered, bool Analyzing, ForensicSourceKind? Collector, int SampleId);
@@ -100,6 +101,15 @@ public static class ForensicReportText
         => dna.Age is { } age
             ? Loc.GetString("arcane-forensic-dna-age", ("dna", dna.Signature), ("time", RoundTime(age)))
             : dna.Signature;
+
+    /// <summary>Adds the identified cleaner to ordinary residue lines using the current locale.</summary>
+    public static string[] ResidueLines(ForensicHistoryDetail detail)
+        => detail.Cleaner switch
+        {
+            ForensicCleaningAgent.Soap => [.. detail.Residues, Loc.GetString("arcane-forensic-cleaner-soap")],
+            ForensicCleaningAgent.SpaceCleaner => [.. detail.Residues, Loc.GetString("arcane-forensic-cleaner-space")],
+            _ => detail.Residues,
+        };
 
     public static string SourceKey(ForensicSourceKind source)
         => source switch

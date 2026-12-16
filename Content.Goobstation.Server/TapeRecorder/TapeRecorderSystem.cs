@@ -8,6 +8,7 @@ using Content.Shared.Speech;
 using Content.Shared.Speech.Components;
 using Content.Goobstation.Shared.TapeRecorder;
 using System.Text;
+using System.Linq; // Arcane
 
 namespace Content.Goobstation.Server.TapeRecorder;
 
@@ -146,10 +147,9 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
 
         var paper = Spawn(comp.PaperPrototype, Transform(ent).Coordinates);
 
-        // Sorting list by time for overwrite order
-        // TODO: why is this needed? why wouldn't it be stored in order
-        var data = cassette.Comp.RecordedData;
-        data.Sort((x,y) => x.Timestamp.CompareTo(y.Timestamp));
+        // Arcane-Edit-Start: Preserve the cassette's data when reading a transcript.
+        var data = cassette.Comp.RecordedData.OrderBy(entry => entry.Timestamp);
+        // Arcane-Edit-End
 
         // Looking if player's entity exists to give paper in its hand
         var player = args.Actor;
@@ -164,7 +164,7 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
         _text.Clear();
         _text.AppendLine(Loc.GetString("tape-recorder-print-start-text"));
         _text.AppendLine();
-        foreach (var message in cassette.Comp.RecordedData)
+        foreach (var message in data) // Arcane-Edit: cassette.Comp.RecordedData > data
         {
             var name = message.Name ?? ent.Comp.DefaultName;
             var time = TimeSpan.FromSeconds((double) message.Timestamp);

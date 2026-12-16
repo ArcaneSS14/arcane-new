@@ -60,13 +60,10 @@ public sealed partial class BloodtrakSystem : SharedBloodtrakSystem
             return null;
         }
 
-        if (component.LastScannedTarget.Equals(target))
+        // Arcane-Edit-Start: Empty results are not reusable; allow a new lookup.
+        if (component.LastScannedTarget.Equals(target) && component.ResultList.Count != 0)
         {
-            if (component.ResultList.Count == 0)
-            {
-                _popup.PopupEntity("Nothing scanned!?", user, user);
-                return null;
-            }
+        // Arcane-Edit-End
 
             // cycle through DNAs already acquired
             component.ResultListOffset++;

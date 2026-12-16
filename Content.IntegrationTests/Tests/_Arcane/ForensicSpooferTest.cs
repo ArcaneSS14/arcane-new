@@ -51,7 +51,7 @@ public sealed class ForensicSpooferTest : InteractionTest
             Assert.That(SUiSys.TryGetUiState<ForensicSpooferState>(spoofer, key, out var state), Is.True);
             Assert.That(state!.Applying, Is.True);
             Assert.That(state.Selected, Is.EqualTo(1));
-            Assert.That(state.Slots, Is.EqualTo(new[] { new ForensicSpooferSlot(1, false, "Captain") }));
+            Assert.That(state.Slots, Is.EqualTo(new[] { new ForensicSpooferSlot(1, 1, false, "Captain") }));
         });
 
         var other = ToServer(await SpawnTarget("Crowbar"));
@@ -73,6 +73,65 @@ public sealed class ForensicSpooferTest : InteractionTest
         {
             Assert.That(!SEntMan.TryGetComponent<ForensicsComponent>(bag, out var bagTraces) ||
                         !bagTraces.Fingerprints.Contains(copied), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task DeletingSelectedTraceFreesOnlyItsSlotAndKeepsOtherLabel()
+    {
+        var source = ToServer(await SpawnTarget("Wrench"));
+        var spooferNet = await PlaceInHands("ArcaneForensicSpoofer");
+        var spoofer = ToServer(spooferNet);
+        await Server.WaitPost(() =>
+        {
+            var traces = SEntMan.EnsureComponent<ForensicsComponent>(source);
+            for (var i = 0; i < 6; i++)
+                traces.Fingerprints.Add(HandFingerprint.OrganicCode($"training-{i}", "left"));
+            traces.Fibers.Add("blue training fiber");
+        });
+
+        await Interact();
+        await UseInHand();
+        await Pair.RunUntilSynced();
+
+        const ForensicSpooferUiKey key = ForensicSpooferUiKey.Key;
+        ForensicSpooferState State()
+        {
+            Assert.That(SUiSys.TryGetUiState<ForensicSpooferState>(spoofer, key, out var state), Is.True);
+            return state!;
+        }
+
+        var remove = 0;
+        var keep = 0;
+        await Server.WaitAssertion(() =>
+        {
+            var slots = State().Slots;
+            Assert.That(slots.Count(slot => !slot.Fiber), Is.EqualTo(5));
+            Assert.That(slots.Count(slot => slot.Fiber), Is.EqualTo(1));
+            remove = slots[0].Id;
+            keep = slots[1].Id;
+        });
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, keep, "Captain"), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Apply), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Delete, remove), spooferNet);
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Rename, remove, "Stale edit"), spooferNet);
+        await Server.WaitAssertion(() =>
+        {
+            var state = State();
+            Assert.That(state.Selected, Is.Zero);
+            Assert.That(state.Applying, Is.False);
+            Assert.That(state.Slots[0], Is.EqualTo(new ForensicSpooferSlot(keep, 1, false, "Captain")));
+            Assert.That(state.Slots.Any(slot => slot.Id == remove), Is.False);
+        });
+
+        await RunTicks(150);
+        await Interact();
+        await SendBui(key, new ForensicSpooferCommand(ForensicSpooferAction.Delete, remove), spooferNet);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(State().Slots.Count(slot => !slot.Fiber), Is.EqualTo(5));
+            Assert.That(State().Slots[0].Note, Is.EqualTo("Captain"));
+            Assert.That(State().Slots.Any(slot => slot.Id == remove), Is.False);
         });
     }
 
