@@ -265,3 +265,6 @@ marking-WingsRoboticRGB = RGB wings
 marking-WingsMinimalistic = Minimalistic wings
 marking-WingsMinimalistic-minimalistic_base = Frame
 marking-WingsMinimalistic-minimalistic_light = Lights
+
+marking-IPCCarPipesHands = Car pipes (arms)
+marking-IPCCarPipesLegs = Car pipes (legs)
