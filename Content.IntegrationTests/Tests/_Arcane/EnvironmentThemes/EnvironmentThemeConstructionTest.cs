@@ -117,6 +117,31 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
         });
     }
 
+    [TestCase("AirlockAssembly")]
+    [TestCase("Girder")]
+    public async Task SpriteOnlyConstructionCursorTexturesFollowActiveTheme(string prototype)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var proto = CProtoMan.Index<EntityPrototype>(prototype);
+            Assert.That(proto.TryComp(out IconComponent? _, CEntMan.ComponentFactory), Is.False);
+
+            _themes.ApplyTheme("OldArcane");
+            var oldTextures = new ResolvePrototypeTexturesEvent(proto);
+            CEntMan.EventBus.RaiseEvent(EventSource.Local, ref oldTextures);
+            Assert.That(oldTextures.Textures, Is.Not.Null.And.Not.Empty);
+            Assert.That(
+                oldTextures.Textures!.OfType<RSI.State>().Any(state => state.RSI.Path.ToString().Contains("EnvironmentThemes/OldArcane/")),
+                Is.True,
+                $"Expected themed cursor texture for sprite-only prototype {prototype}.");
+
+            _themes.ApplyTheme("NewArcane");
+            var nativeTextures = new ResolvePrototypeTexturesEvent(proto);
+            CEntMan.EventBus.RaiseEvent(EventSource.Local, ref nativeTextures);
+            Assert.That(nativeTextures.Textures, Is.Null);
+        });
+    }
+
     protected override async Task TearDown()
     {
         await Client.WaitPost(() =>

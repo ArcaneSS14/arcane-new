@@ -177,6 +177,16 @@ public sealed partial class EnvironmentThemeTest
                 AssertValidLayers(uid);
                 _animations.Stop(uid, null, DoorComponent.OpenKey);
             }
+
+            // Appearance DoorVisuals.State must take precedence over stale DoorComponent.State.
+            SetDoorState(uid, DoorState.Closed);
+            _themes.ApplyTheme(OldEnvironment.Id);
+            _appearance.SetData(uid, DoorVisuals.State, DoorState.Open);
+            _appearance.OnChangeData(uid, sprite);
+            Assert.That(body.Visible, Is.True);
+            foreach (var key in CComp<Content.Client.IconSmoothing.IconSmoothComponent>(uid).States.Single().EnumerateLayerKeys())
+                Assert.That(Layer(uid, key).Visible, Is.False);
+            _themes.ApplyTheme(NativeEnvironment.Id);
         });
     }
 }

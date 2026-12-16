@@ -12,6 +12,7 @@ namespace Content.Arcane.Client.EnvironmentThemes;
 public sealed partial class SecretDoorThemeVisualizerSystem : EntitySystem
 {
     [Dependency] private IconSmoothSystem _iconSmooth = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SpriteSystem _sprite = default!;
 
     private readonly Dictionary<EntityUid, EnvironmentThemeSecretDoorProfile> _profiles = [];
@@ -25,8 +26,8 @@ public sealed partial class SecretDoorThemeVisualizerSystem : EntitySystem
 
     private void OnAppearanceChange(Entity<EnvironmentThemeBaselineComponent> entity, ref AppearanceChangeEvent args)
     {
-        if (args.Sprite != null && _profiles.ContainsKey(entity) && TryComp<DoorComponent>(entity, out var door))
-            UpdateVisibility((entity.Owner, args.Sprite), door.State);
+        if (args.Sprite != null && _profiles.ContainsKey(entity))
+            UpdateVisibility((entity.Owner, args.Sprite), ResolveDoorState(entity, args.Component));
     }
 
     private void OnShutdown(Entity<EnvironmentThemeBaselineComponent> entity, ref ComponentShutdown args)
@@ -70,8 +71,15 @@ public sealed partial class SecretDoorThemeVisualizerSystem : EntitySystem
             return;
 
         _profiles[uid] = profile;
-        var state = TryComp<DoorComponent>(uid, out var door) ? door.State : DoorState.Closed;
-        UpdateVisibility((uid, sprite), state);
+        UpdateVisibility((uid, sprite), ResolveDoorState(uid));
+    }
+
+    private DoorState ResolveDoorState(EntityUid uid, AppearanceComponent? appearance = null)
+    {
+        if (_appearance.TryGetData<DoorState>(uid, DoorVisuals.State, out var state, appearance))
+            return state;
+
+        return TryComp<DoorComponent>(uid, out var door) ? door.State : DoorState.Closed;
     }
 
     private void UpdateVisibility(Entity<SpriteComponent> entity, DoorState state)
