@@ -13,6 +13,7 @@ using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Station.Systems;
+using Content.Shared.Access.Systems;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Chat;
 using Content.Shared.Containers.ItemSlots;
@@ -343,6 +344,74 @@ public sealed class PdaMessengerTest : InteractionTest
 
         bool HasIncomingBody() => TryGetControlFromChildren<RichTextLabel>(
             label => label.Text?.Contains(oldText, StringComparison.Ordinal) == true, fragment, out _);
+    }
+
+    [Test]
+    public async Task FourPersonChatShowsTheAuthorOfEachIncomingMessage()
+    {
+        await SetupRelay();
+        var viewer = await SpawnMessengerPda(held: true);
+        var authors = new (NetEntity Pda, string Name, string Message)[]
+        {
+            (await SpawnMessengerPda(), "Alex Finch", "Yes"),
+            (await SpawnMessengerPda(), "Fran Dale", "Ready"),
+            (await SpawnMessengerPda(), "Sam Hale", "On it"),
+        };
+        var authorIds = new List<string>();
+        await Server.WaitAssertion(() =>
+        {
+            var idCards = SEntMan.System<SharedIdCardSystem>();
+            foreach (var (pda, name, _) in authors)
+            {
+                var physicalId = SEntMan.GetComponent<PdaComponent>(ToServer(pda)).ContainedId!.Value;
+                Assert.That(idCards.TryChangeFullName(physicalId, name), Is.True);
+                authorIds.Add(Card(pda).UserId!);
+            }
+        });
+        await RunTicks(30);
+
+        await OpenMessenger(viewer);
+        const string title = "Four station workers";
+        await Send(viewer, new PdaMessengerCreateGroup(title, authorIds));
+        string conversation = null!;
+        await Server.WaitAssertion(() =>
+        {
+            var group = Relay.Conversations.Values.Single(group => group.Title == title);
+            conversation = group.Id;
+            Assert.That(group.Participants, Has.Count.EqualTo(4));
+        });
+        await CloseBui(PdaUiKey.Key, viewer);
+
+        foreach (var (pda, _, message) in authors)
+        {
+            await OpenMessenger(pda);
+            await Send(pda, new PdaMessengerSendMessage(conversation, message));
+            await CloseBui(PdaUiKey.Key, pda);
+        }
+
+        await OpenMessenger(viewer);
+        await Send(viewer, new PdaMessengerOpenConversation(conversation));
+        const string ownReply = "Thanks, everyone";
+        await WaitToPost();
+        await Send(viewer, new PdaMessengerSendMessage(conversation, ownReply));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[conversation].Messages, Has.Count.EqualTo(4)));
+        await Client.WaitAssertion(() =>
+        {
+            var fragment = GetControlFromChildren<PdaMessengerUiFragment>(_ => true, UiMan.WindowRoot);
+            var messages = GetControlFromChildren<BoxContainer>(control => control.Name == "MessageList", fragment);
+            Assert.That(Controls<RichTextLabel>(messages).Any(label => label.Text?.Contains(ownReply, StringComparison.Ordinal) == true),
+                Is.True, "The fourth participant must still see their own outgoing message.");
+            foreach (var (_, name, message) in authors)
+            {
+                var bubble = Controls<ContainerButton>(messages).Single(button =>
+                    Controls<RichTextLabel>(button).Any(label => label.Text?.Contains(message, StringComparison.Ordinal) == true));
+                var author = Controls<Label>(bubble).Single(label => label.Text == name);
+                Assert.That(author.VisibleInTree && author.Width > 0, Is.True,
+                    $"A short message must still leave room to draw the name {name} beside its portrait.");
+            }
+        });
+        await CloseBui(PdaUiKey.Key, viewer);
     }
 
     [Test]

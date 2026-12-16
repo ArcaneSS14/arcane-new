@@ -836,7 +836,13 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             var senderRow = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 4 };
             if (sender.UserId != null)
                 senderRow.AddChild(Portrait(sender, 28, "message-" + msg.Id));
-            senderRow.AddChild(new Label { Text = sender.Name ?? Loc.GetString("pda-messenger-unknown-name"), FontColorOverride = _palette.Fg, ClipText = true });
+            senderRow.AddChild(new Label
+            {
+                Text = sender.Name ?? Loc.GetString("pda-messenger-unknown-name"),
+                FontColorOverride = _palette.Fg,
+                RectClipContent = true,
+                HorizontalExpand = true,
+            });
             stack.AddChild(senderRow);
         }
 
