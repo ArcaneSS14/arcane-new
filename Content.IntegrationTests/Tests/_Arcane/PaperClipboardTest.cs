@@ -387,18 +387,18 @@ public sealed class PaperClipboardTest : InteractionTest
         await InteractUsing("Pen");
         await Activate();
         await Pair.RunUntilSynced();
-        var original = Loc.GetString("paper-clipboard-new-title");
         LineEdit title = null!;
-        await Client.WaitPost(() =>
+        await Client.WaitAssertion(() =>
         {
+            var original = Loc.GetString("paper-clipboard-new-title");
             var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
             title = GetControlFromChildren<LineEdit>(edit => edit.PlaceHolder == original, window);
         });
 
-        var rename = Loc.GetString("paper-clipboard-rename");
         ContainerButton action = null!;
-        await Client.WaitPost(() =>
+        await Client.WaitAssertion(() =>
         {
+            var rename = Loc.GetString("paper-clipboard-rename");
             var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
             action = GetControlFromChildren<ContainerButton>(button => button.ToolTip == rename, window);
         });
