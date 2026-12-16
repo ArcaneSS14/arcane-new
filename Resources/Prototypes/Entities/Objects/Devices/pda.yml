@@ -124,12 +124,12 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
   - type: ActivatableUI
     key: enum.PdaUiKey.Key
     singleUser: true
@@ -198,13 +198,13 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: WantedListCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -215,13 +215,13 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -494,9 +494,9 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NewsReaderCartridge
+        - id: ArcaneRingsCartridge # Arcane
   - type: PermanentStatusEffects # for random sentience event
     statusEffects:
     - TraitStatusEffectMuted
@@ -552,13 +552,13 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -600,13 +600,13 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -953,7 +953,6 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
@@ -961,6 +960,7 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BaseSecurityPDA
@@ -1026,7 +1026,6 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
@@ -1036,6 +1035,7 @@
         - id: LogProbeCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: CentcomPDA
@@ -1056,7 +1056,6 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
@@ -1066,6 +1065,7 @@
         - id: MedTekCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
   - type: Tag #  Ignore Chameleon tags
     tags:
     - DoorBumpOpener
@@ -1195,10 +1195,10 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: [ SyndiPDA, BaseSyndicateContraband ]
@@ -1235,11 +1235,11 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: [ SyndiOperativePDA, BaseSyndicateContraband ]
@@ -1281,7 +1281,6 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
@@ -1291,6 +1290,7 @@
         - id: LogProbeCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: ERTLeaderPDA
@@ -1438,7 +1438,6 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
@@ -1446,6 +1445,7 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: NanoChatCartridge
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BaseMedicalPDA
@@ -1470,7 +1470,6 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
@@ -1478,6 +1477,7 @@
         - id: WantedListCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: ClownPDA

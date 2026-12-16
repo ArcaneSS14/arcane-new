@@ -153,7 +153,6 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NewsReaderCartridge
@@ -165,6 +164,7 @@
         # - id: NanoChatCartridge
         - id: PdaMessengerCartridge
         # Arcane-Edit-End
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: NavyCaptainPDA
@@ -231,13 +231,13 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
-        - id: ArcaneRingsCartridge # Arcane
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         # Arcane-Edit-Start
         # - id: NanoChatCartridge
         - id: PdaMessengerCartridge
         # Arcane-Edit-End
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BaseMedicalPDA
