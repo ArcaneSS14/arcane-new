@@ -1,9 +1,11 @@
 #nullable enable
 using System.Linq;
 using Content.Arcane.Server.Forensics;
+using Content.Client.Popups;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
@@ -55,6 +57,53 @@ public sealed class ForensicNonContactTest : InteractionTest
             Assert.That(forensics.Fingerprints, Is.EquivalentTo(new[] { "existing foreign trace" }));
             Assert.That(forensics.Fibers, Is.EquivalentTo(new[] { "existing foreign fiber" }));
         });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SoapDoesNotPredictCleaningFromPrivateEvidence(bool hasPrint)
+    {
+        var soap = await PlaceInHands("Soap");
+        var target = ToServer(await SpawnTarget("Wrench"));
+        string success = string.Empty;
+        string failure = string.Empty;
+        await Server.WaitPost(() =>
+        {
+            // Keep the act of touching in this test from adding a new trace.
+            SEntMan.EnsureComponent<IgnoresFingerprintsComponent>(target);
+            var forensics = SEntMan.EnsureComponent<ForensicsComponent>(target);
+            forensics.Fingerprints.Clear();
+            if (hasPrint)
+                forensics.Fingerprints.Add("existing foreign trace");
+            var loc = Server.ResolveDependency<ILocalizationManager>();
+            var identity = Identity.Entity(target, SEntMan);
+            success = loc.GetString("forensics-cleaning-user", ("target", identity));
+            failure = loc.GetString("forensics-cleaning-cannot-clean", ("target", identity));
+        });
+        await Pair.RunUntilSynced();
+
+        await Client.WaitAssertion(() =>
+        {
+            var clientTarget = CTarget!.Value;
+            Assert.That(CEntMan.GetComponent<ForensicsComponent>(clientTarget).Fingerprints, Is.Empty);
+            CEntMan.System<SharedInteractionSystem>().InteractDoAfter(CPlayer, CEntMan.GetEntity(soap), clientTarget,
+                CEntMan.GetComponent<TransformComponent>(clientTarget).Coordinates, true);
+            Assert.That(CEntMan.System<PopupSystem>().WorldLabels.Select(label => label.Text),
+                Does.Not.Contain(failure).And.Not.Contain(success));
+        });
+
+        await Interact(awaitDoAfters: false);
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var messages = CEntMan.System<PopupSystem>().WorldLabels.Select(label => label.Text).ToArray();
+            Assert.That(messages.Count(text => text == (hasPrint ? success : failure)), Is.EqualTo(1));
+            Assert.That(messages, Does.Not.Contain(hasPrint ? failure : success));
+        });
+        if (hasPrint)
+            await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<ForensicsComponent>(target).Fingerprints, Is.Empty));
     }
 
     [Test]

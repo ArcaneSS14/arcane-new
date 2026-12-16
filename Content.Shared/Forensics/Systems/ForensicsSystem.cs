@@ -24,6 +24,7 @@ using Robust.Shared.Utility;
 // Arcane-Start
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.Tag;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 // Arcane-End
 
@@ -38,6 +39,7 @@ public sealed partial class ForensicsSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     // </Trauma>
     // Arcane-Start
+    [Dependency] private INetManager _net = default!;
     [Dependency] private TagSystem _tags = default!;
     private static readonly ProtoId<TagPrototype> Soap = "Soap";
     // Arcane-End
@@ -247,6 +249,11 @@ public sealed partial class ForensicsSystem : EntitySystem
     /// <returns>True if the target can be cleaned and has some sort of DNA or fingerprints / fibers and false otherwise.</returns>
     public bool TryStartCleaning(Entity<CleansForensicsComponent> cleanForensicsEntity, EntityUid user, EntityUid target)
     {
+        // Arcane-Start: Evidence is server-only; predict neither success nor failure.
+        if (_net.IsClient)
+            return false;
+        // Arcane-End
+
         if (!_forensicsQuery.TryComp(target, out var forensicsComp))
         {
             _popupSystem.PopupEntity(Loc.GetString("forensics-cleaning-cannot-clean", ("target", Identity.Entity(target, EntityManager))), user, user, PopupType.MediumCaution);
@@ -289,7 +296,7 @@ public sealed partial class ForensicsSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnCleanForensicsDoAfter(Entity<CleansForensicsComponent> component, ref CleanForensicsDoAfterEvent args) // Arcane-Edit: Entity<ForensicsComponent> > Entity<CleansForensicsComponent>
     {
-        if (args.Handled || args.Cancelled || args.Args.Target == null)
+        if (_net.IsClient || args.Handled || args.Cancelled || args.Args.Target == null) // Arcane-Edit: args.Handled || ... > _net.IsClient || args.Handled || ...
             return;
 
         if (!_forensicsQuery.TryComp(args.Target, out var targetComp))

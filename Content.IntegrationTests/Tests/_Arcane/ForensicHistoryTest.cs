@@ -13,6 +13,7 @@ using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared._Arcane.Forensics;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Forensics;
 using Content.Shared.Forensics.Components;
@@ -20,6 +21,7 @@ using Content.Shared.Lathe;
 using Content.Shared.Paper;
 using Content.Shared.Power;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -302,6 +304,30 @@ public sealed class ForensicHistoryTest : InteractionTest
 
         var historyWindow = GetWindow<ArcaneForensicHistoryWindow>();
         var entries = GetControlFromField<BoxContainer>("_entries", historyWindow);
+
+        // Cancel one actual client BUI selection at the shared input gate, before
+        // the history handler receives it. A rejection must release the pending lock.
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EnsureComponent<StunnedComponent>(SPlayer);
+            Assert.That(SEntMan.System<ActionBlockerSystem>().CanInteract(SPlayer, scanner), Is.False);
+        });
+        await ClickControl(entries.Children.OfType<Button>().Last());
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SUiSys.IsUiOpen(scanner, ForensicScannerUiKey.Key, SPlayer), Is.True);
+            Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scanner).Viewers[SPlayer].Selected,
+                Is.Not.EqualTo(oldId));
+            SEntMan.RemoveComponent<StunnedComponent>(SPlayer);
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(GetWindow<ArcaneForensicHistoryWindow>(), Is.SameAs(historyWindow));
+            Assert.That(entries.Children.OfType<Button>().Last().Pressed, Is.False);
+            Assert.That(GetControlFromField<Button>("_print", historyWindow).Disabled, Is.False);
+        });
+
         await ClickControl(entries.Children.OfType<Button>().Last());
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>

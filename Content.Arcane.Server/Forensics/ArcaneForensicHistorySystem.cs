@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text;
 using Content.Arcane.Shared.Forensics;
+using Content.Server.Interaction;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.ActionBlocker;
@@ -64,6 +65,8 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
         SubscribeLocalEvent<ArcaneForensicHistoryComponent, BoundUIOpenedEvent>(OnOpen);
         SubscribeLocalEvent<ArcaneForensicHistoryComponent, BoundUIClosedEvent>(OnClose);
+        SubscribeLocalEvent<ArcaneForensicHistoryComponent, BoundUserInterfaceMessageAttempt>(OnCommandAttempt,
+            after: [typeof(InteractionSystem)]);
         Subs.BuiEvents<ArcaneForensicHistoryComponent>(Key, s => s.Event<ForensicHistoryCommand>(OnCommand));
         SubscribeLocalEvent<ArcaneForensicHistoryComponent, ForensicScannerScanCompletedEvent>(OnScan);
         SubscribeLocalEvent<ArcaneForensicMicroscopeComponent, EntInsertedIntoContainerMessage>(OnMicroscopeInsert);
@@ -114,6 +117,18 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
     {
         if (args.UiKey.Equals(Key))
             instrument.Comp.Viewers.Remove(args.Actor);
+    }
+
+    private void OnCommandAttempt(Entity<ArcaneForensicHistoryComponent> instrument, ref BoundUserInterfaceMessageAttempt args)
+    {
+        if (!args.Cancelled || !args.UiKey.Equals(Key) ||
+            args.Message is not ForensicHistoryCommand { Action: ForensicHistoryAction.Select, SelectionRequest: > 0 } command ||
+            !instrument.Comp.Viewers.ContainsKey(args.Actor))
+            return;
+
+        // A temporary interaction denial never reaches OnCommand. Acknowledge only
+        // the request ID, without sending a report or changing the selected entry.
+        _ui.ServerSendUiMessage(instrument.Owner, Key, new ForensicHistorySelectionRejected(command.SelectionRequest), args.Actor);
     }
 
     private void OnCommand(Entity<ArcaneForensicHistoryComponent> instrument, ref ForensicHistoryCommand args)
