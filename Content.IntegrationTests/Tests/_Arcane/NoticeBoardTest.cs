@@ -1,10 +1,12 @@
 using System.Linq;
+using System.Numerics;
 using Content.Arcane.Client.NoticeBoard;
 using Content.Arcane.Client.Paper;
 using Content.Arcane.Server.Paper;
 using Content.Arcane.Shared.NoticeBoard;
 using Content.Arcane.Shared.Paper;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Examine;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Paper;
@@ -31,7 +33,26 @@ public sealed class NoticeBoardTest : InteractionTest
         Assert.That(TryGetBui(BoardKey, out _, board), Is.True);
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<StorageComponent>(SEntMan.GetEntity(board))
             .Container.Contains(SEntMan.GetEntity(notice)), Is.True));
+
+        // A sight-only obstacle must still block examine, even when the board is within reach.
+        await Server.WaitPost(() =>
+        {
+            var obstruction = SEntMan.SpawnAttachedTo(null, SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(0.5f, 0)));
+            var occluder = SEntMan.EnsureComponent<OccluderComponent>(obstruction);
+            SEntMan.System<OccluderSystem>().SetPolygon(obstruction,
+                [new(-0.15f, 0.15f), new(0.15f, 0.15f), new(0.15f, -0.15f), new(-0.15f, -0.15f)], occluder);
+        });
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            var original = SEntMan.GetEntity(notice);
+            var paperCoordinates = SEntMan.GetComponent<TransformComponent>(original).Coordinates;
+            var examine = SEntMan.System<ExamineSystem>();
+            Assert.That(examine.InRangeUnOccluded(SPlayer, paperCoordinates), Is.False, "The fixture must visually block the paper.");
+            Assert.That(examine.InRangeUnOccluded(SPlayer, original), Is.False, "Examine must not borrow the board's UI reach.");
+        });
         await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        await Pair.RunUntilSynced();
         Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
         await CloseBui(BoardKey, board);
         Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);

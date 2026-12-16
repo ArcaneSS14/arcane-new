@@ -4,12 +4,12 @@ using Content.Shared.Paper;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Trauma.Common.Paper;
+using static Content.Shared.Paper.PaperComponent;
 
 namespace Content.Arcane.Shared.NoticeBoard;
 
 public sealed partial class SharedNoticeBoardInteractionSystem : EntitySystem
 {
-    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
 
@@ -17,7 +17,7 @@ public sealed partial class SharedNoticeBoardInteractionSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<UserInterfaceUserComponent, InRangeOverrideEvent>(OnCheckRange);
+        SubscribeLocalEvent<PaperComponent, BoundUiRangeTargetEvent>(OnPaperUiRangeTarget);
         SubscribeLocalEvent<PaperComponent, PaperMutationAttemptEvent>(OnPaperMutationAttempt);
         SubscribeLocalEvent<PaperComponent, SignAttemptEvent>(OnPaperSignAttempt);
     }
@@ -48,17 +48,15 @@ public sealed partial class SharedNoticeBoardInteractionSystem : EntitySystem
             args.Cancelled = true;
     }
 
-    private void OnCheckRange(Entity<UserInterfaceUserComponent> actor, ref InRangeOverrideEvent args)
+    private void OnPaperUiRangeTarget(Entity<PaperComponent> paper, ref BoundUiRangeTargetEvent args)
     {
-        if (args.Handled || !HasComp<PaperComponent>(args.Target) ||
-            !_storage.TryGetContainingStorage(args.Target, out var storage) ||
+        if (args.RangeTarget != null || args.UiKey is not PaperUiKey.Key ||
+            !_storage.TryGetContainingStorage(paper, out var storage) ||
             !HasComp<NoticeBoardComponent>(storage.Value.Owner) ||
-            !_ui.IsUiOpen(storage.Value.Owner, StorageComponent.StorageUiKey.Key, actor))
+            !_ui.IsUiOpen(storage.Value.Owner, StorageComponent.StorageUiKey.Key, args.Actor))
             return;
 
-        // A pinned sheet has the board's position, but no wall-mount exemption of its own.
-        // Check the mount's actual accessibility and approach angle, not just its distance.
-        args.InRange = _interaction.InRangeAndAccessible(actor.Owner, storage.Value.Owner, args.Range);
-        args.Handled = true;
+        // The paper has no wall-mount exemption of its own. Use the board's range and access rules for this UI only.
+        args.RangeTarget = storage.Value.Owner;
     }
 }
