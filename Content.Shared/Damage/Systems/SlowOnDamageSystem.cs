@@ -12,6 +12,7 @@ namespace Content.Shared.Damage.Systems;
 public sealed partial class SlowOnDamageSystem : EntitySystem
 {
     [Dependency] private MovementSpeedModifierSystem _movementSpeedModifierSystem = default!;
+    [Dependency] private MobThresholdSystem _mobThresholds = default!; // Arcane
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private MobStateSystem _mobState = default!; // Arcane
 
@@ -37,7 +38,11 @@ public sealed partial class SlowOnDamageSystem : EntitySystem
         if (_mobState.IsSoftCrit(uid) || !TryComp<DamageableComponent>(uid, out var damage)) // Arcane-Edit: missing Damageable > softcrit or missing Damageable
             return;
 
-        var totalDamage = _damage.GetTotalDamage((uid, damage));
+        // Arcane-Edit-Start
+        var totalDamage = component.VitalDamageOnly
+            ? _mobThresholds.CheckVitalDamage((uid, damage))
+            : _damage.GetTotalDamage((uid, damage));
+        // Arcane-Edit-End
 
         if (totalDamage == FixedPoint2.Zero)
             return;
