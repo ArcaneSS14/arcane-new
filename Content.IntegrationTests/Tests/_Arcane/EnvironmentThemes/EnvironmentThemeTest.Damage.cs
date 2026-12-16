@@ -6,11 +6,14 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Robust.Client.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane.EnvironmentThemes;
 
 public sealed partial class EnvironmentThemeTest
 {
+    private static readonly ProtoId<DamageTypePrototype> BluntDamageType = "Blunt";
+
     [TestCase("WindowDirectionalCorner")]
     [TestCase("WindowFrostedDirectionalCorner")]
     [TestCase("WindowReinforcedDirectionalCorner")]
@@ -32,7 +35,7 @@ public sealed partial class EnvironmentThemeTest
             var source = EnvironmentThemeSystem.NormalizeRsiPath(native)!.Value;
             var target = Rsi(EnvironmentRule(source)!.TargetRsi);
             var damage = CEntMan.System<DamageableSystem>();
-            var blunt = CProtoMan.Index<DamageTypePrototype>("Blunt");
+            var blunt = CProtoMan.Index(BluntDamageType);
             var firstThreshold = visuals.Thresholds[1];
             var secondThreshold = visuals.Thresholds[2];
             var lastThreshold = visuals.Thresholds[3];
