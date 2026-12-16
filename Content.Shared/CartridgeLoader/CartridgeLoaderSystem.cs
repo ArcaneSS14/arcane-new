@@ -1,4 +1,5 @@
 using Content.Shared.Containers.ItemSlots;
+using Robust.Shared.Audio; // Arcane
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 
@@ -113,7 +114,14 @@ public sealed partial class CartridgeLoaderSystem : EntitySystem
         _appearanceSystem.SetData(ent.Owner, CartridgeLoaderVisuals.CartridgeInserted, ent.Comp.CartridgeSlot.HasItem);
     }
 
-    public void SendNotification(EntityUid loaderUid, string header, string message, CartridgeLoaderComponent? loader = default)
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Notifies one enabled loader. Callers may override this alert's sound and opt into
+    /// finding the wearer through nested containers instead of only the direct holder.
+    /// </summary>
+    public void SendNotification(EntityUid loaderUid, string header, string message,
+        CartridgeLoaderComponent? loader = default, SoundSpecifier? soundOverride = null, bool includeNested = false)
+    // Arcane-Edit-End
     {
         if (!Resolve(loaderUid, ref loader))
             return;
@@ -121,7 +129,7 @@ public sealed partial class CartridgeLoaderSystem : EntitySystem
         if (!loader.NotificationsEnabled)
             return;
 
-        var args = new CartridgeLoaderNotificationSentEvent(header, message);
+        var args = new CartridgeLoaderNotificationSentEvent(header, message, soundOverride, includeNested); // Arcane-Edit: (header, message) > (header, message, soundOverride, includeNested)
         RaiseLocalEvent(loaderUid, ref args);
     }
 
@@ -176,7 +184,10 @@ public record struct CartridgeUiReadyEvent(Entity<CartridgeLoaderComponent> Load
 /// </summary>
 /// <param name="Message">The message to be displayed.</param>
 [ByRefEvent]
-public record struct CartridgeLoaderNotificationSentEvent(string Header, string Message);
+// Arcane-Edit-Start
+public record struct CartridgeLoaderNotificationSentEvent(string Header, string Message,
+    SoundSpecifier? SoundOverride = null, bool IncludeNested = false);
+// Arcane-Edit-End
 
 /// <summary>
 /// Raised on an attempt of program installation.

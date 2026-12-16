@@ -148,11 +148,12 @@
   - type: CartridgeLoader
     uiKey: enum.PdaUiKey.Key
     notificationsEnabled: false
-    diskSpace: 10
+    diskSpace: 11 # Arcane-Edit: 10 > 11
   - type: EntityTableContainerFill
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
+        - id: ArcaneRingsCartridge # Arcane
         - id: CrewManifestCartridge
         - id: NotekeeperCartridge
         - id: NewsReaderCartridge
@@ -230,6 +231,7 @@
     containers:
       preinstalled-program-container: !type:AllSelector
         children:
+        - id: ArcaneRingsCartridge # Arcane
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         # Arcane-Edit-Start

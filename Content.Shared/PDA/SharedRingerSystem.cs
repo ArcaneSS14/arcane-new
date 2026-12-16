@@ -109,10 +109,27 @@ public abstract partial class SharedRingerSystem : EntitySystem
     /// <summary>
     /// Plays the ringtone on the device with the given RingerComponent.
     /// </summary>
-    public void RingerPlayRingtone(Entity<RingerComponent?> ent)
+    public void RingerPlayRingtone(Entity<RingerComponent?> ent, SoundSpecifier? soundOverride = null) // Arcane-Edit: (ent) > (ent, soundOverride)
     {
         if (!Resolve(ent, ref ent.Comp))
             return;
+
+        // Arcane-Start
+        if (soundOverride != null)
+        {
+            if (_net.IsServer)
+            {
+                _audio.PlayEntity(soundOverride,
+                    Filter.Empty().AddInRange(_xform.GetMapCoordinates(ent.Owner), ent.Comp.Range),
+                    ent.Owner,
+                    true,
+                    AudioParams.Default.WithMaxDistance(ent.Comp.Range).WithVolume(ent.Comp.Volume));
+                Vibrate(ent.Owner);
+            }
+
+            return;
+        }
+        // Arcane-End
 
         StartRingtone((ent, ent.Comp));
     }
@@ -198,6 +215,17 @@ public abstract partial class SharedRingerSystem : EntitySystem
 
     // Helper methods
 
+    // Arcane-Start
+    private void Vibrate(EntityUid ent)
+    {
+        _popup.PopupEntity(Loc.GetString("comp-ringer-vibration-popup"),
+            ent,
+            Filter.Pvs(ent, 0.05f),
+            false,
+            PopupType.Medium);
+    }
+    // Arcane-End
+
     /// <summary>
     /// Starts playing the ringtone on the device.
     /// </summary>
@@ -213,11 +241,9 @@ public abstract partial class SharedRingerSystem : EntitySystem
 
         UpdateRingerUi(ent);
 
-        _popup.PopupEntity(Loc.GetString("comp-ringer-vibration-popup"),
-            ent,
-            Filter.Pvs(ent, 0.05f),
-            false,
-            PopupType.Medium);
+        // Arcane-Edit-Start
+        Vibrate(ent.Owner);
+        // Arcane-Edit-End
 
         DirtyFields(ent.AsNullable(),
             null,

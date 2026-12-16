@@ -191,6 +191,8 @@ namespace Content.Client.PDA
                 SendMessage(new PdaShowRingtoneMessage());
             };
 
+            _menu.RingsNotifications.OnPressed += _ => SendMessage(new RingsSettingsMessage(_menu.RingsNotifications.Pressed)); // Arcane
+
             _menu.ShowUplinkButton.OnPressed += _ =>
             {
                 SendMessage(new PdaShowUplinkMessage());
@@ -226,6 +228,13 @@ namespace Content.Client.PDA
         protected override void ReceiveMessage(BoundUserInterfaceMessage message)
         {
             base.ReceiveMessage(message);
+
+            if (message is RingsSettingsMessage rings && _menu != null)
+            {
+                _menu.RingsNotifications.Visible = true;
+                _menu.RingsNotifications.Pressed = rings.Enabled;
+                return;
+            }
 
             if (message is not HealthAnalyzerScannedUserMessage scanMessage)
                 return;
