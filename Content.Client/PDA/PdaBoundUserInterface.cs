@@ -240,7 +240,6 @@ namespace Content.Client.PDA
         {
             base.ReceiveMessage(message);
 
-            // Arcane-Start
             if (message is RingsSettingsMessage rings && _menu != null)
             {
                 _menu.RingsNotifications.Visible = rings.Available;
@@ -248,7 +247,6 @@ namespace Content.Client.PDA
                 _menu.RingsNotifications.Pressed = _ringsNotificationsConfirmed;
                 return;
             }
-            // Arcane-End
 
             if (message is not HealthAnalyzerScannedUserMessage scanMessage)
                 return;

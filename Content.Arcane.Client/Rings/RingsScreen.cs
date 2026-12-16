@@ -66,7 +66,8 @@ internal sealed class RingsScreen : ScrollContainer
     {
         // Relabel controls in place: the editor's draft, selection and keyboard focus are local.
         RefreshLabels();
-        if (this.GetSelfAndLogicalAncestors().OfType<PdaMenu>().FirstOrDefault() is { } menu)
+        if (this.GetSelfAndLogicalAncestors().OfType<PdaMenu>().FirstOrDefault()
+            is { IsOnHealthScanView: false } menu)
             menu.ProgramTitle.LabelText = Loc.GetString("rings-program");
     }
 
@@ -276,8 +277,18 @@ internal sealed class RingsScreen : ScrollContainer
         Localize(() => save.Text = Loc.GetString("rings-save"));
         save.OnPressed += _ =>
         {
+            var normalizedNote = note.Text.Trim();
+            var selectedTone = (RingsTone) tone.SelectedId;
+            if (normalizedNote == entry.Note && selected == entry.Color
+                && selectedTone == entry.Tone && enabled.Pressed == entry.Enabled)
+            {
+                // There is nothing to send; the server already holds these values.
+                ShowList();
+                return;
+            }
+
             // Keep the editor open until the server actually changes the selected row.
-            _send(new RingsEditMessage(entry.Id, note.Text, selected, (RingsTone) tone.SelectedId, enabled.Pressed));
+            _send(new RingsEditMessage(entry.Id, note.Text, selected, selectedTone, enabled.Pressed));
         };
         _page.AddChild(save);
     }

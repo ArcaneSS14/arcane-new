@@ -15,11 +15,12 @@ using Content.Shared.PDA.Ringer;
 using Content.Shared.Stunnable;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Containers;
-using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -277,18 +278,6 @@ public sealed class RingsTest : InteractionTest
             handset);
         await RunTicks(15);
 
-        static IEnumerable<T> Descendants<T>(Control control) where T : Control
-        {
-            foreach (var child in control.Children)
-            {
-                if (child is T candidate)
-                    yield return candidate;
-
-                foreach (var nested in Descendants<T>(child))
-                    yield return nested;
-            }
-        }
-
         PdaMenu window = null!;
         Button row = null!;
         var cfg = Client.CfgMan;
@@ -327,11 +316,77 @@ public sealed class RingsTest : InteractionTest
                     Assert.That(enabled.Pressed, Is.False);
                     Assert.That(enabled.Text, Is.EqualTo("Принимать звонки"));
                 });
+
+                window.ShowHealthScan(default);
+                var medTekTitle = window.ProgramTitle.LabelText;
+                cfg.SetCVar(CVars.LocCultureName, "en-US");
+                Assert.That(window.IsOnHealthScanView, Is.True);
+                Assert.That(window.ProgramTitle.LabelText, Is.EqualTo(medTekTitle));
             });
         }
         finally
         {
             await Client.WaitPost(() => cfg.SetCVar(CVars.LocCultureName, oldCulture));
+        }
+    }
+
+    [TestCase("Cargo")]
+    [TestCase("  Cargo  ")]
+    public async Task SavingUnchangedSettingsReturnsToTheList(string input)
+    {
+        await SpawnTarget("DeskBell");
+        var handset = await PlaceInHands("PassengerPDA");
+        await Interact();
+        var pda = ToServer(handset);
+        var receiver = SEntMan.GetComponent<RingsReceiverComponent>(pda);
+        var original = receiver.Links.Single().Value.Entry;
+        var program = SEntMan.System<CartridgeLoaderSystem>().TryGetProgram<RingsCartridgeComponent>(pda)!.Value.Owner;
+
+        await Server.WaitPost(() => SUiSys.OpenUi(pda, PdaUiKey.Key, SPlayer));
+        await RunTicks(15);
+        await SendBui(PdaUiKey.Key,
+            new CartridgeLoaderUiMessage(SEntMan.GetNetEntity(program), CartridgeUiMessageAction.Activate),
+            handset);
+        var saved = original with { Note = "Cargo" };
+        await SendBui(PdaUiKey.Key, new CartridgeUiMessage(
+            new RingsEditMessage(saved.Id, saved.Note, saved.Color, saved.Tone, saved.Enabled)), handset);
+        Assert.That(receiver.Links[saved.Id].Entry, Is.EqualTo(saved));
+
+        PdaMenu window = null!;
+        Button row = null!;
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<PdaMenu>(out var open), Is.True);
+            window = open!;
+            row = Descendants<Button>(window.ProgramView)
+                .Single(button => button.ToolTip?.Contains("Cargo", StringComparison.Ordinal) == true);
+            row.Mode = BaseButton.ActionMode.Press;
+        });
+        await ClickControl(row);
+
+        Button save = null!;
+        await Client.WaitAssertion(() =>
+        {
+            Descendants<LineEdit>(window.ProgramView).Single().Text = input;
+            save = Descendants<Button>(window.ProgramView)
+                .Single(button => button.Text == Loc.GetString("rings-save"));
+            save.Mode = BaseButton.ActionMode.Press;
+        });
+        await ClickControl(save);
+
+        await Client.WaitAssertion(() => Assert.That(Descendants<LineEdit>(window.ProgramView), Is.Empty));
+        Assert.That(receiver.Links[saved.Id].Entry, Is.EqualTo(saved));
+    }
+
+    private static IEnumerable<T> Descendants<T>(Control control) where T : Control
+    {
+        foreach (var child in control.Children)
+        {
+            if (child is T candidate)
+                yield return candidate;
+
+            foreach (var nested in Descendants<T>(child))
+                yield return nested;
         }
     }
 
