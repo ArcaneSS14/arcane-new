@@ -130,6 +130,8 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
         _header.RemoveAllChildren();
         _header.Visible = _selected != null;
         _trashIcon = null;
+        // Reuse the text field (including its draft) in the newly built detail row.
+        _title.Orphan();
         _content.RemoveAllChildren();
         _thumbnails.Clear();
         if (_selected is { } entry)
