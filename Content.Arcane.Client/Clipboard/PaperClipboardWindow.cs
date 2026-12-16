@@ -47,6 +47,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private readonly Button _cancel = new();
     private readonly List<(NetEntity Paper, bool Menu, PaperGlyphButton Button)> _actionButtons = [];
     private Popup? _actionsPopup;
+    private Control? _mutedListTooltip;
     private PaperClipboardState? _state;
     private NetEntity? _selected;
 
@@ -144,6 +145,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _cancel.Text = Loc.GetString("paper-clipboard-cancel");
         UpdateSave();
         _actionsPopup?.Close();
+        _mutedListTooltip = null;
         var focused = _actionButtons.Find(entry => entry.Button.HasKeyboardFocus());
         _actionButtons.Clear();
         _documents.RemoveAllChildren();
@@ -187,6 +189,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                 MouseFilter = MouseFilterMode.Stop,
                 DefaultCursorShape = paper.IsPaper ? CursorShape.Hand : CursorShape.Arrow,
             };
+            title.OnMouseExited += _ => RestoreListTooltip(title);
             title.OnKeyBindDown += args =>
             {
                 if (args.Function == EngineKeyFunctions.UIRightClick && paper.IsPaper)
@@ -202,6 +205,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                     (args.Function != EngineKeyFunctions.TextCursorSelect || !shift))
                     return;
 
+                MuteListTooltip(title);
                 RunAction(paper, shift ? PaperClipboardAction.Write : PaperClipboardAction.Read);
                 args.Handle();
             };
@@ -218,6 +222,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                     TooltipSupplier = GetListTooltip,
                 };
                 _actionButtons.Add((paper.Entity, true, more));
+                more.OnMouseExited += _ => RestoreListTooltip(more);
                 actions.AddChild(more);
             }
 
@@ -242,7 +247,21 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     }
 
     private Tooltip? GetListTooltip(Control control)
-        => _actionsPopup == null ? new Tooltip { Text = control.ToolTip } : null;
+        => _actionsPopup == null && _mutedListTooltip != control
+            ? new Tooltip { Text = control.ToolTip }
+            : null;
+
+    private void MuteListTooltip(Control source)
+    {
+        _mutedListTooltip = source;
+        source.HideTooltip();
+    }
+
+    private void RestoreListTooltip(Control source)
+    {
+        if (_mutedListTooltip == source)
+            _mutedListTooltip = null;
+    }
 
     private void ShowActions(PaperClipboardRow paper, Control source, Vector2 position)
     {
@@ -266,7 +285,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         AddMenuAction(menu, popup, paper, PaperClipboardAction.Rename, RenameIcon, "paper-clipboard-rename");
 
         _actionsPopup = popup;
-        source.HideTooltip();
+        MuteListTooltip(source);
         popup.OnPopupHide += () =>
         {
             popup.Orphan();
