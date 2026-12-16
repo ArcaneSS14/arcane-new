@@ -20,6 +20,11 @@ public partial record struct PdaMessengerMessage
 {
     public bool Forwarded { get; init; }
     public string? ForwardedAuthor { get; init; }
+
+    /// <summary>
+    /// The relay's in-game calendar day of delivery; absent for earlier history.
+    /// </summary>
+    public DateTime? SentOn { get; init; }
 }
 
 /// <summary>Station-local relay request; contains only references rather than client-supplied original content.</summary>

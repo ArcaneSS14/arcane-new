@@ -710,8 +710,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         ChatPeerDot.PanelOverride = peerOnline && peer is { } statusPeer ? PresenceDot(statusPeer.Presence) : _offlineDotBox;
         ChatTitle.Text = displayName;
         ChatProfileButton.ToolTip = T(group ? "group-info" : "profile");
-        ChatJobLabel.Text = string.IsNullOrWhiteSpace(jobTitle) ? string.Empty : jobTitle;
-        ChatJobLabel.Visible = !string.IsNullOrWhiteSpace(jobTitle);
+        // A blank line keeps the title area the same height when a contact has no role to replace.
+        ChatJobLabel.Text = string.IsNullOrWhiteSpace(jobTitle) ? " " : jobTitle;
         ChatPeerStateLabel.Text = Loc.GetString(peerOnline
             ? "pda-messenger-ui-status-online"
             : "pda-messenger-ui-status-offline");
@@ -800,8 +800,27 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             });
         }
 
+        var locale = IoCManager.Resolve<ILocalizationManager>().DefaultCulture;
+        DateTime? displayedDay = null;
         foreach (var msg in messages)
         {
+            // Legacy rows and covered senders do not invent, reveal or reset the current day.
+            if (msg.SentOn is { } sentOn && sentOn.Date != displayedDay && !IsBlockedMessage(msg))
+            {
+                displayedDay = sentOn.Date;
+                next.Add(new Label
+                {
+                    Name = "NanoMaxMessageDay-" + msg.Id,
+                    Text = Loc.GetString("pda-messenger-ui-message-day", ("date", sentOn.ToString("d", locale))),
+                    Align = Label.AlignMode.Center,
+                    FontColorOverride = _palette.FgMuted,
+                    HorizontalExpand = true,
+                    Margin = new Thickness(0, 3),
+                    ClipText = true,
+                    MouseFilter = MouseFilterMode.Ignore,
+                });
+            }
+
             if (msg.GroupMembersAdded is { } memberNames)
             {
                 next.Add(new Label

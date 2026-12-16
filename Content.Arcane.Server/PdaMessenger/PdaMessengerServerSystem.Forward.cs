@@ -58,12 +58,13 @@ public sealed partial class PdaMessengerServerSystem
         var time = _gameTicker.RoundDuration();
         PdaMessengerMessage? preceding = comment.Length == 0
             ? null
-            : new PdaMessengerMessage(_nextMessageId++, data.SenderId, comment, time, IsRead: reading);
+            : new PdaMessengerMessage(_nextMessageId++, data.SenderId, comment, time, IsRead: reading) { SentOn = _stationDate };
         var author = data.HideAuthor ? null
             : post.Forwarded ? post.ForwardedAuthor
             : source.Participants.Find(member => member.UserId == post.SenderId).Name;
         var forwarded = new PdaMessengerMessage(_nextMessageId++, data.SenderId, post.Text, time, post.ImageId, IsRead: reading)
         {
+            SentOn = _stationDate,
             Forwarded = true,
             ForwardedAuthor = author,
         };

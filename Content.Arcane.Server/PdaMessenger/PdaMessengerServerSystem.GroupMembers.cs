@@ -48,7 +48,10 @@ public sealed partial class PdaMessengerServerSystem
         // This is station history, not a fictional post by the creator. Refresh preserves the
         // text without emitting live message notifications or exposing pre-join entries.
         var notice = new PdaMessengerMessage(_nextMessageId++, string.Empty, string.Empty, _gameTicker.RoundDuration(),
-            IsRead: true, GroupMembersAdded: string.Join(", ", additions.Select(member => member.Name)));
+            IsRead: true, GroupMembersAdded: string.Join(", ", additions.Select(member => member.Name)))
+        {
+            SentOn = _stationDate,
+        };
         conversation.AddMessage(notice, _historyCap);
         conversation.Revision++;
         RefreshMembers(ent, conversation);

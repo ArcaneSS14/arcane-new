@@ -37,6 +37,7 @@ public sealed partial class PdaMessengerTest
                 Assert.That(pulse.Name, Is.EqualTo(TypingAuthorName));
                 var label = ViewerTypingLabel();
                 Assert.That(label.VisibleInTree, Is.True);
+                Assert.That(ViewerSubtitleLabel().VisibleInTree, Is.False);
                 Assert.That(label.Text, Is.EqualTo(Loc.GetString("pda-messenger-ui-typing-one", ("name", TypingAuthorName))));
                 receipts.Messages.Clear();
             });
@@ -148,6 +149,9 @@ public sealed partial class PdaMessengerTest
         return Controls<Label>(viewer).Single(label => label.Name == "TypingStatusLabel");
     }
 
+    private Label ViewerSubtitleLabel() =>
+        ViewerTypingLabel().Parent!.Children.OfType<Label>().Single(label => label.Name == "ChatJobLabel");
+
     private async Task<PdaMessengerTypingReceiptSystem> CaptureTyping()
     {
         PdaMessengerTypingReceiptSystem receipts = null!;
@@ -175,6 +179,7 @@ public sealed partial class PdaMessengerTest
             Assert.That(clear.Viewer, Is.EqualTo(pair.RecipientId));
             Assert.That(clear.Name, Is.Null);
             Assert.That(ViewerTypingLabel().Visible, Is.False);
+            Assert.That(ViewerSubtitleLabel().VisibleInTree, Is.True);
             receipts.Messages.Clear();
         });
     }

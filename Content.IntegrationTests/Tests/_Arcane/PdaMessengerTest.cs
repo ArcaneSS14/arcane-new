@@ -794,6 +794,7 @@ public sealed partial class PdaMessengerTest : InteractionTest
             Assert.That(Card(member).History[groupId].PinnedMessageId, Is.EqualTo(old));
             var notice = Card(newcomer).History[groupId].Messages.Single();
             Assert.That(notice.GroupMembersAdded, Is.EqualTo(newcomerName));
+            Assert.That(notice.SentOn, Is.EqualTo(SEntMan.GetComponent<PdaComponent>(ToServer(creator)).CurrentDate.Date));
             Assert.That(notice.SenderId, Is.Empty);
             Assert.That(notice.Text, Is.Empty);
             Assert.That(Card(newcomer).History[groupId].PinnedMessageId, Is.Null);
@@ -1217,6 +1218,8 @@ public sealed partial class PdaMessengerTest : InteractionTest
         {
             var messages = Card(recipient).History[target].Messages;
             Assert.That(messages.Select(post => post.Text), Is.EqualTo(new[] { comment, original }));
+            var stationDay = SEntMan.GetComponent<PdaComponent>(ToServer(forwarder)).CurrentDate.Date;
+            Assert.That(messages.Select(post => post.SentOn), Is.EqualTo(new[] { stationDay, stationDay }));
             Assert.That(messages[0].Forwarded, Is.False);
             Assert.That(messages[0].ImageId, Is.Null);
             Assert.That(messages[1].Forwarded, Is.True);

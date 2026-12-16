@@ -58,6 +58,7 @@
                                 <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
                                     <Label Name="ChatTitle" StyleClasses="LabelHeading" ClipText="True"/>
                                     <Label Name="ChatJobLabel" StyleClasses="LabelSubText" ClipText="True"/>
+                                    <Label Name="TypingStatusLabel" StyleClasses="LabelSubText" ClipText="True" Visible="False"/>
                                 </BoxContainer>
                             </BoxContainer>
                         </ContainerButton>
@@ -80,9 +81,6 @@
                                   Margin="8 6"
                                   SeparationOverride="5"/>
                 </ScrollContainer>
-
-                <Label Name="TypingStatusLabel" StyleClasses="LabelSubText" Visible="False"
-                       ClipText="True" Margin="8 2 8 0"/>
 
                 <BoxContainer Name="MessageSelectionBar" Orientation="Horizontal" HorizontalExpand="True"
                               Margin="6 4" SeparationOverride="4" Visible="False">

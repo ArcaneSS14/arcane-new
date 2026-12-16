@@ -122,6 +122,7 @@ public sealed partial class PdaMessengerUiFragment
     {
         _typingLabelCulture = _cultureRevision;
         TypingStatusLabel.Visible = _visibleTypers.Count > 0;
+        ChatJobLabel.Visible = !TypingStatusLabel.Visible;
         TypingStatusLabel.FontColorOverride = _palette.FgMuted;
         TypingStatusLabel.Text = _visibleTypers.Count switch
         {

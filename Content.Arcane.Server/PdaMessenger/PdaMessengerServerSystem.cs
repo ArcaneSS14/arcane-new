@@ -7,6 +7,7 @@ using Content.Server.Station.Systems;
 using Content.Shared.DeviceNetwork.Events;
 using Content.Shared.GameTicking;
 using Content.Shared.Power;
+using Content.Trauma.Common.CCVar;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 
@@ -32,6 +33,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
     private int _maxMessageLength;
     private int _historyCap;
     private int _nextMessageId;
+    private DateTime? _stationDate;
 
     public override void Initialize()
     {
@@ -56,6 +58,9 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         Subs.CVar(_config, ArcanePdaMessengerCVars.Enabled, value => _enabled = value, true);
         Subs.CVar(_config, ArcanePdaMessengerCVars.MaxMessageLength, value => _maxMessageLength = value, true);
         Subs.CVar(_config, ArcanePdaMessengerCVars.HistoryCap, value => _historyCap = Math.Max(1, value), true);
+
+        // Same station calendar as PdaSystem and NanoGallery; not a client's local clock.
+        Subs.CVar(_config, TraumaCVars.YearOffset, years => _stationDate = DateTime.Today.AddYears(years), true);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
@@ -222,7 +227,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             member.UserId != data.SenderId && ent.Comp.Directory.TryGetValue(member.UserId, out var target)
                                            && _cartridges.IsViewing(target.Loader, member.UserId, conversation.Id));
         var message = new PdaMessengerMessage(_nextMessageId++, sender.Contact.UserId, text, _gameTicker.RoundDuration(),
-            data.ImageId, data.ReplyToId, IsRead: reading);
+            data.ImageId, data.ReplyToId, IsRead: reading) { SentOn = _stationDate };
         if (!conversation.AddMessage(message, _historyCap))
             return;
 

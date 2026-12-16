@@ -90,6 +90,7 @@ pda-messenger-ui-image-attached = Image attached
 pda-messenger-ui-cancel-compose = Cancel reply, edit, or attachment
 pda-messenger-ui-member-count = Members: { $count }
 pda-messenger-ui-pinned = Pinned: { $message }
+pda-messenger-ui-message-day = { $date }
 pda-messenger-ui-unread-marker = Unread messages
 pda-messenger-ui-reply-missing = Original message unavailable
 pda-messenger-ui-edited = edited

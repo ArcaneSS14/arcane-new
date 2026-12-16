@@ -90,6 +90,7 @@ pda-messenger-ui-image-attached = Изображение прикреплено
 pda-messenger-ui-cancel-compose = Отменить ответ, правку или вложение
 pda-messenger-ui-member-count = Участников: { $count }
 pda-messenger-ui-pinned = Закреплено: { $message }
+pda-messenger-ui-message-day = { $date }
 pda-messenger-ui-unread-marker = Непрочитанные сообщения
 pda-messenger-ui-reply-missing = Исходное сообщение недоступно
 pda-messenger-ui-edited = изменено
