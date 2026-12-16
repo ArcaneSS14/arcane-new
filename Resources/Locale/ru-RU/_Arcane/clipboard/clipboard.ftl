@@ -15,3 +15,7 @@ paper-clipboard-new-title = Введите название
 paper-clipboard-save = Сохранить
 paper-clipboard-cancel = Отмена
 paper-clipboard-cannot-edit = Закреплённой ручкой нельзя изменить этот лист.
+paper-clipboard-action-legend = Слева направо: читать · писать · подписать · переименовать · достать
+paper-clipboard-non-paper = Этот предмет нельзя открыть как лист бумаги.
+paper-clipboard-attach-first = Сначала закрепите ручку.
+paper-clipboard-disabled-action = { $action }: { $reason }

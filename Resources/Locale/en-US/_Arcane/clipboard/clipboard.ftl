@@ -15,3 +15,7 @@ paper-clipboard-new-title = Enter a title
 paper-clipboard-save = Save
 paper-clipboard-cancel = Cancel
 paper-clipboard-cannot-edit = The attached pen cannot modify this sheet.
+paper-clipboard-action-legend = Left to right: Read · Write · Sign · Rename · Take out
+paper-clipboard-non-paper = This item is not a readable sheet.
+paper-clipboard-attach-first = Attach a pen first.
+paper-clipboard-disabled-action = { $action }: { $reason }
