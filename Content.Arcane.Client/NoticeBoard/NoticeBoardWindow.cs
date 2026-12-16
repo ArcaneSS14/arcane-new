@@ -15,6 +15,7 @@ namespace Content.Arcane.Client.NoticeBoard;
 
 public sealed partial class NoticeBoardWindow : FancyWindow
 {
+    private const int MaxPreviewLength = 240;
     private const float CardWidth = 246;
     private const float NoteTextWidth = CardWidth - 27; // Slip shadow (3 px) and horizontal padding (12 px each).
 
@@ -213,9 +214,26 @@ public sealed partial class NoticeBoardWindow : FancyWindow
         return message;
     }
 
+    internal static string GetPreviewText(string? content)
+    {
+        if (string.IsNullOrEmpty(content))
+            return string.Empty;
+
+        // Like PaperWindow, allow malformed markup to remain readable. Only plain text is drawn on the card.
+        var text = FormattedMessage.RemoveMarkupPermissive(content).Trim();
+        if (text.Length <= MaxPreviewLength)
+            return text;
+
+        var end = MaxPreviewLength;
+        // Don't retain a lone high surrogate if the limit cuts through a UTF-16 pair.
+        if (text[end - 1] is >= '\uD800' and <= '\uDBFF')
+            end--;
+
+        return text.Substring(0, end).TrimEnd() + "…";
+    }
+
     private sealed class NoticePreview(NetEntity item) : RichTextLabel
     {
-        private const int MaxPreviewLength = 240;
         private readonly IEntityManager _entities = IoCManager.Resolve<IEntityManager>();
         private string? _lastContent;
 
@@ -230,20 +248,7 @@ public sealed partial class NoticeBoardWindow : FancyWindow
                 return;
 
             _lastContent = content;
-            var text = !string.IsNullOrEmpty(content) && FormattedMessage.TryFromMarkup(content, out var parsed)
-                ? parsed.ToString().Trim()
-                : string.Empty;
-            if (text.Length > MaxPreviewLength)
-            {
-                var end = MaxPreviewLength;
-                // Don't retain a lone high surrogate if the limit cuts through a UTF-16 pair.
-                if (text[end - 1] is >= '\uD800' and <= '\uDBFF')
-                    end--;
-
-                text = text.Substring(0, end).TrimEnd() + "…";
-            }
-
-            SetMessage(WithInk(text));
+            SetMessage(WithInk(GetPreviewText(content)));
         }
     }
 }
