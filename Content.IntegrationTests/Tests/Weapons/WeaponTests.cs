@@ -6,6 +6,15 @@ using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable.Components;
 using Robust.Shared.Prototypes;
+// Arcane-Start
+using System.Linq;
+using System.Numerics;
+using Content.Shared.Projectiles;
+using Content.Shared.Weapons.Ranged.Events;
+using Robust.Client.GameObjects;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Physics.Components;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests.Weapons;
 
@@ -14,6 +23,70 @@ public sealed class WeaponTests : InteractionTest
     protected override string PlayerPrototype => "MobHuman"; // The default test mob only has one hand
     private static readonly EntProtoId MobHuman = "MobHuman";
     private static readonly EntProtoId SniperMosin = "WeaponSniperMosin";
+
+    // Arcane-Start
+    [Test]
+    public async Task ProjectileShotSpawnsOnlyOnServer()
+    {
+        await AddAtmosphere();
+        TargetCoords = SEntMan.GetNetCoordinates(
+            Transform.WithEntityId(SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(8f, 0f)), MapData.MapUid));
+        var wall = await SpawnTarget("WallSolid");
+        var lecter = await PlaceInHands("WeaponRifleLecter");
+        await UseInHand();
+        Assert.That(Comp<WieldableComponent>(lecter).Wielded, Is.True);
+        await Server.WaitPost(() =>
+        {
+            var gun = ToServer(lecter);
+            SGun.UseChambered(gun, SEntMan.GetComponent<ChamberMagazineAmmoProviderComponent>(gun), SPlayer);
+        });
+        await Pair.RunSeconds(2f);
+        await SetCombatMode(true);
+        await RunTicks(5);
+        var startAmmo = SEntMan.System<SharedGunSystem>().GetAmmoCount(ToServer(lecter));
+
+        await Client.WaitAssertion(() =>
+        {
+            var gun = ToClient(lecter);
+            var system = CEntMan.System<SharedGunSystem>();
+            var before = system.GetAmmoCount(gun);
+            CEntMan.RaisePredictiveEvent(new RequestShootEvent { Gun = lecter, Coordinates = TargetCoords });
+            Assert.That(system.GetAmmoCount(gun), Is.EqualTo(before - 1),
+                "The client must predict ammo feedback so this test exercises local firing.");
+            Assert.That(CEntMan.EntityQuery<ProjectileComponent>(), Is.Empty,
+                "Local firing feedback must not create a predicted projectile.");
+        });
+
+        await RunTicks(5);
+        await Server.WaitAssertion(() =>
+        {
+            var gun = ToServer(lecter);
+            var system = SEntMan.System<SharedGunSystem>();
+            Assert.That(system.GetAmmoCount(gun), Is.EqualTo(startAmmo - 1));
+            Assert.That(SEntMan.EntityQuery<ProjectileComponent>().Count(), Is.EqualTo(1));
+        });
+
+        var projectile = SEntMan.GetNetEntity(SEntMan.EntityQuery<ProjectileComponent>().Single().Owner);
+        await RunTicks(2);
+        await Client.WaitAssertion(() =>
+        {
+            var uid = CEntMan.GetEntity(projectile);
+            Assert.That(CEntMan.GetComponent<TransformComponent>(uid).MapUid, Is.Not.Null);
+            Assert.That(CEntMan.GetComponent<PhysicsComponent>(uid).Predict, Is.False,
+                "A server projectile must initialize without the old prediction notification.");
+        });
+
+        await RunTicks(30);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<DamageableSystem>().GetTotalDamage(ToServer(wall)),
+                Is.GreaterThan(FixedPoint2.Zero), "The server's projectile must still collide and deal damage.");
+            Assert.That(SEntMan.EntityQuery<ProjectileComponent>(), Is.Empty);
+        });
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.EntityQuery<ProjectileComponent>(), Is.Empty));
+    }
+    // Arcane-End
 
     [Test]
     public async Task GunRequiresWieldTest()

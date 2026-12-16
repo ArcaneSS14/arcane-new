@@ -97,7 +97,7 @@ public abstract partial class SharedEmitSoundSystem : EntitySystem
         if (xform.GridUid != xform.MapUid && _turf.IsSpace(tile))
             return;
 
-        TryEmitSound(uid, component, args.User, predict: true); // Trauma - this is predicted
+        TryEmitSound(uid, component, predict: false); // Arcane-Edit: predicted landing sound > authoritative landing sound
     }
 
     private void OnEmitSoundOnUseInHand(EntityUid uid, EmitSoundOnUseComponent component, UseInHandEvent args)

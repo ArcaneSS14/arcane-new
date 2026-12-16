@@ -60,7 +60,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] protected DamageableSystem Damageable = default!;
     [Dependency] protected ExamineSystemShared Examine = default!;
     [Dependency] protected IGameTiming Timing = default!;
-    //[Dependency] protected IRobustRandom Random = default!; // Trauma - predicted Random(uid) used instead
+    [Dependency] private IRobustRandom _spreadRandom = default!; // Arcane-Edit: predicted firing RNG > server firing RNG
     [Dependency] protected ISharedAdminLogManager Logs = default!;
     [Dependency] protected SharedActionsSystem Actions = default!;
     [Dependency] protected SharedAppearanceSystem Appearance = default!;
@@ -505,7 +505,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     }
 
     /// <summary>
-    /// Trauma - moved server version here and predicted it
+    /// Plays local firing feedback and launches physical ammunition on the server. <!-- Arcane-Edit: predicted shooting > server flight -->
     /// </summary>
     public void Shoot(
         Entity<GunComponent> gun,
@@ -571,6 +571,7 @@ public abstract partial class SharedGunSystem : EntitySystem
                 else
                     RemoveShootable(ent.Value);
                 // Arcane-Edit-End
+                Recoil(user, mapDirection, gun.Comp.CameraRecoilScalarModified); // Arcane
                 continue;
             }
 
@@ -646,16 +647,21 @@ public abstract partial class SharedGunSystem : EntitySystem
                     if (ent == null)
                         break;
 
-                    var hitscanEv = new HitscanTraceEvent
+                    // Arcane-Edit-Start: The server owns the trace and distributes its result to every viewer.
+                    if (_netManager.IsServer)
                     {
-                        FromCoordinates = fromCoordinates,
-                        TargetCoordinates = toMapBeforeRecoil, // Goob
-                        ShotDirection = mapDirection.Normalized(),
-                        Gun = gun,
-                        Shooter = user,
-                        Target = gun.Comp.Target,
-                    };
-                    RaiseLocalEvent(ent.Value, ref hitscanEv);
+                        var hitscanEv = new HitscanTraceEvent
+                        {
+                            FromCoordinates = fromCoordinates,
+                            TargetCoordinates = toMapBeforeRecoil, // Goob
+                            ShotDirection = mapDirection.Normalized(),
+                            Gun = gun,
+                            Shooter = user,
+                            Target = gun.Comp.Target,
+                        };
+                        RaiseLocalEvent(ent.Value, ref hitscanEv);
+                    }
+                    // Arcane-Edit-End
                     firedHitscan = true; // Arcane
                     PredictedDel(ent);
 
@@ -715,20 +721,25 @@ public abstract partial class SharedGunSystem : EntitySystem
                 ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                 shotProjectiles.Add(ammoEnt);
             }
-        // Arcane-Start
         }
 
+        // Arcane-Start
         void PlayShotFeedback(AmmoComponent ammo)
         {
-        // Arcane-End
-            MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user); // Arcane-Edit: ammoComp > ammo
+            MuzzleFlash(gun, ammo, mapDirection.ToAngle(), user);
             Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user);
         }
+        // Arcane-End
     }
 
     public void ShootProjectile(EntityUid uid, Vector2 direction, Vector2 gunVelocity, EntityUid? gunUid, EntityUid? user = null, float speed = ProjectileSpeed,
         Vector2? targetCoordinates = null) // Trauma
     {
+        // Arcane-Start
+        if (_netManager.IsClient)
+            return;
+        // Arcane-End
+
         var physics = EnsureComp<PhysicsComponent>(uid);
         Physics.SetBodyStatus(uid, physics, BodyStatus.InAir);
 
@@ -743,11 +754,11 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (shooter != null)
             Projectiles.SetShooter(uid, projectile, shooter.Value);
 
-        // <Trauma> - predict this shit
+        /* // Arcane-Edit-Start
         Physics.UpdateIsPredicted(uid, physics);
+        */ // Arcane-Edit-End
         Projectiles.SetOriginalShooter((uid, projectile), projectile.Shooter); // Arcane-Edit: direct original shooter assignment > track lifetime
         Dirty(uid, projectile);
-        // </Trauma>
 
         TransformSystem.SetWorldRotation(uid, direction.ToWorldAngle() + projectile.Angle);
         // <Trauma>
@@ -756,11 +767,13 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (user != null)
             Projectiles.AddIgnoredEntity((uid, projectile), user.Value); // Arcane-Edit: direct ignored target > track lifetime
 
+        /* // Arcane-Edit-Start
         if (user is {} userUid)
         {
             var userEv = new PlayerShotProjectileEvent(uid, userUid);
             RaiseLocalEvent(ref userEv);
         }
+        */ // Arcane-Edit-End
         if (gunUid is {} gun)
         {
             var shotEv = new GunShotProjectileEvent(uid, user);
@@ -827,9 +840,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
         if (playSound && TryComp<CartridgeAmmoComponent>(entity, out var cartridge))
         {
-            // Arcane-Edit-Start: Play casing sounds at coordinates so client ammo deletion cannot stop them.
-            PlayEjectSound(cartridge, xform.Coordinates, user);
-            // Arcane-Edit-End
+            PlayEjectSound(cartridge, xform.Coordinates, user); // Arcane-Edit: entity audio > coordinates surviving client ammo deletion
         }
     }
 
@@ -1013,12 +1024,12 @@ public abstract partial class SharedGunSystem : EntitySystem
 
     /// <summary>
     /// <!-- Arcane-Edit-Start -->
-    /// Plays predicted hits locally and authoritative projectile hits through the server's PVS.
+    /// Plays authoritative impact sounds through the server's PVS.
     /// <!-- Arcane-Edit-End -->
     /// </summary>
-    public void PlayImpactSound(EntityUid otherEntity, DamageSpecifier? modifiedDamage, SoundSpecifier? weaponSound, bool forceWeaponSound, bool predicted = true) // Arcane-Edit: client only > optional server authority
+    public void PlayImpactSound(EntityUid otherEntity, DamageSpecifier? modifiedDamage, SoundSpecifier? weaponSound, bool forceWeaponSound)
     {
-        if (_netManager.IsServer == predicted) // Arcane-Edit: client only > caller's authority
+        if (_netManager.IsClient) // Arcane-Edit: client sound > authoritative server sound
             return;
 
         DebugTools.Assert(!Deleted(otherEntity), "Impact sound entity was deleted");
@@ -1035,29 +1046,19 @@ public abstract partial class SharedGunSystem : EntitySystem
             {
                 var damageSoundTypeParams = damageSoundType?.Params ?? AudioParams.Default;
                 damageSoundTypeParams = damageSoundTypeParams.WithVariation(DamagePitchVariation);
-                PlaySound(damageSoundType, damageSoundTypeParams); // Arcane-Edit: local sound > caller's authority
+                Audio.PlayPvs(damageSoundType, otherEntity, damageSoundTypeParams); // Arcane-Edit: client local > server PVS
                 return;
             }
             if (type != null && rangedSound.SoundGroups?.TryGetValue(type, out var damageSoundGroup) == true)
             {
                 var damageSoundGroupParams = damageSoundGroup?.Params ?? AudioParams.Default;
                 damageSoundGroupParams = damageSoundGroupParams.WithVariation(DamagePitchVariation);
-                PlaySound(damageSoundGroup, damageSoundGroupParams); // Arcane-Edit: local sound > caller's authority
+                Audio.PlayPvs(damageSoundGroup, otherEntity, damageSoundGroupParams); // Arcane-Edit: client local > server PVS
                 return;
             }
         }
 
-        PlaySound(weaponSound); // Arcane-Edit: local sound > caller's authority
-
-        // Arcane-Start
-        void PlaySound(SoundSpecifier? sound, AudioParams? parameters = null)
-        {
-            if (predicted)
-                Audio.PlayLocal(sound, otherEntity, null, parameters);
-            else
-                Audio.PlayPvs(sound, otherEntity, parameters);
-        }
-        // Arcane-End
+        Audio.PlayPvs(weaponSound, otherEntity); // Arcane-Edit: client local > server PVS
     }
 
     /// <summary>

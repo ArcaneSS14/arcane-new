@@ -4,11 +4,55 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Throwing;
 using Robust.Server.GameObjects;
 using Robust.Shared.Physics.Components;
+using Content.Shared.Input; // Arcane
 
 namespace Content.IntegrationTests.Tests.Physics;
 
 public sealed class ItemThrowingTest : InteractionTest
 {
+    // Arcane-Start
+    [Test]
+    public async Task ThrowInputUsesServerPhysics()
+    {
+        var pen = await PlaceInHands("Pen");
+        await RunTicks(5);
+        TargetCoords = SEntMan.GetNetCoordinates(
+            Transform.WithEntityId(SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(6f, 0f)), MapData.MapUid));
+
+        await Client.WaitAssertion(() =>
+        {
+            var uid = ToClient(pen);
+            var body = CEntMan.GetComponent<PhysicsComponent>(uid);
+            var velocity = body.LinearVelocity;
+            var throwing = CEntMan.System<ThrowingSystem>();
+
+            Assert.That(throwing.TryThrow(uid, new Vector2(6f, 0f), user: CPlayer), Is.False);
+            Assert.That(CEntMan.HasComponent<ThrownItemComponent>(uid), Is.False);
+            Assert.That(body.LinearVelocity, Is.EqualTo(velocity));
+        });
+
+        await PressKey(ContentKeyFunctions.ThrowItemInHand, coordinates: TargetCoords);
+        await RunTicks(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var uid = ToServer(pen);
+            Assert.That(SEntMan.GetComponent<ThrownItemComponent>(uid).Thrower, Is.EqualTo(SPlayer));
+            Assert.That(SEntMan.GetComponent<PhysicsComponent>(uid).BodyStatus, Is.EqualTo(BodyStatus.InAir));
+        });
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.GetComponent<PhysicsComponent>(ToClient(pen)).Predict, Is.False,
+                "A replicated throw must use server motion instead of Trauma's predicted physics.");
+        });
+
+        await RunTicks(120);
+        AssertExists(pen);
+        AssertComp<ThrownItemComponent>(hasComp: false, pen);
+    }
+    // Arcane-End
+
     /// <summary>
     /// Check that an egg breaks when thrown at a wall.
     /// </summary>

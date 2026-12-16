@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/* // Arcane-Edit-Start: Server flight replaces Trauma prediction and projectile lag compensation.
 using Content.Shared.Projectiles;
 using Content.Trauma.Shared.Projectiles;
 using Robust.Client.Physics;
@@ -7,7 +8,7 @@ using Robust.Client.Physics;
 namespace Content.Trauma.Client.Projectiles;
 
 /// <summary>
-/// Keeps server projectiles interpolated instead of predicting their trajectory on the client. <!-- Arcane-Edit: predicted hiding > server interpolation -->
+/// Hides the server-spawned projectile when firing a predicted gun.
 /// </summary>
 public sealed partial class PredictedProjectileSystem : EntitySystem
 {
@@ -16,7 +17,7 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnUpdateIsPredicted(Entity<ProjectileComponent> ent, ref UpdateIsPredictedEvent args)
     {
-        args.IsPredicted = false; // Arcane-Edit: predicted trajectory > server interpolation
+        args.IsPredicted = true;
     }
 
     [SubscribeNetworkEvent]
@@ -27,8 +28,8 @@ public sealed partial class PredictedProjectileSystem : EntitySystem
             return;
 
         _physics.UpdateIsPredicted(uid);
-        // Arcane-Edit-Start
-        // Keep interpolation when the shooter's projectile notification arrives.
-        // Arcane-Edit-End
+        // TODO: come up with solution to fix the jitter when clientside entity is deleted and serverside one is spawned back at the shooter
+        // clientside components have no way to persist so this may need engine work
     }
 }
+*/ // Arcane-Edit-End

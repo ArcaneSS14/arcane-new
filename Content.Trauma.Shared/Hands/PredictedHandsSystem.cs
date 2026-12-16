@@ -32,6 +32,7 @@ namespace Content.Trauma.Shared.Hands;
 /// </summary>
 public sealed partial class PredictedHandsSystem : EntitySystem
 {
+    [Dependency] private INetManager _net = default!; // Arcane
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PullingSystem _pulling = default!;
@@ -120,6 +121,11 @@ public sealed partial class PredictedHandsSystem : EntitySystem
     /// </summary>
     public bool ThrowHeldItem(EntityUid player, EntityCoordinates coordinates, float minDistance = 0.1f)
     {
+        // Arcane-Start: The input handler still forwards the command to the server.
+        if (_net.IsClient)
+            return false;
+        // Arcane-End
+
         if (_container.IsEntityInContainer(player) ||
             !TryComp(player, out HandsComponent? hands) ||
             !_hands.TryGetActiveItem((player, hands), out var throwEnt) ||
@@ -194,6 +200,11 @@ public sealed partial class PredictedHandsSystem : EntitySystem
 
     private void OnDropHandItems(Entity<HandsComponent> entity, ref DropHandItemsEvent args)
     {
+        // Arcane-Start
+        if (_net.IsClient)
+            return;
+        // Arcane-End
+
         if (args.Handled) // Goobstation
             return;
 
