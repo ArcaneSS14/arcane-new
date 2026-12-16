@@ -89,3 +89,16 @@ pda-messenger-ui-reply-missing = Исходное сообщение недос�
 pda-messenger-ui-edited = изменено
 pda-messenger-ui-choose-group-icon = Выбрать значок группы
 pda-messenger-ui-remove-group-icon = Удалить значок группы
+pda-messenger-ui-group-icon-cargo = Снабжение
+pda-messenger-ui-group-icon-engineering = Инженерия
+pda-messenger-ui-group-icon-medical = Медицина
+pda-messenger-ui-group-icon-science = Наука
+pda-messenger-ui-group-icon-security = Безопасность
+pda-messenger-ui-group-icon-hydroponics = Гидропоника
+pda-messenger-ui-group-icon-kitchen = Кухня
+pda-messenger-ui-group-icon-telecoms = Связь
+
+pda-messenger-ui-blocked-message = Сообщение от заблокированного вами пользователя
+pda-messenger-ui-direct-blocked = Вы заблокировали этого пользователя.
+pda-messenger-ui-reveal-blocked-message = Показать это сообщение
+pda-messenger-ui-hide-blocked-message = Скрыть сообщение

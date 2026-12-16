@@ -324,8 +324,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         {
             if (_gallery.Contains(loader, request.ImageId) ||
                 TryGetConversation(ent, ent.Comp.OpenConversation, out var thread) &&
-                thread.Messages.Exists(post => post.ImageId == request.ImageId) ||
-                CanFetchGroupIcon(ent.Comp, loader, selfId, request.ImageId))
+                thread.Messages.Exists(post => post.ImageId == request.ImageId))
                 _media.SendImage(loader, args.Actor, request.ImageId);
             return;
         }
@@ -420,7 +419,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     AddUnread(messenger.Comp, conversation, 1);
 
                 if (card.Presence != PdaMessengerPresence.DoNotDisturb && loader.Comp.NotificationsEnabled &&
-                    !card.MutedConversationIds.Contains(conversation.Id))
+                    !card.MutedConversationIds.Contains(conversation.Id) &&
+                    !card.BlockedUserIds.Contains(data.Message.SenderId))
                 {
                     // The stock notification also writes a second chat line to the bearer, even with a stolen ID.
                     // Ring the device normally, but route text only to its authorized session, once.
@@ -468,7 +468,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 conversation.CreatorId = downloaded.CreatorId;
                 conversation.Title = downloaded.Title;
                 conversation.PinnedMessageId = downloaded.PinnedMessageId;
-                conversation.GroupIconId = downloaded.GroupIconId;
+                conversation.GroupIcon = downloaded.GroupIcon;
                 if (conversation.Revision != downloaded.Revision)
                 {
                     conversation.Messages.Clear();
@@ -644,6 +644,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         }
 
         var user = ent.Comp.User;
+        var account = TryCard(loader, out var card) && card.UserId == user?.UserId ? card : null;
         var status = !_enabled ? PdaMessengerStatus.Disabled
             : user == null ? PdaMessengerStatus.NoId
             : ent.Comp.Server == null ? PdaMessengerStatus.NoServer
@@ -676,7 +677,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 var displayPeer = isOnline ? livePeer : storedPeer;
                 var hasMsgs = conv.Messages.Count > 0;
                 var lastMsg = hasMsgs ? conv.Messages[^1] : default;
-                var preview = hasMsgs ? TruncatePreview(lastMsg.Text) : string.Empty;
+                var hidden = hasMsgs && account?.BlockedUserIds.Contains(lastMsg.SenderId) == true;
+                var preview = hasMsgs && !hidden ? TruncatePreview(lastMsg.Text) : string.Empty;
                 var lastId = hasMsgs ? lastMsg.Id : -1;
                 var lastAt = hasMsgs ? lastMsg.SentAt : TimeSpan.Zero;
                 var unread = ent.Comp.Unread.GetValueOrDefault(conv.Id);
@@ -688,14 +690,15 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     lastAt,
                     lastId,
                     unread,
-                    conv.IsGroup || isOnline || ent.Comp.OnlineHiddenPeers.Contains(storedPeer.UserId),
+                    !conv.IsGroup && (isOnline || ent.Comp.OnlineHiddenPeers.Contains(storedPeer.UserId)),
                     conv.IsGroup,
                     conv.Participants.Count,
                     hasMsgs && lastMsg.SenderId == self.UserId,
                     lastMsg.IsRead,
-                    lastMsg.ImageId != null,
-                    conv.IsGroup ? conv.GroupIconId : null,
-                    conv.IsGroup && conv.CreatorId == self.UserId));
+                    !hidden && lastMsg.ImageId != null,
+                    conv.IsGroup ? conv.GroupIcon : null,
+                    conv.IsGroup && conv.CreatorId == self.UserId,
+                    hidden));
 
                 if (openId == conv.Id)
                 {
@@ -741,10 +744,10 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             ActiveParticipants = activeParticipants,
             Gallery = _gallery.GetEntries(loader),
         };
-        if (TryCard(loader, out var card) && card.UserId == user?.UserId)
+        if (account != null)
         {
-            state.BlockedUserIds = new HashSet<string>(card.BlockedUserIds);
-            state.MutedConversationIds = new HashSet<string>(card.MutedConversationIds);
+            state.BlockedUserIds = new HashSet<string>(account.BlockedUserIds);
+            state.MutedConversationIds = new HashSet<string>(account.MutedConversationIds);
         }
         _cartridgeLoader.UpdateCartridgeUiState(loader, state, loaderComp);
     }

@@ -10,7 +10,7 @@ public sealed partial class PdaMessengerCartridgeSystem
         if (messenger.Comp.Server is not { } address ||
             !card.History.TryGetValue(request.ConversationId, out var group) ||
             !group.IsGroup || group.CreatorId != selfId ||
-            request.ImageId is { } icon && !_gallery.Contains(loader, icon) ||
+            request.Icon is { } icon && !Enum.IsDefined(icon) ||
             !CanPost(card, actor))
             return;
 
@@ -19,13 +19,9 @@ public sealed partial class PdaMessengerCartridgeSystem
             SenderId = selfId,
             ConversationId = group.Id,
             Action = PdaMessengerAction.SetGroupIcon,
-            GroupIconId = request.ImageId,
+            GroupIcon = request.Icon,
             Text = string.Empty,
         };
         _deviceNetwork.SendPacket(loader, address, ref payload, _prototype.Index(ServerFrequency).Frequency);
     }
-
-    private bool CanFetchGroupIcon(PdaMessengerCartridgeComponent messenger, EntityUid loader, string userId, Guid imageId)
-        => messenger.Server is { } address && EntityManager.System<PdaMessengerServerSystem>()
-            .CanFetchGroupIcon(address, loader, userId, imageId);
 }

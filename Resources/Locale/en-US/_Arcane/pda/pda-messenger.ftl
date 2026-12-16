@@ -89,3 +89,16 @@ pda-messenger-ui-reply-missing = Original message unavailable
 pda-messenger-ui-edited = edited
 pda-messenger-ui-choose-group-icon = Choose group icon
 pda-messenger-ui-remove-group-icon = Remove group icon
+pda-messenger-ui-group-icon-cargo = Cargo
+pda-messenger-ui-group-icon-engineering = Engineering
+pda-messenger-ui-group-icon-medical = Medical
+pda-messenger-ui-group-icon-science = Science
+pda-messenger-ui-group-icon-security = Security
+pda-messenger-ui-group-icon-hydroponics = Hydroponics
+pda-messenger-ui-group-icon-kitchen = Kitchen
+pda-messenger-ui-group-icon-telecoms = Telecommunications
+
+pda-messenger-ui-blocked-message = Message from a user you blocked
+pda-messenger-ui-direct-blocked = You blocked this user.
+pda-messenger-ui-reveal-blocked-message = Reveal this message
+pda-messenger-ui-hide-blocked-message = Hide message

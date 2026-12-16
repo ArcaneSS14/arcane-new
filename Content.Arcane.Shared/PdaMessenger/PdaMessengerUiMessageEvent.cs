@@ -58,7 +58,7 @@ public enum PdaMessengerAction : byte
 }
 
 [Serializable, NetSerializable]
-public sealed record PdaMessengerSetGroupIcon(string ConversationId, Guid? ImageId) : IPdaMessengerUiMessagePayload;
+public sealed record PdaMessengerSetGroupIcon(string ConversationId, PdaMessengerGroupIcon? Icon) : IPdaMessengerUiMessagePayload;
 
 [Serializable, NetSerializable]
 public sealed record PdaMessengerCreateGroup(string Title, List<string> Members) : IPdaMessengerUiMessagePayload;

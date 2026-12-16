@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Database;
@@ -41,7 +42,9 @@ public sealed partial class PdaMessengerCartridgeSystem
     private static bool IsKnownPeer(PdaMessengerCartridgeComponent messenger, string userId, string peerId)
         => messenger.Contacts.Exists(contact => contact.UserId == peerId) ||
            messenger.History.TryGetValue(userId, out var history) &&
-           history.ContainsKey(PdaMessengerConversation.GetId(userId, peerId));
+           (history.ContainsKey(PdaMessengerConversation.GetId(userId, peerId)) ||
+            history.Values.Any(group => group.IsGroup &&
+                group.Participants.Exists(participant => participant.UserId == peerId)));
 
     private static void ClampUnread(PdaMessengerCartridgeComponent messenger, PdaMessengerConversation conversation)
     {

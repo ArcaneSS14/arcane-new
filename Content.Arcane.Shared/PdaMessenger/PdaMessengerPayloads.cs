@@ -221,7 +221,7 @@ public partial record struct PdaMessengerMutationPayload : INetworkPayload
     public bool MarkRead;
 
     [DataField]
-    public Guid? GroupIconId;
+    public PdaMessengerGroupIcon? GroupIcon;
 
     [DataField]
     public byte Reaction;

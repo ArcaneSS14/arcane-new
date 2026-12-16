@@ -40,7 +40,7 @@ public sealed partial class PdaMessengerUiFragment
             if (ChatSearchInput.Visible)
                 ChatSearchInput.GrabKeyboardFocus();
             else
-                ChatSearchInput.Clear();
+                ChatSearchInput.SetText(string.Empty, invokeEvent: true);
         };
         ChatSearchInput.OnTextChanged += _ => Redraw();
         WireToolbarIcons();
@@ -80,7 +80,6 @@ public sealed partial class PdaMessengerUiFragment
         _media.Clear();
         _requests.Clear();
         _images.Clear();
-        _groupIconFallbacks.Clear();
         _members.Clear();
         _groupTitle = null;
         _requestedConversation = _lastServerConversation = null;
@@ -188,21 +187,23 @@ public sealed partial class PdaMessengerUiFragment
         return button;
     }
 
-    private void BeginAux(string title, Action rebuild)
+    private void BeginAux(string title, Action rebuild, Action? back = null)
     {
         ClosePopup();
+        _waitingForGroupInfo = null;
         _rebuildAux = rebuild;
         MainPane.Visible = false;
         AuxiliaryPane.Visible = true;
         AuxiliaryPane.RemoveAllChildren();
         var header = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        header.AddChild(ActionButton("back", CloseAux, clipText: false));
+        header.AddChild(ActionButton("back", back ?? CloseAux, clipText: false));
         header.AddChild(new Label { Text = title, HorizontalExpand = true, ClipText = true });
         AuxiliaryPane.AddChild(header);
     }
 
     private void CloseAux()
     {
+        _waitingForGroupInfo = null;
         _rebuildAux = null;
         AuxiliaryPane.Visible = false;
         AuxiliaryPane.RemoveAllChildren();
@@ -305,43 +306,16 @@ public sealed partial class PdaMessengerUiFragment
 
     private void ShowProfile()
     {
-        var group = Summary?.IsGroup == true;
-        BeginAux(T(group ? "group-info" : "profile"), ShowProfile);
-        if (group)
+        if (Summary is { IsGroup: true } group)
         {
-            AddGroupIconActions();
-            var list = ListArea();
-            if (_state is { } state)
-                foreach (var contact in state.ActiveParticipants)
-                {
-                    var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5 };
-                    row.AddChild(Portrait(contact, 28, "group-info"));
-                    row.AddChild(new Label { Text = contact.Name, ClipText = true, HorizontalExpand = true });
-                    row.AddChild(new Label { Text = PresenceText(contact.Presence) });
-                    list.AddChild(row);
-                }
-            AuxiliaryPane.AddChild(ActionButton("leave-group", () => { Command(PdaMessengerAction.Leave); RememberDraft(); _recipientId = null; CloseAux(); UpdatePaneVisibility(); }));
+            ShowGroupInfo(group.ConversationId);
             return;
         }
-        if ((_state?.Contacts.FirstOrDefault(c => c.UserId == _recipientId) is { UserId: not null } online ? online : _selectedFallbackPeer) is not { } peer)
-            return;
-        var portrait = Portrait(peer, 72, "profile");
-        portrait.HorizontalAlignment = HAlignment.Center;
-        AuxiliaryPane.AddChild(portrait);
-        foreach (var value in new[] { peer.Name, peer.FormatJobTitle(), PresenceText(peer.Presence) })
-            AuxiliaryPane.AddChild(new Label { Text = value, Align = Label.AlignMode.Center, ClipText = true });
-        var rowButtons = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5, HorizontalAlignment = HAlignment.Center };
-        rowButtons.AddChild(ActionButton("profile-message", CloseAux, clipText: false));
-        rowButtons.AddChild(ActionButton("profile-mute", ToggleMute, clipText: false));
-        rowButtons.AddChild(ActionButton("profile-more", () => ShowProfileMore(peer), clipText: false));
-        AuxiliaryPane.AddChild(rowButtons);
-    }
 
-    private void ShowProfileMore(PdaMessengerContact peer)
-    {
-        BeginAux(T("profile-more"), () => ShowProfileMore(peer));
-        var blocked = _state?.BlockedUserIds.Contains(peer.UserId) == true;
-        AuxiliaryPane.AddChild(ActionButton(blocked ? "unblock" : "block", () => { OnAction?.Invoke(new PdaMessengerSetBlocked(peer.UserId, !blocked)); CloseAux(); }));
+        if ((_state?.Contacts.FirstOrDefault(c => c.UserId == _recipientId) is { UserId: not null } online
+                ? online
+                : _selectedFallbackPeer) is { } peer)
+            ShowPersonalProfile(peer);
     }
 
     private void ShowMessageMenu(PdaMessengerMessage message, bool own)
@@ -452,7 +426,6 @@ public sealed partial class PdaMessengerUiFragment
         if (_clock < _nextRequest || !VisibleInTree)
             return;
         _images.RemoveAll(x => x.Image.Disposed || !x.Image.IsInsideTree);
-        _groupIconFallbacks.RemoveAll(icon => icon.Fallback.Disposed || !icon.Fallback.IsInsideTree);
         foreach (var (id, image) in _images)
         {
             var retry = _requests.GetValueOrDefault(id);
@@ -477,9 +450,6 @@ public sealed partial class PdaMessengerUiFragment
         foreach (var (id, image) in _images)
             if (id == message.ImageId && image.IsInsideTree && !image.Disposed)
                 image.SetImage(message.Image);
-        foreach (var (id, fallback) in _groupIconFallbacks)
-            if (id == message.ImageId && fallback.IsInsideTree && !fallback.Disposed)
-                fallback.Visible = false;
     }
 
     private void Redraw()

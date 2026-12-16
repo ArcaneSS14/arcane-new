@@ -1,89 +1,115 @@
-using Content.Arcane.Client.NanoGallery;
 using Content.Arcane.Shared.PdaMessenger;
-using Robust.Client.UserInterface;
-using Robust.Client.UserInterface.Controls;
 
 namespace Content.Arcane.Client.PdaMessenger;
 
 public sealed partial class PdaMessengerUiFragment
 {
-    private readonly List<(Guid Id, Control Fallback)> _groupIconFallbacks = new();
+    private static readonly (PdaMessengerGroupIcon Id, string State, string Label)[] GroupBadges =
+    [
+        (PdaMessengerGroupIcon.Cargo, "cargo", "cargo"),
+        (PdaMessengerGroupIcon.Engineering, "eng", "engineering"),
+        (PdaMessengerGroupIcon.Medical, "medbay", "medical"),
+        (PdaMessengerGroupIcon.Science, "sci", "science"),
+        (PdaMessengerGroupIcon.Security, "security", "security"),
+        (PdaMessengerGroupIcon.Hydroponics, "hydro", "hydroponics"),
+        (PdaMessengerGroupIcon.Kitchen, "kitchen", "kitchen"),
+        (PdaMessengerGroupIcon.Telecoms, "telecoms", "telecoms"),
+    ];
+
+    private static readonly ResPath GroupBadgeSprite = new("/Textures/Structures/Wallmounts/signs.rsi");
+    private readonly Dictionary<PdaMessengerGroupIcon, Texture> _groupBadgeTextures = new();
     private Control? _headerGroupIcon;
-    private (string Conversation, string Name, Guid? Icon) _headerGroupIconKey;
+    private (string Conversation, string Name, PdaMessengerGroupIcon? Icon) _headerGroupIconKey;
 
     private void ShowGroupHeaderIcon(PdaMessengerConversationSummary summary)
     {
-        var key = (summary.ConversationId, summary.Peer.Name, summary.GroupIconId);
+        var key = (summary.ConversationId, summary.Peer.Name, summary.GroupIcon);
         if (_headerGroupIcon?.Parent == ChatPortrait && _headerGroupIconKey == key)
             return;
 
         ChatPortrait.RemoveAllChildren();
         _headerPortrait = null;
         _headerPortraitOwner = null;
-        _headerGroupIcon = GroupIcon(summary.Peer.Name, summary.GroupIconId, 28);
+        _headerGroupIcon = GroupIcon(summary.Peer.Name, summary.GroupIcon, 28);
         _headerGroupIconKey = key;
         ChatPortrait.AddChild(_headerGroupIcon);
     }
 
-    private Control GroupIcon(string name, Guid? imageId, int size)
+    private Control GroupIcon(string name, PdaMessengerGroupIcon? icon, int size)
     {
-        var fallback = new PdaMessengerPortraitControl(size);
-        fallback.SetPortrait(null, name);
-        if (imageId is not { } id)
-            return fallback;
-
-        var icon = new PanelContainer { SetWidth = size, SetHeight = size, RectClipContent = true, MouseFilter = MouseFilterMode.Ignore };
-        var image = new PdaMediaThumbnail { SetWidth = size, SetHeight = size, Stretch = TextureRect.StretchMode.KeepAspectCovered, MouseFilter = MouseFilterMode.Ignore };
-        if (_media.TryGetValue(id, out var cached))
+        foreach (var badge in GroupBadges)
         {
-            image.SetImage(cached);
-            fallback.Visible = false;
+            if (badge.Id != icon)
+                continue;
+
+            if (!_groupBadgeTextures.TryGetValue(badge.Id, out var texture))
+            {
+                var sprites = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<SpriteSystem>();
+                texture = sprites.Frame0(new SpriteSpecifier.Rsi(GroupBadgeSprite, badge.State));
+                _groupBadgeTextures.Add(badge.Id, texture);
+            }
+
+            return new TextureRect
+            {
+                Texture = texture,
+                Stretch = TextureRect.StretchMode.KeepAspectCentered,
+                SetSize = new Vector2(size),
+                VerticalAlignment = VAlignment.Center,
+                MouseFilter = MouseFilterMode.Ignore,
+            };
         }
-        _images.Add((id, image));
-        _groupIconFallbacks.Add((id, fallback));
-        icon.AddChild(fallback);
-        icon.AddChild(image);
-        return icon;
+
+        // Initials are local presentation only; a group has no character presence or portrait.
+        var initials = new PdaMessengerPortraitControl(size);
+        initials.SetPortrait(null, name);
+        return initials;
     }
 
-    private void AddGroupIconActions()
+    private void AddGroupIconActions(PdaMessengerConversationSummary group)
     {
-        if (Summary is not { IsGroup: true, CanEditGroupIcon: true } group)
+        if (!group.CanEditGroupIcon)
             return;
 
         AuxiliaryPane.AddChild(ActionButton("choose-group-icon", () => ShowGroupIconPicker(group.ConversationId)));
-        if (group.GroupIconId != null)
+        if (group.GroupIcon != null)
             AuxiliaryPane.AddChild(ActionButton("remove-group-icon", () => ChooseGroupIcon(group.ConversationId, null)));
     }
 
     private void ShowGroupIconPicker(string conversationId)
     {
-        BeginAux(T("choose-group-icon"), () => ShowGroupIconPicker(conversationId));
-        var list = ListArea();
-        if (_state?.Gallery is not { Count: > 0 } entries)
+        if (Summary is not { IsGroup: true, CanEditGroupIcon: true } group || group.ConversationId != conversationId)
         {
-            list.AddChild(new Label { Text = T("gallery-empty") });
+            CloseAux();
             return;
         }
 
-        foreach (var entry in entries)
+        BeginAux(T("choose-group-icon"), () => ShowGroupIconPicker(conversationId), () => ShowGroupInfo(conversationId));
+        var grid = new GridContainer { Columns = 2, HSeparationOverride = 5, VSeparationOverride = 5, HorizontalExpand = true };
+        ListArea().AddChild(grid);
+        foreach (var badge in GroupBadges)
         {
-            var button = new ContainerButton { StyleBoxOverride = _rowNormalBox, HorizontalExpand = true };
-            var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5 };
-            row.AddChild(Thumbnail(entry.ImageId, 42, 52));
-            row.AddChild(new Label { Text = entry.Title, ClipText = true, HorizontalExpand = true });
+            var label = T("group-icon-" + badge.Label);
+            var button = new ContainerButton
+            {
+                StyleBoxOverride = group.GroupIcon == badge.Id ? _rowSelectedBox : _rowNormalBox,
+                HorizontalExpand = true,
+                ToolTip = label,
+            };
+            var row = new BoxContainer { SeparationOverride = 5, HorizontalExpand = true, MinHeight = 38 };
+            row.AddChild(GroupIcon(group.Peer.Name, badge.Id, 32));
+            row.AddChild(new Label { Text = label, ClipText = true, HorizontalExpand = true, FontColorOverride = _palette.Fg });
             button.AddChild(row);
-            button.OnPressed += _ => ChooseGroupIcon(conversationId, entry.ImageId);
-            list.AddChild(button);
+            button.OnPressed += _ => ChooseGroupIcon(conversationId, badge.Id);
+            grid.AddChild(button);
         }
     }
 
-    private void ChooseGroupIcon(string conversationId, Guid? imageId)
+    private void ChooseGroupIcon(string conversationId, PdaMessengerGroupIcon? icon)
     {
         if (Summary is not { IsGroup: true, CanEditGroupIcon: true } group || group.ConversationId != conversationId)
             return;
 
-        OnAction?.Invoke(new PdaMessengerSetGroupIcon(conversationId, imageId));
+        OnAction?.Invoke(new PdaMessengerSetGroupIcon(conversationId, icon));
         CloseAux();
     }
 }
