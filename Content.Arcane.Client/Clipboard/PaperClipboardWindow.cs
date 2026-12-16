@@ -178,9 +178,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             var title = new Label
             {
                 Text = name,
-                ToolTip = paper.IsPaper
-                    ? name + "\n" + Loc.GetString(state.Pen == null ? "paper-clipboard-read-shortcuts" : "paper-clipboard-edit-shortcuts")
-                    : name,
+                ToolTip = name,
                 TooltipSupplier = GetListTooltip,
                 FontColorOverride = Ink,
                 ClipText = true,

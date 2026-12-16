@@ -20,5 +20,3 @@ paper-clipboard-disabled-action = { $action }: { $reason }
 guide-entry-arcane-paper-clipboard = Планшет для бумаг
 paper-clipboard-actions = Действия с листом
 paper-clipboard-guide = Открыть гайд по планшету
-paper-clipboard-read-shortcuts = ЛКМ: читать · ПКМ: действия
-paper-clipboard-edit-shortcuts = ЛКМ: читать · Shift+ЛКМ: писать · ПКМ: действия

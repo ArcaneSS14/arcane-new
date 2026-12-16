@@ -20,5 +20,3 @@ paper-clipboard-disabled-action = { $action }: { $reason }
 guide-entry-arcane-paper-clipboard = Paper clipboard
 paper-clipboard-actions = Document actions
 paper-clipboard-guide = Open the clipboard guide
-paper-clipboard-read-shortcuts = Left click: read · Right click: actions
-paper-clipboard-edit-shortcuts = Left click: read · Shift+left click: write · Right click: actions
