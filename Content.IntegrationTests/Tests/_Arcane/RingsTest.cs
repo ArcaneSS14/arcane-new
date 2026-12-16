@@ -18,6 +18,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -270,6 +271,31 @@ public sealed class RingsTest : InteractionTest
         int BellSounds() => SEntMan.EntityQuery<AudioComponent, TransformComponent>()
             .Count(pair => pair.Item1.FileName == bell && pair.Item2.ParentUid == pda);
 
+        async Task WaitForAlertToEnd(Func<RingerComponent, EntityUid?> currentClip)
+        {
+            // Ringtone scheduling may finish before the last audio entity is retired.
+            // That entity can still play on clients during the network audio buffer.
+            var maxTicks = (int) Math.Ceiling(5f / TickPeriod);
+            const int tickStep = 5;
+            for (var elapsed = 0; elapsed <= maxTicks; elapsed += tickStep)
+            {
+                var ready = false;
+                await Server.WaitAssertion(() =>
+                {
+                    var ringer = SEntMan.GetComponent<RingerComponent>(pda);
+                    ready = !ringer.Active &&
+                            !SEntMan.System<SharedAudioSystem>().IsPlaying(currentClip(ringer));
+                });
+                if (ready)
+                    return;
+
+                if (elapsed + tickStep <= maxTicks)
+                    await RunTicks(tickStep);
+            }
+
+            Assert.Fail("The previous PDA alert did not finish in five seconds of game time.");
+        }
+
         await Server.WaitAssertion(() =>
         {
             var ringer = SEntMan.System<RingerSystem>();
@@ -280,7 +306,7 @@ public sealed class RingsTest : InteractionTest
             Assert.That(BellSounds(), Is.Zero);
         });
 
-        await RunSeconds(2f);
+        await WaitForAlertToEnd(ringer => ringer.LastRingtoneNote);
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False);
@@ -293,7 +319,7 @@ public sealed class RingsTest : InteractionTest
                 "The usual notification cannot start while the one-shot is still playing.");
         });
 
-        await RunSeconds(2f);
+        await WaitForAlertToEnd(ringer => ringer.OverrideAudio);
         await Server.WaitAssertion(() =>
         {
             Assert.That(BellSounds(), Is.Zero);
