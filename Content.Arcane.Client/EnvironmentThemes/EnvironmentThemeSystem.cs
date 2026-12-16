@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Linq;
 using Content.Arcane.Shared.EnvironmentThemes;
 using Content.Client.Construction;
+using Content.Client.Damage;
 using Content.Client.Doors;
 using Content.Client.IconSmoothing;
 using Content.Client.IconSmoothing.Smoothings;
@@ -90,6 +91,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         SubscribeLocalEvent<ConstructionGhostComponent, ConstructionGhostVisualsAppliedEvent>(OnGhostVisualsApplied);
         SubscribeLocalEvent<SpriteComponent, DoorPaintableBaseRsiAppliedEvent>(OnPainted);
         SubscribeLocalEvent<AirlockComponent, AirlockVisualStatesInitializedEvent>(OnAirlockInitialized);
+        SubscribeLocalEvent<EnvironmentThemeBaselineComponent, AppearanceChangeEvent>(OnThemeAppearanceChange, after: [typeof(DoorSystem), typeof(DamageVisualsSystem)]);
         SubscribeLocalEvent<ResolvePrototypeIconEvent>(OnResolveIcon);
         SubscribeLocalEvent<ResolvePrototypeTexturesEvent>(OnResolveTextures);
         SubscribeLocalEvent<ShouldUseEntityPreviewIconEvent>(OnEntityPreview);
@@ -257,6 +259,17 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         }
     }
 
+    private void OnThemeAppearanceChange(Entity<EnvironmentThemeBaselineComponent> entity, ref AppearanceChangeEvent args)
+    {
+        if (args.Sprite == null)
+            return;
+
+        var sprite = new Entity<SpriteComponent>(entity.Owner, args.Sprite);
+        // DamageVisuals may have recreated its keyed overlay above newly added sprite layers.
+        ApplyDamageOverlay(sprite, entity.Comp);
+        _secretDoorVisualizer.RefreshAppearance(sprite, args.Component);
+    }
+
     /// <summary>
     /// Selects the local presentation; null or invalid selections use the prototype-defined defaults.
     /// </summary>
@@ -365,6 +378,8 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
             RestorePinnedLayers(entity, baseline);
         if (environment?.Smoothing == null && environment?.SecretDoor == null)
             RestoreSmoothingInheritance(entity, baseline);
+
+        ApplyDamageOverlay(entity, baseline);
 
         baseline.AppliedGeneration = _generation;
     }
@@ -484,6 +499,23 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         var targetWeld = rule == null ? native : rule.KeepNativeWelded ? native ?? baseline.NativeBaseRsi : effects;
         if (welded.RSI != targetWeld && (targetWeld != null || restoreInherited))
             SetLayerRsiPreservingAnimation(welded, targetWeld);
+    }
+
+    private void ApplyDamageOverlay(Entity<SpriteComponent> entity, EnvironmentThemeBaselineComponent baseline)
+    {
+        if (!TryComp<DamageVisualsComponent>(entity, out var damage)
+            || damage.TopMostLayerKey is not { } key
+            || !TryGetKeyedLayer(entity, key, out var layer))
+            return;
+
+        baseline.OriginalKeyedLayerRsis.TryAdd(key, layer.RSI);
+        var native = baseline.OriginalKeyedLayerRsis[key];
+        var target = native;
+        var rule = GetEnvironmentRule(NormalizeRsiPath(native));
+        if (rule != null && !TryGetRsi(rule.TargetRsi, out target))
+            target = native;
+
+        SetLayerRsiPreservingAnimation(layer, target);
     }
 
     private void SetLayerRsiPreservingAnimation(SpriteComponent.Layer layer, RSI? target, RSI.StateId? state = null)

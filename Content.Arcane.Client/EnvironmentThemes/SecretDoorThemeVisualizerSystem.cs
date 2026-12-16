@@ -20,14 +20,16 @@ public sealed partial class SecretDoorThemeVisualizerSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<EnvironmentThemeBaselineComponent, AppearanceChangeEvent>(OnAppearanceChange, after: [typeof(DoorSystem)]);
         SubscribeLocalEvent<EnvironmentThemeBaselineComponent, ComponentShutdown>(OnShutdown);
     }
 
-    private void OnAppearanceChange(Entity<EnvironmentThemeBaselineComponent> entity, ref AppearanceChangeEvent args)
+    /// <summary>
+    /// Refreshes an existing disguise after <see cref="DoorSystem"/> has applied appearance data.
+    /// </summary>
+    public void RefreshAppearance(Entity<SpriteComponent> entity, AppearanceComponent appearance)
     {
-        if (args.Sprite != null && _profiles.ContainsKey(entity))
-            UpdateVisibility((entity.Owner, args.Sprite), ResolveDoorState(entity, args.Component));
+        if (_profiles.ContainsKey(entity.Owner))
+            UpdateVisibility(entity, ResolveDoorState(entity.Owner, appearance));
     }
 
     private void OnShutdown(Entity<EnvironmentThemeBaselineComponent> entity, ref ComponentShutdown args)
