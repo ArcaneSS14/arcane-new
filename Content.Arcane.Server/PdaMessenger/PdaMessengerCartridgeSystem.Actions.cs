@@ -128,6 +128,10 @@ public sealed partial class PdaMessengerCartridgeSystem
     private void ExecuteCommand(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
         string selfId, PdaMessengerIdComponent card, PdaMessengerCommand command)
     {
+        // The legacy immediate-forward opcode cannot bypass the confirmed transaction.
+        if (command.Action == PdaMessengerAction.Forward)
+            return;
+
         var id = command.ConversationId;
         if (command.Action == PdaMessengerAction.Unmute)
         {
@@ -147,15 +151,11 @@ public sealed partial class PdaMessengerCartridgeSystem
             !thread.Participants.Exists(member => member.UserId == selfId))
             return;
 
-        if (command.Action is PdaMessengerAction.SaveImage or PdaMessengerAction.Forward)
+        if (command.Action == PdaMessengerAction.SaveImage)
         {
             var post = thread.Messages.Find(message => message.Id == command.MessageId);
-            if (post.SenderId == null || post.GroupMembersAdded != null)
-                return;
-
-            if (command.Action == PdaMessengerAction.Forward)
-                Send(ent, loader, actor, new PdaMessengerSendMessage(command.Text, post.Text, post.ImageId), forwarding: true);
-            else if (post.ImageId is { } image)
+            if (post.SenderId != null && post.GroupMembersAdded == null &&
+                !card.BlockedUserIds.Contains(post.SenderId) && post.ImageId is { } image)
                 _gallery.SaveFromChat(loader, actor, image);
             return;
         }

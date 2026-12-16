@@ -157,15 +157,28 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
             return;
         }
 
-        var grid = new NanoGalleryMosaic();
-        _content.AddChild(grid);
-        foreach (var item in _entries)
+        var culture = IoCManager.Resolve<ILocalizationManager>().DefaultCulture;
+        foreach (var section in NanoGalleryMosaic.Sections(_entries))
         {
-            var thumbnail = MakeThumbnail(item, TextureRect.StretchMode.KeepAspectCovered);
-            var button = new ContainerButton { ToolTip = item.Title, StyleBoxOverride = new StyleBoxFlat(Color.Transparent) };
-            button.OnPressed += _ => Select(item);
-            button.AddChild(thumbnail);
-            grid.AddChild(button);
+            var title = new Label
+            {
+                Text = section.Key is { } month
+                    ? month.ToString("Y", culture)
+                    : Loc.GetString("nano-gallery-undated"),
+            };
+            title.StyleClasses.Add("LabelHeading");
+            _content.AddChild(title);
+
+            var grid = new NanoGalleryMosaic();
+            _content.AddChild(grid);
+            foreach (var item in section)
+            {
+                var thumbnail = MakeThumbnail(item, TextureRect.StretchMode.KeepAspectCovered);
+                var button = new ContainerButton { ToolTip = item.Title, StyleBoxOverride = new StyleBoxFlat(Color.Transparent) };
+                button.OnPressed += _ => Select(item);
+                button.AddChild(thumbnail);
+                grid.AddChild(button);
+            }
         }
     }
 

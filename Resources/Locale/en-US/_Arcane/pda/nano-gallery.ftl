@@ -14,6 +14,7 @@ nano-gallery-delete = Delete
 nano-gallery-back = Back
 nano-gallery-source = Source: { $source }
 nano-gallery-added-date = Added: { $date }
+nano-gallery-undated = Undated
 nano-gallery-added-shift = Shift time: { $time }
 nano-gallery-zoom-out = Zoom out
 nano-gallery-zoom-fit = Fit to view

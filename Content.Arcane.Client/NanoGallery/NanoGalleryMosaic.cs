@@ -1,3 +1,6 @@
+using System.Linq;
+using Content.Arcane.Shared.NanoGallery;
+
 namespace Content.Arcane.Client.NanoGallery;
 
 /// <summary>Arranges gallery buttons as square, edge-to-edge tiles with a fixed gutter.</summary>
@@ -30,6 +33,10 @@ internal sealed partial class NanoGalleryMosaic : Container
 
         return finalSize;
     }
+
+    internal static IEnumerable<IGrouping<DateTime?, PdaMediaEntry>> Sections(IEnumerable<PdaMediaEntry> entries) =>
+        entries.GroupBy(item => item.SavedOn is { } saved ? new DateTime(saved.Year, saved.Month, 1) : (DateTime?) null)
+            .OrderByDescending(section => section.Key);
 
     internal static (int Columns, float Side) TileMetrics(float width)
     {

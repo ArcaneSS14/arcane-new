@@ -1,4 +1,5 @@
 using Content.Arcane.Client.Chemistry;
+using Content.Arcane.Client.PDA;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Client._Arcane.PDA;
 
@@ -8,7 +9,13 @@ public sealed partial class PdaMessengerUiFragment
 {
     private readonly ToolbarGlyph _presenceGlyph = new();
     private readonly ToolbarGlyph _groupGlyph = new() { IsAdd = true };
-    private readonly TextureRect _findGlyph = NanoChemIcons.Glyph("search", 17);
+    // The existing 48px search texture's alpha box is [6, 41) on both axes.
+    private readonly PdaPixelTextureGlyph _findGlyph = new(NanoChemIcons.Path("search"), 18, new Vector2(23.5f));
+    private readonly PdaPixelTextureGlyph _backGlyph = new(NanoChemIcons.Path("chevron_left"), 14, new Vector2(23.5f, 24))
+    {
+        MinSize = new Vector2(7, 18),
+    };
+    private readonly Label _backUnread = new() { VerticalAlignment = VAlignment.Center, Visible = false };
     private StyleBoxFlat? _toolbarNormal;
     private StyleBoxFlat? _toolbarHover;
     private Popup? _presencePopup;
@@ -19,6 +26,12 @@ public sealed partial class PdaMessengerUiFragment
         AddGlyph(FindButton, _findGlyph);
         AddGlyph(ChatMenuButton, _menuGlyph);
         AddGlyph(PresenceButton, _presenceGlyph);
+        _backGlyph.AnchorButton = BackToContactsButton;
+        var backContent = new BoxContainer { SeparationOverride = 3, HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Center, MouseFilter = MouseFilterMode.Ignore };
+        backContent.AddChild(_backGlyph);
+        backContent.AddChild(_backUnread);
+        BackToContactsButton.AddChild(backContent);
         UpdatePresenceIcon(PdaMessengerPresence.Active);
 
         void AddGlyph(Button button, Control icon)
@@ -44,7 +57,8 @@ public sealed partial class PdaMessengerUiFragment
         GroupButton.StyleBoxOverride = FindButton.StyleBoxOverride =
             ChatMenuButton.StyleBoxOverride = PresenceButton.StyleBoxOverride = _toolbarNormal;
         _groupGlyph.Ink = palette.Fg;
-        _findGlyph.ModulateSelfOverride = palette.Fg;
+        _findGlyph.Ink = _backGlyph.Ink = palette.Fg;
+        _backUnread.FontColorOverride = palette.Fg;
         UpdatePresenceIcon(_state?.Self?.Presence ?? PdaMessengerPresence.Active);
     }
 
@@ -134,14 +148,14 @@ public sealed partial class PdaMessengerUiFragment
         protected override void Draw(DrawingHandleScreen handle)
         {
             base.Draw(handle);
-            var center = (Vector2) PixelSize / 2f;
+            var center = PdaPixelGlyph.Center(this);
             void Bar(float x, float y, float width, float height) =>
                 handle.DrawRect(UIBox2.FromDimensions(center + new Vector2(x, y) * UIScale,
                     new Vector2(width, height) * UIScale), Ink);
             if (IsAdd)
             {
-                Bar(-5, -1, 10, 2);
-                Bar(-1, -5, 2, 10);
+                handle.DrawRect(PdaPixelGlyph.InkRect(center, new Vector2(10, 2) * UIScale), Ink);
+                handle.DrawRect(PdaPixelGlyph.InkRect(center, new Vector2(2, 10) * UIScale), Ink);
                 return;
             }
 

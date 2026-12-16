@@ -38,6 +38,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<PdaMessengerTypingRelayEvent>(OnTypingRelay);
         SubscribeLocalEvent<PdaMessengerServerComponent, PowerChangedEvent>(OnPowerChanged, after: [typeof(SingletonDeviceNetServerSystem)]);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetServerConnectedEvent>(OnConnected);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetServerDisconnectedEvent>(OnDisconnected);
@@ -45,6 +46,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerRegisterPayload>>(OnRegister);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerUnregisterPayload>>(OnUnregister);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerSendPayload>>(OnSend);
+        SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerForwardPayload>>(OnForward);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerHistoryRequestPayload>>(OnHistoryRequest);
 
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetworkPacketEvent<PdaMessengerGroupPayload>>(OnCreateGroup);
@@ -58,6 +60,9 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
+        _typing.Clear();
+        _expiredTyping.Clear();
+        _nextTypingPoll = TimeSpan.Zero;
         _nextMessageId = 0;
         _nextGroupId = 0;
     }

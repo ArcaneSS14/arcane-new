@@ -1,0 +1,58 @@
+using Content.Arcane.Shared.PdaMessenger;
+using Content.Shared.Database;
+using Content.Shared.PDA;
+
+namespace Content.Arcane.Server.PdaMessenger;
+
+public sealed partial class PdaMessengerCartridgeSystem
+{
+    // Match the exact viewer history rather than assuming an old group member can see all cached relay posts.
+    internal bool CanForwardPost(EntityUid loader, string userId, string source, int postId)
+    {
+        if (!TryCard(loader, out var card) || card.UserId != userId ||
+            !card.History.TryGetValue(source, out var history) ||
+            !history.Participants.Exists(member => member.UserId == userId))
+            return false;
+
+        var post = history.Messages.Find(message => message.Id == postId);
+        return !string.IsNullOrEmpty(post.SenderId) && post.GroupMembersAdded == null
+            && !card.BlockedUserIds.Contains(post.SenderId)
+            && (post.ImageId is not { } image || _media.GetEntry(image) != null);
+    }
+
+    private void Forward(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
+        string sender, PdaMessengerIdComponent card, PdaMessengerForwardMessage request)
+    {
+        var accepted = false;
+        if (ent.Comp.Server is { } server && !string.IsNullOrEmpty(request.Recipient) &&
+            !string.IsNullOrEmpty(request.SourceConversation) && request.Comment is { } comment &&
+            comment.Trim().Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength)
+            && CanForwardPost(loader, sender, request.SourceConversation, request.MessageId) && CanPost(card, actor))
+        {
+            var target = request.Recipient.StartsWith(PdaMessengerConversation.GroupPrefix, StringComparison.Ordinal)
+                ? request.Recipient
+                : PdaMessengerConversation.GetId(sender, request.Recipient);
+            var newestBefore = TryGetConversation(ent, target, out var old) && old.Messages.Count > 0
+                ? old.Messages[^1].Id : -1;
+            var payload = new PdaMessengerForwardPayload
+            {
+                SenderId = sender,
+                SourceConversation = request.SourceConversation,
+                MessageId = request.MessageId,
+                Recipient = request.Recipient,
+                Comment = comment.Trim(),
+                HideAuthor = request.HideAuthor,
+            };
+            _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
+            accepted = TryGetConversation(ent, target, out var after)
+                && after.Messages.Exists(post => post.Id > newestBefore && post.SenderId == sender && post.Forwarded);
+        }
+
+        if (accepted)
+        {
+            _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
+                $"{ToPrettyString(actor):player} forwarded PDA post {request.MessageId} as {sender} to {request.Recipient}.");
+        }
+        _ui.ServerSendUiMessage(loader, PdaUiKey.Key, new PdaMessengerForwardResult(request.RequestId, accepted), actor);
+    }
+}

@@ -14,6 +14,7 @@ nano-gallery-delete = Удалить
 nano-gallery-back = Назад
 nano-gallery-source = Источник: { $source }
 nano-gallery-added-date = Добавлено: { $date }
+nano-gallery-undated = Без даты
 nano-gallery-added-shift = Время смены: { $time }
 nano-gallery-zoom-out = Уменьшить
 nano-gallery-zoom-fit = Вписать в окно

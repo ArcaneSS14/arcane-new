@@ -1,3 +1,5 @@
+using Content.Arcane.Client.Chemistry;
+using Content.Arcane.Client.PDA;
 using Content.Client._Arcane.PDA;
 using Robust.Shared.Input;
 
@@ -7,10 +9,14 @@ namespace Content.Arcane.Client.NanoGallery;
 internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
 {
     private readonly ImageCanvas _canvas;
-    private readonly Button _zoomOut = new() { Text = "−", SetSize = new Vector2(30, 26) };
-    private readonly Button _zoomIn = new() { Text = "+", SetSize = new Vector2(30, 26) };
+    private readonly Button _zoomOut = new() { SetSize = new Vector2(30, 26) };
+    private readonly Button _zoomIn = new() { SetSize = new Vector2(30, 26) };
     private readonly ContainerButton _fit = new() { SetSize = new Vector2(30, 26) };
-    private readonly TextureRect _fitIcon;
+    private readonly ZoomSymbol _minus = new(false);
+    private readonly ZoomSymbol _plus = new(true);
+    private readonly PdaPixelTextureGlyph _fitIcon = new(NanoChemIcons.Path("fit_screen"), 16);
+    private Color _zoomInk = Color.White;
+    private Color _zoomMuted = Color.White;
 
     public PdaMediaThumbnail Image => _canvas.Image;
     public BoxContainer Toolbar { get; }
@@ -23,15 +29,9 @@ internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
         _canvas = new ImageCanvas { SetHeight = height, HorizontalExpand = true };
         AddChild(_canvas);
 
-        _fitIcon = new TextureRect
-        {
-            TexturePath = "/Textures/_Arcane/Interface/NanoChem/fit_screen.png",
-            Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            SetSize = new Vector2(16),
-            HorizontalAlignment = HAlignment.Center,
-            VerticalAlignment = VAlignment.Center,
-        };
+        _zoomOut.AddChild(_minus);
         _fit.AddChild(_fitIcon);
+        _zoomIn.AddChild(_plus);
         Toolbar = new BoxContainer
         {
             SeparationOverride = 4,
@@ -51,6 +51,7 @@ internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
         {
             _zoomOut.Disabled = atMin;
             _zoomIn.Disabled = atMax;
+            UpdateZoomInk();
         };
         RefreshLocalization();
     }
@@ -66,8 +67,38 @@ internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
     {
         var box = PdaInteriorTheme.CreateButtonStyleBox(palette, 4, 3);
         _zoomOut.StyleBoxOverride = _zoomIn.StyleBoxOverride = _fit.StyleBoxOverride = box;
-        _zoomOut.Label.FontColorOverride = _zoomIn.Label.FontColorOverride = palette.Fg;
-        _fitIcon.ModulateSelfOverride = palette.Fg;
+        _zoomInk = _fitIcon.Ink = palette.Fg;
+        _zoomMuted = palette.FgMuted;
+        UpdateZoomInk();
+    }
+
+    private void UpdateZoomInk()
+    {
+        _minus.Ink = _zoomOut.Disabled ? _zoomMuted : _zoomInk;
+        _plus.Ink = _zoomIn.Disabled ? _zoomMuted : _zoomInk;
+    }
+
+    private sealed class ZoomSymbol : Control
+    {
+        private readonly bool _plus;
+        public Color Ink { get; set; } = Color.White;
+
+        public ZoomSymbol(bool plus)
+        {
+            _plus = plus;
+            MinSize = new Vector2(12, 16);
+            HorizontalAlignment = HAlignment.Center;
+            VerticalAlignment = VAlignment.Center;
+            MouseFilter = MouseFilterMode.Ignore;
+        }
+
+        protected override void Draw(DrawingHandleScreen handle)
+        {
+            var center = PdaPixelGlyph.Center(this);
+            handle.DrawRect(PdaPixelGlyph.InkRect(center, new Vector2(9, 2) * UIScale), Ink);
+            if (_plus)
+                handle.DrawRect(PdaPixelGlyph.InkRect(center, new Vector2(2, 9) * UIScale), Ink);
+        }
     }
 
     public void RefreshLocalization()

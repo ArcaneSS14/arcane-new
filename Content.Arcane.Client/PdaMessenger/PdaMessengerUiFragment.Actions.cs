@@ -4,6 +4,7 @@ using Content.Client.Localizations;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Client.NanoGallery;
+using Content.Arcane.Client.PDA;
 using Robust.Shared.Input;
 using Robust.Shared.Timing;
 
@@ -21,7 +22,6 @@ public sealed partial class PdaMessengerUiFragment
     private float _clock, _nextRequest;
     private Popup? _popup;
     private Action? _rebuildAux;
-    private Guid? _attachment;
     private int _replyFocusVersion;
     private int? _reply, _edit;
     private string? _preEditText, _groupTitle, _lastServerConversation, _requestedConversation;
@@ -44,11 +44,14 @@ public sealed partial class PdaMessengerUiFragment
         };
         ChatSearchInput.OnTextChanged += _ => Redraw();
         WireToolbarIcons();
+        SendButton.Label.Visible = false;
+        SendButton.CanKeyboardFocus = true;
+        SendButton.AddChild(_sendGlyph);
         ChatMenuButton.OnPressed += _ => ShowChatMenu();
         ChatProfileButton.OnPressed += _ => ShowProfile();
         AttachButton.AddChild(_attachmentGlyph);
         AttachButton.OnPressed += _ => ShowPicker();
-        ComposerContext.OnPressed += _ => ResetComposition();
+        ComposerContext.OnPressed += _ => CancelComposerContext();
     }
 
     private void CultureChanged(CultureInfo previous, CultureInfo current)
@@ -57,7 +60,7 @@ public sealed partial class PdaMessengerUiFragment
         _cultureRevision++;
         SearchInput.PlaceHolder = T("search");
         MessageInput.PlaceHolder = T("input");
-        SendButton.Text = T("send");
+        SendButton.Text = SendButton.ToolTip = T("send");
         EmptyChatLabel.Text = T("select-chat");
         GroupButton.ToolTip = T("new-group");
         FindButton.ToolTip = ChatSearchInput.PlaceHolder = T("find-chat");
@@ -84,6 +87,7 @@ public sealed partial class PdaMessengerUiFragment
         _members.Clear();
         _groupTitle = null;
         _requestedConversation = _lastServerConversation = null;
+        ClearForward();
         ResetComposition(restore: false);
     }
 
@@ -100,6 +104,9 @@ public sealed partial class PdaMessengerUiFragment
     private void RestoreDraft() => MessageInput.Text = GetConversationId() is { } id ? _drafts.GetValueOrDefault(id, "") : "";
     private void RequestConversation(string? id)
     {
+        StopLocalTyping();
+        if (_messageSelectionScope is { } scope && id != scope.Conversation)
+            EndMessageSelection();
         _requestedConversation = id;
         OnOpenConversation?.Invoke(id);
     }
@@ -188,19 +195,24 @@ public sealed partial class PdaMessengerUiFragment
         return button;
     }
 
-    private void BeginAux(string title, Action rebuild, Action? back = null, bool iconBack = false)
+    private void BeginAux(string title, Action rebuild, Action? back = null, bool iconBack = false, bool showBack = true)
     {
         ClosePopup();
         _refreshAux = null;
         _isPersonalProfile = false;
+        _commonGroupsLookup = null;
+        EndMessageSelection();
         _rebuildAux = rebuild;
         MainPane.Visible = false;
         AuxiliaryPane.Visible = true;
         AuxiliaryPane.RemoveAllChildren();
         var header = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        header.AddChild(iconBack
-            ? ProfileAction("back", ProfileGlyph("arrow_back"), back ?? CloseAux, iconOnly: true)
-            : ActionButton("back", back ?? CloseAux, clipText: false));
+        if (showBack)
+        {
+            header.AddChild(iconBack
+                ? ProfileAction("back", ProfileGlyph("arrow_back"), back ?? CloseAux, iconOnly: true)
+                : ActionButton("back", back ?? CloseAux, clipText: false));
+        }
         header.AddChild(new Label { Text = title, HorizontalExpand = true, ClipText = true });
         AuxiliaryPane.AddChild(header);
     }
@@ -210,6 +222,7 @@ public sealed partial class PdaMessengerUiFragment
         ClosePopup();
         _refreshAux = null;
         _isPersonalProfile = false;
+        _commonGroupsLookup = null;
         _rebuildAux = null;
         AuxiliaryPane.Visible = false;
         AuxiliaryPane.RemoveAllChildren();
@@ -324,82 +337,41 @@ public sealed partial class PdaMessengerUiFragment
             ShowPersonalProfile(peer);
     }
 
-    private void ShowMessageMenu(PdaMessengerMessage message, bool own)
-    {
-        var list = CreatePopup();
-        var reactions = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 2 };
-        for (byte i = 0; i < PdaMessengerConversation.ReactionCount; i++)
-        {
-            var reaction = i;
-            reactions.AddChild(ActionButton("reaction-" + i,
-                () => { ClosePopup(); Command(PdaMessengerAction.React, message.Id, reaction: reaction); }, clipText: false));
-        }
-        list.AddChild(reactions);
-        void Add(string label, Action action) => list.AddChild(ActionButton(label, () => { ClosePopup(); action(); }));
-        Add("reply", () => { ResetComposition(); _reply = message.Id; UpdateComposerContext(); MessageInput.GrabKeyboardFocus(); });
-        var pinned = _state?.PinnedMessageId == message.Id;
-        Add(pinned ? "unpin" : "pin", () => Command(pinned ? PdaMessengerAction.Unpin : PdaMessengerAction.Pin, message.Id));
-        if (message.Text.Length != 0)
-            Add("copy-text", () => IoCManager.Resolve<IClipboardManager>().SetText(message.Text));
-        Add("forward", () => ShowForward(message.Id));
-        if (message.ImageId != null)
-            Add("save-image", () => Command(PdaMessengerAction.SaveImage, message.Id));
-        if (own)
-        {
-            Add("edit", () =>
-            {
-                ResetComposition();
-                _preEditText = MessageInput.Text;
-                _edit = message.Id;
-                MessageInput.Text = message.Text;
-                UpdateComposerContext();
-                MessageInput.GrabKeyboardFocus();
-            });
-            Add("delete", () => Command(PdaMessengerAction.Delete, message.Id));
-        }
-        _popup?.OpenAtMouse();
-    }
-
-    private void ShowForward(int message)
-    {
-        BeginAux(T("forward"), () => ShowForward(message));
-        var list = ListArea();
-        if (_state is not { } state)
-            return;
-        var shown = new HashSet<string>();
-        foreach (var peer in state.Conversations.Select(c => c.Peer).Concat(state.Contacts))
-        {
-            if (!shown.Add(peer.UserId))
-                continue;
-            var button = new Button { Text = peer.Name, ClipText = true };
-            button.OnPressed += _ => { Command(PdaMessengerAction.Forward, message, peer.UserId); CloseAux(); };
-            list.AddChild(button);
-        }
-    }
-
     private void ShowPicker()
     {
         BeginAux(T("attach"), ShowPicker);
         var list = ListArea();
         if (_state?.Gallery is not { Count: > 0 } entries)
         {
-            list.AddChild(new Label { Text = T("gallery-empty") });
+            var empty = new RichTextLabel { ModulateSelfOverride = _palette.FgMuted, HorizontalExpand = true };
+            empty.SetMessage(T("gallery-empty"));
+            list.AddChild(empty);
             return;
         }
         foreach (var entry in entries)
         {
             var button = new ContainerButton { StyleBoxOverride = _rowNormalBox, HorizontalExpand = true };
+            button.ToolTip = entry.Title;
             var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5 };
             row.AddChild(Thumbnail(entry.ImageId, 42, 52));
             row.AddChild(new Label { Text = entry.Title, ClipText = true, HorizontalExpand = true });
             button.AddChild(row);
-            button.OnPressed += _ => { _attachment = entry.ImageId; CloseAux(); UpdateComposerContext(); };
+            button.OnPressed += _ => PreviewAttachment(entry.ImageId);
             list.AddChild(button);
         }
     }
 
-    private void ShowImage(Guid id, PdaMediaZoomViewport? viewer = null)
+    private (int Post, Guid Image, RichTextLabel Caption)? _chatImage;
+
+    private void ShowImage(int post, Guid id, PdaMediaZoomViewport? viewer = null)
     {
+        var message = FindCurrentMessage(post);
+        if (message.ImageId != id || IsBlockedMessage(message) && !IsBlockedMessageRevealed(message))
+        {
+            CloseAux();
+            return;
+        }
+
         if (viewer == null)
         {
             viewer = new PdaMediaZoomViewport(260);
@@ -407,8 +379,36 @@ public sealed partial class PdaMessengerUiFragment
         }
 
         viewer.RefreshLocalization();
-        BeginAux(T("image-preview"), () => ShowImage(id, viewer));
+        BeginAux(T("image-preview"), () => ShowImage(post, id, viewer));
         AuxiliaryPane.AddChild(viewer);
+        var caption = new RichTextLabel { HorizontalExpand = true, ModulateSelfOverride = _palette.Fg };
+        AuxiliaryPane.AddChild(caption);
+        _chatImage = (post, id, caption);
+        RefreshChatImage();
+    }
+
+    private void RefreshChatImage()
+    {
+        if (_chatImage is not { } viewer)
+            return;
+        if (!viewer.Caption.IsInsideTree)
+        {
+            _chatImage = null;
+            return;
+        }
+
+        var message = FindCurrentMessage(viewer.Post);
+        if (message.ImageId != viewer.Image || IsBlockedMessage(message) && !IsBlockedMessageRevealed(message))
+        {
+            _chatImage = null;
+            CloseAux();
+            return;
+        }
+
+        viewer.Caption.Visible = !string.IsNullOrEmpty(message.Text);
+        var text = new FormattedMessage();
+        text.AddText(message.Text);
+        viewer.Caption.SetMessage(text);
     }
 
     private PdaMediaThumbnail Thumbnail(Guid id, int height, int width = 340)
@@ -428,6 +428,7 @@ public sealed partial class PdaMessengerUiFragment
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdateTypingFrame();
         _clock += args.DeltaSeconds;
         if (_clock < _nextRequest || !VisibleInTree)
             return;
@@ -464,21 +465,9 @@ public sealed partial class PdaMessengerUiFragment
         UpdateChatPane();
     }
 
-    private void UpdateComposerContext()
-    {
-        ComposerContext.Visible = _reply != null || _attachment != null || _edit != null;
-        var context = _edit != null ? T("editing") : _reply != null ? T("replying") : T("image-attached");
-        if (_attachment is { } id && _state?.Gallery.FirstOrDefault(entry => entry.ImageId == id) is { } attached)
-            context = _reply != null ? $"{context} · {attached.Title}" : attached.Title;
-        ComposerContext.Text = context + " ×";
-        ComposerContext.ToolTip = T("cancel-compose");
-        UpdateComposerState();
-    }
-
     private void ResetComposition(bool restore = true)
     {
         _reply = null;
-        _attachment = null;
         _edit = null;
         if (restore && _preEditText is { } old)
             MessageInput.Text = old;
@@ -503,7 +492,7 @@ public sealed partial class PdaMessengerUiFragment
         protected override void Draw(DrawingHandleScreen handle)
         {
             base.Draw(handle);
-            var center = (Vector2) PixelSize / 2f;
+            var center = PdaPixelGlyph.Center(this);
             for (var i = -1; i <= 1; i++)
                 handle.DrawCircle(center + (Horizontal ? new Vector2(i * 5, 0) : new Vector2(0, i * 5)) * UIScale, 1.5f * UIScale, Ink);
         }
@@ -530,9 +519,12 @@ public sealed partial class PdaMessengerUiFragment
         protected override void Draw(DrawingHandleScreen handle)
         {
             base.Draw(handle);
-            var offset = ((Vector2) PixelSize - new Vector2(16 * UIScale)) / 2f;
+            // The stroke spans x=4..14 and y=3..14, not the whole design box.
+            var center = (Vector2) PixelSize / 2f;
+            var inkCenter = new Vector2((4 + 14) / 2f, (3 + 14) / 2f);
             for (var i = 1; i < Points.Length; i++)
-                handle.DrawLine(offset + Points[i - 1] * UIScale, offset + Points[i] * UIScale, Ink);
+                handle.DrawLine(center + (Points[i - 1] - inkCenter) * UIScale,
+                    center + (Points[i] - inkCenter) * UIScale, Ink);
         }
     }
 }

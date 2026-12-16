@@ -95,6 +95,11 @@ public sealed partial class PdaMessengerUiFragment
         row.AddChild(more);
         hero.AddChild(row);
 
+        var groups = new BoxContainer { Orientation = LayoutOrientation.Vertical, Visible = false };
+        AuxiliaryPane.AddChild(groups);
+        RefreshCommonGroupsShortcut(peer.UserId, groups, rebuild);
+        var previousForGroups = state;
+
         _refreshAux = next =>
         {
             if (sourceGroup != null && (next.ActiveConversationId != sourceGroup ||
@@ -110,9 +115,17 @@ public sealed partial class PdaMessengerUiFragment
             if ((live.UserId != null && live != peer) ||
                 listed != next.Contacts.Exists(contact => contact.UserId == peer.UserId) ||
                 privateThread.ConversationId != nextThread.ConversationId || privateThread.Online != nextThread.Online)
+            {
                 rebuild();
-            else if (muted != next.MutedConversationIds.Contains(privateId))
+                return;
+            }
+
+            if (muted != next.MutedConversationIds.Contains(privateId))
                 UpdateSound(!muted);
+
+            if (CommonGroupScopeChanged(previousForGroups, next))
+                RefreshCommonGroupsShortcut(peer.UserId, groups, rebuild);
+            previousForGroups = next;
         };
     }
 

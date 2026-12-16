@@ -332,10 +332,19 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         if (args is not PdaMessengerUiMessageEvent message)
             return;
 
+        if (message.Payload is PdaMessengerTypingRequest typing)
+        {
+            RelayTyping(ent, loader, args.Actor, selfId, typing);
+            return;
+        }
+
         switch (message.Payload)
         {
             case PdaMessengerSendMessage send:
                 Send(ent, loader, args.Actor, send);
+                break;
+            case PdaMessengerForwardMessage forward:
+                Forward(ent, loader, args.Actor, selfId, card, forward);
                 break;
             case PdaMessengerOpenConversation open:
                 OpenThread(ent, loader, open.ConversationId);
@@ -356,6 +365,9 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             case PdaMessengerSetGroupIcon icon:
                 SetGroupIcon(ent, loader, args.Actor, selfId, card, icon);
                 break;
+            case PdaMessengerCommonGroupsRequest commonGroups:
+                GetCommonGroups(ent, loader, args.Actor, selfId, commonGroups);
+                return;
             case PdaMessengerAddGroupMembers add:
                 AddGroupMembers(ent, loader, args.Actor, selfId, card, add);
                 break;
@@ -591,8 +603,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         Entity<PdaMessengerCartridgeComponent> ent,
         EntityUid loader,
         EntityUid actor,
-        PdaMessengerSendMessage send,
-        bool forwarding = false)
+        PdaMessengerSendMessage send)
     {
         if (ent.Comp.Server == null || GetUser(loader) != ent.Comp.User)
             Register(ent, loader);
@@ -603,10 +614,11 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         var text = send.Text.Trim();
         if (text.Length == 0 && send.ImageId == null ||
             text.Length > _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength) ||
-            send.ImageId is { } image && (_media.GetEntry(image) == null || !forwarding && !_gallery.Contains(loader, image)) ||
+            send.ImageId is { } image && (_media.GetEntry(image) == null || !_gallery.Contains(loader, image)) ||
             !TryCard(loader, out var card) || !CanPost(card, actor))
             return;
 
+        StopTyping(ent.Owner, actor);
         _popup.PopupEntity(Loc.GetString("pda-messenger-typing"), actor, PopupType.Small);
 
         var conversationId = send.RecipientId.StartsWith(PdaMessengerConversation.GroupPrefix, StringComparison.Ordinal)

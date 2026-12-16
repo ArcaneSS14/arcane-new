@@ -62,16 +62,22 @@ pda-messenger-ui-profile-mute = Звук
 pda-messenger-ui-profile-more = Ещё
 pda-messenger-ui-block = Заблокировать
 pda-messenger-ui-unblock = Разблокировать
-pda-messenger-ui-reaction-0 = +1
-pda-messenger-ui-reaction-1 = ♥
-pda-messenger-ui-reaction-2 = :)
-pda-messenger-ui-reaction-3 = :O
-pda-messenger-ui-reaction-4 = :(
-pda-messenger-ui-reaction-5 = ?!
+pda-messenger-ui-reaction-0 = Аплодисменты
+pda-messenger-ui-reaction-1 = Сердце
+pda-messenger-ui-reaction-2 = Смех
+pda-messenger-ui-reaction-3 = Удивление
+pda-messenger-ui-reaction-4 = Грусть
+pda-messenger-ui-reaction-5 = Вздох
 pda-messenger-ui-reply = Ответить
 pda-messenger-ui-pin = Закрепить
 pda-messenger-ui-unpin = Открепить
 pda-messenger-ui-copy-text = Копировать текст
+pda-messenger-ui-message-selection-select = Выбрать
+pda-messenger-ui-message-selection-unmark = Снять отметку
+pda-messenger-ui-message-selection-count = Выбрано: { $count }
+pda-messenger-ui-message-selection-cancel = Отмена
+pda-messenger-ui-message-selection-cancel-hint = Выйти из режима выбора (Esc)
+pda-messenger-ui-message-selection-no-text = В выбранных сообщениях нет текста.
 pda-messenger-ui-forward = Переслать
 pda-messenger-ui-save-image = Сохранить в НаноГалерею
 pda-messenger-ui-edit = Редактировать
@@ -141,3 +147,13 @@ pda-messenger-ui-group-no-contacts = Подходящих контактов н�
 pda-messenger-ui-group-add-failed = Не удалось добавить выбранных участников.
 pda-messenger-ui-group-members-added = В группу добавили: { $names }
 pda-messenger-ui-group-member-presence = { $total } · { $online } в сети
+
+pda-messenger-ui-common-groups = Общие группы
+pda-messenger-ui-common-groups-count =
+    { $count ->
+        [one] { $count } общая группа
+        [few] { $count } общие группы
+       *[other] { $count } общих групп
+    }
+pda-messenger-ui-common-groups-loading = Проверяем группы…
+pda-messenger-ui-common-groups-empty = Сейчас общих групп нет.

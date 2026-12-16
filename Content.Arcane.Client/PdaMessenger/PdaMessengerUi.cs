@@ -30,8 +30,12 @@ public sealed partial class PdaMessengerUi : UIFragment
 
         _userInterface = userInterface;
         _fragment = new PdaMessengerUiFragment();
-        _fragment.OnSend += (recipientId, text, image, reply) =>
+        var fragment = _fragment;
+        fragment.OnSend += (recipientId, text, image, reply) =>
+        {
+            fragment.StopLocalTyping();
             Send(userInterface, new PdaMessengerSendMessage(recipientId, text, image, reply));
+        };
         _fragment.OnAction += payload => Send(userInterface, payload);
         _fragment.OnMediaRequest += image => userInterface.SendMessage(new CartridgeUiMessage(new PdaMediaImageRequest(image)));
         _fragment.OnOpenConversation += conversationId =>
@@ -49,6 +53,12 @@ public sealed partial class PdaMessengerUi : UIFragment
     {
         if (message is PdaMediaImageMessage image)
             _fragment?.UpdateMedia(image);
+        else if (message is PdaMessengerForwardResult result)
+            _fragment?.UpdateForward(result);
+        else if (message is PdaMessengerCommonGroupsReply groups)
+            _fragment?.ReceiveCommonGroups(groups);
+        else if (message is PdaMessengerTypingUiMessage typing)
+            _fragment?.ReceiveTyping(typing);
     }
 
     private static void Send(BoundUserInterface userInterface, IPdaMessengerUiMessagePayload payload)

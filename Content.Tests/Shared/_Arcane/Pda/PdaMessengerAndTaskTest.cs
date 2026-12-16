@@ -3,6 +3,7 @@ using System.Numerics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Shared.CartridgeLoader.Cartridges;
 using NUnit.Framework;
@@ -84,6 +85,22 @@ public sealed class PdaMessengerAndTaskTest
         Assert.That(task.Clone().Stage, Is.EqualTo(NanoTaskStage.InProgress));
         Assert.That(task.IsTaskDone, Is.False);
     }
+    [Test]
+    public void GalleryMonthSectionsUseTheSavedDateAndKeepUndatedEntries()
+    {
+        var old = new PdaMediaEntry(Guid.NewGuid(), "Previous month", PdaMediaSourceKind.Canvas,
+            1, 1, TimeSpan.Zero, new DateTime(2765, 11, 30));
+        var first = old with { ImageId = Guid.NewGuid(), SavedOn = new DateTime(2765, 12, 1) };
+        var second = old with { ImageId = Guid.NewGuid(), SavedOn = new DateTime(2765, 12, 16) };
+        var undated = old with { ImageId = Guid.NewGuid(), SavedOn = null };
+        var sections = NanoGalleryMosaic.Sections(new[] { old, first, undated, second }).ToArray();
+
+        Assert.That(sections.Select(section => section.Key),
+            Is.EqualTo(new DateTime?[] { new DateTime(2765, 12, 1), new DateTime(2765, 11, 1), null }));
+        Assert.That(sections[0].Select(entry => entry.ImageId), Is.EqualTo(new[] { first.ImageId, second.ImageId }));
+        Assert.That(sections[2].Single().ImageId, Is.EqualTo(undated.ImageId));
+    }
+
     [Test]
     public void GalleryUsesSquareTilesWithAConsistentGutter()
     {
