@@ -40,21 +40,25 @@
       limit: 3
       required: false
     enum.HumanoidVisualLayers.LLeg:
-      limit: 3
+      limit: 1
       required: true
       default: [ DemonLLegDefault ]
+      weight: 0
     enum.HumanoidVisualLayers.RLeg:
-      limit: 3
+      limit: 1
       required: true
       default: [ DemonRLegDefault ]
+      weight: 0
     enum.HumanoidVisualLayers.LFoot:
-      limit: 3
+      limit: 1
       required: true
       default: [ DemonLFootDefault ]
+      weight: 0
     enum.HumanoidVisualLayers.RFoot:
-      limit: 3
+      limit: 1
       required: true
       default: [ DemonRFootDefault ]
+      weight: 0
 
 - type: entity
   parent: BaseSpeciesAppearance
