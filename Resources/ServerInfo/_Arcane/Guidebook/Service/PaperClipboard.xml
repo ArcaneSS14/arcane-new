@@ -9,6 +9,8 @@ Use a sheet on the clipboard to put it in the document list. Use a pen on the cl
 
 ## Document actions
 
+Click a sheet name with the left mouse button to read it. Hold [bold]Shift[/bold] and left-click the name to edit with the attached pen. Right-click the name or use [bold]…[/bold] for the action menu. The separate eject button takes the sheet out without opening the menu.
+
 - [bold]Read[/bold] (eye): open the sheet in the ordinary paper window, with any existing stamps and signatures.
 - [bold]Write[/bold] (pencil): edit the original sheet and save it.
 - [bold]Sign[/bold] (check mark): add your signature to the sheet.

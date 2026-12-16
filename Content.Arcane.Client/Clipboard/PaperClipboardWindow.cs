@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Linq;
 using Content.Arcane.Shared.Clipboard;
 using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
+using Robust.Client.Input;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.Input;
 
@@ -13,6 +15,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private const string WriteIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_write.png";
     private const string SignIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_sign.png";
     private const string RenameIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_rename.png";
+    private const string MoreIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_more.png";
     private const string EjectIcon = "/Textures/Interface/VerbIcons/eject.svg.192dpi.png";
 
     private static readonly Color Ink = Color.FromHex("#2F241A");
@@ -24,6 +27,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     [Dependency] private DynamicLocalizationManager _locale = default!;
     [Dependency] private IResourceCache _resources = default!;
+    [Dependency] private IInputManager _input = default!;
 
     private readonly RichTextLabel _pen = new() { HorizontalExpand = true };
     private readonly PaperGlyphButton _ejectPen;
@@ -35,7 +39,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private readonly LineEdit _titleInput = new() { HorizontalExpand = true };
     private readonly Button _save = new();
     private readonly Button _cancel = new();
-    private readonly List<(NetEntity Paper, PaperClipboardAction Action, PaperGlyphButton Button)> _actionButtons = [];
+    private readonly List<(NetEntity Paper, bool Menu, PaperGlyphButton Button)> _actionButtons = [];
+    private Popup? _actionsPopup;
     private PaperClipboardState? _state;
     private NetEntity? _selected;
 
@@ -100,6 +105,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     protected override void ExitedTree()
     {
         _locale.CultureChanged -= OnCultureChanged;
+        _actionsPopup?.Close();
         base.ExitedTree();
     }
 
@@ -132,6 +138,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _save.Text = Loc.GetString("paper-clipboard-save");
         _cancel.Text = Loc.GetString("paper-clipboard-cancel");
         UpdateSave();
+        _actionsPopup?.Close();
         var focused = _actionButtons.Find(entry => entry.Button.HasKeyboardFocus());
         _actionButtons.Clear();
         _documents.RemoveAllChildren();
@@ -160,7 +167,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                 Margin = new Thickness(6, 2),
             };
 
-            row.AddChild(new Label
+            var title = new Label
             {
                 Text = paper.Name,
                 ToolTip = paper.Name,
@@ -168,15 +175,49 @@ public sealed partial class PaperClipboardWindow : FancyWindow
                 ClipText = true,
                 HorizontalExpand = true,
                 VerticalAlignment = VAlignment.Center,
-                MouseFilter = MouseFilterMode.Pass,
-            });
+                MouseFilter = MouseFilterMode.Stop,
+                DefaultCursorShape = paper.IsPaper ? CursorShape.Hand : CursorShape.Arrow,
+            };
+            title.OnKeyBindDown += args =>
+            {
+                if (args.Function == EngineKeyFunctions.UIRightClick && paper.IsPaper)
+                {
+                    ShowActions(paper, title.GlobalPosition + args.RelativePosition);
+                    args.Handle();
+                    return;
+                }
+
+                // Shift+LMB normally uses TextCursorSelect instead of UIClick.
+                var shift = _input.IsKeyDown(Keyboard.Key.Shift);
+                if (args.Function != EngineKeyFunctions.UIClick &&
+                    (args.Function != EngineKeyFunctions.TextCursorSelect || !shift))
+                    return;
+
+                RunAction(paper, shift ? PaperClipboardAction.Write : PaperClipboardAction.Read);
+                args.Handle();
+            };
+            row.AddChild(title);
 
             var actions = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 2 };
-            actions.AddChild(ActionButton("paper-clipboard-read", ReadIcon, PaperClipboardAction.Read, paper, false));
-            actions.AddChild(ActionButton("paper-clipboard-write", WriteIcon, PaperClipboardAction.Write, paper, state.Pen == null));
-            actions.AddChild(ActionButton("paper-clipboard-sign", SignIcon, PaperClipboardAction.Sign, paper, state.Pen == null));
-            actions.AddChild(ActionButton("paper-clipboard-rename", RenameIcon, PaperClipboardAction.Rename, paper, state.Pen == null));
-            actions.AddChild(ActionButton("paper-clipboard-eject", EjectIcon, PaperClipboardAction.Eject, paper, false));
+            if (paper.IsPaper)
+            {
+                PaperGlyphButton more = null!;
+                more = new PaperGlyphButton(Texture(MoreIcon),
+                    () => ShowActions(paper, more.GlobalPosition + new Vector2(0, more.Size.Y)), FocusNext)
+                {
+                    ToolTip = Loc.GetString("paper-clipboard-actions"),
+                };
+                _actionButtons.Add((paper.Entity, true, more));
+                actions.AddChild(more);
+            }
+
+            var eject = new PaperGlyphButton(Texture(EjectIcon),
+                () => RunAction(paper, PaperClipboardAction.Eject), FocusNext)
+            {
+                ToolTip = Loc.GetString("paper-clipboard-eject"),
+            };
+            _actionButtons.Add((paper.Entity, false, eject));
+            actions.AddChild(eject);
             row.AddChild(actions);
             panel.AddChild(row);
             _documents.AddChild(panel);
@@ -184,30 +225,125 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
         if (focused.Button is not null)
         {
-            var restored = _actionButtons.Find(entry => entry.Paper == focused.Paper && entry.Action == focused.Action).Button;
+            var restored = _actionButtons.Find(entry => entry.Paper == focused.Paper && entry.Menu == focused.Menu).Button;
             if (restored is { Disabled: false })
                 restored.GrabKeyboardFocus();
         }
     }
 
-    private PaperGlyphButton ActionButton(string key, string icon, PaperClipboardAction action, PaperClipboardRow paper, bool needsPen)
+    private void ShowActions(PaperClipboardRow paper, Vector2 position)
     {
-        var notPaper = !paper.IsPaper && action != PaperClipboardAction.Eject;
-        var title = Loc.GetString(key);
-        var hint = notPaper ? "paper-clipboard-non-paper" : needsPen && action != PaperClipboardAction.Read ? "paper-clipboard-attach-first" : null;
-        var button = new PaperGlyphButton(Texture(icon), () =>
+        _actionsPopup?.Close();
+        if (Root is not { } root || _state is not { } state ||
+            !Array.Exists(state.Papers, row => row.Entity == paper.Entity && row.IsPaper))
+            return;
+
+        var popup = new Popup();
+        var panel = new PanelContainer { PanelOverride = Surface(Frame, Color.FromHex("#A3774E")), MinWidth = 160 };
+        var menu = new BoxContainer
         {
-            if (action == PaperClipboardAction.Rename)
-                SetRename(paper);
-            else
-                Send(action, paper);
-        }, FocusNext)
-        {
-            ToolTip = hint is null ? title : Loc.GetString("paper-clipboard-disabled-action", ("action", title), ("reason", Loc.GetString(hint))),
-            Disabled = hint is not null,
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            SeparationOverride = 2,
+            Margin = new Thickness(4),
         };
-        _actionButtons.Add((paper.Entity, action, button));
+        panel.AddChild(menu);
+        popup.AddChild(panel);
+        var read = AddMenuAction(menu, popup, paper, PaperClipboardAction.Read, ReadIcon, "paper-clipboard-read");
+        AddMenuAction(menu, popup, paper, PaperClipboardAction.Write, WriteIcon, "paper-clipboard-write");
+        AddMenuAction(menu, popup, paper, PaperClipboardAction.Sign, SignIcon, "paper-clipboard-sign");
+        AddMenuAction(menu, popup, paper, PaperClipboardAction.Rename, RenameIcon, "paper-clipboard-rename");
+
+        _actionsPopup = popup;
+        popup.OnPopupHide += () =>
+        {
+            _actionsPopup = null;
+            popup.Orphan();
+        };
+        root.ModalRoot.AddChild(popup);
+        popup.Open(UIBox2.FromDimensions(position, Vector2.One));
+        read.GrabKeyboardFocus();
+    }
+
+    private ContainerButton AddMenuAction(BoxContainer menu, Popup popup, PaperClipboardRow paper,
+        PaperClipboardAction action, string icon, string key)
+    {
+        var title = Loc.GetString(key);
+        var button = new ContainerButton
+        {
+            StyleClasses = { ContainerButton.StyleClassButton },
+            CanKeyboardFocus = true,
+            Disabled = !CanRunAction(paper, action),
+        };
+        button.ToolTip = button.Disabled
+            ? Loc.GetString("paper-clipboard-disabled-action", ("action", title), ("reason", Loc.GetString("paper-clipboard-attach-first")))
+            : title;
+        var line = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            SeparationOverride = 6,
+            Margin = new Thickness(4, 2),
+            MouseFilter = MouseFilterMode.Ignore,
+        };
+        line.AddChild(new TextureRect
+        {
+            Texture = Texture(icon),
+            SetSize = new Vector2(16),
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            VerticalAlignment = VAlignment.Center,
+            MouseFilter = MouseFilterMode.Ignore,
+        });
+        line.AddChild(new Label { Text = title, MouseFilter = MouseFilterMode.Ignore });
+        button.AddChild(line);
+        void Activate()
+        {
+            if (button.Disabled)
+                return;
+
+            popup.Close();
+            RunAction(paper, action);
+        }
+
+        button.OnPressed += _ => Activate();
+        button.OnKeyBindDown += args =>
+        {
+            if (args.Function == EngineKeyFunctions.TextSubmit && button.HasKeyboardFocus())
+            {
+                Activate();
+                args.Handle();
+            }
+            else if (args.Function == EngineKeyFunctions.TextTabComplete && button.HasKeyboardFocus())
+            {
+                var options = menu.Children.OfType<ContainerButton>().Where(option => !option.Disabled).ToList();
+                var current = options.IndexOf(button);
+                if (current < 0)
+                    return;
+
+                var step = _input.IsKeyDown(Keyboard.Key.Shift) ? -1 : 1;
+                options[(current + step + options.Count) % options.Count].GrabKeyboardFocus();
+                args.Handle();
+            }
+        };
+        menu.AddChild(button);
         return button;
+    }
+
+    private bool CanRunAction(PaperClipboardRow paper, PaperClipboardAction action)
+        => action == PaperClipboardAction.Eject ||
+            (paper.IsPaper && (action == PaperClipboardAction.Read || _state?.Pen != null));
+
+    private void RunAction(PaperClipboardRow paper, PaperClipboardAction action)
+    {
+        if (_state is not { } state)
+            return;
+
+        var index = Array.FindIndex(state.Papers, row => row.Entity == paper.Entity);
+        if (index < 0 || !CanRunAction(state.Papers[index], action))
+            return;
+
+        if (action == PaperClipboardAction.Rename)
+            SetRename(state.Papers[index]);
+        else
+            Send(action, state.Papers[index]);
     }
 
     private Texture Texture(string path) => _resources.GetResource<TextureResource>(new ResPath(path)).Texture;

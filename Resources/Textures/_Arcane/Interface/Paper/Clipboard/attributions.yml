@@ -22,3 +22,9 @@
   license: Apache-2.0
   copyright: Google LLC; PNG rendered in white by the Arcane SS14 contributors.
   source: https://github.com/google/material-design-icons/blob/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/file/drive_file_rename_outline/materialiconsoutlined/24px.svg
+- files:
+  - material_more.svg
+  - material_more.png
+  license: Apache-2.0
+  copyright: Google LLC; PNG rendered in white by the Arcane SS14 contributors.
+  source: https://github.com/google/material-design-icons/blob/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/navigation/more_horiz/materialiconsoutlined/24px.svg
