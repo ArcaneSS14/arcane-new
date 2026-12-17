@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client.Clothing;
+using Content.Client.DamageState;
 using Content.Arcane.Shared.Clothing.Components;
 using Content.Shared.Clothing;
 using Content.Shared.Item;
@@ -73,10 +74,42 @@ public sealed partial class ItemClothingVisualsSystem : EntitySystem
                 return;
 
             var down = $"{layer.State[..^catSuffix.Length]}-dead";
-            if (resource.RSI.TryGetState(down, out _))
-                layer.State = down;
+            if (!resource.RSI.TryGetState(down, out _))
+                return;
+
+            layer.State = down;
+            AlignDownedCatClothing(args.Equipee, state, layer);
             return;
         }
+    }
+
+    private void AlignDownedCatClothing(EntityUid wearer, MobState state, PrototypeLayerData layer)
+    {
+        // Read the configured pose; the body visualizer may not have run yet.
+        if (!TryComp<DamageStateVisualsComponent>(wearer, out var visuals) ||
+            !visuals.States.TryGetValue(state, out var layers) ||
+            !layers.TryGetValue(DamageStateVisualLayers.Base, out var pose))
+            return;
+
+        // The shared clothing art is aligned to cat_dead. Offsets are in pixels, Y up.
+        Vector2 offset;
+        switch (pose)
+        {
+            case "caracal_dead":
+                offset = new Vector2(0, -11);
+                break;
+            case "spacecat_dead":
+                offset = new Vector2(-1, -12);
+                break;
+            case "kitten_dead":
+                offset = new Vector2(0, -13);
+                layer.Scale = (layer.Scale ?? Vector2.One) * 0.75f;
+                break;
+            default:
+                return;
+        }
+
+        layer.Offset = (layer.Offset ?? Vector2.Zero) + offset / EyeManager.PixelsPerMeter;
     }
 
     private void OnGetEquipmentVisuals(
