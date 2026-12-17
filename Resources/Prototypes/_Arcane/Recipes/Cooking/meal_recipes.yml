@@ -113,7 +113,7 @@
 
 - type: microwaveMealRecipe
   id: RecipeWaffleHoney
-  name: honey waffle recipe
+  name: microwave-recipe-waffle-honey
   result: FoodBakedWaffleHoney
   time: 10
   group: Breakfast
