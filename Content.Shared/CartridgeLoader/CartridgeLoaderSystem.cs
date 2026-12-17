@@ -114,11 +114,13 @@ public sealed partial class CartridgeLoaderSystem : EntitySystem
         _appearanceSystem.SetData(ent.Owner, CartridgeLoaderVisuals.CartridgeInserted, ent.Comp.CartridgeSlot.HasItem);
     }
 
-    // Arcane-Edit-Start
+    /// <!-- Arcane-Start -->
     /// <summary>
     /// Notifies one enabled loader. Callers may override this alert's sound and opt into
     /// finding the wearer through nested containers instead of only the direct holder.
     /// </summary>
+    /// <!-- Arcane-End -->
+    // Arcane-Edit-Start
     public void SendNotification(EntityUid loaderUid, string header, string message,
         CartridgeLoaderComponent? loader = default, SoundSpecifier? soundOverride = null, bool includeNested = false)
     // Arcane-Edit-End

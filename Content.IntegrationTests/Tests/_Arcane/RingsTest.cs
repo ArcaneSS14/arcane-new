@@ -6,10 +6,14 @@ using Content.Arcane.Common.PDA;
 using Content.Arcane.Server.Rings;
 using Content.Arcane.Shared.Rings;
 using Content.Client.PDA;
+using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.PDA.Ringer;
 using Content.Shared.Access.Systems;
 using Content.Shared.CartridgeLoader;
+using Content.Shared.Chat;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.PDA.Ringer;
 using Content.Shared.Stunnable;
@@ -53,6 +57,18 @@ public sealed class RingsTest : InteractionTest
             Assert.That(bell.NextBroadcast, Is.EqualTo(TimeSpan.Zero));
         });
 
+        const string wornName = "Rings Belt Caller";
+        await Server.WaitPost(() =>
+        {
+            var id = SEntMan.SpawnAttachedTo("PassengerIDCard", SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(SEntMan.System<SharedIdCardSystem>().TryChangeFullName(id, wornName), Is.True);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(pda,
+                SEntMan.GetComponent<PdaComponent>(pda).IdSlot, id, SPlayer), Is.True);
+            SEntMan.EnsureComponent<InventoryComponent>(SPlayer);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(SPlayer, pda, "belt", silent: true, force: true), Is.True);
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null);
+        });
+
         await RunSeconds(1.1f);
         await Activate();
         await Server.WaitAssertion(() =>
@@ -61,6 +77,26 @@ public sealed class RingsTest : InteractionTest
             Assert.That(SEntMan.GetComponent<RingsReceiverComponent>(pda).NextNotification, Is.GreaterThan(STiming.CurTime));
             Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False, "Ding must not also play the ringtone.");
         });
+        await AssertCaller(wornName);
+
+        const string heldName = "Rings Held Caller";
+        var heldCard = ToServer(await PlaceInHands("PassengerIDCard"));
+        await Server.WaitPost(() =>
+            Assert.That(SEntMan.System<SharedIdCardSystem>().TryChangeFullName(heldCard, heldName), Is.True));
+        await RunSeconds(3.1f);
+        await Activate();
+        await AssertCaller(heldName);
+
+        async Task AssertCaller(string expected)
+        {
+            await RunTicks(8);
+            await Client.WaitAssertion(() =>
+            {
+                var history = Client.ResolveDependency<IUserInterfaceManager>().GetUIController<ChatUIController>().History;
+                Assert.That(history.Any(entry => entry.Msg.Channel == ChatChannel.Notifications &&
+                    entry.Msg.Message.Contains(expected, StringComparison.Ordinal)), Is.True);
+            });
+        }
     }
 
     [Test]

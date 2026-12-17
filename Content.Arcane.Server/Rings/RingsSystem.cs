@@ -1,12 +1,13 @@
 using Content.Arcane.Common.PDA;
 using Content.Arcane.Shared.Rings;
-using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.Popups;
 using Robust.Shared.Timing;
@@ -23,6 +24,8 @@ public sealed partial class RingsSystem : EntitySystem
     [Dependency] private CartridgeLoaderSystem _loader = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedIdCardSystem _idCards = default!;
+    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -95,10 +98,7 @@ public sealed partial class RingsSystem : EntitySystem
             return;
 
         bell.Comp.NextBroadcast = now + bell.Comp.BroadcastDelay;
-        var caller = _hands.TryGetActiveItem(args.User, out var held)
-            && TryComp<IdCardComponent>(held, out var card)
-                ? card.FullName
-                : null;
+        var caller = FindCallerName(args.User);
         foreach (var (uid, id) in bell.Comp.Receivers)
         {
             if (TerminatingOrDeleted(uid)
@@ -121,7 +121,7 @@ public sealed partial class RingsSystem : EntitySystem
                 ? label
                 : Loc.GetString("rings-caller", ("bell", label), ("name", caller));
 
-            // The PDA formats the generic bell label and any presented ID name as plain text.
+            // The PDA formats the generic bell label and the caller's ID name as plain text.
             _loader.SendNotification(uid,
                 Loc.GetString("rings-program"),
                 text,
@@ -129,6 +129,19 @@ public sealed partial class RingsSystem : EntitySystem
                 link.Entry.Tone == RingsTone.Bell ? receiver.BellSound : null,
                 includeNested: true);
         }
+    }
+
+    private string? FindCallerName(EntityUid user)
+    {
+        if (_idCards.TryFindIdCard(user, out var card))
+            return card.Comp.FullName;
+
+        // The standard ID lookup does not include PDAs worn on the belt.
+        return _inventory.TryGetSlotEntity(user, "belt", out var belt)
+            && HasComp<PdaComponent>(belt.Value)
+            && _idCards.TryGetIdCard(belt.Value, out card)
+                ? card.Comp.FullName
+                : null;
     }
 
     private bool CanReach(EntityUid user, EntityUid target)
