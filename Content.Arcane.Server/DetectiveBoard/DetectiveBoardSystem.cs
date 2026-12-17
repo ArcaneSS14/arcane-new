@@ -749,21 +749,13 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
                 fieldSample = Comp<ArcaneCollectedSampleComponent>(item).Sample.Summary.IdentifySample();
                 break;
             case DetectiveEvidenceKind.Tape:
-                var transcript = new StringBuilder();
-                foreach (var entry in Comp<TapeCassetteComponent>(item).RecordedData.OrderBy(entry => entry.Timestamp))
-                {
-                    var line = $"[{entry.Timestamp:0.0}] {entry.Name ?? "?"}: {entry.Message}";
-                    if (transcript.Length + line.Length + Environment.NewLine.Length > 64000)
-                    {
-                        truncated = true;
-                        break;
-                    }
-
-                    transcript.AppendLine(line);
-                }
-
-                text = transcript.ToString();
-                break;
+                var tapePages = BuildTapePages(Comp<TapeCassetteComponent>(item).RecordedData, out var tapeTruncated);
+                page = Math.Clamp(page, 0, tapePages.Count - 1);
+                var (transcript, cues) = tapePages[page];
+                _ui.ServerSendUiMessage(workspace, DetectiveBoardKey.Key,
+                    new DetectiveEvidenceDetail(GetNetEntity(folder.Owner), id, title, transcript, null, page,
+                        tapePages.Count, truncated: tapeTruncated, tapeCues: cues), user);
+                return;
             default:
                 if (!CanReadPaper(item, user))
                     break;
@@ -787,6 +779,84 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         _ui.ServerSendUiMessage(workspace, DetectiveBoardKey.Key,
             new DetectiveEvidenceDetail(GetNetEntity(folder.Owner), id, title, body, pixels, page, pages,
                 paper, paperPrototype, drawing, truncated, fieldSample), user);
+    }
+
+    private static List<(string Text, DetectiveTapeCue[]? Cues)> BuildTapePages(
+        IEnumerable<TapeCassetteRecordedMessage> entries, out bool truncated)
+    {
+        const int pageLimit = DetectiveBoardRules.DetailPageLimit;
+        const int cueLimit = DetectiveBoardRules.TapeCueLabelLimit;
+        const int totalLimit = DetectiveBoardRules.TapeTranscriptLimit;
+        var pages = new List<(string, DetectiveTapeCue[]?)>();
+        var body = new StringBuilder();
+        var cues = new List<DetectiveTapeCue>();
+        var used = 0;
+        var total = 0;
+        truncated = false;
+
+        void FinishPage()
+        {
+            pages.Add((body.ToString(), cues.Count > 0 ? cues.ToArray() : null));
+            body.Clear();
+            cues.Clear();
+            used = 0;
+        }
+
+        foreach (var entry in entries.OrderBy(entry => entry.Timestamp))
+        {
+            var timestamp = $"[{entry.Timestamp:0.0}] ";
+            if (entry.CueText is { } cue)
+            {
+                // Reserve bounded presentation space, and keep each cue on a single page.
+                var size = timestamp.Length + cueLimit + Environment.NewLine.Length;
+                if (size > totalLimit - total)
+                {
+                    truncated = true;
+                    break;
+                }
+
+                if (size > pageLimit - used)
+                    FinishPage();
+
+                body.Append(timestamp);
+                cues.Add(new DetectiveTapeCue(body.Length, cue));
+                body.AppendLine();
+                total += size;
+                used += size;
+                continue;
+            }
+
+            var literal = $"{timestamp}{entry.Name ?? "?"}: {entry.Message}{Environment.NewLine}";
+            if (literal.Length > totalLimit - total)
+            {
+                truncated = true;
+                break;
+            }
+
+            total += literal.Length;
+            for (var start = 0; start < literal.Length;)
+            {
+                var count = Math.Min(pageLimit - used, literal.Length - start);
+                if (count > 0 && start + count < literal.Length &&
+                    char.IsHighSurrogate(literal[start + count - 1]) && char.IsLowSurrogate(literal[start + count]))
+                    count--;
+
+                if (count == 0)
+                {
+                    FinishPage();
+                    continue;
+                }
+
+                body.Append(literal, start, count);
+                start += count;
+                used += count;
+            }
+        }
+
+        if (used > 0 || pages.Count == 0)
+            FinishPage();
+
+        return pages;
     }
 
     private static PaintImage LimitDrawing(PaintImage original)

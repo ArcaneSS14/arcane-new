@@ -147,6 +147,8 @@ public static class DetectiveBoardRules
     public const int TitleLimit = 48;
     public const int NoteLimit = 700;
     public const int DetailPageLimit = 2500;
+    public const int TapeTranscriptLimit = 64000;
+    public const int TapeCueLabelLimit = 256;
 
     public static Vector2i ClampSize(Vector2i size)
         => new(Math.Clamp(size.X, MinCardSize.X, MaxCardSize.X),
@@ -255,6 +257,9 @@ public sealed class DetectiveBoardSnapshot(
 }
 
 [Serializable, NetSerializable]
+public readonly record struct DetectiveTapeCue(int Offset, LocId Text);
+
+[Serializable, NetSerializable]
 public sealed class DetectiveEvidenceDetail(
     NetEntity folder,
     int card,
@@ -267,7 +272,8 @@ public sealed class DetectiveEvidenceDetail(
     string? paperPrototype = null,
     PaintImage? drawing = null,
     bool truncated = false,
-    ForensicSampleIdentity? fieldSample = null) : BoundUserInterfaceMessage
+    ForensicSampleIdentity? fieldSample = null,
+    DetectiveTapeCue[]? tapeCues = null) : BoundUserInterfaceMessage
 {
     public readonly NetEntity Folder = folder;
     public readonly int Card = card;
@@ -281,6 +287,7 @@ public sealed class DetectiveEvidenceDetail(
     public readonly PaintImage? Drawing = drawing;
     public readonly bool Truncated = truncated;
     public readonly ForensicSampleIdentity? FieldSample = fieldSample;
+    public readonly DetectiveTapeCue[]? TapeCues = tapeCues;
 }
 
 [Serializable, NetSerializable]

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using Content.Client.ContextMenu.UI;
 using Content.Client.Guidebook;
 using Robust.Shared.Input;
@@ -826,8 +827,11 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
         else if (!isPhoto && !string.IsNullOrEmpty(detail.Text))
         {
             var text = new RichTextLabel { HorizontalExpand = true };
-            SetDetailText(text, detail.Text);
             body.AddChild(text);
+            if (detail.TapeCues is { Length: > 0 })
+                _refreshViewerLocalization += () => SetDetailText(text, RenderTapePage(detail));
+            else
+                SetDetailText(text, detail.Text);
         }
         if (detail.Truncated)
         {
@@ -840,6 +844,28 @@ public sealed partial class DetectiveBoardWindow : FancyWindow
 
         _refreshViewerLocalization?.Invoke();
         viewer.MoveToFront();
+    }
+
+    private static string RenderTapePage(DetectiveEvidenceDetail detail)
+    {
+        var builder = new StringBuilder();
+        var start = 0;
+        foreach (var cue in detail.TapeCues!)
+        {
+            if (cue.Offset < start || cue.Offset > detail.Text.Length)
+                continue;
+
+            builder.Append(detail.Text, start, cue.Offset - start);
+            var label = $"{Loc.GetString("arcane-tape-sound-source")}: {Loc.GetString(cue.Text)}";
+            var limit = Math.Min(label.Length, DetectiveBoardRules.TapeCueLabelLimit);
+            if (limit < label.Length && char.IsHighSurrogate(label[limit - 1]))
+                limit--;
+            builder.Append(label, 0, limit);
+            start = cue.Offset;
+        }
+
+        builder.Append(detail.Text, start, detail.Text.Length - start);
+        return builder.ToString();
     }
 
     private static void SetDetailText(RichTextLabel label, string text)

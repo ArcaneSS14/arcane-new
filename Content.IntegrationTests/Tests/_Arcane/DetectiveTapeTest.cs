@@ -8,13 +8,18 @@ using Content.Shared._Arcane.TapeRecorder;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Guidebook;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Speech.EntitySystems;
 using Content.Shared.Verbs;
+using Robust.Client.UserInterface.Controls;
+using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
@@ -45,6 +50,54 @@ public sealed class DetectiveTapeTest : InteractionTest
             ProtoId<GuideEntryPrototype> guide = "ArcaneDetectiveBugGuide";
             Assert.That(GetWindow<TapeRecorderWindow>().HelpGuidebookIds, Is.EqualTo(new[] { guide }));
         });
+    }
+
+    [Test]
+    public async Task OpenIdleRecorderRefreshesCaptionsWithoutChangingPlayback()
+    {
+        var recorder = await PlaceInHands("TapeRecorderFilled");
+        await UseInHand();
+        await Pair.RunUntilSynced();
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            var window = GetWindow<TapeRecorderWindow>();
+            var cassette = window.FindControl<Label>("CassetteLabel");
+            var slider = window.FindControl<Slider>("PlaybackSlider");
+            var print = window.FindControl<Button>("PrintButton");
+            var loc = Client.ResolveDependency<ILocalizationManager>();
+            var originalCulture = Client.CfgMan.GetCVar(CVars.LocCultureName);
+            try
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "en-US");
+                var original = cassette.Text;
+                var position = slider.Value;
+                var maximum = slider.MaxValue;
+                var printDisabled = print.Disabled;
+                Assert.That(original, Is.EqualTo(loc.GetString("tape-recorder-menu-cassette-label",
+                    ("cassetteName", loc.GetString("arcane-tape-unnamed")))));
+                Assert.That(maximum, Is.GreaterThan(0));
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, "ru-RU");
+                Assert.That(GetWindow<TapeRecorderWindow>(), Is.SameAs(window));
+                Assert.That(cassette.Text, Is.Not.EqualTo(original));
+                Assert.That(cassette.Text, Is.EqualTo(loc.GetString("tape-recorder-menu-cassette-label",
+                    ("cassetteName", loc.GetString("arcane-tape-unnamed")))));
+                Assert.That(window.Title, Is.EqualTo(loc.GetString("tape-recorder-menu-title")));
+                Assert.That(window.FindControl<Label>("ControlsLabel").Text,
+                    Is.EqualTo(loc.GetString("tape-recorder-menu-controls-label")));
+                Assert.That(print.Text, Is.EqualTo(loc.GetString("tape-recorder-menu-print-button")));
+                Assert.That(print.Disabled, Is.EqualTo(printDisabled));
+                Assert.That(slider.Value, Is.EqualTo(position));
+                Assert.That(slider.MaxValue, Is.EqualTo(maximum));
+            }
+            finally
+            {
+                Client.CfgMan.SetCVar(CVars.LocCultureName, originalCulture);
+            }
+        });
+        await Server.WaitAssertion(() => Assert.That(
+            SEntMan.GetComponent<TapeRecorderComponent>(ToServer(recorder)).Mode, Is.EqualTo(TapeRecorderMode.Stopped)));
     }
 
     [Test]
@@ -229,6 +282,36 @@ public sealed class DetectiveTapeTest : InteractionTest
         });
 
         await Pair.RunUntilSynced();
+    }
+
+    [Test]
+    public async Task DamagingRecordedCueClearsItsLocalizationIdentityButKeepsItsCueFlag()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var coords = SEntMan.GetCoordinates(PlayerCoords);
+            var recorder = SEntMan.SpawnAtPosition("TapeRecorderFilled", coords);
+            var cassette = SEntMan.System<SharedContainerSystem>().GetContainer(recorder, "cassette_tape").ContainedEntities.Single();
+            var tape = SEntMan.GetComponent<TapeCassetteComponent>(cassette);
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Recording));
+            var cue = new AudibleTapeEvent(SPlayer, 4f, "arcane-tape-gunshot");
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref cue, true);
+            SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Stopped));
+
+            var entry = tape.RecordedData.Single();
+            Assert.That(entry.CueText?.Id, Is.EqualTo("arcane-tape-gunshot"));
+            Assert.That(entry.Message, Is.Empty);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(recorder, "cassette_tape", null, out _, excludeUserAudio: true), Is.True);
+
+            var damage = new DamageSpecifier { DamageDict = { ["Blunt"] = 5 } };
+            var damaged = new DamageDealtEvent(damage, null, true, false, damage);
+            SEntMan.EventBus.RaiseLocalEvent(cassette, ref damaged, true);
+
+            Assert.That(entry.CueText, Is.Null);
+            Assert.That(entry.AudibleCue, Is.True); // A damaged cue must not turn into playback speech.
+            Assert.That(entry.Name, Is.EqualTo(Loc.GetString("tape-recorder-voice-unintelligible")));
+            Assert.That(entry.Message, Is.Not.Empty);
+        });
     }
 
     [Test]

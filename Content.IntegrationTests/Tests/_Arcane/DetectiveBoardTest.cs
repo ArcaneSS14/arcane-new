@@ -8,6 +8,7 @@ using Content.Client.UserInterface.Controls;
 using Content.Goobstation.Shared.TapeRecorder;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared._Arcane.TapeRecorder;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.Components;
@@ -774,6 +775,8 @@ public sealed class DetectiveBoardTest : InteractionTest
             tape = SEntMan.SpawnAtPosition("CassetteTape", coords);
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(recorder, "cassette_tape", tape, null, excludeUserAudio: true), Is.True);
             SEntMan.EventBus.RaiseLocalEvent(recorder, new ChangeModeTapeRecorderMessage(TapeRecorderMode.Recording));
+            var cue = new AudibleTapeEvent(SPlayer, 4f, "arcane-tape-gunshot");
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref cue, true);
             // A full playable tape can still exceed the board's display limit with long lines.
             var listen = new ListenEvent(new string('t', 300), SPlayer, "TauCetiBasic");
             for (var i = 0; i < 700; i++)
@@ -789,8 +792,11 @@ public sealed class DetectiveBoardTest : InteractionTest
             // Model a retained suffix followed by an appended replacement at an earlier time.
             foreach (var line in data)
                 line.Timestamp += 10;
-            data[0].Timestamp = 8;
-            data[0].Message = "retained later";
+            Assert.That(data[0].CueText?.Id, Is.EqualTo("arcane-tape-gunshot"));
+            Assert.That(data[0].Message, Is.Empty);
+            data[1].Timestamp = 8;
+            data[1].Message = "retained later";
+            data[2].Message = "literal arcane-tape-gunshot";
             data[^1].Timestamp = 0;
             data[^1].Message = "replacement first";
             Assert.That(HandSys.TryPickup(SPlayer, tape, Hands!.ActiveHandId!, false, false, false, Hands), Is.True);
@@ -855,6 +861,8 @@ public sealed class DetectiveBoardTest : InteractionTest
                 Assert.That(transcript.IndexOf("replacement first", System.StringComparison.Ordinal), Is.GreaterThanOrEqualTo(0));
                 Assert.That(transcript.IndexOf("replacement first", System.StringComparison.Ordinal),
                     Is.LessThan(transcript.IndexOf("retained later", System.StringComparison.Ordinal)));
+                Assert.That(transcript, Does.Contain("Sound: Gunshot"));
+                Assert.That(transcript, Does.Contain("literal arcane-tape-gunshot"));
                 var notice = labels.Single(x => x.Name == "TranscriptTruncationNotice");
                 Assert.That(notice.GetMessage(), Is.EqualTo(loc.GetString("detective-transcript-limit")));
                 Assert.That(notice.GetMessage(), Does.Contain("exceeds the display limit"));
@@ -862,6 +870,11 @@ public sealed class DetectiveBoardTest : InteractionTest
                 Client.CfgMan.SetCVar(CVars.LocCultureName, "ru-RU");
                 Assert.That(notice.GetMessage(), Is.EqualTo(loc.GetString("detective-transcript-limit")));
                 Assert.That(notice.GetMessage(), Does.Contain("не помещается целиком"));
+                transcript = labels.Select(label => label.GetMessage() ?? "").Single(text => text.Contains("retained later"));
+                Assert.That(transcript, Does.Contain("Звук: Выстрел"));
+                Assert.That(transcript, Does.Not.Contain("Sound: Gunshot"));
+                Assert.That(transcript, Does.Contain("literal arcane-tape-gunshot"));
+                Assert.That(transcript.Length, Is.LessThanOrEqualTo(DetectiveBoardRules.DetailPageLimit));
             }
             finally
             {

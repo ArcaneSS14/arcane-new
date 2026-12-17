@@ -47,6 +47,12 @@ public sealed partial class TapeCassetteRecordedMessage : IComparable<TapeCasset
     /// </summary>
     [DataField]
     public bool AudibleCue;
+
+    /// <summary>
+    /// Trusted localization key for an intact recorded cue; absent on legacy, speech, or damaged entries.
+    /// </summary>
+    [DataField]
+    public LocId? CueText;
     // Arcane-End
 
     public TapeCassetteRecordedMessage(float timestamp, string name, ProtoId<SpeechVerbPrototype> verb, string message, ProtoId<LanguagePrototype>? language)

@@ -224,7 +224,7 @@ public sealed partial class DetectiveBugSystem : EntitySystem
     }
 
     private void RecordCue(Entity<TapeRecorderComponent> recorder, AudibleTapeEvent args)
-        => _recorder.RecordCue(recorder, Loc.GetString("arcane-tape-sound-source"), Loc.GetString(args.Transcript));
+        => _recorder.RecordCue(recorder, args.Transcript);
 
     private bool CanHear(EntityUid endpoint, EntityUid source, float range)
     {

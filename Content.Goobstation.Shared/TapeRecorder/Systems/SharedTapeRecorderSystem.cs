@@ -312,7 +312,8 @@ public abstract partial class SharedTapeRecorderSystem : EntitySystem
         var corruption = Loc.GetString("tape-recorder-message-corruption");
 
         var corruptedMessage = new StringBuilder();
-        foreach (var character in entry.Message)
+        var message = entry.CueText is { } cue ? Loc.GetString(cue) : entry.Message; // Arcane
+        foreach (var character in message) // Arcane-Edit: entry.Message > message
         {
             if (_random.Prob(tape.CorruptionChance))
                 corruptedMessage.Append(corruption);
@@ -322,6 +323,7 @@ public abstract partial class SharedTapeRecorderSystem : EntitySystem
 
         entry.Name = Loc.GetString("tape-recorder-voice-unintelligible");
         entry.Message = corruptedMessage.ToString();
+        entry.CueText = null; // Arcane
     }
 
     /// <summary>

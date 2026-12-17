@@ -96,16 +96,20 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
 
     // Arcane-Start
     /// <summary>
-    /// Record a caller-localized transcript cue at the current cassette position.
+    /// Record a typed transcript cue at the current cassette position.
     /// Cues are printed but are not spoken on playback.
     /// </summary>
-    public void RecordCue(Entity<TapeRecorderComponent> ent, string source, string transcript)
+    public void RecordCue(Entity<TapeRecorderComponent> ent, LocId transcript)
     {
         if (!TryReserveEntry(ent, out var tape))
             return;
 
-        tape.Buffer.Add(new TapeCassetteRecordedMessage(tape.CurrentPosition, source,
-            SharedChatSystem.DefaultSpeechVerb, transcript, tape.DefaultLanguage) { AudibleCue = true });
+        tape.Buffer.Add(new TapeCassetteRecordedMessage(tape.CurrentPosition, string.Empty,
+            SharedChatSystem.DefaultSpeechVerb, string.Empty, tape.DefaultLanguage)
+        {
+            AudibleCue = true,
+            CueText = transcript,
+        });
     }
 
     private bool TryReserveEntry(Entity<TapeRecorderComponent> ent,
@@ -173,13 +177,14 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
         _text.AppendLine();
         foreach (var message in data) // Arcane-Edit: cassette.Comp.RecordedData > data
         {
-            var name = message.Name ?? ent.Comp.DefaultName;
+            var name = message.CueText.HasValue ? Loc.GetString("arcane-tape-sound-source") : message.Name ?? ent.Comp.DefaultName; // Arcane-Edit
+            var body = message.CueText is { } cue ? Loc.GetString(cue) : message.Message; // Arcane
             var time = TimeSpan.FromSeconds((double) message.Timestamp);
 
             _text.AppendLine(Loc.GetString("tape-recorder-print-message-text",
                 ("time", time.ToString(@"hh\:mm\:ss")),
                 ("source", name),
-                ("message", message.Message)));
+                ("message", body))); // Arcane-Edit: message.Message > body
         }
         _text.AppendLine();
         _text.Append(Loc.GetString("tape-recorder-print-end-text"));
