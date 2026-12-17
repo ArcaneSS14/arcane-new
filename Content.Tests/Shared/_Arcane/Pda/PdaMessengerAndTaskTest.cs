@@ -65,6 +65,14 @@ public sealed class PdaMessengerAndTaskTest
     }
 
     [Test]
+    public void MessengerGroupIconCatalogKeepsItsSerializedValues()
+    {
+        Assert.That((byte) PdaMessengerGroupIcon.Cargo, Is.EqualTo(1));
+        Assert.That((byte) PdaMessengerGroupIcon.Telecoms, Is.EqualTo(8));
+        Assert.That((byte) PdaMessengerGroupIcon.PizzaBox, Is.EqualTo(24));
+    }
+
+    [Test]
     public void MessengerGroupTitleAndHistoryAreBounded()
     {
         Assert.That(PdaMessengerConversation.TryTitle("   ", out _), Is.False);

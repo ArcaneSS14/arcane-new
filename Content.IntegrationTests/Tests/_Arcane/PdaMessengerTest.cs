@@ -788,62 +788,6 @@ public sealed partial class PdaMessengerTest : InteractionTest
     }
 
     [Test]
-    public async Task OnlyGroupCreatorCanSetOrRemoveACatalogBadge()
-    {
-        await SetupRelay();
-        var creator = await SpawnMessengerPda();
-        var member = await SpawnMessengerPda();
-        var outsider = await SpawnMessengerPda();
-        await RunTicks(30);
-
-        string memberId = null!;
-        await Server.WaitAssertion(() =>
-        {
-            memberId = Card(member).UserId!;
-        });
-
-        await OpenMessenger(creator);
-        await Send(creator, new PdaMessengerCreateGroup("Badge", new() { memberId }));
-        string groupId = null!;
-        await Server.WaitAssertion(() => groupId = Relay.Conversations.Values.Single(group => group.Title == "Badge").Id);
-
-        await WaitToPost();
-        await Send(creator, new PdaMessengerSetGroupIcon(groupId, (PdaMessengerGroupIcon) byte.MaxValue));
-        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[groupId].GroupIcon, Is.Null));
-        await Send(creator, new PdaMessengerSetGroupIcon(groupId, PdaMessengerGroupIcon.Cargo));
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(Relay.Conversations[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.Cargo));
-            Assert.That(Card(member).History[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.Cargo));
-            Assert.That(Card(outsider).History.Keys, Does.Not.Contain(groupId));
-        });
-
-        await OpenMessenger(member);
-        await Send(member, new PdaMessengerSetGroupIcon(groupId, PdaMessengerGroupIcon.Medical));
-        await Send(member, new PdaMessengerSetGroupIcon(groupId, null));
-        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.Cargo)));
-
-        await OpenMessenger(creator);
-        await WaitToPost();
-        await Send(creator, new PdaMessengerSetGroupIcon(groupId, PdaMessengerGroupIcon.PizzaBox));
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That((byte) PdaMessengerGroupIcon.Cargo, Is.EqualTo(1));
-            Assert.That((byte) PdaMessengerGroupIcon.Telecoms, Is.EqualTo(8));
-            Assert.That((byte) PdaMessengerGroupIcon.PizzaBox, Is.EqualTo(24));
-            Assert.That(Relay.Conversations[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.PizzaBox));
-            Assert.That(Card(member).History[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.PizzaBox));
-        });
-        await WaitToPost();
-        await Send(creator, new PdaMessengerSetGroupIcon(groupId, null));
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(Relay.Conversations[groupId].GroupIcon, Is.Null);
-            Assert.That(Card(member).History[groupId].GroupIcon, Is.Null);
-        });
-    }
-
-    [Test]
     public async Task GroupEditorKeepsDraftAcrossPickerAndCommitsOnlyOnSave()
     {
         await SetupRelay();
@@ -898,7 +842,9 @@ public sealed partial class PdaMessengerTest : InteractionTest
         });
 
         await OpenMessenger(member);
+        await Send(member, new PdaMessengerEditGroup(groupId, "New shipping", PdaMessengerGroupIcon.Cargo));
         await Send(member, new PdaMessengerEditGroup(groupId, "Member cannot edit", null));
+        await CloseBui(PdaUiKey.Key, member);
         await OpenMessenger(creator);
         await WaitToPost();
         await Send(creator, new PdaMessengerEditGroup(groupId, new string('x', PdaMessengerConversation.MaxTitleLength + 1), null));
@@ -908,6 +854,25 @@ public sealed partial class PdaMessengerTest : InteractionTest
             var group = Relay.Conversations[groupId];
             Assert.That(group.Title, Is.EqualTo("New shipping"));
             Assert.That(group.GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.Medical));
+        });
+
+        await WaitToPost();
+        await ClickWindow("manage-group");
+        await ClickWindow("choose-group-icon");
+        await ClickWindow("remove-group-icon");
+        await AssertInput("New shipping");
+        await Server.WaitAssertion(() =>
+            Assert.That(Relay.Conversations[groupId].GroupIcon, Is.EqualTo(PdaMessengerGroupIcon.Medical)));
+        await ClickWindow("group-edit-save");
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            var group = Relay.Conversations[groupId];
+            var memberGroup = Card(member).History[groupId];
+            Assert.That(group.Title, Is.EqualTo("New shipping"));
+            Assert.That(group.GroupIcon, Is.Null);
+            Assert.That(memberGroup.Title, Is.EqualTo("New shipping"));
+            Assert.That(memberGroup.GroupIcon, Is.Null);
         });
 
         static string Text(string key) => Loc.GetString("pda-messenger-ui-" + key);

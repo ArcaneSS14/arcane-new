@@ -383,6 +383,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 EditMessage(ent, loader, args.Actor, selfId, card, editMessage);
                 break;
             case PdaMessengerCommand command:
+                if (!HasValidCommandShape(command))
+                    return;
                 ExecuteCommand(ent, loader, args.Actor, selfId, card, command);
                 break;
         }

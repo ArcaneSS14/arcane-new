@@ -159,6 +159,10 @@ public sealed partial class PdaMessengerCartridgeSystem
             _popup.PopupEntity(Loc.GetString("pda-messenger-not-delivered"), loader, actor);
     }
 
+    internal static bool HasValidCommandShape(PdaMessengerCommand command)
+        // Network deserialization does not enforce C# non-null annotations.
+        => !string.IsNullOrEmpty(command.ConversationId) && command.Text != null && Enum.IsDefined(command.Action);
+
     private void ExecuteCommand(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
         string selfId, PdaMessengerIdComponent card, PdaMessengerCommand command)
     {
@@ -220,8 +224,7 @@ public sealed partial class PdaMessengerCartridgeSystem
     {
         var command = new PdaMessengerCommand(PdaMessengerAction.Edit, request.ConversationId, request.MessageId, request.Text);
         var accepted = false;
-        if (!string.IsNullOrEmpty(request.ConversationId) && request.Text != null &&
-            card.History.TryGetValue(request.ConversationId, out var before))
+        if (HasValidCommandShape(command) && card.History.TryGetValue(command.ConversationId, out var before))
         {
             ExecuteCommand(ent, loader, actor, selfId, card, command);
             accepted = WasEditApplied(card, before, selfId, command);
