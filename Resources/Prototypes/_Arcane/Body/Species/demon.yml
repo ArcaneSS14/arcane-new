@@ -39,22 +39,35 @@
     enum.HumanoidVisualLayers.RHand:
       limit: 3
       required: false
+    # Keep both decoration slots; limb shapes have independent, exclusive choices.
     enum.HumanoidVisualLayers.LLeg:
+      limit: 2
+      required: false
+    enum.HumanoidVisualLayers.RLeg:
+      limit: 2
+      required: false
+    enum.HumanoidVisualLayers.LFoot:
+      limit: 2
+      required: false
+    enum.HumanoidVisualLayers.RFoot:
+      limit: 2
+      required: false
+    enum.HumanoidVisualLayers.LLegShape:
       limit: 1
       required: true
       default: [ DemonLLegDefault ]
       weight: 0
-    enum.HumanoidVisualLayers.RLeg:
+    enum.HumanoidVisualLayers.RLegShape:
       limit: 1
       required: true
       default: [ DemonRLegDefault ]
       weight: 0
-    enum.HumanoidVisualLayers.LFoot:
+    enum.HumanoidVisualLayers.LFootShape:
       limit: 1
       required: true
       default: [ DemonLFootDefault ]
       weight: 0
-    enum.HumanoidVisualLayers.RFoot:
+    enum.HumanoidVisualLayers.RFootShape:
       limit: 1
       required: true
       default: [ DemonRFootDefault ]
@@ -278,6 +291,17 @@
     data:
       sprite: _Trauma/empty.rsi
       state: empty # the leg marking draws it
+  - type: VisualOrganMarkings
+    shapeLayer: LLegShape
+    markingData:
+      layers:
+      - LLegShape
+      - LLeg
+    hideableLayers:
+    - enum.HumanoidVisualLayers.LLeg
+    dependentHidingLayers:
+      enum.HumanoidVisualLayers.LLeg:
+      - enum.HumanoidVisualLayers.LLegShape
 
 - type: entity
   parent: [ OrganBaseLegRight, OrganDemonExternal ]
@@ -287,6 +311,17 @@
     data:
       sprite: _Trauma/empty.rsi
       state: empty # the leg marking draws it
+  - type: VisualOrganMarkings
+    shapeLayer: RLegShape
+    markingData:
+      layers:
+      - RLegShape
+      - RLeg
+    hideableLayers:
+    - enum.HumanoidVisualLayers.RLeg
+    dependentHidingLayers:
+      enum.HumanoidVisualLayers.RLeg:
+      - enum.HumanoidVisualLayers.RLegShape
 
 - type: entity
   parent: [ OrganBaseFootLeft, OrganDemonExternal ]
@@ -296,6 +331,17 @@
     data:
       sprite: _Trauma/empty.rsi
       state: empty # the foot marking draws it
+  - type: VisualOrganMarkings
+    shapeLayer: LFootShape
+    markingData:
+      layers:
+      - LFootShape
+      - LFoot
+    hideableLayers:
+    - enum.HumanoidVisualLayers.LFoot
+    dependentHidingLayers:
+      enum.HumanoidVisualLayers.LFoot:
+      - enum.HumanoidVisualLayers.LFootShape
 
 - type: entity
   parent: [ OrganBaseFootRight, OrganDemonExternal ]
@@ -305,3 +351,14 @@
     data:
       sprite: _Trauma/empty.rsi
       state: empty # the foot marking draws it
+  - type: VisualOrganMarkings
+    shapeLayer: RFootShape
+    markingData:
+      layers:
+      - RFootShape
+      - RFoot
+    hideableLayers:
+    - enum.HumanoidVisualLayers.RFoot
+    dependentHidingLayers:
+      enum.HumanoidVisualLayers.RFoot:
+      - enum.HumanoidVisualLayers.RFootShape

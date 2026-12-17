@@ -205,17 +205,31 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             return;
 
         var applied = new List<Marking>();
-        foreach (var marking in AllMarkings(ent))
+        // Arcane-Start
+        var markings = AllMarkings(ent);
+        if (ent.Comp.ShapeLayer is { } shapeLayer)
+        {
+            // Every insertion at the same anchor goes immediately above it. Insert the shape
+            // last so it stays above the physical anchor (used by the tail), but below decorations.
+            markings = markings.OrderBy(marking =>
+                _marking.TryGetMarking(marking, out var markingProto) && markingProto.BodyPart == shapeLayer);
+        }
+        // Arcane-End
+        foreach (var marking in markings) // Arcane-Edit: AllMarkings(ent) > markings
         {
             if (!_marking.TryGetMarking(marking, out var proto))
                 continue;
 
-            if (!_sprite.LayerMapTryGet(target, proto.BodyPart, out var index, true)
+            // Arcane-Start
+            var isShape = proto.BodyPart == ent.Comp.ShapeLayer;
+            var drawLayer = isShape ? Comp<VisualOrganComponent>(ent).Layer : proto.BodyPart;
+            // Arcane-End
+            if (!_sprite.LayerMapTryGet(target, drawLayer, out var index, true) // Arcane-Edit: proto.BodyPart > drawLayer
                 || !_sprite.TryGetLayer(target, index, out var bodypartLayer, true))
                 continue;
 
             // Arcane-Start
-            if (proto.RenderAfter is { } anchor && _sprite.LayerMapTryGet(target, anchor, out var renderIndex, false))
+            if (!isShape && proto.RenderAfter is { } anchor && _sprite.LayerMapTryGet(target, anchor, out var renderIndex, false))
                 index = renderIndex;
             // Arcane-End
 

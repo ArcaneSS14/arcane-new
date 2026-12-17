@@ -653,7 +653,7 @@
 
 - type: marking
   id: DemonLLegDefault
-  bodyPart: LLeg
+  bodyPart: LLegShape
   groupWhitelist: [ Demon ]
   forcedColoring: true
   coloring:
@@ -666,7 +666,7 @@
 
 - type: marking
   id: DemonRLegDefault
-  bodyPart: RLeg
+  bodyPart: RLegShape
   groupWhitelist: [ Demon ]
   forcedColoring: true
   coloring:
@@ -679,7 +679,7 @@
 
 - type: marking
   id: DemonLFootDefault
-  bodyPart: LFoot
+  bodyPart: LFootShape
   groupWhitelist: [ Demon ]
   forcedColoring: true
   coloring:
@@ -692,7 +692,7 @@
 
 - type: marking
   id: DemonRFootDefault
-  bodyPart: RFoot
+  bodyPart: RFootShape
   groupWhitelist: [ Demon ]
   forcedColoring: true
   coloring:
@@ -705,7 +705,7 @@
 
 - type: marking
   id: DemonLLegHoofed
-  bodyPart: LLeg
+  bodyPart: LLegShape
   groupWhitelist: [ Demon ]
   forcedColoring: true
   randomWeight: 0
@@ -719,7 +719,7 @@
 
 - type: marking
   id: DemonRLegHoofed
-  bodyPart: RLeg
+  bodyPart: RLegShape
   groupWhitelist: [ Demon ]
   forcedColoring: true
   randomWeight: 0
@@ -733,7 +733,7 @@
 
 - type: marking
   id: DemonLFootHoofed
-  bodyPart: LFoot
+  bodyPart: LFootShape
   groupWhitelist: [ Demon ]
   randomWeight: 0
   coloring:
@@ -747,7 +747,7 @@
 
 - type: marking
   id: DemonRFootHoofed
-  bodyPart: RFoot
+  bodyPart: RFootShape
   groupWhitelist: [ Demon ]
   randomWeight: 0
   coloring:
