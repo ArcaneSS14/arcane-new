@@ -437,6 +437,9 @@ public sealed class PaperClipboardTest : InteractionTest
     {
         await SpawnTarget("BoxFolderClipboardEmpty");
         var sheet = await InsertPaper();
+        const string originalName = "Original title";
+        await Server.WaitPost(() =>
+            SEntMan.System<MetaDataSystem>().SetEntityName(SEntMan.GetEntity(sheet), originalName));
         await InteractUsing("Pen");
         await Activate();
         await Pair.RunUntilSynced();
@@ -456,6 +459,7 @@ public sealed class PaperClipboardTest : InteractionTest
             action = GetControlFromChildren<ContainerButton>(button => button.ToolTip == rename, window);
         });
         await ClickControl(action);
+        await Client.WaitAssertion(() => Assert.That(title.Text, Is.EqualTo(originalName)));
 
         await Client.WaitPost(() => title.Text = "New draft");
         await Server.WaitPost(() =>
@@ -472,10 +476,12 @@ public sealed class PaperClipboardTest : InteractionTest
             Assert.That(title.Text, Is.EqualTo("New draft"));
         });
 
+        // Restoring the original title is an edit against the new authoritative name.
+        await Client.WaitPost(() => title.Text = originalName);
         await ClickControl(title, EngineKeyFunctions.TextSubmit);
         await Pair.RunUntilSynced();
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<MetaDataComponent>(SEntMan.GetEntity(sheet)).EntityName,
-            Is.EqualTo("New draft")));
+            Is.EqualTo(originalName)));
         await Client.WaitAssertion(() => Assert.That(title.VisibleInTree, Is.False));
         await CloseBui(PaperClipboardUiKey.Key);
     }

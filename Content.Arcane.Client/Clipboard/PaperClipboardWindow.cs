@@ -632,8 +632,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         if (result.CurrentName is { } current)
         {
             _renameBase = current;
-            if (result.Accepted)
-                _initialTitle = ResolveName(current);
+            _initialTitle = ResolveName(current);
         }
         _renameRejected = !result.Accepted;
         UpdateRenameStatus();
