@@ -513,8 +513,8 @@ public sealed class DetectiveBoardTest : InteractionTest
         await RunTicks(15);
         await Pair.RunUntilSynced();
 
-        for (var i = 0; i < DetectiveBoardRules.BoardCaseCreationLimit; i++)
-            await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: $"Case {i + 1}"), netBoard1);
+        await Server.WaitAssertion(() => SeedCases(board1, DetectiveBoardRules.BoardCaseCreationLimit - 1));
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Last board case"), netBoard1);
 
         var firstFolder = NetEntity.Invalid;
         await Server.WaitAssertion(() =>
@@ -553,55 +553,78 @@ public sealed class DetectiveBoardTest : InteractionTest
         });
         await CloseBui(DetectiveBoardKey.Key, netBoard1);
 
-        // Keep another board open while the final free case is created elsewhere.
+        // Prepare the round counter with local server BUI setup in one turn per board.
+        // The last permitted command and the first denial below still travel over the network.
+        var remaining = DetectiveBoardRules.RoundCaseCreationLimit - DetectiveBoardRules.BoardCaseCreationLimit;
+        while (remaining > DetectiveBoardRules.BoardCaseCreationLimit)
+        {
+            var board = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
+            await Server.WaitAssertion(() =>
+            {
+                SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer);
+                SeedCases(board, DetectiveBoardRules.BoardCaseCreationLimit);
+                SUiSys.CloseUi(board, DetectiveBoardKey.Key, SPlayer);
+            });
+            remaining -= DetectiveBoardRules.BoardCaseCreationLimit;
+        }
+
+        // Keep a second board open while the final free case is created elsewhere.
+        var observerBoard = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
+        var netObserverBoard = SEntMan.GetNetEntity(observerBoard);
+        await Server.WaitPost(() => SUiSys.OpenUi(observerBoard, DetectiveBoardKey.Key, SPlayer));
+        await RunTicks(15);
+        await Pair.RunUntilSynced();
+        DetectiveBoardWindow? observerWindow = null;
+        Button? observerNewCaseButton = null;
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(TryFindWindow<DetectiveBoardWindow>(out observerWindow), Is.True);
+            observerNewCaseButton = Descendants<Button>(observerWindow!).Single(x => x.Name == "NewCaseButton");
+            Assert.That(observerNewCaseButton.Disabled, Is.False);
+        });
+
         var lastBoard = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
         var netLastBoard = SEntMan.GetNetEntity(lastBoard);
         await Server.WaitPost(() => SUiSys.OpenUi(lastBoard, DetectiveBoardKey.Key, SPlayer));
         await RunTicks(15);
         await Pair.RunUntilSynced();
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
-            Assert.That(Descendants<Button>(window!).Single(x => x.Name == "NewCaseButton").Disabled, Is.False);
-        });
+        await Server.WaitAssertion(() => SeedCases(lastBoard, remaining - 1));
 
-        var remainingBoards = (DetectiveBoardRules.RoundCaseCreationLimit - DetectiveBoardRules.BoardCaseCreationLimit) /
-            DetectiveBoardRules.BoardCaseCreationLimit;
-        for (var b = 0; b < remainingBoards; b++)
-        {
-            var board = ToServer(await SpawnTarget("ArcaneDetectiveBoard"));
-            var netBoard = SEntMan.GetNetEntity(board);
-            await Server.WaitPost(() => SUiSys.OpenUi(board, DetectiveBoardKey.Key, SPlayer));
-            await RunTicks(15);
-            await Pair.RunUntilSynced();
-            for (var i = 0; i < DetectiveBoardRules.BoardCaseCreationLimit; i++)
-                await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: $"R{b}-{i}"), netBoard);
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Last round case"), netLastBoard);
 
-            await Server.WaitAssertion(() =>
-            {
-                var containers = SEntMan.System<SharedContainerSystem>();
-                Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
-                Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(DetectiveBoardRules.BoardCaseCreationLimit));
-            });
-            await CloseBui(DetectiveBoardKey.Key, netBoard);
-        }
-
-        await Pair.RunUntilSynced();
-
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(TryFindWindow<DetectiveBoardWindow>(out var window), Is.True);
-            var button = Descendants<Button>(window!).Single(x => x.Name == "NewCaseButton");
-            Assert.That(button.Disabled, Is.True);
-        });
-
-        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Over round cap"), netLastBoard);
         await Server.WaitAssertion(() =>
         {
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainer(lastBoard, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(remaining));
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(observerWindow!.IsOpen, Is.True);
+            Assert.That(observerNewCaseButton!.Disabled, Is.True);
+        });
+
+        await SendBui(DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: "Over round cap"), netObserverBoard);
+        await Server.WaitAssertion(() =>
+        {
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(observerBoard, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
             Assert.That(cases!.ContainedEntities, Is.Empty);
         });
+
+        void SeedCases(EntityUid board, int count)
+        {
+            // Use the ordinary server handler and assert that setup really consumed quota.
+            // RaiseUiMessage runs the BUI checks without a separate network round trip per case.
+            SUiSys.RaiseUiMessage(board, DetectiveBoardKey.Key, new DetectiveBoardCommandMessage(DetectiveCommand.Sync) { Actor = SPlayer });
+            for (var i = 0; i < count; i++)
+                SUiSys.RaiseUiMessage(board, DetectiveBoardKey.Key,
+                    new DetectiveBoardCommandMessage(DetectiveCommand.NewCase, text: $"Setup case {i + 1}") { Actor = SPlayer });
+
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(board, DetectiveBoardComponent.CasesContainer, out var cases), Is.True);
+            Assert.That(cases!.ContainedEntities, Has.Count.EqualTo(count));
+        }
     }
 
     [Test]
