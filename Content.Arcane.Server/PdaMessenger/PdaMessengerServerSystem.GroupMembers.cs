@@ -10,7 +10,7 @@ public sealed partial class PdaMessengerServerSystem
         ref DeviceNetworkPacketEvent<PdaMessengerAddGroupMembersPayload> args)
     {
         var request = args.Data;
-        if (!CanHandlePackets(ent) ||
+        if (!TryPreparePacketHandling(ent) ||
             !ent.Comp.Directory.TryGetValue(request.SenderId, out var sender) ||
             sender.Loader != args.Sender.Owner || sender.Address != args.SenderAddress ||
             !ent.Comp.Conversations.TryGetValue(request.ConversationId, out var conversation) ||

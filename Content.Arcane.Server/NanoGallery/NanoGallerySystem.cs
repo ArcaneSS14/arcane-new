@@ -26,6 +26,8 @@ public sealed partial class NanoGallerySystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
+
         // The base PDA publishes its date only after the UI has been opened.
         // Match its station calendar for captures made before the first open.
         Subs.CVar(_config, TraumaCVars.YearOffset, years => _stationDate = DateTime.Today.AddYears(years), true);

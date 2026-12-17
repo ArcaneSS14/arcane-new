@@ -12,7 +12,7 @@ public sealed partial class PdaMessengerServerSystem
     private void OnCreateGroup(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerGroupPayload> args)
     {
         var request = args.Data;
-        if (!CanHandlePackets(ent) ||
+        if (!TryPreparePacketHandling(ent) ||
             !ent.Comp.Directory.TryGetValue(request.SenderId, out var sender) ||
             sender.Loader != args.Sender.Owner || sender.Address != args.SenderAddress ||
             request.Members.Count is 0 or >= PdaMessengerConversation.MaxGroupSize ||
@@ -55,7 +55,7 @@ public sealed partial class PdaMessengerServerSystem
     private void OnMutation(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerMutationPayload> args)
     {
         var data = args.Data;
-        if (!CanHandlePackets(ent) ||
+        if (!TryPreparePacketHandling(ent) ||
             !ent.Comp.Directory.TryGetValue(data.SenderId, out var sender) ||
             sender.Loader != args.Sender.Owner || sender.Address != args.SenderAddress ||
             !ent.Comp.Conversations.TryGetValue(data.ConversationId, out var conversation) ||
@@ -105,11 +105,17 @@ public sealed partial class PdaMessengerServerSystem
             if (conversation.Participants.Count == 0)
                 ent.Comp.Conversations.Remove(conversation.Id);
         }
-        else if (data.MessageId < FirstVisibleMessageId(ent.Comp, conversation.Id, data.SenderId) ||
-                 !conversation.TryChange(data.SenderId,
-                     new PdaMessengerCommand(data.Action, data.ConversationId, data.MessageId, data.Text, data.Reaction),
-                     _maxMessageLength))
-            return;
+        else
+        {
+            if (data.MessageId < FirstVisibleMessageId(ent.Comp, conversation.Id, data.SenderId) ||
+                !conversation.TryChange(data.SenderId,
+                    new PdaMessengerCommand(data.Action, data.ConversationId, data.MessageId, data.Text, data.Reaction),
+                    _maxMessageLength))
+                return;
+
+            if (data.Action == PdaMessengerAction.Edit && data.EditReceiptId is { } receipt)
+                _cartridges.ConfirmEdit(receipt);
+        }
 
         RefreshMembers(ent, conversation);
     }

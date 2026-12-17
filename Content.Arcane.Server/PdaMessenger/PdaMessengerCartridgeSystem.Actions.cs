@@ -163,18 +163,18 @@ public sealed partial class PdaMessengerCartridgeSystem
         // Network deserialization does not enforce C# non-null annotations.
         => !string.IsNullOrEmpty(command.ConversationId) && command.Text != null && Enum.IsDefined(command.Action);
 
-    private void ExecuteCommand(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
+    private bool ExecuteCommand(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
         string selfId, PdaMessengerIdComponent card, PdaMessengerCommand command)
     {
         // The legacy immediate-forward opcode cannot bypass the confirmed transaction.
         if (command.Action == PdaMessengerAction.Forward)
-            return;
+            return false;
 
         var id = command.ConversationId;
         if (command.Action == PdaMessengerAction.Unmute)
         {
             card.MutedConversationIds.Remove(id);
-            return;
+            return false;
         }
 
         if (command.Action == PdaMessengerAction.Mute)
@@ -182,12 +182,12 @@ public sealed partial class PdaMessengerCartridgeSystem
             if (card.History.ContainsKey(id) ||
                 ent.Comp.Contacts.Exists(peer => PdaMessengerConversation.GetId(selfId, peer.UserId) == id))
                 card.MutedConversationIds.Add(id);
-            return;
+            return false;
         }
 
         if (!card.History.TryGetValue(id, out var thread) ||
             !thread.Participants.Exists(member => member.UserId == selfId))
-            return;
+            return false;
 
         if (command.Action == PdaMessengerAction.SaveImage)
         {
@@ -195,12 +195,12 @@ public sealed partial class PdaMessengerCartridgeSystem
             if (post.SenderId != null && post.GroupMembersAdded == null &&
                 !card.BlockedUserIds.Contains(post.SenderId) && post.ImageId is { } image)
                 _gallery.SaveFromChat(loader, actor, image);
-            return;
+            return false;
         }
 
         if (ent.Comp.Server is not { } server || command.Text.Length > _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength)
             || command.Action != PdaMessengerAction.Leave && !CanPost(card, actor))
-            return;
+            return false;
 
         var payload = new PdaMessengerMutationPayload
         {
@@ -211,38 +211,51 @@ public sealed partial class PdaMessengerCartridgeSystem
             Text = command.Text,
             Reaction = command.Reaction,
         };
-        _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
-        if (command.Action == PdaMessengerAction.Edit && WasEditApplied(card, thread, selfId, command))
+        var frequency = _prototype.Index(ServerFrequency).Frequency;
+        if (command.Action != PdaMessengerAction.Edit)
+        {
+            _deviceNetwork.SendPacket(loader, server, ref payload, frequency);
+            return false;
+        }
+
+        // DeviceNetwork dispatches targeted packets synchronously. An edit's outcome
+        // belongs to its canonical mutation, not to the subsequent history refresh.
+        var receipt = Guid.NewGuid();
+        payload.EditReceiptId = receipt;
+        _editReceipts.Add(receipt, false);
+        bool applied;
+        try
+        {
+            _deviceNetwork.SendPacket(loader, server, ref payload, frequency);
+            applied = _editReceipts[receipt];
+        }
+        finally
+        {
+            _editReceipts.Remove(receipt);
+        }
+
+        if (applied)
         {
             _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
                 $"{ToPrettyString(actor):player} edited PDA message {command.MessageId} in {id}: {command.Text}");
         }
+        return applied;
+    }
+
+    private readonly Dictionary<Guid, bool> _editReceipts = new();
+
+    internal void ConfirmEdit(Guid receipt)
+    {
+        if (_editReceipts.ContainsKey(receipt))
+            _editReceipts[receipt] = true;
     }
 
     private void EditMessage(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
         string selfId, PdaMessengerIdComponent card, PdaMessengerEditMessage request)
     {
         var command = new PdaMessengerCommand(PdaMessengerAction.Edit, request.ConversationId, request.MessageId, request.Text);
-        var accepted = false;
-        if (HasValidCommandShape(command) && card.History.TryGetValue(command.ConversationId, out var before))
-        {
-            ExecuteCommand(ent, loader, actor, selfId, card, command);
-            accepted = WasEditApplied(card, before, selfId, command);
-        }
-
+        var accepted = HasValidCommandShape(command) && ExecuteCommand(ent, loader, actor, selfId, card, command);
         _ui.ServerSendUiMessage(loader, PdaUiKey.Key, new PdaMessengerEditResult(request.RequestId, accepted), actor);
-    }
-
-    private static bool WasEditApplied(PdaMessengerIdComponent card, PdaMessengerConversation before,
-        string selfId, PdaMessengerCommand command)
-    {
-        var previous = before.Messages.Find(post => post.Id == command.MessageId);
-        if (previous.SenderId != selfId || !card.History.TryGetValue(command.ConversationId, out var fresh))
-            return false;
-
-        var updated = fresh.Messages.Find(post => post.Id == command.MessageId);
-        return updated.SenderId == selfId && updated.Edited &&
-            updated.ContentRevision > previous.ContentRevision && updated.Text == command.Text.Trim();
     }
 
     private void OnRefresh(Entity<CartridgeLoaderComponent> loader, ref DeviceNetworkPacketEvent<PdaMessengerRefreshPayload> args)

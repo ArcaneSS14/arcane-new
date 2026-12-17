@@ -12,7 +12,7 @@ public sealed partial class PdaMessengerServerSystem
     private void OnForward(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerForwardPayload> args)
     {
         var data = args.Data;
-        if (!CanHandlePackets(ent) || data.SenderId == data.Recipient ||
+        if (!TryPreparePacketHandling(ent) || data.SenderId == data.Recipient ||
             !ent.Comp.Directory.TryGetValue(data.SenderId, out var sender) ||
             sender.Loader != args.Sender.Owner || sender.Address != args.SenderAddress ||
             !ent.Comp.Conversations.TryGetValue(data.SourceConversation, out var source) ||

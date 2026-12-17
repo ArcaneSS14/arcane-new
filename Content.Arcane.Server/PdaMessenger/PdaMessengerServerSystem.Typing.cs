@@ -74,7 +74,7 @@ public sealed partial class PdaMessengerServerSystem
         while (servers.MoveNext(out var uid, out var component, out var device))
         {
             if (device.Address == source.Address && _station.GetOwningStation(uid) == station &&
-                CanHandlePackets((uid, component)))
+                TryPreparePacketHandling((uid, component)))
                 return uid;
         }
 
@@ -112,7 +112,7 @@ public sealed partial class PdaMessengerServerSystem
             var source = lease.Source;
             if (now >= lease.Expires ||
                 !_cartridges.CanTypeFrom(source.Loader, source.User, source.Conversation, source.Address, program, lease.Actor) ||
-                !TryComp<PdaMessengerServerComponent>(lease.Relay, out var server) || !CanHandlePackets((lease.Relay, server)) ||
+                !TryComp<PdaMessengerServerComponent>(lease.Relay, out var server) || !TryPreparePacketHandling((lease.Relay, server)) ||
                 _station.GetOwningStation(lease.Relay) != _station.GetOwningStation(source.Loader) ||
                 !server.Directory.TryGetValue(source.User, out var author) || author.Loader != source.Loader || !author.Listed ||
                 !TryTypingMembers(server, source, out var thread))

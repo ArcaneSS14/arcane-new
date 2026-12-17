@@ -217,6 +217,10 @@ public partial record struct PdaMessengerAddGroupMembersPayload : INetworkPayloa
 /// </summary>
 public partial record struct PdaMessengerMutationPayload : INetworkPayload
 {
+    // Server-issued correlation for an in-process edit dispatch, not a UI token.
+    [DataField]
+    public Guid? EditReceiptId;
+
     [DataField]
     public string SenderId;
 

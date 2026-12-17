@@ -89,6 +89,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         MessageInput.IsValid = text => text.Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength);
         MessageInput.OnTextChanged += _ =>
         {
+            _composerInputRevision++;
             ClearPendingSend();
             UpdateComposerState();
             OnTypingInputChanged();
@@ -995,7 +996,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         MessageInput.Editable = _blockedReason == null;
         var forward = CurrentForward;
         var maySendEmpty = forward != null || _edit is { } editing && FindCurrentMessage(editing).ImageId != null;
-        SendButton.Disabled = reason != null || _pendingEdit != null || forward is { Pending: not null } or { Failed: true }
+        SendButton.Disabled = reason != null || _pendingEdit is { LockUntil: not null } || forward is { Pending: not null } or { Failed: true }
             || length == 0 && !maySendEmpty;
         AttachButton.Disabled = _blockedReason != null || _edit != null || forward != null;
         _sendGlyph.Ink = SendButton.Disabled ? _palette.FgMuted : _palette.Fg;
@@ -1029,7 +1030,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             if (GetConversationId() is { } id)
             {
                 var token = Guid.NewGuid();
-                _pendingEdit = (token, id, editing, MessageInput.Text, _clock + 3);
+                _pendingEdit = (token, id, editing, MessageInput.Text, _composerInputRevision, _clock + 3);
                 UpdateComposerState();
                 OnAction?.Invoke(new PdaMessengerEditMessage(token, id, editing, text));
             }

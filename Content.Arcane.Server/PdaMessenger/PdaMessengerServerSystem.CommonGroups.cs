@@ -12,7 +12,7 @@ public sealed partial class PdaMessengerServerSystem
         EntityUid loader, string address, string viewer, string peer, string origin)
     {
         var result = new List<PdaMessengerCommonGroup>();
-        if (!CanHandlePackets(relay) || viewer == peer ||
+        if (!TryPreparePacketHandling(relay) || viewer == peer ||
             !relay.Comp.Directory.TryGetValue(viewer, out var registered) ||
             registered.Loader != loader || registered.Address != address ||
             _timing.CurTime - registered.LastSeen > relay.Comp.RegistrationTimeout ||

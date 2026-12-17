@@ -29,8 +29,22 @@ public sealed partial class PdaMessengerUiFragment
     private string? _receiptConversation;
     private string? _receiptSearch;
     private int _receiptCultureRevision;
+    private const float ReceiptBatchInterval = 0.5f;
+    private const float ReceiptRetryInterval = 6f;
+    private const int ReceiptMaxPasses = 4;
+    private int _receiptCap;
+    private int _receiptPasses;
+    private int? _receiptCursor;
+    private int? _receiptOriginalDivider;
+    private int _receiptOriginalUnreadCount;
+    private bool _receiptEnteringPresentation;
+    private bool _receiptIdle;
+    private HashSet<int> _receiptVisibleIds = new();
+    private float _nextReceiptBatch;
+    private float _nextReceiptRetry;
     private int? _reply, _edit;
-    private (Guid RequestId, string Conversation, int Message, string Input, float Deadline)? _pendingEdit;
+    private (Guid RequestId, string Conversation, int Message, string Input, uint InputRevision, float? LockUntil)? _pendingEdit;
+    private uint _composerInputRevision;
     private string? _preEditText, _groupTitle, _lastServerConversation, _requestedConversation;
     internal event Action<IPdaMessengerUiMessagePayload>? OnAction;
     internal event Action<Guid>? OnMediaRequest;
@@ -462,9 +476,11 @@ public sealed partial class PdaMessengerUiFragment
         UpdateTypingFrame();
         UpdateReadReceipt();
         _clock += args.DeltaSeconds;
-        if (_pendingEdit is { } edit && _clock >= edit.Deadline)
+        if (_pendingEdit is { LockUntil: { } deadline } edit && _clock >= deadline)
         {
-            _pendingEdit = null;
+            // Let the player retry, but keep the token for a late reply until they do.
+            edit.LockUntil = null;
+            _pendingEdit = edit;
             UpdateComposerState();
         }
         if (_clock < _nextRequest || !VisibleInTree)
@@ -494,22 +510,81 @@ public sealed partial class PdaMessengerUiFragment
         }
 
         var search = ChatSearchInput.Text.Trim();
+        var cap = Math.Max(1, _config.GetCVar(ArcanePdaMessengerCVars.HistoryCap));
         var enteredPresentation = _receiptConversation != id || _receiptSearch != search ||
             _receiptCultureRevision != _cultureRevision;
-        if (ReferenceEquals(_receiptState, state) && !enteredPresentation)
-            return;
+        var unreadCount = Summary.GetValueOrDefault().UnreadCount;
+        if (enteredPresentation)
+        {
+            // A live arrival after opening an already-read chat is not a backlog.
+            _receiptEnteringPresentation = unreadCount > 0;
+            _receiptOriginalDivider = state.FirstUnreadMessageId;
+            _receiptOriginalUnreadCount = unreadCount;
+        }
+        else if (state.FirstUnreadMessageId != _receiptOriginalDivider || unreadCount < _receiptOriginalUnreadCount)
+            _receiptEnteringPresentation = false;
+
+        var changedCap = _receiptCap != cap;
+        if (enteredPresentation || changedCap || !ReferenceEquals(_receiptState, state))
+        {
+            var visibleIds = state.ActiveMessages.Where(post => _messageRows.ContainsKey(post.Id) &&
+                post.SenderId != self.UserId && post.GroupMembersAdded == null && (unreadCount > 0 || !post.IsRead))
+                .Select(post => post.Id).ToHashSet();
+            // Unrelated snapshots can repeat the same receipt work. Only a new
+            // presentation, batch size or newly eligible row should rearm the first pass.
+            if (enteredPresentation || changedCap || !visibleIds.IsSubsetOf(_receiptVisibleIds))
+            {
+                _receiptPasses = 0;
+                _receiptIdle = false;
+                _receiptCursor = null;
+            }
+            _receiptVisibleIds = visibleIds;
+        }
         _receiptState = state;
         _receiptConversation = id;
         _receiptSearch = search;
         _receiptCultureRevision = _cultureRevision;
+        _receiptCap = cap;
+        if (_receiptIdle || _clock < _nextReceiptBatch || _receiptPasses >= ReceiptMaxPasses ||
+            (_receiptCursor is null && _receiptPasses > 0 && _clock < _nextReceiptRetry))
+            return;
 
-        var localUnread = Summary.GetValueOrDefault().UnreadCount > 0;
-        // The row cache contains only results actually represented in this chat, after search filtering.
-        var displayed = state.ActiveMessages.Where(post => _messageRows.ContainsKey(post.Id) &&
-            post.SenderId != self.UserId && post.GroupMembersAdded == null && (localUnread || !post.IsRead))
-            .Select(post => post.Id).ToArray();
-        if (displayed.Length != 0)
-            OnAction?.Invoke(new PdaMessengerAcknowledgeConversation(id, displayed, enteredPresentation));
+        // A cap change may leave more rows drawn than one current request can acknowledge.
+        // Page the visible IDs oldest first so the first unread divider keeps its normal meaning.
+        var displayed = state.ActiveMessages.Where(post => (_receiptCursor is not { } cursor || post.Id > cursor) &&
+                _messageRows.ContainsKey(post.Id) && post.SenderId != self.UserId &&
+                post.GroupMembersAdded == null && (!post.IsRead || _receiptPasses == 0 && unreadCount > 0))
+            .OrderBy(post => post.Id)
+            .Select(post => post.Id).Take(cap).ToArray();
+        if (displayed.Length == 0)
+        {
+            // Nothing from this presentation is left to create an unread divider.
+            _receiptEnteringPresentation = false;
+            if (_receiptCursor is null)
+                _receiptIdle = true;
+            else
+            {
+                // A full final batch can be followed by an empty page.
+                _receiptCursor = null;
+                _receiptPasses++;
+            }
+            return;
+        }
+
+        // Briefly pace actual sends, even if a snapshot or presentation restarts the pass.
+        // The longer deadline is only for retries, not newly displayed history.
+        _nextReceiptBatch = _clock + ReceiptBatchInterval;
+        _nextReceiptRetry = _clock + ReceiptRetryInterval;
+        if (displayed.Length == cap)
+            _receiptCursor = displayed[^1];
+        else
+        {
+            _receiptCursor = null;
+            // A locally cleared badge is not confirmation from the message server.
+            _receiptPasses++;
+        }
+
+        OnAction?.Invoke(new PdaMessengerAcknowledgeConversation(id, displayed, _receiptEnteringPresentation));
     }
 
     private void ResetReadReceipt()
@@ -517,6 +592,8 @@ public sealed partial class PdaMessengerUiFragment
         _receiptState = null;
         _receiptConversation = null;
         _receiptSearch = null;
+        _receiptCursor = null;
+        _receiptVisibleIds.Clear();
     }
 
     internal void UpdateMedia(PdaMediaImageMessage message)
@@ -544,7 +621,7 @@ public sealed partial class PdaMessengerUiFragment
 
         _pendingEdit = null;
         if (result.Accepted && GetConversationId() == pending.Conversation && _edit == pending.Message &&
-            MessageInput.Text == pending.Input)
+            _composerInputRevision == pending.InputRevision && MessageInput.Text == pending.Input)
             ResetComposition();
         else
             UpdateComposerState();

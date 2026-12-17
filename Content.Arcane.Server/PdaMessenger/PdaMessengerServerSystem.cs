@@ -125,7 +125,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
     private void OnRegister(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerRegisterPayload> args)
     {
-        if (!CanHandlePackets(ent))
+        if (!TryPreparePacketHandling(ent))
             return;
 
         var user = args.Data.User;
@@ -189,7 +189,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
     private void OnUnregister(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerUnregisterPayload> args)
     {
-        if (!CanHandlePackets(ent))
+        if (!TryPreparePacketHandling(ent))
             return;
 
         if (!ent.Comp.Directory.TryGetValue(args.Data.UserId, out var existing) || existing.Address != args.SenderAddress)
@@ -205,7 +205,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
     private void OnSend(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerSendPayload> args)
     {
-        if (!CanHandlePackets(ent))
+        if (!TryPreparePacketHandling(ent))
             return;
 
         var data = args.Data;
@@ -259,7 +259,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
     private void OnHistoryRequest(Entity<PdaMessengerServerComponent> ent, ref DeviceNetworkPacketEvent<PdaMessengerHistoryRequestPayload> args)
     {
-        if (!CanHandlePackets(ent))
+        if (!TryPreparePacketHandling(ent))
             return;
 
         var userId = args.Data.UserId;
@@ -439,6 +439,6 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         return true;
     }
 
-    private bool CanHandlePackets(Entity<PdaMessengerServerComponent> ent)
+    private bool TryPreparePacketHandling(Entity<PdaMessengerServerComponent> ent)
         => _enabled && _singletonServer.IsActiveServer(ent) && _power.IsPowered(ent) && BindStationHistory(ent);
 }
