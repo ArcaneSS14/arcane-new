@@ -151,9 +151,9 @@
       legacyFrameOrder: true
       mergeAltMask: true
   - sourceRsi: Structures/Windows/exo-resin-borg.rsi
-    targetRsi: _Arcane/EnvironmentThemes/OldArcane/Structures/Windows/xeno_resin.rsi
+    targetRsi: _Arcane/EnvironmentThemes/OldArcane/Structures/Windows/xenoborg.rsi
     smoothing:
-      base: xwindow
+      base: xenoborg
       legacyFrameOrder: true
       mergeAltMask: true
   - sourceRsi: Structures/Doors/Shutters/shutters.rsi
@@ -298,3 +298,7 @@
     targetRsi: _Arcane/EnvironmentThemes/OldArcane/Structures/Walls/grille.rsi
   - sourceRsi: Structures/Walls/grille-diagonal.rsi
     targetRsi: _Arcane/EnvironmentThemes/OldArcane/Structures/Walls/grille-diagonal.rsi
+  - sourceRsi: Structures/Doors/Airlocks/Standard/airlock-blastdoor.rsi
+    targetRsi: _Arcane/EnvironmentThemes/OldArcane/Structures/Doors/Shutters/xenoborg_blastdoor.rsi
+    prototypes:
+    - BlastDoorXenoborg

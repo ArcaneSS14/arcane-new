@@ -7,6 +7,13 @@ namespace Content.Arcane.Shared.EnvironmentThemes;
 public sealed partial class AirlockThemeRule
 {
     /// <summary>
+    /// Optional prototype roots that distinguish historical skins sharing one native atlas.
+    /// An empty set is the fallback for that atlas; the closest prototype ancestor takes precedence.
+    /// </summary>
+    [DataField]
+    public HashSet<EntProtoId> Prototypes = [];
+
+    /// <summary>
     /// Native body atlas relative to Textures.
     /// </summary>
     [DataField(required: true)]
@@ -29,6 +36,12 @@ public sealed partial class AirlockThemeRule
     /// </summary>
     [DataField]
     public bool KeepNativeWelded = true;
+
+    /// <summary>
+    /// Optional facade alignment for themed layers. Wide doors keep rotating with their opening.
+    /// </summary>
+    [DataField]
+    public bool? SnapCardinals;
 
     /// <summary>
     /// Optional exposed maintenance-panel state while the door is closed.

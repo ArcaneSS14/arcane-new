@@ -15,5 +15,8 @@ public sealed partial class EnvironmentThemeBaselineComponent : Component
     public ISpriteSmoothState[]? NativeSmoothStates;
     public bool HasOriginalClosedPanelState;
     public string? OriginalClosedPanelState;
+    public bool? OriginalGranularLayersRendering;
+    public readonly Dictionary<SpriteComponent.Layer, LayerRenderingStrategy> OriginalLayerStrategies = [];
+    internal readonly List<ThemedDoorFlickTrack> DoorAnimationTracks = [];
     public int AppliedGeneration = -1;
 }

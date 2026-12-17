@@ -25,7 +25,8 @@ public sealed partial class EnvironmentThemeTest
             foreach (var theme in CProtoMan.EnumeratePrototypes<EnvironmentThemePrototype>())
             {
                 Assert.That(CProtoMan.TryIndex(theme.DefaultAirlockTheme, out _), Is.True);
-                Assert.That(theme.Rules.Select(rule => rule.SourceRsi).Distinct().Count(), Is.EqualTo(theme.Rules.Count));
+                foreach (var group in theme.Rules.GroupBy(rule => rule.SourceRsi))
+                    AssertRuleFilters(group.Select(rule => rule.Prototypes));
                 foreach (var rule in theme.Rules)
                 {
                     sources.Add(rule.SourceRsi);
@@ -49,7 +50,8 @@ public sealed partial class EnvironmentThemeTest
 
             foreach (var theme in CProtoMan.EnumeratePrototypes<AirlockThemePrototype>())
             {
-                Assert.That(theme.AirlockRules.Select(rule => rule.SourceBodyRsi).Distinct().Count(), Is.EqualTo(theme.AirlockRules.Count));
+                foreach (var group in theme.AirlockRules.GroupBy(rule => rule.SourceBodyRsi))
+                    AssertRuleFilters(group.Select(rule => rule.Prototypes));
                 foreach (var rule in theme.AirlockRules)
                 {
                     sources.Add(rule.SourceBodyRsi);
@@ -109,6 +111,23 @@ public sealed partial class EnvironmentThemeTest
                 CEntMan.DeleteEntity(uid);
             }
         });
+    }
+
+    private void AssertRuleFilters(IEnumerable<HashSet<EntProtoId>> filters)
+    {
+        var seen = new HashSet<EntProtoId>();
+        var defaults = 0;
+        foreach (var filter in filters)
+        {
+            if (filter.Count == 0)
+                defaults++;
+            foreach (var prototype in filter)
+            {
+                Assert.That(CProtoMan.HasIndex(prototype), Is.True, prototype.Id);
+                Assert.That(seen.Add(prototype), Is.True, $"Ambiguous theme rule for {prototype}");
+            }
+        }
+        Assert.That(defaults, Is.LessThanOrEqualTo(1), "At most one fallback rule may own a source atlas.");
     }
 
     [TestCase("NewArcane", "OldArcaneAirlocks", "NewArcane", "NewArcaneAirlocks")]

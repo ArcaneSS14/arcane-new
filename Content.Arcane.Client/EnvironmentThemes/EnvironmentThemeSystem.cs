@@ -33,6 +33,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
     [Dependency] private ConstructionSystem _construction = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private AnimationPlayerSystem _animations = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SecretDoorThemeVisualizerSystem _secretDoorVisualizer = default!;
 
     private const int SynchronousSpawnsPerFrame = 32;
@@ -52,8 +53,9 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         FirelockVisualLayersTemperature.Base,
     ];
 
-    private readonly Dictionary<ProtoId<EnvironmentThemePrototype>, Dictionary<ResPath, EnvironmentThemeRule>> _envRulesBySource = [];
-    private readonly Dictionary<ProtoId<AirlockThemePrototype>, Dictionary<ResPath, AirlockThemeRule>> _airlockRulesBySource = [];
+    private readonly Dictionary<ProtoId<EnvironmentThemePrototype>, Dictionary<ResPath, List<EnvironmentThemeRule>>> _envRulesBySource = [];
+    private readonly Dictionary<ProtoId<AirlockThemePrototype>, Dictionary<ResPath, List<AirlockThemeRule>>> _airlockRulesBySource = [];
+    private readonly Dictionary<EntProtoId, List<EntProtoId>> _prototypeLineages = [];
     private readonly HashSet<ResPath> _allTrackedSourceRsis = [];
     private readonly HashSet<EntProtoId> _themedEntityPrototypes = [];
     private readonly HashSet<EntProtoId> _untrackedEntityPrototypes = [];
@@ -92,6 +94,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         SubscribeLocalEvent<SpriteComponent, DoorPaintableBaseRsiAppliedEvent>(OnPainted);
         SubscribeLocalEvent<AirlockComponent, AirlockVisualStatesInitializedEvent>(OnAirlockInitialized);
         SubscribeLocalEvent<EnvironmentThemeBaselineComponent, AppearanceChangeEvent>(OnThemeAppearanceChange, after: [typeof(DoorSystem), typeof(DamageVisualsSystem)]);
+        SubscribeLocalEvent<EnvironmentThemeBaselineComponent, AnimationStartedEvent>(OnDoorAnimationStarted);
         SubscribeLocalEvent<ResolvePrototypeIconEvent>(OnResolveIcon);
         SubscribeLocalEvent<ResolvePrototypeTexturesEvent>(OnResolveTextures);
         SubscribeLocalEvent<ShouldUseEntityPreviewIconEvent>(OnEntityPreview);
@@ -119,13 +122,16 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         _resolvedRsiCache.Clear();
         _missingRsis.Clear();
         _prototypeTextureCache.Clear();
+        _prototypeLineages.Clear();
 
         foreach (var theme in _prototypes.EnumeratePrototypes<EnvironmentThemePrototype>())
         {
-            var rules = new Dictionary<ResPath, EnvironmentThemeRule>();
+            var rules = new Dictionary<ResPath, List<EnvironmentThemeRule>>();
             foreach (var rule in theme.Rules)
             {
-                rules.Add(rule.SourceRsi, rule);
+                if (!rules.TryGetValue(rule.SourceRsi, out var variants))
+                    rules.Add(rule.SourceRsi, variants = []);
+                variants.Add(rule);
                 _allTrackedSourceRsis.Add(rule.SourceRsi);
             }
             _envRulesBySource.Add(theme.ID, rules);
@@ -133,10 +139,12 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
         foreach (var theme in _prototypes.EnumeratePrototypes<AirlockThemePrototype>())
         {
-            var rules = new Dictionary<ResPath, AirlockThemeRule>();
+            var rules = new Dictionary<ResPath, List<AirlockThemeRule>>();
             foreach (var rule in theme.AirlockRules)
             {
-                rules.Add(rule.SourceBodyRsi, rule);
+                if (!rules.TryGetValue(rule.SourceBodyRsi, out var variants))
+                    rules.Add(rule.SourceBodyRsi, variants = []);
+                variants.Add(rule);
                 _allTrackedSourceRsis.Add(rule.SourceBodyRsi);
             }
             _airlockRulesBySource.Add(theme.ID, rules);
@@ -172,6 +180,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
     private void RefreshEntityPrototypes(HashSet<string> modified)
     {
+        _prototypeLineages.Clear();
         foreach (var id in modified)
         {
             _themedEntityPrototypes.Remove(id);
@@ -251,6 +260,10 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
             _constructionGhosts.Remove(uid);
         if (args.BaseArgs.Component is AirlockComponent)
             _initializedAirlocks.Remove(uid);
+        if (args.BaseArgs.Component is EnvironmentThemeBaselineComponent baseline)
+            RestoreDoorAnimations(baseline);
+        if (args.BaseArgs.Component is DoorComponent && TryComp<EnvironmentThemeBaselineComponent>(uid, out var doorBaseline))
+            RestoreDoorAnimations(doorBaseline);
     }
 
     private void OnGhostVisualsApplied(Entity<ConstructionGhostComponent> entity, ref ConstructionGhostVisualsAppliedEvent args)
@@ -274,16 +287,8 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
     private void OnAirlockInitialized(Entity<AirlockComponent> entity, ref AirlockVisualStatesInitializedEvent args)
     {
         _initializedAirlocks.Add(entity);
-        if (TryComp<EnvironmentThemeBaselineComponent>(entity, out var baseline)
-            && TryComp<DoorComponent>(entity, out var door)
-            && TryComp<SpriteComponent>(entity, out var sprite))
-        {
-            var rule = GetAirlockRule(baseline.NativeBaseRsiPath);
-            var body = baseline.NativeBaseRsi;
-            if (!TryResolveTargets(GetEnvironmentRule(baseline.NativeBaseRsiPath), rule, ref body, out _))
-                rule = null;
-            ApplyClosedPanel((entity.Owner, sprite), baseline, door, rule);
-        }
+        if (HasComp<EnvironmentThemeBaselineComponent>(entity))
+            ApplyToEntity(entity);
     }
 
     private void OnThemeAppearanceChange(Entity<EnvironmentThemeBaselineComponent> entity, ref AppearanceChangeEvent args)
@@ -390,8 +395,9 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
             return;
 
         var baseline = TryComp<EnvironmentThemeBaselineComponent>(uid, out var stored) ? stored : CaptureBaseline((uid, sprite));
-        var environment = GetEnvironmentRule(baseline.NativeBaseRsiPath);
-        var airlock = GetAirlockRule(baseline.NativeBaseRsiPath);
+        var prototype = GetVisualPrototype(uid);
+        var environment = GetEnvironmentRule(baseline.NativeBaseRsiPath, prototype);
+        var airlock = GetAirlockRule(baseline.NativeBaseRsiPath, prototype);
         var targetBase = baseline.NativeBaseRsi;
         RSI? effects = null;
 
@@ -421,6 +427,8 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
             RestoreSmoothingInheritance(entity, baseline);
 
         ApplyDamageOverlay(entity, baseline);
+        ApplyFacadeAlignment(entity, baseline, airlock, targetBase, effects);
+        ApplyDoorAnimations(uid, baseline, themed);
 
         baseline.AppliedGeneration = _generation;
     }
@@ -443,16 +451,6 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
             }
         }
         return baseline;
-    }
-
-    private EnvironmentThemeRule? GetEnvironmentRule(ResPath? path)
-    {
-        return path is { } source && _envRulesBySource[EnvironmentTheme].TryGetValue(source, out var rule) ? rule : null;
-    }
-
-    private AirlockThemeRule? GetAirlockRule(ResPath? path)
-    {
-        return path is { } source && _airlockRulesBySource[AirlockTheme].TryGetValue(source, out var rule) ? rule : null;
     }
 
     private bool TryResolveTargets(EnvironmentThemeRule? environment, AirlockThemeRule? airlock, ref RSI? body, out RSI? effects)
@@ -552,7 +550,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         baseline.OriginalKeyedLayerRsis.TryAdd(key, layer.RSI);
         var native = baseline.OriginalKeyedLayerRsis[key];
         var target = native;
-        var rule = GetEnvironmentRule(NormalizeRsiPath(native));
+        var rule = GetEnvironmentRule(NormalizeRsiPath(native), GetVisualPrototype(entity));
         if (rule != null && !TryGetRsi(rule.TargetRsi, out target))
             target = native;
 
@@ -670,8 +668,8 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
     {
         if (!args.Prototype.TryComp(out IconComponent? icon, Factory))
             return;
-        var environment = GetEnvironmentRule(icon.Icon.RsiPath);
-        var airlock = GetAirlockRule(icon.Icon.RsiPath);
+        var environment = GetEnvironmentRule(icon.Icon.RsiPath, args.Prototype.ID);
+        var airlock = GetAirlockRule(icon.Icon.RsiPath, args.Prototype.ID);
         var target = airlock?.TargetBodyRsi ?? environment?.TargetRsi;
         if (target is not { } path || !TryGetRsi(path, out _))
             return;

@@ -1,11 +1,17 @@
 namespace Content.Arcane.Shared.EnvironmentThemes;
 
 /// <summary>
-/// Presentation of one native environment atlas, independent of entity prototype inheritance.
+/// Presentation of a native environment atlas, optionally restricted to prototype roots.
 /// </summary>
 [DataDefinition]
 public sealed partial class EnvironmentThemeRule
 {
+    /// <summary>
+    /// Optional prototype roots for historical variants sharing one native atlas.
+    /// </summary>
+    [DataField]
+    public HashSet<EntProtoId> Prototypes = [];
+
     /// <summary>
     /// Native atlas path relative to Textures.
     /// </summary>

@@ -95,12 +95,12 @@ public sealed partial class EnvironmentThemeTest : GameTest
 
     private AirlockThemeRule? AirlockRule(ResPath native)
     {
-        return CProtoMan.Index(OldAirlocks).AirlockRules.SingleOrDefault(rule => rule.SourceBodyRsi == native);
+        return CProtoMan.Index(OldAirlocks).AirlockRules.SingleOrDefault(rule => rule.SourceBodyRsi == native && rule.Prototypes.Count == 0);
     }
 
     private EnvironmentThemeRule? EnvironmentRule(ResPath native)
     {
-        return CProtoMan.Index(OldEnvironment).Rules.SingleOrDefault(rule => rule.SourceRsi == native);
+        return CProtoMan.Index(OldEnvironment).Rules.SingleOrDefault(rule => rule.SourceRsi == native && rule.Prototypes.Count == 0);
     }
 
     private void AssertValidLayers(EntityUid uid)
