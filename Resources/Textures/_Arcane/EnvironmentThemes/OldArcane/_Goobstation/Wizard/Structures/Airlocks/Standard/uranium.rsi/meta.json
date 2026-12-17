@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/80ab61c8c7741e1d95e5f168357a9e6e61b38f2c | Ported from ArcaneSS14/arcane@fccc709a1ee4, Resources/Textures/_Goobstation/Wizard/Structures/Airlocks/Standard/uranium.rsi. Historical body states.",
+  "copyright": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/80ab61c8c7741e1d95e5f168357a9e6e61b38f2c | Ported from ArcaneSS14/arcane@fccc709a1ee4, Resources/Textures/_Goobstation/Wizard/Structures/Airlocks/Standard/uranium.rsi. Historical body states. | Intermediate pixel-motion animation frames derived from the credited original artwork.",
   "size": {
     "x": 32,
     "y": 32
@@ -17,11 +17,20 @@
       "name": "closing",
       "delays": [
         [
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
+          0.03333333,
+          0.03333333,
+          0.03333334,
+          0.03333333,
+          0.03333333,
+          0.03333334,
+          0.03333333,
+          0.03333333,
+          0.03333334,
+          0.05,
+          0.05,
+          0.03333333,
+          0.03333333,
+          0.03333334,
           0.1
         ]
       ]
@@ -38,11 +47,20 @@
       "name": "opening",
       "delays": [
         [
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
+          0.03333333,
+          0.03333333,
+          0.03333334,
+          0.05,
+          0.05,
+          0.03333333,
+          0.03333333,
+          0.03333334,
+          0.03333333,
+          0.03333333,
+          0.03333334,
+          0.03333333,
+          0.03333333,
+          0.03333334,
           0.1
         ]
       ]
