@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Humanoid.Markings.ColoringTypes; // Arcane
 using Content.Shared.Humanoid;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
@@ -138,6 +139,7 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
             return;
 
         ent.Comp.Profile = data;
+        RefreshShapeSkinColor(ent, data.SkinColor); // Arcane
 
         if (ent.Comp.Layer.Equals(HumanoidVisualLayers.Eyes))
             SetOrganColor(ent, ent.Comp.Profile.EyeColor);
@@ -150,6 +152,36 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
             SetOrganAppearance(ent, ent.Comp.Data, ent.Comp.Displacement);
         }
     }
+
+    // Arcane-Start
+    private void RefreshShapeSkinColor(EntityUid organ, Color skinColor)
+    {
+        if (!TryComp<VisualOrganMarkingsComponent>(organ, out var markings) ||
+            markings.ShapeLayer is not { } shape ||
+            !markings.Markings.TryGetValue(shape, out var shapes))
+            return;
+
+        var changed = false;
+        for (var i = 0; i < shapes.Count; i++)
+        {
+            var marking = shapes[i];
+            // Only solid, skin-driven shapes follow the organ. Hooves have a player-selected tint.
+            if (!_marking.TryGetMarking(marking, out var proto) || !proto.ForcedColoring ||
+                proto.Coloring.Layers != null || proto.Coloring.Default.Type is not SkinColoring)
+                continue;
+
+            var color = proto.Coloring.Default.GetColor(skinColor, null, shapes);
+            if (marking.MarkingColors.All(c => c == color))
+                continue;
+
+            shapes[i] = marking.WithColor(color);
+            changed = true;
+        }
+
+        if (changed)
+            SetOrganMarkings((organ, markings), markings.Markings, markings.MarkingsDisplacement);
+    }
+    // Arcane-End
 
     private void OnMarkingsOrganApplyMarkings(Entity<VisualOrganMarkingsComponent> ent, ref BodyRelayedEvent<ApplyOrganMarkingsEvent> args)
     {

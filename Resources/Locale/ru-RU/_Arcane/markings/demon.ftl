@@ -86,4 +86,6 @@ marking-DemonRFootDefault = Обычная правая стопа
 marking-DemonLLegHoofed = Копытная левая нога
 marking-DemonRLegHoofed = Копытная правая нога
 marking-DemonLFootHoofed = Левое копыто
+marking-DemonLFootHoofed-l_foot_digi = Левое копыто
 marking-DemonRFootHoofed = Правое копыто
+marking-DemonRFootHoofed-r_foot_digi = Правое копыто

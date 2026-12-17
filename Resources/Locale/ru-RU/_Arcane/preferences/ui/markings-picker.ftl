@@ -2,3 +2,7 @@ markings-category-Tracheas = Трахеи
 markings-color-label = Цвет: { $name }
 markings-layer-fallback = { $marking } (слой { $number })
 markings-layer-Groin = Пах
+markings-layer-LLegShape = Форма левой ноги
+markings-layer-RLegShape = Форма правой ноги
+markings-layer-LFootShape = Форма левой стопы
+markings-layer-RFootShape = Форма правой стопы

@@ -85,4 +85,6 @@ marking-DemonRFootDefault = Standard right foot
 marking-DemonLLegHoofed = Hoofed left leg
 marking-DemonRLegHoofed = Hoofed right leg
 marking-DemonLFootHoofed = Left hoof
+marking-DemonLFootHoofed-l_foot_digi = Left hoof
 marking-DemonRFootHoofed = Right hoof
+marking-DemonRFootHoofed-r_foot_digi = Right hoof
