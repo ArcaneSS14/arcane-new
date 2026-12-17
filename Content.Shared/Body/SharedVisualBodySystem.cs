@@ -161,7 +161,7 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
             !markings.Markings.TryGetValue(shape, out var shapes))
             return;
 
-        var changed = false;
+        List<Marking>? updatedShapes = null;
         for (var i = 0; i < shapes.Count; i++)
         {
             var marking = shapes[i];
@@ -174,12 +174,16 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
             if (marking.MarkingColors.All(c => c == color))
                 continue;
 
-            shapes[i] = marking.WithColor(color);
-            changed = true;
+            // Copies of an appearance can share the original marking collections.
+            (updatedShapes ??= new List<Marking>(shapes))[i] = marking.WithColor(color);
         }
 
-        if (changed)
-            SetOrganMarkings((organ, markings), markings.Markings, markings.MarkingsDisplacement);
+        if (updatedShapes is null)
+            return;
+
+        var updatedMarkings = markings.Markings.ShallowClone();
+        updatedMarkings[shape] = updatedShapes;
+        SetOrganMarkings((organ, markings), updatedMarkings, markings.MarkingsDisplacement);
     }
     // Arcane-End
 

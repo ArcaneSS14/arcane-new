@@ -24,7 +24,7 @@ public sealed partial class VisualOrganMarkingsComponent : Component
     /// <summary>
     /// Optional required marking slot drawn under the decorations on this organ's sprite layer.
     /// </summary>
-    [DataField]
+    [DataField, AutoNetworkedField]
     public HumanoidVisualLayers? ShapeLayer;
     // Arcane-End
 

@@ -130,6 +130,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
                     new DisguiseData(CloneData(organ.Comp1.Data),
                         organ.Comp1.SexStateOverrides,
                         organ.Comp2.MarkingData,
+                        organ.Comp2.ShapeLayer, // Arcane
                         organ.Comp2.HideableLayers,
                         organ.Comp2.DependentHidingLayers);
             }
@@ -137,6 +138,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
             organ.Comp1.Data = disguiseData.PrototypeLayerData;
             organ.Comp1.SexStateOverrides = disguiseData.SexStateOverrides;
             organ.Comp2.MarkingData = disguiseData.MarkingData;
+            organ.Comp2.ShapeLayer = disguiseData.ShapeLayer; // Arcane
             organ.Comp2.HideableLayers = disguiseData.HideableLayers;
             organ.Comp2.DependentHidingLayers = disguiseData.DependentHidingLayers;
             Dirty(organ);
@@ -156,6 +158,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
                     new DisguiseData(CloneData(organ.Comp1.Data),
                         organ.Comp1.SexStateOverrides,
                         organ.Comp2.MarkingData,
+                        organ.Comp2.ShapeLayer, // Arcane
                         organ.Comp2.HideableLayers,
                         organ.Comp2.DependentHidingLayers);
             }
@@ -174,6 +177,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
                 new DisguiseData(CloneData(visualOrgan.Data),
                     visualOrgan.SexStateOverrides,
                     markings.MarkingData,
+                    markings.ShapeLayer, // Arcane
                     markings.HideableLayers,
                     markings.DependentHidingLayers);
         }
@@ -199,6 +203,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
             organ.Comp1.Data = originalData.PrototypeLayerData;
             organ.Comp1.SexStateOverrides = originalData.SexStateOverrides;
             organ.Comp2.MarkingData = originalData.MarkingData;
+            organ.Comp2.ShapeLayer = originalData.ShapeLayer; // Arcane
             organ.Comp2.HideableLayers = originalData.HideableLayers;
             organ.Comp2.DependentHidingLayers = originalData.DependentHidingLayers;
             Dirty(organ);

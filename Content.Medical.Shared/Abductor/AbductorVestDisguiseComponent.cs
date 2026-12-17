@@ -37,5 +37,6 @@ public partial record struct DisguiseData(
     PrototypeLayerData PrototypeLayerData,
     Dictionary<Sex, string>? SexStateOverrides,
     OrganMarkingData MarkingData,
+    HumanoidVisualLayers? ShapeLayer, // Arcane
     HashSet<Enum> HideableLayers,
     Dictionary<Enum, HashSet<Enum>> DependentHidingLayers);
