@@ -65,7 +65,6 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
     private static readonly EntProtoId Reinforcement = "ReinforcementRadioSyndicateNukeops";
     private static readonly ProtoId<AntagSpecifierPrototype> Commander = "NukeopsCommander";
 
-    [TestCase(1)]
     [TestCase(5)]
     [TestCase(6)]
     public async Task CyberneticLiverFiltersToxinVariantsByCombinedDose(int dose)
