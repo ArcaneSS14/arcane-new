@@ -1,6 +1,6 @@
 using Content.Arcane.Common.PDA;
 using Content.Arcane.Shared.Rings;
-using Content.Shared.Access.Systems;
+using Content.Shared.Access.Components;
 using Content.Shared.ActionBlocker;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.GameTicking;
@@ -22,7 +22,6 @@ public sealed partial class RingsSystem : EntitySystem
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private CartridgeLoaderSystem _loader = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedIdCardSystem _cards = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
@@ -96,7 +95,10 @@ public sealed partial class RingsSystem : EntitySystem
             return;
 
         bell.Comp.NextBroadcast = now + bell.Comp.BroadcastDelay;
-        var caller = _cards.TryFindIdCard(args.User, out var card) ? card.Comp.FullName : null;
+        var caller = _hands.TryGetActiveItem(args.User, out var held)
+            && TryComp<IdCardComponent>(held, out var card)
+                ? card.FullName
+                : null;
         foreach (var (uid, id) in bell.Comp.Receivers)
         {
             if (TerminatingOrDeleted(uid)
@@ -111,12 +113,15 @@ public sealed partial class RingsSystem : EntitySystem
                 continue;
 
             receiver.NextNotification = now + receiver.NotificationDelay;
-            var label = link.Entry.Label();
+            // A notification can reach any current carrier; notes stay in the Rings UI.
+            var label = Loc.GetString("rings-label",
+                ("name", Loc.GetString("rings-bell")),
+                ("number", link.Entry.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             var text = string.IsNullOrWhiteSpace(caller)
                 ? label
                 : Loc.GetString("rings-caller", ("bell", label), ("name", caller));
 
-            // The PDA formats this plain-text body for chat, including the label and the ID name.
+            // The PDA formats the generic bell label and any presented ID name as plain text.
             _loader.SendNotification(uid,
                 Loc.GetString("rings-program"),
                 text,
@@ -193,6 +198,11 @@ public sealed partial class RingsSystem : EntitySystem
 
         switch (args)
         {
+            case RingsRefreshMessage:
+                _ui.ServerSendUiMessage(pda, PdaUiKey.Key,
+                    CreateSnapshot(receiver, loader.NotificationsEnabled), args.Actor);
+                return;
+
             case RingsEditMessage edit:
                 if (!receiver.Links.TryGetValue(edit.Id, out var link)
                     || link.Bell == null

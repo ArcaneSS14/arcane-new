@@ -473,9 +473,9 @@ public sealed class RingsTest : InteractionTest
         }
     }
 
-    [TestCase("Cargo")]
-    [TestCase("  Cargo  ")]
-    public async Task SavingUnchangedSettingsReturnsToTheList(string input)
+    [TestCase("  Cargo  ", "rings-save")]
+    [TestCase("Discard this draft", "rings-back")]
+    public async Task ReturningToListWithoutChangesRefreshesNotificationStatus(string input, string exitKey)
     {
         await SpawnTarget("DeskBell");
         var handset = await PlaceInHands("PassengerPDA");
@@ -507,17 +507,31 @@ public sealed class RingsTest : InteractionTest
         });
         await ClickControl(row);
 
-        Button save = null!;
+        // A previously sent snapshot can carry an old setting while its edited row is unchanged.
+        // Keep the authoritative preference enabled and deliver the old snapshot to the editor.
+        await Server.WaitPost(() => SUiSys.ServerSendUiMessage(pda, PdaUiKey.Key,
+            new RingsSnapshotMessage(false, true, [saved]), SPlayer));
+        await RunTicks(15);
+
+        Button exit = null!;
         await Client.WaitAssertion(() =>
         {
             Descendants<LineEdit>(window.ProgramView).Single().Text = input;
-            save = Descendants<Button>(window.ProgramView)
-                .Single(button => button.Text == Loc.GetString("rings-save"));
-            save.Mode = BaseButton.ActionMode.Press;
+            exit = Descendants<Button>(window.ProgramView)
+                .Single(button => button.Text == Loc.GetString(exitKey));
+            exit.Mode = BaseButton.ActionMode.Press;
         });
-        await ClickControl(save);
+        await ClickControl(exit);
+        await RunTicks(15);
 
-        await Client.WaitAssertion(() => Assert.That(Descendants<LineEdit>(window.ProgramView), Is.Empty));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Descendants<LineEdit>(window.ProgramView), Is.Empty);
+            var labels = Descendants<Label>(window.ProgramView).Select(label => label.Text).ToArray();
+            Assert.That(labels, Does.Contain(Loc.GetString("rings-on")));
+            Assert.That(labels, Does.Not.Contain(Loc.GetString("rings-muted")));
+        });
+        Assert.That(receiver.Enabled, Is.True);
         Assert.That(receiver.Links[saved.Id].Entry, Is.EqualTo(saved));
     }
 

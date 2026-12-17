@@ -155,6 +155,12 @@ internal sealed class RingsScreen : ScrollContainer
         ApplyTheme();
     }
 
+    private void ReturnToList()
+    {
+        ShowList();
+        _send(new RingsRefreshMessage());
+    }
+
     private BoxContainer Title(RingsEntry entry)
     {
         // The fixed-size number reserves its space first. The name takes the remaining width:
@@ -186,7 +192,7 @@ internal sealed class RingsScreen : ScrollContainer
         var header = new BoxContainer { SeparationOverride = 8 };
         var back = new Button();
         Localize(() => back.Text = Loc.GetString("rings-back"));
-        back.OnPressed += _ => ShowList();
+        back.OnPressed += _ => ReturnToList();
         header.AddChild(back);
         header.AddChild(Accent(entry.Color));
         header.AddChild(Title(entry));
@@ -285,8 +291,8 @@ internal sealed class RingsScreen : ScrollContainer
             if (normalizedNote == entry.Note && selected == entry.Color
                 && selectedTone == entry.Tone && enabled.Pressed == entry.Enabled)
             {
-                // There is nothing to send; the server already holds these values.
-                ShowList();
+                // The draft is unchanged, but the cached notification status can be stale.
+                ReturnToList();
                 return;
             }
 

@@ -63,6 +63,12 @@ public sealed class RingsSnapshotMessage(bool enabled, bool notificationsAllowed
     public readonly List<RingsEntry> Entries = entries;
 }
 
+/// <summary>
+/// Requests current list state without editing a bell row or notifying other viewers.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class RingsRefreshMessage : CartridgeMessageEvent;
+
 [Serializable, NetSerializable]
 public sealed class RingsEditMessage(int id, string note, RingsColor color, RingsTone tone, bool enabled)
     : CartridgeMessageEvent
