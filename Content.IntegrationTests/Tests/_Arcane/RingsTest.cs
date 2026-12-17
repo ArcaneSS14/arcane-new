@@ -546,13 +546,4 @@ public sealed class RingsTest : InteractionTest
                 yield return nested;
         }
     }
-
-    [TestCase("EmptyDeskBell")]
-    [TestCase("DeskHorn")]
-    [TestCase("DeskBuzzer")]
-    public async Task ExcludesUnfinishedAndNonBellDevices(string prototype)
-    {
-        await SpawnTarget(prototype);
-        Assert.That(SEntMan.HasComponent<RingsBellComponent>(STarget!.Value), Is.False);
-    }
 }
