@@ -7,6 +7,7 @@ using Content.Arcane.Shared.NoticeBoard;
 using Content.Arcane.Shared.Paper;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Examine;
+using Content.Shared.Destructible;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Paper;
@@ -66,6 +67,68 @@ public sealed class NoticeBoardTest : InteractionTest
             Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(original));
             Assert.That(SEntMan.GetComponent<StorageComponent>(SEntMan.GetEntity(board)).Container.Contains(original), Is.False);
         });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task BoardStateExpiresOnlyWhenLastReaderCloses(bool clientClosesFirst)
+    {
+        var board = await SpawnTarget("NoticeBoard");
+        var notice = await PlaceInHands("PaperOffice");
+        await Interact();
+        await Activate();
+        await AssertBoardState(notice);
+
+        var other = await Spawn("MobHuman", PlayerCoords);
+        await Server.WaitAssertion(() =>
+            Assert.That(SUiSys.TryOpenUi(ToServer(board), BoardKey, ToServer(other)), Is.True));
+
+        await CloseReader(clientClosesFirst);
+        await AssertBoardState(notice, clientClosed: clientClosesFirst);
+        await Server.WaitAssertion(() =>
+        {
+            var uid = ToServer(board);
+            Assert.That(SUiSys.IsUiOpen(uid, BoardKey, ToServer(other)), Is.EqualTo(clientClosesFirst));
+            Assert.That(SUiSys.IsUiOpen(uid, BoardKey, SPlayer), Is.EqualTo(!clientClosesFirst));
+        });
+
+        await CloseReader(!clientClosesFirst);
+        await AssertBoardState(null);
+        await Delete(other);
+
+        await Delete(notice);
+        var replacement = await PlaceInHands("PaperOffice");
+        await Interact();
+        await AssertBoardState(null);
+
+        await Activate();
+        await AssertBoardState(replacement);
+        Assert.That(TryGetBui(BoardKey, out _, board), Is.True);
+        await CloseBui(BoardKey, board);
+
+        async Task CloseReader(bool client)
+        {
+            if (client)
+                await CloseBui(BoardKey, board);
+            else
+                await Server.WaitPost(() => SUiSys.CloseUi(ToServer(board), BoardKey, ToServer(other)));
+        }
+
+        async Task AssertBoardState(NetEntity? expected, bool clientClosed = false)
+        {
+            await Pair.RunUntilSynced();
+            // The state is shared, but the client only receives its own actor membership.
+            await Server.WaitAssertion(() => Check(SUiSys, ToServer(board), expected.HasValue));
+            await Client.WaitAssertion(() => Check(CUiSys, ToClient(board), expected.HasValue && !clientClosed));
+
+            void Check(SharedUserInterfaceSystem ui, EntityUid uid, bool open)
+            {
+                Assert.That(ui.IsUiOpen(uid, BoardKey), Is.EqualTo(open));
+                Assert.That(ui.TryGetUiState<NoticeBoardState>(uid, BoardKey, out var state), Is.EqualTo(expected.HasValue));
+                if (expected is { } item)
+                    Assert.That(state!.Entries.Single().Item, Is.EqualTo(item));
+            }
+        }
     }
 
     [Test]
@@ -154,7 +217,10 @@ public sealed class NoticeBoardTest : InteractionTest
             var original = SEntMan.GetEntity(notice);
             Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(original));
             Assert.That(SEntMan.GetComponent<StorageComponent>(SEntMan.GetEntity(board)).Container.Contains(original), Is.False);
-            Assert.That(SEntMan.GetComponent<PaperComponent>(original).Content, Is.EqualTo(text));
+            var paper = SEntMan.GetComponent<PaperComponent>(original);
+            Assert.That(paper.Content, Is.EqualTo(text));
+            Assert.That(paper.StampedBy, Is.EqualTo(new[] { stamp }));
+            Assert.That(paper.StampState, Is.EqualTo("paper_stamp-generic"));
         });
         await AssertBoardEntries();
         await CloseBui(BoardKey, board);
@@ -169,6 +235,44 @@ public sealed class NoticeBoardTest : InteractionTest
             });
         }
     }
+
+    [Test]
+    public async Task DestroyingBoardReleasesStampedOriginal()
+    {
+        const string text = "Shift schedule";
+        const string stampState = "paper_stamp-generic";
+        var board = await SpawnTarget("NoticeBoard");
+        var notice = await PlaceInHands("PaperOffice");
+        var original = ToServer(notice);
+        var target = ToServer(board);
+        var stamp = new StampDisplayInfo { StampedName = "Supervisor", StampedColor = Color.Red };
+        await Server.WaitAssertion(() =>
+        {
+            var paper = SEntMan.GetComponent<PaperComponent>(original);
+            var system = SEntMan.System<PaperSystem>();
+            system.SetContent(original, text);
+            Assert.That(system.TryStamp((original, paper), stamp, stampState), Is.True);
+        });
+        await Interact();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedNoticeBoardInteractionSystem>().IsPinned(original), Is.True);
+            Assert.That(SEntMan.System<SharedDestructibleSystem>().DestroyEntity(target), Is.True);
+        });
+
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(target), Is.False);
+            Assert.That(ToServer(notice), Is.EqualTo(original));
+            Assert.That(SEntMan.System<SharedNoticeBoardInteractionSystem>().IsPinned(original), Is.False);
+            var paper = SEntMan.GetComponent<PaperComponent>(original);
+            Assert.That(paper.Content, Is.EqualTo(text));
+            Assert.That(paper.StampedBy, Is.EqualTo(new[] { stamp }));
+            Assert.That(paper.StampState, Is.EqualTo(stampState));
+        });
+    }
+
     [Test]
     public async Task PinnedOriginalIsReadOnlyUntilTakenDown()
     {
@@ -211,6 +315,51 @@ public sealed class NoticeBoardTest : InteractionTest
                 PaperFieldKind.Form, 0, "Monday", text), Is.True);
             Assert.That(paper.Content, Is.EqualTo("Warehouse schedule: Monday"));
         });
+    }
+
+    [Test]
+    public async Task ReadingRestrictionUpdatesOpenBoardWithoutChangingPinnedPaper()
+    {
+        const string text = "Shift meeting in the main hall.";
+        var board = await SpawnTarget("NoticeBoard");
+        var notice = await PlaceInHands("PaperOffice");
+        await Server.WaitPost(() => SEntMan.System<PaperSystem>().SetContent(ToServer(notice), text));
+        await Interact();
+        await Activate();
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(BoardKey, out var boardBui, board), Is.True);
+        await AssertPreview(true);
+        await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
+
+        await Server.WaitPost(() => SEntMan.EnsureComponent<BlockReadingComponent>(SPlayer));
+        await Pair.RunUntilSynced();
+        await AssertPreview(false);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);
+        await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        await Server.WaitAssertion(() => Assert.That(SUiSys.IsUiOpen(ToServer(notice), PaperUiKey.Key, SPlayer), Is.False));
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice, shouldSucceed: false), Is.False);
+
+        await Server.WaitPost(() => SEntMan.RemoveComponent<BlockReadingComponent>(SPlayer));
+        await Pair.RunUntilSynced();
+        await AssertPreview(true);
+        await SendBui(BoardKey, new NoticeBoardReadMessage(notice), board);
+        Assert.That(TryGetBui(PaperUiKey.Key, out _, notice), Is.True);
+        await CloseBui(BoardKey, board);
+
+        async Task AssertPreview(bool allowed)
+        {
+            await Server.WaitAssertion(() =>
+                Assert.That(SEntMan.GetComponent<PaperComponent>(ToServer(notice)).Content, Is.EqualTo(text)));
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(TryGetBui(BoardKey, out var current, board), Is.True);
+                Assert.That(current, Is.SameAs(boardBui));
+                Assert.That(CEntMan.GetComponent<PaperComponent>(ToClient(notice)).Content, Is.EqualTo(text));
+                Assert.That(CEntMan.System<SharedNoticeBoardInteractionSystem>().CanShowPreview(CPlayer, ToClient(notice)),
+                    Is.EqualTo(allowed));
+            });
+        }
     }
 
     [Test]

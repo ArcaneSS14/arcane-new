@@ -9,6 +9,8 @@ using Content.Shared.Paper;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.UserInterface;
+using Content.Trauma.Shared.Paper;
+using Robust.Shared.Collections;
 using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 using static Content.Shared.Paper.PaperComponent;
@@ -22,6 +24,7 @@ public sealed partial class NoticeBoardSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private ISharedAdminLogManager _logs = default!;
+    [Dependency] private SharedNoticeBoardInteractionSystem _notices = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
 
@@ -42,6 +45,7 @@ public sealed partial class NoticeBoardSystem : EntitySystem
 
         SubscribeLocalEvent<NoticeBoardComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<NoticeBoardComponent, EntRemovedFromContainerMessage>(OnRemoved);
+        SubscribeLocalEvent<BlockReadingComponent, ComponentStartup>(OnReadingBlocked);
         SubscribeLocalEvent<EntityRenamedEvent>(OnRenamed);
     }
 
@@ -50,6 +54,9 @@ public sealed partial class NoticeBoardSystem : EntitySystem
 
     private void OnClosed(Entity<NoticeBoardComponent> board, ref BoundUIClosedEvent args)
     {
+        if (!TerminatingOrDeleted(board) && !_ui.IsUiOpen(board.Owner, BoardKey))
+            _ui.SetUiState(board.Owner, BoardKey, null);
+
         if (!TryComp<StorageComponent>(board, out var storage))
             return;
 
@@ -58,6 +65,20 @@ public sealed partial class NoticeBoardSystem : EntitySystem
             if (!TerminatingOrDeleted(item) && CanRead(item))
                 _ui.CloseUi(item, PaperKey, args.Actor);
         }
+    }
+
+    private void OnReadingBlocked(Entity<BlockReadingComponent> reader, ref ComponentStartup args)
+    {
+        // BlockReadingSystem prevents new opens. Close only this reader's already open pinned sheets.
+        var toClose = new ValueList<EntityUid>();
+        foreach (var (item, key) in _ui.GetActorUis(reader.Owner))
+        {
+            if (key is PaperUiKey.Key && _notices.IsPinned(item))
+                toClose.Add(item);
+        }
+
+        foreach (var item in toClose)
+            _ui.CloseUi(item, PaperKey, reader.Owner);
     }
 
     private void OnInserted(Entity<NoticeBoardComponent> board, ref EntInsertedIntoContainerMessage args)

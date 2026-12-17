@@ -4,6 +4,7 @@ using Content.Shared.Paper;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Trauma.Common.Paper;
+using Content.Trauma.Shared.Paper;
 using static Content.Shared.Paper.PaperComponent;
 
 namespace Content.Arcane.Shared.NoticeBoard;
@@ -29,10 +30,10 @@ public sealed partial class SharedNoticeBoardInteractionSystem : EntitySystem
         => _storage.TryGetContainingStorage(paper, out var storage) && HasComp<NoticeBoardComponent>(storage.Value.Owner);
 
     /// <summary>
-    /// Applies a paper's vision requirement to its preview for the actual viewer.
+    /// Applies the viewer's reading restrictions and the paper's vision requirement to its preview.
     /// </summary>
     public bool CanShowPreview(EntityUid? viewer, EntityUid paper)
-        => viewer is { } actor &&
+        => viewer is { } actor && !HasComp<BlockReadingComponent>(actor) &&
             (!HasComp<ActivatableUIRequiresVisionComponent>(paper) ||
                 !TryComp<BlindableComponent>(actor, out var eyes) || !eyes.IsBlind);
 
