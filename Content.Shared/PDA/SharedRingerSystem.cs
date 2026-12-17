@@ -133,11 +133,6 @@ public abstract partial class SharedRingerSystem : EntitySystem
         }
         // Arcane-End
 
-        // Arcane-Start: Preserve the first sound without dropping the separate chat notification.
-        if (_audio.IsPlaying(ent.Comp.OverrideAudio))
-            return;
-        // Arcane-End
-
         StartRingtone((ent, ent.Comp));
     }
 
@@ -217,11 +212,6 @@ public abstract partial class SharedRingerSystem : EntitySystem
     /// </summary>
     private void OnPlayRingtone(Entity<RingerComponent> ent, ref RingerPlayRingtoneMessage args)
     {
-        // Arcane-Start: A manual tone preview takes precedence over a short incoming alert.
-        if (_net.IsServer)
-            ent.Comp.OverrideAudio = _audio.Stop(ent.Comp.OverrideAudio);
-        // Arcane-End
-
         StartRingtone(ent);
     }
 
@@ -246,6 +236,11 @@ public abstract partial class SharedRingerSystem : EntitySystem
         // Already active? Don't start it again
         if (ent.Comp.Active)
             return;
+
+        // Arcane-Start: A regular ringtone takes precedence over a short incoming alert.
+        if (_net.IsServer)
+            ent.Comp.OverrideAudio = _audio.Stop(ent.Comp.OverrideAudio);
+        // Arcane-End
 
         ent.Comp.Active = true;
         ent.Comp.NoteCount = 0;

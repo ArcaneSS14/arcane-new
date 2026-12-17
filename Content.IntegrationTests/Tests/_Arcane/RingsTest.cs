@@ -31,6 +31,18 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class RingsTest : InteractionTest
 {
+    private bool _requiresClothingLayers;
+
+    protected override string PlayerPrototype => _requiresClothingLayers ? "MobHuman" : base.PlayerPrototype;
+
+    public override Task DoSetup()
+    {
+        // Select the real wearer before the base setup posts spawning to the game thread.
+        _requiresClothingLayers =
+            TestContext.CurrentContext.Test.MethodName == nameof(PhysicalPairingIsIdempotentAndDoesNotRing);
+        return base.DoSetup();
+    }
+
     [Test]
     public async Task PhysicalPairingIsIdempotentAndDoesNotRing()
     {
@@ -64,7 +76,6 @@ public sealed class RingsTest : InteractionTest
             Assert.That(SEntMan.System<SharedIdCardSystem>().TryChangeFullName(id, wornName), Is.True);
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(pda,
                 SEntMan.GetComponent<PdaComponent>(pda).IdSlot, id, SPlayer), Is.True);
-            SEntMan.EnsureComponent<InventoryComponent>(SPlayer);
             Assert.That(SEntMan.System<InventorySystem>().TryEquip(SPlayer, pda, "belt", silent: true, force: true), Is.True);
             Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null);
         });
@@ -307,7 +318,7 @@ public sealed class RingsTest : InteractionTest
         int BellSounds() => SEntMan.EntityQuery<AudioComponent, TransformComponent>()
             .Count(pair => pair.Item1.FileName == bell && pair.Item2.ParentUid == pda);
 
-        async Task WaitForAlertToEnd(Func<RingerComponent, EntityUid?> currentClip)
+        async Task WaitForRingtoneToEnd()
         {
             // Ringtone scheduling may finish before the last audio entity is retired.
             // That entity can still play on clients during the network audio buffer.
@@ -320,7 +331,7 @@ public sealed class RingsTest : InteractionTest
                 {
                     var ringer = SEntMan.GetComponent<RingerComponent>(pda);
                     ready = !ringer.Active &&
-                            !SEntMan.System<SharedAudioSystem>().IsPlaying(currentClip(ringer));
+                            !SEntMan.System<SharedAudioSystem>().IsPlaying(ringer.LastRingtoneNote);
                 });
                 if (ready)
                     return;
@@ -342,7 +353,7 @@ public sealed class RingsTest : InteractionTest
             Assert.That(BellSounds(), Is.Zero);
         });
 
-        await WaitForAlertToEnd(ringer => ringer.LastRingtoneNote);
+        await WaitForRingtoneToEnd();
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False);
@@ -350,18 +361,14 @@ public sealed class RingsTest : InteractionTest
             Assert.That(BellSounds(), Is.EqualTo(1));
             SEntMan.System<RingerSystem>().RingerPlayRingtone(pda, new SoundPathSpecifier(bell));
             Assert.That(BellSounds(), Is.EqualTo(1), "A playing one-shot must not overlap a second one.");
+            var component = SEntMan.GetComponent<RingerComponent>(pda);
             SEntMan.System<RingerSystem>().RingerPlayRingtone(pda);
-            Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.False,
-                "The usual notification cannot start while the one-shot is still playing.");
+            Assert.That(component.Active, Is.True, "The usual notification must take priority over the one-shot.");
+            Assert.That(component.OverrideAudio, Is.Null, "Starting the ringtone must stop the one-shot.");
         });
 
-        await WaitForAlertToEnd(ringer => ringer.OverrideAudio);
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(BellSounds(), Is.Zero);
-            SEntMan.System<RingerSystem>().RingerPlayRingtone(pda);
-            Assert.That(SEntMan.GetComponent<RingerComponent>(pda).Active, Is.True);
-        });
+        await RunTicks(8);
+        await Server.WaitAssertion(() => Assert.That(BellSounds(), Is.Zero));
     }
 
     [Test]
