@@ -25,6 +25,7 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
     private WhiteboardStrokeSendSystem? _sender;
     private WhiteboardWindow? _window;
     private EntityUid? _marker;
+    private uint? _generation;
     private readonly List<Vector2i> _points = new(WhiteboardRules.MaxPoints);
     private readonly Queue<WhiteboardStrokeMessage> _queued = new();
     private bool _drawing;
@@ -56,6 +57,29 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         window.Canvas.StrokeMoved += ContinueStroke;
         window.Canvas.StrokeEnded += EndStroke;
         Refresh();
+    }
+
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
+        if (state is not WhiteboardUiState board || _generation == board.Generation)
+            return;
+
+        _generation = board.Generation;
+        // A closing editor still receives state while the sender is draining its queue.
+        DiscardStrokes();
+        if (_window is { } window)
+            UpdateBackpressure(window);
+    }
+
+    private void DiscardStrokes()
+    {
+        _drawing = false;
+        _bridged = false;
+        _points.Clear();
+        _queued.Clear();
+        _length = 0;
+        _window?.Canvas.EndStroke();
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
@@ -98,12 +122,8 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         var marker = ActiveMarker();
         if (marker != _marker)
         {
-            _drawing = false;
-            _points.Clear();
-            _queued.Clear();
-            _length = 0;
+            DiscardStrokes();
             _marker = marker;
-            window.Canvas.EndStroke();
             window.SetEditable(marker != null);
         }
 
@@ -119,7 +139,7 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
 
     private void StartStroke(Vector2i first)
     {
-        if (_window is not { } window || _marker == null || ActiveMarker() != _marker)
+        if (_window is not { } window || _generation == null || _marker == null || ActiveMarker() != _marker)
             return;
 
         if (window.Sampling)
@@ -176,10 +196,10 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
 
     private void QueuePacket(bool continueStroke)
     {
-        if (_points.Count == 0 || (_bridged && _points.Count == 1))
+        if (_generation is not { } generation || _points.Count == 0 || (_bridged && _points.Count == 1))
             return;
 
-        _queued.Enqueue(new WhiteboardStrokeMessage(_strokeColor, _points.ToArray(), _erasing));
+        _queued.Enqueue(new WhiteboardStrokeMessage(_strokeColor, _points.ToArray(), generation, _erasing));
         var last = _points[^1];
         _points.Clear();
         _length = 0;
@@ -196,7 +216,7 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         if (_queued.Count >= MaxQueuedPackets)
             window.Canvas.EndStroke();
 
-        window.Canvas.Interactive = _marker != null && _queued.Count < MaxQueuedPackets;
+        window.Canvas.Interactive = _generation != null && _marker != null && _queued.Count < MaxQueuedPackets;
     }
 
     private void OnWindowClosed()
@@ -260,10 +280,7 @@ public sealed partial class WhiteboardBoundUserInterface(EntityUid owner, Enum u
         if (disposing)
         {
             _sender?.CancelClosing(this);
-            _drawing = false;
-            _points.Clear();
-            _queued.Clear();
-            _length = 0;
+            DiscardStrokes();
             DetachWindow();
         }
         base.Dispose(disposing);

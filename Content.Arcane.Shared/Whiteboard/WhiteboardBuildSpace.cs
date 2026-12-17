@@ -1,6 +1,6 @@
 using Content.Shared.Construction;
 using Content.Shared.Construction.Conditions;
-using Content.Shared.Maps;
+using Content.Shared.Construction.EntitySystems;
 using Content.Shared.Physics;
 using JetBrains.Annotations;
 using Robust.Shared.Map;
@@ -17,12 +17,13 @@ public sealed partial class WhiteboardBuildSpace : IConstructionCondition
 
     public bool Condition(EntityUid user, EntityCoordinates location, Direction direction)
     {
-        if (!IoCManager.Resolve<IEntityManager>().TrySystem<TurfSystem>(out var turf))
+        if (!IoCManager.Resolve<IEntityManager>().TrySystem<AnchorableSystem>(out var anchors))
             return false;
 
+        const CollisionGroup layer = CollisionGroup.MidImpassable | CollisionGroup.LowImpassable;
         var standOffset = direction.ToAngle().RotateVec(Vector2.UnitX);
-        return turf.IsSturdyFloorClear(location, CollisionGroup.MachineMask) &&
-               turf.IsSturdyFloorClear(location.Offset(standOffset), CollisionGroup.MachineMask);
+        return anchors.TwoTileFootprintFree(location, location.Offset(standOffset),
+            (int) layer, (int) CollisionGroup.MachineMask);
     }
 
     public ConstructionGuideEntry GenerateGuideEntry() => new()

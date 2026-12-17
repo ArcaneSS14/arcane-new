@@ -30,6 +30,12 @@ public sealed partial class WhiteboardComponent : Component
     [DataField]
     public FixedPoint2 EthanolResidue = FixedPoint2.FromHundredths(10);
 
+    /// <summary>
+    /// Server revision for strokes. Only replacing the entire drawing invalidates pending input.
+    /// </summary>
+    [ViewVariables]
+    public uint Generation;
+
     [ViewVariables]
     public EntityUid? LastPainter;
 
@@ -47,8 +53,16 @@ public enum WhiteboardUiKey : byte
 }
 
 [Serializable, NetSerializable]
-public sealed class WhiteboardStrokeMessage(Color color, Vector2i[] points, bool erase = false) : BoundUserInterfaceMessage
+public sealed class WhiteboardUiState(uint generation) : BoundUserInterfaceState
 {
+    public readonly uint Generation = generation;
+}
+
+[Serializable, NetSerializable]
+public sealed class WhiteboardStrokeMessage(Color color, Vector2i[] points, uint generation, bool erase = false)
+    : BoundUserInterfaceMessage
+{
+    public readonly uint Generation = generation;
     public readonly Color Color = color;
     public readonly Vector2i[] Points = points;
     public readonly bool Erase = erase;

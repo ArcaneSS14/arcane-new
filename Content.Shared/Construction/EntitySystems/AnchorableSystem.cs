@@ -268,7 +268,7 @@ public sealed partial class AnchorableSystem : EntitySystem
 
         var rot = SnapAnchorRotation(transform);
         if (TryComp<PhysicsComponent>(uid, out var anchorBody) &&
-            (!TileFree(transform.Coordinates, anchorBody) || !AdditionalAnchorFootprintFree(anchorable, transform, anchorBody, rot)))
+            (!TileFree(transform.Coordinates, anchorBody) || !AdditionalAnchorFootprintFree(anchorable, transform, (uid, anchorBody), rot)))
         {
             _popup.PopupEntity(Loc.GetString("anchorable-occupied"), uid, userUid);
             return false;
@@ -370,7 +370,7 @@ public sealed partial class AnchorableSystem : EntitySystem
 
         // Arcane-Start
         if (anchorable.AdditionalAnchorTile != null && TryComp<PhysicsComponent>(uid, out var anchorBody) &&
-            !AdditionalAnchorFootprintFree(anchorable, transform, anchorBody, SnapAnchorRotation(transform)))
+            !AdditionalAnchorFootprintFree(anchorable, transform, (uid, anchorBody), SnapAnchorRotation(transform)))
         {
             _popup.PopupEntity(Loc.GetString("anchorable-occupied"), uid, userUid);
             return;
@@ -445,19 +445,37 @@ public sealed partial class AnchorableSystem : EntitySystem
         => Math.Round(transform.LocalRotation / (Math.PI / 2)) * (Math.PI / 2);
 
     private bool AdditionalAnchorFootprintFree(AnchorableComponent anchorable, TransformComponent transform,
-        PhysicsComponent body, Angle rotation)
+        Entity<PhysicsComponent> body, Angle rotation)
     {
         if (anchorable.AdditionalAnchorTile is not { } offset)
             return true;
 
         var origin = transform.Coordinates.SnapToGrid(EntityManager);
         var target = origin.Offset(rotation.RotateVec((System.Numerics.Vector2) offset));
-        return FootprintTileFree(origin, body) && FootprintTileFree(target, body);
+        return TwoTileFootprintFree(origin, target, body.Comp.CollisionLayer, body.Comp.CollisionMask, body.Owner);
     }
 
-    private bool FootprintTileFree(EntityCoordinates coordinates, PhysicsComponent body)
-        => TileFree(coordinates, body) &&
-           _turf.IsSturdyFloorClear(coordinates, (Content.Shared.Physics.CollisionGroup) body.CollisionMask, ignored: body.Owner);
+    /// <summary>
+    /// Construction and anchoring must agree on floor support, overlapping fixtures and both directions
+    /// of the collision test for objects anchored on either tile.
+    /// </summary>
+    public bool TwoTileFootprintFree(EntityCoordinates origin, EntityCoordinates target,
+        int collisionLayer, int collisionMask, EntityUid? ignored = null)
+    {
+        if (_turf.GetTileRef(origin) is not { } first ||
+            _turf.GetTileRef(target) is not { } second ||
+            first.GridUid != second.GridUid ||
+            !TryComp<MapGridComponent>(first.GridUid, out var grid))
+            return false;
+
+        var delta = second.GridIndices - first.GridIndices;
+        var mask = (Content.Shared.Physics.CollisionGroup) collisionMask;
+        return Math.Abs(delta.X) + Math.Abs(delta.Y) == 1 &&
+               TileFree((first.GridUid, grid), first.GridIndices, collisionLayer, collisionMask) &&
+               TileFree((first.GridUid, grid), second.GridIndices, collisionLayer, collisionMask) &&
+               _turf.IsSturdyFloorClear(first, mask, ignored) &&
+               _turf.IsSturdyFloorClear(second, mask, ignored);
+    }
     // Arcane-End
 
     public bool CanAnchorAt(Entity<PhysicsComponent?> entity, EntityUid? user = null)

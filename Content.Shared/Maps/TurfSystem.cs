@@ -189,9 +189,11 @@ public sealed partial class TurfSystem : EntitySystem
     /// Ignore the entity being anchored when checking for other obstructions.
     /// </summary>
     public bool IsSturdyFloorClear(EntityCoordinates coordinates, CollisionGroup mask, EntityUid? ignored = null)
-        => TryGetTileRef(coordinates, out var tile) && !IsSpace(tile.Value) &&
-           GetContentTileDefinition(tile.Value).Sturdy &&
-           !IsTileBlocked(tile.Value.GridUid, tile.Value.GridIndices, mask, ignored: ignored);
+        => TryGetTileRef(coordinates, out var tile) && IsSturdyFloorClear(tile.Value, mask, ignored);
+
+    internal bool IsSturdyFloorClear(TileRef tile, CollisionGroup mask, EntityUid? ignored)
+        => !IsSpace(tile) && GetContentTileDefinition(tile).Sturdy &&
+           !IsTileBlocked(tile.GridUid, tile.GridIndices, mask, ignored: ignored);
     // Arcane-End
 
     /// <summary>

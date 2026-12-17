@@ -51,6 +51,7 @@ public sealed partial class WhiteboardSystem : EntitySystem
         SubscribeLocalEvent<WhiteboardComponent, PaintSurfaceImageReplacedEvent>(OnImageReplaced);
         SubscribeLocalEvent<WhiteboardComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<WhiteboardComponent, BeforeActivatableUIOpenEvent>(OnBeforeUiOpen);
+        SubscribeLocalEvent<WhiteboardComponent, BoundUIOpenedEvent>(OnUiOpened);
         SubscribeLocalEvent<WhiteboardComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<WhiteboardComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -67,13 +68,20 @@ public sealed partial class WhiteboardSystem : EntitySystem
             return;
 
         var image = new PaintImage(surface.Size.X, surface.Size.Y, new List<Color>(palette), (byte[]) pixels.Clone());
-        _paint.SetImage((ent.Owner, surface), image);
+        _paint.SetImage((ent.Owner, surface), image, preserveCanvas: true);
     }
 
     private void OnImageReplaced(Entity<WhiteboardComponent> ent, ref PaintSurfaceImageReplacedEvent args)
     {
         // A log entry describes edits made to one version of the picture.
         Flush(ent.Owner);
+
+        if (!args.PreserveCanvas)
+        {
+            ent.Comp.Generation++;
+            if (_ui.IsUiOpen(ent.Owner, WhiteboardUiKey.Key))
+                SendGeneration(ent);
+        }
 
         if (args.Image.Palette[0] == PaintImage.Quantize(args.Background) &&
             Array.TrueForAll(args.Image.Pixels, pixel => pixel == 0))
@@ -102,6 +110,15 @@ public sealed partial class WhiteboardSystem : EntitySystem
         }
     }
 
+    private void OnUiOpened(Entity<WhiteboardComponent> ent, ref BoundUIOpenedEvent args)
+    {
+        if (Equals(args.UiKey, WhiteboardUiKey.Key))
+            SendGeneration(ent);
+    }
+
+    private void SendGeneration(Entity<WhiteboardComponent> ent)
+        => _ui.SetUiState(ent.Owner, WhiteboardUiKey.Key, new WhiteboardUiState(ent.Comp.Generation));
+
     private void OnBeforeUiOpen(Entity<WhiteboardComponent> ent, ref BeforeActivatableUIOpenEvent args)
     {
         if (CanReach(ent, args.User) && _ui.IsUiOpen(ent.Owner, WhiteboardUiKey.Key, args.User))
@@ -110,6 +127,7 @@ public sealed partial class WhiteboardSystem : EntitySystem
 
     private bool CanReach(EntityUid board, EntityUid actor)
         => !TerminatingOrDeleted(board) && !TerminatingOrDeleted(actor) &&
+           !EntityManager.IsQueuedForDeletion(board) && !EntityManager.IsQueuedForDeletion(actor) &&
            _blocker.CanInteract(actor, board) && _interaction.IsAccessible(actor, board) &&
            _interaction.InRangeUnobstructed(actor, board);
 
@@ -129,31 +147,39 @@ public sealed partial class WhiteboardSystem : EntitySystem
     private void OnStroke(Entity<WhiteboardComponent> ent, ref WhiteboardStrokeMessage args)
     {
         var actor = args.Actor;
-        if (!AcceptRate(actor) || !CanReach(ent, actor) ||
+        if (args.Generation != ent.Comp.Generation || !AcceptRate(actor) || !CanReach(ent, actor) ||
             !_ui.IsUiOpen(ent.Owner, WhiteboardUiKey.Key, actor) ||
-            _hands.GetActiveItem(actor) is not { } marker || !HasComp<WhiteboardMarkerComponent>(marker) ||
+            _hands.GetActiveItem(actor) is not { } marker || TerminatingOrDeleted(marker) ||
+            EntityManager.IsQueuedForDeletion(marker) || !HasComp<WhiteboardMarkerComponent>(marker) ||
             !TryComp<PaintSurfaceComponent>(ent, out var surface) || surface.Image is not { } image ||
             args.Points == null || !WhiteboardRules.ValidStroke(args.Points, args.Color, image.Size))
             return;
 
         if (!args.Erase && image.Palette.Count == PaintImage.MaxPaletteSize &&
             !image.Palette.Contains(PaintImage.Quantize(args.Color)) &&
-            WhiteboardRules.CompactPalette(image) is { } compact && _paint.SetImage((ent.Owner, surface), compact))
+            WhiteboardRules.CompactPalette(image) is { } compact &&
+            _paint.SetImage((ent.Owner, surface), compact, preserveCanvas: true))
         {
             image = compact;
         }
 
+        // The picker can sample the background; a full palette can also map nearby colors to index zero.
+        // FindOrAddColor is a read-only nearest-color lookup when all slots are occupied.
+        var erasing = args.Erase || (image.Palette.Count == PaintImage.MaxPaletteSize
+            ? image.FindOrAddColor(args.Color, out _) == 0
+            : PaintImage.Quantize(args.Color) == image.Palette[0]);
+
         // Palette compaction can replace the image and end the previous audit session.
         var existingSession = _sessions.TryGetValue(ent.Owner, out var session) &&
-                              session.Actor == actor && session.Erase == args.Erase;
-        var beforeErase = args.Erase && !existingSession ? image.Clone() : null;
+                              session.Actor == actor && session.Erase == erasing;
+        var beforeErase = erasing && !existingSession ? image.Clone() : null;
 
         var changed = _paint.ApplyStroke((ent.Owner, surface), args.Points, PaintShape.Freehand, 1,
             PaintBrushStyle.Round, 0, args.Color, args.Erase);
         if (changed <= 0)
             return;
 
-        if (args.Erase)
+        if (erasing)
             ent.Comp.LastEraser = actor;
         else
             ent.Comp.LastPainter = actor;
@@ -162,9 +188,9 @@ public sealed partial class WhiteboardSystem : EntitySystem
         if (!existingSession)
         {
             Flush(ent.Owner);
-            session = new PaintSession(actor, args.Erase, now, now, 0, beforeErase ?? image.Clone());
+            session = new PaintSession(actor, erasing, now, now, 0, beforeErase ?? image.Clone());
         }
-        else if (!args.Erase)
+        else if (!erasing)
         {
             session = session with { Snapshot = image.Clone() };
         }
@@ -173,15 +199,16 @@ public sealed partial class WhiteboardSystem : EntitySystem
 
         // Include the last stroke before clearing the image, which can flush this session.
         if (Array.TrueForAll(image.Pixels, pixel => pixel == 0))
-            ClearImage(ent, surface, image);
+            ResetEmptyPalette(ent, surface, image);
         else
             SaveImage(ent.Comp, image);
     }
 
-    private void ClearImage(Entity<WhiteboardComponent> ent, PaintSurfaceComponent surface, PaintImage image)
+    private void ResetEmptyPalette(Entity<WhiteboardComponent> ent, PaintSurfaceComponent surface, PaintImage image)
     {
-        if (image.Palette.Count > 1 || Array.Exists(image.Pixels, pixel => pixel != 0))
-            _paint.SetImage((ent.Owner, surface), new PaintImage(image.Width, image.Height, surface.Background));
+        if (image.Palette.Count > 1)
+            _paint.SetImage((ent.Owner, surface), new PaintImage(image.Width, image.Height, surface.Background),
+                preserveCanvas: true);
 
         ent.Comp.SavedPixels = null;
         ent.Comp.SavedPalette = null;
@@ -201,7 +228,7 @@ public sealed partial class WhiteboardSystem : EntitySystem
         // Older saved boards can be blank but still have a full palette. Clearing unused ink is free.
         if (Array.TrueForAll(image.Pixels, pixel => pixel == 0))
         {
-            ClearImage(ent, surface, image);
+            ResetEmptyPalette(ent, surface, image);
             return;
         }
 
@@ -224,8 +251,8 @@ public sealed partial class WhiteboardSystem : EntitySystem
         if (ethanol > FixedPoint2.Zero)
             _solutions.RemoveReagent(container.Value, Ethanol.Id, ethanol);
 
-        Flush(ent.Owner);
-        ClearImage(ent, surface, image);
+        // A successful whole-board replacement invalidates pending strokes from every viewer.
+        _paint.SetImage((ent.Owner, surface), new PaintImage(image.Width, image.Height, surface.Background));
         ent.Comp.LastEraser = actor;
         _logs.LogWhiteboardErased(ent.Owner, actor, image);
         _popup.PopupEntity(Loc.GetString("whiteboard-wiped"), ent.Owner, actor);

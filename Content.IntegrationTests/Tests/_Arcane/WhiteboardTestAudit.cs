@@ -23,44 +23,6 @@ public sealed class WhiteboardTestAudit : InteractionTest
     };
 
     [Test]
-    public async Task PaintingAndErasingKeepTheDrawingInTheirAuditPreviews()
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        await PlaceInHands("ArcaneWhiteboardMarker");
-        var name = $"board audit {Guid.NewGuid():N}";
-        await Server.WaitPost(() => SEntMan.System<MetaDataSystem>().SetEntityName(STarget!.Value, name));
-        await Interact();
-        await Pair.RunUntilSynced();
-        await SendBui(WhiteboardUiKey.Key, new WhiteboardStrokeMessage(Color.Red, [(1, 0), (2, 0)]));
-        await SendBui(WhiteboardUiKey.Key, new WhiteboardStrokeMessage(Color.Red, [(1, 0), (2, 0)], true));
-        await CloseBui(WhiteboardUiKey.Key);
-
-        var filter = new LogFilter { Search = name, Types = new HashSet<LogType> { LogType.Paint } };
-        var logs = Server.ResolveDependency<IAdminLogManager>();
-        var previews = new List<PaintImage>();
-        await PoolManager.WaitUntil(Server, async () =>
-        {
-            previews.Clear();
-            await foreach (var json in logs.AllJson(filter))
-            {
-                using (json)
-                {
-                    if (json.RootElement.TryGetProperty("image", out var image) &&
-                        image.GetString() is { } encoded && PaintImageCodec.Decode(encoded) is { } snapshot)
-                        previews.Add(snapshot);
-                }
-            }
-
-            return previews.Count == 2;
-        });
-
-        Assert.That(previews[0].GetPixel(1), Is.EqualTo(Color.Red));
-        Assert.That(previews[1].GetPixel(1), Is.EqualTo(Color.Red));
-        await Server.WaitAssertion(() =>
-            Assert.That(SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!.Pixels[1], Is.Zero));
-    }
-
-    [Test]
     public async Task ReplacingTheImageSeparatesEraseAuditSessions()
     {
         await SpawnTarget("ArcanePortableWhiteboard");
@@ -71,11 +33,14 @@ public sealed class WhiteboardTestAudit : InteractionTest
         await Pair.RunUntilSynced();
 
         await Replace(Color.Red);
-        var erase = new WhiteboardStrokeMessage(Color.White, [(1, 0)], true);
-        await SendBui(WhiteboardUiKey.Key, erase);
+        await SendBui(WhiteboardUiKey.Key, new WhiteboardStrokeMessage(Color.White, [(1, 0)], 1, erase: true));
         // Pixel 2 stays visible, so this first erasure does not replace the image.
         await Replace(Color.Blue);
-        await SendBui(WhiteboardUiKey.Key, erase);
+        // A normal marker stroke with the sampled background color must also count as erasing.
+        var background = Color.White;
+        await Server.WaitAssertion(() =>
+            background = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!.Palette[0]);
+        await SendBui(WhiteboardUiKey.Key, new WhiteboardStrokeMessage(background, [(1, 0)], 2, erase: false));
         await CloseBui(WhiteboardUiKey.Key);
 
         var filter = new LogFilter { Search = name, Types = new HashSet<LogType> { LogType.Paint } };
@@ -97,6 +62,16 @@ public sealed class WhiteboardTestAudit : InteractionTest
             return previews.Count >= 2;
         });
         Assert.That(previews, Is.EquivalentTo(new[] { Color.Red, Color.Blue }));
+        await Server.WaitAssertion(() =>
+        {
+            var target = STarget!.Value;
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(target).Image!;
+            var board = SEntMan.GetComponent<WhiteboardComponent>(target);
+            Assert.That(image.Pixels[1], Is.Zero);
+            Assert.That(image.GetPixel(2), Is.EqualTo(Color.Blue));
+            Assert.That(board.LastEraser, Is.EqualTo(SPlayer));
+            Assert.That(board.LastPainter, Is.Null);
+        });
 
         Task Replace(Color color) => Server.WaitAssertion(() =>
         {

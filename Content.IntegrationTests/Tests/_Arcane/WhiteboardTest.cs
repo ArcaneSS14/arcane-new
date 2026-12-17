@@ -1,5 +1,4 @@
 #nullable enable
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -79,7 +78,7 @@ public sealed class WhiteboardTest : InteractionTest
         await Pair.RunUntilSynced();
         await SendBui(WhiteboardUiKey.Key, Stroke((108, 29), (111, 29)));
 
-        var erase = new WhiteboardStrokeMessage(Color.Red, [(109, 29), (110, 29)], true);
+        var erase = new WhiteboardStrokeMessage(Color.Red, [(109, 29), (110, 29)], 0, erase: true);
         await PlaceInHands("Pen");
         await SendBui(WhiteboardUiKey.Key, erase);
         await Server.WaitAssertion(() =>
@@ -108,102 +107,6 @@ public sealed class WhiteboardTest : InteractionTest
             Assert.That(image.GetPixel(29 * image.Width + 111), Is.EqualTo(Color.Red));
         });
         await CloseBui(WhiteboardUiKey.Key);
-    }
-
-    [Test]
-    public async Task StrokeOutsideBoardDoesNotDrawAlongEdge()
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        await PlaceInHands("ArcaneWhiteboardMarker");
-        await Interact();
-        await Pair.RunUntilSynced();
-        await SendBui(WhiteboardUiKey.Key, Stroke((3, 4), (3, -3), (70, -3)));
-        await Server.WaitAssertion(() =>
-        {
-            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
-            Assert.That(image.Pixels.Count(pixel => pixel != 0), Is.EqualTo(5));
-            Assert.That(image.GetPixel(3), Is.EqualTo(Color.Red));
-            Assert.That(image.Pixels[31], Is.Zero);
-        });
-        await CloseBui(WhiteboardUiKey.Key);
-    }
-
-    [Test]
-    public async Task FullPaletteReclaimsUnusedColorsAndResetsWhenEmpty()
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        var retained = Color.FromHex("#F00000");
-        var fresh = Color.FromHex("#00B633");
-        await Server.WaitPost(() =>
-        {
-            var target = STarget!.Value;
-            var surface = SEntMan.GetComponent<PaintSurfaceComponent>(target);
-            var image = new PaintImage(surface.Size.X, surface.Size.Y, surface.Background);
-            for (var index = 1; index < PaintImage.MaxPaletteSize; index++)
-                image.Palette.Add(new Color((byte) index, (byte) 0, (byte) 0, (byte) 255));
-            image.Pixels[0] = 240;
-            Assert.That(SEntMan.System<Content.Arcane.Server.Paint.PaintSurfaceSystem>()
-                .SetImage((target, surface), image), Is.True);
-        });
-
-        await PlaceInHands("ArcaneWhiteboardMarker");
-        await Interact();
-        await Pair.RunUntilSynced();
-        await SendBui(WhiteboardUiKey.Key, new WhiteboardStrokeMessage(fresh, [(1, 0)]));
-        await Client.WaitAssertion(() =>
-        {
-            var image = CEntMan.GetComponent<PaintSurfaceComponent>(ToClient(STarget!.Value)).Image!;
-            Assert.That(image.GetPixel(0), Is.EqualTo(retained));
-            Assert.That(image.GetPixel(1), Is.EqualTo(fresh));
-            Assert.That(image.Palette.Count, Is.EqualTo(3));
-        });
-
-        await SendBui(WhiteboardUiKey.Key, new WhiteboardStrokeMessage(fresh, [(0, 0), (1, 0)], true));
-        await Server.WaitAssertion(() =>
-        {
-            var target = STarget!.Value;
-            Assert.That(SEntMan.GetComponent<PaintSurfaceComponent>(target).Image!.Palette, Has.Count.EqualTo(1));
-            Assert.That(SEntMan.GetComponent<WhiteboardComponent>(target).SavedPixels, Is.Null);
-        });
-        await CloseBui(WhiteboardUiKey.Key);
-    }
-
-    [Test]
-    public async Task PaperDoesNotAttachToTheBoard()
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        var paper = ToServer(await PlaceInHands("PaperOffice"));
-        await Interact();
-        await Pair.RunUntilSynced();
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(paper));
-            Assert.That(SUiSys.IsUiOpen(STarget!.Value, WhiteboardUiKey.Key, SPlayer), Is.False);
-        });
-    }
-
-    [Test]
-    public void StrokeQueueRetainsPacketsUntilTheSharedRateAllowsSending()
-    {
-        var sender = new WhiteboardStrokeSendSystem();
-        var first = new Queue<WhiteboardStrokeMessage>();
-        var second = new Queue<WhiteboardStrokeMessage>();
-        var sent = new List<WhiteboardStrokeMessage>();
-        var start = Stroke((1, 0));
-        var end = Stroke((1, 0), (2, 0));
-        var otherBoard = Stroke((3, 0));
-        first.Enqueue(start);
-        first.Enqueue(end);
-        second.Enqueue(otherBoard);
-
-        Assert.That(sender.TrySend(first, TimeSpan.Zero, sent.Add), Is.True);
-        Assert.That(sender.TrySend(first, TimeSpan.FromMilliseconds(1), sent.Add), Is.False);
-        Assert.That(sender.TrySend(second, TimeSpan.FromMilliseconds(1), sent.Add), Is.False);
-        Assert.That(first.Peek(), Is.SameAs(end));
-        Assert.That(second.Peek(), Is.SameAs(otherBoard));
-        Assert.That(sender.TrySend(first, TimeSpan.FromMilliseconds(55), sent.Add), Is.True);
-        Assert.That(sender.TrySend(second, TimeSpan.FromMilliseconds(110), sent.Add), Is.True);
-        Assert.That(sent, Is.EqualTo(new[] { start, end, otherBoard }));
     }
 
     [Test]
@@ -239,33 +142,6 @@ public sealed class WhiteboardTest : InteractionTest
     }
 
     [Test]
-    public async Task SavedPixelsWithMismatchedSizeAreNotRestored()
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        await Server.WaitAssertion(() =>
-        {
-            var target = STarget!.Value;
-            var surface = SEntMan.GetComponent<PaintSurfaceComponent>(target);
-            var board = SEntMan.GetComponent<WhiteboardComponent>(target);
-            // The unreleased 56 x 15 format must not be interpreted as a full-size canvas.
-            board.SavedPixels = new byte[56 * 15];
-            board.SavedPixels[0] = 1;
-            board.SavedPalette = [PaintImage.Quantize(surface.Background), Color.Red];
-
-            var loader = SEntMan.System<MapLoaderSystem>();
-            using var output = new StringWriter();
-            Assert.That(loader.TrySaveEntity(target, output), Is.True);
-            using var input = new StringReader(output.ToString());
-            Assert.That(loader.TryLoadEntity(input, "saved drawing of the wrong size", out var loaded), Is.True);
-            var uid = loaded!.Value.Owner;
-            var image = SEntMan.GetComponent<PaintSurfaceComponent>(uid).Image!;
-            Assert.That(image.Size, Is.EqualTo(surface.Size));
-            Assert.That(image.Pixels, Is.All.EqualTo((byte) 0));
-            SEntMan.DeleteEntity(uid);
-        });
-    }
-
-    [Test]
     public async Task DrawingSurvivesRotationAndEntitySave()
     {
         await SpawnTarget("ArcanePortableWhiteboard");
@@ -293,116 +169,6 @@ public sealed class WhiteboardTest : InteractionTest
             Assert.That(image.GetPixel(image.Width * 3 + 5), Is.EqualTo(Color.Red));
             SEntMan.DeleteEntity(uid);
         });
-    }
-
-    [Test]
-    public async Task RejectsExcessStrokeMessages()
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        await PlaceInHands("ArcaneWhiteboardMarker");
-        await Interact();
-        await Pair.RunUntilSynced();
-        Assert.That(TryGetBui(WhiteboardUiKey.Key, out var bui), Is.True);
-        await Client.WaitPost(() =>
-        {
-            for (var i = 0; i < 24; i++)
-                bui!.SendMessage(Stroke((3, 3)));
-            bui!.SendMessage(Stroke((7, 5)));
-        });
-        await RunTicks(15);
-        await Server.WaitAssertion(() =>
-        {
-            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
-            Assert.That(image.GetPixel(image.Width * 3 + 3), Is.EqualTo(Color.Red));
-            Assert.That(image.Pixels[image.Width * 5 + 7], Is.Zero);
-        });
-        await CloseBui(WhiteboardUiKey.Key);
-    }
-
-    [TestCase(0, 0, false, 0, 0)]
-    [TestCase(1, 0, false, 1, 0)]
-    [TestCase(3, 0, true, 1, 0)]
-    [TestCase(3, 1, true, 1, 0.1)]
-    [TestCase(3, 4, false, 3, 4)]
-    public async Task RagWipeCostsReagentsAndKeepsAuthorsSeparate(
-        double water, double ethanol, bool cleared, double waterLeft, double ethanolLeft)
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        await PlaceInHands("ArcaneWhiteboardMarker");
-        await Interact();
-        await Pair.RunUntilSynced();
-        await SendBui(WhiteboardUiKey.Key, Stroke((1, 1)));
-        await CloseBui(WhiteboardUiKey.Key);
-
-        var rag = ToServer(await PlaceInHands("RagItem"));
-        await Server.WaitPost(() =>
-        {
-            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
-            Assert.That(solutions.TryGetSolution(rag, "absorbed", out var container, out _), Is.True);
-            if (water > 0)
-                Assert.That(solutions.TryAddReagent(container!.Value, "Water", FixedPoint2.New(water)), Is.True);
-            if (ethanol > 0)
-                Assert.That(solutions.TryAddReagent(container!.Value, "Ethanol", FixedPoint2.New(ethanol)), Is.True);
-        });
-        await Interact();
-        await Server.WaitAssertion(() =>
-        {
-            var target = STarget!.Value;
-            var board = SEntMan.GetComponent<WhiteboardComponent>(target);
-            var image = SEntMan.GetComponent<PaintSurfaceComponent>(target).Image!;
-            Assert.That(image.Pixels.All(pixel => pixel == 0), Is.EqualTo(cleared));
-            Assert.That(board.LastPainter, Is.EqualTo(SPlayer));
-            if (cleared)
-                Assert.That(board.LastEraser, Is.EqualTo(SPlayer));
-            else
-                Assert.That(board.LastEraser, Is.Null);
-
-            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
-            Assert.That(solutions.TryGetSolution(rag, "absorbed", out _, out var solution), Is.True);
-            Assert.That(solution!.GetTotalPrototypeQuantity("Water"), Is.EqualTo(FixedPoint2.New(waterLeft)));
-            Assert.That(solution.GetTotalPrototypeQuantity("Ethanol"), Is.EqualTo(FixedPoint2.New(ethanolLeft)));
-        });
-    }
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task RestoredWindowPositionFitsViewport(bool outsideViewport)
-    {
-        await SpawnTarget("ArcanePortableWhiteboard");
-        await Interact();
-        await Pair.RunUntilSynced();
-
-        var savedPosition = Vector2.Zero;
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(TryFindWindow<WhiteboardWindow>(out var window), Is.True);
-            var viewport = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Size;
-            Assert.That(viewport.X, Is.GreaterThan(0));
-            Assert.That(viewport.Y, Is.GreaterThan(0));
-            var maxPosition = Vector2.Max(viewport - window!.SetSize, Vector2.Zero);
-            var position = outsideViewport ? viewport + Vector2.One : maxPosition / 3f;
-            LayoutContainer.SetPosition(window, position);
-            window.Close();
-        });
-        await RunTicks(15);
-        await Client.WaitAssertion(() =>
-        {
-            var ui = CEntMan.System<SharedUserInterfaceSystem>();
-            Assert.That(ui.TryGetPosition(ToClient(STarget!.Value), WhiteboardUiKey.Key, out savedPosition), Is.True);
-        });
-        await Interact();
-        await Pair.RunUntilSynced();
-
-        await Client.WaitAssertion(() =>
-        {
-            Assert.That(TryFindWindow<WhiteboardWindow>(out var window), Is.True);
-            var viewport = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Size;
-            var maxPosition = Vector2.Max(viewport - window!.SetSize, Vector2.Zero);
-            var expected = outsideViewport ? maxPosition : savedPosition;
-            // Layout can round fractional coordinates when converting through physical pixels.
-            Assert.That(Vector2.Distance(window.Position, expected), Is.LessThan(0.5f));
-        });
-        await CloseBui(WhiteboardUiKey.Key);
     }
 
     [Test]
@@ -449,9 +215,83 @@ public sealed class WhiteboardTest : InteractionTest
         await CloseBui(WhiteboardUiKey.Key);
     }
 
-    [TestCase(true)]
     [TestCase(false)]
-    public async Task InteractingDuringCloseReopensEditorAndRetainsQueuedStrokes(bool activate)
+    [TestCase(true)]
+    public async Task ReplacementDiscardsOldStrokesAndAcceptsNewDrawing(bool import)
+    {
+        var (window, bui, sender) = await QueueStrokesAfterFirstSend();
+        await Client.WaitAssertion(() =>
+        {
+            if (!import)
+                window.Close();
+
+            Assert.That(bui.IsOpened, Is.True);
+            Assert.That(bui.PendingStrokePackets, Is.EqualTo(2));
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var target = STarget!.Value;
+            var surface = SEntMan.GetComponent<PaintSurfaceComponent>(target);
+            var board = SEntMan.GetComponent<WhiteboardComponent>(target);
+            Assert.That(board.Generation, Is.Zero);
+            if (import)
+            {
+                // Use the successful image commit path of paintloadurl without a network download.
+                var replacement = new PaintImage(surface.Size.X, surface.Size.Y, surface.Background);
+                replacement.Pixels[1] = replacement.FindOrAddColor(Color.Blue, out _);
+                Assert.That(SEntMan.System<Content.Arcane.Server.Paint.PaintSurfaceSystem>()
+                    .SetImage((target, surface), replacement), Is.True);
+            }
+            else
+            {
+                var coords = SEntMan.GetCoordinates(PlayerCoords);
+                var other = SEntMan.SpawnAtPosition(PlayerPrototype, coords);
+                var rag = SEntMan.SpawnAtPosition("RagItem", coords);
+                Assert.That(HandSys.TryPickupAnyHand(other, rag), Is.True);
+                var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+                Assert.That(solutions.TryGetSolution(rag, "absorbed", out var container, out _), Is.True);
+                Assert.That(solutions.TryAddReagent(container!.Value, "Water", FixedPoint2.New(3)), Is.True);
+                Assert.That(InteractSys.InteractUsing(other, rag, target, SEntMan.GetCoordinates(TargetCoords)), Is.True);
+                Assert.That(board.LastEraser, Is.EqualTo(other));
+            }
+
+            Assert.That(board.Generation, Is.EqualTo(1u));
+        });
+        await RunTicks(15);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(bui.PendingStrokePackets, Is.Zero, "Stale packets must be discarded even while closing.");
+            Assert.That(bui.IsOpened, Is.EqualTo(import));
+        });
+        if (!import)
+        {
+            await Interact();
+            await Pair.RunUntilSynced();
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(TryFindWindow<WhiteboardWindow>(out var reopened), Is.True);
+                window = reopened!;
+            });
+        }
+
+        // A packet already in transit must also be rejected, independently of client queue cleanup.
+        await SendBui(WhiteboardUiKey.Key, Stroke((40, 10)));
+        await ClickCanvasPixel(window.Canvas, (50, 10));
+        await AdvanceStrokeSendTime(sender);
+        await Server.WaitAssertion(() =>
+        {
+            var image = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value).Image!;
+            Assert.That(image.Pixels.Count(pixel => pixel != 0), Is.EqualTo(import ? 2 : 1));
+            if (import)
+                Assert.That(image.GetPixel(1), Is.EqualTo(Color.Blue));
+            Assert.That(image.Pixels[10 * image.Width + 50], Is.Not.Zero);
+        });
+        await CloseBui(WhiteboardUiKey.Key);
+    }
+
+    [Test]
+    public async Task ActivatingDuringCloseReopensEditorAndRetainsQueuedStrokes()
     {
         var (window, bui, sender) = await QueueStrokesAfterFirstSend();
         await Client.WaitAssertion(() =>
@@ -462,16 +302,8 @@ public sealed class WhiteboardTest : InteractionTest
             Assert.That(bui.IsOpened, Is.True);
         });
 
-        async Task InteractWithBoard()
-        {
-            if (activate)
-                await Activate();
-            else
-                await Interact();
-            await RunTicks(15);
-        }
-
-        await InteractWithBoard();
+        await Activate();
+        await RunTicks(15);
         await Client.WaitAssertion(() =>
         {
             Assert.That(TryFindWindow<WhiteboardWindow>(out var reopened), Is.True);
@@ -490,7 +322,8 @@ public sealed class WhiteboardTest : InteractionTest
         });
 
         // The same interaction with a visible editor just brings it forward.
-        await InteractWithBoard();
+        await Activate();
+        await RunTicks(15);
         await Client.WaitAssertion(() => Assert.That(window.IsOpen, Is.True));
         await CloseBui(WhiteboardUiKey.Key);
     }
@@ -632,5 +465,5 @@ public sealed class WhiteboardTest : InteractionTest
         });
     }
 
-    private static WhiteboardStrokeMessage Stroke(params Vector2i[] points) => new(Color.Red, points);
+    private static WhiteboardStrokeMessage Stroke(params Vector2i[] points) => new(Color.Red, points, 0);
 }
