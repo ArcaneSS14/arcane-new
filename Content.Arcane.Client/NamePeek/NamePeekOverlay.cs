@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Arcane.Shared.Invisibility;
 using Content.Client.Examine;
 using Content.Client.Overlays;
+using Content.Client.Silicons.StationAi;
 using Content.Client.Stealth;
 using Content.Goobstation.Client.Overlays;
 using Content.Shared.Body;
@@ -11,6 +12,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Silicons.StationAi;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.Stealth.Components;
 using Content.Trauma.Shared.Heretic.Crucible.Components;
@@ -101,10 +103,18 @@ public sealed class NamePeekOverlay : Overlay
         if (_playerManager.LocalEntity is not { } player || args.Viewport.Eye is not { } eye || args.ViewportControl is null)
             return;
 
+        var isCurrentEye = eye == _eyes.CurrentEye;
+        StationAiOverlay? cameraVision = null;
+        if (_entities.HasComponent<StationAiOverlayComponent>(player)
+            && !_overlays.TryGetOverlay<StationAiOverlay>(out cameraVision))
+        {
+            return;
+        }
+
         var matrix = args.ViewportControl.GetWorldToScreenMatrix();
         var uiScale = _userInterface.RootControl.UIScale;
         var checkLighting = eye.DrawLight && _lighting.DrawLighting;
-        var thermalVision = eye == _eyes.CurrentEye
+        var thermalVision = isCurrentEye
             && _overlays.TryGetOverlay<ThermalVisionOverlay>(out var thermal)
             && thermal.Comp is { } thermalComp
             && (thermalComp.PulseTime <= 0f || thermalComp.PulseAccumulator < thermalComp.PulseTime);
@@ -122,10 +132,11 @@ public sealed class NamePeekOverlay : Overlay
         _nearbyEntities.Clear();
         _lookup.GetEntitiesIntersecting(args.MapId, args.WorldBounds, _nearbyEntities, LookupFlags.Uncontained);
 
-        var origin = _transform.GetMapCoordinates(player);
+        var origin = eye.Position;
         var canSeeThroughWalls = !eye.DrawFov
-            && (_entities.HasComponent<GhostComponent>(player)
-                || (eye == _eyes.CurrentEye && _statusEffects.HasEffectComp<XRayVisionStatusEffectComponent>(player)));
+            && (cameraVision != null
+                || _entities.HasComponent<GhostComponent>(player)
+                || (isCurrentEye && _statusEffects.HasEffectComp<XRayVisionStatusEffectComponent>(player)));
         foreach (var (uid, mobState) in _nearbyEntities)
         {
             if (uid == player || mobState.CurrentState != MobState.Alive)
@@ -141,6 +152,9 @@ public sealed class NamePeekOverlay : Overlay
 
             var mapPosition = _transform.GetMapCoordinates(transform);
             if (mapPosition.MapId != args.MapId)
+                continue;
+
+            if (cameraVision != null && !cameraVision.IsEntityTileVisible(args.Viewport, transform))
                 continue;
 
             // Name labels follow sight, not interaction overrides such as telekinesis.

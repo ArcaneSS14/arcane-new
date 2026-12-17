@@ -113,6 +113,7 @@ public sealed partial class PracticeExperienceTest
             Assert.That(art.Comp.LearnedLevel, Is.Zero);
 
             Assert.That(inventory.TryUnequip(user, "belt"), Is.True);
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.Null);
             SEntMan.System<SkillModifierSystem>().RecomputeChipModifiers(user);
             Assert.That(_knowledge.GetKnowledge(brain, judo)?.Owner, Is.EqualTo(art.Owner));
             Assert.That(art.Comp.Experience, Is.EqualTo(7));

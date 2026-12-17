@@ -1,3 +1,5 @@
+using Content.Arcane.Shared.Body.Neurodocks;
+using Content.Goobstation.Common.Cloning;
 using Content.Shared.Body;
 using Content.Shared.Cloning.Events;
 using Content.Shared.Emp;
@@ -49,6 +51,8 @@ public sealed partial class SkillModifierSystem : EntitySystem
         SubscribeLocalEvent<SkillModifiersComponent, BorgBrainRemovedEvent>(OnBorgBrainRemoved,
             after: [typeof(SharedKnowledgeSystem)]);
         SubscribeLocalEvent<SkillModifiersComponent, CloningEvent>(OnCloned, after: [typeof(SharedKnowledgeSystem)]);
+        SubscribeLocalEvent<SkillModifiersComponent, TransferredToCloneEvent>(OnCloneAccepted,
+            after: [typeof(NeurodockSystem)]);
         SubscribeLocalEvent<SkillModifiersComponent, PolymorphedEvent>(OnPolymorphed,
             after: [typeof(SharedKnowledgeSystem)]);
         SubscribeLocalEvent<AfterMindSwappedEvent>(OnMindSwapped, after: [typeof(SharedWizardSystem)]);
@@ -202,14 +206,27 @@ public sealed partial class SkillModifierSystem : EntitySystem
 
     private void OnCloned(Entity<SkillModifiersComponent> ent, ref CloningEvent args)
     {
-        if (!_net.IsServer || args.Settings.ID != "CloningPod" || _knowledge.GetContainer(ent) is not { } source)
+        if (args.Settings.ID != "CloningPod")
             return;
 
         // The original body may be destroyed before the player accepts the clone.
-        var target = _knowledge.EnsureKnowledgeContainer(args.CloneUid);
+        CopyCloneKnowledge(ent.Owner, args.CloneUid);
+    }
+
+    private void OnCloneAccepted(Entity<SkillModifiersComponent> ent, ref TransferredToCloneEvent args)
+        => CopyCloneKnowledge(ent.Owner, args.Cloned);
+
+    private void CopyCloneKnowledge(EntityUid original, EntityUid clone)
+    {
+        if (!_net.IsServer || TerminatingOrDeleted(original) || TerminatingOrDeleted(clone) ||
+            _knowledge.GetContainer(original) is not { } source || TerminatingOrDeleted(source) ||
+            source.Comp.Container == null)
+            return;
+
+        var target = _knowledge.EnsureKnowledgeContainer(clone);
         CopySlots(source, target);
         ApplyLearned(target, SnapshotLearned(source));
-        RecomputeChipModifiers(args.CloneUid);
+        RecomputeChipModifiers(clone);
     }
 
     private void OnPolymorphed(Entity<SkillModifiersComponent> ent, ref PolymorphedEvent args)
