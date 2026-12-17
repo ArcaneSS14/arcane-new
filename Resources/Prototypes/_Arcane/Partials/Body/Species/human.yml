@@ -26,9 +26,34 @@
       limit: 2
 
 - type: entity
+  id: AppearanceHuman
+  components:
+  - type: InitialBody
+    organs:
+      Tail: OrganHumanTail
+
+- type: entity
+  id: MobHuman
+  components:
+  - type: OptionalHumanTail
+
+- type: entity
   id: OrganHumanTorso
   components:
-  - type: VisualOrganMarkings
-    # Trauma removes Tail from the common torso for species with a physical tail organ.
-    additionalMarkingLayers:
+  - type: BodyPart
+    # the base torso slots plus Tail; slots replace the inherited list
+    slots:
+    # parts
+    - Head
     - Tail
+    - ArmLeft
+    - ArmRight
+    - LegLeft
+    - LegRight
+    # organs
+    - Appendix
+    - Lungs
+    - Heart
+    - Stomach
+    - Liver
+    - Kidneys

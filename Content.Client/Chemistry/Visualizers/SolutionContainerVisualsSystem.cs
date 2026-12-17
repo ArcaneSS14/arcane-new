@@ -175,16 +175,18 @@ public sealed partial class SolutionContainerVisualsSystem : VisualizerSystem<So
         // Arcane-Edit-Start: A cartridge has a named solution but is not a dispenser container.
         if (_itemSlots.GetItemOrNull(containerUid, insertedItemSlotID) is not { } insertedUid)
             return false;
+        // Arcane-Edit-End
 
+        // Arcane-Start
         if (solutionName != null && _solutionContainers.TryGetSolution(insertedUid, solutionName, out var named))
         {
             solutionComponent = named;
             return true;
         }
+        // Arcane-End
 
-        if (!_solutionContainers.TryGetFitsInDispenser(insertedUid, out var solution, out _))
+        if (!_solutionContainers.TryGetFitsInDispenser(insertedUid, out var solution, out _)) // Arcane-Edit: Dispenser lookup with separate null checks > Dispenser lookup for the resolved slot item
             return false;
-        // Arcane-Edit-End
 
         solutionComponent = solution;
         return true;

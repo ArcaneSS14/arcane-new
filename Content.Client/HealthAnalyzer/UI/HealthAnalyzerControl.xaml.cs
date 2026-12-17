@@ -115,6 +115,8 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
         // Arcane-Edit-End
 
         // Arcane-Start
+        _lastScan = state;
+
         if (paused || target is not { } patient)
         {
             _target = null;
@@ -130,8 +132,6 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
             return;
         }
         // Arcane-End
-
-        _lastScan = state; // Arcane
 
         // Patient Information
 

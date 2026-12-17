@@ -72,9 +72,17 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                 continue;
             }
 
+            /* // Arcane-Edit-Start: Validate the selected part only after checking range.
+            if (IsPartInvalid(component.CurrentBodyPart))
+            {
+                BeginAnalyzingEntity((uid, component), patient, null, openUi: false);
+                continue;
+            }
+            */ // Arcane-Edit-End
+
             component.NextUpdate = _timing.CurTime + component.UpdateInterval;
 
-            if (!IsPatientInRange(component, transform, patient)) // Arcane-Edit: share range check with panel actions
+            if (!IsPatientInRange(component, transform, patient)) // Arcane-Edit: Inline range check > IsPatientInRange
             {
                 //Range too far, disable updates until they are back in range
                 PauseAnalyzingEntity((uid, component), patient);
