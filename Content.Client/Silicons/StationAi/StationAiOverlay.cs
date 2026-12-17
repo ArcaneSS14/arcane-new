@@ -189,6 +189,7 @@ public sealed partial class StationAiOverlay : Overlay
 
     protected override void DisposeBehavior()
     {
+        _cfg.UnsubValueChanged(CCVars.DisableAiStatic, OnAiStaticChanged); // Arcane
         _resources.Dispose();
 
         base.DisposeBehavior();
