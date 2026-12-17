@@ -1,4 +1,5 @@
 using Content.Client.IconSmoothing;
+using Robust.Client.Animations;
 
 namespace Content.Arcane.Client.EnvironmentThemes;
 
@@ -18,5 +19,6 @@ public sealed partial class EnvironmentThemeBaselineComponent : Component
     public bool? OriginalGranularLayersRendering;
     public readonly Dictionary<SpriteComponent.Layer, LayerRenderingStrategy> OriginalLayerStrategies = [];
     internal readonly List<ThemedDoorFlickTrack> DoorAnimationTracks = [];
+    internal readonly Dictionary<Animation, TimeSpan> NativeDoorAnimationLengths = [];
     public int AppliedGeneration = -1;
 }

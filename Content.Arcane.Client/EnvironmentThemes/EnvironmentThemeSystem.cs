@@ -428,7 +428,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
         ApplyDamageOverlay(entity, baseline);
         ApplyFacadeAlignment(entity, baseline, airlock, targetBase, effects);
-        ApplyDoorAnimations(uid, baseline, themed);
+        ApplyDoorAnimations(uid, baseline, themed, targetBase);
 
         baseline.AppliedGeneration = _generation;
     }
