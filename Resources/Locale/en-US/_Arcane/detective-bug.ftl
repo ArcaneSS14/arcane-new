@@ -10,3 +10,4 @@ arcane-bug-signal = Paired bug: signal received.
 arcane-bug-no-signal = Paired bug: no signal.
 
 arcane-tape-full = The cassette is full. Recording stopped.
+arcane-tape-unnamed = Unnamed

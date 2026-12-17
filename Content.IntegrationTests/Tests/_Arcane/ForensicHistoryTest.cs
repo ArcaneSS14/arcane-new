@@ -516,6 +516,7 @@ public sealed class ForensicHistoryTest : InteractionTest
         var microscope = ToServer(microscopeNet);
         var slots = SEntMan.System<ItemSlotsSystem>();
         var id = ArcaneForensicMicroscopeComponent.SampleSlot;
+        var sampleId = 0;
         await Server.WaitPost(() =>
         {
             SEntMan.System<PowerReceiverSystem>().SetNeedsPower(microscope, false);
@@ -530,9 +531,11 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(SUiSys.IsUiOpen(microscope, ForensicScannerUiKey.Key, SPlayer), Is.True);
             Assert.That(SEntMan.System<PowerReceiverSystem>().IsPowered(microscope), Is.True);
             Assert.That(SEntMan.GetComponent<TransformComponent>(microscope).Anchored, Is.True);
-            Assert.That(SEntMan.GetComponent<ArcaneCollectedSampleComponent>(collector).Sample, Is.Not.Null);
+            sampleId = SEntMan.GetComponent<ArcaneCollectedSampleComponent>(collector).Sample.Summary.SampleId;
+            Assert.That(sampleId, Is.Positive);
         });
-        await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Analyze), microscopeNet);
+        await SendBui(ForensicScannerUiKey.Key,
+            new ForensicHistoryCommand(ForensicHistoryAction.Analyze, expectedSampleId: sampleId), microscopeNet);
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(microscope).Analyzing, Is.True));
         await RunTicks(210);
@@ -542,7 +545,8 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(history.Entries.Single().Fibers, Does.Contain("original fiber"));
             Assert.That(slots.GetItemOrNull(microscope, id), Is.EqualTo(collector));
         });
-        await SendBui(ForensicScannerUiKey.Key, new ForensicHistoryCommand(ForensicHistoryAction.Analyze), microscopeNet);
+        await SendBui(ForensicScannerUiKey.Key,
+            new ForensicHistoryCommand(ForensicHistoryAction.Analyze, expectedSampleId: sampleId), microscopeNet);
         await Server.WaitPost(() => Assert.That(slots.TryEject(microscope, id, SPlayer, out _), Is.True));
         await RunTicks(210);
         await Server.WaitAssertion(() =>
@@ -552,6 +556,108 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(state.MeasuredSample, Is.Null);
             Assert.That(SEntMan.EntityExists(collector), Is.True);
             Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(microscope).Entries.Count, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task MicroscopeRejectsSwappedSampleAndClosesOnlyTheBlockedViewer()
+    {
+        var first = ToServer(await PlaceInHands("ArcaneFiberCollector"));
+        var source = ToServer(await SpawnTarget("Wrench"));
+        await Server.WaitPost(() => SEntMan.EnsureComponent<ForensicsComponent>(source).Fibers.Add("test fiber"));
+        await Interact();
+        await Drop();
+        var second = ToServer(await PlaceInHands("ArcaneFiberCollector"));
+        await Interact();
+        await Drop();
+        var scope = ToServer(await SpawnTarget("ArcaneForensicMicroscope"));
+        const ForensicScannerUiKey key = ForensicScannerUiKey.Key;
+        const string slot = ArcaneForensicMicroscopeComponent.SampleSlot;
+        EntityUid observer = default;
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.System<PowerReceiverSystem>().SetNeedsPower(scope, false);
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            Assert.That(slots.TryInsert(scope, slot, first, SPlayer), Is.True);
+            observer = SEntMan.SpawnAtPosition(PlayerPrototype, SEntMan.GetCoordinates(PlayerCoords));
+            Assert.That(SUiSys.TryOpenUi(scope, key, observer), Is.True);
+            var oldId = SEntMan.GetComponent<ArcaneCollectedSampleComponent>(first).Sample.Summary.SampleId;
+            var stale = new ForensicHistoryCommand(ForensicHistoryAction.Analyze, expectedSampleId: oldId)
+                { Actor = observer, UiKey = key };
+            Assert.That(slots.TryEject(scope, slot, SPlayer, out _), Is.True);
+            Assert.That(slots.TryInsert(scope, slot, second, SPlayer), Is.True);
+            SEntMan.EventBus.RaiseLocalEvent(scope, stale);
+            Assert.That(SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(scope).Analyzing, Is.False);
+            Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scope).Entries, Is.Empty);
+            Assert.That(SUiSys.TryOpenUi(scope, key, SPlayer), Is.True);
+        });
+        await Pair.RunUntilSynced();
+        await RunTicks(15);
+        await ClickControl<ArcaneForensicHistoryWindow>("_analyze");
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(scope);
+            Assert.That(state.Analyzing, Is.True);
+            Assert.That(state.MeasuredSample, Is.EqualTo(second));
+            SEntMan.EnsureComponent<StunnedComponent>(SPlayer);
+            Assert.That(SEntMan.System<ActionBlockerSystem>().CanInteract(SPlayer, scope), Is.False);
+        });
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(scope);
+            Assert.That(state.Analyzing, Is.False);
+            Assert.That(state.MeasuredSample, Is.Null);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().GetItemOrNull(scope, slot), Is.EqualTo(second));
+            Assert.That(SEntMan.GetComponent<ArcaneCollectedSampleComponent>(second).Analyzed, Is.False);
+            Assert.That(SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scope).Entries, Is.Empty);
+            Assert.That(SUiSys.IsUiOpen(scope, key, SPlayer), Is.False);
+            Assert.That(SUiSys.IsUiOpen(scope, key, observer), Is.True);
+        });
+        await Client.WaitAssertion(() =>
+            Assert.That(TryFindWindow<ArcaneForensicHistoryWindow>(out _), Is.False));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedStunSystem>().TryUnstun(SPlayer), Is.True);
+            Assert.That(SEntMan.System<ActionBlockerSystem>().CanInteract(SPlayer, scope), Is.True);
+            Assert.That(SUiSys.TryOpenUi(scope, key, SPlayer), Is.True);
+        });
+
+        await Pair.RunUntilSynced();
+        // Reopening the window replicates separately from its history snapshot. Advance both
+        // peers while the reopened BUI requests its initial history (500 ms retry interval).
+        var analyzeEnabled = false;
+        for (var tick = 0; tick < 90 && !analyzeEnabled; tick += 5)
+        {
+            await RunTicks(5);
+            await Client.WaitPost(() => analyzeEnabled =
+                TryFindWindow<ArcaneForensicHistoryWindow>(out var window) &&
+                !GetControlFromField<Button>("_analyze", window).Disabled);
+        }
+
+        Assert.That(analyzeEnabled, Is.True, "The reopened microscope did not enable analysis of its original sample.");
+        await ClickControl<ArcaneForensicHistoryWindow>("_analyze");
+        await RunTicks(15);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(scope);
+            Assert.That(state.Analyzing, Is.True);
+            Assert.That(state.MeasuredSample, Is.EqualTo(second));
+        });
+        await RunTicks(210);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(scope);
+            var sample = SEntMan.GetComponent<ArcaneCollectedSampleComponent>(second);
+            var entry = SEntMan.GetComponent<ArcaneForensicHistoryComponent>(scope).Entries.Single();
+            Assert.That(state.Analyzing, Is.False);
+            Assert.That(state.MeasuredSample, Is.Null);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().GetItemOrNull(scope, slot), Is.EqualTo(second));
+            Assert.That(sample.Analyzed, Is.True);
+            Assert.That(entry.Summary.Analyzed, Is.True);
+            Assert.That(entry.Summary.SampleId, Is.EqualTo(sample.Sample.Summary.SampleId));
+            Assert.That(entry.Fibers, Does.Contain("test fiber"));
         });
     }
 
@@ -586,13 +692,16 @@ public sealed class ForensicHistoryTest : InteractionTest
         var net = await SpawnTarget("ArcaneForensicMicroscope");
         var microscope = ToServer(net);
         const ForensicScannerUiKey key = ForensicScannerUiKey.Key;
+        var sampleId = 0;
         await Server.WaitPost(() => SEntMan.System<PowerReceiverSystem>().SetNeedsPower(microscope, false));
         await Interact();
         await Server.WaitAssertion(() =>
         {
             var actor = SEntMan.SpawnAtPosition(PlayerPrototype, SEntMan.GetCoordinates(PlayerCoords));
             Assert.That(SUiSys.TryOpenUi(microscope, key, actor), Is.True);
-            var request = new ForensicHistoryCommand(ForensicHistoryAction.Analyze) { Actor = actor, UiKey = key };
+            sampleId = SEntMan.GetComponent<ArcaneCollectedSampleComponent>(strip).Sample.Summary.SampleId;
+            var request = new ForensicHistoryCommand(ForensicHistoryAction.Analyze, expectedSampleId: sampleId)
+                { Actor = actor, UiKey = key };
             SEntMan.EventBus.RaiseLocalEvent(microscope, request);
             var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(microscope);
             Assert.That(state.Analyzing, Is.True);
@@ -618,7 +727,7 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(SUiSys.TryOpenUi(microscope, key, SPlayer), Is.True);
         });
         await Pair.RunUntilSynced();
-        await SendBui(key, new ForensicHistoryCommand(ForensicHistoryAction.Analyze), net);
+        await SendBui(key, new ForensicHistoryCommand(ForensicHistoryAction.Analyze, expectedSampleId: sampleId), net);
         await Server.WaitAssertion(() =>
         {
             var state = SEntMan.GetComponent<ArcaneForensicMicroscopeComponent>(microscope);

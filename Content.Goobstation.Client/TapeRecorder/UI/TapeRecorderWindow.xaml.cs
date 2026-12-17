@@ -78,8 +78,13 @@ public sealed partial class TapeRecorderWindow : FancyWindow
 
         _updating = true;
 
+        // Arcane-Start
+        var cassetteName = _hasCasette && string.IsNullOrWhiteSpace(state.CassetteName)
+            ? Loc.GetString("arcane-tape-unnamed")
+            : state.CassetteName;
+        // Arcane-End
         CassetteLabel.Text = _hasCasette
-            ? Loc.GetString("tape-recorder-menu-cassette-label", ("cassetteName", state.CassetteName))
+            ? Loc.GetString("tape-recorder-menu-cassette-label", ("cassetteName", cassetteName)) // Arcane-Edit: state.CassetteName > cassetteName
             : Loc.GetString("tape-recorder-menu-no-cassette-label");
 
         // Select the currently used mode

@@ -8,6 +8,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Labels.EntitySystems;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -17,6 +18,8 @@ public sealed class ForensicNonContactTest : InteractionTest
     [TestCase("ArcaneFingerprintLift", null)]
     [TestCase("ArcaneFiberCollector", "ClothingHandsGlovesLeather")]
     [TestCase("ArcaneFingerprintLift", "ClothingHandsGlovesForensic")]
+    [TestCase("ForensicPad", null)]
+    [TestCase("ForensicPad", "ClothingHandsGlovesLeather")]
     public async Task FieldInstrumentDoesNotContaminateTheTarget(string prototype, string? glove)
     {
         EntityUid user = default;
@@ -52,16 +55,79 @@ public sealed class ForensicNonContactTest : InteractionTest
         await RunTicks(170);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.HasComponent<ArcaneCollectedSampleComponent>(tool), Is.True);
+            if (prototype == "ForensicPad")
+                Assert.That(SEntMan.GetComponent<ForensicPadComponent>(tool).Used, Is.False);
+            else
+                Assert.That(SEntMan.HasComponent<ArcaneCollectedSampleComponent>(tool), Is.True);
             var forensics = SEntMan.GetComponent<ForensicsComponent>(target);
             Assert.That(forensics.Fingerprints, Is.EquivalentTo(new[] { "existing foreign trace" }));
             Assert.That(forensics.Fibers, Is.EquivalentTo(new[] { "existing foreign fiber" }));
         });
     }
 
+    [Test]
+    public async Task EarlierControlScanCannotOverwriteACompletedPad()
+    {
+        var pad = ToServer(await PlaceInHands("ForensicPad"));
+        var first = ToServer(await SpawnTarget("MobHuman"));
+        string? expected = null;
+        await Server.WaitAssertion(() =>
+        {
+            var coords = SEntMan.GetCoordinates(TargetCoords);
+            var second = SEntMan.SpawnAtPosition("MobHuman", coords);
+            var state = SEntMan.GetComponent<ForensicPadComponent>(pad);
+            Assert.That(InteractSys.InteractDoAfter(SPlayer, pad, first, coords, true), Is.True);
+            Assert.That(ActiveDoAfters.Count(), Is.EqualTo(1));
+            state.ScanDelay = TimeSpan.Zero;
+            Assert.That(InteractSys.InteractDoAfter(SPlayer, pad, second, coords, true), Is.True);
+            Assert.That(state.Used, Is.True);
+            expected = SEntMan.GetComponent<FingerprintComponent>(second).Fingerprint;
+            Assert.That(state.Sample, Is.EqualTo(expected));
+            SEntMan.System<LabelSystem>().Label(pad, "second");
+            SEntMan.DeleteEntity(second);
+        });
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ForensicPadComponent>(pad);
+            Assert.That(state.Sample, Is.EqualTo(expected));
+            Assert.That(SEntMan.System<LabelSystem>().GetLabelText(pad), Is.EqualTo("second"));
+        });
+    }
+
     [TestCase(true)]
     [TestCase(false)]
-    public async Task SoapDoesNotPredictCleaningFromPrivateEvidence(bool hasPrint)
+    public async Task ControlPadRechecksPrintAndAccessBeforeLabeling(bool gloves)
+    {
+        var pad = ToServer(await PlaceInHands("ForensicPad"));
+        var target = ToServer(await SpawnTarget("MobHuman"));
+        await Server.WaitAssertion(() =>
+        {
+            var coords = SEntMan.GetCoordinates(TargetCoords);
+            Assert.That(InteractSys.InteractDoAfter(SPlayer, pad, target, coords, true), Is.True);
+            Assert.That(ActiveDoAfters.Count(), Is.EqualTo(1));
+            if (gloves)
+            {
+                var item = SEntMan.SpawnAtPosition("ClothingHandsGlovesLeather", coords);
+                Assert.That(SEntMan.System<InventorySystem>().TryEquip(target, item, "gloves", force: true), Is.True);
+            }
+            else
+                SEntMan.GetComponent<FingerprintComponent>(target).Fingerprint = "changed";
+        });
+        await AwaitDoAfters();
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ForensicPadComponent>(pad);
+            Assert.That(state.Used, Is.False);
+            Assert.That(state.Sample, Is.Empty);
+            Assert.That(SEntMan.System<LabelSystem>().GetLabelText(pad), Is.Null);
+        });
+    }
+
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public async Task SoapDoesNotPredictCleaningFromPrivateEvidence(bool hasPrint, bool repeat)
     {
         var soap = await PlaceInHands("Soap");
         var target = ToServer(await SpawnTarget("Wrench"));
@@ -93,6 +159,19 @@ public sealed class ForensicNonContactTest : InteractionTest
         });
 
         await Interact(awaitDoAfters: false);
+        if (repeat)
+        {
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(ActiveDoAfters.Count(), Is.EqualTo(1));
+                SEntMan.RemoveComponent<IgnoresFingerprintsComponent>(target);
+                Assert.That(InteractSys.InteractDoAfter(SPlayer, ToServer(soap), target,
+                    SEntMan.GetCoordinates(TargetCoords), true), Is.False);
+                Assert.That(ActiveDoAfters, Is.Empty);
+                Assert.That(SEntMan.GetComponent<ForensicsComponent>(target).Fingerprints,
+                    Is.EquivalentTo(new[] { "existing foreign trace" }));
+            });
+        }
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
@@ -100,6 +179,8 @@ public sealed class ForensicNonContactTest : InteractionTest
             Assert.That(messages.Count(text => text == (hasPrint ? success : failure)), Is.EqualTo(1));
             Assert.That(messages, Does.Not.Contain(hasPrint ? failure : success));
         });
+        if (repeat)
+            return;
         if (hasPrint)
             await AwaitDoAfters();
         await Server.WaitAssertion(() =>

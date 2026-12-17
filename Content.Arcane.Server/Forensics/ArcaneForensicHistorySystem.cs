@@ -179,7 +179,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
                 Refresh(instrument);
                 break;
             case ForensicHistoryAction.Analyze:
-                StartAnalysis(instrument, user);
+                StartAnalysis(instrument, user, args.ExpectedSampleId);
                 break;
             case ForensicHistoryAction.CompareControl:
                 if (args.Entry == view.Selected && Find(instrument.Comp, args.Entry) is { } analysis)
@@ -470,11 +470,19 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
             _doAfter.Cancel(operation);
     }
 
-    private void StartAnalysis(Entity<ArcaneForensicHistoryComponent> ent, EntityUid user)
+    private void StartAnalysis(Entity<ArcaneForensicHistoryComponent> ent, EntityUid user, int expectedSampleId)
     {
-        if (!CanAnalyze(ent) || _slots.GetItemOrNull(ent.Owner, SampleSlot) is not { } sample ||
-            !TryComp<ArcaneForensicMicroscopeComponent>(ent, out var microscope))
+        if (!TryComp<ArcaneForensicMicroscopeComponent>(ent, out var microscope))
             return;
+
+        if (expectedSampleId <= 0 || !CanAnalyze(ent) ||
+            _slots.GetItemOrNull(ent.Owner, SampleSlot) is not { } sample ||
+            !TryComp<ArcaneCollectedSampleComponent>(sample, out var collected) ||
+            collected.Sample.Summary.SampleId != expectedSampleId)
+        {
+            Send(ent, user);
+            return;
+        }
 
         // Instant actions deliver OnAnalysis inside TryStartDoAfter. Bind the original first,
         // but do not retain an ID for an operation that completed synchronously.
@@ -557,13 +565,20 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
     private void Refresh(Entity<ArcaneForensicHistoryComponent> ent)
     {
-        foreach (var actor in ent.Comp.Viewers.Keys)
+        foreach (var actor in ent.Comp.Viewers.Keys.ToArray())
             Send(ent, actor);
     }
 
     private void Send(Entity<ArcaneForensicHistoryComponent> ent, EntityUid actor, int selectionRequest = 0)
     {
-        if (!CanUse(ent, actor) || !_ui.IsUiOpen(ent.Owner, Key, actor) ||
+        if (!CanUse(ent, actor))
+        {
+            if (HasComp<ArcaneForensicMicroscopeComponent>(ent))
+                _ui.CloseUi(ent.Owner, Key, actor);
+            return;
+        }
+
+        if (!_ui.IsUiOpen(ent.Owner, Key, actor) ||
             !ent.Comp.Viewers.TryGetValue(actor, out var view))
             return;
 

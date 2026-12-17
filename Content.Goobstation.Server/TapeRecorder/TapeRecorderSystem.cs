@@ -68,7 +68,9 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
         => recorder.Comp.Mode == TapeRecorderMode.Recording &&
            HasComp<ActiveTapeRecorderComponent>(recorder) &&
            TryGetTapeCassette(recorder, out _);
+    // Arcane-End
 
+    // Arcane-Edit-Start: Record admitted speech through the Arcane caller instead of OnListen.
     /// <summary>
     /// Record speech already admitted by the caller's audibility policy. Derives the spoken
     /// name, voice verb and language from the source; stops the recorder if the cassette is full.
@@ -77,17 +79,22 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
     {
         if (args.Source == ent.Owner || !TryReserveEntry(ent, out var tape))
             return;
+        // Arcane-Edit-End
 
         var nameEv = new TransformSpeakerNameEvent(args.Source, Name(args.Source));
         RaiseLocalEvent(args.Source, nameEv);
 
         var verb = _chat.GetSpeechVerb(args.Source, args.Message);
+        // Arcane-Edit-Start: Append to the reserved cassette using the current position.
         tape.Buffer.Add(new TapeCassetteRecordedMessage(tape.CurrentPosition, nameEv.VoiceName, verb, args.Message, args.Language));
-
+        // Arcane-Edit-End
+        // Arcane-Start
         var recorded = new TapeRecordedEvent(ent);
         RaiseLocalEvent(args.Source, ref recorded);
+        // Arcane-End
     }
 
+    // Arcane-Start
     /// <summary>
     /// Record a caller-localized transcript cue at the current cassette position.
     /// Cues are printed but are not spoken on playback.

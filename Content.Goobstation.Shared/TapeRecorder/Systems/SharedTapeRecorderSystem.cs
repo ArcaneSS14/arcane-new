@@ -403,7 +403,7 @@ public abstract partial class SharedTapeRecorderSystem : EntitySystem
         var hasData = false;
         var currentTime = 0f;
         var maxTime = 0f;
-        var cassetteName = "Unnamed";
+        var cassetteName = string.Empty; // Arcane-Edit: "Unnamed" > string.Empty
         var cooldown = comp.PrintCooldown;
 
         if (hasCassette)

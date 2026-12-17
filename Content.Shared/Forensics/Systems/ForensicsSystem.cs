@@ -280,7 +280,10 @@ public sealed partial class ForensicsSystem : EntitySystem
                 DistanceThreshold = forensicsComp.CleanDistance,
             };
 
-            _doAfterSystem.TryStartDoAfter(doAfterArgs);
+            // Arcane-Edit-Start
+            if (!_doAfterSystem.TryStartDoAfter(doAfterArgs))
+                return false;
+            // Arcane-Edit-End
 
             var userPopupText = Loc.GetString("forensics-cleaning-user", ("target", Identity.Entity(target, EntityManager)));
             var othersPopupText = Loc.GetString("forensics-cleaning-others", ("user", Identity.Entity(user, EntityManager)), ("target", Identity.Entity(target, EntityManager)));

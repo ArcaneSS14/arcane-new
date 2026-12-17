@@ -105,7 +105,11 @@ public sealed class ArcaneForensicHistoryWindow : FancyWindow
             if (SelectionReady && _history?.Detail is { Summary.Analyzed: true } detail)
                 Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Print, detail.Summary.Id));
         };
-        _analyze.OnPressed += _ => Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Analyze));
+        _analyze.OnPressed += _ =>
+        {
+            if (_history is { CanAnalyze: true, Tray: { SampleId: > 0 } tray })
+                Command?.Invoke(new ForensicHistoryCommand(ForensicHistoryAction.Analyze, expectedSampleId: tray.SampleId));
+        };
         _compare.OnPressed += _ =>
         {
             if (SelectionReady && _history?.Detail is { Summary.Analyzed: true } detail)

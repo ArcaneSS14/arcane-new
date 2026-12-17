@@ -35,13 +35,15 @@ public enum ForensicHistoryAction : byte
 }
 
 [Serializable, NetSerializable]
-public sealed class ForensicHistoryCommand(ForensicHistoryAction action, int entry = 0, int version = 0, int selectionRequest = 0)
+public sealed class ForensicHistoryCommand(ForensicHistoryAction action, int entry = 0, int version = 0,
+    int selectionRequest = 0, int expectedSampleId = 0)
     : BoundUserInterfaceMessage
 {
     public readonly ForensicHistoryAction Action = action;
     public readonly int Entry = entry;
     public readonly int Version = version;
     public readonly int SelectionRequest = selectionRequest;
+    public readonly int ExpectedSampleId = expectedSampleId;
 }
 
 [Serializable, NetSerializable]
