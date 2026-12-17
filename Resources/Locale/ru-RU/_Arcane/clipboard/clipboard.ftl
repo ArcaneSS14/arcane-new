@@ -20,3 +20,5 @@ paper-clipboard-disabled-action = { $action }: { $reason }
 guide-entry-arcane-paper-clipboard = Планшет для бумаг
 paper-clipboard-guide = Открыть гайд по планшету
 paper-clipboard-rename-rejected = Название не сохранено. Проверьте текущее имя листа перед повтором.
+paper-clipboard-rename-pending = Сохраняем название…
+paper-clipboard-rename-timeout = Сервер не подтвердил сохранение. Можно попробовать ещё раз.

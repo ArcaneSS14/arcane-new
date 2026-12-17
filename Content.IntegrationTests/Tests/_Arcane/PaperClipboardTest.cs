@@ -14,9 +14,11 @@ using Content.Trauma.Shared.Paper;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -198,6 +200,57 @@ public sealed class PaperClipboardTest : InteractionTest
     }
 
     [Test]
+    public async Task RenameRefreshesAnUntouchedPrototypeTitleWithoutReplacingDraft()
+    {
+        await SpawnTarget("BoxFolderClipboardEmpty");
+        await InsertPaper();
+        await InteractUsing("Pen");
+        await Activate();
+        await Pair.RunUntilSynced();
+
+        LineEdit title = null!;
+        ContainerButton action = null!;
+        await Client.WaitAssertion(() =>
+        {
+            var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
+            title = GetControlFromChildren<LineEdit>(edit => edit.PlaceHolder == Loc.GetString("paper-clipboard-new-title"), window);
+            action = GetControlFromChildren<ContainerButton>(button => button.ToolTip == Loc.GetString("paper-clipboard-rename"), window);
+        });
+        await ClickControl(action);
+
+        var savedCulture = Client.CfgMan.GetCVar(CVars.LocCultureName);
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                var loc = Client.ResolveDependency<ILocalizationManager>();
+                var current = loc.DefaultCulture!.Name;
+                var alternate = current == "ru-RU" ? "en-US" : "ru-RU";
+                var initial = loc.GetEntityData("Paper").Name;
+                Assert.That(title.Text, Is.EqualTo(initial));
+
+                Client.CfgMan.SetCVar(CVars.LocCultureName, alternate);
+                var translated = loc.GetEntityData("Paper").Name;
+                Assert.That(translated, Is.Not.EqualTo(initial), "The two fixture locales must actually differ.");
+                Assert.That(title.Text, Is.EqualTo(translated));
+
+                title.Text = string.Empty;
+                Client.CfgMan.SetCVar(CVars.LocCultureName, current);
+                Assert.That(title.Text, Is.Empty, "A deliberately emptied draft is still a draft.");
+
+                title.Text = "Shift notes";
+                Client.CfgMan.SetCVar(CVars.LocCultureName, alternate);
+                Assert.That(title.Text, Is.EqualTo("Shift notes"));
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() => Client.CfgMan.SetCVar(CVars.LocCultureName, savedCulture));
+            await CloseBui(PaperClipboardUiKey.Key);
+        }
+    }
+
+    [Test]
     public async Task StockStorageCanWriteWithHeldPenUnlessDocumentListAlsoRequiresAttachedPen()
     {
         await SpawnTarget("BoxFolderQmClipboard");
@@ -361,7 +414,7 @@ public sealed class PaperClipboardTest : InteractionTest
         });
 
         // Stamping the original does not prevent reading or retrieval, but an ordinary pen cannot modify it.
-        await Command(PaperClipboardAction.Rename, "Must still not change");
+        await Command(PaperClipboardAction.Rename, "Must still not change", new PaperClipboardName(null, renamed));
         await Command(PaperClipboardAction.Eject);
         await Server.WaitAssertion(() =>
         {
@@ -375,9 +428,9 @@ public sealed class PaperClipboardTest : InteractionTest
         });
         await CloseBui(PaperClipboardUiKey.Key);
 
-        Task Command(PaperClipboardAction action, string title = "")
+        Task Command(PaperClipboardAction action, string title = "", PaperClipboardName? expectedName = null)
             => SendBui(PaperClipboardUiKey.Key, new PaperClipboardMessage(action, sheet, title,
-                expectedName: new PaperClipboardName("Paper", null)));
+                expectedName: expectedName ?? new PaperClipboardName("Paper", null)));
     }
     [Test]
     public async Task RenameConflictKeepsDraftAndRequiresAnotherConfirmation()
@@ -425,6 +478,114 @@ public sealed class PaperClipboardTest : InteractionTest
             Is.EqualTo("New draft")));
         await Client.WaitAssertion(() => Assert.That(title.VisibleInTree, Is.False));
         await CloseBui(PaperClipboardUiKey.Key);
+    }
+
+    [Test]
+    public async Task RenameWithoutEditingDoesNotSendLocalizedPrototypeName()
+    {
+        await SpawnTarget("BoxFolderClipboardEmpty");
+        await InsertPaper();
+        await InteractUsing("Pen");
+        await Activate();
+        await Pair.RunUntilSynced();
+
+        LineEdit title = null!;
+        ContainerButton action = null!;
+        var commands = 0;
+        await Client.WaitAssertion(() =>
+        {
+            var window = GetControlFromChildren<PaperClipboardWindow>(_ => true, UiMan.WindowRoot);
+            var rename = Loc.GetString("paper-clipboard-rename");
+            action = GetControlFromChildren<ContainerButton>(button => button.ToolTip == rename, window);
+            title = GetControlFromChildren<LineEdit>(_ => true, window);
+            window.Command += command =>
+            {
+                if (command.Action == PaperClipboardAction.Rename)
+                    commands++;
+            };
+        });
+
+        await ClickControl(action);
+        await ClickControl(title, EngineKeyFunctions.TextSubmit);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(commands, Is.Zero);
+            Assert.That(title.VisibleInTree, Is.False);
+        });
+        await CloseBui(PaperClipboardUiKey.Key);
+    }
+
+    [Test]
+    public async Task RenameDraftSurvivesReopeningAndCanRetryWithoutAcknowledgement()
+    {
+        // Mount the real window with a transport that records requests but does not reply.
+        PaperClipboardWindow window = null!;
+        LineEdit title = null!;
+        ContainerButton action = null!;
+        var sent = new List<PaperClipboardMessage>();
+        await Client.WaitPost(() =>
+        {
+            window = new PaperClipboardWindow();
+            window.SetState(new PaperClipboardState(new PaperClipboardName(null, "Pen"),
+                [new PaperClipboardRow(NetEntity.First, new PaperClipboardName(null, "Original"), true)]));
+            window.Command += sent.Add;
+            window.OpenCentered();
+            var rename = Loc.GetString("paper-clipboard-rename");
+            action = GetControlFromChildren<ContainerButton>(button => button.ToolTip == rename, window);
+            title = GetControlFromChildren<LineEdit>(_ => true, window);
+        });
+
+        try
+        {
+            // Let the standalone window finish layout before ClickControl samples the button's position.
+            await Pair.RunUntilSynced();
+            await RunTicks(15);
+            await ClickControl(action);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(title.VisibleInTree, Is.True, "The first Rename click must open the editor.");
+                Assert.That(UiMan.KeyboardFocused, Is.SameAs(title));
+                Assert.That(title.Text, Is.EqualTo("Original"));
+            });
+
+            await Client.WaitPost(() =>
+            {
+                title.Text = "Draft";
+                action.GrabKeyboardFocus();
+            });
+            await Client.WaitAssertion(() => Assert.That(UiMan.KeyboardFocused, Is.SameAs(action)));
+            await RunTicks(15);
+            await ClickControl(action);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(UiMan.KeyboardFocused, Is.SameAs(title), "The second Rename click must refocus the editor.");
+                Assert.That(title.VisibleInTree, Is.True);
+                Assert.That(title.Text, Is.EqualTo("Draft"));
+            });
+
+            await ClickControl(title, EngineKeyFunctions.TextSubmit);
+            await ClickControl(title, EngineKeyFunctions.TextSubmit);
+            await Client.WaitAssertion(() => Assert.That(sent, Has.Count.EqualTo(1)));
+
+            await Client.WaitPost(() => window.ExpireRenameRequest(TimeSpan.MaxValue));
+            await Client.WaitAssertion(() => Assert.That(title.Text, Is.EqualTo("Draft")));
+            await ClickControl(title, EngineKeyFunctions.TextSubmit);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(sent, Has.Count.EqualTo(2));
+                Assert.That(sent[1].Title, Is.EqualTo("Draft"));
+                Assert.That(sent[1].RequestId, Is.Not.EqualTo(sent[0].RequestId));
+            });
+
+            await Client.WaitPost(() => window.ApplyRenameResult(new PaperClipboardRenameResult(sent[0].RequestId, true)));
+            await Client.WaitAssertion(() => Assert.That(title.VisibleInTree, Is.True));
+            await Client.WaitPost(() => window.ApplyRenameResult(new PaperClipboardRenameResult(sent[1].RequestId, true)));
+            await Client.WaitAssertion(() => Assert.That(title.VisibleInTree, Is.False));
+        }
+        finally
+        {
+            await Client.WaitPost(() => window.Close());
+        }
     }
 
     private async Task<NetEntity> InsertPaper()

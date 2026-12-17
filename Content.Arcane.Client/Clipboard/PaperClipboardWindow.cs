@@ -13,6 +13,7 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Input;
+using Robust.Shared.Timing;
 
 namespace Content.Arcane.Client.Clipboard;
 
@@ -25,6 +26,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private const string RenameIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_rename.png";
     private const string EjectIcon = "/Textures/Interface/VerbIcons/eject.svg.192dpi.png";
 
+    private static readonly TimeSpan RenameAcknowledgementTimeout = TimeSpan.FromSeconds(5);
+
     private static readonly Color Ink = Color.FromHex("#2F241A");
     private static readonly Color Paper = Color.FromHex("#F5EAD3");
     private static readonly Color PaperAlternate = Color.FromHex("#EFE2C8");
@@ -35,6 +38,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     [Dependency] private IInputManager _input = default!;
     [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private readonly PaperGlyphButton _ejectPen;
     private readonly List<(NetEntity Paper, PaperClipboardAction Action, Control Control)> _rowControls = [];
@@ -44,8 +48,11 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private NetEntity? _selected;
     private PaperClipboardName? _renameBase;
     private Guid _renameRequest;
+    private TimeSpan _renameRequestDeadline;
+    private string _initialTitle = string.Empty;
     private string? _submittedTitle;
     private bool _renameRejected;
+    private bool _renameTimedOut;
 
     public event Action<PaperClipboardMessage>? Command;
 
@@ -107,6 +114,24 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         Refresh();
     }
 
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        ExpireRenameRequest(_timing.RealTime);
+    }
+
+    internal void ExpireRenameRequest(TimeSpan now)
+    {
+        if (_renameRequest == Guid.Empty || now < _renameRequestDeadline)
+            return;
+
+        _renameRequest = Guid.Empty;
+        _submittedTitle = null;
+        _renameTimedOut = true;
+        UpdateRenameStatus();
+        UpdateSave();
+    }
+
     protected override void ExitedTree()
     {
         _locale.CultureChanged -= OnCultureChanged;
@@ -127,7 +152,17 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             SetRename(null);
     }
 
-    private void OnCultureChanged(CultureInfo before, CultureInfo after) => Refresh();
+    private void OnCultureChanged(CultureInfo before, CultureInfo after)
+    {
+        if (_renameBase is { PrototypeId: not null } prototype &&
+            _renameRequest == Guid.Empty && TitleInput.Text == _initialTitle)
+        {
+            _initialTitle = ResolveName(prototype);
+            TitleInput.Text = _initialTitle;
+        }
+
+        Refresh();
+    }
 
     private void Refresh()
     {
@@ -544,6 +579,12 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void SetRename(PaperClipboardRow? row)
     {
+        if (row is { } currentRow && currentRow.Entity == _selected)
+        {
+            TitleInput.GrabKeyboardFocus();
+            return;
+        }
+
         var previous = _selected;
         var renameHadFocus = TitleInput.HasKeyboardFocus() || CancelRenameButton.HasKeyboardFocus() || SaveTitleButton.HasKeyboardFocus();
         _selected = row?.Entity;
@@ -551,9 +592,11 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         _renameRequest = Guid.Empty;
         _submittedTitle = null;
         _renameRejected = false;
+        _renameTimedOut = false;
         RenameRow.Visible = row != null;
         RenameHeading.Visible = row != null;
-        TitleInput.Text = row is { } selected ? ResolveName(selected.Name) : string.Empty;
+        _initialTitle = row is { } selected ? ResolveName(selected.Name) : string.Empty;
+        TitleInput.Text = _initialTitle;
         if (row != null)
             TitleInput.GrabKeyboardFocus();
         else if (previous is { } paper && renameHadFocus)
@@ -564,9 +607,13 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void UpdateRenameStatus()
     {
-        var hint = _renameRejected
-            ? Loc.GetString("paper-clipboard-rename-rejected")
-            : Loc.GetString("paper-clipboard-rename-hint", ("limit", PaperClipboardComponent.TitleLimit));
+        var hint = (_renameRequest != Guid.Empty, _renameTimedOut, _renameRejected) switch
+        {
+            (true, _, _) => Loc.GetString("paper-clipboard-rename-pending"),
+            (_, true, _) => Loc.GetString("paper-clipboard-rename-timeout"),
+            (_, _, true) => Loc.GetString("paper-clipboard-rename-rejected"),
+            _ => Loc.GetString("paper-clipboard-rename-hint", ("limit", PaperClipboardComponent.TitleLimit)),
+        };
         RenameHeading.SetMessage(hint, PenCream);
     }
 
@@ -583,14 +630,19 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         }
 
         if (result.CurrentName is { } current)
+        {
             _renameBase = current;
+            if (result.Accepted)
+                _initialTitle = ResolveName(current);
+        }
         _renameRejected = !result.Accepted;
         UpdateRenameStatus();
+        UpdateSave();
     }
 
     private void UpdateSave()
     {
-        SaveTitleButton.Disabled = _selected == null || _state?.Pen == null ||
+        SaveTitleButton.Disabled = _selected == null || _state?.Pen == null || _renameRequest != Guid.Empty ||
             !PaperClipboardComponent.TryNormalizeTitle(TitleInput.Text, out _);
     }
 
@@ -599,8 +651,21 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         if (_selected is not { } target || SaveTitleButton.Disabled)
             return;
 
+        // The displayed default may be translated differently on the server. Do not send
+        // unchanged editor text as an explicit literal override.
+        if (TitleInput.Text.Trim() == _initialTitle.Trim())
+        {
+            SetRename(null);
+            return;
+        }
+
         _renameRequest = Guid.NewGuid();
+        _renameRequestDeadline = _timing.RealTime + RenameAcknowledgementTimeout;
         _submittedTitle = TitleInput.Text;
+        _renameRejected = false;
+        _renameTimedOut = false;
+        UpdateRenameStatus();
+        UpdateSave();
         Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.Rename, target, _submittedTitle, _renameBase,
             _renameRequest));
     }

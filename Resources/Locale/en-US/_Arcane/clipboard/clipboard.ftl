@@ -20,3 +20,5 @@ paper-clipboard-disabled-action = { $action }: { $reason }
 guide-entry-arcane-paper-clipboard = Paper clipboard
 paper-clipboard-guide = Open the clipboard guide
 paper-clipboard-rename-rejected = Title not saved. Check the current document before retrying.
+paper-clipboard-rename-pending = Saving title…
+paper-clipboard-rename-timeout = No confirmation from the server. You can try again.
