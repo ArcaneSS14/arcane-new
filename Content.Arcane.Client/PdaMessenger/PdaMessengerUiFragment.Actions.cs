@@ -14,7 +14,9 @@ public sealed partial class PdaMessengerUiFragment
 {
     private readonly DynamicLocalizationManager _locale = IoCManager.Resolve<DynamicLocalizationManager>();
     private readonly Dictionary<string, string> _drafts = new();
+    private const int PortraitLoadsPerFrame = 3;
     private readonly Dictionary<(string, int, string), PdaMessengerPortraitControl> _portraits = new();
+    private int _portraitLoadsRemaining;
     private readonly Dictionary<Guid, PdaMediaImage> _media = new();
     private readonly Dictionary<Guid, (float At, int Count)> _requests = new();
     private readonly List<(Guid Id, PdaMediaThumbnail Image)> _images = new();
@@ -23,7 +25,12 @@ public sealed partial class PdaMessengerUiFragment
     private Popup? _popup;
     private Action? _rebuildAux;
     private int _replyFocusVersion;
+    private PdaMessengerUiState? _receiptState;
+    private string? _receiptConversation;
+    private string? _receiptSearch;
+    private int _receiptCultureRevision;
     private int? _reply, _edit;
+    private (Guid RequestId, string Conversation, int Message, string Input, float Deadline)? _pendingEdit;
     private string? _preEditText, _groupTitle, _lastServerConversation, _requestedConversation;
     internal event Action<IPdaMessengerUiMessagePayload>? OnAction;
     internal event Action<Guid>? OnMediaRequest;
@@ -184,13 +191,22 @@ public sealed partial class PdaMessengerUiFragment
             if (_portraits.Count >= 256)
                 foreach (var old in _portraits.Where(pair => !pair.Value.IsInsideTree).Select(pair => pair.Key).ToArray())
                     _portraits.Remove(old);
-            control = new PdaMessengerPortraitControl(size);
+            control = new PdaMessengerPortraitControl(size, TryReservePortraitLoad);
             if (_portraits.Count < 256)
                 _portraits[key] = control;
         }
         control.Orphan();
         control.SetPortrait(contact.Portrait, contact.Name);
         return control;
+    }
+
+    private bool TryReservePortraitLoad()
+    {
+        if (_portraitLoadsRemaining <= 0)
+            return false;
+
+        _portraitLoadsRemaining--;
+        return true;
     }
 
     private Button ActionButton(string key, Action action, bool clipText = true)
@@ -209,6 +225,7 @@ public sealed partial class PdaMessengerUiFragment
         _commonGroupsLookup = null;
         EndMessageSelection();
         _rebuildAux = rebuild;
+        ResetReadReceipt();
         MainPane.Visible = false;
         AuxiliaryPane.Visible = true;
         AuxiliaryPane.RemoveAllChildren();
@@ -347,7 +364,13 @@ public sealed partial class PdaMessengerUiFragment
     {
         BeginAux(T("attach"), ShowPicker);
         var list = ListArea();
-        if (_state?.Gallery is not { Count: > 0 } entries)
+        var gallery = _state?.Gallery;
+        _refreshAux = next =>
+        {
+            if (gallery == null ? next.Gallery.Count != 0 : !gallery.SequenceEqual(next.Gallery))
+                ShowPicker();
+        };
+        if (gallery is not { Count: > 0 } entries)
         {
             var empty = new RichTextLabel { ModulateSelfOverride = _palette.FgMuted, HorizontalExpand = true };
             empty.SetMessage(T("gallery-empty"));
@@ -357,10 +380,11 @@ public sealed partial class PdaMessengerUiFragment
         foreach (var entry in entries)
         {
             var button = new ContainerButton { StyleBoxOverride = _rowNormalBox, HorizontalExpand = true };
-            button.ToolTip = entry.Title;
+            var title = NanoGalleryFragment.DisplayTitle(entry);
+            button.ToolTip = title;
             var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5 };
             row.AddChild(Thumbnail(entry.ImageId, 42, 52));
-            row.AddChild(new Label { Text = entry.Title, ClipText = true, HorizontalExpand = true });
+            row.AddChild(new Label { Text = title, ClipText = true, HorizontalExpand = true });
             button.AddChild(row);
             button.OnPressed += _ => PreviewAttachment(entry.ImageId);
             list.AddChild(button);
@@ -434,8 +458,15 @@ public sealed partial class PdaMessengerUiFragment
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        _portraitLoadsRemaining = PortraitLoadsPerFrame;
         UpdateTypingFrame();
+        UpdateReadReceipt();
         _clock += args.DeltaSeconds;
+        if (_pendingEdit is { } edit && _clock >= edit.Deadline)
+        {
+            _pendingEdit = null;
+            UpdateComposerState();
+        }
         if (_clock < _nextRequest || !VisibleInTree)
             return;
         _images.RemoveAll(x => x.Image.Disposed || !x.Image.IsInsideTree);
@@ -451,6 +482,41 @@ public sealed partial class PdaMessengerUiFragment
             OnMediaRequest?.Invoke(id);
             break;
         }
+    }
+
+    private void UpdateReadReceipt()
+    {
+        if (_state is not { Status: PdaMessengerStatus.Connected, Self: { } self, ActiveConversationId: { } id } state ||
+            id != GetConversationId() || _drawnHistory.ConvId != id || !ActiveChatPane.VisibleInTree)
+        {
+            ResetReadReceipt();
+            return;
+        }
+
+        var search = ChatSearchInput.Text.Trim();
+        var enteredPresentation = _receiptConversation != id || _receiptSearch != search ||
+            _receiptCultureRevision != _cultureRevision;
+        if (ReferenceEquals(_receiptState, state) && !enteredPresentation)
+            return;
+        _receiptState = state;
+        _receiptConversation = id;
+        _receiptSearch = search;
+        _receiptCultureRevision = _cultureRevision;
+
+        var localUnread = Summary.GetValueOrDefault().UnreadCount > 0;
+        // The row cache contains only results actually represented in this chat, after search filtering.
+        var displayed = state.ActiveMessages.Where(post => _messageRows.ContainsKey(post.Id) &&
+            post.SenderId != self.UserId && post.GroupMembersAdded == null && (localUnread || !post.IsRead))
+            .Select(post => post.Id).ToArray();
+        if (displayed.Length != 0)
+            OnAction?.Invoke(new PdaMessengerAcknowledgeConversation(id, displayed, enteredPresentation));
+    }
+
+    private void ResetReadReceipt()
+    {
+        _receiptState = null;
+        _receiptConversation = null;
+        _receiptSearch = null;
     }
 
     internal void UpdateMedia(PdaMediaImageMessage message)
@@ -471,8 +537,22 @@ public sealed partial class PdaMessengerUiFragment
         UpdateChatPane();
     }
 
+    internal void UpdateEdit(PdaMessengerEditResult result)
+    {
+        if (_pendingEdit is not { } pending || pending.RequestId != result.RequestId)
+            return;
+
+        _pendingEdit = null;
+        if (result.Accepted && GetConversationId() == pending.Conversation && _edit == pending.Message &&
+            MessageInput.Text == pending.Input)
+            ResetComposition();
+        else
+            UpdateComposerState();
+    }
+
     private void ResetComposition(bool restore = true)
     {
+        _pendingEdit = null;
         _reply = null;
         _edit = null;
         if (restore && _preEditText is { } old)

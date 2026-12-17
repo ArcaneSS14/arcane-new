@@ -20,16 +20,6 @@ public sealed partial class PdaMessengerCartridgeSystem
     internal bool Blocks(EntityUid loader, string userId, string peerId)
         => !TryCard(loader, out var card) || card.UserId != userId || card.BlockedUserIds.Contains(peerId);
 
-    internal bool IsViewing(EntityUid loader, string userId, string conversationId)
-    {
-        if (!TryComp<CartridgeLoaderComponent>(loader, out var device) ||
-            device.ActiveProgram is not { } program ||
-            !TryComp<PdaMessengerCartridgeComponent>(program, out var messenger) || messenger.User?.UserId != userId)
-            return false;
-
-        return IsReading((program, messenger), (loader, device), conversationId);
-    }
-
     private bool CanPost(PdaMessengerIdComponent card, EntityUid actor)
     {
         if (GetSendBlock(actor) != null || _timing.CurTime < card.NextPost)
@@ -64,7 +54,7 @@ public sealed partial class PdaMessengerCartridgeSystem
         => messenger.Contacts.Exists(peer => peer.UserId != userId &&
             PdaMessengerConversation.GetId(userId, peer.UserId) == conversationId);
 
-    private void OpenThread(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, string? id)
+    private void OpenThread(Entity<PdaMessengerCartridgeComponent> ent, string? id)
     {
         if (ent.Comp.User is not { } me)
             return;
@@ -80,21 +70,69 @@ public sealed partial class PdaMessengerCartridgeSystem
             return;
         }
 
+        if (ent.Comp.OpenConversation != thread.Id)
+            ent.Comp.FirstUnreadMessageId = ent.Comp.Unread.TryGetValue(thread.Id, out var unread) && unread.Count > 0
+                ? unread.Min()
+                : null;
         ent.Comp.OpenConversation = thread.Id;
-        ent.Comp.FirstUnreadMessageId = ent.Comp.Unread.Remove(thread.Id, out var unread) ? unread.Min() : null;
+    }
 
-        if (ent.Comp.Server is not { } server ||
-            !thread.Messages.Exists(post => post.SenderId != me.UserId && !post.IsRead))
+    private void AcknowledgeConversation(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader,
+        string userId, PdaMessengerAcknowledgeConversation request)
+    {
+        if (ent.Comp.Server is not { } server || ent.Comp.OpenConversation != request.ConversationId ||
+            request.MessageIds is not { Length: > 0 } ids || ids.Length > _historyCap ||
+            !TryGetConversation(ent, request.ConversationId, out var thread))
             return;
 
-        var payload = new PdaMessengerMutationPayload
+        var requested = new HashSet<int>(ids);
+        var accepted = new List<int>();
+        var markRead = new List<int>();
+        foreach (var post in thread.Messages)
         {
-            SenderId = me.UserId,
-            ConversationId = thread.Id,
-            Text = string.Empty,
-            MarkRead = true,
-        };
-        _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
+            if (post.SenderId == userId || post.GroupMembersAdded != null || !requested.Contains(post.Id))
+                continue;
+
+            accepted.Add(post.Id);
+            if (!post.IsRead)
+                markRead.Add(post.Id);
+        }
+
+        var localChanged = false;
+        if (ent.Comp.Unread.TryGetValue(thread.Id, out var unread))
+        {
+            int? firstPresentedUnread = null;
+            foreach (var id in accepted)
+            {
+                if (!unread.Remove(id))
+                    continue;
+                localChanged = true;
+                if (request.EnteredPresentation && (firstPresentedUnread is not { } first || id < first))
+                    firstPresentedUnread = id;
+            }
+
+            // Only a backlog revealed by a new presentation creates a divider, not a live receipt.
+            if (firstPresentedUnread is { } firstUnread)
+                ent.Comp.FirstUnreadMessageId = firstUnread;
+            if (unread.Count == 0)
+                ent.Comp.Unread.Remove(thread.Id);
+        }
+
+        if (markRead.Count != 0)
+        {
+            var payload = new PdaMessengerMutationPayload
+            {
+                SenderId = userId,
+                ConversationId = thread.Id,
+                Text = string.Empty,
+                MarkRead = true,
+                ReadMessageIds = markRead,
+            };
+            _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
+        }
+
+        if (localChanged)
+            UpdateUi(ent, loader);
     }
 
     private void CreateGroup(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
@@ -170,12 +208,38 @@ public sealed partial class PdaMessengerCartridgeSystem
             Reaction = command.Reaction,
         };
         _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
-        if (command.Action == PdaMessengerAction.Edit && card.History.TryGetValue(id, out var fresh) &&
-            fresh.Revision != thread.Revision)
+        if (command.Action == PdaMessengerAction.Edit && WasEditApplied(card, thread, selfId, command))
         {
             _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
                 $"{ToPrettyString(actor):player} edited PDA message {command.MessageId} in {id}: {command.Text}");
         }
+    }
+
+    private void EditMessage(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
+        string selfId, PdaMessengerIdComponent card, PdaMessengerEditMessage request)
+    {
+        var command = new PdaMessengerCommand(PdaMessengerAction.Edit, request.ConversationId, request.MessageId, request.Text);
+        var accepted = false;
+        if (!string.IsNullOrEmpty(request.ConversationId) && request.Text != null &&
+            card.History.TryGetValue(request.ConversationId, out var before))
+        {
+            ExecuteCommand(ent, loader, actor, selfId, card, command);
+            accepted = WasEditApplied(card, before, selfId, command);
+        }
+
+        _ui.ServerSendUiMessage(loader, PdaUiKey.Key, new PdaMessengerEditResult(request.RequestId, accepted), actor);
+    }
+
+    private static bool WasEditApplied(PdaMessengerIdComponent card, PdaMessengerConversation before,
+        string selfId, PdaMessengerCommand command)
+    {
+        var previous = before.Messages.Find(post => post.Id == command.MessageId);
+        if (previous.SenderId != selfId || !card.History.TryGetValue(command.ConversationId, out var fresh))
+            return false;
+
+        var updated = fresh.Messages.Find(post => post.Id == command.MessageId);
+        return updated.SenderId == selfId && updated.Edited &&
+            updated.ContentRevision > previous.ContentRevision && updated.Text == command.Text.Trim();
     }
 
     private void OnRefresh(Entity<CartridgeLoaderComponent> loader, ref DeviceNetworkPacketEvent<PdaMessengerRefreshPayload> args)
@@ -192,6 +256,15 @@ public sealed partial class PdaMessengerCartridgeSystem
 
             if (data.Conversation is { } thread)
             {
+                // A snapshot can arrive before its delivery packet; count new posts before replacing the cache.
+                card.History.TryGetValue(thread.Id, out var previous);
+                foreach (var post in thread.Messages)
+                {
+                    if (post.SenderId != data.RecipientId && post.GroupMembersAdded == null &&
+                        previous?.ContainsId(post.Id) != true)
+                        AddUnread(messenger.Comp, thread.Id, post.Id);
+                }
+
                 card.History[thread.Id] = thread;
                 PruneUnread(messenger.Comp, thread);
                 if (data.Open)

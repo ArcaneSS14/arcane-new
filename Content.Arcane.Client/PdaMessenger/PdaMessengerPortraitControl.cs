@@ -20,13 +20,15 @@ internal sealed class PdaMessengerPortraitControl : Control
     private static readonly ProtoId<InventorySlotPrototype> JumpsuitSlot = "jumpsuit";
     private readonly IPrototypeManager _prototypes = IoCManager.Resolve<IPrototypeManager>();
     private readonly IEntityManager _entities = IoCManager.Resolve<IEntityManager>();
+    private readonly Func<bool> _tryReserveLoad;
     private readonly ProfilePreviewSpriteView _preview;
     private readonly Label _initials;
     private ArrivalPortraitSnapshot? _portrait;
     private bool _loaded;
 
-    public PdaMessengerPortraitControl(int size)
+    public PdaMessengerPortraitControl(int size, Func<bool> tryReserveLoad)
     {
+        _tryReserveLoad = tryReserveLoad;
         MouseFilter = MouseFilterMode.Ignore;
         RectClipContent = true;
         MinSize = new Vector2(size);
@@ -96,7 +98,13 @@ internal sealed class PdaMessengerPortraitControl : Control
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        if (_loaded || !VisibleInTree || _portrait == null)
+        if (!VisibleInTree || !IntersectsClip())
+        {
+            ClearPortrait();
+            return;
+        }
+
+        if (_loaded || _portrait == null || !_tryReserveLoad())
             return;
 
         _loaded = true;
@@ -122,6 +130,36 @@ internal sealed class PdaMessengerPortraitControl : Control
         EquipStockUniform(_preview.PreviewDummy, job, profile);
         _preview.Visible = true;
         _initials.Visible = false;
+    }
+
+    private bool IntersectsClip()
+    {
+        var visible = GlobalPixelRect;
+        if (visible.Right <= visible.Left || visible.Bottom <= visible.Top)
+            return false;
+
+        // FrameUpdate visits every logically visible row, even outside the ScrollContainer's clip.
+        for (var ancestor = Parent; ancestor != null; ancestor = ancestor.Parent)
+        {
+            if ((ancestor.RectClipContent || ancestor.Parent == null) &&
+                !IntersectClip(ref visible, ancestor.GlobalPixelRect))
+                return false;
+        }
+
+        return true;
+    }
+
+    internal static bool IntersectClip(ref UIBox2i visible, UIBox2i ancestor)
+    {
+        var left = Math.Max(visible.Left, ancestor.Left);
+        var top = Math.Max(visible.Top, ancestor.Top);
+        var right = Math.Min(visible.Right, ancestor.Right);
+        var bottom = Math.Min(visible.Bottom, ancestor.Bottom);
+        if (right <= left || bottom <= top)
+            return false;
+
+        visible = new UIBox2i(left, top, right, bottom);
+        return true;
     }
 
     private void EquipStockUniform(EntityUid dummy, JobPrototype job, HumanoidCharacterProfile profile)

@@ -14,6 +14,7 @@ public sealed partial class PdaMessengerUiFragment
         public bool Failed;
         public Guid? Pending;
         public string? SentComment;
+        public string? SentConversation;
     }
 
     private ForwardDraft? _forwardDraft;
@@ -123,6 +124,7 @@ public sealed partial class PdaMessengerUiFragment
 
         var token = Guid.NewGuid();
         draft.SentComment = MessageInput.Text;
+        draft.SentConversation = GetConversationId();
         draft.Pending = token;
         InvalidateForward();
         OnAction?.Invoke(new PdaMessengerForwardMessage(token, draft.SourceConversation, draft.MessageId, recipient, text,
@@ -139,6 +141,9 @@ public sealed partial class PdaMessengerUiFragment
         if (result.Accepted)
         {
             _forwardDraft = null;
+            if (draft.SentConversation is { } id && _drafts.TryGetValue(id, out var saved) && saved == draft.SentComment)
+                _drafts.Remove(id);
+
             if (unchanged)
                 MessageInput.Clear();
         }

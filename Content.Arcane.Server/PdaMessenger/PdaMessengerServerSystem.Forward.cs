@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Arcane.Server.NanoGallery;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Shared.DeviceNetwork.Events;
@@ -53,17 +52,14 @@ public sealed partial class PdaMessengerServerSystem
             destination = GetOrCreateConversation(ent, sender.Contact, recipient.Contact);
         }
 
-        var reading = destination.Participants.Any(member =>
-            member.UserId != data.SenderId && ent.Comp.Directory.TryGetValue(member.UserId, out var recipient)
-            && _cartridges.IsViewing(recipient.Loader, member.UserId, destination.Id));
         var time = _gameTicker.RoundDuration();
         PdaMessengerMessage? preceding = comment.Length == 0
             ? null
-            : new PdaMessengerMessage(_nextMessageId++, data.SenderId, comment, time, IsRead: reading) { SentOn = _stationDate };
+            : new PdaMessengerMessage(_nextMessageId++, data.SenderId, comment, time) { SentOn = _stationDate };
         var author = data.HideAuthor ? null
             : post.Forwarded ? post.ForwardedAuthor
             : source.Participants.Find(member => member.UserId == post.SenderId).Name ?? post.FormerSenderName;
-        var forwarded = new PdaMessengerMessage(_nextMessageId++, data.SenderId, post.Text, time, post.ImageId, IsRead: reading)
+        var forwarded = new PdaMessengerMessage(_nextMessageId++, data.SenderId, post.Text, time, post.ImageId)
         {
             SentOn = _stationDate,
             Forwarded = true,

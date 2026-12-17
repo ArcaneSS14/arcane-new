@@ -79,7 +79,7 @@ public sealed partial class PdaMessengerUiFragment
         }
 
         // Initials are local presentation only; a group has no character presence or portrait.
-        var initials = new PdaMessengerPortraitControl(size);
+        var initials = new PdaMessengerPortraitControl(size, TryReservePortraitLoad);
         initials.SetPortrait(null, name);
         return initials;
     }

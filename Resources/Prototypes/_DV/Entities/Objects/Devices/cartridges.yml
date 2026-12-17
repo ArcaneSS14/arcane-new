@@ -9,8 +9,8 @@
   - type: Sprite
     sprite: _DV/Objects/Devices/cartridge.rsi
     state: cart-chat
-  # Arcane-Edit-Start: NanoMax uses the PDA messenger implementation
   - type: UIFragment
+  # Arcane-Edit-Start: NanoMax uses the PDA messenger implementation
     ui: !type:PdaMessengerUi
   - type: PdaMessengerCartridge
   # Arcane-Edit-End

@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Arcane.Server.NanoGallery;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.GameTicking;
@@ -40,6 +41,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<PdaMediaRetentionQueryEvent>(OnRetainStationMedia);
         SubscribeLocalEvent<PdaMessengerTypingRelayEvent>(OnTypingRelay);
         SubscribeLocalEvent<PdaMessengerServerComponent, PowerChangedEvent>(OnPowerChanged, after: [typeof(SingletonDeviceNetServerSystem)]);
         SubscribeLocalEvent<PdaMessengerServerComponent, DeviceNetServerConnectedEvent>(OnConnected);
@@ -70,6 +72,24 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
         _nextTypingPoll = TimeSpan.Zero;
         _nextMessageId = 0;
         _nextGroupId = 0;
+        var histories = AllEntityQuery<PdaMessengerStationHistoryComponent>();
+        while (histories.MoveNext(out _, out var history))
+        {
+            history.Conversations.Clear();
+            history.GroupHistoryStarts.Clear();
+            history.UserConversations.Clear();
+        }
+    }
+
+    private void OnRetainStationMedia(ref PdaMediaRetentionQueryEvent query)
+    {
+        var histories = AllEntityQuery<PdaMessengerStationHistoryComponent>();
+        while (query.HasCandidates && histories.MoveNext(out _, out var history))
+        {
+            foreach (var thread in history.Conversations.Values)
+            foreach (var post in thread.Messages)
+                query.Retain(post.ImageId);
+        }
     }
 
     private void OnPowerChanged(Entity<PdaMessengerServerComponent> ent, ref PowerChangedEvent args)
@@ -87,6 +107,7 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
 
     private void OnConnected(Entity<PdaMessengerServerComponent> ent, ref DeviceNetServerConnectedEvent args)
     {
+        BindStationHistory(ent);
         NotifyStationServerChanged(ent);
     }
 
@@ -223,11 +244,8 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
              !conversation.Messages.Exists(post => post.Id == reply && post.GroupMembersAdded == null)))
             return;
 
-        var reading = conversation.Participants.Any(member =>
-            member.UserId != data.SenderId && ent.Comp.Directory.TryGetValue(member.UserId, out var target)
-                                           && _cartridges.IsViewing(target.Loader, member.UserId, conversation.Id));
         var message = new PdaMessengerMessage(_nextMessageId++, sender.Contact.UserId, text, _gameTicker.RoundDuration(),
-            data.ImageId, data.ReplyToId, IsRead: reading) { SentOn = _stationDate };
+            data.ImageId, data.ReplyToId) { SentOn = _stationDate };
         if (!conversation.AddMessage(message, _historyCap))
             return;
 
@@ -404,8 +422,23 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             _cartridges.NotifyStationServerChanged(station);
     }
 
-    private bool CanHandlePackets(Entity<PdaMessengerServerComponent> ent)
+    private bool BindStationHistory(Entity<PdaMessengerServerComponent> ent)
     {
-        return _enabled && _singletonServer.IsActiveServer(ent) && _power.IsPowered(ent);
+        if (_station.GetOwningStation(ent.Owner) is not { } station)
+            return false;
+
+        var history = EnsureComp<PdaMessengerStationHistoryComponent>(station);
+        if (ReferenceEquals(ent.Comp.Conversations, history.Conversations))
+            return true;
+
+        // Directory addresses are relay-local. In particular, do not carry them along if the device changes stations.
+        ClearDirectory(ent);
+        ent.Comp.Conversations = history.Conversations;
+        ent.Comp.GroupHistoryStarts = history.GroupHistoryStarts;
+        ent.Comp.UserConversations = history.UserConversations;
+        return true;
     }
+
+    private bool CanHandlePackets(Entity<PdaMessengerServerComponent> ent)
+        => _enabled && _singletonServer.IsActiveServer(ent) && _power.IsPowered(ent) && BindStationHistory(ent);
 }

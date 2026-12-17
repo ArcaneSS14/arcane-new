@@ -74,7 +74,9 @@ public sealed partial class PdaMessengerServerSystem
         }
         else if (data.MarkRead)
         {
-            if (!conversation.MarkRead(data.SenderId, FirstVisibleMessageId(ent.Comp, conversation.Id, data.SenderId)))
+            if (data.ReadMessageIds is not { Count: > 0 } ids || ids.Count > _historyCap ||
+                !conversation.MarkRead(data.SenderId, FirstVisibleMessageId(ent.Comp, conversation.Id, data.SenderId),
+                    new HashSet<int>(ids)))
                 return;
         }
         else if (data.Action == PdaMessengerAction.Leave && conversation.IsGroup)

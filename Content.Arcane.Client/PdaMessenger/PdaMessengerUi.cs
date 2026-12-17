@@ -55,6 +55,8 @@ public sealed partial class PdaMessengerUi : UIFragment
             _fragment?.UpdateMedia(image);
         else if (message is PdaMessengerForwardResult result)
             _fragment?.UpdateForward(result);
+        else if (message is PdaMessengerEditResult edit)
+            _fragment?.UpdateEdit(edit);
         else if (message is PdaMessengerCommonGroupsReply groups)
             _fragment?.ReceiveCommonGroups(groups);
         else if (message is PdaMessengerTypingUiMessage typing)

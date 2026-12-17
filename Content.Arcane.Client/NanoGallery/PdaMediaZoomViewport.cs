@@ -133,6 +133,7 @@ internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
         {
             RectClipContent = true;
             MouseFilter = MouseFilterMode.Stop;
+            Image.TextureUpdated += InvalidateArrange;
             AddChild(Image);
         }
 

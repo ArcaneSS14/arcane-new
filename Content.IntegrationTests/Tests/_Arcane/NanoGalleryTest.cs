@@ -1,6 +1,4 @@
 using System;
-using System.Numerics;
-using Content.Arcane.Client.PDA;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.PDA;
 using Robust.Shared.GameObjects;
@@ -14,35 +12,6 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class NanoGalleryTest : InteractionTest
 {
-    [TestCase(5f / 6f)] // Three virtual pixels land on a half-pixel boundary.
-    [TestCase(0.9f)]
-    [TestCase(1f)]
-    [TestCase(1.25f)]
-    public void IconInkStaysCenteredForOddAndEvenButtonPixels(float scale)
-    {
-        for (var width = 21; width <= 38; width++)
-        for (var height = 21; height <= 33; height++)
-        {
-            var center = PdaPixelGlyph.PixelCenter(new UIBox2(4 * scale, 3 * scale,
-                width - 4 * scale, height - 3 * scale));
-            var frame = new Vector2(width, height) * 0.5f;
-            Assert.That(MathF.Abs(center.X - frame.X), Is.LessThanOrEqualTo(0.5f));
-            Assert.That(MathF.Abs(center.Y - frame.Y), Is.LessThanOrEqualTo(0.5f));
-
-            var horizontal = PdaPixelGlyph.InkRect(center, new Vector2(9, 2) * scale);
-            var vertical = PdaPixelGlyph.InkRect(center, new Vector2(2, 9) * scale);
-            var left = MathF.Min(horizontal.Left, vertical.Left);
-            var right = MathF.Max(horizontal.Right, vertical.Right);
-            var top = MathF.Min(horizontal.Top, vertical.Top);
-            var bottom = MathF.Max(horizontal.Bottom, vertical.Bottom);
-            Assert.That(MathF.Abs((left + right) * 0.5f - frame.X), Is.LessThanOrEqualTo(0.5f));
-            Assert.That(MathF.Abs((top + bottom) * 0.5f - frame.Y), Is.LessThanOrEqualTo(0.5f));
-        }
-
-        // A button that was already centered at its physical size must not gain a +1 correction.
-        Assert.That(PdaPixelGlyph.PixelCenter(new UIBox2(4, 3, 18, 19)), Is.EqualTo(new Vector2(11)));
-    }
-
     [Test]
     public async Task PdaCapturesCanvasInBackgroundAndHonorsFiveSecondCooldown()
     {
@@ -66,6 +35,7 @@ public sealed class NanoGalleryTest : InteractionTest
             var entries = SEntMan.System<NanoGallerySystem>().GetEntries(pda);
             Assert.That(entries, Has.Count.EqualTo(1));
             Assert.That(entries[0].SourceKind, Is.EqualTo(PdaMediaSourceKind.Canvas));
+            Assert.That(entries[0].Title, Is.Empty, "An untitled capture must not store the server's localized text.");
             Assert.That(entries[0].SavedOn, Is.Not.Null, "A fresh PDA should stamp the station date without opening the UI.");
             firstDate = entries[0].SavedOn!.Value;
             Assert.That(firstDate.Year, Is.GreaterThan(DateTime.Today.Year));

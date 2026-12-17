@@ -120,6 +120,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
     {
         ClearMessageSelection();
         ResetTypingIndicators();
+        ResetReadReceipt();
+        _pendingEdit = null;
         ClosePopup();
         _commonGroupsLookup = null;
         _requests.Clear();
@@ -992,8 +994,9 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         BlockedLabel.Visible = reason != null;
         MessageInput.Editable = _blockedReason == null;
         var forward = CurrentForward;
-        SendButton.Disabled = reason != null || forward is { Pending: not null } or { Failed: true }
-            || length == 0 && _edit == null && forward == null;
+        var maySendEmpty = forward != null || _edit is { } editing && FindCurrentMessage(editing).ImageId != null;
+        SendButton.Disabled = reason != null || _pendingEdit != null || forward is { Pending: not null } or { Failed: true }
+            || length == 0 && !maySendEmpty;
         AttachButton.Disabled = _blockedReason != null || _edit != null || forward != null;
         _sendGlyph.Ink = SendButton.Disabled ? _palette.FgMuted : _palette.Fg;
 
@@ -1023,8 +1026,13 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             return;
         if (_edit is { } editing)
         {
-            Command(PdaMessengerAction.Edit, editing, text);
-            ResetComposition();
+            if (GetConversationId() is { } id)
+            {
+                var token = Guid.NewGuid();
+                _pendingEdit = (token, id, editing, MessageInput.Text, _clock + 3);
+                UpdateComposerState();
+                OnAction?.Invoke(new PdaMessengerEditMessage(token, id, editing, text));
+            }
             return;
         }
 

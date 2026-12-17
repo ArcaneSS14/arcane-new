@@ -16,10 +16,18 @@ public sealed record PdaMessengerSendMessage(string RecipientId, string Text,
     Guid? ImageId = null, int? ReplyToId = null) : IPdaMessengerUiMessagePayload;
 
 /// <summary>
-/// Client UI notification that a conversation was opened (marking it read) or closed when <see langword="null"/>.
+/// Client selects a conversation, or clears selection when <see langword="null"/>.
 /// </summary>
 [Serializable, NetSerializable]
 public sealed record PdaMessengerOpenConversation(string? ConversationId) : IPdaMessengerUiMessagePayload;
+
+/// <summary>Requests a receipt for delivered messages while their conversation is presented.</summary>
+/// <param name="ConversationId">The selected conversation.</param>
+/// <param name="MessageIds">The delivered message rows currently presented.</param>
+/// <param name="EnteredPresentation">Whether this is the first receipt evaluation after entering or refiltering the chat.</param>
+[Serializable, NetSerializable]
+public sealed record PdaMessengerAcknowledgeConversation(
+    string ConversationId, int[] MessageIds, bool EnteredPresentation = false) : IPdaMessengerUiMessagePayload;
 
 /// <summary>
 /// Cartridge loader message envelope carrying a <see cref="IPdaMessengerUiMessagePayload"/>.
@@ -77,6 +85,18 @@ public sealed record PdaMessengerSetPresence(PdaMessengerPresence Presence) : IP
 
 [Serializable, NetSerializable]
 public sealed record PdaMessengerSetBlocked(string UserId, bool Blocked) : IPdaMessengerUiMessagePayload;
+
+/// <summary>Requests a correlated message edit, separately from other context-menu actions.</summary>
+[Serializable, NetSerializable]
+public sealed record PdaMessengerEditMessage(Guid RequestId, string ConversationId, int MessageId, string Text) : IPdaMessengerUiMessagePayload;
+
+/// <summary>Reports whether the relay applied the exact edit.</summary>
+[Serializable, NetSerializable]
+public sealed class PdaMessengerEditResult(Guid requestId, bool accepted) : BoundUserInterfaceMessage
+{
+    public readonly Guid RequestId = requestId;
+    public readonly bool Accepted = accepted;
+}
 
 [Serializable, NetSerializable]
 public sealed record PdaMessengerCommand(PdaMessengerAction Action, string ConversationId,

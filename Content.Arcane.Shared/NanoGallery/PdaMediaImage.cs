@@ -13,6 +13,7 @@ public enum PdaMediaSourceKind : byte
 }
 
 /// <summary>Compact gallery metadata; pixel data is requested separately.</summary>
+/// <remarks>The title is authored text, or empty for a client-localized untitled label.</remarks>
 [Serializable, NetSerializable]
 public sealed record PdaMediaEntry(Guid ImageId, string Title, PdaMediaSourceKind SourceKind,
     int Width, int Height, TimeSpan SavedAt, DateTime? SavedOn = null);

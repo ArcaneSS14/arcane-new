@@ -120,7 +120,7 @@ public sealed partial class PdaMessengerConversation
     /// <summary>
     /// A double check means at least one recipient has opened this message, also for groups.
     /// </summary>
-    public bool MarkRead(string userId, int firstVisibleMessageId = 0)
+    public bool MarkRead(string userId, int firstVisibleMessageId = 0, IReadOnlySet<int>? messageIds = null)
     {
         if (!Participants.Exists(contact => contact.UserId == userId))
             return false;
@@ -129,7 +129,8 @@ public sealed partial class PdaMessengerConversation
         for (var i = 0; i < Messages.Count; i++)
         {
             var message = Messages[i];
-            if (message.Id < firstVisibleMessageId || message.SenderId == userId || message.IsRead)
+            if (message.Id < firstVisibleMessageId || message.SenderId == userId || message.IsRead ||
+                (messageIds != null && !messageIds.Contains(message.Id)))
                 continue;
 
             Messages[i] = message with { IsRead = true };

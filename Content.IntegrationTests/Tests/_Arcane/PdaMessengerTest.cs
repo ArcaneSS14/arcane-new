@@ -7,17 +7,20 @@ using Content.Arcane.Client.PdaMessenger;
 using Content.Arcane.Server.NanoGallery;
 using Content.Arcane.Server.PdaMessenger;
 using Content.Arcane.Shared.NanoGallery;
+using Content.Arcane.Shared.Paint;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Client.ContextMenu.UI;
 using Content.Client.PDA;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.DeviceNetwork.Systems;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Station.Systems;
 using Content.Shared.Access.Systems;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Chat;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.PDA;
 using Content.Shared.PDA.Ringer;
@@ -51,6 +54,68 @@ public sealed partial class PdaMessengerTest : InteractionTest
     }
 
     [Test]
+    public async Task GroupHistoryAndRecipientBoundariesSurviveStationRelayFailover()
+    {
+        await SetupRelay("TelecomServerFilledCommon");
+        var firstRelay = _relay;
+        var owner = await SpawnMessengerPda(held: true);
+        var member = await SpawnMessengerPda();
+        var newcomer = await SpawnMessengerPda();
+        await RunTicks(30);
+
+        string memberId = null!, newcomerId = null!, groupId = null!;
+        await Server.WaitAssertion(() =>
+        {
+            memberId = Card(member).UserId!;
+            newcomerId = Card(newcomer).UserId!;
+        });
+        await OpenMessenger(owner);
+        await Send(owner, new PdaMessengerCreateGroup("Across relays", new() { memberId }));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() => groupId = Relay.Conversations.Values.Single(group => group.Title == "Across relays").Id);
+
+        await WaitToPost();
+        await Send(owner, new PdaMessengerSendMessage(groupId, "Before joining"));
+        await WaitToPost();
+        await Send(owner, new PdaMessengerAddGroupMembers(groupId, new() { newcomerId }));
+        await Pair.RunUntilSynced();
+
+        EntityUid secondRelay = default;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[groupId].Participants.Select(contact => contact.UserId), Does.Contain(newcomerId));
+            secondRelay = SEntMan.SpawnAttachedTo("TelecomServerFilledCommon", SEntMan.GetCoordinates(TargetCoords));
+            SEntMan.System<PowerReceiverSystem>().SetNeedsPower(secondRelay, false);
+        });
+        await RunTicks(10);
+        await Server.WaitAssertion(() => SEntMan.System<PowerReceiverSystem>().SetNeedsPower(firstRelay, true));
+        await RunTicks(40);
+        await Pair.RunUntilSynced();
+
+        await Server.WaitAssertion(() =>
+        {
+            var singleton = SEntMan.System<Content.Server.DeviceNetwork.Systems.SingletonDeviceNetServerSystem>();
+            Assert.That(singleton.IsActiveServer(firstRelay), Is.False);
+            Assert.That(singleton.IsActiveServer(secondRelay), Is.True);
+            var active = SEntMan.GetComponent<PdaMessengerServerComponent>(secondRelay);
+            Assert.That(active.Conversations[groupId].Participants.Select(contact => contact.UserId), Does.Contain(newcomerId));
+            _relay = secondRelay;
+        });
+
+        await WaitToPost();
+        await Send(owner, new PdaMessengerSendMessage(groupId, "After failover"));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[groupId].Messages.Select(post => post.Text), Does.Contain("Before joining"));
+            Assert.That(Card(member).History[groupId].Messages.Select(post => post.Text), Does.Contain("After failover"));
+            var newHistory = Card(newcomer).History[groupId].Messages.Select(post => post.Text).ToArray();
+            Assert.That(newHistory, Does.Contain("After failover"));
+            Assert.That(newHistory, Does.Not.Contain("Before joining"));
+        });
+    }
+
+    [Test]
     public async Task PortraitUsesTheJobUniformWithoutSavedChoicesOrEquippedItems()
     {
         await Client.WaitAssertion(() =>
@@ -63,6 +128,159 @@ public sealed partial class PdaMessengerTest : InteractionTest
                 Is.EqualTo("ClothingUniformJumpsuitCaptain"));
             Assert.That(PdaMessengerPortraitControl.StockJumpsuit(prototypes, prototypes.Index(passenger), profile),
                 Is.EqualTo("ClothingUniformJumpsuitColorGrey"));
+        });
+    }
+
+    [Test]
+    public async Task AuxiliaryPanesKeepIncomingMessagesUnreadUntilChatIsVisible()
+    {
+        await SetupRelay();
+        var sender = await SpawnMessengerPda();
+        var recipient = await SpawnMessengerPda(held: true);
+        await RunTicks(30);
+
+        string senderId = null!, recipientId = null!, id = null!;
+        await Server.WaitAssertion(() =>
+        {
+            senderId = Card(sender).UserId!;
+            recipientId = Card(recipient).UserId!;
+            id = PdaMessengerConversation.GetId(senderId, recipientId);
+        });
+
+        await OpenMessenger(recipient);
+        await Send(recipient, new PdaMessengerSendMessage(senderId, "Initial outgoing message"));
+        await Send(recipient, new PdaMessengerOpenConversation(id));
+        await RunTicks(15);
+        await AssertDivider(expected: false);
+
+        await DeliverIncoming("Received while visible");
+        await AssertUnread("Received while visible", expected: false);
+        await AssertDivider(expected: false);
+
+        await Click(button => button.Name == "FindButton");
+        await Client.WaitAssertion(() => Controls<LineEdit>(Fragment())
+            .Single(control => control.Name == "ChatSearchInput").SetText("No matching chat messages", invokeEvent: true));
+        await DeliverIncoming("Filtered incoming message");
+        await Client.WaitAssertion(() => Assert.That(Controls<RichTextLabel>(Fragment())
+            .Any(control => control.VisibleInTree && control.Text?.Contains("Filtered incoming message", StringComparison.Ordinal) == true),
+            Is.False));
+        await AssertUnread("Filtered incoming message", expected: true);
+        await Click(button => button.Name == "FindButton");
+        await RunTicks(15);
+        await AssertUnread("Filtered incoming message", expected: false);
+        await AssertDivider(expected: true);
+
+        await Click(button => button.Name == "AttachButton");
+        await DeliverWhileHidden("While attachments are open");
+        await CloseBui(PdaUiKey.Key, recipient);
+        await RunTicks(10);
+        await AssertUnread("While attachments are open", expected: true);
+
+        await OpenMessenger(recipient);
+        await Send(recipient, new PdaMessengerOpenConversation(id));
+        await RunTicks(15);
+        await AssertUnread("While attachments are open", expected: false);
+
+        await Click(button => button.Name == "ChatProfileButton");
+        await DeliverWhileHidden("While profile is open");
+        await Click(button => button.ToolTip == Loc.GetString("pda-messenger-ui-back"));
+        await RunTicks(15);
+        await AssertUnread("While profile is open", expected: false);
+        await AssertDivider(expected: true);
+
+        PdaMessengerUiFragment Fragment() => GetControlFromChildren<PdaMessengerUiFragment>(_ => true, UiMan.WindowRoot);
+
+        async Task Click(Func<BaseButton, bool> predicate)
+        {
+            BaseButton button = null!;
+            await Client.WaitAssertion(() =>
+            {
+                button = Controls<BaseButton>(Fragment()).Single(control => control.VisibleInTree && predicate(control));
+                button.Mode = BaseButton.ActionMode.Press;
+            });
+            await ClickControl(button);
+        }
+
+        async Task DeliverWhileHidden(string message)
+        {
+            await Client.WaitAssertion(() => Assert.That(Controls<Control>(Fragment())
+                .Single(control => control.Name == "ActiveChatPane").VisibleInTree, Is.False));
+            await DeliverIncoming(message);
+            await AssertUnread(message, expected: true);
+        }
+
+        async Task DeliverIncoming(string message)
+        {
+            await OpenMessenger(sender);
+            await WaitToPost();
+            await Send(sender, new PdaMessengerSendMessage(recipientId, message));
+            await CloseBui(PdaUiKey.Key, sender);
+            await RunTicks(10);
+        }
+
+        async Task AssertDivider(bool expected)
+        {
+            await Client.WaitAssertion(() => Assert.That(Controls<Label>(Fragment()).Any(control =>
+                control.VisibleInTree && control.Text == Loc.GetString("pda-messenger-ui-unread-marker")),
+                Is.EqualTo(expected)));
+        }
+
+        async Task AssertUnread(string message, bool expected)
+        {
+            await Server.WaitAssertion(() =>
+            {
+                var post = Relay.Conversations[id].Messages.Single(post => post.Text == message);
+                Assert.That(post.IsRead, Is.EqualTo(!expected));
+                IReadOnlyDictionary<string, HashSet<int>> unreadByConversation = Cartridge(recipient).Unread;
+                Assert.That(unreadByConversation.TryGetValue(id, out var unread) && unread.Contains(post.Id), Is.EqualTo(expected));
+            });
+        }
+    }
+
+    [Test]
+    public async Task FirstSnapshotCountsUnreadWhenInitialDeliveryWasMissed()
+    {
+        await SetupRelay();
+        var sender = await SpawnMessengerPda();
+        var recipient = await SpawnMessengerPda();
+        await RunTicks(30);
+        await OpenMessenger(sender);
+
+        string recipientId = null!, id = null!;
+        uint? receiveFrequency = null;
+        await Server.WaitAssertion(() =>
+        {
+            recipientId = Card(recipient).UserId!;
+            id = PdaMessengerConversation.GetId(Card(sender).UserId!, recipientId);
+            Assert.That(Relay.Directory.Keys, Does.Contain(recipientId));
+            var uid = SEntMan.GetEntity(recipient);
+            var network = SEntMan.GetComponent<DeviceNetworkComponent>(uid);
+            receiveFrequency = network.ReceiveFrequency;
+            Assert.That(receiveFrequency, Is.Not.Null);
+            Assert.That(network.ReceiveAll, Is.False);
+            SEntMan.System<DeviceNetworkSystem>().SetReceiveFrequency(uid, null);
+        });
+
+        await Send(sender, new PdaMessengerSendMessage(recipientId, "First missed delivery"));
+        int postId = default;
+        await Server.WaitAssertion(() =>
+        {
+            postId = Relay.Conversations[id].Messages.Single().Id;
+            IReadOnlyDictionary<string, PdaMessengerConversation> history = Card(recipient).History;
+            Assert.That(history.ContainsKey(id), Is.False);
+            SEntMan.System<DeviceNetworkSystem>().SetReceiveFrequency(SEntMan.GetEntity(recipient), receiveFrequency);
+        });
+
+        // A genuine pin refresh can be the first snapshot after reception resumes, before the next keepalive.
+        await WaitToPost();
+        await Send(sender, new PdaMessengerCommand(PdaMessengerAction.Pin, id, postId));
+        await Server.WaitAssertion(() =>
+        {
+            IReadOnlyDictionary<string, PdaMessengerConversation> history = Card(recipient).History;
+            Assert.That(history[id].PinnedMessageId, Is.EqualTo(postId));
+            Assert.That(history[id].Messages.Single().IsRead, Is.False);
+            IReadOnlyDictionary<string, HashSet<int>> unread = Cartridge(recipient).Unread;
+            Assert.That(unread.TryGetValue(id, out var ids) && ids.SetEquals(new[] { postId }), Is.True);
         });
     }
 
@@ -880,6 +1098,87 @@ public sealed partial class PdaMessengerTest : InteractionTest
     }
 
     [Test]
+    public async Task EditComposerKeepsTextAfterARejectedEditAndRestoresDraftOnAcceptance()
+    {
+        await SetupRelay();
+        var sender = await SpawnMessengerPda(held: true);
+        var recipient = await SpawnMessengerPda();
+        await RunTicks(30);
+
+        string recipientId = null!, id = null!;
+        await Server.WaitAssertion(() =>
+        {
+            recipientId = Card(recipient).UserId!;
+            id = PdaMessengerConversation.GetId(Card(sender).UserId!, recipientId);
+        });
+
+        const string original = "Before editing";
+        const string draft = "Unsent draft";
+        const string replacement = "Corrected text";
+        await OpenMessenger(sender);
+        await Send(sender, new PdaMessengerSendMessage(recipientId, original));
+        await Send(sender, new PdaMessengerOpenConversation(id));
+        await Pair.RunUntilSynced();
+
+        int postId = default;
+        await Server.WaitAssertion(() => postId = Relay.Conversations[id].Messages.Single().Id);
+        await Client.WaitPost(() => Input().SetText(draft, invokeEvent: true));
+        await Click(() => Controls<ContainerButton>(Fragment()).Single(button =>
+            button.Name == "NanoMaxMessage-" + postId), EngineKeyFunctions.UIRightClick);
+        await Click(() => Controls<ContextMenuElement>(Fragment().Root!.ModalRoot).Single(button =>
+            button.Name == "NanoMaxMessageMenu-edit" && button.VisibleInTree));
+        await Client.WaitPost(() => Input().SetText(replacement, invokeEvent: true));
+
+        await WaitToPost();
+        const string cooldownPost = "A quick follow-up";
+        await Client.WaitPost(() =>
+        {
+            Assert.That(TryGetBui(PdaUiKey.Key, out var bui, sender), Is.True);
+            bui!.SendMessage(new CartridgeUiMessage(new PdaMessengerUiMessageEvent(
+                new PdaMessengerSendMessage(recipientId, cooldownPost))));
+        });
+        // Submit within the same cooldown window, without the normal Send helper's extra ticks.
+        await Click(SendButton);
+        await Pair.RunUntilSynced();
+        await RunTicks(10);
+        await Server.WaitAssertion(() =>
+        {
+            var messages = Relay.Conversations[id].Messages;
+            Assert.That(messages.Single(post => post.Id == postId).Text, Is.EqualTo(original));
+            Assert.That(messages.Select(post => post.Text), Does.Contain(cooldownPost));
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Input().Text, Is.EqualTo(replacement));
+            Assert.That(SendButton().Disabled, Is.False);
+        });
+
+        await WaitToPost();
+        await Click(SendButton);
+        await Pair.RunUntilSynced();
+        await RunTicks(10);
+        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[id].Messages.Single(post => post.Id == postId).Text,
+            Is.EqualTo(replacement)));
+        await Client.WaitAssertion(() => Assert.That(Input().Text, Is.EqualTo(draft)));
+
+        PdaMessengerUiFragment Fragment() => GetControlFromChildren<PdaMessengerUiFragment>(_ => true, UiMan.WindowRoot);
+        LineEdit Input() => Controls<LineEdit>(Fragment()).Single(input => input.Name == "MessageInput");
+        Button SendButton() => Controls<Button>(Fragment()).Single(button => button.Name == "SendButton");
+
+        async Task Click(Func<BaseButton> find, BoundKeyFunction? key = null)
+        {
+            BaseButton button = null!;
+            await Client.WaitAssertion(() =>
+            {
+                button = find();
+                Assert.That(button.VisibleInTree, Is.True);
+                button.Mode = BaseButton.ActionMode.Press;
+            });
+            await ClickControl(button, key);
+        }
+    }
+
+    [Test]
     public async Task GroupMemberProfileBackAndMuteTargetThePerson()
     {
         await SetupRelay();
@@ -1012,7 +1311,11 @@ public sealed partial class PdaMessengerTest : InteractionTest
         await Client.WaitPost(() => Input("AttachmentCaptionInput").SetText("Discarded caption", invokeEvent: true));
         await Click(() => Action("cancel"));
         await Client.WaitAssertion(() => Assert.That(Input("MessageInput").Text, Is.EqualTo(draft)));
-        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[groupId].Messages.Where(post => post.ImageId != null), Is.Empty));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[groupId].Messages, Is.Empty);
+            Assert.That(Card(recipient).History[groupId].Messages, Is.Empty);
+        });
 
         await OpenPreview();
         await Client.WaitPost(() => Input("AttachmentCaptionInput").SetText(caption, invokeEvent: true));
@@ -1021,12 +1324,122 @@ public sealed partial class PdaMessengerTest : InteractionTest
         await Pair.RunUntilSynced();
         await Server.WaitAssertion(() =>
         {
-            var post = Relay.Conversations[groupId].Messages.Single(post => post.ImageId != null);
+            var post = Relay.Conversations[groupId].Messages.Single();
+            var delivered = Card(recipient).History[groupId].Messages.Single();
             Assert.That(post.Text, Is.EqualTo(caption));
             Assert.That(post.ImageId, Is.EqualTo(image));
-            Assert.That(Card(recipient).History[groupId].Messages.Count(message => message.Id == post.Id), Is.EqualTo(1));
+            Assert.That(delivered.Id, Is.EqualTo(post.Id));
+            Assert.That(delivered.Text, Is.EqualTo(caption));
+            Assert.That(delivered.ImageId, Is.EqualTo(image));
         });
         await Client.WaitAssertion(() => Assert.That(Input("MessageInput").Text, Is.Empty));
+    }
+
+    [Test]
+    public async Task BackgroundCaptureRefreshesTheOpenNanoMaxAttachmentPicker()
+    {
+        await SetupRelay();
+        await SpawnTarget("PaintCanvasSmall");
+        var sender = await SpawnMessengerPda(held: true);
+        var recipient = await SpawnMessengerPda();
+        await RunTicks(30);
+
+        const string title = "Background capture";
+        var recipientId = string.Empty;
+        await Server.WaitAssertion(() =>
+        {
+            recipientId = Card(recipient).UserId!;
+            var surface = SEntMan.GetComponent<PaintSurfaceComponent>(STarget!.Value);
+            surface.Image = new PaintImage(surface.Size.X, surface.Size.Y, Robust.Shared.Maths.Color.Red);
+            surface.Title = title;
+        });
+
+        await OpenMessenger(sender);
+        await Send(sender, new PdaMessengerCreateGroup("Live gallery", new() { recipientId }));
+        await Pair.RunUntilSynced();
+
+        PdaMessengerUiFragment Fragment() => GetControlFromChildren<PdaMessengerUiFragment>(_ => true, UiMan.WindowRoot);
+        Button attach = null!;
+        await Client.WaitAssertion(() =>
+        {
+            attach = Controls<Button>(Fragment()).Single(button => button.Name == "AttachButton" && button.VisibleInTree);
+            Assert.That(attach.Disabled, Is.False);
+            attach.Mode = BaseButton.ActionMode.Press;
+        });
+        await ClickControl(attach);
+        await Client.WaitAssertion(() => Assert.That(HasCapture(), Is.False));
+
+        await Interact();
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() => Assert.That(HasCapture(), Is.True));
+
+        bool HasCapture() => Controls<ContainerButton>(Fragment()).Any(button =>
+            button.VisibleInTree && button.ToolTip == title);
+    }
+
+    [Test]
+    public async Task FullMediaPoolReclaimsOrphansWithoutLosingGalleryOrChatImages()
+    {
+        await SetupRelay();
+        var sender = await SpawnMessengerPda(held: true);
+        var recipient = await SpawnMessengerPda();
+        await RunTicks(30);
+
+        Guid chatImage = default, galleryImage = default;
+        string recipientId = null!, id = null!;
+        var pixels = new PdaMediaImage(1, 1, null, new byte[3]);
+        await Server.WaitAssertion(() =>
+        {
+            recipientId = Card(recipient).UserId!;
+            id = PdaMessengerConversation.GetId(Card(sender).UserId!, recipientId);
+            var media = SEntMan.System<PdaMediaStoreSystem>();
+            chatImage = media.Store("Chat original", PdaMediaSourceKind.Photo, pixels)!.ImageId;
+            galleryImage = media.Store("Gallery original", PdaMediaSourceKind.Photo, pixels)!.ImageId;
+            var gallery = SEntMan.System<NanoGallerySystem>();
+            Assert.That(gallery.SaveFromChat(ToServer(sender), SPlayer, chatImage), Is.True);
+            Assert.That(gallery.SaveFromChat(ToServer(recipient), SPlayer, galleryImage), Is.True);
+        });
+
+        await OpenMessenger(sender);
+        await Send(sender, new PdaMessengerSendMessage(recipientId, "", chatImage));
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Relay.Conversations[id].Messages.Single().ImageId, Is.EqualTo(chatImage));
+            var uid = ToServer(sender);
+            var loader = SEntMan.GetComponent<CartridgeLoaderComponent>(uid);
+            var cartridges = SEntMan.System<CartridgeLoaderSystem>();
+            var gallery = cartridges.TryGetProgram<NanoGalleryCartridgeComponent>(uid)!.Value.Owner;
+            cartridges.ActivateProgram((uid, loader), gallery);
+        });
+        await RunTicks(5);
+        await SendBui(PdaUiKey.Key, new CartridgeUiMessage(new NanoGalleryEditMessage(chatImage, null)), sender);
+        await RunTicks(5);
+        await Server.WaitAssertion(() =>
+        {
+            var gallery = SEntMan.System<NanoGallerySystem>();
+            Assert.That(gallery.GetEntries(ToServer(sender)), Is.Empty);
+            Assert.That(gallery.Contains(ToServer(recipient), galleryImage), Is.True);
+            var media = SEntMan.System<PdaMediaStoreSystem>();
+            // The recycled pair can already contain other tests' images. Observe compaction
+            // by following an orphan inserted before this fill, not by guessing the initial count.
+            var orphan = media.Store("No owner", PdaMediaSourceKind.Photo, pixels)!.ImageId;
+            Assert.That(media.GetEntry(orphan), Is.Not.Null);
+            PdaMediaEntry? capture = null;
+            for (var i = 0; i < 1024; i++)
+            {
+                capture = media.Store("New capture", PdaMediaSourceKind.Photo, pixels);
+                Assert.That(capture, Is.Not.Null, "A capture should succeed while filling or reclaiming this pool.");
+                if (media.GetEntry(orphan) == null)
+                    break;
+            }
+
+            Assert.That(media.GetEntry(orphan), Is.Null, "A capacity-triggering capture should collect the earlier orphan.");
+            Assert.That(capture, Is.Not.Null);
+            Assert.That(media.GetEntry(capture!.ImageId), Is.Not.Null);
+            Assert.That(media.GetEntry(chatImage), Is.Not.Null);
+            Assert.That(media.GetEntry(galleryImage), Is.Not.Null);
+        });
     }
 
     [Test]

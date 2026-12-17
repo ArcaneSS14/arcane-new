@@ -24,6 +24,8 @@ public sealed partial class PdaMessengerCartridgeSystem
         string sender, PdaMessengerIdComponent card, PdaMessengerForwardMessage request)
     {
         var accepted = false;
+        Guid? forwardedImageId = null;
+        var acceptedComment = string.Empty;
         if (ent.Comp.Server is { } server && !string.IsNullOrEmpty(request.Recipient) &&
             !string.IsNullOrEmpty(request.SourceConversation) && request.Comment is { } comment &&
             comment.Trim().Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength)
@@ -45,14 +47,25 @@ public sealed partial class PdaMessengerCartridgeSystem
                 SourceContentRevision = request.SourceContentRevision,
             };
             _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
-            accepted = TryGetConversation(ent, target, out var after)
-                && after.Messages.Exists(post => post.Id > newestBefore && post.SenderId == sender && post.Forwarded);
+            if (TryGetConversation(ent, target, out var after))
+            {
+                var index = after.Messages.FindLastIndex(post => post.Id > newestBefore && post.SenderId == sender && post.Forwarded);
+                if (index >= 0)
+                {
+                    accepted = true;
+                    forwardedImageId = after.Messages[index].ImageId;
+                    acceptedComment = payload.Comment;
+                }
+            }
         }
 
         if (accepted)
         {
             _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
-                $"{ToPrettyString(actor):player} forwarded PDA post {request.MessageId} as {sender} to {request.Recipient}.");
+                $"{ToPrettyString(actor):player} forwarded PDA post {request.MessageId} as {sender} to {request.Recipient} [image={forwardedImageId}].");
+            if (acceptedComment.Length != 0)
+                _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
+                    $"{ToPrettyString(actor):player} added a PDA forwarding comment as {sender} to {request.Recipient}: {acceptedComment}");
         }
         _ui.ServerSendUiMessage(loader, PdaUiKey.Key, new PdaMessengerForwardResult(request.RequestId, accepted), actor);
     }

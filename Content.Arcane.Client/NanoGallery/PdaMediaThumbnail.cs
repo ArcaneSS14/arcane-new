@@ -12,6 +12,8 @@ public sealed partial class PdaMediaThumbnail : TextureRect
     private OwnedTexture? _owned;
     private PdaMediaImage? _image;
 
+    internal event Action? TextureUpdated;
+
     public PdaMediaThumbnail()
     {
         Stretch = StretchMode.KeepAspectCentered;
@@ -27,7 +29,10 @@ public sealed partial class PdaMediaThumbnail : TextureRect
     {
         ClearTexture();
         if (!IsInsideTree || _image is not { } pixels || !pixels.IsValid())
+        {
+            TextureUpdated?.Invoke();
             return;
+        }
 
         using var bitmap = new Image<Rgba32>(pixels.Width, pixels.Height);
         for (var y = 0; y < pixels.Height; y++)
@@ -49,6 +54,7 @@ public sealed partial class PdaMediaThumbnail : TextureRect
 
         _owned = IoCManager.Resolve<IClyde>().LoadTextureFromImage(bitmap, nameof(PdaMediaThumbnail));
         Texture = _owned;
+        TextureUpdated?.Invoke();
     }
 
     protected override void EnteredTree()

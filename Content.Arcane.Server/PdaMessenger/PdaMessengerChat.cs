@@ -95,7 +95,7 @@ public sealed partial class PdaMessengerCartridgeSystem
                     _cartridgeLoader.ActivateProgram((reply.Loader, loader), messenger.Owner);
 
                 messenger.Comp.ReplyFocusVersion++;
-                OpenThread(messenger, reply.Loader, reply.ConversationId);
+                OpenThread(messenger, reply.ConversationId);
                 UpdateUi(messenger, reply.Loader);
                 return true;
             }

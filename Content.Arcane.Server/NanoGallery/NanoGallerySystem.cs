@@ -29,9 +29,20 @@ public sealed partial class NanoGallerySystem : EntitySystem
         // The base PDA publishes its date only after the UI has been opened.
         // Match its station calendar for captures made before the first open.
         Subs.CVar(_config, TraumaCVars.YearOffset, years => _stationDate = DateTime.Today.AddYears(years), true);
+        SubscribeLocalEvent<PdaMediaRetentionQueryEvent>(OnRetainMedia);
         SubscribeLocalEvent<NanoGalleryCartridgeComponent, CartridgeUiReadyEvent>(OnReady);
         SubscribeLocalEvent<NanoGalleryCartridgeComponent, CartridgeRelayedEvent<AfterInteractEvent>>(OnUse);
         SubscribeLocalEvent<NanoGalleryCartridgeComponent, CartridgeMessageEvent>(OnMessage);
+    }
+
+    private void OnRetainMedia(ref PdaMediaRetentionQueryEvent query)
+    {
+        var galleries = AllEntityQuery<NanoGalleryCartridgeComponent>();
+        while (query.HasCandidates && galleries.MoveNext(out _, out var gallery))
+        {
+            foreach (var entry in gallery.Entries)
+                query.Retain(entry.ImageId);
+        }
     }
 
     public List<PdaMediaEntry> GetEntries(EntityUid loader)
@@ -103,7 +114,7 @@ public sealed partial class NanoGallerySystem : EntitySystem
         if (!CanSave(cart.Comp, actor))
             return;
 
-        if (_media.Store(NormalizeTitle(capture.Title) ?? NormalizeTitle(Name(target)) ?? Loc.GetString("nano-gallery-untitled"), capture.Kind, image) is not { } entry)
+        if (_media.Store(NormalizeTitle(capture.Title) ?? string.Empty, capture.Kind, image) is not { } entry)
         {
             _popup.PopupCursor(Loc.GetString("nano-gallery-store-full"), actor);
             return;
@@ -112,6 +123,11 @@ public sealed partial class NanoGallerySystem : EntitySystem
         Save(cart.Comp, args.Loader.Owner, actor, entry);
         if (args.Loader.Comp.ActiveProgram == cart.Owner)
             UpdateUi(cart.Comp, args.Loader.Owner);
+        else
+        {
+            var captured = new NanoGalleryBackgroundCaptureEvent();
+            RaiseLocalEvent(args.Loader.Owner, ref captured);
+        }
     }
 
     private void OnReady(Entity<NanoGalleryCartridgeComponent> cart, ref CartridgeUiReadyEvent args)
@@ -157,3 +173,6 @@ public sealed partial class NanoGallerySystem : EntitySystem
     private void UpdateUi(NanoGalleryCartridgeComponent cart, EntityUid loader)
         => _cartridges.UpdateCartridgeUiState(loader, new NanoGalleryUiState(new List<PdaMediaEntry>(cart.Entries)));
 }
+
+[ByRefEvent]
+internal readonly record struct NanoGalleryBackgroundCaptureEvent;

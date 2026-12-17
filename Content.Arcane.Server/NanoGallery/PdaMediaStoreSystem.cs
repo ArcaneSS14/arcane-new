@@ -10,6 +10,8 @@ public sealed partial class PdaMediaStoreSystem : EntitySystem
 {
     private const int MaxImages = 1024;
     private static readonly TimeSpan FetchInterval = TimeSpan.FromMilliseconds(85);
+    private static readonly TimeSpan CompactionInterval = TimeSpan.FromSeconds(3);
+    private TimeSpan _nextCompaction;
     private readonly Dictionary<Guid, (PdaMediaEntry Entry, PdaMediaImage Image)> _images = new();
     private readonly Dictionary<EntityUid, TimeSpan> _nextFetch = new();
     [Dependency] private IGameTiming _timing = default!;
@@ -24,12 +26,20 @@ public sealed partial class PdaMediaStoreSystem : EntitySystem
     {
         _images.Clear();
         _nextFetch.Clear();
+        _nextCompaction = TimeSpan.Zero;
     }
 
     public PdaMediaEntry? Store(string title, PdaMediaSourceKind kind, PdaMediaImage image)
     {
-        if (_images.Count >= MaxImages || !image.IsValid())
+        if (!image.IsValid())
             return null;
+
+        if (_images.Count >= MaxImages)
+        {
+            CompactAtCapacity();
+            if (_images.Count >= MaxImages)
+                return null;
+        }
 
         var entry = new PdaMediaEntry(Guid.NewGuid(), title, kind, image.Width, image.Height, _timing.CurTime);
         _images.Add(entry.ImageId, (entry, image with
@@ -38,6 +48,18 @@ public sealed partial class PdaMediaStoreSystem : EntitySystem
             Pixels = (byte[]) image.Pixels.Clone(),
         }));
         return entry;
+    }
+
+    private void CompactAtCapacity()
+    {
+        if (_timing.RealTime < _nextCompaction)
+            return;
+
+        _nextCompaction = _timing.RealTime + CompactionInterval;
+        var query = new PdaMediaRetentionQueryEvent(new HashSet<Guid>(_images.Keys));
+        RaiseLocalEvent(ref query);
+        foreach (var unreferenced in query.Candidates)
+            _images.Remove(unreferenced);
     }
 
     public PdaMediaEntry? GetEntry(Guid imageId)

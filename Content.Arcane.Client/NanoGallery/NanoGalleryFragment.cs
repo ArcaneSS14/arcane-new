@@ -174,13 +174,16 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
             foreach (var item in section)
             {
                 var thumbnail = MakeThumbnail(item, TextureRect.StretchMode.KeepAspectCovered);
-                var button = new ContainerButton { ToolTip = item.Title, StyleBoxOverride = new StyleBoxFlat(Color.Transparent) };
+                var button = new ContainerButton { ToolTip = DisplayTitle(item), StyleBoxOverride = new StyleBoxFlat(Color.Transparent) };
                 button.OnPressed += _ => Select(item);
                 button.AddChild(thumbnail);
                 grid.AddChild(button);
             }
         }
     }
+
+    internal static string DisplayTitle(PdaMediaEntry entry)
+        => string.IsNullOrEmpty(entry.Title) ? Loc.GetString("nano-gallery-untitled") : entry.Title;
 
     private void BuildDetail(PdaMediaEntry entry)
     {
@@ -193,8 +196,8 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
         _header.AddChild(MakeButton("nano-gallery-back", () => Select(null)));
         _header.AddChild(new Label
         {
-            Text = entry.Title,
-            ToolTip = entry.Title,
+            Text = DisplayTitle(entry),
+            ToolTip = DisplayTitle(entry),
             ClipText = true,
             HorizontalExpand = true,
             VerticalAlignment = VAlignment.Center,
@@ -244,6 +247,7 @@ internal sealed partial class NanoGalleryFragment : BoxContainer, IPdaThemeable
 
         var renameRow = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 6 };
         _title.HorizontalExpand = true;
+        _title.PlaceHolder = Loc.GetString("nano-gallery-untitled");
         renameRow.AddChild(_title);
         renameRow.AddChild(MakeButton("nano-gallery-rename", () =>
         {

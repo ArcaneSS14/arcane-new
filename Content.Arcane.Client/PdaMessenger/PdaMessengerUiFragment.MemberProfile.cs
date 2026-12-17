@@ -27,6 +27,9 @@ public sealed partial class PdaMessengerUiFragment
             return;
 
         _isPersonalProfile = true;
+        if (peer.UserId == self.UserId)
+            peer = self;
+
         var header = new PanelContainer { PanelOverride = _statusBarBox };
         var hero = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 3 };
         var portrait = Portrait(peer, 60, "profile");
@@ -46,12 +49,12 @@ public sealed partial class PdaMessengerUiFragment
         // A visible directory entry is a live identity. A private thread may also carry
         // live availability; a cached member entry alone cannot establish online presence.
         var privateId = PdaMessengerConversation.GetId(self.UserId, peer.UserId);
-        var listed = state.Contacts.Exists(contact => contact.UserId == peer.UserId);
+        var directoryPeer = state.Contacts.Find(contact => contact.UserId == peer.UserId);
+        var listed = directoryPeer.UserId != null;
         var privateThread = state.Conversations.Find(thread => !thread.IsGroup && thread.ConversationId == privateId);
         var status = self.UserId == peer.UserId ? PresenceText(self.Presence)
-            : listed || privateThread.Online ? peer.Presence == PdaMessengerPresence.Active
-                ? T("status-online")
-                : PresenceText(peer.Presence)
+            : listed ? directoryPeer.Presence == PdaMessengerPresence.Active ? T("status-online") : PresenceText(directoryPeer.Presence)
+            : privateThread.Online ? T("status-online")
             : privateThread.ConversationId != null ? T("status-offline")
             : null;
         if (status != null)
@@ -60,7 +63,17 @@ public sealed partial class PdaMessengerUiFragment
         AuxiliaryPane.AddChild(header);
 
         if (self.UserId == peer.UserId)
+        {
+            _refreshAux = next =>
+            {
+                if (sourceGroup != null && (next.ActiveConversationId != sourceGroup ||
+                    !next.ActiveParticipants.Exists(contact => contact.UserId == self.UserId)))
+                    back();
+                else if (next.Self != self)
+                    rebuild();
+            };
             return;
+        }
 
         // A person shown over a group still acts on the direct conversation, not on the group.
         var canDirect = listed || privateThread.ConversationId != null;
@@ -113,7 +126,7 @@ public sealed partial class PdaMessengerUiFragment
                 : next.Contacts.Find(contact => contact.UserId == peer.UserId);
             var nextThread = next.Conversations.Find(thread => !thread.IsGroup && thread.ConversationId == privateId);
             if ((live.UserId != null && live != peer) ||
-                listed != next.Contacts.Exists(contact => contact.UserId == peer.UserId) ||
+                directoryPeer != next.Contacts.Find(contact => contact.UserId == peer.UserId) ||
                 privateThread.ConversationId != nextThread.ConversationId || privateThread.Online != nextThread.Online)
             {
                 rebuild();

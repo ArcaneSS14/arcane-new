@@ -72,6 +72,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<PdaMediaRetentionQueryEvent>(OnRetainCachedMedia);
         SubscribeLocalEvent<ProgramInstallationAttempt>(OnMessengerInstall);
         SubscribeLocalEvent<CartridgeLoaderComponent, ItemSlotInsertAttemptEvent>(OnMessengerInsert);
 
@@ -89,6 +90,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
         SubscribeLocalEvent<CartridgeLoaderComponent, BoundUIOpenedEvent>(OnLoaderUiOpened);
         SubscribeLocalEvent<CartridgeLoaderComponent, BoundUIClosedEvent>(OnLoaderUiClosed);
+        SubscribeLocalEvent<CartridgeLoaderComponent, NanoGalleryBackgroundCaptureEvent>(OnGalleryBackgroundCapture);
 
         SubscribeLocalEvent<CartridgeLoaderComponent, DeviceNetworkPacketEvent<PdaMessengerContactsPayload>>(OnContacts);
         SubscribeLocalEvent<CartridgeLoaderComponent, DeviceNetworkPacketEvent<PdaMessengerDeliverPayload>>(OnDeliver);
@@ -347,8 +349,11 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 Forward(ent, loader, args.Actor, selfId, card, forward);
                 break;
             case PdaMessengerOpenConversation open:
-                OpenThread(ent, loader, open.ConversationId);
+                OpenThread(ent, open.ConversationId);
                 break;
+            case PdaMessengerAcknowledgeConversation acknowledge:
+                AcknowledgeConversation(ent, loader, selfId, acknowledge);
+                return;
             case PdaMessengerSetPresence set when Enum.IsDefined(set.Presence) && card.Presence != set.Presence:
                 card.Presence = set.Presence;
                 Register(ent, loader);
@@ -374,12 +379,33 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             case PdaMessengerEditGroup edit:
                 EditGroup(ent, loader, args.Actor, selfId, card, edit);
                 break;
+            case PdaMessengerEditMessage editMessage:
+                EditMessage(ent, loader, args.Actor, selfId, card, editMessage);
+                break;
             case PdaMessengerCommand command:
                 ExecuteCommand(ent, loader, args.Actor, selfId, card, command);
                 break;
         }
 
         UpdateUi(ent, loader);
+    }
+
+    private void OnRetainCachedMedia(ref PdaMediaRetentionQueryEvent query)
+    {
+        // A disconnected or paused card can still hold readable cached history when it reconnects.
+        var cards = AllEntityQuery<PdaMessengerIdComponent>();
+        while (query.HasCandidates && cards.MoveNext(out _, out var card))
+        {
+            foreach (var thread in card.History.Values)
+            foreach (var post in thread.Messages)
+                query.Retain(post.ImageId);
+        }
+    }
+
+    private void OnGalleryBackgroundCapture(Entity<CartridgeLoaderComponent> loader, ref NanoGalleryBackgroundCaptureEvent args)
+    {
+        if (loader.Comp.ActiveProgram is { } program && TryComp<PdaMessengerCartridgeComponent>(program, out var messenger))
+            UpdateUi((program, messenger), loader.Owner);
     }
 
     private void OnContacts(Entity<CartridgeLoaderComponent> loader, ref DeviceNetworkPacketEvent<PdaMessengerContactsPayload> args)
@@ -433,8 +459,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 // private availability set on the next registration without publishing the hidden card.
                 if (!messenger.Comp.Contacts.Exists(contact => contact.UserId == data.Message.SenderId))
                     messenger.Comp.OnlineHiddenPeers.Add(data.Message.SenderId);
-                if (!IsReading(messenger, loader, conversation.Id))
-                    AddUnread(messenger.Comp, conversation.Id, data.Message.Id);
+                AddUnread(messenger.Comp, conversation.Id, data.Message.Id);
 
                 if (card.Presence != PdaMessengerPresence.DoNotDisturb && loader.Comp.NotificationsEnabled &&
                     !card.MutedConversationIds.Contains(conversation.Id) &&
@@ -473,7 +498,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                 conversation.Participants.Clear();
                 conversation.Participants.AddRange(downloaded.Participants);
                 HashSet<int>? unseen = null;
-                if (data.CountUnread && !IsReading(messenger, loader, conversation.Id))
+                if (data.CountUnread)
                 {
                     unseen = new HashSet<int>();
                     foreach (var incoming in downloaded.Messages)
@@ -506,14 +531,6 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
             UpdateUi(messenger, loader.Owner);
         }
-    }
-
-    private bool IsReading(Entity<PdaMessengerCartridgeComponent> messenger,
-        Entity<CartridgeLoaderComponent> loader, string conversationId)
-    {
-        return messenger.Comp.OpenConversation == conversationId
-               && loader.Comp.ActiveProgram == messenger.Owner
-               && _ui.IsUiOpen(loader.Owner, PdaUiKey.Key);
     }
 
     private static void AddUnread(PdaMessengerCartridgeComponent messenger, string conversation, int id)

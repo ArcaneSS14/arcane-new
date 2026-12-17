@@ -236,6 +236,9 @@ public partial record struct PdaMessengerMutationPayload : INetworkPayload
     public bool MarkRead;
 
     [DataField]
+    public List<int>? ReadMessageIds;
+
+    [DataField]
     public PdaMessengerGroupIcon? GroupIcon;
 
     [DataField]
