@@ -61,18 +61,24 @@ public sealed partial class EnvironmentThemeTest
                 }
             }
 
-            var checkedEntities = 0;
+            var entities = new List<(EntityPrototype Prototype, EntityUid Uid, ResPath Native, int Layers)>();
             foreach (var prototype in CProtoMan.EnumeratePrototypes<EntityPrototype>())
             {
-                if (prototype.Abstract || !prototype.TryComp(out SpriteComponent? definition, CEntMan.ComponentFactory)
+                if (prototype.Abstract || !prototype.TryComp(out SpriteComponent? _, CEntMan.ComponentFactory)
                     || PrototypeSpriteHelpers.GetBaseRsiPath(CProtoMan, prototype) is not { } source || !sources.Contains(source))
                     continue;
 
                 var uid = CSpawn(prototype.ID);
-                var native = NativePath(CComp<SpriteComponent>(uid));
-                var count = CComp<SpriteComponent>(uid).AllLayers.Count();
+                var sprite = CComp<SpriteComponent>(uid);
+                entities.Add((prototype, uid, NativePath(sprite), sprite.AllLayers.Count()));
                 AssertValidLayers(uid);
-                _themes.ApplyTheme(OldEnvironment.Id);
+            }
+            Assert.That(entities, Has.Count.GreaterThan(200), "The test must exercise the effective entity prototypes, not just theme YAML.");
+
+            // Nullspace previews update synchronously. Switch the whole set once in each direction.
+            _themes.ApplyTheme(OldEnvironment.Id);
+            foreach (var (prototype, uid, _, _) in entities)
+            {
                 AssertValidLayers(uid);
 
                 if (prototype.TryComp(out IconComponent? icon, CEntMan.ComponentFactory))
@@ -91,14 +97,17 @@ public sealed partial class EnvironmentThemeTest
                 var preview = new ShouldUseEntityPreviewIconEvent(prototype.ID);
                 CEntMan.EventBus.RaiseEvent(EventSource.Local, ref preview);
                 Assert.That(preview.UseEntityPreview, Is.True, prototype.ID);
-                _themes.ApplyTheme(NativeEnvironment.Id);
-                Assert.That(NativePath(CComp<SpriteComponent>(uid)), Is.EqualTo(native), prototype.ID);
-                Assert.That(CComp<SpriteComponent>(uid).AllLayers.Count(), Is.EqualTo(count), prototype.ID);
+            }
+
+            _themes.ApplyTheme(NativeEnvironment.Id);
+            foreach (var (prototype, uid, native, count) in entities)
+            {
+                var sprite = CComp<SpriteComponent>(uid);
+                Assert.That(NativePath(sprite), Is.EqualTo(native), prototype.ID);
+                Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count), prototype.ID);
                 AssertValidLayers(uid);
                 CEntMan.DeleteEntity(uid);
-                checkedEntities++;
             }
-            Assert.That(checkedEntities, Is.GreaterThan(200), "The test must exercise the effective entity prototypes, not just theme YAML.");
         });
     }
 

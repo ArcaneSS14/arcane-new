@@ -59,7 +59,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
     private readonly HashSet<EntProtoId> _untrackedEntityPrototypes = [];
     private readonly Dictionary<ResPath, RSI> _resolvedRsiCache = [];
     private readonly HashSet<ResPath> _missingRsis = [];
-    private readonly Dictionary<(EntProtoId, ProtoId<EnvironmentThemePrototype>, ProtoId<AirlockThemePrototype>), List<IDirectionalTextureProvider>> _prototypeTextureCache = [];
+    private readonly Dictionary<(EntProtoId Prototype, ProtoId<EnvironmentThemePrototype> Environment, ProtoId<AirlockThemePrototype> Airlock), List<IDirectionalTextureProvider>> _prototypeTextureCache = [];
     private readonly HashSet<EntityUid> _indexedEntities = [];
     private readonly HashSet<EntityUid> _constructionGhosts = [];
     private readonly HashSet<EntityUid> _initializedAirlocks = [];
@@ -144,8 +144,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
         foreach (var prototype in _prototypes.EnumeratePrototypes<EntityPrototype>())
         {
-            if (prototype.TryComp(out SpriteComponent? sprite, Factory) && HasTrackedRsi(sprite)
-                || prototype.TryComp(out IconComponent? icon, Factory) && _allTrackedSourceRsis.Contains(icon.Icon.RsiPath))
+            if (HasTrackedSpriteOrIcon(prototype))
                 _themedEntityPrototypes.Add(prototype.ID);
         }
     }
@@ -153,7 +152,11 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
         if (!args.WasModified<EnvironmentThemePrototype>() && !args.WasModified<AirlockThemePrototype>())
+        {
+            if (args.TryGetModified<EntityPrototype>(out var modified))
+                RefreshEntityPrototypes(modified);
             return;
+        }
 
         RebuildRules();
         (EnvironmentTheme, AirlockTheme) = EnvironmentThemeResolver.ResolveEffectivePair(_prototypes, EnvironmentTheme.Id, AirlockTheme.Id);
@@ -165,6 +168,30 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         }
         QueueTransition();
         OnStateChanged?.Invoke();
+    }
+
+    private void RefreshEntityPrototypes(HashSet<string> modified)
+    {
+        foreach (var id in modified)
+        {
+            _themedEntityPrototypes.Remove(id);
+            _untrackedEntityPrototypes.Remove(id);
+        }
+
+        // An icon can change without changing its ID or the active theme pair.
+        foreach (var key in _prototypeTextureCache.Keys)
+        {
+            if (modified.Contains(key.Prototype.Id))
+                _prototypeTextureCache.Remove(key);
+        }
+
+        RefreshConstructionPreviews(modified);
+    }
+
+    private bool HasTrackedSpriteOrIcon(EntityPrototype prototype)
+    {
+        return prototype.TryComp(out SpriteComponent? sprite, Factory) && HasTrackedRsi(sprite)
+            || prototype.TryComp(out IconComponent? icon, Factory) && _allTrackedSourceRsis.Contains(icon.Icon.RsiPath);
     }
 
     private bool HasTrackedRsi(SpriteComponent sprite)
@@ -284,6 +311,26 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         OnStateChanged?.Invoke();
     }
 
+    private void RefreshConstructionPreviews(HashSet<string>? modified = null)
+    {
+        foreach (var uid in _constructionGhosts)
+        {
+            if (!TryComp<ConstructionGhostComponent>(uid, out var ghost)
+                || modified != null && (ghost.TargetPrototype is not { } target || !modified.Contains(target.Id)))
+                continue;
+
+            if (TryComp<SpriteComponent>(uid, out var sprite))
+                _construction.ApplyGhostVisuals((uid, ghost, sprite));
+        }
+
+        if (_placementManager is not PlacementManager { Hijack: ConstructionPlacementHijack hijack })
+            return;
+
+        if (modified == null || hijack.CurrentPrototype is { } recipe
+            && _construction.TryGetRecipePrototype(recipe.ID, out var prototype) && modified.Contains(prototype))
+            hijack.RefreshTextures();
+    }
+
     private void QueueTransition()
     {
         _generation++;
@@ -293,13 +340,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         _transitionSnapshot.Clear();
         _transitionSnapshot.AddRange(_indexedEntities);
 
-        foreach (var uid in _constructionGhosts)
-        {
-            if (TryComp<ConstructionGhostComponent>(uid, out var ghost) && TryComp<SpriteComponent>(uid, out var sprite))
-                _construction.ApplyGhostVisuals((uid, ghost, sprite));
-        }
-        if (_placementManager is PlacementManager placement && placement.Hijack is ConstructionPlacementHijack hijack)
-            hijack.RefreshTextures();
+        RefreshConstructionPreviews();
 
         _visibleEntities.Clear();
         var mapId = _eye.CurrentEye.Position.MapId;
@@ -674,7 +715,8 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
         // Lazy sprite preloading leaves prototype BaseRSI empty. Resolve only requested preview descriptors,
         // rather than retaining composed YAML mappings for every entity prototype during client startup.
-        if (PrototypeSpriteHelpers.EnumerateRsiPaths(_prototypes, prototype).Any(_allTrackedSourceRsis.Contains))
+        if (HasTrackedSpriteOrIcon(prototype)
+            || PrototypeSpriteHelpers.EnumerateRsiPaths(_prototypes, prototype).Any(_allTrackedSourceRsis.Contains))
         {
             _themedEntityPrototypes.Add(id);
             return true;

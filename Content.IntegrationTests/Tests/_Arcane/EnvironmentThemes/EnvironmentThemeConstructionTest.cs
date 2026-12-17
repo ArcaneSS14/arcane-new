@@ -25,24 +25,26 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
     private static readonly ProtoId<ConstructionPrototype> ReinforcedRecipe = "ReinforcedWall";
     private static readonly EntProtoId ReinforcedWall = "WallReinforced";
     private static readonly EntProtoId AirlockAssembly = "AirlockAssembly";
+    private static readonly EntProtoId SolidWall = "WallSolid";
 
-    [TestCase("WallReinforced")]
-    [TestCase("WallReinforcedRust")]
-    [TestCase("WallReinforcedChitin")]
-    public async Task ReinforcedConstructionIconsAndTexturesUseRgeneric(string prototype)
+    [Test]
+    public async Task ReinforcedConstructionIconsAndTexturesUseRgeneric()
     {
         await Client.WaitAssertion(() =>
         {
             _themes.ApplyTheme("OldArcane");
-            var icon = new ResolvePrototypeIconEvent(CProtoMan.Index<EntityPrototype>(prototype));
-            CEntMan.EventBus.RaiseEvent(EventSource.Local, ref icon);
-            Assert.That(icon.Icon, Is.Not.Null);
-            Assert.That(icon.Icon!.RsiState, Is.EqualTo("rgeneric"));
-            var expected = _resources.GetResource<RSIResource>(SpriteSystem.TextureRoot / icon.Icon.RsiPath).RSI[icon.Icon.RsiState];
-            var textures = new ResolvePrototypeTexturesEvent(icon.Prototype);
-            CEntMan.EventBus.RaiseEvent(EventSource.Local, ref textures);
-            Assert.That(textures.Textures, Has.Count.EqualTo(1));
-            Assert.That(textures.Textures![0], Is.SameAs(expected), "Directional RSI state must survive the neutral texture hook.");
+            foreach (var prototype in new[] { ReinforcedWall.Id, "WallReinforcedRust", "WallReinforcedChitin" })
+            {
+                var icon = new ResolvePrototypeIconEvent(CProtoMan.Index<EntityPrototype>(prototype));
+                CEntMan.EventBus.RaiseEvent(EventSource.Local, ref icon);
+                Assert.That(icon.Icon, Is.Not.Null, prototype);
+                Assert.That(icon.Icon!.RsiState, Is.EqualTo("rgeneric"), prototype);
+                var expected = _resources.GetResource<RSIResource>(SpriteSystem.TextureRoot / icon.Icon.RsiPath).RSI[icon.Icon.RsiState];
+                var textures = new ResolvePrototypeTexturesEvent(icon.Prototype);
+                CEntMan.EventBus.RaiseEvent(EventSource.Local, ref textures);
+                Assert.That(textures.Textures, Has.Count.EqualTo(1), prototype);
+                Assert.That(textures.Textures![0], Is.SameAs(expected), "Directional RSI state must survive the neutral texture hook.");
+            }
         });
     }
 
@@ -77,6 +79,8 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
                 Assert.That(cursor.AllLayers.Count(), Is.EqualTo(1));
                 Assert.That(cursor.AllLayers.Single().Rsi, Is.SameAs(expected.RSI));
                 Assert.That(cursor.AllLayers.Single().RsiState, Is.EqualTo(expected.StateId));
+                if (i == 0)
+                    AssertReloadRefreshesPreviews(placement, sprite);
                 Assert.That(_placement.Direction, Is.EqualTo(Direction.East));
                 Assert.That(CEntMan.HasComponent<EnvironmentThemeBaselineComponent>(uid), Is.False);
                 Assert.That(CConSys.ApplyGhostVisuals((uid, component, sprite)), Is.True);
@@ -86,6 +90,46 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
                 Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count));
             }
         });
+    }
+
+    private void AssertReloadRefreshesPreviews(PlacementManager placement, SpriteComponent ghost)
+    {
+        var prototype = CProtoMan.Index(ReinforcedWall);
+        Assert.That(prototype.TryComp(out IconComponent? icon, CEntMan.ComponentFactory), Is.True);
+        var solid = CProtoMan.Index(SolidWall);
+        Assert.That(solid.TryComp(out IconComponent? replacement, CEntMan.ComponentFactory), Is.True);
+        var expected = new ResolvePrototypeIconEvent(solid);
+        CEntMan.EventBus.RaiseEvent(EventSource.Local, ref expected);
+        var atlas = _resources.GetResource<RSIResource>(SpriteSystem.TextureRoot / expected.Icon!.RsiPath).RSI;
+        var original = icon!.Icon;
+        var reload = new PrototypesReloadedEventArgs(
+            [typeof(EntityPrototype)],
+            new Dictionary<Type, PrototypesReloadedEventArgs.PrototypeChangeSet>
+            {
+                [typeof(EntityPrototype)] = new(new Dictionary<string, IPrototype> { [prototype.ID] = prototype }),
+            });
+
+        // Exercise the reload notification without replacing shared YAML or rebuilding the entire prototype tree.
+        try
+        {
+            icon.Icon = replacement!.Icon;
+            CEntMan.EventBus.RaiseEvent(EventSource.Local, reload);
+            var refreshed = CComp<SpriteComponent>(placement.CurrentPlacementOverlayEntity!.Value);
+            foreach (var preview in new[] { ghost, refreshed })
+            {
+                var layer = preview.AllLayers.Single();
+                Assert.That(layer.Rsi, Is.SameAs(atlas));
+                Assert.That(layer.RsiState.Name, Is.EqualTo(expected.Icon.RsiState));
+            }
+        }
+        finally
+        {
+            icon.Icon = original;
+            CEntMan.EventBus.RaiseEvent(EventSource.Local, reload);
+        }
+        Assert.That(ghost.AllLayers.Single().RsiState.Name, Is.EqualTo("rgeneric"));
+        var restored = CComp<SpriteComponent>(placement.CurrentPlacementOverlayEntity!.Value);
+        Assert.That(restored.AllLayers.Single().RsiState.Name, Is.EqualTo("rgeneric"));
     }
 
     [Test]
@@ -117,28 +161,30 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
         });
     }
 
-    [TestCase("AirlockAssembly")]
-    [TestCase("Girder")]
-    public async Task SpriteOnlyConstructionCursorTexturesFollowActiveTheme(string prototype)
+    [Test]
+    public async Task SpriteOnlyConstructionCursorTexturesFollowActiveTheme()
     {
         await Client.WaitAssertion(() =>
         {
-            var proto = CProtoMan.Index<EntityPrototype>(prototype);
-            Assert.That(proto.TryComp(out IconComponent? _, CEntMan.ComponentFactory), Is.False);
+            foreach (var prototype in new[] { AirlockAssembly.Id, "Girder" })
+            {
+                var proto = CProtoMan.Index<EntityPrototype>(prototype);
+                Assert.That(proto.TryComp(out IconComponent? _, CEntMan.ComponentFactory), Is.False, prototype);
 
-            _themes.ApplyTheme("OldArcane");
-            var oldTextures = new ResolvePrototypeTexturesEvent(proto);
-            CEntMan.EventBus.RaiseEvent(EventSource.Local, ref oldTextures);
-            Assert.That(oldTextures.Textures, Is.Not.Null.And.Not.Empty);
-            Assert.That(
-                oldTextures.Textures!.OfType<RSI.State>().Any(state => state.RSI.Path.ToString().Contains("EnvironmentThemes/OldArcane/")),
-                Is.True,
-                $"Expected themed cursor texture for sprite-only prototype {prototype}.");
+                _themes.ApplyTheme("OldArcane");
+                var oldTextures = new ResolvePrototypeTexturesEvent(proto);
+                CEntMan.EventBus.RaiseEvent(EventSource.Local, ref oldTextures);
+                Assert.That(oldTextures.Textures, Is.Not.Null.And.Not.Empty, prototype);
+                Assert.That(
+                    oldTextures.Textures!.OfType<RSI.State>().Any(state => state.RSI.Path.ToString().Contains("EnvironmentThemes/OldArcane/")),
+                    Is.True,
+                    $"Expected themed cursor texture for sprite-only prototype {prototype}.");
 
-            _themes.ApplyTheme("NewArcane");
-            var nativeTextures = new ResolvePrototypeTexturesEvent(proto);
-            CEntMan.EventBus.RaiseEvent(EventSource.Local, ref nativeTextures);
-            Assert.That(nativeTextures.Textures, Is.Null);
+                _themes.ApplyTheme("NewArcane");
+                var nativeTextures = new ResolvePrototypeTexturesEvent(proto);
+                CEntMan.EventBus.RaiseEvent(EventSource.Local, ref nativeTextures);
+                Assert.That(nativeTextures.Textures, Is.Null, prototype);
+            }
         });
     }
 
