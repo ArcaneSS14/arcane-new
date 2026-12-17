@@ -72,7 +72,7 @@ public sealed partial class RCDMenuBoundUserInterface : BoundUserInterface
             {
                 var topLevelActionOption = new RadialMenuActionOption<RCDPrototype>(HandleMenuOptionClick, prototype)
                 {
-                    IconSpecifier = GetIconSpecifier(prototype), // Arcane-Edit: Static sprite > Resolved preview
+                    IconSpecifier = GetIconSpecifier(prototype), // Arcane-Edit: RadialMenuIconSpecifier.With(prototype.Sprite) > GetIconSpecifier(prototype)
                     ToolTip = GetTooltip(prototype),
                     Order = prototype.MenuOrder,
                 };
@@ -91,7 +91,7 @@ public sealed partial class RCDMenuBoundUserInterface : BoundUserInterface
 
             var actionOption = new RadialMenuActionOption<RCDPrototype>(HandleMenuOptionClick, prototype)
             {
-                IconSpecifier = GetIconSpecifier(prototype), // Arcane-Edit: Static sprite > Resolved preview
+                IconSpecifier = GetIconSpecifier(prototype), // Arcane-Edit: RadialMenuIconSpecifier.With(prototype.Sprite) > GetIconSpecifier(prototype)
                 ToolTip = GetTooltip(prototype),
                 Order = prototype.MenuOrder,
             };
