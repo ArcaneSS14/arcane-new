@@ -94,7 +94,6 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         SubscribeLocalEvent<SpriteComponent, DoorPaintableBaseRsiAppliedEvent>(OnPainted);
         SubscribeLocalEvent<AirlockComponent, AirlockVisualStatesInitializedEvent>(OnAirlockInitialized);
         SubscribeLocalEvent<EnvironmentThemeBaselineComponent, AppearanceChangeEvent>(OnThemeAppearanceChange, after: [typeof(DoorSystem), typeof(DamageVisualsSystem)]);
-        SubscribeLocalEvent<EnvironmentThemeBaselineComponent, AnimationStartedEvent>(OnDoorAnimationStarted);
         SubscribeLocalEvent<ResolvePrototypeIconEvent>(OnResolveIcon);
         SubscribeLocalEvent<ResolvePrototypeTexturesEvent>(OnResolveTextures);
         SubscribeLocalEvent<ShouldUseEntityPreviewIconEvent>(OnEntityPreview);
@@ -260,10 +259,6 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
             _constructionGhosts.Remove(uid);
         if (args.BaseArgs.Component is AirlockComponent)
             _initializedAirlocks.Remove(uid);
-        if (args.BaseArgs.Component is EnvironmentThemeBaselineComponent baseline)
-            RestoreDoorAnimations(baseline);
-        if (args.BaseArgs.Component is DoorComponent && TryComp<EnvironmentThemeBaselineComponent>(uid, out var doorBaseline))
-            RestoreDoorAnimations(doorBaseline);
     }
 
     private void OnGhostVisualsApplied(Entity<ConstructionGhostComponent> entity, ref ConstructionGhostVisualsAppliedEvent args)
@@ -428,7 +423,6 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
         ApplyDamageOverlay(entity, baseline);
         ApplyFacadeAlignment(entity, baseline, airlock, targetBase, effects);
-        ApplyDoorAnimations(uid, baseline, themed, targetBase);
 
         baseline.AppliedGeneration = _generation;
     }

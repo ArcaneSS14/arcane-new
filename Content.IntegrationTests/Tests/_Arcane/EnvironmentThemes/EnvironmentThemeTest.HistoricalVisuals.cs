@@ -86,6 +86,12 @@ public sealed partial class EnvironmentThemeTest
             var path = new ResPath($"/Textures/_Arcane/EnvironmentThemes/OldArcane/Structures/Doors/Airlocks/Glass/{atlas}.rsi/closed.png");
             using var stream = _resources.ContentFileRead(path);
             Assert.That(Convert.ToHexString(SHA256.HashData(stream)), Is.EqualTo(expected));
+            var rsi = Rsi(new ResPath($"_Arcane/EnvironmentThemes/OldArcane/Structures/Doors/Airlocks/Glass/{atlas}.rsi"));
+            foreach (var name in new[] { "opening", "closing" })
+            {
+                Assert.That(rsi.TryGetState(name, out var state), Is.True);
+                Assert.That(state!.AnimationLength, Is.EqualTo(0.6f).Within(0.001f), "Keep the historical RSI delays.");
+            }
         });
     }
 
@@ -192,7 +198,7 @@ public sealed partial class EnvironmentThemeTest
     [TestCase("AirlockGlass", false)]
     [TestCase("DoubleGlassAirlock", true)]
     [TestCase("TripleGlassAirlock", false)]
-    public async Task ThemedDoorClipsPlayEveryFrameWithinTheExistingVisualWindow(string prototype, bool opening)
+    public async Task ThemeChangesKeepNativeDoorAnimationWindowsAndTracks(string prototype, bool opening)
     {
         await Client.WaitAssertion(() =>
         {
@@ -206,32 +212,16 @@ public sealed partial class EnvironmentThemeTest
                 var physical = (door.OpenTimeOne, door.OpenTimeTwo, door.CloseTimeOne, door.CloseTimeTwo);
                 var timingFields = (door.OpeningAnimationTime, door.ClosingAnimationTime);
                 _themes.ApplyTheme(OldEnvironment.Id);
-                var length = animation.Length;
-                Assert.That(length, Is.LessThanOrEqualTo(nativeLength));
-                if (prototype == "AirlockGlass")
-                    Assert.That(length.TotalSeconds, Is.EqualTo(0.6).Within(0.001), "Preserve the old airlock's playback speed.");
-                if (prototype == "ShuttersNormal")
-                    Assert.That(length, Is.EqualTo(nativeLength), "Do not extend the native shutter visual window.");
-                Assert.That(animation.AnimationTracks, Has.Count.EqualTo(tracks.Length));
+                Assert.That(animation.Length, Is.EqualTo(nativeLength), "Animation retiming is deferred.");
+                Assert.That(animation.AnimationTracks, Is.EqualTo(tracks));
                 Assert.That((door.OpenTimeOne, door.OpenTimeTwo, door.CloseTimeOne, door.CloseTimeTwo), Is.EqualTo(physical));
                 Assert.That((door.OpeningAnimationTime, door.ClosingAnimationTime), Is.EqualTo(timingFields));
                 SetDoorState(uid, opening ? DoorState.Opening : DoorState.Closing);
                 var body = Layer(uid, DoorVisualLayers.Base);
                 var stateName = opening ? door.OpeningSpriteState : door.ClosingSpriteState;
                 Assert.That(body.State.Name, Is.EqualTo(stateName), "The first frame must be seeded synchronously.");
-                Assert.That(body.ActualRsi!.TryGetState(stateName, out var clip), Is.True);
-                var frames = new HashSet<int> { body.AnimationFrame };
-                var step = (float) length.TotalSeconds * 0.999f / 240f;
-                for (var i = 0; i < 240; i++)
-                {
-                    _animations.FrameUpdate(step);
-                    frames.Add(body.AnimationFrame);
-                }
-                Assert.That(frames, Is.EquivalentTo(Enumerable.Range(0, clip!.DelayCount)), prototype);
-                Assert.That(body.AnimationFrame, Is.EqualTo(clip.DelayCount - 1), "Do not cut off the end of the clip.");
-                SetDoorState(uid, opening ? DoorState.Open : DoorState.Closed);
-                _animations.FrameUpdate(0.02f);
-                Assert.That(body.State.Name, Is.EqualTo(opening ? door.OpenSpriteState : door.ClosedSpriteState));
+                _animations.FrameUpdate(0.2f);
+                Assert.That(body.AnimationTime, Is.EqualTo(0.2f).Within(0.001f), "Keep the original RSI playback speed.");
                 _themes.ApplyTheme(NativeEnvironment.Id);
                 Assert.That(animation.AnimationTracks, Is.EqualTo(tracks), "Restore the original tracks on native presentation.");
                 Assert.That(animation.Length, Is.EqualTo(nativeLength));
@@ -260,8 +250,7 @@ public sealed partial class EnvironmentThemeTest
                 _animations.FrameUpdate(window * 0.1f);
                 var body = Layer(uid, DoorVisualLayers.Base);
                 Assert.That(body.ActualRsi!.TryGetState(door.OpeningSpriteState, out var clip), Is.True);
-                var expected = prototype == "AirlockGlass" ? 0.24f : 0.405f;
-                Assert.That(body.AnimationTime, Is.EqualTo(expected).Within(0.001f));
+                Assert.That(body.AnimationTime, Is.EqualTo(window * 0.3f).Within(0.001f));
                 _themes.ApplyTheme(NativeEnvironment.Id);
                 _animations.FrameUpdate(window * 0.1f);
                 Assert.That(body.AnimationTime, Is.EqualTo(window * 0.4f).Within(0.001f));
@@ -272,7 +261,7 @@ public sealed partial class EnvironmentThemeTest
                 Assert.That(body.AnimationTime, Is.EqualTo(0f));
                 _animations.FrameUpdate((float) ((Animation) door.ClosingAnimation).Length.TotalSeconds * 0.4f);
                 Assert.That(body.ActualRsi!.TryGetState(door.ClosingSpriteState, out clip), Is.True);
-                Assert.That(body.AnimationTime, Is.EqualTo(clip!.AnimationLength * 0.4f).Within(0.001f));
+                Assert.That(body.AnimationTime, Is.EqualTo(window * 0.4f).Within(0.001f));
                 SetDoorState(uid, DoorState.Open);
                 Assert.That(_animations.HasRunningAnimation(uid, DoorComponent.CloseKey), Is.False);
                 Assert.That(body.State.Name, Is.EqualTo(door.OpenSpriteState));
