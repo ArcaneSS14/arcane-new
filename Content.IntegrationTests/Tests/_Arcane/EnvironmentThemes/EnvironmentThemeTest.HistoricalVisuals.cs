@@ -284,4 +284,35 @@ public sealed partial class EnvironmentThemeTest
             }
         });
     }
+
+    [Test]
+    public async Task NonTransitionDoorFlicksRetainTheirNativeTracksAndTiming()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var uid = CSpawn("AirlockGlass");
+            try
+            {
+                var door = CComp<DoorComponent>(uid);
+                var animations = new[] { (Animation) door.DenyingAnimation, (Animation) door.EmaggingAnimation };
+                var originals = animations.Select(animation => (animation.Length, animation.AnimationTracks.ToArray())).ToArray();
+                _themes.ApplyTheme(OldEnvironment.Id);
+                for (var i = 0; i < animations.Length; i++)
+                {
+                    Assert.That(animations[i].Length, Is.EqualTo(originals[i].Length));
+                    Assert.That(animations[i].AnimationTracks, Is.EqualTo(originals[i].Item2));
+                }
+                _themes.ApplyTheme(NativeEnvironment.Id);
+                for (var i = 0; i < animations.Length; i++)
+                {
+                    Assert.That(animations[i].Length, Is.EqualTo(originals[i].Length));
+                    Assert.That(animations[i].AnimationTracks, Is.EqualTo(originals[i].Item2));
+                }
+            }
+            finally
+            {
+                CEntMan.DeleteEntity(uid);
+            }
+        });
+    }
 }

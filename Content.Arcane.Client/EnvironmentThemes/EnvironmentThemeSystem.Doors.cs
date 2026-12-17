@@ -63,11 +63,9 @@ public sealed partial class EnvironmentThemeSystem
 
         Wrap(door.OpeningAnimation as Animation, DoorComponent.OpenKey, door.OpeningSpriteState);
         Wrap(door.ClosingAnimation as Animation, DoorComponent.CloseKey, door.ClosingSpriteState);
-        Wrap(door.DenyingAnimation as Animation, DoorComponent.DenyKey);
-        Wrap(door.EmaggingAnimation as Animation, DoorComponent.EmagKey);
         return;
 
-        void Wrap(Animation? animation, string key, string? bodyState = null)
+        void Wrap(Animation? animation, string key, string bodyState)
         {
             if (animation == null || animation.Length <= TimeSpan.Zero)
                 return;
@@ -77,7 +75,7 @@ public sealed partial class EnvironmentThemeSystem
             // Old airlocks have a 0.6s clip, whereas the modern controller defaults to 0.8s. Do not slow
             // those clips down. Longer clips still fit the native window without cutting off their end.
             var length = nativeLength;
-            if (body != baseline.NativeBaseRsi && bodyState != null && body != null
+            if (body != baseline.NativeBaseRsi && body != null
                 && body.TryGetState(bodyState, out var state) && state.IsAnimated && state.AnimationLength > 0)
                 length = TimeSpan.FromSeconds(Math.Min(nativeLength.TotalSeconds, state.AnimationLength));
             animation.Length = length;
