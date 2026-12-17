@@ -60,10 +60,13 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
 
     public void Populate(HealthAnalyzerUiState state, string? snapshotName = null) // Arcane-Edit: Populate(state) > Populate(state, snapshotName = null)
     {
-        // Arcane-Edit-Start: Inactive scans can display a snapshot without resolving live patient data.
+        // Arcane-Start
         var active = state.ScanMode == true;
         var paused = state.ScanMode == false;
-        var target = paused ? null : _entityManager.GetEntity(state.TargetEntity);
+        // Arcane-End
+        var target = paused ? null : _entityManager.GetEntity(state.TargetEntity); // Arcane-Edit: GetEntity(state.TargetEntity) > paused ? null : GetEntity(state.TargetEntity)
+
+        // Arcane-Start
         var sameSnapshot = false;
         if (paused && _lastScan is { } last && last.TargetEntity == state.TargetEntity)
         {
@@ -75,7 +78,9 @@ public sealed partial class HealthAnalyzerControl : BoxContainer, IPdaThemeable 
 
             sameSnapshot = ReferenceEquals(last.Body, state.Body);
         }
+        // Arcane-End
 
+        // Arcane-Edit-Start: Inactive scans can display a snapshot without resolving live patient data.
         var hasPatient = paused
             ? state.TargetEntity.HasValue && state.Body is not null
             : target is not null && _entityManager.HasComponent<DamageableComponent>(target);
