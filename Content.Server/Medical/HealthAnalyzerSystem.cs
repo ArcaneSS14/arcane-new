@@ -234,11 +234,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             return;
         // Arcane-Edit-End
 
-        // Arcane-Edit-Start: Inactive PDA scans keep the patient link without sampling new vitals.
-        var uiState = !scanMode && uiKey is PdaUiKey.Key
+        // Arcane-Edit-Start: Inactive scans keep the patient link without sampling new vitals.
+        var uiState = !scanMode
             ? new HealthAnalyzerUiState(GetNetEntity(target), float.NaN, float.NaN, scanMode,
                 bleeding: new(), unrevivable: null, body: null, vitalDamage: default)
-            : GetHealthAnalyzerUiState(healthAnalyzer, target); // Trauma - pass the health analyzer...
+            : GetHealthAnalyzerUiState(healthAnalyzer, target);
         // Arcane-Edit-End
         uiState.ScanMode = scanMode;
 

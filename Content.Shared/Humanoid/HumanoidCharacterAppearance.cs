@@ -200,7 +200,21 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
                         continue;
 
                     var current = torsoMarkings.GetValueOrDefault(layer);
-                    torsoMarkings[layer] = current is null ? legacy : [.. legacy.Except(current), .. current];
+                    if (current is null)
+                    {
+                        torsoMarkings[layer] = legacy;
+                        continue;
+                    }
+
+                    var merged = new List<Marking>(legacy.Count + current.Count);
+                    foreach (var marking in legacy)
+                    {
+                        if (!current.Contains(marking) && !merged.Contains(marking))
+                            merged.Add(marking);
+                    }
+
+                    merged.AddRange(current);
+                    torsoMarkings[layer] = merged;
                 }
 
                 validatedMarkings[torso] = torsoMarkings;
@@ -221,7 +235,7 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
                     continue;
                 }
 
-                var actualMarkings = validatedMarkings.GetValueOrDefault(organ)?.ToDictionary(pair => pair.Key, pair => new List<Marking>(pair.Value)) ?? new(); // Arcane-Edit: copy normalized lists before validation
+                var actualMarkings = validatedMarkings.GetValueOrDefault(organ)?.ToDictionary(pair => pair.Key, pair => new List<Marking>(pair.Value)) ?? new(); // Arcane-Edit: appearance.Markings > validatedMarkings
 
                 markingManager.EnsureValidColors(actualMarkings);
                 markingManager.EnsureValidGroupAndSex(actualMarkings, organData.Value.Group, sex);

@@ -8,7 +8,6 @@ using Content.Trauma.Common.Silicons.Borgs;
 using Content.Trauma.Common.Wizard;
 using Content.Trauma.Shared.Body.Chips;
 using Content.Trauma.Shared.Knowledge.Systems;
-using Content.Trauma.Shared.MartialArts.Components;
 using Content.Trauma.Shared.Wizard;
 using Robust.Shared.Timing;
 
@@ -183,14 +182,16 @@ public sealed partial class SkillModifierSystem : EntitySystem
             if (_knowledge.EnsureKnowledge(brain, id, popup: false) is not { } unit)
                 continue;
 
+            var wasDormant = _knowledge.IsDormantMartialArt(unit);
             unit.Comp.TemporaryLevel = result.GetValueOrDefault(id);
             unit.Comp.RoleBonus = brain.Comp.RoleBonuses.GetValueOrDefault(id);
             unit.Comp.AntagBonus = brain.Comp.AntagBonuses.GetValueOrDefault(id);
             Dirty(unit);
+            _knowledge.RefreshRetainedMartialArt(brain, unit, wasDormant);
 
             if (Array.IndexOf(MainSkills, id) < 0 && unit.Comp.LearnedLevel == 0 && unit.Comp.TemporaryLevel == 0 &&
                 unit.Comp.EquipmentLevel == 0 && unit.Comp.RoleBonus == 0 && unit.Comp.AntagBonus == 0 &&
-                (unit.Comp.Experience == 0 || HasComp<MartialArtsKnowledgeComponent>(unit)))
+                unit.Comp.Experience == 0)
                 _knowledge.RemoveKnowledge(brain, id);
         }
         Dirty(brain);

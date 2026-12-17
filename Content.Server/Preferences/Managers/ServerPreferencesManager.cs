@@ -228,8 +228,8 @@ namespace Content.Server.Preferences.Managers
                 loadouts,
                 // <Trauma>
                 profile.BarkVoice ?? HumanoidProfileSystem.DefaultBarkVoice,
-                KnowledgeProfile.Verify(profile.KnowledgeMastery, _prototypeManager, _componentFactory) // Arcane-Edit
                 // </Trauma>
+                KnowledgeProfile.Verify(profile.KnowledgeMastery, _prototypeManager, _componentFactory) // Arcane-Edit: Verify(profile.KnowledgeMastery, _prototypeManager) > Verify(profile.KnowledgeMastery, _prototypeManager, _componentFactory)
             ) // Arcane-Edit
                 // Arcane-Start: Restore saved character scale
                 .WithScale(profile.Scale)

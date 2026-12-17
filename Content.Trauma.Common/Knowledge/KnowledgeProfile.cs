@@ -41,7 +41,7 @@ public partial record struct KnowledgeProfile
     /// <summary>
     /// Verify potentially outdated/untrusted profile data.
     /// </summary>
-    public static KnowledgeProfile Verify(Dictionary<string, int> mastery, IPrototypeManager proto, IComponentFactory factory) // Arcane-Edit: Pass the factory explicitly for asynchronous profile reads.
+    public static KnowledgeProfile Verify(Dictionary<string, int> mastery, IPrototypeManager proto, IComponentFactory factory) // Arcane-Edit: Verify(mastery, proto) > Verify(mastery, proto, factory)
     {
         var profile = new KnowledgeProfile();
         // Arcane-Edit-Start

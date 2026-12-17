@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Content.Arcane.Shared.Knowledge;
+using Content.Shared.Inventory;
 using Content.Trauma.Common.Knowledge;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -88,6 +90,43 @@ public sealed partial class PracticeExperienceTest
                 }, prototypes, factory);
                 Assert.That(verified.Mastery, Has.Count.EqualTo(count), $"{first}/{firstLevel}, {second}/{secondLevel}");
             }
+        });
+    }
+
+    [Test]
+    public async Task JudoBeltPreservesProgressWithoutGrantingTheArtPermanently()
+    {
+        await Server.WaitPost(() =>
+        {
+            var user = SSpawn(Human);
+            var belt = SSpawn("ClothingBeltCorporateJudo");
+            var inventory = SEntMan.System<InventorySystem>();
+            var brain = _knowledge.GetContainer(user)!.Value;
+            EntProtoId judo = "MartialArtCorporateJudo";
+
+            Assert.That(inventory.TryEquip(user, belt, "belt"), Is.True);
+            var art = _knowledge.GetKnowledge(brain, judo)!.Value;
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+            art.Comp.TimeBetweenExperience = TimeSpan.Zero;
+            _knowledge.AddExperience(art.AsNullable(), user, 7, practice: false);
+            Assert.That(art.Comp.Experience, Is.EqualTo(7));
+            Assert.That(art.Comp.LearnedLevel, Is.Zero);
+
+            Assert.That(inventory.TryUnequip(user, "belt"), Is.True);
+            SEntMan.System<SkillModifierSystem>().RecomputeChipModifiers(user);
+            Assert.That(_knowledge.GetKnowledge(brain, judo)?.Owner, Is.EqualTo(art.Owner));
+            Assert.That(art.Comp.Experience, Is.EqualTo(7));
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.Null);
+            _knowledge.ChangeMartialArts(brain, user, art.Owner);
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.Null);
+
+            Assert.That(inventory.TryEquip(user, belt, "belt"), Is.True);
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
+            Assert.That(art.Comp.Experience, Is.EqualTo(7));
+            _knowledge.AddExperience(art.AsNullable(), user, 33, practice: false);
+            Assert.That(art.Comp.LearnedLevel, Is.EqualTo(1));
+            Assert.That(inventory.TryUnequip(user, "belt"), Is.True);
+            Assert.That(_knowledge.GetActiveMartialArt(user), Is.EqualTo(art.Owner));
         });
     }
 }

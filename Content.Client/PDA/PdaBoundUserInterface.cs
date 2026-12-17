@@ -8,6 +8,7 @@ using Robust.Client.UserInterface;
 using Content.Arcane.Common.PDA;
 using Content.Client._Arcane.PDA;
 using Content.Server.CartridgeLoader.Cartridges;
+using Content.Shared.IdentityManagement;
 using Content.Shared.MedicalScanner;
 using Content.Trauma.Common.Medical.HealthAnalyzer;
 // Arcane-End
@@ -116,7 +117,7 @@ namespace Content.Client.PDA
 
             var saved = ClientUiState.LastHealthScan ?? default;
             saved.ScanMode = false;
-            _menu.ShowHealthScan(saved);
+            _menu.ShowHealthScan(saved, ClientUiState.LastHealthScanName);
         }
 
         private void EndMedTekSession()
@@ -240,18 +241,35 @@ namespace Content.Client.PDA
             if (message is not HealthAnalyzerScannedUserMessage scanMessage)
                 return;
 
-            ClientUiState.LastHealthScan = scanMessage.State;
+            var state = scanMessage.State;
+            var clientUiState = ClientUiState;
+            if (state.ScanMode == false && state.Body is null)
+            {
+                if (clientUiState.LastHealthScan is { } last && last.TargetEntity == state.TargetEntity)
+                {
+                    state = last;
+                    state.ScanMode = false;
+                }
+            }
+            else
+            {
+                clientUiState.LastHealthScan = state;
+                var target = EntMan.GetEntity(state.TargetEntity);
+                clientUiState.LastHealthScanName = target is { } patient && EntMan.HasComponent<MetaDataComponent>(patient)
+                    ? Identity.Name(patient, EntMan)
+                    : null;
+            }
 
             if (scanMessage.OpenUi)
             {
                 ClientUiState.MedTekSessionActive = true;
                 EnsureMenu();
-                _menu?.ShowHealthScan(scanMessage.State);
+                _menu?.ShowHealthScan(state, clientUiState.LastHealthScanName);
                 return;
             }
 
             if (_menu is { Disposed: false, IsOnHealthScanView: true })
-                _menu.UpdateHealthScanData(scanMessage.State);
+                _menu.UpdateHealthScanData(state, clientUiState.LastHealthScanName);
         }
         // Arcane-End
 

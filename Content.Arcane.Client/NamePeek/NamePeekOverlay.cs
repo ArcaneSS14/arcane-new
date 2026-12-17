@@ -11,7 +11,9 @@ using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Stealth.Components;
+using Content.Trauma.Shared.Heretic.Crucible.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -44,6 +46,7 @@ public sealed class NamePeekOverlay : Overlay
     private readonly StealthSystem _stealth;
     private readonly SharedTransformSystem _transform;
     private readonly SpriteSystem _sprite;
+    private readonly StatusEffectsSystem _statusEffects;
     private readonly IUserInterfaceManager _userInterface;
     private readonly Font _nameFont;
     private readonly Font _pronounFont;
@@ -75,6 +78,7 @@ public sealed class NamePeekOverlay : Overlay
         _stealth = entities.System<StealthSystem>();
         _transform = entities.System<SharedTransformSystem>();
         _sprite = entities.System<SpriteSystem>();
+        _statusEffects = entities.System<StatusEffectsSystem>();
         _userInterface = userInterface;
 
         var font = resources.GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Regular.ttf");
@@ -119,7 +123,9 @@ public sealed class NamePeekOverlay : Overlay
         _lookup.GetEntitiesIntersecting(args.MapId, args.WorldBounds, _nearbyEntities, LookupFlags.Uncontained);
 
         var origin = _transform.GetMapCoordinates(player);
-        var spectatorCanSeeThroughWalls = !eye.DrawFov && _entities.HasComponent<GhostComponent>(player);
+        var canSeeThroughWalls = !eye.DrawFov
+            && (_entities.HasComponent<GhostComponent>(player)
+                || (eye == _eyes.CurrentEye && _statusEffects.HasEffectComp<XRayVisionStatusEffectComponent>(player)));
         foreach (var (uid, mobState) in _nearbyEntities)
         {
             if (uid == player || mobState.CurrentState != MobState.Alive)
@@ -138,7 +144,7 @@ public sealed class NamePeekOverlay : Overlay
                 continue;
 
             // Name labels follow sight, not interaction overrides such as telekinesis.
-            if (!spectatorCanSeeThroughWalls && !_examine.InRangeUnOccluded(origin, mapPosition, ExamineSystemShared.ExamineRange, null))
+            if (!canSeeThroughWalls && !_examine.InRangeUnOccluded(origin, mapPosition, ExamineSystemShared.ExamineRange, null))
                 continue;
 
             if (checkLighting && nightVisionFloor <= MinimumLightLevel

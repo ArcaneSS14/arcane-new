@@ -29,13 +29,6 @@
   id: OrganHumanTorso
   components:
   - type: VisualOrganMarkings
-    markingData:
-      # The partial replaces the full list, not just the tail layer.
-      layers:
-      - Chest
-      - Tail
-      - Overlay
-      - TailOverlay
-      - UndergarmentTop
-      - UndergarmentBottom
-      - Special
+    # Trauma removes Tail from the common torso for species with a physical tail organ.
+    additionalMarkingLayers:
+    - Tail
