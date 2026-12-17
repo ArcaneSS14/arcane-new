@@ -164,7 +164,7 @@ public sealed partial class IconSmoothSystem
 
         if (recalculateNow)
         {
-            _queuedEntities.Remove((entity.Owner, entity.Comp1));
+            entity.Comp1.SpriteUpdateQueued = false;
             CalculateNewSprite((entity.Owner, entity.Comp1));
         }
         else
