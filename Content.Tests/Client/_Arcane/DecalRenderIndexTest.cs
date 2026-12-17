@@ -63,6 +63,13 @@ public sealed class DecalRenderIndexTest
         // An outlier still participates whenever the containing chunk is selected.
         main.Add(NewDecal(new Vector2(-1f, 1f)));
         source.ChunkCollection.Add(Vector2i.Zero, main);
+
+        // These bounds meet every cell without enclosing the chunk, and include the outlying decal.
+        var far = SharedDecalSystem.ChunkSize - 1;
+        var clipped = new Box2(-2f, 1f, far, far);
+        Collect(source, clipped, visible, ref indexes);
+        Assert.That(visible, Is.EqualTo(Uncached(source, clipped)));
+
         Compare();
 
         // Same count on the same chunk must still invalidate the snapshot.

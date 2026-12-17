@@ -27,6 +27,9 @@ internal sealed class DecalRenderIndex
 
     private static bool IsDense(DecalChunk chunk) => chunk.Count > DenseChunkThreshold;
 
+    /// <summary>
+    /// Appends the visible decals in the chunk's enumeration order.
+    /// </summary>
     public static void CollectChunk(
         ref Dictionary<Vector2i, DecalRenderIndex>? indexes,
         Vector2i indices,
@@ -66,6 +69,9 @@ internal sealed class DecalRenderIndex
         index.Collect(chunk, origin, bounds, visible);
     }
 
+    /// <summary>
+    /// Detaches from the source chunk and releases the cached decals and cell masks.
+    /// </summary>
     public void Reset()
     {
         if (_chunk != null)
@@ -84,6 +90,18 @@ internal sealed class DecalRenderIndex
 
         var min = ClampCell(bounds.BottomLeft - origin);
         var max = ClampCell(bounds.TopRight - origin);
+        if (min == Vector2i.Zero && max.X == CellsPerAxis - 1 && max.Y == CellsPerAxis - 1)
+        {
+            // Every cell is a candidate, so use the dense snapshot without walking the masks.
+            foreach (var decal in _ordered.AsSpan(0, _count))
+            {
+                if (bounds.Contains(decal.Coordinates))
+                    visible.Add(decal);
+            }
+
+            return;
+        }
+
         var words = (_count + WordSize - 1) / WordSize;
         for (var word = 0; word < words; word++)
         {

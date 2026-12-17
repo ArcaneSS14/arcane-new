@@ -88,7 +88,7 @@ public sealed partial class RoofOverlay : Overlay
                     var tilesInBounds = singleGrid && opaqueBlack
                         ? GetCoverageTileCount(matty, target.Size, grid.Comp.TileSize, localBounds)
                         : -1;
-                    var opaqueTilesDrawn = 0;
+                    var tilesDrawn = 0;
                     // Arcane-End
 
                     while (tileEnumerator.MoveNext(out var tileRef))
@@ -98,13 +98,12 @@ public sealed partial class RoofOverlay : Overlay
 
                         var local = _lookup.GetLocalBounds(tileRef, grid.Comp.TileSize);
                         worldHandle.DrawRect(local, color);
-                        lightRes.RequiresLightBlur = true; // Arcane
-                        opaqueTilesDrawn++; // Arcane
+                        tilesDrawn++; // Arcane
                     }
 
                     // Arcane-Start: A fully covered target is uniform.
-                    if (opaqueTilesDrawn == tilesInBounds)
-                        lightRes.RequiresLightBlur = false;
+                    if (tilesDrawn > 0)
+                        lightRes.RequiresLightBlur = tilesDrawn != tilesInBounds;
                     // Arcane-End
 
                     // Don't need it for the next stage.

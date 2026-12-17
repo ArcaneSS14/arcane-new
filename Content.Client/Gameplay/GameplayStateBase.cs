@@ -181,17 +181,21 @@ namespace Content.Client.Gameplay
         private List<(EntityUid Uid, int Depth, uint RenderOrder, float Bottom)>? CollectClickableHits(
             MapCoordinates coordinates, IEye eye, bool excludeFaded, bool collectAll,
             out (EntityUid Uid, int Depth, uint RenderOrder, float Bottom)? best)
+        // Arcane-End
         {
             var spriteTree = _entityManager.EntitySysManager.GetEntitySystem<SpriteTreeSystem>();
             var entities = spriteTree.QueryAabb(coordinates.MapId, Box2.CenteredAround(coordinates.Position, new Vector2(1, 1)));
             var clickables = _entityManager.System<ClickableSystem>();
+            // Arcane-Edit-Start: Allocate the ordered hit list only for callers that need it.
             var hits = collectAll
                 ? new List<(EntityUid, int, uint, float)>(entities.Count)
                 : null;
-            best = null;
+            // Arcane-Edit-End
+            best = null; // Arcane
 
             foreach (var entity in entities)
             {
+                // Arcane-Edit-Start: Reject invalid hits before choosing the topmost one.
                 if (!clickables.CheckClick((entity.Uid, null, entity.Component, entity.Transform), coordinates.Position,
                         eye, excludeFaded, out var depth, out var renderOrder, out var bottom))
                     continue;
@@ -201,11 +205,11 @@ namespace Content.Client.Gameplay
                     hits.Add(hit);
                 else if (best is not { } current || _comparer.Compare(hit, current) < 0)
                     best = hit;
+                // Arcane-Edit-End
             }
 
-            return hits;
+            return hits; // Arcane
         }
-        // Arcane-End
 
         private sealed class ClickableEntityComparer : IComparer<(EntityUid clicked, int depth, uint renderOrder, float bottom)>
         {

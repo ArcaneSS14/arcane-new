@@ -64,8 +64,14 @@ public sealed partial class TileEmissionOverlay : Overlay
         _grids.Clear();
         _mapSystem.FindGridsIntersecting(mapId, bounds, ref _grids, approx: true);
 
-        if (_grids.Count == 0)
+        // Arcane-Edit-Start: Leave the light target untouched if no grid contributes.
+        var firstGrid = 0;
+        while (firstGrid < _grids.Count && !CollectEmitters(_grids[firstGrid], bounds))
+            firstGrid++;
+
+        if (firstGrid == _grids.Count)
             return;
+        // Arcane-Edit-End
 
         var lightScale = viewport.LightRenderTarget.Size / (Vector2) viewport.Size;
         var scale = viewport.RenderScale / (Vector2.One / lightScale);
@@ -75,15 +81,13 @@ public sealed partial class TileEmissionOverlay : Overlay
         {
             var invMatrix = target.GetWorldToLocalMatrix(viewport.Eye, scale);
 
-            foreach (var grid in _grids)
+            // Arcane-Edit-Start: Reuse the first non-empty query instead of collecting emitters twice.
+            for (var i = firstGrid; i < _grids.Count; i++)
             {
-                var gridInvMatrix = _xformSystem.GetInvWorldMatrix(grid);
-                var localBounds = gridInvMatrix.TransformBox(bounds);
-                _entities.Clear();
-                _lookup.GetLocalEntitiesIntersecting(grid.Owner, localBounds, _entities);
-
-                if (_entities.Count == 0)
+                var grid = _grids[i];
+                if (i != firstGrid && !CollectEmitters(grid, bounds))
                     continue;
+                // Arcane-Edit-End
 
                 worldHandle.SetTransform(Matrix3x2.Multiply(_xformSystem.GetWorldMatrix(grid.Owner), invMatrix)); // Arcane-Edit: var gridMatrix = _xformSystem.GetWorldMatrix(grid.Owner) > Set the composed transform once for the grid
 
@@ -108,4 +112,15 @@ public sealed partial class TileEmissionOverlay : Overlay
             }
         }, null);
     }
+
+    // Arcane-Start
+    private bool CollectEmitters(Entity<MapGridComponent> grid, Box2Rotated bounds)
+    {
+        var gridInvMatrix = _xformSystem.GetInvWorldMatrix(grid);
+        var localBounds = gridInvMatrix.TransformBox(bounds);
+        _entities.Clear();
+        _lookup.GetLocalEntitiesIntersecting(grid.Owner, localBounds, _entities);
+        return _entities.Count != 0;
+    }
+    // Arcane-End
 }
