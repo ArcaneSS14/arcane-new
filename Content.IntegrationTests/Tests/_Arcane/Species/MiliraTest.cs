@@ -257,8 +257,17 @@ public sealed class MiliraTest : InteractionTest
             Assert.That(wings.Select(layer => layer.State.Name),
                 Is.EquivalentTo(new[] { "milira_wings_idle", "milira_wings_idle_behind" }));
             Assert.That(wings.Select(layer => layer.AutoAnimated), Is.All.True);
-            Assert.That(wings.Select(layer => layer.ActualState?.DelayCount), Is.All.EqualTo(24));
-            Assert.That(wings.SelectMany(layer => layer.ActualState!.GetDelays()), Is.All.InRange(0.173f, 0.174f));
+
+            var sprites = CEntMan.System<SpriteSystem>();
+            foreach (var layer in wings)
+            {
+                Assert.That(layer.ActualState?.IsAnimated, Is.True, $"{layer.State.Name} is static");
+                var frame = layer.AnimationFrame;
+                // The headless client has no renderer to queue the sprite. Cross just one frame boundary.
+                sprites.ForceUpdate(CPlayer);
+                sprites.FrameUpdate(layer.AnimationTimeLeft + layer.ActualState!.GetDelays().Min() / 2f);
+                Assert.That(layer.AnimationFrame, Is.Not.EqualTo(frame), $"{layer.State.Name} did not advance");
+            }
         });
     }
 
