@@ -156,12 +156,12 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/airlock-hatch-maints.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/airlock-hatch-maints.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/hatch-maint.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/hatch.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/airlock-hatch-syndicate.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/airlock-hatch-syndicate.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/hatch-syndicate.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/hatch.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/airlock-base.rsi
