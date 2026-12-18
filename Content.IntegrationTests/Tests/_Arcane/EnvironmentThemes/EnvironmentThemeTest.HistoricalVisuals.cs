@@ -38,6 +38,7 @@ public sealed partial class EnvironmentThemeTest
                 ["AirlockStandardGlass"] = "Doors/Airlocks/Glass/standard-base.rsi",
                 ["AirlockChapelStandardGlassLocked"] = "Doors/Airlocks/Glass/standard-base.rsi",
                 ["EnvironmentThemeStandardGlassChildTest"] = "Doors/Airlocks/Glass/standard-base.rsi",
+                ["HighSecAtmosLocked"] = "Doors/Airlocks/Glass/atmossealed.rsi",
                 ["XenoborgWindow"] = "Windows/xenoborg.rsi",
                 ["BlastDoorXenoborg"] = "Doors/Shutters/xenoborg_blastdoor.rsi",
                 ["BlastDoorXenoborgOpen"] = "Doors/Shutters/xenoborg_blastdoor.rsi",

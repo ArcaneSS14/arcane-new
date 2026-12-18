@@ -11,9 +11,6 @@
       "name": "bolted_unlit"
     },
     {
-      "name": "bolted_open_unlit"
-    },
-    {
       "name": "closed_unlit"
     },
     {
@@ -86,9 +83,6 @@
       ]
     },
     {
-      "name": "panel_closed"
-    },
-    {
       "name": "panel_closing",
       "delays": [
         [
@@ -159,46 +153,6 @@
       ]
     },
     {
-      "name": "sparks_broken",
-      "delays": [
-        [
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          1.7
-        ]
-      ]
-    },
-    {
-      "name": "sparks_damaged",
-      "delays": [
-        [
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1
-        ]
-      ]
-    },
-    {
-      "name": "sparks_open",
-      "delays": [
-        [
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1
-        ]
-      ]
-    },
-    {
       "name": "emergency_unlit",
       "delays": [
         [
@@ -206,9 +160,6 @@
           1.2
         ]
       ]
-    },
-    {
-      "name": "emergency_open_unlit"
     },
     {
       "name": "panel_door_closed"

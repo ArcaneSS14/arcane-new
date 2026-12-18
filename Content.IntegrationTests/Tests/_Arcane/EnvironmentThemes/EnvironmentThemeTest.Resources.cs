@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Content.Arcane.Client.EnvironmentThemes;
@@ -6,9 +7,12 @@ using Content.Arcane.Shared.EnvironmentThemes;
 using Content.Client.Construction;
 using Content.Client.RCD;
 using Content.Client.Sprites;
+using Content.Shared.Doors.Components;
+using Robust.Client.Animations;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Reflection;
 using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._Arcane.EnvironmentThemes;
@@ -82,6 +86,7 @@ public sealed partial class EnvironmentThemeTest
             foreach (var (prototype, uid, _, _) in entities)
             {
                 AssertValidLayers(uid);
+                AssertConfiguredEffectStates(uid);
 
                 if (prototype.TryComp(out IconComponent? icon, CEntMan.ComponentFactory))
                 {
@@ -111,6 +116,58 @@ public sealed partial class EnvironmentThemeTest
                 CEntMan.DeleteEntity(uid);
             }
         });
+    }
+
+    private void AssertConfiguredEffectStates(EntityUid uid)
+    {
+        var sprite = CComp<SpriteComponent>(uid);
+        void Check(object key, string? state)
+        {
+            if (string.IsNullOrEmpty(state))
+                return;
+            var index = -1;
+            var found = key switch
+            {
+                Enum enumKey => _sprite.LayerMapTryGet((uid, sprite), enumKey, out index, false),
+                string stringKey => _sprite.LayerMapTryGet((uid, sprite), stringKey, out index, false),
+                _ => throw new NotSupportedException(key.GetType().FullName),
+            };
+            if (!found || !_sprite.TryGetLayer((uid, sprite), index, out var layer, false))
+                return;
+            var rsi = layer.RSI ?? sprite.BaseRSI;
+            var path = EnvironmentThemeSystem.NormalizeRsiPath(rsi)?.ToString();
+            if (path?.StartsWith("_Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/", StringComparison.Ordinal) == true)
+                Assert.That(rsi!.TryGetState(state, out _), Is.True, $"{uid}: {path}, layer {key}, state {state}");
+        }
+
+        // Check states selected by configuration, including appearance combinations not active at spawn.
+        if (CEntMan.TryGetComponent<DoorComponent>(uid, out var door))
+        {
+            foreach (var (key, state) in door.OpenSpriteStates.Concat(door.ClosedSpriteStates))
+                Check(key, state);
+            foreach (var candidate in new[] { door.OpeningAnimation, door.ClosingAnimation, door.DenyingAnimation, door.EmaggingAnimation })
+            {
+                if (candidate is not Animation animation)
+                    continue;
+                foreach (var track in animation.AnimationTracks.OfType<AnimationTrackSpriteFlick>())
+                {
+                    if (track.LayerKey == null)
+                        continue;
+                    foreach (var frame in track.KeyFrames)
+                        Check(track.LayerKey, frame.State.ToString());
+                }
+            }
+        }
+        if (!CEntMan.TryGetComponent<GenericVisualizerComponent>(uid, out var visualizer))
+            return;
+        var reflection = Client.ResolveDependency<IReflectionManager>();
+        foreach (var layerMap in visualizer.Visuals.Values)
+        foreach (var (rawKey, values) in layerMap)
+        foreach (var data in values.Values)
+        {
+            object key = reflection.TryParseEnumReference(rawKey, out var parsed) ? parsed : rawKey;
+            Check(key, data.State);
+        }
     }
 
     private void AssertRuleFilters(IEnumerable<HashSet<EntProtoId>> filters)

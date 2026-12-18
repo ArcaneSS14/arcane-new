@@ -140,8 +140,8 @@
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: _Arcane/Structures/Doors/Airlocks/atmos_vault.rsi
-    targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/airlock-vault.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/vault.rsi
+    targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/atmossealed.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/atmossealed.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: _Arcane/Structures/Doors/Airlocks/Standard/brass-base.rsi
@@ -251,7 +251,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/firelock-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/firelock-base.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/firelock-glass.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/firelock.rsi
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/shuttle-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/shuttle-base.rsi
