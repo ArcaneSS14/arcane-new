@@ -1,0 +1,6 @@
+- type: randomHumanoidSettings
+  id: EventHumanoidCentcomm
+  components:
+  - type: KnowledgeGrant
+    skills:
+      LanguageCorporateCodespeak: 2

@@ -1,3 +1,6 @@
+language-CorporateCodespeak-name = Корпоративный кодовый язык
+language-CorporateCodespeak-description = Шифр НаноТрейзен на основе корпоративных диалектов.
+
 language-OldFastCodes-name = Старый кодовый язык
 language-OldFastCodes-description =
     Старые военные шифры, использовавшиеся сотни лет назад.
