@@ -19,6 +19,7 @@ using Content.Shared.Forensics.Components;
 using Content.Shared.Lathe;
 using Content.Shared.Paper;
 using Content.Shared.Power;
+using Content.Shared.Research.Prototypes;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
