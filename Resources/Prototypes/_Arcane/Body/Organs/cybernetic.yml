@@ -109,6 +109,8 @@
       Damaged: 7
       Destroyed: 0
   - type: CyberneticHeart
+  - type: Metabolizer
+    maxReagents: 3
 
 - type: entity
   parent: [ OrganBaseEyes, OrganCyberneticInternal ]
