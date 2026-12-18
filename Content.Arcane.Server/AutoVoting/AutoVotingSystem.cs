@@ -74,9 +74,9 @@ public sealed partial class AutoVotingSystem : EntitySystem
                 || startTime - _ticker.RoundPreloadTime <= _timing.CurTime)
                 return;
 
+            TrySelectGamePreset();
             if (_ticker.CanUpdateMap())
                 _voteManager.CreateStandardVote(null, StandardVoteType.Map);
-            TrySelectGamePreset();
         });
     }
 

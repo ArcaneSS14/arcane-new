@@ -16,6 +16,8 @@ using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Prototypes;
 using Content.Shared.Maps;
 using Content.Shared.Voting;
+using Content.Trauma.Common.CCVar;
+using Content.Trauma.Server.GameTicking;
 using Moq;
 using NUnit.Framework.Interfaces;
 using Robust.Client;
@@ -688,6 +690,249 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 [typeof(GamePresetPrototype)] = ["EnvironmentThemePreloadedPresetTest", "EnvironmentThemeAutomaticPresetTest"],
             });
         });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task NativeAutomaticMapVoteWaitsForTheNewLobby(bool previousMapLoaded)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            cfg.SetCVar(CCVars.GameLobbyDuration, previousMapLoaded ? 300 : 1);
+            _ticker.RestartRound();
+            if (previousMapLoaded)
+                Assert.That(_ticker.DelayStart(SGameTiming.CurTime + TimeSpan.FromSeconds(15) - _ticker.LobbyRoundStartTime!.Value), Is.True);
+            else
+                Assert.That(_ticker.CanUpdateMap(), Is.False);
+        });
+        if (previousMapLoaded)
+            await Server.WaitRunTicks(1);
+        await Server.WaitAssertion(() =>
+        {
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            var automatic = SEntMan.System<MapVoteOnRoundRestartSystem>();
+            var uptime = TimeSpan.FromMinutes(3);
+            InjectSystemClock(automatic, () => uptime);
+            try
+            {
+                if (previousMapLoaded)
+                    Assert.That(SEntMan.System<SharedMapSystem>().MapExists(_ticker.DefaultMap), Is.True);
+                cfg.SetCVar(CCVars.GameLobbyDuration, 300);
+                cfg.SetCVar(TraumaCVars.AutomaticMapVote, true);
+                Assert.That(_ticker.CanUpdateMap(), Is.False, "Restart begins with the old map or an expired preload window.");
+                _ticker.RestartRound();
+                Assert.That(_ticker.CanUpdateMap(), Is.True);
+                Assert.That(_manager.ActiveVotes, Is.Empty, "The run-level notification must only queue the ballot.");
+                automatic.Update(0f);
+                var vote = _manager.ActiveVotes.Single();
+                var winner = (GameMapPrototype) vote.VotesPerOption.Keys.First();
+                Assert.That(vote.VotesPerOption.Keys, Is.All.InstanceOf<GameMapPrototype>());
+                automatic.Update(0f);
+                Assert.That(_manager.ActiveVotes.Count(), Is.EqualTo(1));
+                vote.CastVote(ServerSession!, 0);
+                FinishVote();
+                Assert.That(Server.ResolveDependency<IGameMapManager>().GetSelectedMap()?.ID, Is.EqualTo(winner.ID),
+                    "The deferred ballot must belong to the newly incremented round.");
+            }
+            finally
+            {
+                cfg.SetCVar(TraumaCVars.AutomaticMapVote, false);
+                SEntMan.EntitySysManager.DependencyCollection.InjectDependencies(automatic, oneOff: true);
+                ExpireStandardMapVote();
+            }
+        });
+    }
+
+    [TestCase("disabled")]
+    [TestCase("lobby-disabled")]
+    [TestCase("round-started")]
+    [TestCase("restarted")]
+    public async Task NativeStartupMapVoteKeepsItsDelayAndLobby(string change)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            var automatic = SEntMan.System<MapVoteOnRoundRestartSystem>();
+            var uptime = TimeSpan.FromSeconds(10);
+            InjectSystemClock(automatic, () => uptime);
+            cfg.SetCVar(TraumaCVars.AutoMapVoteDelay, TimeSpan.FromMinutes(1));
+            cfg.SetCVar(TraumaCVars.AutomaticMapVote, true);
+            try
+            {
+                _ticker.RestartRound();
+                automatic.Update(0f);
+                Assert.That(_manager.ActiveVotes, Is.Empty);
+                uptime = TimeSpan.FromSeconds(20);
+                switch (change)
+                {
+                    case "disabled": cfg.SetCVar(TraumaCVars.AutomaticMapVote, false); break;
+                    case "lobby-disabled": cfg.SetCVar(CCVars.GameLobbyEnabled, false); break;
+                    case "round-started": _ticker.StartRound(force: true); break;
+                    case "restarted": _ticker.RestartRound(); break;
+                }
+                uptime = TimeSpan.FromSeconds(70);
+                automatic.Update(0f);
+                Assert.That(_manager.ActiveVotes, Is.Empty, "An old startup deadline must not launch into another state or lobby.");
+                if (change == "restarted")
+                {
+                    uptime = TimeSpan.FromSeconds(80);
+                    automatic.Update(0f);
+                    Assert.That(_manager.ActiveVotes.Count(), Is.EqualTo(1), "The new lobby retains its own startup delay.");
+                }
+            }
+            finally
+            {
+                cfg.SetCVar(TraumaCVars.AutomaticMapVote, false);
+                cfg.SetCVar(CCVars.GameLobbyEnabled, true);
+                SEntMan.EntitySysManager.DependencyCollection.InjectDependencies(automatic, oneOff: true);
+                ExpireStandardMapVote();
+            }
+        });
+    }
+
+    [Test]
+    public async Task NativeAutomaticMapVoteWaitsForPlayersAfterAnEmptyRestart()
+    {
+        var name = ServerSession!.Name;
+        var uptime = TimeSpan.FromMinutes(3);
+        var automatic = default(MapVoteOnRoundRestartSystem)!;
+        await Client.WaitPost(() => Client.ResolveDependency<IClientNetManager>().ClientDisconnect("Native automatic map vote regression"));
+        await PumpUntil(() => Server.ResolveDependency<IPlayerManager>().PlayerCount == 0);
+        await Server.WaitAssertion(() =>
+        {
+            automatic = SEntMan.System<MapVoteOnRoundRestartSystem>();
+            InjectSystemClock(automatic, () => uptime);
+            Server.ResolveDependency<IConfigurationManager>().SetCVar(TraumaCVars.AutomaticMapVote, true);
+            _ticker.RestartRound();
+            Assert.That(_ticker.LobbyRoundStartTime, Is.Null);
+            automatic.Update(0f);
+            Assert.That(_manager.ActiveVotes, Is.Empty);
+        });
+        try
+        {
+            Client.SetConnectTarget(Server);
+            await Client.WaitPost(() =>
+            {
+                var client = Client.ResolveDependency<IBaseClient>();
+                client.PlayerNameOverride = name;
+                client.ConnectToServer("localhost", 0);
+            });
+            await PumpUntil(() => _manager.ActiveVotes.Any());
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(_ticker.LobbyRoundStartTime, Is.Not.Null);
+                Assert.That(_ticker.CanUpdateMap(), Is.True);
+                Assert.That(_manager.ActiveVotes.Count(), Is.EqualTo(1));
+                Assert.That(_manager.ActiveVotes.Single().VotesPerOption.Keys, Is.All.InstanceOf<GameMapPrototype>());
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                Server.ResolveDependency<IConfigurationManager>().SetCVar(TraumaCVars.AutomaticMapVote, false);
+                SEntMan.EntitySysManager.DependencyCollection.InjectDependencies(automatic, oneOff: true);
+                ExpireStandardMapVote();
+            });
+        }
+    }
+
+    [Test]
+    public async Task AutomaticPresetSelectionPrecedesItsMapBallot()
+    {
+        const string mapId = "EnvironmentThemePreviousPresetOnlyMapTest";
+        const string poolId = "EnvironmentThemePreviousPresetOnlyPoolTest";
+        const string presetId = "EnvironmentThemePreviousPresetOnlyPresetTest";
+        string prototypes = string.Empty;
+        string originalPool = string.Empty;
+        await Server.WaitAssertion(() =>
+        {
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            originalPool = cfg.GetCVar(CCVars.GameMapPool);
+            var map = Server.ResolveDependency<IGameMapManager>().CurrentlyEligibleMaps().First();
+            prototypes = $$"""
+                - type: gameMap
+                  id: {{mapId}}
+                  mapName: Previous automatic preset map
+                  mapPath: {{map.MapPath}}
+                  minPlayers: 0
+                  stations: {}
+                - type: gameMapPool
+                  id: {{poolId}}
+                  maps: [{{mapId}}]
+                - type: gamePreset
+                  id: {{presetId}}
+                  name: environment-theme-new-arcane
+                  description: environment-theme-new-arcane
+                  supportedMaps: {{poolId}}
+                  showInVote: false
+                  rules: []
+                """;
+            var changed = new Dictionary<Type, HashSet<string>>();
+            SProtoMan.LoadString(prototypes, changed: changed);
+            SProtoMan.ReloadPrototypes(changed);
+            cfg.SetCVar(TraumaCVars.AutomaticMapVote, false);
+            cfg.SetCVar(CCVars.GameDummyTicker, false);
+            cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, true);
+            _ticker.RestartRound();
+            _ticker.SetGamePreset(presetId);
+            Assert.That(Server.ResolveDependency<IGameMapManager>().CurrentlyEligibleMaps().Single().ID, Is.EqualTo(mapId));
+        });
+        try
+        {
+            await Pair.RunSeconds(26);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(_ticker.Preset!.ID, Is.Not.EqualTo(presetId));
+                var offered = _manager.ActiveVotes.Single().VotesPerOption.Keys.Cast<GameMapPrototype>().Select(m => m.ID).ToArray();
+                var eligible = Server.ResolveDependency<IGameMapManager>().CurrentlyEligibleMaps().Select(m => m.ID).ToArray();
+                Assert.That(offered, Is.Not.Empty);
+                Assert.That(offered, Does.Not.Contain(mapId), "The old preset's exclusive map must never be offered.");
+                Assert.That(offered, Is.SubsetOf(eligible), "Build the ballot after choosing the new preset's map pool.");
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                var cfg = Server.ResolveDependency<IConfigurationManager>();
+                cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, false);
+                cfg.SetCVar(CCVars.GameDummyTicker, true);
+                cfg.SetCVar(CCVars.GameMapPool, originalPool);
+                _ticker.SetGamePreset("sandbox");
+                ExpireStandardMapVote();
+                SProtoMan.RemoveString(prototypes);
+                SProtoMan.ReloadPrototypes(new(), new()
+                {
+                    [typeof(GameMapPrototype)] = [mapId],
+                    [typeof(GameMapPoolPrototype)] = [poolId],
+                    [typeof(GamePresetPrototype)] = [presetId],
+                });
+            });
+        }
+    }
+
+    private void InjectSystemClock(object system, Func<TimeSpan> curTime)
+    {
+        var clock = new Mock<IGameTiming>();
+        clock.SetupGet(t => t.CurTime).Returns(() => curTime());
+        clock.SetupGet(t => t.RealTime).Returns(() => _voteTime);
+        clock.SetupGet(t => t.TickPeriod).Returns(() => SGameTiming.TickPeriod);
+        clock.SetupGet(t => t.TimeScale).Returns(() => SGameTiming.TimeScale);
+        var dependencies = IDependencyCollection.CreateFrom(SEntMan.EntitySysManager.DependencyCollection);
+        dependencies.RegisterInstance<IGameTiming>(clock.Object);
+        dependencies.BuildGraph();
+        dependencies.InjectDependencies(system, oneOff: true);
+    }
+
+    private void ExpireStandardMapVote()
+    {
+        foreach (var vote in _manager.ActiveVotes.ToArray())
+            vote.Cancel();
+        _manager.Update();
+        _voteTime += TimeSpan.FromSeconds(Server.ResolveDependency<IConfigurationManager>().GetCVar(CCVars.VoteSameTypeTimeout)) + SGameTiming.TickPeriod;
+        _manager.Update();
     }
 
     [Test]
