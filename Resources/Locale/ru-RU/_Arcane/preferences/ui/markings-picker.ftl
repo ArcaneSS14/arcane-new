@@ -6,3 +6,4 @@ markings-layer-LLegShape = Форма левой ноги
 markings-layer-RLegShape = Форма правой ноги
 markings-layer-LFootShape = Форма левой стопы
 markings-layer-RFootShape = Форма правой стопы
+markings-hoof-gauze-hidden = Перевязь не видна на копыте. Чтобы её увидеть, выберите обычную стопу.

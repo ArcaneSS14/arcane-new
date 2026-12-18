@@ -14,6 +14,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using Content.Arcane.Common.Humanoid; // Arcane
+using Content.Client.Humanoid; // Arcane
 
 namespace Content.Client.Body;
 
@@ -217,6 +218,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         // Arcane-End
         foreach (var marking in markings) // Arcane-Edit: AllMarkings(ent) > markings
         {
+            // Arcane-Start: Incompatible ankle wraps stay in the profile but do not draw over hooves.
+            if (DemonHoofGauze.IsHidden(marking.MarkingId, ent.Comp.Markings))
+                continue;
+            // Arcane-End
+
             if (!_marking.TryGetMarking(marking, out var proto))
                 continue;
 

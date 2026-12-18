@@ -1,11 +1,11 @@
 using System.Linq;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid.Markings;
-using Content.Shared.Humanoid.Markings.ColoringTypes; // Arcane
 using Content.Shared.Humanoid;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Shared.Humanoid.Markings.ColoringTypes; // Arcane
 
 namespace Content.Shared.Body;
 

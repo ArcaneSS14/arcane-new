@@ -6,3 +6,4 @@ markings-layer-LLegShape = Left leg shape
 markings-layer-RLegShape = Right leg shape
 markings-layer-LFootShape = Left foot shape
 markings-layer-RFootShape = Right foot shape
+markings-hoof-gauze-hidden = This wrap is hidden with a hoofed foot. Switch to a normal foot to show it.
