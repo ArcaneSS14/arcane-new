@@ -58,7 +58,7 @@ public sealed partial class GlowCyberneticEyesSystem : EntitySystem
         }
 
         // Do not overwrite another source of light attached to the wearer.
-        var lamp = SpawnAttachedTo(null, new EntityCoordinates(args.Performer, Vector2.Zero));
+        var lamp = SpawnAttachedTo("GlowCyberneticEyesBeam", new EntityCoordinates(args.Performer, Vector2.Zero));
         ent.Comp.Lamp = lamp;
         var light = _light.EnsureLight(lamp);
         _light.SetRadius(lamp, ent.Comp.Radius, light);
