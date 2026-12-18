@@ -5,7 +5,9 @@ using Content.Shared.Paper;
 
 namespace Content.Arcane.Shared.Paper;
 
-/// <summary>Routes the single paper range subscription to the system responsible for its holder.</summary>
+/// <summary>
+/// Checks the range of an open paper UI through the notice board or clipboard holding the paper.
+/// </summary>
 public sealed partial class SharedArcanePaperUiRangeSystem : EntitySystem
 {
     [Dependency] private SharedNoticeBoardInteractionSystem _noticeBoards = default!;

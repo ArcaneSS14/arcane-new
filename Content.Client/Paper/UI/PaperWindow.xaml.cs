@@ -352,15 +352,15 @@ namespace Content.Client.Paper.UI
 
         private void RunOnSaved()
         {
-            // Arcane-Edit-Start: Preserve the first requested text and allow retry with the same operation ID.
+            // Arcane-Start
             if (SaveButton.Disabled)
                 return;
+            // Arcane-End
 
-            _pendingSave ??= Rope.Collapse(Input.TextRope);
+            _pendingSave ??= Rope.Collapse(Input.TextRope); // Arcane-Edit: = > ??=
             _hasDraft = true;
-            UpdateFillState();
-            OnSaved?.Invoke(_pendingSave);
-            // Arcane-Edit-End
+            UpdateFillState(); // Arcane
+            OnSaved?.Invoke(_pendingSave); // Arcane-Edit: Rope.Collapse(Input.TextRope) > _pendingSave
         }
 
         // Arcane-Start

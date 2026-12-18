@@ -2,7 +2,9 @@ using System;
 
 namespace Content.Arcane.Client.Clipboard;
 
-/// <summary>Tracks the one outstanding acknowledgement for the clipboard rename editor.</summary>
+/// <summary>
+/// Tracks the one outstanding acknowledgement for the clipboard rename editor.
+/// </summary>
 internal struct PaperClipboardRenameRequest
 {
     private static readonly TimeSpan AcknowledgementTimeout = TimeSpan.FromSeconds(5);
