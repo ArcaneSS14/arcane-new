@@ -1,6 +1,6 @@
 using System.Linq;
-using Robust.Shared.Input;
 using Content.Arcane.Shared.DetectiveBoard;
+using Robust.Shared.Input;
 
 namespace Content.Arcane.Client.DetectiveBoard;
 

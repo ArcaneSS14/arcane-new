@@ -80,11 +80,3 @@ public sealed partial class TapeRecorderComponent : Component
         Params = AudioParams.Default.WithVolume(-2f).WithMaxDistance(3f)
     };
 }
-
-// Arcane-Start
-/// <summary>
-/// Receiver records its paired source instead of its own local sound.
-/// </summary>
-[RegisterComponent]
-public sealed partial class TapeRemoteReceiverComponent : Component;
-// Arcane-End

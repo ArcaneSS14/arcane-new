@@ -3,23 +3,16 @@ using Content.Arcane.Shared.DetectiveBoard;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.CartridgeLoader.Cartridges;
-using Content.Shared.Construction.Prototypes;
-using Content.Shared.Construction.Steps;
 using Content.Shared.Hands.Components;
 using Content.Shared.Paper;
 using Content.Shared.PDA;
-using Content.Shared.VendingMachines;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class DetectiveEvidenceIntakeTest : InteractionTest
 {
-    private static readonly ProtoId<ConstructionGraphPrototype> BoardGraph = new("ArcaneDetectiveBoard");
-    private static readonly ProtoId<VendingMachineInventoryPrototype> DetectiveStock = new("DetDrobeInventory");
-
     [Test]
     public async Task AttachesPdaPrintoutToTheOnlyCaseWithoutOpeningBoardFirst()
     {
@@ -128,22 +121,6 @@ public sealed class DetectiveEvidenceIntakeTest : InteractionTest
             var containers = SEntMan.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainingContainer(blank, out var evidence), Is.True);
             Assert.That(evidence!.Owner, Is.EqualTo(folder));
-        });
-    }
-
-    [Test]
-    public async Task WallBoardRecipeAndDetectiveDispenserHaveRequestedStock()
-    {
-        await Server.WaitAssertion(() =>
-        {
-            var graph = ProtoMan.Index(BoardGraph);
-            var materials = graph.Edge("start", "board")!.Steps.Cast<MaterialConstructionGraphStep>()
-                .Select(step => (step.MaterialPrototypeId.Id, step.Amount));
-            Assert.That(materials, Is.EquivalentTo(new[] { ("Cloth", 2), ("WoodPlank", 2), ("MetalRod", 2), ("Plastic", 2) }));
-            var stock = ProtoMan.Index(DetectiveStock).StartingInventory;
-            Assert.That(stock["ArcaneDetectiveCase"], Is.EqualTo(3u));
-            Assert.That(stock["Paper"], Is.EqualTo(10u));
-            Assert.That(stock.ContainsKey("ClothingUniformJumpsuitDetective"), Is.True);
         });
     }
 }

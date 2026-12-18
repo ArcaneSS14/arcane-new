@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Arcane.Shared.TapeRecorder;
+using Content.Client.Guidebook;
+using Content.Client.UserInterface.Systems.Guidebook;
 using Content.Goobstation.Client.TapeRecorder.UI;
 using Content.Goobstation.Shared.TapeRecorder;
 using Content.IntegrationTests.Tests.Interaction;
@@ -15,6 +18,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Speech.EntitySystems;
 using Content.Shared.Verbs;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared;
 using Robust.Shared.Containers;
@@ -48,7 +52,26 @@ public sealed class DetectiveTapeTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             ProtoId<GuideEntryPrototype> guide = "ArcaneDetectiveBugGuide";
-            Assert.That(GetWindow<TapeRecorderWindow>().HelpGuidebookIds, Is.EqualTo(new[] { guide }));
+            var window = GetWindow<TapeRecorderWindow>();
+            Assert.That(window.HelpGuidebookIds, Is.EqualTo(new[] { guide }));
+
+            var guidebook = CEntMan.System<GuidebookSystem>();
+            ProtoId<GuideEntryPrototype>? opened = null;
+            void OnOpen(List<ProtoId<GuideEntryPrototype>> _, List<ProtoId<GuideEntryPrototype>>? _2,
+                ProtoId<GuideEntryPrototype>? _3, bool _4, ProtoId<GuideEntryPrototype>? selected)
+                => opened = selected;
+
+            guidebook.OnGuidebookOpen += OnOpen;
+            try
+            {
+                window.Help(); // The receiver's contextual help button invokes this handler.
+                Assert.That(opened, Is.EqualTo(guide));
+            }
+            finally
+            {
+                guidebook.OnGuidebookOpen -= OnOpen;
+                Client.ResolveDependency<IUserInterfaceManager>().GetUIController<GuidebookUIController>().CloseGuidebook();
+            }
         });
     }
 

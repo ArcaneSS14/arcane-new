@@ -18,7 +18,7 @@ public sealed class ArcanePaperWindow : PaperWindow
     private PaperFieldDialog? _dialog;
     private readonly Dictionary<(PaperFieldKind Kind, int Index), string> _fieldDrafts = new();
     public event Action<PaperFieldKind, int, string, string>? OnFieldSubmitted;
-    public bool ReadOnlyPreview { get; init; }
+    internal bool ReadOnlyPreview { get; set; }
 
     public ArcanePaperWindow()
     {

@@ -177,7 +177,7 @@ public sealed partial class TapeRecorderSystem : SharedTapeRecorderSystem
         _text.AppendLine();
         foreach (var message in data) // Arcane-Edit: cassette.Comp.RecordedData > data
         {
-            var name = message.CueText.HasValue ? Loc.GetString("arcane-tape-sound-source") : message.Name ?? ent.Comp.DefaultName; // Arcane-Edit
+            var name = message.CueText.HasValue ? Loc.GetString("arcane-tape-sound-source") : message.Name ?? ent.Comp.DefaultName; // Arcane-Edit: message.Name ?? ent.Comp.DefaultName > message.CueText.HasValue ? Loc.GetString("arcane-tape-sound-source") : message.Name ?? ent.Comp.DefaultName
             var body = message.CueText is { } cue ? Loc.GetString(cue) : message.Message; // Arcane
             var time = TimeSpan.FromSeconds((double) message.Timestamp);
 

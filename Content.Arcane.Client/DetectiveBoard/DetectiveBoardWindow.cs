@@ -1,20 +1,20 @@
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using Content.Client.ContextMenu.UI;
-using Content.Client.Guidebook;
-using Robust.Shared.Input;
-using Content.Shared.Guidebook;
 using Content.Arcane.Client.Paint;
 using Content.Arcane.Client.Paper;
 using Content.Arcane.Client.Photography;
 using Content.Arcane.Shared.DetectiveBoard;
 using Content.Arcane.Shared.Forensics;
 using Content.Arcane.Shared.Photography;
+using Content.Client.ContextMenu.UI;
+using Content.Client.Guidebook;
 using Content.Client.Localizations;
+using Content.Client.Paper.UI;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
-using Content.Client.Paper.UI;
+using Content.Shared.Guidebook;
+using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Client.DetectiveBoard;

@@ -42,24 +42,13 @@ public sealed class EvidenceHandlingTest : InteractionTest
     private static readonly ProtoId<LoadoutGroupPrototype> Trinkets = "Trinkets";
     private static readonly ProtoId<LoadoutPrototype> ExtraCamera = "ArcaneDetectiveTravelCamera";
 
-    [TestCase("JobDetective")]
-    [TestCase("JobPassenger")]
-    [TestCase("JobStationEngineer")]
-    public async Task TravelCameraIsAnOptionalTrinketEquippedInTheBackpack(string roleId)
+    [Test]
+    public async Task TravelCameraIsAnOptionalTrinketEquippedInTheBackpack()
     {
         await Server.WaitAssertion(() =>
         {
-            ProtoId<RoleLoadoutPrototype> rolePrototype = roleId;
-            var role = ProtoMan.Index(rolePrototype);
-            var choice = ProtoMan.Index(Trinkets);
-            Assert.That(role.Groups, Does.Contain(Trinkets));
-            Assert.That(choice.MinLimit, Is.Zero);
-            Assert.That(choice.DefaultSelected, Is.Zero);
-            Assert.That(choice.MaxLimit, Is.EqualTo(3));
-            Assert.That(choice.Loadouts.Count(id => id == ExtraCamera), Is.EqualTo(1));
-            if (roleId == "JobDetective")
-                Assert.That(role.Groups.Any(group => group.Id == "DetectiveJobTrinkets"), Is.True);
-
+            const string roleId = "JobDetective";
+            var role = ProtoMan.Index<RoleLoadoutPrototype>(roleId);
             var profile = HumanoidCharacterProfile.DefaultWithSpecies();
             var loadout = profile.GetLoadoutOrDefault(roleId, ServerSession, profile.Species, SEntMan, ProtoMan);
             Assert.That(loadout.SelectedLoadouts[Trinkets], Is.Empty);

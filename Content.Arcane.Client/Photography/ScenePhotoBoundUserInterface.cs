@@ -1,12 +1,12 @@
 using System.Globalization;
-using Content.Shared.Guidebook;
 using Content.Arcane.Shared.Photography;
 using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
+using Content.Shared.Guidebook;
 using JetBrains.Annotations;
 using Robust.Shared.Timing;
-using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp;
 using CancellationTokenSource = System.Threading.CancellationTokenSource;
 
 namespace Content.Arcane.Client.Photography;
