@@ -28,6 +28,16 @@
   components:
   - type: CartridgeAmmo
     proto: BulletCaselessRifle
+  # Arcane-Start: Orion ammunition appearance
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_caseless_casing.rsi
+    layers:
+    - state: 25combat
+      map: ["enum.AmmoVisualLayers.Base"]
+  - type: SpentAmmoVisuals
+    state: 25combat
+    suffix: false
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeCaselessRifle
@@ -38,9 +48,14 @@
   - type: CartridgeAmmo
     proto: BulletCaselessRiflePractice
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_caseless_casing.rsi # Arcane
     layers:
-      - state: base
+      # Arcane-Edit-Start: Orion 25training replaces the base and tinted tip
+      - state: 25training
         map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#dbdbdb"
+      # Arcane-Edit-End
+  # Arcane-Start: Caseless ammunition keeps the common spent fallback
+  - type: SpentAmmoVisuals
+    state: 25training
+    suffix: false
+  # Arcane-End

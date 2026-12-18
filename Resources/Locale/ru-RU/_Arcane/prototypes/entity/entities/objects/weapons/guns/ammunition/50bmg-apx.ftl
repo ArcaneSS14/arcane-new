@@ -1,0 +1,5 @@
+ent-CartridgeHighCaliberAPX = патрон (.50 BMG AP-X)
+ent-BulletHighCaliberAPX = пуля (.50 BMG AP-X)
+ent-Magazine50BMG = магазин (.50 BMG)
+ent-Magazine50BMGAPX = магазин (.50 BMG AP-X)
+ent-Magazine50BMGEmpty = магазин (.50 BMG, пустой)

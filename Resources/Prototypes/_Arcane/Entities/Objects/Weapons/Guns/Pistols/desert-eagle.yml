@@ -1,0 +1,44 @@
+- type: entity
+  parent: [BaseWeaponPistol, BaseCentcommCommandContraband]
+  id: WeaponPistolDesertEagle
+  name: desert eagle
+  description: A magnum chambered in .45 magnum that comes with a serious kick. This one is engraved, "Peace through superior firepower".
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/deagle/big.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/deagle/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/deagle/tiny.rsi
+  - type: Gun
+    angleDecay: 35
+    angleIncrease: 12
+    cameraRecoilScalar: 5
+    fireRate: 4
+    maxAngle: 40
+    minAngle: 2
+    selectedMode: SemiAuto
+    availableModes:
+      - SemiAuto
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/mateba.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        startingItem: MagazineMagnum
+        insertSound: /Audio/Weapons/Guns/MagIn/pistol_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        priority: 2
+        whitelist:
+          tags:
+            - MagazineMagnum
+      gun_chamber:
+        startingItem: CartridgeMagnum
+        priority: 1
+        whitelist:
+          tags:
+            - CartridgeMagnum
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true

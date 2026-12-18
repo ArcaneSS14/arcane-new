@@ -23,8 +23,19 @@
   name: cartridge (.35 auto)
   description: Arguably the most popular caliber on the market, used by all manner of pistols and submachine guns. Standard kinetic ammunition is common and useful in most situations.
   components:
+  # Arcane-Start: Use the authored casing
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi
+    layers:
+    - state: 35combat
+      map: ["enum.AmmoVisualLayers.Base"]
+  # Arcane-End
   - type: CartridgeAmmo
     proto: BulletPistol
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 35combat
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgePistol
@@ -34,13 +45,17 @@
   components:
   - type: CartridgeAmmo
     proto: BulletPistolPractice
-  -  type: Sprite
-     layers:
-       - state: base
-         map: [ "enum.AmmoVisualLayers.Base" ]
-       - state: tip
-         map: [ "enum.AmmoVisualLayers.Tip" ]
-         color: "#dbdbdb"
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
+    layers:
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 35training
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 35training
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgePistol
@@ -51,12 +66,16 @@
   - type: CartridgeAmmo
     proto: BulletPistolIncendiary
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#ff6e52"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 35incendiary
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 35incendiary
+  # Arcane-End
 
 - type: entity
   id: CartridgePistolUranium
@@ -67,12 +86,16 @@
   - type: CartridgeAmmo
     proto: BulletPistolUranium
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#65fe08"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 35uranium
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 35uranium
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgePistol
@@ -81,11 +104,12 @@
   suffix: spent
   components:
   - type: Sprite
-    sprite: Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane-Edit: ammo_casing.rsi > orion_ammo_casing.rsi
     layers:
-    - state: base-spent
+    - state: 35combat-spent # Arcane-Edit: base-spent > 35combat-spent
       map: [ "enum.AmmoVisualLayers.Base" ]
   - type: SpentAmmoVisuals
+    state: 35combat # Arcane
   - type: CartridgeAmmo
     proto: BulletPistol
     spent: true

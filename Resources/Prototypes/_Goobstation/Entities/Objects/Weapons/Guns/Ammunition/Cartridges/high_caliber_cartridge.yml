@@ -12,7 +12,7 @@
   - type: CartridgeAmmo
     proto: BulletHighCaliber
   - type: Sprite
-    sprite: Objects/Weapons/Guns/Ammunition/Casings/large_casing.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/50BMG_casing.rsi # Arcane-Edit: large_casing.rsi > 50BMG_casing.rsi
     layers:
     - state: base
       map: ["enum.AmmoVisualLayers.Base"]
@@ -33,11 +33,12 @@
   - type: CartridgeAmmo
     proto: BulletHighCaliberExplosive
   - type: Sprite
-    sprite: Objects/Weapons/Guns/Ammunition/Casings/large_casing.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/50BMG_casing.rsi # Arcane-Edit: large_casing.rsi > 50BMG_casing.rsi
     layers:
-    - state: base
+    - state: incendiary # Arcane-Edit: base > incendiary
       map: ["enum.AmmoVisualLayers.Base"]
   - type: Appearance
   - type: SpentAmmoVisuals
+    state: incendiary # Arcane
   - type: StaticPrice
     price: 20

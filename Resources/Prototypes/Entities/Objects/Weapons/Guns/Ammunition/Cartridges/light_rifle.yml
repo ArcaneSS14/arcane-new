@@ -23,8 +23,19 @@
   name: cartridge (.30 rifle)
   description: A classic intermediate cartridge used by many combat rifles and LMGs. Standard kinetic ammunition is common and useful in most situations.
   components:
+  # Arcane-Start: Use the authored casing
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi
+    layers:
+    - state: 30combat
+      map: ["enum.AmmoVisualLayers.Base"]
+  # Arcane-End
   - type: CartridgeAmmo
     proto: BulletLightRifle
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30combat
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeLightRifle
@@ -35,12 +46,16 @@
   - type: CartridgeAmmo
     proto: BulletLightRiflePractice
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#dbdbdb"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 30training
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30training
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeLightRifle
@@ -51,12 +66,16 @@
   - type: CartridgeAmmo
     proto: BulletLightRifleIncendiary
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#ff6e52"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 30incendiary
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30incendiary
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeLightRifle
@@ -67,9 +86,13 @@
   - type: CartridgeAmmo
     proto: BulletLightRifleUranium
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#65fe08"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 30uranium
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30uranium
+  # Arcane-End

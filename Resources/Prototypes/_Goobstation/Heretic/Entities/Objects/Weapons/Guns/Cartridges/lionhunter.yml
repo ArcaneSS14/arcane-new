@@ -11,3 +11,12 @@
     tags:
     - CartridgeAntiMateriel
     - CartridgeLionhunter
+  # Arcane-Start: Preserve the native Lionhunter appearance
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Ammunition/Casings/large_casing.rsi
+    layers:
+    - state: base
+      map: ["enum.AmmoVisualLayers.Base"]
+  - type: SpentAmmoVisuals
+    state: base
+  # Arcane-End

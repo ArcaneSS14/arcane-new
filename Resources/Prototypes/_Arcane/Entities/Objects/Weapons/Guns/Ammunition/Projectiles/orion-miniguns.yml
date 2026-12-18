@@ -1,0 +1,32 @@
+- type: entity
+  parent: BulletHeavyRifle
+  id: BulletHeavyMinigun
+  name: minigun bullet (.15 rifle)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 11
+
+- type: entity
+  parent: BasicHitscan
+  id: ArcaneMinigunPulseRay
+  name: blue high-energy laser ray
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 30 # Goobstation
+        Blunt: 5 # Split damage is cool. - Goobstation
+  - type: HitscanBasicVisuals
+    muzzleFlash:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: muzzle_blue
+    travelFlash:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: beam_blue
+    impactFlash:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles.rsi
+      state: impact_blue

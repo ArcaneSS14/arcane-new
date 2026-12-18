@@ -1,0 +1,44 @@
+- type: entity
+  parent: [BaseItem, BaseSecurityContraband]
+  id: MagazineHeavyRifleBR64
+  name: BR-64 magazine (.45 Magnum)
+  description: An 18-round magazine for the BR-64 battle rifle. Holds .45 Magnum ammunition.
+  components:
+  - type: Tag
+    tags:
+    - MagazineHeavyRifle45
+  - type: BallisticAmmoProvider
+    mayTransfer: true
+    capacity: 18
+    proto: CartridgeMagnum
+    whitelist:
+      tags:
+      - CartridgeMagnum
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
+  - type: Item
+    size: Small
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/big_mag.rsi
+  - type: Sprite
+    netsync: false
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/big_mag.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-1
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: MagazineVisuals
+    magState: mag
+    steps: 2
+    zeroVisible: false
+  - type: Appearance
+
+- type: entity
+  parent: MagazineHeavyRifleBR64
+  id: MagazineHeavyRifleBR64AP
+  name: BR-64 magazine (.45 Magnum AP)
+  description: An 18-round magazine loaded with armor-piercing .45 Magnum rounds for the BR-64.
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeMagnumAP

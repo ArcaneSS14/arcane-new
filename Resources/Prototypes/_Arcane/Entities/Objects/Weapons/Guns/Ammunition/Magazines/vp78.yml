@@ -1,0 +1,16 @@
+- type: entity
+  parent: BaseMagazinePistol
+  id: MagazinePistol20
+  name: VP-78 magazine (.20 rifle)
+  description: A 12-round magazine for the VP-78 combat pistol. Takes .20 rifle ammunition.
+  components:
+  - type: Tag
+    tags:
+    - MagazinePistol20
+  - type: BallisticAmmoProvider
+    proto: CartridgeRifle
+    whitelist:
+      tags:
+      - CartridgeRifle
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/vp78_mag.rsi
