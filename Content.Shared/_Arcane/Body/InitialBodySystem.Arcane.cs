@@ -34,3 +34,7 @@ public sealed partial class InitialBodySystem
         body.Comp.Organs.Remove(OptionalHumanTailComponent.Category);
     }
 }
+
+/// <summary>Raised on the body after the initial-organ restore path successfully inserts a replacement.</summary>
+[ByRefEvent]
+public readonly record struct InitialOrganRestoredEvent(Entity<OrganComponent> Organ);

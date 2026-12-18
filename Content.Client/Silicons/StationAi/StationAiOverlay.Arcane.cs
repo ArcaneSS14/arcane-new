@@ -15,8 +15,16 @@ public sealed partial class StationAiOverlay
     public bool IsEntityTileVisible(IClydeViewport viewport, TransformComponent transform)
     {
         var res = _resources.GetForViewport(viewport, static _ => new CachedResources());
-        return res.VisionGrid is { } coverage && transform.GridUid == coverage.GridUid
-            && res.VisibleTiles.Contains(_map.LocalToTile(coverage.GridUid, coverage.Grid, transform.Coordinates));
+        if (res.VisionGrid is not { } coverage)
+            return false;
+
+        // A camera can see a breach even when the target is parented to the map rather than the grid.
+        if (transform.GridUid != coverage.GridUid
+            && (!_entManager.TryGetComponent<TransformComponent>(coverage.GridUid, out var gridTransform)
+                || gridTransform.MapID != transform.MapID))
+            return false;
+
+        return res.VisibleTiles.Contains(_map.LocalToTile(coverage.GridUid, coverage.Grid, transform.Coordinates));
     }
 
     private void DrawMachineView(

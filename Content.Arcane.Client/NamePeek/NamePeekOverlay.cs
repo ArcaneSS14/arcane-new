@@ -133,8 +133,13 @@ public sealed class NamePeekOverlay : Overlay
         _lookup.GetEntitiesIntersecting(args.MapId, args.WorldBounds, _nearbyEntities, LookupFlags.Uncontained);
 
         var origin = eye.Position;
+        // Some roles see through walls with their own eye, without a ghost component or an X-ray effect.
+        var ownUnobstructedView = !eye.DrawFov && isCurrentEye
+            && _entities.TryGetComponent<EyeComponent>(player, out var ownEye)
+            && ownEye.Eye == eye && !ownEye.DrawFov
+            && (ownEye.Target is null || ownEye.Target == player);
         var canSeeThroughWalls = !eye.DrawFov
-            && (cameraVision != null
+            && (ownUnobstructedView || cameraVision != null
                 || _entities.HasComponent<GhostComponent>(player)
                 || (isCurrentEye && _statusEffects.HasEffectComp<XRayVisionStatusEffectComponent>(player)));
         foreach (var (uid, mobState) in _nearbyEntities)

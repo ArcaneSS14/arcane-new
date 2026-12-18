@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Linq; // Arcane
 using Content.Medical.Shared.Body;
 using Content.Server.Polymorph.Systems;
 using Content.Shared.Body;
@@ -8,8 +7,11 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Polymorph;
-using Content.Shared.Preferences; // Arcane
 using Content.Trauma.Shared.Body.Chips;
+// Arcane-Start
+using System.Linq;
+using Content.Shared.Preferences;
+// Arcane-End
 
 namespace Content.IntegrationTests.Tests._Trauma;
 
