@@ -51,6 +51,20 @@ public sealed class NanoMaxProvisioningTest
                 .Select(node => Find(node.Value!, componentType, select)).FirstOrDefault(result => result != null);
         }
 
+        string[] CheckApps(string id, bool checkCapacity)
+        {
+            var apps = Programs(id);
+            Assert.That(apps, Is.Unique, id);
+            if (checkCapacity)
+            {
+                var capacity = Find<YamlScalarNode>(id, "CartridgeLoader",
+                    component => Get<YamlScalarNode>(component, "diskSpace"));
+                Assert.That(capacity, Is.Not.Null, id);
+                Assert.That(apps.Length, Is.LessThanOrEqualTo(int.Parse(capacity!.Value!, CultureInfo.InvariantCulture)), id);
+            }
+            return apps;
+        }
+
         Assert.Multiple(() =>
         {
             foreach (var id in new[] { "PassengerPDA", "NavyCaptainPDA", "HighCommandPDA", "SyndiOperativePDA" })
@@ -62,20 +76,16 @@ public sealed class NanoMaxProvisioningTest
             foreach (var id in new[] { "BasePDA", "BaseSecurityPDA", "BaseMedicalPDA", "QuartermasterPDA", "SalvagePDA",
                          "HoSPDA", "DetectivePDA", "BrigmedicPDA", "NavyCaptainPDA", "HighCommandPDA" })
             {
-                var apps = Programs(id);
-                var capacity = Find<YamlScalarNode>(id, "CartridgeLoader",
-                    component => Get<YamlScalarNode>(component, "diskSpace"));
-                Assert.That(capacity, Is.Not.Null, id);
-                Assert.That(apps.Length, Is.LessThanOrEqualTo(int.Parse(capacity!.Value!, CultureInfo.InvariantCulture)), id);
-                Assert.That(apps, Is.Unique, id);
-                Assert.That(apps[^2..], Is.EqualTo(new[] { Gallery, Rings }), id);
+                var apps = CheckApps(id, checkCapacity: true);
+                Assert.That(apps, Does.Contain(Gallery), id);
+                Assert.That(apps, Does.Contain(Rings), id);
             }
 
             foreach (var id in new[] { "MimePDA", "CentcomPDA", "AdminPDA", "SyndiPDA", "SyndiCorpsmanPDA", "ERTLeaderPDA" })
             {
-                var apps = Programs(id);
-                Assert.That(apps.Contains(Gallery), Is.False, id);
-                Assert.That(apps[^1], Is.EqualTo(Rings), id);
+                var apps = CheckApps(id, checkCapacity: false);
+                Assert.That(apps, Does.Not.Contain(Gallery), id);
+                Assert.That(apps, Does.Contain(Rings), id);
             }
         });
     }

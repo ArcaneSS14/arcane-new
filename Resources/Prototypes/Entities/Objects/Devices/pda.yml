@@ -19,7 +19,7 @@
       AstroNavCartridge: radarntos
       NanoChatCartridge: request
       PdaMessengerCartridge: request # Arcane
-      NanoGalleryCartridge: camera # Arcane
+      NanoGalleryCartridge: camera
       ArcaneRingsCartridge: request
   # Arcane-End
   - type: Appearance

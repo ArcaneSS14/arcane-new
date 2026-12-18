@@ -88,38 +88,39 @@ public sealed partial class PdaMessengerUiFragment
     {
         public string Title = title;
         public PdaMessengerGroupIcon? Icon = icon;
-        public Guid? Pending;
-        public float Deadline;
+        public (Guid Id, string Title, PdaMessengerGroupIcon? Icon)? Request;
+        public float? LockUntil;
         public bool Failed;
     }
 
-    private sealed record ActiveGroupEdit(string GroupId, GroupEditDraft Draft, Action Refresh);
+    private sealed record ActiveGroupEdit(string GroupId, GroupEditDraft Draft, Action? Refresh);
     private ActiveGroupEdit? _activeGroupEdit;
 
     internal void UpdateGroupEdit(PdaMessengerGroupEditResult result)
     {
-        if (Disposed || _activeGroupEdit is not { } editor || editor.Draft.Pending != result.RequestId)
+        if (Disposed || _activeGroupEdit is not { } editor ||
+            editor.Draft.Request is not { } request || request.Id != result.RequestId)
             return;
 
-        editor.Draft.Pending = null;
-        if (result.Accepted)
-        {
+        var draft = editor.Draft;
+        draft.Request = null;
+        draft.LockUntil = null;
+        draft.Failed = !result.Accepted;
+        if (result.Accepted && editor.Refresh != null && request.Title == draft.Title.Trim() && request.Icon == draft.Icon)
             ShowGroupInfo(editor.GroupId);
-            return;
-        }
-
-        editor.Draft.Failed = true;
-        editor.Refresh();
+        else
+            editor.Refresh?.Invoke();
     }
 
     private void UpdateGroupEditTimeout()
     {
-        if (_activeGroupEdit is not { } editor || editor.Draft.Pending == null || _clock < editor.Draft.Deadline)
+        if (_activeGroupEdit is not { } editor || editor.Draft.LockUntil is not { } deadline || _clock < deadline)
             return;
 
-        editor.Draft.Pending = null;
+        // Unlock the form without losing the token for a slow confirmation.
+        editor.Draft.LockUntil = null;
         editor.Draft.Failed = true;
-        editor.Refresh();
+        editor.Refresh?.Invoke();
     }
 
     private bool TryGetOwnedGroup(string groupId, out PdaMessengerConversationSummary group)
@@ -154,7 +155,7 @@ public sealed partial class PdaMessengerUiFragment
         badge.AddChild(CircularGroupIcon(draft.Title, draft.Icon, 55));
         badge.OnPressed += _ =>
         {
-            if (draft.Pending == null)
+            if (draft.LockUntil == null)
                 ShowGroupIconPicker(groupId, draft);
         };
         fields.AddChild(badge);
@@ -184,13 +185,13 @@ public sealed partial class PdaMessengerUiFragment
         save.Label.FontColorOverride = _palette.Fg;
         save.OnPressed += args =>
         {
-            if (draft.Pending != null || _state is not { Status: PdaMessengerStatus.Connected } ||
+            if (draft.LockUntil != null || _state is not { Status: PdaMessengerStatus.Connected } ||
                 !TryGetOwnedGroup(groupId, out _) || !PdaMessengerConversation.TryTitle(draft.Title, out var normalized))
                 return;
 
             var request = Guid.NewGuid();
-            draft.Pending = request;
-            draft.Deadline = _clock + 3;
+            draft.Request = (request, normalized, draft.Icon);
+            draft.LockUntil = _clock + 3;
             draft.Failed = false;
             Refresh();
             OnAction?.Invoke(new PdaMessengerEditGroup(groupId, normalized, draft.Icon, request));
@@ -201,9 +202,9 @@ public sealed partial class PdaMessengerUiFragment
         void Refresh()
         {
             error.Visible = draft.Failed;
-            title.Editable = draft.Pending == null;
-            badge.Disabled = draft.Pending != null;
-            save.Disabled = draft.Pending != null || _state is not { Status: PdaMessengerStatus.Connected } ||
+            title.Editable = draft.LockUntil == null;
+            badge.Disabled = draft.LockUntil != null;
+            save.Disabled = draft.LockUntil != null || _state is not { Status: PdaMessengerStatus.Connected } ||
                 !TryGetOwnedGroup(groupId, out var latest) ||
                 !PdaMessengerConversation.TryTitle(draft.Title, out var normalized) ||
                 (latest.Peer.Name == normalized && latest.GroupIcon == draft.Icon);
@@ -239,6 +240,7 @@ public sealed partial class PdaMessengerUiFragment
 
         BeginAux(T("choose-group-icon"), () => ShowGroupIconPicker(groupId, draft),
             () => ShowGroupEdit(groupId, draft), iconBack: true);
+        _activeGroupEdit = new ActiveGroupEdit(groupId, draft, null);
         _refreshAux = next =>
         {
             if (!TryGetOwnedGroup(groupId, out _))
