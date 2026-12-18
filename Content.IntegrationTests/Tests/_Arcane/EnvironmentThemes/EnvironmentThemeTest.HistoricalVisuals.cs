@@ -30,18 +30,18 @@ public sealed partial class EnvironmentThemeTest
     {
         await Client.WaitAssertion(() =>
         {
-            const string root = "_Arcane/EnvironmentThemes/OldArcane/";
+            const string root = "_Arcane/EnvironmentThemes/Old/";
             var cases = new Dictionary<string, string>
             {
-                ["AirlockGlass"] = "Structures/Doors/Airlocks/Glass/airlock-base.rsi",
-                ["AirlockAssemblyGlass"] = "Structures/Doors/Airlocks/Glass/airlock-base.rsi",
-                ["AirlockStandardGlass"] = "Structures/Doors/Airlocks/Glass/standard-base.rsi",
-                ["AirlockChapelStandardGlassLocked"] = "Structures/Doors/Airlocks/Glass/standard-base.rsi",
-                ["EnvironmentThemeStandardGlassChildTest"] = "Structures/Doors/Airlocks/Glass/standard-base.rsi",
-                ["XenoborgWindow"] = "Structures/Windows/xenoborg.rsi",
-                ["BlastDoorXenoborg"] = "Structures/Doors/Shutters/xenoborg_blastdoor.rsi",
-                ["BlastDoorXenoborgOpen"] = "Structures/Doors/Shutters/xenoborg_blastdoor.rsi",
-                ["BlastDoor"] = "Structures/Doors/Shutters/blastdoor.rsi",
+                ["AirlockGlass"] = "Doors/Airlocks/Glass/airlock-base.rsi",
+                ["AirlockAssemblyGlass"] = "Doors/Airlocks/Glass/airlock-base.rsi",
+                ["AirlockStandardGlass"] = "Doors/Airlocks/Glass/standard-base.rsi",
+                ["AirlockChapelStandardGlassLocked"] = "Doors/Airlocks/Glass/standard-base.rsi",
+                ["EnvironmentThemeStandardGlassChildTest"] = "Doors/Airlocks/Glass/standard-base.rsi",
+                ["XenoborgWindow"] = "Windows/xenoborg.rsi",
+                ["BlastDoorXenoborg"] = "Doors/Shutters/xenoborg_blastdoor.rsi",
+                ["BlastDoorXenoborgOpen"] = "Doors/Shutters/xenoborg_blastdoor.rsi",
+                ["BlastDoor"] = "Doors/Shutters/blastdoor.rsi",
             };
             foreach (var (role, file) in new[]
                      {
@@ -50,9 +50,8 @@ public sealed partial class EnvironmentThemeTest
                          ("Quartermaster", "qm"), ("Lawyer", "lawyer"), ("Janitor", "janitor"),
                      })
             {
-                var owner = role == "Janitor" ? "_Goobstation" : "_Orion";
-                cases.Add($"Airlock{role}Locked", $"{owner}/Structures/Doors/Airlocks/Standard/{file}.rsi");
-                cases.Add($"Airlock{role}GlassLocked", $"{owner}/Structures/Doors/Airlocks/Glass/{file}.rsi");
+                cases.Add($"Airlock{role}Locked", $"Doors/Airlocks/Standard/{file}.rsi");
+                cases.Add($"Airlock{role}GlassLocked", $"Doors/Airlocks/Glass/{file}.rsi");
             }
 
             foreach (var (prototype, path) in cases)
@@ -84,10 +83,10 @@ public sealed partial class EnvironmentThemeTest
     {
         await Client.WaitAssertion(() =>
         {
-            var path = new ResPath($"/Textures/_Arcane/EnvironmentThemes/OldArcane/Structures/Doors/Airlocks/Glass/{atlas}.rsi/closed.png");
+            var path = new ResPath($"/Textures/_Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/{atlas}.rsi/closed.png");
             using var stream = _resources.ContentFileRead(path);
             Assert.That(Convert.ToHexString(SHA256.HashData(stream)), Is.EqualTo(expected));
-            var rsi = Rsi(new ResPath($"_Arcane/EnvironmentThemes/OldArcane/Structures/Doors/Airlocks/Glass/{atlas}.rsi"));
+            var rsi = Rsi(new ResPath($"_Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/{atlas}.rsi"));
             foreach (var name in new[] { "opening", "closing" })
             {
                 Assert.That(rsi.TryGetState(name, out var state), Is.True);
@@ -106,14 +105,14 @@ public sealed partial class EnvironmentThemeTest
             {
                 var sprite = CComp<SpriteComponent>(uid);
                 _themes.ApplyTheme(OldEnvironment.Id);
-                const string root = "_Arcane/EnvironmentThemes/OldArcane/";
+                const string root = "_Arcane/EnvironmentThemes/Old/";
                 foreach (var (paint, target) in new[]
                          {
-                             ("AirlockCommand", "Structures/Doors/Airlocks/Standard/command-base.rsi"),
-                             ("AirlockCaptainLocked", "_Orion/Structures/Doors/Airlocks/Standard/captain.rsi"),
-                             ("AirlockGlass", "Structures/Doors/Airlocks/Glass/airlock-base.rsi"),
-                             ("AirlockStandardGlass", "Structures/Doors/Airlocks/Glass/standard-base.rsi"),
-                             ("AirlockGlass", "Structures/Doors/Airlocks/Glass/airlock-base.rsi"),
+                             ("AirlockCommand", "Doors/Airlocks/Standard/command-base.rsi"),
+                             ("AirlockCaptainLocked", "Doors/Airlocks/Standard/captain.rsi"),
+                             ("AirlockGlass", "Doors/Airlocks/Glass/airlock-base.rsi"),
+                             ("AirlockStandardGlass", "Doors/Airlocks/Glass/standard-base.rsi"),
+                             ("AirlockGlass", "Doors/Airlocks/Glass/airlock-base.rsi"),
                          })
                 {
                     _appearance.SetData(uid, PaintableVisuals.Prototype, paint);

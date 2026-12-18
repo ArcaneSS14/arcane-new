@@ -149,7 +149,7 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
             CEntMan.EventBus.RaiseLocalEvent(uid, ref ev);
             var themed = sprite.BaseRSI;
             Assert.That(themed, Is.Not.Null);
-            Assert.That(themed!.Path.ToString(), Does.Contain("EnvironmentThemes/OldArcane/"));
+            Assert.That(themed!.Path.ToString(), Does.Contain("EnvironmentThemes/Old/"));
             var count = sprite.AllLayers.Count();
             _themes.ApplyTheme("NewArcane");
             Assert.That(sprite.BaseRSI, Is.Not.SameAs(themed));
@@ -176,7 +176,7 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
                 CEntMan.EventBus.RaiseEvent(EventSource.Local, ref oldTextures);
                 Assert.That(oldTextures.Textures, Is.Not.Null.And.Not.Empty, prototype);
                 Assert.That(
-                    oldTextures.Textures!.OfType<RSI.State>().Any(state => state.RSI.Path.ToString().Contains("EnvironmentThemes/OldArcane/")),
+                    oldTextures.Textures!.OfType<RSI.State>().Any(state => state.RSI.Path.ToString().Contains("EnvironmentThemes/Old/")),
                     Is.True,
                     $"Expected themed cursor texture for sprite-only prototype {prototype}.");
 
