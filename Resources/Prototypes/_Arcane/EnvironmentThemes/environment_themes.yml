@@ -20,25 +20,25 @@
   - sourceRsi: Structures/Doors/Airlocks/Standard/exo-blastdoor.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Shutters/xeno_blastdoor.rsi
   - sourceRsi: Structures/Doors/MaterialDoors/card-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/card-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/card-door.rsi
   - sourceRsi: Structures/Doors/MaterialDoors/gold-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/gold-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/gold-door.rsi
   - sourceRsi: Structures/Doors/MaterialDoors/paper-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/paper-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/paper-door.rsi
   - sourceRsi: Structures/Doors/MaterialDoors/plasma-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/plasma-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/plasma-door.rsi
   - sourceRsi: Structures/Doors/MaterialDoors/silver-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/silver-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/silver-door.rsi
   - sourceRsi: Structures/Doors/MaterialDoors/web-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/web-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/web-door.rsi
   - sourceRsi: Structures/Doors/MaterialDoors/wood-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/wood-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/wood-door.rsi
   - sourceRsi: _Arcane/Structures/Doors/MaterialDoors/bananium-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/MaterialDoors/bananium-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Materials/bananium-door.rsi
   - sourceRsi: Structures/Doors/Misc/edge_door_hazard.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Misc/edge_door_hazard.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/edge_door_hazard.rsi
   - sourceRsi: Structures/Doors/Misc/secret-door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Misc/secret-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/secret-door.rsi
     secretDoor:
       wallRsi: _Arcane/EnvironmentThemes/Old/Walls/solid.rsi
       base: solid
@@ -64,7 +64,7 @@
       - grilles
       - doors
   - sourceRsi: _Trauma/Structures/Doors/reinforced_secret_door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/Misc/reinforced-secret-door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/reinforced-secret-door.rsi
     secretDoor:
       wallRsi: _Arcane/EnvironmentThemes/Old/Walls/solid.rsi
       base: reinf_over
@@ -181,7 +181,7 @@
       legacyFrameOrder: true
       mergeAltMask: true
   - sourceRsi: Structures/Walls/reinforced-diagonal.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Walls/reinforced-diagonal.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Walls/solid-diagonal.rsi
   - sourceRsi: Structures/Walls/shuttle-diagonal.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/shuttle-diagonal.rsi
   - sourceRsi: Structures/Walls/shuttle.rsi
@@ -281,7 +281,7 @@
   - sourceRsi: _Arcane/Structures/Walls/plastic.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/plastic.rsi
   - sourceRsi: _Trauma/Structures/Doors/secret_door.rsi
-    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/secret_door.rsi
+    targetRsi: _Arcane/EnvironmentThemes/Old/Doors/secret-door.rsi
   - sourceRsi: _Trauma/Structures/Walls/grille.rsi
     targetRsi: _Arcane/EnvironmentThemes/Old/Walls/grille.rsi
   - sourceRsi: _Trauma/Structures/Walls/solid.rsi
