@@ -132,16 +132,16 @@ public sealed partial class PaperSystem : EntitySystem
 
     private void OnInteractUsing(Entity<PaperComponent> entity, ref InteractUsingEvent args)
     {
-        // Arcane-Edit-Start: Share the native editor entry point with containers that supply a writing tool.
         if (_tagSystem.HasTag(args.Used, WriteTag))
         {
+            // Arcane-Edit-Start: Select the writing tool supplied by the owning container.
             var tool = ResolveWritingTool(entity, args.User, args.Used).Tool;
             if (tool is { } pen && _tagSystem.HasTag(pen, WriteTag))
                 TryOpenEditorWithTool(entity, args.User, pen);
+            // Arcane-Edit-End
             args.Handled = true;
             return;
         }
-        // Arcane-Edit-End
 
         // If a stamp, attempt to stamp paper
         if (TryComp<StampComponent>(args.Used, out var stampComp) && TryStamp(entity, GetStampInfo(stampComp), stampComp.StampState, args.User)) // Arcane-Edit: TryStamp(entity, GetStampInfo(stampComp), stampComp.StampState) > TryStamp(entity, GetStampInfo(stampComp), stampComp.StampState, args.User)
@@ -191,6 +191,9 @@ public sealed partial class PaperSystem : EntitySystem
 
     private bool TryOpenEditorWithTool(Entity<PaperComponent> paper, EntityUid user, EntityUid pen, LocId? fallback = null)
     {
+        if (!CanMutatePaper(paper))
+            return DenyWrite(paper, user, fallback);
+
         if (paper.Comp.EditingDisabled)
             return DenyWrite(paper, user, "paper-tamper-proof-modified-message");
 
@@ -368,6 +371,11 @@ public sealed partial class PaperSystem : EntitySystem
     /// </summary>
     public bool TryStamp(Entity<PaperComponent> entity, StampDisplayInfo stampInfo, string spriteStampState, EntityUid? user = null) // Arcane-Edit: spriteStampState) > spriteStampState, EntityUid? user = null)
     {
+        // Arcane-Start: Preserve system-generated imprints, but allow a holder to block a player's stamp.
+        if (user != null && !CanMutatePaper(entity))
+            return false;
+        // Arcane-End
+
         if (!entity.Comp.StampedBy.Contains(stampInfo))
         {
             entity.Comp.StampedBy.Add(stampInfo);
@@ -425,7 +433,7 @@ public sealed partial class PaperSystem : EntitySystem
         pen = toolQuery.Tool;
         return pen is { } tool && _tagSystem.HasTag(tool, WriteTag) &&
             _blocker.CanInteract(user, paper.Owner) && _interaction.IsAccessible(user, toolQuery.InteractionTarget) &&
-            _interaction.InRangeUnobstructed(user, toolQuery.InteractionTarget);
+            _interaction.InRangeUnobstructed(user, toolQuery.InteractionTarget) && CanMutatePaper(paper);
     }
 
     private PaperWritingToolEvent ResolveWritingTool(Entity<PaperComponent> paper, EntityUid user, EntityUid? candidate)
@@ -433,6 +441,13 @@ public sealed partial class PaperSystem : EntitySystem
         var query = new PaperWritingToolEvent(user, candidate, paper.Owner);
         RaiseLocalEvent(paper, ref query);
         return query;
+    }
+
+    private bool CanMutatePaper(EntityUid paper)
+    {
+        var attempt = new PaperMutationAttemptEvent();
+        RaiseLocalEvent(paper, ref attempt);
+        return !attempt.Cancelled;
     }
     // Arcane-End
 
@@ -484,4 +499,11 @@ public record struct PaperWriteAttemptEvent(EntityUid Paper, string? FailReason 
 /// <summary>A new imprint was added through the paper system.</summary>
 [ByRefEvent]
 public readonly record struct PaperStampAppliedEvent(EntityUid? User = null);
+
+/// <summary>
+/// Lets a paper holder veto player edits, signatures and imprints for the current placement.
+/// Raised on the affected paper, separately from actor-side writing restrictions.
+/// </summary>
+[ByRefEvent]
+public record struct PaperMutationAttemptEvent(bool Cancelled = false);
 // Arcane-End

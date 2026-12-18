@@ -89,16 +89,20 @@ public sealed partial class SignatureSystem : EntitySystem
             _audio.PlayPredicted(paper.Comp.Sound, signer, signer);
         else
             _audio.PlayPvs(paper.Comp.Sound, signer);
+        // Arcane-Edit-End
         NotifySigned(paper, signer);
         return true;
     }
 
+    // Arcane-Start
     private bool CanSignWithTool(Entity<PaperComponent> paper, EntityUid signer, EntityUid pen)
     {
         var query = new PaperWritingToolEvent(signer, pen, paper.Owner);
         RaiseLocalEvent(paper, ref query);
         return query.Tool is { } tool && _tag.HasTag(tool, PenTag);
     }
+
+    // Arcane-End
 
     /// <summary>Use the same cancellable signing rules and identity for an inline signature.</summary>
     public bool TryGetSignatureName(Entity<PaperComponent> paper, EntityUid signer, out string name)
@@ -118,7 +122,6 @@ public sealed partial class SignatureSystem : EntitySystem
     /// <summary>Notify contract consumers only after a signature has actually been written.</summary>
     public void NotifySigned(Entity<PaperComponent> paper, EntityUid signer)
     {
-        // Arcane-Edit-End
         _paper.UpdateUserInterface(paper);
 
         // devil has its own popup so let it cancel it

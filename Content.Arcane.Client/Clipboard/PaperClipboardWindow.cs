@@ -26,8 +26,6 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private const string RenameIcon = "/Textures/_Arcane/Interface/Paper/Clipboard/material_rename.png";
     private const string EjectIcon = "/Textures/Interface/VerbIcons/eject.svg.192dpi.png";
 
-    private static readonly TimeSpan RenameAcknowledgementTimeout = TimeSpan.FromSeconds(5);
-
     private static readonly Color Ink = Color.FromHex("#2F241A");
     private static readonly Color Paper = Color.FromHex("#F5EAD3");
     private static readonly Color PaperAlternate = Color.FromHex("#EFE2C8");
@@ -47,8 +45,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private PaperClipboardState? _state;
     private NetEntity? _selected;
     private PaperClipboardName? _renameBase;
-    private Guid _renameRequest;
-    private TimeSpan _renameRequestDeadline;
+    private PaperClipboardRenameRequest _renameRequest;
     private string _initialTitle = string.Empty;
     private string? _submittedTitle;
     private bool _renameRejected;
@@ -122,10 +119,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     internal void ExpireRenameRequest(TimeSpan now)
     {
-        if (_renameRequest == Guid.Empty || now < _renameRequestDeadline)
+        if (!_renameRequest.TryExpire(now))
             return;
-
-        _renameRequest = Guid.Empty;
         _submittedTitle = null;
         _renameTimedOut = true;
         UpdateRenameStatus();
@@ -155,7 +150,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
     private void OnCultureChanged(CultureInfo before, CultureInfo after)
     {
         if (_renameBase is { PrototypeId: not null } prototype &&
-            _renameRequest == Guid.Empty && TitleInput.Text == _initialTitle)
+            !_renameRequest.Pending && TitleInput.Text == _initialTitle)
         {
             _initialTitle = ResolveName(prototype);
             TitleInput.Text = _initialTitle;
@@ -589,7 +584,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         var renameHadFocus = TitleInput.HasKeyboardFocus() || CancelRenameButton.HasKeyboardFocus() || SaveTitleButton.HasKeyboardFocus();
         _selected = row?.Entity;
         _renameBase = row?.Name;
-        _renameRequest = Guid.Empty;
+        _renameRequest = default;
         _submittedTitle = null;
         _renameRejected = false;
         _renameTimedOut = false;
@@ -607,7 +602,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void UpdateRenameStatus()
     {
-        var hint = (_renameRequest != Guid.Empty, _renameTimedOut, _renameRejected) switch
+        var hint = (_renameRequest.Pending, _renameTimedOut, _renameRejected) switch
         {
             (true, _, _) => Loc.GetString("paper-clipboard-rename-pending"),
             (_, true, _) => Loc.GetString("paper-clipboard-rename-timeout"),
@@ -619,10 +614,8 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     public void ApplyRenameResult(PaperClipboardRenameResult result)
     {
-        if (_selected == null || _renameRequest == Guid.Empty || result.RequestId != _renameRequest)
+        if (_selected == null || !_renameRequest.TryComplete(result.RequestId))
             return;
-
-        _renameRequest = Guid.Empty;
         if (result.Accepted && TitleInput.Text == _submittedTitle)
         {
             SetRename(null);
@@ -641,7 +634,7 @@ public sealed partial class PaperClipboardWindow : FancyWindow
 
     private void UpdateSave()
     {
-        SaveTitleButton.Disabled = _selected == null || _state?.Pen == null || _renameRequest != Guid.Empty ||
+        SaveTitleButton.Disabled = _selected == null || _state?.Pen == null || _renameRequest.Pending ||
             !PaperClipboardComponent.TryNormalizeTitle(TitleInput.Text, out _);
     }
 
@@ -658,15 +651,16 @@ public sealed partial class PaperClipboardWindow : FancyWindow
             return;
         }
 
-        _renameRequest = Guid.NewGuid();
-        _renameRequestDeadline = _timing.RealTime + RenameAcknowledgementTimeout;
+        if (!_renameRequest.TryStart(_timing.RealTime, out var requestId))
+            return;
+
         _submittedTitle = TitleInput.Text;
         _renameRejected = false;
         _renameTimedOut = false;
         UpdateRenameStatus();
         UpdateSave();
         Command?.Invoke(new PaperClipboardMessage(PaperClipboardAction.Rename, target, _submittedTitle, _renameBase,
-            _renameRequest));
+            requestId));
     }
 
     private sealed class PaperTitleLabel(PanelContainer row, Color normal) : Label

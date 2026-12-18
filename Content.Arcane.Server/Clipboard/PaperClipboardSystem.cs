@@ -79,7 +79,9 @@ public sealed partial class PaperClipboardSystem : EntitySystem
 
     private void OnClosed(Entity<PaperClipboardComponent> ent, ref BoundUIClosedEvent args)
     {
-        if (!_containers.TryGetContainer(ent.Owner, StorageComponent.ContainerId, out var storage))
+        // The native storage window can still own the actor's access to the sheet.
+        if (_clipboard.HasStockAccess(ent.Owner, args.Actor) ||
+            !_containers.TryGetContainer(ent.Owner, StorageComponent.ContainerId, out var storage))
             return;
 
         foreach (var paper in storage.ContainedEntities)
@@ -211,7 +213,7 @@ public sealed partial class PaperClipboardSystem : EntitySystem
 
         var metadata = MetaData(paper);
         var current = GetDisplayName(paper);
-        if (metadata.EntityName == name)
+        if (current.Literal == name)
         {
             ReplyRename(clipboard, args, true, current);
             return;
@@ -223,10 +225,19 @@ public sealed partial class PaperClipboardSystem : EntitySystem
             return;
         }
 
-        _adminLog.Add(LogType.Action, LogImpact.Low,
-            $"{ToPrettyString(args.Actor):player} renamed clipboard document {ToPrettyString(paper):paper} from \"{metadata.EntityName}\" to \"{name}\"");
+        var previousName = metadata.EntityName;
         _meta.SetEntityName(paper, name, metadata);
-        ReplyRename(clipboard, args, true, GetDisplayName(paper));
+        var actual = GetDisplayName(paper);
+        if (actual.Literal != name)
+        {
+            // The metadata setter can leave a prototype name untouched if its server translation matches.
+            ReplyRename(clipboard, args, false, actual);
+            return;
+        }
+
+        _adminLog.Add(LogType.Action, LogImpact.Low,
+            $"{ToPrettyString(args.Actor):player} renamed clipboard document {ToPrettyString(paper):paper} from \"{previousName}\" to \"{name}\"");
+        ReplyRename(clipboard, args, true, actual);
     }
 
     private void ReplyRename(EntityUid clipboard, PaperClipboardMessage args, bool accepted, PaperClipboardName? current = null)

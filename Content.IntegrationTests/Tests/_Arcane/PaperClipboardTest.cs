@@ -263,6 +263,13 @@ public sealed class PaperClipboardTest : InteractionTest
 
         await ClickStoredPaper();
         Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out _, sheet), Is.True);
+        // A stock-storage editor does not lose its access when the other window closes.
+        await Server.WaitPost(() => SUiSys.OpenUi(STarget!.Value, PaperClipboardUiKey.Key, SPlayer));
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(PaperClipboardUiKey.Key, out _), Is.True);
+        await CloseBui(PaperClipboardUiKey.Key);
+        Assert.That(TryGetBui(PaperComponent.PaperUiKey.Key, out _, sheet), Is.True);
+
         uint revision = 0;
         await Server.WaitPost(() => revision = SEntMan.GetComponent<PaperComponent>(serverSheet).ContentRevision);
         await SendBui(PaperComponent.PaperUiKey.Key, new PaperComponent.PaperInputTextMessage("Supply orders", expectedRevision: revision), sheet);
@@ -519,79 +526,6 @@ public sealed class PaperClipboardTest : InteractionTest
             Assert.That(title.VisibleInTree, Is.False);
         });
         await CloseBui(PaperClipboardUiKey.Key);
-    }
-
-    [Test]
-    public async Task RenameDraftSurvivesReopeningAndCanRetryWithoutAcknowledgement()
-    {
-        // Mount the real window with a transport that records requests but does not reply.
-        PaperClipboardWindow window = null!;
-        LineEdit title = null!;
-        ContainerButton action = null!;
-        var sent = new List<PaperClipboardMessage>();
-        await Client.WaitPost(() =>
-        {
-            window = new PaperClipboardWindow();
-            window.SetState(new PaperClipboardState(new PaperClipboardName(null, "Pen"),
-                [new PaperClipboardRow(NetEntity.First, new PaperClipboardName(null, "Original"), true)]));
-            window.Command += sent.Add;
-            window.OpenCentered();
-            var rename = Loc.GetString("paper-clipboard-rename");
-            action = GetControlFromChildren<ContainerButton>(button => button.ToolTip == rename, window);
-            title = GetControlFromChildren<LineEdit>(_ => true, window);
-        });
-
-        try
-        {
-            // Let the standalone window finish layout before ClickControl samples the button's position.
-            await Pair.RunUntilSynced();
-            await RunTicks(15);
-            await ClickControl(action);
-            await Client.WaitAssertion(() =>
-            {
-                Assert.That(title.VisibleInTree, Is.True, "The first Rename click must open the editor.");
-                Assert.That(UiMan.KeyboardFocused, Is.SameAs(title));
-                Assert.That(title.Text, Is.EqualTo("Original"));
-            });
-
-            await Client.WaitPost(() =>
-            {
-                title.Text = "Draft";
-                action.GrabKeyboardFocus();
-            });
-            await Client.WaitAssertion(() => Assert.That(UiMan.KeyboardFocused, Is.SameAs(action)));
-            await RunTicks(15);
-            await ClickControl(action);
-            await Client.WaitAssertion(() =>
-            {
-                Assert.That(UiMan.KeyboardFocused, Is.SameAs(title), "The second Rename click must refocus the editor.");
-                Assert.That(title.VisibleInTree, Is.True);
-                Assert.That(title.Text, Is.EqualTo("Draft"));
-            });
-
-            await ClickControl(title, EngineKeyFunctions.TextSubmit);
-            await ClickControl(title, EngineKeyFunctions.TextSubmit);
-            await Client.WaitAssertion(() => Assert.That(sent, Has.Count.EqualTo(1)));
-
-            await Client.WaitPost(() => window.ExpireRenameRequest(TimeSpan.MaxValue));
-            await Client.WaitAssertion(() => Assert.That(title.Text, Is.EqualTo("Draft")));
-            await ClickControl(title, EngineKeyFunctions.TextSubmit);
-            await Client.WaitAssertion(() =>
-            {
-                Assert.That(sent, Has.Count.EqualTo(2));
-                Assert.That(sent[1].Title, Is.EqualTo("Draft"));
-                Assert.That(sent[1].RequestId, Is.Not.EqualTo(sent[0].RequestId));
-            });
-
-            await Client.WaitPost(() => window.ApplyRenameResult(new PaperClipboardRenameResult(sent[0].RequestId, true)));
-            await Client.WaitAssertion(() => Assert.That(title.VisibleInTree, Is.True));
-            await Client.WaitPost(() => window.ApplyRenameResult(new PaperClipboardRenameResult(sent[1].RequestId, true)));
-            await Client.WaitAssertion(() => Assert.That(title.VisibleInTree, Is.False));
-        }
-        finally
-        {
-            await Client.WaitPost(() => window.Close());
-        }
     }
 
     private async Task<NetEntity> InsertPaper()

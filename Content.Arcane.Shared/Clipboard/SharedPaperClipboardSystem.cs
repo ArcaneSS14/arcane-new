@@ -19,7 +19,6 @@ public sealed partial class SharedPaperClipboardSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PaperComponent, PaperWritingToolEvent>(OnWritingTool);
-        SubscribeLocalEvent<PaperComponent, AccessibleOverrideEvent>(OnPaperAccess);
     }
 
     /// <summary>
@@ -35,15 +34,16 @@ public sealed partial class SharedPaperClipboardSystem : EntitySystem
     public EntityUid? GetPen(EntityUid clipboard)
         => _slots.TryGetSlot(clipboard, PaperClipboardComponent.PenSlot, out var slot) ? slot.Item : null;
 
-    private void OnPaperAccess(Entity<PaperComponent> paper, ref AccessibleOverrideEvent args)
+    internal void SetPaperUiRangeTarget(Entity<PaperComponent> paper, ref BoundUiRangeTargetEvent args)
     {
-        if (args.Handled || args.Target != paper.Owner ||
-            !TryGetClipboard(paper.Owner, out var clipboard) || !HasDocumentAccess(clipboard, args.User))
+        if (args.RangeTarget != null || args.UiKey is not PaperComponent.PaperUiKey.Key ||
+            !TryGetClipboard(paper.Owner, out var clipboard) ||
+            !CanUse(clipboard, args.Actor) ||
+            (!_ui.IsUiOpen(clipboard, PaperClipboardUiKey.Key, args.Actor) &&
+                !_ui.IsUiOpen(clipboard, StorageComponent.StorageUiKey.Key, args.Actor)))
             return;
 
-        // Native paper BUI validation must also recognize a reachable clipboard's document list.
-        args.Handled = true;
-        args.Accessible = true;
+        args.RangeTarget = clipboard;
     }
 
     private void OnWritingTool(Entity<PaperComponent> paper, ref PaperWritingToolEvent args)
@@ -61,8 +61,8 @@ public sealed partial class SharedPaperClipboardSystem : EntitySystem
         // Only the reachable stock Storage UI, without the document list open, keeps the held tool.
     }
 
-    private bool HasDocumentAccess(EntityUid clipboard, EntityUid actor)
-        => _ui.IsUiOpen(clipboard, PaperClipboardUiKey.Key, actor) && CanUse(clipboard, actor);
+    public bool HasStockAccess(EntityUid clipboard, EntityUid actor)
+        => _ui.IsUiOpen(clipboard, StorageComponent.StorageUiKey.Key, actor) && CanUse(clipboard, actor);
 
     private bool TryGetClipboard(EntityUid paper, out EntityUid clipboard)
     {
