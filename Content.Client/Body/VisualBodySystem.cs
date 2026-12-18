@@ -128,13 +128,16 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     }
 
     // Arcane-Start: Multi-organ patterns keep their selection and color on the parent marking.
-    private void RefreshOrganBoundMarkings(EntityUid body, ProtoId<OrganCategoryPrototype>? changed)
+    private void RefreshOrganBoundMarkings(EntityUid body, ProtoId<OrganCategoryPrototype>? changed, EntityUid? skip = null)
     {
         if (changed is not { } category || TerminatingOrDeleted(body))
             return;
 
         foreach (var source in _body.EnumerateOrgans<VisualOrganMarkingsComponent>(body))
         {
+            if (source.Owner == skip)
+                continue;
+
             if (!source.Comp2.Markings.Values.SelectMany(list => list)
                     .Any(marking => _marking.TryGetMarking(marking, out var proto) && proto.RequiredOrgan == category))
                 continue;
@@ -157,6 +160,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
         RemoveMarkings(ent, body, notify: false); // Arcane-Edit: default notification > notify: false
         ApplyMarkings(ent, body);
+        RefreshOrganBoundMarkings(body, Comp<OrganComponent>(ent).Category, ent.Owner); // Arcane
     }
 
     protected override void SetOrganColor(Entity<VisualOrganComponent> ent, Color color)
