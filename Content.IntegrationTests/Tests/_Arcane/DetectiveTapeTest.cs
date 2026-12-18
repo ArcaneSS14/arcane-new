@@ -57,7 +57,7 @@ public sealed class DetectiveTapeTest : InteractionTest
 
             var guidebook = CEntMan.System<GuidebookSystem>();
             ProtoId<GuideEntryPrototype>? opened = null;
-            void OnOpen(List<ProtoId<GuideEntryPrototype>> _, List<ProtoId<GuideEntryPrototype>>? _2,
+            void OnOpen(List<ProtoId<GuideEntryPrototype>> _, List<ProtoId<GuideEntryPrototype>> _2,
                 ProtoId<GuideEntryPrototype>? _3, bool _4, ProtoId<GuideEntryPrototype>? selected)
                 => opened = selected;
 
