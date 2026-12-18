@@ -25,6 +25,7 @@ namespace Content.IntegrationTests.Tests._Arcane.Species;
 public sealed class MiliraTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobMilira";
+    private static readonly ProtoId<SpeciesPrototype> Milira = "Milira";
     private static readonly ProtoId<ReagentPrototype> StimulantsReagent = "Stimulants";
     private static readonly ProtoId<ReagentPrototype> AranespReagent = "Aranesp";
 
@@ -34,7 +35,7 @@ public sealed class MiliraTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             ProtoId<TraitPrototype>[] languages = ["SolCommon", "Tradeband", "Freespeak", "Elyran"];
-            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Milira");
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies(Milira);
             foreach (var language in languages)
                 profile = profile.WithTraitPreference(language, SProtoMan);
 
@@ -51,14 +52,14 @@ public sealed class MiliraTest : InteractionTest
     {
         await Server.WaitAssertion(() =>
         {
-            var species = SProtoMan.Index<SpeciesPrototype>("Milira");
+            var species = SProtoMan.Index(Milira);
             Assert.That(species.MinScale * species.AverageHeight, Is.EqualTo(151).Within(0.001));
             Assert.That(species.MaxScale * species.AverageHeight, Is.EqualTo(201).Within(0.001));
             Assert.That(SProtoMan.Index(species.FemaleFirstNames).Values, Has.Count.EqualTo(144));
             Assert.That(SProtoMan.Index(species.MaleFirstNames).Values, Has.Count.EqualTo(115));
             Assert.That(SProtoMan.Index(species.LastNames).Values, Has.Count.EqualTo(111));
             var manager = Server.ResolveDependency<MarkingManager>();
-            var head = manager.GetMarkingData("Milira")["Head"];
+            var head = manager.GetMarkingData(Milira)["Head"];
             Assert.That(head.Layers, Does.Contain(HumanoidVisualLayers.Face));
             var group = SProtoMan.Index(head.Group);
             Assert.That(group.Limits[HumanoidVisualLayers.HeadSide].Limit, Is.EqualTo(4));
