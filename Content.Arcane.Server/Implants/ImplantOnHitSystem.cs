@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Arcane.Shared.Implants;
 using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Projectiles;
 using Content.Shared.Whitelist;
+using Robust.Shared.Player;
 
 namespace Content.Arcane.Server.Implants;
 
@@ -36,6 +38,13 @@ public sealed partial class ImplantOnHitSystem : EntitySystem
             }
         }
 
-        _implant.AddImplant(args.Target, ent.Comp.Implant);
+        var inserted = _implant.AddImplant(args.Target, ent.Comp.Implant);
+        if (ent.Comp.ShowTracSignal
+            && inserted is { } uid
+            && TryComp<ImplantedComponent>(args.Target, out var holder)
+            && holder.ImplantContainer.Contains(uid))
+        {
+            RaiseNetworkEvent(new TracInstalledEvent(GetNetEntity(args.Target)), Filter.Pvs(args.Target));
+        }
     }
 }

@@ -12,4 +12,10 @@ public sealed partial class ImplantOnHitComponent : Component
     /// </summary>
     [DataField(required: true)]
     public EntProtoId Implant;
+
+    /// <summary>
+    /// Shows a short confirmation on the target when the TRAC round embeds its implant.
+    /// </summary>
+    [DataField]
+    public bool ShowTracSignal;
 }

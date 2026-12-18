@@ -14,6 +14,7 @@ using System.Linq;
 // Arcane-Start
 using Content.Shared.Humanoid;
 using Content.Shared.Whitelist;
+using Robust.Shared.Containers;
 // Arcane-End
 
 namespace Content.Goobstation.Shared.Autosurgeon;
@@ -40,14 +41,14 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
         var name = Name(ent);
         if (ent.Comp.Used)
         {
-            _popup.PopupEntity($"The {name} has already been used!", ent, user, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("arcane-autosurgeon-popup-already-used", ("device", name)), ent, user, PopupType.SmallCaution); // Arcane-Edit: $"The {name} has already been used!" > arcane-autosurgeon-popup-already-used
             return;
         }
 
         var target = args.Buckle.Owner;
         if (!HasComp<BodyComponent>(target))
         {
-            _popup.PopupEntity($"{Name(target)} can't be operated on!", ent, user, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("arcane-autosurgeon-popup-invalid-patient", ("target", Name(target))), ent, user, PopupType.SmallCaution); // Arcane-Edit: $"{Name(target)} can't be operated on!" > arcane-autosurgeon-popup-invalid-patient
             return;
         }
 
@@ -75,7 +76,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
             }))
             return;
 
-        _popup.PopupEntity($"You start up the {name}...", ent, user, PopupType.Medium);
+        _popup.PopupEntity(Loc.GetString("arcane-autosurgeon-popup-started", ("device", name)), ent, user, PopupType.Medium); // Arcane-Edit: $"You start up the {name}..." > arcane-autosurgeon-popup-started
 
         _forensics.TransferDna(ent.Owner, target);
 
@@ -225,6 +226,15 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
         => comp.OneTimeUse && comp.Entries is [{ CreateMissingSlot: true, NewOrganProto: not null } entry]
             ? entry
             : null;
+    // Arcane-End
+
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnContainerInsertAttempt(Entity<AutoSurgeonComponent> ent, ref ContainerGettingInsertedAttemptEvent args)
+    {
+        if (TryComp<StrapComponent>(ent, out var strap) && strap.BuckledEntities.Count > 0)
+            args.Cancel();
+    }
     // Arcane-End
 
     [SubscribeLocalEvent]

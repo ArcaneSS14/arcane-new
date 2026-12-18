@@ -9,6 +9,9 @@ uplink-autosurgeon-cns-rebooter-name = CNS Rebooter Autosurgeon
 uplink-autosurgeon-cns-rebooter-desc = Installs a brain implant that restores control after a stun and briefly protects against further stuns. Requires time to recharge.
 autosurgeon-implant-incompatible = This autosurgeon is incompatible with the patient or the required body part is missing.
 autosurgeon-implant-occupied = An implant already occupies this slot.
+arcane-autosurgeon-popup-already-used = The { $device } has already been used!
+arcane-autosurgeon-popup-invalid-patient = { $target } can't be operated on!
+arcane-autosurgeon-popup-started = You start up the { $device }...
 autosurgeon-arm-missing = The arm this autosurgeon operates on is missing.
 laser-arm-extend = {CAPITALIZE(THE($user))} extends {THE($gun)} from {POSS-ADJ($user)} arm.
 

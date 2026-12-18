@@ -11,3 +11,4 @@
         Piercing: 14
   - type: ImplantOnHit
     implant: TracImplant
+    showTracSignal: true

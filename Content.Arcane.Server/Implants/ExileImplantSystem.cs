@@ -3,7 +3,6 @@
 using Content.Arcane.Shared.Implants;
 using Content.Lavaland.Shared.Shuttles;
 using Content.Lavaland.Shared.Shuttles.Components;
-using Content.Shared.Popups;
 using Content.Shared.Salvage.Expeditions;
 using Content.Shared.Station.Systems;
 using Content.Shared.Teleportation;
@@ -13,7 +12,7 @@ namespace Content.Arcane.Server.Implants;
 
 public sealed partial class ExileImplantSystem : EntitySystem
 {
-    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedExileImplantSystem _exile = default!;
     [Dependency] private StationSystem _station = default!;
 
     public override void Initialize()
@@ -31,7 +30,7 @@ public sealed partial class ExileImplantSystem : EntitySystem
             return;
 
         args.Cancelled = true;
-        _popup.PopupEntity(Loc.GetString("exile-implant-gateway-blocked"), exile, exile, PopupType.MediumCaution);
+        _exile.SendWarning(exile, exile, ExileWarningKind.StationGateway);
     }
 
     [SubscribeLocalEvent]
@@ -55,7 +54,7 @@ public sealed partial class ExileImplantSystem : EntitySystem
             return;
 
         args.Cancel();
-        _popup.PopupEntity(Loc.GetString("exile-implant-shuttle-console-locked"), console, args.Actor, PopupType.MediumCaution);
+        _exile.SendWarning(console, args.Actor, ExileWarningKind.ShuttleConsole);
     }
 
     // Covers exiles carried in containers or buckled to the entity going through.
