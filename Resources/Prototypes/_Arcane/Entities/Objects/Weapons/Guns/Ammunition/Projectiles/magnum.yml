@@ -8,7 +8,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 14
+        Ballistic: 14
   - type: ImplantOnHit
     implant: TracImplant
     showTracSignal: true
