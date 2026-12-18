@@ -7,7 +7,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Preferences;
-using Content.Trauma.Shared.Body.Organ;
+using System.Linq; // Arcane
 
 namespace Content.Trauma.Server.Abductor;
 
@@ -94,14 +94,15 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
         if (disguise.OriginalProfile is not { } ourProfile)
             return;
 
-        ClearMarkings(user);
+        var originalOrgans = disguise.OriginalOrgans ??= _body.GetOrgans(user).Select(organ => organ.Owner).ToHashSet(); // Arcane
+        ClearMarkings(user, originalOrgans); // Arcane-Edit: ClearMarkings(user) > ClearMarkings(user, originalOrgans)
         disguise.OriginalName ??= name;
         var organData = CreateOrganData(visualOrgans);
         ApplyOrganData(organData, (user, disguise));
 
         disguiseProfile ??= HumanoidCharacterProfile.RandomWithSpecies("Human");
         disguiseProfile = disguiseProfile.WithKnowledge(ourProfile.Knowledge);
-        _visualBody.ApplyProfileTo(user, disguiseProfile);
+        _visualBody.ApplyProfileTo(user, disguiseProfile, originalOrgans); // Arcane-Edit: unfiltered > snapshot organs only
         _humanoidProfile.ApplyProfileTo(user, disguiseProfile);
         _metaData.SetEntityName(user, disguiseProfile.Name, raiseEvents: raiseRenameEvents);
         _identity.QueueIdentityUpdate(user);
@@ -121,6 +122,11 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
             user.Comp.OriginalOrganData = new();
         foreach (var organ in GetOrgans(user.Owner))
         {
+            // Arcane-Start: Leave organs inserted after the original snapshot untouched.
+            if (user.Comp.OriginalOrgans?.Contains(organ.Owner) == false)
+                continue;
+            // Arcane-End
+
             if (!organData.TryGetValue(organ.Comp1.Layer, out var disguiseData))
                 continue;
 
@@ -193,7 +199,8 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
             user.Comp1.OriginalName is not { } name || user.Comp1.OriginalProfile is not { } profile)
             return;
 
-        ClearMarkings(user);
+        var originalOrgans = user.Comp1.OriginalOrgans ?? organData.Keys.ToHashSet(); // Arcane
+        ClearMarkings(user, originalOrgans); // Arcane-Edit: ClearMarkings(user) > ClearMarkings(user, originalOrgans)
 
         foreach (var organ in GetOrgans(user.Owner))
         {
@@ -210,7 +217,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
         }
 
         profile = profile.WithKnowledge(user.Comp2.Knowledge);
-        _visualBody.ApplyProfileTo(user.Owner, profile);
+        _visualBody.ApplyProfileTo(user.Owner, profile, originalOrgans); // Arcane-Edit: unfiltered > snapshot organs only
         _humanoidProfile.ApplyProfileTo(user.Owner, profile);
         _metaData.SetEntityName(user, name, raiseEvents: raiseRenameEvents);
         _identity.QueueIdentityUpdate(user);
@@ -220,11 +227,16 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
     }
 
     // We have to clear markings before applying them because applying doesn't remove old markings
-    private void ClearMarkings(EntityUid uid)
+    // Arcane-Edit-Start: Clear markings only on captured organs.
+    private void ClearMarkings(EntityUid uid, IReadOnlySet<EntityUid> organs)
     {
-        var ev = new ClearOrganMarkingsEvent();
-        RaiseLocalEvent(uid, ref ev);
+        foreach (var organ in _body.GetOrgans<VisualOrganMarkingsComponent>(uid))
+        {
+            if (organs.Contains(organ.Owner))
+                _visualBody.SetOrganMarkings(organ, new(), new());
+        }
     }
+    // Arcane-Edit-End
 
     // If we don't make a shallow clone of this, color will be overwritten on original object that PrototypeLayerData is referencing when changing profiles
     private PrototypeLayerData CloneData(PrototypeLayerData other)
