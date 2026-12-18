@@ -65,6 +65,20 @@ public sealed partial class EnvironmentThemeTest
         });
     }
 
+    [TestCase("Airlock")]
+    [TestCase("AirlockGlass")]
+    [TestCase("AirlockMining")]
+    [TestCase("AirlockShuttle")]
+    [TestCase("AirlockGlassShuttle")]
+    [TestCase("AirlockXenoborg")]
+    [TestCase("AirlockShuttleXenoborg")]
+    [TestCase("AirlockHatch")]
+    [TestCase("AirlockHatchMaintenance")]
+    [TestCase("AirlockHatchSyndicate")]
+    [TestCase("AirlockCentralCommand")]
+    [TestCase("AirlockSyndicate")]
+    [TestCase("AirlockJanitor")]
+    [TestCase("HighSecDoor")]
     [TestCase("DoubleGlassAirlock")]
     [TestCase("TripleGlassAirlock")]
     public async Task ClosedPanelsWaitForAirlockStartupAndPreserveRunningFlicks(string prototype)
@@ -75,8 +89,10 @@ public sealed partial class EnvironmentThemeTest
             var uid = CSpawn(prototype);
             var door = CComp<DoorComponent>(uid);
             var panel = Layer(uid, WiresVisualLayers.MaintenancePanel);
-            Assert.That(door.ClosedSpriteStates.Single(entry => Equals(entry.Item1, WiresVisualLayers.MaintenancePanel)).Item2, Is.EqualTo("panel_closed"));
-            Assert.That(panel.State.Name, Is.EqualTo("panel_closed"));
+            var nativePanelRsi = CComp<EnvironmentThemeBaselineComponent>(uid).OriginalKeyedLayerRsis[WiresVisualLayers.MaintenancePanel];
+            var closedPanelState = prototype is "DoubleGlassAirlock" or "TripleGlassAirlock" ? "panel_closed" : "panel_door_closed";
+            Assert.That(door.ClosedSpriteStates.Single(entry => Equals(entry.Item1, WiresVisualLayers.MaintenancePanel)).Item2, Is.EqualTo(closedPanelState));
+            Assert.That(panel.State.Name, Is.EqualTo(closedPanelState));
             SetDoorState(uid, DoorState.Open);
             Assert.That(panel.State.Name, Is.EqualTo("panel_open"));
             SetDoorState(uid, DoorState.Opening);
@@ -101,10 +117,10 @@ public sealed partial class EnvironmentThemeTest
             Assert.That(_animations.HasRunningAnimation(uid, DoorComponent.OpenKey), Is.True);
             _animations.Stop(uid, null, DoorComponent.OpenKey);
             SetDoorState(uid, DoorState.Closed);
-            Assert.That(panel.State.Name, Is.EqualTo("panel_closed"));
+            Assert.That(panel.State.Name, Is.EqualTo(closedPanelState));
             _themes.ApplyTheme(NativeEnvironment.Id);
             Assert.That(panel.State.Name, Is.EqualTo("panel_open"));
-            Assert.That(panel.RSI, Is.Null);
+            Assert.That(panel.RSI, Is.SameAs(nativePanelRsi));
             AssertValidLayers(uid);
         });
     }

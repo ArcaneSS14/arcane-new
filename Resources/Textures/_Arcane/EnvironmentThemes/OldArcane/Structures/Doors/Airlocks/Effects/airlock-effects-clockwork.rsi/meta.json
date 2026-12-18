@@ -99,24 +99,7 @@
       "name": "panel_closed"
     },
     {
-      "name": "panel_open",
-      "delays": [
-        [
-          0.4,
-          0.04,
-          0.07,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.1,
-          0.07,
-          0.1
-        ]
-      ]
+      "name": "panel_open"
     },
     {
       "name": "panel_opening",
@@ -163,6 +146,26 @@
     },
     {
       "name": "emergency_open_unlit"
+    },
+    {
+      "name": "panel_door_closed",
+      "delays": [
+        [
+          0.4,
+          0.04,
+          0.07,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.07,
+          0.1
+        ]
+      ]
     }
   ]
 }

@@ -238,6 +238,7 @@ public sealed partial class EnvironmentThemeTest
     [TestCase("AirlockGlassShuttle")]
     [TestCase("AirlockShuttleSyndicate")]
     [TestCase("AirlockGlassShuttleSyndicate")]
+    [TestCase("AirlockShuttleXenoborg")]
     public async Task DockingAnimationsFinishWithinTheirNativePlaybackWindow(string prototype)
     {
         await Client.WaitAssertion(() =>

@@ -209,6 +209,9 @@
     },
     {
       "name": "emergency_open_unlit"
+    },
+    {
+      "name": "panel_door_closed"
     }
   ]
 }

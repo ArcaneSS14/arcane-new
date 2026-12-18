@@ -104,12 +104,7 @@
       ]
     },
     {
-      "name": "panel_open",
-      "delays": [
-        [
-          1
-        ]
-      ]
+      "name": "panel_open"
     },
     {
       "name": "panel_opening",
@@ -209,6 +204,9 @@
           0.4
         ]
       ]
+    },
+    {
+      "name": "panel_door_closed"
     }
   ]
 }

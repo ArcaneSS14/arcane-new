@@ -156,6 +156,9 @@
           0.1
         ]
       ]
+    },
+    {
+      "name": "panel_door_closed"
     }
   ]
 }
