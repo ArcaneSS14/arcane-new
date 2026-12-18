@@ -112,6 +112,15 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
         if (!other.Layer.Equals(ent.Comp.Layer))
             return;
 
+        // Arcane-Start: Shape-driven organs must copy their base and required shape together.
+        TryComp<VisualOrganMarkingsComponent>(args.Args.Organ, out var sourceMarkings);
+        TryComp<VisualOrganMarkingsComponent>(ent, out var targetMarkings);
+        if (sourceMarkings?.ShapeLayer != targetMarkings?.ShapeLayer ||
+            sourceMarkings?.ShapeLayer != null && targetMarkings != null &&
+            !sourceMarkings.MarkingData.Layers.SetEquals(targetMarkings.MarkingData.Layers))
+            return;
+        // Arcane-End
+
         SetOrganAppearance(ent, other.Data, other.Displacement);
     }
 
