@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using Content.Arcane.Client.EnvironmentThemes;
+using Content.Client.Wires.Visualizers;
 using Content.Shared.Doors.Components;
 using Content.Shared.SprayPainter.Prototypes;
 using Robust.Client.Animations;
@@ -225,6 +226,49 @@ public sealed partial class EnvironmentThemeTest
                 _themes.ApplyTheme(NativeEnvironment.Id);
                 Assert.That(animation.AnimationTracks, Is.EqualTo(tracks), "Restore the original tracks on native presentation.");
                 Assert.That(animation.Length, Is.EqualTo(nativeLength));
+            }
+            finally
+            {
+                CEntMan.DeleteEntity(uid);
+            }
+        });
+    }
+
+    [TestCase("AirlockShuttle")]
+    [TestCase("AirlockGlassShuttle")]
+    [TestCase("AirlockShuttleSyndicate")]
+    [TestCase("AirlockGlassShuttleSyndicate")]
+    public async Task DockingAnimationsFinishWithinTheirNativePlaybackWindow(string prototype)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var uid = CSpawn(prototype);
+            try
+            {
+                var door = CComp<DoorComponent>(uid);
+                var physical = (door.OpenTimeOne, door.OpenTimeTwo, door.CloseTimeOne, door.CloseTimeTwo);
+                _themes.ApplyTheme(OldEnvironment.Id);
+                foreach (var opening in new[] { true, false })
+                {
+                    var animation = (Animation) (opening ? door.OpeningAnimation : door.ClosingAnimation);
+                    var direction = opening ? "opening" : "closing";
+                    foreach (var (key, state) in new (Enum, string)[]
+                             {
+                                 (DoorVisualLayers.Base, direction),
+                                 (DoorVisualLayers.BaseUnlit, direction + "_unlit"),
+                                 (WiresVisualLayers.MaintenancePanel, "panel_" + direction),
+                             })
+                    {
+                        var layer = Layer(uid, key);
+                        Assert.That(layer.ActualRsi!.TryGetState(state, out var clip), Is.True);
+                        Assert.That(clip!.AnimationLength,
+                            Is.EqualTo(animation.Length.TotalSeconds).Within(0.00001),
+                            $"{prototype}/{state} must reach its endpoint before the native animation completes.");
+                    }
+                }
+
+                Assert.That((door.OpenTimeOne, door.OpenTimeTwo, door.CloseTimeOne, door.CloseTimeTwo),
+                    Is.EqualTo(physical));
             }
             finally
             {
