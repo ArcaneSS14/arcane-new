@@ -478,13 +478,16 @@ namespace Content.Shared.Preferences
             if (species == Species)
                 return new(this) { Species = species };
 
-            var speciesPrototype = IoCManager.Resolve<IPrototypeManager>().Index<SpeciesPrototype>(species);
-            return new(this)
+            var prototypes = IoCManager.Resolve<IPrototypeManager>();
+            var speciesPrototype = prototypes.Index<SpeciesPrototype>(species);
+            var profile = new HumanoidCharacterProfile(this)
             {
                 Species = species,
                 Scale = speciesPrototype.DefaultScale,
                 Customization = CustomizationWithoutSpeciesName(),
             };
+            profile._traitPreferences.IntersectWith(profile.GetValidTraits(_traitPreferences, prototypes));
+            return profile;
             // Arcane-Edit-End
         }
 
@@ -623,7 +626,10 @@ namespace Content.Shared.Preferences
 
             var list = new HashSet<ProtoId<TraitPrototype>>(_traitPreferences) { traitId };
 
-            if (traitCategory == null || traitCategory.MaxTraitPoints < 0)
+            // Arcane-Edit-Start
+            var limit = traitCategory?.GetMaxTraitPoints(Species);
+            if (traitCategory == null || limit is null or < 0)
+            // Arcane-Edit-End
             {
                 return new(this)
                 {
@@ -644,7 +650,7 @@ namespace Content.Shared.Preferences
                 count += otherProto.Cost;
             }
 
-            if (count > traitCategory.MaxTraitPoints && traitProto.Cost != 0)
+            if (count > limit && traitProto.Cost != 0) // Arcane-Edit: traitCategory.MaxTraitPoints > limit
             {
                 return new(this);
             }
@@ -923,7 +929,7 @@ namespace Content.Shared.Preferences
                 existing += traitProto.Cost;
 
                 // Too expensive.
-                if (existing > category.MaxTraitPoints)
+                if (existing > category.GetMaxTraitPoints(Species)) // Arcane-Edit: MaxTraitPoints > GetMaxTraitPoints(Species)
                     continue;
 
                 groups[category.ID] = existing;

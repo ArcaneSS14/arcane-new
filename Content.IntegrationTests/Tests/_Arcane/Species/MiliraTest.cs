@@ -8,9 +8,14 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage.Components;
+using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Movement.Components;
+using Content.Shared.Preferences;
+using Content.Shared.Traits;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -22,6 +27,88 @@ public sealed class MiliraTest : InteractionTest
     protected override string PlayerPrototype => "MobMilira";
     private static readonly ProtoId<ReagentPrototype> StimulantsReagent = "Stimulants";
     private static readonly ProtoId<ReagentPrototype> AranespReagent = "Aranesp";
+
+    [Test]
+    public async Task LanguageBudgetFollowsSpecies()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            ProtoId<TraitPrototype>[] languages = ["SolCommon", "Tradeband", "Freespeak", "Elyran"];
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Milira");
+            foreach (var language in languages)
+                profile = profile.WithTraitPreference(language, SProtoMan);
+
+            Assert.That(profile.TraitPreferences, Is.EquivalentTo(languages.Take(3)));
+            Assert.That(profile.GetValidTraits(languages, SProtoMan), Is.EqualTo(languages.Take(3)));
+            var human = profile.WithSpecies("Human");
+            Assert.That(human.TraitPreferences, Has.Count.EqualTo(1));
+            Assert.That(human.GetValidTraits(languages, SProtoMan), Is.EqualTo(languages.Take(1)));
+        });
+    }
+
+    [Test]
+    public async Task CustomizationOptions()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var species = SProtoMan.Index<SpeciesPrototype>("Milira");
+            Assert.That(species.MinScale * species.AverageHeight, Is.EqualTo(151).Within(0.001));
+            Assert.That(species.MaxScale * species.AverageHeight, Is.EqualTo(201).Within(0.001));
+            Assert.That(SProtoMan.Index(species.FemaleFirstNames).Values, Has.Count.EqualTo(144));
+            Assert.That(SProtoMan.Index(species.MaleFirstNames).Values, Has.Count.EqualTo(115));
+            Assert.That(SProtoMan.Index(species.LastNames).Values, Has.Count.EqualTo(111));
+            var manager = Server.ResolveDependency<MarkingManager>();
+            var head = manager.GetMarkingData("Milira")["Head"];
+            Assert.That(head.Layers, Does.Contain(HumanoidVisualLayers.Face));
+            var group = SProtoMan.Index(head.Group);
+            Assert.That(group.Limits[HumanoidVisualLayers.HeadSide].Limit, Is.EqualTo(4));
+
+            var face = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.Face, head.Group, Sex.Female);
+            var humanFace = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.Face, "Human", Sex.Female);
+            Assert.That(face.Keys, Is.EquivalentTo(humanFace.Keys));
+            var sides = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.HeadSide, head.Group, Sex.Female);
+            var earrings = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.HeadSide, "Human", Sex.Female)
+                .Keys.Where(id => id.Contains("Earrings"));
+            Assert.That(sides.Keys, Is.SupersetOf(earrings));
+            Assert.That(sides.Keys, Does.Contain("MiliraEarsLong"));
+            var chest = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.Chest, "Milira", Sex.Female);
+            Assert.That(chest.Keys, Does.Contain("ChestHeavyTattoos").And.Contain("TattooVinesHumanoid")
+                .And.Contain("MiliraTorsoStar").And.Not.Contain("PiercingBellybutton").And.Not.Contain("ScarChest"));
+            var left = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.LFoot, "Milira", Sex.Female);
+            var right = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.RFoot, "Milira", Sex.Female);
+            Assert.That(left.Keys, Is.EquivalentTo(new[] { "FootHeavyTattoosLeft", "MiliraLeftFootProsthesis" }));
+            Assert.That(right.Keys, Is.EquivalentTo(new[] { "FootHeavyTattoosRight", "MiliraRightFootProsthesis" }));
+        });
+    }
+
+    [Test]
+    public async Task BodyPatternRendersAboveLimbsAndBelowClothing()
+    {
+        await Server.WaitPost(() =>
+        {
+            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(SPlayer, new()
+            {
+                ["Torso"] = new()
+                {
+                    [HumanoidVisualLayers.Special] = [new Marking("MiliraStarglazer", [Color.Blue])],
+                },
+            });
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            var body = sprites.LayerMapGet(CPlayer, "MiliraStarglazer-full_body_starglazer");
+            Assert.That(body, Is.GreaterThan(sprites.LayerMapGet(CPlayer, HumanoidVisualLayers.LLeg)));
+            Assert.That(body, Is.LessThan(sprites.LayerMapGet(CPlayer, "jumpsuit")));
+            var hands = sprites.LayerMapGet(CPlayer, "MiliraStarglazerHands-full_body_starglazer_hands");
+            Assert.That(hands, Is.GreaterThan(sprites.LayerMapGet(CPlayer, HumanoidVisualLayers.RHand)));
+            Assert.That(hands, Is.LessThan(sprites.LayerMapGet(CPlayer, "gloves")));
+            var sprite = CComp<SpriteComponent>(CPlayer);
+            Assert.That(((SpriteComponent.Layer) sprite[body]).Color, Is.EqualTo(Color.Blue));
+            Assert.That(((SpriteComponent.Layer) sprite[hands]).Color, Is.EqualTo(Color.Blue));
+        });
+    }
 
     [Test]
     public async Task FlightActionOpensBothWingLayersAndLandingRestoresThem()
