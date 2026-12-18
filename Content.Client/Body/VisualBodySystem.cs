@@ -13,8 +13,10 @@ using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.Humanoid; // Arcane
-using Content.Client.Humanoid; // Arcane
+// Arcane-Start
+using Content.Arcane.Common.Humanoid;
+using Content.Client.Humanoid;
+// Arcane-End
 
 namespace Content.Client.Body;
 
