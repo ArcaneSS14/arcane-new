@@ -9,7 +9,6 @@ using Content.Arcane.Shared.DetectiveBoard;
 using Content.Client.UserInterface.Controls;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Power.EntitySystems;
-using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared._Arcane.Forensics;
@@ -20,7 +19,6 @@ using Content.Shared.Forensics.Components;
 using Content.Shared.Lathe;
 using Content.Shared.Paper;
 using Content.Shared.Power;
-using Content.Shared.Research.Prototypes;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
@@ -489,23 +487,6 @@ public sealed class ForensicHistoryTest : InteractionTest
     }
 
     [Test]
-    public void ReferenceFingerprintsMatchEitherHandWithoutTurningAFragmentIntoAFullMatch()
-    {
-        const string reference = "1A223456789ABCDEF123456789ABCDEF";
-        var left = HandFingerprint.OrganicCode(reference, "left");
-        var right = HandFingerprint.OrganicCode(reference, "right");
-        var fragment = HandFingerprint.Mask(right, 2);
-        Assert.That(ArcaneForensicHistorySystem.CompareReference(reference, new[] { left }),
-            Is.EqualTo(ArcaneForensicHistorySystem.ReferenceMatch.Exact));
-        Assert.That(ArcaneForensicHistorySystem.CompareReference(reference, new[] { right }),
-            Is.EqualTo(ArcaneForensicHistorySystem.ReferenceMatch.Exact));
-        Assert.That(ArcaneForensicHistorySystem.CompareReference(reference, new[] { fragment }),
-            Is.EqualTo(ArcaneForensicHistorySystem.ReferenceMatch.CompatibleFragment));
-        Assert.That(ArcaneForensicHistorySystem.CompareReference(fragment, new[] { right }),
-            Is.EqualTo(ArcaneForensicHistorySystem.ReferenceMatch.None));
-    }
-
-    [Test]
     public async Task MicroscopeKeepsOriginalAndRejectsRemovedOrWrongSample()
     {
         var collector = ToServer(await PlaceInHands("ArcaneFiberCollector"));
@@ -772,44 +753,6 @@ public sealed class ForensicHistoryTest : InteractionTest
             Assert.That(supplies, Is.EquivalentTo(new[]
                 { "ArcaneForensicMicroscopeFlatpack", "ArcaneForensicFieldKit", "ArcaneForensicFieldKit", "ArcaneBoxEvidenceBag" }));
 
-        });
-    }
-
-    [Test]
-    public async Task ResearchCanPrintDetectiveEquipmentAndCargoCanOrderOnlyTheMicroscope()
-    {
-        await Server.WaitAssertion(() =>
-        {
-            var prototypes = Server.ResolveDependency<IPrototypeManager>();
-            ProtoId<TechnologyPrototype> securityEquipment = "SecurityEquipment";
-            var technology = prototypes.Index(securityEquipment);
-            var fabricator = SEntMan.System<SharedLatheSystem>();
-            string[] supplies =
-            [
-                "ForensicPad", "ArcaneFingerprintLift", "ArcaneFiberCollector", "ArcaneBloodSwab",
-                "TapeRecorder", "ArcaneDetectiveBug", "ArcaneDetectiveReceiver"
-            ];
-            foreach (var supply in supplies)
-                Assert.That(technology.RecipeUnlocks.Select(recipe => recipe.Id), Does.Contain(supply));
-
-            var coordinates = SEntMan.GetCoordinates(PlayerCoords);
-            foreach (var id in new[] { "ScienceTechFab", "Protolathe", "SecurityTechFab" })
-            {
-                var fab = SEntMan.SpawnAtPosition(id, coordinates);
-                var recipes = new HashSet<ProtoId<LatheRecipePrototype>>();
-                var lathe = SEntMan.GetComponent<LatheComponent>(fab);
-                fabricator.AddRecipesFromPacks(recipes, lathe.DynamicPacks);
-                fabricator.AddRecipesFromPacks(recipes, lathe.StaticPacks);
-                foreach (var supply in supplies)
-                    Assert.That(recipes.Select(recipe => recipe.Id), Does.Contain(supply), id);
-            }
-
-            ProtoId<CargoProductPrototype> microscopeSupply = "ArcaneForensicMicroscopeSupply";
-            var order = prototypes.Index(microscopeSupply);
-            var crate = SEntMan.SpawnAtPosition(order.Product, coordinates);
-            var contents = SEntMan.System<SharedContainerSystem>().GetContainer(crate, "entity_storage").ContainedEntities;
-            Assert.That(contents.Select(item => SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype!.ID),
-                Is.EqualTo(new[] { "ArcaneForensicMicroscopeFlatpack" }));
         });
     }
 

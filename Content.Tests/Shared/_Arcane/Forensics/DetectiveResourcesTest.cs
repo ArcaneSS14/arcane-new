@@ -90,6 +90,70 @@ public sealed class DetectiveResourcesTest
         });
     }
 
+    [Test]
+    public void ResearchAndFabricatorCatalogsListDetectiveEquipment()
+    {
+        string[] supplies =
+        [
+            "ForensicPad", "ArcaneFingerprintLift", "ArcaneFiberCollector", "ArcaneBloodSwab",
+            "TapeRecorder", "ArcaneDetectiveBug", "ArcaneDetectiveReceiver",
+        ];
+        var technology = Find("SecurityResearch", "SecurityEquipment");
+        var unlocks = Sequence(technology, "recipeUnlocks").ToArray();
+        var recipePacks = ReadYaml("ForensicRecipes").Concat(ReadYaml("SecurityPacks"))
+            .Where(node => Scalar(node, "type") == "latheRecipePack")
+            .ToDictionary(node => Scalar(node, "id"));
+
+        foreach (var (asset, id) in new[]
+                 {
+                     ("LatheExtensions", "SecurityTechFab"),
+                     ("LatheExtensions", "Protolathe"),
+                     ("GoobLatheExtensions", "ScienceTechFab"),
+                 })
+        {
+            var lathe = Component(Find(asset, id), "Lathe");
+            var packs = OptionalSequence(lathe, "staticPacks").Concat(Sequence(lathe, "dynamicPacks"));
+            if (id == "SecurityTechFab")
+            {
+                var defaults = Component(Find("Lathes", id), "Lathe");
+                // The pad comes from the existing security pack, not the forensic partial.
+                packs = packs.Concat(Sequence(defaults, "dynamicPacks"));
+            }
+
+            var recipes = packs.Where(recipePacks.ContainsKey).SelectMany(pack => Sequence(recipePacks[pack], "recipes"));
+            Assert.That(recipes, Is.SupersetOf(supplies), id);
+        }
+
+        Assert.That(unlocks, Is.SupersetOf(supplies));
+    }
+
+    [Test]
+    public void MicroscopeCargoOrderContainsNoFieldEquipment()
+    {
+        var order = Find("ForensicCatalog", "ArcaneForensicMicroscopeSupply");
+        Assert.That(Scalar(order, "type"), Is.EqualTo("cargoProduct"));
+        Assert.That(Scalar(order, "group"), Is.EqualTo("market"));
+
+        var crate = Find("ForensicCatalog", Scalar(order, "product"));
+        var fill = Component(crate, "EntityTableContainerFill");
+        var containers = (YamlMappingNode) fill.Children[new YamlScalarNode("containers")];
+        var storage = (YamlMappingNode) containers.Children[new YamlScalarNode("entity_storage")];
+        Assert.That(storage.Tag.ToString(), Is.EqualTo("!type:AllSelector"));
+        var items = (YamlSequenceNode) storage.Children[new YamlScalarNode("children")];
+        var packed = items.Children.Cast<YamlMappingNode>().Single();
+
+        Assert.That(Scalar(packed, "id"), Is.EqualTo("ArcaneForensicMicroscopeFlatpack"));
+        if (packed.Children.ContainsKey(new YamlScalarNode("amount")))
+            Assert.That(Scalar(packed, "amount"), Is.EqualTo("1"));
+    }
+
+    private static YamlMappingNode Component(YamlMappingNode prototype, string type)
+        => ((YamlSequenceNode) prototype.Children[new YamlScalarNode("components")])
+            .Children.Cast<YamlMappingNode>().Single(component => Scalar(component, "type") == type);
+
+    private static IEnumerable<string> OptionalSequence(YamlMappingNode node, string key)
+        => node.Children.ContainsKey(new YamlScalarNode(key)) ? Sequence(node, key) : Array.Empty<string>();
+
     private static YamlMappingNode Find(string asset, string id)
         => ReadYaml(asset).Single(node => Scalar(node, "id") == id);
 

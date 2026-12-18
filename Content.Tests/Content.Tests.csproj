@@ -28,7 +28,7 @@
     <ProjectReference Include="..\Content.Arcane.Client\Content.Arcane.Client.csproj" /> <!-- Arcane -->
   </ItemGroup>
 
-  <!-- Arcane-Start: Embed forensic guide and camera loadout resources for fast tests -->
+  <!-- Arcane-Start: Embed detective resources for fast tests -->
   <ItemGroup>
     <EmbeddedResource Include="../Resources/Prototypes/Loadouts/LoadoutGroups/loadout_groups.yml" LogicalName="DetectiveReview.LoadoutGroups.yml" />
     <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Partials/Loadouts/LoadoutGroups/remaining-content.yml" LogicalName="DetectiveReview.Trinkets.yml" />
@@ -40,6 +40,13 @@
     <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Guidebook/evidence_handling.yml" LogicalName="DetectiveReview.Evidence.yml" />
     <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Guidebook/forensics_items.yml" LogicalName="DetectiveReview.Items.yml" />
     <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Guidebook/photography.yml" LogicalName="DetectiveReview.Photography.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Research/Nodes/security.yml" LogicalName="DetectiveReview.SecurityResearch.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Recipes/Lathes/security.yml" LogicalName="DetectiveReview.ForensicRecipes.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/Recipes/Lathes/Packs/security.yml" LogicalName="DetectiveReview.SecurityPacks.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/Entities/Structures/Machines/lathe.yml" LogicalName="DetectiveReview.Lathes.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Partials/Entities/Structures/Machines/lathe.yml" LogicalName="DetectiveReview.LatheExtensions.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Partials/Goobstation/Entities/Structures/Machines/lathe.yml" LogicalName="DetectiveReview.GoobLatheExtensions.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Catalog/Fills/Items/forensic_instruments.yml" LogicalName="DetectiveReview.ForensicCatalog.yml" />
     <EmbeddedResource Include="../Resources/ServerInfo/_Arcane/Guidebook/Security/**/*.xml" LogicalName="DetectiveReview.en-US.%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="../Resources/ServerInfo/_Arcane/Guidebook/ru-RU/_Arcane/Guidebook/Security/**/*.xml" LogicalName="DetectiveReview.ru-RU.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
