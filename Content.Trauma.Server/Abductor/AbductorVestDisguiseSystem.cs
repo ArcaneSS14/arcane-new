@@ -7,6 +7,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Preferences;
+using Content.Trauma.Shared.Body.Organ;
 using System.Linq; // Arcane
 
 namespace Content.Trauma.Server.Abductor;
