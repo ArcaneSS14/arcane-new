@@ -20,6 +20,14 @@ public sealed partial class PdaMessengerCartridgeSystem
             && (post.ImageId is not { } image || _media.GetEntry(image) != null);
     }
 
+    private readonly Dictionary<Guid, (bool Accepted, Guid? ImageId)> _forwardReceipts = new();
+
+    internal void ConfirmForward(Guid receipt, Guid? imageId)
+    {
+        if (_forwardReceipts.ContainsKey(receipt))
+            _forwardReceipts[receipt] = (true, imageId);
+    }
+
     private void Forward(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,
         string sender, PdaMessengerIdComponent card, PdaMessengerForwardMessage request)
     {
@@ -31,13 +39,10 @@ public sealed partial class PdaMessengerCartridgeSystem
             comment.Trim().Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength)
             && CanForwardPost(loader, sender, request.SourceConversation, request.MessageId) && CanPost(card, actor))
         {
-            var target = request.Recipient.StartsWith(PdaMessengerConversation.GroupPrefix, StringComparison.Ordinal)
-                ? request.Recipient
-                : PdaMessengerConversation.GetId(sender, request.Recipient);
-            var newestBefore = TryGetConversation(ent, target, out var old) && old.Messages.Count > 0
-                ? old.Messages[^1].Id : -1;
+            var receipt = Guid.NewGuid();
             var payload = new PdaMessengerForwardPayload
             {
+                ReceiptId = receipt,
                 SenderId = sender,
                 SourceConversation = request.SourceConversation,
                 MessageId = request.MessageId,
@@ -46,16 +51,17 @@ public sealed partial class PdaMessengerCartridgeSystem
                 HideAuthor = request.HideAuthor,
                 SourceContentRevision = request.SourceContentRevision,
             };
-            _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
-            if (TryGetConversation(ent, target, out var after))
+            // The canonical append decides success, independently of the sender's history refresh.
+            _forwardReceipts.Add(receipt, default);
+            try
             {
-                var index = after.Messages.FindLastIndex(post => post.Id > newestBefore && post.SenderId == sender && post.Forwarded);
-                if (index >= 0)
-                {
-                    accepted = true;
-                    forwardedImageId = after.Messages[index].ImageId;
-                    acceptedComment = payload.Comment;
-                }
+                _deviceNetwork.SendPacket(loader, server, ref payload, _prototype.Index(ServerFrequency).Frequency);
+                (accepted, forwardedImageId) = _forwardReceipts[receipt];
+                acceptedComment = payload.Comment;
+            }
+            finally
+            {
+                _forwardReceipts.Remove(receipt);
             }
         }
 

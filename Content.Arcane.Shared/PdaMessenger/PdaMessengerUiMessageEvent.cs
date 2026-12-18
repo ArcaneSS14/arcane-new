@@ -71,7 +71,16 @@ public sealed record PdaMessengerSetGroupIcon(string ConversationId, PdaMessenge
 
 /// <summary>Atomically updates the title and icon of a group owned by the active card.</summary>
 [Serializable, NetSerializable]
-public sealed record PdaMessengerEditGroup(string ConversationId, string Title, PdaMessengerGroupIcon? Icon) : IPdaMessengerUiMessagePayload;
+public sealed record PdaMessengerEditGroup(string ConversationId, string Title, PdaMessengerGroupIcon? Icon,
+    Guid RequestId = default) : IPdaMessengerUiMessagePayload;
+
+/// <summary>Reports whether the relay applied the exact group edit.</summary>
+[Serializable, NetSerializable]
+public sealed class PdaMessengerGroupEditResult(Guid requestId, bool accepted) : BoundUserInterfaceMessage
+{
+    public readonly Guid RequestId = requestId;
+    public readonly bool Accepted = accepted;
+}
 
 /// <summary>Requests adding existing directory contacts to a group owned by the active card.</summary>
 [Serializable, NetSerializable]

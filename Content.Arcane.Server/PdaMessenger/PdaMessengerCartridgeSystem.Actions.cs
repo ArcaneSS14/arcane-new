@@ -218,22 +218,7 @@ public sealed partial class PdaMessengerCartridgeSystem
             return false;
         }
 
-        // DeviceNetwork dispatches targeted packets synchronously. An edit's outcome
-        // belongs to its canonical mutation, not to the subsequent history refresh.
-        var receipt = Guid.NewGuid();
-        payload.EditReceiptId = receipt;
-        _editReceipts.Add(receipt, false);
-        bool applied;
-        try
-        {
-            _deviceNetwork.SendPacket(loader, server, ref payload, frequency);
-            applied = _editReceipts[receipt];
-        }
-        finally
-        {
-            _editReceipts.Remove(receipt);
-        }
-
+        var applied = SendMutationWithReceipt(loader, server, ref payload);
         if (applied)
         {
             _adminLog.Add(LogType.PdaInteract, LogImpact.Low,
@@ -242,12 +227,29 @@ public sealed partial class PdaMessengerCartridgeSystem
         return applied;
     }
 
-    private readonly Dictionary<Guid, bool> _editReceipts = new();
-
-    internal void ConfirmEdit(Guid receipt)
+    // Targeted DeviceNetwork dispatch is synchronous; history refresh is not the result.
+    private bool SendMutationWithReceipt(EntityUid loader, string address, ref PdaMessengerMutationPayload payload)
     {
-        if (_editReceipts.ContainsKey(receipt))
-            _editReceipts[receipt] = true;
+        var receipt = Guid.NewGuid();
+        payload.MutationReceiptId = receipt;
+        _mutationReceipts.Add(receipt, false);
+        try
+        {
+            _deviceNetwork.SendPacket(loader, address, ref payload, _prototype.Index(ServerFrequency).Frequency);
+            return _mutationReceipts[receipt];
+        }
+        finally
+        {
+            _mutationReceipts.Remove(receipt);
+        }
+    }
+
+    private readonly Dictionary<Guid, bool> _mutationReceipts = new();
+
+    internal void ConfirmMutation(Guid receipt)
+    {
+        if (_mutationReceipts.ContainsKey(receipt))
+            _mutationReceipts[receipt] = true;
     }
 
     private void EditMessage(Entity<PdaMessengerCartridgeComponent> ent, EntityUid loader, EntityUid actor,

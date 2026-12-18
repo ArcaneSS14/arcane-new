@@ -36,6 +36,7 @@ public partial record struct PdaMessengerMessage
 /// <summary>Station-local relay request; contains only references rather than client-supplied original content.</summary>
 public partial record struct PdaMessengerForwardPayload : INetworkPayload
 {
+    [DataField] public Guid? ReceiptId;
     [DataField] public string SenderId;
     [DataField] public string SourceConversation;
     [DataField] public int MessageId;

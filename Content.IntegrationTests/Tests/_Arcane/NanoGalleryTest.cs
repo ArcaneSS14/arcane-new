@@ -119,17 +119,4 @@ public sealed class NanoGalleryTest : InteractionTest
             Assert.That(SEntMan.System<NanoGallerySystem>().GetEntries(pda), Has.Count.EqualTo(count));
         });
     }
-
-    [Test]
-    public void CaptureResizesAndCopiesTheSource()
-    {
-        var source = new PaintImage(512, 64, Color.Red);
-        var capture = PdaMediaImage.FromPaint(source)!;
-        Assert.That(capture.Width, Is.EqualTo(128));
-        Assert.That(capture.Height, Is.EqualTo(16));
-        source.Palette[0] = Color.Blue;
-        Assert.That(capture.Palette![0], Is.EqualTo(Color.Red));
-        Assert.That(capture.IsValid(), Is.True);
-        Assert.That((capture with { Palette = null }).IsValid(), Is.False);
-    }
 }

@@ -219,7 +219,7 @@ public partial record struct PdaMessengerMutationPayload : INetworkPayload
 {
     // Server-issued correlation for an in-process edit dispatch, not a UI token.
     [DataField]
-    public Guid? EditReceiptId;
+    public Guid? MutationReceiptId;
 
     [DataField]
     public string SenderId;

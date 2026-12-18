@@ -234,6 +234,7 @@ public sealed partial class PdaMessengerUiFragment
     private void BeginAux(string title, Action rebuild, Action? back = null, bool iconBack = false, bool showBack = true)
     {
         ClosePopup();
+        _activeGroupEdit = null;
         _refreshAux = null;
         _isPersonalProfile = false;
         _commonGroupsLookup = null;
@@ -257,6 +258,7 @@ public sealed partial class PdaMessengerUiFragment
     private void CloseAux()
     {
         ClosePopup();
+        _activeGroupEdit = null;
         _refreshAux = null;
         _isPersonalProfile = false;
         _commonGroupsLookup = null;
@@ -476,6 +478,7 @@ public sealed partial class PdaMessengerUiFragment
         UpdateTypingFrame();
         UpdateReadReceipt();
         _clock += args.DeltaSeconds;
+        UpdateGroupEditTimeout();
         if (_pendingEdit is { LockUntil: { } deadline } edit && _clock >= deadline)
         {
             // Let the player retry, but keep the token for a late reply until they do.

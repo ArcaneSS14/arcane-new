@@ -19,7 +19,7 @@ public sealed partial class PdaMessengerConversation
     [DataField]
     public int? PinnedMessageId;
 
-    /// <summary>Image shared with the current group, independent of the creator's personal gallery entry.</summary>
+    /// <summary>The group badge selected from the fixed icon set; null displays the group's initials.</summary>
     [DataField]
     public PdaMessengerGroupIcon? GroupIcon;
 

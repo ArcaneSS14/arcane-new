@@ -88,6 +88,38 @@ public sealed partial class PdaMessengerUiFragment
     {
         public string Title = title;
         public PdaMessengerGroupIcon? Icon = icon;
+        public Guid? Pending;
+        public float Deadline;
+        public bool Failed;
+    }
+
+    private sealed record ActiveGroupEdit(string GroupId, GroupEditDraft Draft, Action Refresh);
+    private ActiveGroupEdit? _activeGroupEdit;
+
+    internal void UpdateGroupEdit(PdaMessengerGroupEditResult result)
+    {
+        if (Disposed || _activeGroupEdit is not { } editor || editor.Draft.Pending != result.RequestId)
+            return;
+
+        editor.Draft.Pending = null;
+        if (result.Accepted)
+        {
+            ShowGroupInfo(editor.GroupId);
+            return;
+        }
+
+        editor.Draft.Failed = true;
+        editor.Refresh();
+    }
+
+    private void UpdateGroupEditTimeout()
+    {
+        if (_activeGroupEdit is not { } editor || editor.Draft.Pending == null || _clock < editor.Draft.Deadline)
+            return;
+
+        editor.Draft.Pending = null;
+        editor.Draft.Failed = true;
+        editor.Refresh();
     }
 
     private bool TryGetOwnedGroup(string groupId, out PdaMessengerConversationSummary group)
@@ -120,7 +152,11 @@ public sealed partial class PdaMessengerUiFragment
             StyleBoxOverride = _toolbarNormal,
         };
         badge.AddChild(CircularGroupIcon(draft.Title, draft.Icon, 55));
-        badge.OnPressed += _ => ShowGroupIconPicker(groupId, draft);
+        badge.OnPressed += _ =>
+        {
+            if (draft.Pending == null)
+                ShowGroupIconPicker(groupId, draft);
+        };
         fields.AddChild(badge);
 
         var name = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 4,
@@ -139,46 +175,56 @@ public sealed partial class PdaMessengerUiFragment
         fields.AddChild(name);
         AuxiliaryPane.AddChild(fields);
         AuxiliaryPane.AddChild(new Control { VerticalExpand = true, MouseFilter = MouseFilterMode.Ignore });
+        var error = new Label { Name = "GroupEditError", Text = T("group-edit-failed"), Visible = draft.Failed };
+        AuxiliaryPane.AddChild(error);
 
         var footer = new BoxContainer { SeparationOverride = 6, HorizontalAlignment = HAlignment.Right };
         footer.AddChild(ActionButton("group-edit-cancel", () => ShowGroupInfo(groupId), clipText: false));
-        var save = ActionButton("group-edit-save", () =>
+        var save = new Button { Text = T("group-edit-save"), StyleBoxOverride = _sendButtonBox, ClipText = false };
+        save.Label.FontColorOverride = _palette.Fg;
+        save.OnPressed += args =>
         {
-            if (_state is not { Status: PdaMessengerStatus.Connected } ||
+            if (draft.Pending != null || _state is not { Status: PdaMessengerStatus.Connected } ||
                 !TryGetOwnedGroup(groupId, out _) || !PdaMessengerConversation.TryTitle(draft.Title, out var normalized))
                 return;
 
-            OnAction?.Invoke(new PdaMessengerEditGroup(groupId, normalized, draft.Icon));
-            ShowGroupInfo(groupId);
-        }, clipText: false);
+            var request = Guid.NewGuid();
+            draft.Pending = request;
+            draft.Deadline = _clock + 3;
+            draft.Failed = false;
+            Refresh();
+            OnAction?.Invoke(new PdaMessengerEditGroup(groupId, normalized, draft.Icon, request));
+        };
         footer.AddChild(save);
         AuxiliaryPane.AddChild(footer);
 
         void Refresh()
         {
-            save.Disabled = _state is not { Status: PdaMessengerStatus.Connected } ||
+            error.Visible = draft.Failed;
+            title.Editable = draft.Pending == null;
+            badge.Disabled = draft.Pending != null;
+            save.Disabled = draft.Pending != null || _state is not { Status: PdaMessengerStatus.Connected } ||
                 !TryGetOwnedGroup(groupId, out var latest) ||
                 !PdaMessengerConversation.TryTitle(draft.Title, out var normalized) ||
                 (latest.Peer.Name == normalized && latest.GroupIcon == draft.Icon);
-
-            // The initials also preview an unsaved rename; never overwrite the editor.
-            badge.RemoveAllChildren();
-            badge.AddChild(CircularGroupIcon(draft.Title, draft.Icon, 55));
         }
 
         title.OnTextChanged += _ =>
         {
             draft.Title = title.Text;
+            draft.Failed = false;
+            // Initials preview an unsaved rename; rebuilding control state must not overwrite it.
+            badge.RemoveAllChildren();
+            badge.AddChild(CircularGroupIcon(draft.Title, draft.Icon, 55));
             Refresh();
         };
+        _activeGroupEdit = new ActiveGroupEdit(groupId, draft, Refresh);
         _refreshAux = next =>
         {
-            if (!TryGetOwnedGroup(groupId, out var current))
+            if (!TryGetOwnedGroup(groupId, out _))
                 ShowGroupInfo(groupId);
             else
-                save.Disabled = next.Status != PdaMessengerStatus.Connected ||
-                    !PdaMessengerConversation.TryTitle(draft.Title, out var normalized) ||
-                    (current.Peer.Name == normalized && current.GroupIcon == draft.Icon);
+                Refresh();
         };
         Refresh();
     }
@@ -223,6 +269,7 @@ public sealed partial class PdaMessengerUiFragment
         void Select(PdaMessengerGroupIcon? icon)
         {
             draft.Icon = icon;
+            draft.Failed = false;
             ShowGroupEdit(groupId, draft);
         }
     }

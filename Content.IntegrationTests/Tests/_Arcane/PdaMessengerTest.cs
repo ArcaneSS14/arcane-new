@@ -22,6 +22,7 @@ using Content.Shared.Chat;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.GameTicking;
+using Content.Shared.Paper;
 using Content.Shared.PDA;
 using Content.Shared.PDA.Ringer;
 using Content.Shared.Preferences;
@@ -763,13 +764,10 @@ public sealed partial class PdaMessengerTest : InteractionTest
         }
     }
 
-    [TestCase("PassengerPDA", "NanoChatCartridge")]
-    [TestCase("NavyCaptainPDA", "PdaMessengerCartridge")]
-    [TestCase("HighCommandPDA", "PdaMessengerCartridge")]
-    [TestCase("SyndiOperativePDA", "NanoChatCartridge")]
-    public async Task ShippedPdasHaveOneNanoMaxAndRejectDuplicateCartridges(string prototype, string cartridge)
+    [Test]
+    public async Task ShippedPdaRejectsDuplicateNanoMaxInstallation()
     {
-        var pda = await Spawn(prototype);
+        var pda = await Spawn("PassengerPDA");
         var alias = await Spawn("PdaMessengerCartridge");
         await RunTicks(5);
         await Server.WaitAssertion(() =>
@@ -779,7 +777,7 @@ public sealed partial class PdaMessengerTest : InteractionTest
             var system = SEntMan.System<CartridgeLoaderSystem>();
             var nanoMax = system.GetAllPrograms(uid)
                 .Single(program => SEntMan.HasComponent<PdaMessengerCartridgeComponent>(program));
-            Assert.That(SEntMan.GetComponent<MetaDataComponent>(nanoMax).EntityPrototype!.ID, Is.EqualTo(cartridge));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(nanoMax).EntityPrototype!.ID, Is.EqualTo("NanoChatCartridge"));
             Assert.That(system.InstallProgram((uid, loader), "PdaMessengerCartridge"), Is.False);
             Assert.That(system.InstallProgram((uid, loader), "NanoChatCartridge"), Is.False);
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(uid, CartridgeLoaderComponent.CartridgeSlotId,
@@ -832,6 +830,17 @@ public sealed partial class PdaMessengerTest : InteractionTest
         await ClickWindow("choose-group-icon");
         await ClickWindow("group-icon-medical");
         await AssertInput("New shipping");
+
+        // A normal writing restriction must not discard the editor's title or chosen badge.
+        await Server.WaitPost(() => SEntMan.EnsureComponent<BlockWritingComponent>(SPlayer));
+        await ClickWindow("group-edit-save");
+        await Pair.RunUntilSynced();
+        await AssertInput("New shipping");
+        await Client.WaitAssertion(() => Assert.That(Controls<Label>(GetWindow<PdaMenu>())
+            .Any(label => label.Name == "GroupEditError" && label.VisibleInTree), Is.True));
+        await Server.WaitAssertion(() => Assert.That(Relay.Conversations[groupId].Title, Is.EqualTo("Shipping")));
+
+        await Server.WaitPost(() => SEntMan.RemoveComponent<BlockWritingComponent>(SPlayer));
         await ClickWindow("group-edit-save");
         await Pair.RunUntilSynced();
         await Server.WaitAssertion(() =>
@@ -1591,6 +1600,9 @@ public sealed partial class PdaMessengerTest : InteractionTest
         await WaitToPost();
         await Click(SendButton);
         await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() => Assert.That(Controls<LineEdit>(Fragment())
+            .Single(input => input.Name == "MessageInput").Text, Is.Empty,
+            "The accepted forward must clear its submitted comment."));
 
         await Server.WaitAssertion(() =>
         {

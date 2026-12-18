@@ -71,6 +71,9 @@ public sealed partial class PdaMessengerServerSystem
         {
             if (!TryEditGroup(conversation, data.SenderId, data.Text, data.GroupIcon))
                 return;
+
+            if (data.MutationReceiptId is { } receipt)
+                _cartridges.ConfirmMutation(receipt);
         }
         else if (data.MarkRead)
         {
@@ -113,8 +116,8 @@ public sealed partial class PdaMessengerServerSystem
                     _maxMessageLength))
                 return;
 
-            if (data.Action == PdaMessengerAction.Edit && data.EditReceiptId is { } receipt)
-                _cartridges.ConfirmEdit(receipt);
+            if (data.Action == PdaMessengerAction.Edit && data.MutationReceiptId is { } receipt)
+                _cartridges.ConfirmMutation(receipt);
         }
 
         RefreshMembers(ent, conversation);

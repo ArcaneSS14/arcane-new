@@ -28,5 +28,19 @@
     <ProjectReference Include="..\Content.Arcane.Client\Content.Arcane.Client.csproj" /> <!-- Arcane -->
   </ItemGroup>
 
+  <!-- Arcane-Start: Embed the real desk bell prototype family for fast tests -->
+  <ItemGroup>
+    <EmbeddedResource Include="../Resources/Prototypes/Entities/Objects/base_item.yml" LogicalName="RingsPrototypes.BaseItem.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/Entities/Objects/Misc/desk_bell.yml" LogicalName="RingsPrototypes.DeskBell.yml" />
+  </ItemGroup>
+  <!-- Arcane-End -->
+
+  <!-- Arcane-Start: Embed PDA provisioning data for lightweight NanoMax tests -->
+  <ItemGroup>
+    <EmbeddedResource Include="../Resources/Prototypes/Entities/Objects/Devices/pda.yml" LogicalName="NanoMaxPrototypes.CorePda.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/_Goobstation/Entities/Objects/Devices/pda.yml" LogicalName="NanoMaxPrototypes.GoobPda.yml" />
+  </ItemGroup>
+  <!-- Arcane-End -->
+
   <Import Project="..\RobustToolbox\MSBuild\Robust.Properties.targets" />
 </Project>

@@ -70,6 +70,8 @@ public sealed partial class PdaMessengerServerSystem
         if (preceding is { } first)
             destination.AddMessage(first, _historyCap);
         destination.AddMessage(forwarded, _historyCap);
+        if (data.ReceiptId is { } receipt)
+            _cartridges.ConfirmForward(receipt, forwarded.ImageId);
 
         foreach (var member in destination.Participants)
         {
