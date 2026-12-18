@@ -1,8 +1,8 @@
 - type: language
   id: CorporateCodespeak
   speech:
-    fontId: Supernatural
-    boldFontId: Supernatural
+    fontId: LoraMedium
+    boldFontId: LoraMedium
     color: "#0066ff"
   obfuscation:
     !type:PhraseObfuscation
