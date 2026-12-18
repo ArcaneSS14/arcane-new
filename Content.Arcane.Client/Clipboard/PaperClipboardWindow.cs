@@ -643,9 +643,11 @@ public sealed partial class PaperClipboardWindow : FancyWindow
         if (_selected is not { } target || SaveTitleButton.Disabled)
             return;
 
-        // The displayed default may be translated differently on the server. Do not send
-        // unchanged editor text as an explicit literal override.
-        if (TitleInput.Text.Trim() == _initialTitle.Trim())
+        // Do not turn an unchanged localized name into a literal override. If the row
+        // changed since opening the editor, let the server report the rename conflict.
+        if (TitleInput.Text.Trim() == _initialTitle.Trim() &&
+            _renameBase is { } baseline && _state is { } state &&
+            Array.Exists(state.Papers, row => row.Entity == target && row.Name == baseline))
         {
             SetRename(null);
             return;

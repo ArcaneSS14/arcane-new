@@ -473,6 +473,8 @@ public sealed class PaperClipboardTest : InteractionTest
             SEntMan.System<MetaDataSystem>().SetEntityName(SEntMan.GetEntity(sheet), "Current name"));
         await Pair.RunUntilSynced();
 
+        // Returning to the original text is not a no-op after another rename.
+        await Client.WaitPost(() => title.Text = originalName);
         await ClickControl(title, EngineKeyFunctions.TextSubmit);
         await Pair.RunUntilSynced();
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<MetaDataComponent>(SEntMan.GetEntity(sheet)).EntityName,
@@ -480,11 +482,10 @@ public sealed class PaperClipboardTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             Assert.That(title.VisibleInTree, Is.True);
-            Assert.That(title.Text, Is.EqualTo("New draft"));
+            Assert.That(title.Text, Is.EqualTo(originalName));
         });
 
-        // Restoring the original title is an edit against the new authoritative name.
-        await Client.WaitPost(() => title.Text = originalName);
+        // A second confirmation now uses the new authoritative name as its baseline.
         await ClickControl(title, EngineKeyFunctions.TextSubmit);
         await Pair.RunUntilSynced();
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<MetaDataComponent>(SEntMan.GetEntity(sheet)).EntityName,
