@@ -38,7 +38,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/centcomm-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/centcomm-base.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/centcomm-janitor.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/command-base.rsi
@@ -93,7 +93,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/syndicate-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/syndicate-base.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/syndicate.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/cargo-mining.rsi
@@ -131,7 +131,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/shuttle-xenoborg.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/shuttle-xenoborg.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/shuttle-xenoborg.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/shuttle.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/airlock-vault.rsi
@@ -141,7 +141,7 @@
     snapCardinals: true
   - sourceBodyRsi: _Arcane/Structures/Doors/Airlocks/atmos_vault.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/atmossealed.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/atmossealed.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/vault.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: _Arcane/Structures/Doors/Airlocks/Standard/brass-base.rsi
@@ -186,7 +186,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/centcomm-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/centcomm-base.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/centcomm-janitor.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/command-base.rsi
@@ -236,7 +236,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/syndicate-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/syndicate-base.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/syndicate.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/cargo-mining.rsi
@@ -246,7 +246,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/airlock-external.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/airlock-external.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/external-glass.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/external.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/firelock-base.rsi
@@ -305,7 +305,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/service-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/janitor.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/centcomm-janitor.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     prototypes:
     - AirlockJanitorLocked
@@ -368,7 +368,7 @@
     snapCardinals: true
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/airlock-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/janitor.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/centcomm-janitor.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     prototypes:
     - AirlockJanitorGlassLocked
@@ -424,17 +424,17 @@
     snapCardinals: true
   - sourceBodyRsi: _Goobstation/Structures/Doors/Airlocks/Glass/atmossealed.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/atmossealed.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/atmossealed.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/vault.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: _Goobstation/Structures/Doors/Airlocks/Glass/janitor.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/janitor.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/centcomm-janitor.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: _Goobstation/Structures/Doors/Airlocks/Standard/janitor.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/janitor.rsi
-    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/centcomm-janitor.rsi
+    targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi
     closedPanelSpriteState: panel_door_closed
     snapCardinals: true
   - sourceBodyRsi: _Goobstation/Wizard/Structures/Airlocks/Glass/uranium.rsi
