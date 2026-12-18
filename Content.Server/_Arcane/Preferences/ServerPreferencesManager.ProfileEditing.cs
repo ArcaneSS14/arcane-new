@@ -195,7 +195,7 @@ public sealed partial class ServerPreferencesManager
             {
                 var (fallback, overrides) = categories[id];
                 var limit = overrides.TryGetValue(profile.Species, out var value) ? value : fallback;
-                if (total > limit)
+                if (limit is >= 0 && total > limit)
                     return false;
             }
 

@@ -44,6 +44,12 @@ public sealed class MiliraTest : InteractionTest
             var human = profile.WithSpecies("Human");
             Assert.That(human.TraitPreferences, Has.Count.EqualTo(1));
             Assert.That(human.GetValidTraits(languages, SProtoMan), Is.EqualTo(languages.Take(1)));
+
+            var credited = profile.WithTraitPreference("Foreigner", SProtoMan);
+            ProtoId<TraitPrototype>[] affordable = ["SolCommon", "Tradeband", "Freespeak", "Foreigner"];
+            Assert.That(credited.WithSpecies("Human").TraitPreferences, Is.EquivalentTo(affordable));
+            Assert.That(human.GetValidTraits(languages.Append<ProtoId<TraitPrototype>>("Foreigner"), SProtoMan),
+                Is.EquivalentTo(affordable));
         });
     }
 

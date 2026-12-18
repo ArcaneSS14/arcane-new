@@ -1,3 +1,4 @@
 - type: marking
   id: FacePaintSplitter
-  groupWhitelist: [ Milira ]
+  groupWhitelist:
+  - Milira

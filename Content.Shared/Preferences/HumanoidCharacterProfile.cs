@@ -909,7 +909,10 @@ namespace Content.Shared.Preferences
             var groups = new Dictionary<string, int>();
             var result = new List<ProtoId<TraitPrototype>>();
 
-            foreach (var trait in traits)
+            // Arcane-Edit-Start
+            // Apply credits before spending points, preserving selection order among paid traits.
+            foreach (var trait in traits.OrderByDescending(id => protoManager.TryIndex(id, out var proto) && proto.Cost < 0))
+            // Arcane-Edit-End
             {
                 if (!protoManager.TryIndex(trait, out var traitProto))
                     continue;
@@ -929,7 +932,10 @@ namespace Content.Shared.Preferences
                 existing += traitProto.Cost;
 
                 // Too expensive.
-                if (existing > category.GetMaxTraitPoints(Species)) // Arcane-Edit: MaxTraitPoints > GetMaxTraitPoints(Species)
+                // Arcane-Edit-Start
+                var limit = category.GetMaxTraitPoints(Species);
+                if (limit is >= 0 && existing > limit)
+                // Arcane-Edit-End
                     continue;
 
                 groups[category.ID] = existing;
