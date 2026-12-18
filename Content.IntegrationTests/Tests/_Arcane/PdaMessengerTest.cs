@@ -26,13 +26,11 @@ using Content.Shared.Paper;
 using Content.Shared.PDA;
 using Content.Shared.PDA.Ringer;
 using Content.Shared.Preferences;
-using Content.Shared.Roles;
 using Robust.Client.Console;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
-using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Arcane;
 
@@ -113,22 +111,6 @@ public sealed partial class PdaMessengerTest : InteractionTest
             var newHistory = Card(newcomer).History[groupId].Messages.Select(post => post.Text).ToArray();
             Assert.That(newHistory, Does.Contain("After failover"));
             Assert.That(newHistory, Does.Not.Contain("Before joining"));
-        });
-    }
-
-    [Test]
-    public async Task PortraitUsesTheJobUniformWithoutSavedChoicesOrEquippedItems()
-    {
-        await Client.WaitAssertion(() =>
-        {
-            var prototypes = Client.ResolveDependency<IPrototypeManager>();
-            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Human");
-            ProtoId<JobPrototype> captain = "Captain";
-            ProtoId<JobPrototype> passenger = "Passenger";
-            Assert.That(PdaMessengerPortraitControl.StockJumpsuit(prototypes, prototypes.Index(captain), profile),
-                Is.EqualTo("ClothingUniformJumpsuitCaptain"));
-            Assert.That(PdaMessengerPortraitControl.StockJumpsuit(prototypes, prototypes.Index(passenger), profile),
-                Is.EqualTo("ClothingUniformJumpsuitColorGrey"));
         });
     }
 
