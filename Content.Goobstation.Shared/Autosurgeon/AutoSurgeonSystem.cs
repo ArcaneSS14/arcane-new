@@ -52,11 +52,11 @@ public sealed partial class AutoSurgeonSystem : EntitySystem
             return;
         }
 
-        if (GetSingleUseImplantEntry(ent.Comp) is {} implant && // Arcane
-            GetImplantError(target, implant) is {} error) // Arcane-Edit: !HasComp<BodyPartComponent>(_body.GetOrgan(target, implant.TargetCategory)) > GetImplantError(target, implant) is {} error
-        { // Arcane
-            _popup.PopupEntity(error, ent, user, PopupType.SmallCaution); // Arcane-Edit: Loc.GetString("autosurgeon-arm-missing") > error
-            // Arcane-Start
+        // Arcane-Start
+        if (GetSingleUseImplantEntry(ent.Comp) is {} implant &&
+            GetImplantError(target, implant) is {} error)
+        {
+            _popup.PopupEntity(error, ent, user, PopupType.SmallCaution);
             return;
         }
         // Arcane-End

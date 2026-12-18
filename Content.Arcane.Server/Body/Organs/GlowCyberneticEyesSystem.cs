@@ -5,11 +5,14 @@ using Content.Shared.Body;
 using Content.Shared.Humanoid;
 using Content.Shared.Toggleable;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Server.Body.Organs;
 
 public sealed partial class GlowCyberneticEyesSystem : EntitySystem
 {
+    private static readonly EntProtoId BeamPrototype = "GlowCyberneticEyesBeam";
+
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private BodySystem _body = default!;
     [Dependency] private SharedPointLightSystem _light = default!;
@@ -58,7 +61,7 @@ public sealed partial class GlowCyberneticEyesSystem : EntitySystem
         }
 
         // Do not overwrite another source of light attached to the wearer.
-        var lamp = SpawnAttachedTo("GlowCyberneticEyesBeam", new EntityCoordinates(args.Performer, Vector2.Zero));
+        var lamp = SpawnAttachedTo(BeamPrototype, new EntityCoordinates(args.Performer, Vector2.Zero));
         ent.Comp.Lamp = lamp;
         var light = _light.EnsureLight(lamp);
         _light.SetRadius(lamp, ent.Comp.Radius, light);

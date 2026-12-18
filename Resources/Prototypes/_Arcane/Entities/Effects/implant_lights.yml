@@ -1,6 +1,7 @@
 - type: entity
   id: GlowCyberneticEyesBeam
-  categories: [ HideSpawnMenu ]
+  categories:
+  - HideSpawnMenu
   components:
   - type: PointLight
     lightMask: ConeSingle
