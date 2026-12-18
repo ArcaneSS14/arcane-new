@@ -1,8 +1,8 @@
 - type: entity
   parent: BaseMagazinePistol
   id: MagazinePistol20
-  name: VP-78 magazine (.20 rifle)
-  description: A 12-round magazine for the VP-78 combat pistol. Takes .20 rifle ammunition.
+  name: VP-78 magazine (5.56 mm rifle)
+  description: A 12-round magazine for the VP-78 combat pistol. Takes 5.56 mm rifle ammunition.
   components:
   - type: Tag
     tags:

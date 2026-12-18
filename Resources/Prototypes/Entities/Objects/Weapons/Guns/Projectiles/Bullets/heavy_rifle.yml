@@ -18,4 +18,4 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 5
+        Ballistic: 6 # Arcane-Edit: 5 > 6

@@ -3,7 +3,7 @@
   id: WeaponPistolInteQCommissar
   name: Commissar
   suffix: Pistol
-  description: Small, easily concealable, but somewhat underpowered gun. Retrofitted with a fully automatic receiver. Uses .35 auto ammo. It is painted in the InteQ brand color.
+  description: Small, easily concealable, but somewhat underpowered gun. Retrofitted with a fully automatic receiver. Uses 9 mm ammo. It is painted in the InteQ brand color.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/inteq_commissar.rsi

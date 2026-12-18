@@ -53,11 +53,11 @@
     damage:
       types:
         Heat: 4
-        Shock: 2
+        Shock: 1
         Piercing: 2
   - type: ProjectileSpread
     proto: PulseBulletSpreadShotgun
-    count: 9
+    count: 10
     spread: 15
 
 - type: entity # bullet on hell hammer
@@ -70,5 +70,5 @@
     damage:
       types:
         Heat: 4
-        Shock: 2
+        Shock: 1
         Piercing: 2

@@ -3,7 +3,7 @@
 - type: entity
   parent: BaseMagazinePistolCaselessRifle
   id: MagazinePistolCaselessRiflePoison
-  name: pistol magazine (.25 caseless toxin)
+  name: pistol magazine (9.5 mm caseless toxin) # Arcane-Edit: .25 > 9.5 mm
   description: 10-round magazine for the Cobra pistol. Intended to hold poisonous ammunition.
   components:
   - type: BallisticAmmoProvider
@@ -19,7 +19,7 @@
 - type: entity
   parent: BaseMagazinePistolCaselessRifle
   id: MagazinePistolCaselessRifleTranquilizer
-  name: pistol magazine (.25 caseless tranq)
+  name: pistol magazine (9.5 mm caseless tranq) # Arcane-Edit: .25 > 9.5 mm
   description: 10-round magazine for the Cobra pistol. Intended to hold tranquilizer ammunition.
   components:
   - type: BallisticAmmoProvider

@@ -1668,3 +1668,9 @@ RMCOverheadLatticeVertical2D: null
 RMCOverheadLatticeVertical3: null
 RMCOverheadLatticeVertical3D: null
 # Arcane-End
+
+# Arcane-Start: Unify 5x23 mm ammunition
+CartridgeHeavyMinigun: CartridgeLowCaliber
+BulletHeavyMinigun: BulletLowCaliber
+BulletTurret: BulletLowCaliber
+# Arcane-End

@@ -1,11 +1,14 @@
-ent-BulletLightRifle = пуля (.30 винтовочная)
+ent-BulletLightRifle = пуля (5,45 мм винтовочная)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletLightRifleIncendiary = пуля (.30 винтовочная зажигательная)
+ent-BulletLightRifleIncendiary = пуля (5,45 мм винтовочная зажигательная)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletLightRiflePractice = пуля (.30 винтовочная учебная)
+ent-BulletLightRiflePractice = пуля (5,45 мм винтовочная учебная)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletLightRifleUranium = пуля (.30 винтовочная урановая)
+ent-BulletLightRifleUranium = пуля (5,45 мм винтовочная урановая)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
+
+ent-BulletLightRifleCaseless = пуля (5,45 мм безгильзовая)
+    .desc = Снаряд безгильзового патрона для ED-209.

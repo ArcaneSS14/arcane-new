@@ -7,3 +7,6 @@ uplink-combat-standard-medkit-name = Стандартная боевая апт�
 uplink-combat-standard-medkit-desc = Улучшенная аптечка для быстрого и эффективного лечения. Поможет вам вернуться в бой.
 uplink-combat-advanced-medkit-name = Продвинутая боевая аптечка
 uplink-combat-advanced-medkit-desc = Элитная аптечка с новейшими медикаментами, которые быстро устраняют повреждения. Мечта любого бойца.
+
+uplink-high-caliber-ap-magazine-name = Магазин (12.7 мм бронебойный)
+uplink-high-caliber-ap-magazine-desc = Тяжёлый магазин на 15 бронебойных патронов. Совместим с «Горелкой».

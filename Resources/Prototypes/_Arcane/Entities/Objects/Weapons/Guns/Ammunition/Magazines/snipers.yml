@@ -1,7 +1,7 @@
 - type: entity
   parent: BaseMagazineHighCaliber
   id: MagazineRifleSR50
-  name: rifle magazine (.50 BMG)
+  name: SR-127 magazine (12.7 mm)
   description: Standard EarthGov type of heavy magazines.
   components:
   - type: Tag
@@ -15,7 +15,7 @@
 - type: entity
   parent: MagazineRifleSR50
   id: MagazineRifleSR50AP
-  name: rifle magazine (.50 BMG AM)
+  name: SR-127 magazine (12.7 mm AP)
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeHighCaliberAP

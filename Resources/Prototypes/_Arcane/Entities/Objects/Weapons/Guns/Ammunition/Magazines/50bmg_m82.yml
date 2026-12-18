@@ -1,7 +1,7 @@
 - type: entity
   parent: BaseMagazineHighCaliber
   id: Magazine50BMG
-  name: magazine (.50 BMG)
+  name: magazine (12.7 mm)
   components:
   - type: Tag
     tags:
@@ -17,7 +17,7 @@
 - type: entity
   parent: Magazine50BMG
   id: Magazine50BMGAPX
-  name: magazine (.50 BMG AP-X)
+  name: magazine (12.7 mm AP-X)
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeHighCaliberAPX
@@ -25,7 +25,7 @@
 - type: entity
   parent: Magazine50BMG
   id: Magazine50BMGEmpty
-  name: magazine (.50 BMG, empty)
+  name: magazine (12.7 mm, empty)
   components:
   - type: BallisticAmmoProvider
     proto: null

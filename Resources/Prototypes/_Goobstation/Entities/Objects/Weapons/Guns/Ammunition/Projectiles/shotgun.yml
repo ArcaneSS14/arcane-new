@@ -16,8 +16,10 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 15
-        Structural: 25
+        # Arcane-Edit-Start: Scale the 12-gauge buckshot
+        Ballistic: 6
+        Structural: 6
+        # Arcane-Edit-End
 
 - type: entity
   id: HighCaliberPelletShotgunSpread
@@ -26,7 +28,7 @@
   components:
   - type: ProjectileSpread
     proto: HighCaliberPelletShotgun
-    count: 6
+    count: 15 # Arcane-Edit: 6 > 15
     spread: 15
 
 # Incendiary
@@ -43,10 +45,17 @@
     - type: Projectile
       damage:
         types:
-          Blunt: 6
-          Heat: 6
+          # Arcane-Edit-Start: Scale the 12-gauge incendiary damage
+          Ballistic: 1.5
+          Heat: 3
+          # Arcane-Edit-End
+        armorPenetration: -0.3 # Arcane
     - type: IgnitionSource
       ignited: true
+    # Arcane-Start: Scale the 12-gauge ignition per pellet
+    - type: IgniteOnCollide
+      fireStacks: 0.75
+    # Arcane-End
 
 - type: entity
   id: HighCaliberPelletShotgunIncendiarySpread
@@ -55,7 +64,7 @@
   components:
     - type: ProjectileSpread
       proto: HighCaliberPelletShotgunIncendiary
-      count: 6
+      count: 15 # Arcane-Edit: 6 > 15
       spread: 15
 
 # Practice
@@ -72,7 +81,11 @@
     - type: Projectile
       damage:
         types:
-          Blunt: 2
+          Blunt: 3 # Arcane-Edit: 2 > 3
+    # Arcane-Start: Add stamina damage to heavy practice pellets
+    - type: StaminaDamageOnCollide
+      damage: 6
+    # Arcane-End
 
 - type: entity
   id: HighCaliberPelletShotgunPracticeSpread
@@ -81,7 +94,7 @@
   components:
     - type: ProjectileSpread
       proto: HighCaliberPelletShotgunPractice
-      count: 8
+      count: 10 # Arcane-Edit: 8 > 10
       spread: 15
 
 # Depleted Uranium
@@ -98,8 +111,11 @@
     - type: Projectile
       damage:
         types:
-          Radiation: 8
-          Ballistic: 8
+          # Arcane-Edit-Start: Scale the 12-gauge uranium damage
+          Radiation: 2
+          Ballistic: 4
+          # Arcane-Edit-End
+        armorPenetration: 0.4 # Arcane
 
 - type: entity
   id: HighCaliberPelletShotgunUraniumSpread
@@ -108,8 +124,10 @@
   components:
     - type: ProjectileSpread
       proto: HighCaliberPelletShotgunUranium
-      count: 6
-      spread: 6
+      # Arcane-Edit-Start: Match the 12-gauge uranium spread
+      count: 10
+      spread: 10
+      # Arcane-Edit-End
 
 ## Slugs
 
@@ -125,7 +143,8 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 65
+        Ballistic: 70 # Arcane-Edit: 65 > 70
+        Structural: 25 # Arcane
 
 - type: entity
   id: BulletSlugEnsnaring

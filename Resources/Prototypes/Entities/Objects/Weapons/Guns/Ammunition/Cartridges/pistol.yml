@@ -2,7 +2,7 @@
   abstract: true
   parent: [ BaseCartridge, BaseSecurityContraband ]
   id: BaseCartridgePistol
-  name: cartridge (.35 auto)
+  name: cartridge (9 mm) # Arcane-Edit: .35 > 9 mm
   components:
   - type: Tag
     tags:
@@ -20,7 +20,7 @@
 - type: entity
   parent: BaseCartridgePistol
   id: CartridgePistol
-  name: cartridge (.35 auto)
+  name: cartridge (9 mm auto) # Arcane-Edit: .35 > 9 mm
   description: Arguably the most popular caliber on the market, used by all manner of pistols and submachine guns. Standard kinetic ammunition is common and useful in most situations.
   components:
   # Arcane-Start: Use the authored casing
@@ -40,7 +40,7 @@
 - type: entity
   parent: BaseCartridgePistol
   id: CartridgePistolPractice
-  name: cartridge (.35 auto practice)
+  name: cartridge (9 mm practice) # Arcane-Edit: .35 > 9 mm
   description: Arguably the most popular caliber on the market, used by all manner of pistols and submachine guns. Practice ammunition fires a chalk projectile that stings a little, but otherwise causes no lasting damage.
   components:
   - type: CartridgeAmmo
@@ -60,7 +60,7 @@
 - type: entity
   parent: BaseCartridgePistol
   id: CartridgePistolIncendiary
-  name: cartridge (.35 auto incendiary)
+  name: cartridge (9 mm incendiary) # Arcane-Edit: .35 > 9 mm
   description: Arguably the most popular caliber on the market, used by all manner of pistols and submachine guns. Incendiary ammunition contains a self-igniting compound that sets targets ablaze.
   components:
   - type: CartridgeAmmo
@@ -79,7 +79,7 @@
 
 - type: entity
   id: CartridgePistolUranium
-  name: cartridge (.35 auto uranium)
+  name: cartridge (9 mm uranium) # Arcane-Edit: .35 > 9 mm
   description: Arguably the most popular caliber on the market, used by all manner of pistols and submachine guns. Uranium ammunition replaces the lead core of the bullet with fissile material, irradiating targets from the inside.
   parent: BaseCartridgePistol
   components:
@@ -100,7 +100,7 @@
 - type: entity
   parent: BaseCartridgePistol
   id: CartridgePistolSpent
-  name: cartridge (.35 auto)
+  name: cartridge (9 mm) # Arcane-Edit: .35 > 9 mm
   suffix: spent
   components:
   - type: Sprite

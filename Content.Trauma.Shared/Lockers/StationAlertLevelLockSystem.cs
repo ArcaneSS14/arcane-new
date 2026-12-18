@@ -7,6 +7,7 @@ using Content.Shared.Lock;
 using Content.Shared.Popups;
 using Content.Shared.Station.Systems;
 using System.Linq;
+using Content.Shared.Access.Systems; // Arcane
 
 namespace Content.Trauma.Shared.Lockers;
 
@@ -16,6 +17,7 @@ public sealed partial class StationAlertLevelLockSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StationSystem _station = default!;
     [Dependency] private EntityQuery<LockComponent> _lockQuery = default!;
+    [Dependency] private AccessReaderSystem _access = default!; // Arcane
 
     [SubscribeLocalEvent]
     public void OnInit(Entity<StationAlertLevelLockComponent> ent, ref MapInitEvent args)
@@ -58,8 +60,21 @@ public sealed partial class StationAlertLevelLockSystem : EntitySystem
             !lockComp.Locked) // Allow locking even if the alert level is wrong
             return;
 
+        // Arcane-Start
+        var hasBypassAccess = ent.Comp.BypassAccess.Count != 0;
+        if (hasBypassAccess && ent.Comp.BypassAccess.Overlaps(_access.FindAccessTags(args.User)))
+            return;
+        // Arcane-End
+
         if (!args.Silent)
-            _popup.PopupEntity(Loc.GetString("access-failed-wrong-station-alert-level"), ent, args.User);
+        {
+            // Arcane-Edit-Start
+            var denial = hasBypassAccess
+                ? "arcane-armory-alert-level-denied"
+                : "access-failed-wrong-station-alert-level";
+            _popup.PopupEntity(Loc.GetString(denial), ent, args.User);
+            // Arcane-Edit-End
+        }
 
         args.Cancelled = true;
     }

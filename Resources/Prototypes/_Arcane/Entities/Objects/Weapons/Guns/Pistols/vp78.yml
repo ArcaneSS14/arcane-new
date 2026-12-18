@@ -2,7 +2,7 @@
   parent: [BaseWeaponPistol, BaseSecurityContraband]
   id: WeaponPistolVP78
   name: VP-78 combat pistol
-  description: A heavy automatic sidearm made by Markus Henday Inc. It feeds .20 rifle ammunition from a dedicated magazine.
+  description: A heavy automatic sidearm made by Markus Henday Inc. It feeds 5.56 mm rifle ammunition from a dedicated magazine.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/vp78/big.rsi

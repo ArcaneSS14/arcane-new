@@ -1,1 +1,1 @@
-ent-MagazineSMGP90 = магазин для P90 (9мм авто)
+ent-MagazineSMGP90 = магазин для P90 (9 мм)

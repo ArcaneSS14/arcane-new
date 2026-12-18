@@ -1,20 +1,23 @@
 {
-  "version": 1,
-  "size": {
-    "x": 32,
-    "y": 32
-  },
-  "license": "CC-BY-SA-3.0",
-  "copyright": "Created by discord:𝘽𝙚𝙡𝙖𝙮#7441 / Taken from https://github.com/Rxup/space-station-14/tree/master/Resources/Textures/Backmen/Objects/Weapons/Gunsx64. Uranium and incendiary by UmbiMax; source: https://github.com/ArcaneSS14/arcane/tree/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi; Caseless live Orion art. The shared spent state is byte/pixel equivalent to the current vanilla fallback, normally not emitted by delete-on-spawn ammunition.",
-  "states": [
-    {
-      "name": "25combat"
+    "version": 1,
+    "size": {
+        "x": 32,
+        "y": 32
     },
-    {
-      "name": "25training"
-    },
-    {
-      "name": "spent"
-    }
-  ]
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Created by discord:𝘽𝙚𝙡𝙖𝙮#7441 / Taken from https://github.com/Rxup/space-station-14/tree/master/Resources/Textures/Backmen/Objects/Weapons/Gunsx64. Uranium and incendiary by UmbiMax; source: https://github.com/ArcaneSS14/arcane/tree/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi; Caseless live Orion art. The shared spent state is byte/pixel equivalent to the current vanilla fallback, normally not emitted by delete-on-spawn ammunition.",
+    "states": [
+        {
+            "name": "25combat"
+        },
+        {
+            "name": "25training"
+        },
+        {
+            "name": "spent"
+        },
+        {
+            "name": "25fast"
+        }
+    ]
 }

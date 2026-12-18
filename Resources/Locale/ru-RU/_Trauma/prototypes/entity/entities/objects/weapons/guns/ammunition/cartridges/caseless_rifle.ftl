@@ -1,5 +1,5 @@
-ent-CartridgeCaselessRiflePoison = патрон (.25 безгильзовый с токсином)
+ent-CartridgeCaselessRiflePoison = патрон (9,5 мм безгильзовый с токсином)
     .desc = Безгильзовый патрон с токсической начинкой. Попадание отравляет цель.
 
-ent-CartridgeCaselessRifleTranquilizer = патрон (.25 безгильзовый с транквилизатором)
+ent-CartridgeCaselessRifleTranquilizer = патрон (9,5 мм безгильзовый с транквилизатором)
     .desc = Малокалиберный безгильзовый патрон, который усыпляет цель и лишает её голоса.

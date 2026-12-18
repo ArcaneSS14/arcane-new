@@ -4,7 +4,7 @@
   name: Burner
   parent: [BaseWeaponRifle, BaseSyndicateContraband]
   id: WeaponRifleBurner
-  description: A high caliber syndicate gun chambered in .50 caliber, capable of firing anti-materiel and high explosive rounds.
+  description: A high caliber syndicate gun chambered in 12.7 mm, capable of firing anti-materiel and high explosive rounds. # Arcane-Edit: .50 > 12.7 mm
   components:
   - type: WeaponClass
     class: Ranged # fiddy cal # Arcane-Edit: class: Heavy # fiddy cal > class: Ranged # fiddy cal
@@ -60,7 +60,7 @@
   name: M-90
   parent: [BaseWeaponRifle, BaseSyndicateContraband]
   id: WeaponRifleM90
-  description: A revision of the M-90gl that removes the inbuilt grenade launcher. Uses .20 rifle ammo.
+  description: A revision of the M-90gl that removes the inbuilt grenade launcher. Uses 5.56 mm rifle ammo. # Arcane-Edit: .20 > 5.56 mm
   components:
   - type: Sprite
     sprite: _Goobstation/Objects/Weapons/Guns/Rifles/m90.rsi
@@ -106,7 +106,7 @@
   name: Annie
   parent: [BaseCentcommContraband, BaseWeaponRifle]
   id: WeaponRifleAnnie
-  description: A beast designed to shoulder the weight of impossible missions. Uses .30 rifle ammo.
+  description: A beast designed to shoulder the weight of impossible missions. Uses 5.45 mm rifle ammo. # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Sprite
     sprite: _Goobstation/Objects/Weapons/Guns/Rifles/annie.rsi

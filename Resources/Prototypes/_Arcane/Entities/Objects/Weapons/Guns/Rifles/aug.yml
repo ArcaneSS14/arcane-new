@@ -2,7 +2,7 @@
   parent: [BaseWeaponRifle, BaseSecurityContraband]
   id: WeaponRifleAUG
   name: AUG
-  description: A bullpup rifle used as a reserve assault rifle for the UEG. It has a built-in handguard and sight for increased accuracy and reduced recoil. Chambered in .20 rifle.
+  description: A bullpup rifle used as a reserve assault rifle for the UEG. It has a built-in handguard and sight for increased accuracy and reduced recoil. Chambered in 5.56 mm rifle.
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/aug/big.rsi

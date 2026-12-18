@@ -61,13 +61,13 @@
 - type: entity
   parent: BasePowerpackRifle
   id: PowerpackRifle15
-  name: powerpack (.15 rifle)
+  name: powerpack (5x23 mm caseless)
   components:
   - type: BallisticAmmoProvider
-    proto: CartridgeHeavyMinigun
+    proto: CartridgeLowCaliber
     whitelist:
       tags:
-        - CartridgeHeavyRifle
+        - CartridgeLowCaliber
 
 - type: entity
   parent: [ BaseItem, BaseCentcommContraband ]

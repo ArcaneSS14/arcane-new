@@ -1,15 +1,4 @@
 - type: entity
-  parent: BulletHeavyRifle
-  id: BulletHeavyMinigun
-  name: minigun bullet (.15 rifle)
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Projectile
-    damage:
-      types:
-        Piercing: 11
-
-- type: entity
   parent: BasicHitscan
   id: ArcaneMinigunPulseRay
   name: blue high-energy laser ray

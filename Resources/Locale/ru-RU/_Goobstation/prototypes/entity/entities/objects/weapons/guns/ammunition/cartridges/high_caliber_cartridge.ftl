@@ -1,3 +1,3 @@
-ent-CartridgeHighCaliber = патрон (.50 крупнокалиберный)
+ent-CartridgeHighCaliber = патрон (12.7 мм крупнокалиберный)
 
-ent-CartridgeHighCaliberExplosive = патрон (.50 взрывной зажигательный)
+ent-CartridgeHighCaliberExplosive = патрон (12.7 мм взрывной зажигательный)

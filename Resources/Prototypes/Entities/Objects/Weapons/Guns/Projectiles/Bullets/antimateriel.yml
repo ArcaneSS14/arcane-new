@@ -10,10 +10,10 @@
       types:
         Ballistic: 75 # was Ballistic
         #Structural: 100
-      armorPenetration: 0.5
+      armorPenetration: 0.8 # Arcane-Edit: 0.5 > 0.8
     penetrationThreshold: 100 # was 601
     #penetrationDamageTypeRequirement:
     #- Structural
     # </Trauma>
   - type: StaminaDamageOnCollide
-    damage: 50 # Trauma - was 60
+    damage: 115 # Arcane-Edit: 50 > 115

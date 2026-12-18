@@ -37,10 +37,10 @@
 
 # LightRifle
 - type: entity
-  name: box of .30 rifle magazines
+  name: box of 5.45 mm rifle magazines # Arcane-Edit: .30 > 5.45 mm
   parent: BoxMagazine
   id: BoxMagazineLightRifle
-  description: A box full of .30 rifle magazines.
+  description: A box full of 5.45 mm rifle magazines. # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -49,10 +49,10 @@
         amount: 4
 
 - type: entity
-  name: box of .30 rifle (practice) magazines
+  name: box of 5.45 mm rifle (practice) magazines # Arcane-Edit: .30 > 5.45 mm
   parent: BoxMagazine
   id: BoxMagazineLightRiflePractice
-  description: A box full of .30 rifle (practice) magazines.
+  description: A box full of 5.45 mm rifle (practice) magazines. # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -64,10 +64,10 @@
 
 # Pistol
 - type: entity
-  name: box of WT550 .35 auto magazines
+  name: box of WT550 9 mm magazines # Arcane-Edit: .35 > 9 mm
   parent: BoxMagazine
   id: BoxMagazinePistolSubMachineGunTopMounted
-  description: A box full of WT550 .35 auto magazines.
+  description: A box full of WT550 9 mm magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -76,10 +76,10 @@
         amount: 3
 
 - type: entity
-  name: box of pistol .35 auto magazines
+  name: box of pistol 9 mm magazines # Arcane-Edit: .35 > 9 mm
   parent: BoxMagazine
   id: BoxMagazinePistol
-  description: A box full of pistol .35 auto magazines.
+  description: A box full of pistol 9 mm magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -88,7 +88,7 @@
         amount: 4
 
 - type: entity
-  name: box of pistol .35 auto (practice) magazines
+  name: box of pistol 9 mm (practice) magazines # Arcane-Edit: .35 > 9 mm
   parent: BoxMagazine
   id: BoxMagazinePistolPractice
   description: A box full of  magazines.
@@ -100,10 +100,10 @@
         amount: 4
 
 - type: entity
-  name: box of machine pistol .35 auto magazines
+  name: box of machine pistol 9 mm magazines # Arcane-Edit: .35 > 9 mm
   parent: BoxMagazine
   id: BoxMagazinePistolHighCapacity
-  description: A box full of machine pistol .35 auto magazines.
+  description: A box full of machine pistol 9 mm magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -112,10 +112,10 @@
         amount: 4
 
 - type: entity
-  name: box of machine pistol .35 auto (practice) magazines
+  name: box of machine pistol 9 mm (practice) magazines # Arcane-Edit: .35 > 9 mm
   parent: BoxMagazine
   id: BoxMagazinePistolHighCapacityPractice
-  description: A box full of machine pistol .35 auto (practice) magazines.
+  description: A box full of machine pistol 9 mm (practice) magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -124,10 +124,10 @@
         amount: 4
 
 - type: entity
-  name: box of SMG .35 auto magazines
+  name: box of SMG 9 mm magazines # Arcane-Edit: .35 > 9 mm
   parent: BoxMagazine
   id: BoxMagazinePistolSubMachineGun
-  description: A box full of SMG .35 auto magazines.
+  description: A box full of SMG 9 mm magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -136,10 +136,10 @@
         amount: 3
 
 - type: entity
-  name: box of SMG .35 auto (practice) magazines
+  name: box of SMG 9 mm (practice) magazines # Arcane-Edit: .35 > 9 mm
   parent: BoxMagazine
   id: BoxMagazinePistolSubMachineGunPractice
-  description: A box full of SMG .35 auto (practice) magazines.
+  description: A box full of SMG 9 mm (practice) magazines. # Arcane-Edit: .35 > 9 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -198,10 +198,10 @@
 
 # Rifle
 - type: entity
-  name: box of .20 rifle magazines
+  name: box of 5.56 mm rifle magazines # Arcane-Edit: .20 > 5.56 mm
   parent: BoxMagazine
   id: BoxMagazineRifle
-  description: A box full of .20 rifle magazines.
+  description: A box full of 5.56 mm rifle magazines. # Arcane-Edit: .20 > 5.56 mm
   components:
   - type: EntityTableContainerFill
     containers:
@@ -210,10 +210,10 @@
         amount: 4
 
 - type: entity
-  name: box of .20 rifle (practice) magazines
+  name: box of 5.56 mm rifle (practice) magazines # Arcane-Edit: .20 > 5.56 mm
   parent: BoxMagazine
   id: BoxMagazineRiflePractice
-  description: A box full of .20 rifle (practice) magazines.
+  description: A box full of 5.56 mm rifle (practice) magazines. # Arcane-Edit: .20 > 5.56 mm
   components:
   - type: EntityTableContainerFill
     containers:
