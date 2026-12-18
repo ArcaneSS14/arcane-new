@@ -175,22 +175,107 @@
   bodyPart: Special
   renderAfter: socks
   groupWhitelist: [ Milira ]
-  childMarkingsSuffix: [ Hands ]
+  childMarkingsSuffix: [ LeftArm, RightArm, LeftLeg, RightLeg, LeftHand, RightHand ]
   sprites:
   - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
     state: full_body_starglazer
 
 - type: marking
-  id: MiliraStarglazerHands
-  bodyPart: Overlay
+  id: MiliraStarglazerLeftArm
+  bodyPart: LArm
+  renderAfter: socks
+  requiredOrgan: ArmLeft
   groupWhitelist: []
   forcedColoring: true
   sprites:
   - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
-    state: full_body_starglazer_hands
+    state: full_body_starglazer_l_arm
   coloring:
     layers:
-      full_body_starglazer_hands:
+      full_body_starglazer_l_arm:
+        type: !type:CategoryColoring
+          category: Special
+          index: 0
+
+- type: marking
+  id: MiliraStarglazerRightArm
+  bodyPart: RArm
+  renderAfter: socks
+  requiredOrgan: ArmRight
+  groupWhitelist: []
+  forcedColoring: true
+  sprites:
+  - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
+    state: full_body_starglazer_r_arm
+  coloring:
+    layers:
+      full_body_starglazer_r_arm:
+        type: !type:CategoryColoring
+          category: Special
+          index: 0
+
+- type: marking
+  id: MiliraStarglazerLeftLeg
+  bodyPart: LLeg
+  renderAfter: socks
+  requiredOrgan: LegLeft
+  groupWhitelist: []
+  forcedColoring: true
+  sprites:
+  - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
+    state: full_body_starglazer_l_leg
+  coloring:
+    layers:
+      full_body_starglazer_l_leg:
+        type: !type:CategoryColoring
+          category: Special
+          index: 0
+
+- type: marking
+  id: MiliraStarglazerRightLeg
+  bodyPart: RLeg
+  renderAfter: socks
+  requiredOrgan: LegRight
+  groupWhitelist: []
+  forcedColoring: true
+  sprites:
+  - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
+    state: full_body_starglazer_r_leg
+  coloring:
+    layers:
+      full_body_starglazer_r_leg:
+        type: !type:CategoryColoring
+          category: Special
+          index: 0
+
+- type: marking
+  id: MiliraStarglazerLeftHand
+  bodyPart: LHand
+  requiredOrgan: HandLeft
+  groupWhitelist: []
+  forcedColoring: true
+  sprites:
+  - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
+    state: full_body_starglazer_l_hand
+  coloring:
+    layers:
+      full_body_starglazer_l_hand:
+        type: !type:CategoryColoring
+          category: Special
+          index: 0
+
+- type: marking
+  id: MiliraStarglazerRightHand
+  bodyPart: RHand
+  requiredOrgan: HandRight
+  groupWhitelist: []
+  forcedColoring: true
+  sprites:
+  - sprite: _Arcane/Mobs/Species/Milira/markings.rsi
+    state: full_body_starglazer_r_hand
+  coloring:
+    layers:
+      full_body_starglazer_r_hand:
         type: !type:CategoryColoring
           category: Special
           index: 0

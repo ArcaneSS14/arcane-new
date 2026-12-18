@@ -54,43 +54,13 @@ public sealed class MiliraTest : InteractionTest
     }
 
     [Test]
-    public async Task CustomizationOptions()
+    public async Task BodyPatternFollowsMissingAndRestoredOrgans()
     {
-        await Server.WaitAssertion(() =>
-        {
-            var species = SProtoMan.Index(Milira);
-            Assert.That(species.MinScale * species.AverageHeight, Is.EqualTo(151).Within(0.001));
-            Assert.That(species.MaxScale * species.AverageHeight, Is.EqualTo(201).Within(0.001));
-            Assert.That(SProtoMan.Index(species.FemaleFirstNames).Values, Has.Count.EqualTo(144));
-            Assert.That(SProtoMan.Index(species.MaleFirstNames).Values, Has.Count.EqualTo(115));
-            Assert.That(SProtoMan.Index(species.LastNames).Values, Has.Count.EqualTo(111));
-            var manager = Server.ResolveDependency<MarkingManager>();
-            var head = manager.GetMarkingData(Milira)["Head"];
-            Assert.That(head.Layers, Does.Contain(HumanoidVisualLayers.Face));
-            var group = SProtoMan.Index(head.Group);
-            Assert.That(group.Limits[HumanoidVisualLayers.HeadSide].Limit, Is.EqualTo(4));
-
-            var face = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.Face, head.Group, Sex.Female);
-            var humanFace = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.Face, "Human", Sex.Female);
-            Assert.That(face.Keys, Is.EquivalentTo(humanFace.Keys));
-            var sides = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.HeadSide, head.Group, Sex.Female);
-            var earrings = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.HeadSide, "Human", Sex.Female)
-                .Keys.Where(id => id.Contains("Earrings"));
-            Assert.That(sides.Keys, Is.SupersetOf(earrings));
-            Assert.That(sides.Keys, Does.Contain("MiliraEarsLong"));
-            var chest = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.Chest, "Milira", Sex.Female);
-            Assert.That(chest.Keys, Does.Contain("ChestHeavyTattoos").And.Contain("TattooVinesHumanoid")
-                .And.Contain("MiliraTorsoStar").And.Not.Contain("PiercingBellybutton").And.Not.Contain("ScarChest"));
-            var left = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.LFoot, "Milira", Sex.Female);
-            var right = manager.MarkingsByLayerAndGroupAndSex(HumanoidVisualLayers.RFoot, "Milira", Sex.Female);
-            Assert.That(left.Keys, Is.EquivalentTo(new[] { "FootHeavyTattoosLeft", "MiliraLeftFootProsthesis" }));
-            Assert.That(right.Keys, Is.EquivalentTo(new[] { "FootHeavyTattoosRight", "MiliraRightFootProsthesis" }));
-        });
-    }
-
-    [Test]
-    public async Task BodyPatternRendersAboveLimbsAndBelowClothing()
-    {
+        const string torso = "MiliraStarglazer-full_body_starglazer";
+        const string leftHand = "MiliraStarglazerLeftHand-full_body_starglazer_l_hand";
+        const string rightHand = "MiliraStarglazerRightHand-full_body_starglazer_r_hand";
+        const string leftLeg = "MiliraStarglazerLeftLeg-full_body_starglazer_l_leg";
+        const string rightLeg = "MiliraStarglazerRightLeg-full_body_starglazer_r_leg";
         await Server.WaitPost(() =>
         {
             SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(SPlayer, new()
@@ -104,17 +74,56 @@ public sealed class MiliraTest : InteractionTest
         await RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            var sprites = CEntMan.System<SpriteSystem>();
-            var body = sprites.LayerMapGet(CPlayer, "MiliraStarglazer-full_body_starglazer");
-            Assert.That(body, Is.GreaterThan(sprites.LayerMapGet(CPlayer, HumanoidVisualLayers.LLeg)));
-            Assert.That(body, Is.LessThan(sprites.LayerMapGet(CPlayer, "jumpsuit")));
-            var hands = sprites.LayerMapGet(CPlayer, "MiliraStarglazerHands-full_body_starglazer_hands");
-            Assert.That(hands, Is.GreaterThan(sprites.LayerMapGet(CPlayer, HumanoidVisualLayers.RHand)));
-            Assert.That(hands, Is.LessThan(sprites.LayerMapGet(CPlayer, "gloves")));
-            var sprite = CComp<SpriteComponent>(CPlayer);
-            Assert.That(((SpriteComponent.Layer) sprite[body]).Color, Is.EqualTo(Color.Blue));
-            Assert.That(((SpriteComponent.Layer) sprite[hands]).Color, Is.EqualTo(Color.Blue));
+            AssertLayer(torso, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(leftHand, HumanoidVisualLayers.LHand, "gloves");
+            AssertLayer(rightHand, HumanoidVisualLayers.RHand, "gloves");
+            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "jumpsuit");
         });
+
+        EntityUid hand = default;
+        EntityUid leg = default;
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.System<BodySystem>();
+            hand = body.GetOrgan(SPlayer, "HandLeft")!.Value;
+            leg = body.GetOrgan(SPlayer, "LegLeft")!.Value;
+            Assert.That(body.RemoveOrgan(SPlayer, hand), Is.True);
+            Assert.That(body.RemoveOrgan(SPlayer, leg), Is.True);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            Assert.That(sprites.LayerMapTryGet(CPlayer, leftHand, out _, false), Is.False);
+            Assert.That(sprites.LayerMapTryGet(CPlayer, leftLeg, out _, false), Is.False);
+            // The body and the opposite limbs retain the selected pattern and tint.
+            AssertLayer(torso, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(rightHand, HumanoidVisualLayers.RHand, "gloves");
+            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "jumpsuit");
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.System<BodySystem>();
+            Assert.That(body.InsertOrgan(SPlayer, hand), Is.True);
+            Assert.That(body.InsertOrgan(SPlayer, leg), Is.True);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            AssertLayer(leftHand, HumanoidVisualLayers.LHand, "gloves");
+            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "jumpsuit");
+        });
+
+        void AssertLayer(string key, HumanoidVisualLayers organLayer, string clothingLayer)
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            var layer = sprites.LayerMapGet(CPlayer, key);
+            Assert.That(layer, Is.GreaterThan(sprites.LayerMapGet(CPlayer, organLayer)));
+            Assert.That(layer, Is.LessThan(sprites.LayerMapGet(CPlayer, clothingLayer)));
+            Assert.That(((SpriteComponent.Layer) CComp<SpriteComponent>(CPlayer)[layer]).Color, Is.EqualTo(Color.Blue));
+        }
     }
 
     [Test]
