@@ -12,3 +12,13 @@ construction-step-arcane-pitbike-body = облицовка питбайка
 construction-step-arcane-pitbike-guards = щитки питбайка
 construction-step-arcane-pitbike-seat = седло питбайка
 construction-step-arcane-pitbike-trim = накладки питбайка
+
+guide-entry-arcane-pitbike = Питбайк
+ent-ArcanePitbikeBrokenEngine = сломанный двигатель питбайка
+    .desc = Повреждённая деталь питбайка. Для установки больше не годится.
+ent-ArcanePitbikeBrokenFork = сломанная вилка питбайка
+    .desc = Повреждённая деталь питбайка. Для установки больше не годится.
+ent-ArcanePitbikeBrokenFrontWheel = разбитое переднее колесо питбайка
+    .desc = Повреждённая деталь питбайка. Для установки больше не годится.
+ent-ArcanePitbikeBrokenRearWheel = разбитое заднее колесо питбайка
+    .desc = Повреждённая деталь питбайка. Для установки больше не годится.

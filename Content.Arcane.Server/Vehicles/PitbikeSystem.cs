@@ -170,7 +170,6 @@ public sealed partial class PitbikeSystem : EntitySystem
         if (!args.IsInDetailsRange || !TryComp<VehicleComponent>(bike.Owner, out var vehicle))
             return;
 
-        args.PushMarkup(Loc.GetString("pitbike-controls"));
         args.PushMarkup(Loc.GetString(vehicle.EngineRunning ? "pitbike-examine-running" : "pitbike-examine-stopped"));
     }
 

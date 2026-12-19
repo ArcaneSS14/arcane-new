@@ -12,3 +12,13 @@ construction-step-arcane-pitbike-body = pit bike body panel
 construction-step-arcane-pitbike-guards = pit bike guards
 construction-step-arcane-pitbike-seat = pit bike seat
 construction-step-arcane-pitbike-trim = pit bike trim
+
+guide-entry-arcane-pitbike = Pit bike
+ent-ArcanePitbikeBrokenEngine = damaged pit bike engine
+    .desc = A damaged pit bike part that can no longer be installed.
+ent-ArcanePitbikeBrokenFork = damaged pit bike fork
+    .desc = A damaged pit bike part that can no longer be installed.
+ent-ArcanePitbikeBrokenFrontWheel = damaged pit bike front wheel
+    .desc = A damaged pit bike part that can no longer be installed.
+ent-ArcanePitbikeBrokenRearWheel = damaged pit bike rear wheel
+    .desc = A damaged pit bike part that can no longer be installed.

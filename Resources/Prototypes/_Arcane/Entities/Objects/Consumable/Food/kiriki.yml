@@ -9,6 +9,8 @@
     scale: 0.3, 0.3
   - type: Item
     size: Tiny
+    shape:
+    - 0,0,0,1
   - type: Tag
     tags:
     - FoodSnack
@@ -27,6 +29,8 @@
     scale: 0.3, 0.3
   - type: Item
     size: Tiny
+    shape:
+    - 0,0,0,1
     heldPrefix: open
 
 - type: entity
@@ -91,6 +95,8 @@
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-ham-100-hd.rsi
     scale: 0.36, 0.36
   - type: Item
+    shape:
+    - 0,0,1,1
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-ham-100.rsi
   - type: SpawnItemsOnUse
     items:
@@ -105,6 +111,8 @@
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-ham-100-hd.rsi
     scale: 0.36, 0.36
   - type: Item
+    shape:
+    - 0,0,1,1
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-ham-100.rsi
   - type: FlavorProfile
     flavors:
@@ -176,6 +184,8 @@
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-bacon-100-hd.rsi
     scale: 0.36, 0.36
   - type: Item
+    shape:
+    - 0,0,1,1
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-bacon-100.rsi
   - type: SpawnItemsOnUse
     items:
@@ -190,6 +200,8 @@
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-bacon-100-hd.rsi
     scale: 0.36, 0.36
   - type: Item
+    shape:
+    - 0,0,1,1
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-bacon-100.rsi
   - type: FlavorProfile
     flavors:
@@ -261,6 +273,8 @@
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-aspic-100-hd.rsi
     scale: 0.36, 0.36
   - type: Item
+    shape:
+    - 0,0,1,1
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-aspic-100.rsi
   - type: SpawnItemsOnUse
     items:
@@ -275,6 +289,8 @@
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-aspic-100-hd.rsi
     scale: 0.36, 0.36
   - type: Item
+    shape:
+    - 0,0,1,1
     sprite: _Arcane/Objects/Consumable/Food/Kiriki/kiriki-aspic-100.rsi
   - type: FlavorProfile
     flavors:

@@ -5,7 +5,6 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Destructible;
-using Content.Shared.Examine;
 using Content.Shared.Movement.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
@@ -36,15 +35,14 @@ public sealed partial class PitbikeSystem
     {
         SubscribeLocalEvent<PitbikeImpactComponent, StartCollideEvent>(OnPitbikeImpact);
         SubscribeLocalEvent<PitbikeImpactComponent, BreakageEventArgs>(OnImpactChassisBroken);
-        SubscribeLocalEvent<PitbikeImpactComponent, DamageChangedEvent>(OnImpactDamageChanged);
-        SubscribeLocalEvent<PitbikeImpactComponent, ExaminedEvent>(OnImpactExamined);
+        InitializeService();
     }
 
     private bool IsImpactDisabled(EntityUid bike)
     {
         return TryComp<VehicleComponent>(bike, out var vehicle) && vehicle.IsBroken
             || TryComp<PitbikeImpactComponent>(bike, out var impact)
-            && (impact.FrontWheelDamage >= impact.WheelDamageLimit || impact.RearWheelDamage >= impact.WheelDamageLimit);
+            && impact.BrokenParts != 0;
     }
 
     private void OnPitbikeImpact(Entity<PitbikeImpactComponent> ent, ref StartCollideEvent args)
@@ -75,9 +73,6 @@ public sealed partial class PitbikeSystem
         ent.Comp.NextImpact = _timing.CurTime + ImpactCooldown;
 
         var blunt = _impactPrototypes.Index(ImpactBlunt);
-        var approach = _impactTransform.GetWorldRotation(ent).ToWorldVec();
-        var wheelAlignment = Vector2.Dot(normal, approach);
-
         if (closing >= ent.Comp.RiderDamageSpeed && vehicle.Driver is { } driver)
         {
             if (TryComp<MovementSpeedModifierComponent>(ent.Owner, out var movement))
@@ -104,16 +99,7 @@ public sealed partial class PitbikeSystem
         if (!_impactDamage.TryChangeDamage(ent.Owner, new DamageSpecifier(blunt, chassisDamage), out var applied, origin: args.OtherEntity))
             return;
 
-        // Head-on and rear-end crashes strain the impacted wheel; a lateral hit shares the load.
-        var appliedDamage = (float) applied.GetTotal();
-        var frontShare = wheelAlignment switch
-        {
-            > 0.4f => 1f,
-            < -0.4f => 0f,
-            _ => 0.5f,
-        };
-        ent.Comp.FrontWheelDamage += appliedDamage * frontShare;
-        ent.Comp.RearWheelDamage += appliedDamage * (1f - frontShare);
+        ApplyPartImpact(ent, (float) applied.GetTotal());
 
         if (IsImpactDisabled(ent))
             SetRunning((ent.Owner, bike), false);
@@ -147,23 +133,5 @@ public sealed partial class PitbikeSystem
     {
         if (TryComp<PitbikeComponent>(ent, out var bike))
             SetRunning((ent.Owner, bike), false);
-    }
-
-    private void OnImpactDamageChanged(Entity<PitbikeImpactComponent> ent, ref DamageChangedEvent args)
-    {
-        if (args.DamageIncreased || _impactDamage.GetTotalDamage((ent.Owner, args.Damageable)) > 0)
-            return;
-
-        ent.Comp.FrontWheelDamage = 0f;
-        ent.Comp.RearWheelDamage = 0f;
-    }
-
-    private void OnImpactExamined(Entity<PitbikeImpactComponent> ent, ref ExaminedEvent args)
-    {
-        if (ent.Comp.FrontWheelDamage >= ent.Comp.WheelDamageLimit)
-            args.PushText(Loc.GetString("pitbike-examine-front-wheel-damaged"));
-
-        if (ent.Comp.RearWheelDamage >= ent.Comp.WheelDamageLimit)
-            args.PushText(Loc.GetString("pitbike-examine-rear-wheel-damaged"));
     }
 }
