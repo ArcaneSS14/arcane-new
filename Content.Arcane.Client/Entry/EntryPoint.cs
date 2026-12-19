@@ -1,6 +1,7 @@
 using Content.Arcane.Client.IoC;
 using Content.Arcane.Client.JoinQueue;
 using Content.Arcane.Client.Serialization;
+using Content.Arcane.Shared.Photography;
 using Content.Client.Resources;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -35,6 +36,8 @@ public sealed class EntryPoint : GameClient
     public override void PostInit()
     {
         base.PostInit();
+        Dependencies.Resolve<INetManager>().RegisterNetMessage<ScenePhotoUploadMessage>();
+
         _queue = Dependencies.Resolve<JoinQueueManager>();
         _queue.Initialize();
         ConfigureSpeechFontFallbacks();
