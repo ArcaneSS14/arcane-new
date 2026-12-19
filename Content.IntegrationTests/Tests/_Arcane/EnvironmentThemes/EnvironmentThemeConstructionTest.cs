@@ -19,7 +19,6 @@ namespace Content.IntegrationTests.Tests._Arcane.EnvironmentThemes;
 public sealed class EnvironmentThemeConstructionTest : InteractionTest
 {
     [SidedDependency(Side.Client)] private EnvironmentThemeSystem _themes = default!;
-    [SidedDependency(Side.Client)] private IPlacementManager _placement = default!;
     [SidedDependency(Side.Client)] private IResourceCache _resources = default!;
 
     private static readonly ProtoId<ConstructionPrototype> ReinforcedRecipe = "ReinforcedWall";
@@ -54,10 +53,10 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             var recipe = CProtoMan.Index(ReinforcedRecipe);
-            var placement = (PlacementManager) _placement;
-            _placement.BeginPlacing(new PlacementInformation { IsTile = false, PlacementOption = recipe.PlacementMode },
+            var placement = CEntMan.System<PlacementSystem>();
+            placement.BeginPlacing(new PlacementInformation { IsTile = false, PlacementOption = recipe.PlacementMode },
                 new ConstructionPlacementHijack(recipe));
-            _placement.Direction = Direction.East;
+            placement.Direction = Direction.East;
             Assert.That(CConSys.TrySpawnGhost(recipe, CEntMan.GetCoordinates(TargetCoords), Direction.South, out var ghost), Is.True);
             Assert.That(ghost, Is.Not.Null);
             var uid = ghost!.Value;
@@ -81,7 +80,7 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
                 Assert.That(cursor.AllLayers.Single().RsiState, Is.EqualTo(expected.StateId));
                 if (i == 0)
                     AssertReloadRefreshesPreviews(placement, sprite);
-                Assert.That(_placement.Direction, Is.EqualTo(Direction.East));
+                Assert.That(placement.Direction, Is.EqualTo(Direction.East));
                 Assert.That(CEntMan.HasComponent<EnvironmentThemeBaselineComponent>(uid), Is.False);
                 Assert.That(CConSys.ApplyGhostVisuals((uid, component, sprite)), Is.True);
                 Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count));
@@ -92,7 +91,7 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
         });
     }
 
-    private void AssertReloadRefreshesPreviews(PlacementManager placement, SpriteComponent ghost)
+    private void AssertReloadRefreshesPreviews(PlacementSystem placement, SpriteComponent ghost)
     {
         var prototype = CProtoMan.Index(ReinforcedWall);
         Assert.That(prototype.TryComp(out IconComponent? icon, CEntMan.ComponentFactory), Is.True);
@@ -192,7 +191,7 @@ public sealed class EnvironmentThemeConstructionTest : InteractionTest
     {
         await Client.WaitPost(() =>
         {
-            _placement.Clear();
+            CEntMan.System<PlacementSystem>().Clear();
             CConSys.ClearAllGhosts();
             _themes.ApplyTheme("NewArcane");
         });
