@@ -8,7 +8,11 @@ using Content.Shared.Verbs;
 
 namespace Content.Arcane.Shared.Vehicles;
 
-/// <summary>Reserve Alt+click on both prediction sides. The server alone validates and runs the engine.</summary>
+/// <summary>
+
+/// Reserve Alt+click on both prediction sides. The server alone validates and runs the engine.
+
+/// </summary>
 public sealed partial class PitbikeIgnitionSystem : EntitySystem
 {
     [Dependency] private SharedPopupSystem _popup = default!;

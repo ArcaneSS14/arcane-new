@@ -5,7 +5,7 @@
     "y": 32
   },
   "license": "CC-BY-SA-3.0",
-  "copyright": "Original pitbike pixel art by cryals (https://github.com/cryals), provided in Pitbike-SS14.zip. Part icons and construction stages adapted from the original layers.",
+  "copyright": "by cryals",
   "states": [
     {
       "name": "wheels",
