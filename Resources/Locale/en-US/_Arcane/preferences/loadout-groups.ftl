@@ -48,6 +48,7 @@ loadout-group-command-maid-backpack = Command Maid backpack
 loadout-group-command-maid-gloves = Command Maid gloves
 loadout-group-command-maid-shoes = Command Maid shoes
 loadout-group-iaa-jumpsuit = Internal Affairs Agent jumpsuit
+loadout-group-iaa-neck = Internal Affairs Agent neck
 loadout-group-chief-engineer-backpack = Chief Engineer backpack
 loadout-group-chief-medical-officer-backpack = Chief Medical Officer backpack
 loadout-group-quartermaster-backpack = Quartermaster backpack
