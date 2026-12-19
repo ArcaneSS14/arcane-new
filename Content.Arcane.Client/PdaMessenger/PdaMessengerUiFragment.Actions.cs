@@ -24,6 +24,7 @@ public sealed partial class PdaMessengerUiFragment
     private readonly Dictionary<string, PdaMessengerContact> _members = new();
     private Guid? _groupCreateRequest;
     private bool _groupCreateFailed;
+    private bool _isGroupCreatePane;
     private float _clock, _nextRequest;
     private Popup? _popup;
     private Action? _rebuildAux;
@@ -176,7 +177,7 @@ public sealed partial class PdaMessengerUiFragment
         }
 
         // The relay can open its new snapshot before the result message reaches the form.
-        if (_groupCreateRequest != null && _rebuildAux == (Action) ShowGroup)
+        if (_groupCreateRequest != null && _isGroupCreatePane)
             return;
 
         if (_requestedConversation != null && server != _requestedConversation && server == _lastServerConversation)
@@ -268,6 +269,7 @@ public sealed partial class PdaMessengerUiFragment
         _isPersonalProfile = false;
         _commonGroupsLookup = null;
         EndMessageSelection();
+        _isGroupCreatePane = false;
         _rebuildAux = rebuild;
         ResetReadReceipt();
         MainPane.Visible = false;
@@ -291,6 +293,7 @@ public sealed partial class PdaMessengerUiFragment
         _refreshAux = null;
         _isPersonalProfile = false;
         _commonGroupsLookup = null;
+        _isGroupCreatePane = false;
         _rebuildAux = null;
         AuxiliaryPane.Visible = false;
         AuxiliaryPane.RemoveAllChildren();
@@ -309,6 +312,7 @@ public sealed partial class PdaMessengerUiFragment
     private void ShowGroup()
     {
         BeginAux(T("new-group"), ShowGroup);
+        _isGroupCreatePane = true;
         if (_state is not { } state)
             return;
 
@@ -397,7 +401,7 @@ public sealed partial class PdaMessengerUiFragment
         {
             _groupTitle = null;
             _members.Clear();
-            if (_rebuildAux == (Action) ShowGroup)
+            if (_isGroupCreatePane)
             {
                 _requestedConversation = null;
                 CloseAux();
@@ -405,7 +409,7 @@ public sealed partial class PdaMessengerUiFragment
                     UpdateState(state);
             }
         }
-        else if (_rebuildAux == (Action) ShowGroup && _state is { } state)
+        else if (_isGroupCreatePane && _state is { } state)
         {
             _refreshAux?.Invoke(state);
         }
