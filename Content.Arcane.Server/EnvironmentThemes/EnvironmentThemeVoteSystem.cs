@@ -147,11 +147,16 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
         var options = CreateOptions("env-theme-vote-title", initiator);
         foreach (var theme in _prototypes.EnumeratePrototypes<EnvironmentThemePrototype>()
                      .OrderBy(theme => theme.SortOrder).ThenBy(theme => theme.ID, StringComparer.Ordinal))
-            options.Options.Add((Loc.GetString(theme.Name), theme.ID));
+            options.Options.Add((GetEnvironmentThemeLabel(theme.Name), theme.ID));
 
         _waitingForPlayersToStartVote = false;
         _voteStartedForGeneration = true;
         StartVote(options, VoteStage.Environment, isManual, null);
+    }
+
+    private static string GetEnvironmentThemeLabel(LocId name)
+    {
+        return Loc.TryGetString($"{name.Id}.theme", out var label) ? label : Loc.GetString(name);
     }
 
     private VoteOptions CreateOptions(LocId title, ICommonSession? initiator)
@@ -255,7 +260,7 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
             if (result.Stage == VoteStage.Environment)
             {
                 _chat.DispatchServerAnnouncement(Loc.GetString("env-theme-vote-cancelled",
-                    ("theme", Loc.GetString(_prototypes.Index(_coordinator.ActiveEnvironmentTheme).Name))));
+                    ("theme", GetEnvironmentThemeLabel(_prototypes.Index(_coordinator.ActiveEnvironmentTheme).Name))));
             }
             else
             {
@@ -294,7 +299,7 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
     private void AnnounceSelectedTheme()
     {
         _chat.DispatchServerAnnouncement(Loc.GetString("env-theme-vote-selected",
-            ("theme", Loc.GetString(_prototypes.Index(_coordinator.ActiveEnvironmentTheme).Name))));
+            ("theme", GetEnvironmentThemeLabel(_prototypes.Index(_coordinator.ActiveEnvironmentTheme).Name))));
     }
 
     private void RecheckLobbyVoteCountdown()

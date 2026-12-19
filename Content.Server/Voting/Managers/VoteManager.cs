@@ -354,7 +354,7 @@ namespace Content.Server.Voting.Managers
                 return false;
             // Arcane-End
 
-            // Admins can always call votes.
+            // Moderators bypass voting limits, but not the lobby map cutoff. // Arcane-Edit: unrestricted voting > respect lobby map cutoff
             if (_adminMgr.HasAdminFlag(initiator, AdminFlags.Moderator))
             {
                 isAdmin = true;

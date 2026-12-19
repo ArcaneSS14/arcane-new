@@ -1,5 +1,7 @@
 environment-theme-new-arcane = Новый
+    .theme = Новая
 environment-theme-old-arcane = Старый
+    .theme = Старая
 airlock-theme-new-arcane = Новый
 airlock-theme-old-arcane = Старый
 
