@@ -15,6 +15,39 @@ namespace Content.IntegrationTests.Tests._Arcane.EnvironmentThemes;
 
 public sealed partial class EnvironmentThemeTest
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task MovingLightHalosRetainTheirTranslucentPixels(bool closing)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var root = new ResPath("/Textures/_Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/standard.rsi");
+            using var referenceStream = _resources.ContentFileRead(root / "opening_unlit.png");
+            using var movingStream = _resources.ContentFileRead(root / (closing ? "closing_unlit.png" : "opening_unlit.png"));
+            using var reference = Image.Load<Rgba32>(referenceStream);
+            using var moving = Image.Load<Rgba32>(movingStream);
+            var offsets = closing
+                ? new[] { 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0 }
+                : new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 12 };
+            var columns = moving.Width / 32;
+            for (var frame = 0; frame < offsets.Length; frame++)
+            {
+                for (var x = 2; x <= 14; x++)
+                {
+                    for (var y = 29; y <= 31; y++)
+                    {
+                        var expected = reference[x, y];
+                        var targetX = x - offsets[frame];
+                        if (expected.A is 0 or 255 || targetX < 0)
+                            continue;
+                        var actual = moving[frame % columns * 32 + targetX, frame / columns * 32 + y];
+                        Assert.That(actual, Is.EqualTo(expected), $"Halo frame {frame}, source ({x}, {y})");
+                    }
+                }
+            }
+        });
+    }
+
     [TestCase("airlock-base", false)]
     [TestCase("airlock-base", true)]
     [TestCase("centcomm-base", false)]
