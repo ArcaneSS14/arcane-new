@@ -1,4 +1,3 @@
-
 - type: Tag
   id: AnomalyCore
 
@@ -209,3 +208,9 @@
 
 - type: Tag
   id: MedicalScannerMutation
+
+- type: Tag
+  id: HerculeanSpine
+
+- type: Tag
+  id: GravityAnomalyCore
