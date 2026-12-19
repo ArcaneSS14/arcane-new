@@ -8,7 +8,9 @@ using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Forensics;
 
-/// <summary>Tracks a temporary indication of which cleaning agent last removed prints.</summary>
+/// <summary>
+/// Tracks a temporary indication of which cleaning agent last removed prints.
+/// </summary>
 public sealed partial class ArcaneForensicCleaningSystem : EntitySystem
 {
     private static readonly ProtoId<ReagentPrototype> SpaceCleaner = "SpaceCleaner";
@@ -47,7 +49,9 @@ public sealed partial class ArcaneForensicCleaningSystem : EntitySystem
         trace.ExpiresAt = _timing.CurTime + lifetime;
     }
 
-    /// <summary>Returns the active trace at the time of this survey or collection.</summary>
+    /// <summary>
+    /// Returns the active trace at the time of this survey or collection.
+    /// </summary>
     public ForensicCleaningAgent GetActiveTrace(EntityUid item)
         => TryComp<ArcaneForensicCleaningTraceComponent>(item, out var trace) && _timing.CurTime < trace.ExpiresAt
             ? trace.Agent

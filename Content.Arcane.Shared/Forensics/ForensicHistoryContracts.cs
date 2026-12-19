@@ -104,7 +104,9 @@ public static class ForensicReportText
             ? Loc.GetString("arcane-forensic-dna-age", ("dna", dna.Signature), ("time", RoundTime(age)))
             : dna.Signature;
 
-    /// <summary>Adds the identified cleaner to ordinary residue lines using the current locale.</summary>
+    /// <summary>
+    /// Adds the identified cleaner to ordinary residue lines using the current locale.
+    /// </summary>
     public static string[] ResidueLines(ForensicHistoryDetail detail)
         => detail.Cleaner switch
         {
