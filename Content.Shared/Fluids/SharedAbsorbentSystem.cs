@@ -129,6 +129,27 @@ public abstract partial class SharedAbsorbentSystem : EntitySystem
                 out var refillableSolution))
             return false;
 
+        // Arcane-Start
+        // Both absorbent transfer paths must honor container restrictions before mutating either solution.
+        var transferAttempt = new SolutionTransferAttemptEvent(absorbEnt.Owner, target)
+        {
+            SourceSolution = absorbentSoln.Comp.Solution,
+        };
+        RaiseLocalEvent(absorbEnt.Owner, ref transferAttempt);
+        if (transferAttempt.CancelReason is { } sourceReason)
+        {
+            _popups.PopupEntity(sourceReason, absorbEnt.Owner, user);
+            return false;
+        }
+
+        RaiseLocalEvent(target, ref transferAttempt);
+        if (transferAttempt.CancelReason is { } targetReason)
+        {
+            _popups.PopupEntity(targetReason, target, user);
+            return false;
+        }
+        // Arcane-End
+
         if (refillableSolution.Volume <= 0)
         {
             // Target empty - only transfer absorbent contents into refillable

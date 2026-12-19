@@ -1,0 +1,16 @@
+pitbike-start = Завести двигатель
+pitbike-stop = Заглушить двигатель
+pitbike-no-key = Сначала вставьте ключ зажигания.
+pitbike-low-fuel = На остатке топлива мотор не заведётся. Залейте сварочное топливо.
+pitbike-broken = Питбайк не заведётся без ремонта.
+pitbike-eject-key = Вынуть ключ зажигания
+pitbike-cap-open = Открыть крышку бензобака
+pitbike-cap-close = Закрыть крышку бензобака
+pitbike-cap-is-open = Крышка бензобака открыта.
+pitbike-cap-closed = Сначала откройте крышку бензобака.
+pitbike-examine-running = Двигатель работает.
+pitbike-examine-stopped = Двигатель заглушён.
+pitbike-examine-front-wheel-damaged = Переднее колесо разбито.
+pitbike-examine-rear-wheel-damaged = Заднее колесо разбито.
+pitbike-wrong-fuel = Для заправки нужно чистое сварочное топливо.
+pitbike-controls = Alt + ЛКМ: завести или заглушить двигатель. Ключ и крышка бензобака доступны через ПКМ.
