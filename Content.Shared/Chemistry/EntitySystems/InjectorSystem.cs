@@ -500,6 +500,16 @@ public sealed partial class InjectorSystem : EntitySystem
         }
         // </Trauma>
 
+        // Arcane-Start: a redirected container refill must not spend a dose on the original solution
+        if (asRefill && selfEv.TargetGettingInjected != target)
+        {
+            var message = Loc.GetString("injector-component-cannot-transfer-message",
+                ("target", Identity.Entity(target, EntityManager)));
+            _popup.PopupEntity(message, injector.Owner, user);
+            return true;
+        }
+        // Arcane-End
+
         target = selfEv.TargetGettingInjected;
 
         var ev = new TargetBeforeInjectEvent(user, injector, target);

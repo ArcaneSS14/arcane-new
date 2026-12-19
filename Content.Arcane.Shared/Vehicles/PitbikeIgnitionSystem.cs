@@ -5,6 +5,7 @@ using Content.Shared.Chemistry.Events;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Interaction;
+using Content.Shared.Nutrition.Components;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 
@@ -38,10 +39,10 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
             return;
 
         var solution = args.SourceSolution;
-        if (solution == null)
+        if (solution is null)
             _solutions.TryGetDrainableSolution(args.From, out _, out solution);
 
-        if (solution == null || solution.GetTotalPrototypeQuantity(Fuel) != solution.Volume)
+        if (solution is null || solution.GetTotalPrototypeQuantity(Fuel) != solution.Volume)
             args.Cancel(Loc.GetString("pitbike-wrong-fuel"));
     }
 
@@ -49,6 +50,14 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
     {
         if (args.Cancelled || !TryComp<InjectorComponent>(args.UsedInjector, out var injector))
             return;
+
+        // Syringes may ignore ordinary container lids, but not the fuel cap.
+        if (TryComp<OpenableComponent>(ent.Owner, out var cap) && !cap.Opened)
+        {
+            args.OverrideMessage = Loc.GetString(cap.ClosedPopup, ("owner", ent.Owner));
+            args.Cancel();
+            return;
+        }
 
         if (_injector.GetSolution((args.UsedInjector, injector)) is { } solution
             && solution.GetTotalPrototypeQuantity(Fuel) == solution.Volume)
