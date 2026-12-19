@@ -104,21 +104,17 @@ public sealed class DetectiveResourcesTest
             .Where(node => Scalar(node, "type") == "latheRecipePack")
             .ToDictionary(node => Scalar(node, "id"));
 
-        foreach (var (asset, id) in new[]
+        foreach (var (asset, partialAsset, id) in new[]
                  {
-                     ("LatheExtensions", "SecurityTechFab"),
-                     ("LatheExtensions", "Protolathe"),
-                     ("GoobLatheExtensions", "ScienceTechFab"),
+                     ("Lathes", "LatheExtensions", "SecurityTechFab"),
+                     ("Lathes", "LatheExtensions", "Protolathe"),
+                     ("GoobLathes", "GoobLatheExtensions", "ScienceTechFab"),
                  })
         {
             var lathe = Component(Find(asset, id), "Lathe");
-            var packs = OptionalSequence(lathe, "staticPacks").Concat(Sequence(lathe, "dynamicPacks"));
-            if (id == "SecurityTechFab")
-            {
-                var defaults = Component(Find("Lathes", id), "Lathe");
-                // The pad comes from the existing security pack, not the forensic partial.
-                packs = packs.Concat(Sequence(defaults, "dynamicPacks"));
-            }
+            var partial = Component(Find(partialAsset, id), "Lathe");
+            var packs = EffectivePacks(lathe, partial, "staticPacks")
+                .Concat(EffectivePacks(lathe, partial, "dynamicPacks"));
 
             var recipes = packs.Where(recipePacks.ContainsKey).SelectMany(pack => Sequence(recipePacks[pack], "recipes"));
             Assert.That(recipes, Is.SupersetOf(supplies), id);
@@ -147,12 +143,57 @@ public sealed class DetectiveResourcesTest
             Assert.That(Scalar(packed, "amount"), Is.EqualTo("1"));
     }
 
+    [TestCase("[!Remove SecurityEquipmentStatic]", "ExistingPack")]
+    [TestCase("[!Remove SecurityEquipmentStatic, SecurityEquipmentStatic]", "ExistingPack,SecurityEquipmentStatic")]
+    [TestCase("[SecurityEquipmentStatic, !Remove SecurityEquipmentStatic]", "ExistingPack,SecurityEquipmentStatic")]
+    [TestCase("!Clear [ReplacementPack]", "ReplacementPack")]
+    public void PartialPacksFollowGameSequenceOrder(string patch, string expected)
+    {
+        using var reader = new StringReader($$"""
+            - dynamicPacks: [SecurityEquipmentStatic, ExistingPack]
+            - dynamicPacks: {{patch}}
+            """);
+        var yaml = new YamlStream();
+        yaml.Load(reader);
+        var layers = (YamlSequenceNode) yaml.Documents.Single().RootNode;
+
+        Assert.That(EffectivePacks((YamlMappingNode) layers[0], (YamlMappingNode) layers[1], "dynamicPacks"),
+            Is.EqualTo(expected.Split(',')));
+    }
+
     private static YamlMappingNode Component(YamlMappingNode prototype, string type)
         => ((YamlSequenceNode) prototype.Children[new YamlScalarNode("components")])
             .Children.Cast<YamlMappingNode>().Single(component => Scalar(component, "type") == type);
 
-    private static IEnumerable<string> OptionalSequence(YamlMappingNode node, string key)
-        => node.Children.ContainsKey(new YamlScalarNode(key)) ? Sequence(node, key) : Array.Empty<string>();
+    private static IReadOnlyList<string> EffectivePacks(YamlMappingNode source, YamlMappingNode partial, string key)
+    {
+        var field = new YamlScalarNode(key);
+        var packs = source.Children.ContainsKey(field) ? Sequence(source, key).ToList() : new List<string>();
+        if (!partial.Children.TryGetValue(field, out var changes))
+            return packs;
+
+        // Only scalar pack lists are used here. Fail on unsupported directives rather than count them as packs.
+        if (changes is YamlScalarNode { Value: null or "" } && changes.Tag.ToString() == "!Remove")
+            return Array.Empty<string>();
+
+        if (changes is not YamlSequenceNode sequence || (!sequence.Tag.IsEmpty && sequence.Tag.ToString() != "!Clear"))
+            throw new InvalidOperationException($"Unsupported partial pack list: {key} ({changes.Tag})");
+
+        if (sequence.Tag.ToString() == "!Clear")
+            packs.Clear();
+
+        foreach (var item in sequence.Children.Cast<YamlScalarNode>())
+        {
+            if (item.Tag.ToString() == "!Remove")
+                packs.Remove(item.Value!);
+            else if (item.Tag.IsEmpty)
+                packs.Add(item.Value!);
+            else
+                throw new InvalidOperationException($"Unsupported partial pack entry: {key} ({item.Tag})");
+        }
+
+        return packs;
+    }
 
     private static YamlMappingNode Find(string asset, string id)
         => ReadYaml(asset).Single(node => Scalar(node, "id") == id);

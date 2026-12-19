@@ -45,6 +45,7 @@
     <EmbeddedResource Include="../Resources/Prototypes/Recipes/Lathes/Packs/security.yml" LogicalName="DetectiveReview.SecurityPacks.yml" />
     <EmbeddedResource Include="../Resources/Prototypes/Entities/Structures/Machines/lathe.yml" LogicalName="DetectiveReview.Lathes.yml" />
     <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Partials/Entities/Structures/Machines/lathe.yml" LogicalName="DetectiveReview.LatheExtensions.yml" />
+    <EmbeddedResource Include="../Resources/Prototypes/_Goobstation/Entities/Structures/Machines/lathe.yml" LogicalName="DetectiveReview.GoobLathes.yml" />
     <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Partials/Goobstation/Entities/Structures/Machines/lathe.yml" LogicalName="DetectiveReview.GoobLatheExtensions.yml" />
     <EmbeddedResource Include="../Resources/Prototypes/_Arcane/Catalog/Fills/Items/forensic_instruments.yml" LogicalName="DetectiveReview.ForensicCatalog.yml" />
     <EmbeddedResource Include="../Resources/ServerInfo/_Arcane/Guidebook/Security/**/*.xml" LogicalName="DetectiveReview.en-US.%(RecursiveDir)%(Filename)%(Extension)" />
