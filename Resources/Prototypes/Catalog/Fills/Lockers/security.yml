@@ -146,9 +146,9 @@
     children:
     - id: PoliceBaton # Arcane
     # <Trauma>
-    - id: BloodTrak
     - id: BoxTapeRecorder
     # </Trauma>
+    # - id: BloodTrak # Arcane-Edit: BloodTrak in locker > BloodTrak in ArcaneBriefcaseDetective
     - id: ClothingEyesGlassesNoir
     - id: ClothingHeadHatDetGadget
     - id: ClothingNeckTieDet
@@ -156,18 +156,29 @@
     - id: ClothingOuterCoatDetectiveLoadout
     - id: FlippoEngravedLighter
     - id: FlashlightSeclite
-    - id: ForensicScanner
+    # - id: ForensicScanner # Arcane-Edit: Moved to ArcaneBriefcaseDetective
     - id: LogProbeCartridge
-    - id: BoxForensicPad
+    # - id: BoxForensicPad # Arcane-Edit: Moved to ArcaneBriefcaseDetective
     - id: DrinkDetFlask
     - id: ClothingHandsGlovesForensic
     - id: RubberStampDetective
-    - id: HoloprojectorSecurity
-    - id: BoxEvidenceMarkers
-    - id: HandLabeler
+    # Arcane-Edit-Start: Moved to ArcaneBriefcaseDetective
+    # - id: HoloprojectorSecurity
+    # - id: BoxEvidenceMarkers
+    # - id: HandLabeler
+    # Arcane-Edit-End
     - id: PlushieLizardJobDetective
       prob: 0.02
     - id: Betty # Arcane
+    # Arcane-Start
+    - id: ArcaneBriefcaseDetective
+    - id: ArcaneDetectiveBug
+    - id: ArcaneDetectiveReceiver
+    - id: ArcaneForensicMicroscopeFlatpack
+    - id: ArcaneBoxEvidenceBag
+    - id: BoxForensicPad
+    - id: ArcaneForensicFieldKit
+    # Arcane-End
 
 - type: entity
   id: ClosetBombFilled
