@@ -38,25 +38,12 @@ public sealed partial class SecretDoorThemeVisualizerSystem : EntitySystem
     }
 
     /// <summary>
-    /// Applies or removes the disguise immediately, including when appearance data has not changed.
+    /// Installs the disguise corners before the door's atlas or visibility can change.
     /// </summary>
-    public void RefreshSecretDoor(EntityUid uid, EnvironmentThemeSecretDoorProfile? profile)
+    public bool TryPrepareDisguise(Entity<SpriteComponent> entity, EnvironmentThemeSecretDoorProfile profile)
     {
-        var wasThemed = _profiles.ContainsKey(uid);
-        if (profile == null && !wasThemed)
-            return;
-
-        if (!TryComp<IconSmoothComponent>(uid, out var smooth) || !TryComp<SpriteComponent>(uid, out var sprite))
-            return;
-
-        if (profile == null)
-        {
-            if (!_iconSmooth.TryReplaceSmoothingStates((uid, smooth, sprite), []))
-                return;
-            _profiles.Remove(uid);
-            _sprite.LayerSetVisible((uid, sprite), DoorVisualLayers.Base, true);
-            return;
-        }
+        if (!TryComp<IconSmoothComponent>(entity, out var smooth))
+            return false;
 
         ISpriteSmoothState[] states =
         [
@@ -69,11 +56,23 @@ public sealed partial class SecretDoorThemeVisualizerSystem : EntitySystem
                 Index = 1,
             },
         ];
-        if (!_iconSmooth.TryReplaceSmoothingStates((uid, smooth, sprite), states))
-            return;
+        return _iconSmooth.TryReplaceSmoothingStates((entity.Owner, smooth, entity.Comp), states);
+    }
 
-        _profiles[uid] = profile;
-        UpdateVisibility((uid, sprite), ResolveDoorState(uid));
+    /// <summary>
+    /// Restores native visibility or shows the prepared disguise without waiting for an appearance change event.
+    /// </summary>
+    public void UpdateDisguise(Entity<SpriteComponent> entity, EnvironmentThemeSecretDoorProfile? profile)
+    {
+        if (profile == null)
+        {
+            if (_profiles.Remove(entity.Owner))
+                _sprite.LayerSetVisible(entity.AsNullable(), DoorVisualLayers.Base, true);
+            return;
+        }
+
+        _profiles[entity.Owner] = profile;
+        UpdateVisibility(entity, ResolveDoorState(entity.Owner));
     }
 
     private DoorState ResolveDoorState(EntityUid uid, AppearanceComponent? appearance = null)

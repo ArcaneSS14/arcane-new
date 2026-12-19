@@ -404,23 +404,25 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         }
 
         var entity = new Entity<SpriteComponent>(uid, sprite);
+        // A smoothing key conflict must leave the entire appearance untouched. On success, the corners are
+        // bound to their destination atlas so the base swap cannot look up legacy states in the native atlas.
+        if (!TryPrepareSmoothing(entity, baseline, environment, targetBase, out var restoreSmoothing))
+            return;
+
         var themed = environment != null || airlock != null;
         ApplyPinnedLayers(entity, baseline, themed);
         ApplyEffectLayers(entity, baseline, airlock, effects, restoreInherited: false);
         if (_initializedAirlocks.Contains(uid) && TryComp<DoorComponent>(uid, out var door))
             ApplyClosedPanel(entity, baseline, door, airlock);
 
-        // The engine validates inherited layer states during SetBaseRsi. Bind replacement smoothing to its
-        // destination atlas first, so neither the 14-to-8 state transition nor its reversal has an invalid midpoint.
-        PrepareSmoothing(entity, baseline, environment, targetBase);
-        _secretDoorVisualizer.RefreshSecretDoor(uid, environment?.SecretDoor);
         SpritePlaybackHelpers.SetBaseRsi(_sprite, entity, targetBase);
         ApplyEffectLayers(entity, baseline, airlock, effects, restoreInherited: true);
         if (!themed)
             RestorePinnedLayers(entity, baseline);
-        if (environment?.Smoothing == null && environment?.SecretDoor == null)
-            RestoreSmoothingInheritance(entity, baseline);
+        if (restoreSmoothing != null)
+            RestoreSmoothingInheritance(entity, baseline, restoreSmoothing);
 
+        _secretDoorVisualizer.UpdateDisguise(entity, environment?.SecretDoor);
         ApplyDamageOverlay(entity, baseline);
         ApplyFacadeAlignment(entity, baseline, airlock, targetBase, effects);
 
@@ -575,13 +577,17 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         return found >= 0 && _sprite.TryGetLayer(entity.AsNullable(), found, out layer, false);
     }
 
-    private void PrepareSmoothing(Entity<SpriteComponent> entity, EnvironmentThemeBaselineComponent baseline,
-        EnvironmentThemeRule? rule, RSI? targetBase)
+    private bool TryPrepareSmoothing(Entity<SpriteComponent> entity, EnvironmentThemeBaselineComponent baseline,
+        EnvironmentThemeRule? rule, RSI? targetBase, out IconSmoothComponent? restoreInheritance)
     {
-        if (baseline.NativeSmoothStates == null || rule?.SecretDoor != null || !TryComp<IconSmoothComponent>(entity, out var smooth))
-            return;
+        restoreInheritance = null;
+        if (rule?.SecretDoor is { } secretDoor)
+            return _secretDoorVisualizer.TryPrepareDisguise(entity, secretDoor);
+        if (baseline.NativeSmoothStates == null || !TryComp<IconSmoothComponent>(entity, out var smooth))
+            return true;
 
         var states = IconSmoothSystem.CloneSmoothingStates(baseline.NativeSmoothStates);
+        var targetPath = NormalizeRsiPath(targetBase);
         if (rule?.Smoothing is { } profile)
         {
             for (var i = 0; i < states.Length; i++)
@@ -596,31 +602,39 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
                 {
                     Base = profile.Base, Mask = mask, LegacyFrameOrder = profile.LegacyFrameOrder,
                     LayerKey = native.LayerKey, Index = native.Index, Shader = native.Shader,
-                    RsiPath = NormalizeRsiPath(targetBase),
+                    RsiPath = targetPath,
                 };
             }
-        }
-        else
-        {
-            foreach (var state in states)
-            {
-                if (state is CornerSpriteSmoothing corner)
-                    corner.RsiPath ??= NormalizeRsiPath(targetBase);
-            }
+            return _iconSmooth.TryReplaceSmoothingStates((entity.Owner, smooth, entity.Comp), states);
         }
 
-        _iconSmooth.TryReplaceSmoothingStates((entity.Owner, smooth, entity.Comp), states);
+        foreach (var state in states)
+        {
+            if (state is CornerSpriteSmoothing corner)
+                corner.RsiPath ??= targetPath;
+        }
+
+        if (!_iconSmooth.TryReplaceSmoothingStates((entity.Owner, smooth, entity.Comp), states, recalculateNow: false))
+            return false;
+
+        restoreInheritance = smooth;
+        return true;
     }
 
-    private void RestoreSmoothingInheritance(Entity<SpriteComponent> entity, EnvironmentThemeBaselineComponent baseline)
+    private void RestoreSmoothingInheritance(Entity<SpriteComponent> entity, EnvironmentThemeBaselineComponent baseline,
+        IconSmoothComponent smooth)
     {
-        if (baseline.NativeSmoothStates == null || !TryComp<IconSmoothComponent>(entity, out var smooth))
+        if (baseline.NativeSmoothStates is not { } nativeStates)
             return;
 
-        _iconSmooth.TryReplaceSmoothingStates((entity.Owner, smooth, entity.Comp),
-            IconSmoothSystem.CloneSmoothingStates(baseline.NativeSmoothStates));
-        foreach (var definition in baseline.NativeSmoothStates)
+        // Use the final base atlas to select states once, then remove the temporary atlas bindings, not the layers.
+        _iconSmooth.RefreshSpriteStates((entity.Owner, smooth));
+        for (var i = 0; i < nativeStates.Length; i++)
         {
+            var definition = nativeStates[i];
+            if (definition is CornerSpriteSmoothing nativeCorner && smooth.States[i] is CornerSpriteSmoothing corner)
+                corner.RsiPath = nativeCorner.RsiPath;
+
             foreach (var key in definition.EnumerateLayerKeys())
             {
                 if (baseline.OriginalKeyedLayerRsis.TryGetValue(key, out var original)

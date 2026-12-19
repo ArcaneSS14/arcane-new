@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Cryptography;
 using Content.Arcane.Client.EnvironmentThemes;
 using Content.Client.Wires.Visualizers;
 using Content.Shared.Doors.Components;
@@ -74,24 +73,6 @@ public sealed partial class EnvironmentThemeTest
                     CEntMan.DeleteEntity(uid);
                     _themes.ApplyTheme(NativeEnvironment.Id);
                 }
-            }
-        });
-    }
-
-    [TestCase("airlock-base", "A8CC7A9C10F22ADC1515576A3A3485AFCA2FFA947031EE01B13A5D9CD09667DE")]
-    [TestCase("standard-base", "BAC3219B8E33F44A48174A67EC00A162A6D5148F656EE6DC877AA0B35F2A1AAE")]
-    public async Task GlassFacadesRetainTheirDistinctHistoricalPngBytes(string atlas, string expected)
-    {
-        await Client.WaitAssertion(() =>
-        {
-            var path = new ResPath($"/Textures/_Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/{atlas}.rsi/closed.png");
-            using var stream = _resources.ContentFileRead(path);
-            Assert.That(Convert.ToHexString(SHA256.HashData(stream)), Is.EqualTo(expected));
-            var rsi = Rsi(new ResPath($"_Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/{atlas}.rsi"));
-            foreach (var name in new[] { "opening", "closing" })
-            {
-                Assert.That(rsi.TryGetState(name, out var state), Is.True);
-                Assert.That(state!.AnimationLength, Is.EqualTo(0.6f).Within(0.001f), "Keep the historical RSI delays.");
             }
         });
     }

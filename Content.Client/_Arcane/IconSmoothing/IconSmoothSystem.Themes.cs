@@ -163,13 +163,31 @@ public sealed partial class IconSmoothSystem
         }
 
         if (recalculateNow)
-        {
-            entity.Comp1.SpriteUpdateQueued = false;
-            CalculateNewSprite((entity.Owner, entity.Comp1));
-        }
+            RefreshSpriteStates((entity.Owner, entity.Comp1));
         else
             QueueSpriteUpdate((entity.Owner, entity.Comp1));
 
         return true;
+    }
+
+    /// <summary>
+    /// Recalculates the current smoothing states immediately, superseding pending sprite work.
+    /// </summary>
+    public void RefreshSpriteStates(Entity<IconSmoothComponent> entity)
+    {
+        entity.Comp.SpriteUpdateQueued = false;
+        if (!entity.Comp.Deleted)
+            CalculateNewSprite(entity);
+    }
+
+    private bool TryDequeuePendingSpriteUpdate(out Entity<IconSmoothComponent> entity)
+    {
+        while (_dirtyEntities.TryDequeue(out entity))
+        {
+            if (entity.Comp.SpriteUpdateQueued)
+                return true;
+        }
+
+        return false;
     }
 }

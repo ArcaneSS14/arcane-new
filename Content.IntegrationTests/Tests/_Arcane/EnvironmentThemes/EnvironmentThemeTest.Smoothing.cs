@@ -35,6 +35,7 @@ public sealed partial class EnvironmentThemeTest
             var nativeAltMask = new HashSet<string>(native.AltMask);
             var expectedMask = new HashSet<string>(native.Mask);
             expectedMask.UnionWith(native.AltMask);
+            var nativeCornerRsi = Layer(uid, "cornerSouthEast").RSI;
             var count = sprite.AllLayers.Count();
 
             CEntMan.EnsureComponent<RustOverlayComponent>(uid);
@@ -52,7 +53,9 @@ public sealed partial class EnvironmentThemeTest
             CEntMan.RemoveComponent<RustOverlayComponent>(uid);
             _themes.ApplyTheme(NativeEnvironment.Id);
             Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count));
-            Assert.That(smooth.States.Single().GetType(), Is.EqualTo(typeof(CardinalCornerSpriteSmoothing)));
+            Assert.That(smooth.States.Single(), Is.TypeOf<CardinalCornerSpriteSmoothing>());
+            Assert.That(((CardinalCornerSpriteSmoothing) smooth.States.Single()).RsiPath, Is.EqualTo(native.RsiPath));
+            Assert.That(Layer(uid, "cornerSouthEast").RSI, Is.SameAs(nativeCornerRsi));
             Assert.That(native.Mask, Is.EquivalentTo(nativeMask));
             Assert.That(native.AltMask, Is.EquivalentTo(nativeAltMask));
             Assert.That(prototype.States.Single().Base, Is.EqualTo(prototypeStates.Single().Base));
@@ -137,30 +140,41 @@ public sealed partial class EnvironmentThemeTest
     }
 
     [Test]
-    public async Task PartialSmoothingKeyOverlapIsRejectedBeforeMutation()
+    public async Task ThemeChangeRejectsPartialSmoothingOverlapWithoutChangingAppearance()
     {
         await Client.WaitAssertion(() =>
         {
             var uid = CSpawn("WallSolid");
             var sprite = CComp<SpriteComponent>(uid);
             var smooth = CComp<IconSmoothComponent>(uid);
-            var nativeBase = smooth.States.Single().Base;
-            ISpriteSmoothState[] original =
+
+            _themes.ApplyTheme(OldEnvironment.Id);
+            var baseline = CComp<EnvironmentThemeBaselineComponent>(uid);
+            var generation = baseline.AppliedGeneration;
+            var atlas = sprite.BaseRSI;
+            Assert.That(atlas, Is.Not.SameAs(baseline.NativeBaseRsi));
+
+            // Keep only one of the wall's corner keys so the four native corners cannot be installed atomically.
+            var corner = smooth.States.Single();
+            var key = corner.EnumerateLayerKeys().First();
+            ISpriteSmoothState[] partialStates =
             [
-                new DirectionSpriteSmoothing { Base = nativeBase, Mask = ["walls"], LayerKey = "partialSouthEast" },
+                new DirectionSpriteSmoothing { Base = corner.Base, Mask = new(corner.Mask), LayerKey = key },
             ];
-            Assert.That(_smoothing.TryReplaceSmoothingStates((uid, smooth, sprite), original), Is.True);
-            var layer = Layer(uid, "partialSouthEast");
+            Assert.That(_smoothing.TryReplaceSmoothingStates((uid, smooth, sprite), partialStates), Is.True);
+            var layer = Layer(uid, key);
+            var state = layer.State;
             var count = sprite.AllLayers.Count();
-            ISpriteSmoothState[] rejected =
-            [
-                new CornerSpriteSmoothing { Base = nativeBase, Mask = ["walls"], LayerKey = "partial" },
-            ];
-            Assert.That(_smoothing.TryReplaceSmoothingStates((uid, smooth, sprite), rejected), Is.False);
-            Assert.That(smooth.States, Is.SameAs(original));
-            Assert.That(Layer(uid, "partialSouthEast"), Is.SameAs(layer));
-            Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count));
+
+            _themes.ApplyTheme(NativeEnvironment.Id);
+            _themes.FrameUpdate(0f);
             _smoothing.FrameUpdate(0f);
+            Assert.That(sprite.BaseRSI, Is.SameAs(atlas));
+            Assert.That(baseline.AppliedGeneration, Is.EqualTo(generation));
+            Assert.That(smooth.States, Is.SameAs(partialStates));
+            Assert.That(Layer(uid, key), Is.SameAs(layer));
+            Assert.That(layer.State, Is.EqualTo(state));
+            Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count));
             AssertValidLayers(uid);
         });
     }
