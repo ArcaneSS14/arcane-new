@@ -1,0 +1,23 @@
+- type: entity
+  id: WeaponDisablerAdvanced
+  components:
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  - type: BatteryAmmoProvider
+    proto: BulletDisablerArcane
+    fireCost: 25
+  - type: BatterySelfRecharger
+    autoRechargeRate: 20
+
+- type: entity
+  id: WeaponDisablerSyndicate
+  components:
+  - type: BatteryAmmoProvider
+    fireCost: 62.5
+
+- type: entity
+  id: WeaponDislippler
+  components:
+  - type: Gun
+    projectileSpeed: 40

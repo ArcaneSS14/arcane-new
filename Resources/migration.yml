@@ -64,7 +64,8 @@ PosterLegitHelio: null
 
 # 2026-01-07
 GunSafeDisabler: GunSafePhaser
-WeaponDisabler: WeaponLaserSidearm
+# Arcane-Edit: Restore the existing WeaponDisabler for saved spawns
+# WeaponDisabler: WeaponLaserSidearm
 
 # 2026-01-08 back to wizden mail
 MailTeleporter: CargoMailTeleporter

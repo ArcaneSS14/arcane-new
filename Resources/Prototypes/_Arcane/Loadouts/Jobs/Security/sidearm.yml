@@ -1,7 +1,7 @@
 - type: loadout
   id: SecurityGunMk58Arcane
   equipment:
-    pocket1: WeaponPistolMk58
+    pocket2: WeaponPistolMk58
 
 - type: loadout
   id: SecurityGunMk58Gold
@@ -13,7 +13,7 @@
       department: Security
       time: 70h
   equipment:
-    pocket1: WeaponPistolMk58Gold
+    pocket2: WeaponPistolMk58Gold
   storage:
     back:
     - MagazinePistolGold
