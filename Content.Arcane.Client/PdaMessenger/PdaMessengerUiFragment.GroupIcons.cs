@@ -119,7 +119,6 @@ public sealed partial class PdaMessengerUiFragment
 
         // Unlock the form without losing the token for a slow confirmation.
         editor.Draft.LockUntil = null;
-        editor.Draft.Failed = true;
         editor.Refresh?.Invoke();
     }
 
@@ -178,6 +177,8 @@ public sealed partial class PdaMessengerUiFragment
         AuxiliaryPane.AddChild(new Control { VerticalExpand = true, MouseFilter = MouseFilterMode.Ignore });
         var error = new Label { Name = "GroupEditError", Text = T("group-edit-failed"), Visible = draft.Failed };
         AuxiliaryPane.AddChild(error);
+        var waiting = new Label { Text = T("group-edit-waiting"), FontColorOverride = _palette.FgMuted };
+        AuxiliaryPane.AddChild(waiting);
 
         var footer = new BoxContainer { SeparationOverride = 6, HorizontalAlignment = HAlignment.Right };
         footer.AddChild(ActionButton("group-edit-cancel", () => ShowGroupInfo(groupId), clipText: false));
@@ -202,6 +203,7 @@ public sealed partial class PdaMessengerUiFragment
         void Refresh()
         {
             error.Visible = draft.Failed;
+            waiting.Visible = draft.Request != null && draft.LockUntil == null;
             title.Editable = draft.LockUntil == null;
             badge.Disabled = draft.LockUntil != null;
             save.Disabled = draft.LockUntil != null || _state is not { Status: PdaMessengerStatus.Connected } ||

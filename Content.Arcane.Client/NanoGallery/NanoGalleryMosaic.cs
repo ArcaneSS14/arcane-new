@@ -3,7 +3,9 @@ using Content.Arcane.Shared.NanoGallery;
 
 namespace Content.Arcane.Client.NanoGallery;
 
-/// <summary>Arranges gallery buttons as square, edge-to-edge tiles with a fixed gutter.</summary>
+/// <summary>
+/// Arranges gallery buttons as square, edge-to-edge tiles with a fixed gutter.
+/// </summary>
 internal sealed partial class NanoGalleryMosaic : Container
 {
     private const float Gap = 3;

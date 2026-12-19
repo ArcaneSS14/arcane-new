@@ -21,7 +21,9 @@ public sealed record PdaMessengerSendMessage(string RecipientId, string Text,
 [Serializable, NetSerializable]
 public sealed record PdaMessengerOpenConversation(string? ConversationId) : IPdaMessengerUiMessagePayload;
 
-/// <summary>Requests a receipt for delivered messages while their conversation is presented.</summary>
+/// <summary>
+/// Requests a receipt for delivered messages while their conversation is presented.
+/// </summary>
 /// <param name="ConversationId">The selected conversation.</param>
 /// <param name="MessageIds">The delivered message rows currently presented.</param>
 /// <param name="EnteredPresentation">Whether this is the first receipt evaluation after entering or refiltering the chat.</param>
@@ -69,12 +71,16 @@ public enum PdaMessengerAction : byte
 [Serializable, NetSerializable]
 public sealed record PdaMessengerSetGroupIcon(string ConversationId, PdaMessengerGroupIcon? Icon) : IPdaMessengerUiMessagePayload;
 
-/// <summary>Atomically updates the title and icon of a group owned by the active card.</summary>
+/// <summary>
+/// Atomically updates the title and icon of a group owned by the active card.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed record PdaMessengerEditGroup(string ConversationId, string Title, PdaMessengerGroupIcon? Icon,
     Guid RequestId = default) : IPdaMessengerUiMessagePayload;
 
-/// <summary>Reports whether the relay applied the exact group edit.</summary>
+/// <summary>
+/// Reports whether the relay applied the exact group edit.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class PdaMessengerGroupEditResult(Guid requestId, bool accepted) : BoundUserInterfaceMessage
 {
@@ -82,7 +88,9 @@ public sealed class PdaMessengerGroupEditResult(Guid requestId, bool accepted) :
     public readonly bool Accepted = accepted;
 }
 
-/// <summary>Requests adding existing directory contacts to a group owned by the active card.</summary>
+/// <summary>
+/// Requests adding existing directory contacts to a group owned by the active card.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed record PdaMessengerAddGroupMembers(string ConversationId, List<string> Members) : IPdaMessengerUiMessagePayload;
 
@@ -95,11 +103,15 @@ public sealed record PdaMessengerSetPresence(PdaMessengerPresence Presence) : IP
 [Serializable, NetSerializable]
 public sealed record PdaMessengerSetBlocked(string UserId, bool Blocked) : IPdaMessengerUiMessagePayload;
 
-/// <summary>Requests a correlated message edit, separately from other context-menu actions.</summary>
+/// <summary>
+/// Requests a correlated message edit, separately from other context-menu actions.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed record PdaMessengerEditMessage(Guid RequestId, string ConversationId, int MessageId, string Text) : IPdaMessengerUiMessagePayload;
 
-/// <summary>Reports whether the relay applied the exact edit.</summary>
+/// <summary>
+/// Reports whether the relay applied the exact edit.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class PdaMessengerEditResult(Guid requestId, bool accepted) : BoundUserInterfaceMessage
 {

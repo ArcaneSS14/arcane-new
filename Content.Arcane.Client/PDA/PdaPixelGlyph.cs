@@ -2,7 +2,9 @@ using Robust.Client.ResourceManagement;
 
 namespace Content.Arcane.Client.PDA;
 
-/// <summary>Centers a PDA glyph within the actual painted button, not its independently rounded child slot.</summary>
+/// <summary>
+/// Centers a PDA glyph within the actual painted button, not its independently rounded child slot.
+/// </summary>
 internal static class PdaPixelGlyph
 {
     internal static Vector2 Center(Control glyph, ContainerButton? owner = null, bool centerAcrossButton = true)
@@ -18,13 +20,17 @@ internal static class PdaPixelGlyph
         return centerAcrossButton ? center : new Vector2(local.X, center.Y);
     }
 
-    /// <summary>Round the real content edges together. The midpoint can be a whole or a half pixel.</summary>
+    /// <summary>
+    /// Round the real content edges together. The midpoint can be a whole or a half pixel.
+    /// </summary>
     internal static Vector2 PixelCenter(UIBox2 content)
         // At an exact half-pixel inset, both edges round toward the interior. Rounding them
         // both upward instead would move an otherwise centered frame by half a pixel.
         => (RoundPixels(content.TopLeft) - RoundPixels(-content.BottomRight)) * 0.5f;
 
-    /// <summary>Round the size and origin, preserving the center to within half a physical pixel.</summary>
+    /// <summary>
+    /// Round the size and origin, preserving the center to within half a physical pixel.
+    /// </summary>
     internal static UIBox2 InkRect(Vector2 center, Vector2 size)
     {
         var pixels = Vector2.Max(Vector2.One, RoundPixels(size));
@@ -34,7 +40,9 @@ internal static class PdaPixelGlyph
     private static Vector2 RoundPixels(Vector2 point) => new(MathF.Floor(point.X + 0.5f), MathF.Floor(point.Y + 0.5f));
 }
 
-/// <summary>Existing texture drawn about its visible ink center; the source PNG is not edited.</summary>
+/// <summary>
+/// Existing texture drawn about its visible ink center; the source PNG is not edited.
+/// </summary>
 internal sealed class PdaPixelTextureGlyph : Control
 {
     private readonly Texture _texture;

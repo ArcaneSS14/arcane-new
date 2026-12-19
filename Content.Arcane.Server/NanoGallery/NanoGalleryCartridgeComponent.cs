@@ -9,7 +9,9 @@ public sealed partial class NanoGalleryCartridgeComponent : Component
     public TimeSpan NextSave;
 }
 
-/// <summary>Optional local image provider for media components added by other features.</summary>
+/// <summary>
+/// Optional local image provider for media components added by other features.
+/// </summary>
 [ByRefEvent]
 public record struct NanoGalleryExtractImageEvent(PdaMediaImage? Image = null,
     PdaMediaSourceKind Kind = PdaMediaSourceKind.Photo, string? Title = null);

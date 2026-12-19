@@ -85,9 +85,15 @@ public partial record struct PdaMessengerSendPayload : INetworkPayload
     [DataField]
     public string Text;
 
+    /// <summary>
+    /// ID of the optional attachment checked by the sending cartridge; <see langword="null"/> for text-only messages.
+    /// </summary>
     [DataField]
     public Guid? ImageId;
 
+    /// <summary>
+    /// ID of the visible message being replied to in the same conversation; <see langword="null"/> for a new message.
+    /// </summary>
     [DataField]
     public int? ReplyToId;
 }
@@ -121,12 +127,21 @@ public partial record struct PdaMessengerDeliverPayload : INetworkPayload
     [DataField]
     public PdaMessengerMessage Message;
 
+    /// <summary>
+    /// Current relay revision for non-append changes to this conversation.
+    /// </summary>
     [DataField]
     public int Revision;
 
+    /// <summary>
+    /// Group conversation title; <see langword="null"/> identifies a direct conversation.
+    /// </summary>
     [DataField]
     public string? Title;
 
+    /// <summary>
+    /// NanoMax ID of the current group owner; <see langword="null"/> for direct conversations.
+    /// </summary>
     [DataField]
     public string? CreatorId;
 }
@@ -148,6 +163,9 @@ public partial record struct PdaMessengerHistoryRequestPayload : INetworkPayload
     [DataField]
     public Dictionary<string, HashSet<int>> KnownMessageIds;
 
+    /// <summary>
+    /// Non-append revisions cached by the requesting PDA per conversation; a missing or stale revision requires an authorized snapshot.
+    /// </summary>
     [DataField]
     public Dictionary<string, int> Revisions;
 
@@ -187,12 +205,21 @@ public partial record struct PdaMessengerHistoryPayload : INetworkPayload
 /// </summary>
 public partial record struct PdaMessengerGroupPayload : INetworkPayload
 {
+    /// <summary>
+    /// NanoMax ID of the registered card creating the group; this ID becomes its owner.
+    /// </summary>
     [DataField]
     public string SenderId;
 
+    /// <summary>
+    /// Proposed group title, trimmed and validated by the relay.
+    /// </summary>
     [DataField]
     public string Title;
 
+    /// <summary>
+    /// NanoMax IDs of the initial invitees; the relay adds the sender separately.
+    /// </summary>
     [DataField]
     public List<string> Members;
 }
@@ -202,12 +229,21 @@ public partial record struct PdaMessengerGroupPayload : INetworkPayload
 /// </summary>
 public partial record struct PdaMessengerAddGroupMembersPayload : INetworkPayload
 {
+    /// <summary>
+    /// NanoMax ID of the registered card requesting additions; it must own the group.
+    /// </summary>
     [DataField]
     public string SenderId;
 
+    /// <summary>
+    /// ID of the existing group that will receive the new members.
+    /// </summary>
     [DataField]
     public string ConversationId;
 
+    /// <summary>
+    /// NanoMax IDs of distinct listed contacts not already in the group.
+    /// </summary>
     [DataField]
     public List<string> Members;
 }
@@ -217,34 +253,63 @@ public partial record struct PdaMessengerAddGroupMembersPayload : INetworkPayloa
 /// </summary>
 public partial record struct PdaMessengerMutationPayload : INetworkPayload
 {
-    // Server-issued correlation for an in-process edit dispatch, not a UI token.
+    /// <summary>
+    /// Server-issued operation ID used to correlate the relay's edit result, not a UI token; <see langword="null"/> means no receipt was requested.
+    /// </summary>
     [DataField]
     public Guid? MutationReceiptId;
 
+    /// <summary>
+    /// NanoMax ID of the registered card making the request.
+    /// </summary>
     [DataField]
     public string SenderId;
 
+    /// <summary>
+    /// Canonical conversation that the request targets; the sender must be a participant.
+    /// </summary>
     [DataField]
     public string ConversationId;
 
+    /// <summary>
+    /// Retained message targeted by a message action; ignored for group-wide changes and read requests.
+    /// </summary>
     [DataField]
     public int MessageId;
 
+    /// <summary>
+    /// Mutation to apply when <see cref="MarkRead"/> is not set.
+    /// </summary>
     [DataField]
     public PdaMessengerAction Action;
 
+    /// <summary>
+    /// New text for an edit or new title for a group edit; unused by other actions.
+    /// </summary>
     [DataField]
     public string Text;
 
+    /// <summary>
+    /// Whether this is a read receipt for <see cref="ReadMessageIds"/> rather than a mutation.
+    /// </summary>
     [DataField]
     public bool MarkRead;
 
+    /// <summary>
+    /// IDs of visible incoming messages acknowledged by the viewer; <see langword="null"/> is invalid for a read request.
+    /// </summary>
     [DataField]
     public List<int>? ReadMessageIds;
 
+    /// <summary>
+    /// Group badge chosen for a group edit; <see langword="null"/> clears the badge and restores the initials.
+    /// </summary>
     [DataField]
     public PdaMessengerGroupIcon? GroupIcon;
 
+    /// <summary>
+    /// Index in the fixed reaction set, used only for a reaction mutation.
+    /// </summary>
     [DataField]
     public byte Reaction;
 }
@@ -254,15 +319,27 @@ public partial record struct PdaMessengerMutationPayload : INetworkPayload
 /// </summary>
 public partial record struct PdaMessengerRefreshPayload : INetworkPayload
 {
+    /// <summary>
+    /// NanoMax ID of the card whose local copy is refreshed or revoked.
+    /// </summary>
     [DataField]
     public string RecipientId;
 
+    /// <summary>
+    /// Canonical conversation ID to refresh or remove from that card.
+    /// </summary>
     [DataField]
     public string ConversationId;
 
+    /// <summary>
+    /// Authorized conversation snapshot for this card; <see langword="null"/> revokes its local copy.
+    /// </summary>
     [DataField]
     public PdaMessengerConversation? Conversation;
 
+    /// <summary>
+    /// Whether the recipient's PDA should open the supplied conversation after refreshing it.
+    /// </summary>
     [DataField]
     public bool Open;
 }

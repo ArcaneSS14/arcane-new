@@ -5,7 +5,9 @@ using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.NanoGallery;
 
-/// <summary>Round-local bounded original images shared by gallery entries and chat messages.</summary>
+/// <summary>
+/// Round-local bounded original images shared by gallery entries and chat messages.
+/// </summary>
 public sealed partial class PdaMediaStoreSystem : EntitySystem
 {
     private const int MaxImages = 1024;
@@ -67,7 +69,9 @@ public sealed partial class PdaMediaStoreSystem : EntitySystem
     public PdaMediaEntry? GetEntry(Guid imageId)
         => _images.TryGetValue(imageId, out var stored) ? stored.Entry : null;
 
-    /// <summary>Replies only to the requesting BUI actor; the calling cartridge checks media ownership.</summary>
+    /// <summary>
+    /// Replies only to the requesting BUI actor; the calling cartridge checks media ownership.
+    /// </summary>
     public void SendImage(EntityUid loader, EntityUid actor, Guid imageId)
     {
         if (!_images.TryGetValue(imageId, out var stored) ||

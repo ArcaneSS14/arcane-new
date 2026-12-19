@@ -6,7 +6,9 @@ using Robust.Client.UserInterface;
 
 namespace Content.Arcane.Client.NanoGallery;
 
-/// <summary>Hosts the gallery and routes requests through the currently active PDA cartridge.</summary>
+/// <summary>
+/// Hosts the gallery and routes requests through the currently active PDA cartridge.
+/// </summary>
 [UsedImplicitly]
 public sealed partial class NanoGalleryUi : UIFragment
 {

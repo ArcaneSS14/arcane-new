@@ -140,6 +140,7 @@ pda-messenger-ui-manage-group = Управление
 pda-messenger-ui-group-edit-save = Сохранить
 pda-messenger-ui-group-edit-cancel = Отмена
 pda-messenger-ui-group-edit-failed = Не удалось сохранить изменения группы. Попробуйте ещё раз.
+pda-messenger-ui-group-edit-waiting = Подтверждение сохранения ещё не получено.
 pda-messenger-ui-group-add-members = Добавить участников
 pda-messenger-ui-group-add-confirm = Добавить
 pda-messenger-ui-group-search-members = Поиск по экипажу

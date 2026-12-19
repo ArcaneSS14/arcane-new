@@ -2,7 +2,9 @@ using Content.Arcane.Shared.PdaMessenger;
 
 namespace Content.Arcane.Server.PdaMessenger;
 
-/// <summary>Round-local conversation state shared by active relays on the same station.</summary>
+/// <summary>
+/// Round-local conversation state shared by active relays on the same station.
+/// </summary>
 [RegisterComponent]
 public sealed partial class PdaMessengerStationHistoryComponent : Component
 {

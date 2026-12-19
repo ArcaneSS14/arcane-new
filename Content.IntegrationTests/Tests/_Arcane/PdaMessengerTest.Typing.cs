@@ -225,7 +225,9 @@ public sealed partial class PdaMessengerTest
     }
 }
 
-/// <summary>Observes incoming messages after actual BUI transport even when the fragment filters them out.</summary>
+/// <summary>
+/// Observes incoming messages after actual BUI transport even when the fragment filters them out.
+/// </summary>
 public sealed partial class PdaMessengerTypingReceiptSystem : EntitySystem
 {
     private bool _capture;

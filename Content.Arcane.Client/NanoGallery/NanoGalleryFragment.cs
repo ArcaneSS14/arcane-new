@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Linq;
-using Content.Client.Localizations;
 using Content.Arcane.Shared.NanoGallery;
+using Content.Client.Localizations;
 using Content.Client._Arcane.PDA;
 using Content.Shared.CartridgeLoader;
 using Robust.Client.ResourceManagement;

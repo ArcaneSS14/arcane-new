@@ -7,19 +7,33 @@ public sealed partial class PdaMessengerConversation
     public const int ReactionCount = 6;
     public const string GroupPrefix = "group:";
 
+    /// <summary>
+    /// Whether this conversation has a group roster rather than two direct-message participants.
+    /// </summary>
     [DataField]
     public bool IsGroup;
 
+    /// <summary>
+    /// Title chosen for a group; <see langword="null"/> for direct conversations.
+    /// </summary>
     [DataField]
     public string? Title;
 
+    /// <summary>
+    /// NanoMax ID of the current group owner, transferred when the owner leaves; <see langword="null"/> for direct conversations.
+    /// </summary>
     [DataField]
     public string? CreatorId;
 
+    /// <summary>
+    /// ID of the retained pinned message, or <see langword="null"/> if nothing is pinned.
+    /// </summary>
     [DataField]
     public int? PinnedMessageId;
 
-    /// <summary>The group badge selected from the fixed icon set; null displays the group's initials.</summary>
+    /// <summary>
+    /// The group badge selected from the fixed icon set; null displays the group's initials.
+    /// </summary>
     [DataField]
     public PdaMessengerGroupIcon? GroupIcon;
 

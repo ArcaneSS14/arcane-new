@@ -56,7 +56,9 @@ public sealed partial class NanoGallerySystem : EntitySystem
         => _cartridges.TryGetProgram<NanoGalleryCartridgeComponent>(loader) is { } cart &&
             cart.Comp.Entries.Exists(entry => entry.ImageId == imageId);
 
-    /// <summary>Copies an image the calling chat cartridge has already authorized.</summary>
+    /// <summary>
+    /// Copies an image the calling chat cartridge has already authorized.
+    /// </summary>
     public bool SaveFromChat(EntityUid loader, EntityUid actor, Guid imageId)
     {
         if (_cartridges.TryGetProgram<NanoGalleryCartridgeComponent>(loader) is not { } cart ||

@@ -6,7 +6,9 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Arcane.Client.NanoGallery;
 
-/// <summary>Owns the texture of one visible PDA image.</summary>
+/// <summary>
+/// Owns the texture of one visible PDA image.
+/// </summary>
 public sealed partial class PdaMediaThumbnail : TextureRect
 {
     private OwnedTexture? _owned;

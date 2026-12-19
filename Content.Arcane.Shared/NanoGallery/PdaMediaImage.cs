@@ -12,13 +12,17 @@ public enum PdaMediaSourceKind : byte
     Board,
 }
 
-/// <summary>Compact gallery metadata; pixel data is requested separately.</summary>
+/// <summary>
+/// Compact gallery metadata; pixel data is requested separately.
+/// </summary>
 /// <remarks>The title is authored text, or empty for a client-localized untitled label.</remarks>
 [Serializable, NetSerializable]
 public sealed record PdaMediaEntry(Guid ImageId, string Title, PdaMediaSourceKind SourceKind,
     int Width, int Height, TimeSpan SavedAt, DateTime? SavedOn = null);
 
-/// <summary>Bounded image with either an indexed palette or interleaved RGB bytes.</summary>
+/// <summary>
+/// Bounded image with either an indexed palette or interleaved RGB bytes.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed record PdaMediaImage(int Width, int Height, Color[]? Palette, byte[] Pixels)
 {
@@ -44,7 +48,9 @@ public sealed record PdaMediaImage(int Width, int Height, Color[]? Palette, byte
         return true;
     }
 
-    /// <summary>Snapshots a canvas at a bounded size using nearest-neighbor sampling.</summary>
+    /// <summary>
+    /// Snapshots a canvas at a bounded size using nearest-neighbor sampling.
+    /// </summary>
     public static PdaMediaImage? FromPaint(PaintImage paint)
     {
         if (!paint.IsValid())

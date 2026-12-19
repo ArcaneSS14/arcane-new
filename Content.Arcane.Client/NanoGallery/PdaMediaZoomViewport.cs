@@ -5,7 +5,9 @@ using Robust.Shared.Input;
 
 namespace Content.Arcane.Client.NanoGallery;
 
-/// <summary>A bounded, pannable preview used for both gallery originals and chat attachments.</summary>
+/// <summary>
+/// A bounded, pannable preview used for both gallery originals and chat attachments.
+/// </summary>
 internal sealed partial class PdaMediaZoomViewport : BoxContainer, IPdaThemeable
 {
     private readonly ImageCanvas _canvas;

@@ -138,6 +138,7 @@ pda-messenger-ui-manage-group = Manage
 pda-messenger-ui-group-edit-save = Save
 pda-messenger-ui-group-edit-cancel = Cancel
 pda-messenger-ui-group-edit-failed = Could not save group changes. Try again.
+pda-messenger-ui-group-edit-waiting = Waiting for save confirmation.
 pda-messenger-ui-group-add-members = Add members
 pda-messenger-ui-group-add-confirm = Add
 pda-messenger-ui-group-search-members = Search crew
