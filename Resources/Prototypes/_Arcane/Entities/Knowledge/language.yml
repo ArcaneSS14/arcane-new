@@ -1,5 +1,5 @@
 - type: entity
-  parent: BaseLanguageKnowledge
+  parent: [BaseLanguageKnowledge]
   id: LanguageCorporateCodespeak
   components:
   - type: LanguageKnowledge
