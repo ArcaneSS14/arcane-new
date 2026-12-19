@@ -47,6 +47,7 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
     private string? _activeEnvironment;
     private uint _activeThemeRevision;
     private TimeSpan _activeVoteEndTime;
+    private float _activeVoteTimeScale;
     private bool _recheckCountdownOnResume;
     private PendingVoteResult? _pendingResult;
     private CancellationTokenSource? _timerCancel;
@@ -174,6 +175,7 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
         _activeEnvironment = environment;
         _activeThemeRevision = themeRevision;
         _activeVoteEndTime = _timing.RealTime + options.Duration;
+        _activeVoteTimeScale = _timing.TimeScale;
         _recheckCountdownOnResume = _ticker.RunLevel == GameRunLevel.PreRoundLobby && _ticker.Paused;
         handle.OnFinished += (sender, args) =>
         {
@@ -232,7 +234,7 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
         // The airlock ballot cannot replace a newer choice of environment, even with its captured fallback.
         if (_activeEnvironment != null && _activeThemeRevision != _coordinator.ThemeRevision)
             CancelPendingWork();
-        RecheckResumedLobbyVote();
+        RecheckLobbyVoteCountdown();
         if (_pendingStartOnNextTick && _waitingForPlayersToStartVote && !_voteStartedForGeneration
             && _ticker.RunLevel == GameRunLevel.PreRoundLobby && _ticker.LobbyRoundStartTime != null)
         {
@@ -248,15 +250,22 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
             || !result.IsManualAdminVote && _ticker.RunLevel != GameRunLevel.PreRoundLobby
             || result.Stage == VoteStage.Airlock && result.ThemeRevision != _coordinator.ThemeRevision)
             return;
-        var empty = result.Votes.All(v => v == 0);
-        if (result.Stage == VoteStage.Environment && empty)
+        if (result.Votes.All(v => v == 0))
         {
-            _chat.DispatchServerAnnouncement(Loc.GetString("env-theme-vote-cancelled",
-                ("theme", Loc.GetString(_prototypes.Index(_coordinator.ActiveEnvironmentTheme).Name))));
+            if (result.Stage == VoteStage.Environment)
+            {
+                _chat.DispatchServerAnnouncement(Loc.GetString("env-theme-vote-cancelled",
+                    ("theme", Loc.GetString(_prototypes.Index(_coordinator.ActiveEnvironmentTheme).Name))));
+            }
+            else
+            {
+                AnnounceSelectedTheme();
+            }
+
             return;
         }
 
-        var winner = empty ? null : (string) _random.Pick(result.Winners);
+        var winner = (string) _random.Pick(result.Winners);
         var environmentId = result.Stage == VoteStage.Environment ? winner : result.Environment;
         if (environmentId == null || !_prototypes.TryIndex<EnvironmentThemePrototype>(environmentId, out var environment))
             return;
@@ -288,7 +297,7 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
             ("theme", Loc.GetString(_prototypes.Index(_coordinator.ActiveEnvironmentTheme).Name))));
     }
 
-    private void RecheckResumedLobbyVote()
+    private void RecheckLobbyVoteCountdown()
     {
         if (_activeVote == null || _ticker.RunLevel != GameRunLevel.PreRoundLobby || _ticker.IsStartingRound)
             return;
@@ -297,23 +306,21 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
             _recheckCountdownOnResume = true;
             return;
         }
-        if (!_recheckCountdownOnResume)
+        if (!_recheckCountdownOnResume && _activeVoteTimeScale == _timing.TimeScale)
             return;
 
         _recheckCountdownOnResume = false;
+        _activeVoteTimeScale = _timing.TimeScale;
         var remaining = _activeVoteEndTime - _timing.RealTime;
         if (remaining < TimeSpan.Zero)
             remaining = TimeSpan.Zero;
         if (TryPrepareCountdown(requireCompletion: !_activeIsManual || _activeEnvironment != null, duration: remaining))
             return;
 
-        var environment = _activeEnvironment;
+        var hasEnvironmentWinner = _activeEnvironment != null;
         CancelPendingWork();
-        if (environment != null && _prototypes.HasIndex<EnvironmentThemePrototype>(environment))
-        {
-            _coordinator.SetActiveTheme(environment);
+        if (hasEnvironmentWinner)
             AnnounceSelectedTheme();
-        }
     }
 
     private void OnRoundStarting(RoundStartingEvent args)

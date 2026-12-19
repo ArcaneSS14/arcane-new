@@ -64,6 +64,8 @@ public sealed partial class EnvironmentThemeOptions : BoxContainer
         base.EnteredTree();
         _client.PlayerJoinedServer += OnClientJoinedServer;
         _client.RunLevelChanged += OnClientRunLevelChanged;
+        _configuration.OnValueChanged(ArcaneCVars.EnvThemeClientEnvironment, OnPreferenceChanged);
+        _configuration.OnValueChanged(ArcaneCVars.EnvThemeClientAirlock, OnPreferenceChanged);
         RefreshEnvironmentThemeControls();
     }
 
@@ -71,6 +73,8 @@ public sealed partial class EnvironmentThemeOptions : BoxContainer
     {
         _client.PlayerJoinedServer -= OnClientJoinedServer;
         _client.RunLevelChanged -= OnClientRunLevelChanged;
+        _configuration.UnsubValueChanged(ArcaneCVars.EnvThemeClientEnvironment, OnPreferenceChanged);
+        _configuration.UnsubValueChanged(ArcaneCVars.EnvThemeClientAirlock, OnPreferenceChanged);
         if (_environmentThemes != null)
             _environmentThemes.OnStateChanged -= RefreshEnvironmentThemeControls;
         _environmentThemes = null;
@@ -88,6 +92,11 @@ public sealed partial class EnvironmentThemeOptions : BoxContainer
     {
         if (IsInsideTree && args.NewLevel == ClientRunLevel.Initialize)
             RefreshEnvironmentThemeControls();
+    }
+
+    private void OnPreferenceChanged(string _)
+    {
+        RefreshEnvironmentThemeControls();
     }
 
     private IEnumerable<(string Id, LocId Label)> GetEnvironmentThemeOptions()
@@ -142,8 +151,10 @@ public sealed partial class EnvironmentThemeOptions : BoxContainer
         _entities.TrySystem<EnvironmentThemeSystem>(out var envThemes);
         var forced = envThemes == null || envThemes.ActivePolicy == EnvironmentThemePolicy.Force;
         var requested = _environmentOption.SelectedId;
-        var pair = EnvironmentThemeResolver.ResolveEffectivePair(_prototypes,
-            requested == "ServerVote" ? envThemes?.ServerEnvironmentTheme.Id : requested, null);
+        var environment = requested == ArcaneCVars.EnvThemeClientEnvironment.DefaultValue
+            ? envThemes?.ServerEnvironmentTheme.Id
+            : requested;
+        var pair = EnvironmentThemeResolver.ResolveEffectivePair(_prototypes, environment, null);
         _environmentOption.SetEnabled(!forced);
         _airlockOption.SetEnabled(!forced && _prototypes.Index(pair.Environment).AllowsAlternateAirlockThemes);
     }
@@ -153,7 +164,7 @@ public sealed partial class EnvironmentThemeOptions : BoxContainer
         private readonly OptionsTabControlRow _controller;
         private readonly OptionButton _button;
         private readonly Func<IEnumerable<(string Id, LocId Label)>> _choices;
-        private string? _loaded;
+        private bool _hasPendingChoice;
 
         public ThemeOption(
             OptionsTabControlRow controller,
@@ -192,16 +203,16 @@ public sealed partial class EnvironmentThemeOptions : BoxContainer
 
         public override void LoadValue()
         {
+            _hasPendingChoice = false;
             base.LoadValue();
-            _loaded = Value;
         }
 
         public override void SaveValue()
         {
             if (_button.Disabled)
                 return;
+            _hasPendingChoice = false;
             base.SaveValue();
-            _loaded = Value;
         }
 
         public override void ResetToDefault()
@@ -212,16 +223,23 @@ public sealed partial class EnvironmentThemeOptions : BoxContainer
             ValueChanged();
         }
 
-        public override bool IsModified() => !_button.Disabled && Value != _loaded && base.IsModified();
+        protected override void ValueChanged()
+        {
+            _hasPendingChoice = base.IsModified();
+            base.ValueChanged();
+        }
+
+        public override bool IsModified() => !_button.Disabled && _hasPendingChoice && base.IsModified();
 
         public override bool IsModifiedFromDefault() => !_button.Disabled && base.IsModifiedFromDefault();
 
         public void Refresh()
         {
-            if (Value == _loaded)
+            if (!_hasPendingChoice || !base.IsModified())
                 LoadValue();
             else
                 Populate(Value);
+            _controller.ValueChanged();
         }
 
         private void Populate(string value)

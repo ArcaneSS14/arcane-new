@@ -54,7 +54,10 @@ namespace Content.Server.Voting.Managers
         private readonly Dictionary<NetUserId, TimeSpan> _voteTimeout = new();
         private readonly HashSet<ICommonSession> _playerCanCallVoteDirty = new();
         private readonly StandardVoteType[] _standardVoteTypeValues = Enum.GetValues<StandardVoteType>();
-        private bool? _lastCanStartMapVote; // Arcane
+        // Arcane-Start
+        private (IVoteHandle Handle, int RoundId)? _lobbyMapVote;
+        private bool? _lastCanStartMapVote;
+        // Arcane-End
 
         public void Initialize()
         {
@@ -145,6 +148,8 @@ namespace Content.Server.Voting.Managers
 
         public void Update()
         {
+            CloseUnavailableLobbyMapVote(); // Arcane
+
             // Handle active votes.
             var remQueue = new RemQueue<int>();
             foreach (var v in _votes.Values)

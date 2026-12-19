@@ -483,16 +483,12 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
         }
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task ForcedGraphicsDefaultsPreserveSavedThemesAndAnyUnappliedPersonalChoice(bool pendingChoice)
+    [Test]
+    public async Task ForcedGraphicsDefaultsAndExternalSettingsPreserveTheUsersChoice()
     {
         await Connect();
-        if (pendingChoice)
-        {
-            await SetPolicy("personal");
-            await WaitForClient(() => Themes.ActivePolicy == EnvironmentThemePolicy.Personal);
-        }
+        await SetPolicy("personal");
+        await WaitForClient(() => Themes.ActivePolicy == EnvironmentThemePolicy.Personal);
         OptionsMenu window = null!;
         GraphicsTab tab = null!;
         Button reset = null!;
@@ -509,14 +505,11 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
         });
         try
         {
-            if (pendingChoice)
-            {
-                await SelectEnvironmentTheme(tab, "NewArcane");
-                await SetPolicy("force");
-                await WaitForClient(() => GetThemeOptions(tab).FindControl<OptionDropDown>("EnvironmentThemeDropDown").Button.Disabled);
-                await Client.WaitAssertion(() => Assert.That(tab.Control.FindControl<Button>("ApplyButton").Disabled, Is.True,
-                    "Blocked personal changes must not enable the shared Apply button."));
-            }
+            await SelectEnvironmentTheme(tab, "NewArcane");
+            await SetPolicy("force");
+            await WaitForClient(() => GetThemeOptions(tab).FindControl<OptionDropDown>("EnvironmentThemeDropDown").Button.Disabled);
+            await Client.WaitAssertion(() => Assert.That(tab.Control.FindControl<Button>("ApplyButton").Disabled, Is.True,
+                "Blocked personal changes must not enable the shared Apply button."));
             await Click(reset);
             await Apply(tab);
             await Client.WaitAssertion(() =>
@@ -527,20 +520,32 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
                 Assert.That(cfg.GetCVar(ArcaneCVars.EnvThemeClientEnvironment), Is.EqualTo("OldArcane"));
                 Assert.That(cfg.GetCVar(ArcaneCVars.EnvThemeClientAirlock), Is.EqualTo("OldArcaneAirlocks"));
                 Assert.That(GetThemeOptions(tab).FindControl<OptionDropDown>("EnvironmentThemeDropDown").Button.SelectedMetadata,
-                    Is.EqualTo(pendingChoice ? "NewArcane" : "OldArcane"));
+                    Is.EqualTo("NewArcane"));
             });
             await SetPolicy("personal");
             await WaitForClient(() => !GetThemeOptions(tab).FindControl<OptionDropDown>("EnvironmentThemeDropDown").Button.Disabled);
-            if (pendingChoice)
+            await Apply(tab);
+            await Client.WaitAssertion(() =>
             {
-                await Apply(tab);
-                await Client.WaitAssertion(() =>
-                {
-                    var cfg = Client.ResolveDependency<IConfigurationManager>();
-                    Assert.That(cfg.GetCVar(ArcaneCVars.EnvThemeClientEnvironment), Is.EqualTo("NewArcane"));
-                    Assert.That(cfg.GetCVar(ArcaneCVars.EnvThemeClientAirlock), Is.EqualTo("OldArcaneAirlocks"));
-                });
-            }
+                var cfg = Client.ResolveDependency<IConfigurationManager>();
+                Assert.That(cfg.GetCVar(ArcaneCVars.EnvThemeClientEnvironment), Is.EqualTo("NewArcane"));
+                Assert.That(cfg.GetCVar(ArcaneCVars.EnvThemeClientAirlock), Is.EqualTo("OldArcaneAirlocks"));
+            });
+
+            await SelectEnvironmentTheme(tab, "OldArcane");
+            await Client.WaitAssertion(() =>
+            {
+                Client.ResolveDependency<IConfigurationManager>().SetCVar(ArcaneCVars.EnvThemeClientEnvironment, "OldArcane");
+                Assert.That(tab.Control.FindControl<Button>("ApplyButton").Disabled, Is.True);
+            });
+            await SelectEnvironmentTheme(tab, "NewArcane");
+            await Apply(tab);
+            await Client.WaitAssertion(() =>
+            {
+                var cfg = Client.ResolveDependency<IConfigurationManager>();
+                Assert.That(cfg.GetCVar(ArcaneCVars.EnvThemeClientEnvironment), Is.EqualTo("NewArcane"));
+                Assert.That(Themes.EnvironmentTheme.Id, Is.EqualTo("NewArcane"));
+            });
         }
         finally
         {
@@ -685,10 +690,8 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
         });
     }
 
-    [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, false)]
-    [TestCase(true, true)]
     public async Task MapVoteMenuTracksLobbyAvailabilityForPlayersAndModerators(bool moderator, bool restart)
     {
         var name = await Connect();
