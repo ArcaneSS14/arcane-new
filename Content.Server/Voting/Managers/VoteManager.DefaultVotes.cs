@@ -45,6 +45,15 @@ namespace Content.Server.Voting.Managers
 
         public void CreateStandardVote(ICommonSession? initiator, StandardVoteType voteType, string[]? args = null)
         {
+            // Arcane-Start
+            if (voteType == StandardVoteType.Map)
+            {
+                CloseUnavailableLobbyMapVote();
+                if (!CanStartMapVote())
+                    return;
+            }
+            // Arcane-End
+
             if (initiator != null && args == null)
                 _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"{initiator} initiated a {voteType.ToString()} vote");
             else if (initiator != null && args != null)
@@ -264,8 +273,54 @@ namespace Content.Server.Voting.Managers
             };
         }
 
+        // Arcane-Start
+        private bool CanStartMapVote()
+        {
+            var ticker = _entityManager.System<ServerGameTicker>();
+            if (ticker.RunLevel != GameRunLevel.PreRoundLobby)
+                return true;
+
+            return GetLobbyMapVoteRealTicksLeft(ticker) >= 1
+                && (_lobbyMapVote is not { } ballot || ballot.RoundId != ticker.RoundId || ballot.Handle.Finished);
+        }
+
+        private double GetLobbyMapVoteRealTicksLeft(ServerGameTicker ticker)
+        {
+            if (!ticker.CanUpdateMap() || ticker.LobbyRoundStartTime is not { } startTime)
+                return 0;
+
+            // Leave a simulation tick before preload, then convert to the ballot's real uptime.
+            var timeLeft = startTime - ticker.RoundPreloadTime - _timing.CurTime - _timing.TickPeriod;
+            return timeLeft.Ticks * (double) _timing.TimeScale;
+        }
+
+        private void CloseUnavailableLobbyMapVote()
+        {
+            if (_lobbyMapVote is not { } ballot)
+                return;
+
+            var ticker = _entityManager.System<ServerGameTicker>();
+            if (!ballot.Handle.Finished && ballot.RoundId == ticker.RoundId && ticker.CanUpdateMap())
+                return;
+
+            _lobbyMapVote = null;
+            if (!ballot.Handle.Finished)
+                ballot.Handle.Cancel();
+        }
+
+        private void AnnounceMapVoteWinner(GameMapPrototype picked, bool tied)
+        {
+            var message = tied
+                ? Loc.GetString("ui-vote-map-tie", ("picked", picked.MapName))
+                : Loc.GetString("ui-vote-map-win", ("winner", picked.MapName));
+            _chatManager.DispatchServerAnnouncement(message);
+            _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Map vote finished: {picked.MapName}");
+        }
+        // Arcane-End
+
         private void CreateMapVote(ICommonSession? initiator)
         {
+            var ticker = _entityManager.System<ServerGameTicker>(); // Arcane
             var maps = _gameMapManager.CurrentlyEligibleMaps().ToDictionary(map => map, map => map.MapName);
 
             var alone = _playerManager.PlayerCount == 1 && initiator != null;
@@ -280,6 +335,21 @@ namespace Content.Server.Voting.Managers
 
             if (alone)
                 options.InitiatorTimeout = TimeSpan.FromSeconds(10);
+
+            // Arcane-Start
+            int? lobbyRound = null;
+            if (ticker.RunLevel == GameRunLevel.PreRoundLobby)
+            {
+                lobbyRound = ticker.RoundId;
+                var realTicksLeft = GetLobbyMapVoteRealTicksLeft(ticker);
+                if (realTicksLeft < options.Duration.Ticks)
+                {
+                    options.InitiatorTimeout ??= options.Duration * 2;
+                    options.Duration = TimeSpan.FromTicks((long) realTicksLeft);
+                }
+            }
+            // Arcane-End
+
             // <Trauma>
             // Only allow calling map vote when it matters
             var roundEnd = _entityManager.System<RoundEndSystem>();
@@ -309,31 +379,38 @@ namespace Content.Server.Voting.Managers
             WirePresetVoteInitiator(options, initiator);
 
             var vote = CreateVote(options);
+            // Arcane-Start
+            if (lobbyRound is { } roundId)
+                _lobbyMapVote = (vote, roundId);
+            // Arcane-End
 
             vote.OnFinished += (_, args) =>
             {
-                GameMapPrototype picked;
-                if (args.Winner == null)
-                {
-                    picked = (GameMapPrototype) _random.Pick(args.Winners);
-                    _chatManager.DispatchServerAnnouncement(
-                        Loc.GetString("ui-vote-map-tie", ("picked", picked.MapName))); // Arcane-Edit: maps[picked] > picked.MapName
-                }
-                else
-                {
-                    picked = (GameMapPrototype) args.Winner;
-                    _chatManager.DispatchServerAnnouncement(
-                        Loc.GetString("ui-vote-map-win", ("winner", picked.MapName))); // Arcane-Edit: maps[picked] > picked.MapName
-                }
+                // Arcane-Start
+                if (lobbyRound != null && (ticker.RoundId != lobbyRound || !ticker.CanUpdateMap()))
+                    return;
+                // Arcane-End
 
-                _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"Map vote finished: {picked.MapName}");
-                var ticker = _entityManager.EntitySysManager.GetEntitySystem<ServerGameTicker>();
+                // Arcane-Edit-Start: A lobby winner is only announced if the map can still be selected.
+                var tied = args.Winner == null;
+                var picked = (GameMapPrototype) (args.Winner ?? _random.Pick(args.Winners));
+                if (lobbyRound == null)
+                    AnnounceMapVoteWinner(picked, tied);
+                // Arcane-Edit-End
+
                 if (ticker.CanUpdateMap())
                 {
-                    if (_gameMapManager.CheckMapExists(picked.ID))
+                    // Arcane-Edit-Start: Preset changes may invalidate the ballot's original map pool.
+                    if (_gameMapManager.CheckMapExists(picked.ID)
+                        && _gameMapManager.CurrentlyEligibleMaps().Any(map => map.ID == picked.ID))
+                    // Arcane-Edit-End
                     {
                         _gameMapManager.SelectMap(picked.ID);
                         ticker.UpdateInfoText();
+                        // Arcane-Start
+                        if (lobbyRound != null)
+                            AnnounceMapVoteWinner(picked, tied);
+                        // Arcane-End
                     }
                     else
                     {

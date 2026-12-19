@@ -8,9 +8,14 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage.Components;
+using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Movement.Components;
+using Content.Shared.Preferences;
+using Content.Shared.Traits;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -20,8 +25,106 @@ namespace Content.IntegrationTests.Tests._Arcane.Species;
 public sealed class MiliraTest : InteractionTest
 {
     protected override string PlayerPrototype => "MobMilira";
+    private static readonly ProtoId<SpeciesPrototype> Milira = "Milira";
     private static readonly ProtoId<ReagentPrototype> StimulantsReagent = "Stimulants";
     private static readonly ProtoId<ReagentPrototype> AranespReagent = "Aranesp";
+
+    [Test]
+    public async Task LanguageBudgetFollowsSpecies()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            ProtoId<TraitPrototype>[] languages = ["SolCommon", "Tradeband", "Freespeak", "Elyran"];
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies(Milira);
+            foreach (var language in languages)
+                profile = profile.WithTraitPreference(language, SProtoMan);
+
+            Assert.That(profile.TraitPreferences, Is.EquivalentTo(languages.Take(3)));
+            Assert.That(profile.GetValidTraits(languages, SProtoMan), Is.EqualTo(languages.Take(3)));
+            var human = profile.WithSpecies("Human");
+            Assert.That(human.TraitPreferences, Has.Count.EqualTo(1));
+            Assert.That(human.GetValidTraits(languages, SProtoMan), Is.EqualTo(languages.Take(1)));
+
+            var credited = profile.WithTraitPreference("Foreigner", SProtoMan);
+            ProtoId<TraitPrototype>[] affordable = ["SolCommon", "Tradeband", "Freespeak", "Foreigner"];
+            Assert.That(credited.WithSpecies("Human").TraitPreferences, Is.EquivalentTo(affordable));
+            Assert.That(human.GetValidTraits(languages.Append<ProtoId<TraitPrototype>>("Foreigner"), SProtoMan),
+                Is.EquivalentTo(affordable));
+        });
+    }
+
+    [Test]
+    public async Task BodyPatternFollowsMissingAndRestoredOrgans()
+    {
+        const string torso = "MiliraStarglazer-full_body_starglazer";
+        const string leftHand = "MiliraStarglazerLeftHand-full_body_starglazer_l_hand";
+        const string rightHand = "MiliraStarglazerRightHand-full_body_starglazer_r_hand";
+        const string leftLeg = "MiliraStarglazerLeftLeg-full_body_starglazer_l_leg";
+        const string rightLeg = "MiliraStarglazerRightLeg-full_body_starglazer_r_leg";
+        await Server.WaitPost(() =>
+        {
+            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(SPlayer, new()
+            {
+                ["Torso"] = new()
+                {
+                    [HumanoidVisualLayers.Special] = [new Marking("MiliraStarglazer", [Color.Blue])],
+                },
+            });
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            AssertLayer(torso, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(leftHand, HumanoidVisualLayers.LHand, "gloves");
+            AssertLayer(rightHand, HumanoidVisualLayers.RHand, "gloves");
+            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "jumpsuit");
+        });
+
+        EntityUid hand = default;
+        EntityUid leg = default;
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.System<BodySystem>();
+            hand = body.GetOrgan(SPlayer, "HandLeft")!.Value;
+            leg = body.GetOrgan(SPlayer, "LegLeft")!.Value;
+            Assert.That(body.RemoveOrgan(SPlayer, hand), Is.True);
+            Assert.That(body.RemoveOrgan(SPlayer, leg), Is.True);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            Assert.That(sprites.LayerMapTryGet(CPlayer, leftHand, out _, false), Is.False);
+            Assert.That(sprites.LayerMapTryGet(CPlayer, leftLeg, out _, false), Is.False);
+            // The body and the opposite limbs retain the selected pattern and tint.
+            AssertLayer(torso, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(rightHand, HumanoidVisualLayers.RHand, "gloves");
+            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "jumpsuit");
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.System<BodySystem>();
+            Assert.That(body.InsertOrgan(SPlayer, hand), Is.True);
+            Assert.That(body.InsertOrgan(SPlayer, leg), Is.True);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            AssertLayer(leftHand, HumanoidVisualLayers.LHand, "gloves");
+            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "jumpsuit");
+        });
+
+        void AssertLayer(string key, HumanoidVisualLayers organLayer, string clothingLayer)
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            var layer = sprites.LayerMapGet(CPlayer, key);
+            Assert.That(layer, Is.GreaterThan(sprites.LayerMapGet(CPlayer, organLayer)));
+            Assert.That(layer, Is.LessThan(sprites.LayerMapGet(CPlayer, clothingLayer)));
+            Assert.That(((SpriteComponent.Layer) CComp<SpriteComponent>(CPlayer)[layer]).Color, Is.EqualTo(Color.Blue));
+        }
+    }
 
     [Test]
     public async Task FlightActionOpensBothWingLayersAndLandingRestoresThem()

@@ -37,6 +37,9 @@
 - type: randomHumanoidSettings
   id: BaseNanoTrasenERT
   components:
+  - type: KnowledgeGrant
+    skills:
+      LanguageCorporateCodespeak: 2
   - type: AutoImplant
     implants: [ RadioImplantCentcomm, NutrimentPumpImplant, DeathRattleImplantCentcomm ]
 
@@ -117,6 +120,9 @@
 - type: randomHumanoidSettings
   id: BaseHonkERT
   components:
+  - type: KnowledgeGrant
+    skills:
+      LanguageCorporateCodespeak: 2
   - type: AutoImplant
     implants: [ BikeHornImplant, SadTromboneImplant, RadioImplantCentcomm, NutrimentPumpImplant, DeathRattleImplantCentcomm ]
 
