@@ -1,7 +1,7 @@
 - type: entity
   parent: BaseMagazineHighCaliber
   id: MagazineHighCaliberAP
-  name: "magazine (12.7 mm anti-materiel)"
+  name: "magazine (12.7 mm armor-piercing)"
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeHighCaliberAP

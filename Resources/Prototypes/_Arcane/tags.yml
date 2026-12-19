@@ -54,6 +54,18 @@
   id: MagazinePulseShotgun
 
 - type: Tag
+  id: MagazineHeavyRifle45
+
+- type: Tag
+  id: MagazinePistol20
+
+- type: Tag
+  id: MagazinePulseRifle
+
+- type: Tag
+  id: MagazinePulseSubMachinePistol
+
+- type: Tag
   id: MagazineRifle762
 
 - type: Tag

@@ -14,7 +14,7 @@
 - type: entity
   parent: BaseBulletKinetic
   id: BulletLightRifleCaseless
-  name: bullet (5.45 mm caseless)
+  name: bullet (5.45 mm caseless, ED-209)
   categories: [ HideSpawnMenu ]
   components:
   - type: Projectile

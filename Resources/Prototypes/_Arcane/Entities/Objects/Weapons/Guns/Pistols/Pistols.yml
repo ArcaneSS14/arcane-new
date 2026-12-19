@@ -51,3 +51,88 @@
     magState: mag
     steps: 1
     zeroVisible: true
+
+- type: entity
+  parent: [BaseWeaponPistol, BaseSecurityContraband]
+  id: WeaponPistolVP78
+  name: VP-78 combat pistol
+  description: A heavy automatic sidearm made by Markus Henday Inc. It feeds 5.56 mm rifle ammunition from a dedicated magazine.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/vp78/big.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/vp78/tiny.rsi
+  - type: Gun
+    angleIncrease: 2
+    angleDecay: 10
+    cameraRecoilScalar: 3
+    fireRate: 5
+    maxAngle: 10
+    minAngle: 3
+    selectedMode: FullAuto
+    availableModes:
+    - FullAuto
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: MagazinePistol20
+        insertSound: /Audio/Weapons/Guns/MagIn/pistol_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - MagazinePistol20
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        startingItem: CartridgeRifle
+        priority: 1
+        whitelist:
+          tags:
+          - CartridgeRifle
+
+- type: entity
+  parent: [BaseWeaponPistol, BaseCentcommCommandContraband]
+  id: WeaponPistolDesertEagle
+  name: desert eagle
+  description: A magnum chambered in .45 magnum that comes with a serious kick. This one is engraved, "Peace through superior firepower".
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/deagle/big.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/deagle/tiny.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/deagle/tiny.rsi
+  - type: Gun
+    angleDecay: 35
+    angleIncrease: 12
+    cameraRecoilScalar: 5
+    fireRate: 4
+    maxAngle: 40
+    minAngle: 2
+    selectedMode: SemiAuto
+    availableModes:
+      - SemiAuto
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/mateba.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        startingItem: MagazineMagnum
+        insertSound: /Audio/Weapons/Guns/MagIn/pistol_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        priority: 2
+        whitelist:
+          tags:
+            - MagazineMagnum
+      gun_chamber:
+        startingItem: CartridgeMagnum
+        priority: 1
+        whitelist:
+          tags:
+            - CartridgeMagnum
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true

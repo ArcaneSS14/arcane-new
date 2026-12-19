@@ -1,3 +1,3 @@
-ent-PowerpackRifle10 = ранец с боеприпасами (.10 винтовочный)
-ent-PowerpackRifle15 = ранец с боеприпасами (5×23 мм безгильзовый)
+ent-PowerpackRifle10 = ранец с патронами для минигана (.10)
+ent-PowerpackRifle15 = ранец с безгильзовыми патронами (5×23 мм)
 ent-PowerpackEnergyPulse = импульсный ранец

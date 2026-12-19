@@ -22,7 +22,7 @@
 - type: entity
   parent: BaseCartridgeHeavyRifle
   id: CartridgeMinigun
-  name: cartridge (.10 rifle)
+  name: cartridge (.10 minigun) # Arcane-Edit: .10 rifle > .10 minigun
   components:
   - type: CartridgeAmmo
     proto: BulletMinigun

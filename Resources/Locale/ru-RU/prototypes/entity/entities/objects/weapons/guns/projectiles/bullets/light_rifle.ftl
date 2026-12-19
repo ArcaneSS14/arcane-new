@@ -10,5 +10,5 @@ ent-BulletLightRiflePractice = пуля (5,45 мм винтовочная уче
 ent-BulletLightRifleUranium = пуля (5,45 мм винтовочная урановая)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletLightRifleCaseless = пуля (5,45 мм безгильзовая)
+ent-BulletLightRifleCaseless = пуля (5,45 мм безгильзовая, ED-209)
     .desc = Снаряд безгильзового патрона для ED-209.
