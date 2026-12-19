@@ -39,7 +39,6 @@ public sealed partial class PitbikeSystem
     {
         if (!args.OurFixture.Hard || !args.OtherFixture.Hard || args.PointCount == 0
             || _timing.CurTime < ent.Comp.NextImpact
-            || args.OurBody.LinearVelocity.LengthSquared() < ent.Comp.MinimumDamageSpeed * ent.Comp.MinimumDamageSpeed
             || !TryComp<PitbikeComponent>(ent, out var bike)
             || !TryComp<VehicleComponent>(ent, out var vehicle)
             || vehicle.Driver == args.OtherEntity)
