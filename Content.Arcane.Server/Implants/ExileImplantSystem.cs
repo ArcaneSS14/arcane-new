@@ -24,6 +24,7 @@ public sealed partial class ExileImplantSystem : EntitySystem
 
     private void OnPortalTeleportAttempt(Entity<GatewayComponent> ent, ref PortalTeleportAttemptEvent args)
     {
+        args.PlayAudioForSubject = true;
         if (args.Cancelled
             || _station.GetOwningStation(ent.Owner) == null
             || FindExile(args.Subject) is not { } exile)

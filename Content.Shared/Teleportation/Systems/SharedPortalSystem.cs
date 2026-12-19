@@ -235,12 +235,16 @@ public abstract partial class SharedPortalSystem : EntitySystem
         // </Trauma>
 
         // Arcane-Start
+        EntityUid? predictedFor = subject;
         if (targetEntity is { } destination)
         {
             var portalAttempt = new PortalTeleportAttemptEvent(subject);
             RaiseLocalEvent(destination, ref portalAttempt);
             if (portalAttempt.Cancelled)
                 return;
+
+            if (portalAttempt.PlayAudioForSubject)
+                predictedFor = null;
         }
 
         if (breakPulls)
@@ -270,8 +274,10 @@ public abstract partial class SharedPortalSystem : EntitySystem
         if (!playSound)
             return;
 
-        _audio.PlayPredicted(departureSound, ent, subject);
-        _audio.PlayPredicted(arrivalSound, subject, subject);
+        // Arcane-Edit-Start: Include the subject in server audio for non-predicted arrivals
+        _audio.PlayPredicted(departureSound, ent, predictedFor);
+        _audio.PlayPredicted(arrivalSound, subject, predictedFor);
+        // Arcane-Edit-End
     }
 
     /// <summary>
