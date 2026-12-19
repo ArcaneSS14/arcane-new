@@ -2,7 +2,7 @@
   parent: BaseAction
   id: ActionArcaneGoreExecution
   name: gore execution
-  description: Arms the rifle. The next shot rips the head off a living target.
+  description: Arms the rifle. If the next shot hits a living humanoid who isn't in critical condition, it rips their head off.
   components:
   - type: Action
     itemIconStyle: BigItem

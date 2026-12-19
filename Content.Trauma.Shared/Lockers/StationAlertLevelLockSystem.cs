@@ -67,14 +67,7 @@ public sealed partial class StationAlertLevelLockSystem : EntitySystem
         // Arcane-End
 
         if (!args.Silent)
-        {
-            // Arcane-Edit-Start
-            var denial = hasBypassAccess
-                ? "arcane-armory-alert-level-denied"
-                : "access-failed-wrong-station-alert-level";
-            _popup.PopupEntity(Loc.GetString(denial), ent, args.User);
-            // Arcane-Edit-End
-        }
+            _popup.PopupEntity(Loc.GetString(hasBypassAccess ? "arcane-armory-alert-level-denied" : "access-failed-wrong-station-alert-level"), ent, args.User); // Arcane-Edit: access-failed-wrong-station-alert-level > arcane-armory-alert-level-denied when hasBypassAccess
 
         args.Cancelled = true;
     }
