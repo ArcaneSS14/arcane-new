@@ -80,6 +80,9 @@ public sealed partial class PitbikeSystem : EntitySystem
 
         if (vehicle.EngineRunning)
         {
+            if (vehicle.Driver is { } driver && args.User != driver)
+                return;
+
             SetRunning(bike, false);
             return;
         }
@@ -194,7 +197,7 @@ public sealed partial class PitbikeSystem : EntitySystem
 
             if (now < running.NextPulse)
                 continue;
-            running.NextPulse = now + PulseInterval;
+            running.NextPulse += PulseInterval;
 
             if (!_solutions.TryGetSolution(uid, Tank, out var tank, out var solution)
                 || solution.GetTotalPrototypeQuantity(PitbikeIgnitionSystem.Fuel) < bike.Reserve + bike.FuelPerSecond)
@@ -230,7 +233,7 @@ public sealed partial class PitbikeSystem : EntitySystem
         {
             if (now < cap.NextSpill)
                 continue;
-            cap.NextSpill = now + PulseInterval;
+            cap.NextSpill += PulseInterval;
 
             if (body.LinearVelocity.LengthSquared() < bike.SpillSpeed * bike.SpillSpeed
                 || !_solutions.TryGetSolution(uid, Tank, out var tank, out var solution)

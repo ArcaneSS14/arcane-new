@@ -1,6 +1,7 @@
 using Content.Goobstation.Shared.Vehicles;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Events;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Interaction;
@@ -16,6 +17,7 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
 {
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private InjectorSystem _injector = default!;
 
     public static readonly ProtoId<ReagentPrototype> Fuel = "WeldingFuel";
 
@@ -24,6 +26,7 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<PitbikeComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
         SubscribeLocalEvent<PitbikeComponent, SolutionTransferAttemptEvent>(OnRefill);
+        SubscribeLocalEvent<PitbikeComponent, TargetBeforeInjectEvent>(OnBeforeInject);
         SubscribeLocalEvent<PitbikeComponent, ItemSlotEjectAttemptEvent>(OnKeyEjectAttempt);
         SubscribeLocalEvent<SolutionSpikerComponent, BeforeRangedInteractEvent>(OnSolidRefill);
     }
@@ -37,6 +40,19 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
         if (!_solutions.TryGetDrainableSolution(args.From, out _, out var solution)
             || solution.GetTotalPrototypeQuantity(Fuel) != solution.Volume)
             args.Cancel(Loc.GetString("pitbike-wrong-fuel"));
+    }
+
+    private void OnBeforeInject(Entity<PitbikeComponent> ent, ref TargetBeforeInjectEvent args)
+    {
+        if (args.Cancelled || !TryComp<InjectorComponent>(args.UsedInjector, out var injector))
+            return;
+
+        if (_injector.GetSolution((args.UsedInjector, injector)) is { } solution
+            && solution.GetTotalPrototypeQuantity(Fuel) == solution.Volume)
+            return;
+
+        args.OverrideMessage = Loc.GetString("pitbike-wrong-fuel");
+        args.Cancel();
     }
 
     // Solid reagents bypass SolutionTransferSystem. Intercept the held item's normal interaction
@@ -62,6 +78,9 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
     private void OnVerbs(Entity<PitbikeComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
         if (!args.CanAccess || !args.CanInteract || args.Hands == null || !TryComp<VehicleComponent>(ent.Owner, out var vehicle))
+            return;
+
+        if (vehicle.EngineRunning && vehicle.Driver is { } driver && args.User != driver)
             return;
 
         var user = args.User;

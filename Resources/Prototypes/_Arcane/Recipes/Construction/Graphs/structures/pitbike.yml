@@ -26,6 +26,15 @@
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-fork
         doAfter: 2
+    - to: start
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeFrame
+        amount: 1
+      - !type:DeleteEntity {}
+      steps:
+      - tool: Prying
+        doAfter: 2
   - node: stage02
     entity: ArcanePitbikeAssembly02
     edges:
@@ -38,6 +47,14 @@
         icon:
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-front-wheel
+        doAfter: 2
+    - to: stage01
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeFork
+        amount: 1
+      steps:
+      - tool: Prying
         doAfter: 2
   - node: stage03
     entity: ArcanePitbikeAssembly03
@@ -52,6 +69,14 @@
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-rear-wheel
         doAfter: 2
+    - to: stage02
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeFrontWheel
+        amount: 1
+      steps:
+      - tool: Prying
+        doAfter: 2
   - node: stage04
     entity: ArcanePitbikeAssembly04
     edges:
@@ -64,6 +89,14 @@
         icon:
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-engine
+        doAfter: 2
+    - to: stage03
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeRearWheel
+        amount: 1
+      steps:
+      - tool: Prying
         doAfter: 2
   - node: stage05
     entity: ArcanePitbikeAssembly05
@@ -79,6 +112,14 @@
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-bar
         doAfter: 2
+    - to: stage04
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeEngine
+        amount: 1
+      steps:
+      - tool: Prying
+        doAfter: 2
   - node: stage06
     entity: ArcanePitbikeAssembly06
     edges:
@@ -89,6 +130,14 @@
         icon:
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-body
+        doAfter: 2
+    - to: stage05
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeBar
+        amount: 1
+      steps:
+      - tool: Prying
         doAfter: 2
   - node: stage07
     entity: ArcanePitbikeAssembly07
@@ -103,6 +152,14 @@
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-guards
         doAfter: 2
+    - to: stage06
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeBody
+        amount: 1
+      steps:
+      - tool: Prying
+        doAfter: 2
   - node: stage08
     entity: ArcanePitbikeAssembly08
     edges:
@@ -113,6 +170,14 @@
         icon:
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-seat
+        doAfter: 2
+    - to: stage07
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeGuards
+        amount: 1
+      steps:
+      - tool: Prying
         doAfter: 2
   - node: stage09
     entity: ArcanePitbikeAssembly09
@@ -125,6 +190,14 @@
           sprite: _Arcane/Objects/Vehicles/pitbike.rsi
           state: part-trim
         doAfter: 2
+    - to: stage08
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeSeat
+        amount: 1
+      steps:
+      - tool: Prying
+        doAfter: 2
   - node: stage10
     entity: ArcanePitbikeAssembly10
     edges:
@@ -132,5 +205,13 @@
       steps:
       - tool: Anchoring
         doAfter: 3
+    - to: stage09
+      completed:
+      - !type:GivePrototype
+        prototype: ArcanePitbikeTrim
+        amount: 1
+      steps:
+      - tool: Prying
+        doAfter: 2
   - node: pitbike
     entity: ArcanePitbike
