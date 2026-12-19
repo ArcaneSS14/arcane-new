@@ -235,6 +235,7 @@ public sealed partial class PdaMessengerTypingReceiptSystem : EntitySystem
 
     public override void Initialize()
     {
+        base.Initialize();
         SubscribeLocalEvent<PdaMessengerTypingUiMessage>(OnTypingMessage);
     }
 

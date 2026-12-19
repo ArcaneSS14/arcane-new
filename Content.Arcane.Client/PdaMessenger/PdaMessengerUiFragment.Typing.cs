@@ -16,6 +16,7 @@ public sealed partial class PdaMessengerUiFragment
     private (PdaMessengerUiState? State, string? Peer, bool Visible) _typingObservation;
     private (string Conversation, string Peer)? _typingSent;
     private TimeSpan _nextTypingPulse;
+    private bool _typingResumePending;
     private int _typingLabelCulture;
 
     private (string User, string Conversation)? GetTypingContext()
@@ -57,8 +58,13 @@ public sealed partial class PdaMessengerUiFragment
 
         var now = _typingTiming.RealTime;
         if (now < _nextTypingPulse)
+        {
+            if (_typingSent == null)
+                _typingResumePending = true;
             return;
+        }
 
+        _typingResumePending = false;
         _typingSent = (context.Conversation, peer);
         _nextTypingPulse = now + TypingPulseInterval;
         OnAction?.Invoke(new PdaMessengerTypingRequest(context.Conversation, peer, true));
@@ -66,6 +72,7 @@ public sealed partial class PdaMessengerUiFragment
 
     internal void StopLocalTyping()
     {
+        _typingResumePending = false;
         if (_typingSent is not { } sent)
             return;
 
@@ -99,8 +106,12 @@ public sealed partial class PdaMessengerUiFragment
     private void UpdateTypingFrame()
     {
         SyncTypingContext();
-        if (_typingSent != null && (!MessageInput.HasKeyboardFocus() || !MessageInput.Editable || _edit != null))
+        if ((_typingSent != null || _typingResumePending) &&
+            (!MessageInput.HasKeyboardFocus() || !MessageInput.Editable || _edit != null ||
+             string.IsNullOrWhiteSpace(MessageInput.Text)))
             StopLocalTyping();
+        else if (_typingResumePending && _typingTiming.RealTime >= _nextTypingPulse)
+            OnTypingInputChanged();
         if (_visibleTypers.Count == 0)
             return;
 

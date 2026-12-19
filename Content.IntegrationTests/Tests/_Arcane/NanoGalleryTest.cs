@@ -1,11 +1,11 @@
 using System;
-using Content.Shared.CartridgeLoader;
-using Content.Shared.PDA;
-using Robust.Shared.GameObjects;
 using Content.Arcane.Server.NanoGallery;
 using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Shared.Paint;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.CartridgeLoader;
+using Content.Shared.PDA;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._Arcane;

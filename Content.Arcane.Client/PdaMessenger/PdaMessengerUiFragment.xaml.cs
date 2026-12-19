@@ -1,7 +1,6 @@
-using System.Numerics;
-using System.Linq;
 using System.Globalization;
-using Robust.Shared.Input;
+using System.Linq;
+using System.Numerics;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Client._Arcane.PDA;
 using Content.Client.UserInterface.Motion;
@@ -11,6 +10,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
+using Robust.Shared.Input;
 using Robust.Shared.Utility;
 
 namespace Content.Arcane.Client.PdaMessenger;
@@ -35,12 +35,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
     private PdaMessengerContact? _selectedFallbackPeer;
     private (string? ConvId, int ThemeRev, int? FirstUnread) _drawnHistory;
     private IReadOnlyList<PdaMessengerMessage> _drawnMessages = Array.Empty<PdaMessengerMessage>();
-    private string? _pendingSentConversationId;
-    private string? _pendingSentText;
-    private Guid? _pendingSentImage;
-    private int? _pendingSentReply;
-    private string? _pendingComposerText;
-    private int _pendingSentAfterMessageId = -1;
+    private readonly record struct PendingSend(string Text, Guid? Image, int? Reply, string Draft, uint DraftRevision, int AfterMessageId);
+    private readonly Dictionary<string, PendingSend> _pendingSends = new();
 
     private PdaInteriorPalette _palette = PdaInteriorTheme.FromSecondary(Color.FromHex("#5C8AB8"));
     private int _themeRevision;
@@ -90,7 +86,8 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         MessageInput.OnTextChanged += _ =>
         {
             _composerInputRevision++;
-            ClearPendingSend();
+            if (_edit == null)
+                RememberDraft(textChanged: true);
             UpdateComposerState();
             OnTypingInputChanged();
         };
@@ -123,6 +120,7 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         ResetTypingIndicators();
         ResetReadReceipt();
         _pendingEdit = null;
+        _groupCreateRequest = null;
         ClosePopup();
         _commonGroupsLookup = null;
         _requests.Clear();
@@ -307,35 +305,13 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             _selectedFallbackPeer = null;
             _showCompactChat = false;
             _drawnHistory = default;
-            ClearPendingSend();
             SearchInput.Clear();
             MessageInput.Clear();
         }
 
+        ConfirmPendingSend(state);
         SyncConversation(state);
         _refreshAux?.Invoke(state);
-
-        if (_pendingSentConversationId != null
-            && _pendingSentText != null
-            && state.Self is { } self
-            && state.ActiveConversationId == _pendingSentConversationId)
-        {
-            foreach (var msg in state.ActiveMessages)
-            {
-                if (msg.SenderId == self.UserId && msg.Id > _pendingSentAfterMessageId &&
-                    msg.Text == _pendingSentText && msg.ImageId == _pendingSentImage && msg.ReplyToId == _pendingSentReply)
-                {
-                    var unchanged = MessageInput.Text == _pendingComposerText && _reply == _pendingSentReply && _edit == null;
-                    ClearPendingSend();
-                    if (unchanged)
-                    {
-                        MessageInput.Clear();
-                        ResetComposition(restore: false);
-                    }
-                    break;
-                }
-            }
-        }
 
         StatusDot.PanelOverride = state.Status switch
         {
@@ -642,7 +618,6 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         _recipientId = peer.UserId;
         _selectedFallbackPeer = peer;
         _drawnHistory = default;
-        ClearPendingSend();
         RestoreDraft();
 
         RebuildSidebar();
@@ -1009,14 +984,41 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
         }
     }
 
-    private void ClearPendingSend()
+    private void ConfirmPendingSend(PdaMessengerUiState state)
     {
-        _pendingSentConversationId = null;
-        _pendingSentText = null;
-        _pendingSentImage = null;
-        _pendingSentReply = null;
-        _pendingComposerText = null;
-        _pendingSentAfterMessageId = -1;
+        if (state.Self is not { } self || state.ActiveConversationId is not { } id ||
+            !_pendingSends.TryGetValue(id, out var pending) ||
+            !state.ActiveMessages.Any(message => message.Id > pending.AfterMessageId && message.SenderId == self.UserId &&
+                !message.Forwarded && message.Text == pending.Text && message.ImageId == pending.Image &&
+                message.ReplyToId == pending.Reply))
+            return;
+
+        _pendingSends.Remove(id);
+        if (_draftRevisions.GetValueOrDefault(id) != pending.DraftRevision)
+            return;
+
+        if (GetConversationId() != id)
+        {
+            _drafts.Remove(id);
+            return;
+        }
+
+        if (_edit != null)
+        {
+            if (_preEditText == pending.Draft)
+            {
+                _drafts.Remove(id);
+                _preEditText = "";
+            }
+            return;
+        }
+
+        if (MessageInput.Text != pending.Draft || (_reply != null && _reply != pending.Reply))
+            return;
+
+        _drafts.Remove(id);
+        MessageInput.Clear();
+        ResetComposition(restore: false);
     }
 
     private void TrySend()
@@ -1030,7 +1032,13 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
             if (GetConversationId() is { } id)
             {
                 var token = Guid.NewGuid();
-                _pendingEdit = (token, id, editing, MessageInput.Text, _composerInputRevision, _clock + 3);
+                if (_pendingEdit is not { } pending || pending.Conversation != id || pending.Message != editing ||
+                    pending.InputRevision != _composerInputRevision || pending.Input != MessageInput.Text)
+                    _pendingEdit = pending = new PendingMessageEdit(id, editing, MessageInput.Text, _composerInputRevision);
+
+                pending.Attempts.Add(token);
+                pending.LatestAttempt = token;
+                pending.LockUntil = _clock + 3;
                 UpdateComposerState();
                 OnAction?.Invoke(new PdaMessengerEditMessage(token, id, editing, text));
             }
@@ -1048,23 +1056,20 @@ public sealed partial class PdaMessengerUiFragment : BoxContainer, IPdaThemeable
 
     private void SendMessage(string recipientId, string text, Guid? image, int? reply)
     {
-        var conversationId = GetConversationId();
-        var afterMessageId = -1;
-        if (_state is { } state && state.Self is { } self && state.ActiveConversationId == conversationId)
+        if (GetConversationId() is { } id && _state is { } state)
         {
-            foreach (var msg in state.ActiveMessages)
-            {
-                if (msg.SenderId == self.UserId && msg.Id > afterMessageId)
-                    afterMessageId = msg.Id;
-            }
-        }
+            RememberDraft();
+            var summary = Summary;
+            var hasActiveHistory = state.ActiveConversationId == id;
+            var afterMessageId = summary?.LastMessageId ?? -1;
+            if (hasActiveHistory && state.ActiveMessages.Count > 0)
+                afterMessageId = Math.Max(afterMessageId, state.ActiveMessages[^1].Id);
 
-        _pendingSentConversationId = conversationId;
-        _pendingSentText = text;
-        _pendingSentImage = image;
-        _pendingSentReply = reply;
-        _pendingComposerText = MessageInput.Text;
-        _pendingSentAfterMessageId = afterMessageId;
+            // Without a baseline, history loaded later could match an earlier, identical message.
+            if (hasActiveHistory || summary != null)
+                _pendingSends[id] = new PendingSend(text, image, reply, MessageInput.Text,
+                    _draftRevisions.GetValueOrDefault(id), afterMessageId);
+        }
 
         OnSend?.Invoke(recipientId, text, image, reply);
         UpdateComposerState();

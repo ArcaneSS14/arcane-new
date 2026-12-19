@@ -1,5 +1,5 @@
-using Content.Arcane.Shared.PdaMessenger;
 using Content.Arcane.Shared.NanoGallery;
+using Content.Arcane.Shared.PdaMessenger;
 using Content.Client.UserInterface.Fragments;
 using Content.Shared.CartridgeLoader;
 using JetBrains.Annotations;
@@ -57,6 +57,8 @@ public sealed partial class PdaMessengerUi : UIFragment
             _fragment?.UpdateForward(result);
         else if (message is PdaMessengerEditResult edit)
             _fragment?.UpdateEdit(edit);
+        else if (message is PdaMessengerGroupCreateResult groupCreate)
+            _fragment?.UpdateGroupCreate(groupCreate);
         else if (message is PdaMessengerGroupEditResult groupEdit)
             _fragment?.UpdateGroupEdit(groupEdit);
         else if (message is PdaMessengerCommonGroupsReply groups)

@@ -439,7 +439,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
     private void OnDeliver(Entity<CartridgeLoaderComponent> loader, ref DeviceNetworkPacketEvent<PdaMessengerDeliverPayload> args)
     {
         var data = args.Data;
-        if (!HasComp<PdaMessengerServerComponent>(args.Sender) || !TryCard(loader, out var card) || card.UserId != data.RecipientId)
+        if (!TryGetHistoryStation(args.Sender.Owner, out var station) ||
+            !TryCard(loader, out var card) || card.UserId != data.RecipientId)
             return;
 
         foreach (var messenger in GetMessengers(loader.Owner))
@@ -453,7 +454,11 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             conversation.IsGroup = data.Title != null;
             conversation.Title = data.Title;
             conversation.CreatorId = data.CreatorId;
-            var added = conversation.AddMessage(data.Message, _historyCap);
+            if (conversation.IsGroup)
+                conversation.SyncStation = station;
+
+            var message = conversation.IsGroup ? data.Message : data.Message with { SourceStation = station };
+            var added = conversation.AddMessage(message, _historyCap);
 
             if (added && data.Message.SenderId != data.RecipientId)
             {
@@ -484,7 +489,8 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
     private void OnHistory(Entity<CartridgeLoaderComponent> loader, ref DeviceNetworkPacketEvent<PdaMessengerHistoryPayload> args)
     {
         var data = args.Data;
-        if (!HasComp<PdaMessengerServerComponent>(args.Sender) || !TryCard(loader, out var card) || card.UserId != data.UserId)
+        if (!TryGetHistoryStation(args.Sender.Owner, out var station) ||
+            !TryCard(loader, out var card) || card.UserId != data.UserId)
             return;
 
         foreach (var messenger in GetMessengers(loader.Owner))
@@ -492,13 +498,16 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
             if (messenger.Comp.Server != args.SenderAddress || messenger.Comp.User?.UserId != data.UserId)
                 continue;
 
-            // Merge locally instead of replacing so a server restart cannot erase messages cached on this PDA.
+            if (data.RevokedGroupIds is { } revoked)
+            {
+                foreach (var id in revoked)
+                    RevokeGroup(messenger, card, id, station);
+            }
+
             for (var i = 0; i < data.Conversations.Count; i++)
             {
                 var downloaded = data.Conversations[i];
                 var conversation = GetOrCreateConversation(messenger, downloaded.Id);
-                conversation.Participants.Clear();
-                conversation.Participants.AddRange(downloaded.Participants);
                 HashSet<int>? unseen = null;
                 if (data.CountUnread)
                 {
@@ -511,17 +520,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
                     }
                 }
 
-                conversation.IsGroup = downloaded.IsGroup;
-                conversation.CreatorId = downloaded.CreatorId;
-                conversation.Title = downloaded.Title;
-                conversation.PinnedMessageId = downloaded.PinnedMessageId;
-                conversation.GroupIcon = downloaded.GroupIcon;
-                if (conversation.Revision != downloaded.Revision)
-                {
-                    conversation.Messages.Clear();
-                    conversation.Revision = downloaded.Revision;
-                }
-                conversation.MergeMessages(downloaded.Messages, _historyCap);
+                conversation.MergeStationHistory(downloaded, station, _historyCap);
                 if (unseen != null)
                 {
                     foreach (var id in unseen)
@@ -533,6 +532,16 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
 
             UpdateUi(messenger, loader.Owner);
         }
+    }
+
+    private bool TryGetHistoryStation(EntityUid relay, out NetEntity station)
+    {
+        station = default;
+        if (!HasComp<PdaMessengerServerComponent>(relay) || _station.GetOwningStation(relay) is not { } stationUid)
+            return false;
+
+        station = GetNetEntity(stationUid);
+        return true;
     }
 
     private static void AddUnread(PdaMessengerCartridgeComponent messenger, string conversation, int id)
@@ -597,11 +606,14 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         else if (user is { } current)
         {
             var knownMessages = BuildKnownMessageIds(ent.Comp, current.UserId);
+            NetEntity? station = _station.GetOwningStation(loader) is { } stationUid ? GetNetEntity(stationUid) : null;
             var request = new PdaMessengerHistoryRequestPayload
             {
                 UserId = current.UserId,
                 KnownMessageIds = knownMessages,
-                Revisions = ent.Comp.History[current.UserId].ToDictionary(pair => pair.Key, pair => pair.Value.Revision),
+                Revisions = ent.Comp.History[current.UserId]
+                    .Where(pair => station != null && pair.Value.SyncStation == station)
+                    .ToDictionary(pair => pair.Key, pair => pair.Value.Revision),
                 CountUnread = true,
             };
             _deviceNetwork.SendPacket(loader, ent.Comp.Server, ref request, _prototype.Index(ServerFrequency).Frequency);
@@ -634,7 +646,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
         if (text.Length == 0 && send.ImageId == null ||
             text.Length > _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength) ||
             send.ImageId is { } image && (_media.GetEntry(image) == null || !_gallery.Contains(loader, image)) ||
-            !TryCard(loader, out var card) || !CanPost(card, actor))
+            !TryCard(loader, out var card) || !TryReservePostCooldown(card, actor))
             return;
 
         StopTyping(ent.Owner, actor);
@@ -877,7 +889,7 @@ public sealed partial class PdaMessengerCartridgeSystem : EntitySystem
     {
         address = null;
         return _station.GetOwningStation(loader) is { } station
-               && _singletonServer.TryGetActiveServerAddress<PdaMessengerServerComponent>(station, out address);
+               && _singletonServer.TryGetActiveServerAddress<PdaMessengerServerComponent>(station, out address, allowPriorityPreemption: true);
     }
 
     private IEnumerable<Entity<PdaMessengerCartridgeComponent>> GetMessengers(EntityUid loader)

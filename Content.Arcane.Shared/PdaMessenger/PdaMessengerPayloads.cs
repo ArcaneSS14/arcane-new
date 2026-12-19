@@ -177,7 +177,7 @@ public partial record struct PdaMessengerHistoryRequestPayload : INetworkPayload
 }
 
 /// <summary>
-/// Server reply to <see cref="PdaMessengerHistoryRequestPayload"/> containing only new messages per conversation.
+/// Server reply to <see cref="PdaMessengerHistoryRequestPayload"/> carrying station history and revoked group membership.
 /// </summary>
 public partial record struct PdaMessengerHistoryPayload : INetworkPayload
 {
@@ -192,6 +192,12 @@ public partial record struct PdaMessengerHistoryPayload : INetworkPayload
     /// </summary>
     [DataField]
     public List<PdaMessengerConversation> Conversations;
+
+    /// <summary>
+    /// Known groups belonging to this station that the requesting card may no longer read.
+    /// </summary>
+    [DataField]
+    public List<string>? RevokedGroupIds;
 
     /// <summary>
     /// Carries the registration refresh policy back to the requesting cartridge.
@@ -222,6 +228,12 @@ public partial record struct PdaMessengerGroupPayload : INetworkPayload
     /// </summary>
     [DataField]
     public List<string> Members;
+
+    /// <summary>
+    /// Server-generated receipt for the relay's committed group ID.
+    /// </summary>
+    [DataField]
+    public Guid? CreationReceiptId;
 }
 
 /// <summary>

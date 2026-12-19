@@ -22,6 +22,11 @@ public sealed class PdaMessengerForwardResult(Guid requestId, bool accepted) : B
 
 public partial record struct PdaMessengerMessage
 {
+    /// <summary>
+    /// Relay station that supplied this direct message to the card, if known.
+    /// </summary>
+    public NetEntity? SourceStation { get; init; }
+
     public bool Forwarded { get; init; }
     public string? ForwardedAuthor { get; init; }
 

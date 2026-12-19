@@ -26,6 +26,7 @@ public sealed partial class PdaMessengerServerSystem
         public TimeSpan Expires;
         public TimeSpan NextPulse;
         public bool Refresh;
+        public bool ResumePending;
         public readonly HashSet<TypingViewer> Viewers = new();
     }
 
@@ -35,12 +36,23 @@ public sealed partial class PdaMessengerServerSystem
         _typing.TryGetValue(ev.Program, out var lease);
         if (ev.Source is not { } source)
         {
-            if (lease?.Actor == ev.Actor)
+            if (lease != null && lease.Actor == ev.Actor)
+            {
                 lease.Expires = now;
+                lease.ResumePending = false;
+                PublishTyping(lease, null, null);
+            }
             return;
         }
 
-        if ((lease != null && now < lease.NextPulse) || (lease == null && _typing.Count >= MaxTypingSources) ||
+        if (lease != null && now < lease.NextPulse)
+        {
+            if (now >= lease.Expires && lease.Actor == ev.Actor && lease.Source == source)
+                lease.ResumePending = true;
+            return;
+        }
+
+        if ((lease == null && _typing.Count >= MaxTypingSources) ||
             FindTypingRelay(source) is not { } relay ||
             !TryComp<PdaMessengerServerComponent>(relay, out var server) ||
             !server.Directory.TryGetValue(source.User, out var author) || author.Loader != source.Loader || !author.Listed ||
@@ -60,9 +72,15 @@ public sealed partial class PdaMessengerServerSystem
         lease.Source = source;
         lease.Actor = ev.Actor;
         lease.Relay = relay;
+        RenewTypingLease(lease, now);
+    }
+
+    private static void RenewTypingLease(TypingLease lease, TimeSpan now)
+    {
         lease.Expires = now + TypingDuration;
         lease.NextPulse = now + TypingInterval;
         lease.Refresh = true;
+        lease.ResumePending = false;
     }
 
     private EntityUid? FindTypingRelay(PdaMessengerTypingSource source)
@@ -110,8 +128,7 @@ public sealed partial class PdaMessengerServerSystem
         foreach (var (program, lease) in _typing)
         {
             var source = lease.Source;
-            if (now >= lease.Expires ||
-                !_cartridges.CanTypeFrom(source.Loader, source.User, source.Conversation, source.Address, program, lease.Actor) ||
+            if (!_cartridges.CanTypeFrom(source.Loader, source.User, source.Conversation, source.Address, program, lease.Actor) ||
                 !TryComp<PdaMessengerServerComponent>(lease.Relay, out var server) || !TryPreparePacketHandling((lease.Relay, server)) ||
                 _station.GetOwningStation(lease.Relay) != _station.GetOwningStation(source.Loader) ||
                 !server.Directory.TryGetValue(source.User, out var author) || author.Loader != source.Loader || !author.Listed ||
@@ -119,9 +136,23 @@ public sealed partial class PdaMessengerServerSystem
             {
                 PublishTyping(lease, null, null);
                 lease.Expires = now;
+                lease.ResumePending = false;
                 if (now >= lease.NextPulse)
                     _expiredTyping.Add(program);
                 continue;
+            }
+
+            if (now >= lease.Expires)
+            {
+                if (!lease.ResumePending || now < lease.NextPulse)
+                {
+                    PublishTyping(lease, null, null);
+                    if (now >= lease.NextPulse)
+                        _expiredTyping.Add(program);
+                    continue;
+                }
+
+                RenewTypingLease(lease, now);
             }
 
             PublishTyping(lease, server, thread);

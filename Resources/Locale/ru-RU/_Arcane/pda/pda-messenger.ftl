@@ -43,6 +43,7 @@ pda-messenger-image = Изображение
 pda-messenger-ui-new-group = Создать групповой чат
 pda-messenger-ui-group-title = Название группы
 pda-messenger-ui-create-group = Создать
+pda-messenger-ui-group-create-failed = Не удалось создать группу. Попробуйте ещё раз.
 pda-messenger-ui-presence = Ваш статус
 pda-messenger-ui-presence-active = Активен
 pda-messenger-ui-presence-inactive = Неактивен

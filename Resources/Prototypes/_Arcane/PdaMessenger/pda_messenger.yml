@@ -58,6 +58,7 @@
       machine_parts: !type:Container
   - type: PdaMessengerServer
   - type: SingletonDeviceNetServer
+    selectionPriority: 1
   - type: DeviceNetwork
     deviceNetId: Wireless
     transmitFrequencyId: PDA

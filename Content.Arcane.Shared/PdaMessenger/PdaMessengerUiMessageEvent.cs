@@ -95,7 +95,17 @@ public sealed class PdaMessengerGroupEditResult(Guid requestId, bool accepted) :
 public sealed record PdaMessengerAddGroupMembers(string ConversationId, List<string> Members) : IPdaMessengerUiMessagePayload;
 
 [Serializable, NetSerializable]
-public sealed record PdaMessengerCreateGroup(string Title, List<string> Members) : IPdaMessengerUiMessagePayload;
+public sealed record PdaMessengerCreateGroup(string Title, List<string> Members, Guid RequestId = default) : IPdaMessengerUiMessagePayload;
+
+/// <summary>
+/// Reports whether the relay committed the requested group.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class PdaMessengerGroupCreateResult(Guid requestId, bool accepted) : BoundUserInterfaceMessage
+{
+    public readonly Guid RequestId = requestId;
+    public readonly bool Accepted = accepted;
+}
 
 [Serializable, NetSerializable]
 public sealed record PdaMessengerSetPresence(PdaMessengerPresence Presence) : IPdaMessengerUiMessagePayload;

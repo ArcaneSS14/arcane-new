@@ -1,6 +1,7 @@
 using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Shared.Paint;
 using Content.Shared.CartridgeLoader;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.GameTicking;
 using Content.Shared.Interaction;
 using Content.Shared.PDA;
@@ -19,6 +20,7 @@ public sealed partial class NanoGallerySystem : EntitySystem
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private CartridgeLoaderSystem _cartridges = default!;
     [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private ItemSlotsSystem _slots = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PdaMediaStoreSystem _media = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -47,13 +49,26 @@ public sealed partial class NanoGallerySystem : EntitySystem
         }
     }
 
+    private Entity<NanoGalleryCartridgeComponent>? GetGallery(EntityUid loader)
+    {
+        if (TryComp<CartridgeLoaderComponent>(loader, out var device) && device.ActiveProgram is { } active &&
+            TryComp<NanoGalleryCartridgeComponent>(active, out var gallery))
+            return (active, gallery);
+
+        if (_slots.GetItemOrNull(loader, CartridgeLoaderComponent.CartridgeSlotId) is { } inserted &&
+            TryComp<NanoGalleryCartridgeComponent>(inserted, out var insertedGallery))
+            return (inserted, insertedGallery);
+
+        return _cartridges.TryGetProgram<NanoGalleryCartridgeComponent>(loader);
+    }
+
     public List<PdaMediaEntry> GetEntries(EntityUid loader)
-        => _cartridges.TryGetProgram<NanoGalleryCartridgeComponent>(loader) is { } cart
+        => GetGallery(loader) is { } cart
             ? new List<PdaMediaEntry>(cart.Comp.Entries)
             : new List<PdaMediaEntry>();
 
     public bool Contains(EntityUid loader, Guid imageId)
-        => _cartridges.TryGetProgram<NanoGalleryCartridgeComponent>(loader) is { } cart &&
+        => GetGallery(loader) is { } cart &&
             cart.Comp.Entries.Exists(entry => entry.ImageId == imageId);
 
     /// <summary>
@@ -61,7 +76,7 @@ public sealed partial class NanoGallerySystem : EntitySystem
     /// </summary>
     public bool SaveFromChat(EntityUid loader, EntityUid actor, Guid imageId)
     {
-        if (_cartridges.TryGetProgram<NanoGalleryCartridgeComponent>(loader) is not { } cart ||
+        if (GetGallery(loader) is not { } cart ||
             _media.GetEntry(imageId) is not { } entry ||
             cart.Comp.Entries.Exists(candidate => candidate.ImageId == imageId) ||
             !CanSave(cart.Comp, actor))
@@ -101,7 +116,8 @@ public sealed partial class NanoGallerySystem : EntitySystem
 
     private void OnUse(Entity<NanoGalleryCartridgeComponent> cart, ref CartridgeRelayedEvent<AfterInteractEvent> args)
     {
-        if (args.Args.Handled || !args.Args.CanReach || args.Args.Target is not { } target)
+        if (args.Args.Handled || !args.Args.CanReach || args.Args.Target is not { } target ||
+            GetGallery(args.Loader.Owner)?.Owner != cart.Owner)
             return;
 
         var capture = new NanoGalleryExtractImageEvent();

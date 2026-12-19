@@ -15,7 +15,7 @@ public sealed partial class PdaMessengerServerSystem
         if (!TryPreparePacketHandling(ent) ||
             !ent.Comp.Directory.TryGetValue(request.SenderId, out var sender) ||
             sender.Loader != args.Sender.Owner || sender.Address != args.SenderAddress ||
-            request.Members.Count is 0 or >= PdaMessengerConversation.MaxGroupSize ||
+            request.Members is not { Count: > 0 and < PdaMessengerConversation.MaxGroupSize } ||
             !PdaMessengerConversation.TryTitle(request.Title, out var title) ||
             AtGroupLimit(ent.Comp, request.SenderId))
             return;
@@ -44,6 +44,9 @@ public sealed partial class PdaMessengerServerSystem
         ent.Comp.Conversations.Add(conversation.Id, conversation);
         foreach (var member in members)
             RegisterUserConversation(ent, member.UserId, conversation.Id);
+
+        if (request.CreationReceiptId is { } receipt)
+            _cartridges.ConfirmGroupCreated(receipt, conversation.Id);
 
         RefreshMembers(ent, conversation, request.SenderId);
     }

@@ -73,6 +73,54 @@ public sealed partial class PdaMessengerConversation
     public List<PdaMessengerMessage> Messages = new();
 
     /// <summary>
+    /// Station whose revision this card has synchronized; group caches always belong to this station.
+    /// </summary>
+    public NetEntity? SyncStation;
+
+    /// <summary>
+    /// Applies a station delta or full snapshot without discarding other stations' direct messages.
+    /// </summary>
+    public void MergeStationHistory(PdaMessengerConversation snapshot, NetEntity station, int cap, bool authoritative = false)
+    {
+        if (authoritative || SyncStation != station || Revision != snapshot.Revision)
+        {
+            if (snapshot.IsGroup)
+                Messages.Clear();
+            else
+            {
+                // IDs are round-global. Legacy rows without provenance are only adopted when this station sends their IDs.
+                var supplied = new HashSet<int>();
+                foreach (var post in snapshot.Messages)
+                    supplied.Add(post.Id);
+
+                Messages.RemoveAll(post => post.SourceStation == station || supplied.Contains(post.Id));
+            }
+        }
+
+        Participants.Clear();
+        Participants.AddRange(snapshot.Participants);
+        IsGroup = snapshot.IsGroup;
+        CreatorId = snapshot.CreatorId;
+        Title = snapshot.Title;
+        PinnedMessageId = snapshot.PinnedMessageId;
+        GroupIcon = snapshot.GroupIcon;
+        Revision = snapshot.Revision;
+        SyncStation = station;
+
+        if (snapshot.IsGroup)
+        {
+            MergeMessages(snapshot.Messages, cap);
+            return;
+        }
+
+        var messages = new List<PdaMessengerMessage>(snapshot.Messages.Count);
+        foreach (var post in snapshot.Messages)
+            messages.Add(post with { SourceStation = station });
+
+        MergeMessages(messages, cap);
+    }
+
+    /// <summary>
     /// Appends a single message if it is not already stored and enforces <paramref name="cap"/>.
     /// </summary>
     public bool AddMessage(PdaMessengerMessage message, int cap)

@@ -12,7 +12,7 @@ public sealed partial class PdaMessengerCartridgeSystem
             group.CreatorId != selfId || !group.Participants.Exists(member => member.UserId == selfId) ||
             request.Members is not { Count: > 0 } ||
             request.Members.Count > PdaMessengerConversation.MaxGroupSize - group.Participants.Count ||
-            !CanPost(card, actor))
+            !TryReservePostCooldown(card, actor))
             return;
 
         var payload = new PdaMessengerAddGroupMembersPayload

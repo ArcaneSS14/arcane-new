@@ -95,14 +95,10 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
     private void OnPowerChanged(Entity<PdaMessengerServerComponent> ent, ref PowerChangedEvent args)
     {
         if (!args.Powered)
-        {
             ClearDirectory(ent);
-            NotifyStationServerChanged(ent);
-        }
-        else if (_singletonServer.IsActiveServer(ent))
-        {
-            NotifyStationServerChanged(ent);
-        }
+
+        // An inactive primary can reclaim the relay when it regains power.
+        NotifyStationServerChanged(ent);
     }
 
     private void OnConnected(Entity<PdaMessengerServerComponent> ent, ref DeviceNetServerConnectedEvent args)
@@ -299,13 +295,26 @@ public sealed partial class PdaMessengerServerSystem : EntitySystem
             }
         }
 
-        if (conversations.Count == 0)
+        // Revisions are scoped to this station on the card. Only group membership absence is a revocation.
+        List<string>? revoked = null;
+        foreach (var id in args.Data.Revisions.Keys)
+        {
+            if (!id.StartsWith(PdaMessengerConversation.GroupPrefix, StringComparison.Ordinal) ||
+                ent.Comp.Conversations.TryGetValue(id, out var group) && group.IsGroup &&
+                group.Participants.Exists(participant => participant.UserId == userId))
+                continue;
+
+            (revoked ??= new List<string>()).Add(id);
+        }
+
+        if (conversations.Count == 0 && revoked == null)
             return;
 
         var reply = new PdaMessengerHistoryPayload
         {
             UserId = userId,
             Conversations = conversations,
+            RevokedGroupIds = revoked,
             CountUnread = args.Data.CountUnread,
         };
         _deviceNetwork.SendPacket(ent.Owner, args.SenderAddress, ref reply);

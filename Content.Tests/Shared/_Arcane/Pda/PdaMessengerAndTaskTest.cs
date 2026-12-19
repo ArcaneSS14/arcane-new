@@ -7,6 +7,7 @@ using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Shared.PdaMessenger;
 using Content.Shared.CartridgeLoader.Cartridges;
 using NUnit.Framework;
+using Robust.Shared.GameObjects;
 
 namespace Content.Tests.Shared._Arcane.Pda;
 
@@ -23,6 +24,46 @@ public sealed class PdaMessengerAndTaskTest
         conversation.AddMessage(latest, cap: 2);
         conversation.MergeMessages(new List<PdaMessengerMessage> { first, latest }, cap: 2);
         Assert.That(conversation.Messages.Select(message => message.Id), Is.EqualTo(new[] { 1, 2 }));
+    }
+
+    [Test]
+    public void MessengerStationSnapshotsOnlyReplaceTheirOwnDirectMessages()
+    {
+        var port = new NetEntity(1);
+        var outpost = new NetEntity(2);
+        var old = new PdaMessengerMessage(1, "A", "archive", TimeSpan.Zero);
+        var toDelete = new PdaMessengerMessage(2, "B", "delete on port", TimeSpan.Zero);
+        var legacy = new PdaMessengerMessage(3, "A", "unattributed", TimeSpan.Zero);
+        var toAdopt = new PdaMessengerMessage(4, "A", "adopt on outpost", TimeSpan.Zero);
+        var conversation = new PdaMessengerConversation
+        {
+            SyncStation = port,
+            Revision = 1,
+            Messages = new() { old with { SourceStation = port }, toDelete with { SourceStation = port }, legacy, toAdopt },
+        };
+
+        // The same revision number on another station is not a delta from the prior station.
+        conversation.MergeStationHistory(new PdaMessengerConversation
+        {
+            Revision = 1,
+            Messages = new() { toAdopt with { Text = "outpost edit" } },
+        }, outpost, cap: 8);
+
+        Assert.That(conversation.Messages.Select(post => post.Id), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+        Assert.That(conversation.Messages[2].SourceStation, Is.Null);
+        Assert.That(conversation.Messages[3].SourceStation, Is.EqualTo(outpost));
+        Assert.That(conversation.Messages[3].Text, Is.EqualTo("outpost edit"));
+
+        // A live refresh must remove port's deletion without erasing the outpost or unknown archive.
+        conversation.MergeStationHistory(new PdaMessengerConversation
+        {
+            Revision = 2,
+            Messages = new() { old with { Text = "port edit" } },
+        }, port, cap: 8, authoritative: true);
+
+        Assert.That(conversation.Messages.Select(post => post.Id), Is.EqualTo(new[] { 1, 3, 4 }));
+        Assert.That(conversation.Messages[0].Text, Is.EqualTo("port edit"));
+        Assert.That(conversation.Messages[2].Text, Is.EqualTo("outpost edit"));
     }
 
     [Test]

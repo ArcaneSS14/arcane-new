@@ -14,7 +14,7 @@ public sealed partial class PdaMessengerCartridgeSystem
             group.CreatorId == selfId && group.Participants.Exists(member => member.UserId == selfId) &&
             PdaMessengerConversation.TryTitle(request.Title, out var title) &&
             (request.Icon is not { } icon || Enum.IsDefined(icon)) &&
-            (group.Title != title || group.GroupIcon != request.Icon) && CanPost(card, actor))
+            (group.Title != title || group.GroupIcon != request.Icon) && TryReservePostCooldown(card, actor))
         {
             var payload = new PdaMessengerMutationPayload
             {
@@ -37,7 +37,7 @@ public sealed partial class PdaMessengerCartridgeSystem
             !card.History.TryGetValue(request.ConversationId, out var group) ||
             !group.IsGroup || group.CreatorId != selfId ||
             request.Icon is { } icon && !Enum.IsDefined(icon) ||
-            !CanPost(card, actor))
+            !TryReservePostCooldown(card, actor))
             return;
 
         var payload = new PdaMessengerMutationPayload

@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Linq;
-using Content.Client.Localizations;
-using Content.Arcane.Shared.PdaMessenger;
-using Content.Arcane.Shared.NanoGallery;
 using Content.Arcane.Client.NanoGallery;
 using Content.Arcane.Client.PDA;
+using Content.Arcane.Shared.NanoGallery;
+using Content.Arcane.Shared.PdaMessenger;
+using Content.Client.Localizations;
 using Robust.Shared.Input;
 using Robust.Shared.Timing;
 
@@ -14,13 +14,16 @@ public sealed partial class PdaMessengerUiFragment
 {
     private readonly DynamicLocalizationManager _locale = IoCManager.Resolve<DynamicLocalizationManager>();
     private readonly Dictionary<string, string> _drafts = new();
+    private readonly Dictionary<string, uint> _draftRevisions = new();
     private const int PortraitLoadsPerFrame = 3;
     private readonly Dictionary<(string, int, string), PdaMessengerPortraitControl> _portraits = new();
     private int _portraitLoadsRemaining;
     private readonly Dictionary<Guid, PdaMediaImage> _media = new();
     private readonly Dictionary<Guid, (float At, int Count)> _requests = new();
     private readonly List<(Guid Id, PdaMediaThumbnail Image)> _images = new();
-    private readonly HashSet<string> _members = new();
+    private readonly Dictionary<string, PdaMessengerContact> _members = new();
+    private Guid? _groupCreateRequest;
+    private bool _groupCreateFailed;
     private float _clock, _nextRequest;
     private Popup? _popup;
     private Action? _rebuildAux;
@@ -43,7 +46,14 @@ public sealed partial class PdaMessengerUiFragment
     private float _nextReceiptBatch;
     private float _nextReceiptRetry;
     private int? _reply, _edit;
-    private (Guid RequestId, string Conversation, int Message, string Input, uint InputRevision, float? LockUntil)? _pendingEdit;
+    private sealed record PendingMessageEdit(string Conversation, int Message, string Input, uint InputRevision)
+    {
+        public readonly HashSet<Guid> Attempts = new();
+        public Guid LatestAttempt;
+        public float? LockUntil;
+    }
+
+    private PendingMessageEdit? _pendingEdit;
     private uint _composerInputRevision;
     private string? _preEditText, _groupTitle, _lastServerConversation, _requestedConversation;
     internal event Action<IPdaMessengerUiMessagePayload>? OnAction;
@@ -100,6 +110,8 @@ public sealed partial class PdaMessengerUiFragment
         ClosePopup();
         CloseAux();
         _drafts.Clear();
+        _draftRevisions.Clear();
+        _pendingSends.Clear();
         ClearRetainedRows();
         _portraits.Clear();
         _media.Clear();
@@ -107,22 +119,35 @@ public sealed partial class PdaMessengerUiFragment
         _images.Clear();
         _members.Clear();
         _groupTitle = null;
+        _groupCreateRequest = null;
+        _groupCreateFailed = false;
         _requestedConversation = _lastServerConversation = null;
         ClearForward();
         ResetComposition(restore: false);
     }
 
-    private void RememberDraft()
+    private void RememberDraft(bool textChanged = false)
     {
         if (GetConversationId() is not { } id)
             return;
-        if (MessageInput.Text.Length == 0)
+
+        var text = MessageInput.Text;
+        if (textChanged || text != _drafts.GetValueOrDefault(id, ""))
+            _draftRevisions[id] = _draftRevisions.GetValueOrDefault(id) + 1;
+
+        if (text.Length == 0)
             _drafts.Remove(id);
         else
-            _drafts[id] = MessageInput.Text;
+            _drafts[id] = text;
     }
 
-    private void RestoreDraft() => MessageInput.Text = GetConversationId() is { } id ? _drafts.GetValueOrDefault(id, "") : "";
+    private void RestoreDraft()
+    {
+        MessageInput.Text = GetConversationId() is { } id ? _drafts.GetValueOrDefault(id, "") : "";
+        if (_state is { } state)
+            ConfirmPendingSend(state);
+    }
+
     private void RequestConversation(string? id)
     {
         StopLocalTyping();
@@ -149,6 +174,10 @@ public sealed partial class PdaMessengerUiFragment
                 _requestedConversation = null;
             }
         }
+
+        // The relay can open its new snapshot before the result message reaches the form.
+        if (_groupCreateRequest != null && _rebuildAux == (Action) ShowGroup)
+            return;
 
         if (_requestedConversation != null && server != _requestedConversation && server == _lastServerConversation)
             return;
@@ -282,43 +311,104 @@ public sealed partial class PdaMessengerUiFragment
         BeginAux(T("new-group"), ShowGroup);
         if (_state is not { } state)
             return;
-        _members.IntersectWith(state.Contacts.Select(c => c.UserId));
+
         var title = new LineEdit { Text = _groupTitle ?? "", PlaceHolder = T("group-title"), IsValid = t => t.Length <= PdaMessengerConversation.MaxTitleLength };
         AuxiliaryPane.AddChild(title);
         var list = ListArea();
-        var create = ActionButton("create-group", () =>
+        var error = new Label { Text = T("group-create-failed"), FontColorOverride = DangerColor, ClipText = true };
+        var buttons = new List<(string UserId, Button Button)>();
+        var create = new Button { Text = T("create-group"), StyleBoxOverride = _sendButtonBox, ClipText = true };
+        create.Label.FontColorOverride = _palette.Fg;
+        create.OnPressed += _ =>
         {
-            OnAction?.Invoke(new PdaMessengerCreateGroup(title.Text.Trim(), _members.ToList()));
-            _groupTitle = null;
-            _members.Clear();
-            _requestedConversation = null;
-            CloseAux();
-        });
-        void Refresh()
+            if (_groupCreateRequest != null || _state is not { Status: PdaMessengerStatus.Connected } latest ||
+                !CanCreate(latest) || !PdaMessengerConversation.TryTitle(title.Text, out var normalized))
+                return;
+
+            var request = Guid.NewGuid();
+            _groupCreateRequest = request;
+            _groupCreateFailed = false;
+            Refresh(latest);
+            OnAction?.Invoke(new PdaMessengerCreateGroup(normalized, _members.Keys.ToList(), request));
+        };
+
+        bool CanCreate(PdaMessengerUiState latest) =>
+            _members.Count is > 0 and < PdaMessengerConversation.MaxGroupSize &&
+            _members.Keys.All(id => latest.Contacts.Exists(contact => contact.UserId == id));
+
+        void Refresh(PdaMessengerUiState latest)
         {
-            _groupTitle = title.Text;
-            create.Disabled = string.IsNullOrWhiteSpace(title.Text) || title.Text.Length > PdaMessengerConversation.MaxTitleLength
-                || _members.Count == 0 || _members.Count >= PdaMessengerConversation.MaxGroupSize;
+            var pending = _groupCreateRequest != null;
+            error.Visible = _groupCreateFailed;
+            title.Editable = !pending;
+            create.Disabled = pending || latest.Status != PdaMessengerStatus.Connected ||
+                !PdaMessengerConversation.TryTitle(title.Text, out _) || !CanCreate(latest);
+
+            var available = latest.Contacts.Select(contact => contact.UserId).ToHashSet();
+            foreach (var (id, button) in buttons)
+                button.Disabled = pending || !_members.ContainsKey(id) && !available.Contains(id);
         }
-        foreach (var contact in state.Contacts)
+
+        // Keep selected contacts visible so a rejected request can be corrected even if an invitee went offline.
+        foreach (var contact in state.Contacts.Concat(_members.Values).DistinctBy(contact => contact.UserId))
         {
             var row = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 5 };
             row.AddChild(Portrait(contact, 28, "group-form"));
             var job = contact.FormatJobTitle();
-            var select = new Button { Text = string.IsNullOrWhiteSpace(job) ? contact.Name : $"{contact.Name} ({job})", ClipText = true, HorizontalExpand = true, ToggleMode = true, Pressed = _members.Contains(contact.UserId) };
+            var select = new Button { Text = string.IsNullOrWhiteSpace(job) ? contact.Name : $"{contact.Name} ({job})", ClipText = true, HorizontalExpand = true, ToggleMode = true, Pressed = _members.ContainsKey(contact.UserId) };
             select.OnPressed += _ =>
             {
-                if (!_members.Remove(contact.UserId) && _members.Count < PdaMessengerConversation.MaxGroupSize - 1)
-                    _members.Add(contact.UserId);
-                select.Pressed = _members.Contains(contact.UserId);
-                Refresh();
+                if (_groupCreateRequest != null || _state is not { } latest)
+                    return;
+
+                if (!_members.Remove(contact.UserId) && _members.Count < PdaMessengerConversation.MaxGroupSize - 1 &&
+                    latest.Contacts.Exists(available => available.UserId == contact.UserId))
+                    _members.Add(contact.UserId, contact);
+
+                _groupCreateFailed = false;
+                select.Pressed = _members.ContainsKey(contact.UserId);
+                Refresh(latest);
             };
+            buttons.Add((contact.UserId, select));
             row.AddChild(select);
             list.AddChild(row);
         }
-        title.OnTextChanged += _ => Refresh();
-        Refresh();
+
+        title.OnTextChanged += _ =>
+        {
+            _groupTitle = title.Text;
+            _groupCreateFailed = false;
+            Refresh(_state ?? state);
+        };
+        _refreshAux = Refresh;
+        Refresh(state);
+        AuxiliaryPane.AddChild(error);
         AuxiliaryPane.AddChild(create);
+    }
+
+    internal void UpdateGroupCreate(PdaMessengerGroupCreateResult result)
+    {
+        if (Disposed || _groupCreateRequest != result.RequestId)
+            return;
+
+        _groupCreateRequest = null;
+        _groupCreateFailed = !result.Accepted;
+        if (result.Accepted)
+        {
+            _groupTitle = null;
+            _members.Clear();
+            if (_rebuildAux == (Action) ShowGroup)
+            {
+                _requestedConversation = null;
+                CloseAux();
+                if (_state is { } state)
+                    UpdateState(state);
+            }
+        }
+        else if (_rebuildAux == (Action) ShowGroup && _state is { } state)
+        {
+            _refreshAux?.Invoke(state);
+        }
     }
 
     private void Command(PdaMessengerAction action, int message = -1, string text = "", byte reaction = 0)
@@ -481,9 +571,8 @@ public sealed partial class PdaMessengerUiFragment
         UpdateGroupEditTimeout();
         if (_pendingEdit is { LockUntil: { } deadline } edit && _clock >= deadline)
         {
-            // Let the player retry, but keep the token for a late reply until they do.
+            // Unlock the editor but keep earlier attempts for the same unchanged input.
             edit.LockUntil = null;
-            _pendingEdit = edit;
             UpdateComposerState();
         }
         if (_clock < _nextRequest || !VisibleInTree)
@@ -619,15 +708,28 @@ public sealed partial class PdaMessengerUiFragment
 
     internal void UpdateEdit(PdaMessengerEditResult result)
     {
-        if (_pendingEdit is not { } pending || pending.RequestId != result.RequestId)
+        if (_pendingEdit is not { } pending || !pending.Attempts.Remove(result.RequestId))
             return;
 
-        _pendingEdit = null;
-        if (result.Accepted && GetConversationId() == pending.Conversation && _edit == pending.Message &&
-            _composerInputRevision == pending.InputRevision && MessageInput.Text == pending.Input)
-            ResetComposition();
+        if (result.Accepted)
+        {
+            _pendingEdit = null;
+            if (GetConversationId() == pending.Conversation && _edit == pending.Message &&
+                _composerInputRevision == pending.InputRevision && MessageInput.Text == pending.Input)
+            {
+                ResetComposition();
+                return;
+            }
+        }
         else
-            UpdateComposerState();
+        {
+            if (pending.LatestAttempt == result.RequestId)
+                pending.LockUntil = null;
+            if (pending.Attempts.Count == 0)
+                _pendingEdit = null;
+        }
+
+        UpdateComposerState();
     }
 
     private void ResetComposition(bool restore = true)

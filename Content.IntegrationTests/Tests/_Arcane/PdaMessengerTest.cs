@@ -55,7 +55,7 @@ public sealed partial class PdaMessengerTest : InteractionTest
     [Test]
     public async Task GroupHistoryAndRecipientBoundariesSurviveStationRelayFailover()
     {
-        await SetupRelay("TelecomServerFilledCommon");
+        await SetupRelay();
         var firstRelay = _relay;
         var owner = await SpawnMessengerPda(held: true);
         var member = await SpawnMessengerPda();
@@ -111,6 +111,18 @@ public sealed partial class PdaMessengerTest : InteractionTest
             var newHistory = Card(newcomer).History[groupId].Messages.Select(post => post.Text).ToArray();
             Assert.That(newHistory, Does.Contain("After failover"));
             Assert.That(newHistory, Does.Not.Contain("Before joining"));
+        });
+
+        await Server.WaitAssertion(() => SEntMan.System<PowerReceiverSystem>().SetNeedsPower(firstRelay, false));
+        await RunTicks(10);
+        await Pair.RunUntilSynced();
+        await Server.WaitAssertion(() =>
+        {
+            var singleton = SEntMan.System<SingletonDeviceNetServerSystem>();
+            Assert.That(singleton.IsActiveServer(firstRelay), Is.True);
+            Assert.That(singleton.IsActiveServer(secondRelay), Is.False);
+            var primary = SEntMan.GetComponent<DeviceNetworkComponent>(firstRelay);
+            Assert.That(Cartridge(owner).Server, Is.EqualTo(primary.Address));
         });
     }
 
@@ -1800,6 +1812,15 @@ public sealed partial class PdaMessengerTest : InteractionTest
                 Is.EqualTo(Loc.GetString("pda-messenger-ui-message-selection-count", ("count", 2))));
         });
 
+        await Click(() => Named<Button>("SelectionCopyButton"));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Fragment().GetSelectedMessageText(), Is.Empty);
+            Assert.That(Named<BoxContainer>("MessageSelectionBar").VisibleInTree, Is.False);
+            Assert.That(Named<LineEdit>("MessageInput").Text, Is.EqualTo(draft));
+        });
+
+        await Begin(first);
         await Click(() => Named<Button>("SelectionCancelButton"), EngineKeyFunctions.CloseModals);
         await Client.WaitAssertion(() =>
         {

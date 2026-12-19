@@ -37,7 +37,7 @@ public sealed partial class PdaMessengerCartridgeSystem
         if (ent.Comp.Server is { } server && !string.IsNullOrEmpty(request.Recipient) &&
             !string.IsNullOrEmpty(request.SourceConversation) && request.Comment is { } comment &&
             comment.Trim().Length <= _config.GetCVar(ArcanePdaMessengerCVars.MaxMessageLength)
-            && CanForwardPost(loader, sender, request.SourceConversation, request.MessageId) && CanPost(card, actor))
+            && CanForwardPost(loader, sender, request.SourceConversation, request.MessageId) && TryReservePostCooldown(card, actor))
         {
             var receipt = Guid.NewGuid();
             var payload = new PdaMessengerForwardPayload
