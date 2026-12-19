@@ -8,6 +8,7 @@ public sealed partial class PitbikePaintSystem : EntitySystem
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private SpriteSystem _sprite = default!;
 
+    /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
@@ -18,7 +19,7 @@ public sealed partial class PitbikePaintSystem : EntitySystem
     {
         if (args.Sprite is not { } sprite
             || !_appearance.TryGetData<Color>(bike.Owner, PitbikePaintVisuals.Color, out var color, args.Component)
-            || !_sprite.LayerMapTryGet((bike.Owner, sprite), "pitbike-paint", out var layer, false))
+            || !_sprite.LayerMapTryGet((bike.Owner, sprite), PitbikePaintLayer.Bodywork, out var layer, false))
             return;
 
         _sprite.LayerSetColor((bike.Owner, sprite), layer, color);

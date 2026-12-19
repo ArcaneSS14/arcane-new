@@ -37,8 +37,11 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
         if (args.To != ent.Owner || args.CancelReason != null)
             return;
 
-        if (!_solutions.TryGetDrainableSolution(args.From, out _, out var solution)
-            || solution.GetTotalPrototypeQuantity(Fuel) != solution.Volume)
+        var solution = args.SourceSolution;
+        if (solution == null)
+            _solutions.TryGetDrainableSolution(args.From, out _, out solution);
+
+        if (solution == null || solution.GetTotalPrototypeQuantity(Fuel) != solution.Volume)
             args.Cancel(Loc.GetString("pitbike-wrong-fuel"));
     }
 
