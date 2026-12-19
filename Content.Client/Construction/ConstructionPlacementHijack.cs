@@ -54,12 +54,26 @@ public sealed partial class ConstructionPlacementHijack : PlacementHijack
     {
         base.StartHijack(manager);
 
+        // Arcane-Start
+        RefreshTextures();
+    }
+
+    /// <summary>
+    /// Rebuilds the active cursor without restarting placement or changing its direction.
+    /// </summary>
+    public void RefreshTextures()
+    {
+        // Arcane-End
         if (_prototype is null || !_constructionSystem.TryGetRecipePrototype(_prototype.ID, out var targetProtoId))
             return;
 
         if (!_protoMan.TryIndex(targetProtoId, out var proto))
             return;
 
-        manager.CurrentTextures = _spriteSystem.GetPrototypeTextures(proto).ToList();
+        // Arcane-Edit-Start
+        var ev = new ResolvePrototypeTexturesEvent(proto);
+        _entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
+        Manager.CurrentTextures = ev.Textures ?? _spriteSystem.GetPrototypeTextures(proto).ToList();
+        // Arcane-Edit-End
     }
 }
