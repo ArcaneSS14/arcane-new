@@ -127,5 +127,5 @@
   name: powerpack (pulse)
   components:
   - type: BatteryAmmoProvider
-    proto: ArcaneMinigunPulseRay
+    proto: Pulse
     fireCost: 100

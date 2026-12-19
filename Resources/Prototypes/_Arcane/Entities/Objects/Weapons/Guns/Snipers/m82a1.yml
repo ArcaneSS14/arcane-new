@@ -64,6 +64,7 @@
     - ActionArcaneTargetLock
     - ActionArcaneAim
   - type: ItemActionGrant
+    activeIfWorn: true # With no restrictedSlots, grant only when held.
   - type: GoreExecution
   - type: TargetLock
   - type: ArcaneAim

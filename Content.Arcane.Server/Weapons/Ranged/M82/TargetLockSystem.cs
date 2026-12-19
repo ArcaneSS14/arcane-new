@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-
 using Content.Arcane.Shared.Weapons.Ranged.M82;
 using Content.Shared.Actions.Components;
 using Content.Shared.Hands;
@@ -60,12 +58,21 @@ public sealed partial class TargetLockSystem : EntitySystem
 
         var range = ent.Comp.Range;
         Clear(ent.Comp);
-        if (TerminatingOrDeleted(user) || TerminatingOrDeleted(target) || !_mobs.IsAlive(target) || !_hands.IsHolding(user, ent))
+        if (TerminatingOrDeleted(user) || !_hands.IsHolding(user, ent))
             return;
+
+        if (TerminatingOrDeleted(target) || !_mobs.IsAlive(target))
+        {
+            _popup.PopupEntity(Loc.GetString("arcane-target-lock-lost"), ent.Owner, user);
+            return;
+        }
 
         var targetCoords = _transform.GetMapCoordinates(target);
         if (!_transform.GetMapCoordinates(user).InRange(targetCoords, range))
+        {
+            _popup.PopupEntity(Loc.GetString("arcane-target-lock-lost"), ent.Owner, user);
             return;
+        }
 
         foreach (var projectile in args.FiredProjectiles)
         {

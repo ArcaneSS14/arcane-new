@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-
 namespace Content.Arcane.Shared.Weapons.Ranged.M82;
 
 /// <summary>
@@ -8,12 +6,12 @@ namespace Content.Arcane.Shared.Weapons.Ranged.M82;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, UnsavedComponent]
 public sealed partial class ActiveRifleScopeComponent : Component
 {
-    [ViewVariables]
+    [ViewVariables, AutoNetworkedField]
     public EntityUid? Source;
 
     [DataField, AutoNetworkedField]
     public float Offset;
 
-    [DataField, AutoNetworkedField]
+    [ViewVariables]
     public float PvsIncrease;
 }

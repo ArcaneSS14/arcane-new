@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-
 using Content.Arcane.Shared.Weapons.Ranged.M82;
 using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Wounds;
