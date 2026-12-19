@@ -106,6 +106,13 @@ public sealed partial class PaintSystem : EntitySystem
         if (!_query.TryComp(tool, out var comp))
             return false;
 
+        // Arcane-Start: let a target with its own paint layer handle the application
+        var apply = new PaintApplicationOverrideEvent(comp.Color);
+        RaiseLocalEvent(target, ref apply);
+        if (apply.Handled)
+            return true;
+        // Arcane-End
+
         Paint(target, comp.Color);
         return true;
     }
@@ -129,3 +136,11 @@ public sealed partial class PaintSystem : EntitySystem
 
     #endregion
 }
+
+// Arcane-Start
+/// <summary>
+/// Allows a target to apply tool paint through its own visuals instead of tinting the whole sprite.
+/// </summary>
+[ByRefEvent]
+public record struct PaintApplicationOverrideEvent(Color Color, bool Handled = false);
+// Arcane-End
