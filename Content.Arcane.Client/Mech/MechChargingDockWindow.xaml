@@ -1,0 +1,13 @@
+<controls:FancyWindow xmlns="https://spacestation14.io"
+                      xmlns:controls="using:Content.Client.UserInterface.Controls"
+                      Title="{Loc 'mech-dock-title'}"
+                      MinWidth="280">
+    <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="12">
+        <Label Name="Status"/>
+        <BoxContainer Name="Readings" Orientation="Vertical" SeparationOverride="4" Visible="False">
+            <Label Name="MechName" ClipText="True"/>
+            <Label Name="Charge"/>
+            <Label Name="Integrity"/>
+        </BoxContainer>
+    </BoxContainer>
+</controls:FancyWindow>

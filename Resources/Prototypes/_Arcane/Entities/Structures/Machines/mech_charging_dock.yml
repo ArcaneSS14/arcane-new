@@ -1,0 +1,49 @@
+- type: entity
+  id: ArcaneMechChargingDock
+  parent: [BaseMachinePowered, BaseMachineDestructible, ConstructibleMachine]
+  name: mech charging dock
+  description: Recharges the battery of one mech parked on the marked tile. Its built-in display shows the mech's charge and integrity.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: _Arcane/Structures/Power/mech_charging_dock.rsi
+    state: dock
+  - type: Transform
+    anchored: true
+    noRot: false
+  - type: ApcPowerReceiver
+    powerLoad: 1
+  - type: MechChargingDock
+    indicatorPrototype: ArcaneMechChargingDockIndicator
+  - type: Machine
+    board: ArcaneMechChargingDockCircuitboard
+  - type: ActivatableUI
+    key: enum.MechChargingDockUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.MechChargingDockUiKey.Key:
+        type: MechChargingDockBoundUserInterface
+
+- type: entity
+  id: ArcaneMechChargingDockIndicator
+  name: charging dock indicator
+  categories: [HideSpawnMenu]
+  save: false
+  components:
+  - type: Sprite
+    sprite: _Arcane/Structures/Power/mech_charging_dock.rsi
+    drawdepth: BelowFloor
+    layers:
+    - state: ready
+      shader: unshaded
+      visible: false
+      map: ["indicator"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.MechChargingDockVisuals.Status:
+        indicator:
+          Ready: { visible: true, state: ready }
+          Charging: { visible: true, state: charging }
+          Charged: { visible: true, state: charged }
