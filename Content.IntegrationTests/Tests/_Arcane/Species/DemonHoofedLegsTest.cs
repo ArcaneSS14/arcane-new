@@ -130,4 +130,81 @@ public sealed class DemonHoofedLegsTest : GameTest
             Assert.That(freshMarkings.Markings[HumanoidVisualLayers.LFootShape][0].MarkingColors, Is.EqualTo(new[] { Color.Magenta }));
         });
     }
+
+    [Test]
+    public async Task MixedLegAndFootShapesSwitchFootSpriteStateWithLegShape()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity demonNet = default;
+        EntityUid demon = default;
+
+        await Server.WaitPost(() =>
+        {
+            demon = SSpawnAtPosition(MobDemon, map.GridCoords);
+            demonNet = SEntMan.GetNetEntity(demon);
+            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, new()
+            {
+                [LegLeft] = new()
+                {
+                    [HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegDefault", [Color.White])],
+                },
+                [FootLeft] = new()
+                {
+                    [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.Cyan])],
+                },
+            });
+        });
+
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var clientDemon = CEntMan.GetEntity(demonNet);
+            var sprites = Client.System<SpriteSystem>();
+            var sprite = CComp<SpriteComponent>(clientDemon);
+            var layer = sprites.LayerMapGet(clientDemon, "DemonLFootHoofed-l_foot_digi");
+            Assert.That(((SpriteComponent.Layer) sprite[layer]).State.Name, Is.EqualTo("l_foot_digi_straight"));
+        });
+
+        await Server.WaitPost(() =>
+        {
+            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, new()
+            {
+                [LegLeft] = new()
+                {
+                    [HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegHoofed", [Color.White])],
+                },
+            });
+        });
+
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var clientDemon = CEntMan.GetEntity(demonNet);
+            var sprites = Client.System<SpriteSystem>();
+            var sprite = CComp<SpriteComponent>(clientDemon);
+            var layer = sprites.LayerMapGet(clientDemon, "DemonLFootHoofed-l_foot_digi");
+            Assert.That(((SpriteComponent.Layer) sprite[layer]).State.Name, Is.EqualTo("l_foot_digi"));
+        });
+
+        await Server.WaitPost(() =>
+        {
+            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, new()
+            {
+                [FootLeft] = new()
+                {
+                    [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootDefault", [Color.White])],
+                },
+            });
+        });
+
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var clientDemon = CEntMan.GetEntity(demonNet);
+            var sprites = Client.System<SpriteSystem>();
+            var sprite = CComp<SpriteComponent>(clientDemon);
+            var layer = sprites.LayerMapGet(clientDemon, "DemonLFootDefault-l_foot");
+            Assert.That(((SpriteComponent.Layer) sprite[layer]).State.Name, Is.EqualTo("l_foot_digi_base"));
+        });
+    }
 }
