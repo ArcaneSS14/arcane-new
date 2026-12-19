@@ -93,7 +93,7 @@ public sealed partial class ServerAntagSelectionSystem : AntagSelectionSystem
             foreach (var antag in comp.Antags)
             {
                 if (!comp.PreSelectedSessions.TryGetValue(antag, out var session))
-                    break;
+                    continue; // Arcane-Edit: break > continue
                 session.Remove(args.Player);
             }
         }

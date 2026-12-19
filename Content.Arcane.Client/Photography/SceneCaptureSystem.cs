@@ -22,7 +22,6 @@ public sealed partial class SceneCaptureSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        _net.RegisterNetMessage<ScenePhotoUploadMessage>();
         SubscribeNetworkEvent<SceneCaptureRequest>(OnCaptureRequested);
     }
 
