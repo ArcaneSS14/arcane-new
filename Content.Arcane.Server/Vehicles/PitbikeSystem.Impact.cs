@@ -44,7 +44,6 @@ public sealed partial class PitbikeSystem
             || args.OurBody.LinearVelocity.LengthSquared() < ent.Comp.MinimumDamageSpeed * ent.Comp.MinimumDamageSpeed
             || !TryComp<PitbikeComponent>(ent, out var bike)
             || !TryComp<VehicleComponent>(ent, out var vehicle)
-            || (!vehicle.EngineRunning && vehicle.Driver == null)
             || vehicle.Driver == args.OtherEntity)
         {
             return;
