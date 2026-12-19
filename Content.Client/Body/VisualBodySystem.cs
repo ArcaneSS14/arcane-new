@@ -121,14 +121,46 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     private void OnMarkingsGotInserted(Entity<VisualOrganMarkingsComponent> ent, ref OrganGotInsertedEvent args)
     {
         ApplyMarkings(ent, args.Target.Owner); // Trauma - .Owner
-        RefreshDependentFootMarkings(args.Target.Owner, args.Organ.Category); // Arcane
+        // Arcane-Start
+        RefreshDependentFootMarkings(args.Target.Owner, args.Organ.Category);
+        RefreshOrganBoundMarkings(args.Target.Owner, args.Organ.Category);
+        // Arcane-End
     }
 
     private void OnMarkingsGotRemoved(Entity<VisualOrganMarkingsComponent> ent, ref OrganGotRemovedEvent args)
     {
         RemoveMarkings(ent, args.Target.Owner); // Trauma - .Owner
-        RefreshDependentFootMarkings(args.Target.Owner, args.Organ.Category); // Arcane
+        // Arcane-Start
+        RefreshDependentFootMarkings(args.Target.Owner, args.Organ.Category);
+        RefreshOrganBoundMarkings(args.Target.Owner, args.Organ.Category);
+        // Arcane-End
     }
+
+    // Arcane-Start: Multi-organ patterns keep their selection and color on the parent marking.
+    private void RefreshOrganBoundMarkings(EntityUid body, ProtoId<OrganCategoryPrototype>? changed, EntityUid? skip = null)
+    {
+        if (changed is not { } category || TerminatingOrDeleted(body))
+            return;
+
+        foreach (var source in _body.EnumerateOrgans<VisualOrganMarkingsComponent>(body))
+        {
+            if (source.Owner == skip)
+                continue;
+
+            if (!source.Comp2.Markings.Values.SelectMany(list => list)
+                    .Any(marking => _marking.TryGetMarking(marking, out var proto) && proto.RequiredOrgan == category))
+                continue;
+
+            RemoveMarkings((source.Owner, source.Comp2), body, notify: false);
+            ApplyMarkings((source.Owner, source.Comp2), body);
+        }
+    }
+
+    private bool OrganMatchesMarking(EntityUid body, ProtoId<OrganCategoryPrototype> category, OrganMarkingData source)
+        => _body.GetOrgan(body, category) is { } organ
+            && TryComp<VisualOrganMarkingsComponent>(organ, out var markings)
+            && markings.MarkingData.Group == source.Group;
+    // Arcane-End
 
     private void OnMarkingsState(Entity<VisualOrganMarkingsComponent> ent, ref AfterAutoHandleStateEvent args)
     {
@@ -137,7 +169,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
         RemoveMarkings(ent, body, notify: false); // Arcane-Edit: default notification > notify: false
         ApplyMarkings(ent, body);
-        RefreshDependentFootMarkings(body, Comp<OrganComponent>(ent).Category); // Arcane
+        // Arcane-Start
+        var category = Comp<OrganComponent>(ent).Category;
+        RefreshDependentFootMarkings(body, category);
+        RefreshOrganBoundMarkings(body, category, ent.Owner);
+        // Arcane-End
     }
 
     protected override void SetOrganColor(Entity<VisualOrganComponent> ent, Color color)
@@ -169,7 +205,8 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (TerminatingOrDeleted(body) ||
             DemonHoofGauze.GetDependentFootCategory(changedCategory) is not { } footCategory ||
             _body.GetOrgan(body, footCategory) is not { } foot ||
-            !TryComp<VisualOrganMarkingsComponent>(foot, out var footMarkings))
+            !TryComp<VisualOrganMarkingsComponent>(foot, out var footMarkings) ||
+            !DemonHoofGauze.HasLegDependentFoot(footMarkings))
             return;
 
         RemoveMarkings((foot, footMarkings), body, notify: false);
@@ -178,6 +215,9 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
     private SpriteSpecifier.Rsi ResolveDemonFootSprite(EntityUid body, ProtoId<MarkingPrototype> markingId, SpriteSpecifier.Rsi rsi)
     {
+        if (!DemonHoofGauze.IsLegDependentFoot(markingId))
+            return rsi;
+
         var state = DemonHoofGauze.ResolveFootState(markingId, category =>
             _body.GetOrgan(body, category) is { } organ && TryComp<VisualOrganMarkingsComponent>(organ, out var markings)
                 ? markings
@@ -256,6 +296,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
             if (!_marking.TryGetMarking(marking, out var proto))
                 continue;
+
+            // Arcane-Start: Each fragment follows its own limb, not the parent marking's torso.
+            if (proto.RequiredOrgan is { } organ && !OrganMatchesMarking(target, organ, ent.Comp.MarkingData))
+                continue;
+            // Arcane-End
 
             // Arcane-Start
             var isShape = proto.BodyPart == ent.Comp.ShapeLayer;

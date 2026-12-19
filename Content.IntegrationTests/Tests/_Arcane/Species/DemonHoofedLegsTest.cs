@@ -1,4 +1,5 @@
 using Content.IntegrationTests.Fixtures;
+using Content.Medical.Shared.Abductor;
 using Content.Shared.Body;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -50,9 +51,18 @@ public sealed class DemonHoofedLegsTest : GameTest
 
             var body = SEntMan.System<BodySystem>();
             var originalRightFoot = body.GetOrgan(demon, FootRight)!.Value;
-            Assert.That(body.RemoveOrgan(demon, originalRightFoot), Is.True);
-
             var originalLeftFoot = body.GetOrgan(demon, FootLeft)!.Value;
+            Assert.That(SEntMan.TryGetComponent<AbductorDisguiseStateComponent>(demon, out var disguiseState), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(disguiseState!.OriginalOrgans, Is.Not.Null);
+                Assert.That(disguiseState.OriginalOrgans, Does.Contain(originalLeftFoot).And.Contain(originalRightFoot));
+                Assert.That(disguiseState.OriginalOrganData, Is.Not.Null);
+                Assert.That(disguiseState.OriginalOrganData, Does.ContainKey(originalLeftFoot).And.ContainKey(originalRightFoot));
+                Assert.That(disguiseState.OriginalProfile, Is.Not.Null);
+            });
+
+            Assert.That(body.RemoveOrgan(demon, originalRightFoot), Is.True);
             Assert.That(body.RemoveOrgan(demon, originalLeftFoot), Is.True);
 
             graftedFoot = SSpawnAtPosition(OrganDemonFootLeft, map.GridCoords);
@@ -89,8 +99,11 @@ public sealed class DemonHoofedLegsTest : GameTest
             var sprite = CComp<SpriteComponent>(clientDemon);
 
             Assert.That(sprites.LayerMapTryGet(clientDemon, "DemonLFootHoofed-l_foot_digi", out var footLayer, false), Is.True);
-            Assert.That(((SpriteComponent.Layer) sprite[footLayer]).Color, Is.EqualTo(Color.Cyan));
-            Assert.That(sprites.LayerMapTryGet(clientDemon, "DemonLLegHoofed-l_leg_digi", out _, false), Is.True);
+            var footLayerData = (SpriteComponent.Layer) sprite[footLayer];
+            Assert.That(footLayerData.Visible, Is.True);
+            Assert.That(footLayerData.Color, Is.EqualTo(Color.Cyan));
+            Assert.That(sprites.LayerMapTryGet(clientDemon, "DemonLLegHoofed-l_leg_digi", out var legLayer, false), Is.True);
+            Assert.That(((SpriteComponent.Layer) sprite[legLayer]).Visible, Is.True);
         });
     }
 

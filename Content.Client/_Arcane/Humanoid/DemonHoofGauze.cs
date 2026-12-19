@@ -57,6 +57,26 @@ internal static class DemonHoofGauze
         return null;
     }
 
+    internal static bool IsLegDependentFoot(ProtoId<MarkingPrototype> markingId)
+        => markingId == LeftHoof
+            || markingId == RightHoof
+            || markingId == LeftFootDefault
+            || markingId == RightFootDefault;
+
+    internal static bool HasLegDependentFoot(VisualOrganMarkingsComponent footMarkings)
+    {
+        foreach (var layer in footMarkings.Markings.Values)
+        {
+            foreach (var marking in layer)
+            {
+                if (IsLegDependentFoot(marking.MarkingId))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     internal static string? ResolveFootState(
         ProtoId<MarkingPrototype> markingId,
         Func<ProtoId<OrganCategoryPrototype>, VisualOrganMarkingsComponent?> getOrganMarkings)

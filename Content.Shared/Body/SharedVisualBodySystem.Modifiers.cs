@@ -59,6 +59,7 @@ public abstract partial class SharedVisualBodySystem
         if (!Resolve(source, ref source.Comp) || !Resolve(target, ref target.Comp))
             return;
 
+        PrepareCopiedHumanTail(source.Owner, target.Owner); // Arcane
         CopyDirectionalAppearance(source.Owner, target.Owner); // Arcane
 
         var sourceOrgans = _container.EnsureContainer<Container>(source, BodyComponent.ContainerID);
@@ -155,12 +156,12 @@ public abstract partial class SharedVisualBodySystem
 
         // Arcane-Edit-Start: Build the appearance data for either relay path.
         var profile = new OrganProfileData
+        // Arcane-Edit-End
         {
             Sex = sex,
             SkinColor = appearance.SkinColor,
             EyeColor = appearance.EyeColor,
-        };
-        // Arcane-Edit-End
+        }; // Arcane-Edit: }); > };
 
         var markingsEvt = new ApplyOrganMarkingsEvent(appearance.Markings);
         // Arcane-Start: Do not apply a disguise profile to organs outside the snapshot.
@@ -185,6 +186,7 @@ public abstract partial class SharedVisualBodySystem
     [PublicAPI]
     public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile)
     {
+        PrepareProfileHumanTail(ent.Owner, profile); // Arcane
         ApplyAppearanceTo(ent, profile.Appearance, profile.Sex);
     }
 

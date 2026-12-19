@@ -22,7 +22,11 @@ public sealed partial class AbductorDisguiseStateComponent : Component
     [DataField]
     public Dictionary<EntityUid, DisguiseData>? OriginalOrganData;
 
-    // Arcane-Start: Track even organs that have no matching disguise layer.
+    // Arcane-Start
+    /// <summary>
+    /// Organ UIDs captured when the disguise was first applied, including organs without a matching disguise layer.
+    /// Organs attached later are excluded so restoring the disguise leaves them intact.
+    /// </summary>
     [DataField]
     public HashSet<EntityUid>? OriginalOrgans;
     // Arcane-End

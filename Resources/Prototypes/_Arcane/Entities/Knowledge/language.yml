@@ -1,4 +1,11 @@
 - type: entity
+  parent: [BaseLanguageKnowledge]
+  id: LanguageCorporateCodespeak
+  components:
+  - type: LanguageKnowledge
+    languageId: CorporateCodespeak
+
+- type: entity
   parent: BaseLanguageKnowledge
   id: LanguageOldFastCodes
   components:
@@ -53,3 +60,10 @@
   components:
   - type: LanguageKnowledge
     languageId: Karshan
+
+- type: entity
+  parent: [BaseLanguageKnowledge]
+  id: LanguageMiliran
+  components:
+  - type: LanguageKnowledge
+    languageId: Miliran
