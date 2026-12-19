@@ -11,3 +11,11 @@
   - type: Lathe
     dynamicPacks:
     - PaintingTools
+
+- type: entity
+  id: ScienceTechFab
+  components:
+  - type: Lathe
+    dynamicPacks:
+    - ArcaneForensicConsumables
+    - ArcaneDetectiveRecording

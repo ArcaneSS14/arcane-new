@@ -16,3 +16,5 @@ ui-options-actions-bar-layout-reset-tooltip = Вернуть панель дей
 ui-options-hud-theme-ninja = Ниндзя
 
 arcane-keybind-conflict-heading = Также назначено на:
+
+ui-options-hud-theme-detective = Детективная
