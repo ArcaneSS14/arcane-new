@@ -270,8 +270,12 @@ public sealed partial class ActivatableUISystem : EntitySystem
         var bae = new BeforeActivatableUIOpenEvent(user);
         RaiseLocalEvent(uiEntity, bae);
 
+        // Arcane-Edit-Start: Reserve single-user consoles only after an accepted open.
+        if (!_uiSystem.TryOpenUi(uiEntity, key, user))
+            return false;
+
         SetCurrentSingleUser(uiEntity, user, aui);
-        _uiSystem.OpenUi(uiEntity, key, user);
+        // Arcane-Edit-End
         // </Trauma>
 
         //Let the component know a user opened it so it can do whatever it needs to do

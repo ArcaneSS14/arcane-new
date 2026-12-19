@@ -73,6 +73,7 @@ public sealed class NanoChemConstructionTest : InteractionTest
             var activation = SEntMan.GetComponent<ActivatableUIComponent>(terminal);
             SEntMan.System<ActivatableUISystem>().InteractUI(SPlayer, terminal, activation);
             Assert.That(serverUi.IsUiOpen(terminal, NanoChemUiKey.Key, SPlayer), Is.False);
+            Assert.That(activation.CurrentSingleUser, Is.Null, "A rejected open must not reserve the terminal.");
             Assert.That(serverUi.IsUiOpen(terminal, NanoChemUiKey.Key, otherOperator), Is.True);
             serverUi.CloseUi(terminal, NanoChemUiKey.Key, otherOperator);
         });
