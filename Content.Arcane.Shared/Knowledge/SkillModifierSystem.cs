@@ -289,9 +289,11 @@ public sealed partial class SkillModifierSystem : EntitySystem
                 continue;
 
             var value = learned.GetValueOrDefault(id);
+            var wasDormant = _knowledge.IsDormantMartialArt(unit);
             unit.Comp.LearnedLevel = value.Level;
             unit.Comp.Experience = value.Experience;
             Dirty(unit);
+            _knowledge.RefreshRetainedMartialArt(brain, unit, wasDormant);
         }
     }
 
