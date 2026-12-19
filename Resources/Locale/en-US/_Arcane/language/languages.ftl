@@ -1,4 +1,7 @@
 
+language-CorporateCodespeak-name = Corporate Codespeak
+language-CorporateCodespeak-description = A cipher based on corporate dialects used by NanoTrasen.
+
 language-OldFastCodes-name = Old Fast Codes
 language-OldFastCodes-description =
     Old military codes used hundreds of years ago.
