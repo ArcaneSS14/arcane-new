@@ -274,7 +274,8 @@ public sealed partial class ActivatableUISystem : EntitySystem
         if (!_uiSystem.TryOpenUi(uiEntity, key, user))
             return false;
 
-        SetCurrentSingleUser(uiEntity, user, aui);
+        if (aui.CurrentSingleUser != user)
+            SetCurrentSingleUser(uiEntity, user, aui);
         // Arcane-Edit-End
         // </Trauma>
 
