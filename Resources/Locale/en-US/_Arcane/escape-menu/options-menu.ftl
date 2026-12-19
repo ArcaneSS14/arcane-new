@@ -21,3 +21,5 @@ ui-options-actions-bar-layout-reset-tooltip = Return the actions bar and all hot
 ui-options-hud-theme-ninja = Ninja
 
 arcane-keybind-conflict-heading = Also assigned to:
+
+ui-options-hud-theme-detective = Detective

@@ -6,3 +6,12 @@
 
 - type: organCategory
   id: ArcaneCnsRebooter
+
+- type: organCategory
+  id: ArcaneReviver
+
+- type: organCategory
+  id: ArcaneHerculeanSpine
+
+- type: organCategory
+  id: ArcaneCyberThrusters
