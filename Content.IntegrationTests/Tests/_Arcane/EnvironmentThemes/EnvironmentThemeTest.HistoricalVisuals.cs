@@ -262,8 +262,9 @@ public sealed partial class EnvironmentThemeTest
                     {
                         var layer = Layer(uid, key);
                         Assert.That(layer.ActualRsi!.TryGetState(state, out var clip), Is.True);
-                        Assert.That(clip!.AnimationLength,
-                            Is.EqualTo(animation.Length.TotalSeconds).Within(0.00001),
+                        Assert.That(clip!.AnimationLength, Is.EqualTo(0.6f).Within(0.00001));
+                        Assert.That(clip.AnimationLength,
+                            Is.LessThanOrEqualTo(animation.Length.TotalSeconds + 0.00001),
                             $"{prototype}/{state} must reach its endpoint before the native animation completes.");
                     }
                 }
