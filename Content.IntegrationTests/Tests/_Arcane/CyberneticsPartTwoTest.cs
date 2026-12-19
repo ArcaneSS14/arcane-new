@@ -11,6 +11,7 @@ using Content.Goobstation.Shared.Autosurgeon;
 using Content.Lavaland.Shared.Shuttles;
 using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Cybernetics;
+using Content.Server.Station.Systems;
 using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
 using Content.Shared.Body;
@@ -31,14 +32,19 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Events;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NukeOps;
 using Content.Shared.Salvage.Expeditions;
+using Content.Shared.Teleportation.Systems;
 using Content.Shared.Toggleable;
 using Content.Shared.Trigger.Components;
 using Content.Shared.Trigger.Components.Effects;
 using Content.Shared.Trigger.Systems;
 using Content.Trauma.Common.Wizard;
+using Content.Trauma.Shared.Gateway;
 using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Localization;
 using Robust.Shared.Utility;
@@ -256,6 +262,100 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
             CheckCommands(false);
             Assert.That(SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(patient, "ExileImplant"), Is.Not.Null);
             CheckCommands(true);
+        });
+    }
+
+    [TestCase(true, true)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    public async Task ExileGatewayCollisionPreservesPullOnlyWhenRejected(bool subjectIsPuller, bool hasExile)
+    {
+        EntityUid subject = default;
+        EntityUid other = default;
+        EntityUid sourcePortal = default;
+        EntityUid destPortal = default;
+        EntityUid puller = default;
+        EntityUid pulled = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var stations = SEntMan.System<ServerStationSystem>();
+            var links = SEntMan.System<LinkedEntitySystem>();
+            var pulling = SEntMan.System<PullingSystem>();
+            var xforms = SEntMan.System<SharedTransformSystem>();
+            var maps = SEntMan.System<SharedMapSystem>();
+
+            var area = MapData.GridCoords;
+            var station = SEntMan.SpawnAttachedTo("TestStation", area);
+            stations.AddGridToStation(station, MapData.Grid);
+
+            var gridComp = SEntMan.GetComponent<MapGridComponent>(MapData.Grid);
+            var tile = maps.GetTileRef(MapData.Grid, gridComp, area).Tile;
+            var startCoords = area.Offset(new Vector2(0.5f, 0.5f));
+            var sourceCoords = area.Offset(new Vector2(2f, 0.5f));
+            var destCoords = area.Offset(new Vector2(8f, 0.5f));
+            maps.SetTile(MapData.Grid, gridComp, sourceCoords, tile);
+            maps.SetTile(MapData.Grid, gridComp, destCoords, tile);
+
+            sourcePortal = SEntMan.SpawnAttachedTo("PortalGatewayBlue", sourceCoords);
+            destPortal = SEntMan.SpawnAttachedTo("PortalGatewayOrange", destCoords);
+            SEntMan.EnsureComponent<GatewayComponent>(destPortal);
+            Assert.That(links.TryLink(sourcePortal, destPortal), Is.True);
+
+            subject = SEntMan.SpawnAttachedTo(Human, startCoords);
+            other = SEntMan.SpawnAttachedTo(Human, startCoords);
+            if (hasExile)
+                Assert.That(SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(subject, "ExileImplant"), Is.Not.Null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(SEntMan.HasComponent<ExileImplantedComponent>(subject), Is.EqualTo(hasExile), "ExileImplanted state");
+                Assert.That(SEntMan.HasComponent<GatewayComponent>(destPortal), Is.True, "destPortal GatewayComponent");
+                Assert.That(stations.GetOwningStation(destPortal), Is.EqualTo(station), "destPortal owning station");
+            });
+
+            puller = subjectIsPuller ? subject : other;
+            pulled = subjectIsPuller ? other : subject;
+            Assert.That(pulling.TryStartPull(puller, pulled), Is.True);
+            Assert.That(pulling.IsPulling(puller), Is.True);
+
+            xforms.SetCoordinates(subject, sourceCoords);
+        });
+
+        await Pair.RunTicksSync(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var pulling = SEntMan.System<PullingSystem>();
+            var xforms = SEntMan.System<SharedTransformSystem>();
+            var subjectMap = xforms.GetMapCoordinates(subject);
+            var sourceMap = xforms.GetMapCoordinates(sourcePortal);
+            var destMap = xforms.GetMapCoordinates(destPortal);
+            var pullerComp = SEntMan.GetComponent<PullerComponent>(puller);
+            var pullableComp = SEntMan.GetComponent<PullableComponent>(pulled);
+
+            if (hasExile)
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That((subjectMap.Position - sourceMap.Position).Length(), Is.LessThan(1.5f));
+                    Assert.That((subjectMap.Position - destMap.Position).Length(), Is.GreaterThan(2f));
+                    Assert.That(pulling.IsPulling(puller), Is.True);
+                    Assert.That(pullerComp.Pulling, Is.EqualTo(pulled));
+                    Assert.That(pullableComp.Puller, Is.EqualTo(puller));
+                });
+            }
+            else
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That((subjectMap.Position - destMap.Position).Length(), Is.LessThan(1.5f));
+                    Assert.That(pulling.IsPulling(puller), Is.False);
+                    Assert.That(pullerComp.Pulling, Is.Null);
+                    Assert.That(pullableComp.Puller, Is.Null);
+                });
+            }
         });
     }
 

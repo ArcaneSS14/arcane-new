@@ -109,20 +109,7 @@ public abstract partial class SharedPortalSystem : EntitySystem
         if (Transform(subject).Anchored)
             return;
 
-        // break pulls before portal enter so we don't break shit
-        if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
-        {
-            _pulling.TryStopPull(subject, pullable, ignoreGrab: true); // Goobstation edit
-        }
-
-        if (TryComp<PullerComponent>(subject, out var pullerComp)
-            && TryComp<PullableComponent>(pullerComp.Pulling, out var subjectPulling))
-        {
-            _pulling.TryStopPull(pullerComp.Pulling.Value, subjectPulling, ignoreGrab: true); // Goobstation edit
-        }
-
-        // also break grapple joints
-        _joints.RemoveJoint(subject, SharedGrapplingGunSystem.GrapplingJoint);
+        // Arcane-Edit: moved pull/grapple breaking into TeleportEntity after teleport attempt checks.
 
         // if they came from another portal, just return and wait for them to exit the portal
         if (HasComp<PortalTimeoutComponent>(subject))
@@ -139,9 +126,9 @@ public abstract partial class SharedPortalSystem : EntitySystem
             // pick a target and teleport there
             var target = _random.Pick(link.LinkedEntities);
 
-            // Arcane-Edit-Start: Create the anti-bounce timeout only when the traversal is accepted.
+            // Arcane-Edit-Start: Create the anti-bounce timeout and break pulls only when the traversal is accepted.
             TeleportEntity(ent, subject, Transform(target).Coordinates, target,
-                preventBounce: HasComp<PortalComponent>(target));
+                preventBounce: HasComp<PortalComponent>(target), breakPulls: true);
             // Arcane-Edit-End
             return;
         }
@@ -211,7 +198,7 @@ public abstract partial class SharedPortalSystem : EntitySystem
     /// <param name="targetEntity"> The portal on the other side of the teleport. </param>
     // Arcane-Edit-Start
     private void TeleportEntity(Entity<PortalComponent> ent, EntityUid subject, EntityCoordinates target,
-        EntityUid? targetEntity = null, bool playSound = true, bool preventBounce = false)
+        EntityUid? targetEntity = null, bool playSound = true, bool preventBounce = false, bool breakPulls = false)
     // Arcane-Edit-End
     {
         var ourCoords = Transform(ent).Coordinates;
@@ -255,6 +242,9 @@ public abstract partial class SharedPortalSystem : EntitySystem
             if (portalAttempt.Cancelled)
                 return;
         }
+
+        if (breakPulls)
+            BreakPulls(subject);
         // Arcane-End
 
         var arrivalSound = CompOrNull<PortalComponent>(targetEntity)?.ArrivalSound ?? ent.Comp.ArrivalSound;
@@ -307,8 +297,24 @@ public abstract partial class SharedPortalSystem : EntitySystem
             // after "MaxRandomTeleportAttempts" attempts, end up in the walls
         }
 
-        TeleportEntity(ent, subject, newCoords);
+        TeleportEntity(ent, subject, newCoords, breakPulls: true); // Arcane-Edit: TeleportEntity(ent, subject, newCoords) > TeleportEntity(ent, subject, newCoords, breakPulls: true)
     }
+
+    // Arcane-Start
+    private void BreakPulls(EntityUid subject)
+    {
+        if (TryComp<PullableComponent>(subject, out var pullable) && pullable.BeingPulled)
+            _pulling.TryStopPull(subject, pullable, ignoreGrab: true);
+
+        if (TryComp<PullerComponent>(subject, out var pullerComp)
+            && TryComp<PullableComponent>(pullerComp.Pulling, out var subjectPulling))
+        {
+            _pulling.TryStopPull(pullerComp.Pulling.Value, subjectPulling, ignoreGrab: true);
+        }
+
+        _joints.RemoveJoint(subject, SharedGrapplingGunSystem.GrapplingJoint);
+    }
+    // Arcane-End
 
     protected virtual void LogTeleport(EntityUid portal, EntityUid subject, EntityCoordinates source,
         EntityCoordinates target)
