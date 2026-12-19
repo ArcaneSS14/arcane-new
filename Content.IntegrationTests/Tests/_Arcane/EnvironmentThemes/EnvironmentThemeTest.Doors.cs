@@ -143,6 +143,11 @@ public sealed partial class EnvironmentThemeTest
             }
             Assert.That(clamp, Is.Not.Null);
             Assert.That(clamp!.RSI, Is.Null);
+            var body = Layer(uid, DoorVisualLayers.Base);
+            var light = Layer(uid, DoorVisualLayers.BaseUnlit);
+            var nativeBodyStrategy = body.RenderingStrategy;
+            var nativeLightStrategy = light.RenderingStrategy;
+            var nativeClampStrategy = clamp.RenderingStrategy;
             var welded = Layer(uid, WeldableLayers.BaseWelded);
             var originalWelded = welded.RSI;
             Assert.That(originalWelded, Is.Not.Null, "The shuttle's welded overlay uses its own native atlas.");
@@ -151,9 +156,14 @@ public sealed partial class EnvironmentThemeTest
             {
                 _themes.ApplyTheme(OldEnvironment.Id);
                 Assert.That(clamp.RSI, Is.SameAs(native));
+                Assert.That(body.RenderingStrategy, Is.EqualTo(LayerRenderingStrategy.Default));
+                Assert.That(light.RenderingStrategy, Is.EqualTo(LayerRenderingStrategy.Default));
+                Assert.That(clamp.RenderingStrategy, Is.EqualTo(nativeClampStrategy));
                 Assert.That(welded.RSI, Is.SameAs(originalWelded));
                 _themes.ApplyTheme(NativeEnvironment.Id);
                 Assert.That(clamp.RSI, Is.Null);
+                Assert.That(body.RenderingStrategy, Is.EqualTo(nativeBodyStrategy));
+                Assert.That(light.RenderingStrategy, Is.EqualTo(nativeLightStrategy));
                 Assert.That(welded.RSI, Is.SameAs(originalWelded));
                 Assert.That(sprite.AllLayers.Count(), Is.EqualTo(count));
                 AssertValidLayers(uid);

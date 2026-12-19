@@ -67,9 +67,6 @@ public sealed partial class AirlockSystem : SharedAirlockSystem
             return;
         } // Arcane
 
-        // Arcane-Edit-Start
-        // Existing airlocks share a panel state unless a separate closed state is specified.
-        // Arcane-Edit-End
         door.OpenSpriteStates.Add((WiresVisualLayers.MaintenancePanel, comp.OpenPanelSpriteState));
         door.ClosedSpriteStates.Add((WiresVisualLayers.MaintenancePanel, comp.ClosedPanelSpriteState ?? comp.OpenPanelSpriteState)); // Arcane-Edit: comp.OpenPanelSpriteState > comp.ClosedPanelSpriteState ?? comp.OpenPanelSpriteState
 

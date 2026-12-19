@@ -227,7 +227,7 @@ public sealed partial class DoorSystem : SharedDoorSystem
         if (!target.TryComp(out SpriteComponent? targetSprite, Factory))
             return;
 
-        // Arcane-Edit-Start
+        // Arcane-Start
         var targetRsi = targetSprite.BaseRSI;
         if (targetRsi == null && PrototypeSpriteHelpers.GetBaseRsiPath(ProtoMan, target) is { } path)
         {
@@ -235,8 +235,8 @@ public sealed partial class DoorSystem : SharedDoorSystem
                 return;
             targetRsi = resource.RSI;
         }
-        SpritePlaybackHelpers.SetBaseRsi(_sprite, sprite, targetRsi);
-        // Arcane-Edit-End
+        // Arcane-End
+        SpritePlaybackHelpers.SetBaseRsi(_sprite, sprite, targetRsi); // Arcane-Edit: _sprite.SetBaseRsi(sprite.AsNullable(), targetSprite.BaseRSI) > SpritePlaybackHelpers.SetBaseRsi(_sprite, sprite, targetRsi)
         // Arcane-Start
         var ev = new DoorPaintableBaseRsiAppliedEvent(sprite.Owner, targetRsi);
         RaiseLocalEvent(sprite.Owner, ref ev);

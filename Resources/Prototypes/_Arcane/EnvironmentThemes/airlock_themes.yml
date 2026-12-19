@@ -114,12 +114,12 @@
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/shuttle-base.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/shuttle.rsi
     closedPanelSpriteState: panel_door_closed
-    snapCardinals: true
+    snapCardinals: false
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/shuttle-syndicate.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/shuttle-syndicate.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/shuttle.rsi
     closedPanelSpriteState: panel_door_closed
-    snapCardinals: true
+    snapCardinals: false
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/exo-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/exo-base.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/exo.rsi
@@ -133,7 +133,7 @@
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/shuttle-xenoborg.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/shuttle.rsi
     closedPanelSpriteState: panel_door_closed
-    snapCardinals: true
+    snapCardinals: false
   - sourceBodyRsi: Structures/Doors/Airlocks/Standard/airlock-vault.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Standard/airlock-vault.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/vault.rsi
@@ -257,12 +257,12 @@
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/shuttle-base.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/shuttle.rsi
     closedPanelSpriteState: panel_door_closed
-    snapCardinals: true
+    snapCardinals: false
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/shuttle-syndicate.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/shuttle-syndicate.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/shuttle.rsi
     closedPanelSpriteState: panel_door_closed
-    snapCardinals: true
+    snapCardinals: false
   - sourceBodyRsi: Structures/Doors/Airlocks/Glass/exo-base.rsi
     targetBodyRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Glass/exo-base.rsi
     targetEffectsRsi: _Arcane/EnvironmentThemes/Old/Doors/Airlocks/Effects/exo.rsi
