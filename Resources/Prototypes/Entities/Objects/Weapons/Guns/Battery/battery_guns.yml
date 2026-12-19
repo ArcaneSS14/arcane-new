@@ -303,12 +303,20 @@
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto
-    fireRate: 2
+    fireRate: 3 # Arcane-Edit: 2 > 3
+    projectileSpeed: 30 # Arcane
     soundGunshot:
       path: /Audio/_Trauma/Weapons/Guns/Gunshots/laser2.ogg # Trauma
   - type: BatteryAmmoProvider
-    proto: LaserGunBullet # Trauma
-    fireCost: 20 # Trauma, was 25, 50 shots
+    # Arcane-Edit-Start
+    proto: LaserType5Bolt
+    fireCost: 25
+    # Arcane-Edit-End
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 1250
+    startingCharge: 1250
+  # Arcane-End
   - type: Item
     size: Large
   - type: Sprite
@@ -642,6 +650,7 @@
     price: 100
   - type: Gun
     fireRate: 2
+    projectileSpeed: 26 # Arcane
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
   - type: BatteryAmmoProvider
@@ -673,9 +682,16 @@
     slots:
       - suitStorage
       - Belt
+  # Arcane-Start
+  - type: Battery
+    maxCharge: 500
+    startingCharge: 500
+  # Arcane-End
   - type: BatteryAmmoProvider
-    proto: BulletDisabler
-    fireCost: 40
+    # Arcane-Edit-Start
+    proto: BulletDisablerArcane
+    fireCost: 25
+    # Arcane-Edit-End
   - type: GuideHelp
     guides:
     - Security
@@ -716,13 +732,14 @@
   - type: Gun
     selectedMode: FullAuto
     fireRate: 4.5
+    projectileSpeed: 26 # Arcane
     availableModes:
       - SemiAuto
       - FullAuto
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
   - type: BatteryAmmoProvider
-    proto: BulletDisablerSmgSlowing
+    proto: BulletDisablerSmgArcane # Arcane-Edit: BulletDisablerSmgSlowing > BulletDisablerSmgArcane
     fireCost: 25
   - type: MagazineVisuals
     magState: mag

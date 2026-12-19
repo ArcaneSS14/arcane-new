@@ -1,11 +1,11 @@
-ent-BulletPistol = пуля (.35 Auto)
+ent-BulletPistol = пуля (9 мм авто)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletPistolIncendiary = пуля (.35 Auto зажигательная)
+ent-BulletPistolIncendiary = пуля (9 мм зажигательная)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletPistolPractice = пуля (.35 Auto учебная)
+ent-BulletPistolPractice = пуля (9 мм учебная)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!
 
-ent-BulletPistolUranium = пуля (.35 Auto урановая)
+ent-BulletPistolUranium = пуля (9 мм урановая)
     .desc = Если вы можете видеть это, вы, вероятно, мертвы!

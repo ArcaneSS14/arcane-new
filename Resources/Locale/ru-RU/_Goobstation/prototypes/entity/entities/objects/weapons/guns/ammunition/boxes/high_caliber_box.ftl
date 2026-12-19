@@ -1,3 +1,3 @@
-ent-MagazineBoxHighCaliberExplosive = ящик патронов (.50 взрывные зажигательные)
+ent-MagazineBoxHighCaliberExplosive = ящик патронов (12.7 мм взрывные зажигательные)
 
-ent-MagazineBoxHighCaliber = ящик патронов (.50 крупнокалиберные)
+ent-MagazineBoxHighCaliber = ящик патронов (12.7 мм крупнокалиберные)

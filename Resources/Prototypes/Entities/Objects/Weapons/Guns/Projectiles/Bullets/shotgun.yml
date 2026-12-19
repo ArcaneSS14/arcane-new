@@ -10,8 +10,10 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 40 # Trauma
-        Structural: 15
+        # Arcane-Edit-Start: Restore old Arcane slug damage
+        Ballistic: 45
+        Structural: 20
+        # Arcane-Edit-End
 
 
 - type: entity
@@ -29,7 +31,7 @@
       types:
         Blunt: 10
   - type: StaminaDamageOnCollide
-    damage: 27 # 4 hits to stun
+    damage: 60 # Arcane-Edit: 27 > 60
 
 - type: entity
   parent: BaseBulletKinetic # Trauma
@@ -40,8 +42,10 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 3 # Trauma, was 10
-        Structural: 6
+        # Arcane-Edit-Start: Rebalance standard 12-gauge buckshot
+        Ballistic: 4
+        Structural: 4
+        # Arcane-Edit-End
 
 - type: entity
   parent: PelletShotgun
@@ -62,8 +66,9 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 2 # Trauma, was 7
-        # Heat: 3 # Trauma
+        Ballistic: 1 # Arcane-Edit: 2 > 1
+        Heat: 2 # Arcane
+      armorPenetration: -0.3 # Arcane
   - type: IgnitionSource
     ignited: true
 
@@ -86,7 +91,11 @@
   - type: Projectile
     damage:
       types:
-        Blunt: 1
+        Blunt: 2 # Arcane-Edit: 1 > 2
+  # Arcane-Start: Add stamina damage to practice pellets
+  - type: StaminaDamageOnCollide
+    damage: 4
+  # Arcane-End
 
 - type: entity
   parent: PelletShotgunPractice
@@ -95,7 +104,7 @@
   components:
   - type: ProjectileSpread
     proto: PelletShotgunPractice
-    count: 15 # Trauma, was 6
+    count: 10 # Arcane-Edit: 15 > 10
     spread: 10 # Trauma, was 15
 
 - type: entity
@@ -114,6 +123,10 @@
       types:
         Ballistic: 1.5
         Slash: 1.5
+  # Arcane-Start
+  - type: StaminaDamageOnCollide
+    damage: 1
+  # Arcane-End
 
 - type: entity
   parent: PelletShotgunImprovised
@@ -122,7 +135,7 @@
   components:
   - type: ProjectileSpread
     proto: PelletShotgunImprovised
-    count: 10
+    count: 15 # Arcane-Edit: 10 > 15
     spread: 45
 
 - type: entity
@@ -174,7 +187,7 @@
       params:
         loop: true
   - type: IgniteOnCollide
-    fireStacks: 1
+    fireStacks: 2 # Arcane-Edit: 1 > 2
   - type: PointLight
     enabled: true
     color: "#FF8080"
@@ -195,11 +208,9 @@
   - type: Projectile
     damage:
       types:
-      # <Trauma>
-      #  Radiation: 5
-        Ballistic: 4 # was 5
-      armorPenetration: 0.5
-      # </Trauma>
+        Ballistic: 3 # Arcane-Edit: 4 > 3
+        Radiation: 1 # Arcane
+      armorPenetration: 0.4 # Arcane-Edit: 0.5 > 0.4
 
 - type: entity
   parent: PelletShotgunUranium

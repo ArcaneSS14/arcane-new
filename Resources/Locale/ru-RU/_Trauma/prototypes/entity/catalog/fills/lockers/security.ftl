@@ -24,7 +24,7 @@ ent-GunSafeLaserSpec = сейф со специальным лазерным о�
 ent-GunSafeMelee = сейф с оружием ближнего боя
     .desc = Стандартный шкаф НаноТрейзен.
 
-ent-GunSafePhaser = сейф с фазерами
+ent-GunSafePhaser = сейф со станнерами
     .desc = Стандартный шкаф НаноТрейзен.
 
 ent-GunSafeShotguns = сейф с огнестрельным оружием

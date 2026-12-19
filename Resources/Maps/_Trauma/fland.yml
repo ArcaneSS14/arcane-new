@@ -164126,9 +164126,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 20.5,15.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - Armory
 - proto: GunSafeRiotLauncher
   entities:
   - uid: 25305

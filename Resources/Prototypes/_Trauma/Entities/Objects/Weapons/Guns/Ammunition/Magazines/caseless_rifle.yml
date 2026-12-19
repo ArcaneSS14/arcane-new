@@ -3,7 +3,7 @@
 - type: entity
   parent: BaseMagazinePistolCaselessRifle
   id: MagazinePistolCaselessRiflePoison
-  name: pistol magazine (.25 caseless toxin)
+  name: pistol magazine (9.5 mm caseless toxin) # Arcane-Edit: .25 > 9.5 mm
   description: 10-round magazine for the Cobra pistol. Intended to hold poisonous ammunition.
   components:
   - type: BallisticAmmoProvider
@@ -19,7 +19,7 @@
 - type: entity
   parent: BaseMagazinePistolCaselessRifle
   id: MagazinePistolCaselessRifleTranquilizer
-  name: pistol magazine (.25 caseless tranq)
+  name: pistol magazine (9.5 mm caseless tranq) # Arcane-Edit: .25 > 9.5 mm
   description: 10-round magazine for the Cobra pistol. Intended to hold tranquilizer ammunition.
   components:
   - type: BallisticAmmoProvider
@@ -31,3 +31,32 @@
       map: ["enum.GunVisualLayers.Base"]
     - state: mag-1
       map: ["enum.GunVisualLayers.Mag"]
+
+# Arcane-Start
+- type: entity
+  parent: BaseMagazinePistolCaselessRifle
+  id: MagazinePistolCaselessRifleSAPHE
+  name: pistol magazine (9.5 mm SAP-HE)
+  description: A 10-round Cobra magazine loaded with SAP-HE ammunition.
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeCaselessRifleSAPHE
+  - type: Sprite
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-1
+      map: ["enum.GunVisualLayers.Mag"]
+    - state: stripe
+      color: "#CF9130"
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left-mag
+      - state: inhand-left-stripe
+        color: "#CF9130"
+      right:
+      - state: inhand-right-mag
+      - state: inhand-right-stripe
+        color: "#CF9130"
+# Arcane-End

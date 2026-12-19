@@ -1,0 +1,52 @@
+- type: entity
+  parent: BaseAction
+  id: ActionArcaneGoreExecution
+  name: gore execution
+  description: Arms the rifle. If the next shot hits a living humanoid who isn't in critical condition, it rips their head off.
+  components:
+  - type: Action
+    itemIconStyle: BigItem
+    useDelay: 1
+    icon:
+      sprite: Mobs/Species/Human/organs.rsi
+      state: brain
+  - type: InstantAction
+    event: !type:ArcaneGoreExecutionActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionArcaneTargetLock
+  name: target lock
+  description: Select a living creature. The next shot will be aimed at it.
+  components:
+  - type: Action
+    itemIconStyle: NoItem
+    useDelay: 0.5
+    icon:
+      sprite: _Arcane/Interface/Actions/action_sniper.rsi
+      state: eyeclose
+    iconOn:
+      sprite: _Arcane/Interface/Actions/action_sniper.rsi
+      state: eyeopen
+  - type: TargetAction
+    range: 25
+    checkCanAccess: false
+    interactOnMiss: false
+    repeat: false
+  - type: EntityTargetAction
+    event: !type:ArcaneTargetLockSelectEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionArcaneAim
+  name: aim down sights
+  description: Look ahead while wielding the rifle. Moving or pressing again cancels.
+  components:
+  - type: Action
+    itemIconStyle: BigItem
+    useDelay: 0.2
+    icon:
+      sprite: _Goobstation/Wizard/Effects/effects.rsi
+      state: marker
+  - type: InstantAction
+    event: !type:ArcaneAimActionEvent

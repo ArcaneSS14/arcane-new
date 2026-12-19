@@ -2,7 +2,7 @@
   abstract: true
   parent: BaseItem
   id: BaseMagazineBoxPistol
-  name: ammunition box (.35 auto)
+  name: ammunition box (9 mm) # Arcane-Edit: .35 > 9 mm
   components:
   # Goobstation edit start
   - type: EmitSoundOnPickup
@@ -39,8 +39,10 @@
 - type: entity
   parent: BaseMagazineBoxPistol
   id: MagazineBoxPistol
-  name: ammunition box (.35 auto)
-  description: A cardboard box of .35 auto rounds. Intended to hold general-purpose kinetic ammunition.
+  # Arcane-Edit-Start: .35 > 9 mm
+  name: ammunition box (9 mm) # Arcane-Edit: 9 mm auto > 9 mm
+  description: A cardboard box of 9 mm rounds. Intended to hold general-purpose kinetic ammunition. # Arcane-Edit: 9 mm auto > 9 mm
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgePistol
@@ -54,8 +56,10 @@
 - type: entity
   parent: BaseMagazineBoxPistol
   id: MagazineBoxPistolPractice
-  name: ammunition box (.35 auto practice)
-  description: A cardboard box of .35 auto rounds. Intended to hold harmless practice ammunition.
+  # Arcane-Edit-Start: .35 > 9 mm
+  name: ammunition box (9 mm practice) # Arcane-Edit: 9 mm auto > 9 mm
+  description: A cardboard box of 9 mm rounds. Intended to hold harmless practice ammunition. # Arcane-Edit: 9 mm auto > 9 mm
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgePistolPractice
@@ -70,8 +74,10 @@
 - type: entity
   id: MagazineBoxPistolIncendiary
   parent: BaseMagazineBoxPistol
-  name: ammunition box (.35 auto incendiary)
-  description: A cardboard box of .35 auto rounds. Intended to hold self-igniting incendiary ammunition.
+  # Arcane-Edit-Start: .35 > 9 mm
+  name: ammunition box (9 mm incendiary) # Arcane-Edit: 9 mm auto > 9 mm
+  description: A cardboard box of 9 mm rounds. Intended to hold self-igniting incendiary ammunition. # Arcane-Edit: 9 mm auto > 9 mm
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgePistolIncendiary
@@ -86,8 +92,10 @@
 - type: entity
   parent: BaseMagazineBoxPistol
   id: MagazineBoxPistolUranium
-  name: ammunition box (.35 auto uranium)
-  description: A cardboard box of .35 auto rounds. Intended to hold exotic uranium-core ammunition.
+  # Arcane-Edit-Start: .35 > 9 mm
+  name: ammunition box (9 mm uranium) # Arcane-Edit: 9 mm auto > 9 mm
+  description: A cardboard box of 9 mm rounds. Intended to hold exotic uranium-core ammunition. # Arcane-Edit: 9 mm auto > 9 mm
+  # Arcane-Edit-End
   components:
   - type: BallisticAmmoProvider
     proto: CartridgePistolUranium

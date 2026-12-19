@@ -39,6 +39,9 @@
   id: MagazineAntiMaterielRifle
 
 - type: Tag
+  id: Magazine50BMG
+
+- type: Tag
   id: MagazineHeavyRifleM41
 
 - type: Tag
@@ -49,6 +52,18 @@
 
 - type: Tag
   id: MagazinePulseShotgun
+
+- type: Tag
+  id: MagazineHeavyRifle45
+
+- type: Tag
+  id: MagazinePistol20
+
+- type: Tag
+  id: MagazinePulseRifle
+
+- type: Tag
+  id: MagazinePulseSubMachinePistol
 
 - type: Tag
   id: MagazineRifle762
@@ -209,3 +224,18 @@
 
 - type: Tag
   id: MedicalScannerMutation
+
+- type: Tag
+  id: MagazineSMGVector
+
+- type: Tag
+  id: PowerpackRifle
+
+- type: Tag
+  id: SlotMinigun
+
+- type: Tag
+  id: PowerpackEnergy
+
+- type: Tag
+  id: SlotMinigunEnergy

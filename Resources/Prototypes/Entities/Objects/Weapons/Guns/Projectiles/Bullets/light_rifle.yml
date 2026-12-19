@@ -2,45 +2,69 @@
   parent: BaseBulletKinetic # Trauma
   id: BulletLightRifle
   categories: [ HideSpawnMenu ]
-  name: bullet (.30 rifle)
+  name: bullet (5.45 mm rifle) # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Projectile
     damage:
       types:
-        Ballistic: 15 # Trauma, was 19
+        Ballistic: 19 # Arcane-Edit: 15 > 19
+      armorPenetration: 0.2 # Arcane
+
+# Arcane-Start: Preserve the ED-209 caseless shot independently of standard 5.45 mm
+- type: entity
+  parent: BaseBulletKinetic
+  id: BulletLightRifleCaseless
+  name: bullet (5.45 mm caseless, ED-209)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Ballistic: 15
+# Arcane-End
 
 - type: entity
   parent: BaseBulletPractice
   id: BulletLightRiflePractice
   categories: [ HideSpawnMenu ]
-  name: bullet (.30 rifle practice)
+  name: bullet (5.45 mm rifle practice) # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Projectile
     damage:
       types:
-        Blunt: 2
+        Blunt: 5 # Arcane-Edit: 2 > 5
+      armorPenetration: -0.5 # Arcane
 
 - type: entity
   parent: [BaseBulletIncendiary, BaseBulletKinetic] # Trauma
   id: BulletLightRifleIncendiary
   categories: [ HideSpawnMenu ]
-  name: bullet (.30 rifle incendiary)
+  name: bullet (5.45 mm rifle incendiary) # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Projectile
     damage:
       types:
-        Ballistic: 11 # Trauma, was 14
-        # Heat: 5 # Trauma
+        # Arcane-Edit-Start: Ammunition rebalance
+        Blunt: 6
+        Heat: 11
+        # Arcane-Edit-End
+      armorPenetration: -0.3 # Arcane
+  # Arcane-Start: Per-cartridge ignition
+  - type: IgniteOnCollide
+    fireStacks: 0.75
+  # Arcane-End
 
 - type: entity
   parent: [BaseBulletUranium, BaseBulletKinetic] # Trauma
   id: BulletLightRifleUranium
   categories: [ HideSpawnMenu ]
-  name: bullet (.30 rifle uranium)
+  name: bullet (5.45 mm rifle uranium) # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Projectile
     damage:
       types:
-        # Radiation: 10 # Trauma
+        # Arcane-Edit-Start: Ammunition rebalance
         Ballistic: 11
-      armorPenetration: 0.5 # Trauma
+        Radiation: 3
+        # Arcane-Edit-End
+      armorPenetration: 0.6 # Arcane-Edit: 0.5 > 0.6

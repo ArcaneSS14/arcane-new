@@ -1,0 +1,43 @@
+- type: entity
+  parent: LaserSidearmBullet
+  id: LaserPhaserBolt
+  localizationId: ent-LaserSidearmBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 16
+
+- type: entity
+  parent: LaserGunBullet
+  id: LaserType5Bolt
+  localizationId: ent-LaserGunBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 20
+
+- type: entity
+  parent: LaserCarbineBullet
+  id: LaserType5RapidBolt
+  localizationId: ent-LaserCarbineBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 12
+
+- type: entity
+  parent: LaserGunBullet
+  id: LaserType5AssaultBolt
+  localizationId: ent-LaserGunBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 18

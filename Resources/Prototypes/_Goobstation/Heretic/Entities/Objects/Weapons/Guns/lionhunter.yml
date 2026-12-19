@@ -25,7 +25,7 @@
     capacity: 3
     whitelist:
       tags:
-      - CartridgeAntiMateriel
+      - CartridgeHighCaliber # Arcane-Edit: CartridgeAntiMateriel > CartridgeHighCaliber
     proto: CartridgeLionhunter
   - type: CursorOffsetRequiresWield
   - type: EyeCursorOffset
@@ -34,7 +34,7 @@
   - type: StaticPrice
     price: 1000
   - type: Gun
-    projectileSpeed: 25
+    projectileSpeed: 40 # Arcane-Edit: 25 > 40
     unaffectedBySkill: true
   - type: SpeedModifiedOnWield
     walkModifier: 0.35

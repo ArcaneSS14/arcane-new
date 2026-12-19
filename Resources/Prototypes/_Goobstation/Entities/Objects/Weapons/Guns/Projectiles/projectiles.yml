@@ -53,35 +53,43 @@
   categories: [ HideSpawnMenu ]
   parent: BaseBullet
   id: BulletHighCaliber
-  name: bullet (.50 anti-materiel)
+  name: bullet (12.7 mm anti-materiel) # Arcane-Edit: .50 > 12.7 mm
   components:
   - type: Projectile
     damage:
       types:
-        Ballistic: 35
-      armorPenetration: 0.5
+        # Arcane-Edit-Start: Ammunition rebalance
+        Ballistic: 45
+        Structural: 40
+        # Arcane-Edit-End
+      armorPenetration: 0.4 # Arcane-Edit: 0.5 > 0.4
     penetrationThreshold: 50
 
 - type: entity
   categories: [ HideSpawnMenu ]
   parent: BaseBulletTrigger
   id: BulletHighCaliberExplosive
-  name: bullet (.50 high-explosive incendiary)
+  name: bullet (12.7 mm high-explosive incendiary) # Arcane-Edit: .50 > 12.7 mm
   components:
   - type: Projectile
     damage:
       types:
-        Heat: 1
+        Heat: 5 # Arcane-Edit: 1 > 5
         Blunt: 2
-        Piercing: 3
-        Structural: 10
+        # Arcane-Edit-Start
+        Ballistic: 7
+        Structural: 20
+        # Arcane-Edit-End
+      armorPenetration: -0.3 # Arcane
   - type: ExplodeOnTrigger
   - type: Explosive
     explosionType: FireBombWeak # 1.3 firestacks
-    totalIntensity: 10.8 # 3x3 explosion
-    intensitySlope: 1.4 # 14 damage at the center tile
-    maxIntensity: 2.4 # 8 damage at the edges
-    maxTileBreak: 0 # 4 damage at the corners
+    # Arcane-Edit-Start: Restore the old blast footprint
+    totalIntensity: 15.8
+    intensitySlope: 1.4
+    maxIntensity: 6.4
+    maxTileBreak: 0
+    # Arcane-Edit-End
   - type: PointLight
     radius: 3.5
     color: orange
