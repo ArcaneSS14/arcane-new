@@ -154,7 +154,7 @@ public sealed partial class EnvironmentThemeVoteSystem : EntitySystem
         StartVote(options, VoteStage.Environment, isManual, null);
     }
 
-    private static string GetEnvironmentThemeLabel(LocId name)
+    private string GetEnvironmentThemeLabel(LocId name)
     {
         return Loc.TryGetString($"{name.Id}.theme", out var label) ? label : Loc.GetString(name);
     }
