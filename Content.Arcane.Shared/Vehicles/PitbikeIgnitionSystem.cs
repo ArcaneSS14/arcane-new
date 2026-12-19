@@ -2,6 +2,7 @@ using Content.Goobstation.Shared.Vehicles;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
@@ -9,9 +10,7 @@ using Content.Shared.Verbs;
 namespace Content.Arcane.Shared.Vehicles;
 
 /// <summary>
-
 /// Reserve Alt+click on both prediction sides. The server alone validates and runs the engine.
-
 /// </summary>
 public sealed partial class PitbikeIgnitionSystem : EntitySystem
 {
@@ -25,6 +24,7 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<PitbikeComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
         SubscribeLocalEvent<PitbikeComponent, SolutionTransferAttemptEvent>(OnRefill);
+        SubscribeLocalEvent<PitbikeComponent, ItemSlotEjectAttemptEvent>(OnKeyEjectAttempt);
         SubscribeLocalEvent<SolutionSpikerComponent, BeforeRangedInteractEvent>(OnSolidRefill);
     }
 
@@ -48,6 +48,15 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
 
         args.Handled = true;
         _popup.PopupClient(Loc.GetString("pitbike-wrong-fuel"), target, args.User);
+    }
+
+    private void OnKeyEjectAttempt(Entity<PitbikeComponent> bike, ref ItemSlotEjectAttemptEvent args)
+    {
+        if (args.Slot.ID == bike.Comp.IgnitionSlot
+            && TryComp<VehicleComponent>(bike.Owner, out var vehicle)
+            && vehicle.Driver is { } driver
+            && args.User != driver)
+            args.Cancelled = true;
     }
 
     private void OnVerbs(Entity<PitbikeComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)

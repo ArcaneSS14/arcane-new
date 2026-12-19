@@ -1,12 +1,11 @@
 namespace Content.Arcane.Server.Vehicles;
 
 /// <summary>
-
 /// Tracks spill pulses for an open tank, independent of engine power.
-
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class PitbikeOpenFuelCapComponent : Component
 {
-    public float UntilSpill = 1f;
+    [AutoPausedField]
+    public TimeSpan NextSpill;
 }

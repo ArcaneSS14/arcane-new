@@ -3,7 +3,7 @@ namespace Content.Arcane.Server.Vehicles;
 /// <summary>
 /// Server-side impact thresholds and accumulated wheel damage for a pitbike.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class PitbikeImpactComponent : Component
 {
     /// <summary>
@@ -32,5 +32,6 @@ public sealed partial class PitbikeImpactComponent : Component
 
     internal float FrontWheelDamage;
     internal float RearWheelDamage;
+    [AutoPausedField]
     internal TimeSpan NextImpact;
 }

@@ -1,5 +1,5 @@
 - type: construction
-  parent: BaseStructureFullTile
+  parent: [BaseStructureFullTile]
   id: ArcanePitbike
   name: construction-name-arcane-pitbike
   description: construction-desc-arcane-pitbike

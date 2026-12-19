@@ -3,9 +3,7 @@ using Content.Shared.FixedPoint;
 namespace Content.Arcane.Shared.Vehicles;
 
 /// <summary>
-
 /// Authoritative tuning for a manually ignited welding-fuel vehicle.
-
 /// </summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class PitbikeComponent : Component

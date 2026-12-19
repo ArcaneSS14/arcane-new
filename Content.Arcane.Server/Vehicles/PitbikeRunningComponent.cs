@@ -1,13 +1,12 @@
 namespace Content.Arcane.Server.Vehicles;
 
 /// <summary>
-
 /// Only running engines are updated. Paused entities don't burn fuel.
-
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class PitbikeRunningComponent : Component
 {
-    public float UntilPulse = 1f;
+    [AutoPausedField]
+    public TimeSpan NextPulse;
     public bool Moving;
 }

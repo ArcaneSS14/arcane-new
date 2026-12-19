@@ -16,6 +16,7 @@ using Content.Shared.Popups;
 using Content.Trauma.Common.TileMovement;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Vehicles;
 
@@ -32,8 +33,11 @@ public sealed partial class PitbikeSystem : EntitySystem
     [Dependency] private PuddleSystem _puddles = default!;
     [Dependency] private SharedAmbientSoundSystem _ambient = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private MetaDataSystem _metaData = default!;
 
     private const string Tank = "tank";
+    private static readonly TimeSpan PulseInterval = TimeSpan.FromSeconds(1);
 
     public override void Initialize()
     {
@@ -50,11 +54,19 @@ public sealed partial class PitbikeSystem : EntitySystem
     private void OnMapInit(Entity<PitbikeComponent> bike, ref MapInitEvent args)
     {
         if (!_caps.IsClosed(bike.Owner))
-            EnsureComp<PitbikeOpenFuelCapComponent>(bike.Owner);
+            StartSpillTimer(bike.Owner);
     }
 
     private void OnCapOpened(Entity<PitbikeComponent> bike, ref OpenableOpenedEvent args)
-        => EnsureComp<PitbikeOpenFuelCapComponent>(bike.Owner);
+        => StartSpillTimer(bike.Owner);
+
+    private void StartSpillTimer(EntityUid bike)
+    {
+        var cap = EnsureComp<PitbikeOpenFuelCapComponent>(bike);
+        cap.NextSpill = GetTimerTime(bike) + PulseInterval;
+    }
+
+    private TimeSpan GetTimerTime(EntityUid bike) => _timing.CurTime - _metaData.GetPauseTime(bike);
 
     private void OnCapClosed(Entity<PitbikeComponent> bike, ref OpenableClosedEvent args)
         => RemComp<PitbikeOpenFuelCapComponent>(bike.Owner);
@@ -126,11 +138,25 @@ public sealed partial class PitbikeSystem : EntitySystem
 
         if (running)
         {
-            EnsureComp<PitbikeRunningComponent>(bike.Owner);
+            if (!HasComp<PitbikeRunningComponent>(bike.Owner))
+            {
+                var state = EnsureComp<PitbikeRunningComponent>(bike.Owner);
+                var remaining = TryComp<PitbikeFuelTimingComponent>(bike.Owner, out var saved)
+                    ? saved.Remaining
+                    : PulseInterval;
+                state.NextPulse = GetTimerTime(bike.Owner) + remaining;
+            }
+
             return;
         }
 
-        RemComp<PitbikeRunningComponent>(bike.Owner);
+        if (TryComp<PitbikeRunningComponent>(bike.Owner, out var active))
+        {
+            var remaining = active.NextPulse - GetTimerTime(bike.Owner);
+            EnsureComp<PitbikeFuelTimingComponent>(bike.Owner).Remaining =
+                remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+            RemComp(bike.Owner, active);
+        }
         _ambient.SetAmbience(bike.Owner, false);
         _appearance.SetData(bike.Owner, VehicleState.Animated, false);
     }
@@ -147,6 +173,7 @@ public sealed partial class PitbikeSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        var now = _timing.CurTime;
         var query = EntityQueryEnumerator<PitbikeComponent, PitbikeRunningComponent, PhysicsComponent, VehicleComponent>();
         while (query.MoveNext(out var uid, out var bike, out var running, out var physics, out var vehicle))
         {
@@ -165,10 +192,9 @@ public sealed partial class PitbikeSystem : EntitySystem
                 _appearance.SetData(uid, VehicleState.Animated, moving);
             }
 
-            running.UntilPulse -= frameTime;
-            if (running.UntilPulse > 0f)
+            if (now < running.NextPulse)
                 continue;
-            running.UntilPulse += 1f;
+            running.NextPulse = now + PulseInterval;
 
             if (!_solutions.TryGetSolution(uid, Tank, out var tank, out var solution)
                 || solution.GetTotalPrototypeQuantity(PitbikeIgnitionSystem.Fuel) < bike.Reserve + bike.FuelPerSecond)
@@ -193,19 +219,18 @@ public sealed partial class PitbikeSystem : EntitySystem
                 SetRunning((uid, bike), false);
         }
 
-        UpdateOpenTanks(frameTime);
+        UpdateOpenTanks(now);
     }
 
-    private void UpdateOpenTanks(float frameTime)
+    private void UpdateOpenTanks(TimeSpan now)
     {
         // Fuel also sloshes out of a fast, coasting bike after the key is removed.
         var openCaps = EntityQueryEnumerator<PitbikeComponent, PitbikeOpenFuelCapComponent, PhysicsComponent>();
         while (openCaps.MoveNext(out var uid, out var bike, out var cap, out var body))
         {
-            cap.UntilSpill -= frameTime;
-            if (cap.UntilSpill > 0f)
+            if (now < cap.NextSpill)
                 continue;
-            cap.UntilSpill += 1f;
+            cap.NextSpill = now + PulseInterval;
 
             if (body.LinearVelocity.LengthSquared() < bike.SpillSpeed * bike.SpillSpeed
                 || !_solutions.TryGetSolution(uid, Tank, out var tank, out var solution)

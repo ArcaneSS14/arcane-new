@@ -7,14 +7,12 @@ using Content.Shared.Destructible;
 using Content.Shared.Examine;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
-using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Vehicles;
 
 public sealed partial class PitbikeSystem
 {
     [Dependency] private DamageableSystem _impactDamage = default!;
-    [Dependency] private IGameTiming _impactTiming = default!;
     [Dependency] private IPrototypeManager _impactPrototypes = default!;
     [Dependency] private SharedPhysicsSystem _impactPhysics = default!;
     [Dependency] private SharedTransformSystem _impactTransform = default!;
@@ -40,7 +38,7 @@ public sealed partial class PitbikeSystem
     private void OnPitbikeImpact(Entity<PitbikeImpactComponent> ent, ref StartCollideEvent args)
     {
         if (!args.OurFixture.Hard || !args.OtherFixture.Hard || args.PointCount == 0
-            || _impactTiming.CurTime < ent.Comp.NextImpact
+            || _timing.CurTime < ent.Comp.NextImpact
             || args.OurBody.LinearVelocity.LengthSquared() < ent.Comp.MinimumDamageSpeed * ent.Comp.MinimumDamageSpeed
             || !TryComp<PitbikeComponent>(ent, out var bike)
             || !TryComp<VehicleComponent>(ent, out var vehicle)
@@ -63,7 +61,7 @@ public sealed partial class PitbikeSystem
             return;
 
         // A corner can yield several StartCollide events in one physics step.
-        ent.Comp.NextImpact = _impactTiming.CurTime + ImpactCooldown;
+        ent.Comp.NextImpact = _timing.CurTime + ImpactCooldown;
 
         var blunt = _impactPrototypes.Index(ImpactBlunt);
         var approach = _impactTransform.GetWorldRotation(ent).ToWorldVec();
