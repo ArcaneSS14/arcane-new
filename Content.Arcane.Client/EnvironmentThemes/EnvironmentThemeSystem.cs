@@ -101,10 +101,12 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
         RebuildRules();
         (EnvironmentTheme, AirlockTheme) = EnvironmentThemeResolver.ResolveEffectivePair(_prototypes, null, null);
+        InitializeServerState();
     }
 
     public override void Shutdown()
     {
+        ShutdownServerState();
         EntityManager.EntityInitialized -= OnEntityInitialized;
         EntityManager.EntityDeleted -= OnEntityDeleted;
         EntityManager.ComponentRemoved -= OnComponentRemoved;
@@ -166,7 +168,8 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         }
 
         RebuildRules();
-        (EnvironmentTheme, AirlockTheme) = EnvironmentThemeResolver.ResolveEffectivePair(_prototypes, EnvironmentTheme.Id, AirlockTheme.Id);
+        (ServerEnvironmentTheme, ServerAirlockTheme) = ResolveServerThemePair();
+        (EnvironmentTheme, AirlockTheme) = ResolveEffectiveTheme();
         var query = EntityQueryEnumerator<SpriteComponent>();
         while (query.MoveNext(out var uid, out var sprite))
         {
