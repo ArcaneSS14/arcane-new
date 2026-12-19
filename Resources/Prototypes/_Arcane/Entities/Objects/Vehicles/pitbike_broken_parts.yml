@@ -2,14 +2,13 @@
   abstract: true
   parent: BaseItem
   id: ArcanePitbikeBrokenPart
-  description: A damaged pit bike part that can no longer be installed.
   categories:
   - HideSpawnMenu
+  description: A damaged pit bike part that can no longer be installed.
   components:
   - type: Item
     size: Normal
   - type: Sprite
-    sprite: _Arcane/Objects/Vehicles/pitbike.rsi
     color: "#8f8078"
 
 - type: entity
@@ -18,6 +17,7 @@
   name: damaged pit bike engine
   components:
   - type: Sprite
+    sprite: _Arcane/Objects/Vehicles/pitbike.rsi
     state: part-engine
 
 - type: entity
@@ -26,6 +26,7 @@
   name: damaged pit bike fork
   components:
   - type: Sprite
+    sprite: _Arcane/Objects/Vehicles/pitbike.rsi
     state: part-fork
 
 - type: entity
@@ -34,6 +35,7 @@
   name: damaged pit bike front wheel
   components:
   - type: Sprite
+    sprite: _Arcane/Objects/Vehicles/pitbike.rsi
     state: part-front-wheel
 
 - type: entity
@@ -42,4 +44,5 @@
   name: damaged pit bike rear wheel
   components:
   - type: Sprite
+    sprite: _Arcane/Objects/Vehicles/pitbike.rsi
     state: part-rear-wheel

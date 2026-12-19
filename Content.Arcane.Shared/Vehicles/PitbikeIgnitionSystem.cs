@@ -22,6 +22,7 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
 
     public static readonly ProtoId<ReagentPrototype> Fuel = "WeldingFuel";
 
+    /// <inheritdoc />
     public override void Initialize()
     {
         base.Initialize();

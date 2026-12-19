@@ -176,7 +176,7 @@ public sealed partial class PitbikeSystem
                     return;
 
                 bike.Comp.ServiceStep = PitbikeServiceStep.ReplacementSeated;
-                EntityManager.DeleteEntity(used);
+                Del(used);
                 break;
             case PitbikeServiceStep.ReplacementSeated:
                 bike.Comp.ServiceStep = PitbikeServiceStep.MountsTight;

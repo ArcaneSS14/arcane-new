@@ -1,5 +1,5 @@
 - type: entity
-  parent: BaseGroundVehicle
+  parent: [BaseGroundVehicle]
   id: ArcanePitbike
   name: pit bike
   description: A compact motorbike with a welding-fuel tank and a hefty exhaust.
@@ -10,7 +10,8 @@
     layers:
     - state: vehicle-moving
     - state: paint-mask
-      map: ["pitbike-paint"]
+      map:
+      - "pitbike-paint"
   - type: Vehicle
     # No automatic ignition slot: Pitbike owns the physical key_slot and Alt-click ignition.
     keySlot: ""
@@ -36,8 +37,6 @@
         hard: true
   - type: Injurable
     damageContainer: StructuralInorganic
-  - type: Pitbike
-  - type: PitbikeImpact
   - type: HeldSpeedModifier
     walkModifier: 0.65
     sprintModifier: 0.5
@@ -87,9 +86,11 @@
     node: pitbike
   - type: StaticPrice
     price: 6500
+  - type: Pitbike
+  - type: PitbikeImpact
 
 - type: entity
-  parent: ArcanePitbike
+  parent: [ArcanePitbike]
   id: ArcanePitbikeFueled
   suffix: Fueled, with key
   components:
@@ -113,7 +114,7 @@
     - SolutionArcanePitbikeTankFueled
 
 - type: entity
-  parent: Solution
+  parent: [Solution]
   id: SolutionArcanePitbikeTank
   categories:
   - HideSpawnMenu
@@ -124,7 +125,7 @@
       maxVol: 100
 
 - type: entity
-  parent: SolutionArcanePitbikeTank
+  parent: [SolutionArcanePitbikeTank]
   id: SolutionArcanePitbikeTankFueled
   categories:
   - HideSpawnMenu
@@ -137,7 +138,7 @@
         Quantity: 100
 
 - type: entity
-  parent: BaseFlatpack
+  parent: [BaseFlatpack]
   id: ArcanePitbikeShippingCrate
   name: pit bike shipping crate
   description: A sealed transport case with a fully fueled pit bike and its ignition key. Put it on the floor and use a multitool to unpack it.
@@ -149,7 +150,7 @@
     price: 6500
 
 - type: entity
-  parent: BaseKey
+  parent: [BaseKey]
   id: ArcanePitbikeKey
   name: pit bike ignition key
   description: A small key for the pit bike's ignition.
@@ -163,7 +164,7 @@
     - ArcanePitbikeKey
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeFrame
   name: pit bike frame
   description: The base structure of a pit bike.
@@ -178,7 +179,7 @@
     - ArcanePitbikeFrame
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeFork
   name: pit bike fork
   description: A steering fork that supports the front wheel.
@@ -193,7 +194,7 @@
     - ArcanePitbikeFork
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeFrontWheel
   name: pit bike front wheel
   description: The front wheel for a pit bike.
@@ -208,7 +209,7 @@
     - ArcanePitbikeFrontWheel
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeRearWheel
   name: pit bike rear wheel
   description: The driven rear wheel for a pit bike.
@@ -223,7 +224,7 @@
     - ArcanePitbikeRearWheel
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeEngine
   name: pit bike engine
   description: A compact engine with an exhaust pipe and fuel tank.
@@ -238,7 +239,7 @@
     - ArcanePitbikeEngine
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeBar
   name: pit bike handlebar
   description: The handlebar and controls for a pit bike.
@@ -253,7 +254,7 @@
     - ArcanePitbikeBar
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeBody
   name: pit bike body panel
   description: A body panel that covers the frame.
@@ -268,7 +269,7 @@
     - ArcanePitbikeBody
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeGuards
   name: pit bike guards
   description: A set of guards for the pit bike's moving parts.
@@ -283,7 +284,7 @@
     - ArcanePitbikeGuards
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeSeat
   name: pit bike seat
   description: A narrow padded seat for the rider.
@@ -298,7 +299,7 @@
     - ArcanePitbikeSeat
 
 - type: entity
-  parent: BaseItem
+  parent: [BaseItem]
   id: ArcanePitbikeTrim
   name: pit bike trim
   description: The finishing trim for a pit bike.

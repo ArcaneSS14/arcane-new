@@ -1,3 +1,4 @@
+using Content.Shared.Popups;
 using Content.Trauma.Shared.Paint;
 using Robust.Shared.Network;
 
@@ -10,11 +11,24 @@ public sealed partial class PitbikeSprayCanSystem : EntitySystem
 {
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private INetManager _net = default!;
+    [Dependency] private SharedPopupSystem _paintPopup = default!;
 
+    /// <inheritdoc />
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<PitbikeComponent, PaintAttemptEvent>(OnPaintAttempt);
         SubscribeLocalEvent<PitbikeComponent, PaintApplicationOverrideEvent>(OnApplyPaint);
+    }
+
+    private void OnPaintAttempt(Entity<PitbikeComponent> bike, ref PaintAttemptEvent args)
+    {
+        if (args.Cancelled || !_appearance.TryGetData<Color>(bike.Owner, PitbikePaintVisuals.Color, out var color)
+            || color != args.Color)
+            return;
+
+        _paintPopup.PopupEntity(Loc.GetString("pitbike-paint-same-color"), bike.Owner, args.User);
+        args.Cancelled = true;
     }
 
     private void OnApplyPaint(Entity<PitbikeComponent> bike, ref PaintApplicationOverrideEvent args)

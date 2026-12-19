@@ -1,6 +1,7 @@
 using Content.Arcane.Shared.Vehicles;
 using Content.Goobstation.Shared.Vehicles;
 using Content.Shared.Buckle;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
@@ -73,6 +74,7 @@ public sealed partial class PitbikeSystem
         ent.Comp.NextImpact = _timing.CurTime + ImpactCooldown;
 
         var blunt = _impactPrototypes.Index(ImpactBlunt);
+        EntityUid? ejectionCandidate = null;
         if (closing >= ent.Comp.RiderDamageSpeed && vehicle.Driver is { } driver)
         {
             if (TryComp<MovementSpeedModifierComponent>(ent.Owner, out var movement))
@@ -80,7 +82,7 @@ public sealed partial class PitbikeSystem
                 var ejectionSpeed = movement.CurrentSprintSpeed * EjectionSprintFraction;
                 if (ejectionSpeed > 0f && closing >= ejectionSpeed
                     && args.OurBody.LinearVelocity.LengthSquared() >= ejectionSpeed * ejectionSpeed)
-                    QueueRiderEjection(ent.Owner, driver, bikeVelocity, normal);
+                    ejectionCandidate = driver;
             }
 
             var riderDamage = Math.Clamp(7f + 5f * (closing - ent.Comp.RiderDamageSpeed), 7f, 20f);
@@ -96,7 +98,22 @@ public sealed partial class PitbikeSystem
         }
 
         var chassisDamage = Math.Clamp(11f + 8f * (closing - ent.Comp.MinimumDamageSpeed), 11f, 45f);
-        if (!_impactDamage.TryChangeDamage(ent.Owner, new DamageSpecifier(blunt, chassisDamage), out var applied, origin: args.OtherEntity))
+        var wasMounted = ejectionCandidate is { } candidate && vehicle.Driver == candidate
+            && TryComp<BuckleComponent>(candidate, out var beforeBuckle) && beforeBuckle.BuckledTo == ent.Owner;
+        var wasBroken = vehicle.IsBroken;
+        var damaged = _impactDamage.TryChangeDamage(ent.Owner, new DamageSpecifier(blunt, chassisDamage),
+            out var applied, origin: args.OtherEntity);
+
+        if (ejectionCandidate is { } rider)
+        {
+            // The base breakage handler can clear the driver synchronously during this damage call.
+            var dismountedByBreakage = wasMounted && !wasBroken && vehicle.IsBroken && vehicle.Driver != rider;
+            var unbuckledByBreakage = dismountedByBreakage
+                && TryComp<BuckleComponent>(rider, out var afterBuckle) && !afterBuckle.Buckled;
+            QueueRiderEjection(ent.Owner, rider, bikeVelocity, normal, dismountedByBreakage, unbuckledByBreakage);
+        }
+
+        if (!damaged || applied is null)
             return;
 
         ApplyPartImpact(ent, (float) applied.GetTotal());
@@ -105,7 +122,8 @@ public sealed partial class PitbikeSystem
             SetRunning((ent.Owner, bike), false);
     }
 
-    private void QueueRiderEjection(EntityUid bike, EntityUid driver, Vector2 velocity, Vector2 normal)
+    private void QueueRiderEjection(EntityUid bike, EntityUid driver, Vector2 velocity, Vector2 normal,
+        bool dismountedByBreakage, bool unbuckledByBreakage)
     {
         // Keep the lateral motion, but send the rider away from the contact rather than into the obstacle.
         var side = new Vector2(-normal.Y, normal.X);
@@ -118,11 +136,24 @@ public sealed partial class PitbikeSystem
         Timer.Spawn(TimeSpan.Zero, () =>
         {
             if (TerminatingOrDeleted(bike) || TerminatingOrDeleted(driver)
-                || !TryComp<VehicleComponent>(bike, out var vehicle) || vehicle.Driver != driver
-                || !_impactBuckle.IsBuckled(driver))
+                || !TryComp<VehicleComponent>(bike, out var vehicle)
+                || !TryComp<BuckleComponent>(driver, out var buckle))
                 return;
 
-            _impactBuckle.Unbuckle((driver, null), user: null);
+            if (unbuckledByBreakage)
+            {
+                if (buckle.Buckled)
+                    return;
+            }
+            else
+            {
+                // In particular, do not launch someone who dismounted on their own or moved to another seat.
+                if (buckle.BuckledTo != bike || (!dismountedByBreakage && vehicle.Driver != driver))
+                    return;
+
+                _impactBuckle.Unbuckle((driver, buckle), user: null);
+            }
+
             _impactThrowing.TryThrow(driver, throwDirection, EjectionThrowSpeed,
                 recoil: false, playSound: false, doSpin: false);
             _impactStun.TryKnockdown(driver, EjectionKnockdown, drop: false);

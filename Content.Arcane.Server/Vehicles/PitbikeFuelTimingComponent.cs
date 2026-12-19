@@ -1,7 +1,7 @@
 namespace Content.Arcane.Server.Vehicles;
 
 /// <summary>
-/// Preserves time until the next fuel pulse after the engine is stopped.
+/// Preserves the fuel and spill deadlines as remaining durations while their timers are inactive.
 /// </summary>
 [RegisterComponent]
 public sealed partial class PitbikeFuelTimingComponent : Component
@@ -9,5 +9,10 @@ public sealed partial class PitbikeFuelTimingComponent : Component
     /// <summary>
     /// Remaining running time before the next fuel pulse, not an absolute deadline.
     /// </summary>
-    public TimeSpan Remaining;
+    public TimeSpan? Remaining;
+
+    /// <summary>
+    /// Remaining time before the next spill pulse while the cap is closed.
+    /// </summary>
+    public TimeSpan? SpillRemaining;
 }

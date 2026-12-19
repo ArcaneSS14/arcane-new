@@ -26,3 +26,4 @@ pitbike-service-park = Остановите питбайк, заглушите �
 pitbike-service-wrong-tool = Этот инструмент не подходит к открытому креплению.
 pitbike-service-wrong-part = Нужна исправная деталь: { $part }.
 pitbike-service-finished = Новая деталь закреплена, крышка на месте.
+pitbike-paint-same-color = Облицовка уже окрашена в этот цвет.

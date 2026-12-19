@@ -39,6 +39,7 @@ public sealed partial class PitbikeSystem : EntitySystem
     private const string Tank = "tank";
     private static readonly TimeSpan PulseInterval = TimeSpan.FromSeconds(1);
 
+    /// <inheritdoc />
     public override void Initialize()
     {
         base.Initialize();
@@ -63,14 +64,28 @@ public sealed partial class PitbikeSystem : EntitySystem
 
     private void StartSpillTimer(EntityUid bike)
     {
+        if (HasComp<PitbikeOpenFuelCapComponent>(bike))
+            return;
+
         var cap = EnsureComp<PitbikeOpenFuelCapComponent>(bike);
-        cap.NextSpill = GetTimerTime(bike) + PulseInterval;
+        var remaining = TryComp<PitbikeFuelTimingComponent>(bike, out var saved)
+            ? saved.SpillRemaining ?? PulseInterval
+            : PulseInterval;
+        cap.NextSpill = GetTimerTime(bike) + remaining;
     }
 
     private TimeSpan GetTimerTime(EntityUid bike) => _timing.CurTime - _metaData.GetPauseTime(bike);
 
     private void OnCapClosed(Entity<PitbikeComponent> bike, ref OpenableClosedEvent args)
-        => RemComp<PitbikeOpenFuelCapComponent>(bike.Owner);
+    {
+        if (!TryComp<PitbikeOpenFuelCapComponent>(bike.Owner, out var cap))
+            return;
+
+        var remaining = cap.NextSpill - GetTimerTime(bike.Owner);
+        EnsureComp<PitbikeFuelTimingComponent>(bike.Owner).SpillRemaining =
+            remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+        RemComp(bike.Owner, cap);
+    }
 
     private void OnIgnition(Entity<PitbikeComponent> bike, ref PitbikeIgnitionEvent args)
     {
@@ -122,22 +137,7 @@ public sealed partial class PitbikeSystem : EntitySystem
             vehicle.EngineRunning = running;
             Dirty(bike.Owner, vehicle);
 
-            // Unlike an automatic key slot, turning the ignition off leaves the rider seated.
-            if (vehicle.Driver is { } driver)
-            {
-                if (running)
-                {
-                    _mover.SetRelay(driver, bike.Owner);
-                    if (HasComp<TileMovementComponent>(driver))
-                        EnsureComp<TileMovementComponent>(bike.Owner);
-                }
-                else
-                {
-                    if (TryComp<RelayInputMoverComponent>(driver, out var relay) && relay.RelayEntity == bike.Owner)
-                        RemComp(driver, relay);
-                    RemComp<TileMovementComponent>(bike.Owner);
-                }
-            }
+            UpdateDriverRelay(bike.Owner, vehicle.Driver, running);
         }
 
         if (running)
@@ -146,7 +146,7 @@ public sealed partial class PitbikeSystem : EntitySystem
             {
                 var state = EnsureComp<PitbikeRunningComponent>(bike.Owner);
                 var remaining = TryComp<PitbikeFuelTimingComponent>(bike.Owner, out var saved)
-                    ? saved.Remaining
+                    ? saved.Remaining ?? PulseInterval
                     : PulseInterval;
                 state.NextPulse = GetTimerTime(bike.Owner) + remaining;
             }
@@ -165,6 +165,27 @@ public sealed partial class PitbikeSystem : EntitySystem
         _appearance.SetData(bike.Owner, VehicleState.Animated, false);
     }
 
+    private void UpdateDriverRelay(EntityUid bike, EntityUid? driver, bool running)
+    {
+        if (driver is not { } rider)
+            return;
+
+        // Unlike an automatic key slot, turning the ignition off leaves the rider seated.
+        if (running)
+        {
+            _mover.SetRelay(rider, bike);
+            if (HasComp<TileMovementComponent>(rider))
+                EnsureComp<TileMovementComponent>(bike);
+
+            return;
+        }
+
+        if (TryComp<RelayInputMoverComponent>(rider, out var relay) && relay.RelayEntity == bike)
+            RemComp(rider, relay);
+
+        RemComp<TileMovementComponent>(bike);
+    }
+
     private void OnExamine(Entity<PitbikeComponent> bike, ref ExaminedEvent args)
     {
         if (!args.IsInDetailsRange || !TryComp<VehicleComponent>(bike.Owner, out var vehicle))
@@ -173,6 +194,7 @@ public sealed partial class PitbikeSystem : EntitySystem
         args.PushMarkup(Loc.GetString(vehicle.EngineRunning ? "pitbike-examine-running" : "pitbike-examine-stopped"));
     }
 
+    /// <inheritdoc />
     public override void Update(float frameTime)
     {
         base.Update(frameTime);

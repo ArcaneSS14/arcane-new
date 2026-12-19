@@ -1,7 +1,7 @@
 namespace Content.Arcane.Server.Vehicles;
 
 /// <summary>
-/// Server-side impact thresholds and accumulated wheel damage for a pitbike.
+/// Server-side impact thresholds, accumulated wear and service state for the engine, fork and wheels.
 /// </summary>
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class PitbikeImpactComponent : Component
@@ -30,7 +30,14 @@ public sealed partial class PitbikeImpactComponent : Component
     [DataField]
     public float PartDamageLimit = 25f;
 
+    /// <summary>
+    /// Accumulated chassis impact damage toward failure of the next installed part.
+    /// </summary>
     internal float PartImpactDamage;
+
+    /// <summary>
+    /// Flags for failed serviceable parts, including the engine and fork, pending replacement.
+    /// </summary>
     internal int BrokenParts;
     internal int ServicePart = -1;
     internal int ServiceRevision;
