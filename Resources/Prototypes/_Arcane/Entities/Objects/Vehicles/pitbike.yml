@@ -9,6 +9,8 @@
     noRot: true
     layers:
     - state: vehicle-moving
+    - state: paint-mask
+      map: ["pitbike-paint"]
   - type: Vehicle
     # No automatic ignition slot: Pitbike owns the physical key_slot and Alt-click ignition.
     keySlot: ""

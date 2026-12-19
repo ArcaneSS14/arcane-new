@@ -172,6 +172,10 @@
       ]
     },
     {
+      "name": "paint-mask",
+      "directions": 4
+    },
+    {
       "name": "part-frame"
     },
     {

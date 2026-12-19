@@ -43,6 +43,7 @@ public sealed partial class PitbikeSystem : EntitySystem
     {
         base.Initialize();
         InitializeImpact();
+        InitializePaint();
         SubscribeLocalEvent<PitbikeComponent, PitbikeIgnitionEvent>(OnIgnition);
         SubscribeLocalEvent<PitbikeComponent, EntRemovedFromContainerMessage>(OnKeyRemoved);
         SubscribeLocalEvent<PitbikeComponent, ExaminedEvent>(OnExamine);
