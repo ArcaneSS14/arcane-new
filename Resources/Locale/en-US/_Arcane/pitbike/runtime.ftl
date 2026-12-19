@@ -1,0 +1,16 @@
+pitbike-start = Start engine
+pitbike-stop = Stop engine
+pitbike-no-key = Insert the ignition key first.
+pitbike-low-fuel = The engine won't start on the fuel reserve. Add welding fuel.
+pitbike-broken = The pit bike needs repairs before it can run.
+pitbike-eject-key = Remove ignition key
+pitbike-cap-open = Open fuel cap
+pitbike-cap-close = Close fuel cap
+pitbike-cap-is-open = The fuel cap is open.
+pitbike-cap-closed = Open the fuel cap first.
+pitbike-examine-running = The engine is running.
+pitbike-examine-stopped = The engine is off.
+pitbike-examine-front-wheel-damaged = The front wheel is broken.
+pitbike-examine-rear-wheel-damaged = The rear wheel is broken.
+pitbike-wrong-fuel = The tank only takes pure welding fuel.
+pitbike-controls = Alt-click to start or stop the engine. Right-click for the ignition key and fuel cap.

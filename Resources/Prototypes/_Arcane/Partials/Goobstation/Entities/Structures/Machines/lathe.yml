@@ -11,3 +11,4 @@
   - type: Lathe
     dynamicPacks:
     - PaintingTools
+    - ArcanePitbikeParts
