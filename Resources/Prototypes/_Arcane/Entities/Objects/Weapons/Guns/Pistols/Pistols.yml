@@ -24,6 +24,8 @@
     scale: 0.9, 0.9
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/glock22/tiny.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/glock22/tiny.rsi
   - type: Gun
     angleDecay: 7
     angleIncrease: 2
