@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/13/2026 21:06:37
-  entityCount: 27977
+  entityCount: 27961 # Arcane-Edit: Remove 16 duplicate grilles
 maps:
 - 1
 grids:
@@ -120437,86 +120437,6 @@ entities:
     - type: Transform
       parent: 15
       pos: 65.5,-21.5
-  - uid: 27956
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -38.5,-24.5
-  - uid: 27957
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -38.5,-24.5
-  - uid: 27958
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -38.5,-20.5
-  - uid: 27959
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -38.5,-20.5
-  - uid: 27960
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -36.5,-21.5
-  - uid: 27961
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -36.5,-22.5
-  - uid: 27962
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -36.5,-23.5
-  - uid: 27963
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -36.5,-23.5
-  - uid: 27964
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -36.5,-22.5
-  - uid: 27965
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -36.5,-21.5
-  - uid: 27966
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -49.5,-21.5
-  - uid: 27967
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -49.5,-22.5
-  - uid: 27968
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -49.5,-23.5
-  - uid: 27969
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -49.5,-23.5
-  - uid: 27970
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -49.5,-22.5
-  - uid: 27971
-    components:
-    - type: Transform
-      parent: 17588
-      pos: -49.5,-21.5
 - proto: GunpowderBottleFull
   entities:
   - uid: 10674
