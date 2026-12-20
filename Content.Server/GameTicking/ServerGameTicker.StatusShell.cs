@@ -35,11 +35,7 @@ public sealed partial class ServerGameTicker
             jObject["name"] = _baseServer.ServerName;
             jObject["map"] = _gameMapManager.GetSelectedMap()?.MapName;
             jObject["round_id"] = RoundId;
-            jObject["players"] = Cfg.GetCVar(CCVars.AdminsCountInReportedPlayerCount)
-                // Arcane-Edit-Start: Use main-thread snapshots; never raise content events on the status HTTP thread.
-                ? ReportedPlayerCount
-                : ReportedNonAdminPlayerCount;
-            // Arcane-Edit-End
+            jObject["players"] = PublicPlayerCount; // Arcane-Edit: Use the same main-thread snapshot as the round UI.
             jObject["soft_max_players"] = Cfg.GetCVar(CCVars.SoftMaxPlayers);
             jObject["panic_bunker"] = Cfg.GetCVar(CCVars.PanicBunkerEnabled);
             jObject["run_level"] = (int) RunLevel;
