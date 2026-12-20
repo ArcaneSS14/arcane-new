@@ -18,14 +18,19 @@ public sealed partial class ServerGameTicker
     public GamePresetPrototype? Preset { get; private set; }
 
     /// <summary>
-    /// The selected preset that will be shown at the lobby screen to fool players.
-    /// </summary>
-    public GamePresetPrototype? Decoy { get; private set; }
-
-    /// <summary>
     /// The preset that's currently active.
     /// </summary>
     public GamePresetPrototype? CurrentPreset { get; private set; }
+
+    // Arcane-Start
+    private GamePresetPrototype? _activePublicPreset;
+    private GamePresetPrototype? _pendingPublicPreset;
+
+    /// <summary>
+    /// The preset shown to players. Once the round starts, selecting the next preset does not change it.
+    /// </summary>
+    public GamePresetPrototype? PublicPreset => _activePublicPreset ?? _pendingPublicPreset;
+    // Arcane-End
 
     /// <summary>
     /// Countdown to the preset being reset to the server default.
@@ -41,7 +46,8 @@ public sealed partial class ServerGameTicker
         if (!startAttempt.Cancelled)
             return true;
 
-        var presetTitle = CurrentPreset != null ? Loc.GetString(CurrentPreset.ModeTitle) : string.Empty;
+        var shownPreset = PublicPreset; // Arcane
+        var presetTitle = shownPreset != null ? Loc.GetString(shownPreset.ModeTitle) : string.Empty; // Arcane-Edit: Use the public preset title
 
         void FailedPresetRestart()
         {
@@ -110,6 +116,20 @@ public sealed partial class ServerGameTicker
         if (DummyTicker)
             return;
 
+        // Arcane-Start: Reuse the real preset's rules, maps, and player requirements.
+        if (preset?.SecretTarget is { } targetId)
+        {
+            if (!ProtoMan.TryIndex(targetId, out var target) || target.SecretTarget != null)
+            {
+                Log.Error($"Invalid real preset {targetId} for hidden preset {preset.ID}.");
+                return;
+            }
+
+            decoy ??= preset;
+            preset = target;
+        }
+        // Arcane-End
+
         if (resetDelay is not null)
         {
             ResetCountdown = resetDelay.Value;
@@ -124,7 +144,7 @@ public sealed partial class ServerGameTicker
         }
 
         Preset = preset;
-        Decoy = decoy;
+        _pendingPublicPreset = decoy ?? preset; // Arcane: Publish a single preset reference to the status thread
         ValidateMap();
         UpdateInfoText();
 
@@ -196,6 +216,7 @@ public sealed partial class ServerGameTicker
         if (DummyTicker || Preset == null)
             return false;
 
+        _activePublicPreset = _pendingPublicPreset; // Arcane
         CurrentPreset = Preset;
         foreach (var rule in Preset.Rules)
         {

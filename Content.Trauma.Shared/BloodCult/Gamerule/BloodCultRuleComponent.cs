@@ -94,6 +94,11 @@ public sealed partial class BloodCultRuleComponent : Component
     [DataField]
     public CultWinCondition WinCondition = CultWinCondition.Draw;
 
+    // Arcane-Start
+    [DataField]
+    public bool EndRoundOnCultDefeat = true;
+    // Arcane-End
+
     [DataField]
     public List<EntityUid> Cultists = new();
 

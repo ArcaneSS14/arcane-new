@@ -101,7 +101,7 @@ public sealed partial class ServerGameTicker
 
     private GameInfoData? GetInfoData()
     {
-        var preset = CurrentPreset ?? Preset;
+        var preset = PublicPreset;
         if (preset == null)
             return null;
 
@@ -121,17 +121,15 @@ public sealed partial class ServerGameTicker
         if (!foundOne)
             stationNames.Append(_gameMapManager.GetSelectedMap()?.MapName);
 
-        var gameModeTitle = Decoy == null ? preset.ModeTitle : Decoy.ModeTitle;
-        var gameModeDescription = Decoy == null ? preset.Description : Decoy.Description;
         var readyCount = _playerGameStatuses.Values.Count(x => x == PlayerGameStatus.ReadyToPlay);
 
         return new GameInfoData(
             RoundId,
-            GetAdmittedPlayerCount(), // Arcane-Edit: connections > admitted players
+            GetAdmittedPlayerCount(),
             readyCount,
             stationNames.Length == 0 ? null : stationNames.ToString(),
-            gameModeTitle,
-            gameModeDescription);
+            preset.ModeTitle,
+            preset.Description);
     }
 
     private sealed record GameInfoData(
