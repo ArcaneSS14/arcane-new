@@ -8,6 +8,7 @@ using Content.Server.StationEvents.Components;
 using Content.Shared.Antag.Components;
 using Content.Shared.Antag.Selectors;
 using Content.Shared.EntityTable;
+using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.GameTicking.Prototypes;
 using Robust.Shared.Timing;
@@ -69,7 +70,7 @@ public sealed class SecretPlusPrototypeTest
             Assert.That(ninja.TryComp<StationEventComponent>(out var ninjaEvent, factory), Is.True);
             Assert.That(ninjaEvent!.Weight, Is.EqualTo(2f));
 
-            var verifiedCosts = new HashSet<EntProtoId>();
+            var verifiedCosts = new HashSet<(string Profile, EntProtoId Rule)>();
             foreach (var (id, inVote) in Variants)
             {
                 var preset = prototypes.Index(id);
@@ -84,7 +85,7 @@ public sealed class SecretPlusPrototypeTest
                 Assert.That(scheduler.EventIntervalMax, Is.GreaterThanOrEqualTo(scheduler.EventIntervalMin), $"{id}: bounded interval");
 
                 var profile = prototypes.Index(scheduler.ChaosProfile);
-                var midround = tables.GetSpawns(table!.ScheduledGameRules).Distinct().ToArray();
+                var midround = tables.ListSpawns(table!.ScheduledGameRules).Select(entry => entry.spawn).Distinct().ToArray();
                 Assert.That(midround, Is.Not.Empty, $"{id}: at least one station event");
                 foreach (var candidate in midround)
                 {
@@ -108,7 +109,7 @@ public sealed class SecretPlusPrototypeTest
 
             void CheckCost(EntProtoId id, SecretPlusChaosPrototype profile)
             {
-                if (!verifiedCosts.Add(id))
+                if (!verifiedCosts.Add((profile.ID, id)))
                     return;
 
                 var rule = prototypes.Index(id);
@@ -135,7 +136,7 @@ public sealed class SecretPlusPrototypeTest
     }
 
     [Test]
-    public async Task HiddenPresetsExposeOnlyTheSecretTitleInTheLobby()
+    public async Task HiddenPresetsKeepTheSecretTitleAfterPreloadAndRoundStart()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true });
         var server = pair.Server;
@@ -173,6 +174,12 @@ public sealed class SecretPlusPrototypeTest
         await server.WaitRunTicks(1);
         await server.WaitAssertion(() =>
         {
+            Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.PreRoundLobby));
+            Assert.That(ticker.CurrentPreset?.ID, Is.EqualTo("Greenshift"));
+            Assert.That(ticker.PublicPreset?.ID, Is.EqualTo("SecretGreenshift"));
+
+            ticker.StartRound(force: true);
+            Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
             Assert.That(ticker.CurrentPreset?.ID, Is.EqualTo("Greenshift"));
             ticker.SetGamePreset("sandbox", resetDelay: 1);
             Assert.That(ticker.PublicPreset?.ID, Is.EqualTo("SecretGreenshift"),

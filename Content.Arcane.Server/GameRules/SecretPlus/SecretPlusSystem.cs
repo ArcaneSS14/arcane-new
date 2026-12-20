@@ -14,6 +14,7 @@ using Content.Shared.GameTicking.Components;
 using Content.Shared.GameTicking.Rules;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Humanoid;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Random.Helpers;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
@@ -31,6 +32,7 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     [Dependency] private EventManagerSystem _events = default!;
     [Dependency] private IAdminLogManager _adminLogs = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private IPlayerManager _players = default!;
 
     public override void Initialize()
@@ -44,6 +46,7 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     {
         base.Added(ent, ref args);
         var scheduler = ent.Comp1;
+        scheduler.SecurityBudgetApplied = GameTicker.RunLevel == GameRunLevel.InRound;
         var players = ConnectedPlayerCount();
         scheduler.ChaosScore = -RobustRandom.NextFloat(scheduler.MinStartingChaos * players, scheduler.MaxStartingChaos * players) *
             _cfg.GetCVar(ArcaneCVars.SecretPlusRoundstartChaosMultiplier);
@@ -100,11 +103,11 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         if (GameTicker.RunLevel != GameRunLevel.InRound || !float.IsFinite(_events.EventSpeedup) || _events.EventSpeedup <= 0f)
             return;
 
-        var (living, ghosts) = CountActivePlayers();
+        var (living, dead) = CountActivePlayers();
         var elapsed = GameTicker.RoundDuration();
         var speed = _events.EventSpeedup;
 
-        scheduler.ChaosScore += (living * scheduler.LivingChaosChange + ghosts * scheduler.DeadChaosChange) *
+        scheduler.ChaosScore += (living * scheduler.LivingChaosChange + dead * scheduler.DeadChaosChange) *
             frameTime * speed * scheduler.ChaosChangeVariation;
 
         if (!_events.EventsEnabled || Timing.CurTime < scheduler.TimeNextEvent)
@@ -256,23 +259,31 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         return Math.Max(0, _players.Sessions.Count(session => !_antags.IsDisconnected(session)) + _events.PlayerCountBias);
     }
 
-    private (int Living, int Ghosts) CountActivePlayers()
+    private (int Living, int Dead) CountActivePlayers()
     {
         var living = 0;
-        var ghosts = 0;
+        var dead = 0;
 
         foreach (var player in _players.Sessions)
         {
             if (player.AttachedEntity is not { } entity)
                 continue;
 
-            if (HasComp<HumanoidProfileComponent>(entity))
-                living++;
-            else if (TryComp<GhostComponent>(entity, out var ghost) && ghost.CanReturnToBody)
-                ghosts++;
+            if (TryComp<GhostComponent>(entity, out var ghost))
+            {
+                if (ghost.CanReturnToBody)
+                    dead++;
+            }
+            else if (HasComp<HumanoidProfileComponent>(entity))
+            {
+                if (_mobState.IsDead(entity))
+                    dead++;
+                else
+                    living++;
+            }
         }
 
-        return (Math.Max(0, living + _events.PlayerCountBias), ghosts);
+        return (Math.Max(0, living + _events.PlayerCountBias), dead);
     }
 
     private static float EventWeight(SecretPlusComponent scheduler, float cost, float weight)

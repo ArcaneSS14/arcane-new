@@ -101,7 +101,7 @@ public sealed partial class ServerGameTicker
 
     private GameInfoData? GetInfoData()
     {
-        var preset = PublicPreset; // Arcane-Edit: Use the active round disguise until the round ends
+        var preset = PublicPreset;
         if (preset == null)
             return null;
 
@@ -121,19 +121,15 @@ public sealed partial class ServerGameTicker
         if (!foundOne)
             stationNames.Append(_gameMapManager.GetSelectedMap()?.MapName);
 
-        // Arcane-Edit-Start: The public preset has already applied the active disguise.
-        var gameModeTitle = preset.ModeTitle;
-        var gameModeDescription = preset.Description;
-        // Arcane-Edit-End
         var readyCount = _playerGameStatuses.Values.Count(x => x == PlayerGameStatus.ReadyToPlay);
 
         return new GameInfoData(
             RoundId,
-            GetAdmittedPlayerCount(), // Arcane-Edit: connections > admitted players
+            GetAdmittedPlayerCount(),
             readyCount,
             stationNames.Length == 0 ? null : stationNames.ToString(),
-            gameModeTitle,
-            gameModeDescription);
+            preset.ModeTitle,
+            preset.Description);
     }
 
     private sealed record GameInfoData(
