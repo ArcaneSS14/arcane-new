@@ -978,6 +978,9 @@ public sealed class EnvironmentThemeVoteTest : GameTest
             var cfg = Server.ResolveDependency<IConfigurationManager>();
             cfg.SetCVar(CCVars.GameMap, string.Empty);
             cfg.SetCVar(CCVars.VoteTimerMap, 120);
+            cfg.SetCVar(CCVars.VoteEnabled, true);
+            cfg.SetCVar(CCVars.VotePresetEnabled, true);
+            cfg.SetCVar(CCVars.VoteTimerAlone, 1);
             var maps = Server.ResolveDependency<IGameMapManager>();
             const float timeScale = 0.25f;
             cfg.SetCVar(CVars.GameTimeScale, timeScale);
@@ -988,6 +991,7 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 Assert.That(_ticker.DelayStart(deadline - _ticker.LobbyRoundStartTime!.Value), Is.True);
                 _manager.CreateStandardVote(null, StandardVoteType.Map);
                 var first = _manager.ActiveVotes.Single();
+                Assert.That(_manager.CanCallVote(ServerSession!, StandardVoteType.Preset), Is.True);
                 _manager.CreateStandardVote(null, StandardVoteType.Map);
                 Assert.That(_manager.ActiveVotes.Single(), Is.SameAs(first), "A second caller must not create another lobby ballot.");
                 var winner = (GameMapPrototype) first.VotesPerOption.Keys.First();
@@ -997,6 +1001,9 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 _manager.Update();
                 Assert.That(first.Finished && !first.Cancelled, Is.True);
                 Assert.That(maps.GetSelectedMap()?.ID, Is.EqualTo(winner.ID));
+                Assert.That(_ticker.CanUpdateMap(), Is.True);
+                Assert.That(_manager.CanCallVote(ServerSession!, StandardVoteType.Preset), Is.False,
+                    "Applying the map closes preset voting even if the lobby still has time.");
 
                 _manager.CreateStandardVote(null, StandardVoteType.Map);
                 Assert.That(_manager.ActiveVotes, Is.Empty, "An applied result closes map voting for this lobby.");
@@ -1047,14 +1054,17 @@ public sealed class EnvironmentThemeVoteTest : GameTest
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task MapBallotRevalidatesItsWinnerAfterThePresetChanges(bool keepWinner)
+    public async Task EarlierPresetBallotAppliesBeforeTheMapBallotInTheSameUpdate(bool keepWinner)
     {
         const string replacementMapId = "EnvironmentThemeReplacementMapTest";
         const string poolId = "EnvironmentThemeChangedPoolTest";
         const string presetId = "EnvironmentThemeChangedPoolPresetTest";
         await Server.WaitAssertion(() =>
         {
-            Server.ResolveDependency<IConfigurationManager>().SetCVar(CCVars.GameMap, string.Empty);
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            cfg.SetCVar(CCVars.GameMap, string.Empty);
+            cfg.SetCVar(CCVars.VoteTimerMap, 120);
+            cfg.SetCVar(CCVars.VoteTimerPreset, 30);
             var maps = Server.ResolveDependency<IGameMapManager>();
             _manager.CreateStandardVote(null, StandardVoteType.Map);
             var vote = _manager.ActiveVotes.Single();
@@ -1076,6 +1086,7 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                   name: environment-theme-new-arcane
                   description: environment-theme-new-arcane
                   supportedMaps: {{poolId}}
+                  showInVote: true
                   rules: []
                 """;
             var changed = new Dictionary<Type, HashSet<string>>();
@@ -1083,11 +1094,17 @@ public sealed class EnvironmentThemeVoteTest : GameTest
             SProtoMan.ReloadPrototypes(changed);
             try
             {
-                _ticker.SetGamePreset(presetId);
-                Assert.That(maps.CurrentlyEligibleMaps().Select(map => map.ID), Does.Contain(poolMap));
+                _manager.CreateStandardVote(null, StandardVoteType.Preset);
+                var presetVote = _manager.ActiveVotes.Single(active => !ReferenceEquals(active, vote));
+                Assert.That(presetVote.VotesPerOption.Keys, Does.Contain(presetId));
+                VoteFor(presetVote, presetId);
                 maps.ClearSelectedMap();
                 Assert.That(_ticker.CanUpdateMap(), Is.True);
+
+                // One update sees both deadlines past, but the earlier preset still applies first.
                 FinishVote();
+                Assert.That(_ticker.Preset?.ID, Is.EqualTo(presetId));
+                Assert.That(maps.CurrentlyEligibleMaps().Select(map => map.ID), Does.Contain(poolMap));
                 Assert.That(maps.GetSelectedMap()?.ID, Is.EqualTo(keepWinner ? picked.ID : null),
                     "Only a winner still eligible under the current preset may be committed.");
             }

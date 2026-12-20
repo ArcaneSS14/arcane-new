@@ -297,7 +297,8 @@ namespace Content.Server.Voting.Managers
         private bool CanStartPresetVote(TimeSpan? duration = null, ServerGameTicker? ticker = null)
         {
             ticker ??= _entityManager.System<ServerGameTicker>();
-            if (_lobbyPresetVote is { } ballot && ballot.RoundId == ticker.RoundId && !ballot.Handle.Finished)
+            if (!CanApplyPresetVote(ticker) ||
+                (_lobbyPresetVote is { } ballot && ballot.RoundId == ticker.RoundId && !ballot.Handle.Finished))
                 return false;
 
             var voteDuration = duration ?? GetPresetVoteDuration(playerCalled: true);
@@ -312,9 +313,10 @@ namespace Content.Server.Voting.Managers
             return (map.EndTime - _timing.RealTime).Ticks - tick >= voteDuration.Ticks;
         }
 
-        private static bool CanApplyPresetVote(ServerGameTicker ticker)
+        private bool CanApplyPresetVote(ServerGameTicker ticker)
         {
-            return ticker.CanUpdateMap() && ticker.LobbyRoundStartTime != null;
+            return _lastAppliedMapVoteRound != ticker.RoundId &&
+                ticker.CanUpdateMap() && ticker.LobbyRoundStartTime != null;
         }
 
         private void CloseUnavailableLobbyPresetVote()

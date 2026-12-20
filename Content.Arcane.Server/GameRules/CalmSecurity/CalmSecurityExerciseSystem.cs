@@ -27,7 +27,13 @@ public sealed partial class CalmSecurityExerciseSystem : StationEventSystem<Calm
     {
         base.Started(ent, ref args);
         if (ent.Comp1.CaseLocation is not { } location || TerminatingOrDeleted(location.EntityId))
-            return;
+        {
+            if (!Station.TryFindRandomTile(out _, out _, out _, out location))
+            {
+                Log.Warning("Could not place the security exercise case after its initial grid was removed.");
+                return;
+            }
+        }
 
         Spawn(ent.Comp1.CasePrototype, location);
         var recipients = Filter.Empty().AddWhere(GameTicker.UserHasJoinedGame);

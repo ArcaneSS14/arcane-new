@@ -153,6 +153,14 @@ namespace Content.Server.Voting.Managers
             // Arcane-Start
             CloseUnavailableLobbyMapVote();
             CloseUnavailableLobbyPresetVote();
+
+            var now = _timing.RealTime;
+            // If both deadlines passed since the previous update, apply the first result before the other.
+            if (_lobbyPresetVote is { } presetBallot &&
+                _votes.TryGetValue(presetBallot.Handle.Id, out var presetVote) && !presetVote.Finished &&
+                GetActiveLobbyMapVote() is { } mapVote &&
+                now >= presetVote.EndTime && now >= mapVote.EndTime)
+                EndVote(presetVote.EndTime < mapVote.EndTime ? presetVote : mapVote);
             // Arcane-End
 
             // Handle active votes.
@@ -160,7 +168,7 @@ namespace Content.Server.Voting.Managers
             foreach (var v in _votes.Values)
             {
                 // Logger.Debug($"{_timing.ServerTime}");
-                if (_timing.RealTime >= v.EndTime)
+                if (now >= v.EndTime) // Arcane-Edit: _timing.RealTime > the update timestamp
                     EndVote(v);
 
                 if (v.Finished)
