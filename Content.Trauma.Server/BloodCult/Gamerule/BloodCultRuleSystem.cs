@@ -3,7 +3,6 @@
 using System.Linq;
 using Content.Server.Antag;
 using Content.Server.Chat.Managers;
-using Content.Server.GameTicking;
 using Content.Server.RoundEnd;
 using Content.Server.StationEvents.Components;
 using Content.Shared.Antag;
@@ -12,7 +11,6 @@ using Content.Shared.Chat;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
-using Content.Shared.GameTicking.Prototypes;
 using Content.Shared.GameTicking.Rules;
 using Content.Shared.Gibbing;
 using Content.Shared.Hands.EntitySystems;
@@ -34,15 +32,20 @@ using Content.Trauma.Shared.BloodCult.Runes.Offering;
 using Content.Trauma.Shared.BloodCult.Runes.Rending;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+
+// Arcane-Start
+using Content.Server.GameTicking;
+using Content.Shared.GameTicking.Prototypes;
+using Robust.Shared.Prototypes;
+// Arcane-End
 
 namespace Content.Trauma.Server.BloodCult.Gamerule;
 
 public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleComponent>
 {
-    private static readonly ProtoId<GamePresetPrototype> DynamicPreset = "Dynamic";
+    private static readonly ProtoId<GamePresetPrototype> DynamicPreset = "Dynamic"; // Arcane
 
     [Dependency] private AntagSelectionSystem _antag = default!;
     [Dependency] private BloodCultSystem _cult = default!;
@@ -304,8 +307,10 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
             // Arcane-End
 
             // Check for all at once gamemode
+            // Arcane-Edit-Start: Preserve the Ramping exclusion before Dynamic evacuation.
             if (GameTicker.GetActiveGameRules().Any(HasComp<RampingStationEventSchedulerComponent>))
                 continue;
+            // Arcane-Edit-End
 
             // Arcane-Start: In Dynamic, let a cult defeat go through ordinary evacuation.
             if (GameTicker is ServerGameTicker ticker && ticker.CurrentPreset?.ID == DynamicPreset.Id)
@@ -320,7 +325,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
             }
             // Arcane-End
 
-            _roundEnd.EndRound();
+            _roundEnd.EndRound(); // Arcane
         }
     }
 
