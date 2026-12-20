@@ -2,7 +2,7 @@ using Content.Shared.Antag;
 
 namespace Content.Arcane.Server.GameRules.SecretPlus;
 
-/// <summary>Secret+ costs keyed by rule and, for population-scaled costs, its specific antagonist roles.</summary>
+/// <summary>Chaos costs for Secret+ rules and individual antagonist slots.</summary>
 [Prototype]
 public sealed partial class SecretPlusChaosPrototype : IPrototype
 {

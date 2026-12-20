@@ -23,14 +23,14 @@
   parent: BaseGameRule
   components:
   - type: StationEvent
-    startAnnouncement: arcane-calm-security-lost-case
     weight: 4
     earliestStart: 20
     requiredActiveJob: SecurityOfficer
     maxOccurrences: 1
     occursDuringRoundEnd: false
-  - type: RandomSpawnRule
-    prototype: ArcaneCalmSecurityExerciseCase
+  - type: CalmSecurityExercise
+    casePrototype: ArcaneCalmSecurityExerciseCase
+    announcement: arcane-calm-security-lost-case
 
 - type: entity
   id: ArcaneCalmSecurityTourist

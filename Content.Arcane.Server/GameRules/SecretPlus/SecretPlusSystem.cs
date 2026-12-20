@@ -21,11 +21,10 @@ using Robust.Shared.Random;
 
 namespace Content.Arcane.Server.GameRules.SecretPlus;
 
-/// <summary>Spends the round's chaos budget on compatible antagonists and station events.</summary>
+/// <summary>Selects starting antagonists and schedules station events for Secret+.</summary>
 public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponent>
 {
-    private static readonly ProtoId<SecretPlusChaosPrototype> ChaosProfile = "ArcaneSecretPlusChaos";
-    private static readonly EntProtoId LoneZombieRule = "Zombie";
+    private const int RoundstartPickAttempts = 50;
 
     [Dependency] private AntagSelectionSystem _antags = default!;
     [Dependency] private EntityTableSystem _entityTables = default!;
@@ -54,19 +53,25 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
             ? scheduler.ChaosChangeVariationMin
             : scheduler.ChaosChangeVariationMax, variation);
 
-        if (!scheduler.NoRoundstartAntags && scheduler.ChaosScore < 0 && ProtoMan.Resolve(ChaosProfile, out var profile))
-            SelectRoundstartAntags(scheduler, profile, players);
+        if (scheduler.ChaosScore >= 0 || !ProtoMan.Resolve(scheduler.ChaosProfile, out var profile))
+            return;
+
+        var eligiblePlayers = GameTicker.RunLevel == GameRunLevel.PreRoundLobby
+            ? GameTicker.ReadyPlayerCountEffective()
+            : players;
+        SelectRoundstartAntags(scheduler, profile, players, eligiblePlayers);
     }
 
     private void OnPlayerSpawnComplete(PlayerSpawnCompleteEvent ev)
     {
-        if (ev.JobId is not ("SecurityOfficer" or "SecurityCadet" or "HeadOfSecurity" or "Detective"))
+        if (ev.JobId is not { } job)
             return;
 
         foreach (var rule in GameTicker.GetAddedGameRules<SecretPlusComponent>())
         {
             var scheduler = rule.Comp;
-            if (ev.LateJoin != scheduler.SecurityBudgetApplied || !scheduler.CreditedSecurityOfficers.Add(ev.Player.UserId))
+            if (ev.LateJoin != scheduler.SecurityBudgetApplied || !scheduler.SecurityBudgetJobs.Contains(job) ||
+                !scheduler.CreditedSecurityOfficers.Add(ev.Player.UserId))
                 continue;
 
             if (ev.LateJoin)
@@ -98,9 +103,8 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         var (living, ghosts) = CountActivePlayers();
         var elapsed = GameTicker.RoundDuration();
         var speed = _events.EventSpeedup;
-        var ramp = 1f + (float) elapsed.TotalSeconds * scheduler.SpeedRamping * speed;
 
-        scheduler.ChaosScore += (living * scheduler.LivingChaosChange * ramp + ghosts * scheduler.DeadChaosChange) *
+        scheduler.ChaosScore += (living * scheduler.LivingChaosChange + ghosts * scheduler.DeadChaosChange) *
             frameTime * speed * scheduler.ChaosChangeVariation;
 
         if (!_events.EventsEnabled || Timing.CurTime < scheduler.TimeNextEvent)
@@ -114,24 +118,21 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         }
 
         var interval = RobustRandom.NextDouble(scheduler.EventIntervalMin.TotalSeconds, scheduler.EventIntervalMax.TotalSeconds);
-        scheduler.TimeNextEvent = Timing.CurTime + TimeSpan.FromSeconds(interval / ramp / speed);
+        scheduler.TimeNextEvent = Timing.CurTime + TimeSpan.FromSeconds(interval / speed);
 
-        if (!ProtoMan.Resolve(ChaosProfile, out var profile))
+        if (!ProtoMan.Resolve(scheduler.ChaosProfile, out var profile) ||
+            !TryComp<SelectedGameRulesComponent>(uid, out var selectedRules))
             return;
 
-        var selection = TryComp<SelectedGameRulesComponent>(uid, out var selectedRules)
-            ? _entityTables.GetSpawns(selectedRules.ScheduledGameRules).ToHashSet()
-            : null;
-        var available = scheduler.IgnoreTimings
-            ? _events.AllEvents()
-            : _events.AvailableEvents(selection == null ? living : null, elapsed, 1f / ramp);
+        var selection = _entityTables.GetSpawns(selectedRules.ScheduledGameRules).ToHashSet();
+        var available = _events.AvailableEvents(currentTimeOverride: elapsed);
         var weights = new Dictionary<EntProtoId, float>();
         var players = ConnectedPlayerCount();
 
         foreach (var (proto, stationEvent) in available)
         {
             EntProtoId id = proto.ID;
-            if (GameTicker.IsIgnored(id) || selection != null && !selection.Contains(id))
+            if (GameTicker.IsIgnored(id) || !selection.Contains(id))
                 continue;
 
             var chaos = RuleChaosScore(profile, proto, players);
@@ -157,13 +158,13 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         _adminLogs.Add(LogType.SecretPlusObsolete, $"Secret+ midround rule: {chosen}, cost {spent}, balance {scheduler.ChaosScore}.");
     }
 
-    private void SelectRoundstartAntags(SecretPlusComponent scheduler, SecretPlusChaosPrototype profile, int players)
+    private void SelectRoundstartAntags(SecretPlusComponent scheduler, SecretPlusChaosPrototype profile, int players, int eligiblePlayers)
     {
         var primary = ProtoMan.Index(scheduler.PrimaryAntagsWeightTable).Weights;
         var additional = ProtoMan.Index(scheduler.RoundStartAntagsWeightTable).Weights.ToDictionary();
         var originalChaos = scheduler.ChaosScore;
 
-        for (var attempt = 0; attempt < 50 && scheduler.ChaosScore < 0; attempt++)
+        for (var attempt = 0; attempt < RoundstartPickAttempts && scheduler.ChaosScore < 0; attempt++)
         {
             var pool = attempt == 0 ? primary : additional;
             if (pool.Count == 0)
@@ -173,7 +174,7 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
             if (GameTicker.IsIgnored(id) ||
                 !ProtoMan.Resolve(id, out var proto) ||
                 !proto.TryComp<GameRuleComponent>(out var ruleComp, EntityManager.ComponentFactory) ||
-                ruleComp.MinPlayers > players)
+                ruleComp.MinPlayers > eligiblePlayers)
                 continue;
 
             var cost = RuleChaosScore(profile, proto, players);
@@ -202,12 +203,6 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
 
             scheduler.ChaosScore += spent.Value;
             _adminLogs.Add(LogType.SecretPlusObsolete, $"Secret+ roundstart rule: {id}, cost {spent}, balance {scheduler.ChaosScore}.");
-
-            if (scheduler.IgnoreIncompatible)
-                continue;
-
-            if (id == LoneZombieRule)
-                return;
 
             additional.Remove(id.Id);
             if (ProtoMan.TryIndex(id.Id, out IncompatibleGameModesPrototype? incompatible))

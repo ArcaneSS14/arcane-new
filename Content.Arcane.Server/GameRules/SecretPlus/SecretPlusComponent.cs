@@ -1,9 +1,10 @@
 using Content.Shared.Random;
+using Content.Shared.Roles.Jobs;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Arcane.Server.GameRules.SecretPlus;
 
-/// <summary>Budget, cadence and selection policy for a Secret+ rule.</summary>
+/// <summary>Prototype settings and runtime state of a Secret+ rule.</summary>
 [RegisterComponent, AutoGenerateComponentPause, Access(typeof(SecretPlusSystem))]
 public sealed partial class SecretPlusComponent : Component
 {
@@ -16,8 +17,8 @@ public sealed partial class SecretPlusComponent : Component
     [DataField]
     public TimeSpan EventIntervalMax;
 
-    // A negative balance buys disruptive events; an event may instead grant relief.
-    [DataField]
+    // A negative balance is available to spend on disruptive events.
+    [ViewVariables]
     public float ChaosScore;
 
     [DataField]
@@ -35,50 +36,44 @@ public sealed partial class SecretPlusComponent : Component
     [ViewVariables]
     public float ChaosChangeVariation = 1f;
 
-    [DataField]
-    public float ChaosChangeVariationMin = 1f;
+    [DataField(required: true)]
+    public float ChaosChangeVariationMin;
 
-    [DataField]
-    public float ChaosChangeVariationMax = 1f;
+    [DataField(required: true)]
+    public float ChaosChangeVariationMax;
 
-    [DataField]
-    public float ChaosChangeVariationExponent = 2f;
+    [DataField(required: true)]
+    public float ChaosChangeVariationExponent;
 
-    [DataField]
-    public float ChaosOffset = 50f;
+    [DataField(required: true)]
+    public float ChaosOffset;
 
-    [DataField]
-    public float ChaosExponent = 1.1f;
+    [DataField(required: true)]
+    public float ChaosExponent;
 
-    [DataField]
-    public float ChaosMatching = 1.8f;
+    [DataField(required: true)]
+    public float ChaosMatching;
 
-    [DataField]
-    public float ChaosThreshold = 20f;
+    [DataField(required: true)]
+    public float ChaosThreshold;
 
-    [DataField]
-    public float SpeedRamping;
+    [DataField(required: true)]
+    public float ChaosPerSecurityOfficer;
 
-    [DataField]
-    public float ChaosPerSecurityOfficer = 50f;
+    [DataField(required: true)]
+    public ProtoId<WeightedRandomPrototype> PrimaryAntagsWeightTable;
 
-    [DataField]
-    public bool NoRoundstartAntags;
+    [DataField(required: true)]
+    public float PrimaryAntagChaosBias;
 
-    [DataField]
-    public bool IgnoreTimings;
+    [DataField(required: true)]
+    public ProtoId<WeightedRandomPrototype> RoundStartAntagsWeightTable;
 
-    [DataField]
-    public bool IgnoreIncompatible;
+    [DataField(required: true)]
+    public ProtoId<SecretPlusChaosPrototype> ChaosProfile;
 
-    [DataField]
-    public ProtoId<WeightedRandomPrototype> PrimaryAntagsWeightTable = "SecretPlusPrimary";
-
-    [DataField]
-    public float PrimaryAntagChaosBias = 2f;
-
-    [DataField]
-    public ProtoId<WeightedRandomPrototype> RoundStartAntagsWeightTable = "SecretPlus";
+    [DataField(required: true)]
+    public HashSet<ProtoId<JobPrototype>> SecurityBudgetJobs = new();
 
     [ViewVariables]
     public bool SecurityBudgetApplied;

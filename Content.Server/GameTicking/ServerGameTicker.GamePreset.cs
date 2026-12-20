@@ -18,11 +18,6 @@ public sealed partial class ServerGameTicker
     public GamePresetPrototype? Preset { get; private set; }
 
     /// <summary>
-    /// The selected preset that will be shown at the lobby screen to fool players.
-    /// </summary>
-    public GamePresetPrototype? Decoy { get; private set; }
-
-    /// <summary>
     /// The preset that's currently active.
     /// </summary>
     public GamePresetPrototype? CurrentPreset { get; private set; }
@@ -149,7 +144,6 @@ public sealed partial class ServerGameTicker
         }
 
         Preset = preset;
-        Decoy = decoy;
         _pendingPublicPreset = decoy ?? preset; // Arcane: Publish a single preset reference to the status thread
         ValidateMap();
         UpdateInfoText();

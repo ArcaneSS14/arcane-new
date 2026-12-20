@@ -18,8 +18,6 @@ namespace Content.IntegrationTests.Tests._Arcane.GameRules;
 [Category("GameRuleTests")]
 public sealed class SecretPlusPrototypeTest
 {
-    private static readonly ProtoId<SecretPlusChaosPrototype> ChaosProfile = "ArcaneSecretPlusChaos";
-    private static readonly ProtoId<GamePresetPrototype> Calm = "TheGhost";
     private static readonly EntProtoId CalmScheduler = "BasicStationEventSchedulerNoAntag";
 
     private static readonly (ProtoId<GamePresetPrototype> Preset, bool InVote)[] Variants =
@@ -40,8 +38,7 @@ public sealed class SecretPlusPrototypeTest
 
         await server.WaitAssertion(() =>
         {
-            var profile = prototypes.Index(ChaosProfile);
-            var calm = prototypes.Index(Calm);
+            var calm = prototypes.Index(new ProtoId<GamePresetPrototype>("TheGhost"));
             Assert.That(calm.ShowInVote, Is.True);
             Assert.That(calm.Rules, Does.Contain(CalmScheduler));
             Assert.That(calm.Rules, Does.Contain(new EntProtoId("ArcaneCalmSecurityEventScheduler")));
@@ -86,29 +83,30 @@ public sealed class SecretPlusPrototypeTest
                 Assert.That(scheduler!.EventIntervalMin, Is.GreaterThan(TimeSpan.Zero), $"{id}: positive interval");
                 Assert.That(scheduler.EventIntervalMax, Is.GreaterThanOrEqualTo(scheduler.EventIntervalMin), $"{id}: bounded interval");
 
+                var profile = prototypes.Index(scheduler.ChaosProfile);
                 var midround = tables.GetSpawns(table!.ScheduledGameRules).Distinct().ToArray();
                 Assert.That(midround, Is.Not.Empty, $"{id}: at least one station event");
                 foreach (var candidate in midround)
                 {
                     Assert.That(prototypes.Index(candidate).HasComp<StationEventComponent>(factory), Is.True, $"{candidate}: station event component");
-                    CheckCost(candidate);
+                    CheckCost(candidate, profile);
                 }
 
-                CheckWeights(prototypes.Index(scheduler.PrimaryAntagsWeightTable).Weights);
-                CheckWeights(prototypes.Index(scheduler.RoundStartAntagsWeightTable).Weights);
+                CheckWeights(prototypes.Index(scheduler.PrimaryAntagsWeightTable).Weights, profile);
+                CheckWeights(prototypes.Index(scheduler.RoundStartAntagsWeightTable).Weights, profile);
             }
 
-            void CheckWeights(Dictionary<string, float> weights)
+            void CheckWeights(Dictionary<string, float> weights, SecretPlusChaosPrototype profile)
             {
                 Assert.That(weights, Is.Not.Empty);
                 foreach (var (id, weight) in weights)
                 {
                     Assert.That(weight > 0f && float.IsFinite(weight), Is.True, $"{id}: positive finite weight");
-                    CheckCost(new EntProtoId(id));
+                    CheckCost(new EntProtoId(id), profile);
                 }
             }
 
-            void CheckCost(EntProtoId id)
+            void CheckCost(EntProtoId id, SecretPlusChaosPrototype profile)
             {
                 if (!verifiedCosts.Add(id))
                     return;
@@ -161,7 +159,7 @@ public sealed class SecretPlusPrototypeTest
                 ticker.SetGamePreset(preset, resetDelay: 1);
                 Assert.That(ticker.Preset, Is.SameAs(target));
                 Assert.That(ticker.PublicPreset, Is.SameAs(preset));
-                Assert.That(ticker.Decoy!.ModeTitle, Is.EqualTo(new LocId("secret-title")));
+                Assert.That(ticker.PublicPreset!.ModeTitle, Is.EqualTo(new LocId("secret-title")));
             }
 
             ticker.SetGamePreset("sandbox");
