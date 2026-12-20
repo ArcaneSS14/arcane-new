@@ -37,6 +37,7 @@ using Robust.Shared.Timing;
 
 // Arcane-Start
 using Content.Server.GameTicking;
+using Content.Server.Shuttles.Systems;
 using Content.Shared.GameTicking.Prototypes;
 using Robust.Shared.Prototypes;
 // Arcane-End
@@ -49,6 +50,7 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
 
     [Dependency] private AntagSelectionSystem _antag = default!;
     [Dependency] private BloodCultSystem _cult = default!;
+    [Dependency] private EmergencyShuttleSystem _emergencyShuttle = default!; // Arcane
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private GibbingSystem _gibbing = default!;
     [Dependency] private HumanoidProfileSystem _humanoid = default!;
@@ -315,7 +317,9 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
             // Arcane-Start: In Dynamic, let a cult defeat go through ordinary evacuation.
             if (GameTicker is ServerGameTicker ticker && ticker.CurrentPreset?.ID == DynamicPreset.Id)
             {
-                if (!cult.DefeatEvacuationRequested && ticker.RunLevel == GameRunLevel.InRound)
+                if (!cult.DefeatEvacuationRequested
+                    && ticker.RunLevel == GameRunLevel.InRound
+                    && !_emergencyShuttle.EmergencyShuttleArrived)
                 {
                     cult.DefeatEvacuationRequested = true;
                     _roundEnd.RequestRoundEnd(checkCooldown: false);
