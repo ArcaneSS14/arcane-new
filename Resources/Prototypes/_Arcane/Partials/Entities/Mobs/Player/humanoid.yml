@@ -46,3 +46,9 @@
   components:
   - type: GhostRole
     menuIconPrototype: RandomHumanoidSpawnerCBURNUnit
+
+- type: randomHumanoidSettings
+  id: DeathSquad
+  components:
+  - type: GhostRole
+    menuIconPrototype: RandomHumanoidSpawnerDeathSquad
