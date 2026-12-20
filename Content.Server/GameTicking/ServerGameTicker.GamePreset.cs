@@ -37,14 +37,18 @@ public sealed partial class ServerGameTicker
     /// </summary>
     public int? ResetCountdown;
 
-    private bool StartPreset(ICommonSession[] origReadyPlayers, bool force)
+    private bool StartPreset(ICommonSession[] origReadyPlayers, bool force, bool populationRejected) // Arcane-Edit: Pass the pre-activation population result.
     {
         Log.Info($"Attempting to start preset '{CurrentPreset?.ID}'");
         var startAttempt = new RoundStartAttemptEvent(origReadyPlayers, force);
-        RaiseLocalEvent(startAttempt);
-
-        if (!startAttempt.Cancelled)
-            return true;
+        // Arcane-Edit-Start: Ineligible presets never run start-attempt handlers.
+        if (!populationRejected)
+        {
+            RaiseLocalEvent(startAttempt);
+            if (!startAttempt.Cancelled)
+                return true;
+        }
+        // Arcane-Edit-End
 
         var shownPreset = PublicPreset; // Arcane
         var presetTitle = shownPreset != null ? Loc.GetString(shownPreset.ModeTitle) : string.Empty; // Arcane-Edit: Use the public preset title
@@ -57,9 +61,14 @@ public sealed partial class ServerGameTicker
             DelayStart(TimeSpan.FromSeconds(PresetFailedCooldownIncrease));
         }
 
-        if (Cfg.GetCVar(CCVars.GameLobbyFallbackEnabled))
+        if (populationRejected || Cfg.GetCVar(CCVars.GameLobbyFallbackEnabled)) // Arcane-Edit: Try lighter Secret+ presets after a population rejection.
         {
-            var fallbackPresets = Cfg.GetCVar(CCVars.GameLobbyFallbackPreset).Split(",");
+            // Arcane-Edit-Start
+            var loadedFor = CurrentPreset;
+            var fallbackPresets = populationRejected
+                ? GetSecretPlusPopulationFallbacks(loadedFor)
+                : Cfg.GetCVar(CCVars.GameLobbyFallbackPreset).Split(",");
+            // Arcane-Edit-End
             var startFailed = true;
 
             Log.Info($"Fallback - Failed to start round, attempting to start fallback presets.");
@@ -68,7 +77,19 @@ public sealed partial class ServerGameTicker
                 Log.Info($"Fallback - Clearing up gamerules");
                 ClearGameRules();
                 Log.Info($"Fallback - Attempting to start '{preset}'");
-                SetGamePreset(preset, resetDelay: 1);
+                // Arcane-Edit-Start: Ignore invalid fallbacks instead of attempting the previous preset again.
+                if (FindGamePreset(preset) is not { } fallback)
+                    continue;
+
+                SetGamePreset(fallback, resetDelay: populationRejected ? 0 : 1);
+                // Arcane-Edit-End
+
+                // Arcane-Start
+                if (!CanUsePreloadedMapForSecretPlus(Preset, loadedFor) ||
+                    (!force && !CanStartSecretPlusPreset(Preset, _playerManager.PlayerCount)))
+                    continue;
+                // Arcane-End
+
                 AddGamePresetRules();
                 StartGamePresetRules();
 
@@ -130,6 +151,11 @@ public sealed partial class ServerGameTicker
         }
         // Arcane-End
 
+        // Arcane-Start
+        if (force && !CanForceSecretPlusOnPreloadedMap(preset))
+            return;
+        // Arcane-End
+
         if (resetDelay is not null)
         {
             ResetCountdown = resetDelay.Value;
@@ -150,6 +176,15 @@ public sealed partial class ServerGameTicker
 
         if (force)
         {
+            // Arcane-Start: Force the requested Secret+ preset even if a compatible map already preloaded another preset.
+            if (IsPopulationRestrictedSecretPlusPreset(Preset) && CurrentPreset is { MapPool: null } &&
+                CurrentPreset != Preset)
+            {
+                ClearGameRules();
+                AddGamePresetRules();
+            }
+            // Arcane-End
+
             StartRound(true);
         }
     }

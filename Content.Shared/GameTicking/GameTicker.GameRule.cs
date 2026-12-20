@@ -132,6 +132,13 @@ public abstract partial class GameTicker
         return ruleEntity != null && StartGameRule(ruleEntity.Value.AsNullable()); // Worst shit I've ever seen in C#
     }
 
+    // Arcane-Start
+    protected virtual bool CanActivateGameRule(Entity<GameRuleComponent> rule)
+    {
+        return true;
+    }
+    // Arcane-End
+
     /// <summary>
     /// Game rules can be 'started' separately from being added. 'Starting' them usually
     /// happens at round start while they can be added and removed before then.
@@ -151,6 +158,11 @@ public abstract partial class GameTicker
         // If this rule has a delay, check if the delay was already applied. If it was, then start the rule now.
         if (rule.Comp.Delay == null || RemComp<DelayedStartRuleComponent>(rule))
         {
+            // Arcane-Start
+            if (!CanActivateGameRule((rule.Owner, rule.Comp)))
+                return false;
+            // Arcane-End
+
             AddComp<ActiveGameRuleComponent>(rule);
             rule.Comp.ActivatedAt = Timing.CurTime;
             return true;
