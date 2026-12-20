@@ -83,7 +83,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, false)) // Trauma - don't log for missing layers
             return;
 
-        _sprite.LayerSetData(target, index, ent.Comp.Data);
+        SetOrganBaseSprite(ent, target, index); // Arcane-Edit: LayerSetData(...) > SetOrganBaseSprite(...)
 
         var displacement = ent.Comp.Displacement;
         if (displacement != null && ProtoMan.Resolve(displacement, out var displacementProto))
@@ -277,6 +277,12 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             return;
 
         var applied = new List<Marking>();
+        // Arcane-Start
+        if (TryComp<VisualOrganComponent>(ent.Owner, out var visual) && visual.MarkingReplacesBase &&
+            _sprite.LayerMapTryGet(target, visual.Layer, out var baseIndex, false))
+            SetOrganBaseSprite((ent.Owner, visual), target.Owner, baseIndex, ent.Comp);
+        // Arcane-End
+
         // Arcane-Start
         var markings = AllMarkings(ent);
         if (ent.Comp.ShapeLayer is { } shapeLayer)
