@@ -71,8 +71,10 @@ public sealed partial class ProfilePreviewSpriteView
         {
             DebugTools.Assert(job != null);
 
-            if (EnableDemonHoofClothingPreview && previewEntity == null) // Arcane
+            // Arcane-Start
+            if (EnableDemonHoofClothingPreview && previewEntity == null)
                 MarkDemonHoofClothingPreviewDummy(humanoid);
+            // Arcane-End
 
             GiveDummyJobClothes(humanoid, job);
 

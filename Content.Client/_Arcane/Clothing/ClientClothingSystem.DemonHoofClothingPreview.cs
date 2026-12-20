@@ -1,6 +1,10 @@
+using Content.Arcane.Common.Clothing;
+using Content.Client.Body;
+using Content.Shared.Body;
 using Content.Shared.Clothing;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Robust.Client.GameObjects;
 using Robust.Client.ResourceManagement;
@@ -20,103 +24,155 @@ internal sealed partial class DemonHoofClothingPreviewComponent : Component
 public sealed partial class ClientClothingSystem
 {
     private static readonly EntProtoId DemonHoofDonor = "AppearanceVulpkanin";
+    private static readonly ProtoId<ArcanaHoofClothingFitPrototype> DemonHoofFitCatalog = "DefaultArcanaHooves";
     private const string DemonHoofShoes = "shoes";
     private const string DemonHoofFemaleUniform = "_Arcane/Mobs/Species/Demon/hoof-preview-female-displacement.rsi";
-    private const string DemonHoofFootwear = "_Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi";
-    private const string DemonHoofLargeFootwear = "_Arcane/Mobs/Species/Demon/hoof-preview-footwear-large.rsi";
-    private const string DemonHoofStockUniform = "Clothing/Uniforms/Jumpsuit/color.rsi";
-    private const string DemonHoofStockShoes = "Clothing/Shoes/color.rsi";
-    private const string Feet = "equipped-FEET";
+    private const string StockFemaleUniform = "Mobs/Species/Human/displacement.rsi";
 
-    // Only the checked loadout art opts in. Do not copy an item by parent or match it by size alone.
-    private readonly record struct DemonHoofStockFit(
-        string Rsi, string MainState, string? SoleState = null, string? MapState = null, int Size = 32);
 
-    private static DemonHoofStockFit? GetDemonHoofStockFit(string slot, string? prototype) => (slot, prototype) switch
+    // Only networked bodies use this path. Editor dolls still use the explicitly opted-in profile marker.
+    private static readonly ProtoId<SpeciesPrototype> DemonSpecies = "Demon";
+    private static readonly ProtoId<OrganCategoryPrototype> LeftLeg = "LegLeft";
+    private static readonly ProtoId<OrganCategoryPrototype> RightLeg = "LegRight";
+    private static readonly ProtoId<OrganCategoryPrototype> LeftFoot = "FootLeft";
+    private static readonly ProtoId<OrganCategoryPrototype> RightFoot = "FootRight";
+
+    [Dependency] private BodySystem _body = default!;
+
+    private readonly Dictionary<EntityUid, Sex> _demonHoofRoundFits = new();
+    private readonly HashSet<EntityUid> _pendingDemonHoofRoundFits = new();
+    private readonly List<EntityUid> _demonHoofRoundFitBatch = new();
+
+    [SubscribeLocalEvent]
+    private void OnDemonHoofBodyLayersChanged(Entity<HumanoidProfileComponent> ent, ref VisualBodyLayersChangedEvent args)
+        => QueueDemonHoofRoundFit(ent);
+
+    [SubscribeLocalEvent]
+    private void OnDemonHoofProfileState(Entity<HumanoidProfileComponent> ent, ref AfterAutoHandleStateEvent args)
+        => QueueDemonHoofRoundFit(ent);
+
+    [SubscribeLocalEvent]
+    private void OnDemonHoofProfileShutdown(Entity<HumanoidProfileComponent> ent, ref ComponentShutdown args)
     {
-        (Jumpsuit, "ClothingUniformJumpsuitColorWhite") => new(DemonHoofStockUniform, "white-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorGrey") => new(DemonHoofStockUniform, "grey-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorBlack") => new(DemonHoofStockUniform, "black-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorBlue") => new(DemonHoofStockUniform, "blue-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorDarkBlue") => new(DemonHoofStockUniform, "darkblue-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorTeal") => new(DemonHoofStockUniform, "aqua-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorGreen") => new(DemonHoofStockUniform, "green-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorDarkGreen") => new(DemonHoofStockUniform, "darkgreen-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorOrange") => new(DemonHoofStockUniform, "orange-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorPink") => new(DemonHoofStockUniform, "pink-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorRed") => new(DemonHoofStockUniform, "lightred-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorYellow") => new(DemonHoofStockUniform, "yellow-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorPurple") => new(DemonHoofStockUniform, "purple-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorLightBrown") => new(DemonHoofStockUniform, "lightbrown-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorBrown") => new(DemonHoofStockUniform, "brown-equipped-INNERCLOTHING"),
-        (Jumpsuit, "ClothingUniformJumpsuitColorMaroon") => new(DemonHoofStockUniform, "red-equipped-INNERCLOTHING"),
+        if (_demonHoofRoundFits.ContainsKey(ent))
+            _pendingDemonHoofRoundFits.Add(ent);
+    }
 
-        (DemonHoofShoes, "ClothingShoesColorBlack" or "ClothingShoesColorBlue" or "ClothingShoesColorBrown"
-            or "ClothingShoesColorGreen" or "ClothingShoesColorOrange" or "ClothingShoesColorRed"
-            or "ClothingShoesColorYellow" or "ClothingShoesColorPurple")
-            => new(DemonHoofStockShoes, Feet, "soles-equipped-FEET"),
-        (DemonHoofShoes, "ClothingShoesColorWhite") => new(DemonHoofStockShoes, Feet, "contrastedsoles-equipped-FEET"),
+    private void QueueDemonHoofRoundFit(Entity<HumanoidProfileComponent> ent)
+    {
+        if (!IsClientSide(ent) && (ent.Comp.Species == DemonSpecies || _demonHoofRoundFits.ContainsKey(ent)))
+            _pendingDemonHoofRoundFits.Add(ent);
+    }
 
-        (DemonHoofShoes, "ClothingShoesBootsWork") => new("Clothing/Shoes/Boots/workboots.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsWinter") => new("Clothing/Shoes/Boots/winterboots.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsWinterCargo") => new("Clothing/Shoes/Boots/winterbootscargo.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsWinterEngi") => new("Clothing/Shoes/Boots/winterbootsengi.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsWinterMed") => new("Clothing/Shoes/Boots/winterbootsmed.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsWinterSci") => new("Clothing/Shoes/Boots/winterbootssci.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsWinterSec") => new("Clothing/Shoes/Boots/winterbootssec.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsCombat") => new("Clothing/Shoes/Boots/combatboots.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsJack") => new("Clothing/Shoes/Boots/jackboots.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsJackAdvancedFilled") => new("_Goobstation/Clothing/Shoes/Boots/advanced_jackboots.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsJackGaloshes") => new("_Goobstation/Clothing/Shoes/Boots/jackgaloshes.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesWorkerBoots") => new("_Arcane/Clothing/Shoes/Sponsor/worker_boots.rsi", Feet),
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
 
-        // Additional footwear from the editor's job loadouts.
-        (DemonHoofShoes, "ClothingShoesBootsLaceup") => new("Clothing/Shoes/Boots/laceups.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesChef") => new("Clothing/Shoes/Specific/chef.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesLeather") => new("Clothing/Shoes/Misc/leather.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsJackTall") => new("_Arcane/Clothing/Shoes/Boots/jackboots_tall.rsi", Feet, MapState: "shoes-cuff"),
-        (DemonHoofShoes, "ClothingShoesBootsJackTallHeels") => new("_Arcane/Clothing/Shoes/Boots/jackboots_heels_tall.rsi", Feet, MapState: "shoes-cuff"),
-        (DemonHoofShoes, "ClothingShoesBootsJackToeless") => new("_Arcane/Clothing/Shoes/Boots/jackboots_toeless.rsi", Feet, MapState: "shoes-open"),
-        (DemonHoofShoes, "ClothingShoesGaloshes") => new("Clothing/Shoes/Specific/galoshes.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesQMBoots") => new("_Arcane/Clothing/Shoes/Sponsor/QM_boots.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesSandalsBlack") => new("Clothing/Shoes/Misc/sandals.rsi", Feet, MapState: "shoes-open"),
-        (DemonHoofShoes, "ClothingShoesSandalsBrown") => new("Clothing/Shoes/Misc/sandals.rsi", Feet, MapState: "shoes-open"),
-        (DemonHoofShoes, "ClothingShoesBootsCowboyBrown") => new("Clothing/Shoes/Boots/cowboybootsbrown.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesBootsSalvage") => new("Clothing/Shoes/Boots/explorer.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesClown") => new("Clothing/Shoes/Specific/clown.rsi", Feet, MapState: "shoes-wide"),
-        (DemonHoofShoes, "ClothingShoesJester") => new("Clothing/Shoes/Specific/jester.rsi", Feet, MapState: "shoes-wide"),
-        (DemonHoofShoes, "ClothingShoesJesters") => new("_Arcane/Clothing/Shoes/Sponsor/jester_shoes.rsi", Feet, MapState: "shoes-wide"),
-        (DemonHoofShoes, "ClothingShoesHighheelBoots") => new("Clothing/Shoes/Boots/highheelboots.rsi", Feet, MapState: "shoes-cuff"),
-        (DemonHoofShoes, "ClothingShoesMusicianBoots") => new("_Arcane/Clothing/Shoes/Sponsor/musician_boots.rsi", Feet),
-        (DemonHoofShoes, "ClothingShoesOldFashionedMedical") => new("_Arcane/Clothing/Shoes/Sponsor/livsey.rsi", Feet, MapState: "shoes-wide"),
-        (DemonHoofShoes, "ClothingShoesTwilightSparkle") => new("_Arcane/Clothing/Shoes/Sponsor/twilight_sparkle.rsi", Feet, MapState: "shoes-cuff"),
-        (DemonHoofShoes, "ClothingShoesBootsCommandMaid") => new("_Arcane/Clothing/Shoes/Boots/command_maid_shoes.rsi", Feet, MapState: "shoes-maid", Size: 64),
-        _ => null,
-    };
+        if (_pendingDemonHoofRoundFits.Count == 0)
+            return;
+
+        // Organ states and container membership can arrive in either order. Coalesce the
+        // notifications before reading the body's settled shape, and refresh only on a fit change.
+        _demonHoofRoundFitBatch.AddRange(_pendingDemonHoofRoundFits);
+        _pendingDemonHoofRoundFits.Clear();
+        foreach (var wearer in _demonHoofRoundFitBatch)
+        {
+            if (TerminatingOrDeleted(wearer))
+            {
+                _demonHoofRoundFits.Remove(wearer);
+                continue;
+            }
+
+            var previous = _demonHoofRoundFits.TryGetValue(wearer, out var previousSex) ? previousSex : (Sex?) null;
+            var current = GetDemonHoofRoundSex(wearer);
+            if (current == previous)
+                continue;
+
+            if (current is { } sex)
+                _demonHoofRoundFits[wearer] = sex;
+            else
+                _demonHoofRoundFits.Remove(wearer);
+
+            RefreshDemonHoofClothing(wearer);
+        }
+        _demonHoofRoundFitBatch.Clear();
+    }
+
+    private Sex? GetDemonHoofRoundSex(EntityUid wearer)
+    {
+        if (!TryComp<HumanoidProfileComponent>(wearer, out var profile)
+            || profile.Species != DemonSpecies || profile.Sex is not (Sex.Male or Sex.Female or Sex.Futanari))
+            return null;
+
+        return HasOnlyShape(LeftLeg, HumanoidVisualLayers.LLegShape, "DemonLLegHoofed")
+            && HasOnlyShape(RightLeg, HumanoidVisualLayers.RLegShape, "DemonRLegHoofed")
+            && HasOnlyShape(LeftFoot, HumanoidVisualLayers.LFootShape, "DemonLFootHoofed")
+            && HasOnlyShape(RightFoot, HumanoidVisualLayers.RFootShape, "DemonRFootHoofed")
+            ? profile.Sex
+            : null;
+
+        bool HasOnlyShape(ProtoId<OrganCategoryPrototype> category, HumanoidVisualLayers layer, string expected)
+            => _body.GetOrgan(wearer, category) is { } organ
+                && TryComp<VisualOrganMarkingsComponent>(organ, out var markings)
+                && markings.Markings.TryGetValue(layer, out var shapes)
+                && shapes.Count == 1
+                && shapes[0].MarkingId.Id == expected;
+    }
+
+    private ArcanaHoofClothingFit? GetDemonHoofStockFit(string slot, EntityUid item)
+    {
+        if (MetaData(item).EntityPrototype is not { } itemPrototype
+            || !ProtoMan.TryIndex(DemonHoofFitCatalog, out var catalog))
+            return null;
+
+        var itemId = new EntProtoId(itemPrototype.ID);
+        ArcanaHoofClothingFit? result = null;
+        foreach (var fit in catalog.Fits)
+        {
+            if (fit.Slot != slot || !fit.Items.Contains(itemId))
+                continue;
+
+            // Bad or ambiguous data must not change how an item is drawn.
+            if (result != null)
+                return null;
+
+            result = fit;
+        }
+
+        return result;
+    }
 
     internal void RefreshDemonHoofPreviewClothing(EntityUid preview)
     {
-        if (!HasComp<DemonHoofClothingPreviewComponent>(preview))
-            return;
+        if (HasComp<DemonHoofClothingPreviewComponent>(preview))
+            RefreshDemonHoofClothing(preview);
+    }
 
+    private void RefreshDemonHoofClothing(EntityUid wearer)
+    {
         Refresh(Jumpsuit);
         Refresh(DemonHoofShoes);
 
         void Refresh(string slot)
         {
-            if (_inventorySystem.TryGetSlotEntity(preview, slot, out var item)
-                && GetDemonHoofStockFit(slot, MetaData(item.Value).EntityPrototype?.ID) is not null)
-                RenderEquipment(preview, item.Value, slot);
+            if (_inventorySystem.TryGetSlotEntity(wearer, slot, out var item)
+                && GetDemonHoofStockFit(slot, item.Value) is not null)
+                RenderEquipment(wearer, item.Value, slot);
         }
     }
 
-    private DisplacementData? GetDemonHoofPreviewDisplacement(
+    private DisplacementData? GetDemonHoofDisplacement(
         EntityUid wearer, EntityUid item, string slot, GetEquipmentVisualsEvent visuals, SpriteComponent? clothingSprite,
         DisplacementData? stockDisplacement)
     {
-        if (slot is not (Jumpsuit or DemonHoofShoes)
-            || !TryComp<DemonHoofClothingPreviewComponent>(wearer, out var preview) || preview.HoofedSex is not { } fitSex
-            || GetDemonHoofStockFit(slot, MetaData(item).EntityPrototype?.ID) is not { } fit
+        if (slot is not (Jumpsuit or DemonHoofShoes))
+            return null;
+
+        var isPreview = TryComp<DemonHoofClothingPreviewComponent>(wearer, out var preview);
+        var hoofedSex = isPreview ? preview?.HoofedSex
+            : _demonHoofRoundFits.TryGetValue(wearer, out var roundSex) ? roundSex : (Sex?) null;
+        if (hoofedSex is not { } fitSex
+            || GetDemonHoofStockFit(slot, item) is not { } fit
             || visuals.Layers.Count != (fit.SoleState is null ? 1 : 2))
             return null;
 
@@ -135,18 +191,21 @@ public sealed partial class ClientClothingSystem
         if (displacements.GetValueOrDefault(slot) is not { } source)
             return null;
 
-        // The editor sets the organ sex, not the clothing profile sex. Keep its stock torso
-        // by leaving rows 0-21 unchanged, and apply the Vulpkanin female fit below.
-        // If a stock map already applies, keep it instead of replacing its torso fit.
+        // Where the stock female jumpsuit fit applies in-round, preserve its upper rows.
+        // The editor's unwarped torso still uses the original preview map.
         var useFemaleUniform = fitSex != Sex.Male && slot == Jumpsuit;
-        if (useFemaleUniform && stockDisplacement is not null)
+        var useRoundFemaleUniform = !isPreview && useFemaleUniform
+            && stockDisplacement?.SizeMaps.Count == 1
+            && stockDisplacement.SizeMaps.GetValueOrDefault(32) is { } stockMap
+            && stockMap.State == "jumpsuit-female" && stockMap.RsiPath == StockFemaleUniform;
+        if (stockDisplacement is not null && !useRoundFemaleUniform && (!isPreview || useFemaleUniform))
             return null;
 
-        var mapState = useFemaleUniform ? "jumpsuit-female" : fit.MapState;
-        var mapRsi = useFemaleUniform ? DemonHoofFemaleUniform
-            : fit.Size == 64 ? DemonHoofLargeFootwear : DemonHoofFootwear;
+        var mapState = useRoundFemaleUniform ? "jumpsuit-female-round"
+            : useFemaleUniform ? "jumpsuit-female" : fit.MapState;
+        var mapRsi = useFemaleUniform ? DemonHoofFemaleUniform : fit.MapRsi;
         if (mapState is not null
-            && (source.SizeMaps.GetValueOrDefault(32)?.State != (useFemaleUniform ? "jumpsuit-female" : "shoes")
+            && (mapRsi is null || source.SizeMaps.GetValueOrDefault(32)?.State != (useFemaleUniform ? "jumpsuit-female" : "shoes")
                 || !_cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / mapRsi, out var map)
                 || map.RSI.Size.X != fit.Size || map.RSI.Size.Y != fit.Size
                 || !map.RSI.TryGetState(mapState, out var state)

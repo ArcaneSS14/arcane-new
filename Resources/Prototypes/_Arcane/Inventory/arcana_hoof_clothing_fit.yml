@@ -1,0 +1,231 @@
+# Compatible Arcana hoof artwork. The renderer still validates the equipped layer, state and size.
+- type: arcanaHoofClothingFit
+  id: DefaultArcanaHooves
+  fits:
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorWhite]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: white-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorGrey]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: grey-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorBlack]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: black-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorBlue]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: blue-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorDarkBlue]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: darkblue-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorTeal]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: aqua-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorGreen]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: green-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorDarkGreen]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: darkgreen-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorOrange]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: orange-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorPink]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: pink-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorRed]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: lightred-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorYellow]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: yellow-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorPurple]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: purple-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorLightBrown]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: lightbrown-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorBrown]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: brown-equipped-INNERCLOTHING
+  - slot: jumpsuit
+    items: [ClothingUniformJumpsuitColorMaroon]
+    rsi: Clothing/Uniforms/Jumpsuit/color.rsi
+    mainState: red-equipped-INNERCLOTHING
+  - slot: shoes
+    items: [ClothingShoesColorBlack, ClothingShoesColorBlue, ClothingShoesColorBrown, ClothingShoesColorGreen, ClothingShoesColorOrange, ClothingShoesColorRed, ClothingShoesColorYellow, ClothingShoesColorPurple]
+    rsi: Clothing/Shoes/color.rsi
+    mainState: equipped-FEET
+    soleState: soles-equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesColorWhite]
+    rsi: Clothing/Shoes/color.rsi
+    mainState: equipped-FEET
+    soleState: contrastedsoles-equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsWork]
+    rsi: Clothing/Shoes/Boots/workboots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsWinter]
+    rsi: Clothing/Shoes/Boots/winterboots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsWinterCargo]
+    rsi: Clothing/Shoes/Boots/winterbootscargo.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsWinterEngi]
+    rsi: Clothing/Shoes/Boots/winterbootsengi.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsWinterMed]
+    rsi: Clothing/Shoes/Boots/winterbootsmed.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsWinterSci]
+    rsi: Clothing/Shoes/Boots/winterbootssci.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsWinterSec]
+    rsi: Clothing/Shoes/Boots/winterbootssec.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsCombat, ClothingShoesBootsCombatFilled, ClothingShoesBootsSyndieFilled]
+    rsi: Clothing/Shoes/Boots/combatboots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsJack, ClothingShoesBootsJackFilled]
+    rsi: Clothing/Shoes/Boots/jackboots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsJackAdvancedFilled]
+    rsi: _Goobstation/Clothing/Shoes/Boots/advanced_jackboots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsJackGaloshes]
+    rsi: _Goobstation/Clothing/Shoes/Boots/jackgaloshes.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesWorkerBoots]
+    rsi: _Arcane/Clothing/Shoes/Sponsor/worker_boots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsLaceup]
+    rsi: Clothing/Shoes/Boots/laceups.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesChef]
+    rsi: Clothing/Shoes/Specific/chef.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesLeather]
+    rsi: Clothing/Shoes/Misc/leather.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsJackTall]
+    rsi: _Arcane/Clothing/Shoes/Boots/jackboots_tall.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-cuff
+  - slot: shoes
+    items: [ClothingShoesBootsJackTallHeels]
+    rsi: _Arcane/Clothing/Shoes/Boots/jackboots_heels_tall.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-cuff
+  - slot: shoes
+    items: [ClothingShoesBootsJackToeless]
+    rsi: _Arcane/Clothing/Shoes/Boots/jackboots_toeless.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-open
+  - slot: shoes
+    items: [ClothingShoesGaloshes]
+    rsi: Clothing/Shoes/Specific/galoshes.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesQMBoots]
+    rsi: _Arcane/Clothing/Shoes/Sponsor/QM_boots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesSandalsBlack]
+    rsi: Clothing/Shoes/Misc/sandals.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-open
+  - slot: shoes
+    items: [ClothingShoesSandalsBrown]
+    rsi: Clothing/Shoes/Misc/sandals.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-open
+  - slot: shoes
+    items: [ClothingShoesBootsCowboyBrown]
+    rsi: Clothing/Shoes/Boots/cowboybootsbrown.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesBootsSalvage]
+    rsi: Clothing/Shoes/Boots/explorer.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesClown]
+    rsi: Clothing/Shoes/Specific/clown.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-wide
+  - slot: shoes
+    items: [ClothingShoesJester]
+    rsi: Clothing/Shoes/Specific/jester.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-wide
+  - slot: shoes
+    items: [ClothingShoesJesters]
+    rsi: _Arcane/Clothing/Shoes/Sponsor/jester_shoes.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-wide
+  - slot: shoes
+    items: [ClothingShoesHighheelBoots]
+    rsi: Clothing/Shoes/Boots/highheelboots.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-cuff
+  - slot: shoes
+    items: [ClothingShoesMusicianBoots]
+    rsi: _Arcane/Clothing/Shoes/Sponsor/musician_boots.rsi
+    mainState: equipped-FEET
+  - slot: shoes
+    items: [ClothingShoesOldFashionedMedical]
+    rsi: _Arcane/Clothing/Shoes/Sponsor/livsey.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-wide
+  - slot: shoes
+    items: [ClothingShoesTwilightSparkle]
+    rsi: _Arcane/Clothing/Shoes/Sponsor/twilight_sparkle.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+    mapState: shoes-cuff
+  - slot: shoes
+    items: [ClothingShoesBootsCommandMaid]
+    rsi: _Arcane/Clothing/Shoes/Boots/command_maid_shoes.rsi
+    mainState: equipped-FEET
+    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear-large.rsi
+    mapState: shoes-maid
+    size: 64
