@@ -419,9 +419,11 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                 _sprite.LayerSetAnimationTime(layer, time);
             // </Trauma>
 
-            // The verified preview donor maps only support 32px stock layers.
+            // The preview uses only exact-sized maps on verified clothing layers.
             var activeDisplacement = demonHoofMap is not null
-                && _sprite.LayerGetEffectiveRsi((equipee, sprite), index)?.Size is { X: 32, Y: 32 }
+                && _sprite.LayerGetEffectiveRsi((equipee, sprite), index)?.Size is { } previewSize
+                && previewSize.X == previewSize.Y
+                && demonHoofMap.SizeMaps.ContainsKey(previewSize.X)
                 ? demonHoofMap
                 : displacementData;
             if (activeDisplacement is not null)

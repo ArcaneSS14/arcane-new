@@ -22,13 +22,15 @@ public sealed partial class ClientClothingSystem
     private static readonly EntProtoId DemonHoofDonor = "AppearanceVulpkanin";
     private const string DemonHoofShoes = "shoes";
     private const string DemonHoofFemaleUniform = "_Arcane/Mobs/Species/Demon/hoof-preview-female-displacement.rsi";
+    private const string DemonHoofFootwear = "_Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi";
+    private const string DemonHoofLargeFootwear = "_Arcane/Mobs/Species/Demon/hoof-preview-footwear-large.rsi";
     private const string DemonHoofStockUniform = "Clothing/Uniforms/Jumpsuit/color.rsi";
     private const string DemonHoofStockShoes = "Clothing/Shoes/color.rsi";
     private const string Feet = "equipped-FEET";
 
-    // Match the exact checked prototypes, states and RSIs, not an item family by parent or a
-    // 32px resolution alone. Tall boots and other unverified silhouettes keep their stock visuals.
-    private readonly record struct DemonHoofStockFit(string Rsi, string MainState, string? SoleState = null);
+    // Only the checked loadout art opts in. Do not copy an item by parent or match it by size alone.
+    private readonly record struct DemonHoofStockFit(
+        string Rsi, string MainState, string? SoleState = null, string? MapState = null, int Size = 32);
 
     private static DemonHoofStockFit? GetDemonHoofStockFit(string slot, string? prototype) => (slot, prototype) switch
     {
@@ -67,6 +69,28 @@ public sealed partial class ClientClothingSystem
         (DemonHoofShoes, "ClothingShoesBootsJackAdvancedFilled") => new("_Goobstation/Clothing/Shoes/Boots/advanced_jackboots.rsi", Feet),
         (DemonHoofShoes, "ClothingShoesBootsJackGaloshes") => new("_Goobstation/Clothing/Shoes/Boots/jackgaloshes.rsi", Feet),
         (DemonHoofShoes, "ClothingShoesWorkerBoots") => new("_Arcane/Clothing/Shoes/Sponsor/worker_boots.rsi", Feet),
+
+        // Additional footwear from the editor's job loadouts.
+        (DemonHoofShoes, "ClothingShoesBootsLaceup") => new("Clothing/Shoes/Boots/laceups.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesChef") => new("Clothing/Shoes/Specific/chef.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesLeather") => new("Clothing/Shoes/Misc/leather.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesBootsJackTall") => new("_Arcane/Clothing/Shoes/Boots/jackboots_tall.rsi", Feet, MapState: "shoes-cuff"),
+        (DemonHoofShoes, "ClothingShoesBootsJackTallHeels") => new("_Arcane/Clothing/Shoes/Boots/jackboots_heels_tall.rsi", Feet, MapState: "shoes-cuff"),
+        (DemonHoofShoes, "ClothingShoesBootsJackToeless") => new("_Arcane/Clothing/Shoes/Boots/jackboots_toeless.rsi", Feet, MapState: "shoes-open"),
+        (DemonHoofShoes, "ClothingShoesGaloshes") => new("Clothing/Shoes/Specific/galoshes.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesQMBoots") => new("_Arcane/Clothing/Shoes/Sponsor/QM_boots.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesSandalsBlack") => new("Clothing/Shoes/Misc/sandals.rsi", Feet, MapState: "shoes-open"),
+        (DemonHoofShoes, "ClothingShoesSandalsBrown") => new("Clothing/Shoes/Misc/sandals.rsi", Feet, MapState: "shoes-open"),
+        (DemonHoofShoes, "ClothingShoesBootsCowboyBrown") => new("Clothing/Shoes/Boots/cowboybootsbrown.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesBootsSalvage") => new("Clothing/Shoes/Boots/explorer.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesClown") => new("Clothing/Shoes/Specific/clown.rsi", Feet, MapState: "shoes-wide"),
+        (DemonHoofShoes, "ClothingShoesJester") => new("Clothing/Shoes/Specific/jester.rsi", Feet, MapState: "shoes-wide"),
+        (DemonHoofShoes, "ClothingShoesJesters") => new("_Arcane/Clothing/Shoes/Sponsor/jester_shoes.rsi", Feet, MapState: "shoes-wide"),
+        (DemonHoofShoes, "ClothingShoesHighheelBoots") => new("Clothing/Shoes/Boots/highheelboots.rsi", Feet, MapState: "shoes-cuff"),
+        (DemonHoofShoes, "ClothingShoesMusicianBoots") => new("_Arcane/Clothing/Shoes/Sponsor/musician_boots.rsi", Feet),
+        (DemonHoofShoes, "ClothingShoesOldFashionedMedical") => new("_Arcane/Clothing/Shoes/Sponsor/livsey.rsi", Feet, MapState: "shoes-wide"),
+        (DemonHoofShoes, "ClothingShoesTwilightSparkle") => new("_Arcane/Clothing/Shoes/Sponsor/twilight_sparkle.rsi", Feet, MapState: "shoes-cuff"),
+        (DemonHoofShoes, "ClothingShoesBootsCommandMaid") => new("_Arcane/Clothing/Shoes/Boots/command_maid_shoes.rsi", Feet, MapState: "shoes-maid", Size: 64),
         _ => null,
     };
 
@@ -97,7 +121,8 @@ public sealed partial class ClientClothingSystem
             return null;
 
         var resourcePath = SpriteSpecifierSerializer.TextureRoot / fit.Rsi;
-        if (!_cache.TryGetResource<RSIResource>(resourcePath, out var resource) || resource.RSI.Size is not { X: 32, Y: 32 })
+        if (!_cache.TryGetResource<RSIResource>(resourcePath, out var resource)
+            || resource.RSI.Size.X != fit.Size || resource.RSI.Size.Y != fit.Size)
             return null;
 
         if (!Matches($"{slot}-0", fit.MainState)
@@ -114,13 +139,18 @@ public sealed partial class ClientClothingSystem
         // by leaving rows 0-21 unchanged, and apply the Vulpkanin female fit below.
         // If a stock map already applies, keep it instead of replacing its torso fit.
         var useFemaleUniform = fitSex != Sex.Male && slot == Jumpsuit;
-        if (useFemaleUniform
-            && (stockDisplacement is not null
-                || source.SizeMaps.GetValueOrDefault(32)?.State != "jumpsuit-female"
-                || !_cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / DemonHoofFemaleUniform, out var femaleMap)
-                || femaleMap.RSI.Size is not { X: 32, Y: 32 }
-                || !femaleMap.RSI.TryGetState("jumpsuit-female", out var femaleState)
-                || femaleState.RsiDirections != RsiDirectionType.Dir4 || femaleState.IsAnimated))
+        if (useFemaleUniform && stockDisplacement is not null)
+            return null;
+
+        var mapState = useFemaleUniform ? "jumpsuit-female" : fit.MapState;
+        var mapRsi = useFemaleUniform ? DemonHoofFemaleUniform
+            : fit.Size == 64 ? DemonHoofLargeFootwear : DemonHoofFootwear;
+        if (mapState is not null
+            && (source.SizeMaps.GetValueOrDefault(32)?.State != (useFemaleUniform ? "jumpsuit-female" : "shoes")
+                || !_cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / mapRsi, out var map)
+                || map.RSI.Size.X != fit.Size || map.RSI.Size.Y != fit.Size
+                || !map.RSI.TryGetState(mapState, out var state)
+                || state.RsiDirections != RsiDirectionType.Dir4 || state.IsAnimated))
             return null;
 
         // The native renderer initializes shader parameters on these layers.
@@ -129,8 +159,17 @@ public sealed partial class ClientClothingSystem
         foreach (var (size, layer) in source.SizeMaps)
             copy.SizeMaps[size] = _seriMan.CreateCopy(layer, notNullableOverride: true);
 
-        if (useFemaleUniform)
-            copy.SizeMaps[32].RsiPath = DemonHoofFemaleUniform;
+        if (mapState is not null)
+        {
+            // The renderer still needs the required 32px default; only the checked 64px art uses
+            // the dedicated 64px map. No stretched default is used for that shoe.
+            var mapLayer = fit.Size == 32
+                ? copy.SizeMaps[32]
+                : _seriMan.CreateCopy(source.SizeMaps[32], notNullableOverride: true);
+            mapLayer.RsiPath = mapRsi;
+            mapLayer.State = mapState;
+            copy.SizeMaps[fit.Size] = mapLayer;
+        }
 
         return copy;
 
