@@ -3,7 +3,7 @@ light_mode unshaded;
 uniform highp float glow_brightness;
 uniform highp float outline_width;
 uniform highp float outline_alpha;
-uniform int ray_count;          // 32 (64 выборки), 16 (32 выборки), 8 (16 выборок)
+uniform highp int ray_count; // 32 (64 выборки), 16 (32 выборки), 8 (16 выборок)
 uniform highp float halo_boost; // компенсация яркости при уменьшении ray_count
 
 const highp float MAX_RADIUS = 5.5;

@@ -111,10 +111,10 @@ public sealed partial class GlowHaloOverlay : Overlay
         _spriteQuery = _entities.GetEntityQuery<SpriteComponent>();
         _ghostQuery = _entities.GetEntityQuery<GhostComponent>();
 
-        _unshadedHalo = _prototypes.Index(UnshadedHaloShader).Instance();
-        _lightHalo = _prototypes.Index(LightHaloShader).Instance();
-        _unshadedSpriteHalo = _prototypes.Index(UnshadedSpriteHaloShader).Instance();
-        _lightSpriteHalo = _prototypes.Index(LightSpriteHaloShader).Instance();
+        _unshadedHalo = _prototypes.Index(UnshadedHaloShader).Instance().Duplicate();
+        _lightHalo = _prototypes.Index(LightHaloShader).Instance().Duplicate();
+        _unshadedSpriteHalo = _prototypes.Index(UnshadedSpriteHaloShader).Instance().Duplicate();
+        _lightSpriteHalo = _prototypes.Index(LightSpriteHaloShader).Instance().Duplicate();
         _hoverLayers = new HaloDepthPass<HoverPass>(this, 0);
 
         _passes =

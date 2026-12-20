@@ -3,6 +3,11 @@
   parent: MobSkeletonPerson
   id: MobSkeletonPirate
   components:
+  # Arcane-Start
+  - type: Icon
+    sprite: Mobs/Species/Skeleton/parts.rsi
+    state: full
+  # Arcane-End
   - type: GhostRole
     name: ghost-role-information-skeleton-pirate-name
     description: ghost-role-information-skeleton-pirate-description
@@ -22,6 +27,11 @@
   parent: MobSkeletonPerson
   id: MobSkeletonBiker
   components:
+  # Arcane-Start
+  - type: Icon
+    sprite: Mobs/Species/Skeleton/parts.rsi
+    state: full
+  # Arcane-End
   - type: GhostRole
     name: ghost-role-information-skeleton-biker-name
     description: ghost-role-information-skeleton-biker-description
