@@ -12,7 +12,7 @@ public sealed partial class ProfilePreviewSpriteView
     private void MarkDemonHoofClothingPreviewDummy(HumanoidCharacterProfile profile)
     {
         if (profile.Species.Id == "Demon")
-            EntMan.AddComponent<DemonHoofClothingPreviewComponent>(PreviewDummy).Hoofed = HasDemonHoofShape(profile);
+            EntMan.AddComponent<DemonHoofClothingPreviewComponent>(PreviewDummy).HoofedSex = GetDemonHoofSex(profile);
     }
 
     private void RefreshDemonHoofClothingPreview(HumanoidCharacterProfile profile)
@@ -20,24 +20,26 @@ public sealed partial class ProfilePreviewSpriteView
         if (!EntMan.TryGetComponent<DemonHoofClothingPreviewComponent>(PreviewDummy, out var preview))
             return;
 
-        var hoofed = HasDemonHoofShape(profile);
-        if (preview.Hoofed == hoofed)
+        var hoofedSex = GetDemonHoofSex(profile);
+        if (preview.HoofedSex == hoofedSex)
             return;
 
-        preview.Hoofed = hoofed;
+        preview.HoofedSex = hoofedSex;
         EntMan.System<ClientClothingSystem>().RefreshDemonHoofPreviewClothing(PreviewDummy);
     }
 
-    // Only the exact four hoof markings on a male Demon opt into the fit.
-    private static bool HasDemonHoofShape(HumanoidCharacterProfile profile)
+    // All supported Demon sexes use the same four hoof markings and keep mixed legs stock.
+    private static Sex? GetDemonHoofSex(HumanoidCharacterProfile profile)
     {
-        if (profile.Species.Id != "Demon" || profile.Sex != Sex.Male)
-            return false;
+        if (profile.Species.Id != "Demon" || profile.Sex is not (Sex.Male or Sex.Female or Sex.Futanari))
+            return null;
 
         return HasOnlyShape(HumanoidVisualLayers.LLegShape, "DemonLLegHoofed")
             && HasOnlyShape(HumanoidVisualLayers.RLegShape, "DemonRLegHoofed")
             && HasOnlyShape(HumanoidVisualLayers.LFootShape, "DemonLFootHoofed")
-            && HasOnlyShape(HumanoidVisualLayers.RFootShape, "DemonRFootHoofed");
+            && HasOnlyShape(HumanoidVisualLayers.RFootShape, "DemonRFootHoofed")
+            ? profile.Sex
+            : null;
 
         bool HasOnlyShape(HumanoidVisualLayers layer, string expected)
         {

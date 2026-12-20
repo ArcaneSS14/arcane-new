@@ -370,7 +370,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         }
 
         // Arcane: only the editor HH dummy and verified stock layers opt into this fit.
-        var demonHoofMap = GetDemonHoofPreviewDisplacement(equipee, equipment, slot, ev, clothingSprite);
+        var demonHoofMap = GetDemonHoofPreviewDisplacement(equipee, equipment, slot, ev, clothingSprite, displacementData);
 
         // add the new layers
         foreach (var (key, layerData) in ev.Layers)

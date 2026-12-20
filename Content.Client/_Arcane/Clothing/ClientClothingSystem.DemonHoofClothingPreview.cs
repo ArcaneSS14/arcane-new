@@ -1,5 +1,6 @@
 using Content.Shared.Clothing;
 using Content.Shared.DisplacementMap;
+using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Robust.Client.GameObjects;
 using Robust.Client.ResourceManagement;
@@ -13,13 +14,14 @@ namespace Content.Client.Clothing;
 [RegisterComponent, UnsavedComponent]
 internal sealed partial class DemonHoofClothingPreviewComponent : Component
 {
-    internal bool Hoofed;
+    internal Sex? HoofedSex;
 }
 
 public sealed partial class ClientClothingSystem
 {
     private static readonly EntProtoId DemonHoofDonor = "AppearanceVulpkanin";
     private const string DemonHoofShoes = "shoes";
+    private const string DemonHoofFemaleUniform = "_Arcane/Mobs/Species/Demon/hoof-preview-female-displacement.rsi";
     private const string DemonHoofStockUniform = "Clothing/Uniforms/Jumpsuit/color.rsi";
     private const string DemonHoofStockShoes = "Clothing/Shoes/color.rsi";
     private const string Feet = "equipped-FEET";
@@ -85,10 +87,11 @@ public sealed partial class ClientClothingSystem
     }
 
     private DisplacementData? GetDemonHoofPreviewDisplacement(
-        EntityUid wearer, EntityUid item, string slot, GetEquipmentVisualsEvent visuals, SpriteComponent? clothingSprite)
+        EntityUid wearer, EntityUid item, string slot, GetEquipmentVisualsEvent visuals, SpriteComponent? clothingSprite,
+        DisplacementData? stockDisplacement)
     {
         if (slot is not (Jumpsuit or DemonHoofShoes)
-            || !TryComp<DemonHoofClothingPreviewComponent>(wearer, out var preview) || !preview.Hoofed
+            || !TryComp<DemonHoofClothingPreviewComponent>(wearer, out var preview) || preview.HoofedSex is not { } fitSex
             || GetDemonHoofStockFit(slot, MetaData(item).EntityPrototype?.ID) is not { } fit
             || visuals.Layers.Count != (fit.SoleState is null ? 1 : 2))
             return null;
@@ -100,8 +103,24 @@ public sealed partial class ClientClothingSystem
         if (!Matches($"{slot}-0", fit.MainState)
             || fit.SoleState is { } sole && !Matches($"{slot}-1", sole)
             || !ProtoMan.TryIndex(DemonHoofDonor, out var donor)
-            || !donor.TryGetComponent<InventoryComponent>(out var inventory, Factory)
-            || inventory.Displacements.GetValueOrDefault(slot) is not { } source)
+            || !donor.TryGetComponent<InventoryComponent>(out var inventory, Factory))
+            return null;
+
+        var displacements = fitSex == Sex.Male ? inventory.Displacements : inventory.FemaleDisplacements;
+        if (displacements.GetValueOrDefault(slot) is not { } source)
+            return null;
+
+        // The editor sets the organ sex, not the clothing profile sex. Keep its stock torso
+        // by leaving rows 0-21 unchanged, and apply the Vulpkanin female fit below.
+        // If a stock map already applies, keep it instead of replacing its torso fit.
+        var useFemaleUniform = fitSex != Sex.Male && slot == Jumpsuit;
+        if (useFemaleUniform
+            && (stockDisplacement is not null
+                || source.SizeMaps.GetValueOrDefault(32)?.State != "jumpsuit-female"
+                || !_cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / DemonHoofFemaleUniform, out var femaleMap)
+                || femaleMap.RSI.Size is not { X: 32, Y: 32 }
+                || !femaleMap.RSI.TryGetState("jumpsuit-female", out var femaleState)
+                || femaleState.RsiDirections != RsiDirectionType.Dir4 || femaleState.IsAnimated))
             return null;
 
         // The native renderer initializes shader parameters on these layers.
@@ -109,6 +128,9 @@ public sealed partial class ClientClothingSystem
         var copy = new DisplacementData(source);
         foreach (var (size, layer) in source.SizeMaps)
             copy.SizeMaps[size] = _seriMan.CreateCopy(layer, notNullableOverride: true);
+
+        if (useFemaleUniform)
+            copy.SizeMaps[32].RsiPath = DemonHoofFemaleUniform;
 
         return copy;
 
