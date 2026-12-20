@@ -4,3 +4,15 @@
   sexes:
   - Male
   - Female
+
+- type: marking
+  id: MobIPCChestDefault
+  sprites: !Clear
+  - sprite: _Arcane/Mobs/Customization/IPC/legacy_chassis_panels.rsi
+    state: chest_m
+
+- type: marking
+  id: MobIPCChestFemaleDefault
+  sprites: !Clear
+  - sprite: _Arcane/Mobs/Customization/IPC/legacy_chassis_panels.rsi
+    state: chest_f

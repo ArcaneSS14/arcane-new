@@ -21,6 +21,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Arcane.Common.DiscordRoles; // Arcane
 
 namespace Content.Server.Players.PlayTimeTracking;
 
@@ -36,11 +37,13 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
     [Dependency] private IServerPreferencesManager _preferencesManager = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private PlayTimeTrackingManager _tracking = default!;
+    private IJobPlaytimeUnlock? _jobUnlock; // Arcane
 
     public override void Initialize()
     {
         base.Initialize();
 
+        IoCManager.Instance!.TryResolveType(out _jobUnlock); // Arcane
         _tracking.CalcTrackers += CalcTrackers;
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundEnd);
@@ -239,7 +242,7 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
     /// <returns>Returns true if all requirements were met or there were no requirements.</returns>
     public bool IsAllowed(ICommonSession player, ProtoId<JobPrototype> job, bool ignoreUpperPlaytimeLimits = false) // Arcane-Edit: optional upper timer exemption
     {
-        if (!_cfg.GetCVar(CCVars.GameRoleTimers))
+        if (!_cfg.GetCVar(CCVars.GameRoleTimers) || !ProtoMan.TryIndex(job, out var prototype)) // Arcane-Edit: include unresolved job
             return true;
 
         if (!_tracking.TryGetTrackerTimes(player, out var playTimes))
@@ -248,9 +251,8 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
             playTimes = new Dictionary<string, TimeSpan>();
         }
 
-        var requirements = _roles.GetRoleRequirements(job);
         return JobRequirements.TryRequirementsMet(
-            requirements,
+            prototype, // Arcane-Edit: requirements > job and its timer policy
             playTimes,
             out _,
             EntityManager,
@@ -258,7 +260,7 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
             (HumanoidCharacterProfile?)
             // Arcane-Edit-Start
             _preferencesManager.GetPreferences(player.UserId).SelectedCharacter,
-            ignoreUpperPlaytimeLimits);
+            ignoreUpperPlaytimeLimits, _jobUnlock?.HasJobPlaytimeUnlock(player) == true);
             // Arcane-Edit-End
     }
 
@@ -302,9 +304,10 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
             playTimes = new Dictionary<string, TimeSpan>();
         }
 
+        var hasJobPlaytimeUnlock = _jobUnlock?.HasJobPlaytimeUnlock(player) == true; // Arcane
         foreach (var job in ProtoMan.EnumeratePrototypes<JobPrototype>())
         {
-            if (!JobRequirements.TryRequirementsMet(job, playTimes, out _, EntityManager, ProtoMan, (HumanoidCharacterProfile?) _preferencesManager.GetPreferences(player.UserId).SelectedCharacter))
+            if (!JobRequirements.TryRequirementsMet(job, playTimes, out _, EntityManager, ProtoMan, (HumanoidCharacterProfile?) _preferencesManager.GetPreferences(player.UserId).SelectedCharacter, hasJobPlaytimeUnlock: hasJobPlaytimeUnlock)) // Arcane-Edit: apply job unlock to candidate
                 roles.Add(job.ID);
         }
 
@@ -324,10 +327,11 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
             playTimes ??= new Dictionary<string, TimeSpan>();
         }
 
+        var hasJobPlaytimeUnlock = _jobUnlock?.HasJobPlaytimeUnlock(player) == true; // Arcane
         for (var i = 0; i < jobs.Count; i++)
         {
             if (ProtoMan.Resolve(jobs[i], out var job)
-                && JobRequirements.TryRequirementsMet(job, playTimes, out _, EntityManager, ProtoMan, (HumanoidCharacterProfile?) _preferencesManager.GetPreferences(userId).SelectedCharacter))
+                && JobRequirements.TryRequirementsMet(job, playTimes, out _, EntityManager, ProtoMan, (HumanoidCharacterProfile?) _preferencesManager.GetPreferences(userId).SelectedCharacter, hasJobPlaytimeUnlock: hasJobPlaytimeUnlock)) // Arcane-Edit: apply job unlock to candidate
             {
                 continue;
             }

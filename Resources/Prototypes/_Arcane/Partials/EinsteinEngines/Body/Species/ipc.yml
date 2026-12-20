@@ -1,5 +1,6 @@
 - type: markingsGroup
   id: IPC
+  restoreDefaultOnDeselect: true
   limits:
     enum.HumanoidVisualLayers.Hair:
       limit: 1
@@ -27,6 +28,12 @@
     organs:
       Tail: OrganIPCTail
       Wings: OrganIPCRGBWings
+
+- type: entity
+  id: OrganIPCExternal
+  components:
+  - type: VisualOrgan
+    markingReplacesBase: true
 
 - type: entity
   id: OrganIPCHead

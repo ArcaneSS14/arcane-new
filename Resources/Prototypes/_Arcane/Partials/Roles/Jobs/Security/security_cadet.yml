@@ -1,5 +1,6 @@
 - type: job
   id: SecurityCadet
+  allowPlaytimeUnlock: false
   alternateTitles:
   - SecurityCadetTrainee
   - SecurityCadetRecruit

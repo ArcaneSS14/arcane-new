@@ -83,7 +83,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, false)) // Trauma - don't log for missing layers
             return;
 
-        _sprite.LayerSetData(target, index, ent.Comp.Data);
+        SetOrganBaseSprite(ent, target, index); // Arcane-Edit
 
         var displacement = ent.Comp.Displacement;
         if (displacement != null && ProtoMan.Resolve(displacement, out var displacementProto))
@@ -102,6 +102,24 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
         RaiseLayersChanged(target); // Arcane
     }
+
+    // Arcane-Start
+    private void SetOrganBaseSprite(Entity<VisualOrganComponent> organ, EntityUid target, int index,
+        VisualOrganMarkingsComponent? markings = null)
+    {
+        if (organ.Comp.MarkingReplacesBase && organ.Comp.Layer is HumanoidVisualLayers primary &&
+            Resolve(organ.Owner, ref markings, false) && markings.Markings.TryGetValue(primary, out var selected) &&
+            selected.Any(marking => _marking.TryGetMarking(marking, out var proto) &&
+                proto.GroupWhitelist?.Contains(markings.MarkingData.Group) == true))
+        {
+            // Keep the layer visible as an anchor for clothing and the selected shell.
+            _sprite.LayerSetRsiState(target, index, RSI.StateId.Invalid);
+            return;
+        }
+
+        _sprite.LayerSetData(target, index, organ.Comp.Data);
+    }
+    // Arcane-End
 
     private void RemoveVisual(Entity<VisualOrganComponent> ent, EntityUid target)
     {
@@ -277,6 +295,12 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             return;
 
         var applied = new List<Marking>();
+        // Arcane-Start
+        if (TryComp<VisualOrganComponent>(ent.Owner, out var visual) && visual.MarkingReplacesBase &&
+            _sprite.LayerMapTryGet(target, visual.Layer, out var baseIndex, false))
+            SetOrganBaseSprite((ent.Owner, visual), target.Owner, baseIndex, ent.Comp);
+        // Arcane-End
+
         // Arcane-Start
         var markings = AllMarkings(ent);
         if (ent.Comp.ShapeLayer is { } shapeLayer)
