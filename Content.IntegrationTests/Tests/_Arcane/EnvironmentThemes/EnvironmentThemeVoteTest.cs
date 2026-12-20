@@ -866,10 +866,13 @@ public sealed class EnvironmentThemeVoteTest : GameTest
         const string presetId = "EnvironmentThemePreviousPresetOnlyPresetTest";
         string prototypes = string.Empty;
         string originalPool = string.Empty;
+        string originalForcedMap = string.Empty;
         await Server.WaitAssertion(() =>
         {
             var cfg = Server.ResolveDependency<IConfigurationManager>();
             originalPool = cfg.GetCVar(CCVars.GameMapPool);
+            originalForcedMap = cfg.GetCVar(CCVars.GameMap);
+            cfg.SetCVar(CCVars.GameMap, string.Empty);
             var map = Server.ResolveDependency<IGameMapManager>().CurrentlyEligibleMaps().First();
             prototypes = $$"""
                 - type: gameMap
@@ -920,6 +923,7 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, false);
                 cfg.SetCVar(CCVars.GameDummyTicker, true);
                 cfg.SetCVar(CCVars.GameMapPool, originalPool);
+                cfg.SetCVar(CCVars.GameMap, originalForcedMap);
                 _ticker.SetGamePreset("sandbox");
                 ExpireStandardMapVote();
                 SProtoMan.RemoveString(prototypes);
