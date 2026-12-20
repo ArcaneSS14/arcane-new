@@ -2,6 +2,7 @@
 using Content.Goobstation.Common.CCVar;
 // </Trauma>
 using System.Linq;
+using Content.Server.Antag; // Arcane
 using Content.Server.GameTicking;
 using Content.Server.RoundEnd;
 using Content.Server.StationEvents.Components;
@@ -23,6 +24,7 @@ public sealed partial class EventManagerSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private EntityTableSystem _entityTable = default!;
     [Dependency] private ServerGameTicker _gameTicker = default!;
+    [Dependency] private ServerAntagSelectionSystem _antagSelection = default!; // Arcane
     [Dependency] private RoundEndSystem _roundEnd = default!;
 
     public bool EventsEnabled { get; private set; }
@@ -331,10 +333,12 @@ public sealed partial class EventManagerSystem : EntitySystem
 
         var count = 0;
         var lastRun = TimeSpan.Zero;
+        var repeatGhostAntags = stationEvent.Duration == null && stationEvent.RepeatAfterGhostAntagsGone; // Arcane
         foreach (var rule in _gameTicker.GetStationEventHistory(prototype.ID)) // Arcane-Edit: Live entity query > Round history.
         {
-            // Arcane-Edit-Start: Do not stack pending or active events of the same prototype.
-            if (rule.LifeStage != GameRuleLifeStage.Ended)
+            // Arcane-Edit-Start: Always block pending duplicates; ordinary rules remain exclusive until ended.
+            if (rule.LifeStage == GameRuleLifeStage.Added ||
+                rule.LifeStage == GameRuleLifeStage.Started && !repeatGhostAntags)
                 return false;
             // Arcane-Edit-End
 
@@ -351,6 +355,17 @@ public sealed partial class EventManagerSystem : EntitySystem
         if (count != 0 && currentTime.TotalMinutes < // Arcane-Edit: lastRun != TimeSpan.Zero > count != 0
             stationEvent.ReoccurrenceDelay * reoccurrenceMult / EventSpeedup + lastRun.TotalMinutes) // Trauma - use mult and speedup
             return false;
+
+        // Arcane-Start: Retaining a rule for the round summary is not a pending ghost role.
+        if (repeatGhostAntags && count != 0)
+        {
+            foreach (var rule in _gameTicker.GetStationEventHistory(prototype.ID))
+            {
+                if (rule.LifeStage == GameRuleLifeStage.Started && !_antagSelection.CanRepeatGhostRoleEvent(rule.Uid))
+                    return false;
+            }
+        }
+        // Arcane-End
 
         return !_roundEnd.IsRoundEndRequested() || stationEvent.OccursDuringRoundEnd || _roundEnd.CanCallOrRecall();
     }
