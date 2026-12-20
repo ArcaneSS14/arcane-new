@@ -1,6 +1,0 @@
-- type: entity
-  id: WeaponSprayNozzle
-  components:
-  - type: SlotBasedConnectedContainer
-    targetSlot:
-    - SUITSTORAGE

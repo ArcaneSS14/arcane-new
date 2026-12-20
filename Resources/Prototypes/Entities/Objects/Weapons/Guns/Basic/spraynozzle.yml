@@ -36,7 +36,11 @@
   - type: Appearance
   - type: ClothingSlotAmmoProvider
   - type: SlotBasedConnectedContainer
-    targetSlot: BACK
+    # Arcane-Edit-Start: Connect to back-mounted and suit-storage tanks.
+    targetSlot:
+    - BACK
+    - SUITSTORAGE
+    # Arcane-Edit-End
     containerWhitelist:
       tags:
       - NozzleBackTank

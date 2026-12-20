@@ -1,4 +1,0 @@
-- type: antagSpecifier
-  id: Thief
-  components:
-  - !Remove type: Pacified
