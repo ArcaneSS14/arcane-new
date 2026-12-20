@@ -93,8 +93,17 @@ public sealed class SecretPlusPrototypeTest
                     CheckCost(candidate, profile);
                 }
 
-                CheckWeights(prototypes.Index(scheduler.PrimaryAntagsWeightTable).Weights, profile);
-                CheckWeights(prototypes.Index(scheduler.RoundStartAntagsWeightTable).Weights, profile);
+                var primary = prototypes.Index(scheduler.PrimaryAntagsWeightTable).Weights;
+                var additional = prototypes.Index(scheduler.RoundStartAntagsWeightTable).Weights;
+                if (preset.ID == "SecretPlusLow")
+                    Assert.That(primary.ContainsKey("Wizard"), Is.False);
+                else
+                    Assert.That(primary["Wizard"], Is.EqualTo(preset.ID == "SecretPlusMid" ? 0.001f : 0.005f));
+
+                Assert.That(additional.ContainsKey("Wizard"), Is.False);
+                Assert.That(additional.ContainsKey("SpyRule"), Is.True);
+                CheckWeights(primary, profile);
+                CheckWeights(additional, profile);
             }
 
             void CheckWeights(Dictionary<string, float> weights, SecretPlusChaosPrototype profile)
