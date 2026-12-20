@@ -369,6 +369,9 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             }
         }
 
+        // Arcane: only the editor HH dummy and verified stock layers opt into this fit.
+        var demonHoofMap = GetDemonHoofPreviewDisplacement(equipee, equipment, slot, ev, clothingSprite);
+
         // add the new layers
         foreach (var (key, layerData) in ev.Layers)
         {
@@ -416,13 +419,18 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                 _sprite.LayerSetAnimationTime(layer, time);
             // </Trauma>
 
-            if (displacementData is not null)
+            // The verified preview donor maps only support 32px stock layers.
+            var activeDisplacement = demonHoofMap is not null
+                && _sprite.LayerGetEffectiveRsi((equipee, sprite), index)?.Size is { X: 32, Y: 32 }
+                ? demonHoofMap
+                : displacementData;
+            if (activeDisplacement is not null)
             {
                 //Checking that the state is not tied to the current race. In this case we don't need to use the displacement maps.
                 if (layerData.State is not null && inventory.SpeciesId is not null && layerData.State.EndsWith(inventory.SpeciesId))
                     continue;
 
-                if (_displacement.TryAddDisplacement(displacementData, (equipee, sprite), index, key, out var displacementKey))
+                if (_displacement.TryAddDisplacement(activeDisplacement, (equipee, sprite), index, key, out var displacementKey))
                 {
                     revealedLayers.Add(displacementKey);
                     index++;

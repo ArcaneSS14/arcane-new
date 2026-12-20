@@ -28,6 +28,7 @@ public sealed partial class ProfilePreviewSpriteView
         EntMan.System<SharedVisualBodySystem>().ApplyProfileTo(PreviewDummy, humanoid);
         EntMan.System<HumanoidProfileSystem>().SetGrowthVisualScale(PreviewDummy, new(humanoid.Scale, humanoid.Scale)); // Arcane
         SetDummyCustomization(humanoid); // Arcane
+        RefreshDemonHoofClothingPreview(humanoid); // Arcane
     }
 
     /// <summary>
@@ -69,6 +70,9 @@ public sealed partial class ProfilePreviewSpriteView
         if (humanoid != null && jobClothes)
         {
             DebugTools.Assert(job != null);
+
+            if (EnableDemonHoofClothingPreview && previewEntity == null) // Arcane
+                MarkDemonHoofClothingPreviewDummy(humanoid);
 
             GiveDummyJobClothes(humanoid, job);
 
