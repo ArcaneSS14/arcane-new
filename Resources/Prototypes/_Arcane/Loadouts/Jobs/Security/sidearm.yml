@@ -4,6 +4,16 @@
     pocket2: WeaponPistolMk58
 
 - type: loadout
+  id: SecurityGunPhaserArcane
+  equipment:
+    pocket2: WeaponLaserSidearm
+
+- type: loadout
+  id: SecurityGunG22Arcane
+  equipment:
+    pocket2: WeaponPistolG22
+
+- type: loadout
   id: SecurityGunMk58Gold
   dummyEntity: WeaponPistolMk58Gold
   effects:

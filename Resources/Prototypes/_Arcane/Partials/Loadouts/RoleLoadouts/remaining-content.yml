@@ -12,8 +12,3 @@
   id: JobWarden
   groups:
   - SecuritySidearmArcane
-
-- type: roleLoadout
-  id: JobHeadOfSecurity
-  groups:
-  - SecuritySidearmArcane
