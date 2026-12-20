@@ -14,7 +14,7 @@ public sealed partial class ServerGameTicker
         {
             if (rule.StartedPrototype == prototype ||
                 rule.LifeStage == GameRuleLifeStage.Added &&
-                TryComp<MetaDataComponent>(rule.Uid, out var meta) && meta.EntityPrototype?.ID == prototype.Id)
+                TryComp(rule.Uid, out MetaDataComponent? meta) && meta.EntityPrototype?.ID == prototype.Id)
                 yield return rule;
         }
     }

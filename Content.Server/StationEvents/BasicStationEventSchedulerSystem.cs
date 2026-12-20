@@ -56,8 +56,12 @@ namespace Content.Server.StationEvents
                     continue;
                 }
 
-                _event.RunRandomEvent(eventScheduler.ScheduledGameRules);
+                var scheduled = _event.RunRandomEvent(eventScheduler.ScheduledGameRules); // Arcane-Edit: Ignore scheduling result > Track successful scheduling.
                 ResetTimer(eventScheduler);
+                // Arcane-Start
+                if (!scheduled)
+                    continue;
+                // Arcane-End
                 // <Trauma>
                 var ev = new RuleScheduledEvent();
                 RaiseLocalEvent(uid, ref ev);

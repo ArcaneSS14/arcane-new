@@ -54,14 +54,15 @@ public sealed partial class EventManagerSystem : EntitySystem
     }
 
     /// <summary>
-    /// Randomly runs an event from provided EntityTableSelector.
+    /// Selects an eligible event from the table and adds its rule to the round. <!-- Arcane-Edit: Runs an event > Adds its rule. -->
     /// </summary>
-    public void RunRandomEvent(EntityTableSelector limitedEventsTable)
+    /// <returns>Whether a game rule was added.</returns> <!-- Arcane -->
+    public bool RunRandomEvent(EntityTableSelector limitedEventsTable) // Arcane-Edit: void > bool
     {
         if (!TryBuildLimitedEvents(limitedEventsTable, out var limitedEvents))
         {
             Log.Warning("Provided event table could not build dict!");
-            return;
+            return false; // Arcane-Edit: return; > return false;
         }
 
         // This picks the event. Arguably we should be doing this with GetSpawns but that would be a massive amount of YAML slop.
@@ -70,16 +71,16 @@ public sealed partial class EventManagerSystem : EntitySystem
         if (FindEvent(limitedEvents) is not { } randomLimitedEvent)
         {
             Log.Warning("The selected random event is null!");
-            return;
+            return false; // Arcane-Edit: return; > return false;
         }
 
         if (!ProtoMan.Resolve(randomLimitedEvent, out _))
         {
             Log.Warning("A requested event is not available!");
-            return;
+            return false; // Arcane-Edit: return; > return false;
         }
 
-        _gameTicker.AddGameRule(randomLimitedEvent);
+        return _gameTicker.AddGameRule(randomLimitedEvent) is not null; // Arcane-Edit: Ignore AddGameRule result > Return whether a rule was added.
     }
 
     /// <summary>
