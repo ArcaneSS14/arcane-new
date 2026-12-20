@@ -4,7 +4,9 @@ using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Arcane.Server.GameRules.SecretPlus;
 
-/// <summary>Prototype settings and runtime state of a Secret+ rule.</summary>
+/// <summary>
+/// Stores prototype-configured scheduling and budget settings, plus the current state of a Secret+ round.
+/// </summary>
 [RegisterComponent, AutoGenerateComponentPause, Access(typeof(SecretPlusSystem))]
 public sealed partial class SecretPlusComponent : Component
 {

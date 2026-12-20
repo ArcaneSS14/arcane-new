@@ -6,7 +6,9 @@ using Robust.Shared.Player;
 
 namespace Content.Arcane.Server.GameRules.CalmSecurity;
 
-/// <summary>Announces the exercise only once a case has been placed.</summary>
+/// <summary>
+/// Spawns the training case on the station before announcing the security exercise.
+/// </summary>
 public sealed partial class CalmSecurityExerciseSystem : StationEventSystem<CalmSecurityExerciseComponent>
 {
     protected override void Added(Entity<CalmSecurityExerciseComponent, GameRuleComponent> ent, ref GameRuleAddedEvent args)

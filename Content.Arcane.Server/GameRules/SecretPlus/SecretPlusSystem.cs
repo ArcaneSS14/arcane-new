@@ -22,7 +22,9 @@ using Robust.Shared.Random;
 
 namespace Content.Arcane.Server.GameRules.SecretPlus;
 
-/// <summary>Selects starting antagonists and schedules station events for Secret+.</summary>
+/// <summary>
+/// Uses the Secret+ chaos budget to pick round-start antagonists and schedule mid-round station events.
+/// </summary>
 public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponent>
 {
     private const int RoundstartPickAttempts = 50;

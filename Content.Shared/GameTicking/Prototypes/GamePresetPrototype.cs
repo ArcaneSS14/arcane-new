@@ -26,7 +26,7 @@ public sealed partial class GamePresetPrototype : IPrototype
 
     // Arcane-Start
     /// <summary>
-    /// Real preset used by this hidden, administrator-selected lobby preset.
+    /// The preset that supplies the rules and map pool while this preset is shown to players.
     /// </summary>
     [DataField]
     public ProtoId<GamePresetPrototype>? SecretTarget;

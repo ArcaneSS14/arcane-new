@@ -27,7 +27,7 @@ public sealed partial class ServerGameTicker
     private GamePresetPrototype? _pendingPublicPreset;
 
     /// <summary>
-    /// The public preset for the active round, or for the next round when in the lobby.
+    /// The preset shown to players. Once the round starts, selecting the next preset does not change it.
     /// </summary>
     public GamePresetPrototype? PublicPreset => _activePublicPreset ?? _pendingPublicPreset;
     // Arcane-End

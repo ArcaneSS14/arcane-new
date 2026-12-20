@@ -2,7 +2,9 @@ using Robust.Shared.Map;
 
 namespace Content.Arcane.Server.GameRules.CalmSecurity;
 
-/// <summary>Defines the case to recover during the security exercise.</summary>
+/// <summary>
+/// Stores the training case prototype, announcement, and chosen spawn location.
+/// </summary>
 [RegisterComponent, Access(typeof(CalmSecurityExerciseSystem))]
 public sealed partial class CalmSecurityExerciseComponent : Component
 {
