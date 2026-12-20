@@ -1,5 +1,5 @@
 using Content.Shared.Random;
-using Content.Shared.Roles.Jobs;
+using Content.Shared.Roles;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Arcane.Server.GameRules.SecretPlus;
