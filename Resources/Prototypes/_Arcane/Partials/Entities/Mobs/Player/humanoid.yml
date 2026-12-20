@@ -40,3 +40,9 @@
   components:
   - type: GhostRole
     menuIconPrototype: RandomHumanoidSpawnerERTMedicalEVA
+
+- type: randomHumanoidSettings
+  id: CBURNAgent
+  components:
+  - type: GhostRole
+    menuIconPrototype: RandomHumanoidSpawnerCBURNUnit
