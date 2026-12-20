@@ -313,7 +313,6 @@ public sealed partial class EventManagerSystem : EntitySystem
     }
 
 
-    // TODO: WRITE A TEST TO ENSURE THAT IF A EVENT HAS MAX OCCURRENCES, THAT IT WILL PROPERLY CANCEL ONLY WHEN THEY'RE HIT
     private bool CanRun(EntityPrototype prototype, StationEventComponent stationEvent, int playerCount, TimeSpan currentTime,
         float reoccurrenceMult = 1f) // Trauma
     {
@@ -332,21 +331,22 @@ public sealed partial class EventManagerSystem : EntitySystem
         // Slightly slower if we don't care about MaxOccurrences, but that's not a huge issue in the context of the event scheduler.
         var count = 0;
         var lastRun = TimeSpan.Zero;
-        var ruleQuery = EntityQueryEnumerator<GameRuleComponent, MetaDataComponent>();
-        while (ruleQuery.MoveNext(out var rule, out var meta))
+        // Arcane-Edit-Start: Include started events even after their entities are deleted.
+        foreach (var rule in _gameTicker.GetStationEventHistory(prototype.ID))
         {
-            if (meta.EntityPrototype?.Name != prototype.ID)
-                continue;
+            if (rule.LifeStage != GameRuleLifeStage.Ended)
+                return false;
 
             count++;
-            if (lastRun < rule.ActivatedAt)
-                lastRun = rule.ActivatedAt;
+            if (lastRun < rule.StartTime)
+                lastRun = rule.StartTime;
         }
+        // Arcane-Edit-End
 
         if (stationEvent.MaxOccurrences.HasValue && count >= stationEvent.MaxOccurrences.Value)
             return false;
 
-        if (lastRun != TimeSpan.Zero && currentTime.TotalMinutes <
+        if (count != 0 && currentTime.TotalMinutes < // Arcane-Edit: A first start at round time zero still counts.
             stationEvent.ReoccurrenceDelay * reoccurrenceMult / EventSpeedup + lastRun.TotalMinutes) // Trauma - use mult and speedup
             return false;
 

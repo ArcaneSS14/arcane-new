@@ -89,6 +89,13 @@ public record struct GameRule(TimeSpan StartTime, EntityUid Uid, GameRuleLifeSta
     /// </summary>
     public GameRuleLifeStage LifeStage { get; private set; } = LifeStage;
 
+    // Arcane-Start
+    /// <summary>
+    /// The prototype of a started rule, retained after the entity is deleted.
+    /// </summary>
+    public EntProtoId? StartedPrototype { get; init; }
+    // Arcane-End
+
     /// <summary>
     /// Marks that this GameRule has been started.
     /// </summary>
