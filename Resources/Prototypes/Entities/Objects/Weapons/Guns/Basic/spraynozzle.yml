@@ -35,6 +35,7 @@
       path: /Audio/Effects/Fluids/vacuum-cleaner-fast.ogg
   - type: Appearance
   - type: ClothingSlotAmmoProvider
+    preferredAmmoSlot: BACK # Arcane
   - type: SlotBasedConnectedContainer
     # Arcane-Edit-Start: Connect to back-mounted and suit-storage tanks.
     targetSlot:
