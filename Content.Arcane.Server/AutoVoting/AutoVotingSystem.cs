@@ -82,7 +82,8 @@ public sealed partial class AutoVotingSystem : EntitySystem
 
     private bool TrySelectGamePreset()
     {
-        if (!_ticker.CanUpdateMap())
+        // Preserve the finite preset selected before the delayed automatic roll.
+        if (!_ticker.CanUpdateMap() || _ticker.ResetCountdown is not null)
             return false;
 
         var weights = new Dictionary<GamePresetPrototype, float>();

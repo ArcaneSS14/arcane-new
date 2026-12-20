@@ -24,6 +24,14 @@ public sealed partial class GamePresetPrototype : IPrototype
     [DataField]
     public bool ShowInVote;
 
+    // Arcane-Start
+    /// <summary>
+    /// Real preset used by this hidden, administrator-selected lobby preset.
+    /// </summary>
+    [DataField]
+    public ProtoId<GamePresetPrototype>? SecretTarget;
+    // Arcane-End
+
     [DataField]
     public int? MinPlayers;
 

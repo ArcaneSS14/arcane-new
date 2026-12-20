@@ -29,6 +29,7 @@ public sealed class EntryPoint : GameClient
     {
         base.Init();
         Dependencies.Resolve<IPrototypeManager>().RegisterIgnore("achievement");
+        Dependencies.Resolve<IPrototypeManager>().RegisterIgnore("secretPlusChaos");
 
         Dependencies.BuildGraph();
     }

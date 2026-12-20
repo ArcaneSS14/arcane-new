@@ -158,6 +158,9 @@ public sealed partial class SecretRuleSystem : GameRuleSystem<SecretRuleComponen
         if (selected == null)
             return false;
 
-        return players >= GameTicker.GetMinimumPlayerCount(selected);
+        // Arcane-Edit-Start: Preserve the upper population bound, not only the minimum.
+        return players >= GameTicker.GetMinimumPlayerCount(selected) &&
+               (selected.MaxPlayers is not { } maximum || players <= maximum);
+        // Arcane-Edit-End
     }
 }
