@@ -15,14 +15,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <GuideEntityEmbed Entity="ClothingNeckCloakVoid" Caption=""/>
   </Box>
 
-  <!-- Arcane-Edit: Remove the forced pacifism implant. -->
+  <!-- Arcane-Edit: Forced implant in backstory > No forced implant -->
   Thieves are petty yet crafty [color=green]criminals[/color] who can't keep their hands to themselves.
 
 
   ## Art of the Steal
-  <!-- Arcane-Edit: Keep advice without implying a combat restriction. -->
-  [bold]Stay out of trouble[/bold]. If [color=#cb0000]Security[/color] picks a fight with you, you're better off running.
-  You work alone, and you don't have any friends to pull you out of danger.
+  <!-- Arcane-Edit-Start: Keep advice without implying a combat restriction. -->
+  [bold]Stay out of trouble[/bold]. If [color=#cb0000]Security[/color] picks a fight with you, you're better off running. You work alone, and you don't have any friends to pull you out of danger.
+  <!-- Arcane-Edit-End -->
 
   But against all odds, you'll successfully swipe what you want using determination, sleight of hand, a few tools, and your [color=cyan]pickpocketing skills[/color].
 

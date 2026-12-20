@@ -83,7 +83,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, false)) // Trauma - don't log for missing layers
             return;
 
-        SetOrganBaseSprite(ent, target, index); // Arcane-Edit
+        SetOrganBaseSprite(ent, target, index); // Arcane-Edit: LayerSetData(...) > SetOrganBaseSprite(...)
 
         var displacement = ent.Comp.Displacement;
         if (displacement != null && ProtoMan.Resolve(displacement, out var displacementProto))
@@ -102,29 +102,6 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
         RaiseLayersChanged(target); // Arcane
     }
-
-    // Arcane-Start
-    private void SetOrganBaseSprite(Entity<VisualOrganComponent> organ, EntityUid target, int index,
-        VisualOrganMarkingsComponent? markings = null)
-    {
-        if (organ.Comp.MarkingReplacesBase && organ.Comp.Layer is HumanoidVisualLayers primary &&
-            Resolve(organ.Owner, ref markings, false) && markings.Markings.TryGetValue(primary, out var selected))
-        {
-            foreach (var marking in selected)
-            {
-                if (!_marking.TryGetMarking(marking, out var proto) ||
-                    proto.GroupWhitelist?.Contains(markings.MarkingData.Group) != true)
-                    continue;
-
-                // Clearing the state preserves clothing visibility on the marking's anchor.
-                _sprite.LayerSetRsiState(target, index, RSI.StateId.Invalid);
-                return;
-            }
-        }
-
-        _sprite.LayerSetData(target, index, organ.Comp.Data);
-    }
-    // Arcane-End
 
     private void RemoveVisual(Entity<VisualOrganComponent> ent, EntityUid target)
     {

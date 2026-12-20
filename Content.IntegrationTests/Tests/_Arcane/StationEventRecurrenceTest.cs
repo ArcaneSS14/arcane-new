@@ -5,8 +5,6 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class StationEventRecurrenceTest : GameTest
 {
-    private static readonly EntProtoId EventId = "TestArcaneStationEventHistory";
-
     [TestPrototypes]
     private const string TestEvent = """
         - type: entity
@@ -31,25 +29,26 @@ public sealed class StationEventRecurrenceTest : GameTest
         {
             var ticker = Server.System<ServerGameTicker>();
             var events = Server.System<EventManagerSystem>();
-            EntProtoId[] candidates = [EventId];
+            EntProtoId eventId = "TestArcaneStationEventHistory";
+            EntProtoId[] candidates = [eventId];
             var start = ticker.GetRoundTime();
             bool Eligible(int minutes) => events.TryBuildLimitedEvents(candidates, out _,
                 currentTime: start + TimeSpan.FromMinutes(minutes), playerCount: 10000);
 
             Assert.That(Eligible(0), Is.True);
-            var cancelled = ticker.AddGameRule(EventId)!.Value;
+            var cancelled = ticker.AddGameRule(eventId)!.Value;
             Assert.That(Eligible(0), Is.False, "A waiting event must not be added twice.");
             Assert.That(ticker.EndGameRule(cancelled.AsNullable()), Is.True);
             SEntMan.DeleteEntity(cancelled);
             Assert.That(Eligible(0), Is.True, "Cancelling before the start must not consume an occurrence.");
 
-            Assert.That(ticker.StartGameRule(EventId, out var first), Is.True);
+            Assert.That(ticker.StartGameRule(eventId, out var first), Is.True);
             Assert.That(Eligible(10), Is.False, "An active event cannot stack with itself.");
             SEntMan.DeleteEntity(first!.Value);
             Assert.That(Eligible(9), Is.False);
             Assert.That(Eligible(10), Is.True);
 
-            Assert.That(ticker.StartGameRule(EventId, out var second), Is.True);
+            Assert.That(ticker.StartGameRule(eventId, out var second), Is.True);
             Assert.That(ticker.EndGameRule(second!.Value.AsNullable()), Is.True);
             SEntMan.DeleteEntity(second.Value);
             Assert.That(Eligible(30), Is.False, "Deleting both completed rules must not restore the round limit.");

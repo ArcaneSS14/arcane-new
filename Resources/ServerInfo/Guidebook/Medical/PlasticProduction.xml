@@ -8,22 +8,22 @@
 
   ## Recipe
 
-  To make [bold]5 plastic sheets[/bold], use a beaker and a hotplate. Reagents do not react in the ChemMaster's internal buffer.
+  <!-- Arcane-Edit-Start -->To make [bold]5 plastic sheets[/bold], use a beaker and a hotplate. Reagents do not react in the ChemMaster's internal buffer.
 
   1. Mix 5 units of oil, 3 units of ash and 2 units of sulfuric acid. Heat to at least [bold]374 K[/bold] to make 10 units of ethylene.
 
   2. Add 15 units of oxygen to the ethylene. Heat the mixture to at least [bold]453 K[/bold].
 
-  ## Components
+  <!-- Arcane-Edit-End -->## Components
 
   <GuideReagentEmbed Reagent="Oil"/>
   <GuideReagentEmbed Reagent="Ash"/>
   <GuideReagentEmbed Reagent="SulfuricAcid"/>
-  <GuideReagentEmbed Reagent="Ethylene"/>
+  <!-- Arcane-Start --><GuideReagentEmbed Reagent="Ethylene"/>
   <GuideReagentEmbed Reagent="Oxygen"/>
 
-  ## Output
+  <!-- Arcane-End -->## Output
 
-  The sheets appear by the beaker. It still contains 13 units of oxygen.
+  <!-- Arcane-Edit: Chemical mixer output > beaker output and leftover oxygen -->The sheets appear by the beaker. It still contains 13 units of oxygen.
 
 </Document>

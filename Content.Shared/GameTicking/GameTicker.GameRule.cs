@@ -186,7 +186,7 @@ public abstract partial class GameTicker
             if (!rule.StartRule(GetRoundTime()))
                 Log.Error($"Rule {ToPrettyString(uid)} tried to be started, but was already started!");
 
-            AllRoundGameRules[i] = rule with { StartedPrototype = prototype }; // Arcane-Edit: Retain the prototype with the start time
+            AllRoundGameRules[i] = rule with { StartedPrototype = prototype }; // Arcane-Edit: Store record > Also retain its prototype.
             return;
         }
 

@@ -83,6 +83,11 @@ public abstract partial class JobRequirement
     public bool Inverted;
 
     // Arcane-Start
+    /// <summary>
+    /// Applies the relevant playtime exemption without skipping age, species, or trait checks.
+    /// </summary>
+    /// <param name="ignoreUpperLimits">Whether the slot ignores only inverted playtime limits.</param>
+    /// <param name="ignoreJobPlaytime">Whether an eligible station job waives all playtime requirements.</param>
     public bool ShouldSkipPlaytime(bool ignoreUpperLimits, bool ignoreJobPlaytime) =>
         (ignoreJobPlaytime || ignoreUpperLimits && Inverted) &&
         this is RoleTimeRequirement or DepartmentTimeRequirement or OverallPlaytimeRequirement;

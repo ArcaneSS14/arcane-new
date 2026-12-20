@@ -1,6 +1,5 @@
 - type: job
   id: ResearchAssistant
-  allowPlaytimeUnlock: false
   alternateTitles:
   - ResearchAssistantLabIntern
   - ResearchAssistantScienceTrainee

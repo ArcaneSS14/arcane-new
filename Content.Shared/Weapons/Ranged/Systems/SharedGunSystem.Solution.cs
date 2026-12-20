@@ -28,7 +28,7 @@ public partial class SharedGunSystem
             ent.Comp.Shots--;
         }
 
-        // Arcane-Edit-Start: Preserve the liquid in water shots; other projectiles use their solution as fuel.
+        // Arcane-Edit-Start: Transfer one dose per liquid projectile without changing fuel-only consumption.
         if (_solution.TryGetSolution(ent.Owner, ent.Comp.SolutionId, out var source))
         {
             for (var i = args.Ammo.Count - shots; i < args.Ammo.Count; i++)
@@ -44,10 +44,7 @@ public partial class SharedGunSystem
 
                 _solution.UpdateChemicals(source.Value);
                 if (TryComp<AppearanceComponent>(shot, out var appearance))
-                {
                     Appearance.SetData(shot, VaporVisuals.Color, vapor.Value.Comp.Solution.GetColor(ProtoMan).WithAlpha(1f), appearance);
-                    Appearance.SetData(shot, VaporVisuals.State, true, appearance);
-                }
             }
         }
         // Arcane-Edit-End

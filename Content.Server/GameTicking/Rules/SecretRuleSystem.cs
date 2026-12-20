@@ -39,7 +39,7 @@ public sealed partial class SecretRuleSystem : GameRuleSystem<SecretRuleComponen
         if (!TryPickPreset(weights, out var preset))
         {
             Log.Error($"{ToPrettyString(ent.Owner)} failed to pick any preset. Removing rule.");
-            Del(ent);
+            QueueDel(ent); // Arcane-Edit: Del > QueueDel; the spawn caller still needs the metadata.
             return;
         }
 

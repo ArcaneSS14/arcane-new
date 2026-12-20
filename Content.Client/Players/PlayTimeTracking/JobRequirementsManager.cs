@@ -130,7 +130,10 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         {
             foreach (var proto in jobs)
             {
-                if (!IsAllowed(_prototypes.Index(proto), profile, out reason, ignoreUpperPlaytimeLimits)) // Arcane-Edit: propagate reinforcement timer policy
+                // Arcane-Edit-Start: Ghost roles use their existing job timer rules, not the station-job exemption.
+                if (!IsAllowed(_prototypes.Index(proto), profile, out reason, ignoreUpperPlaytimeLimits,
+                        applyJobPlaytimeUnlock: false))
+                // Arcane-Edit-End
                     return false;
             }
         }
@@ -141,12 +144,14 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
     /// <summary>
     /// Check the job prototype against the current player, for requirements and bans
     /// </summary>
+    /// <param name="applyJobPlaytimeUnlock">Whether this check is for station job selection.<!-- Arcane --></param>
     public bool IsAllowed(
         JobPrototype job,
         HumanoidCharacterProfile? profile,
         // Arcane-Edit-Start
         [NotNullWhen(false)] out FormattedMessage? reason,
-        bool ignoreUpperPlaytimeLimits = false)
+        bool ignoreUpperPlaytimeLimits = false,
+        bool applyJobPlaytimeUnlock = true)
         // Arcane-Edit-End
     {
         // Check the player's bans
@@ -163,7 +168,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         // Check other role requirements
         var reqs = _entManager.System<SharedRoleSystem>().GetRoleRequirements(job);
         // Arcane-Start
-        var ignoreJobPlaytime = job.AllowPlaytimeUnlock && _playerManager.LocalSession is { } session &&
+        var ignoreJobPlaytime = applyJobPlaytimeUnlock && job.AllowPlaytimeUnlock && _playerManager.LocalSession is { } session &&
             _jobUnlock?.HasJobPlaytimeUnlock(session) == true;
         // Arcane-End
         if (!CheckRoleRequirements(reqs, profile, out reason, ignoreUpperPlaytimeLimits, ignoreJobPlaytime)) // Arcane-Edit: apply job timer policy

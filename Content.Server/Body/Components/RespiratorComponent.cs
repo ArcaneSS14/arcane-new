@@ -66,7 +66,7 @@ namespace Content.Server.Body.Components
 
         // Arcane-Start
         /// <summary>
-        ///     Fraction of a second of breathing reserve spent per simulated second.
+        ///     Multiplier for reserve loss per breath update. If no lung is present, normal loss applies.
         /// </summary>
         [DataField]
         public float SaturationLoss = 1f;

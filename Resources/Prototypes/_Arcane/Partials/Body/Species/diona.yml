@@ -29,10 +29,3 @@
     enum.HumanoidVisualLayers.RFoot:
       limit: 2
       required: false
-
-- type: entity
-  id: OrganDionaStomach
-  components:
-  - type: Metabolizer
-    fallbackStages:
-      Bloodstream: Digestion

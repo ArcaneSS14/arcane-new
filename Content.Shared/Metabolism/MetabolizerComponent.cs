@@ -106,8 +106,8 @@ public sealed partial class MetabolizerComponent : Component
 
     // Arcane-Start
     /// <summary>
-    /// If this organ cannot process a reagent at the current stage, send it to the indicated
-    /// stage's input solution instead, provided that stage can process it.
+    /// Maps source stages to fallback stages. Reagents without an entry for the source
+    /// stage may transfer to the fallback's input solution if they have an entry there.
     /// </summary>
     [DataField]
     public Dictionary<ProtoId<MetabolismStagePrototype>, ProtoId<MetabolismStagePrototype>>? FallbackStages;

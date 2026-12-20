@@ -1,6 +1,5 @@
 - type: job
   id: TechnicalAssistant
-  allowPlaytimeUnlock: false
   alternateTitles:
   - TechnicalAssistantApprentice
   - TechnicalAssistantTrainee
