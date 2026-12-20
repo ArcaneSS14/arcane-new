@@ -18,6 +18,7 @@ using Content.Server.Administration;
 using Content.Server.Administration.Managers;
 using Content.Server.GameTicking;
 using Content.Server.Maps;
+using Content.Server.Voting;
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
@@ -25,6 +26,7 @@ using Content.Shared.Voting;
 using Moq;
 using NUnit.Framework.Interfaces;
 using Robust.Client;
+using Robust.Client.Console;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Server.Console;
@@ -710,26 +712,30 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
                 admins.PromoteHost(Session(name)!);
                 admins.GetAdminData(Session(name)!)!.Flags = AdminFlags.Moderator;
             }
-            Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.True);
+            var manager = Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>();
+            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Map), Is.True);
+            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Preset), Is.EqualTo(moderator),
+                "Moderators still bypass ordinary vote configuration restrictions while the lobby is open.");
         });
         await WaitForClient(() =>
         {
             var menu = Client.ResolveDependency<Content.Client.Voting.IVoteManager>();
-            return menu.CanCallVote && menu.CanCallStandardVote(StandardVoteType.Map, out _);
+            return menu.CanCallVote && menu.CanCallStandardVote(StandardVoteType.Map, out _)
+                && menu.CanCallStandardVote(StandardVoteType.Preset, out _) == moderator;
         });
         await Server.WaitAssertion(() =>
         {
             var ticker = SEntMan.System<ServerGameTicker>();
             Assert.That(ticker.DelayStart(SGameTiming.CurTime + TimeSpan.FromSeconds(10) - ticker.LobbyRoundStartTime!.Value), Is.True);
-            Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.False);
+            var manager = Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>();
+            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Map), Is.False);
+            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Preset), Is.False);
         });
-        await WaitForClient(() => !Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallStandardVote(StandardVoteType.Map, out _));
-        await Client.WaitAssertion(() =>
+        await WaitForClient(() =>
         {
             var menu = Client.ResolveDependency<Content.Client.Voting.IVoteManager>();
-            Assert.That(menu.CanCallVote, Is.True);
-            Assert.That(menu.CanCallStandardVote(StandardVoteType.Preset, out _), Is.EqualTo(moderator),
-                "Moderators still bypass ordinary vote configuration restrictions.");
+            return menu.CanCallVote && !menu.CanCallStandardVote(StandardVoteType.Map, out _)
+                && !menu.CanCallStandardVote(StandardVoteType.Preset, out _);
         });
         await Server.WaitAssertion(() =>
         {
@@ -746,6 +752,71 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
             Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.EqualTo(restart));
         });
         await WaitForClient(() => Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallStandardVote(StandardVoteType.Map, out _) == restart);
+    }
+
+    [Test]
+    public async Task ServerMapBallotLeavesPresetAvailableInTheLobbyMenu()
+    {
+        var name = await Connect();
+        IVoteHandle map = null!;
+        await Server.WaitAssertion(() =>
+        {
+            var cfg = Server.ResolveDependency<IConfigurationManager>();
+            cfg.SetCVar(CCVars.VoteEnabled, true);
+            cfg.SetCVar(CCVars.VoteMapEnabled, true);
+            cfg.SetCVar(CCVars.VotePresetEnabled, true);
+            cfg.SetCVar(CCVars.VoteRestartEnabled, true);
+            cfg.SetCVar(CCVars.GameMap, string.Empty);
+            cfg.SetCVar(CCVars.VoteTimerMap, 120);
+            cfg.SetCVar(CCVars.VoteTimerAlone, 30);
+            cfg.SetCVar(CCVars.VoteTimerPreset, 30);
+
+            var manager = Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>();
+            manager.CreateStandardVote(null, StandardVoteType.Map);
+            map = manager.ActiveVotes.Single();
+            var session = Session(name)!;
+            var ticker = SEntMan.System<ServerGameTicker>();
+            var start = ticker.LobbyRoundStartTime!.Value;
+            var tooLate = SGameTiming.CurTime + ticker.RoundPreloadTime + TimeSpan.FromSeconds(10);
+            Assert.That(ticker.DelayStart(tooLate - start), Is.True);
+            Assert.That(manager.CanCallVote(session, StandardVoteType.Preset), Is.False,
+                "The full preset timer must fit before preload.");
+            Assert.That(ticker.DelayStart(start - tooLate), Is.True);
+            Assert.That(manager.CanCallVote(session, StandardVoteType.Preset), Is.True);
+            Assert.That(manager.CanCallVote(session, StandardVoteType.Restart), Is.False);
+            cfg.SetCVar(CCVars.VotePresetEnabled, false);
+            Assert.That(manager.CanCallVote(session, StandardVoteType.Preset), Is.False);
+            cfg.SetCVar(CCVars.VotePresetEnabled, true);
+        });
+        await WaitForClient(() =>
+        {
+            var menu = Client.ResolveDependency<Content.Client.Voting.IVoteManager>();
+            return menu.CanCallVote && menu.CanCallStandardVote(StandardVoteType.Preset, out _)
+                && !menu.CanCallStandardVote(StandardVoteType.Map, out _)
+                && !menu.CanCallStandardVote(StandardVoteType.Restart, out _);
+        });
+
+        await Client.WaitPost(() => Client.ResolveDependency<IClientConsoleHost>().LocalShell.RemoteExecuteCommand("createvote Preset"));
+        await WaitForServer(() => Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().ActiveVotes.Count() == 2);
+        await Server.WaitAssertion(() =>
+        {
+            var manager = Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>();
+            var preset = manager.ActiveVotes.Single(vote => vote != map);
+            Assert.That(preset.VotesPerOption.Keys, Is.All.InstanceOf<string>());
+            Assert.That(map.Finished, Is.False);
+            Assert.That(manager.CanCallVote(Session(name)!, StandardVoteType.Preset), Is.False);
+            manager.CreateStandardVote(null, StandardVoteType.Preset);
+            Assert.That(manager.ActiveVotes.Count(), Is.EqualTo(2), "Even the server cannot create a duplicate preset ballot.");
+
+            var ticker = SEntMan.System<ServerGameTicker>();
+            var currentPreset = ticker.Preset;
+            var deadline = SGameTiming.CurTime + ticker.RoundPreloadTime;
+            Assert.That(ticker.DelayStart(deadline - ticker.LobbyRoundStartTime!.Value), Is.True);
+            manager.Update();
+            Assert.That(preset.Cancelled, Is.True);
+            Assert.That(ticker.Preset, Is.SameAs(currentPreset));
+        });
+        await WaitForClient(() => !Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallStandardVote(StandardVoteType.Preset, out _));
     }
 
     private static GraphicsTab GetGraphicsTab(OptionsMenu menu) => menu.Tabs.Children.OfType<GraphicsTab>().Single();

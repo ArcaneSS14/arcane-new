@@ -56,7 +56,9 @@ namespace Content.Server.Voting.Managers
         private readonly StandardVoteType[] _standardVoteTypeValues = Enum.GetValues<StandardVoteType>();
         // Arcane-Start
         private (IVoteHandle Handle, int RoundId)? _lobbyMapVote;
+        private (IVoteHandle Handle, int RoundId)? _lobbyPresetVote;
         private bool? _lastCanStartMapVote;
+        private bool? _lastCanStartPresetVote;
         // Arcane-End
 
         public void Initialize()
@@ -148,7 +150,10 @@ namespace Content.Server.Voting.Managers
 
         public void Update()
         {
-            CloseUnavailableLobbyMapVote(); // Arcane
+            // Arcane-Start
+            CloseUnavailableLobbyMapVote();
+            CloseUnavailableLobbyPresetVote();
+            // Arcane-End
 
             // Handle active votes.
             var remQueue = new RemQueue<int>();
@@ -204,9 +209,11 @@ namespace Content.Server.Voting.Managers
 
             // Arcane-Start
             var canStartMapVote = CanStartMapVote();
-            if (_lastCanStartMapVote != canStartMapVote)
+            var canStartPresetVote = CanStartPresetVote();
+            if (_lastCanStartMapVote != canStartMapVote || _lastCanStartPresetVote != canStartPresetVote)
             {
                 _lastCanStartMapVote = canStartMapVote;
+                _lastCanStartPresetVote = canStartPresetVote;
                 DirtyCanCallVoteAll();
             }
             // Arcane-End
@@ -335,6 +342,7 @@ namespace Content.Server.Voting.Managers
                 votesUnavailable.Add((v, typeTimeSpan));
             }
             msg.VotesUnavailable = votesUnavailable.ToArray();
+            msg.CanCall |= votesUnavailable.Count < _standardVoteTypeValues.Length;
             // Arcane-Edit-End
 
             _netManager.ServerSendMessage(msg, player.Channel);
@@ -350,11 +358,12 @@ namespace Content.Server.Voting.Managers
             timeSpan = default;
 
             // Arcane-Start
-            if (voteType == StandardVoteType.Map && !CanStartMapVote())
+            if ((voteType == StandardVoteType.Map && !CanStartMapVote())
+                || (voteType == StandardVoteType.Preset && !CanStartPresetVote()))
                 return false;
             // Arcane-End
 
-            // Moderators bypass voting limits, but not the lobby map cutoff. // Arcane-Edit: unrestricted voting > respect lobby map cutoff
+            // Moderators bypass voting limits, but not the lobby cutoffs. // Arcane-Edit: unrestricted voting > respect lobby cutoffs
             if (_adminMgr.HasAdminFlag(initiator, AdminFlags.Moderator))
             {
                 isAdmin = true;
@@ -368,9 +377,11 @@ namespace Content.Server.Voting.Managers
             if (voteType != null && VoteTypesToEnableCVars.TryGetValue(voteType.Value, out var cvar) && !_cfg.GetCVar(cvar))
                 return false;
 
-            // Cannot start vote if vote is already active (as non-admin).
-            if (_votes.Count != 0)
+            // Arcane-Edit-Start: A server map ballot is the only vote a player may call a preset vote alongside.
+            if (_votes.Count != 0 && !(voteType == StandardVoteType.Preset && _votes.Count == 1
+                && GetActiveLobbyMapVote() is { Initiator: null }))
                 return false;
+            // Arcane-Edit-End
 
             // Standard vote on timeout, no calling.
             // Ghosts I understand you're dead but stop spamming the restart vote bloody hell.
@@ -382,7 +393,7 @@ namespace Content.Server.Voting.Managers
             if (voteType == StandardVoteType.Preset)
             {
                 var presets = GetGamePresets();
-                if (presets.Count == 1 && presets.Select(x => x.Key).Single() == _entityManager.System<ServerGameTicker>().Preset?.ID)
+                if (presets.Count == 0 || (presets.Count == 1 && presets.Keys.Single() == _entityManager.System<ServerGameTicker>().Preset?.ID)) // Arcane-Edit: reject a lone current preset > also reject an empty ballot
                     return false;
             }
 
