@@ -64,7 +64,7 @@ public sealed partial class GraphicsTab : Control
         Control.AddOptionCheckBox(CCVars.AmbientOcclusion, AmbientOcclusionCheckBox);
         Control.AddOption(new OptionFullscreen(Control, _cfg, FullscreenCheckBox));
         Control.AddOption(new OptionLightingQuality(Control, _cfg, DropDownLightingQuality));
-        Control.AddOption(new OptionLightingShaderQuality(Control, _cfg, DropDownLightingShaderQuality)); // Arcane
+        Control.AddOption(new OptionLightingShaderQuality(Control, _cfg, DropDownLightingShaderQuality, UpdateHaloSamplesVisibility)); // Arcane
         Control.AddOption(new OptionLightingHaloSamples(Control, _cfg, DropDownLightingHaloSamples));
 
         DropDownLightingShaderQuality.Button.OnItemSelected += _ => UpdateHaloSamplesVisibility();
@@ -152,7 +152,7 @@ public sealed partial class GraphicsTab : Control
 
     private void UpdateHaloSamplesVisibility()
     {
-        // Показываем выбор лучей ореола только когда выбран режим Strong (id == 2)
+        // Показываем выбор количества выборок только когда выбран режим Strong (id == 2) // Arcane
         DropDownLightingHaloSamples.Visible = DropDownLightingShaderQuality.Button.SelectedId == 2;
     }
 
@@ -334,12 +334,7 @@ public sealed partial class GraphicsTab : Control
         public override void LoadValue()
         {
             var value = _cfg.GetCVar<int>(CVarName);
-            var selected = value switch
-            {
-                <= 24 => SamplesLow,
-                <= 48 => SamplesMedium,
-                _ => SamplesHigh,
-            };
+            var selected = NormalizeSamples(value); // Arcane-Edit: value switch > NormalizeSamples(value)
             _dropDown.Button.SelectId(selected);
         }
 
@@ -356,13 +351,22 @@ public sealed partial class GraphicsTab : Control
 
         public override bool IsModified()
         {
-            return _dropDown.Button.SelectedId != _cfg.GetCVar<int>(CVarName);
+            return _dropDown.Button.SelectedId != NormalizeSamples(_cfg.GetCVar<int>(CVarName)); // Arcane-Edit: compare with raw CVar > compare with normalized CVar
         }
 
         public override bool IsModifiedFromDefault()
         {
             return _dropDown.Button.SelectedId != SamplesDefault;
         }
+
+        // Arcane-Start
+        private static int NormalizeSamples(int value) => value switch
+        {
+            <= 24 => SamplesLow,
+            <= 48 => SamplesMedium,
+            _ => SamplesHigh,
+        };
+        // Arcane-End
     }
 
     // Arcane-Start
@@ -376,14 +380,17 @@ public sealed partial class GraphicsTab : Control
 
         private readonly IConfigurationManager _cfg;
         private readonly OptionDropDown _dropDown;
+        private readonly Action _onValueChanged;
 
         public OptionLightingShaderQuality(
             OptionsTabControlRow controller,
             IConfigurationManager cfg,
-            OptionDropDown dropDown) : base(controller)
+            OptionDropDown dropDown,
+            Action onValueChanged) : base(controller)
         {
             _cfg = cfg;
             _dropDown = dropDown;
+            _onValueChanged = onValueChanged;
 
             var button = dropDown.Button;
             button.AddItem(string.Empty, QualityNone);
@@ -411,6 +418,7 @@ public sealed partial class GraphicsTab : Control
         {
             var value = _cfg.GetCVar<int>(CVarName);
             _dropDown.Button.SelectId(value is >= QualityNone and <= QualityStrong ? value : QualityDefault);
+            _onValueChanged();
         }
 
         public override void SaveValue()
@@ -422,6 +430,7 @@ public sealed partial class GraphicsTab : Control
         public override void ResetToDefault()
         {
             _dropDown.Button.SelectId(QualityDefault);
+            _onValueChanged();
         }
 
         public override bool IsModified()

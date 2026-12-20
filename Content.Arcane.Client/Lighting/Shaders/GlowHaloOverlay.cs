@@ -712,6 +712,10 @@ public sealed partial class GlowHaloOverlay : Overlay
         RestoreLayers();
         _cfg.UnsubValueChanged(ArcaneCCVars.LightingShaderQuality, OnQualityChanged);
         _cfg.UnsubValueChanged(ArcaneCCVars.LightingHaloSamples, OnHaloSamplesChanged);
+        _unshadedHalo.Dispose();
+        _lightHalo.Dispose();
+        _unshadedSpriteHalo.Dispose();
+        _lightSpriteHalo.Dispose();
         foreach (var shader in _lampPool)
             shader.Dispose();
         foreach (var shader in _glowPool)

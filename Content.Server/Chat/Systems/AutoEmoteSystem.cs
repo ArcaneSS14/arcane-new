@@ -72,11 +72,12 @@ public sealed partial class AutoEmoteSystem : EntitySystem
     {
         foreach (var key in autoEmote.EmoteTimers.Keys)
         {
-            autoEmote.EmoteTimers[key] = AddPausedTime(autoEmote.EmoteTimers[key], args.PausedTime);
+            autoEmote.EmoteTimers[key] = AddPausedTime(autoEmote.EmoteTimers[key], args.PausedTime); // Arcane-Edit: direct addition > AddPausedTime
         }
-        autoEmote.NextEmoteTime = AddPausedTime(autoEmote.NextEmoteTime, args.PausedTime);
+        autoEmote.NextEmoteTime = AddPausedTime(autoEmote.NextEmoteTime, args.PausedTime); // Arcane-Edit: direct addition > AddPausedTime
     }
 
+    // Arcane-Start
     private static TimeSpan AddPausedTime(TimeSpan time, TimeSpan pausedTime)
     {
         if (time == TimeSpan.MaxValue)
@@ -87,6 +88,7 @@ public sealed partial class AutoEmoteSystem : EntitySystem
 
         return time + pausedTime;
     }
+    // Arcane-End
 
     /// <summary>
     /// Try to add an emote to the entity, which will be performed at an interval.

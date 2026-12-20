@@ -353,8 +353,7 @@ public sealed partial class ParticleSystem : EntitySystem
                         p.Age += ageCheck;
                         if (p.Age >= p.Lifetime)
                         {
-                            p.Alive = false;
-                            emitter.FreePool.Enqueue(p);
+                            KillParticle(p, emitter, eyeAngle); // Arcane
                         }
                     }
                 }
@@ -556,15 +555,9 @@ public sealed partial class ParticleSystem : EntitySystem
 
             if (p.Age >= p.Lifetime)
             {
-                if (proto.SubEmitterOnDeath.HasValue)
-                {
-                    var worldPos = ComputeParticleWorldPos(p, emitter, eyeAngle);
-                    _pendingSubEmitters.Add((proto.SubEmitterOnDeath.Value,
-                        new MapCoordinates(worldPos, emitter.MapCoords.MapId)));
-                }
-
-                p.Alive = false;
-                emitter.FreePool.Enqueue(p);
+                // Arcane-Edit-Start
+                KillParticle(p, emitter, eyeAngle);
+                // Arcane-Edit-End
                 liveCount--;
                 continue;
             }
@@ -821,6 +814,20 @@ public sealed partial class ParticleSystem : EntitySystem
         var origin = emitter.Proto.WorldSpace ? p.SpawnOrigin : emitter.MapCoords.Position;
         return origin + worldOffset;
     }
+
+    // Arcane-Start
+    private void KillParticle(ParticleData particle, ActiveEmitter emitter, float eyeAngle)
+    {
+        if (emitter.Proto.SubEmitterOnDeath is { } subEmitter)
+        {
+            var worldPos = ComputeParticleWorldPos(particle, emitter, eyeAngle);
+            _pendingSubEmitters.Add((subEmitter, new MapCoordinates(worldPos, emitter.MapCoords.MapId)));
+        }
+
+        particle.Alive = false;
+        emitter.FreePool.Enqueue(particle);
+    }
+    // Arcane-End
 
     private void ResolveFrames(ActiveEmitter emitter)
     {
