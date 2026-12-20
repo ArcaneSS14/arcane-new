@@ -48,8 +48,9 @@ namespace Content.Server.Body.Components
         public TimeSpan AdjustedUpdateInterval => UpdateInterval * UpdateIntervalMultiplier;
 
         /// <summary>
-        ///     Saturation level. Reduced by UpdateInterval each tick.
-        ///     Can be thought of as 'how many seconds you have until you start suffocating' in this configuration.
+        /// <!-- Arcane-Edit-Start -->
+        ///     Breathing reserve, reduced by the breath interval and reserve consumption rate.
+        /// <!-- Arcane-Edit-End -->
         /// </summary>
         [DataField]
         public float Saturation = 5.0f;
@@ -62,6 +63,14 @@ namespace Content.Server.Body.Components
 
         [DataField]
         public float MaxSaturation = 5.0f;
+
+        // Arcane-Start
+        /// <summary>
+        ///     Fraction of a second of breathing reserve spent per simulated second.
+        /// </summary>
+        [DataField]
+        public float SaturationLoss = 1f;
+        // Arcane-End
 
         [DataField]
         public float MinSaturation = -2.0f;

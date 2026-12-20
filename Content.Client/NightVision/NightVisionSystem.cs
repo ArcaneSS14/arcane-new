@@ -88,7 +88,7 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
         var bestNoise = float.MaxValue;
         foreach (var ent in entities)
         {
-            if (!ent.Comp.Enabled)
+            if (!ent.Comp.Enabled || ent.Comp.LifeStage >= ComponentLifeStage.Stopping) // Arcane-Edit: Ignore a source being removed.
                 continue;
 
             if (ent.Comp.RelayOverlay == (ent.Owner == entity))

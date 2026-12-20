@@ -45,6 +45,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
 
         RefreshOverlay(ent);
         _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
+        QueueDel(ent.Comp.ActionEntity); // Arcane
     }
 
     [SubscribeLocalEvent]
