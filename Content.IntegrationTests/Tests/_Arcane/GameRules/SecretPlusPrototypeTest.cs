@@ -100,7 +100,13 @@ public sealed class SecretPlusPrototypeTest
                 else
                     Assert.That(primary["Wizard"], Is.EqualTo(preset.ID == "SecretPlusMid" ? 0.001f : 0.005f));
 
+                if (preset.ID == "SecretPlusHigh")
+                    Assert.That(primary["Xenoborgs"], Is.EqualTo(0.005f));
+                else
+                    Assert.That(primary.ContainsKey("Xenoborgs"), Is.False);
+
                 Assert.That(additional.ContainsKey("Wizard"), Is.False);
+                Assert.That(additional.ContainsKey("Xenoborgs"), Is.False);
                 Assert.That(additional.ContainsKey("SpyRule"), Is.True);
                 CheckWeights(primary, profile);
                 CheckWeights(additional, profile);
