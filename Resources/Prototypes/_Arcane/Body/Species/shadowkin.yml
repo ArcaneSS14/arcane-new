@@ -278,7 +278,8 @@
       state: shadowkin
   - type: OrganComponents
     onAdd:
-    - type: NightVision # Nightvision
+    - type: NightVision
+      prioritized: false
     - type: FlashVulnerable # There are downsides.
 
 - type: entity
