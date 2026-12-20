@@ -287,12 +287,20 @@
       state: shadowkin
   - type: OrganComponents
     onAdd:
-    - type: NightVision
-      action: ActionToggleNightVision
-      enabled: false
-      prioritized: false
-      lightingColor: white
-    - type: FlashVulnerable # There are downsides.
+    - type: FlashVulnerable
+  - type: OrganStatusEffects
+    statusEffects:
+    - StatusEffectShadowkinNightVision
+
+- type: entity
+  parent: StatusEffectNightVision
+  id: StatusEffectShadowkinNightVision
+  components:
+  - type: NightVision
+    enabled: false
+    prioritized: false
+    action: ActionToggleNightVision
+    lightingColor: white
 
 - type: entity
   parent: [ OrganBaseEars, OrganSpriteHumanInternal, OrganShadowkinInternal ]

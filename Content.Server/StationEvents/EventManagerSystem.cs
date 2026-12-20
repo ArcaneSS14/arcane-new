@@ -329,25 +329,26 @@ public sealed partial class EventManagerSystem : EntitySystem
             return false;
         // Arcane-End
 
-        // Slightly slower if we don't care about MaxOccurrences, but that's not a huge issue in the context of the event scheduler.
         var count = 0;
         var lastRun = TimeSpan.Zero;
-        // Arcane-Edit-Start: Include started events even after their entities are deleted.
-        foreach (var rule in _gameTicker.GetStationEventHistory(prototype.ID))
+        foreach (var rule in _gameTicker.GetStationEventHistory(prototype.ID)) // Arcane-Edit: Live entity query > Round history.
         {
+            // Arcane-Edit-Start: Do not stack pending or active events of the same prototype.
             if (rule.LifeStage != GameRuleLifeStage.Ended)
                 return false;
+            // Arcane-Edit-End
 
             count++;
+            // Arcane-Edit-Start
             if (lastRun < rule.StartTime)
                 lastRun = rule.StartTime;
+            // Arcane-Edit-End
         }
-        // Arcane-Edit-End
 
         if (stationEvent.MaxOccurrences.HasValue && count >= stationEvent.MaxOccurrences.Value)
             return false;
 
-        if (count != 0 && currentTime.TotalMinutes < // Arcane-Edit: A first start at round time zero still counts.
+        if (count != 0 && currentTime.TotalMinutes < // Arcane-Edit: lastRun != TimeSpan.Zero > count != 0
             stationEvent.ReoccurrenceDelay * reoccurrenceMult / EventSpeedup + lastRun.TotalMinutes) // Trauma - use mult and speedup
             return false;
 

@@ -70,7 +70,7 @@ namespace Content.Server.StationEvents
         }
 
         /// <summary>
-        /// Reset the event timer once the event is done.
+        /// Sets the delay before the next scheduling attempt. <!-- Arcane-Edit: Event completion > Next scheduling attempt. -->
         /// </summary>
         private void ResetTimer(BasicStationEventSchedulerComponent component)
         {
