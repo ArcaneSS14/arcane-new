@@ -17,6 +17,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.Administration;
 using Content.Server.Administration.Managers;
 using Content.Server.GameTicking;
+using Content.Server.Maps;
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
@@ -701,15 +702,21 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
             cfg.SetCVar(CCVars.VoteEnabled, true);
             cfg.SetCVar(CCVars.VoteMapEnabled, true);
             cfg.SetCVar(CCVars.VotePresetEnabled, false);
+            Server.ResolveDependency<IGameMapManager>().SelectMap(PoolSettings.Map);
+            cfg.SetCVar(CCVars.GameMap, string.Empty);
             if (moderator)
             {
                 var admins = Server.ResolveDependency<IAdminManager>();
                 admins.PromoteHost(Session(name)!);
                 admins.GetAdminData(Session(name)!)!.Flags = AdminFlags.Moderator;
             }
-            Assert.That(SEntMan.System<ServerGameTicker>().CanUpdateMap(), Is.True);
+            Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.True);
         });
-        await WaitForClient(() => Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallVote);
+        await WaitForClient(() =>
+        {
+            var menu = Client.ResolveDependency<Content.Client.Voting.IVoteManager>();
+            return menu.CanCallVote && menu.CanCallStandardVote(StandardVoteType.Map, out _);
+        });
         await Server.WaitAssertion(() =>
         {
             var ticker = SEntMan.System<ServerGameTicker>();
@@ -736,9 +743,9 @@ public sealed class EnvironmentThemeNetworkTest : GameTest
                 ticker.StartRound(force: true);
             }
             Assert.That(ticker.RunLevel, Is.EqualTo(restart ? GameRunLevel.PreRoundLobby : GameRunLevel.InRound));
-            Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.True);
+            Assert.That(Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>().CanCallVote(Session(name)!, StandardVoteType.Map), Is.EqualTo(restart));
         });
-        await WaitForClient(() => Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallStandardVote(StandardVoteType.Map, out _));
+        await WaitForClient(() => Client.ResolveDependency<Content.Client.Voting.IVoteManager>().CanCallStandardVote(StandardVoteType.Map, out _) == restart);
     }
 
     private static GraphicsTab GetGraphicsTab(OptionsMenu menu) => menu.Tabs.Children.OfType<GraphicsTab>().Single();

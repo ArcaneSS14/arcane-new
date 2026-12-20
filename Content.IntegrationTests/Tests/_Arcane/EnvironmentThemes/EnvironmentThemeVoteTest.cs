@@ -697,17 +697,28 @@ public sealed class EnvironmentThemeVoteTest : GameTest
             var player = new Mock<ICommonSession>();
             player.SetupGet(session => session.UserId).Returns(new NetUserId(Guid.NewGuid()));
             player.SetupGet(session => session.Name).Returns("theme-map-admission-test");
-            Assert.That(_manager.CanCallVote(player.Object, StandardVoteType.Map), Is.False);
-            Assert.That(_manager.CanCallVote(ServerSession!, StandardVoteType.Map), Is.False);
-            _manager.CreateStandardVote(player.Object, StandardVoteType.Map);
-            _manager.CreateStandardVote(ServerSession, StandardVoteType.Map);
-            _manager.CreateStandardVote(null, StandardVoteType.Map);
-            Assert.That(_manager.ActiveVotes, Is.Empty, "Player and host calls must reject an inapplicable map ballot.");
-            cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, false);
-            _ticker.RestartRound();
-            Assert.That(_ticker.CanUpdateMap(), Is.True);
-            Assert.That(_manager.CanCallVote(player.Object, StandardVoteType.Map), Is.True,
-                "A rejected request must not start a cooldown that survives into the next lobby.");
+            var forcedMap = cfg.GetCVar(CCVars.GameMap);
+            try
+            {
+                cfg.SetCVar(CCVars.GameMap, string.Empty);
+                Assert.That(_manager.CanCallVote(player.Object, StandardVoteType.Map), Is.False);
+                Assert.That(_manager.CanCallVote(ServerSession!, StandardVoteType.Map), Is.False);
+                _manager.CreateStandardVote(player.Object, StandardVoteType.Map);
+                _manager.CreateStandardVote(ServerSession, StandardVoteType.Map);
+                _manager.CreateStandardVote(null, StandardVoteType.Map);
+                Assert.That(_manager.ActiveVotes, Is.Empty, "Player and host calls must reject an inapplicable map ballot.");
+                cfg.SetCVar(ArcaneCVars.AutoVotingEnabled, false);
+                _ticker.RestartRound();
+                Assert.That(_ticker.CanUpdateMap(), Is.True);
+                Assert.That(_manager.CanCallVote(player.Object, StandardVoteType.Map), Is.True,
+                    "A rejected request must not start a cooldown that survives into the next lobby.");
+            }
+            finally
+            {
+                cfg.SetCVar(CCVars.GameMap, forcedMap);
+            }
+            Assert.That(_manager.CanCallVote(player.Object, StandardVoteType.Map), Is.False,
+                "A forced map must block voting in an otherwise open lobby.");
             _ticker.SetGamePreset("sandbox");
             SProtoMan.RemoveString(presets);
             SProtoMan.ReloadPrototypes(new(), new()
@@ -988,14 +999,20 @@ public sealed class EnvironmentThemeVoteTest : GameTest
                 Assert.That(maps.GetSelectedMap()?.ID, Is.EqualTo(winner.ID));
 
                 _manager.CreateStandardVote(null, StandardVoteType.Map);
+                Assert.That(_manager.ActiveVotes, Is.Empty, "An applied result closes map voting for this lobby.");
+
+                _ticker.RestartRound();
+                var selectedBeforeCancellation = maps.GetSelectedMap()?.ID;
+                _manager.CreateStandardVote(null, StandardVoteType.Map);
                 var interrupted = _manager.ActiveVotes.Single();
-                Assert.That(_ticker.DelayStart(-window), Is.True);
+                interrupted.CastVote(ServerSession!, 0);
+                Assert.That(_ticker.DelayStart(SGameTiming.CurTime + _ticker.RoundPreloadTime - _ticker.LobbyRoundStartTime!.Value), Is.True);
                 Assert.That(_ticker.CanUpdateMap(), Is.False);
                 _manager.Update();
 
                 Assert.That(interrupted.Cancelled, Is.True);
                 Assert.That(_manager.ActiveVotes, Is.Empty);
-                Assert.That(maps.GetSelectedMap()?.ID, Is.EqualTo(winner.ID));
+                Assert.That(maps.GetSelectedMap()?.ID, Is.EqualTo(selectedBeforeCancellation));
             }
             finally
             {
