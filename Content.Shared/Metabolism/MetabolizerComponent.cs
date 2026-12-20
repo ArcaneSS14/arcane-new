@@ -103,6 +103,15 @@ public sealed partial class MetabolizerComponent : Component
     /// </summary>
     [DataField]
     public List<ProtoId<MetabolismStagePrototype>> Stages = new();
+
+    // Arcane-Start
+    /// <summary>
+    /// If this organ cannot process a reagent at the current stage, send it to the indicated
+    /// stage's input solution instead, provided that stage can process it.
+    /// </summary>
+    [DataField]
+    public Dictionary<ProtoId<MetabolismStagePrototype>, ProtoId<MetabolismStagePrototype>>? FallbackStages;
+    // Arcane-End
 }
 
 [DataDefinition]

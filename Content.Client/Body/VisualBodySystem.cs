@@ -108,13 +108,18 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         VisualOrganMarkingsComponent? markings = null)
     {
         if (organ.Comp.MarkingReplacesBase && organ.Comp.Layer is HumanoidVisualLayers primary &&
-            Resolve(organ.Owner, ref markings, false) && markings.Markings.TryGetValue(primary, out var selected) &&
-            selected.Any(marking => _marking.TryGetMarking(marking, out var proto) &&
-                proto.GroupWhitelist?.Contains(markings.MarkingData.Group) == true))
+            Resolve(organ.Owner, ref markings, false) && markings.Markings.TryGetValue(primary, out var selected))
         {
-            // Keep the layer visible as an anchor for clothing and the selected shell.
-            _sprite.LayerSetRsiState(target, index, RSI.StateId.Invalid);
-            return;
+            foreach (var marking in selected)
+            {
+                if (!_marking.TryGetMarking(marking, out var proto) ||
+                    proto.GroupWhitelist?.Contains(markings.MarkingData.Group) != true)
+                    continue;
+
+                // Clearing the state preserves clothing visibility on the marking's anchor.
+                _sprite.LayerSetRsiState(target, index, RSI.StateId.Invalid);
+                return;
+            }
         }
 
         _sprite.LayerSetData(target, index, organ.Comp.Data);
