@@ -72,9 +72,20 @@ public sealed partial class AutoEmoteSystem : EntitySystem
     {
         foreach (var key in autoEmote.EmoteTimers.Keys)
         {
-            autoEmote.EmoteTimers[key] += args.PausedTime;
+            autoEmote.EmoteTimers[key] = AddPausedTime(autoEmote.EmoteTimers[key], args.PausedTime);
         }
-        autoEmote.NextEmoteTime += args.PausedTime;
+        autoEmote.NextEmoteTime = AddPausedTime(autoEmote.NextEmoteTime, args.PausedTime);
+    }
+
+    private static TimeSpan AddPausedTime(TimeSpan time, TimeSpan pausedTime)
+    {
+        if (time == TimeSpan.MaxValue)
+            return TimeSpan.MaxValue;
+
+        if (pausedTime > TimeSpan.MaxValue - time)
+            return TimeSpan.MaxValue;
+
+        return time + pausedTime;
     }
 
     /// <summary>
