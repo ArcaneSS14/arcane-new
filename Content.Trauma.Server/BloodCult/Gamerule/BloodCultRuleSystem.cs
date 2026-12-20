@@ -293,6 +293,11 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
 
             cult.WinCondition = CultWinCondition.Failure;
 
+            // Arcane-Start: In mixed modes the rest of the round continues after the cult is defeated.
+            if (!cult.EndRoundOnCultDefeat)
+                continue;
+            // Arcane-End
+
             // Check for all at once gamemode
             if (!GameTicker.GetActiveGameRules().Where(HasComp<RampingStationEventSchedulerComponent>).Any())
                 _roundEnd.EndRound();

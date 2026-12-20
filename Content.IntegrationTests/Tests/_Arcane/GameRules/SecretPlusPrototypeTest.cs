@@ -11,6 +11,7 @@ using Content.Shared.EntityTable;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.GameTicking.Prototypes;
+using Content.Trauma.Shared.BloodCult.Gamerule;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._Arcane.GameRules;
@@ -70,6 +71,14 @@ public sealed class SecretPlusPrototypeTest
             Assert.That(ninja.TryComp<StationEventComponent>(out var ninjaEvent, factory), Is.True);
             Assert.That(ninjaEvent!.Weight, Is.EqualTo(2f));
 
+            var standaloneCult = prototypes.Index(new EntProtoId("BloodCult"));
+            Assert.That(standaloneCult.TryComp<BloodCultRuleComponent>(out var standaloneCultRule, factory), Is.True);
+            Assert.That(standaloneCultRule!.EndRoundOnCultDefeat, Is.True);
+
+            var mixedCult = prototypes.Index(new EntProtoId("ArcaneSecretPlusBloodCult"));
+            Assert.That(mixedCult.TryComp<BloodCultRuleComponent>(out var mixedCultRule, factory), Is.True);
+            Assert.That(mixedCultRule!.EndRoundOnCultDefeat, Is.False);
+
             var verifiedCosts = new HashSet<(string Profile, EntProtoId Rule)>();
             foreach (var (id, inVote) in Variants)
             {
@@ -105,6 +114,8 @@ public sealed class SecretPlusPrototypeTest
                 else
                     Assert.That(primary.ContainsKey("Xenoborgs"), Is.False);
 
+                Assert.That(primary["ArcaneSecretPlusBloodCult"], Is.EqualTo(primary["CosmicCult"]));
+                Assert.That(additional.ContainsKey("ArcaneSecretPlusBloodCult"), Is.False);
                 Assert.That(additional.ContainsKey("Wizard"), Is.False);
                 Assert.That(additional.ContainsKey("Xenoborgs"), Is.False);
                 Assert.That(additional.ContainsKey("SpyRule"), Is.True);
