@@ -10,3 +10,10 @@
   - type: Icon
     sprite: Mobs/Animals/monkey.rsi
     state: full
+
+- type: entity
+  id: MobKobold
+  components:
+  - type: Icon
+    sprite: Mobs/Animals/kobold.rsi
+    state: full

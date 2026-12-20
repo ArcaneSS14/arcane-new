@@ -1,0 +1,6 @@
+- type: entity
+  id: MobSkeletonCloset
+  components:
+  - type: Icon
+    sprite: Mobs/Species/Skeleton/parts.rsi
+    state: full

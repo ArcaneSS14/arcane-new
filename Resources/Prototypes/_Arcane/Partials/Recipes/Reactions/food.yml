@@ -1,0 +1,12 @@
+- type: reaction
+  id: CreatePieDough
+  reactants:
+    Flour:
+      amount: 15
+    Butter: !Remove
+    Water: !Remove
+    Sugar: !Remove
+    Egg:
+      amount: 12
+    TableSalt:
+      amount: 5
