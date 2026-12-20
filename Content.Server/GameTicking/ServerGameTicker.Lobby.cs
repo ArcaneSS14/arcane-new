@@ -49,6 +49,7 @@ public sealed partial class ServerGameTicker
     {
         RaiseNetworkEvent(GetInfoMsg(), Filter.Empty().AddPlayers(_playerManager.NetworkedSessions));
         RaiseNetworkEvent(GetInGameInfoEvent(), Filter.Empty().AddPlayers(_playerManager.NetworkedSessions)); // Arcane-Edit: new TickerInGameInfoEvent(GetInfoText(true)) > GetInGameInfoEvent()
+        _lastBroadcastPlayerCount = PublicPlayerCount; // Arcane
     }
 
     // TODO: You can move this to shared.
@@ -123,9 +124,10 @@ public sealed partial class ServerGameTicker
 
         var readyCount = _playerGameStatuses.Values.Count(x => x == PlayerGameStatus.ReadyToPlay);
 
+        GetAdmittedPlayerCount(); // Refresh the public snapshot before building the main-thread payload.
         return new GameInfoData(
             RoundId,
-            GetAdmittedPlayerCount(),
+            PublicPlayerCount,
             readyCount,
             stationNames.Length == 0 ? null : stationNames.ToString(),
             preset.ModeTitle,
