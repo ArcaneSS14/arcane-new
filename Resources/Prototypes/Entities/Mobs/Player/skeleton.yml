@@ -40,6 +40,11 @@
   id: MobSkeletonCloset
   name: closet skeleton
   components:
+  # Arcane-Start
+  - type: Icon
+    sprite: Mobs/Species/Skeleton/parts.rsi
+    state: full
+  # Arcane-End
   - type: GhostRole
     name: ghost-role-information-closet-skeleton-name
     description: ghost-role-information-closet-skeleton-description
