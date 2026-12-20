@@ -175,6 +175,7 @@ public abstract partial class GameTicker
         if (_net.IsClient)
             return;
 
+        EntProtoId? prototype = MetaData(uid).EntityPrototype?.ID; // Arcane
         // Very likely to be a recently added rule, so we start from the top!
         for (var i = AllRoundGameRules.Count - 1; i >= 0; i--)
         {
@@ -185,12 +186,17 @@ public abstract partial class GameTicker
             if (!rule.StartRule(GetRoundTime()))
                 Log.Error($"Rule {ToPrettyString(uid)} tried to be started, but was already started!");
 
-            AllRoundGameRules[i] = rule;
+            AllRoundGameRules[i] = rule with { StartedPrototype = prototype }; // Arcane-Edit: Store record > Also retain its prototype.
             return;
         }
 
         Log.Error($"Rule {ToPrettyString(uid)} was started but had not been added yet somehow!");
-        AllRoundGameRules.Add((GetRoundTime(), uid, GameRuleLifeStage.Started));
+        // Arcane-Edit-Start
+        AllRoundGameRules.Add(new GameRule(GetRoundTime(), uid, GameRuleLifeStage.Started)
+        {
+            StartedPrototype = prototype,
+        });
+        // Arcane-Edit-End
     }
 
     private void EndRuleCache(EntityUid uid)

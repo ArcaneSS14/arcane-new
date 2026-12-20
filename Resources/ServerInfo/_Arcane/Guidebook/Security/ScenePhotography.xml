@@ -1,0 +1,19 @@
+<Document>
+# Travel camera
+<Box>
+  <GuideEntityEmbed Entity="TravelCamera" Caption="Travel camera"/>
+  <GuideEntityEmbed Entity="PhotographBlack" Caption="Printed photograph"/>
+</Box>
+
+Choose a travel camera under “Trinkets” in character setup. On any role with that tab, it takes one trinket slot and goes into your backpack. The detective also has a camera in the briefcase in their locker, regardless of loadout.
+
+## Take a picture
+Put the travel camera in your active hand and face the scene. Press Z (Use Held Item) to take a picture. The shutter prints a physical photograph. If you have no free hand, look for the print on the floor nearby. The camera has four charges that replenish automatically.
+
+## View and share
+Hold the print in your active hand and press Z, or right-click the print and choose View photograph. Give the print to someone else to share it.
+
+## What the camera records
+The 96×96-pixel picture comes from the photographer's game client, not from an authenticated server record. Use other evidence to check what the photo appears to show. If the photograph has no captured image, you cannot open it as a scene picture.
+
+</Document>
