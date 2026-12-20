@@ -69,6 +69,8 @@
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/vp78/big.rsi
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/vp78/tiny.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Pistols/vp78/tiny.rsi
   - type: Gun
     angleIncrease: 2
     angleDecay: 10

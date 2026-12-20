@@ -292,10 +292,6 @@
     - id: ClothingBeltCorporateJudo
       amount: 2
 
-# Arcane-Edit-Start
-# FillGunSafePhaser is replaced by FillGunSafeDisabler above.
-# Arcane-Edit-End
-
 - type: entityTable
   id: FillGunHunter
   table: !type:AllSelector

@@ -41,10 +41,9 @@
     fireCost: 25
     # Arcane-Edit-End
   - type: Tag
-    # Arcane-Edit-Start
     tags:
+    # - Taser # Arcane-Edit: Remove the stun-only tag from the lethal phaser.
     - Sidearm
-    # Arcane-Edit-End
   - type: Battery
     maxCharge: 600
     startingCharge: 600
