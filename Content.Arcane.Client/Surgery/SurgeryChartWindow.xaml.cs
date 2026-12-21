@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Linq;
+using Content.Medical.Shared.Surgery.Effects.Step;
 using Content.Arcane.Shared.Surgery;
 using Content.Client.Stylesheets;
 using Content.Client._Arcane.Medical;
@@ -77,8 +79,11 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private readonly List<SurgeryChartOperation> _entries = new();
     private readonly List<SurgeryChartStep> _steps = new();
     private readonly List<SurgeryChartRow> _rows = new();
-    private readonly List<(EntProtoId, SurgeryChartSection)> _layout = new();
-    private readonly List<(SurgeryChartSection Section, Label Label)> _sectionLabels = new();
+    private readonly List<(EntProtoId, ChartGroup)> _layout = new();
+    private readonly Dictionary<EntityUid, ChartGroup> _purposes = new();
+    private readonly HashSet<ChartGroup> _openGroups = new() { ChartGroup.Treatment };
+    private readonly List<(ChartGroup Group, Label Label)> _headings = new();
+    private readonly List<(ChartGroup Group, Button Button, int Count)> _groupButtons = new();
     private CultureInfo? _shownSectionCulture;
     private (ChartPart, PartStatus)? _shownPart;
     private CultureInfo? _shownPartCulture;
@@ -552,6 +557,8 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             Empty.Visible = true;
             Operations.Visible = false;
             OperationsView.Visible = false;
+            CurrentView.Visible = false;
+            ClosingView.Visible = false;
             return;
         }
 
@@ -619,7 +626,11 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             var step = chosenStep is { } chosen ? GetStepInfo(chosen, part) :
                 next is { Step: >= 0 } found ? GetStepInfo(found.Surgery.Comp.Steps[found.Step], part) : null;
             _entries.Add(new SurgeryChartOperation(id, Name(surgery), surgery.Comp.Priority, section,
-                done, total, step, anyOrder && step == null));
+                done, total, step, anyOrder && step == null,
+                section == SurgeryChartSection.Closing ? ChartGroup.Closing :
+                // Shared preparation can satisfy the first step of dozens of different operations.
+                // Keep those browsable by purpose rather than pinning them all as the actual plan.
+                _expanded == id || active?.Surgery == id ? ChartGroup.Current : GetPurpose(surgery)));
 
             if (_expanded != id)
                 continue;
@@ -636,12 +647,14 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         }
 
         Operations.Visible = _entries.Count > 0;
-        OperationsView.Visible = Operations.Visible;
+        OperationsView.Visible = _entries.Exists(entry => !IsPinned(entry.Group));
+        CurrentView.Visible = _entries.Exists(entry => entry.Group == ChartGroup.Current);
+        ClosingView.Visible = _entries.Exists(entry => entry.Group == ChartGroup.Closing);
         Empty.Visible = _entries.Count == 0;
         Empty.Text = Loc.GetString("arcane-surgery-chart-no-operations");
         _entries.Sort(static (first, second) =>
         {
-            var section = first.Section.CompareTo(second.Section);
+            var section = first.Group.CompareTo(second.Group);
             if (section != 0)
                 return section;
             var priority = first.Priority.CompareTo(second.Priority);
@@ -650,15 +663,16 @@ public sealed partial class SurgeryChartWindow : FancyWindow
 
         var layoutChanged = _layout.Count != _entries.Count;
         for (var i = 0; i < _entries.Count && !layoutChanged; i++)
-            layoutChanged = _layout[i] != (_entries[i].Id, _entries[i].Section);
+            layoutChanged = _layout[i] != (_entries[i].Id, _entries[i].Group);
         if (layoutChanged)
             RebuildOperationControls();
 
         var culture = _loc.DefaultCulture;
         if (layoutChanged || _shownSectionCulture != culture)
         {
-            foreach (var (section, label) in _sectionLabels)
-                label.Text = Loc.GetString($"arcane-surgery-chart-section-{section.ToString().ToLowerInvariant()}");
+            foreach (var (group, label) in _headings)
+                label.Text = GroupName(group);
+            UpdateGroupButtons();
             _shownSectionCulture = culture;
         }
 
@@ -667,6 +681,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             var entry = _entries[i];
             var row = _rows[i];
             var expanded = _expanded == entry.Id;
+            row.Visible = IsPinned(entry.Group) || _openGroups.Contains(entry.Group);
             row.SetOperation(entry, expanded);
             if (expanded)
                 row.SetSteps(_steps);
@@ -678,31 +693,119 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         // Do not reset hover and scroll on routine anatomy or hand updates. Only
         // rebuild controls when the chart's section or operation order changes.
         Operations.DisposeAllChildren();
+        CurrentOperations.DisposeAllChildren();
+        ClosingOperations.DisposeAllChildren();
         _layout.Clear();
         _rows.Clear();
-        _sectionLabels.Clear();
-        SurgeryChartSection? current = null;
-        foreach (var entry in _entries)
+        _headings.Clear();
+        _groupButtons.Clear();
+
+        foreach (var entries in _entries.GroupBy(entry => entry.Group))
         {
-            if (current != entry.Section)
+            var group = entries.Key;
+            var pinned = IsPinned(group);
+            var container = group switch
             {
-                current = entry.Section;
-                var label = new Label
+                ChartGroup.Current => CurrentOperations,
+                ChartGroup.Closing => ClosingOperations,
+                _ => Operations,
+            };
+            if (pinned)
+            {
+                var label = new Label { FontColorOverride = ChartAccent, StyleClasses = { StyleClass.LabelKeyText } };
+                _headings.Add((group, label));
+                container.AddChild(label);
+            }
+            else
+            {
+                var toggle = new Button { HorizontalExpand = true };
+                toggle.OnPressed += _ =>
                 {
-                    StyleClasses = { StyleClass.LabelSubText }, FontColorOverride = ChartMuted,
+                    if (!_openGroups.Add(group))
+                        _openGroups.Remove(group);
+                    UpdateGroupButtons();
+                    for (var i = 0; i < _layout.Count; i++)
+                    {
+                        if (_layout[i].Item2 == group)
+                            _rows[i].Visible = _openGroups.Contains(group);
+                    }
                 };
-                _sectionLabels.Add((entry.Section, label));
-                Operations.AddChild(label);
+                _groupButtons.Add((group, toggle, entries.Count()));
+                container.AddChild(toggle);
             }
 
-            var row = new SurgeryChartRow();
-            var id = entry.Id;
-            row.Header.OnPressed += _ => SelectOperation(id);
-            row.OnStepSelected += SelectStep;
-            _rows.Add(row);
-            _layout.Add((entry.Id, entry.Section));
-            Operations.AddChild(row);
+            foreach (var entry in entries)
+            {
+                var row = new SurgeryChartRow();
+                var id = entry.Id;
+                row.Header.OnPressed += _ => SelectOperation(id);
+                row.OnStepSelected += SelectStep;
+                _rows.Add(row);
+                _layout.Add((entry.Id, group));
+                container.AddChild(row);
+            }
         }
+
+    }
+
+    private static bool IsPinned(ChartGroup group) => group is ChartGroup.Current or ChartGroup.Closing;
+
+    private static string GroupName(ChartGroup group)
+        => Loc.GetString($"arcane-surgery-chart-group-{group.ToString().ToLowerInvariant()}");
+
+    private void UpdateGroupButtons()
+    {
+        foreach (var (group, button, count) in _groupButtons)
+            button.Text = $"{(_openGroups.Contains(group) ? "▼" : "▶")}  {GroupName(group)} ({count})";
+    }
+
+    // Only classify the operation's own steps: a shared incision is not its purpose.
+    // Unknown/modded operations stay selectable in Other.
+    private ChartGroup GetPurpose(Entity<SurgeryComponent> operation)
+    {
+        if (_purposes.TryGetValue(operation.Owner, out var cached))
+            return cached;
+
+        var purpose = ChartGroup.Other;
+        foreach (var id in operation.Comp.Steps)
+        {
+            if (_surgery.GetSingleton(id) is not { } step)
+                continue;
+
+            if (_entities.HasComponent<SurgeryAutopsyComponent>(step) ||
+                _entities.HasComponent<SurgeryDissectionComponent>(step))
+            {
+                purpose = ChartGroup.Diagnostics;
+                break;
+            }
+            if (_entities.HasComponent<SurgeryAddPartStepComponent>(step) ||
+                _entities.HasComponent<SurgeryRemovePartStepComponent>(step) ||
+                _entities.HasComponent<SurgeryAffixPartStepComponent>(step))
+            {
+                purpose = ChartGroup.Limbs;
+                break;
+            }
+            if (_entities.HasComponent<SurgeryAddOrganStepComponent>(step) ||
+                _entities.HasComponent<SurgeryRemoveOrganStepComponent>(step) ||
+                _entities.HasComponent<SurgeryDentalImplantStepComponent>(step) ||
+                _entities.HasComponent<SurgeryStepCavityEffectComponent>(step))
+            {
+                purpose = ChartGroup.Organs;
+                break;
+            }
+            if (_entities.HasComponent<SurgeryRevivalStepComponent>(step) ||
+                _entities.HasComponent<SurgeryTendWoundsEffectComponent>(step) ||
+                _entities.HasComponent<SurgeryBleedsTreatmentStepComponent>(step) ||
+                _entities.HasComponent<SurgeryTraumaTreatmentStepComponent>(step))
+                purpose = ChartGroup.Treatment;
+        }
+
+        if (purpose == ChartGroup.Other &&
+            (_entities.HasComponent<SurgeryWoundedConditionComponent>(operation) ||
+             _entities.HasComponent<SurgeryTraumaPresentConditionComponent>(operation) ||
+             _entities.HasComponent<SurgeryBleedsPresentConditionComponent>(operation)))
+            purpose = ChartGroup.Treatment;
+        return _purposes[operation.Owner] = purpose;
     }
 
     public void SelectOperation(EntProtoId id)

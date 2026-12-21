@@ -7,11 +7,17 @@
         <BoxContainer Orientation="Horizontal" Margin="8 3" SeparationOverride="6">
             <PanelContainer Name="Stripe" MinWidth="3" VerticalExpand="True" />
             <Label Name="Arrow" FontColorOverride="#DCE5E9" VerticalAlignment="Center" />
-            <Label Name="OperationName" Access="Public" HorizontalExpand="True" ClipText="True" VerticalAlignment="Center" />
-            <TextureRect Name="NextIcon" SetSize="16 16" Stretch="KeepAspectCentered" VerticalAlignment="Center" />
-            <Label Name="NextLabel" Access="Public" StyleClasses="font-large" FontColorOverride="#96A7AF" ClipText="True" MinWidth="156" MaxWidth="168"
-                   VerticalAlignment="Center" />
-            <Label Name="Status" VerticalAlignment="Center" Margin="0 0 4 0" />
+            <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="1">
+                <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                    <Label Name="OperationName" Access="Public" HorizontalExpand="True" ClipText="True" />
+                    <Label Name="Status" VerticalAlignment="Center" Margin="0 0 4 0" />
+                </BoxContainer>
+                <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                    <Label Name="Stage" StyleClasses="LabelSubText" FontColorOverride="#96A7AF" />
+                    <TextureRect Name="NextIcon" SetSize="14 14" Stretch="KeepAspectCentered" VerticalAlignment="Center" />
+                    <Label Name="NextLabel" Access="Public" HorizontalExpand="True" StyleClasses="LabelSubText" FontColorOverride="#DCE5E9" ClipText="True" />
+                </BoxContainer>
+            </BoxContainer>
         </BoxContainer>
     </Button>
     <WrapContainer Name="Chain" Access="Public" Margin="14 2 0 4" SeparationOverride="4" CrossSeparationOverride="4" Visible="False" />
