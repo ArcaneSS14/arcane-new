@@ -50,7 +50,10 @@
   storage:
     back:
     - Flash
-    - MagazinePistol
+    # Arcane-Edit-Start: Spare magazines for VP-78
+    - MagazinePistol20
+    - MagazinePistol20
+    # Arcane-Edit-End
 
 - type: chameleonOutfit
   id: HeadOfSecurityChameleonOutfit

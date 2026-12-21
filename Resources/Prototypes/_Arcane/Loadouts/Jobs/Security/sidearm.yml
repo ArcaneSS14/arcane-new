@@ -2,6 +2,9 @@
   id: SecurityGunMk58Arcane
   equipment:
     pocket2: WeaponPistolMk58
+  storage:
+    back:
+    - MagazinePistol
 
 - type: loadout
   id: SecurityGunPhaserArcane
@@ -12,6 +15,9 @@
   id: SecurityGunG22Arcane
   equipment:
     pocket2: WeaponPistolG22
+  storage:
+    back:
+    - MagazinePistol
 
 - type: loadout
   id: SecurityGunMk58Gold

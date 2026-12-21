@@ -28,6 +28,3 @@
   equipment:
     gloves: !Remove # replaced with loadouts
     pocket1: WeaponDisabler # Arcane-Edit: !Remove > WeaponDisabler
-  storage:
-    back:
-    - !Remove MagazinePistol
