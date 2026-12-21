@@ -23,6 +23,8 @@ public static class CharacterCustomizationDb
         public List<string> Colors { get; set; } = [];
         public HairGradientStyle Style { get; set; }
         public float Offset { get; set; } = 0.5f;
+        public bool WingTipsEnabled { get; set; }
+        public string? WingTipColor { get; set; }
     }
 
     public static void Write(Profile profile, CharacterCustomization customization)
@@ -34,6 +36,8 @@ public static class CharacterCustomizationDb
             Colors = customization.HairGradientColors.Select(c => c.ToHex()).ToList(),
             Style = customization.HairGradientStyle,
             Offset = customization.HairGradientOffset,
+            WingTipsEnabled = customization.WingTipsEnabled,
+            WingTipColor = customization.WingTipColor.ToHex(),
         }); // Arcane-Edit: string enum names > numeric values readable by previous builds.
     }
 
@@ -67,6 +71,11 @@ public static class CharacterCustomizationDb
                 customization.HairGradientColors = colors;
             customization.HairGradientStyle = data.Style;
             customization.HairGradientOffset = data.Offset;
+            if (data.WingTipColor is { } tip && Color.TryFromHex(tip, out var colorTip))
+            {
+                customization.WingTipsEnabled = data.WingTipsEnabled;
+                customization.WingTipColor = colorTip.WithAlpha(1f);
+            }
         }
         catch (JsonException)
         {

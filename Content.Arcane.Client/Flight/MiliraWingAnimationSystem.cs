@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Content.Arcane.Shared.Flight;
 using Content.Client.Body;
 using Content.Shared.Body;
@@ -7,6 +8,7 @@ using Content.Shared.Hands;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -17,6 +19,7 @@ namespace Content.Arcane.Client.Flight;
 /// </summary>
 public sealed partial class MiliraWingAnimationSystem : EntitySystem
 {
+    internal static readonly ProtoId<ShaderPrototype> TipShader = "ArcaneMiliraWingTips";
     private const string Idle = "milira_wings_idle";
     private const string Lift = "milira_wings_lift";
     private const string Land = "milira_wings_land";
@@ -183,6 +186,8 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
 
     private void SetPair(Entity<SpriteComponent?> target, int main, int behind, RSI sheet, string state, float? time = null)
     {
+        var layer = target.Comp!.LayerData[main];
+        var previous = (layer.ActualRsi, layer.State, layer.AnimationFrame);
         SetLayerState(target, main, sheet, state, time == null);
         var rearState = state switch
         {
@@ -195,11 +200,38 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
             _ => BehindState,
         };
         SetLayerState(target, behind, sheet, rearState, time == null);
-        if (time is not { } elapsed)
+        if (time is { } elapsed)
+        {
+            _sprite.LayerSetAnimationTime(target, main, elapsed);
+            _sprite.LayerSetAnimationTime(target, behind, elapsed);
+        }
+
+        if (previous != (layer.ActualRsi, layer.State, layer.AnimationFrame))
+            UpdateTipRadius(layer);
+    }
+
+    // The rear sheet only contains small patches at the shoulder. All primary feathers are on the main layer.
+    internal static void UpdateTipRadius(SpriteComponent.Layer layer)
+    {
+        if (layer.ShaderPrototype?.Id != TipShader.Id || layer.Shader == null || layer.ActualRsi == null)
             return;
 
-        _sprite.LayerSetAnimationTime(target, main, elapsed);
-        _sprite.LayerSetAnimationTime(target, behind, elapsed);
+        // Approximate outer feather radius in sprite pixels as the 64px transition frames close to the 32px pose.
+        var frame = layer.AnimationFrame;
+        var size = layer.ActualRsi.Size.X;
+        var radius = layer.State.Name switch
+        {
+            Unfold => frame switch { <= 2 => 16, 3 => 19, 4 => 23, _ => 27 },
+            Fold => frame switch { <= 3 => 28, 4 => 25, 5 => 22, 6 => 18, _ => 16 },
+            Fall => frame switch { <= 14 => 28, 15 => 25, 16 => 24, 17 => 22, 18 => 20, _ => 16 },
+            Idle or Lift => 27,
+            _ => size == 32 ? 16 : 28,
+        };
+        // Folded tips point down. Narrow the vertical fade so the outer shoulder stays the base colour.
+        var folded = size == 32 || (layer.State.Name, frame) is (Unfold, 0) or (Fold, 8) or (Fall, 19);
+        var axes = folded ? new Vector2(0.45f, 0.8f) :
+            radius == 16 ? new Vector2(0.88f, 0.78f) : new Vector2(1f, 0.72f);
+        layer.Shader.SetParameter("wingShape", new Vector3(axes / radius, size));
     }
 
     private void SetLayerState(Entity<SpriteComponent?> target, int index, RSI sheet, RSI.StateId state, bool autoAnimate)

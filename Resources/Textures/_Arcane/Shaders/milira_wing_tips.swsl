@@ -1,0 +1,43 @@
+uniform highp vec3 wingShape;
+uniform highp vec4 baseTint;
+uniform highp vec4 tipTint;
+
+// Never sample the neighbouring animation frame when a feather reaches the edge of its cell.
+highp float featherAlpha(highp vec2 pixel, highp vec2 offset) {
+    highp vec2 samplePoint = abs(pixel + offset);
+    if (max(samplePoint.x, samplePoint.y) >= wingShape.z * 0.5) {
+        return 0.0;
+    }
+    return zTexture(UV + offset * TEXTURE_PIXEL_SIZE).a;
+}
+
+void fragment() {
+    highp vec4 feather = zTexture(UV);
+    if (feather.a == 0.0) {
+        discard;
+    }
+
+    // Measure coverage towards the tip of this feather. A moving gap can only affect nearby pixels.
+    highp vec2 p = floor(UV2 * wingShape.z) + vec2(0.5 - wingShape.z * 0.5);
+    highp float outward = 1.0 - smoothstep(1.0, 9.0, -p.y);
+    highp float coverage = 0.0;
+    for (int i = 1; i <= 5; i++) {
+        highp float dx = floor(float(i) * outward + 0.5) * sign(p.x);
+        coverage += featherAlpha(p, vec2(dx, -float(i)));
+    }
+    highp float edge = 1.0 - coverage * 0.2;
+
+    // Fade out at the shoulders while keeping the lower tips as the wings fold inward.
+    highp float radius = length((p - vec2(0.0, 4.0)) * wingShape.xy);
+    highp float span = abs(p.x) + 0.8 * max(0.0, -p.y - 6.0);
+    highp float outer = smoothstep(8.0, 17.0, length(p - vec2(0.0, 3.0))) * smoothstep(5.0, 11.0, span);
+    highp float contour = edge * max(outer, smoothstep(0.55, 0.95, radius));
+    highp float fade = mix(contour, smoothstep(0.55, 1.0, radius), 0.35);
+
+    // Soften the raised fan along a mirrored arc. Keep the contour at the lower, separated tips.
+    highp float arc = length(vec2(abs(p.x) - 3.0, p.y - 14.0));
+    highp float tint = smoothstep(12.5, 22.5, arc) * smoothstep(5.0, 11.0, abs(p.x));
+    highp float fan = smoothstep(6.0, 13.0, abs(p.x)) * smoothstep(4.0, 15.0, p.y);
+    fade = mix(fade, tint, 0.8 * fan);
+    COLOR = vec4(feather.rgb * mix(baseTint.rgb, tipTint.rgb, fade), feather.a);
+}

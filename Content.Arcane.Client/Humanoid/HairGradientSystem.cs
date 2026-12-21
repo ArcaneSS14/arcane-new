@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using Content.Arcane.Client.Flight;
 using Content.Arcane.Common.Preferences;
 using Content.Arcane.Common.Humanoid;
 using Content.Client.Body;
@@ -162,7 +163,8 @@ public sealed partial class HairGradientSystem : EntitySystem
         }
 
         var customization = CompOrNull<HumanoidProfileComponent>(uid)?.Customization;
-        var gradientEnabled = useGradient && customization is { HairGradientEnabled: true };
+        var wing = rsi.RsiState == "milira_wings";
+        var gradientEnabled = useGradient && (wing ? customization?.WingTipsEnabled : customization?.HairGradientEnabled) == true;
         var painted = tracked.Paint.TryGetValue(layerId, out var paint);
         if (!gradientEnabled && !painted)
         {
@@ -177,8 +179,19 @@ public sealed partial class HairGradientSystem : EntitySystem
 
         if (!tracked.Shaders.TryGetValue(layerId, out var shader))
         {
-            shader = _prototype.Index(ShaderPrototype).InstanceUnique();
+            shader = _prototype.Index(wing ? MiliraWingAnimationSystem.TipShader : ShaderPrototype).InstanceUnique();
             tracked.Shaders[layerId] = shader;
+        }
+
+        var color = tracked.Colors.GetValueOrDefault(layerId, Color.White);
+        if (wing)
+        {
+            shader.SetParameter("baseTint", color);
+            shader.SetParameter("tipTint", customization!.WingTipColor);
+            _sprite.LayerSetColor((uid, sprite), index, Color.White.WithAlpha(color.A));
+            sprite.LayerSetShader(index, shader, MiliraWingAnimationSystem.TipShader.Id);
+            MiliraWingAnimationSystem.UpdateTipRadius(sprite.LayerData[index]);
+            return;
         }
 
         var displacementKey = DisplacementMapSystem.BuildDisplacementLayerKey(layerId);
@@ -198,7 +211,6 @@ public sealed partial class HairGradientSystem : EntitySystem
             shader.SetParameter("paintWest", HairGradientShader.GetFrameUv(mask, RsiDirection.West));
         }
         HairGradientShader.Configure(shader, state, useGradient ? customization : null);
-        var color = tracked.Colors.GetValueOrDefault(layerId, Color.White);
         shader.SetParameter("paintEnabled", painted ? 1 : 0);
         shader.SetParameter("baseTint", color);
         _sprite.LayerSetColor((uid, sprite), index, Color.White.WithAlpha(color.A));

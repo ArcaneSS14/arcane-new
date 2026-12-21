@@ -106,3 +106,8 @@
   id: ArcaneStorageContentsMask
   kind: source
   path: "/Textures/_Arcane/Shaders/storage_contents_mask.swsl"
+
+- type: shader
+  id: ArcaneMiliraWingTips
+  kind: source
+  path: "/Textures/_Arcane/Shaders/milira_wing_tips.swsl"

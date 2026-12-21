@@ -15,6 +15,8 @@ public sealed partial class HumanoidProfileEditor
     private BoxContainer _customSpeciesNameRow = default!;
     private LineEdit _customSpeciesNameEdit = default!;
     private CheckBox _hairGradientEnabled = default!;
+    private CheckBox _wingTipsEnabled = default!;
+    private ColorSelectorSliders _wingTipColor = default!;
     private BoxContainer _hairGradientControls = default!;
     private OptionButton _hairGradientStyle = default!;
     private Label _hairGradientRootsLabel = default!;
@@ -102,6 +104,17 @@ public sealed partial class HumanoidProfileEditor
         _hairGradientControls.AddChild(_hairGradientOffset);
         panel.AddChild(_hairGradientControls);
 
+        _wingTipsEnabled = new CheckBox { Text = Loc.GetString("humanoid-profile-editor-wing-tips"), Visible = false };
+        _wingTipColor = new ColorSelectorSliders { SelectorType = ColorSelectorSliders.ColorSelectorType.Hsv, Visible = false };
+        _wingTipsEnabled.OnToggled += args =>
+        {
+            _wingTipColor.Visible = _wingTipsEnabled.Visible && args.Pressed;
+            EditCustomization(c => c.WingTipsEnabled = args.Pressed);
+        };
+        _wingTipColor.OnColorChanged += _ => EditCustomization(c => c.WingTipColor = _wingTipColor.Color);
+        panel.AddChild(_wingTipsEnabled);
+        panel.AddChild(_wingTipColor);
+
         MarkingsTab.AddChild(panel);
         panel.SetPositionInParent(0);
 
@@ -138,6 +151,10 @@ public sealed partial class HumanoidProfileEditor
             _customSpeciesNameEdit.Text = customization.CustomSpeciesName;
 
         _hairGradientEnabled.Pressed = customization.HairGradientEnabled;
+        _wingTipsEnabled.Visible = Profile.Species == "Milira";
+        _wingTipsEnabled.Pressed = customization.WingTipsEnabled;
+        _wingTipColor.Visible = _wingTipsEnabled.Visible && customization.WingTipsEnabled;
+        _wingTipColor.Color = customization.WingTipColor;
         _hairGradientControls.Visible = customization.HairGradientEnabled;
         _hairGradientStyle.SelectId((int) customization.HairGradientStyle);
         _hairGradientRoots.Color = customization.HairGradientColors.Count > 0 ? customization.HairGradientColors[0] : Color.Black;
