@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Arcane.Common.Medical.Defibrillator;
+using Content.Arcane.Common.Medical.Respiration;
 using Content.Arcane.Server.Medical.Respiration;
 using Content.Arcane.Shared.Medical.Heart;
 using Content.Arcane.Shared.Medical.Respiration;
@@ -156,6 +157,19 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                     TryRevive((uid, reviver), (body, mobState));
 
                 Heal(reviver, body);
+
+                // If this tick woke the patient right at the SoftCrit edge, give up to two extra
+                // normal-cost doses so the first breath-cycle dip doesn't drop them back into crit.
+                if (down && mobState.CurrentState == MobState.Alive && !IsOxygenKnockout(body))
+                {
+                    for (var extra = 0; extra < 2 && !HasRelapseMargin(body); extra++)
+                    {
+                        var before = _mobThreshold.CheckVitalDamage(body);
+                        Heal(reviver, body);
+                        if (_mobThreshold.CheckVitalDamage(body) >= before)
+                            break;
+                    }
+                }
             }
             finally
             {
@@ -172,10 +186,33 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
             var recovery = RecoveryTime(body);
             if (recovery <= TimeSpan.Zero)
+            {
+                if (!HasRelapseMargin(body))
+                    continue;
                 FinishTreatment(reviver, body);
+            }
             else
                 reviver.SupportUntil ??= now + recovery;
         }
+    }
+
+    private bool HasRelapseMargin(EntityUid body)
+    {
+        if (!_mobThreshold.TryGetThresholdForState(body, MobState.SoftCrit, out var softCrit) &&
+            !_mobThreshold.TryGetThresholdForState(body, MobState.Critical, out softCrit))
+            return true;
+
+        var vital = _mobThreshold.CheckVitalDamage(body);
+        var margin = FixedPoint2.Zero;
+        if (TryComp<RespiratorComponent>(body, out var lungs))
+        {
+            var breathDamage = new RespirationDamageEvent(lungs.Damage, true, lungs.UpdateInterval);
+            RaiseLocalEvent(body, ref breathDamage);
+            margin = breathDamage.Damage.GetTotal();
+        }
+
+        // Wait until vital damage drops cleanly below SoftCrit by at least one suffocation cycle.
+        return vital + margin < softCrit.Value;
     }
 
     private TimeSpan RecoveryTime(EntityUid body)

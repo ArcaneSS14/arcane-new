@@ -187,6 +187,63 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         await Server.WaitAssertion(() => AssertRecovered(patient));
     }
 
+    [Test]
+    public async Task BasicReviverDoesNotDropBackIntoCritAfterBlunt110()
+    {
+        await AddAtmosphere();
+        await RunSeconds(3);
+        EntityUid patient = default;
+        EntityUid torso = default;
+        ReviverImplantComponent reviver = null!;
+        var states = SEntMan.System<MobStateSystem>();
+        var damage = SEntMan.System<DamageableSystem>();
+        var thresholds = SEntMan.System<MobThresholdSystem>();
+        var breathing = SEntMan.System<BloodstreamSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var installed = InstallReviver("BasicReviverAugment");
+            patient = installed.Patient;
+            torso = installed.Torso;
+            reviver = installed.Reviver;
+            Assert.That(damage.TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Blunt"] = 110 } },
+                ignoreResistances: true, canMiss: false), Is.True);
+        });
+
+        var woke = false;
+        var relapses = 0;
+        var transitions = new List<string>();
+        var lastState = MobState.SoftCrit;
+        for (var s = 1; s <= 70; s++)
+        {
+            await RunSeconds(1);
+            await Server.WaitAssertion(() =>
+            {
+                var st = SEntMan.GetComponent<MobStateComponent>(patient).CurrentState;
+                var vital = thresholds.CheckVitalDamage(patient);
+                var all = damage.GetAllDamage(patient).DamageDict;
+                var air = all.GetValueOrDefault("Airloss");
+                var brute = all.GetValueOrDefault("Brute");
+                var ox = all.GetValueOrDefault("Asphyxiation");
+                var bl = all.GetValueOrDefault("Blunt");
+                if (st != lastState || s % 4 == 0 || (woke && st != MobState.Alive))
+                {
+                    var blood = breathing.GetBloodLevel(patient);
+                    transitions.Add($"t={s}s state={st} vital={vital} brute={brute} blunt={bl} ox={ox} air={air} blood={blood:F3} reviveAt={reviver.ReviveAt != null} supportUntil={reviver.SupportUntil != null}");
+                }
+                if (woke && st != MobState.Alive)
+                    relapses++;
+                if (st == MobState.Alive)
+                    woke = true;
+                lastState = st;
+            });
+        }
+
+        TestContext.WriteLine(string.Join("\n", transitions));
+        Assert.That(woke, Is.True, "Patient never woke up.\n" + string.Join("\n", transitions));
+        Assert.That(relapses, Is.Zero, "Patient dropped back into crit after waking.\n" + string.Join("\n", transitions));
+    }
+
     [TestCase(110, 30, 45)]
     [TestCase(205, 30, 135)]
     [TestCase(205, 45, 230)]
