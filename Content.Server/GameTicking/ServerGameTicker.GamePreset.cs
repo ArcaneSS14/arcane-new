@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
+using Content.Server._Arcane.GameTicking;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking.Prototypes;
 using Content.Shared.Maps;
@@ -273,7 +274,9 @@ public sealed partial class ServerGameTicker
     public void StartGamePresetRules()
     {
         // May be touched by the preset during init.
-        var rules = new List<EntityUid>(GetAddedGameRules());
+        // Arcane: the Secret+ scheduler starts its own preloaded children once, including delayed rules.
+        var rules = GetAddedGameRules().Where(uid =>
+            !TryComp<SecretPlusRulePopulationComponent>(uid, out var population) || !population.PendingRoundstart).ToList();
         foreach (var rule in rules)
         {
             StartGameRule(rule);

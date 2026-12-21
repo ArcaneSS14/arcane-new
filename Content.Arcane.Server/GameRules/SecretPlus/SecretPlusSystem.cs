@@ -5,12 +5,12 @@ using Content.Goobstation.Shared.StationEvents;
 using Content.Server._Arcane.GameTicking;
 using Content.Server.Administration.Logs;
 using Content.Server.GameTicking;
+using Content.Server.GameTicking.Rules.Components;
 using Content.Server.StationEvents;
 using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
 using Content.Shared.Antag.Selectors;
 using Content.Shared.Database;
-using Content.Shared.EntityTable;
 using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.GameTicking.Rules;
@@ -20,6 +20,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Random.Helpers;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
+using Robust.Shared.Map;
 using Robust.Shared.Random;
 
 namespace Content.Arcane.Server.GameRules.SecretPlus;
@@ -32,7 +33,7 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
     private const int RoundstartPickAttempts = 50;
 
     [Dependency] private AntagSelectionSystem _antags = default!;
-    [Dependency] private EntityTableSystem _entityTables = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private EventManagerSystem _events = default!;
     [Dependency] private IAdminLogManager _adminLogs = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -45,12 +46,13 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevelChanged);
-        SubscribeLocalEvent<SecretPlusRulePopulationComponent, GameRuleStartedEvent>(OnMidroundRuleStarted);
+        SubscribeLocalEvent<SecretPlusRulePopulationComponent, GameRuleStartedEvent>(OnSelectedRuleStarted);
+        SubscribeLocalEvent<SecretPlusRulePopulationComponent, GameRuleEndedEvent>(OnSelectedRuleEnded);
     }
 
-    protected override void Started(Entity<SecretPlusComponent, GameRuleComponent> ent, ref GameRuleStartedEvent args)
+    protected override void Added(Entity<SecretPlusComponent, GameRuleComponent> ent, ref GameRuleAddedEvent args)
     {
-        base.Started(ent, ref args);
+        base.Added(ent, ref args);
         var scheduler = ent.Comp1;
         scheduler.SecurityBudgetApplied = GameTicker.RunLevel == GameRunLevel.InRound;
         var players = ConnectedPlayerCount();
@@ -69,6 +71,24 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
             ? _ticker.GetSecretPlusEffectiveReadyPlayerCount()
             : _ticker.GetSecretPlusAdmittedPlayerCount();
         SelectRoundstartAntags(scheduler, profile, players, eligiblePlayers);
+    }
+
+    protected override void Started(Entity<SecretPlusComponent, GameRuleComponent> ent, ref GameRuleStartedEvent args)
+    {
+        base.Started(ent, ref args);
+        foreach (var child in ent.Comp1.PreparedRules)
+            GameTicker.StartGameRule(child);
+
+        ent.Comp1.PreparedRules.Clear();
+    }
+
+    protected override void Ended(Entity<SecretPlusComponent> ent, ref GameRuleEndedEvent args)
+    {
+        base.Ended(ent, ref args);
+        foreach (var child in ent.Comp.PreparedRules)
+            GameTicker.EndGameRule(child);
+
+        ent.Comp.PreparedRules.Clear();
     }
 
     private void OnPlayerSpawnComplete(PlayerSpawnCompleteEvent ev)
@@ -133,16 +153,17 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
             !TryComp<SelectedGameRulesComponent>(uid, out var selectedRules))
             return;
 
-        var selection = _entityTables.GetSpawns(selectedRules.ScheduledGameRules).ToHashSet();
         var admittedPlayers = _ticker.GetSecretPlusAdmittedPlayerCount();
-        var available = _events.AvailableEvents(playerCountOverride: admittedPlayers, currentTimeOverride: elapsed);
+        if (!_events.TryBuildLimitedEvents(selectedRules.ScheduledGameRules, out var available, elapsed, admittedPlayers))
+            return;
+
         var weights = new Dictionary<EntProtoId, float>();
         var players = ConnectedPlayerCount();
 
         foreach (var (proto, stationEvent) in available)
         {
             EntProtoId id = proto.ID;
-            if (!selection.Contains(id) || !MeetsRulePopulation(id, proto, admittedPlayers))
+            if (!MeetsRulePopulation(id, proto, admittedPlayers))
                 continue;
 
             var chaos = RuleChaosScore(profile, proto, players);
@@ -172,14 +193,26 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
         requirement.ChaosCost = spent;
     }
 
-    private void OnMidroundRuleStarted(Entity<SecretPlusRulePopulationComponent> ent, ref GameRuleStartedEvent args)
+    private void OnSelectedRuleStarted(Entity<SecretPlusRulePopulationComponent> ent, ref GameRuleStartedEvent args)
     {
+        ent.Comp.PendingRoundstart = false;
         if (!TryComp<SecretPlusComponent>(ent.Comp.Scheduler, out var scheduler))
             return;
 
         scheduler.ChaosScore += ent.Comp.ChaosCost;
         _adminLogs.Add(LogType.SecretPlusObsolete,
             $"Secret+ midround rule: {args.RuleId}, cost {ent.Comp.ChaosCost}, balance {scheduler.ChaosScore}.");
+    }
+
+    private void OnSelectedRuleEnded(Entity<SecretPlusRulePopulationComponent> ent, ref GameRuleEndedEvent args)
+    {
+        if (!ent.Comp.PendingRoundstart)
+            return;
+
+        // A discarded preload must not leave an unused outpost or an antag rule in the round summary.
+        if (TryComp<LoadMapRuleComponent>(ent, out var loadMap) && _maps.TryGetMap(loadMap.LoadedMap, out var mapUid))
+            QueueDel(mapUid.Value);
+        QueueDel(ent.Owner);
     }
 
     private bool MeetsRulePopulation(EntProtoId id, EntityPrototype prototype, int players)
@@ -189,13 +222,11 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
             players >= rule.MinPlayers;
     }
 
-
     private void SelectRoundstartAntags(SecretPlusComponent scheduler, SecretPlusChaosPrototype profile, int players, int eligiblePlayers)
     {
         var primary = ProtoMan.Index(scheduler.PrimaryAntagsWeightTable).Weights;
         var additional = ProtoMan.Index(scheduler.RoundStartAntagsWeightTable).Weights.ToDictionary();
         var originalChaos = scheduler.ChaosScore;
-        var selectedRules = new List<Entity<GameRuleComponent>>();
 
         for (var attempt = 0; attempt < RoundstartPickAttempts && scheduler.ChaosScore < 0; attempt++)
         {
@@ -228,7 +259,12 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
             if (fixedSlots != null && TryComp<AntagSelectionComponent>(added, out var selection))
                 selection.Antags = fixedSlots;
 
-            selectedRules.Add(added);
+            var requirement = EnsureComp<SecretPlusRulePopulationComponent>(added);
+            requirement.PendingRoundstart = true;
+            requirement.MinimumPlayers = added.Comp.MinPlayers;
+            requirement.UseEffectiveReadiness = GameTicker.RunLevel == GameRunLevel.PreRoundLobby;
+            scheduler.PreparedRules.Add(added);
+
             scheduler.ChaosScore += spent.Value;
             _adminLogs.Add(LogType.SecretPlusObsolete, $"Secret+ roundstart rule: {id}, cost {spent}, balance {scheduler.ChaosScore}.");
 
@@ -241,18 +277,6 @@ public sealed partial class SecretPlusSystem : GameRuleSystem<SecretPlusComponen
 
             if (additional.Count == 0)
                 break;
-        }
-
-        foreach (var selected in selectedRules)
-        {
-            if (selected.Comp.Delay != null && selected.Comp.MinPlayers > 0)
-            {
-                var requirement = EnsureComp<SecretPlusRulePopulationComponent>(selected);
-                requirement.MinimumPlayers = selected.Comp.MinPlayers;
-                requirement.UseEffectiveReadiness = GameTicker.RunLevel == GameRunLevel.PreRoundLobby;
-            }
-
-            GameTicker.StartGameRule(selected.AsNullable());
         }
     }
 

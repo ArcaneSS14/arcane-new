@@ -154,15 +154,17 @@ public abstract partial class GameTicker
         if (ActiveRuleQuery.HasComp(rule))
             return false;
 
+        // Arcane: recheck both before scheduling a delay and when it expires.
+        if (!CanActivateGameRule((rule.Owner, rule.Comp)))
+        {
+            RemComp<DelayedStartRuleComponent>(rule);
+            return false;
+        }
+
         // TODO: Don't want to refactor this now, but this seems unnecessary and like it's hiding bugs...
         // If this rule has a delay, check if the delay was already applied. If it was, then start the rule now.
         if (rule.Comp.Delay == null || RemComp<DelayedStartRuleComponent>(rule))
         {
-            // Arcane-Start
-            if (!CanActivateGameRule((rule.Owner, rule.Comp)))
-                return false;
-            // Arcane-End
-
             AddComp<ActiveGameRuleComponent>(rule);
             rule.Comp.ActivatedAt = Timing.CurTime;
             return true;
