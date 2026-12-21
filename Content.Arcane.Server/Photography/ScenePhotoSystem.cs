@@ -55,6 +55,7 @@ public sealed partial class ScenePhotoSystem : EntitySystem
         SubscribeLocalEvent<PhotographComponent, BoundUIClosedEvent>(OnClose);
         Subs.BuiEvents<PhotographComponent>(ScenePhotoUiKey.Key, s => s.Event<ScenePhotoLoadMessage>(OnLoad));
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        InitializeInscription();
         _net.RegisterNetMessage<ScenePhotoUploadMessage>(OnCapture, NetMessageAccept.Server);
     }
 
@@ -68,6 +69,8 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     {
         if (!_ui.HasUi(uid, ScenePhotoUiKey.Key))
             _ui.SetUi(uid, ScenePhotoUiKey.Key, new InterfaceData("ScenePhotoBoundUserInterface"));
+
+        UpdateInscriptionUi(uid);
     }
 
     private void OnStartup(Entity<ScenePhotoComponent> ent, ref ComponentStartup args)
@@ -234,6 +237,8 @@ public sealed partial class ScenePhotoSystem : EntitySystem
     {
         if (Equals(args.UiKey, ScenePhotoUiKey.Key))
             _sentImages.Remove((ent.Owner, args.Actor));
+        else if (Equals(args.UiKey, ScenePhotoUiKey.EditCaption))
+            CompOrNull<ScenePhotoInscriptionComponent>(ent)?.Editors.Remove(args.Actor);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)

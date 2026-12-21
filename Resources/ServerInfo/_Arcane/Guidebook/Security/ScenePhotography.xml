@@ -13,6 +13,21 @@ Put the travel camera in your active hand and face the scene. Press Z (Use Held 
 ## View and share
 Hold the print in your active hand and press Z, or right-click the print and choose View photograph. If there is no saved image, the card shows the paper print details instead. The Eat action is separate and stays in the right-click menu. Give the print to someone else to share it.
 
+## Sign or stamp the print
+A new print is marked as uncertified. Choose one way to mark it: a handwritten caption or a stamp. Neither changes the image.
+
+### Sign with a pen
+1. Put the print within reach, hold a pen in your active hand and left-click the print. In the editor, write or edit the caption, for example “Case 12-G: cargo airlock, evidence marker 2”.
+2. Confirm the finished caption. A blank caption or closing the editor without confirming does not use up the signature.
+3. After confirmation the caption is final. You cannot rename, sign again, or stamp that print.
+
+### Certify with a stamp
+1. Hold a stamp in your active hand and left-click an unsigned, unstamped print. For example, use the detective’s or captain’s stamp.
+2. The card now shows that the photograph is certified and identifies the stamp used. You cannot add a signature or change the caption afterwards.
+
+### Use the print in a case
+The caption or stamp helps document how the print was handled in the investigation. It does not authenticate the image, prove when the scene was photographed, or establish anyone’s guilt. Add the physical print to the case and link it to the relevant report. [textlink="Photographic evidence" link="ArcaneForensicsPrintedPhotograph"].
+
 ## What the camera records
 The 96×96-pixel picture comes from the photographer's game client, not from an authenticated server record. Use other evidence to check what the photo appears to show. A paper-only print can still be opened, but there is no scene image to compare.
 

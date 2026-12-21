@@ -20,7 +20,8 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
 
     [Dependency] private DynamicLocalizationManager _localization = default!;
     private FancyWindow? _window;
-    private RichTextLabel? _disclaimer;
+    private RichTextLabel? _certification;
+    private ScenePhotoInscriptionState? _inscription;
     private TextureRect? _picture;
     private RichTextLabel? _paperDetails;
     private OwnedTexture? _texture;
@@ -46,8 +47,9 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         content.AddChild(_picture);
         _paperDetails = new RichTextLabel { MaxWidth = 288, Visible = false };
         content.AddChild(_paperDetails);
-        _disclaimer = ScenePhotoTexture.Disclaimer();
-        content.AddChild(_disclaimer);
+        var certification = _certification = new RichTextLabel { MaxWidth = 288 };
+        ScenePhotoTexture.SetCertification(certification, _inscription);
+        content.AddChild(certification);
         window.ContentsContainer.AddChild(content);
         window.OnClose += StopLoadRetry;
         _localization.CultureChanged += OnCultureChanged;
@@ -78,11 +80,12 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
 
     private void OnCultureChanged(CultureInfo before, CultureInfo after)
     {
-        if (!IsOpened || _window == null || _disclaimer == null)
+        if (!IsOpened || _window == null)
             return;
 
         _window.Title = Loc.GetString("scene-photo-title");
-        ScenePhotoTexture.SetDisclaimer(_disclaimer);
+        if (_certification != null)
+            ScenePhotoTexture.SetCertification(_certification, _inscription);
         if (_paperDetails?.Visible == true)
             SetPaperDetails(_paperDetails);
     }
@@ -96,9 +99,6 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         {
             StopLoadRetry();
             _picture.Visible = false;
-            if (_disclaimer != null)
-                _disclaimer.Visible = false;
-
             if (_paperDetails != null)
             {
                 SetPaperDetails(_paperDetails);
@@ -115,13 +115,21 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         var texture = ScenePhotoTexture.Create(image.Pixels);
         _picture.Texture = texture;
         _picture.Visible = true;
-        if (_disclaimer != null)
-            _disclaimer.Visible = true;
         if (_paperDetails != null)
             _paperDetails.Visible = false;
 
         _texture?.Dispose();
         _texture = texture;
+    }
+
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        if (state is not ScenePhotoInscriptionState inscription)
+            return;
+
+        _inscription = inscription;
+        if (_certification != null)
+            ScenePhotoTexture.SetCertification(_certification, _inscription);
     }
 
     private void SetPaperDetails(RichTextLabel label)
@@ -148,7 +156,8 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
             if (_window != null)
                 _window.OnClose -= StopLoadRetry;
             _window = null;
-            _disclaimer = null;
+            _certification = null;
+            _inscription = null;
             if (_picture != null)
                 _picture.Texture = null;
             _picture = null;
@@ -174,6 +183,23 @@ public static class ScenePhotoTexture
         var message = new FormattedMessage();
         message.AddText(Loc.GetString("scene-photo-credit"));
         label.SetMessage(message, tagsAllowed: Array.Empty<Type>());
+    }
+
+    internal static void SetCertification(RichTextLabel label, ScenePhotoInscriptionState? inscription)
+    {
+        var stampName = inscription?.StampName;
+        var text = new FormattedMessage();
+        text.AddText(Loc.GetString(stampName == null ? "scene-photo-uncertified" : "scene-photo-certified"));
+        if (stampName != null)
+        {
+            var name = Loc.TryGetString(stampName, out var localized) ? localized : stampName;
+            text.AddText($"\n{Loc.GetString("scene-photo-stamp", ("stamp", name))}");
+        }
+
+        if (inscription?.Caption is { } caption)
+            text.AddText($"\n{Loc.GetString("scene-photo-inscription", ("caption", caption))}");
+
+        label.SetMessage(text, tagsAllowed: Array.Empty<Type>());
     }
 
     public static OwnedTexture Create(byte[] pixels, int side = ScenePhotoRules.Side)
