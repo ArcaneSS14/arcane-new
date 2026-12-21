@@ -27,4 +27,7 @@
   id: HoSGear
   equipment:
     gloves: !Remove # replaced with loadouts
-    pocket1: WeaponDisabler # Arcane-Edit: !Remove > WeaponDisabler
+    pocket1: !Remove # no ballistics
+  storage:
+    back:
+    - !Remove MagazinePistol

@@ -33,3 +33,13 @@
   storage:
     back:
     - MagazinePistolGold
+
+- type: loadout
+  id: SecurityGunVP78Arcane
+  equipment:
+    pocket1: WeaponDisabler
+    pocket2: WeaponPistolVP78
+  storage:
+    back:
+    - MagazinePistol20
+    - MagazinePistol20

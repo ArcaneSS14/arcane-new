@@ -46,14 +46,10 @@
     id: HoSPDA
     gloves: ClothingHandsGlovesCombat
     ears: ClothingHeadsetAltSecurity
-    pocket2: WeaponPistolVP78 # Arcane
   storage:
     back:
     - Flash
-    # Arcane-Edit-Start: Spare magazines for VP-78
-    - MagazinePistol20
-    - MagazinePistol20
-    # Arcane-Edit-End
+    - MagazinePistol
 
 - type: chameleonOutfit
   id: HeadOfSecurityChameleonOutfit
