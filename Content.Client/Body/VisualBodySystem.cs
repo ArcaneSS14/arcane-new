@@ -13,7 +13,10 @@ using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.Humanoid; // Arcane
+// Arcane-Start
+using Content.Arcane.Common.Humanoid;
+using Content.Client.Humanoid;
+// Arcane-End
 
 namespace Content.Client.Body;
 
@@ -80,7 +83,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, false)) // Trauma - don't log for missing layers
             return;
 
-        _sprite.LayerSetData(target, index, ent.Comp.Data);
+        SetOrganBaseSprite(ent, target, index); // Arcane-Edit: LayerSetData(...) > SetOrganBaseSprite(...)
 
         var displacement = ent.Comp.Displacement;
         if (displacement != null && ProtoMan.Resolve(displacement, out var displacementProto))
@@ -118,13 +121,19 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     private void OnMarkingsGotInserted(Entity<VisualOrganMarkingsComponent> ent, ref OrganGotInsertedEvent args)
     {
         ApplyMarkings(ent, args.Target.Owner); // Trauma - .Owner
-        RefreshOrganBoundMarkings(args.Target.Owner, args.Organ.Category); // Arcane
+        // Arcane-Start
+        RefreshDependentFootMarkings(args.Target.Owner, args.Organ.Category);
+        RefreshOrganBoundMarkings(args.Target.Owner, args.Organ.Category);
+        // Arcane-End
     }
 
     private void OnMarkingsGotRemoved(Entity<VisualOrganMarkingsComponent> ent, ref OrganGotRemovedEvent args)
     {
         RemoveMarkings(ent, args.Target.Owner); // Trauma - .Owner
-        RefreshOrganBoundMarkings(args.Target.Owner, args.Organ.Category); // Arcane
+        // Arcane-Start
+        RefreshDependentFootMarkings(args.Target.Owner, args.Organ.Category);
+        RefreshOrganBoundMarkings(args.Target.Owner, args.Organ.Category);
+        // Arcane-End
     }
 
     // Arcane-Start: Multi-organ patterns keep their selection and color on the parent marking.
@@ -160,7 +169,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
         RemoveMarkings(ent, body, notify: false); // Arcane-Edit: default notification > notify: false
         ApplyMarkings(ent, body);
-        RefreshOrganBoundMarkings(body, Comp<OrganComponent>(ent).Category, ent.Owner); // Arcane
+        // Arcane-Start
+        var category = Comp<OrganComponent>(ent).Category;
+        RefreshDependentFootMarkings(body, category);
+        RefreshOrganBoundMarkings(body, category, ent.Owner);
+        // Arcane-End
     }
 
     protected override void SetOrganColor(Entity<VisualOrganComponent> ent, Color color)
@@ -183,7 +196,36 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
         RemoveMarkings(ent, body, notify: false); // Arcane-Edit: default notification > notify: false
         ApplyMarkings(ent, body);
+        RefreshDependentFootMarkings(body, Comp<OrganComponent>(ent).Category); // Arcane
     }
+
+    // Arcane-Start: Keep mixed straight/digitigrade demon foot sprites aligned with their leg shape.
+    private void RefreshDependentFootMarkings(EntityUid body, ProtoId<OrganCategoryPrototype>? changedCategory)
+    {
+        if (TerminatingOrDeleted(body) ||
+            DemonHoofGauze.GetDependentFootCategory(changedCategory) is not { } footCategory ||
+            _body.GetOrgan(body, footCategory) is not { } foot ||
+            !TryComp<VisualOrganMarkingsComponent>(foot, out var footMarkings) ||
+            !DemonHoofGauze.HasLegDependentFoot(footMarkings))
+            return;
+
+        RemoveMarkings((foot, footMarkings), body, notify: false);
+        ApplyMarkings((foot, footMarkings), body);
+    }
+
+    private SpriteSpecifier.Rsi ResolveDemonFootSprite(EntityUid body, ProtoId<MarkingPrototype> markingId, SpriteSpecifier.Rsi rsi)
+    {
+        if (!DemonHoofGauze.IsLegDependentFoot(markingId))
+            return rsi;
+
+        var state = DemonHoofGauze.ResolveFootState(markingId, category =>
+            _body.GetOrgan(body, category) is { } organ && TryComp<VisualOrganMarkingsComponent>(organ, out var markings)
+                ? markings
+                : null);
+
+        return state == null ? rsi : new SpriteSpecifier.Rsi(rsi.RsiPath, state);
+    }
+    // Arcane-End
 
     protected override void SetOrganAppearance(Entity<VisualOrganComponent> ent, PrototypeLayerData data, ProtoId<DisplacementDataPrototype>? displacement)
     {
@@ -235,8 +277,29 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             return;
 
         var applied = new List<Marking>();
-        foreach (var marking in AllMarkings(ent))
+        // Arcane-Start
+        if (TryComp<VisualOrganComponent>(ent.Owner, out var visual) && visual.MarkingReplacesBase &&
+            _sprite.LayerMapTryGet(target, visual.Layer, out var baseIndex, false))
+            SetOrganBaseSprite((ent.Owner, visual), target.Owner, baseIndex, ent.Comp);
+        // Arcane-End
+
+        // Arcane-Start
+        var markings = AllMarkings(ent);
+        if (ent.Comp.ShapeLayer is { } shapeLayer)
         {
+            // Every insertion at the same anchor goes immediately above it. Insert the shape
+            // last so it stays above the physical anchor (used by the tail), but below decorations.
+            markings = markings.OrderBy(marking =>
+                _marking.TryGetMarking(marking, out var markingProto) && markingProto.BodyPart == shapeLayer);
+        }
+        // Arcane-End
+        foreach (var marking in markings) // Arcane-Edit: AllMarkings(ent) > markings
+        {
+            // Arcane-Start: Incompatible ankle wraps stay in the profile but do not draw over hooves.
+            if (DemonHoofGauze.IsHidden(marking.MarkingId, ent.Comp.Markings))
+                continue;
+            // Arcane-End
+
             if (!_marking.TryGetMarking(marking, out var proto))
                 continue;
 
@@ -245,12 +308,16 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                 continue;
             // Arcane-End
 
-            if (!_sprite.LayerMapTryGet(target, proto.BodyPart, out var index, true)
+            // Arcane-Start
+            var isShape = proto.BodyPart == ent.Comp.ShapeLayer;
+            var drawLayer = isShape ? Comp<VisualOrganComponent>(ent).Layer : proto.BodyPart;
+            // Arcane-End
+            if (!_sprite.LayerMapTryGet(target, drawLayer, out var index, true) // Arcane-Edit: proto.BodyPart > drawLayer
                 || !_sprite.TryGetLayer(target, index, out var bodypartLayer, true))
                 continue;
 
             // Arcane-Start
-            if (proto.RenderAfter is { } anchor && _sprite.LayerMapTryGet(target, anchor, out var renderIndex, false))
+            if (!isShape && proto.RenderAfter is { } anchor && _sprite.LayerMapTryGet(target, anchor, out var renderIndex, false))
                 index = renderIndex;
             // Arcane-End
 
@@ -266,6 +333,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     continue;
 
                 var layerId = $"{proto.ID}-{rsi.RsiState}";
+                var renderRsi = ResolveDemonFootSprite(target.Owner, proto.ID, rsi); // Arcane
 
                 if (!_sprite.LayerMapTryGet(target, layerId, out var spriteLayer, false))
                 {
@@ -276,9 +344,9 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     //   an additional offset to ensure that the order of the base sprites is correct
                     //   after inserting a displacement layer
                     // - The +1 ensures that markings render on top of the base organ
-                    spriteLayer = _sprite.AddLayer(target, sprite, index + i + numDisplacements + 1);
+                    spriteLayer = _sprite.AddLayer(target, renderRsi, index + i + numDisplacements + 1); // Arcane-Edit: sprite > renderRsi
                     _sprite.LayerMapSet(target, layerId, spriteLayer);
-                    _sprite.LayerSetSprite(target, spriteLayer, rsi);
+                    _sprite.LayerSetSprite(target, spriteLayer, renderRsi); // Arcane-Edit: rsi > renderRsi
                     _sprite.LayerSetVisible(target, spriteLayer, bodypartLayer.Visible);
                 }
 

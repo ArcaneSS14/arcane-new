@@ -1,10 +1,11 @@
+using Content.Arcane.Common.DiscordRoles;
 using Robust.Shared.Player;
 
 namespace Content.Arcane.Shared.DiscordRoles;
 
-public interface ISharedDiscordRoleManager
+public interface ISharedDiscordRoleManager : IJobPlaytimeUnlock
 {
-    event Action? RolesUpdated;
+    bool IJobPlaytimeUnlock.HasJobPlaytimeUnlock(ICommonSession session) => HasRole(session, DiscordRole.UnlockRoles);
 
     bool HasRole(ICommonSession session, DiscordRole role);
 

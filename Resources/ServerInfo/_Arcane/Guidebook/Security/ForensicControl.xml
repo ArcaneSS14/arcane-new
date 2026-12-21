@@ -1,0 +1,27 @@
+<Document>
+# Compare a fingerprint reference
+
+<Box>
+  <GuideEntityEmbed Entity="ArcaneFingerprintLift" Caption="Lift: trace from an object"/>
+  <GuideEntityEmbed Entity="ForensicPad" Caption="Pad: reference from a person"/>
+  <GuideEntityEmbed Entity="ArcaneForensicMicroscope" Caption="Microscope: compare results"/>
+</Box>
+
+## 1. Collect and analyze the trace from the scene
+For example, there is a fingerprint on a door handle. Hold a fingerprint lift and left-click the handle. Take the used lift to a powered, anchored microscope, put it in the tray and press “Analyze sample”. Alternatively, use an advanced forensic scanner on the used lift outside an evidence bag. A normal scanner survey is not enough: it shows only which kinds of traces are present.
+
+## 2. Take a reference from a person
+Hold a clean forensic pad and left-click the person whose print you want to compare. If gloves prevent sampling, take the print once the hand is accessible. Wait for the action to complete. The used pad holds a reference and cannot be used to take another print. It does not go in the microscope’s tray.
+
+## 3. Compare the two samples
+Keep the used reference pad in your active hand. Open the microscope or advanced scanner and select the analyzed door-handle result in the history. On the right, check that the result has a “Fingerprints” section. Press “Compare reference”.
+
+If you selected a blood or fiber report, or a field survey, the comparison button will not appear. Select a completed analysis with fingerprints. The lift and reference pad are different items; only the lift is analyzed in the tray.
+
+## What the result means
+- Complete match: a full print matches the reference. It shows contact, not when it happened or who is guilty.
+- Compatible fragment: the visible part fits, but does not confirm a match or recover the hidden part.
+- No match: the available trace does not match that reference. It does not prove that the person never touched the object.
+
+[textlink="Back to working with evidence" link="Forensics"]
+</Document>

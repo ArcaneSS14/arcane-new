@@ -27,7 +27,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IResourceCache _resources = default!;
     [Dependency] private IEyeManager _eye = default!;
-    [Dependency] private IPlacementManager _placementManager = default!;
+    [Dependency] private PlacementSystem _placementManager = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private IconSmoothSystem _iconSmooth = default!;
     [Dependency] private ConstructionSystem _construction = default!;
@@ -101,10 +101,12 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
 
         RebuildRules();
         (EnvironmentTheme, AirlockTheme) = EnvironmentThemeResolver.ResolveEffectivePair(_prototypes, null, null);
+        InitializeServerState();
     }
 
     public override void Shutdown()
     {
+        ShutdownServerState();
         EntityManager.EntityInitialized -= OnEntityInitialized;
         EntityManager.EntityDeleted -= OnEntityDeleted;
         EntityManager.ComponentRemoved -= OnComponentRemoved;
@@ -166,7 +168,8 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
         }
 
         RebuildRules();
-        (EnvironmentTheme, AirlockTheme) = EnvironmentThemeResolver.ResolveEffectivePair(_prototypes, EnvironmentTheme.Id, AirlockTheme.Id);
+        (ServerEnvironmentTheme, ServerAirlockTheme) = ResolveServerThemePair();
+        (EnvironmentTheme, AirlockTheme) = ResolveEffectiveTheme();
         var query = EntityQueryEnumerator<SpriteComponent>();
         while (query.MoveNext(out var uid, out var sprite))
         {
@@ -323,7 +326,7 @@ public sealed partial class EnvironmentThemeSystem : EntitySystem
                 _construction.ApplyGhostVisuals((uid, ghost, sprite));
         }
 
-        if (_placementManager is not PlacementManager { Hijack: ConstructionPlacementHijack hijack })
+        if (_placementManager.Hijack is not ConstructionPlacementHijack hijack)
             return;
 
         if (modified == null || hijack.CurrentPrototype is { } recipe

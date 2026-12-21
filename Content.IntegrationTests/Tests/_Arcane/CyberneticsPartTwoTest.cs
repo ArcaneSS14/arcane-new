@@ -1,19 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.IO;
 using System.Linq;
 using Content.Arcane.Server.Augments;
+using Content.Arcane.Server.Body.Organs;
 using Content.Arcane.Server.Implants;
 using Content.Arcane.Shared.Implants;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Goobstation.Shared.Autosurgeon;
+using Content.Lavaland.Shared.Shuttles;
 using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Cybernetics;
+using Content.Server.Station.Systems;
 using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
 using Content.Shared.Body;
+using Content.Shared.Body.Components;
 using Content.Shared.Buckle;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
 using Content.Shared.GameTicking.Rules.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
@@ -24,12 +32,19 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Events;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NukeOps;
+using Content.Shared.Salvage.Expeditions;
+using Content.Shared.Teleportation.Systems;
 using Content.Shared.Toggleable;
 using Content.Shared.Trigger.Components;
 using Content.Shared.Trigger.Components.Effects;
 using Content.Shared.Trigger.Systems;
 using Content.Trauma.Common.Wizard;
+using Content.Trauma.Shared.Gateway;
+using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Localization;
 using Robust.Shared.Utility;
@@ -42,15 +57,307 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class CyberneticsPartTwoTest : InteractionTest
 {
     private static readonly ProtoId<OrganCategoryPrototype> Torso = "Torso";
+    private static readonly ProtoId<OrganCategoryPrototype> Liver = "Liver";
+    private static readonly ProtoId<ReagentPrototype> Toxin = "Toxin";
+    private static readonly EntProtoId AdvancedLiver = "AdvancedCyberneticLiver";
     private static readonly ProtoId<OrganCategoryPrototype> ArmLeft = "ArmLeft";
     private static readonly ProtoId<OrganCategoryPrototype> ArmRight = "ArmRight";
     private static readonly ProtoId<OrganCategoryPrototype> ArmAugment = "ArmAugment";
+    private static readonly ProtoId<OrganCategoryPrototype> ReviverSlot = "ArcaneReviver";
     private static readonly EntProtoId Human = "MobHuman";
     private static readonly EntProtoId LeftLaserAutosurgeon = "AutosurgeonLeftLaserArm";
     private static readonly EntProtoId TacticalDeniability = "TacticalDeniabilityImplant";
     private static readonly EntProtoId MacroBomb = "MacroBombImplant";
     private static readonly EntProtoId Reinforcement = "ReinforcementRadioSyndicateNukeops";
     private static readonly ProtoId<AntagSpecifierPrototype> Commander = "NukeopsCommander";
+
+    [TestCase(5)]
+    [TestCase(6)]
+    public async Task CyberneticLiverFiltersToxinVariantsByCombinedDose(int dose)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var area = SEntMan.GetCoordinates(PlayerCoords);
+            var patient = SEntMan.SpawnAttachedTo(Human, area);
+            var bodies = SEntMan.System<BodySystem>();
+            var liver = SEntMan.SpawnAttachedTo(AdvancedLiver, area);
+            Assert.That(bodies.RemoveOrgan(patient, bodies.GetOrgan(patient, Liver)!.Value), Is.True);
+            Assert.That(bodies.InsertOrgan(patient, liver), Is.True);
+            var tolerance = SEntMan.GetComponent<CyberneticLiverComponent>(liver).Tolerance;
+            var blood = SEntMan.GetComponent<BloodstreamComponent>(patient);
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(patient, blood.BloodSolutionName, out var solution, out var chemicals), Is.True);
+            var tagged = new ReagentId(Toxin.Id, [new DnaData { DNA = "donor" }]);
+            var plain = new ReagentId(Toxin.Id, null);
+            Assert.That(solutions.TryAddReagent(solution!.Value, tagged, dose, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(solution.Value, plain, dose, out _), Is.True);
+            Assert.That(chemicals!.GetReagentQuantity(tagged), Is.EqualTo((FixedPoint2) dose));
+            Assert.That(chemicals.GetReagentQuantity(plain), Is.EqualTo((FixedPoint2) dose));
+
+            SEntMan.System<CyberneticLiverSystem>().Update(0f);
+
+            var expected = dose * 2 > tolerance ? (FixedPoint2) dose : FixedPoint2.Zero;
+            Assert.That(chemicals.GetReagentQuantity(tagged), Is.EqualTo(expected));
+            Assert.That(chemicals.GetReagentQuantity(plain), Is.EqualTo(expected));
+        });
+    }
+
+    private (EntityUid Patient, EntityUid Torso, EntityUid Implant, ReviverImplantComponent Reviver) InstallReviver()
+    {
+        var area = SEntMan.GetCoordinates(PlayerCoords);
+        var patient = SEntMan.SpawnAttachedTo(Human, area);
+        var implant = SEntMan.SpawnAttachedTo(new EntProtoId("ReviverAugment"), area);
+        var torso = SEntMan.System<BodySystem>().GetOrgan(patient, Torso)!.Value;
+        var anatomy = SEntMan.System<BodyPartSystem>();
+        Assert.That(anatomy.TryAddSlot(torso, ReviverSlot), Is.True);
+        Assert.That(anatomy.InsertOrgan(torso, implant), Is.True);
+        return (patient, torso, implant, SEntMan.GetComponent<ReviverImplantComponent>(implant));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ReviverKeepsRechargeAcrossDisableAndRelapse(bool disableBeforeRecovery)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, _, implant, reviver) = InstallReviver();
+            var bodies = SEntMan.System<BodySystem>();
+            var states = SEntMan.System<MobStateSystem>();
+            states.ChangeMobState(patient, MobState.Critical);
+            reviver.ReviveAt = TimeSpan.Zero;
+            reviver.Cost = reviver.ReviveCost;
+
+            if (disableBeforeRecovery)
+                Assert.That(bodies.DisableOrgan(implant), Is.True);
+            states.ChangeMobState(patient, MobState.Alive);
+            if (!disableBeforeRecovery)
+                Assert.That(bodies.DisableOrgan(implant), Is.True);
+            states.ChangeMobState(patient, MobState.Critical);
+            Assert.That(bodies.EnableOrgan(implant), Is.True);
+
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.CooldownUntil, Is.EqualTo(Server.Timing.CurTime + reviver.ReviveCost));
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+            Assert.That(reviver.ReviveAt, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task ReviverChargesForTheTickThatRestoresConsciousness()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, torso, _, reviver) = InstallReviver();
+            Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Blunt"] = 1 } },
+                ignoreResistances: true, canMiss: false), Is.True);
+            var states = SEntMan.System<MobStateSystem>();
+            states.ChangeMobState(patient, MobState.Critical);
+            reviver.ReviveAt = TimeSpan.Zero;
+            reviver.Cost = reviver.ReviveCost;
+
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+
+            Assert.That(states.IsAlive(patient), Is.True);
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.CooldownUntil,
+                Is.EqualTo(Server.Timing.CurTime + reviver.ReviveCost + reviver.HealCost["Brute"]));
+        });
+    }
+
+    [Test]
+    public async Task MapSaveOmitsTemporaryHeartStabilization()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            // MobHuman is not map-savable. Use a savable entity with a persistent marker as a control.
+            var subject = SEntMan.SpawnAttachedTo(null, SEntMan.GetCoordinates(PlayerCoords));
+            SEntMan.EnsureComponent<ExileImplantedComponent>(subject);
+            SEntMan.EnsureComponent<SoftCritSlowdownSuppressedComponent>(subject);
+            using var saved = new StringWriter();
+            Assert.That(SEntMan.System<MapLoaderSystem>().TrySaveEntity(subject, saved), Is.True);
+            Assert.That(saved.ToString(), Does.Contain("ExileImplanted").And.Not.Contain("SoftCritSlowdownSuppressed"));
+        });
+    }
+
+    private (EntityUid Patient, EntityUid Implant, Entity<ImplanterComponent> Tool) PrepareImplantExtraction(EntProtoId id)
+    {
+        var area = SEntMan.GetCoordinates(PlayerCoords);
+        var patient = SEntMan.SpawnAttachedTo(Human, area);
+        var tool = SEntMan.SpawnAttachedTo(new EntProtoId("Implanter"), area);
+        var implant = SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(patient, id);
+        Assert.That(implant, Is.Not.Null);
+        Assert.That(SEntMan.GetComponent<ImplantedComponent>(patient).ImplantContainer.ContainedEntities,
+            Does.Contain(implant!.Value));
+        return (patient, implant.Value, (tool, SEntMan.GetComponent<ImplanterComponent>(tool)));
+    }
+
+    [Test]
+    public async Task OrdinaryImplanterRejectsExileImplant()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            EntProtoId exile = "ExileImplant";
+            var (patient, implant, tool) = PrepareImplantExtraction(exile);
+            var previous = tool.Comp.DeimplantChosen;
+            Assert.That(previous, Is.Not.EqualTo(exile));
+
+            SEntMan.EventBus.RaiseLocalEvent(tool.Owner, new DeimplantChangeVerbMessage(exile.Id));
+            var selected = tool.Comp.DeimplantChosen;
+
+            // Completion must reject a stale choice even if it bypassed selection.
+            tool.Comp.DeimplantChosen = exile;
+            SEntMan.System<SharedImplanterSystem>().Draw(tool, SPlayer, patient);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(selected, Is.EqualTo(previous));
+                Assert.That(tool.Comp.ImplanterSlot.HasItem, Is.False);
+                Assert.That(SEntMan.GetComponent<ImplantedComponent>(patient).ImplantContainer.ContainedEntities,
+                    Does.Contain(implant));
+            });
+        });
+    }
+
+    [Test]
+    public async Task OrdinaryImplanterExtractsTrackingImplant()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            EntProtoId tracking = "TrackingImplant";
+            var (patient, implant, tool) = PrepareImplantExtraction(tracking);
+            var container = SEntMan.GetComponent<ImplantedComponent>(patient).ImplantContainer;
+
+            SEntMan.EventBus.RaiseLocalEvent(tool.Owner, new DeimplantChangeVerbMessage(tracking.Id));
+            Assert.That(tool.Comp.DeimplantChosen, Is.EqualTo(tracking));
+            SEntMan.System<SharedImplanterSystem>().Draw(tool, SPlayer, patient);
+
+            Assert.That(container.ContainedEntities, Does.Not.Contain(implant));
+            Assert.That(tool.Comp.ImplanterSlot.Item, Is.EqualTo(implant));
+        });
+    }
+
+    [Test]
+    public async Task ExileRejectsCommandsFromPreviouslyOpenedConsoles()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var area = SEntMan.GetCoordinates(PlayerCoords);
+            var patient = SEntMan.SpawnAttachedTo(Human, area);
+            var dock = SEntMan.SpawnAttachedTo(new EntProtoId("ComputerShuttleMiningLavaland"), area);
+            var salvage = SEntMan.SpawnAttachedTo(new EntProtoId("ComputerSalvageExpedition"), area);
+
+            void CheckCommands(bool blocked)
+            {
+                var ftl = new BoundUserInterfaceMessageAttempt(patient, dock, DockingConsoleUiKey.Key,
+                    new DockingConsoleFTLMessage(0));
+                var claim = new BoundUserInterfaceMessageAttempt(patient, salvage, SalvageConsoleUiKey.Expedition,
+                    new ClaimSalvageMessage());
+                SEntMan.EventBus.RaiseLocalEvent(dock, ref ftl);
+                SEntMan.EventBus.RaiseLocalEvent(salvage, ref claim);
+                Assert.That(ftl.Cancelled, Is.EqualTo(blocked));
+                Assert.That(claim.Cancelled, Is.EqualTo(blocked));
+            }
+
+            CheckCommands(false);
+            Assert.That(SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(patient, "ExileImplant"), Is.Not.Null);
+            CheckCommands(true);
+        });
+    }
+
+    [TestCase(true, true)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    public async Task ExileGatewayCollisionPreservesPullOnlyWhenRejected(bool subjectIsPuller, bool hasExile)
+    {
+        EntityUid subject = default;
+        EntityUid other = default;
+        EntityUid sourcePortal = default;
+        EntityUid destPortal = default;
+        EntityUid puller = default;
+        EntityUid pulled = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var stations = SEntMan.System<ServerStationSystem>();
+            var links = SEntMan.System<LinkedEntitySystem>();
+            var pulling = SEntMan.System<PullingSystem>();
+            var xforms = SEntMan.System<SharedTransformSystem>();
+            var maps = SEntMan.System<SharedMapSystem>();
+
+            var area = MapData.GridCoords;
+            var station = SEntMan.SpawnAttachedTo("TestStation", area);
+            stations.AddGridToStation(station, MapData.Grid);
+
+            var gridComp = SEntMan.GetComponent<MapGridComponent>(MapData.Grid);
+            var tile = maps.GetTileRef(MapData.Grid, gridComp, area).Tile;
+            var startCoords = area.Offset(new Vector2(0.5f, 0.5f));
+            var sourceCoords = area.Offset(new Vector2(2f, 0.5f));
+            var destCoords = area.Offset(new Vector2(8f, 0.5f));
+            maps.SetTile(MapData.Grid, gridComp, sourceCoords, tile);
+            maps.SetTile(MapData.Grid, gridComp, destCoords, tile);
+
+            sourcePortal = SEntMan.SpawnAttachedTo("PortalGatewayBlue", sourceCoords);
+            destPortal = SEntMan.SpawnAttachedTo("PortalGatewayOrange", destCoords);
+            SEntMan.EnsureComponent<GatewayComponent>(destPortal);
+            Assert.That(links.TryLink(sourcePortal, destPortal), Is.True);
+
+            subject = SEntMan.SpawnAttachedTo(Human, startCoords);
+            other = SEntMan.SpawnAttachedTo(Human, startCoords);
+            if (hasExile)
+                Assert.That(SEntMan.System<SharedSubdermalImplantSystem>().AddImplant(subject, "ExileImplant"), Is.Not.Null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(SEntMan.HasComponent<ExileImplantedComponent>(subject), Is.EqualTo(hasExile), "ExileImplanted state");
+                Assert.That(SEntMan.HasComponent<GatewayComponent>(destPortal), Is.True, "destPortal GatewayComponent");
+                Assert.That(stations.GetOwningStation(destPortal), Is.EqualTo(station), "destPortal owning station");
+            });
+
+            puller = subjectIsPuller ? subject : other;
+            pulled = subjectIsPuller ? other : subject;
+            Assert.That(pulling.TryStartPull(puller, pulled), Is.True);
+            Assert.That(pulling.IsPulling(puller), Is.True);
+
+            xforms.SetCoordinates(subject, sourceCoords);
+        });
+
+        await Pair.RunTicksSync(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var pulling = SEntMan.System<PullingSystem>();
+            var xforms = SEntMan.System<SharedTransformSystem>();
+            var subjectMap = xforms.GetMapCoordinates(subject);
+            var sourceMap = xforms.GetMapCoordinates(sourcePortal);
+            var destMap = xforms.GetMapCoordinates(destPortal);
+            var pullerComp = SEntMan.GetComponent<PullerComponent>(puller);
+            var pullableComp = SEntMan.GetComponent<PullableComponent>(pulled);
+
+            if (hasExile)
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That((subjectMap.Position - sourceMap.Position).Length(), Is.LessThan(1.5f));
+                    Assert.That((subjectMap.Position - destMap.Position).Length(), Is.GreaterThan(2f));
+                    Assert.That(pulling.IsPulling(puller), Is.True);
+                    Assert.That(pullerComp.Pulling, Is.EqualTo(pulled));
+                    Assert.That(pullableComp.Puller, Is.EqualTo(puller));
+                });
+            }
+            else
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That((subjectMap.Position - destMap.Position).Length(), Is.LessThan(1.5f));
+                    Assert.That(pulling.IsPulling(puller), Is.False);
+                    Assert.That(pullerComp.Pulling, Is.Null);
+                    Assert.That(pullableComp.Puller, Is.Null);
+                });
+            }
+        });
+    }
 
     [TestCase(false)]
     [TestCase(true)]
