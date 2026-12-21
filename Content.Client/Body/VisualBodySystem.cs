@@ -434,6 +434,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     // Arcane-Start
     private void RaiseLayersChanged(EntityUid body)
     {
+        UpdateDemonMixedPose(body);
         var ev = new VisualBodyLayersChangedEvent();
         RaiseLocalEvent(body, ref ev);
     }
@@ -470,6 +471,10 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                         continue;
 
                     _sprite.LayerSetVisible(args.Body.Owner, index, args.Args.Visible);
+                    // Arcane: the far-only profile is part of the same leg/foot marking.
+                    if (proto.ID is "DemonLLegDefault" or "DemonRLegDefault" or "DemonLFootDefault" or "DemonRFootDefault" &&
+                        _sprite.LayerMapTryGet(args.Body.Owner, layerId + "-mixed-stance", out var mixed, false))
+                        _sprite.LayerSetVisible(args.Body.Owner, mixed, args.Args.Visible);
                 }
             }
         }

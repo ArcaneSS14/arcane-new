@@ -1,7 +1,9 @@
 using Content.Arcane.Common.Clothing;
 using Content.Client.Body;
+using Content.Client.Humanoid;
 using Content.Shared.Body;
 using Content.Shared.Clothing;
+using Content.Shared.Clothing.Components;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
@@ -18,7 +20,7 @@ namespace Content.Client.Clothing;
 [RegisterComponent, UnsavedComponent]
 internal sealed partial class DemonHoofClothingPreviewComponent : Component
 {
-    internal Sex? HoofedSex;
+    internal DemonHoofFit? Fit;
 }
 
 public sealed partial class ClientClothingSystem
@@ -32,14 +34,9 @@ public sealed partial class ClientClothingSystem
 
     // Only networked bodies use this path. Editor dolls still use the explicitly opted-in profile marker.
     private static readonly ProtoId<SpeciesPrototype> DemonSpecies = "Demon";
-    private static readonly ProtoId<OrganCategoryPrototype> LeftLeg = "LegLeft";
-    private static readonly ProtoId<OrganCategoryPrototype> RightLeg = "LegRight";
-    private static readonly ProtoId<OrganCategoryPrototype> LeftFoot = "FootLeft";
-    private static readonly ProtoId<OrganCategoryPrototype> RightFoot = "FootRight";
-
     [Dependency] private BodySystem _body = default!;
 
-    private readonly Dictionary<EntityUid, Sex> _demonHoofRoundFits = new();
+    private readonly Dictionary<EntityUid, DemonHoofFit> _demonHoofRoundFits = new();
     private readonly HashSet<EntityUid> _pendingDemonHoofRoundFits = new();
     private readonly List<EntityUid> _demonHoofRoundFitBatch = new();
 
@@ -83,13 +80,13 @@ public sealed partial class ClientClothingSystem
                 continue;
             }
 
-            var previous = _demonHoofRoundFits.TryGetValue(wearer, out var previousSex) ? previousSex : (Sex?) null;
-            var current = GetDemonHoofRoundSex(wearer);
+            var previous = _demonHoofRoundFits.TryGetValue(wearer, out var previousFit) ? previousFit : (DemonHoofFit?) null;
+            var current = GetDemonHoofRoundFit(wearer);
             if (current == previous)
                 continue;
 
-            if (current is { } sex)
-                _demonHoofRoundFits[wearer] = sex;
+            if (current is { } fit)
+                _demonHoofRoundFits[wearer] = fit;
             else
                 _demonHoofRoundFits.Remove(wearer);
 
@@ -98,25 +95,13 @@ public sealed partial class ClientClothingSystem
         _demonHoofRoundFitBatch.Clear();
     }
 
-    private Sex? GetDemonHoofRoundSex(EntityUid wearer)
+    private DemonHoofFit? GetDemonHoofRoundFit(EntityUid wearer)
     {
         if (!TryComp<HumanoidProfileComponent>(wearer, out var profile)
             || profile.Species != DemonSpecies || profile.Sex is not (Sex.Male or Sex.Female or Sex.Futanari))
             return null;
 
-        return HasOnlyShape(LeftLeg, HumanoidVisualLayers.LLegShape, "DemonLLegHoofed")
-            && HasOnlyShape(RightLeg, HumanoidVisualLayers.RLegShape, "DemonRLegHoofed")
-            && HasOnlyShape(LeftFoot, HumanoidVisualLayers.LFootShape, "DemonLFootHoofed")
-            && HasOnlyShape(RightFoot, HumanoidVisualLayers.RFootShape, "DemonRFootHoofed")
-            ? profile.Sex
-            : null;
-
-        bool HasOnlyShape(ProtoId<OrganCategoryPrototype> category, HumanoidVisualLayers layer, string expected)
-            => _body.GetOrgan(wearer, category) is { } organ
-                && TryComp<VisualOrganMarkingsComponent>(organ, out var markings)
-                && markings.Markings.TryGetValue(layer, out var shapes)
-                && shapes.Count == 1
-                && shapes[0].MarkingId.Id == expected;
+        return DemonHoofAnatomy.FromBody(_body, EntityManager, wearer, profile.Sex);
     }
 
     private ArcanaHoofClothingFit? GetDemonHoofStockFit(string slot, EntityUid item)
@@ -156,7 +141,8 @@ public sealed partial class ClientClothingSystem
         void Refresh(string slot)
         {
             if (_inventorySystem.TryGetSlotEntity(wearer, slot, out var item)
-                && GetDemonHoofStockFit(slot, item.Value) is not null)
+                && (CompOrNull<ClothingComponent>(item.Value)?.HoofClothingFit is not null
+                    || GetDemonHoofStockFit(slot, item.Value) is not null))
                 RenderEquipment(wearer, item.Value, slot);
         }
     }
@@ -169,10 +155,41 @@ public sealed partial class ClientClothingSystem
             return null;
 
         var isPreview = TryComp<DemonHoofClothingPreviewComponent>(wearer, out var preview);
-        var hoofedSex = isPreview ? preview?.HoofedSex
-            : _demonHoofRoundFits.TryGetValue(wearer, out var roundSex) ? roundSex : (Sex?) null;
-        if (hoofedSex is not { } fitSex
-            || GetDemonHoofStockFit(slot, item) is not { } fit
+        var hoofed = isPreview ? preview?.Fit
+            : _demonHoofRoundFits.TryGetValue(wearer, out var roundFit) ? roundFit : (DemonHoofFit?) null;
+        if (hoofed is not { } bodyFit)
+            return null;
+        var fitSex = bodyFit.Sex;
+
+        // Both in-round bodies and editor dolls inherit their native Inventory from AppearanceDemon.
+        var mixedUniform = slot == Jumpsuit && bodyFit.Sides != DemonHoofSides.Both;
+        if ((slot == DemonHoofShoes || mixedUniform) && CompOrNull<ClothingComponent>(item)?.HoofClothingFit is { } variant)
+        {
+            var mapKey = bodyFit.Sides switch
+            {
+                DemonHoofSides.Left => variant + "-left",
+                DemonHoofSides.Right => variant + "-right",
+                _ => variant,
+            };
+            if (stockDisplacement != null)
+            {
+                if (!mixedUniform || stockDisplacement.SizeMaps.Count != 1
+                    || stockDisplacement.SizeMaps.GetValueOrDefault(32) is not { } stock
+                    || stock.State != "jumpsuit-female" || stock.RsiPath != StockFemaleUniform)
+                    return null;
+                mapKey += "-female";
+            }
+            if (!TryComp<InventoryComponent>(wearer, out var ownInventory)
+                || ownInventory.HoofClothingFits.GetValueOrDefault(mapKey) is not { } native)
+                return null;
+
+            // The shader renderer initializes individual map layers. Keep template data immutable.
+            return _seriMan.CreateCopy(native, notNullableOverride: true);
+        }
+
+        // The existing catalog remains eligible only for two hooves. Mixed styles below
+        // this point are intentionally not inferred for equipment lacking an authored map.
+        if (bodyFit.Sides != DemonHoofSides.Both || GetDemonHoofStockFit(slot, item) is not { } fit
             || visuals.Layers.Count != (fit.SoleState is null ? 1 : 2))
             return null;
 

@@ -1,4 +1,5 @@
 using Content.Client.Clothing;
+using Content.Client.Humanoid;
 using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
 
@@ -12,7 +13,7 @@ public sealed partial class ProfilePreviewSpriteView
     private void MarkDemonHoofClothingPreviewDummy(HumanoidCharacterProfile profile)
     {
         if (profile.Species.Id == "Demon")
-            EntMan.AddComponent<DemonHoofClothingPreviewComponent>(PreviewDummy).HoofedSex = GetDemonHoofSex(profile);
+            EntMan.AddComponent<DemonHoofClothingPreviewComponent>(PreviewDummy).Fit = GetDemonHoofFit(profile);
     }
 
     private void RefreshDemonHoofClothingPreview(HumanoidCharacterProfile profile)
@@ -20,39 +21,36 @@ public sealed partial class ProfilePreviewSpriteView
         if (!EntMan.TryGetComponent<DemonHoofClothingPreviewComponent>(PreviewDummy, out var preview))
             return;
 
-        var hoofedSex = GetDemonHoofSex(profile);
-        if (preview.HoofedSex == hoofedSex)
+        var fit = GetDemonHoofFit(profile);
+        if (preview.Fit == fit)
             return;
 
-        preview.HoofedSex = hoofedSex;
+        preview.Fit = fit;
         EntMan.System<ClientClothingSystem>().RefreshDemonHoofPreviewClothing(PreviewDummy);
     }
 
-    // All supported Demon sexes use the same four hoof markings and keep mixed legs stock.
-    private static Sex? GetDemonHoofSex(HumanoidCharacterProfile profile)
+    // The local doll is updated from the profile rather than from networked organs.
+    private static DemonHoofFit? GetDemonHoofFit(HumanoidCharacterProfile profile)
     {
         if (profile.Species.Id != "Demon" || profile.Sex is not (Sex.Male or Sex.Female or Sex.Futanari))
             return null;
 
-        return HasOnlyShape(HumanoidVisualLayers.LLegShape, "DemonLLegHoofed")
-            && HasOnlyShape(HumanoidVisualLayers.RLegShape, "DemonRLegHoofed")
-            && HasOnlyShape(HumanoidVisualLayers.LFootShape, "DemonLFootHoofed")
-            && HasOnlyShape(HumanoidVisualLayers.RFootShape, "DemonRFootHoofed")
-            ? profile.Sex
-            : null;
+        return DemonHoofAnatomy.Match(profile.Sex,
+            Shape(HumanoidVisualLayers.LLegShape), Shape(HumanoidVisualLayers.LFootShape),
+            Shape(HumanoidVisualLayers.RLegShape), Shape(HumanoidVisualLayers.RFootShape));
 
-        bool HasOnlyShape(HumanoidVisualLayers layer, string expected)
+        string? Shape(HumanoidVisualLayers layer)
         {
-            var found = false;
+            string? found = null;
             foreach (var markings in profile.Appearance.Markings.Values)
             {
                 if (!markings.TryGetValue(layer, out var candidates) || candidates.Count == 0)
                     continue;
 
-                if (found || candidates.Count != 1 || candidates[0].MarkingId.Id != expected)
-                    return false;
+                if (found != null || candidates.Count != 1)
+                    return null;
 
-                found = true;
+                found = candidates[0].MarkingId.Id;
             }
 
             return found;

@@ -137,23 +137,11 @@
     rsi: Clothing/Shoes/Misc/leather.rsi
     mainState: equipped-FEET
   - slot: shoes
-    items: [ClothingShoesBootsJackTall]
-    rsi: _Arcane/Clothing/Shoes/Boots/jackboots_tall.rsi
-    mainState: equipped-FEET
-    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
-    mapState: shoes-cuff
-  - slot: shoes
     items: [ClothingShoesBootsJackTallHeels]
     rsi: _Arcane/Clothing/Shoes/Boots/jackboots_heels_tall.rsi
     mainState: equipped-FEET
     mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
     mapState: shoes-cuff
-  - slot: shoes
-    items: [ClothingShoesBootsJackToeless]
-    rsi: _Arcane/Clothing/Shoes/Boots/jackboots_toeless.rsi
-    mainState: equipped-FEET
-    mapRsi: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
-    mapState: shoes-open
   - slot: shoes
     items: [ClothingShoesGaloshes]
     rsi: Clothing/Shoes/Specific/galoshes.rsi

@@ -20,6 +20,11 @@ public sealed partial class InventoryComponent : Component
     [ViewVariables] // use the API method
     public ProtoId<InventoryTemplatePrototype> TemplateId = "human";
 
+    // Arcane-Start: Native fit variants supplied by the wearer's species; immutable prototype data.
+    [DataField]
+    public Dictionary<string, DisplacementData> HoofClothingFits = new();
+    // Arcane-End
+
     /// <summary>
     /// For setting the TemplateId.
     /// </summary>
