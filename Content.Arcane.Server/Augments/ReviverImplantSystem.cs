@@ -7,6 +7,7 @@ using Content.Arcane.Shared.Medical.Heart;
 using Content.Arcane.Shared.Medical.Respiration;
 using Content.Medical.Common.Body;
 using Content.Medical.Shared.Cybernetics;
+using Content.Medical.Shared.Wounds;
 using Content.Server.Body.Components;
 using Content.Server.EUI;
 using Content.Server.Ghost;
@@ -14,6 +15,7 @@ using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
@@ -56,8 +58,16 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<WoundableComponent, BeforeDamageChangedEvent>(OnBeforeDamageChanged);
         SubscribeLocalEvent<ReviverImplantComponent, OrganGotRemovedEvent>(OnRemoved);
         SubscribeLocalEvent<ReviverImplantComponent, EmpPulseEvent>(OnEmp, after: [typeof(CyberneticsSystem)]);
+    }
+
+    private void OnBeforeDamageChanged(Entity<WoundableComponent> part, ref BeforeDamageChangedEvent args)
+    {
+        // Like TG's brute/burn healing, implant doses don't treat the underlying wounds.
+        if (_treatingImplant is { } implant && args.Origin == implant)
+            args.Damage.Flags |= DamageSpecifier.DamageFlags.NoWounds;
     }
 
     private void OnMobStateChanged(MobStateChangedEvent args)
@@ -153,6 +163,11 @@ public sealed partial class ReviverImplantSystem : EntitySystem
             _treatingImplant = uid;
             try
             {
+                // Only once per tick, never on extra doses or during support after waking.
+                if (down && reviver.SupportUntil == null && reviver.BleedReduction > 0 &&
+                    TryComp<BloodstreamComponent>(body, out var blood) && blood.BleedAmount > 0)
+                    _blood.TryModifyBleedAmount((body, blood), -Math.Min(blood.BleedAmount, reviver.BleedReduction));
+
                 if (mobState.CurrentState == MobState.Dead && now >= reviveAt)
                     TryRevive((uid, reviver), (body, mobState));
 
@@ -268,7 +283,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                     !_damageable.GetDamagePerGroup((part, damageable)).TryGetValue(group, out var damage) || damage <= 0)
                     continue;
 
-                var healed = _damageable.HealEvenly((part, damageable), -remaining, group);
+                var healed = _damageable.HealEvenly((part, damageable), -remaining, group, _treatingImplant);
                 remaining += healed.GetTotal();
             }
 
@@ -288,14 +303,6 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         var vital = _mobThreshold.CheckVitalDamage(body);
         if (vital >= threshold)
             return false;
-
-        if (TryComp<BloodstreamComponent>(body, out var blood))
-        {
-            var level = _blood.GetBloodLevel((body, blood));
-            // TG's lethal blood volume is 20%. Leave room for Trauma's first bloodloss tick.
-            if (level <= 0.2f || (level < blood.BloodlossThreshold && vital >= limit))
-                return false;
-        }
 
         if (vital < limit)
             return true;
