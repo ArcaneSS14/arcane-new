@@ -17,7 +17,7 @@ using Robust.Shared.Containers;
 namespace Content.Arcane.Server.Weapons.Ranged.M82;
 
 /// <summary>
-/// Guards the event-only execution on the server both when armed and when fired.
+/// Restricts arming and firing an execution shot to a rifle holder with active admin privileges.
 /// Uses the destination's normal body and severed-organ lifecycle.
 /// </summary>
 public sealed partial class GoreExecutionSystem : EntitySystem
