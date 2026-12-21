@@ -43,9 +43,6 @@
   - type: BallisticAmmoProvider
     proto: CartridgePistol
     capacity: 20
-    whitelist:
-      tags:
-        - CartridgePistol
     soundInsert:
       path: /Audio/Weapons/Guns/MagIn/bullet_insert.ogg
   - type: Item
@@ -57,15 +54,8 @@
       - state: inhand-right-mag
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Pistol/SMG_vector.rsi
-    layers:
-    - state: base
-      map: ["enum.GunVisualLayers.Base"]
-    - state: mag-1
-      map: ["enum.GunVisualLayers.Mag"]
   - type: MagazineVisuals
-    magState: mag
     steps: 3
-    zeroVisible: false
 
 - type: entity
   parent: MagazineSMGVector

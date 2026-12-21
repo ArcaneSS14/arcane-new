@@ -91,7 +91,12 @@ public sealed partial class StationAlertLevelLockSystem : EntitySystem
             return;
 
         var levels = string.Join(", ", ent.Comp.LockedAlertLevels.Select(id => ProtoMan.Index(id).LocalizedName.ToLowerInvariant()));
-        args.PushMarkup(Loc.GetString("station-alert-level-lock-examined", ("levels", levels)));
+        // Arcane-Edit-Start
+        var examineKey = ent.Comp.BypassAccess.Count != 0
+            ? "arcane-armory-alert-level-lock-examined"
+            : "station-alert-level-lock-examined";
+        args.PushMarkup(Loc.GetString(examineKey, ("levels", levels)));
+        // Arcane-Edit-End
     }
 
     private void CheckAlertLevels(Entity<StationAlertLevelLockComponent> ent, ProtoId<AlertLevelPrototype> id)
