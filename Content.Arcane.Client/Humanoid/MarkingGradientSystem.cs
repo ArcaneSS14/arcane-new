@@ -24,15 +24,14 @@ using Color = Robust.Shared.Maths.Color;
 namespace Content.Arcane.Client.Humanoid;
 
 /// <summary>
-/// Draws hair marking layers with pixel paint and the character's hair gradient (<see cref="CharacterCustomization"/>).
-/// The body system reports every hair layer it builds; this system keeps one shader per layer and refreshes the
-/// layers when the character's gradient changes.
+/// Tracks pixel paint and the hair and wing gradients on character marking layers.
 /// </summary>
-public sealed partial class HairGradientSystem : EntitySystem
+public sealed partial class MarkingGradientSystem : EntitySystem
 {
     public static readonly ProtoId<ShaderPrototype> ShaderPrototype = HairGradientShader.Prototype;
 
     [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private MiliraWingAnimationSystem _wings = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private IResourceManager _resources = default!;
     [Dependency] private IClickMapManager _clickMaps = default!;
@@ -47,7 +46,7 @@ public sealed partial class HairGradientSystem : EntitySystem
         base.Initialize();
         _resources.AddRoot(_prefix, _files);
         SubscribeLocalEvent<SpriteComponent, VisualBodyLayersChangedEvent>(OnLayersChanged);
-        SubscribeLocalEvent<SpriteComponent, HairMarkingLayerAppliedEvent>(OnHairLayerApplied);
+        SubscribeLocalEvent<SpriteComponent, MarkingLayerAppliedEvent>(OnMarkingLayerApplied);
     }
 
     public override void Shutdown()
@@ -61,9 +60,9 @@ public sealed partial class HairGradientSystem : EntitySystem
     }
 
     /// <summary>
-    /// Called by the body system for every hair marking layer it adds or updates on <paramref name="target"/>.
+    /// Called by the body system for each supported marking layer it adds or updates on <paramref name="target"/>.
     /// </summary>
-    private void OnHairLayer(EntityUid target, string layerId, SpriteSpecifier.Rsi rsi, bool useGradient, string? encodedPaint)
+    private void OnMarkingLayer(EntityUid target, string layerId, SpriteSpecifier.Rsi rsi, bool useGradient, string? encodedPaint)
     {
         if (!useGradient && encodedPaint is null && (!_tracked.TryGetValue(target, out var existing)
             || !existing.Layers.ContainsKey(layerId)))
@@ -85,7 +84,7 @@ public sealed partial class HairGradientSystem : EntitySystem
     }
 
     /// <summary>
-    /// Puts the gradient shader back on every hair layer of <paramref name="target"/>, after something else replaced
+    /// Puts the gradient shader back on each tracked layer of <paramref name="target"/>, after something else replaced
     /// the layer shaders.
     /// </summary>
     public void Reapply(EntityUid target)
@@ -97,9 +96,9 @@ public sealed partial class HairGradientSystem : EntitySystem
             Apply(target, tracked, layerId, rsi, useGradient);
     }
 
-    private void OnHairLayerApplied(Entity<SpriteComponent> ent, ref HairMarkingLayerAppliedEvent args)
+    private void OnMarkingLayerApplied(Entity<SpriteComponent> ent, ref MarkingLayerAppliedEvent args)
     {
-        OnHairLayer(ent.Owner, args.LayerId, args.Rsi, args.UseGradient, args.PixelPaint);
+        OnMarkingLayer(ent.Owner, args.LayerId, args.Rsi, args.UseGradient, args.PixelPaint);
     }
 
     private void OnLayersChanged(Entity<SpriteComponent> ent, ref VisualBodyLayersChangedEvent args)
@@ -190,7 +189,7 @@ public sealed partial class HairGradientSystem : EntitySystem
             shader.SetParameter("tipTint", customization!.WingTipColor);
             _sprite.LayerSetColor((uid, sprite), index, Color.White.WithAlpha(color.A));
             sprite.LayerSetShader(index, shader, MiliraWingAnimationSystem.TipShader.Id);
-            MiliraWingAnimationSystem.UpdateTipRadius(sprite.LayerData[index]);
+            _wings.SetTipMask(sprite.LayerData[index], true);
             return;
         }
 
@@ -221,6 +220,9 @@ public sealed partial class HairGradientSystem : EntitySystem
     {
         if (sprite[index] is SpriteComponent.Layer layer && ReferenceEquals(layer.Shader, gradient))
         {
+            if (layer.ShaderPrototype?.Id == MiliraWingAnimationSystem.TipShader.Id)
+                _wings.SetTipMask(layer, false);
+
             if (tracked.OriginalShaders.TryGetValue(layerId, out var original) && original.Prototype == SpriteSystem.UnshadedId.Id)
                 sprite.LayerSetShader(index, SpriteSystem.UnshadedId.Id);
             else if (tracked.OriginalShaders.TryGetValue(layerId, out original))

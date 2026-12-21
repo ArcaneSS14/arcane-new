@@ -312,9 +312,9 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                 if (MarkingPixelPaint.Supports(proto.BodyPart) || wingTips)
                 {
                     var paint = MarkingPixelPaint.Supports(proto) ? marking.PixelPaint : null;
-                    var hairLayer = new HairMarkingLayerAppliedEvent(layerId, rsi,
+                    var markingLayer = new MarkingLayerAppliedEvent(layerId, rsi,
                         proto.BodyPart == HumanoidVisualLayers.Hair || wingTips, paint);
-                    RaiseLocalEvent(target.Owner, ref hairLayer);
+                    RaiseLocalEvent(target.Owner, ref markingLayer);
                 }
                 // Arcane-End
             }

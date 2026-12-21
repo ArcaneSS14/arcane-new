@@ -1,3 +1,4 @@
+using Content.Arcane.Client.Flight;
 using Content.Arcane.Client.Humanoid;
 using Content.Shared.Body;
 using Content.Arcane.Shared.Invisibility;
@@ -22,7 +23,8 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
     private static readonly HumanoidVisualLayers[] HumanoidLayers = Enum.GetValues<HumanoidVisualLayers>();
 
     [Dependency] private BodySystem _body = default!;
-    [Dependency] private HairGradientSystem _hairGradient = default!;
+    [Dependency] private MiliraWingAnimationSystem _wings = default!;
+    [Dependency] private MarkingGradientSystem _gradients = default!;
     [Dependency] private MarkingManager _marking = default!;
     [Dependency] private IPrototypeManager _protoMan = default!;
     [Dependency] private SpriteSystem _sprite = default!;
@@ -76,7 +78,13 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
 
         var shader = GetShader(uid, arcane.ShaderVisibility);
         foreach (var index in BodyLayers((uid, sprite)))
+        {
+            // Invisibility samples RGB directly, so it needs the original greyscale feathers.
+            var layer = sprite.LayerData[index];
+            if (layer.ShaderPrototype?.Id == MiliraWingAnimationSystem.TipShader.Id)
+                _wings.SetTipMask(layer, false);
             sprite.LayerSetShader(index, shader);
+        }
     }
 
     /// <summary>
@@ -122,7 +130,7 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
 
         // Layers that carry their own shader, such as the hair gradient, get it back.
         if (!TerminatingOrDeleted(uid))
-            _hairGradient.Reapply(uid);
+            _gradients.Reapply(uid);
 
         _shaders.Remove(uid);
         cached.Dispose();

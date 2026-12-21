@@ -1,5 +1,4 @@
 using System;
-using System.Numerics;
 using Content.Arcane.Shared.Flight;
 using Content.Client.Body;
 using Content.Shared.Body;
@@ -31,6 +30,9 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
 
     private static readonly ResPath OpenRsi = new("/Textures/_Arcane/Mobs/Species/Milira/wings_open.rsi");
     private static readonly ResPath FoldedRsi = new("/Textures/_Arcane/Mobs/Species/Milira/wings.rsi");
+
+    private static readonly ResPath OpenTips = new("/Textures/_Arcane/Mobs/Species/Milira/wings_open_tips.rsi");
+    private static readonly ResPath FoldedTips = new("/Textures/_Arcane/Mobs/Species/Milira/wings_tips.rsi");
 
     [Dependency] private IResourceCache _resources = default!;
     [Dependency] private SpriteSystem _sprite = default!;
@@ -187,8 +189,8 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
     private void SetPair(Entity<SpriteComponent?> target, int main, int behind, RSI sheet, string state, float? time = null)
     {
         var layer = target.Comp!.LayerData[main];
-        var previous = (layer.ActualRsi, layer.State, layer.AnimationFrame);
-        SetLayerState(target, main, sheet, state, time == null);
+        var front = layer.ShaderPrototype?.Id == TipShader.Id ? TipSheet(sheet) : sheet;
+        SetLayerState(target, main, front, state, time == null);
         var rearState = state switch
         {
             Unfold => Unfold + "_behind",
@@ -205,33 +207,27 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
             _sprite.LayerSetAnimationTime(target, main, elapsed);
             _sprite.LayerSetAnimationTime(target, behind, elapsed);
         }
-
-        if (previous != (layer.ActualRsi, layer.State, layer.AnimationFrame))
-            UpdateTipRadius(layer);
     }
 
-    // The rear sheet only contains small patches at the shoulder. All primary feathers are on the main layer.
-    internal static void UpdateTipRadius(SpriteComponent.Layer layer)
+    private RSI TipSheet(RSI sheet) =>
+        _resources.GetResource<RSIResource>(sheet.Path == FoldedRsi ? FoldedTips : OpenTips).RSI;
+
+    // Both sheets have matching states and timings. Changing a colour must not restart a wing stroke.
+    internal void SetTipMask(SpriteComponent.Layer layer, bool enabled)
     {
-        if (layer.ShaderPrototype?.Id != TipShader.Id || layer.Shader == null || layer.ActualRsi == null)
+        if (layer.ActualRsi is not { } sheet)
             return;
 
-        // Approximate outer feather radius in sprite pixels as the 64px transition frames close to the 32px pose.
-        var frame = layer.AnimationFrame;
-        var size = layer.ActualRsi.Size.X;
-        var radius = layer.State.Name switch
-        {
-            Unfold => frame switch { <= 2 => 16, 3 => 19, 4 => 23, _ => 27 },
-            Fold => frame switch { <= 3 => 28, 4 => 25, 5 => 22, 6 => 18, _ => 16 },
-            Fall => frame switch { <= 14 => 28, 15 => 25, 16 => 24, 17 => 22, 18 => 20, _ => 16 },
-            Idle or Lift => 27,
-            _ => size == 32 ? 16 : 28,
-        };
-        // Folded tips point down. Narrow the vertical fade so the outer shoulder stays the base colour.
-        var folded = size == 32 || (layer.State.Name, frame) is (Unfold, 0) or (Fold, 8) or (Fall, 19);
-        var axes = folded ? new Vector2(0.45f, 0.8f) :
-            radius == 16 ? new Vector2(0.88f, 0.78f) : new Vector2(1f, 0.72f);
-        layer.Shader.SetParameter("wingShape", new Vector3(axes / radius, size));
+        var masked = sheet.Path == FoldedTips || sheet.Path == OpenTips;
+        if (masked == enabled)
+            return;
+
+        var target = enabled ? TipSheet(sheet) :
+            _resources.GetResource<RSIResource>(sheet.Path == FoldedTips ? FoldedRsi : OpenRsi).RSI;
+        var time = layer.AnimationTime;
+        _sprite.LayerSetRsi(layer, target, layer.State);
+        if (time > 0)
+            _sprite.LayerSetAnimationTime(layer, time);
     }
 
     private void SetLayerState(Entity<SpriteComponent?> target, int index, RSI sheet, RSI.StateId state, bool autoAnimate)

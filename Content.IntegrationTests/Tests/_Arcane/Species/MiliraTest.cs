@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Arcane.Client.Flight;
+using Content.Arcane.Client.Humanoid;
 using Content.Arcane.Shared.Flight;
 using Content.Client.Actions;
 using Content.IntegrationTests.Tests.Interaction;
@@ -74,11 +75,11 @@ public sealed class MiliraTest : InteractionTest
         await RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            AssertLayer(torso, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(torso, HumanoidVisualLayers.LLeg, "socks");
             AssertLayer(leftHand, HumanoidVisualLayers.LHand, "gloves");
             AssertLayer(rightHand, HumanoidVisualLayers.RHand, "gloves");
-            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "jumpsuit");
-            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "jumpsuit");
+            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "socks");
+            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "socks");
         });
 
         EntityUid hand = default;
@@ -98,9 +99,9 @@ public sealed class MiliraTest : InteractionTest
             Assert.That(sprites.LayerMapTryGet(CPlayer, leftHand, out _, false), Is.False);
             Assert.That(sprites.LayerMapTryGet(CPlayer, leftLeg, out _, false), Is.False);
             // The body and the opposite limbs retain the selected pattern and tint.
-            AssertLayer(torso, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(torso, HumanoidVisualLayers.LLeg, "socks");
             AssertLayer(rightHand, HumanoidVisualLayers.RHand, "gloves");
-            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "jumpsuit");
+            AssertLayer(rightLeg, HumanoidVisualLayers.RLeg, "socks");
         });
 
         await Server.WaitAssertion(() =>
@@ -113,7 +114,7 @@ public sealed class MiliraTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             AssertLayer(leftHand, HumanoidVisualLayers.LHand, "gloves");
-            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "jumpsuit");
+            AssertLayer(leftLeg, HumanoidVisualLayers.LLeg, "socks");
         });
 
         void AssertLayer(string key, HumanoidVisualLayers organLayer, string clothingLayer)
@@ -124,6 +125,50 @@ public sealed class MiliraTest : InteractionTest
             Assert.That(layer, Is.LessThan(sprites.LayerMapGet(CPlayer, clothingLayer)));
             Assert.That(((SpriteComponent.Layer) CComp<SpriteComponent>(CPlayer)[layer]).Color, Is.EqualTo(Color.Blue));
         }
+    }
+
+    [Test]
+    public async Task WingTipsFollowWingPoseIndependentlyOfHair()
+    {
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var profile = CComp<HumanoidProfileComponent>(CPlayer);
+            profile.Customization = new() { HairGradientEnabled = true };
+            CEntMan.System<MarkingGradientSystem>().FrameUpdate(0f);
+            Assert.That(ClientWingLayers().Any(l => l.ShaderPrototype?.Id == "ArcaneMiliraWingTips"), Is.False);
+        });
+        await Server.WaitPost(() =>
+        {
+            var profile = SComp<HumanoidProfileComponent>(SPlayer);
+            profile.Customization = new() { WingTipsEnabled = true, WingTipColor = Color.Blue };
+            SEntMan.Dirty(SPlayer, profile);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CComp<HumanoidProfileComponent>(CPlayer).Customization.WingTipColor, Is.EqualTo(Color.Blue));
+            var folded = ClientWingLayers().Single(l => l.State.Name == "milira_wings");
+            Assert.That(folded.ShaderPrototype?.Id, Is.EqualTo("ArcaneMiliraWingTips"));
+            Assert.That(folded.ActualRsi?.Path, Is.EqualTo(new ResPath("/Textures/_Arcane/Mobs/Species/Milira/wings_tips.rsi")));
+        });
+        await TriggerGroundWings();
+        await AwaitDoAfters();
+        await AssertClientGroundWings();
+        await Client.WaitAssertion(() =>
+        {
+            var main = ClientWingLayers().Single(l => l.State.Name == "milira_wings_idle");
+            Assert.That(main.ShaderPrototype?.Id, Is.EqualTo("ArcaneMiliraWingTips"));
+            Assert.That(main.ActualRsi?.Path, Is.EqualTo(new ResPath("/Textures/_Arcane/Mobs/Species/Milira/wings_open_tips.rsi")));
+            var profile = CComp<HumanoidProfileComponent>(CPlayer);
+            profile.Customization = new() { HairGradientEnabled = true, WingTipsEnabled = true };
+            CEntMan.System<MarkingGradientSystem>().FrameUpdate(0f);
+            Assert.That(main.ShaderPrototype?.Id, Is.EqualTo("ArcaneMiliraWingTips"));
+            profile.Customization = new() { HairGradientEnabled = true };
+            CEntMan.System<MarkingGradientSystem>().FrameUpdate(0f);
+            Assert.That(main.ShaderPrototype?.Id, Is.Not.EqualTo("ArcaneMiliraWingTips"));
+            Assert.That(main.ActualRsi?.Path, Is.EqualTo(new ResPath("/Textures/_Arcane/Mobs/Species/Milira/wings_open.rsi")));
+        });
     }
 
     [Test]
