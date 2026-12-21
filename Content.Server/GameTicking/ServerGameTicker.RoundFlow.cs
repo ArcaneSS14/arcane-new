@@ -417,6 +417,10 @@ public sealed partial class ServerGameTicker
 
         // MapInitialize *before* spawning players, our codebase is too shit to do it afterwards...
         Map.InitializeMap(DefaultMap);
+        // Arcane-Start
+        var initialized = new RoundstartMapInitializedEvent(DefaultMap);
+        RaiseLocalEvent(ref initialized);
+        // Arcane-End
 
         SpawnPlayers(readyPlayers, readyPlayerProfiles, force);
 

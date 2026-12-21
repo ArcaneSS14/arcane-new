@@ -45,4 +45,12 @@ public sealed partial class AlertLevelComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     [AutoNetworkedField, AutoPausedField]
     public TimeSpan? DelayedUntil;
+
+    // Arcane-Start
+    /// <summary>
+    /// Optional allowlist for manual selection at communications consoles.
+    /// </summary>
+    [AutoNetworkedField]
+    public List<ProtoId<AlertLevelPrototype>>? ConsoleAlertLevels;
+    // Arcane-End
 }
