@@ -104,7 +104,7 @@ public sealed partial class ActionUIController
         if (_equipmentKeyUpdates.Count == 0)
             return;
 
-        // An action can stay granted while its item moves between worn slots or into a hand.
+        // A granted action can stay with its item during a move even when it is hidden from the hotbar.
         foreach (var item in _equipmentKeyUpdates)
         {
             if (!EntityManager.TryGetComponent<ActionsContainerComponent>(item, out var actions) ||
@@ -113,7 +113,9 @@ public sealed partial class ActionUIController
 
             foreach (var uid in container.ContainedEntities)
             {
-                if (_actions.Contains(uid) && _actionsSystem?.GetAction(uid, logError: false) is { } action)
+                if (_actionsSystem?.GetAction(uid, logError: false) is { } action &&
+                    action.Comp.Container == item &&
+                    action.Comp.AttachedEntity is { } player && _playerManager.LocalEntity == player)
                     UpdateEquipmentActionKey(action);
             }
         }
