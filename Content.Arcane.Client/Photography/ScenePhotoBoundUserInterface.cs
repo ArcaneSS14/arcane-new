@@ -114,6 +114,12 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         StopLoadRetry();
         var texture = ScenePhotoTexture.Create(image.Pixels);
         _picture.Texture = texture;
+        _picture.Visible = true;
+        if (_disclaimer != null)
+            _disclaimer.Visible = true;
+        if (_paperDetails != null)
+            _paperDetails.Visible = false;
+
         _texture?.Dispose();
         _texture = texture;
     }
@@ -125,7 +131,8 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         var text = new FormattedMessage();
         var caption = print?.NameText;
         text.AddText(string.IsNullOrEmpty(caption) ? Loc.GetString("photograph-name-text-empty") : caption);
-        if (print?.Description is { } description)
+        var description = print?.Description?.ToString();
+        if (!string.IsNullOrWhiteSpace(description))
             text.AddText($"\n{description}");
         text.AddText($"\n{Loc.GetString("scene-photo-paper-no-image")}");
 
