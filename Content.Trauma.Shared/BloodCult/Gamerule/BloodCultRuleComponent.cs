@@ -97,6 +97,11 @@ public sealed partial class BloodCultRuleComponent : Component
     // Arcane-Start
     [DataField]
     public bool EndRoundOnCultDefeat = true;
+
+    /// <summary>
+    /// Keeps a Dynamic defeat from requesting evacuation again after a recall.
+    /// </summary>
+    public bool DefeatEvacuationRequested;
     // Arcane-End
 
     [DataField]

@@ -239,6 +239,7 @@
 - type: Tag
   id: SlotMinigunEnergy
 
+- type: Tag
   id: HerculeanSpine
 
 - type: Tag
