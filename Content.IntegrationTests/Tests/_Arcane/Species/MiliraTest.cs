@@ -1,8 +1,10 @@
 using System.Linq;
+using System.Reflection;
 using Content.Arcane.Client.Flight;
 using Content.Arcane.Client.Humanoid;
 using Content.Arcane.Shared.Flight;
 using Content.Client.Actions;
+using Content.Client.Humanoid;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Body;
 using Content.Shared.Body.Systems;
@@ -18,6 +20,7 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Preferences;
 using Content.Shared.Traits;
 using Robust.Client.GameObjects;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -29,6 +32,65 @@ public sealed class MiliraTest : InteractionTest
     private static readonly ProtoId<SpeciesPrototype> Milira = "Milira";
     private static readonly ProtoId<ReagentPrototype> StimulantsReagent = "Stimulants";
     private static readonly ProtoId<ReagentPrototype> AranespReagent = "Aranesp";
+
+    [Test]
+    public async Task EyeMarkingsAreAvailableInTheProfileEditor()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var manager = Client.ResolveDependency<MarkingManager>();
+            const HumanoidVisualLayers eyes = HumanoidVisualLayers.Eyes;
+            foreach (var sex in new[] { Sex.Male, Sex.Female })
+            {
+                var model = new MarkingsViewModel
+                {
+                    OrganData = manager.GetMarkingData(Milira),
+                    OrganProfileData = manager.GetProfileData(Milira, sex, Color.White, Color.Blue),
+                };
+                model.ValidateMarkings();
+                model.GetMarkingCounts("Eyes", eyes, out var required, out var limit, out _);
+                Assert.That(required, Is.False);
+                Assert.That(limit, Is.EqualTo(4));
+                var options = manager.MarkingsByLayerAndGroupAndSex(eyes, model.OrganData["Eyes"].Group, sex);
+                Assert.That(options.Keys, Is.SupersetOf(new[]
+                {
+                    "TattooEyeLeft", "TattooEyeRight", "TattooEyeLeftGlowy", "TattooEyeRightGlowy",
+                    "GauzeLefteyePatch", "GauzeRighteyePatch", "GauzeLefteyePad", "GauzeRighteyePad", "GauzeBlindfold",
+                }));
+                Assert.That(model.TrySelectMarking("Eyes", eyes, "TattooEyeLeft"), Is.True);
+                Assert.That(model.TrySelectMarking("Eyes", eyes, "TattooEyeRightGlowy"), Is.True);
+                Assert.That(model.TrySelectMarking("Eyes", eyes, "GauzeLefteyePatch"), Is.True);
+                model.ValidateMarkings();
+                Assert.That(model.SelectedMarkings("Eyes", eyes), Has.Count.EqualTo(3));
+            }
+        });
+    }
+
+    [Test]
+    public async Task WingGradientFollowsThePaletteWhenMarkingsAreRebuilt()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var manager = Client.ResolveDependency<MarkingManager>();
+            var gradient = new BoxContainer();
+            var model = new MarkingsViewModel
+            {
+                OrganData = manager.GetMarkingData(Milira),
+                OrganProfileData = manager.GetProfileData(Milira, Sex.Female, Color.White, Color.Blue),
+                WingGradientControls = gradient,
+            };
+            model.ValidateMarkings();
+            var wings = manager.MarkingsByLayer(HumanoidVisualLayers.Wings)["MiliraWings"];
+            var open = typeof(LayerMarkingItem).GetMethod("ColorsButtonPressed", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            for (var i = 0; i < 2; i++)
+            {
+                var item = new LayerMarkingItem(model, "Wings", HumanoidVisualLayers.Wings, wings, true);
+                open.Invoke(item, new object?[] { null });
+                Assert.That(gradient.Parent?.Parent, Is.SameAs(item));
+                Assert.That(gradient.GetPositionInParent(), Is.EqualTo(1));
+            }
+        });
+    }
 
     [Test]
     public async Task LanguageBudgetFollowsSpecies()

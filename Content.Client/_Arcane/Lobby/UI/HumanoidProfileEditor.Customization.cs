@@ -7,7 +7,7 @@ using Robust.Client.UserInterface.Controls;
 namespace Content.Client.Lobby.UI;
 
 /// <summary>
-/// Custom species name and the hair gradient in the character editor.
+/// Custom species name and hair and wing gradients in the character editor.
 /// The controls are built here so the editor's XAML stays as it is.
 /// </summary>
 public sealed partial class HumanoidProfileEditor
@@ -112,8 +112,10 @@ public sealed partial class HumanoidProfileEditor
             EditCustomization(c => c.WingTipsEnabled = args.Pressed);
         };
         _wingTipColor.OnColorChanged += _ => EditCustomization(c => c.WingTipColor = _wingTipColor.Color);
-        panel.AddChild(_wingTipsEnabled);
-        panel.AddChild(_wingTipColor);
+        var wingGradient = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
+        wingGradient.AddChild(_wingTipsEnabled);
+        wingGradient.AddChild(_wingTipColor);
+        _markingsModel.WingGradientControls = wingGradient;
 
         MarkingsTab.AddChild(panel);
         panel.SetPositionInParent(0);
