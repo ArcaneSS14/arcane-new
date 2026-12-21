@@ -72,10 +72,6 @@ public sealed partial class OrganMarkingPicker : Control
         var i = 0;
         foreach (var layer in _layers)
         {
-            // Arcane-Start
-            if (_markingsModel.PairDemonLegs && _group.Id == "Demon" && DemonLegShape.IsShapeLayer(layer))
-                continue;
-            // Arcane-End
             var allMarkings =
                 _markingsModel.EnforceGroupAndSexRestrictions ? _marking.MarkingsByLayerAndGroupAndSex(layer, _group, organProfileData.Sex) : _marking.MarkingsByLayer(layer);
 
@@ -87,7 +83,21 @@ public sealed partial class OrganMarkingPicker : Control
                 continue;
             // Arcane-End
 
-            var control = new LayerMarkingPicker(_markingsModel, _organ, layer, allMarkings);
+            // Arcane-Start: Shape is paired; color is still editable for each selected hoof.
+            Control control;
+            if (_markingsModel.IsPairedDemonShape(_organ, layer))
+            {
+                var shape = allMarkings.Values.FirstOrDefault(marking =>
+                    _markingsModel.IsMarkingSelected(_organ, layer, marking.ID) &&
+                    _markingsModel.IsMarkingColorCustomizable(_organ, layer, marking.ID));
+                if (shape is null)
+                    continue;
+
+                control = new LayerMarkingItem(_markingsModel, _organ, layer, shape, true);
+            }
+            else
+            // Arcane-End
+                control = new LayerMarkingPicker(_markingsModel, _organ, layer, allMarkings); // Arcane-Edit: var control > control
             LayerTabs.AddChild(control);
             if (Loc.TryGetString($"markings-layer-{layer}-{_group.Id}", out var layerTitle))
                 LayerTabs.SetTabTitle(i, layerTitle);

@@ -50,6 +50,7 @@ public sealed partial class HumanoidProfileEditor
             var selected = DemonLegShape.Apply(_markingsModel.Markings, appearance.SkinColor,
                 appearance.EyeColor, _prototypeManager);
             LegShapeButton.SelectId(selected ? 1 : 0);
+            Markings.UpdateMarkings();
         }
 
         OnMarkingChange();
