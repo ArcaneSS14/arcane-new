@@ -32,12 +32,8 @@
             <RichTextLabel Name="NoTreatableWounds" StyleClasses="LabelSubText" HorizontalExpand="True" Visible="False" />
             <Label Name="Empty" StyleClasses="LabelWeak" VerticalExpand="True" VerticalAlignment="Center"
                    HorizontalAlignment="Center" />
-            <ScrollContainer Name="CurrentView" ReturnMeasure="True" HScrollEnabled="False" MaxHeight="152" Visible="False">
-                <BoxContainer Name="CurrentOperations" Orientation="Vertical" SeparationOverride="2" />
-            </ScrollContainer>
-            <ScrollContainer Name="ClosingView" ReturnMeasure="True" HScrollEnabled="False" MaxHeight="114" Visible="False">
-                <BoxContainer Name="ClosingOperations" Orientation="Vertical" SeparationOverride="2" />
-            </ScrollContainer>
+            <BoxContainer Name="CurrentOperations" Orientation="Vertical" SeparationOverride="2" Visible="False" />
+            <BoxContainer Name="ClosingOperations" Orientation="Vertical" SeparationOverride="2" Visible="False" />
             <ScrollContainer Name="OperationsView" HScrollEnabled="False" VerticalExpand="True" Visible="False">
                 <BoxContainer Name="Operations" Access="Public" Orientation="Vertical" SeparationOverride="2" Visible="False" />
             </ScrollContainer>

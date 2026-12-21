@@ -138,6 +138,7 @@ public abstract partial class SharedSurgeryToolSystem : EntitySystem
             return;
 
         args.Handled = true;
+        args.SuppressWake = true;
         // Putting an item into a cavity needs one in hand, so an empty hand does nothing and keeps the plan.
         if (_timing.IsFirstTimePredicted && !IsCavityInsert(planned.Step))
             Perform(ent, part, args.User, new List<SurgeryToolOption> { planned });
