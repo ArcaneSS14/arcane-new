@@ -9,6 +9,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Station.Systems;
 using Content.Shared.StationRecords;
+using Content.Shared.StationRecords.Components;
 using Content.Shared.StationRecords.Systems;
 
 namespace Content.Arcane.Server.Forensics;
@@ -113,7 +114,8 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
         lookup = ForensicFingerprintLookup.Unavailable;
         if (!HandFingerprint.IsValid(pattern) ||
             _station.GetOwningStation(scanner) is not {} station ||
-            _station.GetOwningStation(user) != station)
+            _station.GetOwningStation(user) != station ||
+            !TryComp<StationRecordsComponent>(station, out var stationRecords))
             return [];
 
         var access = _access.FindAccessTags(user);
@@ -122,7 +124,7 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
 
         var partial = pattern.Contains('?');
         var matches = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (_, record) in _records.GetRecordsOfType<GeneralStationRecord>(station))
+        foreach (var (_, record) in _records.GetRecordsOfType<GeneralStationRecord>((station, stationRecords)))
         {
             if (record.Fingerprint is not {} code ||
                 !(HandFingerprint.Matches(pattern, HandFingerprint.OrganicCode(code, "left")) ||

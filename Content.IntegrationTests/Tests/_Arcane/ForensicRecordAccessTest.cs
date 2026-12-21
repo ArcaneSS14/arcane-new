@@ -6,6 +6,7 @@ using Content.Server.Station.Systems;
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.Inventory;
 using Content.Shared.StationRecords;
+using Content.Shared.StationRecords.Components;
 using Content.Shared.StationRecords.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -20,7 +21,7 @@ public sealed class ForensicRecordAccessTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             var position = MapData.GridCoords.Offset(new Vector2(0.5f, 0.5f));
-            var station = SEntMan.SpawnAttachedTo(new EntProtoId("TestStation"), position);
+            var station = SEntMan.SpawnAttachedTo(new EntProtoId("NanotrasenCentralCommand"), position);
             var stations = SEntMan.System<ServerStationSystem>();
             stations.AddGridToStation(station, MapData.Grid);
             var scanner = SEntMan.SpawnAttachedTo(new EntProtoId("ForensicScanner"), position);
@@ -40,15 +41,25 @@ public sealed class ForensicRecordAccessTest : InteractionTest
             var unrelated = fixtureIdentities.First(identity =>
                 !HandFingerprint.Matches(pattern, HandFingerprint.OrganicCode(identity, "left")) &&
                 !HandFingerprint.Matches(pattern, HandFingerprint.OrganicCode(identity, "right")));
+            var fingerprints = SEntMan.System<ArcaneForensicFingerprintSystem>();
+            var left = HandFingerprint.OrganicCode(colliding[0], "left");
+            var right = HandFingerprint.OrganicCode(colliding[0], "right");
+            Assert.That(SEntMan.HasComponent<StationRecordsComponent>(station), Is.False);
+            Assert.That(fingerprints.FindCandidates(detective, scanner, left, out var lookup), Is.Empty);
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Unavailable));
+            Assert.That(fingerprints.FindCandidates(detective, scanner, pattern, out lookup), Is.Empty);
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Unavailable));
+
+            SEntMan.EnsureComponent<StationRecordsComponent>(station);
+            Assert.That(fingerprints.FindCandidates(detective, scanner, left, out lookup), Is.Empty);
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.NoMatch));
+
             var records = SEntMan.System<StationRecordsSystem>();
             records.AddRecordEntry(station, new GeneralStationRecord { Name = "Matching A", Fingerprint = colliding[0] });
             records.AddRecordEntry(station, new GeneralStationRecord { Name = "Matching B", Fingerprint = colliding[1] });
             records.AddRecordEntry(station, new GeneralStationRecord { Name = "Non-matching", Fingerprint = unrelated });
 
-            var fingerprints = SEntMan.System<ArcaneForensicFingerprintSystem>();
-            var left = HandFingerprint.OrganicCode(colliding[0], "left");
-            var right = HandFingerprint.OrganicCode(colliding[0], "right");
-            Assert.That(fingerprints.FindCandidates(visitor, scanner, left, out var lookup), Is.Empty);
+            Assert.That(fingerprints.FindCandidates(visitor, scanner, left, out lookup), Is.Empty);
             Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Unavailable));
             Assert.That(fingerprints.FindCandidates(detective, scanner, left, out lookup), Is.EqualTo(new[] { "Matching A" }));
             Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Matches));
