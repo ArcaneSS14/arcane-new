@@ -138,7 +138,7 @@
   - type: SurgeryWirecutter
     speed: 1.2
 - type: entity
-  id: Welder
+  id: BaseWelder
   components:
   - type: SurgeryWelder
 - type: entity
