@@ -72,7 +72,7 @@ public sealed class DemonHoofedLegsTest : GameTest
             }
             finally
             {
-                editor.Dispose();
+                editor.FindControl<ProfilePreviewSpriteView>("SpriteView").ClearPreview();
             }
         });
     }
@@ -102,7 +102,6 @@ public sealed class DemonHoofedLegsTest : GameTest
                     var picker = new OrganMarkingPicker(model, organ, [layer], data.Group);
                     Assert.That(picker.Empty, Is.True, layer.ToString());
                     hiddenLayers++;
-                    picker.Dispose();
                 }
             }
 
