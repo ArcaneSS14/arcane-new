@@ -91,7 +91,6 @@ namespace Content.Client.Lobby.UI
             MarkingManager markings)
         {
             RobustXamlLoader.Load(this);
-            SpriteView.EnableDemonHoofClothingPreview = true; // Arcane
             _sawmill = logManager.GetSawmill("profile.editor");
             _cfgManager = configurationManager;
             _entManager = entManager;
@@ -301,13 +300,17 @@ namespace Content.Client.Lobby.UI
             TabContainer.SetTabTitle(4, Loc.GetString("humanoid-profile-editor-markings-tab"));
 
             _markingsModel.MarkingsChanged += (_, _) => OnMarkingChange();
-            _markingsModel.MarkingsReset += OnMarkingChange;
+            _markingsModel.MarkingsReset += OnMarkingsReset; // Arcane-Edit: OnMarkingChange > OnMarkingsReset
             // Arcane-Start
             _markingsModel.PreviewChanged += UpdateMarkingPreview;
             _markingsModel.PixelPaintProfile = () => Profile;
             _markingsModel.PixelPaintSlot = () => CharacterSlot;
             Markings.ShowEarsAboveHairOption = true;
             Markings.EarsAboveHairChanged += OnEarsAboveHairChanged;
+            _markingsModel.PairDemonLegs = true;
+            LegShapeButton.AddItem(Loc.GetString("markings-leg-shape-normal"), 0);
+            LegShapeButton.AddItem(Loc.GetString("markings-leg-shape-hoofed"), 1);
+            LegShapeButton.OnItemSelected += args => SetLegShape(args.Id == 1);
             // Arcane-End
 
             #endregion Markings

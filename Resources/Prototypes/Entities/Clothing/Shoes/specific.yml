@@ -36,6 +36,7 @@
     sprite: Clothing/Shoes/Specific/clown.rsi
   - type: Clothing
     sprite: Clothing/Shoes/Specific/clown.rsi
+    hoofFit: shoes-wide # Arcane
   - type: FootstepModifier
     footstepSoundCollection:
       collection: FootstepClown
@@ -211,6 +212,7 @@
       sprite: Clothing/Shoes/Specific/jester.rsi
     - type: Clothing
       sprite: Clothing/Shoes/Specific/jester.rsi
+      hoofFit: shoes-wide # Arcane
     - type: FootstepModifier
       footstepSoundCollection:
         collection: FootstepJester

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Vulpkanin displacement by Litogin, with Arcana preview and round variants; stock upper fit in the round variant from TheShuEd's human displacement.",
+  "copyright": "Arcana hoof fit based on Vulpkanin displacement by Litogin and human torso displacement by TheShuEd.",
   "size": {
     "x": 32,
     "y": 32
@@ -10,10 +10,6 @@
     "srgb": false
   },
   "states": [
-    {
-      "name": "jumpsuit-female",
-      "directions": 4
-    },
     {
       "name": "jumpsuit-female-round",
       "directions": 4

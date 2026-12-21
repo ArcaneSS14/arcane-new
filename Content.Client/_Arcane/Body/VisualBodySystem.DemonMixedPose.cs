@@ -15,7 +15,7 @@ public sealed partial class VisualBodySystem
             || profile.Species.Id != "Demon" || !TryComp<SpriteComponent>(body, out var sprite))
             return;
 
-        var sides = DemonHoofAnatomy.FromBody(_body, EntityManager, body, profile.Sex)?.Sides;
+        var sides = DemonHoofAnatomy.FromBody(_body, EntityManager, body);
         Set("DemonLLegDefault-l_leg", "l_leg", sides == DemonHoofSides.Right);
         Set("DemonLFootDefault-l_foot", "l_foot", sides == DemonHoofSides.Right);
         Set("DemonRLegDefault-r_leg", "r_leg", sides == DemonHoofSides.Left);

@@ -1,255 +1,102 @@
-using Content.Arcane.Common.Clothing;
 using Content.Client.Body;
 using Content.Client.Humanoid;
 using Content.Shared.Body;
-using Content.Shared.Clothing;
+using Content.Shared.Clothing.Components;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
-using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
-using Robust.Client.GameObjects;
-using Robust.Client.ResourceManagement;
-using Robust.Shared.Graphics.RSI;
-using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations;
 
 namespace Content.Client.Clothing;
 
-/// <summary>Local marker added only to the character editor's Demon dummy.</summary>
-[RegisterComponent, UnsavedComponent]
-internal sealed partial class DemonHoofClothingPreviewComponent : Component
-{
-    internal DemonHoofFit? Fit;
-}
-
 public sealed partial class ClientClothingSystem
 {
-    private static readonly EntProtoId DemonHoofDonor = "AppearanceVulpkanin";
-    private static readonly ProtoId<ArcanaHoofClothingFitPrototype> DemonHoofFitCatalog = "DefaultArcanaHooves";
-    private const string DemonHoofShoes = "shoes";
-    private const string DemonHoofFemaleUniform = "_Arcane/Mobs/Species/Demon/hoof-preview-female-displacement.rsi";
-    private const string StockFemaleUniform = "Mobs/Species/Human/displacement.rsi";
-
-
-    // Only networked bodies use this path. Editor dolls still use the explicitly opted-in profile marker.
-    private static readonly ProtoId<SpeciesPrototype> DemonSpecies = "Demon";
     [Dependency] private BodySystem _body = default!;
 
-    private readonly Dictionary<EntityUid, DemonHoofFit> _demonHoofRoundFits = new();
-    private readonly HashSet<EntityUid> _pendingDemonHoofRoundFits = new();
-    private readonly List<EntityUid> _demonHoofRoundFitBatch = new();
+    private readonly Dictionary<EntityUid, Sex> _hoofFits = new();
+    private readonly HashSet<EntityUid> _pendingHoofFits = new();
+    private readonly List<EntityUid> _hoofFitBatch = new();
 
     [SubscribeLocalEvent]
     private void OnDemonHoofBodyLayersChanged(Entity<HumanoidProfileComponent> ent, ref VisualBodyLayersChangedEvent args)
-        => QueueDemonHoofRoundFit(ent);
+        => QueueHoofFit(ent);
 
     [SubscribeLocalEvent]
     private void OnDemonHoofProfileState(Entity<HumanoidProfileComponent> ent, ref AfterAutoHandleStateEvent args)
-        => QueueDemonHoofRoundFit(ent);
+        => QueueHoofFit(ent);
 
     [SubscribeLocalEvent]
     private void OnDemonHoofProfileShutdown(Entity<HumanoidProfileComponent> ent, ref ComponentShutdown args)
     {
-        if (_demonHoofRoundFits.ContainsKey(ent))
-            _pendingDemonHoofRoundFits.Add(ent);
+        if (_hoofFits.ContainsKey(ent))
+            _pendingHoofFits.Add(ent);
     }
 
-    private void QueueDemonHoofRoundFit(Entity<HumanoidProfileComponent> ent)
+    private void QueueHoofFit(Entity<HumanoidProfileComponent> ent)
     {
-        if (!IsClientSide(ent) && (ent.Comp.Species == DemonSpecies || _demonHoofRoundFits.ContainsKey(ent)))
-            _pendingDemonHoofRoundFits.Add(ent);
+        if (ent.Comp.Species.Id == "Demon" || _hoofFits.ContainsKey(ent))
+            _pendingHoofFits.Add(ent);
     }
 
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-
-        if (_pendingDemonHoofRoundFits.Count == 0)
+        if (_pendingHoofFits.Count == 0)
             return;
 
-        // Organ states and container membership can arrive in either order. Coalesce the
-        // notifications before reading the body's settled shape, and refresh only on a fit change.
-        _demonHoofRoundFitBatch.AddRange(_pendingDemonHoofRoundFits);
-        _pendingDemonHoofRoundFits.Clear();
-        foreach (var wearer in _demonHoofRoundFitBatch)
-        {
-            if (TerminatingOrDeleted(wearer))
-            {
-                _demonHoofRoundFits.Remove(wearer);
-                continue;
-            }
-
-            var previous = _demonHoofRoundFits.TryGetValue(wearer, out var previousFit) ? previousFit : (DemonHoofFit?) null;
-            var current = GetDemonHoofRoundFit(wearer);
-            if (current == previous)
-                continue;
-
-            if (current is { } fit)
-                _demonHoofRoundFits[wearer] = fit;
-            else
-                _demonHoofRoundFits.Remove(wearer);
-
-            RefreshDemonHoofClothing(wearer);
-        }
-        _demonHoofRoundFitBatch.Clear();
+        // Container membership and organ state can arrive in either order within a tick.
+        _hoofFitBatch.AddRange(_pendingHoofFits);
+        _pendingHoofFits.Clear();
+        foreach (var wearer in _hoofFitBatch)
+            RefreshHoofFit(wearer);
+        _hoofFitBatch.Clear();
     }
 
-    private DemonHoofFit? GetDemonHoofRoundFit(EntityUid wearer)
+    internal void RefreshHoofFit(EntityUid wearer)
     {
-        if (!TryComp<HumanoidProfileComponent>(wearer, out var profile)
-            || profile.Species != DemonSpecies || profile.Sex is not (Sex.Male or Sex.Female or Sex.Futanari))
-            return null;
-
-        return DemonHoofAnatomy.FromBody(_body, EntityManager, wearer, profile.Sex);
-    }
-
-    private ArcanaHoofClothingFit? GetDemonHoofStockFit(string slot, EntityUid item)
-    {
-        if (MetaData(item).EntityPrototype is not { } itemPrototype
-            || !ProtoMan.TryIndex(DemonHoofFitCatalog, out var catalog))
-            return null;
-
-        var itemId = new EntProtoId(itemPrototype.ID);
-        ArcanaHoofClothingFit? result = null;
-        foreach (var fit in catalog.Fits)
+        if (TerminatingOrDeleted(wearer))
         {
-            if (fit.Slot != slot || !fit.Items.Contains(itemId))
-                continue;
-
-            // Bad or ambiguous data must not change how an item is drawn.
-            if (result != null)
-                return null;
-
-            result = fit;
+            _hoofFits.Remove(wearer);
+            return;
         }
 
-        return result;
-    }
+        Sex? current = null;
+        if (TryComp<HumanoidProfileComponent>(wearer, out var profile)
+            && profile.Species.Id == "Demon"
+            && DemonHoofAnatomy.FromBody(_body, EntityManager, wearer) == DemonHoofSides.Both)
+            current = profile.Sex;
 
-    internal void RefreshDemonHoofPreviewClothing(EntityUid preview)
-    {
-        if (HasComp<DemonHoofClothingPreviewComponent>(preview))
-            RefreshDemonHoofClothing(preview);
-    }
+        var previous = _hoofFits.TryGetValue(wearer, out var old) ? old : (Sex?) null;
+        if (previous == current)
+            return;
 
-    private void RefreshDemonHoofClothing(EntityUid wearer)
-    {
+        if (current is { } sex)
+            _hoofFits[wearer] = sex;
+        else
+            _hoofFits.Remove(wearer);
+
         Refresh(Jumpsuit);
-        Refresh(DemonHoofShoes);
+        Refresh("shoes");
 
         void Refresh(string slot)
         {
-            if (_inventorySystem.TryGetSlotEntity(wearer, slot, out var item)
-                && GetDemonHoofStockFit(slot, item.Value) is not null)
+            if (_inventorySystem.TryGetSlotEntity(wearer, slot, out var item))
                 RenderEquipment(wearer, item.Value, slot);
         }
     }
 
     private DisplacementData? GetDemonHoofDisplacement(
-        EntityUid wearer, EntityUid item, string slot, GetEquipmentVisualsEvent visuals, SpriteComponent? clothingSprite,
-        DisplacementData? stockDisplacement)
+        EntityUid wearer, InventoryComponent inventory, ClothingComponent clothing, string slot)
     {
-        if (slot is not (Jumpsuit or DemonHoofShoes))
+        if (slot is not (Jumpsuit or "shoes") || inventory.HoofDisplacements is not { } maps
+            || !_hoofFits.TryGetValue(wearer, out var sex))
             return null;
 
-        var isPreview = TryComp<DemonHoofClothingPreviewComponent>(wearer, out var preview);
-        var hoofed = isPreview ? preview?.Fit
-            : _demonHoofRoundFits.TryGetValue(wearer, out var roundFit) ? roundFit : (DemonHoofFit?) null;
-        if (hoofed is not { } bodyFit)
-            return null;
-
-        var fitSex = bodyFit.Sex;
-        var mixed = bodyFit.Sides != DemonHoofSides.Both;
-        if (GetDemonHoofStockFit(slot, item) is not { } fit
-            || mixed && (fit.MixedMapRsi is null || fit.MixedMapState is null)
-            || visuals.Layers.Count != (fit.SoleState is null ? 1 : 2))
-            return null;
-
-        var resourcePath = SpriteSpecifierSerializer.TextureRoot / fit.Rsi;
-        if (!_cache.TryGetResource<RSIResource>(resourcePath, out var resource)
-            || resource.RSI.Size.X != fit.Size || resource.RSI.Size.Y != fit.Size)
-            return null;
-
-        if (!Matches($"{slot}-0", fit.MainState)
-            || fit.SoleState is { } sole && !Matches($"{slot}-1", sole)
-            || !ProtoMan.TryIndex(DemonHoofDonor, out var donor)
-            || !donor.TryComp<InventoryComponent>(out var inventory, Factory))
-            return null;
-
-        var displacements = fitSex == Sex.Male ? inventory.Displacements : inventory.FemaleDisplacements;
-        if (displacements.GetValueOrDefault(slot) is not { } source)
-            return null;
-
-        // The doll's HumanoidProfileComponent can retain the default sex. For mixed legs
-        // the selected profile determines the torso map in both the editor and the round.
-        var useFemaleUniform = fitSex != Sex.Male && slot == Jumpsuit;
-        var useRoundFemaleUniform = (mixed || !isPreview) && useFemaleUniform
-            && stockDisplacement?.SizeMaps.Count == 1
-            && stockDisplacement.SizeMaps.GetValueOrDefault(32) is { } stockMap
-            && stockMap.State == "jumpsuit-female" && stockMap.RsiPath == StockFemaleUniform;
-        if (stockDisplacement is not null && !useRoundFemaleUniform && (mixed || !isPreview || useFemaleUniform))
-            return null;
-
-        var mapState = useRoundFemaleUniform ? "jumpsuit-female-round"
-            : useFemaleUniform ? "jumpsuit-female" : fit.MapState;
-        var mapRsi = useFemaleUniform ? DemonHoofFemaleUniform : fit.MapRsi;
-        if (mixed)
+        var key = slot switch
         {
-            var side = bodyFit.Sides == DemonHoofSides.Left ? "-left" : "-right";
-            mapState = fit.MixedMapState + side + (useFemaleUniform ? "-female" : "");
-            mapRsi = fit.MixedMapRsi;
-        }
-
-        var sourceState = slot == DemonHoofShoes ? "shoes" : useFemaleUniform ? "jumpsuit-female" : "jumpsuit";
-        if (mapState is not null
-            && (mapRsi is null || source.SizeMaps.GetValueOrDefault(32)?.State != sourceState
-                || !_cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / mapRsi, out var map)
-                || map.RSI.Size.X != fit.Size || map.RSI.Size.Y != fit.Size
-                || !map.RSI.TryGetState(mapState, out var state)
-                || state.RsiDirections != RsiDirectionType.Dir4 || state.IsAnimated))
-            return null;
-
-        // The native renderer initializes shader parameters on these layers.
-        // Clone before giving them to it; never modify the species prototype's data.
-        var copy = new DisplacementData(source);
-        foreach (var (size, layer) in source.SizeMaps)
-            copy.SizeMaps[size] = _seriMan.CreateCopy(layer, notNullableOverride: true);
-
-        if (mapState is not null)
-        {
-            // The renderer still needs the required 32px default; only the checked 64px art uses
-            // the dedicated 64px map. No stretched default is used for that shoe.
-            var mapLayer = fit.Size == 32
-                ? copy.SizeMaps[32]
-                : _seriMan.CreateCopy(source.SizeMaps[32], notNullableOverride: true);
-            mapLayer.RsiPath = mapRsi;
-            mapLayer.State = mapState;
-            copy.SizeMaps[fit.Size] = mapLayer;
-        }
-
-        return copy;
-
-        bool Matches(string key, string state)
-        {
-            if (!resource.RSI.TryGetState(state, out var rsiState)
-                || rsiState.RsiDirections != RsiDirectionType.Dir4 || rsiState.IsAnimated)
-                return false;
-
-            var found = false;
-            foreach (var (layerKey, layer) in visuals.Layers)
-            {
-                if (layerKey != key)
-                    continue;
-
-                var path = layer.RsiPath ?? clothingSprite?.BaseRSI?.Path.ToString();
-                if (found || layer.State != state || layer.TexturePath != null
-                    || path != fit.Rsi && path != resourcePath.ToString())
-                    return false;
-
-                found = true;
-            }
-
-            return found;
-        }
+            Jumpsuit when sex is Sex.Female or Sex.Futanari => "jumpsuit-female",
+            Jumpsuit => Jumpsuit,
+            _ => clothing.HoofFit ?? "shoes",
+        };
+        return maps.GetValueOrDefault(key);
     }
 }

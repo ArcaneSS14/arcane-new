@@ -369,9 +369,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             }
         }
 
-        // Arcane-Start: Fit only checked clothing layers for fully hoofed Arcana.
-        var demonHoofMap = GetDemonHoofDisplacement(equipee, equipment, slot, ev, clothingSprite, displacementData);
-        // Arcane-End
+        var demonHoofMap = GetDemonHoofDisplacement(equipee, inventory, clothingComponent, slot); // Arcane
 
         // add the new layers
         foreach (var (key, layerData) in ev.Layers)
@@ -420,11 +418,11 @@ public sealed partial class ClientClothingSystem : ClothingSystem
                 _sprite.LayerSetAnimationTime(layer, time);
             // </Trauma>
 
-            // Arcane-Start: Use only exact-sized hoof maps on checked clothing layers.
+            // Arcane-Start: Keep the stock fit when the atlas has no matching resolution.
             var activeDisplacement = demonHoofMap is not null
-                && _sprite.LayerGetEffectiveRsi((equipee, sprite), index)?.Size is { } previewSize
-                && previewSize.X == previewSize.Y
-                && demonHoofMap.SizeMaps.ContainsKey(previewSize.X)
+                && _sprite.LayerGetEffectiveRsi((equipee, sprite), index)?.Size is { } layerSize
+                && layerSize.X == layerSize.Y
+                && demonHoofMap.SizeMaps.ContainsKey(layerSize.X)
                 ? demonHoofMap
                 : displacementData;
             // Arcane-End

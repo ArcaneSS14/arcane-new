@@ -72,6 +72,10 @@ public sealed partial class OrganMarkingPicker : Control
         var i = 0;
         foreach (var layer in _layers)
         {
+            // Arcane-Start
+            if (_markingsModel.PairDemonLegs && _group.Id == "Demon" && DemonLegShape.IsShapeLayer(layer))
+                continue;
+            // Arcane-End
             var allMarkings =
                 _markingsModel.EnforceGroupAndSexRestrictions ? _marking.MarkingsByLayerAndGroupAndSex(layer, _group, organProfileData.Sex) : _marking.MarkingsByLayer(layer);
 

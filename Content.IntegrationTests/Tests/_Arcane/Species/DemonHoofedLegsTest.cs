@@ -1,15 +1,25 @@
+using System.Linq;
+using Content.Client.Humanoid;
+using Content.Client.Lobby;
+using Content.Client.Lobby.UI;
 using Content.Client.Lobby.UI.ProfileEditorControls;
+using Content.Client.Players.PlayTimeTracking;
 using Content.IntegrationTests.Fixtures;
 using Content.Medical.Shared.Abductor;
 using Content.Shared.Body;
-using Content.Shared.Clothing.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
 using Content.Trauma.Server.Abductor;
 using Robust.Client.GameObjects;
+using Robust.Client.Player;
+using Robust.Client.ResourceManagement;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Log;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -24,10 +34,132 @@ public sealed class DemonHoofedLegsTest : GameTest
     private static readonly ProtoId<OrganCategoryPrototype> FootLeft = "FootLeft";
     private static readonly ProtoId<OrganCategoryPrototype> FootRight = "FootRight";
 
+    [Test]
+    public async Task EditorShowsOneLegChoiceOnlyForArcana()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var editor = new HumanoidProfileEditor(
+                Client.ResolveDependency<IClientPreferencesManager>(),
+                Client.ResolveDependency<IConfigurationManager>(),
+                CEntMan,
+                Client.ResolveDependency<IFileDialogManager>(),
+                Client.ResolveDependency<ILogManager>(),
+                Client.ResolveDependency<IPlayerManager>(),
+                Client.ResolveDependency<IPrototypeManager>(),
+                Client.ResolveDependency<IResourceCache>(),
+                Client.ResolveDependency<JobRequirementsManager>(),
+                Client.ResolveDependency<MarkingManager>());
+            try
+            {
+                var row = editor.FindControl<BoxContainer>("LegShapeRow");
+                var button = editor.FindControl<OptionButton>("LegShapeButton");
+                var profile = HumanoidCharacterProfile.DefaultWithSpecies("Demon", Sex.Male);
+                editor.SetProfile(profile, null);
+                Assert.That(row.Visible, Is.True);
+                Assert.That(button.ItemCount, Is.EqualTo(2));
+                Assert.That(button.SelectedId, Is.Zero);
+                profile.Appearance.Markings[LegLeft] = new()
+                {
+                    [HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegHoofed", [Color.White])],
+                };
+                editor.SetProfile(profile, null);
+                Assert.That(button.SelectedId, Is.EqualTo(1));
+                Assert.That(editor.Profile!.Appearance.Markings[FootRight][HumanoidVisualLayers.RFootShape].Single().MarkingId.Id,
+                    Is.EqualTo("DemonRFootHoofed"));
+                editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human", Sex.Male), null);
+                Assert.That(row.Visible, Is.False);
+            }
+            finally
+            {
+                editor.Dispose();
+            }
+        });
+    }
+
+    [Test]
+    public async Task EditorChangesAllFourLayersInOneUpdate()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var manager = Client.ResolveDependency<MarkingManager>();
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Demon", Sex.Male);
+            var appearance = profile.Appearance;
+            var model = new MarkingsViewModel
+            {
+                PairDemonLegs = true,
+                OrganProfileData = manager.GetProfileData(profile.Species, profile.Sex, appearance.SkinColor, appearance.EyeColor),
+                OrganData = manager.GetMarkingData(profile.Species),
+                Markings = appearance.Markings,
+            };
+            var changes = 0;
+            var hiddenLayers = 0;
+            model.MarkingsReset += () => changes++;
+            foreach (var (organ, data) in model.OrganData)
+            {
+                foreach (var layer in data.Layers.Where(DemonLegShape.IsShapeLayer))
+                {
+                    var picker = new OrganMarkingPicker(model, organ, [layer], data.Group);
+                    Assert.That(picker.Empty, Is.True, layer.ToString());
+                    hiddenLayers++;
+                    picker.Dispose();
+                }
+            }
+
+            Assert.That(hiddenLayers, Is.EqualTo(4));
+            model.SetDemonLegShape(appearance, true);
+            Assert.That(changes, Is.EqualTo(1));
+            Assert.That(model.IsMarkingSelected(LegLeft, HumanoidVisualLayers.LLegShape, "DemonLLegHoofed"));
+            Assert.That(model.IsMarkingSelected("LegRight", HumanoidVisualLayers.RLegShape, "DemonRLegHoofed"));
+            Assert.That(model.IsMarkingSelected(FootLeft, HumanoidVisualLayers.LFootShape, "DemonLFootHoofed"));
+            Assert.That(model.IsMarkingSelected(FootRight, HumanoidVisualLayers.RFootShape, "DemonRFootHoofed"));
+            model.SetDemonLegShape(appearance, false);
+            Assert.That(changes, Is.EqualTo(2));
+            Assert.That(model.IsMarkingSelected(FootRight, HumanoidVisualLayers.RFootShape, "DemonRFootDefault"));
+        });
+    }
+
+    [Test]
+    public async Task LegacyHoofSelectionBecomesAPairAndCanBeReversed()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Demon", Sex.Female);
+            var appearance = profile.Appearance;
+            appearance.Markings[FootLeft] = new()
+            {
+                [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.Cyan])],
+            };
+
+            var paired = HumanoidCharacterAppearance.EnsureValid(appearance, "Demon", Sex.Female);
+            Check(paired, "Hoofed");
+            Assert.That(paired.Markings[FootLeft][HumanoidVisualLayers.LFootShape][0].MarkingColors[0], Is.EqualTo(Color.Cyan));
+
+            DemonLegShape.Apply(paired.Markings, paired.SkinColor, paired.EyeColor, SProtoMan, false);
+            Check(HumanoidCharacterAppearance.EnsureValid(paired, "Demon", Sex.Female), "Default");
+            DemonLegShape.Apply(paired.Markings, paired.SkinColor, paired.EyeColor, SProtoMan, true);
+            Check(HumanoidCharacterAppearance.EnsureValid(paired, "Demon", Sex.Female), "Hoofed");
+        });
+
+        static void Check(HumanoidCharacterAppearance appearance, string suffix)
+        {
+            var markings = appearance.Markings;
+            Assert.That(markings[LegLeft][HumanoidVisualLayers.LLegShape].Single().MarkingId.Id, Is.EqualTo($"DemonLLeg{suffix}"));
+            Assert.That(markings["LegRight"][HumanoidVisualLayers.RLegShape].Single().MarkingId.Id, Is.EqualTo($"DemonRLeg{suffix}"));
+            Assert.That(markings[FootLeft][HumanoidVisualLayers.LFootShape].Single().MarkingId.Id, Is.EqualTo($"DemonLFoot{suffix}"));
+            Assert.That(markings[FootRight][HumanoidVisualLayers.RFootShape].Single().MarkingId.Id, Is.EqualTo($"DemonRFoot{suffix}"));
+        }
+    }
+
+    [TestCase("ClothingShoesColorBlack", "shoes", Sex.Male)]
+    [TestCase("ClothingShoesColorWhite", "shoes", Sex.Female)]
+    [TestCase("ClothingShoesBootsJackFilled", "shoes", Sex.Male)]
+    [TestCase("ClothingShoesClown", "shoes-wide", Sex.Male)]
+    [TestCase("ClothingShoesBootsCommandMaid", "shoes-maid", Sex.Female)]
     [TestCase("ClothingShoesBootsJackToeless", "shoes-open", Sex.Male)]
     [TestCase("ClothingShoesBootsJackTall", "shoes-cuff", Sex.Female)]
     [TestCase("ClothingShoesBootsJackToeless", "shoes-open", Sex.Futanari)]
-    public async Task MixedStanceFollowsProfileAndNetworkedOrgans(string boots, string bootState, Sex sex)
+    public async Task HoofMapsRequireBothLegsAndFeet(string boots, string bootState, Sex sex)
     {
         var map = await Pair.CreateTestMap();
         EntityUid demon = default;
@@ -65,7 +197,7 @@ public sealed class DemonHoofedLegsTest : GameTest
 
                 if (side == "left")
                 {
-                    preview = new ProfilePreviewSpriteView { EnableDemonHoofClothingPreview = true };
+                    preview = new ProfilePreviewSpriteView();
                     preview.LoadPreview(profile);
                     Equip("shoes", boots);
                     Equip("jumpsuit", "ClothingUniformJumpsuitColorGrey");
@@ -76,17 +208,7 @@ public sealed class DemonHoofedLegsTest : GameTest
                 Check(CEntMan.GetEntity(net));
                 Check(preview.PreviewDummy);
                 if (side == "none")
-                {
-                    var inventory = CEntMan.System<InventorySystem>();
-                    Assert.That(inventory.TryGetSlotEntity(preview.PreviewDummy, "shoes", out var shoes));
-                    CComp<ClothingComponent>(shoes!.Value).ClothingVisuals["shoes"] = [new() { State = "icon" }];
-                    profile.Appearance.Markings[LegLeft][HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegHoofed", [Color.White])];
-                    profile.Appearance.Markings[FootLeft][HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.White])];
-                    preview.ReloadProfilePreview(profile);
-                    var sprites = Client.System<SpriteSystem>();
-                    Assert.That(sprites.LayerMapTryGet(preview.PreviewDummy, "shoes-0-displacement", out _, false), Is.False);
                     preview.ClearPreview();
-                }
 
                 void Equip(string slot, string id)
                 {
@@ -124,14 +246,12 @@ public sealed class DemonHoofedLegsTest : GameTest
                     Assert.That(Layer("jumpsuit-0")?.Visible, Is.True);
                     var doll = uid == preview.PreviewDummy;
                     var female = sex != Sex.Male;
-                    var shoes = side switch { "none" => null, "both" => bootState, _ => $"{bootState}-{side}" };
-                    var suit = side switch
-                    {
-                        "none" => female && !doll ? "jumpsuit-female" : null,
-                        "both" when !female => "jumpsuit",
-                        "both" => doll ? "jumpsuit-female" : "jumpsuit-female-round",
-                        _ => $"grey-jumpsuit-{side}" + (female ? "-female" : ""),
-                    };
+                    var shoes = side == "both" ? bootState : null;
+                    var suit = side == "both"
+                        ? female ? "jumpsuit-female-round" : "jumpsuit"
+                        : female ? "jumpsuit-female" : null;
+                    if (boots is "ClothingShoesColorBlack" or "ClothingShoesColorWhite")
+                        Assert.That(State("shoes-1-displacement"), Is.EqualTo(shoes));
                     Assert.That(State("shoes-0-displacement"), Is.EqualTo(shoes), $"{side}, doll={doll}");
                     Assert.That(State("jumpsuit-0-displacement"), Is.EqualTo(suit), $"{side}, doll={doll}");
                 }

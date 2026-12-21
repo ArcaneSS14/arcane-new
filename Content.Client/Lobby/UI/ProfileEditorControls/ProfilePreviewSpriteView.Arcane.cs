@@ -6,7 +6,10 @@ using Content.Shared.Roles;
 using Content.Trauma.Common.Inventory;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
-using Content.Shared.Humanoid; // Arcane
+// Arcane-Start
+using Content.Client.Clothing;
+using Content.Shared.Humanoid;
+// Arcane-End
 
 namespace Content.Client.Lobby.UI.ProfileEditorControls;
 
@@ -57,12 +60,19 @@ public sealed partial class ProfilePreviewSpriteView
 
     // Arcane-Start
     /// <summary>
-    /// The doll only gets the appearance, so the hair gradient is copied over by hand.
+    /// Applying organ appearance alone does not populate the doll's profile or refresh worn clothing.
     /// </summary>
     private void SetDummyCustomization(HumanoidCharacterProfile humanoid)
     {
-        if (EntMan.TryGetComponent<HumanoidProfileComponent>(PreviewDummy, out var profile))
-            profile.Customization = humanoid.Customization;
+        if (!EntMan.TryGetComponent<HumanoidProfileComponent>(PreviewDummy, out var profile))
+            return;
+
+        profile.Customization = humanoid.Customization;
+        if (profile.Species.Id != "Demon" || humanoid.Species != profile.Species)
+            return;
+
+        EntMan.System<HumanoidProfileSystem>().SetSex((PreviewDummy, profile), humanoid.Sex);
+        EntMan.System<ClientClothingSystem>().RefreshHoofFit(PreviewDummy);
     }
     // Arcane-End
 }

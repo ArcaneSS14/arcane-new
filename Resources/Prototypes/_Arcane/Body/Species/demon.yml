@@ -81,6 +81,40 @@
   components:
   - type: Inventory
     speciesId: demon
+    hoofDisplacements:
+      jumpsuit:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: jumpsuit
+      jumpsuit-female:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-female-displacement.rsi
+            state: jumpsuit-female-round
+      shoes:
+        sizeMaps:
+          32:
+            sprite: _White/Mobs/Species/displacement.rsi
+            state: shoes
+          64:
+            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-footwear-large.rsi
+            state: shoes-maid
+      shoes-open:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+            state: shoes-open
+      shoes-cuff:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+            state: shoes-cuff
+      shoes-wide:
+        sizeMaps:
+          32:
+            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
+            state: shoes-wide
     femaleDisplacements:
       jumpsuit:
         sizeMaps:
