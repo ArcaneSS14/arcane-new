@@ -62,9 +62,9 @@ public sealed partial class MarkingGradientSystem : EntitySystem
     /// <summary>
     /// Called by the body system for each supported marking layer it adds or updates on <paramref name="target"/>.
     /// </summary>
-    private void OnMarkingLayer(EntityUid target, string layerId, SpriteSpecifier.Rsi rsi, bool useGradient, string? encodedPaint)
+    private void OnMarkingLayer(EntityUid target, string layerId, SpriteSpecifier.Rsi rsi, MarkingGradientKind kind, string? encodedPaint)
     {
-        if (!useGradient && encodedPaint is null && (!_tracked.TryGetValue(target, out var existing)
+        if (kind == MarkingGradientKind.None && encodedPaint is null && (!_tracked.TryGetValue(target, out var existing)
             || !existing.Layers.ContainsKey(layerId)))
             return;
 
@@ -78,9 +78,9 @@ public sealed partial class MarkingGradientSystem : EntitySystem
             if (!tracked.Shaders.TryGetValue(layerId, out var gradient) || !ReferenceEquals(layer.Shader, gradient))
                 tracked.OriginalShaders[layerId] = (layer.Shader, layer.ShaderPrototype?.Id);
         }
-        tracked.Layers[layerId] = (rsi, useGradient);
+        tracked.Layers[layerId] = (rsi, kind);
         UpdatePaint(target, tracked, layerId, rsi, encodedPaint);
-        Apply(target, tracked, layerId, rsi, useGradient);
+        Apply(target, tracked, layerId, rsi, kind);
     }
 
     /// <summary>
@@ -92,13 +92,23 @@ public sealed partial class MarkingGradientSystem : EntitySystem
         if (!_tracked.TryGetValue(target, out var tracked))
             return;
 
-        foreach (var (layerId, (rsi, useGradient)) in tracked.Layers.ToArray())
-            Apply(target, tracked, layerId, rsi, useGradient);
+        foreach (var (layerId, (rsi, kind)) in tracked.Layers.ToArray())
+            Apply(target, tracked, layerId, rsi, kind);
     }
 
     private void OnMarkingLayerApplied(Entity<SpriteComponent> ent, ref MarkingLayerAppliedEvent args)
     {
-        OnMarkingLayer(ent.Owner, args.LayerId, args.Rsi, args.UseGradient, args.PixelPaint);
+        OnMarkingLayer(ent.Owner, args.LayerId, args.Rsi, args.Gradient, args.PixelPaint);
+    }
+
+    internal void SuspendWingGradient(Entity<SpriteComponent> ent, int index, string layerId)
+    {
+        if (!_tracked.TryGetValue(ent.Owner, out var tracked) ||
+            !tracked.Colors.TryGetValue(layerId, out var tint))
+            return;
+
+        _wings.SetTipMask(ent.Comp.LayerData[index], false);
+        _sprite.LayerSetColor(ent.AsNullable(), index, tint);
     }
 
     private void OnLayersChanged(Entity<SpriteComponent> ent, ref VisualBodyLayersChangedEvent args)
@@ -136,8 +146,8 @@ public sealed partial class MarkingGradientSystem : EntitySystem
             if (Equals(tracked.Applied, profile.Customization))
                 continue;
 
-            foreach (var (layerId, (rsi, useGradient)) in tracked.Layers.ToArray())
-                Apply(uid, tracked, layerId, rsi, useGradient);
+            foreach (var (layerId, (rsi, kind)) in tracked.Layers.ToArray())
+                Apply(uid, tracked, layerId, rsi, kind);
             tracked.Applied = profile.Customization.Clone();
         }
 
@@ -151,7 +161,7 @@ public sealed partial class MarkingGradientSystem : EntitySystem
         }
     }
 
-    private void Apply(EntityUid uid, Tracked tracked, string layerId, SpriteSpecifier.Rsi rsi, bool useGradient)
+    private void Apply(EntityUid uid, Tracked tracked, string layerId, SpriteSpecifier.Rsi rsi, MarkingGradientKind kind)
     {
         if (!TryComp<SpriteComponent>(uid, out var sprite) ||
             !_sprite.LayerMapTryGet((uid, sprite), layerId, out var index, false))
@@ -162,8 +172,8 @@ public sealed partial class MarkingGradientSystem : EntitySystem
         }
 
         var customization = CompOrNull<HumanoidProfileComponent>(uid)?.Customization;
-        var wing = rsi.RsiState == "milira_wings";
-        var gradientEnabled = useGradient && (wing ? customization?.WingTipsEnabled : customization?.HairGradientEnabled) == true;
+        var wing = kind == MarkingGradientKind.WingTips;
+        var gradientEnabled = kind != MarkingGradientKind.None && (wing ? customization?.WingTipsEnabled : customization?.HairGradientEnabled) == true;
         var painted = tracked.Paint.TryGetValue(layerId, out var paint);
         if (!gradientEnabled && !painted)
         {
@@ -209,7 +219,7 @@ public sealed partial class MarkingGradientSystem : EntitySystem
             shader.SetParameter("paintEast", HairGradientShader.GetFrameUv(mask, RsiDirection.East));
             shader.SetParameter("paintWest", HairGradientShader.GetFrameUv(mask, RsiDirection.West));
         }
-        HairGradientShader.Configure(shader, state, useGradient ? customization : null);
+        HairGradientShader.Configure(shader, state, kind == MarkingGradientKind.Hair ? customization : null);
         shader.SetParameter("paintEnabled", painted ? 1 : 0);
         shader.SetParameter("baseTint", color);
         _sprite.LayerSetColor((uid, sprite), index, Color.White.WithAlpha(color.A));
@@ -395,7 +405,7 @@ public sealed partial class MarkingGradientSystem : EntitySystem
 
     private sealed partial class Tracked
     {
-        public readonly Dictionary<string, (SpriteSpecifier.Rsi Rsi, bool UseGradient)> Layers = new();
+        public readonly Dictionary<string, (SpriteSpecifier.Rsi Rsi, MarkingGradientKind Kind)> Layers = new();
         public readonly Dictionary<string, PaintedLayer> Paint = new();
         public readonly Dictionary<string, ShaderInstance> Shaders = new();
         public readonly Dictionary<string, Color> Colors = new();

@@ -226,7 +226,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
         }
 
         // Arcane-Start
-        if (_markingPrototype.ID == "MiliraWings" && _markingsModel.WingGradientControls is { } gradient)
+        if (_markingPrototype.WingTipGradient && _markingsModel.WingGradientControls is { } gradient)
         {
             // The editor keeps the controls when changing profiles rebuilds the marking list.
             gradient.Orphan();

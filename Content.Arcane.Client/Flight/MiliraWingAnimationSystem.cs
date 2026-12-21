@@ -31,8 +31,8 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
     private static readonly ResPath OpenRsi = new("/Textures/_Arcane/Mobs/Species/Milira/wings_open.rsi");
     private static readonly ResPath FoldedRsi = new("/Textures/_Arcane/Mobs/Species/Milira/wings.rsi");
 
-    private static readonly ResPath OpenTips = new("/Textures/_Arcane/Mobs/Species/Milira/wings_open_tips.rsi");
-    private static readonly ResPath FoldedTips = new("/Textures/_Arcane/Mobs/Species/Milira/wings_tips.rsi");
+    private const string TipMaskSuffix = "_tips";
+    private readonly Dictionary<ResPath, ResPath> _tipSheets = new();
 
     [Dependency] private IResourceCache _resources = default!;
     [Dependency] private SpriteSystem _sprite = default!;
@@ -209,8 +209,15 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
         }
     }
 
-    private RSI TipSheet(RSI sheet) =>
-        _resources.GetResource<RSIResource>(sheet.Path == FoldedRsi ? FoldedTips : OpenTips).RSI;
+    private RSI TipSheet(RSI sheet)
+    {
+        if (!_tipSheets.TryGetValue(sheet.Path, out var tips))
+        {
+            tips = sheet.Path.WithName($"{sheet.Path.FilenameWithoutExtension}{TipMaskSuffix}.rsi");
+            _tipSheets.Add(sheet.Path, tips);
+        }
+        return _resources.GetResource<RSIResource>(tips).RSI;
+    }
 
     // Both sheets have matching states and timings. Changing a colour must not restart a wing stroke.
     internal void SetTipMask(SpriteComponent.Layer layer, bool enabled)
@@ -218,12 +225,13 @@ public sealed partial class MiliraWingAnimationSystem : EntitySystem
         if (layer.ActualRsi is not { } sheet)
             return;
 
-        var masked = sheet.Path == FoldedTips || sheet.Path == OpenTips;
+        var name = sheet.Path.FilenameWithoutExtension;
+        var masked = name.EndsWith(TipMaskSuffix, StringComparison.Ordinal);
         if (masked == enabled)
             return;
 
         var target = enabled ? TipSheet(sheet) :
-            _resources.GetResource<RSIResource>(sheet.Path == FoldedTips ? FoldedRsi : OpenRsi).RSI;
+            _resources.GetResource<RSIResource>(sheet.Path.WithName($"{name[..^TipMaskSuffix.Length]}.rsi")).RSI;
         var time = layer.AnimationTime;
         _sprite.LayerSetRsi(layer, target, layer.State);
         if (time > 0)

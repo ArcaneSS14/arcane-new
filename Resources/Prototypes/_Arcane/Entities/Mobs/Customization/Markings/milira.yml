@@ -1,5 +1,6 @@
 - type: marking
   id: MiliraWings
+  wingTipGradient: true
   bodyPart: Wings
   groupWhitelist: [ Milira ]
   sprites:
@@ -24,6 +25,7 @@
 
 - type: marking
   id: MiliraWingsOpen
+  wingTipGradient: true
   bodyPart: Wings
   groupWhitelist: []
   sprites:

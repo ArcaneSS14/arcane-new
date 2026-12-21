@@ -23,7 +23,6 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
     private static readonly HumanoidVisualLayers[] HumanoidLayers = Enum.GetValues<HumanoidVisualLayers>();
 
     [Dependency] private BodySystem _body = default!;
-    [Dependency] private MiliraWingAnimationSystem _wings = default!;
     [Dependency] private MarkingGradientSystem _gradients = default!;
     [Dependency] private MarkingManager _marking = default!;
     [Dependency] private IPrototypeManager _protoMan = default!;
@@ -77,12 +76,12 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
             return;
 
         var shader = GetShader(uid, arcane.ShaderVisibility);
-        foreach (var index in BodyLayers((uid, sprite)))
+        foreach (var (index, markingId) in BodyLayers((uid, sprite)))
         {
             // Invisibility samples RGB directly, so it needs the original greyscale feathers.
             var layer = sprite.LayerData[index];
-            if (layer.ShaderPrototype?.Id == MiliraWingAnimationSystem.TipShader.Id)
-                _wings.SetTipMask(layer, false);
+            if (markingId != null && layer.ShaderPrototype?.Id == MiliraWingAnimationSystem.TipShader.Id)
+                _gradients.SuspendWingGradient((uid, sprite), index, markingId);
             sprite.LayerSetShader(index, shader);
         }
     }
@@ -91,14 +90,14 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
     /// Body part layers (keyed by <see cref="HumanoidVisualLayers"/>) and the marking layers of the body's organs;
     /// clothing and held items keep their own look.
     /// </summary>
-    private IEnumerable<int> BodyLayers(Entity<SpriteComponent> ent)
+    private IEnumerable<(int Index, string? MarkingId)> BodyLayers(Entity<SpriteComponent> ent)
     {
         foreach (var layer in HumanoidLayers)
         {
             if (layer == HumanoidVisualLayers.Handcuffs)
                 continue;
             if (_sprite.LayerMapTryGet(ent.AsNullable(), layer, out var index, false))
-                yield return index;
+                yield return (index, null);
         }
 
         foreach (var organ in _body.GetOrgans(ent.Owner))
@@ -113,9 +112,12 @@ public sealed partial class InvisibilityVisualSystem : EntitySystem
 
                 foreach (var spec in proto.Sprites)
                 {
-                    if (spec is SpriteSpecifier.Rsi rsi
-                        && _sprite.LayerMapTryGet(ent.AsNullable(), $"{proto.ID}-{rsi.RsiState}", out var index, false))
-                        yield return index;
+                    if (spec is not SpriteSpecifier.Rsi rsi)
+                        continue;
+
+                    var key = $"{proto.ID}-{rsi.RsiState}";
+                    if (_sprite.LayerMapTryGet(ent.AsNullable(), key, out var index, false))
+                        yield return (index, key);
                 }
             }
         }

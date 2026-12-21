@@ -10,6 +10,8 @@
   sexes:
   - Male
   - Female
+  legacySexFallbacks:
+    Futanari: Female
   naming: FirstLast
   maleFirstNames: NamesMiliraFirstMale
   femaleFirstNames: NamesMiliraFirstFemale

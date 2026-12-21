@@ -1,5 +1,5 @@
 using System.Linq;
-using System.Reflection;
+using Robust.Client.UserInterface;
 using Content.Arcane.Client.Flight;
 using Content.Arcane.Client.Humanoid;
 using Content.Arcane.Shared.Flight;
@@ -69,27 +69,47 @@ public sealed class MiliraTest : InteractionTest
     [Test]
     public async Task WingGradientFollowsThePaletteWhenMarkingsAreRebuilt()
     {
-        await Client.WaitAssertion(() =>
+        BoxContainer gradient = null!;
+        LayerMarkingItem item = null!;
+        await Client.WaitPost(() => gradient = new BoxContainer());
+
+        foreach (var sex in new[] { Sex.Female, Sex.Male })
         {
-            var manager = Client.ResolveDependency<MarkingManager>();
-            var gradient = new BoxContainer();
-            var model = new MarkingsViewModel
+            await Client.WaitAssertion(() =>
             {
-                OrganData = manager.GetMarkingData(Milira),
-                OrganProfileData = manager.GetProfileData(Milira, Sex.Female, Color.White, Color.Blue),
-                WingGradientControls = gradient,
-            };
-            model.ValidateMarkings();
-            var wings = manager.MarkingsByLayer(HumanoidVisualLayers.Wings)["MiliraWings"];
-            var open = typeof(LayerMarkingItem).GetMethod("ColorsButtonPressed", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            for (var i = 0; i < 2; i++)
+                var manager = Client.ResolveDependency<MarkingManager>();
+                var model = new MarkingsViewModel
+                {
+                    OrganData = manager.GetMarkingData(Milira),
+                    OrganProfileData = manager.GetProfileData(Milira, sex, Color.White, Color.Blue),
+                    WingGradientControls = gradient,
+                };
+                model.ValidateMarkings();
+                var layer = HumanoidVisualLayers.Wings;
+                var wings = manager.MarkingsByLayer(layer)["MiliraWings"];
+                if (!model.IsMarkingSelected("Wings", layer, wings.ID))
+                    Assert.That(model.TrySelectMarking("Wings", layer, wings.ID), Is.True);
+                item = new LayerMarkingItem(model, "Wings", layer, wings, true);
+                UiMan.WindowRoot.AddChild(item);
+            });
+            // The input helper clicks the center of the control. Let the new row finish layout first.
+            await RunTicks(1);
+            var button = item.FindControl<Button>("ColorsButton");
+            await Client.WaitAssertion(() =>
             {
-                var item = new LayerMarkingItem(model, "Wings", HumanoidVisualLayers.Wings, wings, true);
-                open.Invoke(item, new object?[] { null });
-                Assert.That(gradient.Parent?.Parent, Is.SameAs(item));
-                Assert.That(gradient.GetPositionInParent(), Is.EqualTo(1));
-            }
-        });
+                Assert.That(button.VisibleInTree, Is.True);
+                Assert.That(button.PixelSize.X, Is.Positive);
+            });
+            await ClickControl(button);
+            await Client.WaitAssertion(() =>
+            {
+                var palette = item.FindControl<BoxContainer>("ColorsContainer");
+                Assert.That(palette.VisibleInTree, Is.True);
+                Assert.That(gradient.Parent, Is.SameAs(palette));
+                Assert.That(gradient.VisibleInTree, Is.True);
+                item.Orphan();
+            });
+        }
     }
 
     [Test]

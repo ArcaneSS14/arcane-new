@@ -5,4 +5,11 @@ namespace Content.Arcane.Common.Humanoid;
 /// </summary>
 [ByRefEvent]
 public readonly record struct MarkingLayerAppliedEvent(string LayerId, SpriteSpecifier.Rsi Rsi,
-    bool UseGradient = true, string? PixelPaint = null);
+    MarkingGradientKind Gradient = MarkingGradientKind.Hair, string? PixelPaint = null);
+
+public enum MarkingGradientKind : byte
+{
+    None,
+    Hair,
+    WingTips,
+}
