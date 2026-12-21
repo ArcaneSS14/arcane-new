@@ -1,6 +1,7 @@
 - type: entity
   parent: [BaseGroundVehicle]
   id: ArcanePitbike
+  save: true
   name: pit bike
   description: A compact motorbike with a welding-fuel tank and a hefty exhaust.
   components:
@@ -78,6 +79,7 @@
       path: /Audio/Items/flashlight_off.ogg
   - type: RefillableSolution
     solution: tank
+    rejectRedirectedInjectorRefill: true
   - type: ExaminableSolution
     solution: tank
     exactVolume: true

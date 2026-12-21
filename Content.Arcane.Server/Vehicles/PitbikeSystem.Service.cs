@@ -1,5 +1,6 @@
 using Content.Arcane.Shared.Vehicles;
 using Content.Goobstation.Shared.Vehicles;
+using Content.Shared.Buckle.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
@@ -87,6 +88,7 @@ public sealed partial class PitbikeSystem
     {
         return TryComp<VehicleComponent>(bike, out var vehicle)
             && !vehicle.EngineRunning && vehicle.Driver is null
+            && TryComp<StrapComponent>(bike, out var strap) && strap.BuckledEntities.Count == 0
             && (!TryComp<PhysicsComponent>(bike, out var physics)
                 || physics.LinearVelocity.LengthSquared() <= MaxServiceSpeedSquared);
     }

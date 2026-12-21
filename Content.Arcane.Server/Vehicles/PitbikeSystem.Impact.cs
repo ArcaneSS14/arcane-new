@@ -164,5 +164,9 @@ public sealed partial class PitbikeSystem
     {
         if (TryComp<PitbikeComponent>(ent, out var bike))
             SetRunning((ent.Owner, bike), false);
+
+        // The chassis cannot keep anyone strapped after a break, even if Vehicle cleared Driver first.
+        if (TryComp<StrapComponent>(ent, out var strap) && strap.BuckledEntities.Count != 0)
+            _impactBuckle.StrapRemoveAll((ent.Owner, strap));
     }
 }

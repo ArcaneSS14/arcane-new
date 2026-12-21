@@ -3,7 +3,7 @@ namespace Content.Arcane.Server.Vehicles;
 /// <summary>
 /// Preserves the fuel and spill deadlines as remaining durations while their timers are inactive.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, UnsavedComponent]
 public sealed partial class PitbikeFuelTimingComponent : Component
 {
     /// <summary>

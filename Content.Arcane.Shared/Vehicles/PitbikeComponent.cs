@@ -45,7 +45,7 @@ public sealed partial class PitbikeComponent : Component
     public float ExhaustMoles = 0.02f;
 
     /// <summary>
-    /// Visual effect spawned at the exhaust on each engine pulse.
+    /// Client-side visual effect emitted by the running engine.
     /// </summary>
     [DataField]
     public EntProtoId ExhaustEffect = "ArcanePitbikeExhaust";

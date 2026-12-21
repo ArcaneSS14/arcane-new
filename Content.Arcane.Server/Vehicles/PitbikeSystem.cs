@@ -5,6 +5,8 @@ using Content.Server.Fluids.EntitySystems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Atmos;
 using Content.Shared.Audio;
+using Content.Shared.Buckle;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Examine;
@@ -45,16 +47,34 @@ public sealed partial class PitbikeSystem : EntitySystem
         base.Initialize();
         InitializeImpact();
         InitializePaint();
+        SubscribeLocalEvent<PitbikeComponent, StrappedEvent>(OnPitbikeStrapped);
         SubscribeLocalEvent<PitbikeComponent, PitbikeIgnitionEvent>(OnIgnition);
         SubscribeLocalEvent<PitbikeComponent, EntRemovedFromContainerMessage>(OnKeyRemoved);
         SubscribeLocalEvent<PitbikeComponent, ExaminedEvent>(OnExamine);
-        SubscribeLocalEvent<PitbikeComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<PitbikeComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<PitbikeComponent, OpenableOpenedEvent>(OnCapOpened);
         SubscribeLocalEvent<PitbikeComponent, OpenableClosedEvent>(OnCapClosed);
     }
 
-    private void OnMapInit(Entity<PitbikeComponent> bike, ref MapInitEvent args)
+    private void OnPitbikeStrapped(Entity<PitbikeComponent> bike, ref StrappedEvent args)
     {
+        if (TryComp<VehicleComponent>(bike, out var vehicle) && !vehicle.EngineRunning)
+            StopRiderMovement(args.Buckle.Owner);
+    }
+
+    private void StopRiderMovement(EntityUid rider)
+    {
+        _actionBlocker.UpdateCanMove(rider);
+        if (TryComp<PhysicsComponent>(rider, out var body))
+            _impactPhysics.SetLinearVelocity(rider, Vector2.Zero, body: body);
+    }
+
+    private void OnStartup(Entity<PitbikeComponent> bike, ref ComponentStartup args)
+    {
+        // Map snapshots preserve repair progress, not an already running motor.
+        if (TryComp<VehicleComponent>(bike, out var vehicle) && vehicle.EngineRunning)
+            SetRunning(bike, false);
+
         if (!_caps.IsClosed(bike.Owner))
             StartSpillTimer(bike.Owner);
     }
@@ -151,6 +171,7 @@ public sealed partial class PitbikeSystem : EntitySystem
                 state.NextPulse = GetTimerTime(bike.Owner) + remaining;
             }
 
+            _ambient.SetAmbience(bike.Owner, true);
             return;
         }
 
@@ -180,6 +201,7 @@ public sealed partial class PitbikeSystem : EntitySystem
             return;
         }
 
+        StopRiderMovement(rider);
         if (TryComp<RelayInputMoverComponent>(rider, out var relay) && relay.RelayEntity == bike)
             RemComp(rider, relay);
 
@@ -199,8 +221,8 @@ public sealed partial class PitbikeSystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
-        var query = EntityQueryEnumerator<PitbikeComponent, PitbikeRunningComponent, PhysicsComponent, VehicleComponent>();
-        while (query.MoveNext(out var uid, out var bike, out var running, out var physics, out var vehicle))
+        var query = EntityQueryEnumerator<PitbikeRunningComponent, PitbikeComponent, PhysicsComponent, VehicleComponent>();
+        while (query.MoveNext(out var uid, out var running, out var bike, out var physics, out var vehicle))
         {
             if (!vehicle.EngineRunning)
             {
@@ -213,7 +235,6 @@ public sealed partial class PitbikeSystem : EntitySystem
             if (running.Moving != moving)
             {
                 running.Moving = moving;
-                _ambient.SetAmbience(uid, moving);
                 _appearance.SetData(uid, VehicleState.Animated, moving);
             }
 
@@ -230,15 +251,6 @@ public sealed partial class PitbikeSystem : EntitySystem
 
             _solutions.RemoveReagent(tank.Value, PitbikeIgnitionSystem.Fuel.Id, bike.FuelPerSecond);
             _atmos.AdjustTileMixture(uid, Gas.CarbonDioxide, bike.ExhaustMoles, excite: true);
-            var xform = Transform(uid);
-            // Directional RSI art is not perfectly symmetric. Anchor each puff at its painted silencer.
-            var offset = xform.LocalRotation.GetCardinalDir() switch
-            {
-                Direction.East => new Vector2(-14f, -1f),
-                Direction.West => new Vector2(10f, -7f),
-                _ => new Vector2(5f, -4f),
-            };
-            SpawnAtPosition(bike.ExhaustEffect, xform.Coordinates.Offset(offset / 32f));
 
             if (solution.GetTotalPrototypeQuantity(PitbikeIgnitionSystem.Fuel) <= bike.Reserve)
                 SetRunning((uid, bike), false);
@@ -250,8 +262,8 @@ public sealed partial class PitbikeSystem : EntitySystem
     private void UpdateOpenTanks(TimeSpan now)
     {
         // Fuel also sloshes out of a fast, coasting bike after the key is removed.
-        var openCaps = EntityQueryEnumerator<PitbikeComponent, PitbikeOpenFuelCapComponent, PhysicsComponent>();
-        while (openCaps.MoveNext(out var uid, out var bike, out var cap, out var body))
+        var openCaps = EntityQueryEnumerator<PitbikeOpenFuelCapComponent, PitbikeComponent, PhysicsComponent>();
+        while (openCaps.MoveNext(out var uid, out var cap, out var bike, out var body))
         {
             if (now < cap.NextSpill)
                 continue;

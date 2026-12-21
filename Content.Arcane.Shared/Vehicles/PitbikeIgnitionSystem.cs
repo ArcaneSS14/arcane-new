@@ -1,4 +1,5 @@
 using Content.Goobstation.Shared.Vehicles;
+using Content.Shared.Buckle;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Events;
@@ -27,10 +28,17 @@ public sealed partial class PitbikeIgnitionSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PitbikeComponent, GetVerbsEvent<AlternativeVerb>>(OnVerbs);
+        SubscribeLocalEvent<PitbikeComponent, StrapRiderMoveAttemptEvent>(OnRiderMoveAttempt);
         SubscribeLocalEvent<PitbikeComponent, SolutionTransferAttemptEvent>(OnRefill);
         SubscribeLocalEvent<PitbikeComponent, TargetBeforeInjectEvent>(OnBeforeInject);
         SubscribeLocalEvent<PitbikeComponent, ItemSlotEjectAttemptEvent>(OnKeyEjectAttempt);
         SubscribeLocalEvent<SolutionSpikerComponent, BeforeRangedInteractEvent>(OnSolidRefill);
+    }
+
+    private void OnRiderMoveAttempt(Entity<PitbikeComponent> bike, ref StrapRiderMoveAttemptEvent args)
+    {
+        if (TryComp<VehicleComponent>(bike, out var vehicle) && (!vehicle.EngineRunning || vehicle.IsBroken))
+            args.Movement.Cancel();
     }
 
     // A non-drainable fuel tank must not be permanently jammed by pouring water into it.

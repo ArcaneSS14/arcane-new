@@ -33,14 +33,19 @@ public sealed partial class PitbikeImpactComponent : Component
     /// <summary>
     /// Accumulated chassis impact damage toward failure of the next installed part.
     /// </summary>
+    [DataField]
     internal float PartImpactDamage;
 
     /// <summary>
     /// Flags for failed serviceable parts, including the engine and fork, pending replacement.
     /// </summary>
+    [DataField]
     internal int BrokenParts;
+    [DataField]
     internal int ServicePart = -1;
+    [DataField]
     internal int ServiceRevision;
+    [DataField]
     internal PitbikeServiceStep ServiceStep;
     [AutoPausedField]
     internal TimeSpan NextImpact;

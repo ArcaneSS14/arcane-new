@@ -500,8 +500,11 @@ public sealed partial class InjectorSystem : EntitySystem
         }
         // </Trauma>
 
-        // Arcane-Start: a redirected container refill must not spend a dose on the original solution
-        if (asRefill && selfEv.TargetGettingInjected != target)
+        // Arcane-Start: Opt-in containers must not spend a dose when refilling is redirected
+        if (asRefill
+            && selfEv.TargetGettingInjected != target
+            && TryComp<RefillableSolutionComponent>(target, out var refillable)
+            && refillable.RejectRedirectedInjectorRefill)
         {
             var message = Loc.GetString("injector-component-cannot-transfer-message",
                 ("target", Identity.Entity(target, EntityManager)));
