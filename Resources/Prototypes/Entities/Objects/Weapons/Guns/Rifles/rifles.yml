@@ -206,7 +206,7 @@
   name: Estoc # Goob
   parent: [BaseWeaponRifle, BaseSyndicateContraband]
   id: WeaponRifleEstoc
-  description: A designated assault rifle with a scope, favored for medium-to-long range engagements. Uses 5.56 mm rifle ammo. # Arcane-Edit: .20 > 5.56 mm; Goob - holy yap
+  description: A designated assault rifle with a scope, favored for medium-to-long range engagements. Uses 5.45 mm rifle ammo. # Arcane-Edit: .20 > 5.45 mm
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/Rifles/estoc.rsi
@@ -231,31 +231,34 @@
     - Burst
     - SemiAuto
     burstFireRate: 14
+    burstCooldown: 0.35 # Arcane
   - type: ItemSlots
     slots:
       gun_magazine:
         name: Magazine
-        startingItem: MagazineRifle
+        startingItem: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
         insertSound: /Audio/Weapons/Guns/MagIn/ltrifle_magin.ogg
         ejectSound: /Audio/Weapons/Guns/MagOut/ltrifle_magout.ogg
         priority: 2
         whitelist:
           tags:
-          - MagazineRifle
+          - MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
         whitelistFailPopup: gun-magazine-whitelist-fail
       gun_chamber:
         name: Chamber
         priority: 1
         whitelist:
           tags:
-          - CartridgeRifle
+          - CartridgeLightRifle # Arcane-Edit: CartridgeRifle > CartridgeLightRifle
   - type: CursorOffsetRequiresWield
   - type: EyeCursorOffset
-    maxOffset: 2
+    maxOffset: 3.5 # Arcane-Edit: 2 > 3.5
     pvsIncrease: 0.2
   - type: SpeedModifiedOnWield
-    walkModifier: 0.9
-    sprintModifier: 0.9
+    # Arcane-Edit-Start
+    walkModifier: 0.8
+    sprintModifier: 0.8
+    # Arcane-Edit-End
   - type: ContainerContainer
     containers:
       gun_magazine: !type:ContainerSlot

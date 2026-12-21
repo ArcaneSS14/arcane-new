@@ -68,6 +68,7 @@
     minAngle: 3
     maxAngle: 18
     fireRate: 6
+    projectileSpeed: 30 # Arcane
     burstFireRate: 8
     angleIncrease: 4
     angleDecay: 8

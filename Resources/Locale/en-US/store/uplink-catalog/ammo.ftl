@@ -23,8 +23,8 @@ uplink-pistol-magazine-caseless-desc = Pistol magazine with 10 hollow-point case
 uplink-mosin-ammo-name = Ammunition box (5.45 mm rifle)
 uplink-mosin-ammo-desc = A box of 60 cartridges for the surplus rifle.
 
-uplink-estoc-ammo-name = Rifle magazine (5.56 mm rifle)
-uplink-estoc-ammo-desc = A rifle magazine with 25 cartridges. Compatible with the Estoc DMR.
+uplink-estoc-ammo-name = Estoc magazine (5.45 mm)
+uplink-estoc-ammo-desc = A magazine with 30 rounds of 5.45 mm ammunition. Compatible with the Estoc DMR.
 
 uplink-sniper-ammo-name = Ammunition box (.60 antimateriel)
 uplink-sniper-ammo-desc = A box of 10 cartridges for the Hristov sniper rifle.

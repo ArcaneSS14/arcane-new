@@ -88,7 +88,7 @@
   id: UplinkEstocAmmo
   name: uplink-estoc-ammo-name
   description: uplink-estoc-ammo-desc
-  productEntity: MagazineRifle
+  productEntity: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
   # <Trauma>
   cost:
     Telecrystal: 10 # was 2, 5x

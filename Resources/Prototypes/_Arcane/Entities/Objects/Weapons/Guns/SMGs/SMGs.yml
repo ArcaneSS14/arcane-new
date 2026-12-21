@@ -92,7 +92,7 @@
     angleIncrease: 2
     minAngle: 5
     maxAngle: 16
-    fireRate: 5
+    fireRate: 5.5
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/smg.ogg
   - type: ItemSlots
@@ -145,7 +145,7 @@
     angleIncrease: 3
     minAngle: 10
     maxAngle: 27
-    fireRate: 6.5
+    fireRate: 7
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/smg.ogg
   - type: ItemSlots

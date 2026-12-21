@@ -77,7 +77,7 @@
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/famas/tiny.rsi
   - type: GunWieldBonus
     minAngle: -23
-    maxAngle: -43
+    maxAngle: -40
     angleIncrease: -5
   - type: Gun
     angleDecay: 45
@@ -85,7 +85,7 @@
     minAngle: 24
     maxAngle: 45
     burstFireRate: 14
-    burstCooldown: 0.35
+    burstCooldown: 0.45
     fireRate: 4
     soundGunshot:
       path: /Audio/_Arcane/Weapons/Guns/Rifles/556rifle.ogg
@@ -135,12 +135,12 @@
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/aug/tiny.rsi
   - type: GunWieldBonus
     minAngle: -23
-    maxAngle: -30
+    maxAngle: -36
     angleIncrease: -6
   - type: Gun
     angleDecay: 60
     angleIncrease: 8
-    fireRate: 5
+    fireRate: 4.5
     minAngle: 24
     maxAngle: 45
     soundEmpty:

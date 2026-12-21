@@ -431,7 +431,7 @@
   - type: Projectile
     damage:
       types:
-        Ballistic: 3
+        Ballistic: 5 # Arcane-Edit: 3 > 5
         Holy: 4
 
 - type: entity

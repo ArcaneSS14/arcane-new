@@ -99,8 +99,13 @@
     steps: 1
     zeroVisible: true
   - type: Appearance
+  # Arcane-Start
+  - type: GunWieldBonus
+    minAngle: -18
+    maxAngle: -18
+  # Arcane-End
   - type: Gun
-    fireRate: 6
+    fireRate: 6.5 # Arcane-Edit: 6 > 6.5
 
 - type: entity
   name: Annie

@@ -135,8 +135,10 @@
     maxAngle: 16
     angleIncrease: 4
     angleDecay: 16
-    fireRate: 8
-    burstFireRate: 8
+    # Arcane-Edit-Start
+    fireRate: 9
+    burstFireRate: 9
+    # Arcane-Edit-End
     selectedMode: Burst
     availableModes:
     - Burst
@@ -200,7 +202,7 @@
       - Burst
       - FullAuto
       - SemiAuto
-      shotsPerBurst: 3
+      shotsPerBurst: 4 # Arcane-Edit: 3 > 4
       burstCooldown: 0.375
     - type: ItemSlots
       slots:
@@ -316,8 +318,10 @@
       map: ["enum.GunVisualLayers.Base"]
   - type: Gun
     fireRate: 9
-    minAngle: 25
-    maxAngle: 32
+    # Arcane-Edit-Start
+    minAngle: 15
+    maxAngle: 27
+    # Arcane-Edit-End
     availableModes:
     - FullAuto
     soundGunshot:

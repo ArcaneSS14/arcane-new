@@ -27,17 +27,17 @@
   - type: Clothing
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/glock22/tiny.rsi
   - type: Gun
-    angleDecay: 7
+    angleDecay: 36
     angleIncrease: 2
     cameraRecoilScalar: 0.5
-    maxAngle: 13
+    maxAngle: 19
     minAngle: 1
     selectedMode: Burst
     availableModes:
     - Burst
     shotsPerBurst: 2
     burstFireRate: 8
-    burstCooldown: 0.5
+    burstCooldown: 0.3
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -73,10 +73,10 @@
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/vp78/tiny.rsi
   - type: Gun
     angleIncrease: 2
-    angleDecay: 10
+    angleDecay: 30
     cameraRecoilScalar: 3
-    fireRate: 3
-    maxAngle: 10
+    fireRate: 4
+    maxAngle: 19
     minAngle: 3
     selectedMode: FullAuto
     availableModes:
