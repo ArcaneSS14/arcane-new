@@ -1,22 +1,152 @@
+using Content.Shared.Actions.Components;
+using Content.Shared.Inventory;
+using Content.Trauma.Common.Inventory;
+using Robust.Shared.Prototypes;
+
 namespace Content.Client.UserInterface.Systems.Actions;
 
 public sealed partial class ActionUIController
 {
-    // Equipment keeps its action entity while unequipped. Reserve only the slot it vacated.
-    private readonly Dictionary<int, EntityUid> _removedActionSlots = new();
+    private readonly Dictionary<int, RemovedActionSlot> _removedActionSlots = new();
+    private readonly Dictionary<EntityUid, EquipmentActionKey> _equipmentActions = new();
+    private readonly List<(EntityUid Action, bool Place)> _pendingSlots = new();
+    private bool _deferActionSlots;
 
-    private bool TryRestoreRemovedAction(EntityUid action)
+    private readonly record struct RemovedActionSlot(EntityUid Action, EquipmentActionKey? Equipment);
+    private readonly record struct EquipmentActionKey(
+        ProtoId<InventorySlotPrototype> Slot,
+        EntProtoId Equipment,
+        EntProtoId Action);
+
+    private void QueueActionSlot(Entity<ActionComponent> action, bool place)
     {
-        foreach (var (slot, previous) in _removedActionSlots)
+        var pending = (action.Owner, place);
+        if (_timing.ApplyingState)
         {
-            if (previous != action || slot >= _actions.Count || _actions[slot] != null)
-                continue;
-
-            _actions[slot] = action;
-            _removedActionSlots.Remove(slot);
-            return true;
+            // The action list can arrive before its equipment and inventory state.
+            _pendingSlots.Add(pending);
+            _deferActionSlots |= place;
+            return;
         }
 
-        return false;
+        _pendingSlots.Remove(pending);
+        ApplyActionSlot(action, place);
+    }
+
+    private void FlushPendingActionSlots()
+    {
+        if ((!_deferActionSlots && _pendingSlots.Count == 0) || _timing.ApplyingState)
+            return;
+
+        if (_playerManager.LocalEntity is { } player)
+        {
+            foreach (var (uid, place) in _pendingSlots)
+            {
+                if (_actionsSystem?.GetAction(uid, logError: false) is not { } action ||
+                    action.Comp.AttachedEntity != player)
+                    continue;
+
+                ApplyActionSlot(action, place);
+            }
+        }
+
+        _pendingSlots.Clear();
+        if (_deferActionSlots)
+        {
+            _deferActionSlots = false;
+            OnActionsUpdated();
+        }
+    }
+
+    private void ApplyActionSlot(Entity<ActionComponent> action, bool place)
+    {
+        var key = GetEquipmentActionKey(action);
+        if (key is { } equipment)
+            _equipmentActions[action] = equipment;
+        else
+            _equipmentActions.Remove(action);
+
+        if (!place || Customization?.TryRestoreSlot(action, _actions) == true ||
+            _actions.Contains(action) || TryRestoreRemovedAction(action, key))
+            return;
+
+        _actions.Add(action);
+    }
+
+    private EquipmentActionKey? GetEquipmentActionKey(Entity<ActionComponent> action)
+    {
+        if (_playerManager.LocalEntity is not { } player || action.Comp.AttachedEntity != player ||
+            action.Comp.Container is not { } item || item == player ||
+            !EntityManager.TryGetComponent<MetaDataComponent>(item, out var itemMeta) ||
+            itemMeta.EntityPrototype is not { } itemProto ||
+            !EntityManager.TryGetComponent<MetaDataComponent>(action, out var actionMeta) ||
+            actionMeta.EntityPrototype is not { } actionProto)
+            return null;
+
+        var inventory = EntityManager.System<InventorySystem>();
+        if (!inventory.TryGetContainingSlot(item, out var slot) ||
+            !inventory.TryGetSlotEntity(player, slot.Name, out var equipped) || equipped != item ||
+            !EntityManager.TryGetComponent<ActionsContainerComponent>(item, out var actions) ||
+            actions.Container is not { } container || !container.Contains(action))
+            return null;
+
+        // Actions the item keeps for itself (e.g. a light's self-toggle) do not compete for a wearer's slot.
+        foreach (var other in container.ContainedEntities)
+        {
+            if (other != action.Owner &&
+                _actionsSystem?.GetAction(other, logError: false)?.Comp.AttachedEntity == player &&
+                (!EntityManager.TryGetComponent<MetaDataComponent>(other, out var otherMeta) ||
+                    otherMeta.EntityPrototype?.ID == actionProto.ID))
+                return null;
+        }
+
+        return new EquipmentActionKey(slot.Name, itemProto.ID, actionProto.ID);
+    }
+
+    private EquipmentActionKey? ForgetEquipmentAction(EntityUid action)
+    {
+        _pendingSlots.Remove((action, true));
+        _pendingSlots.Remove((action, false));
+        return _equipmentActions.Remove(action, out var key) ? key : null;
+    }
+
+    private void ClearActionSlotReservations()
+    {
+        _pendingSlots.Clear();
+        _equipmentActions.Clear();
+        _removedActionSlots.Clear();
+        _deferActionSlots = false;
+    }
+
+    private bool TryRestoreRemovedAction(EntityUid action, EquipmentActionKey? key)
+    {
+        var slotIndex = -1;
+        var ambiguous = false;
+        foreach (var (slot, previous) in _removedActionSlots)
+        {
+            if (slot >= _actions.Count || _actions[slot] != null)
+                continue;
+
+            if (previous.Action == action)
+            {
+                slotIndex = slot;
+                ambiguous = false;
+                break;
+            }
+
+            if (key == null || key != previous.Equipment ||
+                _actionsSystem?.GetAction(previous.Action, logError: false)?.Comp.AttachedEntity == _playerManager.LocalEntity)
+                continue;
+
+            ambiguous |= slotIndex >= 0;
+            slotIndex = slot;
+        }
+
+        if (slotIndex < 0 || ambiguous)
+            return false;
+
+        _actions[slotIndex] = action;
+        _removedActionSlots.Remove(slotIndex);
+        return true;
     }
 }

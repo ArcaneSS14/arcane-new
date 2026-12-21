@@ -244,6 +244,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             // </Trauma>
         }
 
+        ClearActionSlotReservations(); // Arcane
         CommandBinds.Unregister<ActionUIController>();
     }
 
@@ -273,24 +274,12 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (action.Comp.Toggled && EntityManager.TryGetComponent<TargetActionComponent>(actionId, out var target))
             StartTargeting((action, action, target));
 
-        // Arcane-Start
-        if (Customization?.TryRestoreSlot(action, _actions) == true)
-            return;
-        // Arcane-End
-
-        if (_actions.Contains(action))
-            return;
-
-        // Arcane-Start
-        if (TryRestoreRemovedAction(action))
-            return;
-        // Arcane-End
-
-        _actions.Add(action);
+        QueueActionSlot(action, place: true); // Arcane-Edit: Place immediately > wait for the rest of the incoming state
     }
 
     private void OnActionRemoved(EntityUid actionId)
     {
+        var equipmentKey = ForgetEquipmentAction(actionId); // Arcane
         if (_container == null)
             return;
 
@@ -308,7 +297,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
                 continue;
 
             _actions[i] = null;
-            _removedActionSlots[i] = actionId;
+            _removedActionSlots[i] = new RemovedActionSlot(actionId, equipmentKey);
         }
         // Arcane-Edit-End
     }
@@ -316,10 +305,13 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     private void OnActionsUpdated()
     {
         // Arcane-Start
+        if (_deferActionSlots)
+            return;
+
         Customization?.UpdateSlots(_actions);
         foreach (var (slot, reserved) in _removedActionSlots)
         {
-            if (!EntityManager.EntityExists(reserved) || (slot < _actions.Count && _actions[slot] != null))
+            if (!EntityManager.EntityExists(reserved.Action) || (slot < _actions.Count && _actions[slot] != null))
             {
                 _removedActionSlots.Remove(slot);
                 continue;
@@ -495,6 +487,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             button.ClearData();
             if (_container?.TryGetButtonIndex(button, out position) ?? false)
             {
+                _removedActionSlots.Remove(position); // Arcane
                 if (_actions.Count > position && position >= 0)
                     _actions[position] = null; // Arcane-Edit: RemoveAt(position) > clear the slot without shifting hotkeys
             }
@@ -796,7 +789,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void ClearActions()
     {
-        _removedActionSlots.Clear(); // Arcane
+        ClearActionSlotReservations(); // Arcane
         Customization?.ClearSlots(_actions); // Arcane
         _container?.ClearActionData();
     }
@@ -807,10 +800,15 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             return;
 
         Customization?.ClearSlots(_actions); // Arcane
+        ClearActionSlotReservations(); // Arcane
         _actions.Clear();
         foreach (var assign in assignments)
         {
             _actions.Add(assign.ActionId);
+            // Arcane-Start
+            if (_actionsSystem.GetAction(assign.ActionId, logError: false) is { } action)
+                QueueActionSlot(action, place: false);
+            // Arcane-End
         }
 
         Customization?.UpdateSlots(_actions); // Arcane
@@ -840,6 +838,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     public override void FrameUpdate(FrameEventArgs args)
     {
+        FlushPendingActionSlots(); // Arcane
         var wasDragging = IsDragging;
         _menuDragHelper.Update(args.DeltaSeconds);
 
@@ -863,7 +862,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     private void OnComponentUnlinked()
     {
         // Arcane-Start
-        _removedActionSlots.Clear();
+        ClearActionSlotReservations();
         Customization?.ClearSlots(_actions);
         // Arcane-End
         _container?.ClearActionData();
@@ -880,12 +879,13 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         actions.Sort(ActionComparer);
 
         Customization?.ClearSlots(_actions); // Arcane
-        _removedActionSlots.Clear(); // Arcane
+        ClearActionSlotReservations(); // Arcane
         _actions.Clear();
-        foreach (var (action, _) in actions)
+        foreach (var action in actions) // Arcane-Edit: UID only > keep the resolved action for equipment identity
         {
             if (!_actions.Contains(action))
                 _actions.Add(action);
+            QueueActionSlot(action, place: false); // Arcane
         }
     }
 
