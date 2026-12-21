@@ -6,6 +6,7 @@ using Content.Arcane.Server.Medical.Respiration;
 using Content.Arcane.Shared.Medical.Heart;
 using Content.Arcane.Shared.Medical.Respiration;
 using Content.Medical.Common.Body;
+using Content.Medical.Shared.Body;
 using Content.Medical.Shared.Cybernetics;
 using Content.Medical.Shared.Wounds;
 using Content.Server.Body.Components;
@@ -36,6 +37,7 @@ namespace Content.Arcane.Server.Augments;
 public sealed partial class ReviverImplantSystem : EntitySystem
 {
     [Dependency] private BodySystem _body = default!;
+    [Dependency] private BodyBloodstreamSystem _bodyBlood = default!;
     [Dependency] private BloodstreamSystem _blood = default!;
     [Dependency] private HeartRateSystem _heart = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -154,7 +156,8 @@ public sealed partial class ReviverImplantSystem : EntitySystem
             }
 
             // Support after waking cannot restart a full treatment or buy another shock.
-            if (!eligible || reviver.SupportUntil is { } until && (now > until || mobState.CurrentState == MobState.Dead))
+            if (!eligible || reviver.SupportUntil is { } until &&
+                (mobState.CurrentState == MobState.Dead || now - until >= reviver.HealInterval))
             {
                 FinishTreatment(reviver, body);
                 continue;
@@ -166,7 +169,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                 // Only once per tick, never on extra doses or during support after waking.
                 if (down && reviver.SupportUntil == null && reviver.BleedReduction > 0 &&
                     TryComp<BloodstreamComponent>(body, out var blood) && blood.BleedAmount > 0)
-                    _blood.TryModifyBleedAmount((body, blood), -Math.Min(blood.BleedAmount, reviver.BleedReduction));
+                    _bodyBlood.ReduceBleedingByBudget((body, blood), reviver.BleedReduction);
 
                 if (mobState.CurrentState == MobState.Dead && now >= reviveAt)
                     TryRevive((uid, reviver), (body, mobState));
@@ -175,7 +178,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
                 // If this tick woke the patient right at the SoftCrit edge, give up to two extra
                 // normal-cost doses so the first breath-cycle dip doesn't drop them back into crit.
-                if (down && mobState.CurrentState == MobState.Alive && !IsOxygenKnockout(body))
+                if (down && reviver.SupportUntil == null && mobState.CurrentState == MobState.Alive && !IsOxygenKnockout(body))
                 {
                     for (var extra = 0; extra < 2 && !HasRelapseMargin(body); extra++)
                     {
@@ -191,23 +194,25 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                 _treatingImplant = null;
             }
 
-            // TG's delayed heal can still land after waking. Keep one dose at the implant's own
-            // cadence so the first breath doesn't immediately put the patient back in crit.
+            // Deliver the final oxygen-only dose at the first scheduled tick on/after the deadline.
+            // The simulation tick may fall just beyond it; never catch up missed doses after a long gap.
+            if (reviver.SupportUntil is { } deadline)
+            {
+                if (now >= deadline)
+                    FinishTreatment(reviver, body);
+                continue;
+            }
+
+            // A healthy reserve on inhale can be depleted on the following exhale.
+            // Establish the bounded oxygen-only window on the very tick the patient wakes.
             if (mobState.CurrentState != MobState.Alive || IsOxygenKnockout(body))
                 continue;
 
-            if (down && reviver.SupportUntil == null && _mobThreshold.CheckVitalDamage(body) > 0)
-                continue;
-
-            var recovery = RecoveryTime(body);
+            var recovery = RecoveryTime(body, reviver.HealInterval);
             if (recovery <= TimeSpan.Zero)
-            {
-                if (!HasRelapseMargin(body))
-                    continue;
                 FinishTreatment(reviver, body);
-            }
             else
-                reviver.SupportUntil ??= now + recovery;
+                reviver.SupportUntil = now + recovery;
         }
     }
 
@@ -223,14 +228,15 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         {
             var breathDamage = new RespirationDamageEvent(lungs.Damage, true, lungs.UpdateInterval);
             RaiseLocalEvent(body, ref breathDamage);
-            margin = breathDamage.Damage.GetTotal();
+            // An inhale and an exhale can both deal damage while the lungs rebuild their reserve.
+            margin = breathDamage.Damage.GetTotal() * 2;
         }
 
-        // Wait until vital damage drops cleanly below SoftCrit by at least one suffocation cycle.
+        // Cover a full breathing cycle with the existing, paid wake-up doses.
         return vital + margin < softCrit.Value;
     }
 
-    private TimeSpan RecoveryTime(EntityUid body)
+    private TimeSpan RecoveryTime(EntityUid body, TimeSpan healInterval)
     {
         // Give the lungs one full inhale/exhale cycle. Don't keep treating a conscious patient
         // indefinitely in vacuum or prolong the deadline if they keep losing blood.
@@ -238,7 +244,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         if (TryComp<CPRRespirationComponent>(body, out var breathing) &&
             !breathing.BreathingImmune && !breathing.HasBreathReserve &&
             TryComp<RespiratorComponent>(body, out var lungs))
-            duration = lungs.AdjustedUpdateInterval * 2;
+            duration = lungs.AdjustedUpdateInterval * 2 + healInterval;
 
         if (!TryComp<BloodstreamComponent>(body, out var blood) || !blood.BloodIncreaseEnabled ||
             blood.BloodRefreshAmount <= 0)
