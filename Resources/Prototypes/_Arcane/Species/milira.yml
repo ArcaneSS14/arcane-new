@@ -7,6 +7,9 @@
   defaultSkinTone: "#FFFFFF"
   skinColoration: TintedHues
   customName: true
+  sexes:
+  - Male
+  - Female
   naming: FirstLast
   maleFirstNames: NamesMiliraFirstMale
   femaleFirstNames: NamesMiliraFirstFemale
