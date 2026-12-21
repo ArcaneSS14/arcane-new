@@ -13,12 +13,22 @@ public sealed partial class PitbikeExhaustSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
 
     private static readonly TimeSpan PulseInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan PuffLifetime = TimeSpan.FromSeconds(1.2);
+    private readonly Queue<(EntityUid Puff, TimeSpan Expires)> _puffs = new();
     private TimeSpan _nextPulse;
 
     /// <inheritdoc />
     public override void FrameUpdate(float frameTime)
     {
         var now = _timing.RealTime;
+        // Match the frame clock used to spawn effects, even when simulation is paused or falling behind.
+        while (_puffs.TryPeek(out var expired) && expired.Expires <= now)
+        {
+            _puffs.Dequeue();
+            if (!TerminatingOrDeleted(expired.Puff))
+                Del(expired.Puff);
+        }
+
         if (now < _nextPulse)
             return;
 
@@ -38,7 +48,8 @@ public sealed partial class PitbikeExhaustSystem : EntitySystem
                 Direction.West => new Vector2(10f, -7f),
                 _ => new Vector2(5f, -4f),
             };
-            SpawnAtPosition(bike.ExhaustEffect, transform.Coordinates.Offset(offset / 32f));
+            var puff = SpawnAtPosition(bike.ExhaustEffect, transform.Coordinates.Offset(offset / 32f));
+            _puffs.Enqueue((puff, now + PuffLifetime));
         }
     }
 }

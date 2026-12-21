@@ -10,8 +10,6 @@
     layers:
     - state: smoke
       color: "#b7b7b78c"
-  - type: TimedDespawn
-    lifetime: 1.2
   - type: Tag
     tags:
     - HideContextMenu
