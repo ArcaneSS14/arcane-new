@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Arcane.Server.Forensics;
+using Content.Arcane.Shared.Forensics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Station.Systems;
 using Content.Shared._Arcane.Forensics;
@@ -14,7 +15,7 @@ namespace Content.IntegrationTests.Tests._Arcane;
 public sealed class ForensicRecordAccessTest : InteractionTest
 {
     [Test]
-    public async Task PartialFingerprintCandidatesRequireCurrentDetectiveAccessOnTheSameStation()
+    public async Task FingerprintLookupRequiresCurrentDetectiveAccessOnTheSameStation()
     {
         await Server.WaitAssertion(() =>
         {
@@ -45,10 +46,30 @@ public sealed class ForensicRecordAccessTest : InteractionTest
             records.AddRecordEntry(station, new GeneralStationRecord { Name = "Non-matching", Fingerprint = unrelated });
 
             var fingerprints = SEntMan.System<ArcaneForensicFingerprintSystem>();
-            Assert.That(fingerprints.FindCandidates(visitor, scanner, pattern), Is.Empty);
-            Assert.That(fingerprints.FindCandidates(detective, scanner, pattern), Is.EquivalentTo(new[] { "Matching A", "Matching B" }));
+            var left = HandFingerprint.OrganicCode(colliding[0], "left");
+            var right = HandFingerprint.OrganicCode(colliding[0], "right");
+            Assert.That(fingerprints.FindCandidates(visitor, scanner, left, out var lookup), Is.Empty);
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Unavailable));
+            Assert.That(fingerprints.FindCandidates(detective, scanner, left, out lookup), Is.EqualTo(new[] { "Matching A" }));
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Matches));
+            Assert.That(fingerprints.FindCandidates(detective, scanner, right, out lookup), Is.EqualTo(new[] { "Matching A" }));
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Matches));
+            Assert.That(fingerprints.FindCandidates(detective, scanner, pattern, out lookup),
+                Is.EquivalentTo(new[] { "Matching A", "Matching B" }));
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Matches));
+
+            var singleFragment = HandFingerprint.Mask(left, 31);
+            Assert.That(fingerprints.FindCandidates(detective, scanner, singleFragment, out lookup), Is.Empty);
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Insufficient));
+
+            var absent = fixtureIdentities.First(identity => identity != unrelated && !colliding.Contains(identity));
+            var absentTrace = HandFingerprint.OrganicCode(absent, "left");
+            Assert.That(fingerprints.FindCandidates(detective, scanner, absentTrace, out lookup), Is.Empty);
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.NoMatch));
+
             Assert.That(inventory.TryUnequip(detective, "id", force: true), Is.True);
-            Assert.That(fingerprints.FindCandidates(detective, scanner, pattern), Is.Empty);
+            Assert.That(fingerprints.FindCandidates(detective, scanner, left, out lookup), Is.Empty);
+            Assert.That(lookup, Is.EqualTo(ForensicFingerprintLookup.Unavailable));
         });
     }
 }

@@ -48,6 +48,11 @@
   components:
   - type: Sprite
     sprite: Objects/Misc/photograph.rsi
+  # Arcane-Start
+  - type: Photograph
+  - type: Edible
+    useInHand: false
+  # Arcane-End
 
 - type: entity
   parent: BasePhotograph

@@ -60,9 +60,12 @@ public enum ScenePhotoUiKey : byte
 }
 
 [Serializable, NetSerializable]
-public sealed class ScenePhotoImageMessage(byte[] pixels) : BoundUserInterfaceMessage
+public sealed class ScenePhotoImageMessage(byte[]? pixels) : BoundUserInterfaceMessage
 {
-    public readonly byte[] Pixels = pixels;
+    /// <summary>
+    /// Scene pixels, or null when the paper print has no scene image.
+    /// </summary>
+    public readonly byte[]? Pixels = pixels;
 }
 
 [Serializable, NetSerializable]

@@ -1,5 +1,6 @@
 scene-photo-view = Посмотреть фотографию
 scene-photo-title = Фотография
+scene-photo-paper-no-image = На этой фотокарточке нет изображения.
 scene-photo-credit = Подлинность изображения не подтверждена.
 scene-photo-paper-fallback = Кадр не сохранён. Бумажный отпечаток остался без изображения.
 scene-photo-log-view = Посмотреть фотографию

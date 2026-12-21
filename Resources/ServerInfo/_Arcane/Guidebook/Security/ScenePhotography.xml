@@ -11,7 +11,7 @@ Choose a travel camera under “Trinkets” in character setup. On any role with
 Put the travel camera in your active hand and face the scene. Press Z (Use Held Item) to take a picture. The shutter prints a physical photograph. If you have no free hand, look for the print on the floor nearby. The camera has four charges that replenish automatically.
 
 ## View and share
-Hold the print in your active hand and press Z, or right-click the print and choose View photograph. Give the print to someone else to share it.
+Hold the print in your active hand and press Z, or right-click the print and choose View photograph. If there is no saved image, the card shows the paper print details instead. The Eat action is separate and stays in the right-click menu. Give the print to someone else to share it.
 
 ## What the camera records
 The 96×96-pixel picture comes from the photographer's game client, not from an authenticated server record. Use other evidence to check what the photo appears to show. If the photograph has no captured image, you cannot open it as a scene picture.

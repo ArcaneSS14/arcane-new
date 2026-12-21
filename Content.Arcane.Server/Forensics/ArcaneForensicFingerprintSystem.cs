@@ -1,3 +1,4 @@
+using Content.Arcane.Shared.Forensics;
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
@@ -104,8 +105,12 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
         return true;
     }
 
-    public IReadOnlyList<string> FindCandidates(EntityUid user, EntityUid scanner, string pattern)
+    /// <summary>
+    /// Looks up a full trace or a bounded set of candidates for a fragment in the current station's records.
+    /// </summary>
+    public IReadOnlyList<string> FindCandidates(EntityUid user, EntityUid scanner, string pattern, out ForensicFingerprintLookup lookup)
     {
+        lookup = ForensicFingerprintLookup.Unavailable;
         if (!HandFingerprint.IsValid(pattern) ||
             _station.GetOwningStation(scanner) is not {} station ||
             _station.GetOwningStation(user) != station)
@@ -127,10 +132,19 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
 
             matches.Add(record.Name);
             if (matches.Count > CandidateLimit)
+            {
+                lookup = ForensicFingerprintLookup.TooMany;
                 return [];
+            }
         }
 
-        return partial && matches.Count < 2 ? [] : [.. matches];
+        lookup = matches.Count switch
+        {
+            0 => ForensicFingerprintLookup.NoMatch,
+            1 when partial => ForensicFingerprintLookup.Insufficient,
+            _ => ForensicFingerprintLookup.Matches,
+        };
+        return lookup == ForensicFingerprintLookup.Matches ? [.. matches] : [];
     }
 }
 

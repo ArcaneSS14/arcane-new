@@ -619,10 +619,8 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         {
             var pattern = scan.Fingerprints[i];
             var partial = pattern.Contains('?');
-            var candidates = partial
-                ? Cap(_fingerprints.FindCandidates(actor, instrument, pattern), out _)
-                : Array.Empty<string>();
-            prints[i] = new ForensicFingerprintView(pattern, partial, candidates);
+            var candidates = Cap(_fingerprints.FindCandidates(actor, instrument, pattern, out var lookup), out _);
+            prints[i] = new ForensicFingerprintView(pattern, partial, lookup, candidates);
         }
 
         var dna = scan.Dna.Select(trace => new ForensicDnaView(trace.Dna,
@@ -676,7 +674,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         if (scan.Truncated)
             text.AppendLine(Loc.GetString("arcane-forensic-traces-truncated"));
 
-        Section(text, "forensic-scanner-interface-fingerprints", detail.Fingerprints.Select(FingerprintLine));
+        Section(text, "forensic-scanner-interface-fingerprints", detail.Fingerprints.Select(trace => ForensicReportText.FormatFingerprint(trace, includeFullLookup: false)));
         Section(text, "forensic-scanner-interface-fibers", detail.Fibers);
         Section(text, "arcane-forensic-blood-dna", detail.Dna.Select(ForensicReportText.FormatDna));
         var residues = ForensicReportText.ResidueLines(detail);
@@ -686,12 +684,6 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
         return text.ToString();
     }
-
-    private string FingerprintLine(ForensicFingerprintView fingerprint)
-        => fingerprint.Partial
-            ? Loc.GetString(fingerprint.Candidates.Length > 1 ? "arcane-forensic-fingerprint-candidates" : "arcane-forensic-fingerprint-insufficient",
-                ("pattern", fingerprint.Pattern), ("candidates", string.Join(", ", fingerprint.Candidates)))
-            : Loc.GetString("arcane-forensic-fingerprint-full", ("pattern", fingerprint.Pattern));
 
     private void Section(StringBuilder report, string header, IEnumerable<string> values)
     {

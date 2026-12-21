@@ -1,5 +1,6 @@
 scene-photo-view = View photograph
 scene-photo-title = Photograph
+scene-photo-paper-no-image = This print has no scene image.
 scene-photo-credit = The image is not authenticated.
 scene-photo-paper-fallback = The image could not be saved. You still get a paper print.
 scene-photo-log-view = View photograph

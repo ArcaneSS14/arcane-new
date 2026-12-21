@@ -3,6 +3,7 @@ using Content.Arcane.Shared.Photography;
 using Content.Client.Localizations;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Guidebook;
+using Content.Shared.Photography;
 using JetBrains.Annotations;
 using Robust.Shared.Timing;
 using SixLabors.ImageSharp.PixelFormats;
@@ -21,6 +22,7 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
     private FancyWindow? _window;
     private RichTextLabel? _disclaimer;
     private TextureRect? _picture;
+    private RichTextLabel? _paperDetails;
     private OwnedTexture? _texture;
     private CancellationTokenSource? _loadRetry;
     private int _loadAttempts;
@@ -42,6 +44,8 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
             VerticalExpand = true,
         };
         content.AddChild(_picture);
+        _paperDetails = new RichTextLabel { MaxWidth = 288, Visible = false };
+        content.AddChild(_paperDetails);
         _disclaimer = ScenePhotoTexture.Disclaimer();
         content.AddChild(_disclaimer);
         window.ContentsContainer.AddChild(content);
@@ -79,11 +83,32 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
 
         _window.Title = Loc.GetString("scene-photo-title");
         ScenePhotoTexture.SetDisclaimer(_disclaimer);
+        if (_paperDetails?.Visible == true)
+            SetPaperDetails(_paperDetails);
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
-        if (message is not ScenePhotoImageMessage image || _picture == null || !ScenePhotoRules.ValidImage(image.Pixels))
+        if (message is not ScenePhotoImageMessage image || _picture == null)
+            return;
+
+        if (image.Pixels is null)
+        {
+            StopLoadRetry();
+            _picture.Visible = false;
+            if (_disclaimer != null)
+                _disclaimer.Visible = false;
+
+            if (_paperDetails != null)
+            {
+                SetPaperDetails(_paperDetails);
+                _paperDetails.Visible = true;
+            }
+
+            return;
+        }
+
+        if (!ScenePhotoRules.ValidImage(image.Pixels))
             return;
 
         StopLoadRetry();
@@ -91,6 +116,20 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
         _picture.Texture = texture;
         _texture?.Dispose();
         _texture = texture;
+    }
+
+    private void SetPaperDetails(RichTextLabel label)
+    {
+        EntMan.TryGetComponent<PhotographComponent>(Owner, out var print);
+
+        var text = new FormattedMessage();
+        var caption = print?.NameText;
+        text.AddText(string.IsNullOrEmpty(caption) ? Loc.GetString("photograph-name-text-empty") : caption);
+        if (print?.Description is { } description)
+            text.AddText($"\n{description}");
+        text.AddText($"\n{Loc.GetString("scene-photo-paper-no-image")}");
+
+        label.SetMessage(text, tagsAllowed: Array.Empty<Type>());
     }
 
     protected override void Dispose(bool disposing)
@@ -106,6 +145,7 @@ public sealed partial class ScenePhotoBoundUserInterface(EntityUid owner, Enum u
             if (_picture != null)
                 _picture.Texture = null;
             _picture = null;
+            _paperDetails = null;
             _texture?.Dispose();
             _texture = null;
         }
