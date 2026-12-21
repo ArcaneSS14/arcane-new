@@ -1,8 +1,12 @@
+using Content.Client.Lobby.UI.ProfileEditorControls;
 using Content.IntegrationTests.Fixtures;
 using Content.Medical.Shared.Abductor;
 using Content.Shared.Body;
+using Content.Shared.Clothing.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Inventory;
+using Content.Shared.Preferences;
 using Content.Trauma.Server.Abductor;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
@@ -19,6 +23,121 @@ public sealed class DemonHoofedLegsTest : GameTest
     private static readonly ProtoId<OrganCategoryPrototype> LegLeft = "LegLeft";
     private static readonly ProtoId<OrganCategoryPrototype> FootLeft = "FootLeft";
     private static readonly ProtoId<OrganCategoryPrototype> FootRight = "FootRight";
+
+    [TestCase("ClothingShoesBootsJackToeless", "shoes-open", Sex.Male)]
+    [TestCase("ClothingShoesBootsJackTall", "shoes-cuff", Sex.Female)]
+    [TestCase("ClothingShoesBootsJackToeless", "shoes-open", Sex.Futanari)]
+    public async Task MixedStanceFollowsProfileAndNetworkedOrgans(string boots, string bootState, Sex sex)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid demon = default;
+        NetEntity net = default;
+        ProfilePreviewSpriteView preview = default!;
+        await Server.WaitAssertion(() =>
+        {
+            demon = SSpawnAtPosition(MobDemon, map.GridCoords);
+            net = SEntMan.GetNetEntity(demon);
+            SEntMan.System<HumanoidProfileSystem>().SetSex((demon, SComp<HumanoidProfileComponent>(demon)), sex);
+            var inventory = SEntMan.System<InventorySystem>();
+            Assert.That(inventory.TryEquip(demon, SSpawnAtPosition(boots, map.GridCoords), "shoes", true, true));
+            Assert.That(inventory.TryEquip(demon, SSpawnAtPosition("ClothingUniformJumpsuitColorGrey", map.GridCoords), "jumpsuit", true, true));
+        });
+
+        foreach (var side in new[] { "left", "right", "both", "none" })
+        {
+            var left = side is "left" or "both" ? "Hoofed" : "Default";
+            var right = side is "right" or "both" ? "Hoofed" : "Default";
+            Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> Shapes() => new()
+            {
+                [LegLeft] = new() { [HumanoidVisualLayers.LLegShape] = [new Marking($"DemonLLeg{left}", [Color.White])] },
+                [FootLeft] = new() { [HumanoidVisualLayers.LFootShape] = [new Marking($"DemonLFoot{left}", [Color.White])] },
+                ["LegRight"] = new() { [HumanoidVisualLayers.RLegShape] = [new Marking($"DemonRLeg{right}", [Color.White])] },
+                [FootRight] = new() { [HumanoidVisualLayers.RFootShape] = [new Marking($"DemonRFoot{right}", [Color.White])] },
+            };
+
+            await Server.WaitPost(() => SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, Shapes()));
+            await Pair.RunUntilSynced();
+            await Client.WaitAssertion(() =>
+            {
+                var profile = HumanoidCharacterProfile.DefaultWithSpecies("Demon", sex);
+                foreach (var (organ, shapes) in Shapes())
+                    profile.Appearance.Markings[organ] = shapes;
+
+                if (side == "left")
+                {
+                    preview = new ProfilePreviewSpriteView { EnableDemonHoofClothingPreview = true };
+                    preview.LoadPreview(profile);
+                    Equip("shoes", boots);
+                    Equip("jumpsuit", "ClothingUniformJumpsuitColorGrey");
+                }
+                else
+                    preview.ReloadProfilePreview(profile);
+
+                Check(CEntMan.GetEntity(net));
+                Check(preview.PreviewDummy);
+                if (side == "none")
+                {
+                    var inventory = CEntMan.System<InventorySystem>();
+                    Assert.That(inventory.TryGetSlotEntity(preview.PreviewDummy, "shoes", out var shoes));
+                    CComp<ClothingComponent>(shoes!.Value).ClothingVisuals["shoes"] = [new() { State = "icon" }];
+                    profile.Appearance.Markings[LegLeft][HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegHoofed", [Color.White])];
+                    profile.Appearance.Markings[FootLeft][HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.White])];
+                    preview.ReloadProfilePreview(profile);
+                    var sprites = Client.System<SpriteSystem>();
+                    Assert.That(sprites.LayerMapTryGet(preview.PreviewDummy, "shoes-0-displacement", out _, false), Is.False);
+                    preview.ClearPreview();
+                }
+
+                void Equip(string slot, string id)
+                {
+                    var inventory = CEntMan.System<InventorySystem>();
+                    if (inventory.TryGetSlotEntity(preview.PreviewDummy, slot, out var old))
+                        CEntMan.DeleteEntity(old.Value);
+                    var item = CSpawn(id);
+                    Assert.That(inventory.TryEquip(preview.PreviewDummy, item, slot, true, true));
+                }
+
+                void Check(EntityUid uid)
+                {
+                    var sprites = Client.System<SpriteSystem>();
+                    var sprite = CComp<SpriteComponent>(uid);
+                    SpriteComponent.Layer Layer(string key) => sprites.LayerMapTryGet(uid, key, out var i, false)
+                        ? (SpriteComponent.Layer) sprite[i] : null;
+                    string State(string key) => Layer(key)?.State.Name;
+
+                    void CheckPart(string key, string expected)
+                    {
+                        var far = Layer(key + "-mixed-stance");
+                        Assert.That(far?.State.Name, Is.EqualTo(expected), key);
+                        if (far == null)
+                            return;
+
+                        Assert.That(far.Visible, Is.True, key);
+                        Assert.That(far.Color, Is.EqualTo(Layer(key)?.Color), key);
+                    }
+
+                    CheckPart("DemonRLegDefault-r_leg", side == "left" ? "r_leg" : null);
+                    CheckPart("DemonRFootDefault-r_foot", side == "left" ? "r_foot" : null);
+                    CheckPart("DemonLLegDefault-l_leg", side == "right" ? "l_leg" : null);
+                    CheckPart("DemonLFootDefault-l_foot", side == "right" ? "l_foot" : null);
+                    Assert.That(Layer("shoes-0")?.Visible, Is.True);
+                    Assert.That(Layer("jumpsuit-0")?.Visible, Is.True);
+                    var doll = uid == preview.PreviewDummy;
+                    var female = sex != Sex.Male;
+                    var shoes = side switch { "none" => null, "both" => bootState, _ => $"{bootState}-{side}" };
+                    var suit = side switch
+                    {
+                        "none" => female && !doll ? "jumpsuit-female" : null,
+                        "both" when !female => "jumpsuit",
+                        "both" => doll ? "jumpsuit-female" : "jumpsuit-female-round",
+                        _ => $"grey-jumpsuit-{side}" + (female ? "-female" : ""),
+                    };
+                    Assert.That(State("shoes-0-displacement"), Is.EqualTo(shoes), $"{side}, doll={doll}");
+                    Assert.That(State("jumpsuit-0-displacement"), Is.EqualTo(suit), $"{side}, doll={doll}");
+                }
+            });
+        }
+    }
 
     [Test]
     public async Task DisguiseRestorePreservesGraftedDemonFootAndDoesNotReturnMissingFoot()

@@ -57,7 +57,6 @@
         color: "#b3b3b3"
     # Arcane-Edit-End
   - type: Clothing
-    hoofClothingFit: grey-jumpsuit # Arcane: mixed hoof silhouettes
     sprite: Clothing/Uniforms/Jumpsuit/color.rsi
     clothingVisuals:
       # Arcane-Edit-Start: GoobStation worn sprite

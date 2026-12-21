@@ -471,10 +471,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                         continue;
 
                     _sprite.LayerSetVisible(args.Body.Owner, index, args.Args.Visible);
-                    // Arcane: the far-only profile is part of the same leg/foot marking.
+                    // Arcane-Start: The far-side layer belongs to the same leg or foot marking.
                     if (proto.ID is "DemonLLegDefault" or "DemonRLegDefault" or "DemonLFootDefault" or "DemonRFootDefault" &&
                         _sprite.LayerMapTryGet(args.Body.Owner, layerId + "-mixed-stance", out var mixed, false))
                         _sprite.LayerSetVisible(args.Body.Owner, mixed, args.Args.Visible);
+                    // Arcane-End
                 }
             }
         }

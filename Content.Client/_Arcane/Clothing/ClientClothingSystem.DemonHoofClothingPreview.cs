@@ -3,7 +3,6 @@ using Content.Client.Body;
 using Content.Client.Humanoid;
 using Content.Shared.Body;
 using Content.Shared.Clothing;
-using Content.Shared.Clothing.Components;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
@@ -141,8 +140,7 @@ public sealed partial class ClientClothingSystem
         void Refresh(string slot)
         {
             if (_inventorySystem.TryGetSlotEntity(wearer, slot, out var item)
-                && (CompOrNull<ClothingComponent>(item.Value)?.HoofClothingFit is not null
-                    || GetDemonHoofStockFit(slot, item.Value) is not null))
+                && GetDemonHoofStockFit(slot, item.Value) is not null)
                 RenderEquipment(wearer, item.Value, slot);
         }
     }
@@ -159,37 +157,11 @@ public sealed partial class ClientClothingSystem
             : _demonHoofRoundFits.TryGetValue(wearer, out var roundFit) ? roundFit : (DemonHoofFit?) null;
         if (hoofed is not { } bodyFit)
             return null;
+
         var fitSex = bodyFit.Sex;
-
-        // Both in-round bodies and editor dolls inherit their native Inventory from AppearanceDemon.
-        var mixedUniform = slot == Jumpsuit && bodyFit.Sides != DemonHoofSides.Both;
-        if ((slot == DemonHoofShoes || mixedUniform) && CompOrNull<ClothingComponent>(item)?.HoofClothingFit is { } variant)
-        {
-            var mapKey = bodyFit.Sides switch
-            {
-                DemonHoofSides.Left => variant + "-left",
-                DemonHoofSides.Right => variant + "-right",
-                _ => variant,
-            };
-            if (stockDisplacement != null)
-            {
-                if (!mixedUniform || stockDisplacement.SizeMaps.Count != 1
-                    || stockDisplacement.SizeMaps.GetValueOrDefault(32) is not { } stock
-                    || stock.State != "jumpsuit-female" || stock.RsiPath != StockFemaleUniform)
-                    return null;
-                mapKey += "-female";
-            }
-            if (!TryComp<InventoryComponent>(wearer, out var ownInventory)
-                || ownInventory.HoofClothingFits.GetValueOrDefault(mapKey) is not { } native)
-                return null;
-
-            // The shader renderer initializes individual map layers. Keep template data immutable.
-            return _seriMan.CreateCopy(native, notNullableOverride: true);
-        }
-
-        // The existing catalog remains eligible only for two hooves. Mixed styles below
-        // this point are intentionally not inferred for equipment lacking an authored map.
-        if (bodyFit.Sides != DemonHoofSides.Both || GetDemonHoofStockFit(slot, item) is not { } fit
+        var mixed = bodyFit.Sides != DemonHoofSides.Both;
+        if (GetDemonHoofStockFit(slot, item) is not { } fit
+            || mixed && (fit.MixedMapRsi is null || fit.MixedMapState is null)
             || visuals.Layers.Count != (fit.SoleState is null ? 1 : 2))
             return null;
 
@@ -201,28 +173,36 @@ public sealed partial class ClientClothingSystem
         if (!Matches($"{slot}-0", fit.MainState)
             || fit.SoleState is { } sole && !Matches($"{slot}-1", sole)
             || !ProtoMan.TryIndex(DemonHoofDonor, out var donor)
-            || !donor.TryGetComponent<InventoryComponent>(out var inventory, Factory))
+            || !donor.TryComp<InventoryComponent>(out var inventory, Factory))
             return null;
 
         var displacements = fitSex == Sex.Male ? inventory.Displacements : inventory.FemaleDisplacements;
         if (displacements.GetValueOrDefault(slot) is not { } source)
             return null;
 
-        // Where the stock female jumpsuit fit applies in-round, preserve its upper rows.
-        // The editor's unwarped torso still uses the original preview map.
+        // The doll's HumanoidProfileComponent can retain the default sex. For mixed legs
+        // the selected profile determines the torso map in both the editor and the round.
         var useFemaleUniform = fitSex != Sex.Male && slot == Jumpsuit;
-        var useRoundFemaleUniform = !isPreview && useFemaleUniform
+        var useRoundFemaleUniform = (mixed || !isPreview) && useFemaleUniform
             && stockDisplacement?.SizeMaps.Count == 1
             && stockDisplacement.SizeMaps.GetValueOrDefault(32) is { } stockMap
             && stockMap.State == "jumpsuit-female" && stockMap.RsiPath == StockFemaleUniform;
-        if (stockDisplacement is not null && !useRoundFemaleUniform && (!isPreview || useFemaleUniform))
+        if (stockDisplacement is not null && !useRoundFemaleUniform && (mixed || !isPreview || useFemaleUniform))
             return null;
 
         var mapState = useRoundFemaleUniform ? "jumpsuit-female-round"
             : useFemaleUniform ? "jumpsuit-female" : fit.MapState;
         var mapRsi = useFemaleUniform ? DemonHoofFemaleUniform : fit.MapRsi;
+        if (mixed)
+        {
+            var side = bodyFit.Sides == DemonHoofSides.Left ? "-left" : "-right";
+            mapState = fit.MixedMapState + side + (useFemaleUniform ? "-female" : "");
+            mapRsi = fit.MixedMapRsi;
+        }
+
+        var sourceState = slot == DemonHoofShoes ? "shoes" : useFemaleUniform ? "jumpsuit-female" : "jumpsuit";
         if (mapState is not null
-            && (mapRsi is null || source.SizeMaps.GetValueOrDefault(32)?.State != (useFemaleUniform ? "jumpsuit-female" : "shoes")
+            && (mapRsi is null || source.SizeMaps.GetValueOrDefault(32)?.State != sourceState
                 || !_cache.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / mapRsi, out var map)
                 || map.RSI.Size.X != fit.Size || map.RSI.Size.Y != fit.Size
                 || !map.RSI.TryGetState(mapState, out var state)

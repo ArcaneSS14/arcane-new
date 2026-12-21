@@ -40,6 +40,18 @@ public sealed partial class ArcanaHoofClothingFit
     [DataField]
     public string? MapState;
 
+    /// <summary>
+    /// Optional displacement atlas for a single hoof. States use the anatomical side suffix.
+    /// </summary>
+    [DataField]
+    public string? MixedMapRsi;
+
+    /// <summary>
+    /// State prefix before -left or -right and the optional -female torso variant.
+    /// </summary>
+    [DataField]
+    public string? MixedMapState;
+
     [DataField]
     public int Size = 32;
 }

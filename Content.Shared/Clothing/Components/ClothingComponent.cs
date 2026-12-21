@@ -36,11 +36,6 @@ public sealed partial class ClothingComponent : Component
     [DataField]
     public string? MappedLayer;
 
-    // Arcane-Start: Optional clothing silhouette, not a second catalog of item IDs.
-    [DataField]
-    public string? HoofClothingFit;
-    // Arcane-End
-
     [DataField]
     public bool QuickEquip = true;
 

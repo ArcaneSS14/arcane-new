@@ -81,58 +81,6 @@
   components:
   - type: Inventory
     speciesId: demon
-    hoofClothingFits:
-      open:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
-            state: shoes-open
-      tall:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-footwear.rsi
-            state: shoes-cuff
-      # Mixed variants keep the other leg in stock footwear; sides are anatomical.
-      open-left:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-footwear.rsi
-            state: shoes-open-left
-      open-right:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-footwear.rsi
-            state: shoes-open-right
-      tall-left:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-footwear.rsi
-            state: shoes-cuff-left
-      tall-right:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-footwear.rsi
-            state: shoes-cuff-right
-      grey-jumpsuit-left:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-uniform.rsi
-            state: grey-jumpsuit-left
-      grey-jumpsuit-left-female:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-uniform.rsi
-            state: grey-jumpsuit-left-female
-      grey-jumpsuit-right:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-uniform.rsi
-            state: grey-jumpsuit-right
-      grey-jumpsuit-right-female:
-        sizeMaps:
-          32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-mixed-uniform.rsi
-            state: grey-jumpsuit-right-female
     femaleDisplacements:
       jumpsuit:
         sizeMaps:

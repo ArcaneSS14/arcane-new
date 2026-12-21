@@ -41,7 +41,6 @@
     sprite: _Arcane/Clothing/Shoes/Boots/jackboots_toeless.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Shoes/Boots/jackboots_toeless.rsi
-    hoofClothingFit: open
   - type: FootstepModifier
     footstepSoundCollection:
       collection: BarestepHard
@@ -58,7 +57,6 @@
     sprite: _Arcane/Clothing/Shoes/Boots/jackboots_tall.rsi
   - type: Clothing
     sprite: _Arcane/Clothing/Shoes/Boots/jackboots_tall.rsi
-    hoofClothingFit: tall
 
 - type: entity
   parent: ClothingShoesBootsJack
