@@ -78,6 +78,12 @@ public sealed partial class ReviverImplantComponent : Component
     public TimeSpan? ReviveAt;
 
     /// <summary>
+    /// End of the recovery window for breathing and natural blood regeneration after waking.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan? SupportUntil;
+
+    /// <summary>
     /// Earliest start of another treatment cycle.
     /// </summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]

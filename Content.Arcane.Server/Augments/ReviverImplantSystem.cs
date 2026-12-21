@@ -3,15 +3,20 @@
 using Content.Arcane.Common.Medical.Defibrillator;
 using Content.Arcane.Server.Medical.Respiration;
 using Content.Arcane.Shared.Medical.Heart;
+using Content.Arcane.Shared.Medical.Respiration;
 using Content.Medical.Common.Body;
 using Content.Medical.Shared.Cybernetics;
+using Content.Server.Body.Components;
 using Content.Server.EUI;
 using Content.Server.Ghost;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body;
+using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
+using Content.Shared.FixedPoint;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -28,6 +33,7 @@ namespace Content.Arcane.Server.Augments;
 public sealed partial class ReviverImplantSystem : EntitySystem
 {
     [Dependency] private BodySystem _body = default!;
+    [Dependency] private BloodstreamSystem _blood = default!;
     [Dependency] private HeartRateSystem _heart = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _player = default!;
@@ -79,6 +85,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
     private static void StartCooldown(ReviverImplantComponent reviver, TimeSpan now)
     {
         reviver.ReviveAt = null;
+        reviver.SupportUntil = null;
         reviver.CooldownUntil = now + reviver.Cost;
     }
 
@@ -135,7 +142,8 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                 continue;
             }
 
-            if (!eligible)
+            // Support after waking cannot restart a full treatment or buy another shock.
+            if (!eligible || reviver.SupportUntil is { } until && (now > until || mobState.CurrentState == MobState.Dead))
             {
                 FinishTreatment(reviver, body);
                 continue;
@@ -156,10 +164,41 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
             // TG's delayed heal can still land after waking. Keep one dose at the implant's own
             // cadence so the first breath doesn't immediately put the patient back in crit.
-            if (mobState.CurrentState == MobState.Alive && !IsOxygenKnockout(body) &&
-                (!down || _mobThreshold.CheckVitalDamage(body) <= 0))
+            if (mobState.CurrentState != MobState.Alive || IsOxygenKnockout(body))
+                continue;
+
+            if (down && reviver.SupportUntil == null && _mobThreshold.CheckVitalDamage(body) > 0)
+                continue;
+
+            var recovery = RecoveryTime(body);
+            if (recovery <= TimeSpan.Zero)
                 FinishTreatment(reviver, body);
+            else
+                reviver.SupportUntil ??= now + recovery;
         }
+    }
+
+    private TimeSpan RecoveryTime(EntityUid body)
+    {
+        // Give the lungs one full inhale/exhale cycle. Don't keep treating a conscious patient
+        // indefinitely in vacuum or prolong the deadline if they keep losing blood.
+        var duration = TimeSpan.Zero;
+        if (TryComp<CPRRespirationComponent>(body, out var breathing) &&
+            !breathing.BreathingImmune && !breathing.HasBreathReserve &&
+            TryComp<RespiratorComponent>(body, out var lungs))
+            duration = lungs.AdjustedUpdateInterval * 2;
+
+        if (!TryComp<BloodstreamComponent>(body, out var blood) || !blood.BloodIncreaseEnabled ||
+            blood.BloodRefreshAmount <= 0)
+            return duration;
+
+        var deficit = blood.BloodlossThreshold - _blood.GetBloodLevel((body, blood));
+        if (deficit <= 0)
+            return duration;
+
+        var ticks = Math.Ceiling(deficit * blood.BloodReferenceSolution.Volume.Float() / blood.BloodRefreshAmount.Float());
+        var recovery = blood.AdjustedUpdateInterval * ticks;
+        return recovery > duration ? recovery : duration;
     }
 
     private bool CanTreatDead(EntityUid body)
@@ -178,6 +217,10 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         var parts = _body.GetVitalParts(body);
         foreach (var (group, amount) in reviver.Heal)
         {
+            // After the queued dose only counter oxygen debt, not fresh wounds.
+            if (reviver.SupportUntil != null && group.Id != "Airloss")
+                continue;
+
             var remaining = amount;
             foreach (var part in parts)
             {
@@ -197,10 +240,44 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         }
     }
 
+    private bool CanSurviveShock(EntityUid body)
+    {
+        if (!_mobThreshold.TryGetThresholdForState(body, MobState.Dead, out var threshold))
+            return false;
+
+        // TG rejects 180 brute or burn at a human death threshold of 200. Only vital
+        // parts contribute here, since the implant cannot heal limb damage.
+        var limit = threshold.Value * 0.9f;
+        var vital = _mobThreshold.CheckVitalDamage(body);
+        if (vital >= threshold)
+            return false;
+
+        if (TryComp<BloodstreamComponent>(body, out var blood))
+        {
+            var level = _blood.GetBloodLevel((body, blood));
+            // TG's lethal blood volume is 20%. Leave room for Trauma's first bloodloss tick.
+            if (level <= 0.2f || (level < blood.BloodlossThreshold && vital >= limit))
+                return false;
+        }
+
+        if (vital < limit)
+            return true;
+
+        var brute = FixedPoint2.Zero;
+        var burn = FixedPoint2.Zero;
+        foreach (var part in _body.GetVitalParts(body))
+        {
+            var groups = _damageable.GetDamagePerGroup(part);
+            brute += groups.GetValueOrDefault("Brute");
+            burn += groups.GetValueOrDefault("Burn");
+        }
+
+        return brute < limit && burn < limit;
+    }
+
     private void TryRevive(Entity<ReviverImplantComponent> ent, Entity<MobStateComponent> body)
     {
-        if (!_mobThreshold.TryGetThresholdForState(body, MobState.Dead, out var threshold) ||
-            _mobThreshold.CheckVitalDamage(body.Owner) >= threshold)
+        if (!CanSurviveShock(body))
             return;
 
         // Respect Arcane's brain-death veto without simulating an external shock or consuming medicine.
