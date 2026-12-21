@@ -111,7 +111,6 @@ namespace Content.Server.GameTicking
             UpdateGameRules();
 
             // Arcane-Start: Queue changes can update the public count without an admission.
-            GetAdmittedPlayerCount();
             if (_lastBroadcastPlayerCount != PublicPlayerCount)
                 UpdateInfoText();
             // Arcane-End
