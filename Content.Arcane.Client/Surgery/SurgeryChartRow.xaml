@@ -12,6 +12,7 @@
                     <Label Name="OperationName" Access="Public" HorizontalExpand="True" ClipText="True" />
                     <Label Name="Status" VerticalAlignment="Center" Margin="0 0 4 0" />
                 </BoxContainer>
+                <Label Name="IndicationLabel" StyleClasses="LabelSubText" FontColorOverride="#E0BC77" ClipText="True" Visible="False" />
                 <BoxContainer Orientation="Horizontal" SeparationOverride="6">
                     <Label Name="Stage" StyleClasses="LabelSubText" FontColorOverride="#96A7AF" />
                     <TextureRect Name="NextIcon" SetSize="14 14" Stretch="KeepAspectCentered" VerticalAlignment="Center" />

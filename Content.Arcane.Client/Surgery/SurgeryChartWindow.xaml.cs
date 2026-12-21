@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using Content.Medical.Shared.Surgery.Effects.Step;
+using Content.Medical.Common.Traumas;
 using Content.Arcane.Shared.Surgery;
 using Content.Client.Stylesheets;
 using Content.Client._Arcane.Medical;
@@ -81,7 +82,8 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     private readonly List<SurgeryChartRow> _rows = new();
     private readonly List<(EntProtoId, ChartGroup)> _layout = new();
     private readonly Dictionary<EntityUid, ChartGroup> _purposes = new();
-    private readonly HashSet<ChartGroup> _openGroups = new() { ChartGroup.Treatment };
+    private readonly Dictionary<EntityUid, LocId?> _indications = new();
+    private readonly HashSet<ChartGroup> _openGroups = new() { ChartGroup.Indicated, ChartGroup.Treatment };
     private readonly List<(ChartGroup Group, Label Label)> _headings = new();
     private readonly List<(ChartGroup Group, Button Button, int Count)> _groupButtons = new();
     private CultureInfo? _shownSectionCulture;
@@ -584,7 +586,6 @@ public sealed partial class SurgeryChartWindow : FancyWindow
                 _eligible.Add((id, surgery));
         }
 
-        UpdateWoundHint(part, selection.MissingSlot == null && hasHealableWounds == false);
         _prof.WriteValue("Surgery chart eligibility predicates", predicates);
 
         var ignoreOrder = new SurgeryIgnorePreviousStepsEvent();
@@ -625,12 +626,14 @@ public sealed partial class SurgeryChartWindow : FancyWindow
 
             var step = chosenStep is { } chosen ? GetStepInfo(chosen, part) :
                 next is { Step: >= 0 } found ? GetStepInfo(found.Surgery.Comp.Steps[found.Step], part) : null;
+            var indication = next == null ? null : GetIndication(surgery);
             _entries.Add(new SurgeryChartOperation(id, Name(surgery), surgery.Comp.Priority, section,
                 done, total, step, anyOrder && step == null,
                 section == SurgeryChartSection.Closing ? ChartGroup.Closing :
                 // Shared preparation can satisfy the first step of dozens of different operations.
                 // Keep those browsable by purpose rather than pinning them all as the actual plan.
-                _expanded == id || active?.Surgery == id ? ChartGroup.Current : GetPurpose(surgery)));
+                _expanded == id || active?.Surgery == id ? ChartGroup.Current :
+                indication != null ? ChartGroup.Indicated : GetPurpose(surgery), indication));
 
             if (_expanded != id)
                 continue;
@@ -645,6 +648,10 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             if (GetConfirmedPlan(user, selection) is { } plan && plan.Surgery == disappeared)
                 OnPlanClearRequested?.Invoke(new ArcaneSurgeryClearPlanBuiMsg(_entities.GetNetEntity(part), disappeared, plan.Step));
         }
+
+        // A part can have no surface wound but still need treatment of its bone or internal organ.
+        UpdateWoundHint(part, selection.MissingSlot == null && hasHealableWounds == false
+            && !_entries.Exists(static entry => entry.Indication != null));
 
         Operations.Visible = _entries.Count > 0;
         OperationsView.Visible = _entries.Exists(entry => !IsPinned(entry.Group));
@@ -757,6 +764,62 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     {
         foreach (var (group, button, count) in _groupButtons)
             button.Text = $"{(_openGroups.Contains(group) ? "▼" : "▶")}  {GroupName(group)} ({count})";
+    }
+
+    // Called only for operations that passed the same patient/part/technology checks as surgery.
+    // Generic HP loss or merely having an organ is never a reason to recommend a procedure.
+    private LocId? GetIndication(Entity<SurgeryComponent> operation)
+    {
+        if (_indications.TryGetValue(operation.Owner, out var cached))
+            return cached;
+
+        return _indications[operation.Owner] = ClassifyIndication(operation);
+    }
+
+    private LocId? ClassifyIndication(Entity<SurgeryComponent> operation)
+    {
+        if (_entities.HasComponent<SurgeryBrainDamagedConditionComponent>(operation) && HasStep<SurgeryBrainTreatmentComponent>())
+            return "arcane-surgery-chart-indication-brain";
+
+        if (_entities.TryGetComponent<SurgeryTraumaPresentConditionComponent>(operation, out var trauma)
+            && !trauma.Inverted)
+        {
+            foreach (var id in operation.Comp.Steps)
+            {
+                if (_surgery.GetSingleton(id) is not { } step ||
+                    !_entities.TryGetComponent<SurgeryTraumaTreatmentStepComponent>(step, out var treatment) ||
+                    treatment.TraumaType != trauma.TraumaType)
+                    continue;
+
+                if (trauma.TraumaType == TraumaType.BoneDamage)
+                    return "arcane-surgery-chart-indication-bone";
+                if (trauma.TraumaType == TraumaType.OrganDamage)
+                    return "arcane-surgery-chart-indication-organ";
+            }
+        }
+
+        if (!_entities.TryGetComponent<SurgeryWoundedConditionComponent>(operation, out var wounds) || !HasStep<SurgeryTendWoundsEffectComponent>())
+            return null;
+
+        // A combined condition succeeds for either damage group: never guess that both are present.
+        if (wounds.AdditionalGroups.Count != 0)
+            return "arcane-surgery-chart-indication-wounds";
+
+        return wounds.DamageGroup.Id switch
+        {
+            "Brute" => "arcane-surgery-chart-indication-brute",
+            "Burn" => "arcane-surgery-chart-indication-burn",
+            _ => "arcane-surgery-chart-indication-wounds",
+        };
+
+        bool HasStep<T>() where T : Component
+        {
+            foreach (var id in operation.Comp.Steps)
+                if (_surgery.GetSingleton(id) is { } step && _entities.HasComponent<T>(step))
+                    return true;
+
+            return false;
+        }
     }
 
     // Only classify the operation's own steps: a shared incision is not its purpose.

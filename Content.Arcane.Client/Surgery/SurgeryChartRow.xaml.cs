@@ -71,7 +71,11 @@ public sealed partial class SurgeryChartRow : BoxContainer
             OperationName.Text = entry.Name;
             var stage = Loc.GetString($"arcane-surgery-chart-section-{entry.Section.ToString().ToLowerInvariant()}");
             Stage.Text = stage;
-            Header.ToolTip = $"{entry.Name} · {stage}";
+            IndicationLabel.Visible = entry.Indication != null;
+            IndicationLabel.Text = entry.Indication is { } reason ? Loc.GetString(reason) : string.Empty;
+            Header.ToolTip = entry.Indication != null
+                ? $"{entry.Name} · {IndicationLabel.Text} · {stage}"
+                : $"{entry.Name} · {stage}";
             var complete = entry.Next == null && !entry.ChooseStep;
             _stripe.BackgroundColor = complete ? CompleteColor : entry.Section switch
             {
@@ -216,7 +220,7 @@ public sealed partial class SurgeryChartRow : BoxContainer
     }
 }
 
-internal enum ChartGroup : byte { Current, Closing, Treatment, Organs, Limbs, Diagnostics, Other }
+internal enum ChartGroup : byte { Current, Closing, Indicated, Treatment, Organs, Limbs, Diagnostics, Other }
 
 internal enum SurgeryChartSection : byte { Started, Incision, Cavity, Closing }
 
@@ -224,7 +228,7 @@ internal enum SurgeryChartStepStatus : byte { Locked, Next, Active, Complete, Sa
 
 internal readonly record struct SurgeryChartOperation(
     EntProtoId Id, string Name, int Priority, SurgeryChartSection Section, int Done, int Total, SurgeryChartStepInfo? Next,
-    bool ChooseStep, ChartGroup Group);
+    bool ChooseStep, ChartGroup Group, LocId? Indication);
 
 internal readonly record struct SurgeryChartStepInfo(
     EntProtoId Id, string Name, IReadOnlyList<(LocId Key, BaseSurgeryToolComponent Fallback)> Tools, Texture? Icon)
