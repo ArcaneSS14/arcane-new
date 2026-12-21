@@ -27,6 +27,9 @@
 - type: randomHumanoidSettings
   id: NavyOfficer
   speciesWhitelist: Human
+  components:
+  - type: GhostRole
+    menuIconPrototype: RandomHumanoidSpawnerNavyOfficer
 
 - type: randomHumanoidSettings
   id: DiplomatGear
