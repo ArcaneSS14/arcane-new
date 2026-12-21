@@ -109,6 +109,11 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     public void OnStateEntered(GameplayState state)
     {
+        // Arcane-Start
+        if (_inventorySystem != null)
+            _inventorySystem.LocalEquipmentChanged += QueueEquipmentActionKeyUpdate;
+        // Arcane-End
+
         if (_actionsSystem != null)
         {
             _actionsSystem.OnActionAdded += OnActionAdded;
@@ -233,6 +238,11 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     public void OnStateExited(GameplayState state)
     {
+        // Arcane-Start
+        if (_inventorySystem != null)
+            _inventorySystem.LocalEquipmentChanged -= QueueEquipmentActionKeyUpdate;
+        // Arcane-End
+
         if (_actionsSystem != null)
         {
             _actionsSystem.OnActionAdded -= OnActionAdded;

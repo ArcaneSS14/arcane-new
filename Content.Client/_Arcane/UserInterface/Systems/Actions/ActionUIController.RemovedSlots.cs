@@ -1,15 +1,22 @@
+using Content.Client.Inventory;
 using Content.Shared.Actions.Components;
 using Content.Shared.Inventory;
 using Content.Trauma.Common.Inventory;
+using Robust.Client.GameStates;
+using Robust.Client.UserInterface;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client.UserInterface.Systems.Actions;
 
 public sealed partial class ActionUIController
 {
+    [Dependency] private IClientGameStateManager _gameStates = default!;
+    [UISystemDependency] private readonly ClientInventorySystem? _inventorySystem = default;
+
     private readonly Dictionary<int, RemovedActionSlot> _removedActionSlots = new();
     private readonly Dictionary<EntityUid, EquipmentActionKey> _equipmentActions = new();
     private readonly List<(EntityUid Action, bool Place)> _pendingSlots = new();
+    private readonly HashSet<EntityUid> _equipmentKeyUpdates = new();
     private bool _deferActionSlots;
 
     private readonly record struct RemovedActionSlot(EntityUid Action, EquipmentActionKey? Equipment);
@@ -35,7 +42,11 @@ public sealed partial class ActionUIController
 
     private void FlushPendingActionSlots()
     {
-        if ((!_deferActionSlots && _pendingSlots.Count == 0) || _timing.ApplyingState)
+        if (_timing.ApplyingState)
+            return;
+
+        RefreshEquipmentActionKeys();
+        if (!_deferActionSlots && _pendingSlots.Count == 0)
             return;
 
         if (_playerManager.LocalEntity is { } player)
@@ -60,17 +71,63 @@ public sealed partial class ActionUIController
 
     private void ApplyActionSlot(Entity<ActionComponent> action, bool place)
     {
-        var key = GetEquipmentActionKey(action);
-        if (key is { } equipment)
-            _equipmentActions[action] = equipment;
-        else
-            _equipmentActions.Remove(action);
+        var key = UpdateEquipmentActionKey(action);
 
         if (!place || Customization?.TryRestoreSlot(action, _actions) == true ||
             _actions.Contains(action) || TryRestoreRemovedAction(action, key))
             return;
 
         _actions.Add(action);
+    }
+
+    private EquipmentActionKey? UpdateEquipmentActionKey(Entity<ActionComponent> action)
+    {
+        var key = GetEquipmentActionKey(action);
+        if (key is { } equipment)
+            _equipmentActions[action] = equipment;
+        else
+            _equipmentActions.Remove(action);
+
+        return key;
+    }
+
+    private void QueueEquipmentActionKeyUpdate(EntityUid item)
+    {
+        if (_equipmentKeyUpdates.Add(item) && _equipmentKeyUpdates.Count == 1)
+            _gameStates.GameStateApplied += OnEquipmentStateApplied;
+    }
+
+    private void OnEquipmentStateApplied(GameStateAppliedArgs _) => RefreshEquipmentActionKeys();
+
+    private void RefreshEquipmentActionKeys()
+    {
+        if (_equipmentKeyUpdates.Count == 0)
+            return;
+
+        // An action can stay granted while its item moves between worn slots or into a hand.
+        foreach (var item in _equipmentKeyUpdates)
+        {
+            if (!EntityManager.TryGetComponent<ActionsContainerComponent>(item, out var actions) ||
+                actions.Container is not { } container)
+                continue;
+
+            foreach (var uid in container.ContainedEntities)
+            {
+                if (_actions.Contains(uid) && _actionsSystem?.GetAction(uid, logError: false) is { } action)
+                    UpdateEquipmentActionKey(action);
+            }
+        }
+
+        ClearEquipmentKeyUpdates();
+    }
+
+    private void ClearEquipmentKeyUpdates()
+    {
+        if (_equipmentKeyUpdates.Count == 0)
+            return;
+
+        _gameStates.GameStateApplied -= OnEquipmentStateApplied;
+        _equipmentKeyUpdates.Clear();
     }
 
     private EquipmentActionKey? GetEquipmentActionKey(Entity<ActionComponent> action)
@@ -112,6 +169,7 @@ public sealed partial class ActionUIController
 
     private void ClearActionSlotReservations()
     {
+        ClearEquipmentKeyUpdates();
         _pendingSlots.Clear();
         _equipmentActions.Clear();
         _removedActionSlots.Clear();
