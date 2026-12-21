@@ -48,6 +48,9 @@
     baseFriction: 0.2
     baseSprintSpeed: 7
     baseWalkSpeed: 4
+  - type: ContainerContainer
+    containers:
+      key_slot: !type:ContainerSlot
   - type: ItemSlots
     slots:
       key_slot:
