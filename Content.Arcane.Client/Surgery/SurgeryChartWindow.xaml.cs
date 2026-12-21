@@ -115,6 +115,11 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         _robotic = _entities.System<RoboticSurgerySystem>();
         _sprites = _entities.System<SpriteSystem>();
         _actionBlocker = _entities.System<ActionBlockerSystem>();
+        PartStatusCard.PanelOverride = new StyleBoxFlat(MedicalChartPalette.Panel)
+        {
+            BorderColor = MedicalChartPalette.Divider,
+            BorderThickness = new Thickness(1),
+        };
         Doll.OnPartPressed += SelectDollPart;
     }
 
@@ -730,8 +735,20 @@ public sealed partial class SurgeryChartWindow : FancyWindow
                     Text = entries.Count().ToString(),
                     HorizontalAlignment = HAlignment.Right,
                     VerticalAlignment = VAlignment.Center,
-                    FontColorOverride = ChartMuted,
+                    FontColorOverride = group == ChartGroup.Indicated ? Color.FromHex("#E0A93F") : ChartMuted,
+                    Margin = new Thickness(0, 0, 4, 0),
                 });
+                if (group == ChartGroup.Indicated)
+                {
+                    toggle.Label.FontColorOverride = Color.FromHex("#E8C47A");
+                    toggle.AddChild(new PanelContainer
+                    {
+                        PanelOverride = new StyleBoxFlat(Color.FromHex("#E0A93F")),
+                        MinWidth = 3,
+                        HorizontalAlignment = HAlignment.Left,
+                        VerticalExpand = true,
+                    });
+                }
                 toggle.OnPressed += _ => ToggleGroup(group);
                 _groupButtons.Add((group, toggle));
                 container.AddChild(toggle);

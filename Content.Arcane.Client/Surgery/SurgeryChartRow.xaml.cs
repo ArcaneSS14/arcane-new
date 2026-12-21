@@ -20,17 +20,23 @@ public sealed partial class SurgeryChartRow : BoxContainer
     [Dependency] private IResourceCache _resCache = default!;
     [Dependency] private ILocalizationManager _loc = default!;
 
-    private readonly List<(ContainerButton Button, StyleBoxTexture Box, TextureRect Icon, Label Marker)> _steps = new();
+    private readonly List<(ContainerButton Button, StyleBoxTexture Box, TextureRect Icon, Label Marker, Label? Arrow)> _steps = new();
     private readonly Texture _borderedStep;
     private readonly List<SurgeryChartStep> _shownSteps = new();
     private readonly StyleBoxFlat _stripe = new();
     private readonly StyleBoxFlat _headerStyle = new(MedicalChartPalette.Button);
+    private readonly StyleBoxFlat _blockReasonStyle = new(Color.FromHex("#2A2216"))
+    {
+        BorderColor = Color.FromHex("#E0A93F"),
+        BorderThickness = new Thickness(3, 0, 0, 0),
+    };
     private SurgeryChartOperation? _entry;
     private CultureInfo? _headerCulture;
     private string _nextHint = string.Empty;
     private CultureInfo? _stepCulture;
     private bool _headerSelected;
     private bool _headerHovered;
+    private bool _unorderedSteps;
 
     internal event Action<SurgeryChartStep>? OnStepSelected;
 
@@ -40,6 +46,7 @@ public sealed partial class SurgeryChartRow : BoxContainer
         IoCManager.InjectDependencies(this);
         _borderedStep = _resCache.GetResource<TextureResource>(ArcaneStylesheet.TextureRoot / "button_bordered.svg.96dpi.png");
         Stripe.PanelOverride = _stripe;
+        BlockReasonPanel.PanelOverride = _blockReasonStyle;
         Header.StyleBoxOverride = _headerStyle;
         Header.ModulateSelfOverride = Color.White;
         Header.OnMouseEntered += _ => SetHeaderVisual(_headerSelected, true);
@@ -99,13 +106,23 @@ public sealed partial class SurgeryChartRow : BoxContainer
         NextLabel.Visible = open && (entry.Next != null || entry.ChooseStep);
         Chain.Visible = open && _steps.Count != 0;
         if (!open)
-            BlockReason.Visible = false;
+            BlockReasonPanel.Visible = false;
     }
 
     internal void SetSteps(IReadOnlyList<SurgeryChartStep> data)
     {
-        if (_steps.Count != data.Count)
+        var unordered = false;
+        var selectableCount = 0;
+        for (var i = 0; i < data.Count; i++)
         {
+            if (data[i].Selectable)
+                selectableCount++;
+        }
+        unordered = selectableCount > 1 || (_entry?.ChooseStep ?? false);
+        var layoutChanged = _steps.Count != data.Count || _unorderedSteps != unordered;
+        if (layoutChanged)
+        {
+            _unorderedSteps = unordered;
             Chain.DisposeAllChildren();
             _steps.Clear();
             _shownSteps.Clear();
@@ -140,9 +157,33 @@ public sealed partial class SurgeryChartRow : BoxContainer
                 button.AddChild(icon);
                 button.AddChild(marker);
 
-                _steps.Add((button, box, icon, marker));
+                Label? arrow = null;
+                if (i > 0)
+                {
+                    arrow = new Label
+                    {
+                        Text = unordered ? "·" : "→",
+                        VerticalAlignment = VAlignment.Center,
+                        FontColorOverride = MedicalChartPalette.Muted.WithAlpha(0.55f),
+                        Margin = new Thickness(1, 0),
+                    };
+                    var pair = new BoxContainer
+                    {
+                        Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                        SeparationOverride = 4,
+                        VerticalAlignment = VAlignment.Center,
+                    };
+                    pair.AddChild(arrow);
+                    pair.AddChild(button);
+                    Chain.AddChild(pair);
+                }
+                else
+                {
+                    Chain.AddChild(button);
+                }
+
+                _steps.Add((button, box, icon, marker, arrow));
                 _shownSteps.Add(default);
-                Chain.AddChild(button);
             }
         }
 
@@ -153,11 +194,23 @@ public sealed partial class SurgeryChartRow : BoxContainer
         {
             var step = data[i];
             reason ??= step.Status == SurgeryChartStepStatus.Next ? step.Reason : null;
-            if (!cultureChanged && _shownSteps[i] == step)
+            var (button, box, icon, marker, arrow) = _steps[i];
+            if (arrow != null)
+            {
+                var prevStatus = data[i - 1].Status;
+                arrow.FontColorOverride = unordered
+                    ? MedicalChartPalette.Muted.WithAlpha(0.6f)
+                    : step.Status is SurgeryChartStepStatus.Next or SurgeryChartStepStatus.Active
+                        ? step.Reason != null ? BlockedColor : MedicalChartPalette.Accent
+                        : prevStatus == SurgeryChartStepStatus.Complete
+                            ? AvailableColor
+                            : MedicalChartPalette.Muted.WithAlpha(0.55f);
+            }
+
+            if (!cultureChanged && !layoutChanged && _shownSteps[i] == step)
                 continue;
             _shownSteps[i] = step;
 
-            var (button, box, icon, marker) = _steps[i];
             // The button selects only an unordered step; the tool click still performs it.
             button.Disabled = !step.Selectable;
             box.Modulate = step.Status switch
@@ -199,10 +252,10 @@ public sealed partial class SurgeryChartRow : BoxContainer
             NextLabel.Text = reason == null ? _nextHint : next.Name;
         if (reason != null && (BlockReason.ToolTip != reason || cultureChanged))
         {
-            BlockReason.SetMessage(reason, Color.FromHex("#E0BC77"));
+            BlockReason.SetMessage(reason, Color.FromHex("#F0CE8A"));
             BlockReason.ToolTip = reason;
         }
-        BlockReason.Visible = reason != null;
+        BlockReasonPanel.Visible = reason != null;
     }
 }
 

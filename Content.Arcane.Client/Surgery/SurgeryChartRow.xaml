@@ -18,6 +18,8 @@
             </BoxContainer>
         </BoxContainer>
     </Button>
-    <WrapContainer Name="Chain" Access="Public" Margin="8 5" SeparationOverride="6" CrossSeparationOverride="6" Visible="False" />
-    <RichTextLabel Name="BlockReason" Access="Public" Margin="8 0 8 4" HorizontalExpand="True" Visible="False" />
+    <WrapContainer Name="Chain" Access="Public" Margin="8 5" SeparationOverride="4" CrossSeparationOverride="6" Visible="False" />
+    <PanelContainer Name="BlockReasonPanel" Access="Public" Margin="8 0 8 6" HorizontalExpand="True" Visible="False">
+        <RichTextLabel Name="BlockReason" Access="Public" Margin="8 4" HorizontalExpand="True" />
+    </PanelContainer>
 </surgery:SurgeryChartRow>
