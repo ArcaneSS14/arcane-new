@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Arcane.Common.Medical.Defibrillator;
+using Content.Arcane.Server.Medical.Respiration;
 using Content.Arcane.Shared.Medical.Heart;
 using Content.Medical.Common.Body;
 using Content.Medical.Shared.Cybernetics;
@@ -16,6 +17,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
@@ -37,6 +39,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedRottingSystem _rotting = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
 
     // Healing can raise MobStateChangedEvent before the tick's full cost is known.
     private EntityUid? _treatingImplant;
@@ -57,10 +60,13 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
         foreach (var reviver in _body.GetOrgans<ReviverImplantComponent>(args.Target))
         {
-            if (reviver.Comp.ReviveAt != null && reviver.Owner != _treatingImplant)
+            if (reviver.Comp.ReviveAt != null && reviver.Owner != _treatingImplant && !IsOxygenKnockout(args.Target))
                 FinishTreatment(reviver.Comp, args.Target);
         }
     }
+
+    private bool IsOxygenKnockout(EntityUid body)
+        => _status.TryGetStatusEffect(body, OxygenKnockoutSystem.OxygenSleep, out _);
 
     private void FinishTreatment(ReviverImplantComponent reviver, EntityUid body)
     {
@@ -110,14 +116,17 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                 continue;
 
             reviver.NextHeal = now + reviver.HealInterval;
-            var down = _mobState.IsIncapacitated(body, mobState)
-                && !_rotting.IsRotten(body)
+            var down = _mobState.IsIncapacitated(body, mobState) || IsOxygenKnockout(body);
+            if (!down && reviver.ReviveAt == null)
+                continue;
+
+            var eligible = !_rotting.IsRotten(body)
                 && !HasComp<DebrainedComponent>(body)
                 && (mobState.CurrentState != MobState.Dead || CanTreatDead(body));
 
             if (reviver.ReviveAt is not {} reviveAt)
             {
-                if (!down || now < reviver.CooldownUntil)
+                if (!eligible || now < reviver.CooldownUntil)
                     continue;
 
                 reviver.Cost = TimeSpan.Zero;
@@ -126,7 +135,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                 continue;
             }
 
-            if (!down)
+            if (!eligible)
             {
                 FinishTreatment(reviver, body);
                 continue;
@@ -145,7 +154,10 @@ public sealed partial class ReviverImplantSystem : EntitySystem
                 _treatingImplant = null;
             }
 
-            if (mobState.CurrentState == MobState.Alive)
+            // TG's delayed heal can still land after waking. Keep one dose at the implant's own
+            // cadence so the first breath doesn't immediately put the patient back in crit.
+            if (mobState.CurrentState == MobState.Alive && !IsOxygenKnockout(body) &&
+                (!down || _mobThreshold.CheckVitalDamage(body) <= 0))
                 FinishTreatment(reviver, body);
         }
     }

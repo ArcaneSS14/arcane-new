@@ -5,6 +5,7 @@ using System.Linq;
 using Content.Arcane.Server.Augments;
 using Content.Arcane.Server.Body.Organs;
 using Content.Arcane.Server.Implants;
+using Content.Arcane.Shared.Medical.Heart;
 using Content.Arcane.Shared.Implants;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Goobstation.Shared.Autosurgeon;
@@ -14,6 +15,7 @@ using Content.Medical.Shared.Cybernetics;
 using Content.Server.Station.Systems;
 using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Buckle;
@@ -102,16 +104,96 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         });
     }
 
-    private (EntityUid Patient, EntityUid Torso, EntityUid Implant, ReviverImplantComponent Reviver) InstallReviver()
+    private (EntityUid Patient, EntityUid Torso, EntityUid Implant, ReviverImplantComponent Reviver) InstallReviver(
+        string prototype = "ReviverAugment")
     {
-        var area = SEntMan.GetCoordinates(PlayerCoords);
+        var area = SEntMan.GetCoordinates(TargetCoords);
         var patient = SEntMan.SpawnAttachedTo(Human, area);
-        var implant = SEntMan.SpawnAttachedTo(new EntProtoId("ReviverAugment"), area);
+        var implant = SEntMan.SpawnAttachedTo(new EntProtoId(prototype), area);
         var torso = SEntMan.System<BodySystem>().GetOrgan(patient, Torso)!.Value;
         var anatomy = SEntMan.System<BodyPartSystem>();
         Assert.That(anatomy.TryAddSlot(torso, ReviverSlot), Is.True);
         Assert.That(anatomy.InsertOrgan(torso, implant), Is.True);
         return (patient, torso, implant, SEntMan.GetComponent<ReviverImplantComponent>(implant));
+    }
+
+    [TestCase("ReviverAugment", "Asphyxiation", 75, MobState.Alive, 16)]
+    [TestCase("ReviverAugment", "Asphyxiation", 120, MobState.SoftCrit, 42)]
+    [TestCase("ReviverAugment", "Asphyxiation", 205, MobState.Dead, 86)]
+    [TestCase("ReviverAugment", "Heat", 205, MobState.Dead, 125)]
+    [TestCase("ReviverAugment", "Blunt", 150, MobState.Critical, 65)]
+    [TestCase("BasicReviverAugment", "Blunt", 110, MobState.SoftCrit, 55)]
+    public async Task ReviverRestoresConsciousness(string prototype, string type, int amount, MobState initial, int seconds)
+    {
+        await AddAtmosphere();
+        await RunSeconds(3);
+        EntityUid patient = default;
+        ReviverImplantComponent reviver = null!;
+        var states = SEntMan.System<MobStateSystem>();
+        var hearts = SEntMan.System<HeartRateSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var installed = InstallReviver(prototype);
+            patient = installed.Patient;
+            reviver = installed.Reviver;
+            Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(installed.Torso,
+                new DamageSpecifier { DamageDict = { [type] = amount } },
+                ignoreResistances: true, canMiss: false), Is.True);
+            Assert.That(SEntMan.GetComponent<MobStateComponent>(patient).CurrentState, Is.EqualTo(initial));
+            if (initial == MobState.Alive)
+                Assert.That(SEntMan.HasComponent<SleepingComponent>(patient), Is.True);
+            if (initial == MobState.Dead)
+            {
+                var heart = hearts.GetHeart(patient)!.Value;
+                hearts.SetRate(heart.Owner, heart.Comp!, 0, false);
+            }
+        });
+
+        if (initial == MobState.Dead)
+        {
+            await RunSeconds(14);
+            seconds -= 14;
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(states.IsDead(patient), Is.False);
+                Assert.That(hearts.GetHeart(patient)!.Value.Comp!.CurrentRate, Is.Positive);
+                Assert.That(reviver.Cost, Is.GreaterThanOrEqualTo(reviver.ReviveCost));
+            });
+        }
+
+        await RunSeconds(seconds);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(states.IsAlive(patient), Is.True);
+            Assert.That(SEntMan.HasComponent<SleepingComponent>(patient), Is.False);
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.Cost, Is.GreaterThan(TimeSpan.Zero));
+            Assert.That(reviver.Cost, Is.LessThan(initial == MobState.Dead ? reviver.ReviveCost * 2 : reviver.ReviveCost));
+        });
+        await RunSeconds(12);
+        await Server.WaitAssertion(() => Assert.That(states.IsAlive(patient), Is.True));
+    }
+
+    [Test]
+    public async Task ReviverCannotReplaceMissingHeart()
+    {
+        await AddAtmosphere();
+        EntityUid patient = default;
+        ReviverImplantComponent reviver = null!;
+        await Server.WaitAssertion(() =>
+        {
+            (patient, _, _, reviver) = InstallReviver();
+            var heart = SEntMan.System<HeartRateSystem>().GetHeart(patient)!.Value;
+            Assert.That(SEntMan.System<BodySystem>().RemoveOrgan(patient, heart.Owner), Is.True);
+            SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+        });
+        await RunSeconds(14);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<MobStateSystem>().IsDead(patient), Is.True);
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.Cost, Is.EqualTo(TimeSpan.Zero));
+        });
     }
 
     [TestCase(true)]
