@@ -43,7 +43,7 @@ public static class DemonLegShape
                 continue;
 
             var colors = MarkingColoring.GetMarkingLayerColors(prototypes.Index(id), skin, eyes, []);
-            layers[layer] = [new Marking(id, colors)];
+            layers[layer] = new List<Marking> { new(id, colors) };
         }
 
         return selected;
