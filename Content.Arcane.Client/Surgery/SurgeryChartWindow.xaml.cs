@@ -860,11 +860,11 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     // Preparation, insertion and removal share an organ category, but have different surgery IDs.
     private (LocId Name, LocId Action)? GetImplant(EntityUid operation)
     {
-        string category;
+        ProtoId<OrganCategoryPrototype> category;
         LocId action;
         if (_entities.TryGetComponent<SurgeryOrganConditionComponent>(operation, out var organ))
         {
-            category = organ.Organ.Id;
+            category = organ.Organ;
             if (!organ.Inverse)
                 action = "arcane-surgery-chart-remove";
             else if (organ.Reattaching && _body.GetOrgan(_patient, organ.Organ) is { } inserted &&
@@ -875,26 +875,15 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         }
         else if (_entities.TryGetComponent<SurgeryOrganSlotConditionComponent>(operation, out var slot) && slot.Inverse)
         {
-            category = slot.OrganSlot.Id;
+            category = slot.OrganSlot;
             action = "arcane-surgery-chart-prepare";
         }
         else
             return null;
 
-        return category switch
-        {
-            "ArcaneReviver" => ("arcane-surgery-chart-device-reviver", action),
-            "ArcaneHerculeanSpine" => ("arcane-surgery-chart-device-spine", action),
-            "ArcaneCyberThrusters" => ("arcane-surgery-chart-device-thrusters", action),
-            "AugmentPowerCell" => ("arcane-surgery-chart-device-cell", action),
-            "AugmentCharger" => ("arcane-surgery-chart-device-charger", action),
-            "ArcaneBreathingTube" => ("arcane-surgery-chart-device-tube", action),
-            "ArcaneAntiDrop" => ("arcane-surgery-chart-device-grip", action),
-            "ArcaneCnsRebooter" => ("arcane-surgery-chart-device-cns", action),
-            "Hypoport" => ("arcane-surgery-chart-device-hypoport", action),
-            "ArmAugment" => ("arcane-surgery-chart-device-arm", action),
-            _ => null,
-        };
+        return _prototypes.TryIndex(category, out var prototype) && prototype.SurgeryImplantName is { } name
+            ? (name, action)
+            : null;
     }
 
     // Only classify the operation's own steps: a shared incision is not its purpose.

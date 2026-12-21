@@ -56,12 +56,11 @@ public sealed class SurgeryRevivalPortTest : InteractionTest
         {
             var row = GetControlFromChildren<SurgeryChartRow>(r => r.Chain.Visible, UiMan.WindowRoot);
             Assert.That(row.Chain.ChildCount, Is.GreaterThan(1));
-            var first = (ContainerButton) row.Chain.Children[0];
+            var first = GetControlFromChildren<ContainerButton>(row.Chain, recursive: true);
             var current = (StyleBoxTexture) first.StyleBoxOverride!;
             foreach (var child in row.Chain.Children)
             {
-                Assert.That(child, Is.InstanceOf<ContainerButton>());
-                var button = (ContainerButton) child;
+                var button = child as ContainerButton ?? GetControlFromChildren<ContainerButton>(child, recursive: true);
                 var box = (StyleBoxTexture) button.StyleBoxOverride!;
                 Assert.That(box.Texture, Is.SameAs(current.Texture));
                 if (button != first)
