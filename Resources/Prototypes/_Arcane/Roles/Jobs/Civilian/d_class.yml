@@ -3,9 +3,9 @@
   name: job-name-alt-d-class-1
 
 - type: jobAlternateTitle
-  id: DClassStaff
+  id: DClassPersonnel
   name: job-name-alt-d-class-2
 
 - type: jobAlternateTitle
-  id: DClassDeathRow
+  id: DClassExpendable
   name: job-name-alt-d-class-3
