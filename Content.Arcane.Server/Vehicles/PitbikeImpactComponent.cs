@@ -1,7 +1,34 @@
+using Content.Shared.Tag;
+
 namespace Content.Arcane.Server.Vehicles;
 
 /// <summary>
-/// Server-side impact thresholds, accumulated wear and service state for the engine, fork and wheels.
+/// Data-driven definition of a serviceable pit bike part.
+/// </summary>
+[DataDefinition]
+public sealed partial class PitbikeServicePart
+{
+    /// <summary>
+    /// Tag required on a replacement part, matching the construction graph compatibility rule.
+    /// </summary>
+    [DataField(required: true)]
+    public ProtoId<TagPrototype> ReplacementTag;
+
+    /// <summary>
+    /// Broken part prototype spawned when the failed part is removed.
+    /// </summary>
+    [DataField(required: true)]
+    public EntProtoId Broken;
+
+    /// <summary>
+    /// Localization key for the part's display name in examine and service messages.
+    /// </summary>
+    [DataField(required: true)]
+    public LocId Name;
+}
+
+/// <summary>
+/// Server-side impact thresholds, accumulated wear and service state for serviceable pit bike parts.
 /// </summary>
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class PitbikeImpactComponent : Component
@@ -31,22 +58,35 @@ public sealed partial class PitbikeImpactComponent : Component
     public float PartDamageLimit = 25f;
 
     /// <summary>
+    /// Serviceable parts that can fail under impact damage, keyed by stable part ID.
+    /// </summary>
+    [DataField]
+    public Dictionary<string, PitbikeServicePart> ServiceParts = new();
+
+    /// <summary>
     /// Accumulated chassis impact damage toward failure of the next installed part.
     /// </summary>
     [DataField]
     internal float PartImpactDamage;
 
     /// <summary>
-    /// Flags for failed serviceable parts, including the engine and fork, pending replacement.
+    /// Stable IDs of failed serviceable parts pending replacement.
     /// </summary>
     [DataField]
-    internal int BrokenParts;
+    internal HashSet<string> BrokenParts = new();
+
+    /// <summary>
+    /// Stable ID of the broken part currently being serviced, if any.
+    /// </summary>
     [DataField]
-    internal int ServicePart = -1;
+    internal string? ServicePart;
+
     [DataField]
     internal int ServiceRevision;
+
     [DataField]
     internal PitbikeServiceStep ServiceStep;
+
     [AutoPausedField]
     internal TimeSpan NextImpact;
 }

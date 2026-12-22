@@ -13,11 +13,18 @@ public sealed partial class PitbikeSystem
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private ChargesSystem _charges = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private PitbikeSprayCanSystem _paint = default!;
 
     private void InitializePaint()
     {
         SubscribeLocalEvent<PitbikeComponent, InteractUsingEvent>(OnPaintInteract);
         SubscribeLocalEvent<SprayPainterComponent, PitbikePaintDoAfterEvent>(OnPaintDoAfter);
+    }
+
+    private void RestorePaint(Entity<PitbikeComponent> bike)
+    {
+        if (bike.Comp.PaintColor is { } color)
+            _appearance.SetData(bike.Owner, PitbikePaintVisuals.Color, color);
     }
 
     private void OnPaintInteract(Entity<PitbikeComponent> bike, ref InteractUsingEvent args)
@@ -53,7 +60,7 @@ public sealed partial class PitbikeSystem
     private void OnPaintDoAfter(Entity<SprayPainterComponent> painter, ref PitbikePaintDoAfterEvent args)
     {
         if (args.Handled || args.Cancelled || args.Target is not { } target
-            || !HasComp<PitbikeComponent>(target)
+            || !TryComp<PitbikeComponent>(target, out var bike)
             || !_actionBlocker.CanInteract(args.User, target)
             || !_interaction.InRangeUnobstructed(args.User, target))
             return;
@@ -62,7 +69,7 @@ public sealed partial class PitbikeSystem
             && !_charges.TryUseCharges((painter, charges), painter.Comp.PipeChargeCost))
             return;
 
-        _appearance.SetData(target, PitbikePaintVisuals.Color, args.Color);
+        _paint.SetPaintColor((target, bike), args.Color);
         _audio.PlayPvs(painter.Comp.SpraySound, painter);
         args.Handled = true;
     }

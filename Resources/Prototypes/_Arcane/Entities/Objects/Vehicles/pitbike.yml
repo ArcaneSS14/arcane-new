@@ -93,6 +93,23 @@
     price: 6500
   - type: Pitbike
   - type: PitbikeImpact
+    serviceParts:
+      engine:
+        replacementTag: ArcanePitbikeEngine
+        broken: ArcanePitbikeBrokenEngine
+        name: pitbike-part-engine
+      fork:
+        replacementTag: ArcanePitbikeFork
+        broken: ArcanePitbikeBrokenFork
+        name: pitbike-part-fork
+      front-wheel:
+        replacementTag: ArcanePitbikeFrontWheel
+        broken: ArcanePitbikeBrokenFrontWheel
+        name: pitbike-part-front-wheel
+      rear-wheel:
+        replacementTag: ArcanePitbikeRearWheel
+        broken: ArcanePitbikeBrokenRearWheel
+        name: pitbike-part-rear-wheel
 
 - type: entity
   parent: [ArcanePitbike]

@@ -43,7 +43,7 @@ public sealed partial class PitbikeSystem
     {
         return TryComp<VehicleComponent>(bike, out var vehicle) && vehicle.IsBroken
             || TryComp<PitbikeImpactComponent>(bike, out var impact)
-            && impact.BrokenParts != 0;
+            && HasBrokenParts(impact);
     }
 
     private void OnPitbikeImpact(Entity<PitbikeImpactComponent> ent, ref StartCollideEvent args)

@@ -77,6 +77,8 @@ public sealed partial class PitbikeSystem : EntitySystem
 
         if (!_caps.IsClosed(bike.Owner))
             StartSpillTimer(bike.Owner);
+
+        RestorePaint(bike);
     }
 
     private void OnCapOpened(Entity<PitbikeComponent> bike, ref OpenableOpenedEvent args)

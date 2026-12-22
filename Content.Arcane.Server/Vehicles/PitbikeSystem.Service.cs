@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Content.Arcane.Shared.Vehicles;
 using Content.Goobstation.Shared.Vehicles;
 using Content.Shared.Buckle.Components;
@@ -5,6 +6,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Tag;
 using Content.Shared.Tools;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.Physics.Components;
@@ -27,25 +29,54 @@ public sealed partial class PitbikeSystem
     [Dependency] private IRobustRandom _serviceRandom = default!;
     [Dependency] private SharedToolSystem _serviceTools = default!;
     [Dependency] private SharedHandsSystem _serviceHands = default!;
+    [Dependency] private TagSystem _serviceTags = default!;
 
     private static readonly ProtoId<ToolQualityPrototype> ServiceScrewdriver = "Screwing";
     private static readonly ProtoId<ToolQualityPrototype> ServiceWrench = "Anchoring";
-    private static readonly (EntProtoId Replacement, EntProtoId Broken, LocId Name)[] ServiceParts =
-    [
-        ("ArcanePitbikeEngine", "ArcanePitbikeBrokenEngine", "pitbike-part-engine"),
-        ("ArcanePitbikeFork", "ArcanePitbikeBrokenFork", "pitbike-part-fork"),
-        ("ArcanePitbikeFrontWheel", "ArcanePitbikeBrokenFrontWheel", "pitbike-part-front-wheel"),
-        ("ArcanePitbikeRearWheel", "ArcanePitbikeBrokenRearWheel", "pitbike-part-rear-wheel"),
-    ];
 
     private const float ServiceDelay = 1.5f;
     private const float MaxServiceSpeedSquared = 0.09f;
 
     private void InitializeService()
     {
+        SubscribeLocalEvent<PitbikeImpactComponent, ComponentStartup>(OnServiceStartup);
         SubscribeLocalEvent<PitbikeImpactComponent, InteractUsingEvent>(OnServiceInteract);
         SubscribeLocalEvent<PitbikeImpactComponent, PitbikeServiceDoAfterEvent>(OnServiceComplete);
         SubscribeLocalEvent<PitbikeImpactComponent, ExaminedEvent>(OnServiceExamined);
+    }
+
+    private void OnServiceStartup(Entity<PitbikeImpactComponent> bike, ref ComponentStartup args)
+    {
+        bike.Comp.BrokenParts.RemoveWhere(id => !bike.Comp.ServiceParts.ContainsKey(id));
+        if (bike.Comp.ServicePart is not null
+            && (!bike.Comp.BrokenParts.Contains(bike.Comp.ServicePart)
+                || !bike.Comp.ServiceParts.ContainsKey(bike.Comp.ServicePart)))
+        {
+            bike.Comp.ServicePart = null;
+            bike.Comp.ServiceStep = PitbikeServiceStep.Closed;
+        }
+    }
+
+    private static bool HasBrokenParts(PitbikeImpactComponent impact)
+    {
+        foreach (var id in impact.BrokenParts)
+        {
+            if (impact.ServiceParts.ContainsKey(id))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool IsAnyReplacementPart(PitbikeImpactComponent impact, EntityUid used)
+    {
+        foreach (var part in impact.ServiceParts.Values)
+        {
+            if (_serviceTags.HasTag(used, part.ReplacementTag))
+                return true;
+        }
+
+        return false;
     }
 
     private void ApplyPartImpact(Entity<PitbikeImpactComponent> bike, float damage)
@@ -58,30 +89,43 @@ public sealed partial class PitbikeSystem
             return;
 
         bike.Comp.PartImpactDamage = 0f;
-        Span<int> candidates = stackalloc int[ServiceParts.Length];
-        var count = 0;
-        for (var i = 0; i < ServiceParts.Length; i++)
+        var candidates = new List<string>(bike.Comp.ServiceParts.Count);
+        foreach (var id in bike.Comp.ServiceParts.Keys)
         {
-            if ((bike.Comp.BrokenParts & (1 << i)) == 0)
-                candidates[count++] = i;
+            if (!bike.Comp.BrokenParts.Contains(id))
+                candidates.Add(id);
         }
 
-        if (count != 0)
-            bike.Comp.BrokenParts |= 1 << candidates[_serviceRandom.Next(count)];
+        if (candidates.Count != 0)
+            bike.Comp.BrokenParts.Add(_serviceRandom.Pick(candidates));
     }
 
-    private int GetServicePart(PitbikeImpactComponent impact)
+    private static bool TryGetServicePart(
+        PitbikeImpactComponent impact,
+        out string partId,
+        [NotNullWhen(true)] out PitbikeServicePart? part)
     {
-        if (impact.ServicePart >= 0)
-            return impact.ServicePart;
-
-        for (var i = 0; i < ServiceParts.Length; i++)
+        if (impact.ServicePart is { } activeId
+            && impact.BrokenParts.Contains(activeId)
+            && impact.ServiceParts.TryGetValue(activeId, out part))
         {
-            if ((impact.BrokenParts & (1 << i)) != 0)
-                return i;
+            partId = activeId;
+            return true;
         }
 
-        return -1;
+        foreach (var (id, candidate) in impact.ServiceParts)
+        {
+            if (!impact.BrokenParts.Contains(id))
+                continue;
+
+            partId = id;
+            part = candidate;
+            return true;
+        }
+
+        partId = string.Empty;
+        part = null;
+        return false;
     }
 
     private bool CanService(EntityUid bike)
@@ -95,13 +139,12 @@ public sealed partial class PitbikeSystem
 
     private void OnServiceInteract(Entity<PitbikeImpactComponent> bike, ref InteractUsingEvent args)
     {
-        if (args.Handled || bike.Comp.BrokenParts == 0)
+        if (args.Handled || !HasBrokenParts(bike.Comp))
             return;
 
         var screwdriver = _serviceTools.HasAllQualities(args.Used, [ServiceScrewdriver]);
         var wrench = _serviceTools.HasAllQualities(args.Used, [ServiceWrench]);
-        var prototype = MetaData(args.Used).EntityPrototype?.ID;
-        if (!screwdriver && !wrench && !Array.Exists(ServiceParts, part => part.Replacement.Id == prototype))
+        if (!screwdriver && !wrench && !IsAnyReplacementPart(bike.Comp, args.Used))
             return;
 
         args.Handled = true;
@@ -111,17 +154,16 @@ public sealed partial class PitbikeSystem
             return;
         }
 
-        var part = GetServicePart(bike.Comp);
-        if (part < 0)
+        if (!TryGetServicePart(bike.Comp, out _, out var part))
             return;
 
         var action = new PitbikeServiceDoAfterEvent(bike.Comp.ServiceRevision);
         if (bike.Comp.ServiceStep == PitbikeServiceStep.Removed)
         {
-            if (prototype != ServiceParts[part].Replacement.Id)
+            if (!_serviceTags.HasTag(args.Used, part.ReplacementTag))
             {
                 _popup.PopupEntity(Loc.GetString("pitbike-service-wrong-part",
-                    ("part", Loc.GetString(ServiceParts[part].Name))), bike.Owner, args.User);
+                    ("part", Loc.GetString(part.Name))), bike.Owner, args.User);
                 return;
             }
 
@@ -156,14 +198,13 @@ public sealed partial class PitbikeSystem
             || !_interaction.InRangeUnobstructed(args.User, bike.Owner))
             return;
 
-        var part = GetServicePart(bike.Comp);
-        if (part < 0)
+        if (!TryGetServicePart(bike.Comp, out var partId, out var part))
             return;
 
         switch (bike.Comp.ServiceStep)
         {
             case PitbikeServiceStep.Closed:
-                bike.Comp.ServicePart = part;
+                bike.Comp.ServicePart = partId;
                 bike.Comp.ServiceStep = PitbikeServiceStep.CoverOpen;
                 break;
             case PitbikeServiceStep.CoverOpen:
@@ -171,10 +212,10 @@ public sealed partial class PitbikeSystem
                 break;
             case PitbikeServiceStep.MountsLoose:
                 bike.Comp.ServiceStep = PitbikeServiceStep.Removed;
-                SpawnAtPosition(ServiceParts[part].Broken, Transform(bike.Owner).Coordinates);
+                SpawnAtPosition(part.Broken, Transform(bike.Owner).Coordinates);
                 break;
             case PitbikeServiceStep.Removed:
-                if (MetaData(used).EntityPrototype?.ID != ServiceParts[part].Replacement.Id)
+                if (!_serviceTags.HasTag(used, part.ReplacementTag))
                     return;
 
                 bike.Comp.ServiceStep = PitbikeServiceStep.ReplacementSeated;
@@ -184,8 +225,8 @@ public sealed partial class PitbikeSystem
                 bike.Comp.ServiceStep = PitbikeServiceStep.MountsTight;
                 break;
             case PitbikeServiceStep.MountsTight:
-                bike.Comp.BrokenParts &= ~(1 << part);
-                bike.Comp.ServicePart = -1;
+                bike.Comp.BrokenParts.Remove(partId);
+                bike.Comp.ServicePart = null;
                 bike.Comp.ServiceStep = PitbikeServiceStep.Closed;
                 _popup.PopupEntity(Loc.GetString("pitbike-service-finished"), bike.Owner, args.User);
                 break;
@@ -200,12 +241,12 @@ public sealed partial class PitbikeSystem
         if (!args.IsInDetailsRange)
             return;
 
-        for (var i = 0; i < ServiceParts.Length; i++)
+        foreach (var (id, part) in bike.Comp.ServiceParts)
         {
-            if ((bike.Comp.BrokenParts & (1 << i)) == 0)
+            if (!bike.Comp.BrokenParts.Contains(id))
                 continue;
 
-            LocId status = i == bike.Comp.ServicePart ? bike.Comp.ServiceStep switch
+            LocId status = id == bike.Comp.ServicePart ? bike.Comp.ServiceStep switch
             {
                 PitbikeServiceStep.CoverOpen => "pitbike-service-cover-open",
                 PitbikeServiceStep.MountsLoose => "pitbike-service-mounts-loose",
@@ -215,7 +256,7 @@ public sealed partial class PitbikeSystem
                 _ => "pitbike-service-part-damaged",
             } : "pitbike-service-part-damaged";
 
-            args.PushText(Loc.GetString(status, ("part", Loc.GetString(ServiceParts[i].Name))));
+            args.PushText(Loc.GetString(status, ("part", Loc.GetString(part.Name))));
         }
     }
 }

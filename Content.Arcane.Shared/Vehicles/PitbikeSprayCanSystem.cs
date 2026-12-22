@@ -31,6 +31,15 @@ public sealed partial class PitbikeSprayCanSystem : EntitySystem
         args.Cancelled = true;
     }
 
+    /// <summary>
+    /// Persists the bodywork paint tint on the bike and updates its replicated appearance data.
+    /// </summary>
+    public void SetPaintColor(Entity<PitbikeComponent> bike, Color color)
+    {
+        bike.Comp.PaintColor = color;
+        _appearance.SetData(bike.Owner, PitbikePaintVisuals.Color, color);
+    }
+
     private void OnApplyPaint(Entity<PitbikeComponent> bike, ref PaintApplicationOverrideEvent args)
     {
         if (args.Handled)
@@ -39,6 +48,6 @@ public sealed partial class PitbikeSprayCanSystem : EntitySystem
         // Prevent the generic full-sprite tint on both sides; the paint layer is server-owned.
         args.Handled = true;
         if (_net.IsServer)
-            _appearance.SetData(bike.Owner, PitbikePaintVisuals.Color, args.Color);
+            SetPaintColor(bike, args.Color);
     }
 }
