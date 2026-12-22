@@ -51,7 +51,7 @@
       enum.ChameleonUiKey.Key:
         type: ChameleonBoundUserInterface
   - type: IdCard
-    jobTitle: Corporate Liaison
+    jobTitle: job-title-rmc-we-ya-corporate-liaison # Arcane-Edit: Corporate Liaison > job-title-rmc-we-ya-corporate-liaison
   - type: Access
     groups:
     - AllAccess
@@ -97,7 +97,7 @@
       enum.ChameleonUiKey.Key:
         type: ChameleonBoundUserInterface
   - type: IdCard
-    jobTitle: Weston-Yamada PMC
+    jobTitle: job-title-rmc-we-ya-pmc # Arcane-Edit: Weston-Yamada PMC > job-title-rmc-we-ya-pmc
   - type: Access
     groups:
     - AllAccess
