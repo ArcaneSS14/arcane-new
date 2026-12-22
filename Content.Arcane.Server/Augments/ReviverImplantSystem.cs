@@ -60,6 +60,7 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<OxygenKnockoutEndedEvent>(OnOxygenKnockoutEnded);
         SubscribeLocalEvent<WoundableComponent, BeforeDamageChangedEvent>(OnBeforeDamageChanged);
         SubscribeLocalEvent<ReviverImplantComponent, OrganGotRemovedEvent>(OnRemoved);
         SubscribeLocalEvent<ReviverImplantComponent, EmpPulseEvent>(OnEmp, after: [typeof(CyberneticsSystem)]);
@@ -81,6 +82,23 @@ public sealed partial class ReviverImplantSystem : EntitySystem
         {
             if (reviver.Comp.ReviveAt != null && reviver.Owner != _treatingImplant && !IsOxygenKnockout(args.Target))
                 FinishTreatment(reviver.Comp, args.Target);
+        }
+    }
+
+    private void OnOxygenKnockoutEnded(OxygenKnockoutEndedEvent args)
+    {
+        var patient = args.Patient;
+        if (TerminatingOrDeleted(patient) || !_mobState.IsAlive(patient))
+            return;
+
+        // Remember the wake even if a fresh injury incapacitates the patient before the next dose.
+        var now = _timing.CurTime;
+        foreach (var reviver in _body.GetOrgans<ReviverImplantComponent>(patient))
+        {
+            if (reviver.Owner == _treatingImplant || reviver.Comp.ReviveAt == null || reviver.Comp.SupportUntil != null)
+                continue;
+
+            reviver.Comp.SupportUntil = now + RecoveryTime(patient, reviver.Comp.HealInterval);
         }
     }
 
