@@ -80,8 +80,11 @@ public sealed partial class ReviverImplantSystem : EntitySystem
 
         foreach (var reviver in _body.GetOrgans<ReviverImplantComponent>(args.Target))
         {
-            if (reviver.Comp.ReviveAt != null && reviver.Owner != _treatingImplant && !IsOxygenKnockout(args.Target))
-                FinishTreatment(reviver.Comp, args.Target);
+            if (reviver.Owner == _treatingImplant || reviver.Comp.ReviveAt == null || reviver.Comp.SupportUntil != null)
+                continue;
+
+            if (!IsOxygenKnockout(args.Target))
+                CompleteWake(reviver.Comp, args.Target);
         }
     }
 

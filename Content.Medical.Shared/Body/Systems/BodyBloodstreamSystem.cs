@@ -301,6 +301,7 @@ public sealed partial class BodyBloodstreamSystem : EntitySystem
             PopupType.MediumCaution);
     }
 
+    // Arcane-Start
     /// <summary>
     /// Spends a single dose across ordinary and wound bleeding without applying
     /// the area-wide cauterization used by other treatments.
@@ -341,12 +342,15 @@ public sealed partial class BodyBloodstreamSystem : EntitySystem
 
         RefreshBleeding((patient.Owner, body), patient.Comp);
     }
+    // Arcane-End
 
     [SubscribeLocalEvent]
+    // Arcane-Edit-Start: Split bleeding total refresh so budget reduction updates immediately
     private void OnBodyUpdate(Entity<BodyComponent> ent, ref BloodstreamUpdateEvent args)
         => RefreshBleeding(ent, Comp<BloodstreamComponent>(ent));
 
-    private void RefreshBleeding(Entity<BodyComponent> ent, BloodstreamComponent blood)
+    private void RefreshBleeding(Entity<BodyComponent> ent, BloodstreamComponent? blood = null)
+    // Arcane-Edit-End
     {
         var total = FixedPoint2.Zero;
         foreach (var part in _body.GetOrgans<WoundableComponent>(ent.AsNullable()))
@@ -366,6 +370,7 @@ public sealed partial class BodyBloodstreamSystem : EntitySystem
             }
         }
 
+        blood ??= Comp<BloodstreamComponent>(ent); // Arcane-Edit: var blood = Comp<BloodstreamComponent>(ent); > blood ??= Comp<BloodstreamComponent>(ent);
         blood.BleedAmountFromWounds = (float) total;
         blood.BleedAmount = blood.BleedAmountFromWounds + blood.BleedAmountNotFromWounds;
         blood.BleedAmount = Math.Clamp(blood.BleedAmount, 0, blood.MaxBleedAmount);
