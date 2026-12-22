@@ -8,8 +8,9 @@ public sealed partial class VisualBodyComponent
 {
     /// <summary>
     /// The owner's selected appearance, independent of the shapes of grafted limbs.
+    /// Derived from the profile and replicated; not map data.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [AutoNetworkedField]
     public ArcanaLegAppearance? ArcanaLegs;
 }
 
