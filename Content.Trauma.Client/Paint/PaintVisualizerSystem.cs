@@ -67,6 +67,19 @@ public sealed partial class PaintVisualizerSystem : EntitySystem
 
         var colors = ent.Comp.LayerColors;
         colors.Clear();
+        // Arcane-Start: Allow prototypes to target a single mapped sprite layer
+        if (ent.Comp.LayerKey is { } layerKey)
+        {
+            if (_sprite.LayerMapTryGet((ent.Owner, sprite), layerKey, out var layerIndex, false)
+                && _sprite.TryGetLayer((ent.Owner, sprite), layerIndex, out var targetLayer, false))
+            {
+                colors[layerIndex] = targetLayer.Color;
+                _sprite.LayerSetColor(targetLayer, ent.Comp.Color);
+            }
+
+            return;
+        }
+        // Arcane-End
         int index = 0; // god sprite api is so shit
         foreach (var iLayer in sprite.AllLayers)
         {

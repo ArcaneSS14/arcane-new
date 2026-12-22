@@ -77,8 +77,6 @@ public sealed partial class PitbikeSystem : EntitySystem
 
         if (!_caps.IsClosed(bike.Owner))
             StartSpillTimer(bike.Owner);
-
-        RestorePaint(bike);
     }
 
     private void OnCapOpened(Entity<PitbikeComponent> bike, ref OpenableOpenedEvent args)
@@ -264,14 +262,16 @@ public sealed partial class PitbikeSystem : EntitySystem
     private void UpdateOpenTanks(TimeSpan now)
     {
         // Fuel also sloshes out of a fast, coasting bike after the key is removed.
-        var openCaps = EntityQueryEnumerator<PitbikeOpenFuelCapComponent, PitbikeComponent, PhysicsComponent>();
-        while (openCaps.MoveNext(out var uid, out var cap, out var bike, out var body))
+        var openCaps = EntityQueryEnumerator<PitbikeOpenFuelCapComponent>();
+        while (openCaps.MoveNext(out var uid, out var cap))
         {
             if (now < cap.NextSpill)
                 continue;
             cap.NextSpill += PulseInterval;
 
-            if (body.LinearVelocity.LengthSquared() < bike.SpillSpeed * bike.SpillSpeed
+            if (!TryComp<PitbikeComponent>(uid, out var bike)
+                || !TryComp<PhysicsComponent>(uid, out var body)
+                || body.LinearVelocity.LengthSquared() < bike.SpillSpeed * bike.SpillSpeed
                 || !_solutions.TryGetSolution(uid, Tank, out var tank, out var solution)
                 || solution.Volume <= 0)
                 continue;

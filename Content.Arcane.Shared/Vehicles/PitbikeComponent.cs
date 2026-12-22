@@ -49,10 +49,4 @@ public sealed partial class PitbikeComponent : Component
     /// </summary>
     [DataField]
     public EntProtoId ExhaustEffect = "ArcanePitbikeExhaust";
-
-    /// <summary>
-    /// Saved bodywork paint tint applied to the paintable sprite layer.
-    /// </summary>
-    [DataField]
-    public Color? PaintColor;
 }

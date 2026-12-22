@@ -91,6 +91,8 @@
     node: pitbike
   - type: StaticPrice
     price: 6500
+  - type: PaintVisuals
+    layerKey: pitbike-paint
   - type: Pitbike
   - type: PitbikeImpact
     serviceParts:

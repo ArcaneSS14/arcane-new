@@ -26,4 +26,3 @@ pitbike-service-park = Stop the bike, switch off the engine and get off before s
 pitbike-service-wrong-tool = This tool doesn't fit the exposed fastener.
 pitbike-service-wrong-part = The bike needs a replacement { $part }.
 pitbike-service-finished = The replacement part is secured and the cover is back on.
-pitbike-paint-same-color = The bodywork is already painted that color.
