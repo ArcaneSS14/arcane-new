@@ -9,10 +9,12 @@ discord-link-required-auth-required = Для входа на сервер тре
 connecting-discord-auth-title = Привяжите Discord!
 connecting-discord-auth-link-info =
     Для входа на сервер необходимо привязать Discord-аккаунт.
-    Зайдите на наш Discord-сервер, перейдите в канал привязки, нажмите на кнопку под последним сообщением и укажите этот код.
+    Зайдите на наш Discord-сервер, выполните команду /link и введите этот код.
 connecting-discord-auth-role-info =
     На привязанном Discord-аккаунте отсутствует необходимая роль.
     Если она уже есть, обновите привязку.
 connecting-discord-auth-code = Код привязки
 connecting-discord-auth-copy-code = Скопировать код
 connecting-discord-auth-open-discord = Открыть Discord
+
+bwoink-system-message-too-long = Сообщение AHelp слишком длинное (максимум { $limit } символов). Сократите его и отправьте снова.

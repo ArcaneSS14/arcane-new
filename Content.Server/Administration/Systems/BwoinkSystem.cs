@@ -778,8 +778,20 @@ namespace Content.Server.Administration.Systems
             }
 
             // Arcane-Start: AHelp length guard and anti-spam, players only
-            if (string.IsNullOrWhiteSpace(message.Text) || !senderAHelpAdmin && message.Text.Length > MessageLengthCap)
+            if (string.IsNullOrWhiteSpace(message.Text))
                 return;
+
+            if (!senderAHelpAdmin && message.Text.Length > PlayerMessageLengthCap)
+            {
+                RaiseNetworkEvent(
+                    new BwoinkTextMessage(
+                        senderSession.UserId,
+                        default,
+                        Loc.GetString("bwoink-system-message-too-long", ("limit", PlayerMessageLengthCap)),
+                        playSound: false),
+                    senderSession.Channel);
+                return;
+            }
 
             if (!senderAHelpAdmin && CheckAHelpSpam(senderSession, message.Text))
                 return;

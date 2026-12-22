@@ -6,6 +6,11 @@ using System.Threading.Tasks;
 using Content.Goobstation.Shared.Polls;
 using Content.Server.Database;
 using Robust.Server.Player;
+// Arcane-Start
+using Robust.Shared.Enums;
+using Robust.Shared.Player;
+using Robust.Shared.Timing;
+// Arcane-End
 
 namespace Content.Goobstation.Server.Polls;
 
@@ -14,6 +19,15 @@ public sealed partial class PollManager : IPostInjectInit
     [Dependency] private IServerDbManager _db = null!;
     [Dependency] private IPlayerManager _playerManager = null!;
     [Dependency] private INetManager _net = null!;
+    // Arcane-Start
+    [Dependency] private IGameTiming _timing = null!;
+    [Dependency] private ILogManager _logManager = null!;
+
+    private static readonly TimeSpan PollRequestCooldown = TimeSpan.FromSeconds(1);
+    private readonly Dictionary<NetUserId, TimeSpan> _lastReadRequest = new();
+    private readonly Dictionary<NetUserId, TimeSpan> _lastVoteRequest = new();
+    private ISawmill _sawmill = default!;
+    // Arcane-End
 
     private readonly Dictionary<int, Poll> _cachedPolls = [];
     private readonly object _cacheLock = new();
@@ -72,6 +86,15 @@ public sealed partial class PollManager : IPostInjectInit
         if (polls.Count == 0)
             return pollData;
         var seenCounts = await _db.GetPollSeenCountsAsync(polls.Select(poll => poll.Id).ToArray());
+        // Arcane-End
+
+        // Arcane-Start: keep lightweight in-memory cache fresh for non-blocking tab completion
+        lock (_cacheLock)
+        {
+            _cachedPolls.Clear();
+            foreach (var poll in polls)
+                _cachedPolls[poll.Id] = poll;
+        }
         // Arcane-End
 
         foreach (var poll in polls)
@@ -183,65 +206,161 @@ public sealed partial class PollManager : IPostInjectInit
         _net.ServerSendToAll(updateMsg);
     }
 
+    // Arcane-Start: non-blocking snapshot for console completion and O(1) per-player cooldowns
+    public List<(int Id, string Title)> GetCachedPollCompletions()
+    {
+        lock (_cacheLock)
+        {
+            var result = new List<(int Id, string Title)>(_cachedPolls.Count);
+            foreach (var poll in _cachedPolls.Values)
+            {
+                if (poll.Active)
+                    result.Add((poll.Id, poll.Title));
+            }
+
+            return result;
+        }
+    }
+
+    internal bool TryConsumeReadCooldown(NetUserId userId)
+    {
+        var now = _timing.RealTime;
+        if (_lastReadRequest.TryGetValue(userId, out var last) && now - last < PollRequestCooldown)
+            return false;
+
+        _lastReadRequest[userId] = now;
+        return true;
+    }
+
+    private bool TryConsumeVoteCooldown(NetUserId userId)
+    {
+        var now = _timing.RealTime;
+        if (_lastVoteRequest.TryGetValue(userId, out var last) && now - last < PollRequestCooldown)
+            return false;
+
+        _lastVoteRequest[userId] = now;
+        return true;
+    }
+
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)
+    {
+        if (args.NewStatus != SessionStatus.Disconnected)
+            return;
+
+        _lastReadRequest.Remove(args.Session.UserId);
+        _lastVoteRequest.Remove(args.Session.UserId);
+    }
+    // Arcane-End
+
     private async void OnRequestActivePolls(MsgRequestActivePolls msg)
     {
-        var polls = await GetActivePolls();
-        // Arcane-Start
-        var seen = _playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session)
-            ? await _db.GetSeenPollIdsAsync(session.UserId) : new HashSet<int>();
+        // Arcane-Start: rate-limit DB queries and catch async void exceptions
+        if (!TryConsumeReadCooldown(msg.MsgChannel.UserId))
+            return;
+
+        try
+        {
+            var polls = await GetActivePolls();
+            var seen = _playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session)
+                ? await _db.GetSeenPollIdsAsync(session.UserId) : new HashSet<int>();
+            var response = new MsgActivePollsResponse { Polls = polls, SeenPollIds = seen.ToList() };
+            PollsSent?.Invoke(msg.MsgChannel, polls);
+            if (msg.MsgChannel.IsConnected)
+                _net.ServerSendMessage(response, msg.MsgChannel);
+        }
+        catch (Exception ex)
+        {
+            _sawmill.Error($"Error handling MsgRequestActivePolls for {msg.MsgChannel.UserId}: {ex}");
+        }
         // Arcane-End
-        var response = new MsgActivePollsResponse { Polls = polls, SeenPollIds = seen.ToList() }; // Arcane-Edit: Polls only > Polls + SeenPollIds
-        PollsSent?.Invoke(msg.MsgChannel, polls); // Arcane
-        _net.ServerSendMessage(response, msg.MsgChannel);
     }
 
     private async void OnRequestPollDetails(MsgRequestPollDetails msg)
     {
-        var poll = await GetPoll(msg.PollId);
-        var playerVotes = new List<PollVoteData>();
+        // Arcane-Start: rate-limit DB queries and catch async void exceptions
+        if (!TryConsumeReadCooldown(msg.MsgChannel.UserId))
+            return;
 
-        if (_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) && session.UserId != default)
-            playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
-
-        var response = new MsgPollDetailsResponse
+        try
         {
-            Poll = poll,
-            PlayerVotes = playerVotes
-        };
+            var poll = await GetPoll(msg.PollId);
+            var playerVotes = new List<PollVoteData>();
 
-        _net.ServerSendMessage(response, msg.MsgChannel);
+            if (_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) && session.UserId != default)
+                playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
+
+            var response = new MsgPollDetailsResponse
+            {
+                Poll = poll,
+                PlayerVotes = playerVotes
+            };
+
+            if (msg.MsgChannel.IsConnected)
+                _net.ServerSendMessage(response, msg.MsgChannel);
+        }
+        catch (Exception ex)
+        {
+            _sawmill.Error($"Error handling MsgRequestPollDetails for {msg.MsgChannel.UserId}: {ex}");
+        }
+        // Arcane-End
     }
 
     private async void OnCastVote(MsgCastPollVote msg)
     {
+        // Arcane-Start: rate-limit vote writes/broadcasts and catch async void exceptions
         if (!_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) || session.UserId == default)
         {
             SendVoteResponse(false, "Not logged in", null, msg.MsgChannel);
             return;
         }
 
-        var (success, error, updatedPoll) = await CastVote(msg.PollId, msg.OptionId, session.UserId);
-        SendVoteResponse(success, error, updatedPoll, msg.MsgChannel);
+        if (!TryConsumeVoteCooldown(session.UserId))
+            return;
 
-        if (success && updatedPoll != null)
-            BroadcastPollUpdate(updatedPoll);
+        try
+        {
+            var (success, error, updatedPoll) = await CastVote(msg.PollId, msg.OptionId, session.UserId);
+            if (msg.MsgChannel.IsConnected)
+                SendVoteResponse(success, error, updatedPoll, msg.MsgChannel);
+
+            if (success && updatedPoll != null)
+                BroadcastPollUpdate(updatedPoll);
+        }
+        catch (Exception ex)
+        {
+            _sawmill.Error($"Error handling MsgCastPollVote for {session.UserId}: {ex}");
+        }
+        // Arcane-End
     }
 
     private async void OnRemoveVote(MsgRemovePollVote msg)
     {
+        // Arcane-Start: rate-limit vote writes/broadcasts and catch async void exceptions
         if (!_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) || session.UserId == default)
         {
-            SendVoteResponse(false, "Not logged in", null, msg.MsgChannel); // is this even possbile really? dunno but might as well check
+            SendVoteResponse(false, "Not logged in", null, msg.MsgChannel);
             return;
         }
 
-        var success = await RemoveVote(msg.PollId, msg.OptionId, session.UserId);
-        var updatedPoll = success ? await GetPoll(msg.PollId) : null;
+        if (!TryConsumeVoteCooldown(session.UserId))
+            return;
 
-        SendVoteResponse(success, success ? null : "Failed to remove vote", updatedPoll, msg.MsgChannel);
+        try
+        {
+            var success = await RemoveVote(msg.PollId, msg.OptionId, session.UserId);
+            var updatedPoll = success ? await GetPoll(msg.PollId) : null;
 
-        if (success && updatedPoll != null)
-            BroadcastPollUpdate(updatedPoll);
+            if (msg.MsgChannel.IsConnected)
+                SendVoteResponse(success, success ? null : "Failed to remove vote", updatedPoll, msg.MsgChannel);
+
+            if (success && updatedPoll != null)
+                BroadcastPollUpdate(updatedPoll);
+        }
+        catch (Exception ex)
+        {
+            _sawmill.Error($"Error handling MsgRemovePollVote for {session.UserId}: {ex}");
+        }
+        // Arcane-End
     }
 
     private void SendVoteResponse(bool success, string? error, PollData? poll, INetChannel channel)
@@ -258,6 +377,10 @@ public sealed partial class PollManager : IPostInjectInit
 
     void IPostInjectInit.PostInject()
     {
+        // Arcane-Start
+        _sawmill = _logManager.GetSawmill("polls");
+        _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
+        // Arcane-End
         _net.RegisterNetMessage<MsgRequestActivePolls>(OnRequestActivePolls);
         _net.RegisterNetMessage<MsgActivePollsResponse>();
         _net.RegisterNetMessage<MsgRequestPollDetails>(OnRequestPollDetails);

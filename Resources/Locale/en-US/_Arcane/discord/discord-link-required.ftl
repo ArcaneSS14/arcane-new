@@ -16,3 +16,5 @@ connecting-discord-auth-role-info =
 connecting-discord-auth-code = Link Code
 connecting-discord-auth-copy-code = Copy Code
 connecting-discord-auth-open-discord = Open Discord
+
+bwoink-system-message-too-long = Your AHelp message is too long (maximum {$limit} characters). Shorten it and try again.

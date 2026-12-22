@@ -290,7 +290,16 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                await _db.SaveSelectedCharacterIndexAsync(message.MsgChannel.UserId, message.SelectedCharacterIndex);
+                // Arcane-Start: guard async void against DB errors
+                try
+                {
+                    await _db.SaveSelectedCharacterIndexAsync(message.MsgChannel.UserId, message.SelectedCharacterIndex);
+                }
+                catch (Exception ex)
+                {
+                    _sawmill.Error($"Error saving selected character index for {userId}: {ex}");
+                }
+                // Arcane-End
             }
         }
 
@@ -303,8 +312,17 @@ namespace Content.Server.Preferences.Managers
                 _sawmill.Error($"User {userId} sent a {nameof(MsgUpdateCharacter)} with a null profile in slot {message.Slot}.");
             else
             {
-                await SetProfileWithBaselineAsync(userId, message.Slot, message.Profile, message.BaselineToken); // Arcane-Edit: SetProfile > SetProfileWithBaselineAsync with the editor token
-                _afkManager.PlayerDidAction(message.MsgChannel);
+                // Arcane-Start: guard async void against DB errors
+                try
+                {
+                    await SetProfileWithBaselineAsync(userId, message.Slot, message.Profile, message.BaselineToken); // Arcane-Edit: SetProfile > SetProfileWithBaselineAsync with the editor token
+                    _afkManager.PlayerDidAction(message.MsgChannel);
+                }
+                catch (Exception ex)
+                {
+                    _sawmill.Error($"Error updating character profile for {userId} in slot {message.Slot}: {ex}");
+                }
+                // Arcane-End
             }
         }
 
@@ -334,8 +352,15 @@ namespace Content.Server.Preferences.Managers
         // Arcane-Edit-Start: refresh editor baselines only after deleting the stored slot
         private async void HandleDeleteCharacterMessage(MsgDeleteCharacter message)
         {
-            await DeleteProfileAsync(message.MsgChannel.UserId, message.Slot, message.BaselineToken);
-            _afkManager.PlayerDidAction(message.MsgChannel);
+            try
+            {
+                await DeleteProfileAsync(message.MsgChannel.UserId, message.Slot, message.BaselineToken);
+                _afkManager.PlayerDidAction(message.MsgChannel);
+            }
+            catch (Exception ex)
+            {
+                _sawmill.Error($"Error deleting character profile for {message.MsgChannel.UserId} in slot {message.Slot}: {ex}");
+            }
         }
         // Arcane-Edit-End
 
@@ -370,7 +395,16 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                await _db.SaveConstructionFavoritesAsync(userId, validatedList);
+                // Arcane-Start: guard async void against DB errors
+                try
+                {
+                    await _db.SaveConstructionFavoritesAsync(userId, validatedList);
+                }
+                catch (Exception ex)
+                {
+                    _sawmill.Error($"Error saving construction favorites for {userId}: {ex}");
+                }
+                // Arcane-End
             }
         }
 

@@ -103,6 +103,18 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
                     var captureShell = new CaptureShell(conHost, session);
                     Assert.DoesNotThrow(() => createVote.Execute(captureShell, "createvote", []));
                     Assert.That(captureShell.Errors, Has.Count.EqualTo(1));
+
+                    // pollinfo completion must use the cached snapshot instead of blocking the main thread on DB.
+                    var pollInfo = conHost.AvailableCommands["pollinfo"];
+                    Assert.DoesNotThrow(() => pollInfo.GetCompletion(shell, [""]));
+
+                    // gift with int.MinValue must reject cleanly without Math.Abs OverflowException.
+                    if (conHost.AvailableCommands.TryGetValue("gift", out var giftCmd))
+                    {
+                        var giftShell = new CaptureShell(conHost, session);
+                        Assert.DoesNotThrow(() => giftCmd.Execute(giftShell, "gift", [session.Name, int.MinValue.ToString()]));
+                        Assert.That(giftShell.Errors, Is.Not.Empty);
+                    }
                 });
             });
 
@@ -177,9 +189,34 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
             Assert.That(parsedFallback.Code, Is.EqualTo(expectedCode));
             Assert.That(parsedFallback.InviteLink, Is.EqualTo("https://discord.gg/arcane-test"));
 
+            // Arbitrary ban reasons containing a UUID must not be hijacked as a Discord link prompt.
+            var banWithUuid = $"You are banned. Reference ID: {Guid.NewGuid()}";
+            var parsedBan = DiscordAuthConnectionDeny.FromReason(null, banWithUuid);
+            Assert.That(parsedBan.Visible, Is.False);
+            Assert.That(parsedBan.Code, Is.Null);
+
+            // Relative or non-HTTP URIs must be rejected before OpenUri.
+            Assert.That(DiscordAuthConnectionDeny.NormalizeHttpUri("discord.gg/example"), Is.Null);
+            Assert.That(DiscordAuthConnectionDeny.NormalizeHttpUri("javascript:alert(1)"), Is.Null);
+            Assert.That(DiscordAuthConnectionDeny.NormalizeHttpUri("https://discord.gg/arcane-test"), Is.EqualTo("https://discord.gg/arcane-test"));
+
             var secondDeny = await conn.CheckDiscordLinkAsync(connecting, adminData: null);
             Assert.That(secondDeny, Is.Not.Null);
             Assert.That(secondDeny!.Value.Item4!["discord_link_code"], Is.EqualTo(expectedCode));
+
+            // Concurrent connects for a brand-new unlinked UID must converge on a single stored code.
+            var concurrentId = new NetUserId(Guid.NewGuid());
+            var concurrentArgs = new NetConnectingArgs(
+                new NetUserData(concurrentId, "ConcurrentUnlinked") { HWId = [], ModernHWIds = [] },
+                new IPEndPoint(IPAddress.Loopback, 12347),
+                LoginType.LoggedIn);
+            var concurrentResults = await Task.WhenAll(
+                conn.CheckDiscordLinkAsync(concurrentArgs, adminData: null),
+                conn.CheckDiscordLinkAsync(concurrentArgs, adminData: null));
+            var concurrentSaved = await db.GetLinkingCode(concurrentId.UserId);
+            Assert.That(concurrentSaved, Is.Not.Null);
+            Assert.That(concurrentResults[0]!.Value.Item4!["discord_link_code"], Is.EqualTo(concurrentSaved.Value.ToString()));
+            Assert.That(concurrentResults[1]!.Value.Item4!["discord_link_code"], Is.EqualTo(concurrentSaved.Value.ToString()));
 
             var admin = new Admin { UserId = userId.UserId };
             Assert.That(await conn.CheckDiscordLinkAsync(connecting, adminData: admin), Is.Null);
@@ -203,17 +240,21 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
                 LoginType.Guest);
             Assert.That(await conn.CheckDiscordLinkAsync(localGuest, adminData: null), Is.Null);
 
-            // Remote guest on AuthMode.Optional is still denied without creating a linking code row.
+            // Remote guest (both Guest and GuestAssigned) on AuthMode.Optional is denied without creating a linking code row.
             await Server.WaitPost(() => cfg.SetCVar(CVars.AuthMode, (int) AuthMode.Optional));
-            var remoteGuestId = new NetUserId(Guid.NewGuid());
-            var remoteGuest = new NetConnectingArgs(
-                new NetUserData(remoteGuestId, "RemoteGuest") { HWId = [], ModernHWIds = [], IsLocal = false },
-                new IPEndPoint(IPAddress.Parse("198.51.100.10"), 12346),
-                LoginType.Guest);
-            var guestDeny = await conn.CheckDiscordLinkAsync(remoteGuest, adminData: null);
-            Assert.That(guestDeny, Is.Not.Null);
-            Assert.That(guestDeny!.Value.Item4!["discord_link_required"], Is.EqualTo(true));
-            Assert.That(await db.GetLinkingCode(remoteGuestId.UserId), Is.Null);
+            foreach (var guestType in new[] { LoginType.Guest, LoginType.GuestAssigned })
+            {
+                var remoteGuestId = new NetUserId(Guid.NewGuid());
+                var remoteGuest = new NetConnectingArgs(
+                    new NetUserData(remoteGuestId, $"Remote{guestType}") { HWId = [], ModernHWIds = [], IsLocal = false },
+                    new IPEndPoint(IPAddress.Parse("198.51.100.10"), 12346),
+                    guestType);
+                var guestDeny = await conn.CheckDiscordLinkAsync(remoteGuest, adminData: null);
+                Assert.That(guestDeny, Is.Not.Null);
+                Assert.That(guestDeny!.Value.Item4!["discord_link_required"], Is.EqualTo(true));
+                Assert.That(guestDeny.Value.Item4.ContainsKey("discord_link_code"), Is.False);
+                Assert.That(await db.GetLinkingCode(remoteGuestId.UserId), Is.Null);
+            }
         }
         finally
         {

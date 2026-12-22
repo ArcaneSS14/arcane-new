@@ -110,8 +110,8 @@ namespace Content.Client.Launcher
 
         private void DiscordAuthOpenDiscordButtonPressed(BaseButton.ButtonEventArgs args)
         {
-            if (!string.IsNullOrEmpty(_discordInviteLink))
-                _uriOpener.OpenUri(_discordInviteLink);
+            if (DiscordAuthConnectionDeny.NormalizeHttpUri(_discordInviteLink) is { } validUri)
+                _uriOpener.OpenUri(validUri);
         }
         // Arcane-End
 
@@ -172,16 +172,19 @@ namespace Content.Client.Launcher
         {
             var authDeny = DiscordAuthConnectionDeny.FromReason(reason, fallbackReason);
             _discordLinkCode = authDeny.Code;
-            _discordInviteLink = authDeny.InviteLink;
+            _discordInviteLink = DiscordAuthConnectionDeny.NormalizeHttpUri(authDeny.InviteLink);
 
             DiscordAuthPanel.Visible = authDeny.Visible;
             ConnectFailReason.Visible = !authDeny.Visible;
             if (!authDeny.Visible)
                 return;
 
-            DiscordAuthInfo.SetMessage(Loc.GetString(authDeny.PlayerRoleRequired
-                ? "connecting-discord-auth-role-info"
-                : "connecting-discord-auth-link-info"));
+            var infoText = authDeny.PlayerRoleRequired
+                ? Loc.GetString("connecting-discord-auth-role-info")
+                : string.IsNullOrEmpty(_discordLinkCode)
+                    ? Loc.GetString("discord-link-required-auth-required")
+                    : Loc.GetString("connecting-discord-auth-link-info");
+            DiscordAuthInfo.SetMessage(infoText);
 
             DiscordAuthCode.Text = _discordLinkCode ?? string.Empty;
             DiscordAuthCodeContainer.Visible = !string.IsNullOrEmpty(_discordLinkCode);
