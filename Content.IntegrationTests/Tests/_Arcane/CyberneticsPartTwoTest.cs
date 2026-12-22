@@ -363,6 +363,7 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
     [TestCase(30, true)]
     public async Task ReviverPreservesSupportOnExternalWake(int bloodLoss, bool withOxygenKnockout)
     {
+        Action verifyRelapse = null;
         await Server.WaitAssertion(() =>
         {
             var (patient, torso, _, reviver) = InstallReviver("BasicReviverAugment");
@@ -431,14 +432,35 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
             Assert.That(afterSupport["Blunt"], Is.EqualTo((FixedPoint2) 10));
             Assert.That(reviver.Cost, Is.GreaterThan(paid));
 
-            // A brief relapse into SoftCrit followed by another external wake must not cancel active support.
-            ChangeDamage("Blunt", 100);
-            Assert.That(SEntMan.GetComponent<MobStateComponent>(patient).CurrentState, Is.EqualTo(MobState.SoftCrit));
-            ChangeDamage("Blunt", -100);
-            Assert.That(mobState.IsAlive(patient), Is.True);
-            Assert.That(reviver.SupportUntil, Is.EqualTo(expectedUntil));
-            Assert.That(reviver.ReviveAt, Is.Not.Null);
+            var bloodSystem = SEntMan.System<BloodstreamSystem>();
+            var bloodLevel = bloodSystem.GetBloodLevel(patient);
+            var nextBloodUpdate = blood.NextUpdate;
+            var nextDose = reviver.NextHeal;
+            var cycle = reviver.ReviveAt;
+            var supportCost = reviver.Cost;
+            verifyRelapse = () =>
+            {
+                // A new wake at a later time would extend the deadline if it called CompleteWake again.
+                Assert.That(Server.Timing.CurTime, Is.GreaterThan(now).And.LessThan(nextDose));
+                Assert.That(Server.Timing.CurTime, Is.LessThan(nextBloodUpdate));
+                Assert.That(bloodSystem.GetBloodLevel(patient), Is.EqualTo(bloodLevel));
+                Assert.That(reviver.NextHeal, Is.EqualTo(nextDose));
+
+                ChangeDamage("Blunt", 100);
+                Assert.That(SEntMan.GetComponent<MobStateComponent>(patient).CurrentState, Is.EqualTo(MobState.SoftCrit));
+                ChangeDamage("Blunt", -100);
+                Assert.That(mobState.IsAlive(patient), Is.True);
+                Assert.That(reviver.SupportUntil, Is.EqualTo(expectedUntil));
+                Assert.That(reviver.ReviveAt, Is.EqualTo(cycle));
+                Assert.That(reviver.Cost, Is.EqualTo(supportCost));
+            };
         });
+
+        if (verifyRelapse == null)
+            return;
+
+        await RunTicksSync(1);
+        await Server.WaitAssertion(verifyRelapse);
     }
 
     [TestCase(80)]
