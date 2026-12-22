@@ -45,6 +45,17 @@ public sealed partial class LoadoutGroupContainer : BoxContainer
         var loadoutSystem = collection.Resolve<IEntityManager>().System<LoadoutSystem>();
         RestrictionsContainer.RemoveAllChildren();
 
+        /* // Arcane-Edit-Start: Moved below the loadout list to account for hidden options.
+        if (_groupProto.MinLimit > 0)
+        {
+            RestrictionsContainer.AddChild(new Label()
+            {
+                Text = Loc.GetString("loadouts-min-limit", ("count", _groupProto.MinLimit)),
+                Margin = new Thickness(5, 0, 5, 5),
+            });
+        }
+        */ // Arcane-Edit-End
+
         if (_groupProto.MaxLimit > 0)
         {
             RestrictionsContainer.AddChild(new Label()
