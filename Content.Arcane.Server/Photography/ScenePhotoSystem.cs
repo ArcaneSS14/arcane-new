@@ -67,9 +67,10 @@ public sealed partial class ScenePhotoSystem : EntitySystem
 
     private void EnsurePhotoUi(EntityUid uid)
     {
-        if (!_ui.HasUi(uid, ScenePhotoUiKey.Key))
-            _ui.SetUi(uid, ScenePhotoUiKey.Key, new InterfaceData("ScenePhotoBoundUserInterface"));
+        if (_ui.HasUi(uid, ScenePhotoUiKey.Key))
+            return;
 
+        _ui.SetUi(uid, ScenePhotoUiKey.Key, new InterfaceData("ScenePhotoBoundUserInterface"));
         UpdateInscriptionUi(uid);
     }
 

@@ -9,8 +9,6 @@ scene-photo-log-missing = Фотография недоступна. Если ж
 scene-photo-log-timeout = Не удалось загрузить фотографию вовремя.
 scene-photo-log-retry = Повторить
 
-scene-photo-uncertified = Фотография не заверена
-scene-photo-certified = Фотография заверена
 scene-photo-stamp = Печать: { $stamp }
 scene-photo-inscription = Название: { $caption }
 scene-photo-caption-title = Подписать фотографию
@@ -18,7 +16,7 @@ scene-photo-caption-hint = Впишите название. После подт�
 scene-photo-caption-placeholder = Название фотографии
 scene-photo-caption-confirm = Подписать
 scene-photo-caption-cancel = Отмена
-scene-photo-caption-invalid = Введите название в одну строку, от 1 до 80 символов.
+scene-photo-caption-invalid = Введите название в одну строку, от 1 до { $max } символов.
 scene-photo-caption-written = Вы подписали фотографию.
 scene-photo-inscription-locked = На этой фотографии уже есть подпись или печать.
 scene-photo-stamped = Вы поставили печать на фотографию.

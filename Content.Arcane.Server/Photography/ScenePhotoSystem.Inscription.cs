@@ -62,6 +62,9 @@ public sealed partial class ScenePhotoSystem
             return;
         }
 
+        if (!TryCanWriteCaption(photo.Owner, args.User))
+            return;
+
         if (!_ui.HasUi(photo.Owner, ScenePhotoUiKey.EditCaption))
             _ui.SetUi(photo.Owner, ScenePhotoUiKey.EditCaption, new InterfaceData("ScenePhotoCaptionBoundUserInterface"));
 
@@ -76,7 +79,8 @@ public sealed partial class ScenePhotoSystem
             !photo.Comp.Editors.TryGetValue(args.Actor, out var pen))
             return;
 
-        if (photo.Comp.IsFinalized || !CanUseInscriptionTool(photo, args.Actor, pen) || !_tags.HasTag(pen, PenTag))
+        if (photo.Comp.IsFinalized || !CanUseInscriptionTool(photo, args.Actor, pen) || !_tags.HasTag(pen, PenTag) ||
+            !TryCanWriteCaption(photo.Owner, args.Actor))
         {
             _ui.CloseUi(photo.Owner, ScenePhotoUiKey.EditCaption, args.Actor);
             return;
@@ -85,7 +89,10 @@ public sealed partial class ScenePhotoSystem
         if (string.IsNullOrWhiteSpace(args.Caption) ||
             args.Caption.Length > ScenePhotoInscriptionComponent.MaxCaptionLength || args.Caption.Any(char.IsControl))
         {
-            _popup.PopupEntity(Loc.GetString("scene-photo-caption-invalid"), photo, args.Actor);
+            _popup.PopupEntity(
+                Loc.GetString("scene-photo-caption-invalid", ("max", ScenePhotoInscriptionComponent.MaxCaptionLength)),
+                photo,
+                args.Actor);
             return;
         }
 
@@ -99,6 +106,19 @@ public sealed partial class ScenePhotoSystem
         _metaData.SetEntityName(photo.Owner, caption);
         FinalizeInscription(photo);
         _popup.PopupEntity(Loc.GetString("scene-photo-caption-written"), photo, args.Actor);
+    }
+
+    private bool TryCanWriteCaption(EntityUid photo, EntityUid user)
+    {
+        var attempt = new PaperWriteAttemptEvent(photo);
+        RaiseLocalEvent(user, ref attempt);
+        if (!attempt.Cancelled)
+            return true;
+
+        if (attempt.FailReason is { } reason)
+            _popup.PopupEntity(Loc.GetString(reason), photo, user);
+
+        return false;
     }
 
     private bool CanUseInscriptionTool(EntityUid photo, EntityUid actor, EntityUid tool)

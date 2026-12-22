@@ -9,8 +9,6 @@ scene-photo-log-missing = The photograph is unavailable. Try again if logs are b
 scene-photo-log-timeout = The photograph could not be loaded in time.
 scene-photo-log-retry = Retry
 
-scene-photo-uncertified = Photograph is not certified
-scene-photo-certified = Photograph is certified
 scene-photo-stamp = Stamp: { $stamp }
 scene-photo-inscription = Title: { $caption }
 scene-photo-caption-title = Sign photograph
@@ -18,7 +16,7 @@ scene-photo-caption-hint = Write a title. After you confirm, you cannot rename o
 scene-photo-caption-placeholder = Photograph title
 scene-photo-caption-confirm = Sign
 scene-photo-caption-cancel = Cancel
-scene-photo-caption-invalid = Enter a title of 1–80 characters on one line.
+scene-photo-caption-invalid = Enter a title of 1–{ $max } characters on one line.
 scene-photo-caption-written = You sign the photograph.
 scene-photo-inscription-locked = This photograph has already been signed or stamped.
 scene-photo-stamped = You stamp the photograph.

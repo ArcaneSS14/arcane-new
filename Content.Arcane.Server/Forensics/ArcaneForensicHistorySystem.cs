@@ -565,11 +565,13 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
 
     private void Refresh(Entity<ArcaneForensicHistoryComponent> ent)
     {
+        var lookupContext = new ForensicFingerprintLookupContext();
         foreach (var actor in ent.Comp.Viewers.Keys.ToArray())
-            Send(ent, actor);
+            Send(ent, actor, lookupContext: lookupContext);
     }
 
-    private void Send(Entity<ArcaneForensicHistoryComponent> ent, EntityUid actor, int selectionRequest = 0)
+    private void Send(Entity<ArcaneForensicHistoryComponent> ent, EntityUid actor, int selectionRequest = 0,
+        ForensicFingerprintLookupContext? lookupContext = null)
     {
         if (!CanUse(ent, actor))
         {
@@ -586,7 +588,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         view.Selected = selected?.Summary.Id ?? 0;
         _ui.ServerSendUiMessage(ent.Owner, Key, new ForensicHistoryView(ent.Comp.Version,
             ent.Comp.Entries.Select(e => e.Summary).ToArray(),
-            selected == null ? null : ToDetail(ent, selected, actor),
+            selected == null ? null : ToDetail(ent, selected, actor, includeFullLookup: true, lookupContext),
             HasComp<ArcaneForensicMicroscopeComponent>(ent), CanAnalyze(ent), ent.Comp.AnalyzeSamples, GetTrayView(ent),
             selectionRequest), actor);
     }
@@ -609,17 +611,25 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         return new ForensicTrayView(_power.IsPowered(instrument), microscope.Analyzing, kind, id);
     }
 
-    private ForensicHistoryDetail ToDetail(EntityUid instrument, ForensicScanEntry scan, EntityUid actor)
+    private ForensicHistoryDetail ToDetail(EntityUid instrument, ForensicScanEntry scan, EntityUid actor,
+        bool includeFullLookup = true, ForensicFingerprintLookupContext? lookupContext = null)
     {
         if (!scan.Summary.Analyzed)
             return new ForensicHistoryDetail(scan.Summary, [], [], [], []);
 
+        lookupContext ??= new ForensicFingerprintLookupContext();
         var prints = new ForensicFingerprintView[scan.Fingerprints.Length];
         for (var i = 0; i < scan.Fingerprints.Length; i++)
         {
             var pattern = scan.Fingerprints[i];
             var partial = pattern.Contains('?');
-            var candidates = Cap(_fingerprints.FindCandidates(actor, instrument, pattern, out var lookup), out _);
+            if (!partial && !includeFullLookup)
+            {
+                prints[i] = new ForensicFingerprintView(pattern, false, ForensicFingerprintLookup.Unavailable, []);
+                continue;
+            }
+
+            var candidates = Cap(_fingerprints.FindCandidates(actor, instrument, pattern, lookupContext, out var lookup), out _);
             prints[i] = new ForensicFingerprintView(pattern, partial, lookup, candidates);
         }
 
@@ -650,7 +660,7 @@ public sealed partial class ArcaneForensicHistorySystem : EntitySystem
         ent.Comp.PrintReadyAt = _timing.CurTime + ent.Comp.PrintCooldown;
         var report = SpawnAtPosition(ent.Comp.ReportPrototype, Transform(ent).Coordinates);
         _meta.SetEntityName(report, Loc.GetString("forensic-scanner-report-title", ("entity", scan.Summary.Subject)));
-        _paper.SetContent(report, FormatReport(ToDetail(ent, scan, user)));
+        _paper.SetContent(report, FormatReport(ToDetail(ent, scan, user, includeFullLookup: false)));
         _hands.PickupOrDrop(user, report, checkActionBlocker: false);
         _audio.PlayPvs(PrintSound, ent);
     }

@@ -87,6 +87,33 @@ public sealed class ScenePhotoInscriptionTest : InteractionTest
         });
     }
 
+    [Test]
+    public async Task BlockedWriterCannotOpenOrSavePhotoCaption()
+    {
+        var photo = ToServer(await SpawnTarget("PhotographBlack"));
+        await Server.WaitPost(() => SEntMan.EnsureComponent<BlockWritingComponent>(SPlayer));
+
+        await InteractUsing("Pen");
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(ScenePhotoUiKey.EditCaption, out _, shouldSucceed: false), Is.False);
+
+        await Server.WaitPost(() => SEntMan.RemoveComponent<BlockWritingComponent>(SPlayer));
+        await InteractUsing("Pen");
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(ScenePhotoUiKey.EditCaption, out _), Is.True);
+
+        await Server.WaitPost(() => SEntMan.EnsureComponent<BlockWritingComponent>(SPlayer));
+        await SendBui(ScenePhotoUiKey.EditCaption, new ScenePhotoSaveCaptionMessage("Blocked caption"));
+        await Pair.RunUntilSynced();
+        Assert.That(TryGetBui(ScenePhotoUiKey.EditCaption, out _, shouldSucceed: false), Is.False);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SEntMan.GetComponent<ScenePhotoInscriptionComponent>(photo);
+            Assert.That(state.IsFinalized, Is.False);
+            Assert.That(state.Caption, Is.Null);
+        });
+    }
+
     private void AssertCaption(EntityUid photo, string caption)
     {
         var state = SEntMan.GetComponent<ScenePhotoInscriptionComponent>(photo);

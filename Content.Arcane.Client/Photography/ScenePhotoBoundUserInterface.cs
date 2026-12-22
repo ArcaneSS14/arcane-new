@@ -187,10 +187,9 @@ public static class ScenePhotoTexture
 
     internal static void SetCertification(RichTextLabel label, ScenePhotoInscriptionState? inscription)
     {
-        var stampName = inscription?.StampName;
         var text = new FormattedMessage();
-        text.AddText(Loc.GetString(stampName == null ? "scene-photo-uncertified" : "scene-photo-certified"));
-        if (stampName != null)
+        text.AddText(Loc.GetString("scene-photo-credit"));
+        if (inscription?.StampName is { } stampName)
         {
             var name = Loc.TryGetString(stampName, out var localized) ? localized : stampName;
             text.AddText($"\n{Loc.GetString("scene-photo-stamp", ("stamp", name))}");
