@@ -11,6 +11,7 @@ namespace Content.Client.Clothing;
 public sealed partial class ClientClothingSystem
 {
     [Dependency] private BodySystem _body = default!;
+    [Dependency] private VisualBodySystem _visualBody = default!;
 
     private readonly Dictionary<EntityUid, Sex> _hoofFits = new();
     private readonly HashSet<EntityUid> _pendingHoofFits = new();
@@ -22,7 +23,10 @@ public sealed partial class ClientClothingSystem
 
     [SubscribeLocalEvent]
     private void OnDemonHoofProfileState(Entity<HumanoidProfileComponent> ent, ref AfterAutoHandleStateEvent args)
-        => QueueHoofFit(ent);
+    {
+        _visualBody.RefreshArcanaLegAppearance(ent.Owner);
+        QueueHoofFit(ent);
+    }
 
     [SubscribeLocalEvent]
     private void OnDemonHoofProfileShutdown(Entity<HumanoidProfileComponent> ent, ref ComponentShutdown args)
@@ -62,7 +66,8 @@ public sealed partial class ClientClothingSystem
         Sex? current = null;
         if (TryComp<HumanoidProfileComponent>(wearer, out var profile)
             && profile.Species.Id == "Demon"
-            && DemonHoofAnatomy.FromBody(_body, EntityManager, wearer) == DemonHoofSides.Both)
+            && _visualBody.GetArcanaLegAppearance(wearer) is { Hoofed: true }
+            && DemonHoofAnatomy.CanUsePairedFootwear(_body, EntityManager, wearer))
             current = profile.Sex;
 
         var previous = _hoofFits.TryGetValue(wearer, out var old) ? old : (Sex?) null;

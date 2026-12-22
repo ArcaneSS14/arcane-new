@@ -91,7 +91,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
         if (disguise.OriginalOrganData != null && !allowRepeatedDisguise)
             return;
 
-        disguise.OriginalProfile ??= _humanoidProfile.CreateProfile(user);
+        disguise.OriginalProfile ??= _humanoidProfile.CreateProfile(user, useDisplayedArcanaLegs: false); // Arcane-Edit: CreateProfile(user) > Restore the organs’ original donor markings, not the projected legs
         if (disguise.OriginalProfile is not { } ourProfile)
             return;
 

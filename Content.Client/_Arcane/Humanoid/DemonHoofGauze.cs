@@ -79,45 +79,28 @@ internal static class DemonHoofGauze
 
     internal static string? ResolveFootState(
         ProtoId<MarkingPrototype> markingId,
-        Func<ProtoId<OrganCategoryPrototype>, VisualOrganMarkingsComponent?> getOrganMarkings)
+        Func<ProtoId<OrganCategoryPrototype>, HumanoidVisualLayers, ProtoId<MarkingPrototype>, bool> hasLegShape)
     {
         if (markingId == LeftHoof)
-            return HasLegShape(getOrganMarkings(LegLeftCategory), HumanoidVisualLayers.LLegShape, LeftLegHoofed)
+            return hasLegShape(LegLeftCategory, HumanoidVisualLayers.LLegShape, LeftLegHoofed)
                 ? null
                 : "l_foot_digi_straight";
 
         if (markingId == RightHoof)
-            return HasLegShape(getOrganMarkings(LegRightCategory), HumanoidVisualLayers.RLegShape, RightLegHoofed)
+            return hasLegShape(LegRightCategory, HumanoidVisualLayers.RLegShape, RightLegHoofed)
                 ? null
                 : "r_foot_digi_straight";
 
         if (markingId == LeftFootDefault)
-            return HasLegShape(getOrganMarkings(LegLeftCategory), HumanoidVisualLayers.LLegShape, LeftLegHoofed)
+            return hasLegShape(LegLeftCategory, HumanoidVisualLayers.LLegShape, LeftLegHoofed)
                 ? "l_foot_digi_base"
                 : null;
 
         if (markingId == RightFootDefault)
-            return HasLegShape(getOrganMarkings(LegRightCategory), HumanoidVisualLayers.RLegShape, RightLegHoofed)
+            return hasLegShape(LegRightCategory, HumanoidVisualLayers.RLegShape, RightLegHoofed)
                 ? "r_foot_digi_base"
                 : null;
 
         return null;
-    }
-
-    private static bool HasLegShape(
-        VisualOrganMarkingsComponent? legMarkings,
-        HumanoidVisualLayers legLayer,
-        ProtoId<MarkingPrototype> expected)
-    {
-        if (legMarkings == null || !legMarkings.Markings.TryGetValue(legLayer, out var shapes))
-            return false;
-
-        foreach (var shape in shapes)
-        {
-            if (shape.MarkingId == expected)
-                return true;
-        }
-
-        return false;
     }
 }

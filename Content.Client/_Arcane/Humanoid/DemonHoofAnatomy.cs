@@ -4,29 +4,20 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client.Humanoid;
 
-internal enum DemonHoofSides : byte { Left, Right, Both }
-
-/// <summary>
-/// Recognizes complete leg-and-foot pairs on both local dolls and replicated bodies.
-/// </summary>
 internal static class DemonHoofAnatomy
 {
-    internal static DemonHoofSides? FromBody(BodySystem bodies, IEntityManager entities, EntityUid wearer)
-    {
-        return (
-            Shape("LegLeft", HumanoidVisualLayers.LLegShape), Shape("FootLeft", HumanoidVisualLayers.LFootShape),
-            Shape("LegRight", HumanoidVisualLayers.RLegShape), Shape("FootRight", HumanoidVisualLayers.RFootShape)) switch
-        {
-            ("DemonLLegHoofed", "DemonLFootHoofed", "DemonRLegHoofed", "DemonRFootHoofed") => DemonHoofSides.Both,
-            ("DemonLLegHoofed", "DemonLFootHoofed", "DemonRLegDefault", "DemonRFootDefault") => DemonHoofSides.Left,
-            ("DemonLLegDefault", "DemonLFootDefault", "DemonRLegHoofed", "DemonRFootHoofed") => DemonHoofSides.Right,
-            _ => null,
-        };
+    internal static bool IsNativeShape(VisualOrganMarkingsComponent organ)
+        => organ.MarkingData.Group.Id == "Demon" && organ.ShapeLayer is { } layer && DemonLegShape.IsShapeLayer(layer);
 
-        string? Shape(ProtoId<OrganCategoryPrototype> category, HumanoidVisualLayers layer)
-            => bodies.GetOrgan(wearer, category) is { } organ
+    internal static bool CanUsePairedFootwear(BodySystem bodies, IEntityManager entities, EntityUid wearer)
+    {
+        // This is a whole-garment warp, not separate maps for each limb. Preserve the
+        // stock fit while missing a part or wearing a genuine foreign limb/prosthesis.
+        return IsNative("LegLeft") && IsNative("LegRight") && IsNative("FootLeft") && IsNative("FootRight");
+
+        bool IsNative(ProtoId<OrganCategoryPrototype> slot)
+            => bodies.GetOrgan(wearer, slot) is { } organ
                && entities.TryGetComponent<VisualOrganMarkingsComponent>(organ, out var markings)
-               && markings.Markings.TryGetValue(layer, out var candidates) && candidates.Count == 1
-                ? candidates[0].MarkingId.Id : null;
+               && IsNativeShape(markings);
     }
 }

@@ -5,7 +5,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Shared.Humanoid;
 
 /// <summary>
-/// A single profile choice stored in the four existing organ layers. Live grafts are independent.
+/// A single profile choice stored in the four existing organ layers. Donor markings remain independent.
 /// </summary>
 public static class DemonLegShape
 {
@@ -21,6 +21,23 @@ public static class DemonLegShape
     public static bool IsShapeLayer(HumanoidVisualLayers layer)
         => Array.Exists(Parts, part => part.Layer == layer);
 
+    public static bool IsHoofed(Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> markings)
+        => Array.Exists(Parts, part =>
+            markings.TryGetValue(part.Organ, out var layers) &&
+            layers.TryGetValue(part.Layer, out var shapes) &&
+            shapes.Exists(shape => shape.MarkingId == part.Hoof));
+
+    public static ProtoId<MarkingPrototype>? GetShape(HumanoidVisualLayers layer, bool hoofed)
+    {
+        foreach (var part in Parts)
+        {
+            if (part.Layer == layer)
+                return hoofed ? part.Hoof : part.Normal;
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// Preserve a legacy selection even when the player changed only a leg or only a foot.
     /// </summary>
@@ -28,10 +45,7 @@ public static class DemonLegShape
         Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> markings,
         Color skin, Color eyes, IPrototypeManager prototypes, bool? hoofed = null)
     {
-        var selected = hoofed ?? Array.Exists(Parts, part =>
-            markings.TryGetValue(part.Organ, out var layers) &&
-            layers.TryGetValue(part.Layer, out var shapes) &&
-            shapes.Exists(shape => shape.MarkingId == part.Hoof));
+        var selected = hoofed ?? IsHoofed(markings);
 
         foreach (var (organ, layer, normal, hoof) in Parts)
         {

@@ -199,14 +199,14 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         RefreshDependentFootMarkings(body, Comp<OrganComponent>(ent).Category); // Arcane
     }
 
-    // Arcane-Start: Keep mixed straight/digitigrade demon foot sprites aligned with their leg shape.
+    // Arcane-Start: Align each foot with the pose of its attached shin, including foreign or missing limbs.
     private void RefreshDependentFootMarkings(EntityUid body, ProtoId<OrganCategoryPrototype>? changedCategory)
     {
         if (TerminatingOrDeleted(body) ||
             DemonHoofGauze.GetDependentFootCategory(changedCategory) is not { } footCategory ||
             _body.GetOrgan(body, footCategory) is not { } foot ||
             !TryComp<VisualOrganMarkingsComponent>(foot, out var footMarkings) ||
-            !DemonHoofGauze.HasLegDependentFoot(footMarkings))
+            ProjectedArcanaLegs(body, footMarkings) is null && !DemonHoofGauze.HasLegDependentFoot(footMarkings))
             return;
 
         RemoveMarkings((foot, footMarkings), body, notify: false);
@@ -218,10 +218,8 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (!DemonHoofGauze.IsLegDependentFoot(markingId))
             return rsi;
 
-        var state = DemonHoofGauze.ResolveFootState(markingId, category =>
-            _body.GetOrgan(body, category) is { } organ && TryComp<VisualOrganMarkingsComponent>(organ, out var markings)
-                ? markings
-                : null);
+        var state = DemonHoofGauze.ResolveFootState(markingId,
+            (category, layer, id) => HasArcanaLegPose(body, category, layer, id));
 
         return state == null ? rsi : new SpriteSpecifier.Rsi(rsi.RsiPath, state);
     }
@@ -276,6 +274,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         if (!Resolve(target, ref target.Comp, false)) // Trauma - no shit test fails
             return;
 
+        ClearPreviousArcanaProjections(ent, target.Owner); // Arcane
         var applied = new List<Marking>();
         // Arcane-Start
         if (TryComp<VisualOrganComponent>(ent.Owner, out var visual) && visual.MarkingReplacesBase &&
@@ -284,7 +283,8 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         // Arcane-End
 
         // Arcane-Start
-        var markings = AllMarkings(ent);
+        var projection = ProjectedArcanaLegs(target.Owner, ent.Comp);
+        var markings = ProjectArcanaShape(ent, projection);
         if (ent.Comp.ShapeLayer is { } shapeLayer)
         {
             // Every insertion at the same anchor goes immediately above it. Insert the shape
@@ -296,7 +296,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         foreach (var marking in markings) // Arcane-Edit: AllMarkings(ent) > markings
         {
             // Arcane-Start: Incompatible ankle wraps stay in the profile but do not draw over hooves.
-            if (DemonHoofGauze.IsHidden(marking.MarkingId, ent.Comp.Markings))
+            var hiddenGauze = projection is { } pose
+                ? pose.Hoofed && DemonHoofGauze.GetConflictingShapeLayer(marking.MarkingId) is { } footLayer
+                    && ent.Comp.ShapeLayer == footLayer
+                : DemonHoofGauze.IsHidden(marking.MarkingId, ent.Comp.Markings);
+            if (hiddenGauze)
                 continue;
             // Arcane-End
 
@@ -349,6 +353,18 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     _sprite.LayerSetSprite(target, spriteLayer, renderRsi); // Arcane-Edit: rsi > renderRsi
                     _sprite.LayerSetVisible(target, spriteLayer, bodypartLayer.Visible);
                 }
+                // Arcane-Start
+                else if (isShape && DemonLegShape.IsShapeLayer(proto.BodyPart))
+                {
+                    _sprite.LayerSetSprite(target, spriteLayer, renderRsi);
+                    _sprite.LayerSetVisible(target, spriteLayer, bodypartLayer.Visible);
+                }
+                // Arcane-End
+
+                // Arcane-Start: Preserve the current graft when ownership changes in one tick.
+                if (isShape)
+                    RememberArcanaLayerOwner(target.Comp, proto.BodyPart, proto.ID, ent.Owner);
+                // Arcane-End
 
                 if (marking.MarkingColors is not null && i < marking.MarkingColors.Count)
                     _sprite.LayerSetColor(target, spriteLayer, marking.MarkingColors[i]);
@@ -389,18 +405,25 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             applied.Add(marking);
         }
         ent.Comp.AppliedMarkings = applied;
+        RememberArcanaProjection(ent.Comp, target.Owner, applied); // Arcane
         RaiseLayersChanged(target.Owner); // Arcane
     }
 
     private void RemoveMarkings(Entity<VisualOrganMarkingsComponent> ent, Entity<SpriteComponent?> target, bool notify = true) // Arcane-Edit: fixed notification > optional notification
     {
+        var rendered = RemoveRenderedMarkings(ent.Comp, target.Owner); // Arcane
         if (!Resolve(target, ref target.Comp, false)) // Trauma - no shit test fails
             return;
 
-        foreach (var marking in ent.Comp.AppliedMarkings)
+        foreach (var marking in rendered) // Arcane-Edit: AppliedMarkings > body-specific rendered markings
         {
             if (!_marking.TryGetMarking(marking, out var proto))
                 continue;
+
+            // Arcane-Start: A later organ now owns this limb.
+            if (!MayRemoveArcanaLayer(target.Comp, proto.BodyPart, proto.ID, ent.Owner))
+                continue;
+            // Arcane-End
 
             foreach (var sprite in proto.Sprites)
             {
@@ -434,7 +457,6 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     // Arcane-Start
     private void RaiseLayersChanged(EntityUid body)
     {
-        UpdateDemonMixedPose(body);
         var ev = new VisualBodyLayersChangedEvent();
         RaiseLocalEvent(body, ref ev);
     }
@@ -448,36 +470,33 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         // This hurts.
         args.Args = args.Args with { ShouldHide = true };
 
-        foreach (var markings in ent.Comp.Markings.Values)
+        // Arcane-Edit-Start: A projected hoof is not necessarily the organ's raw marking.
+        var displayed = ProjectedArcanaLegs(args.Body.Owner, ent.Comp) is not null
+            ? ent.Comp.ArcanaAppliedMarkings?.GetValueOrDefault(args.Body.Owner) ?? ent.Comp.AppliedMarkings
+            : ent.Comp.Markings.Values.SelectMany(list => list);
+        foreach (var marking in displayed)
         {
-            foreach (var marking in markings)
+            if (!_marking.TryGetMarking(marking, out var proto))
+                continue;
+
+            if (proto.BodyPart != args.Args.Layer && !(ent.Comp.DependentHidingLayers.TryGetValue(args.Args.Layer, out var dependent) && dependent.Contains(proto.BodyPart)))
+                continue;
+
+            foreach (var sprite in proto.Sprites)
             {
-                if (!_marking.TryGetMarking(marking, out var proto))
+                DebugTools.Assert(sprite is SpriteSpecifier.Rsi);
+                if (sprite is not SpriteSpecifier.Rsi rsi)
                     continue;
 
-                if (proto.BodyPart != args.Args.Layer && !(ent.Comp.DependentHidingLayers.TryGetValue(args.Args.Layer, out var dependent) && dependent.Contains(proto.BodyPart)))
+                var layerId = $"{proto.ID}-{rsi.RsiState}";
+
+                // Not logging, can be called on initialization before the body's sprites are setup!
+                if (!_sprite.LayerMapTryGet(args.Body.Owner, layerId, out var index, logMissing: false))
                     continue;
 
-                foreach (var sprite in proto.Sprites)
-                {
-                    DebugTools.Assert(sprite is SpriteSpecifier.Rsi);
-                    if (sprite is not SpriteSpecifier.Rsi rsi)
-                        continue;
-
-                    var layerId = $"{proto.ID}-{rsi.RsiState}";
-
-                    // Not logging, can be called on initialization before the body's sprites are setup!
-                    if (!_sprite.LayerMapTryGet(args.Body.Owner, layerId, out var index, logMissing: false))
-                        continue;
-
-                    _sprite.LayerSetVisible(args.Body.Owner, index, args.Args.Visible);
-                    // Arcane-Start: The far-side layer belongs to the same leg or foot marking.
-                    if (proto.ID is "DemonLLegDefault" or "DemonRLegDefault" or "DemonLFootDefault" or "DemonRFootDefault" &&
-                        _sprite.LayerMapTryGet(args.Body.Owner, layerId + "-mixed-stance", out var mixed, false))
-                        _sprite.LayerSetVisible(args.Body.Owner, mixed, args.Args.Visible);
-                    // Arcane-End
-                }
+                _sprite.LayerSetVisible(args.Body.Owner, index, args.Args.Visible);
             }
         }
+        // Arcane-Edit-End
     }
 }

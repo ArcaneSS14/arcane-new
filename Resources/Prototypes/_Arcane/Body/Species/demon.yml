@@ -85,17 +85,17 @@
       jumpsuit:
         sizeMaps:
           32:
-            sprite: _White/Mobs/Species/displacement.rsi
+            sprite: _Arcane/Mobs/Species/Demon/hoof-clothing.rsi
             state: jumpsuit
       jumpsuit-female:
         sizeMaps:
           32:
-            sprite: _Arcane/Mobs/Species/Demon/hoof-preview-female-displacement.rsi
+            sprite: _Arcane/Mobs/Species/Demon/hoof-clothing.rsi
             state: jumpsuit-female-round
       shoes:
         sizeMaps:
           32:
-            sprite: _White/Mobs/Species/displacement.rsi
+            sprite: _Arcane/Mobs/Species/Demon/hoof-clothing.rsi
             state: shoes
           64:
             sprite: _Arcane/Mobs/Species/Demon/hoof-preview-footwear-large.rsi

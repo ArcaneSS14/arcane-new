@@ -33,7 +33,7 @@ public abstract partial class SharedVisualBodySystem
             return;
 
         PrepareProfileHumanTail(ent.Owner, profile, fromMirror: true);
-        ApplyAppearanceTo(ent, profile.Appearance, profile.Sex);
+        ApplyCompleteAppearanceTo(ent, profile);
     }
 
     private void PrepareProfileHumanTail(EntityUid target, HumanoidCharacterProfile profile, bool fromMirror = false)

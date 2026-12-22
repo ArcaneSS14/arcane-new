@@ -174,35 +174,37 @@ public sealed class DemonHoofedLegsTest : GameTest
             Assert.That(inventory.TryEquip(demon, SSpawnAtPosition("ClothingUniformJumpsuitColorGrey", map.GridCoords), "jumpsuit", true, true));
         });
 
-        foreach (var side in new[] { "left", "right", "both", "none" })
+        foreach (var side in new[] { "both", "missing", "none" })
         {
-            var left = side is "left" or "both" ? "Hoofed" : "Default";
-            var right = side is "right" or "both" ? "Hoofed" : "Default";
-            Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> Shapes() => new()
+            var hoofed = side is "both" or "missing";
+            await Server.WaitPost(() =>
             {
-                [LegLeft] = new() { [HumanoidVisualLayers.LLegShape] = [new Marking($"DemonLLeg{left}", [Color.White])] },
-                [FootLeft] = new() { [HumanoidVisualLayers.LFootShape] = [new Marking($"DemonLFoot{left}", [Color.White])] },
-                ["LegRight"] = new() { [HumanoidVisualLayers.RLegShape] = [new Marking($"DemonRLeg{right}", [Color.White])] },
-                [FootRight] = new() { [HumanoidVisualLayers.RFootShape] = [new Marking($"DemonRFoot{right}", [Color.White])] },
-            };
-
-            await Server.WaitPost(() => SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, Shapes()));
+                SEntMan.System<SharedVisualBodySystem>().ApplyProfileTo(demon, ArcanaProfile(sex, hoofed));
+                if (side == "missing")
+                {
+                    var bodies = SEntMan.System<BodySystem>();
+                    Assert.That(bodies.RemoveOrgan(demon, bodies.GetOrgan(demon, FootRight)!.Value), Is.True);
+                }
+            });
             await Pair.RunUntilSynced();
             await Client.WaitAssertion(() =>
             {
-                var profile = HumanoidCharacterProfile.DefaultWithSpecies("Demon", sex);
-                foreach (var (organ, shapes) in Shapes())
-                    profile.Appearance.Markings[organ] = shapes;
-
-                if (side == "left")
+                var profile = ArcanaProfile(sex, hoofed);
+                if (side == "missing")
                 {
+                    var bodies = CEntMan.System<BodySystem>();
+                    CEntMan.DeleteEntity(bodies.GetOrgan(preview.PreviewDummy, FootRight)!.Value);
+                    CEntMan.System<Content.Client.Clothing.ClientClothingSystem>().RefreshHoofFit(preview.PreviewDummy);
+                }
+                else
+                {
+                    if (side == "none")
+                        preview.ClearPreview();
                     preview = new ProfilePreviewSpriteView();
                     preview.LoadPreview(profile);
                     Equip("shoes", boots);
                     Equip("jumpsuit", "ClothingUniformJumpsuitColorGrey");
                 }
-                else
-                    preview.ReloadProfilePreview(profile);
 
                 Check(CEntMan.GetEntity(net));
                 Check(preview.PreviewDummy);
@@ -226,21 +228,6 @@ public sealed class DemonHoofedLegsTest : GameTest
                         ? (SpriteComponent.Layer) sprite[i] : null;
                     string State(string key) => Layer(key)?.State.Name;
 
-                    void CheckPart(string key, string expected)
-                    {
-                        var far = Layer(key + "-mixed-stance");
-                        Assert.That(far?.State.Name, Is.EqualTo(expected), key);
-                        if (far == null)
-                            return;
-
-                        Assert.That(far.Visible, Is.True, key);
-                        Assert.That(far.Color, Is.EqualTo(Layer(key)?.Color), key);
-                    }
-
-                    CheckPart("DemonRLegDefault-r_leg", side == "left" ? "r_leg" : null);
-                    CheckPart("DemonRFootDefault-r_foot", side == "left" ? "r_foot" : null);
-                    CheckPart("DemonLLegDefault-l_leg", side == "right" ? "l_leg" : null);
-                    CheckPart("DemonLFootDefault-l_foot", side == "right" ? "l_foot" : null);
                     Assert.That(Layer("shoes-0")?.Visible, Is.True);
                     Assert.That(Layer("jumpsuit-0")?.Visible, Is.True);
                     var doll = uid == preview.PreviewDummy;
@@ -272,17 +259,7 @@ public sealed class DemonHoofedLegsTest : GameTest
             demonNet = SEntMan.GetNetEntity(demon);
 
             var visualBody = SEntMan.System<SharedVisualBodySystem>();
-            visualBody.ApplyMarkings(demon, new()
-            {
-                [LegLeft] = new()
-                {
-                    [HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegHoofed", [Color.White])],
-                },
-                [FootLeft] = new()
-                {
-                    [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.Lime])],
-                },
-            });
+            visualBody.ApplyProfileTo(demon, ArcanaProfile(Sex.Male, true, Color.Lime));
 
             var disguise = SEntMan.System<AbductorVestDisguiseSystem>();
             disguise.ApplyDisguise(demon);
@@ -303,15 +280,11 @@ public sealed class DemonHoofedLegsTest : GameTest
             Assert.That(body.RemoveOrgan(demon, originalRightFoot), Is.True);
             Assert.That(body.RemoveOrgan(demon, originalLeftFoot), Is.True);
 
-            graftedFoot = SSpawnAtPosition(OrganDemonFootLeft, map.GridCoords);
+            var donor = SSpawnAtPosition(MobDemon, map.GridCoords);
+            visualBody.ApplyProfileTo(donor, ArcanaProfile(Sex.Male, true, Color.Cyan));
+            graftedFoot = body.GetOrgan(donor, FootLeft)!.Value;
+            Assert.That(body.RemoveOrgan(donor, graftedFoot), Is.True);
             Assert.That(body.InsertOrgan(demon, graftedFoot), Is.True);
-            visualBody.ApplyMarkings(demon, new()
-            {
-                [FootLeft] = new()
-                {
-                    [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.Cyan])],
-                },
-            });
 
             disguise.RestoreAppearance(demon);
 
@@ -366,13 +339,7 @@ public sealed class DemonHoofedLegsTest : GameTest
             Assert.That(freshMarkings.Markings[HumanoidVisualLayers.LFootShape], Has.Count.EqualTo(1));
             Assert.That(freshMarkings.Markings[HumanoidVisualLayers.LFootShape][0].MarkingId, Is.EqualTo("DemonLFootDefault"));
 
-            visualBody.ApplyMarkings(demon, new()
-            {
-                [FootLeft] = new()
-                {
-                    [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.Magenta])],
-                },
-            });
+            visualBody.ApplyProfileTo(demon, ArcanaProfile(Sex.Male, true, Color.Magenta));
             Assert.That(body.RemoveOrgan(demon, freshFoot), Is.True);
             Assert.That(body.InsertOrgan(demon, freshFoot), Is.True);
 
@@ -383,79 +350,50 @@ public sealed class DemonHoofedLegsTest : GameTest
     }
 
     [Test]
-    public async Task MixedLegAndFootShapesSwitchFootSpriteStateWithLegShape()
+    public async Task GraftedFootKeepsItsDonorMarkingButRendersInTheOwnersForm()
     {
         var map = await Pair.CreateTestMap();
-        NetEntity demonNet = default;
-        EntityUid demon = default;
+        NetEntity net = default;
 
-        await Server.WaitPost(() =>
+        await Server.WaitAssertion(() =>
         {
-            demon = SSpawnAtPosition(MobDemon, map.GridCoords);
-            demonNet = SEntMan.GetNetEntity(demon);
-            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, new()
-            {
-                [LegLeft] = new()
-                {
-                    [HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegDefault", [Color.White])],
-                },
-                [FootLeft] = new()
-                {
-                    [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [Color.Cyan])],
-                },
-            });
-        });
+            var bodies = SEntMan.System<BodySystem>();
+            var appearance = SEntMan.System<SharedVisualBodySystem>();
+            var receiver = SSpawnAtPosition(MobDemon, map.GridCoords);
+            net = SEntMan.GetNetEntity(receiver);
+            var donor = SSpawnAtPosition(MobDemon, map.GridCoords);
+            appearance.ApplyProfileTo(donor, ArcanaProfile(Sex.Male, true, Color.Cyan));
 
+            var original = bodies.GetOrgan(receiver, FootLeft)!.Value;
+            var graft = bodies.GetOrgan(donor, FootLeft)!.Value;
+            Assert.That(bodies.RemoveOrgan(receiver, original), Is.True);
+            Assert.That(bodies.RemoveOrgan(donor, graft), Is.True);
+            Assert.That(bodies.InsertOrgan(receiver, graft), Is.True);
+            Assert.That(bodies.GetOrgan(receiver, FootLeft), Is.EqualTo(graft));
+
+            var source = SComp<VisualOrganMarkingsComponent>(graft).Markings[HumanoidVisualLayers.LFootShape][0];
+            Assert.That(source.MarkingId.Id, Is.EqualTo("DemonLFootHoofed"));
+            Assert.That(source.MarkingColors, Is.EqualTo(new[] { Color.Cyan }));
+        });
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            var clientDemon = CEntMan.GetEntity(demonNet);
+            var uid = CEntMan.GetEntity(net);
             var sprites = Client.System<SpriteSystem>();
-            var sprite = CComp<SpriteComponent>(clientDemon);
-            var layer = sprites.LayerMapGet(clientDemon, "DemonLFootHoofed-l_foot_digi");
-            Assert.That(((SpriteComponent.Layer) sprite[layer]).State.Name, Is.EqualTo("l_foot_digi_straight"));
+            Assert.That(sprites.LayerMapTryGet(uid, "DemonLFootDefault-l_foot", out var foot, false), Is.True);
+            Assert.That(((SpriteComponent.Layer) CComp<SpriteComponent>(uid)[foot]).Visible, Is.True);
+            Assert.That(sprites.LayerMapTryGet(uid, "DemonLFootHoofed-l_foot_digi", out _, false), Is.False);
         });
+    }
 
-        await Server.WaitPost(() =>
-        {
-            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, new()
-            {
-                [LegLeft] = new()
-                {
-                    [HumanoidVisualLayers.LLegShape] = [new Marking("DemonLLegHoofed", [Color.White])],
-                },
-            });
-        });
-
-        await Pair.RunUntilSynced();
-        await Client.WaitAssertion(() =>
-        {
-            var clientDemon = CEntMan.GetEntity(demonNet);
-            var sprites = Client.System<SpriteSystem>();
-            var sprite = CComp<SpriteComponent>(clientDemon);
-            var layer = sprites.LayerMapGet(clientDemon, "DemonLFootHoofed-l_foot_digi");
-            Assert.That(((SpriteComponent.Layer) sprite[layer]).State.Name, Is.EqualTo("l_foot_digi"));
-        });
-
-        await Server.WaitPost(() =>
-        {
-            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(demon, new()
-            {
-                [FootLeft] = new()
-                {
-                    [HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootDefault", [Color.White])],
-                },
-            });
-        });
-
-        await Pair.RunUntilSynced();
-        await Client.WaitAssertion(() =>
-        {
-            var clientDemon = CEntMan.GetEntity(demonNet);
-            var sprites = Client.System<SpriteSystem>();
-            var sprite = CComp<SpriteComponent>(clientDemon);
-            var layer = sprites.LayerMapGet(clientDemon, "DemonLFootDefault-l_foot");
-            Assert.That(((SpriteComponent.Layer) sprite[layer]).State.Name, Is.EqualTo("l_foot_digi_base"));
-        });
+    private static HumanoidCharacterProfile ArcanaProfile(Sex sex, bool hoofed, Color? leftColor = null)
+    {
+        var profile = HumanoidCharacterProfile.DefaultWithSpecies("Demon", sex);
+        var appearance = profile.Appearance;
+        DemonLegShape.Apply(appearance.Markings, appearance.SkinColor, appearance.EyeColor,
+            IoCManager.Resolve<IPrototypeManager>(), hoofed);
+        if (hoofed && leftColor is { } color)
+            appearance.Markings[FootLeft][HumanoidVisualLayers.LFootShape] = [new Marking("DemonLFootHoofed", [color])];
+        return profile;
     }
 }
