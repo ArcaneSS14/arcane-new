@@ -202,6 +202,3 @@ job-name-alt-rancher-1 = зоотехник
 job-name-alt-rancher-2 = ветеринар
 job-name-alt-rancher-3 = пастух
 job-name-alt-rancher-4 = скотовод
-job-name-alt-d-class-1 = испытуемый
-job-name-alt-d-class-2 = подопытный
-job-name-alt-d-class-3 = смертник
