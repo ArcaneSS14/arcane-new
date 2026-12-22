@@ -1,11 +1,11 @@
 - type: jobAlternateTitle
-  id: TramDriverDriver
+  id: TramDriverOperator
   name: job-name-alt-tram-driver-1
 
 - type: jobAlternateTitle
-  id: TramDriverOperator
+  id: TramDriverConductor
   name: job-name-alt-tram-driver-2
 
 - type: jobAlternateTitle
-  id: TramDriverConductor
+  id: TramDriverMachinist
   name: job-name-alt-tram-driver-3
