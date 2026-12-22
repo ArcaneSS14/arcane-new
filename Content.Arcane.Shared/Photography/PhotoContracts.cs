@@ -57,13 +57,30 @@ public sealed class SceneCaptureRequest(uint ticket, NetCoordinates center) : En
 public enum ScenePhotoUiKey : byte
 {
     Key,
+    EditCaption,
 }
 
 [Serializable, NetSerializable]
-public sealed class ScenePhotoImageMessage(byte[] pixels) : BoundUserInterfaceMessage
+public sealed class ScenePhotoImageMessage(byte[]? pixels) : BoundUserInterfaceMessage
 {
-    public readonly byte[] Pixels = pixels;
+    /// <summary>
+    /// Scene pixels, or null when the paper print has no scene image.
+    /// </summary>
+    public readonly byte[]? Pixels = pixels;
 }
 
 [Serializable, NetSerializable]
 public sealed class ScenePhotoLoadMessage : BoundUserInterfaceMessage;
+
+[Serializable, NetSerializable]
+public sealed class ScenePhotoSaveCaptionMessage(string caption) : BoundUserInterfaceMessage
+{
+    public readonly string Caption = caption;
+}
+
+[Serializable, NetSerializable]
+public sealed class ScenePhotoInscriptionState(string? caption, string? stampName) : BoundUserInterfaceState
+{
+    public readonly string? Caption = caption;
+    public readonly string? StampName = stampName;
+}

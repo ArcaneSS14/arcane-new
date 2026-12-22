@@ -734,10 +734,13 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         PaperComponent.PaperBoundUserInterfaceState? paper = null;
         string? paperPrototype = null;
         ForensicSampleIdentity? fieldSample = null;
+        ScenePhotoInscriptionState? photoInscription = null;
         switch (kind)
         {
             case DetectiveEvidenceKind.Photo:
                 pixels = Comp<ScenePhotoComponent>(item).Pixels;
+                if (TryComp<ScenePhotoInscriptionComponent>(item, out var inscription))
+                    photoInscription = new ScenePhotoInscriptionState(inscription.Caption, inscription.StampName);
                 break;
             case DetectiveEvidenceKind.Drawing:
                 drawing = LimitDrawing(Comp<PaintSurfaceComponent>(item).Image!);
@@ -778,7 +781,7 @@ public sealed partial class DetectiveBoardSystem : EntitySystem
         var body = text.Substring(start, Math.Min(length, text.Length - start));
         _ui.ServerSendUiMessage(workspace, DetectiveBoardKey.Key,
             new DetectiveEvidenceDetail(GetNetEntity(folder.Owner), id, title, body, pixels, page, pages,
-                paper, paperPrototype, drawing, truncated, fieldSample), user);
+                paper, paperPrototype, drawing, truncated, fieldSample, photoInscription: photoInscription), user);
     }
 
     private static List<(string Text, DetectiveTapeCue[]? Cues)> BuildTapePages(

@@ -18,6 +18,12 @@ public sealed partial class ReviverImplantComponent : Component
     public TimeSpan HealInterval = TimeSpan.FromSeconds(2);
 
     /// <summary>
+    /// Bleeding reduction per treatment tick while incapacitated.
+    /// </summary>
+    [DataField]
+    public float BleedReduction = 1f;
+
+    /// <summary>
     /// Maximum damage removed per group in one tick.
     /// </summary>
     [DataField]
@@ -76,6 +82,12 @@ public sealed partial class ReviverImplantComponent : Component
     /// </summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan? ReviveAt;
+
+    /// <summary>
+    /// End of the recovery window for breathing and natural blood regeneration after waking.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan? SupportUntil;
 
     /// <summary>
     /// Earliest start of another treatment cycle.

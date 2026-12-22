@@ -1,5 +1,6 @@
 using Content.Arcane.Shared.Forensics;
 using Content.Arcane.Shared.Paint;
+using Content.Arcane.Shared.Photography;
 using Content.Shared.Paper;
 
 namespace Content.Arcane.Shared.DetectiveBoard;
@@ -273,7 +274,8 @@ public sealed class DetectiveEvidenceDetail(
     PaintImage? drawing = null,
     bool truncated = false,
     ForensicSampleIdentity? fieldSample = null,
-    DetectiveTapeCue[]? tapeCues = null) : BoundUserInterfaceMessage
+    DetectiveTapeCue[]? tapeCues = null,
+    ScenePhotoInscriptionState? photoInscription = null) : BoundUserInterfaceMessage
 {
     public readonly NetEntity Folder = folder;
     public readonly int Card = card;
@@ -288,6 +290,7 @@ public sealed class DetectiveEvidenceDetail(
     public readonly bool Truncated = truncated;
     public readonly ForensicSampleIdentity? FieldSample = fieldSample;
     public readonly DetectiveTapeCue[]? TapeCues = tapeCues;
+    public readonly ScenePhotoInscriptionState? PhotoInscription = photoInscription;
 }
 
 [Serializable, NetSerializable]

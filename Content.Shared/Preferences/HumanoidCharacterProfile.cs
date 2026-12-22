@@ -484,6 +484,7 @@ namespace Content.Shared.Preferences
             {
                 Species = species,
                 Scale = speciesPrototype.DefaultScale,
+                Sex = speciesPrototype.MapLegacyProfileSex(Sex),
                 Customization = CustomizationWithoutSpeciesName(),
             };
             profile._traitPreferences.IntersectWith(profile.GetValidTraits(_traitPreferences, prototypes));
@@ -737,6 +738,7 @@ namespace Content.Shared.Preferences
             };
 
             // Arcane-Edit-Start: validate the saved sex before selecting a default voice
+            sex = speciesPrototype.MapLegacyProfileSex(sex);
             if (!speciesPrototype.Sexes.Contains(sex))
                 sex = speciesPrototype.Sexes[0];
 

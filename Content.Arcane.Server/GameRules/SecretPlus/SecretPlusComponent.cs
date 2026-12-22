@@ -80,5 +80,8 @@ public sealed partial class SecretPlusComponent : Component
     [ViewVariables]
     public bool SecurityBudgetApplied;
 
+    // Added during preload, started by this scheduler only.
+    public readonly List<EntityUid> PreparedRules = new();
+
     public readonly HashSet<NetUserId> CreditedSecurityOfficers = new();
 }

@@ -5,17 +5,26 @@ using System.Linq;
 using Content.Arcane.Server.Augments;
 using Content.Arcane.Server.Body.Organs;
 using Content.Arcane.Server.Implants;
+using Content.Arcane.Server.Medical.Respiration;
+using Content.Arcane.Shared.Medical.Heart;
+using Content.Arcane.Shared.Medical.Respiration;
 using Content.Arcane.Shared.Implants;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Goobstation.Shared.Autosurgeon;
 using Content.Lavaland.Shared.Shuttles;
+using Content.Medical.Common.Body;
 using Content.Medical.Shared.Body;
+using Content.Medical.Shared.Traumas;
 using Content.Medical.Shared.Cybernetics;
+using Content.Medical.Shared.Wounds;
 using Content.Server.Station.Systems;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Antag;
 using Content.Shared.Antag.Components;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
 using Content.Shared.Buckle;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
@@ -24,6 +33,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.GameTicking.Rules.Components;
 using Content.Shared.Ghost;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
@@ -36,13 +46,19 @@ using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NukeOps;
 using Content.Shared.Salvage.Expeditions;
+using Content.Shared.Standing;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Teleportation.Systems;
 using Content.Shared.Toggleable;
 using Content.Shared.Trigger.Components;
 using Content.Shared.Trigger.Components.Effects;
 using Content.Shared.Trigger.Systems;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
+using Content.Shared.Wieldable.Components;
 using Content.Trauma.Common.Wizard;
 using Content.Trauma.Shared.Gateway;
+using Robust.Client.GameObjects;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
@@ -102,16 +118,632 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         });
     }
 
-    private (EntityUid Patient, EntityUid Torso, EntityUid Implant, ReviverImplantComponent Reviver) InstallReviver()
+    private (EntityUid Patient, EntityUid Torso, EntityUid Implant, ReviverImplantComponent Reviver) InstallReviver(
+        string prototype = "ReviverAugment")
     {
-        var area = SEntMan.GetCoordinates(PlayerCoords);
+        var area = SEntMan.GetCoordinates(TargetCoords);
         var patient = SEntMan.SpawnAttachedTo(Human, area);
-        var implant = SEntMan.SpawnAttachedTo(new EntProtoId("ReviverAugment"), area);
+        var implant = SEntMan.SpawnAttachedTo(new EntProtoId(prototype), area);
         var torso = SEntMan.System<BodySystem>().GetOrgan(patient, Torso)!.Value;
         var anatomy = SEntMan.System<BodyPartSystem>();
         Assert.That(anatomy.TryAddSlot(torso, ReviverSlot), Is.True);
         Assert.That(anatomy.InsertOrgan(torso, implant), Is.True);
         return (patient, torso, implant, SEntMan.GetComponent<ReviverImplantComponent>(implant));
+    }
+
+    [TestCase("ReviverAugment", "Asphyxiation", 75, MobState.Alive, 16)]
+    [TestCase("ReviverAugment", "Asphyxiation", 120, MobState.SoftCrit, 42)]
+    [TestCase("ReviverAugment", "Asphyxiation", 205, MobState.Dead, 86)]
+    [TestCase("ReviverAugment", "Heat", 205, MobState.Dead, 125)]
+    [TestCase("ReviverAugment", "Blunt", 150, MobState.Critical, 65)]
+    [TestCase("BasicReviverAugment", "Blunt", 110, MobState.SoftCrit, 55)]
+    public async Task ReviverRestoresConsciousness(string prototype, string type, int amount, MobState initial, int seconds)
+    {
+        await AddAtmosphere();
+        await RunSeconds(3);
+        EntityUid patient = default;
+        ReviverImplantComponent reviver = null!;
+        var states = SEntMan.System<MobStateSystem>();
+        var hearts = SEntMan.System<HeartRateSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var installed = InstallReviver(prototype);
+            patient = installed.Patient;
+            reviver = installed.Reviver;
+            Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(installed.Torso,
+                new DamageSpecifier { DamageDict = { [type] = amount } },
+                ignoreResistances: true, canMiss: false), Is.True);
+            Assert.That(SEntMan.GetComponent<MobStateComponent>(patient).CurrentState, Is.EqualTo(initial));
+            if (initial == MobState.Alive)
+                Assert.That(SEntMan.HasComponent<SleepingComponent>(patient), Is.True);
+            if (initial == MobState.Dead)
+            {
+                var heart = hearts.GetHeart(patient)!.Value;
+                hearts.SetRate(heart.Owner, heart.Comp!, 0, false);
+            }
+        });
+
+        if (initial == MobState.Dead)
+        {
+            if (type == "Heat")
+            {
+                await RunSeconds(20);
+                seconds -= 20;
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(states.IsDead(patient), Is.True);
+                    Assert.That(reviver.Cost, Is.LessThan(reviver.ReviveCost));
+                });
+            }
+
+            await RunSeconds(14);
+            seconds -= 14;
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(states.IsDead(patient), Is.False);
+                Assert.That(hearts.GetHeart(patient)!.Value.Comp!.CurrentRate, Is.Positive);
+                Assert.That(reviver.Cost, Is.GreaterThanOrEqualTo(reviver.ReviveCost));
+            });
+        }
+
+        await RunSeconds(seconds);
+        await Server.WaitAssertion(() =>
+        {
+            AssertRecovered(patient);
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.Cost, Is.GreaterThan(TimeSpan.Zero));
+            Assert.That(reviver.Cost, Is.LessThan(initial == MobState.Dead ? reviver.ReviveCost * 2 : reviver.ReviveCost));
+        });
+        await RunSeconds(12);
+        await Server.WaitAssertion(() => AssertRecovered(patient));
+    }
+
+    [Test]
+    public async Task BasicReviverDoesNotDropBackIntoCritAfterBlunt110()
+    {
+        await AddAtmosphere();
+        await RunSeconds(3);
+        EntityUid patient = default;
+        EntityUid torso = default;
+        ReviverImplantComponent reviver = null!;
+        var states = SEntMan.System<MobStateSystem>();
+        var damage = SEntMan.System<DamageableSystem>();
+        var thresholds = SEntMan.System<MobThresholdSystem>();
+        var breathing = SEntMan.System<BloodstreamSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var installed = InstallReviver("BasicReviverAugment");
+            patient = installed.Patient;
+            torso = installed.Torso;
+            reviver = installed.Reviver;
+            Assert.That(damage.TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Blunt"] = 110 } },
+                ignoreResistances: true, canMiss: false), Is.True);
+        });
+
+        var woke = false;
+        var relapses = 0;
+        var transitions = new List<string>();
+        var lastState = MobState.SoftCrit;
+        for (var s = 1; s <= 70; s++)
+        {
+            await RunSeconds(1);
+            await Server.WaitAssertion(() =>
+            {
+                var st = SEntMan.GetComponent<MobStateComponent>(patient).CurrentState;
+                var vital = thresholds.CheckVitalDamage(patient);
+                var all = damage.GetAllDamage(patient).DamageDict;
+                var air = all.GetValueOrDefault("Airloss");
+                var brute = all.GetValueOrDefault("Brute");
+                var ox = all.GetValueOrDefault("Asphyxiation");
+                var bl = all.GetValueOrDefault("Blunt");
+                if (st != lastState || s % 4 == 0 || (woke && st != MobState.Alive))
+                {
+                    var blood = breathing.GetBloodLevel(patient);
+                    transitions.Add($"t={s}s state={st} vital={vital} brute={brute} blunt={bl} ox={ox} air={air} blood={blood:F3} reviveAt={reviver.ReviveAt != null} supportUntil={reviver.SupportUntil != null}");
+                }
+                if (woke && st != MobState.Alive)
+                    relapses++;
+                if (st == MobState.Alive)
+                    woke = true;
+                lastState = st;
+            });
+        }
+
+        Assert.That(woke, Is.True, "Patient never woke up.\n" + string.Join("\n", transitions));
+        Assert.That(relapses, Is.Zero, "Patient dropped back into crit after waking.\n" + string.Join("\n", transitions));
+    }
+
+    [Test]
+    public async Task ReviverSupportsRecoveryFromBloodLoss()
+    {
+        await AddAtmosphere();
+        await RunSeconds(3);
+        EntityUid patient = default;
+        ReviverImplantComponent reviver = null!;
+        var blood = SEntMan.System<BloodstreamSystem>();
+        var states = SEntMan.System<MobStateSystem>();
+        var damage = SEntMan.System<DamageableSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var installed = InstallReviver();
+            patient = installed.Patient;
+            reviver = installed.Reviver;
+            var volume = SEntMan.GetComponent<BloodstreamComponent>(patient).BloodReferenceSolution.Volume;
+            Assert.That(blood.TryModifyBloodLevel(patient, -volume * 45 / 100));
+            Assert.That(damage.TryChangeDamage(installed.Torso,
+                new DamageSpecifier { DamageDict = { ["Heat"] = 205 } },
+                ignoreResistances: true, canMiss: false));
+            Assert.That(states.IsDead(patient), Is.True);
+        });
+
+        await RunSeconds(230);
+        var remaining = FixedPoint2.Zero;
+        await Server.WaitAssertion(() =>
+        {
+            AssertRecovered(patient);
+            Assert.That(blood.GetBloodLevel(patient), Is.LessThan(0.9f));
+            Assert.That(reviver.SupportUntil, Is.Not.Null);
+            remaining = damage.GetAllDamage(patient).DamageDict["Heat"];
+            Assert.That(remaining, Is.GreaterThan(FixedPoint2.Zero));
+        });
+
+        // Allow natural blood regeneration, then observe the patient during recharge.
+        await RunSeconds(120);
+        await Server.WaitAssertion(() =>
+        {
+            AssertRecovered(patient);
+            Assert.That(blood.GetBloodLevel(patient), Is.GreaterThanOrEqualTo(0.9f));
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.SupportUntil, Is.Null);
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Heat"], Is.EqualTo(remaining));
+            Assert.That(reviver.Cost, Is.LessThan(reviver.ReviveCost * 2));
+        });
+    }
+
+    [TestCase(0)]
+    [TestCase(30)]
+    [TestCase(45)]
+    public async Task ReviverRespondsToOxygenWakeBetweenDoses(int bloodLoss)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, torso, _, reviver) = InstallReviver("BasicReviverAugment");
+            var damage = SEntMan.System<DamageableSystem>();
+            var status = SEntMan.System<StatusEffectsSystem>();
+            var system = SEntMan.System<ReviverImplantSystem>();
+            var blood = SEntMan.GetComponent<BloodstreamComponent>(patient);
+            if (bloodLoss != 0)
+                Assert.That(SEntMan.System<BloodstreamSystem>().TryModifyBloodLevel(patient,
+                    -blood.BloodReferenceSolution.Volume * bloodLoss / 100));
+            SEntMan.GetComponent<CPRRespirationComponent>(patient).HasBreathReserve = true;
+            var threshold = FixedPoint2.New(SEntMan.System<OxygenThresholdSystem>().GetThreshold(patient)!.Value);
+            void ChangeOxygen(FixedPoint2 delta) => Assert.That(damage.TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Asphyxiation"] = delta } },
+                ignoreResistances: true, canMiss: false));
+            ChangeOxygen(threshold);
+            Assert.That(status.TryGetStatusEffect(patient, OxygenKnockoutSystem.OxygenSleep, out _));
+
+            var now = Server.Timing.CurTime;
+            reviver.NextHeal = now;
+            system.Update(0f); // Start while knocked out; wake before its next dose.
+            Assert.That(reviver.ReviveAt, Is.Not.Null);
+            var paid = reviver.Cost = TimeSpan.FromSeconds(4);
+            ChangeOxygen(8 - threshold);
+            Assert.That(status.TryGetStatusEffect(patient, OxygenKnockoutSystem.OxygenSleep, out _), Is.False);
+            Assert.That(SEntMan.System<MobStateSystem>().IsAlive(patient));
+
+            if (bloodLoss == 0)
+            {
+                Assert.That(reviver.ReviveAt, Is.Null);
+                Assert.That(reviver.SupportUntil, Is.Null);
+                Assert.That(reviver.CooldownUntil, Is.EqualTo(now + paid));
+                reviver.NextHeal = now;
+                system.Update(0f);
+                Assert.That(damage.GetAllDamage(patient).DamageDict["Asphyxiation"], Is.EqualTo((FixedPoint2) 8));
+                Assert.That(reviver.Cost, Is.EqualTo(paid));
+                Assert.That(reviver.CooldownUntil, Is.EqualTo(now + paid));
+                return;
+            }
+
+            // A real blood deficit must keep the window open through the predicted regeneration interval.
+            var deficit = blood.BloodlossThreshold - SEntMan.System<BloodstreamSystem>().GetBloodLevel(patient);
+            var updates = Math.Ceiling(deficit * blood.BloodReferenceSolution.Volume.Float() / blood.BloodRefreshAmount.Float());
+            Assert.That(reviver.SupportUntil, Is.EqualTo(now + blood.AdjustedUpdateInterval * updates));
+            Assert.That(reviver.ReviveAt, Is.Not.Null);
+            reviver.NextHeal = now;
+            system.Update(0f);
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Asphyxiation"], Is.EqualTo((FixedPoint2) 3));
+            Assert.That(reviver.Cost, Is.GreaterThan(paid));
+        });
+    }
+
+    [TestCase(80)]
+    [TestCase(100)]
+    public async Task ReviverShocksWithoutReplacingLostBlood(int loss)
+    {
+        var blood = SEntMan.System<BloodstreamSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, _, _, reviver) = InstallReviver();
+            var volume = SEntMan.GetComponent<BloodstreamComponent>(patient).BloodReferenceSolution.Volume;
+            Assert.That(blood.TryModifyBloodLevel(patient, -volume * loss / 100));
+            var remaining = blood.GetBloodLevel(patient);
+            var states = SEntMan.System<MobStateSystem>();
+            states.ChangeMobState(patient, MobState.Dead);
+            reviver.ReviveAt = TimeSpan.Zero;
+
+            // Observe the shock before natural regeneration or blood loss damage ticks.
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+            Assert.That(states.IsDead(patient), Is.False);
+            Assert.That(reviver.Cost, Is.GreaterThanOrEqualTo(reviver.ReviveCost));
+            Assert.That(blood.GetBloodLevel(patient), Is.EqualTo(remaining));
+        });
+    }
+
+    [TestCase(8)]
+    [TestCase(13)]
+    public async Task ReviverHealsDamageWithoutClosingGunshotWounds(int amount)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, torso, _, reviver) = InstallReviver();
+            var damage = SEntMan.System<DamageableSystem>();
+            var wounds = SEntMan.System<WoundSystem>();
+            Assert.That(damage.TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Ballistic"] = amount } },
+                ignoreResistances: true, canMiss: false));
+            Assert.That(wounds.TryGetBodyWounds(patient, out var before), Is.True);
+            var severity = before.Single(w => w.Comp.DamageType == "Ballistic").Comp.WoundSeverityPoint;
+            var initial = damage.GetAllDamage(patient).DamageDict["Ballistic"];
+            SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+            reviver.ReviveAt = Server.Timing.CurTime + reviver.ReviveDelay;
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Ballistic"], Is.LessThan(initial));
+            Assert.That(wounds.TryGetBodyWounds(patient, out var after), Is.True);
+            Assert.That(after.Single(w => w.Comp.DamageType == "Ballistic").Comp.WoundSeverityPoint,
+                Is.EqualTo(severity));
+        });
+    }
+
+    [TestCase("ReviverAugment", 3f)]
+    [TestCase("BasicReviverAugment", 0.25f)]
+    public async Task ReviverReducesMixedBleedingOncePerTick(string prototype, float torsoBleeding)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, torso, _, reviver) = InstallReviver(prototype);
+            var blood = SEntMan.System<BloodstreamSystem>();
+            var wounds = SEntMan.System<WoundSystem>();
+            var stream = SEntMan.GetComponent<BloodstreamComponent>(patient);
+            var system = SEntMan.System<ReviverImplantSystem>();
+            var head = SEntMan.System<BodySystem>().GetOrgan(patient, "Head")!.Value;
+            foreach (var part in new[] { torso, head })
+            {
+                Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(part,
+                    new DamageSpecifier { DamageDict = { ["Ballistic"] = 13 } },
+                    ignoreResistances: true, canMiss: false));
+                var wound = wounds.GetWoundableWounds(part).Single(w => w.Comp.DamageType == "Ballistic");
+                var bleed = SEntMan.GetComponent<BleedInflicterComponent>(wound);
+                bleed.IsBleeding = true;
+                bleed.Scaling = 1;
+                bleed.BleedingAmountRaw = part == torso ? torsoBleeding : 6f - torsoBleeding;
+            }
+
+            // Wound creation may also seed the independent (non-wound) source.
+            stream.BleedAmountNotFromWounds = 2f;
+            var update = new BloodstreamUpdateEvent();
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref update);
+            Assert.That(stream.BleedAmount, Is.EqualTo(8f));
+            SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+            reviver.ReviveAt = Server.Timing.CurTime + reviver.ReviveDelay;
+            var volume = blood.GetBloodLevel(patient);
+            for (var expected = 7; expected >= 0; expected--)
+            {
+                reviver.NextHeal = TimeSpan.Zero;
+                system.Update(0f);
+                Assert.That(stream.BleedAmount, Is.EqualTo(expected), "cached total");
+                SEntMan.EventBus.RaiseLocalEvent(patient, ref update);
+                Assert.That(stream.BleedAmount, Is.EqualTo(expected), "actual total after recomputation");
+                Assert.That(reviver.NextHeal, Is.EqualTo(Server.Timing.CurTime + reviver.HealInterval));
+                system.Update(0f);
+                Assert.That(stream.BleedAmount, Is.EqualTo(expected));
+            }
+            Assert.That(blood.GetBloodLevel(patient), Is.EqualTo(volume));
+        });
+    }
+
+    [Test]
+    public async Task ReviverPreservesBloodWhileTreatingFatalGunshots()
+    {
+        await AddAtmosphere();
+        await RunSeconds(3);
+        EntityUid patient = default;
+        var blood = SEntMan.System<BloodstreamSystem>();
+        var states = SEntMan.System<MobStateSystem>();
+        var damage = SEntMan.System<DamageableSystem>();
+        var remaining = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var installed = InstallReviver();
+            patient = installed.Patient;
+            for (var i = 0; i < 25; i++)
+                Assert.That(damage.TryChangeDamage(installed.Torso,
+                    new DamageSpecifier { DamageDict = { ["Ballistic"] = 13 } },
+                    ignoreResistances: true, canMiss: false));
+            Assert.That(states.IsDead(patient), Is.True);
+            remaining = blood.GetBloodLevel(patient);
+            Assert.That(remaining, Is.Positive);
+        });
+
+        await RunSeconds(30);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(states.IsDead(patient), Is.True);
+            Assert.That(SEntMan.GetComponent<BloodstreamComponent>(patient).BleedAmountFromWounds, Is.Positive);
+            Assert.That(blood.GetBloodLevel(patient), Is.EqualTo(remaining));
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Ballistic"], Is.LessThan((FixedPoint2) 325));
+        });
+
+        await WaitForTreatment(patient, () => SEntMan.GetComponent<BloodstreamComponent>(patient).BleedAmountFromWounds == 0);
+        await WaitForTreatment(patient, () => states.IsAlive(patient));
+        await Server.WaitAssertion(() => AssertRecovered(patient));
+    }
+
+    // Stop at the first qualifying treatment tick; the cap is only a failure deadline.
+    private async Task WaitForTreatment(EntityUid patient, Func<bool> reached)
+    {
+        var step = 0f;
+        await Server.WaitAssertion(() =>
+            step = (float) SEntMan.System<BodySystem>().GetOrgans<ReviverImplantComponent>(patient).Single().Comp.HealInterval.TotalSeconds);
+        for (var elapsed = 0f; elapsed < 300; elapsed += step)
+        {
+            var done = false;
+            await Server.WaitAssertion(() => done = reached());
+            if (done)
+                return;
+            await RunSeconds(step);
+        }
+
+        await Server.WaitAssertion(() => Assert.That(reached(), Is.True));
+    }
+
+    [Test]
+    public async Task ReviverLecterMagazine()
+    {
+        const int distance = 2;
+        await AddAtmosphere();
+        for (var x = 2; x <= distance + 1; x++)
+        {
+            var tile = SEntMan.GetNetCoordinates(SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(x, 0f)));
+            await SetTile(Plating, tile, MapData.Grid);
+            if (x == distance)
+                TargetCoords = tile;
+        }
+
+        EntityUid patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            // InteractionTestMob normally only has one hand.
+            SEntMan.System<SharedHandsSystem>().AddHand(SPlayer, "hand_left", HandLocation.Left);
+            patient = InstallReviver().Patient;
+        });
+
+        var gun = await PlaceInHands("WeaponRifleLecter");
+        await UseInHand();
+        Assert.That(Comp<WieldableComponent>(gun).Wielded, Is.True);
+        await Server.WaitPost(() =>
+        {
+            var uid = ToServer(gun);
+            var chamber = SEntMan.GetComponent<ChamberMagazineAmmoProviderComponent>(uid);
+            if (chamber.BoltClosed == false)
+                SGun.UseChambered(uid, chamber, SPlayer);
+        });
+        await RunSeconds(2);
+        await SetCombatMode(true);
+        await RunTicks(5);
+        var target = SEntMan.GetNetEntity(patient);
+        var rifle = ToServer(gun);
+        Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(25));
+
+        // Holding the trigger sends a new request whenever the gun is ready.
+        var deadline = Server.Timing.CurTime + TimeSpan.FromSeconds(10);
+        while (Server.Timing.CurTime < deadline && SGun.GetAmmoCount(rifle) > 0)
+        {
+            await Client.WaitPost(() =>
+            {
+                if (CEntMan.GetComponent<GunComponent>(ToClient(gun)).NextFire > Client.Timing.CurTime)
+                    return;
+                CEntMan.RaisePredictiveEvent(new RequestShootEvent
+                {
+                    Gun = gun,
+                    Coordinates = TargetCoords,
+                    Target = target,
+                    Continuous = true,
+                });
+            });
+            await RunTicks(1);
+        }
+        await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = gun }));
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(rifle), Is.Zero);
+            Assert.That(SEntMan.System<MobStateSystem>().IsDead(patient), Is.True);
+        });
+
+        await WaitForTreatment(patient, () => SEntMan.System<MobStateSystem>().IsAlive(patient) &&
+            SEntMan.GetComponent<BloodstreamComponent>(patient).BleedAmount == 0);
+        await Server.WaitAssertion(() =>
+        {
+            AssertRecovered(patient);
+            Assert.That(SEntMan.GetComponent<BloodstreamComponent>(patient).BleedAmount, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task ReviverRetriesAfterBloodlessRelapse()
+    {
+        await AddAtmosphere();
+        await RunSeconds(3);
+        EntityUid patient = default;
+        ReviverImplantComponent reviver = null!;
+        var blood = SEntMan.System<BloodstreamSystem>();
+        var states = SEntMan.System<MobStateSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var installed = InstallReviver();
+            patient = installed.Patient;
+            reviver = installed.Reviver;
+            var volume = SEntMan.GetComponent<BloodstreamComponent>(patient).BloodReferenceSolution.Volume;
+            Assert.That(blood.TryModifyBloodLevel(patient, -volume));
+            Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(installed.Torso,
+                new DamageSpecifier { DamageDict = { ["Heat"] = 160 } },
+                ignoreResistances: true, canMiss: false));
+            states.ChangeMobState(patient, MobState.Dead);
+        });
+
+        await RunSeconds(60);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(reviver.ReviveAt, Is.Not.Null);
+            Assert.That(reviver.Cost, Is.GreaterThanOrEqualTo(reviver.ReviveCost * 2));
+            var volume = SEntMan.GetComponent<BloodstreamComponent>(patient).BloodReferenceSolution.Volume;
+            Assert.That(blood.TryModifyBloodLevel(patient, volume));
+        });
+
+        await RunSeconds(150);
+        await Server.WaitAssertion(() =>
+        {
+            AssertRecovered(patient);
+            Assert.That(reviver.Cost, Is.GreaterThanOrEqualTo(reviver.ReviveCost * 2));
+        });
+    }
+
+    [TestCase(8, false)]
+    [TestCase(120, true)]
+    public async Task ReviverDoesNotRestartTreatmentForNewInjuriesDuringRecovery(int injury, bool fatal)
+    {
+        await AddAtmosphere();
+        EntityUid patient = default;
+        EntityUid torso = default;
+        ReviverImplantComponent reviver = null!;
+        var damage = SEntMan.System<DamageableSystem>();
+        var afterInjury = FixedPoint2.Zero;
+        await Server.WaitAssertion(() =>
+        {
+            (patient, torso, _, reviver) = InstallReviver();
+            var volume = SEntMan.GetComponent<BloodstreamComponent>(patient).BloodReferenceSolution.Volume;
+            Assert.That(SEntMan.System<BloodstreamSystem>().TryModifyBloodLevel(patient, -volume * 0.3f));
+            Assert.That(damage.TryChangeDamage(torso, new DamageSpecifier { DamageDict = { ["Heat"] = 110 } },
+                ignoreResistances: true, canMiss: false));
+        });
+        // Observe the first conscious tick, before the next treatment dose.
+        for (var i = 0; i < 30 * 45; i++)
+        {
+            await RunTicks(1);
+            var awake = false;
+            await Server.WaitAssertion(() => awake = SEntMan.System<MobStateSystem>().IsAlive(patient));
+            if (awake)
+                break;
+        }
+        await Server.WaitAssertion(() =>
+        {
+            AssertRecovered(patient);
+            Assert.That(reviver.SupportUntil, Is.Not.Null);
+            Assert.That(damage.TryChangeDamage(torso, new DamageSpecifier { DamageDict = { ["Heat"] = injury } },
+                ignoreResistances: true, canMiss: false));
+            Assert.That(SEntMan.System<MobStateSystem>().IsDead(patient), Is.EqualTo(fatal));
+            afterInjury = damage.GetAllDamage(patient).DamageDict["Heat"];
+        });
+        await RunSeconds((float) reviver.HealInterval.TotalSeconds + 1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Heat"], Is.EqualTo(afterInjury));
+            if (fatal)
+            {
+                Assert.That(SEntMan.System<MobStateSystem>().IsDead(patient));
+                Assert.That(reviver.ReviveAt, Is.Null);
+                Assert.That(reviver.SupportUntil, Is.Null);
+            }
+            Assert.That(reviver.Cost, Is.LessThan(reviver.ReviveCost));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReviverEndsSupportOnItsLastScheduledOxygenDose(bool missedWholeInterval)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, torso, _, reviver) = InstallReviver("BasicReviverAugment");
+            var damage = SEntMan.System<DamageableSystem>();
+            Assert.That(damage.TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Asphyxiation"] = 8, ["Blunt"] = 3 } },
+                ignoreResistances: true, canMiss: false));
+            var now = Server.Timing.CurTime;
+            reviver.ReviveAt = now;
+            reviver.SupportUntil = now - (missedWholeInterval ? reviver.HealInterval : TimeSpan.FromMilliseconds(1));
+            reviver.NextHeal = now;
+
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+
+            var after = damage.GetAllDamage(patient).DamageDict;
+            Assert.That(after["Asphyxiation"], Is.EqualTo((FixedPoint2) (missedWholeInterval ? 8 : 3)));
+            Assert.That(after["Blunt"], Is.EqualTo((FixedPoint2) 3));
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.SupportUntil, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task ReviverFinishesWhenNoFurtherRecoveryIsPossible()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var (patient, torso, _, reviver) = InstallReviver();
+            var damage = SEntMan.System<DamageableSystem>();
+            Assert.That(damage.TryChangeDamage(torso,
+                new DamageSpecifier { DamageDict = { ["Cellular"] = 98 } },
+                ignoreResistances: true, canMiss: false));
+            Assert.That(SEntMan.System<MobStateSystem>().IsAlive(patient), Is.True);
+            SEntMan.GetComponent<CPRRespirationComponent>(patient).HasBreathReserve = true;
+            reviver.ReviveAt = Server.Timing.CurTime;
+            reviver.NextHeal = TimeSpan.Zero;
+            SEntMan.System<ReviverImplantSystem>().Update(0f);
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(damage.GetAllDamage(patient).DamageDict["Cellular"], Is.EqualTo((FixedPoint2) 98));
+        });
+    }
+
+    private void AssertRecovered(EntityUid patient)
+    {
+        Assert.That(SEntMan.System<MobStateSystem>().IsAlive(patient), Is.True);
+        Assert.That(SEntMan.HasComponent<SleepingComponent>(patient), Is.False);
+        Assert.That(SEntMan.System<StandingStateSystem>().IsDown(patient), Is.False);
+        Assert.That(SEntMan.System<ActionBlockerSystem>().CanMove(patient), Is.True);
+    }
+
+    [Test]
+    public async Task ReviverCannotReplaceMissingHeart()
+    {
+        await AddAtmosphere();
+        EntityUid patient = default;
+        ReviverImplantComponent reviver = null!;
+        await Server.WaitAssertion(() =>
+        {
+            (patient, _, _, reviver) = InstallReviver();
+            var heart = SEntMan.System<HeartRateSystem>().GetHeart(patient)!.Value;
+            Assert.That(SEntMan.System<BodySystem>().RemoveOrgan(patient, heart.Owner), Is.True);
+            SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+        });
+        await RunSeconds(14);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<MobStateSystem>().IsDead(patient), Is.True);
+            Assert.That(reviver.ReviveAt, Is.Null);
+            Assert.That(reviver.Cost, Is.EqualTo(TimeSpan.Zero));
+        });
     }
 
     [TestCase(true)]

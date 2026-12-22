@@ -777,7 +777,26 @@ namespace Content.Server.Administration.Systems
                 return;
             }
 
-            // Arcane-Start: AHelp anti-spam, players only
+            // Arcane-Start: AHelp length guard and anti-spam, players only
+            if (string.IsNullOrWhiteSpace(message.Text))
+                return;
+
+            if (!senderAHelpAdmin && message.Text.Length > PlayerMessageLengthCap)
+            {
+                if (_rateLimit.CountAction(eventArgs.SenderSession, RateLimitKey) == RateLimitStatus.Allowed)
+                {
+                    RaiseNetworkEvent(
+                        new BwoinkTextMessage(
+                            senderSession.UserId,
+                            default,
+                            Loc.GetString("bwoink-system-message-too-long", ("limit", PlayerMessageLengthCap)),
+                            playSound: false),
+                        senderSession.Channel);
+                }
+
+                return;
+            }
+
             if (!senderAHelpAdmin && CheckAHelpSpam(senderSession, message.Text))
                 return;
             // Arcane-End
