@@ -328,6 +328,9 @@
   id: ClothMade # SpecialDigestible: OrganMothStomach. Storage whitelist: FoodBoxCloth
 
 - type: Tag
+  id: BreadCotton # Survival box nutriblock whitelist
+
+- type: Tag
   id: ClownMask # ConstructionGraph: Honker, BananaClownMask
 
 - type: Tag

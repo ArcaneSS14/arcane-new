@@ -12,7 +12,7 @@
           tags:
           - FoodSnack
           - BreadEmergency
-          - ClothMade
+          - BreadCotton
   - type: ContainerFill
     containers:
       nutriblock:
@@ -24,7 +24,7 @@
           tags:
           - FoodSnack
           - BreadEmergency
-          - ClothMade
+          - BreadCotton
 
 - type: entity
   id: BoxSurvivalSlotsNitrogen

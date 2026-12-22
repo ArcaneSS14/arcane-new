@@ -697,6 +697,7 @@
     tags:
     - Bread
     - ClothMade
+    - BreadCotton
   - type: Clothing
     equippedPrefix: baguette-cotton
   - type: Item
