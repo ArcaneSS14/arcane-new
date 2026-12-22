@@ -59,7 +59,7 @@ public sealed class BrigmedicEquipmentTest : GameTest
                         "PillCanisterIbuprofen", "PillCanisterHyronalin", "PillCanisterTricordrazine",
                     }));
                 Assert.That(SComp<EntityStorageComponent>(locker).Contents.ContainedEntities.Select(item => SPrototype(item)!.ID),
-                    Does.Contain("ClothingOuterHardsuitBrigmedic").And.Contain("ClothingBackpackDuffelSurgeryFilled")
+                    Does.Contain("ClothingOuterHardsuitBrigmedic").And.Contain("SurgerykitFilled")
                         .And.Not.Contain("MaterialBones1"));
             });
         });
