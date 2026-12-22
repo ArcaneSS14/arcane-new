@@ -187,6 +187,10 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
         _updatingRestrictions = true;
         try
         {
+            // Pacified shutdown resets disarm/action flags even when default pacifism never changed them.
+            if (ent.Comp.AppliedPacified && !ent.Comp.SavedCombatState)
+                SaveCombatState(ent, ent.Comp);
+
             RemoveHardRestrictions(ent, restoreCombat: false);
             if (ent.Comp.AppliedPacified)
             {

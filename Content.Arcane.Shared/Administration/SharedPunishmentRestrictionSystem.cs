@@ -15,6 +15,7 @@ using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
 using Content.Shared.Kitchen.Components;
 using Content.Shared.LandMines;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Payload.Components;
 using Content.Shared.Popups;
@@ -157,8 +158,10 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
         if (gasTank && HasDangerousGas(tank!.Air))
             return true;
 
+        // Natural mob attacks are not held weapons and must not hide stripping interactions.
+        var mob = HasComp<MobStateComponent>(target);
         if (HasComp<GunComponent>(target) || HasComp<BallisticAmmoProviderComponent>(target) ||
-            HasComp<CartridgeAmmoComponent>(target) || HasComp<StaminaDamageOnHitComponent>(target) ||
+            HasComp<CartridgeAmmoComponent>(target) || !mob && HasComp<StaminaDamageOnHitComponent>(target) ||
             HasComp<FlashComponent>(target) || !gasTank && HasComp<ExplosiveComponent>(target) ||
             HasComp<LandMineComponent>(target) || HasComp<TriggerOnUseComponent>(target) ||
             HasComp<TriggerOnActivateComponent>(target) || HasComp<TwoStageTriggerComponent>(target) ||
@@ -166,7 +169,7 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
             HasComp<IgnitionSourceComponent>(target))
             return true;
 
-        if (!gasTank && TryComp<MeleeWeaponComponent>(target, out var melee) && melee.Damage.GetTotal() >= RestrictedMeleeDamage)
+        if (!gasTank && !mob && TryComp<MeleeWeaponComponent>(target, out var melee) && melee.Damage.GetTotal() >= RestrictedMeleeDamage)
             return true;
 
         if (HasComp<InjectorComponent>(target) || HasComp<PillComponent>(target) ||

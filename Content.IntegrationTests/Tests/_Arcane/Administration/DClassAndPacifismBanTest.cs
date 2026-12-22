@@ -16,6 +16,8 @@ using Content.Server.Ghost.Roles;
 using Content.Server.Mind;
 using Content.Server.Station.Systems;
 using Content.Shared._Arcane.Administration;
+using Content.Shared.Actions;
+using Content.Shared.Actions.Components;
 using Content.Shared.Administration.BanList;
 using Content.Shared.Administration.Components;
 using Content.Shared.Antag;
@@ -49,6 +51,7 @@ using Content.Shared.Spawners.Components;
 using Content.Shared.Station.Components;
 using Content.Shared.Throwing;
 using Content.Shared.VendingMachines;
+using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
@@ -186,7 +189,7 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
     [Test]
     public async Task PacifyBanIsDefaultPacifismOnly()
     {
-        await CreateBan(BanType.Pacifism);
+        var ban = await CreateBan(BanType.Pacifism);
         await Server.WaitAssertion(() =>
         {
             var pacified = SComp<PacifiedComponent>(_body);
@@ -212,16 +215,40 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
             SEntMan.EventBus.RaiseLocalEvent(_body, ref before);
             Assert.That(before.Cancelled, Is.False);
         });
+
+        await Server.WaitAssertion(() =>
+        {
+            var combat = SComp<CombatModeComponent>(_body);
+            SEntMan.System<SharedCombatModeSystem>().SetInCombatMode(_body, true, combat);
+            SEntMan.System<SharedCombatModeSystem>().SetCanDisarm(_body, false, combat);
+            Assert.That(combat.CombatToggleActionEntity, Is.Not.Null);
+            SEntMan.System<SharedActionsSystem>().SetEnabled(combat.CombatToggleActionEntity, false);
+        });
+        await Pardon(ban);
+        await Server.WaitAssertion(() =>
+        {
+            var combat = SComp<CombatModeComponent>(_body);
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.False);
+            Assert.That(combat.CanDisarm, Is.False, "Pardoning must preserve another effect's disarm restriction.");
+            Assert.That(SComp<ActionComponent>(combat.CombatToggleActionEntity!.Value).Enabled, Is.False,
+                "Pardoning must preserve another effect's disabled combat action.");
+            Assert.That(combat.IsInCombatMode, Is.True, "Default pacifism does not own the current combat stance.");
+        });
     }
 
     [Test]
     public async Task HardPacifyBanJobsAntagsAndFullRestrictions()
     {
         EntityUid held = default;
+        EntityUid stripTarget = default;
         await Server.WaitAssertion(() =>
         {
             held = SpawnOnMap("Syringe");
             Assert.That(Hands.TryPickup(_body, held), Is.True);
+            stripTarget = SpawnOnMap("MobKangaroo");
+            var stripText = Server.Resolve<ILocalizationManager>().GetString("strip-verb-get-data-text");
+            Assert.That(SEntMan.System<SharedVerbSystem>().GetLocalVerbs(stripTarget, _body, typeof(Verb))
+                .Any(verb => verb.Text == stripText), Is.True, "The ordinary player can strip this mob.");
         });
         await CreateBan(BanType.HardPacifism);
         await Server.WaitAssertion(() =>
@@ -248,6 +275,12 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
             foreach (var id in new[] { "ChemMaster", "ChemDispenser", "WeldingFuelTank" })
                 AssertInteraction(SpawnOnMap(id), true);
             AssertInteraction(SpawnOnMap("MobHuman"), false);
+            AssertInteraction(SpawnOnMap("MobGorilla"), false);
+
+            var stripText = Server.Resolve<ILocalizationManager>().GetString("strip-verb-get-data-text");
+            Assert.That(SEntMan.System<SharedVerbSystem>().GetLocalVerbs(stripTarget, _body, typeof(Verb))
+                .Any(verb => verb.Text == stripText), Is.True,
+                "A mob's unarmed combat components must not hide the stripping verb.");
 
             foreach (var id in new[] { "Pen", "Paper", "FoodBurgerPlain" })
             {
