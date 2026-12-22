@@ -21,6 +21,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Content.Shared.Zombies; // Arcane
 
 namespace Content.Shared.Guardian;
 
@@ -116,6 +117,17 @@ public sealed partial class GuardianSystem : EntitySystem
         ent.Comp.GuardianContainer = _container.EnsureContainer<ContainerSlot>(ent.Owner, "GuardianContainer");
         _action.AddAction(ent.Owner, ref ent.Comp.ActionEntity, ent.Comp.Action);
     }
+
+    // Arcane-Start
+    [SubscribeLocalEvent]
+    private void OnHostZombieInit(Entity<ZombieComponent> ent, ref ComponentInit args)
+    {
+        if (!_guardianHostQuery.HasComp(ent))
+            return;
+
+        RemCompDeferred<GuardianHostComponent>(ent);
+    }
+    // Arcane-End
 
     [SubscribeLocalEvent]
     private void OnHostShutdown(Entity<GuardianHostComponent> ent, ref ComponentShutdown args)
