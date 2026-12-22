@@ -29,6 +29,8 @@ public sealed partial class ScenePhotoSystem
     {
         if (photo.Comp.IsFinalized)
             EnsureComp<FinalizedScenePhotoComponent>(photo.Owner);
+
+        UpdateInscriptionUi(photo.Owner);
     }
 
     private void OnInscriptionTool(Entity<ScenePhotoInscriptionComponent> photo, ref InteractUsingEvent args)
