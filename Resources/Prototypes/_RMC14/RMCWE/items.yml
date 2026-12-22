@@ -11,7 +11,7 @@
     sprite: _RMC14/Objects/Clothing/headsets.rsi
 
 - type: entity
-  parent: [UniversalIDCard, BaseChameleon]
+  parent: [IDCardStandard, BaseChameleon]
   id: CMIDCardLiaison
   name: corporate holo-badge
   description: A We-Ya liaison ID card with full access and a changeable job title and icon.
@@ -52,9 +52,12 @@
         type: ChameleonBoundUserInterface
   - type: IdCard
     jobTitle: Corporate Liaison
+  - type: Access
+    groups:
+    - AllAccess
 
 - type: entity
-  parent: [UniversalIDCard, BaseChameleon]
+  parent: [IDCardStandard, BaseChameleon]
   id: RMCIDCardPMC
   name: PMC holo-badge
   description: A We-Ya PMC ID card with full access and a changeable job title and icon.
@@ -95,16 +98,27 @@
         type: ChameleonBoundUserInterface
   - type: IdCard
     jobTitle: Weston-Yamada PMC
+  - type: Access
+    groups:
+    - AllAccess
 
 - type: entity
-  parent: BaseItem
+  parent: BoxFolderClipboardEmpty
   id: RMCWeYaClipboard
   name: Weston-Yamada clipboard
   description: A branded clipboard for keeping corporate forms in order.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Misc/weya_clipboard.rsi
-    state: clipboard
+    layers:
+    - state: clipboard
+    - state: clipboard_paper
+      map: ["clipboard_paper"]
+      visible: false
+    - state: clipboard_pen
+      map: ["clipboard_pen"]
+      visible: false
+    - state: clipboard_over
   - type: Item
     size: Small
 
@@ -180,6 +194,8 @@
   - type: Clothing
     sprite: _RMC14/Objects/Weapons/Guns/Rifles/ssg45/ssg45_inhands.rsi
 
+  - type: MagazineVisuals
+    steps: 3
 
 - type: entity
   parent: ClothingBackpackSatchel
@@ -341,6 +357,13 @@
   - type: Storage
     grid:
     - 0,0,3,1
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: Brutepack
+        - id: Ointment
+        - id: Gauze
 
 - type: entity
   parent: ClothingBeltMilitaryWebbing
