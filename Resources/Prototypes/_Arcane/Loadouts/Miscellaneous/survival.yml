@@ -6,6 +6,23 @@
     species:
     - Feroxi
 
+# Mime
+- type: loadout
+  id: EmergencyOxygenMime
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: OxygenBreather
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+    - Synth
+    inverted: true
+  storage:
+    back:
+    - BoxMimeSlots
+
 # Basic
 
 - type: loadout
