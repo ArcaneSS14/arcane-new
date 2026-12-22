@@ -118,3 +118,67 @@
   storage:
     back:
     - BoxSurvivalSlotsSynth
+
+# Species that cannot digest the nutribrick get the same slots with an empty nutriblock.
+- type: loadoutEffectGroup
+  id: NoNutribar
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+
+- type: loadout
+  id: EmergencyOxygenNoNutribar
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NoNutribar
+  storage:
+    back:
+    - BoxSurvivalSlotsNoNutribar
+
+- type: loadout
+  id: EmergencyOxygenClownNoNutribar
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NoNutribar
+  storage:
+    back:
+    - BoxHugSlotsNoNutribar
+
+- type: loadout
+  id: EmergencyOxygenExtendedNoNutribar
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NoNutribar
+  storage:
+    back:
+    - BoxSurvivalSlotsEngineeringNoNutribar
+
+- type: loadout
+  id: EmergencyOxygenMedicalNoNutribar
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NoNutribar
+  storage:
+    back:
+    - BoxSurvivalSlotsMedicalNoNutribar
+
+- type: loadout
+  id: EmergencyOxygenSecurityNoNutribar
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NoNutribar
+  storage:
+    back:
+    - BoxSurvivalSlotsSecurityNoNutribar
+
+- type: loadout
+  id: EmergencyOxygenSyndicateNoNutribar
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NoNutribar
+  storage:
+    back:
+    - BoxSurvivalSlotsSyndicateNoNutribar

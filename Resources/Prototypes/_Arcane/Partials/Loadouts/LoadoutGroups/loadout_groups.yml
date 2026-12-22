@@ -2,26 +2,31 @@
   id: SurvivalClown
   loadouts:
   - EmergencySynth
+  - EmergencyOxygenClownNoNutribar
 
 - type: loadoutGroup
   id: SurvivalSyndicate
   loadouts:
   - EmergencySynth
+  - EmergencyOxygenSyndicateNoNutribar
 
 - type: loadoutGroup
   id: Survival
   loadouts:
   - EmergencySynth
+  - EmergencyOxygenNoNutribar
 
 - type: loadoutGroup
   id: SurvivalSecurity
   loadouts:
   - EmergencySynth
+  - EmergencyOxygenSecurityNoNutribar
 
 - type: loadoutGroup
   id: SurvivalExtended
   loadouts:
   - EmergencySynth
+  - EmergencyOxygenExtendedNoNutribar
 
 - type: loadoutGroup
   id: CaptainBackpack

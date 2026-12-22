@@ -1,0 +1,7 @@
+- type: entity
+  id: BoxSurvivalSlotsVapor
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick

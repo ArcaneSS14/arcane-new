@@ -1,0 +1,185 @@
+- type: entity
+  id: BoxSurvivalSlots
+  components:
+  - type: ContainerContainer
+    containers:
+      nutriblock: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      nutriblock:
+        ejectOnInteract: false
+        whitelist:
+          tags:
+          - FoodSnack
+          - BreadEmergency
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+  - type: ItemMapper
+    mapLayers:
+      nutriblock:
+        whitelist:
+          tags:
+          - FoodSnack
+          - BreadEmergency
+
+- type: entity
+  id: BoxSurvivalSlotsNitrogen
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsEngineering
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsEngineeringNitrogen
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsSecurity
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsSecurityNitrogen
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsMedical
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsMedicalNitrogen
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxHugSlots
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxHugSlotsNitrogen
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsSyndicate
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsSyndicateNitrogen
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxMimeSlots
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodBreadBaguette
+
+- type: entity
+  id: BoxMimeMothSlots
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodBreadBaguetteCotton
+
+- type: entity
+  id: BoxMimeSlotsNitrogen
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodBreadBaguette
+
+- type: entity
+  id: BoxSurvivalSlotsPlasma
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsEngineeringPlasma
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsSecurityPlasma
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsMedicalPlasma
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxHugSlotsPlasma
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick
+
+- type: entity
+  id: BoxSurvivalSlotsSyndicatePlasma
+  components:
+  - type: ContainerFill
+    containers:
+      nutriblock:
+      - FoodSnackNutribrick

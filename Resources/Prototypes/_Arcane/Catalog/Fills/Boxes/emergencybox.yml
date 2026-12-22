@@ -7,6 +7,8 @@
     containers:
       water:
       - DrinkWaterBottleFull
+      nutriblock:
+      - FoodSnackNutribrick
       flare:
       - Flare
       tank:
@@ -29,6 +31,8 @@
     containers:
       water:
       - DrinkWaterBottleFull
+      nutriblock:
+      - FoodSnackNutribrick
       flare:
       - Flare
       tank:
@@ -53,6 +57,8 @@
     containers:
       water:
       - DrinkWaterBottleFull
+      nutriblock:
+      - FoodSnackNutribrick
       flare:
       - Flare
       tank:
@@ -77,6 +83,8 @@
     containers:
       water:
       - DrinkWaterBottleFull
+      nutriblock:
+      - FoodSnackNutribrick
       flare:
       - Flare
       tank:
@@ -101,6 +109,8 @@
     containers:
       water:
       - DrinkWaterBottleFull
+      nutriblock:
+      - FoodSnackNutribrick
       flare:
       - Flare
       tank:
@@ -123,6 +133,8 @@
     containers:
       water:
       - DrinkWaterBottleFull
+      nutriblock:
+      - FoodSnackNutribrick
       flare:
       - Flare
       tank:
@@ -145,6 +157,8 @@
     containers:
       water:
       - DrinkWaterBottleFull
+      nutriblock:
+      - FoodSnackNutribrick
       flare:
       - Flare
       tank:

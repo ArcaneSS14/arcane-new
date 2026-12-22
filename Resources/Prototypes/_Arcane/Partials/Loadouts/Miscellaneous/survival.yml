@@ -1,0 +1,66 @@
+# Keep species with special-requirement boxes away from the standard oxygen box.
+- type: loadout
+  id: EmergencyOxygen
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+    - Synth
+    inverted: true
+
+- type: loadout
+  id: EmergencyOxygenClown
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+    - Synth
+    inverted: true
+
+- type: loadout
+  id: EmergencyOxygenExtended
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+    - Synth
+    inverted: true
+
+- type: loadout
+  id: EmergencyOxygenMedical
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+    - Synth
+    inverted: true
+
+- type: loadout
+  id: EmergencyOxygenSecurity
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+    - Synth
+    inverted: true
+
+- type: loadout
+  id: EmergencyOxygenSyndicate
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species:
+    - Moth
+    - Tajaran
+    - Shadowkin
+    - Synth
+    inverted: true
