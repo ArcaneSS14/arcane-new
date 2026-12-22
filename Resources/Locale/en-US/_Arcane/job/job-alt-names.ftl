@@ -240,3 +240,20 @@ job-name-alt-borg-1 = Cyborg
 job-name-alt-borg-2 = Android
 job-name-alt-borg-3 = Robot
 job-name-alt-borg-4 = Unit
+
+job-name-alt-geneticist-1 = Genetic Engineer
+job-name-alt-geneticist-2 = DNA Specialist
+job-name-alt-geneticist-3 = Biogeneticist
+
+job-name-alt-rancher-1 = Animal Husbandry Specialist
+job-name-alt-rancher-2 = Veterinarian
+job-name-alt-rancher-3 = Shepherd
+job-name-alt-rancher-4 = Cattle Rancher
+
+job-name-alt-tram-driver-1 = Tram Operator
+job-name-alt-tram-driver-2 = Tram Conductor
+job-name-alt-tram-driver-3 = Tram Engineer
+
+job-name-alt-d-class-1 = Test Subject
+job-name-alt-d-class-2 = Experimental Subject
+job-name-alt-d-class-3 = Death Row Inmate
