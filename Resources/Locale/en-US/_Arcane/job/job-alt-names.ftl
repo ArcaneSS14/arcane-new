@@ -181,8 +181,7 @@ job-name-alt-brigmedic-4 = Brig Medic
 job-name-alt-seccadet-1 = Security Trainee
 job-name-alt-seccadet-2 = Security Recruit
 job-name-alt-seccadet-3 = Security Rookie
-job-name-alt-seccadet-4 = Security Cadet
-job-name-alt-seccadet-5 = Junior Security Officer
+job-name-alt-seccadet-4 = Junior Security Officer
 
 job-name-alt-iaa-1 = Central Command Inspector
 job-name-alt-iaa-2 = Central Command Auditor
