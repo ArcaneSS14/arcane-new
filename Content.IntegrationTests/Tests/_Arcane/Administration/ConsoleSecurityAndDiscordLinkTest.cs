@@ -1,0 +1,242 @@
+#nullable enable
+using System.Linq;
+using System.Net;
+using Content.Arcane.Common.CCVar;
+using Content.Client._Arcane.LinkAccount;
+using Content.Client.Administration.Managers;
+using Content.Goobstation.Common.CCVar;
+using Content.IntegrationTests.Fixtures;
+using Content.Server.Administration.Managers;
+using Content.Server.Connection;
+using Content.Server.Database;
+using Robust.Server.Console;
+using Robust.Shared;
+using Robust.Shared.Configuration;
+using Robust.Shared.Console;
+using Robust.Shared.Network;
+using Robust.Shared.Toolshed;
+
+namespace Content.IntegrationTests.Tests._Arcane.Administration;
+
+[TestFixture]
+public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
+{
+    private static readonly string[] RestrictedToolshedCommands =
+    [
+        "explain",
+        "i",
+        "f",
+        "s",
+        "b",
+        "ent",
+        "as",
+        "val",
+        "var",
+        "vars",
+        "cmd",
+        "loc",
+        "more",
+        "curtick",
+        "curtime",
+        "realtime",
+        "servertime",
+        "buildinfo",
+        "marked",
+    ];
+
+    [Test]
+    public async Task UnprivilegedToolshedAndServerLogLevelAreBlocked()
+    {
+        var session = ServerSession!;
+        var admins = Server.ResolveDependency<IAdminManager>();
+        var adminManager = (AdminManager) admins;
+        var conHost = Server.ResolveDependency<IServerConsoleHost>();
+        var toolshed = Server.ResolveDependency<ToolshedManager>();
+        var clientAdmins = Client.ResolveDependency<IClientAdminManager>();
+
+        var wasAdmin = false;
+        await Server.WaitAssertion(() =>
+        {
+            wasAdmin = admins.IsAdmin(session);
+            if (wasAdmin)
+                admins.DeAdmin(session);
+        });
+
+        try
+        {
+            await Server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    foreach (var name in RestrictedToolshedCommands)
+                    {
+                        Assert.That(toolshed.DefaultEnvironment.TryGetCommand(name, out var cmd), Is.True, $"Expected Toolshed command '{name}' to exist.");
+                        var spec = new CommandSpec(cmd!, cmd!.HasSubCommands ? cmd.Subcommands.First() : null);
+                        Assert.That(adminManager.CheckInvokable(spec, session, out var err), Is.False, $"Non-admin must not be able to invoke '{name}'.");
+                        Assert.That(err, Is.TypeOf<NoPermissionError>());
+                    }
+
+                    Assert.That(conHost.AvailableCommands.ContainsKey("openfeedbackpopup"), Is.True);
+                    Assert.That(toolshed.DefaultEnvironment.TryGetCommand("openfeedbackpopup", out _), Is.False);
+                    Assert.That(adminManager.CanCommand(session, "loglevel"), Is.False);
+                });
+
+                var explainBomb = string.Join(" ", Enumerable.Repeat("explain", 6000)) + " i 1";
+                var blockBomb = string.Concat(Enumerable.Repeat("i { ", 3000)) + "i 1" + string.Concat(Enumerable.Repeat(" }", 3000));
+                var genericBomb = "val " + string.Concat(Enumerable.Repeat("List<", 2000)) + "int" + new string('>', 2000);
+                var shell = new ConsoleShell(conHost, session, false);
+
+                Assert.Multiple(() =>
+                {
+                    foreach (var payload in new[] { explainBomb, blockBomb, genericBomb })
+                    {
+                        var ok = toolshed.InvokeCommand(shell, payload, null, out _, out var ctx);
+                        Assert.That(ok, Is.False);
+                        Assert.That(ctx.GetErrors().Any(e => e is NoPermissionError), Is.True);
+
+                        var completion = toolshed.GetCompletions(shell, payload);
+                        Assert.That(completion?.Hint, Does.Contain("Insufficient permissions"));
+                    }
+
+                    // Calling createvote with 0 args should report an error instead of throwing IndexOutOfRangeException.
+                    var createVote = conHost.AvailableCommands["createvote"];
+                    var captureShell = new CaptureShell(conHost, session);
+                    Assert.DoesNotThrow(() => createVote.Execute(captureShell, "createvote", []));
+                    Assert.That(captureShell.Errors, Has.Count.EqualTo(1));
+                });
+            });
+
+            await Pair.RunTicksSync(5);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(clientAdmins.CanCommand("loglevel"), Is.True);
+            });
+        }
+        finally
+        {
+            if (wasAdmin)
+                await Server.WaitPost(() => admins.ReAdmin(session));
+        }
+    }
+
+    [Test]
+    public async Task DeeplyNestedAdminExplainStopsBeforeStackOverflow()
+    {
+        var conHost = Server.ResolveDependency<IServerConsoleHost>();
+        var toolshed = Server.ResolveDependency<ToolshedManager>();
+
+        await Server.WaitAssertion(() =>
+        {
+            var explainBomb = string.Join(" ", Enumerable.Repeat("explain", 10000)) + " i 1";
+            var ok = toolshed.InvokeCommand(conHost.LocalShell, explainBomb, null, out _, out var ctx);
+
+            Assert.That(ok, Is.False);
+            Assert.That(ctx.GetErrors().Any(e => e is ToolshedStackLimitError), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task DiscordRequireLinkIsEnabledByDefaultAndDeniesUnlinkedWithCode()
+    {
+        var conn = (ConnectionManager) Server.ResolveDependency<IConnectionManager>();
+        var db = Server.ResolveDependency<IServerDbManager>();
+        var cfg = Server.ResolveDependency<IConfigurationManager>();
+        var previousLink = cfg.GetCVar(GoobCVars.RMCDiscordAccountLinkingMessageLink);
+        var previousAuthMode = cfg.GetCVar(CVars.AuthMode);
+
+        Assert.That(cfg.GetCVar(GoobCVars.RMCDiscordAccountLinkRequired), Is.True);
+
+        await Server.WaitPost(() => cfg.SetCVar(GoobCVars.RMCDiscordAccountLinkingMessageLink, "https://discord.gg/arcane-test"));
+        try
+        {
+            var userId = new NetUserId(Guid.NewGuid());
+            var userData = new NetUserData(userId, "UnlinkedTestPlayer")
+            {
+                HWId = [],
+                ModernHWIds = [],
+            };
+            var connecting = new NetConnectingArgs(userData, new IPEndPoint(IPAddress.Loopback, 12345), LoginType.LoggedIn);
+
+            var firstDeny = await conn.CheckDiscordLinkAsync(connecting, adminData: null);
+            Assert.That(firstDeny, Is.Not.Null);
+            Assert.That(firstDeny!.Value.Item1, Is.EqualTo(ConnectionDenyReason.Whitelist));
+
+            var savedCode = await db.GetLinkingCode(userId.UserId);
+            Assert.That(savedCode, Is.Not.Null);
+            var expectedCode = savedCode.Value.ToString();
+
+            Assert.That(firstDeny.Value.Item2, Does.Contain(expectedCode));
+            Assert.That(firstDeny.Value.Item2, Does.Contain("https://discord.gg/arcane-test"));
+            Assert.That(firstDeny.Value.Item4, Is.Not.Null);
+            Assert.That(firstDeny.Value.Item4!["discord_link_required"], Is.EqualTo(true));
+            Assert.That(firstDeny.Value.Item4["discord_link_code"], Is.EqualTo(expectedCode));
+            Assert.That(firstDeny.Value.Item4["discord_invite_link"], Is.EqualTo("https://discord.gg/arcane-test"));
+
+            var parsedFallback = DiscordAuthConnectionDeny.FromReason(null, firstDeny.Value.Item2);
+            Assert.That(parsedFallback.Visible, Is.True);
+            Assert.That(parsedFallback.Code, Is.EqualTo(expectedCode));
+            Assert.That(parsedFallback.InviteLink, Is.EqualTo("https://discord.gg/arcane-test"));
+
+            var secondDeny = await conn.CheckDiscordLinkAsync(connecting, adminData: null);
+            Assert.That(secondDeny, Is.Not.Null);
+            Assert.That(secondDeny!.Value.Item4!["discord_link_code"], Is.EqualTo(expectedCode));
+
+            var admin = new Admin { UserId = userId.UserId };
+            Assert.That(await conn.CheckDiscordLinkAsync(connecting, adminData: admin), Is.Null);
+
+            await Server.WaitPost(() => cfg.SetCVar(ArcaneCVars.DiscordRequireLinkAdminBypass, false));
+            try
+            {
+                var adminDeny = await conn.CheckDiscordLinkAsync(connecting, adminData: admin);
+                Assert.That(adminDeny, Is.Not.Null);
+            }
+            finally
+            {
+                await Server.WaitPost(() => cfg.SetCVar(ArcaneCVars.DiscordRequireLinkAdminBypass, true));
+            }
+
+            // Local/dev guest bypasses so localhost dev and integration tests continue to connect.
+            var localGuestId = new NetUserId(Guid.NewGuid());
+            var localGuest = new NetConnectingArgs(
+                new NetUserData(localGuestId, "LocalGuest") { HWId = [], ModernHWIds = [], IsLocal = true },
+                new IPEndPoint(IPAddress.Loopback, 12346),
+                LoginType.Guest);
+            Assert.That(await conn.CheckDiscordLinkAsync(localGuest, adminData: null), Is.Null);
+
+            // Remote guest on AuthMode.Optional is still denied without creating a linking code row.
+            await Server.WaitPost(() => cfg.SetCVar(CVars.AuthMode, (int) AuthMode.Optional));
+            var remoteGuestId = new NetUserId(Guid.NewGuid());
+            var remoteGuest = new NetConnectingArgs(
+                new NetUserData(remoteGuestId, "RemoteGuest") { HWId = [], ModernHWIds = [], IsLocal = false },
+                new IPEndPoint(IPAddress.Parse("198.51.100.10"), 12346),
+                LoginType.Guest);
+            var guestDeny = await conn.CheckDiscordLinkAsync(remoteGuest, adminData: null);
+            Assert.That(guestDeny, Is.Not.Null);
+            Assert.That(guestDeny!.Value.Item4!["discord_link_required"], Is.EqualTo(true));
+            Assert.That(await db.GetLinkingCode(remoteGuestId.UserId), Is.Null);
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                cfg.SetCVar(GoobCVars.RMCDiscordAccountLinkingMessageLink, previousLink);
+                cfg.SetCVar(CVars.AuthMode, previousAuthMode);
+            });
+        }
+    }
+
+    private sealed class CaptureShell(IConsoleHost host, Robust.Shared.Player.ICommonSession? player) : IConsoleShell
+    {
+        public readonly List<string> Errors = [];
+        public IConsoleHost ConsoleHost => host;
+        public bool IsServer => true;
+        public Robust.Shared.Player.ICommonSession? Player => player;
+        public bool IsLocal => false;
+        public void ExecuteCommand(string command) => host.ExecuteCommand(player, command);
+        public void RemoteExecuteCommand(string command) => host.RemoteExecuteCommand(player, command);
+        public void WriteLine(string text) { }
+        public void WriteLine(Robust.Shared.Utility.FormattedMessage message) { }
+        public void WriteError(string text) => Errors.Add(text);
+        public void Clear() { }
+    }
+}

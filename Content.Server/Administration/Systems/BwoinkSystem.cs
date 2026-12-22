@@ -777,7 +777,10 @@ namespace Content.Server.Administration.Systems
                 return;
             }
 
-            // Arcane-Start: AHelp anti-spam, players only
+            // Arcane-Start: AHelp length guard and anti-spam, players only
+            if (string.IsNullOrWhiteSpace(message.Text) || !senderAHelpAdmin && message.Text.Length > MessageLengthCap)
+                return;
+
             if (!senderAHelpAdmin && CheckAHelpSpam(senderSession, message.Text))
                 return;
             // Arcane-End

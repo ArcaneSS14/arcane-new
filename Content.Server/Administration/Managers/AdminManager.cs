@@ -579,6 +579,14 @@ namespace Content.Server.Administration.Managers
 
         public bool CheckInvokable(CommandSpec command, ICommonSession? user, out IConError? error)
         {
+            // Arcane-Start: Guard against stack exhaustion from deeply nested Toolshed expressions
+            if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
+            {
+                error = new ToolshedStackLimitError(command);
+                return false;
+            }
+            // Arcane-End
+
             if (user is null)
             {
                 error = null;
@@ -720,3 +728,17 @@ public record struct NoPermissionError(CommandSpec Command) : IConError
     public Vector2i? IssueSpan { get; set; }
     public StackTrace? Trace { get; set; }
 }
+
+// Arcane-Start
+public record struct ToolshedStackLimitError(CommandSpec Command) : IConError
+{
+    public FormattedMessage DescribeInner()
+    {
+        return FormattedMessage.FromUnformatted($"Command '{Command.FullName()}' exceeded the maximum nesting depth.");
+    }
+
+    public string? Expression { get; set; }
+    public Vector2i? IssueSpan { get; set; }
+    public StackTrace? Trace { get; set; }
+}
+// Arcane-End
