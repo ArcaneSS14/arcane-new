@@ -1,0 +1,45 @@
+- type: roleLoadout
+  id: JobChiefMedicalOfficer
+  groups:
+  - MedicalGloves
+
+- type: roleLoadout
+  id: JobMedicalDoctor
+  groups:
+  - MedicalGloves
+
+- type: roleLoadout
+  id: JobChemist
+  groups:
+  - MedicalGloves
+
+- type: roleLoadout
+  id: JobParamedic
+  groups:
+  - MedicalGloves
+
+- type: roleLoadout
+  id: JobBrigmedic
+  groups:
+  - MedicalGloves
+  - SecurityMelee
+
+- type: startingGear
+  id: CMOGear
+  equipment:
+    gloves: !Remove ClothingHandsGlovesNitrile
+
+- type: startingGear
+  id: DoctorGear
+  equipment:
+    gloves: !Remove ClothingHandsGlovesLatex
+
+- type: startingGear
+  id: ChemistGear
+  equipment:
+    gloves: !Remove ClothingHandsGlovesLatex
+
+- type: startingGear
+  id: ParamedicGear
+  equipment:
+    gloves: !Remove ClothingHandsGlovesLatex
