@@ -62,7 +62,5 @@ ent-CMIDCardLiaison = We-Ya corporate liaison ID card
 ent-RMCIDCardPMC = We-Ya PMC ID card
     .desc = We-Ya PMC card with full access and a changeable job title and icon.
 
-# Arcane-Start
 job-title-rmc-we-ya-corporate-liaison = Corporate Liaison
 job-title-rmc-we-ya-pmc = Weston-Yamada PMC
-# Arcane-End

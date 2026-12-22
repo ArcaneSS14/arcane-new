@@ -98,7 +98,5 @@ ent-CMIDCardLiaison = Ве-Я ID-карта корпоративного свя�
 ent-RMCIDCardPMC = Ве-Я ID-карта ЧВК
     .desc = Карта ЧВК Ве-Я с полным доступом и изменяемыми должностью и значком.
 
-# Arcane-Start
 job-title-rmc-we-ya-corporate-liaison = корпоративный связной
 job-title-rmc-we-ya-pmc = ЧВК Ве-Я
-# Arcane-End
