@@ -82,16 +82,18 @@ public sealed partial class ServerGameTicker
                 if (FindGamePreset(preset) is not { } fallback)
                     continue;
 
-                SetGamePreset(fallback, resetDelay: populationRejected ? 0 : 1);
-                // Arcane-Edit-End
+                // A population fallback applies to the preloaded round, not a future admin selection.
+                var roundOverride = populationRejected ? fallback : null;
+                if (roundOverride == null)
+                    SetGamePreset(fallback, resetDelay: 1);
 
-                // Arcane-Start
-                if (!CanUsePreloadedMapForSecretPlus(Preset, loadedFor) ||
-                    (!force && !CanStartSecretPlusPreset(Preset, _playerManager.PlayerCount)))
+                var actual = roundOverride ?? Preset;
+                if (!CanUsePreloadedMapForSecretPlus(actual, loadedFor) ||
+                    (!force && !CanStartSecretPlusPreset(actual, _playerManager.PlayerCount)))
                     continue;
-                // Arcane-End
 
-                AddGamePresetRules();
+                AddGamePresetRules(roundOverride);
+                // Arcane-Edit-End
                 StartGamePresetRules();
 
                 startAttempt.Uncancel();
@@ -247,14 +249,17 @@ public sealed partial class ServerGameTicker
         _gameMapManager.SelectMapRandom();
     }
 
-    private bool AddGamePresetRules()
+    private bool AddGamePresetRules(GamePresetPrototype? roundOverride = null) // Arcane-Edit
     {
-        if (DummyTicker || Preset == null)
+        // Arcane-Edit-Start: Preserve the configured preset, disguise and countdown for future rounds.
+        var actual = roundOverride ?? Preset;
+        if (DummyTicker || actual == null)
             return false;
 
-        _activePublicPreset = _pendingPublicPreset; // Arcane
-        CurrentPreset = Preset;
-        foreach (var rule in Preset.Rules)
+        _activePublicPreset = roundOverride ?? _pendingPublicPreset;
+        CurrentPreset = actual;
+        // Arcane-Edit-End
+        foreach (var rule in actual.Rules) // Arcane-Edit
         {
             AddGameRule(rule);
         }
