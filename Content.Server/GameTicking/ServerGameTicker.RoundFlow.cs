@@ -400,7 +400,14 @@ public sealed partial class ServerGameTicker
         // applies to players who didn't ready up
         UpdateInfoText();
 
-        StartGamePresetRules();
+        // Arcane-Edit-Start: Recheck population after preload before any rule can activate.
+        var connectedPlayers = _playerManager.PlayerCount;
+        var populationRejected = !force && !CanStartSecretPlusPreset(CurrentPreset, connectedPlayers);
+        if (!populationRejected)
+            StartGamePresetRules();
+        else
+            Log.Info($"Preset '{CurrentPreset?.ID}' failed its population or recent-round requirements with {connectedPlayers} connected players.");
+        // Arcane-Edit-End
 
         RoundLengthMetric.Set(0);
 
@@ -409,7 +416,7 @@ public sealed partial class ServerGameTicker
 
         var origReadyPlayers = readyPlayers.ToArray();
 
-        if (!StartPreset(origReadyPlayers, force))
+        if (!StartPreset(origReadyPlayers, force, populationRejected)) // Arcane-Edit: Apply the pre-activation population result.
         {
             _startingRound = false;
             return;
