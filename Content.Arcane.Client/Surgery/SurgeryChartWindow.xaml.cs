@@ -50,6 +50,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     [Dependency] private IPrototypeManager _prototypes = default!;
 
     private readonly BodySystem _body;
+    private readonly BodyPartSystem _bodyPart;
     private readonly DamageableSystem _damage;
     private readonly SurgerySystem _surgery;
     private readonly RoboticSurgerySystem _robotic;
@@ -110,6 +111,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
         _body = _entities.System<BodySystem>();
+        _bodyPart = _entities.System<BodyPartSystem>();
         _damage = _entities.System<DamageableSystem>();
         _surgery = _entities.System<SurgerySystem>();
         _robotic = _entities.System<RoboticSurgerySystem>();
@@ -609,8 +611,9 @@ public sealed partial class SurgeryChartWindow : FancyWindow
         var expandedValid = false;
         foreach (var (id, surgery) in _eligible)
         {
-            if (_requirements.Contains(id) && _expanded != id)
-                continue; // Requirements normally appear as steps of the legible higher-level operation.
+            // A selected plan already lists its prerequisites. Without a plan, keep the active procedure visible.
+            if (_requirements.Contains(id) && _expanded != id && !(_expanded == null && active?.Surgery == id))
+                continue;
 
             BuildChain(id, surgery, part);
             var next = _surgery.GetNextStep(_patient, part, surgery, user);
@@ -628,7 +631,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             var step = chosenStep is { } chosen ? GetStepInfo(chosen, part) :
                 next is { Step: >= 0 } found ? GetStepInfo(found.Surgery.Comp.Steps[found.Step], part) : null;
             var indication = next == null ? null : GetIndication(surgery, part);
-            var implant = GetImplant(surgery);
+            var implant = GetImplant(surgery, part);
             var description = Name(surgery);
             var group = surgery.Comp.Priority > 0 ? ChartGroup.Closing :
                 _expanded == id || active?.Surgery == id ? ChartGroup.Current :
@@ -858,7 +861,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
     }
 
     // Preparation, insertion and removal share an organ category, but have different surgery IDs.
-    private (LocId Name, LocId Action)? GetImplant(EntityUid operation)
+    private (LocId Name, LocId Action)? GetImplant(EntityUid operation, EntityUid part)
     {
         ProtoId<OrganCategoryPrototype> category;
         LocId action;
@@ -867,7 +870,7 @@ public sealed partial class SurgeryChartWindow : FancyWindow
             category = organ.Organ;
             if (!organ.Inverse)
                 action = "arcane-surgery-chart-remove";
-            else if (organ.Reattaching && _body.GetOrgan(_patient, organ.Organ) is { } inserted &&
+            else if (organ.Reattaching && _bodyPart.GetOrgan(part, organ.Organ) is { } inserted &&
                      _entities.HasComponent<OrganReattachedComponent>(inserted))
                 action = "arcane-surgery-chart-finish";
             else
