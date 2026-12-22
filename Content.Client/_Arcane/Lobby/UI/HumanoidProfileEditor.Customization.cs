@@ -104,11 +104,12 @@ public sealed partial class HumanoidProfileEditor
         _hairGradientControls.AddChild(_hairGradientOffset);
         panel.AddChild(_hairGradientControls);
 
-        _wingTipsEnabled = new CheckBox { Text = Loc.GetString("humanoid-profile-editor-wing-tips"), Visible = false };
+        // LayerMarkingItem attaches these controls only for a WingTipGradient marking.
+        _wingTipsEnabled = new CheckBox { Text = Loc.GetString("humanoid-profile-editor-wing-tips") };
         _wingTipColor = new ColorSelectorSliders { SelectorType = ColorSelectorSliders.ColorSelectorType.Hsv, Visible = false };
         _wingTipsEnabled.OnToggled += args =>
         {
-            _wingTipColor.Visible = _wingTipsEnabled.Visible && args.Pressed;
+            _wingTipColor.Visible = args.Pressed;
             EditCustomization(c => c.WingTipsEnabled = args.Pressed);
         };
         _wingTipColor.OnColorChanged += _ => EditCustomization(c => c.WingTipColor = _wingTipColor.Color);
@@ -153,9 +154,8 @@ public sealed partial class HumanoidProfileEditor
             _customSpeciesNameEdit.Text = customization.CustomSpeciesName;
 
         _hairGradientEnabled.Pressed = customization.HairGradientEnabled;
-        _wingTipsEnabled.Visible = Profile.Species == "Milira";
         _wingTipsEnabled.Pressed = customization.WingTipsEnabled;
-        _wingTipColor.Visible = _wingTipsEnabled.Visible && customization.WingTipsEnabled;
+        _wingTipColor.Visible = customization.WingTipsEnabled;
         _wingTipColor.Color = customization.WingTipColor;
         _hairGradientControls.Visible = customization.HairGradientEnabled;
         _hairGradientStyle.SelectId((int) customization.HairGradientStyle);
