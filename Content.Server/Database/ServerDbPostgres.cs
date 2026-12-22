@@ -87,7 +87,7 @@ namespace Content.Server.Database
 
             await using var db = await GetDbImpl();
 
-            var exempt = await GetBanExemptionCore(db, userId);
+            var exempt = type == BanType.Server ? await GetBanExemptionCore(db, userId) : null; // Arcane-Edit: Any ban exemptions > Server ban exemptions
             var newPlayer = userId == null || !await PlayerRecordExists(db, userId.Value);
             var query = MakeBanLookupQuery(address, userId, hwId, modernHWIds, db, includeUnbanned: false, exempt, newPlayer, type)
                 .OrderByDescending(b => b.BanTime);
@@ -111,7 +111,7 @@ namespace Content.Server.Database
 
             await using var db = await GetDbImpl();
 
-            var exempt = type == BanType.Role ? null : await GetBanExemptionCore(db, userId);
+            var exempt = type != BanType.Server ? null : await GetBanExemptionCore(db, userId); // Arcane-Edit: type == BanType.Role > type != BanType.Server
             var newPlayer = !await db.PgDbContext.Player.AnyAsync(p => p.UserId == userId);
             var query = MakeBanLookupQuery(address, userId, hwId, modernHWIds, db, includeUnbanned, exempt, newPlayer, type);
             var queryBans = await query.ToArrayAsync();

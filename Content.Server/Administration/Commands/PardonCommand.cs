@@ -1,6 +1,7 @@
 using Content.Server.Database;
 using Content.Shared.Administration;
 using Robust.Shared.Console;
+using Content.Server.Administration.Managers; // Arcane
 
 namespace Content.Server.Administration.Commands
 {
@@ -8,6 +9,7 @@ namespace Content.Server.Administration.Commands
     public sealed partial class PardonCommand : LocalizedCommands
     {
         [Dependency] private IServerDbManager _dbManager = default!;
+        [Dependency] private IBanManager _banManager = default!; // Arcane
 
         public override string Command => "pardon";
 
@@ -51,6 +53,7 @@ namespace Content.Server.Administration.Commands
             }
 
             await _dbManager.AddUnbanAsync(new UnbanDef(banId, player?.UserId, DateTimeOffset.Now));
+            await _banManager.OnBanPardonedAsync(ban); // Arcane
 
             shell.WriteLine(Loc.GetString($"cmd-pardon-success", ("id", banId)));
         }

@@ -46,6 +46,7 @@ public static class BanPanelEuiStateMsg
 [Serializable, NetSerializable]
 public sealed record Ban
 {
+    public BanType Type { get; set; } = BanType.Server; // Arcane
     public Ban(
         string? target,
         (IPAddress, int)? ipAddressTuple,

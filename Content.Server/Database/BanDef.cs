@@ -93,6 +93,17 @@ namespace Content.Server.Database
                         throw new ArgumentException("Role bans cannot have exempt flags", nameof(exemptFlags));
                     break;
 
+                // Arcane-Start
+                case BanType.DClass:
+                case BanType.Pacifism:
+                case BanType.HardPacifism:
+                    if (roles != null)
+                        throw new ArgumentException("Cannot specify roles for punishment ban types", nameof(roles));
+                    if (exemptFlags != 0)
+                        throw new ArgumentException("Punishment bans cannot have exempt flags", nameof(exemptFlags));
+                    break;
+                // Arcane-End
+
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type));
             }

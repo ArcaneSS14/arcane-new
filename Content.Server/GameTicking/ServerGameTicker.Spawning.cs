@@ -168,6 +168,11 @@ namespace Content.Server.GameTicking
             // Arcane-End
             var character = GetPlayerProfile(player);
 
+            // Arcane-Start
+            if (!IsPunishmentJobAllowed(player, jobId))
+                return;
+            // Arcane-End
+
             var jobBans = _banManager.GetJobBans(player.UserId);
             if (jobBans == null || jobId != null && jobBans.Contains(jobId)) //TODO: use IsRoleBanned directly?
                 return;
@@ -305,6 +310,11 @@ namespace Content.Server.GameTicking
                     Loc.GetString("game-ticker-player-no-jobs-available-when-joining"));
                 return;
             }
+
+            // Arcane-Start
+            if (!IsPunishmentJobAllowed(player, jobId))
+                return;
+            // Arcane-End
 
             DoSpawn(player, character, station, jobId, silent, out var mob, out var jobPrototype, out var jobName);
 

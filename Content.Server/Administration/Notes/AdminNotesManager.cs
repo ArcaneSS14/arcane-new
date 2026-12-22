@@ -116,6 +116,11 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
                 break;
             case NoteType.ServerBan:
             case NoteType.RoleBan:
+            // Arcane-Start
+            case NoteType.DClassBan:
+            case NoteType.PacifismBan:
+            case NoteType.HardPacifismBan:
+            // Arcane-End
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown note type");
         }
@@ -152,6 +157,11 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
                 break;
             case NoteType.ServerBan: // Add bans using the ban panel, not note edit
             case NoteType.RoleBan:
+            // Arcane-Start
+            case NoteType.DClassBan:
+            case NoteType.PacifismBan:
+            case NoteType.HardPacifismBan:
+            // Arcane-End
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown note type");
         }
@@ -198,7 +208,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
             NoteType.Note => (await _db.GetAdminNote(id))?.ToShared(),
             NoteType.Watchlist => (await _db.GetAdminWatchlist(id))?.ToShared(),
             NoteType.Message => (await _db.GetAdminMessage(id))?.ToShared(),
-            NoteType.ServerBan or NoteType.RoleBan => (await _db.GetBanAsNoteAsync(id))?.ToShared(),
+            NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan => (await _db.GetBanAsNoteAsync(id))?.ToShared(), // Arcane-Edit: ServerBan/RoleBan > All ban types
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown note type")
         };
     }
@@ -229,7 +239,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
             case NoteType.Message:
                 await _db.DeleteAdminMessage(noteId, deletedBy.UserId, deletedAt);
                 break;
-            case NoteType.ServerBan or NoteType.RoleBan:
+            case NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan: // Arcane-Edit: ServerBan/RoleBan > All ban types
                 await _db.HideBanFromNotes(noteId, deletedBy.UserId, deletedAt);
                 break;
             default:
@@ -310,7 +320,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
             case NoteType.Message:
                 await _db.EditAdminMessage(noteId, message, editedBy.UserId, editedAt, expiryTime);
                 break;
-            case NoteType.ServerBan or NoteType.RoleBan:
+            case NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan: // Arcane-Edit: ServerBan/RoleBan > All ban types
                 if (severity is null)
                     throw new ArgumentException("Severity cannot be null for a ban", nameof(severity));
                 await _db.EditBan(noteId, message, severity.Value, expiryTime, editedBy.UserId, editedAt);

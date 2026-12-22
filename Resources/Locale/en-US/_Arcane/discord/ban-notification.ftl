@@ -26,3 +26,10 @@ role-ban-webhook-description =
 
     > **Roles:**
     { $roles }
+
+dclass-ban-webhook-title = D-class restriction
+dclass-ban-webhook-description = { server-ban-webhook-description }
+pacifism-ban-webhook-title = Pacifism restriction
+pacifism-ban-webhook-description = { server-ban-webhook-description }
+hard-pacifism-ban-webhook-title = Hard-pacifism restriction
+hard-pacifism-ban-webhook-description = { server-ban-webhook-description }

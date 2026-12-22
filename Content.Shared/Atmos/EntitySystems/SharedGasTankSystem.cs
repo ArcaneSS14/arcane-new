@@ -41,11 +41,19 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
 
     private void OnGasTankToggleInternals(Entity<GasTankComponent> ent, ref GasTankToggleInternalsMessage args)
     {
+        // Arcane-Start
+        if (BlockPunishmentTankAction(args.Actor, ent.Comp.Air))
+            return;
+        // Arcane-End
         ToggleInternals(ent, args.Actor);
     }
 
     private void OnGasTankSetPressure(Entity<GasTankComponent> ent, ref GasTankSetPressureMessage args)
     {
+        // Arcane-Start
+        if (BlockPunishmentTankAction(args.Actor, ent.Comp.Air))
+            return;
+        // Arcane-End
         var pressure = Math.Clamp(args.Pressure, 0f, ent.Comp.MaxReleasePressure);
 
         ent.Comp.ReleasePressure = pressure;
@@ -89,6 +97,11 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
     {
         if (args.Handled || args.Action.Owner != gasTank.Comp.ToggleActionEntity) // Arcane-Edit: handled > handled or another action
             return;
+
+        // Arcane-Start
+        if (BlockPunishmentTankAction(args.Performer, gasTank.Comp.Air))
+            return;
+        // Arcane-End
 
         ToggleInternals(gasTank, user: args.Performer);
         args.Handled = true;

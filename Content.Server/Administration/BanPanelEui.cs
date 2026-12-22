@@ -73,7 +73,18 @@ public sealed partial class BanPanelEui : BaseEui
             return;
         }
 
-        var isRoleBan = ban.BannedJobs?.Length > 0 || ban.BannedAntags?.Length > 0;
+        // Arcane-Start
+        if (!Enum.IsDefined(ban.Type) || string.IsNullOrWhiteSpace(ban.Reason))
+            return;
+        // Arcane-End
+
+        var hasRoles = ban.BannedJobs?.Length > 0 || ban.BannedAntags?.Length > 0; // Arcane-Edit: isRoleBan > hasRoles
+        // Arcane-Start
+        if (ban.Type == BanType.Role && !hasRoles)
+            return;
+
+        var isRoleBan = ban.Type == BanType.Role || hasRoles;
+        // Arcane-End
 
         CreateBanInfo banInfo = isRoleBan ? new CreateRoleBanInfo(ban.Reason) : new CreateServerBanInfo(ban.Reason);
         banInfo.WithWebhookReason(ban.WebhookReason); // Trauma
@@ -148,7 +159,7 @@ public sealed partial class BanPanelEui : BaseEui
         }
         else
         {
-            if (ban.Erase && targetUid is not null)
+            if (ban.Type == BanType.Server && ban.Erase && targetUid is not null) // Arcane-Edit: ban.Erase > Server ban && ban.Erase
             {
                 try
                 {
@@ -161,7 +172,24 @@ public sealed partial class BanPanelEui : BaseEui
                 }
             }
 
-            _banManager.CreateServerBan((CreateServerBanInfo)banInfo);
+            // Arcane-Edit-Start
+            var punishmentInfo = (CreateServerBanInfo)banInfo;
+            switch (ban.Type)
+            {
+                case BanType.DClass:
+                    await _banManager.CreateDClassBan(punishmentInfo);
+                    break;
+                case BanType.Pacifism:
+                    await _banManager.CreatePacifismBan(punishmentInfo);
+                    break;
+                case BanType.HardPacifism:
+                    await _banManager.CreateHardPacifismBan(punishmentInfo);
+                    break;
+                case BanType.Server:
+                    _banManager.CreateServerBan(punishmentInfo);
+                    break;
+            }
+            // Arcane-Edit-End
         }
 
         Close();

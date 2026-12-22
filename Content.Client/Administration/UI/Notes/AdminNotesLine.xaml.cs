@@ -120,6 +120,17 @@ public sealed partial class AdminNotesLine : BoxContainer
             case NoteType.RoleBan:
                 NoteLabel.SetMessage(FormatRoleBanMessage());
                 break;
+            // Arcane-Start
+            case NoteType.DClassBan:
+                NoteLabel.SetMessage(FormatBanMessageCommon(new StringBuilder(Loc.GetString("admin-notes-type-dclass-ban") + " ")));
+                break;
+            case NoteType.PacifismBan:
+                NoteLabel.SetMessage(FormatBanMessageCommon(new StringBuilder(Loc.GetString("admin-notes-type-pacifism-ban") + " ")));
+                break;
+            case NoteType.HardPacifismBan:
+                NoteLabel.SetMessage(FormatBanMessageCommon(new StringBuilder(Loc.GetString("admin-notes-type-hard-pacifism-ban") + " ")));
+                break;
+            // Arcane-End
             case NoteType.Note:
             case NoteType.Watchlist:
             case NoteType.Message:

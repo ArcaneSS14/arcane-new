@@ -104,6 +104,13 @@ public sealed partial class SolutionTransferSystem : EntitySystem
 
     private void OnAfterInteract(Entity<SolutionTransferComponent> ent, ref AfterInteractEvent args)
     {
+        // Arcane-Start
+        if (args.Target != args.User && BlockPunishmentTransfer(args.User))
+        {
+            args.Handled = true;
+            return;
+        }
+        // Arcane-End
         if (!args.CanReach || args.Target is not {} target)
             return;
 
@@ -306,6 +313,10 @@ public sealed partial class SolutionTransferSystem : EntitySystem
     /// <returns>The actual amount transferred.</returns>
     public FixedPoint2 Transfer(SolutionTransferData data)
     {
+        // Arcane-Start
+        if (BlockPunishmentTransfer(data.User))
+            return FixedPoint2.Zero;
+        // Arcane-End
         var sourceSolution = data.Source.Comp.Solution;
         var targetSolution = data.Target.Comp.Solution;
 

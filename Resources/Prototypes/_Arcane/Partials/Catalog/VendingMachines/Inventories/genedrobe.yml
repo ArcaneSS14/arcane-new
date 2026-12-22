@@ -1,0 +1,4 @@
+- type: vendingMachineInventory
+  id: GeneDrobeInventory
+  emaggedInventory:
+    DClassIDCard: !Remove

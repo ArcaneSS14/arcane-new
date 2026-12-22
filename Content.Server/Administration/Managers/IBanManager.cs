@@ -6,6 +6,7 @@ using Content.Shared.Roles;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Content.Server.Database; // Arcane
 
 namespace Content.Server.Administration.Managers;
 
@@ -13,6 +14,36 @@ public interface IBanManager
 {
     public void Initialize();
     public void Restart();
+
+    // Arcane-Start
+    /// <summary>
+    /// Creates a punishment ban without disconnecting matching players.
+    /// </summary>
+    Task CreateDClassBan(CreateServerBanInfo banInfo);
+    Task CreatePacifismBan(CreateServerBanInfo banInfo);
+    Task CreateHardPacifismBan(CreateServerBanInfo banInfo);
+
+    /// <summary>
+    /// Checks active, unpardoned punishment bans for the session or connected account.
+    /// </summary>
+    bool IsDClassBanned(ICommonSession player);
+    bool IsDClassBanned(NetUserId userId);
+    bool IsPacifismBanned(ICommonSession player);
+    bool IsPacifismBanned(NetUserId userId);
+    bool IsHardPacifismBanned(ICommonSession player);
+    bool IsHardPacifismBanned(NetUserId userId);
+
+    /// <summary>
+    /// Returns the active punishment with the highest display priority.
+    /// </summary>
+    BanDef? GetHighestActivePunishmentBan(ICommonSession player);
+    IReadOnlySet<ProtoId<JobPrototype>> HardPacifismBannedJobs { get; }
+
+    /// <summary>
+    /// Refreshes online restrictions immediately after a ban has been pardoned in the database.
+    /// </summary>
+    Task OnBanPardonedAsync(BanDef ban);
+    // Arcane-End
 
     /// <summary>
     /// Create a server ban in the database, blocking connection for matching players.

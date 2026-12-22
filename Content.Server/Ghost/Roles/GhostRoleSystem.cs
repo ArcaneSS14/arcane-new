@@ -479,6 +479,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
         TryPrototypes(roleEnt, out var antags, out var jobs);
 
+        // Arcane-Start
+        if (!IsGhostRoleAllowedForPunishmentBans(player, roleEnt.Comp))
+            return;
+        // Arcane-End
+
         // Check role bans
         if (_ban.IsRoleBanned(player, antags) || _ban.IsRoleBanned(player, jobs))
         {
@@ -600,6 +605,13 @@ public sealed partial class GhostRoleSystem : EntitySystem
         // Arcane-Start
         if (!MeetsGhostRoleRequirements(player, role.Comp))
             return false;
+
+        if (!IsGhostRoleAllowedForPunishmentBans(player, role.Comp))
+            return false;
+
+        TryPrototypes(role, out var antags, out var jobs);
+        if (_ban.IsRoleBanned(player, antags) || _ban.IsRoleBanned(player, jobs))
+            return false;
         // Arcane-End
 
         var ev = new TakeGhostRoleEvent(player);
@@ -692,6 +704,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
         // </Trauma>
         foreach (var (id, (uid, role)) in _ghostRoles)
         {
+            // Arcane-Start
+            if (player != null && !IsGhostRoleAllowedForPunishmentBans(player, role))
+                continue;
+            // Arcane-End
             if (MetaData(uid).EntityPaused)
                 continue;
 

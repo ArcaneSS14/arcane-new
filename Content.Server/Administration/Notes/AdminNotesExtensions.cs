@@ -45,6 +45,20 @@ public static class AdminNotesExtensions
                 unbannedTime = roleBan.UnbanTime;
                 unbannedByName = roleBan.UnbanningAdmin?.LastSeenUserName ?? Loc.GetString("system-user");
                 break;
+            // Arcane-Start
+            case BanNoteRecord { Type: BanType.DClass or BanType.Pacifism or BanType.HardPacifism } punishment:
+                type = punishment.Type switch
+                {
+                    BanType.DClass => NoteType.DClassBan,
+                    BanType.Pacifism => NoteType.PacifismBan,
+                    BanType.HardPacifism => NoteType.HardPacifismBan,
+                    _ => throw new ArgumentOutOfRangeException(nameof(note)),
+                };
+                severity = punishment.Severity;
+                unbannedTime = punishment.UnbanTime;
+                unbannedByName = punishment.UnbanningAdmin?.LastSeenUserName ?? Loc.GetString("system-user");
+                break;
+            // Arcane-End
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), note.GetType(), "Unknown note type");
         }

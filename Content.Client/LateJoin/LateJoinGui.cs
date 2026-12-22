@@ -184,7 +184,11 @@ namespace Content.Client.LateJoin
                         if (!stationAvailable.ContainsKey(jobId))
                             continue;
 
-                        jobsAvailable.Add(_prototypeManager.Index<JobPrototype>(jobId));
+                        // Arcane-Edit-Start
+                        var job = _prototypeManager.Index<JobPrototype>(jobId);
+                        if (_jobRequirements.IsJobVisible(job))
+                            jobsAvailable.Add(job);
+                        // Arcane-Edit-End
                     }
 
                     if (JobUIComparer.TryCreate(

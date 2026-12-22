@@ -121,7 +121,7 @@ namespace Content.Server.Database
             bool includeUnbanned,
             BanType type)
         {
-            var exempt = await GetBanExemptionCore(db, userId);
+            var exempt = type != BanType.Server ? null : await GetBanExemptionCore(db, userId); // Arcane-Edit: Any ban exemptions > Server ban exemptions
 
             var newPlayer = !await db.SqliteDbContext.Player.AnyAsync(p => p.UserId == userId);
 

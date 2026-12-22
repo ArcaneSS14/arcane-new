@@ -14,7 +14,7 @@ using Robust.Shared.Configuration;
 namespace Content.Arcane.Server.Discord;
 
 /// <summary>
-/// Posts every server and role ban to the Discord webhook in discord.ban_webhook.
+/// Posts server, role, and punishment bans to the Discord webhook in discord.ban_webhook.
 /// </summary>
 public sealed partial class BanWebhookSystem : EntitySystem
 {
@@ -69,6 +69,8 @@ public sealed partial class BanWebhookSystem : EntitySystem
             ? string.Concat(roleDefs.Select(role => $"- {role.RoleId}\n"))
             : null;
 
+        var (titleKey, descriptionKey) = GetBanLocalizationKeys(ban.Type);
+
         var payload = new WebhookPayload
         {
             Username = Loc.GetString("server-ban-webhook-name"),
@@ -76,9 +78,9 @@ public sealed partial class BanWebhookSystem : EntitySystem
             {
                 new()
                 {
-                    Title = Loc.GetString(roles != null ? "role-ban-webhook-title" : "server-ban-webhook-title"),
+                    Title = Loc.GetString(titleKey),
                     Color = SeverityColors.GetValueOrDefault(ban.Severity, 42198),
-                    Description = Loc.GetString(roles != null ? "role-ban-webhook-description" : "server-ban-webhook-description",
+                    Description = Loc.GetString(descriptionKey,
                         ("player", player),
                         ("admin", admin),
                         ("expiration", expiration),
@@ -110,5 +112,21 @@ public sealed partial class BanWebhookSystem : EntitySystem
         {
             Log.Error($"Error while sending ban webhook to Discord: {e}");
         }
+    }
+
+    /// <summary>
+    /// Selects the webhook localization contract for each stored ban type.
+    /// </summary>
+    public static (string Title, string Description) GetBanLocalizationKeys(BanType type)
+    {
+        return type switch
+        {
+            BanType.Server => ("server-ban-webhook-title", "server-ban-webhook-description"),
+            BanType.Role => ("role-ban-webhook-title", "role-ban-webhook-description"),
+            BanType.DClass => ("dclass-ban-webhook-title", "dclass-ban-webhook-description"),
+            BanType.Pacifism => ("pacifism-ban-webhook-title", "pacifism-ban-webhook-description"),
+            BanType.HardPacifism => ("hard-pacifism-ban-webhook-title", "hard-pacifism-ban-webhook-description"),
+            _ => throw new ArgumentOutOfRangeException(nameof(type)),
+        };
     }
 }

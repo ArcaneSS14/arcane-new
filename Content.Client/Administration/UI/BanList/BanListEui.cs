@@ -7,6 +7,7 @@ using Content.Shared.Administration.BanList;
 using Content.Shared.Eui;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
+using Content.Shared.Database; // Arcane
 
 namespace Content.Client.Administration.UI.BanList;
 
@@ -77,6 +78,17 @@ public sealed partial class BanListEui : BaseEui
     public static void SetData<T>(IBanListLine<T> line, SharedBan ban) where T : SharedBan
     {
         line.Reason.Text = ban.Reason;
+        // Arcane-Start
+        var typeKey = ban.Type switch
+        {
+            BanType.DClass => "ban-list-type-dclass",
+            BanType.Pacifism => "ban-list-type-pacifism",
+            BanType.HardPacifism => "ban-list-type-hard-pacifism",
+            _ => null,
+        };
+        if (typeKey != null)
+            line.Reason.Text = $"[{Loc.GetString(typeKey)}] {ban.Reason}";
+        // Arcane-End
         line.BanTime.Text = FormatDate(ban.BanTime);
         line.Expires.Text = ban.ExpirationTime == null
             ? Loc.GetString("ban-list-permanent")

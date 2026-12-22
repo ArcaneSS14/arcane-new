@@ -73,7 +73,12 @@ public sealed partial class BanPanel : DefaultWindow
     {
         None,
         Server,
-        Role
+        Role, // Arcane-Edit: Role > Role,
+        // Arcane-Start
+        DClass,
+        Pacifism,
+        HardPacifism,
+        // Arcane-End
     }
 
     public BanPanel()
@@ -151,6 +156,11 @@ public sealed partial class BanPanel : DefaultWindow
         TypeOption.AddItem(Loc.GetString("ban-panel-select"), (int) Types.None);
         TypeOption.AddItem(Loc.GetString("ban-panel-server"), (int) Types.Server);
         TypeOption.AddItem(Loc.GetString("ban-panel-role"), (int) Types.Role);
+        // Arcane-Start
+        TypeOption.AddItem(Loc.GetString("ban-panel-dclass"), (int) Types.DClass);
+        TypeOption.AddItem(Loc.GetString("ban-panel-pacifism"), (int) Types.Pacifism);
+        TypeOption.AddItem(Loc.GetString("ban-panel-hard-pacifism"), (int) Types.HardPacifism);
+        // Arcane-End
 
         ReasonTextEdit.Placeholder = new Rope.Leaf(Loc.GetString("ban-panel-reason"));
         WebhookReason.Placeholder = new Rope.Leaf("Public reason to show in webhooks, defaults to the true reason above"); // Trauma
@@ -499,6 +509,11 @@ public sealed partial class BanPanel : DefaultWindow
             switch (TypeOption.SelectedId)
             {
                 case (int)Types.Server:
+                // Arcane-Start
+                case (int)Types.DClass:
+                case (int)Types.Pacifism:
+                case (int)Types.HardPacifism:
+                // Arcane-End
                 if (Enum.TryParse(_cfg.GetCVar(CCVars.ServerBanDefaultSeverity), true, out NoteSeverity serverSeverity))
                     newSeverity = serverSeverity;
                 else
@@ -649,6 +664,16 @@ public sealed partial class BanPanel : DefaultWindow
             antags,
             erase
         );
+        // Arcane-Start
+        ban.Type = (Types)TypeOption.SelectedId switch
+        {
+            Types.Role => BanType.Role,
+            Types.DClass => BanType.DClass,
+            Types.Pacifism => BanType.Pacifism,
+            Types.HardPacifism => BanType.HardPacifism,
+            _ => BanType.Server,
+        };
+        // Arcane-End
         // <Trauma>
         var webhookReason = Rope.Collapse(WebhookReason.TextRope);
         ban.WebhookReason = string.IsNullOrEmpty(webhookReason) ? null : webhookReason;

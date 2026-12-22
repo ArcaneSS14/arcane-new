@@ -69,6 +69,10 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
 
     private void OnHoldingTankEjectMessage(EntityUid uid, GasCanisterComponent canister, GasCanisterHoldingTankEjectMessage args)
     {
+        // Arcane-Start
+        if (BlockPunishmentCanisterAction(args.Actor, canister.Air))
+            return;
+        // Arcane-End
         if (canister.GasTankSlot.Item == null)
             return;
 
@@ -96,6 +100,10 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
 
     private void OnCanisterChangeReleasePressure(EntityUid uid, GasCanisterComponent canister, GasCanisterChangeReleasePressureMessage args)
     {
+        // Arcane-Start
+        if (BlockPunishmentCanisterAction(args.Actor, canister.Air))
+            return;
+        // Arcane-End
         var pressure = Math.Clamp(args.Pressure, canister.MinReleasePressure, canister.MaxReleasePressure);
 
         AdminLogger.Add(LogType.CanisterPressure, LogImpact.Medium, $"{ToPrettyString(args.Actor):player} set the release pressure on {ToPrettyString(uid):canister} to {args.Pressure}");
@@ -107,6 +115,10 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
 
     private void OnCanisterChangeReleaseValve(Entity<GasCanisterComponent> entity, ref GasCanisterChangeReleaseValveMessage args)
     {
+        // Arcane-Start
+        if (BlockPunishmentCanisterAction(args.Actor, entity.Comp.Air))
+            return;
+        // Arcane-End
         // filling a jetpack with plasma is less important than filling a room with it
         var impact = entity.Comp.GasTankSlot.HasItem ? LogImpact.Medium : LogImpact.High;
 

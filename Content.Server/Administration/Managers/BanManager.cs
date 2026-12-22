@@ -64,6 +64,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
         _userDbData.AddOnLoadPlayer(CachePlayerData);
         _userDbData.AddOnPlayerDisconnect(ClearPlayerData);
+        InitializePunishmentBans(); // Arcane
     }
 
     private async Task CachePlayerData(ICommonSession player, CancellationToken cancel)
@@ -91,12 +92,15 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         _cachedBanExemptions[player] = flags;
         _cachedRoleBans[player] = userRoleBans;
 
+        await CachePunishmentBans(player, cancel); // Arcane
+
         SendRoleBans(player);
     }
 
     private void ClearPlayerData(ICommonSession player)
     {
         _cachedBanExemptions.Remove(player);
+        ClearPunishmentBans(player); // Arcane
     }
 
     public void Restart()
@@ -119,6 +123,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         {
             roleBans.RemoveAll(ban => DateTimeOffset.Now > ban.ExpirationTime);
         }
+        RestartPunishmentBans(); // Arcane
     }
 
     #region Server Bans
@@ -216,7 +221,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             ModernHWIds = player.Channel.UserData.ModernHWIds,
             // It's possible for the player to not have cached data loading yet due to coincidental timing.
             // If this is the case, we assume they have all flags to avoid false-positives.
-            ExemptFlags = _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All),
+            ExemptFlags = ban.Type == BanType.Server ? _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All) : ServerBanExemptFlags.None, // Arcane-Edit: Any ban exemptions > Server ban exemptions
             IsNewPlayer = false,
         };
 
@@ -396,6 +401,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         }
 
         await _db.AddUnbanAsync(new UnbanDef(banId, unbanningAdmin, DateTimeOffset.Now));
+        await OnBanPardonedAsync(ban); // Arcane
 
         foreach (var user in ban.UserIds)
         {
@@ -431,6 +437,10 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
     private HashSet<ProtoId<T>>? GetRoleBans<T>(ICommonSession playerSession) where T : class, IPrototype
     {
+        // Arcane-Start
+        if (IsDClassBanned(playerSession) || IsHardPacifismBanned(playerSession))
+            return GetPunishmentRoleBans<T>(playerSession);
+        // Arcane-End
         if (!_cachedRoleBans.TryGetValue(playerSession, out var roleBans))
             return null;
 
@@ -448,6 +458,11 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         if (!_playerManager.TryGetSessionById(playerUserId, out var session))
             return null;
 
+        // Arcane-Start
+        if (IsDClassBanned(session) || IsHardPacifismBanned(session))
+            return GetPunishmentRoleBans(session);
+        // Arcane-End
+
         return _cachedRoleBans.TryGetValue(session, out var roleBans)
             ? roleBans.SelectMany(banDef => banDef.Roles ?? []).ToHashSet()
             : null;
@@ -455,11 +470,22 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
     public bool IsRoleBanned(ICommonSession player, params List<ProtoId<JobPrototype>> jobs)
     {
+        // Arcane-Start
+        if (IsDClassBanned(player))
+            return jobs.Any(job => job != DClassJob);
+
+        if (IsHardPacifismBanned(player) && jobs.Any(job => _hardPacifismBannedJobs.Contains(job)))
+            return true;
+        // Arcane-End
         return IsRoleBanned<JobPrototype>(player, jobs);
     }
 
     public bool IsRoleBanned(ICommonSession player, params List<ProtoId<AntagPrototype>> antags)
     {
+        // Arcane-Start
+        if (IsDClassBanned(player) || IsHardPacifismBanned(player))
+            return antags.Count > 0;
+        // Arcane-End
         return IsRoleBanned<AntagPrototype>(player, antags);
     }
 
@@ -488,6 +514,11 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         {
             JobBans = (GetRoleBans<JobPrototype>(pSession) ?? []).ToList(),
             AntagBans = (GetRoleBans<AntagPrototype>(pSession) ?? []).ToList(),
+            // Arcane-Start
+            DClassRestricted = IsDClassBanned(pSession),
+            PacifismRestricted = IsPacifismBanned(pSession),
+            HardPacifismRestricted = IsHardPacifismBanned(pSession),
+            // Arcane-End
         };
 
         _sawmill.Debug($"Sent role bans to {pSession.Name}");

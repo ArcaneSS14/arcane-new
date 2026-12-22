@@ -15,6 +15,7 @@ using Content.Shared.Roles.Components;
 using Content.Shared.Popups;
 using Content.Trauma.Common.Mindshield;
 using Robust.Server.Player;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Goobstation.Server.Mindcontrol;
 
@@ -52,6 +53,13 @@ public sealed partial class MindcontrolSystem : EntitySystem
 
     public void Start(EntityUid uid, MindcontrolledComponent component)
     {
+        // Arcane-Start
+        if (TryComp<PunishmentRestrictionComponent>(uid, out var restriction) && restriction.HardRestricted)
+        {
+            RemCompDeferred(uid, component);
+            return;
+        }
+        // Arcane-End
         if (component.Master is not {} master ||
             _mindShield.IsShielded(uid) || // you somehow managed to implant someone with a mindshield.
             uid == master || // good job, you implanted yourself

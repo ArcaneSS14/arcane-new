@@ -59,6 +59,12 @@ public sealed partial class BanListEui : BaseEui
     {
         await LoadBansCore(userId, BanType.Server, Bans);
         await LoadBansCore(userId, BanType.Role, RoleBans);
+        // Arcane-Start
+        await LoadBansCore(userId, BanType.DClass, Bans);
+        await LoadBansCore(userId, BanType.Pacifism, Bans);
+        await LoadBansCore(userId, BanType.HardPacifism, Bans);
+        Bans.Sort((a, b) => a.BanTime.CompareTo(b.BanTime));
+        // Arcane-End
     }
 
     private async Task LoadBansCore(NetUserId userId, BanType banType, List<SharedBan> list)

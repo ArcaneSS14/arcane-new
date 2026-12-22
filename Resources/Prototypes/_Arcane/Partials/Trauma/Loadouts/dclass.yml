@@ -1,0 +1,23 @@
+- type: loadoutGroup
+  id: DClassBackpacks
+  loadouts: !Clear
+  - DClassBackpack
+  - DClassSatchel
+  - DClassDuffel
+  - DClassMessenger
+
+- type: loadout
+  id: DClassBackpack
+  effects: !Clear []
+
+- type: loadout
+  id: DClassSatchel
+  effects: !Clear []
+
+- type: loadout
+  id: DClassDuffel
+  effects: !Clear []
+
+- type: loadout
+  id: DClassMessenger
+  effects: !Clear []

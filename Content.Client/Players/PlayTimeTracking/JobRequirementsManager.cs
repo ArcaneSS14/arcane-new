@@ -18,6 +18,7 @@ namespace Content.Client.Players.PlayTimeTracking;
 
 public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
 {
+    private static readonly ProtoId<JobPrototype> DClassJob = "DClass"; // Arcane
     [Dependency] private IBaseClient _client = default!;
     [Dependency] private IClientNetManager _net = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -34,6 +35,11 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
     private IJobPlaytimeUnlock? _jobUnlock; // Arcane
 
     public event Action? Updated;
+    // Arcane-Start
+    public bool IsDClassRestricted { get; private set; }
+    public bool IsPacifismRestricted { get; private set; }
+    public bool IsHardPacifismRestricted { get; private set; }
+    // Arcane-End
 
     public void Initialize()
     {
@@ -60,6 +66,11 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
             _jobWhitelists.Clear();
             _jobBans.Clear();
             _antagBans.Clear();
+            // Arcane-Start
+            IsDClassRestricted = false;
+            IsPacifismRestricted = false;
+            IsHardPacifismRestricted = false;
+            // Arcane-End
         }
     }
 
@@ -71,8 +82,20 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         _jobBans.AddRange(message.JobBans);
         _antagBans.Clear();
         _antagBans.AddRange(message.AntagBans);
+        // Arcane-Start
+        IsDClassRestricted = message.DClassRestricted;
+        IsPacifismRestricted = message.PacifismRestricted;
+        IsHardPacifismRestricted = message.HardPacifismRestricted;
+        // Arcane-End
         Updated?.Invoke();
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// Whether this job should appear in station-job selection controls.
+    /// </summary>
+    public bool IsJobVisible(JobPrototype job) => !job.RestrictedDClassOnly || IsDClassRestricted;
+    // Arcane-End
 
     private void RxPlayTime(MsgPlayTime message)
     {
@@ -154,6 +177,13 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         bool applyJobPlaytimeUnlock = true)
         // Arcane-Edit-End
     {
+        // Arcane-Start
+        if (!IsJobVisible(job) || IsDClassRestricted && job.ID != DClassJob.Id)
+        {
+            reason = FormattedMessage.FromUnformatted(Loc.GetString(IsDClassRestricted ? "role-ban-dclass-only" : "role-ban-dclass-restricted-only"));
+            return false;
+        }
+        // Arcane-End
         // Check the player's bans
         if (_jobBans.Contains(job.ID))
         {

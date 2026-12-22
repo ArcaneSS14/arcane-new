@@ -38,6 +38,7 @@ using Robust.Shared.Timing;
 // Arcane-Start
 using Content.Server.GameTicking;
 using Content.Server.Shuttles.Systems;
+using Content.Shared._Arcane.Administration;
 using Content.Shared.GameTicking.Prototypes;
 using Robust.Shared.Prototypes;
 // Arcane-End
@@ -279,6 +280,10 @@ public sealed partial class BloodCultRuleSystem : GameRuleSystem<BloodCultRuleCo
 
     public bool Convert(EntityUid rule, EntityUid target, [ForbidLiteral] ProtoId<AntagSpecifierPrototype> specifier)
     {
+        // Arcane-Start
+        if (TryComp<PunishmentRestrictionComponent>(target, out var restriction) && restriction.HardRestricted)
+            return false;
+        // Arcane-End
         if (!TryComp<AntagSelectionComponent>(rule, out var antag))
         {
             Log.Error($"Bad gamerule {ToPrettyString(rule)} was missing AntagSelectionComponent!");
