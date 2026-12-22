@@ -6,7 +6,9 @@ namespace Content.Shared.Body;
 
 public sealed partial class VisualBodyComponent
 {
-    /// <summary>The owner's selected appearance, independent of the shapes of grafted limbs.</summary>
+    /// <summary>
+    /// The owner's selected appearance, independent of the shapes of grafted limbs.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public ArcanaLegAppearance? ArcanaLegs;
 }

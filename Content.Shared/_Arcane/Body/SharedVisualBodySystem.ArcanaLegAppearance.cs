@@ -79,7 +79,8 @@ public abstract partial class SharedVisualBodySystem
                 return;
 
             var current = appearance.Markings[organ][layer][0];
-            appearance.Markings[organ][layer] = [current.WithColor(color)];
+            // Avoid collection expression: List<T> compiles to CollectionsMarshal.SetCount, forbidden in client sandbox.
+            appearance.Markings[organ][layer] = new List<Marking> { current.WithColor(color) };
         }
     }
 }

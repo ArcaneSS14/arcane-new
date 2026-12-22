@@ -363,7 +363,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
                 // Arcane-Start: Preserve the current graft when ownership changes in one tick.
                 if (isShape)
-                    RememberArcanaLayerOwner(target.Comp, proto.BodyPart, proto.ID, ent.Owner);
+                    RememberArcanaLayerOwner(target.Owner, proto.BodyPart, proto.ID, ent.Owner);
                 // Arcane-End
 
                 if (marking.MarkingColors is not null && i < marking.MarkingColors.Count)
@@ -422,7 +422,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                 continue;
 
             // Arcane-Start: A later organ now owns this limb.
-            if (!MayRemoveArcanaLayer(target.Comp, proto.BodyPart, proto.ID, ent.Owner))
+            if (!MayRemoveArcanaLayer(target.Owner, proto.BodyPart, proto.ID, ent.Owner))
                 continue;
             // Arcane-End
 

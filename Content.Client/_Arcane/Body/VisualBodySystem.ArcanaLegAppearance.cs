@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Content.Client.Humanoid;
 using Content.Shared.Body;
 using Content.Shared.Humanoid;
@@ -11,26 +10,42 @@ namespace Content.Client.Body;
 
 public sealed partial class VisualBodySystem
 {
-    // Weak keys follow the lifetime of the body sprite; ownership prevents a late removal
-    // of an old graft from removing the layer already drawn by its replacement.
-    private readonly ConditionalWeakTable<SpriteComponent, Dictionary<ProtoId<MarkingPrototype>, EntityUid>> _arcanaLayerOwners = new();
+    // Ownership prevents a late removal of an old graft from removing the layer already drawn by its replacement.
+    private readonly Dictionary<EntityUid, Dictionary<ProtoId<MarkingPrototype>, EntityUid>> _arcanaLayerOwners = new();
 
-    private void RememberArcanaLayerOwner(SpriteComponent sprite, HumanoidVisualLayers layer, ProtoId<MarkingPrototype> id, EntityUid organ)
+    public override void Shutdown()
     {
-        if (DemonLegShape.IsShapeLayer(layer))
-            _arcanaLayerOwners.GetOrCreateValue(sprite)[id] = organ;
+        _arcanaLayerOwners.Clear();
+        base.Shutdown();
     }
 
-    private bool MayRemoveArcanaLayer(SpriteComponent sprite, HumanoidVisualLayers layer, ProtoId<MarkingPrototype> id, EntityUid old)
+    [SubscribeLocalEvent]
+    private void OnArcanaLayerOwnerShutdown(Entity<SpriteComponent> ent, ref ComponentShutdown args)
+        => _arcanaLayerOwners.Remove(ent.Owner);
+
+    private void RememberArcanaLayerOwner(EntityUid body, HumanoidVisualLayers layer, ProtoId<MarkingPrototype> id, EntityUid organ)
     {
-        if (!DemonLegShape.IsShapeLayer(layer) || !_arcanaLayerOwners.TryGetValue(sprite, out var owner)
-            || !owner.TryGetValue(id, out var current))
+        if (!DemonLegShape.IsShapeLayer(layer))
+            return;
+
+        if (!_arcanaLayerOwners.TryGetValue(body, out var owners))
+            _arcanaLayerOwners[body] = owners = new();
+
+        owners[id] = organ;
+    }
+
+    private bool MayRemoveArcanaLayer(EntityUid body, HumanoidVisualLayers layer, ProtoId<MarkingPrototype> id, EntityUid old)
+    {
+        if (!DemonLegShape.IsShapeLayer(layer) || !_arcanaLayerOwners.TryGetValue(body, out var owners)
+            || !owners.TryGetValue(id, out var current))
             return true;
 
         if (current != old)
             return false;
 
-        owner.Remove(id);
+        owners.Remove(id);
+        if (owners.Count == 0)
+            _arcanaLayerOwners.Remove(body);
         return true;
     }
 
@@ -110,7 +125,8 @@ public sealed partial class VisualBodySystem
                 _ => null,
             };
             if (tint is { } color)
-                colors = [color];
+                // Avoid collection expression: List<T> compiles to CollectionsMarshal.SetCount, forbidden in client sandbox.
+                colors = new List<Color> { color };
 
             effective = new Marking(id, colors);
         }
