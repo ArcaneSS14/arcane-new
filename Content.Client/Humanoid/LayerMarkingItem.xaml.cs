@@ -224,6 +224,15 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
                 // Arcane-Edit-End
             };
         }
+
+        // Arcane-Start
+        if (_markingPrototype.WingTipGradient && _markingsModel.WingGradientControls is { } gradient)
+        {
+            // The editor keeps the controls when changing profiles rebuilds the marking list.
+            gradient.Orphan();
+            ColorsContainer.AddChild(gradient);
+        }
+        // Arcane-End
     }
 
     // Arcane-Start

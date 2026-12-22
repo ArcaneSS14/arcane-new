@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.DoAfter;
 using Robust.Shared.Serialization;
@@ -58,7 +59,17 @@ public sealed record ForensicScanSummary(int Id, ForensicSourceKind Kind, string
 public sealed record ForensicSampleIdentity(int Id, int OriginId, string Subject, TimeSpan CollectedAt);
 
 [Serializable, NetSerializable]
-public sealed record ForensicFingerprintView(string Pattern, bool Partial, string[] Candidates);
+public enum ForensicFingerprintLookup : byte
+{
+    Unavailable,
+    NoMatch,
+    Insufficient,
+    TooMany,
+    Matches,
+}
+
+[Serializable, NetSerializable]
+public sealed record ForensicFingerprintView(string Pattern, bool Partial, ForensicFingerprintLookup Lookup, string[] Candidates);
 
 [Serializable, NetSerializable]
 public sealed record ForensicDnaView(string Signature, TimeSpan? Age);
@@ -98,6 +109,32 @@ public static class ForensicReportText
 
     public static string RoundTime(TimeSpan time)
         => $"{(int) time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
+
+    /// <summary>
+    /// Describes a trace without disclosing full station-record matches on portable reports.
+    /// </summary>
+    public static string FormatFingerprint(ForensicFingerprintView entry, bool includeFullLookup)
+    {
+        if (!entry.Partial && !includeFullLookup)
+            return Loc.GetString("arcane-forensic-fingerprint-full", ("pattern", entry.Pattern));
+
+        var label = entry.Partial
+            ? Loc.GetString("arcane-forensic-fingerprint-partial",
+                ("visible", entry.Pattern.Count(character => character != '?')), ("total", entry.Pattern.Length),
+                ("pattern", entry.Pattern.Replace("?", string.Empty)))
+            : Loc.GetString("arcane-forensic-fingerprint-full", ("pattern", entry.Pattern));
+        var result = entry.Lookup switch
+        {
+            ForensicFingerprintLookup.NoMatch => Loc.GetString("arcane-forensic-fingerprint-no-match"),
+            ForensicFingerprintLookup.Insufficient => Loc.GetString("arcane-forensic-fingerprint-insufficient"),
+            ForensicFingerprintLookup.TooMany => Loc.GetString("arcane-forensic-fingerprint-too-many"),
+            ForensicFingerprintLookup.Matches => Loc.GetString(entry.Partial
+                ? "arcane-forensic-fingerprint-candidates"
+                : "arcane-forensic-fingerprint-matches", ("candidates", string.Join(", ", entry.Candidates))),
+            _ => Loc.GetString("arcane-forensic-fingerprint-unavailable"),
+        };
+        return Loc.GetString("arcane-forensic-fingerprint-result", ("trace", label), ("result", result));
+    }
 
     public static string FormatDna(ForensicDnaView dna)
         => dna.Age is { } age

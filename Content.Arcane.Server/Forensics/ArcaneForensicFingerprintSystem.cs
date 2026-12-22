@@ -1,3 +1,4 @@
+using Content.Arcane.Shared.Forensics;
 using Content.Shared._Arcane.Forensics;
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
@@ -8,6 +9,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Station.Systems;
 using Content.Shared.StationRecords;
+using Content.Shared.StationRecords.Components;
 using Content.Shared.StationRecords.Systems;
 
 namespace Content.Arcane.Server.Forensics;
@@ -104,11 +106,23 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
         return true;
     }
 
-    public IReadOnlyList<string> FindCandidates(EntityUid user, EntityUid scanner, string pattern)
+    /// <summary>
+    /// Looks up a full trace or a bounded set of candidates for a fragment in the current station's records.
+    /// </summary>
+    public IReadOnlyList<string> FindCandidates(EntityUid user, EntityUid scanner, string pattern, out ForensicFingerprintLookup lookup)
+        => FindCandidates(user, scanner, pattern, context: null, out lookup);
+
+    /// <summary>
+    /// Looks up a full trace or a bounded set of candidates using an ephemeral per-report index of station records.
+    /// </summary>
+    public IReadOnlyList<string> FindCandidates(EntityUid user, EntityUid scanner, string pattern,
+        ForensicFingerprintLookupContext? context, out ForensicFingerprintLookup lookup)
     {
+        lookup = ForensicFingerprintLookup.Unavailable;
         if (!HandFingerprint.IsValid(pattern) ||
             _station.GetOwningStation(scanner) is not {} station ||
-            _station.GetOwningStation(user) != station)
+            _station.GetOwningStation(user) != station ||
+            !TryComp<StationRecordsComponent>(station, out var stationRecords))
             return [];
 
         var access = _access.FindAccessTags(user);
@@ -117,22 +131,83 @@ public sealed partial class ArcaneForensicFingerprintSystem : EntitySystem
 
         var partial = pattern.Contains('?');
         var matches = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (_, record) in _records.GetRecordsOfType<GeneralStationRecord>(station))
+        if (context != null)
         {
-            if (record.Fingerprint is not {} code ||
-                !(HandFingerprint.Matches(pattern, HandFingerprint.OrganicCode(code, "left")) ||
-                  HandFingerprint.Matches(pattern, HandFingerprint.OrganicCode(code, "right")) ||
-                  !partial && HandFingerprint.Matches(pattern, code)))
-                continue;
+            foreach (var record in GetOrBuildRecords(context, station, stationRecords))
+            {
+                if (!(HandFingerprint.Matches(pattern, record.Left) ||
+                      HandFingerprint.Matches(pattern, record.Right) ||
+                      !partial && HandFingerprint.Matches(pattern, record.Code)))
+                    continue;
 
-            matches.Add(record.Name);
-            if (matches.Count > CandidateLimit)
-                return [];
+                matches.Add(record.Name);
+                if (matches.Count > CandidateLimit)
+                {
+                    lookup = ForensicFingerprintLookup.TooMany;
+                    return [];
+                }
+            }
+        }
+        else
+        {
+            foreach (var (_, record) in _records.GetRecordsOfType<GeneralStationRecord>((station, stationRecords)))
+            {
+                if (record.Fingerprint is not {} code ||
+                    !(HandFingerprint.Matches(pattern, HandFingerprint.OrganicCode(code, "left")) ||
+                      HandFingerprint.Matches(pattern, HandFingerprint.OrganicCode(code, "right")) ||
+                      !partial && HandFingerprint.Matches(pattern, code)))
+                    continue;
+
+                matches.Add(record.Name);
+                if (matches.Count > CandidateLimit)
+                {
+                    lookup = ForensicFingerprintLookup.TooMany;
+                    return [];
+                }
+            }
         }
 
-        return partial && matches.Count < 2 ? [] : [.. matches];
+        lookup = matches.Count switch
+        {
+            0 => ForensicFingerprintLookup.NoMatch,
+            1 when partial => ForensicFingerprintLookup.Insufficient,
+            _ => ForensicFingerprintLookup.Matches,
+        };
+        return lookup == ForensicFingerprintLookup.Matches ? [.. matches] : [];
+    }
+
+    private List<ForensicFingerprintRecord> GetOrBuildRecords(ForensicFingerprintLookupContext context, EntityUid station,
+        StationRecordsComponent stationRecords)
+    {
+        if (context.Records != null && context.Station == station)
+            return context.Records;
+
+        var built = new List<ForensicFingerprintRecord>();
+        foreach (var (_, record) in _records.GetRecordsOfType<GeneralStationRecord>((station, stationRecords)))
+        {
+            if (record.Fingerprint is not {} code)
+                continue;
+
+            built.Add(new ForensicFingerprintRecord(
+                record.Name,
+                code,
+                HandFingerprint.OrganicCode(code, "left"),
+                HandFingerprint.OrganicCode(code, "right")));
+        }
+
+        context.Station = station;
+        context.Records = built;
+        return built;
     }
 }
+
+public sealed class ForensicFingerprintLookupContext
+{
+    internal EntityUid? Station;
+    internal List<ForensicFingerprintRecord>? Records;
+}
+
+internal readonly record struct ForensicFingerprintRecord(string Name, string Code, string Left, string Right);
 
 /// <summary>
 /// One game-only serial trace per actual cybernetic hand, not per wearer.

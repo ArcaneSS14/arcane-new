@@ -301,8 +301,52 @@ public sealed partial class BodyBloodstreamSystem : EntitySystem
             PopupType.MediumCaution);
     }
 
+    /// <summary>
+    /// Spends a single dose across ordinary and wound bleeding without applying
+    /// the area-wide cauterization used by other treatments.
+    /// </summary>
+    public void ReduceBleedingByBudget(Entity<BloodstreamComponent> patient, FixedPoint2 budget)
+    {
+        if (budget <= 0 || !TryComp<BodyComponent>(patient, out var body))
+            return;
+
+        var ordinary = FixedPoint2.Min(patient.Comp.BleedAmountNotFromWounds, budget);
+        if (ordinary > 0)
+        {
+            patient.Comp.BleedAmountNotFromWounds -= ordinary.Float();
+            DirtyField(patient, patient.Comp, nameof(BloodstreamComponent.BleedAmountNotFromWounds));
+            budget -= ordinary;
+        }
+
+        if (budget > 0 && _wound.TryGetBodyWounds(patient, out var wounds))
+        {
+            foreach (var wound in wounds)
+            {
+                if (!_bleedQuery.TryComp(wound, out var bleed) || !bleed.IsBleeding || bleed.BleedingAmount <= 0)
+                    continue;
+
+                var before = bleed.BleedingAmount;
+                // Scaling changes effective bleed; spend the observed reduction, not raw severity.
+                var raw = before <= budget ? bleed.BleedingAmountRaw : budget / bleed.Scaling;
+                if (raw <= 0)
+                    continue;
+
+                bleed.BleedingAmountRaw -= raw;
+                DirtyField(wound, bleed, nameof(BleedInflicterComponent.BleedingAmountRaw));
+                budget -= before - bleed.BleedingAmount;
+                if (budget <= 0)
+                    break;
+            }
+        }
+
+        RefreshBleeding((patient.Owner, body), patient.Comp);
+    }
+
     [SubscribeLocalEvent]
     private void OnBodyUpdate(Entity<BodyComponent> ent, ref BloodstreamUpdateEvent args)
+        => RefreshBleeding(ent, Comp<BloodstreamComponent>(ent));
+
+    private void RefreshBleeding(Entity<BodyComponent> ent, BloodstreamComponent blood)
     {
         var total = FixedPoint2.Zero;
         foreach (var part in _body.GetOrgans<WoundableComponent>(ent.AsNullable()))
@@ -322,7 +366,6 @@ public sealed partial class BodyBloodstreamSystem : EntitySystem
             }
         }
 
-        var blood = Comp<BloodstreamComponent>(ent);
         blood.BleedAmountFromWounds = (float) total;
         blood.BleedAmount = blood.BleedAmountFromWounds + blood.BleedAmountNotFromWounds;
         blood.BleedAmount = Math.Clamp(blood.BleedAmount, 0, blood.MaxBleedAmount);
