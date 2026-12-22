@@ -14,7 +14,7 @@
   parent: [UniversalIDCard, BaseChameleon]
   id: CMIDCardLiaison
   name: corporate holo-badge
-  description: Ве-Я карта корпоративного связного с изменяемой ролью и полным доступом.
+  description: A We-Ya liaison ID card with full access and a changeable job title and icon.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/CMIDs/silver_id.rsi
@@ -25,7 +25,7 @@
     slots: [idcard]
   - type: Item
     size: Small
-    heldPrefix: silver
+    heldPrefix: default
   - type: AgentIDCard
     iconGroups:
     - CommandIconGroup
@@ -57,7 +57,7 @@
   parent: [UniversalIDCard, BaseChameleon]
   id: RMCIDCardPMC
   name: PMC holo-badge
-  description: Ве-Я карта ЧВК с изменяемой ролью и полным доступом.
+  description: A We-Ya PMC ID card with full access and a changeable job title and icon.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/CMIDs/silver_id.rsi
@@ -68,7 +68,7 @@
     slots: [idcard]
   - type: Item
     size: Small
-    heldPrefix: silver
+    heldPrefix: default
   - type: AgentIDCard
     iconGroups:
     - CommandIconGroup
@@ -127,8 +127,6 @@
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Pistols/handcannon_custom.rsi
-  - type: Clothing
-    sprite: _RMC14/Objects/Weapons/Guns/Pistols/handcannon_custom.rsi
 
 - type: entity
   parent: BaseWeaponPistol
@@ -137,8 +135,6 @@
   description: Weston-Yamada/UNMC M77 combat pistol with 9mm armor-shredding rounds.
   components:
   - type: Sprite
-    sprite: _RMC14/Objects/Weapons/Guns/Pistols/m77.rsi
-  - type: Clothing
     sprite: _RMC14/Objects/Weapons/Guns/Pistols/m77.rsi
 
 - type: entity
@@ -157,7 +153,7 @@
   parent: WeaponRifleLecter
   id: RMCWeaponRifleM54C2
   name: Ве-Я M54C2 винтовка
-  description: Боевая винтовка ЧВК Ве-Я M54C2.
+  description: A We-Ya PMC M54C2 assault rifle.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Rifles/m54c2.rsi
@@ -168,7 +164,7 @@
   parent: WeaponRifleLecter
   id: RMCWeaponRifleSSG45
   name: Ве-Я SSG45 винтовка
-  description: Служебная винтовка ЧВК Ве-Я SSG45.
+  description: A We-Ya PMC SSG45 service rifle.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Rifles/ssg45/ssg45_inhands.rsi
@@ -225,7 +221,7 @@
   parent: WeaponLightMachineGunL6
   id: RMCSmartGunPMC
   name: Ве-Я ML79A смартган
-  description: Смартган ЧВК Ве-Я со сменой состояния обоймы и затвора.
+  description: A We-Ya PMC smartgun with magazine and bolt state changes.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -258,7 +254,7 @@
   parent: ClothingBeltMilitaryWebbing
   id: RMCBeltSmartGunOperatorPistolPMCFilled
   name: Ве-Я пояс смартганнера ЧВК
-  description: Пояс ЧВК Ве-Я для смартгана и пистолета.
+  description: A We-Ya PMC smartgunner belt for a smartgun and pistol.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -272,7 +268,7 @@
   parent: ClothingBeltStorageBase
   id: RMCPouchDrumPMCFill
   name: Ве-Я барабанный подсумок смартгана
-  description: Подсумок ЧВК Ве-Я для барабанных магазинов смартгана.
+  description: A We-Ya PMC pouch for smartgun drum magazines.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -280,7 +276,7 @@
     state: icon
   - type: Clothing
     sprite: _RMC14/Objects/Clothing/Pouches/wy_sgdrums_ammo.rsi
-    slots: [pocket1, pocket2]
+    slots: [POCKET]
   - type: Storage
     grid:
     - 0,0,3,1
@@ -289,6 +285,7 @@
   parent: ClothingBeltMilitaryWebbing
   id: RMCM77BeltPMCFilled
   name: PMC M77 pistol belt
+  description: A We-Ya PMC belt with a holster for an M77 pistol.
   suffix: Filled
   components:
   - type: Sprite
@@ -297,7 +294,7 @@
     sprite: _RMC14/Objects/Clothing/Belt/holster_pistol_weya.rsi
   - type: EntityTableContainerFill
     containers:
-      item:
+      storagebase:
         id: RMCWeaponPistolM77
 
 - type: entity
@@ -315,7 +312,7 @@
   parent: ClothingBeltStorageBase
   id: RMCPouchMagazineLargePMC
   name: Ве-Я большой подсумок для магазинов
-  description: Большой подсумок ЧВК Ве-Я для магазинов.
+  description: A large We-Ya PMC pouch for magazines.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -323,7 +320,7 @@
     state: icon
   - type: Clothing
     sprite: _RMC14/Objects/Clothing/Pouches/large_ammo_mag_pmc.rsi
-    slots: [pocket1, pocket2]
+    slots: [POCKET]
   - type: Storage
     grid:
     - 0,0,3,1
@@ -332,7 +329,7 @@
   parent: ClothingBeltStorageBase
   id: RMCPouchFirstAidPMCFill
   name: Ве-Я заполненный подсумок первой помощи
-  description: Подсумок ЧВК Ве-Я с базовыми средствами первой помощи.
+  description: A We-Ya PMC pouch with basic first-aid supplies.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -340,7 +337,7 @@
     state: icon
   - type: Clothing
     sprite: _RMC14/Objects/Clothing/Pouches/wy_firstaid.rsi
-    slots: [pocket1, pocket2]
+    slots: [POCKET]
   - type: Storage
     grid:
     - 0,0,3,1
@@ -349,6 +346,7 @@
   parent: ClothingBeltMilitaryWebbing
   id: RMCBeltMedicBagPMCFilled
   name: PMC medical belt
+  description: A We-Ya PMC medical belt stocked with a combat medical kit.
   suffix: Filled
   components:
   - type: Sprite

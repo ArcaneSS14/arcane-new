@@ -73,7 +73,7 @@
   parent: ClothingMaskBase
   id: RMCMaskCoifPMC
   name: Ве-Я бронированный ко́йф ЧВК
-  description: Армированный койф Ве-Я для маскировки лица оператора.
+  description: A reinforced We-Ya coif for concealing an operator's face.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -110,7 +110,7 @@
   parent: RMCHandsVeteran
   id: RMCHandsVeteranPMC
   name: Ве-Я бронированные перчатки ЧВК
-  description: Перчатки ЧВК Ве-Я с защитой и диэлектрической изоляцией.
+  description: We-Ya PMC armored gloves with protective and dielectric insulation.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -124,7 +124,7 @@
   parent: ClothingShoesBase
   id: RMCShoesLaceup
   name: lace-up shoes
-  description: Стильные начищенные туфли с шнуровкой.
+  description: Stylish, polished lace-up shoes.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Shoes/laceup.rsi
@@ -179,7 +179,7 @@
   parent: ClothingEyesBase
   id: RMCGlassesSmartGunSight
   name: Ве-Я головной прицел смартгана
-  description: Головной прицел и гарнитура для системы смартгана Ве-Я.
+  description: A head-mounted sight and headset for the We-Ya smartgun system.
   suffix: Ве-Я
   components:
   - type: Item
@@ -214,7 +214,7 @@
   parent: RMCJumpsuitVeteranPMC
   id: RMCJumpsuitVeteranPMCGunner
   name: Ве-Я форма смартганнера ЧВК
-  description: Тактическая форма ЧВК Ве-Я для оператора смартгана.
+  description: We-Ya PMC tactical fatigues for a smartgun operator.
   suffix: Ве-Я
 
 - type: entity
@@ -232,7 +232,7 @@
   parent: ClothingOuterArmorBase
   id: CMArmorM4PMC
   name: Ве-Я бронежилет ЧВК M4
-  description: Бронежилет ЧВК Ве-Я по образцу M4.
+  description: A We-Ya PMC M4-pattern armor vest.
   suffix: Ве-Я
   components:
   - type: Item
@@ -259,6 +259,7 @@
   parent: CMArmorM4PMC
   id: CMArmorM4PMCLight
   name: Легкий бронежилет ЧВК Ве-Я M4
+  description: A light We-Ya PMC M4-pattern armor vest.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -272,7 +273,7 @@
   parent: CMArmorM4PMC
   id: CMArmorM4PMCLeader
   name: Бронежилет лидера ЧВК Ве-Я M4
-  description: Усиленный бронежилет лидера ЧВК Ве-Я.
+  description: An upgraded We-Ya PMC M4-pattern armor vest for leaders.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -286,7 +287,7 @@
   parent: CMArmorM4PMC
   id: CMArmorM4PMCSmartGunHarness
   name: Ве-Я бронежилет смартганнера
-  description: Усиленный бронежилет ЧВК Ве-Я с системой для переноски смартгана.
+  description: An upgraded We-Ya PMC armor vest with a smartgun harness.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -301,7 +302,7 @@
   parent: ClothingHeadHelmetBasic
   id: ArmorHelmetPMC
   name: Ве-Я тактическая кепка ЧВК
-  description: Защитная тактическая кепка ЧВК Ве-Я.
+  description: A protective We-Ya PMC tactical cap.
   suffix: Ве-Я
   components:
   - type: Item
@@ -317,6 +318,7 @@
   parent: ArmorHelmetPMC
   id: RMCArmorHelmetPMCTactical
   name: Ве-Я тактический шлем ЧВК
+  description: A We-Ya PMC tactical helmet.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -330,7 +332,7 @@
   parent: RMCArmorHelmetPMCTactical
   id: ArmorHelmetPMCGunner
   name: Ве-Я шлем смартганнера ЧВК
-  description: Шлем ЧВК Ве-Я с усиленным фронтальным щитком для оператора смартгана.
+  description: A We-Ya PMC helmet with a reinforced frontal shield for smartgunner operations.
   suffix: Ве-Я
   components:
   - type: Sprite
@@ -344,6 +346,7 @@
   parent: ArmorHelmetPMC
   id: ArmorHelmetPMCOfficer
   name: Ве-Я берет лидера ЧВК
+  description: A We-Ya PMC beret worn by squad leaders.
   suffix: Ве-Я
   components:
   - type: Sprite
