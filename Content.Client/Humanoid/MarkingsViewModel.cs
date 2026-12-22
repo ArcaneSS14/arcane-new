@@ -4,6 +4,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Robust.Client.UserInterface.Controls; // Arcane
 
 namespace Content.Client.Humanoid;
 
@@ -14,6 +15,8 @@ public sealed partial class MarkingsViewModel
 {
     [Dependency] private MarkingManager _marking = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
+
+    internal BoxContainer? WingGradientControls { get; set; } // Arcane
 
     private bool _enforceLimits = true;
 

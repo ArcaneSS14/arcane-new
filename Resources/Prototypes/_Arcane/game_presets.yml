@@ -39,6 +39,7 @@
   name: secretplus-mid-title
   description: secretplus-mid-description
   showInVote: true
+  minPlayers: 40
   repeatWeightMultiplier: 0.4
   rules:
     - SecretPlusMid
@@ -52,6 +53,7 @@
   name: secretplus-high-title
   description: secretplus-high-description
   showInVote: false
+  minPlayers: 70
   rules:
     - SecretPlusHigh
     - MeteorSwarmScheduler

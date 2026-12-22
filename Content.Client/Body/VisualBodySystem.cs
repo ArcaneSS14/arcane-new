@@ -375,13 +375,14 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     // TODO: fix this when LayerSetShader is moved out of component
                     target.Comp.LayerSetShader(index + i + 1 + numDisplacements, shader);
                 }
-                // Arcane-Start: Hair gradient and pixel paint
-                if (MarkingPixelPaint.Supports(proto.BodyPart))
+                // Arcane-Start: Marking gradients and pixel paint
+                if (MarkingPixelPaint.Supports(proto.BodyPart) || proto.WingTipGradient)
                 {
                     var paint = MarkingPixelPaint.Supports(proto) ? marking.PixelPaint : null;
-                    var hairLayer = new HairMarkingLayerAppliedEvent(layerId, rsi,
-                        proto.BodyPart == HumanoidVisualLayers.Hair, paint);
-                    RaiseLocalEvent(target.Owner, ref hairLayer);
+                    var gradient = proto.WingTipGradient ? MarkingGradientKind.WingTips :
+                        proto.BodyPart == HumanoidVisualLayers.Hair ? MarkingGradientKind.Hair : MarkingGradientKind.None;
+                    var markingLayer = new MarkingLayerAppliedEvent(layerId, rsi, gradient, paint);
+                    RaiseLocalEvent(target.Owner, ref markingLayer);
                 }
                 // Arcane-End
             }

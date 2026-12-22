@@ -43,8 +43,14 @@ arcane-forensic-blood-dna = Кровь / ДНК
 arcane-forensic-no-traces = Следов не обнаружено.
 arcane-forensic-traces-truncated = Достигнут предел вместимости образца. Часть следов не попала в него.
 arcane-forensic-fingerprint-full = Полный след: { $pattern }
-arcane-forensic-fingerprint-insufficient = Частичный след: { $pattern } · недостаточно данных
-arcane-forensic-fingerprint-candidates = Частичный след: { $pattern } · возможные совпадения: { $candidates }
+arcane-forensic-fingerprint-partial = Частичный след: { $pattern } (видно { $visible } из { $total } символов)
+arcane-forensic-fingerprint-result = { $trace } · { $result }
+arcane-forensic-fingerprint-insufficient = Слишком мало данных для идентификации
+arcane-forensic-fingerprint-candidates = Возможные совпадения: { $candidates }
+arcane-forensic-fingerprint-matches = Точное совпадение в базе станции: { $candidates }
+arcane-forensic-fingerprint-no-match = Нет совпадений в базе станции
+arcane-forensic-fingerprint-too-many = Слишком много совпадений в базе станции
+arcane-forensic-fingerprint-unavailable = Сверка с базой станции недоступна
 arcane-forensic-sample-slot = Лоток для образца
 arcane-forensic-sample-unused = Инструмент ещё не использовали.
 
