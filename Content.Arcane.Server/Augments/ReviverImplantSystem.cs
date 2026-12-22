@@ -92,13 +92,12 @@ public sealed partial class ReviverImplantSystem : EntitySystem
             return;
 
         // Remember the wake even if a fresh injury incapacitates the patient before the next dose.
-        var now = _timing.CurTime;
         foreach (var reviver in _body.GetOrgans<ReviverImplantComponent>(patient))
         {
             if (reviver.Owner == _treatingImplant || reviver.Comp.ReviveAt == null || reviver.Comp.SupportUntil != null)
                 continue;
 
-            reviver.Comp.SupportUntil = now + RecoveryTime(patient, reviver.Comp.HealInterval);
+            CompleteWake(reviver.Comp, patient);
         }
     }
 
@@ -226,12 +225,17 @@ public sealed partial class ReviverImplantSystem : EntitySystem
             if (mobState.CurrentState != MobState.Alive || IsOxygenKnockout(body))
                 continue;
 
-            var recovery = RecoveryTime(body, reviver.HealInterval);
-            if (recovery <= TimeSpan.Zero)
-                FinishTreatment(reviver, body);
-            else
-                reviver.SupportUntil = now + recovery;
+            CompleteWake(reviver, body);
         }
+    }
+
+    private void CompleteWake(ReviverImplantComponent reviver, EntityUid body)
+    {
+        var recovery = RecoveryTime(body, reviver.HealInterval);
+        if (recovery <= TimeSpan.Zero)
+            FinishTreatment(reviver, body);
+        else
+            reviver.SupportUntil = _timing.CurTime + recovery;
     }
 
     private bool HasRelapseMargin(EntityUid body)

@@ -108,7 +108,6 @@ public partial class WoundSystem
 
             if (bleedStopAbility <= bleeds.BleedingAmount)
             {
-                bleedStopAbility = FixedPoint2.Max(bleedStopAbility, -bleeds.BleedingAmountRaw); // Arcane
                 bleeds.BleedingAmountRaw += bleedStopAbility;
                 modifiedBleed += bleedStopAbility;
                 break; // cant heal anymore
