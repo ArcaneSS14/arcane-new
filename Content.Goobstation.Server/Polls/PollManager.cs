@@ -23,9 +23,20 @@ public sealed partial class PollManager : IPostInjectInit
     [Dependency] private IGameTiming _timing = null!;
     [Dependency] private ILogManager _logManager = null!;
 
-    private static readonly TimeSpan PollRequestCooldown = TimeSpan.FromSeconds(1);
-    private readonly Dictionary<NetUserId, TimeSpan> _lastReadRequest = new();
-    private readonly Dictionary<NetUserId, TimeSpan> _lastVoteRequest = new();
+    private static readonly TimeSpan ReadWindowPeriod = TimeSpan.FromSeconds(5);
+    private const int ReadBurstLimit = 12;
+    private static readonly TimeSpan VoteWindowPeriod = TimeSpan.FromSeconds(3);
+    private const int VoteBurstLimit = 6;
+    private const int VoteRejectReplyCap = 10;
+
+    private struct RateWindow
+    {
+        public TimeSpan WindowExpires;
+        public int Count;
+    }
+
+    private readonly Dictionary<NetUserId, RateWindow> _readWindows = new();
+    private readonly Dictionary<NetUserId, RateWindow> _voteWindows = new();
     private ISawmill _sawmill = default!;
     // Arcane-End
 
@@ -224,22 +235,40 @@ public sealed partial class PollManager : IPostInjectInit
 
     internal bool TryConsumeReadCooldown(NetUserId userId)
     {
-        var now = _timing.RealTime;
-        if (_lastReadRequest.TryGetValue(userId, out var last) && now - last < PollRequestCooldown)
-            return false;
-
-        _lastReadRequest[userId] = now;
-        return true;
+        return TryConsumeWindow(_readWindows, userId, ReadWindowPeriod, ReadBurstLimit, out _);
     }
 
-    private bool TryConsumeVoteCooldown(NetUserId userId)
+    private bool TryConsumeVoteBurst(NetUserId userId, out bool shouldReplyReject)
+    {
+        if (TryConsumeWindow(_voteWindows, userId, VoteWindowPeriod, VoteBurstLimit, out var count))
+        {
+            shouldReplyReject = false;
+            return true;
+        }
+
+        shouldReplyReject = count <= VoteRejectReplyCap;
+        return false;
+    }
+
+    private bool TryConsumeWindow(
+        Dictionary<NetUserId, RateWindow> windows,
+        NetUserId userId,
+        TimeSpan period,
+        int limit,
+        out int count)
     {
         var now = _timing.RealTime;
-        if (_lastVoteRequest.TryGetValue(userId, out var last) && now - last < PollRequestCooldown)
-            return false;
+        windows.TryGetValue(userId, out var window);
+        if (window.WindowExpires <= now)
+        {
+            window.WindowExpires = now + period;
+            window.Count = 0;
+        }
 
-        _lastVoteRequest[userId] = now;
-        return true;
+        window.Count++;
+        windows[userId] = window;
+        count = window.Count;
+        return count <= limit;
     }
 
     private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)
@@ -247,23 +276,45 @@ public sealed partial class PollManager : IPostInjectInit
         if (args.NewStatus != SessionStatus.Disconnected)
             return;
 
-        _lastReadRequest.Remove(args.Session.UserId);
-        _lastVoteRequest.Remove(args.Session.UserId);
+        _readWindows.Remove(args.Session.UserId);
+        _voteWindows.Remove(args.Session.UserId);
     }
     // Arcane-End
 
     private async void OnRequestActivePolls(MsgRequestActivePolls msg)
     {
-        // Arcane-Start: rate-limit DB queries and catch async void exceptions
+        // Arcane-Start: burst-limit DB queries, batch player votes and catch async void exceptions
         if (!TryConsumeReadCooldown(msg.MsgChannel.UserId))
             return;
 
         try
         {
             var polls = await GetActivePolls();
-            var seen = _playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session)
-                ? await _db.GetSeenPollIdsAsync(session.UserId) : new HashSet<int>();
-            var response = new MsgActivePollsResponse { Polls = polls, SeenPollIds = seen.ToList() };
+            HashSet<int> seen;
+            List<PollVoteData> playerVotes;
+            if (_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session))
+            {
+                seen = await _db.GetSeenPollIdsAsync(session.UserId);
+                var votes = await _db.GetAllPlayerVotesAsync(session.UserId);
+                playerVotes = votes.ConvertAll(v => new PollVoteData
+                {
+                    PollId = v.PollId,
+                    OptionId = v.PollOptionId,
+                    VotedAt = v.VotedAt
+                });
+            }
+            else
+            {
+                seen = new HashSet<int>();
+                playerVotes = [];
+            }
+
+            var response = new MsgActivePollsResponse
+            {
+                Polls = polls,
+                SeenPollIds = seen.ToList(),
+                PlayerVotes = playerVotes
+            };
             PollsSent?.Invoke(msg.MsgChannel, polls);
             if (msg.MsgChannel.IsConnected)
                 _net.ServerSendMessage(response, msg.MsgChannel);
@@ -277,7 +328,7 @@ public sealed partial class PollManager : IPostInjectInit
 
     private async void OnRequestPollDetails(MsgRequestPollDetails msg)
     {
-        // Arcane-Start: rate-limit DB queries and catch async void exceptions
+        // Arcane-Start: burst-limit DB queries and catch async void exceptions
         if (!TryConsumeReadCooldown(msg.MsgChannel.UserId))
             return;
 
@@ -307,21 +358,25 @@ public sealed partial class PollManager : IPostInjectInit
 
     private async void OnCastVote(MsgCastPollVote msg)
     {
-        // Arcane-Start: rate-limit vote writes/broadcasts and catch async void exceptions
+        // Arcane-Start: burst-limit votes, reply on rate limit so client rolls back, and catch async void exceptions
         if (!_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) || session.UserId == default)
         {
-            SendVoteResponse(false, "Not logged in", null, msg.MsgChannel);
+            SendVoteResponse(msg.PollId, false, "Not logged in", null, msg.MsgChannel);
             return;
         }
 
-        if (!TryConsumeVoteCooldown(session.UserId))
+        if (!TryConsumeVoteBurst(session.UserId, out var shouldReplyReject))
+        {
+            if (shouldReplyReject && msg.MsgChannel.IsConnected)
+                SendVoteResponse(msg.PollId, false, "Too many vote requests, please wait.", null, msg.MsgChannel);
             return;
+        }
 
         try
         {
             var (success, error, updatedPoll) = await CastVote(msg.PollId, msg.OptionId, session.UserId);
             if (msg.MsgChannel.IsConnected)
-                SendVoteResponse(success, error, updatedPoll, msg.MsgChannel);
+                SendVoteResponse(msg.PollId, success, error, updatedPoll, msg.MsgChannel);
 
             if (success && updatedPoll != null)
                 BroadcastPollUpdate(updatedPoll);
@@ -329,21 +384,27 @@ public sealed partial class PollManager : IPostInjectInit
         catch (Exception ex)
         {
             _sawmill.Error($"Error handling MsgCastPollVote for {session.UserId}: {ex}");
+            if (msg.MsgChannel.IsConnected)
+                SendVoteResponse(msg.PollId, false, "Failed to cast vote", null, msg.MsgChannel);
         }
         // Arcane-End
     }
 
     private async void OnRemoveVote(MsgRemovePollVote msg)
     {
-        // Arcane-Start: rate-limit vote writes/broadcasts and catch async void exceptions
+        // Arcane-Start: burst-limit votes, reply on rate limit so client rolls back, and catch async void exceptions
         if (!_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) || session.UserId == default)
         {
-            SendVoteResponse(false, "Not logged in", null, msg.MsgChannel);
+            SendVoteResponse(msg.PollId, false, "Not logged in", null, msg.MsgChannel);
             return;
         }
 
-        if (!TryConsumeVoteCooldown(session.UserId))
+        if (!TryConsumeVoteBurst(session.UserId, out var shouldReplyReject))
+        {
+            if (shouldReplyReject && msg.MsgChannel.IsConnected)
+                SendVoteResponse(msg.PollId, false, "Too many vote requests, please wait.", null, msg.MsgChannel);
             return;
+        }
 
         try
         {
@@ -351,7 +412,7 @@ public sealed partial class PollManager : IPostInjectInit
             var updatedPoll = success ? await GetPoll(msg.PollId) : null;
 
             if (msg.MsgChannel.IsConnected)
-                SendVoteResponse(success, success ? null : "Failed to remove vote", updatedPoll, msg.MsgChannel);
+                SendVoteResponse(msg.PollId, success, success ? null : "Failed to remove vote", updatedPoll, msg.MsgChannel);
 
             if (success && updatedPoll != null)
                 BroadcastPollUpdate(updatedPoll);
@@ -359,14 +420,17 @@ public sealed partial class PollManager : IPostInjectInit
         catch (Exception ex)
         {
             _sawmill.Error($"Error handling MsgRemovePollVote for {session.UserId}: {ex}");
+            if (msg.MsgChannel.IsConnected)
+                SendVoteResponse(msg.PollId, false, "Failed to remove vote", null, msg.MsgChannel);
         }
         // Arcane-End
     }
 
-    private void SendVoteResponse(bool success, string? error, PollData? poll, INetChannel channel)
+    private void SendVoteResponse(int pollId, bool success, string? error, PollData? poll, INetChannel channel) // Arcane-Edit: include pollId
     {
         var response = new MsgPollVoteResponse
         {
+            PollId = pollId, // Arcane
             Success = success,
             ErrorMessage = error,
             UpdatedPoll = poll

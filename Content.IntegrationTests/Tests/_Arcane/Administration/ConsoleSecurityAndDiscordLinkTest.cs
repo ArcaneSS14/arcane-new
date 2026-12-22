@@ -156,7 +156,7 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
         var previousLink = cfg.GetCVar(GoobCVars.RMCDiscordAccountLinkingMessageLink);
         var previousAuthMode = cfg.GetCVar(CVars.AuthMode);
 
-        Assert.That(cfg.GetCVar(GoobCVars.RMCDiscordAccountLinkRequired), Is.True);
+        Assert.That(cfg.GetCVar(ArcaneCVars.RMCDiscordAccountLinkRequired), Is.True);
 
         await Server.WaitPost(() => cfg.SetCVar(GoobCVars.RMCDiscordAccountLinkingMessageLink, "https://discord.gg/arcane-test"));
         try
@@ -203,6 +203,36 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
             var secondDeny = await conn.CheckDiscordLinkAsync(connecting, adminData: null);
             Assert.That(secondDeny, Is.Not.Null);
             Assert.That(secondDeny!.Value.Item4!["discord_link_code"], Is.EqualTo(expectedCode));
+
+            // If another server updates the code in the shared DB, this server must immediately serve the new code.
+            var externallyUpdatedCode = Guid.NewGuid();
+            await db.SetLinkingCode(userId.UserId, externallyUpdatedCode);
+            var refreshedDeny = await conn.CheckDiscordLinkAsync(connecting, adminData: null);
+            Assert.That(refreshedDeny, Is.Not.Null);
+            Assert.That(refreshedDeny!.Value.Item4!["discord_link_code"], Is.EqualTo(externallyUpdatedCode.ToString()));
+            Assert.That(await db.GetOrCreateLinkingCodeAsync(userId), Is.EqualTo(externallyUpdatedCode));
+
+            // Denying an already-known player must not overwrite their last-seen metadata.
+            var knownId = new NetUserId(Guid.NewGuid());
+            var originalIp = IPAddress.Parse("198.51.100.5");
+            await db.UpdatePlayerRecordAsync(knownId, "OriginalKnownPlayer", originalIp, null);
+            var beforeKnown = await db.GetPlayerRecordByUserId(knownId);
+            Assert.That(beforeKnown, Is.Not.Null);
+
+            var knownConnect = new NetConnectingArgs(
+                new NetUserData(knownId, "RenamedOnDeniedConnect") { HWId = [], ModernHWIds = [] },
+                new IPEndPoint(IPAddress.Parse("198.51.100.77"), 12348),
+                LoginType.LoggedIn);
+            var knownDeny = await conn.CheckDiscordLinkAsync(knownConnect, adminData: null);
+            Assert.That(knownDeny, Is.Not.Null);
+            var afterKnown = await db.GetPlayerRecordByUserId(knownId);
+            Assert.That(afterKnown, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(afterKnown!.LastSeenUserName, Is.EqualTo("OriginalKnownPlayer"));
+                Assert.That(afterKnown.LastSeenAddress, Is.EqualTo(originalIp));
+                Assert.That(afterKnown.LastSeenTime, Is.EqualTo(beforeKnown!.LastSeenTime));
+            });
 
             // Concurrent connects for a brand-new unlinked UID must converge on a single stored code.
             var concurrentId = new NetUserId(Guid.NewGuid());

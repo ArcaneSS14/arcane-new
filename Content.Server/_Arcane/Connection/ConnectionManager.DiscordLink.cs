@@ -17,21 +17,17 @@ public sealed partial class ConnectionManager
     private const string DiscordLinkCodeKey = "discord_link_code";
     private const string DiscordInviteLinkKey = "discord_invite_link";
 
-    private static readonly TimeSpan DiscordLinkCodeCacheDuration = TimeSpan.FromMinutes(1);
-    private const int MaxDiscordLinkCodeCacheEntries = 512;
-
-    private readonly ConcurrentDictionary<NetUserId, (Guid Code, TimeSpan ExpiresAt)> _discordLinkCodeCache = new();
     private readonly ConcurrentDictionary<NetUserId, Lazy<Task<Guid>>> _discordLinkCodeInFlight = new();
 
     /// <summary>
-    /// Rejects connecting players without a linked Discord account when <see cref="GoobCVars.RMCDiscordAccountLinkRequired"/> is enabled.
+    /// Rejects connecting players without a linked Discord account when <see cref="ArcaneCVars.RMCDiscordAccountLinkRequired"/> is enabled.
     /// </summary>
     internal async Task<(ConnectionDenyReason, string, List<BanDef>?, Dictionary<string, object>?)?> CheckDiscordLinkAsync(
         NetConnectingArgs e,
         Admin? adminData,
         CancellationToken cancel = default)
     {
-        if (!_cfg.GetCVar(GoobCVars.RMCDiscordAccountLinkRequired))
+        if (!_cfg.GetCVar(ArcaneCVars.RMCDiscordAccountLinkRequired))
             return null;
 
         // Allow unauthenticated local/dev and integration test connections while enforcing on live auth servers.
@@ -81,38 +77,25 @@ public sealed partial class ConnectionManager
 
     private Task<Guid> GetOrCreateDiscordLinkCodeAsync(NetConnectingArgs e)
     {
-        var now = _gameTiming.RealTime;
-        if (_discordLinkCodeCache.TryGetValue(e.UserId, out var cached) && cached.ExpiresAt > now)
-            return Task.FromResult(cached.Code);
-
-        // Single-flight per UID so concurrent connection attempts execute one DB lookup/write and receive the same code.
+        // Deduplicate overlapping in-flight lookups on this server without caching stale codes across servers.
         Lazy<Task<Guid>>? created = null;
         created = new Lazy<Task<Guid>>(
-            () => CreateAndCacheDiscordLinkCodeAsync(e, created!),
+            () => FetchOrCreateDiscordLinkCodeAsync(e, created!),
             LazyThreadSafetyMode.ExecutionAndPublication);
 
         var entry = _discordLinkCodeInFlight.GetOrAdd(e.UserId, created);
         return entry.Value;
     }
 
-    private async Task<Guid> CreateAndCacheDiscordLinkCodeAsync(NetConnectingArgs e, Lazy<Task<Guid>> entry)
+    private async Task<Guid> FetchOrCreateDiscordLinkCodeAsync(NetConnectingArgs e, Lazy<Task<Guid>> entry)
     {
         try
         {
-            var now = _gameTiming.RealTime;
-            if (_discordLinkCodeCache.TryGetValue(e.UserId, out var cached) && cached.ExpiresAt > now)
-                return cached.Code;
-
-            // RMCLinkingCodes has a foreign key to Player.UserId, so first-time connectors need a Player row first.
-            await _db.UpdatePlayerRecordAsync(e.UserId, e.UserName, e.IP.Address, e.UserData.GetModernHwid());
-            var code = await _db.GetLinkingCode(e.UserId.UserId) ?? Guid.NewGuid();
-            await _db.SetLinkingCode(e.UserId.UserId, code);
-
-            if (_discordLinkCodeCache.Count >= MaxDiscordLinkCodeCacheEntries)
-                _discordLinkCodeCache.Clear();
-
-            _discordLinkCodeCache[e.UserId] = (code, _gameTiming.RealTime + DiscordLinkCodeCacheDuration);
-            return code;
+            return await _db.GetOrCreateLinkingCodeAsync(
+                e.UserId,
+                e.UserName,
+                e.IP.Address,
+                e.UserData.GetModernHwid());
         }
         finally
         {

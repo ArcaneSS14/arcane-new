@@ -154,9 +154,6 @@ public sealed partial class GoobCVars
     public static readonly CVarDef<string> RMCDiscordAccountLinkingMessageLink =
         CVarDef.Create("rmc.discord_account_linking_message_link", "", CVar.REPLICATED | CVar.SERVER);
 
-    public static readonly CVarDef<bool> RMCDiscordAccountLinkRequired =
-        CVarDef.Create("rmc.discord_account_link_required", true, CVar.REPLICATED | CVar.SERVER); // Arcane
-
     #endregion
 
     #region Xenobiology

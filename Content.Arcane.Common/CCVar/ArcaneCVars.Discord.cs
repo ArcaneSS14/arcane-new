@@ -11,6 +11,12 @@ public sealed partial class ArcaneCVars
         CVarDef.Create("discord.ban_webhook", string.Empty, CVar.SERVERONLY | CVar.CONFIDENTIAL);
 
     /// <summary>
+    /// Requires a linked Discord account before allowing a player to connect.
+    /// </summary>
+    public static readonly CVarDef<bool> RMCDiscordAccountLinkRequired =
+        CVarDef.Create("rmc.discord_account_link_required", true, CVar.SERVERONLY);
+
+    /// <summary>
     /// Allows database admins to bypass <c>rmc.discord_account_link_required</c>.
     /// </summary>
     public static readonly CVarDef<bool> DiscordRequireLinkAdminBypass =

@@ -17,6 +17,8 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
+    [Dependency] private ILogManager _logManager = default!; // Arcane
+    private ISawmill _sawmill = default!; // Arcane
 
     private readonly Dictionary<NetUserId, TimeSpan> _lastRequest = new();
     private readonly TimeSpan _minimumWait = TimeSpan.FromSeconds(0.5);
@@ -73,6 +75,7 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
     private void ClientDisconnected(ICommonSession player)
     {
         _connected.Remove(player.UserId);
+        _lastRequest.Remove(player.UserId); // Arcane
     }
 
     private void SendPatronStatus(ICommonSession player)
@@ -83,7 +86,8 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
         SendPatrons(player);
     }
 
-    private void OnRequest(LinkAccountRequestMsg message)
+    // Arcane-Edit-Start: read or atomically create the single authoritative linking code from DB
+    private async void OnRequest(LinkAccountRequestMsg message)
     {
         var user = message.MsgChannel.UserId;
         var time = _timing.RealTime;
@@ -95,12 +99,21 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
 
         _lastRequest[user] = time;
 
-        var code = Guid.NewGuid();
-        _db.SetLinkingCode(user, code);
+        try
+        {
+            var code = await _db.GetOrCreateLinkingCodeAsync(user);
+            if (!message.MsgChannel.IsConnected)
+                return;
 
-        var response = new LinkAccountCodeMsg { Code = code };
-        _net.ServerSendMessage(response, message.MsgChannel);
+            var response = new LinkAccountCodeMsg { Code = code };
+            _net.ServerSendMessage(response, message.MsgChannel);
+        }
+        catch (Exception ex)
+        {
+            _sawmill.Error($"Error retrieving Discord linking code for {user}: {ex}");
+        }
     }
+    // Arcane-Edit-End
 
     private void OnClearGhostColor(RMCClearGhostColorMsg message)
     {
@@ -233,6 +246,7 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
 
     void IPostInjectInit.PostInject()
     {
+        _sawmill = _logManager.GetSawmill("linkaccount"); // Arcane
         _net.RegisterNetMessage<LinkAccountRequestMsg>(OnRequest);
         _net.RegisterNetMessage<LinkAccountCodeMsg>();
         _net.RegisterNetMessage<LinkAccountStatusMsg>();
