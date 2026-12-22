@@ -121,7 +121,7 @@
     - id: TrackingImplanter
       amount: 2
     - id: BoxAutoinjectorCartidges
-    - id: ClothingBackpackDuffelSurgeryFilled
+    - id: SurgerykitFilled
     - id: ClothingHandsGlovesLatex
     - id: OxygenTankFilled
     - id: NitrogenTankFilled
