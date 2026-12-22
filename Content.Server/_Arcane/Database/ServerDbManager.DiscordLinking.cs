@@ -9,13 +9,14 @@ namespace Content.Server.Database;
 public partial interface IServerDbManager
 {
     /// <summary>
-    /// Returns the player's current Discord linking code from the database, atomically creating one (and a missing Player row when connection metadata is supplied) if absent.
+    /// Returns the player's current non-expired Discord linking code from the database, atomically creating or rotating one (and inserting a missing Player row when connection metadata is supplied) if absent or expired.
     /// </summary>
     Task<Guid> GetOrCreateLinkingCodeAsync(
         NetUserId userId,
         string? createPlayerName = null,
         IPAddress? createPlayerAddress = null,
         ImmutableTypedHwid? createPlayerHwid = null,
+        TimeSpan? maxAge = null,
         CancellationToken cancel = default);
 }
 
@@ -26,6 +27,7 @@ public sealed partial class ServerDbManager
         string? createPlayerName = null,
         IPAddress? createPlayerAddress = null,
         ImmutableTypedHwid? createPlayerHwid = null,
+        TimeSpan? maxAge = null,
         CancellationToken cancel = default)
     {
         DbReadOpsMetric.Inc();
@@ -34,6 +36,7 @@ public sealed partial class ServerDbManager
             createPlayerName,
             createPlayerAddress,
             createPlayerHwid,
+            maxAge,
             cancel));
     }
 }

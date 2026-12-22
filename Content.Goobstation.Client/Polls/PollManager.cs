@@ -211,14 +211,18 @@ public sealed partial class PollManager
 
     private void HandlePollVoteResponse(MsgPollVoteResponse msg)
     {
+        // Arcane-Start: update confirmed player votes strictly from server-authoritative data, never from optimistic state
+        if (msg.PollId != 0 && msg.PlayerVotes != null)
+        {
+            _confirmedPlayerVotes[msg.PollId] = CloneVotes(msg.PlayerVotes);
+            _playerVotes[msg.PollId] = CloneVotes(msg.PlayerVotes);
+        }
+        // Arcane-End
+
         if (msg.Success && msg.UpdatedPoll != null)
         {
             _activePolls[msg.UpdatedPoll.PollId] = PreserveSeenCount(msg.UpdatedPoll); // Arcane-Edit
-            // Arcane-Start
-            SaveConfirmedCounts(msg.UpdatedPoll);
-            if (_playerVotes.TryGetValue(msg.UpdatedPoll.PollId, out var acceptedVotes))
-                _confirmedPlayerVotes[msg.UpdatedPoll.PollId] = CloneVotes(acceptedVotes);
-            // Arcane-End
+            SaveConfirmedCounts(msg.UpdatedPoll); // Arcane
         }
         // Arcane-Start: roll back optimistic selection and counts when server rejects or rate-limits a vote
         else if (!msg.Success && msg.PollId != 0 && _activePolls.TryGetValue(msg.PollId, out var poll))

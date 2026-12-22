@@ -212,6 +212,11 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
             Assert.That(refreshedDeny!.Value.Item4!["discord_link_code"], Is.EqualTo(externallyUpdatedCode.ToString()));
             Assert.That(await db.GetOrCreateLinkingCodeAsync(userId), Is.EqualTo(externallyUpdatedCode));
 
+            // An expired linking code must rotate atomically to a fresh GUID.
+            var rotatedCode = await db.GetOrCreateLinkingCodeAsync(userId, maxAge: TimeSpan.FromSeconds(-1));
+            Assert.That(rotatedCode, Is.Not.EqualTo(externallyUpdatedCode));
+            Assert.That(await db.GetLinkingCode(userId.UserId), Is.EqualTo(rotatedCode));
+
             // Denying an already-known player must not overwrite their last-seen metadata.
             var knownId = new NetUserId(Guid.NewGuid());
             var originalIp = IPAddress.Parse("198.51.100.5");

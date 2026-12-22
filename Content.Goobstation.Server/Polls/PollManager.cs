@@ -283,7 +283,7 @@ public sealed partial class PollManager : IPostInjectInit
 
     private async void OnRequestActivePolls(MsgRequestActivePolls msg)
     {
-        // Arcane-Start: burst-limit DB queries, batch player votes and catch async void exceptions
+        // Arcane-Edit-Start: Burst-limit DB queries, batch player votes and catch async void exceptions
         if (!TryConsumeReadCooldown(msg.MsgChannel.UserId))
             return;
 
@@ -323,12 +323,12 @@ public sealed partial class PollManager : IPostInjectInit
         {
             _sawmill.Error($"Error handling MsgRequestActivePolls for {msg.MsgChannel.UserId}: {ex}");
         }
-        // Arcane-End
+        // Arcane-Edit-End
     }
 
     private async void OnRequestPollDetails(MsgRequestPollDetails msg)
     {
-        // Arcane-Start: burst-limit DB queries and catch async void exceptions
+        // Arcane-Edit-Start: Burst-limit DB queries and catch async void exceptions
         if (!TryConsumeReadCooldown(msg.MsgChannel.UserId))
             return;
 
@@ -353,12 +353,12 @@ public sealed partial class PollManager : IPostInjectInit
         {
             _sawmill.Error($"Error handling MsgRequestPollDetails for {msg.MsgChannel.UserId}: {ex}");
         }
-        // Arcane-End
+        // Arcane-Edit-End
     }
 
     private async void OnCastVote(MsgCastPollVote msg)
     {
-        // Arcane-Start: burst-limit votes, reply on rate limit so client rolls back, and catch async void exceptions
+        // Arcane-Edit-Start: Burst-limit votes, reply on rate limit so client rolls back, and catch async void exceptions
         if (!_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) || session.UserId == default)
         {
             SendVoteResponse(msg.PollId, false, "Not logged in", null, msg.MsgChannel);
@@ -375,8 +375,9 @@ public sealed partial class PollManager : IPostInjectInit
         try
         {
             var (success, error, updatedPoll) = await CastVote(msg.PollId, msg.OptionId, session.UserId);
+            var playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
             if (msg.MsgChannel.IsConnected)
-                SendVoteResponse(msg.PollId, success, error, updatedPoll, msg.MsgChannel);
+                SendVoteResponse(msg.PollId, success, error, updatedPoll, msg.MsgChannel, playerVotes);
 
             if (success && updatedPoll != null)
                 BroadcastPollUpdate(updatedPoll);
@@ -387,12 +388,12 @@ public sealed partial class PollManager : IPostInjectInit
             if (msg.MsgChannel.IsConnected)
                 SendVoteResponse(msg.PollId, false, "Failed to cast vote", null, msg.MsgChannel);
         }
-        // Arcane-End
+        // Arcane-Edit-End
     }
 
     private async void OnRemoveVote(MsgRemovePollVote msg)
     {
-        // Arcane-Start: burst-limit votes, reply on rate limit so client rolls back, and catch async void exceptions
+        // Arcane-Edit-Start: Burst-limit votes, reply on rate limit so client rolls back, and catch async void exceptions
         if (!_playerManager.TryGetSessionByChannel(msg.MsgChannel, out var session) || session.UserId == default)
         {
             SendVoteResponse(msg.PollId, false, "Not logged in", null, msg.MsgChannel);
@@ -410,9 +411,10 @@ public sealed partial class PollManager : IPostInjectInit
         {
             var success = await RemoveVote(msg.PollId, msg.OptionId, session.UserId);
             var updatedPoll = success ? await GetPoll(msg.PollId) : null;
+            var playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
 
             if (msg.MsgChannel.IsConnected)
-                SendVoteResponse(msg.PollId, success, success ? null : "Failed to remove vote", updatedPoll, msg.MsgChannel);
+                SendVoteResponse(msg.PollId, success, success ? null : "Failed to remove vote", updatedPoll, msg.MsgChannel, playerVotes);
 
             if (success && updatedPoll != null)
                 BroadcastPollUpdate(updatedPoll);
@@ -423,17 +425,18 @@ public sealed partial class PollManager : IPostInjectInit
             if (msg.MsgChannel.IsConnected)
                 SendVoteResponse(msg.PollId, false, "Failed to remove vote", null, msg.MsgChannel);
         }
-        // Arcane-End
+        // Arcane-Edit-End
     }
 
-    private void SendVoteResponse(int pollId, bool success, string? error, PollData? poll, INetChannel channel) // Arcane-Edit: include pollId
+    private void SendVoteResponse(int pollId, bool success, string? error, PollData? poll, INetChannel channel, List<PollVoteData>? playerVotes = null) // Arcane-Edit: include pollId and authoritative player votes
     {
         var response = new MsgPollVoteResponse
         {
             PollId = pollId, // Arcane
             Success = success,
             ErrorMessage = error,
-            UpdatedPoll = poll
+            UpdatedPoll = poll,
+            PlayerVotes = playerVotes // Arcane
         };
 
         _net.ServerSendMessage(response, channel);

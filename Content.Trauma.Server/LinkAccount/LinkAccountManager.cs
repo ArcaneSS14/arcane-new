@@ -17,8 +17,10 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
-    [Dependency] private ILogManager _logManager = default!; // Arcane
-    private ISawmill _sawmill = default!; // Arcane
+    // Arcane-Start
+    [Dependency] private ILogManager _logManager = default!;
+    private ISawmill _sawmill = default!;
+    // Arcane-End
 
     private readonly Dictionary<NetUserId, TimeSpan> _lastRequest = new();
     private readonly TimeSpan _minimumWait = TimeSpan.FromSeconds(0.5);
@@ -86,7 +88,7 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
         SendPatrons(player);
     }
 
-    // Arcane-Edit-Start: read or atomically create the single authoritative linking code from DB
+    // Arcane-Edit-Start: await DB persistence and handle errors on explicit code rotation
     private async void OnRequest(LinkAccountRequestMsg message)
     {
         var user = message.MsgChannel.UserId;
@@ -101,7 +103,8 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
 
         try
         {
-            var code = await _db.GetOrCreateLinkingCodeAsync(user);
+            var code = Guid.NewGuid();
+            await _db.SetLinkingCode(user, code);
             if (!message.MsgChannel.IsConnected)
                 return;
 
@@ -110,7 +113,7 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
         }
         catch (Exception ex)
         {
-            _sawmill.Error($"Error retrieving Discord linking code for {user}: {ex}");
+            _sawmill.Error($"Error rotating Discord linking code for {user}: {ex}");
         }
     }
     // Arcane-Edit-End

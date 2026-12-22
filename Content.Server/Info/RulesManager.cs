@@ -74,7 +74,7 @@ public sealed partial class RulesManager
 
     private async void OnRulesAccepted(RulesAcceptedMessage message)
     {
-        // Arcane-Start: deduplicate per connection and guard async void against DB errors
+        // Arcane-Edit-Start: Deduplicate per connection and guard async void against DB errors
         var userId = message.MsgChannel.UserId;
         if (!_acceptedThisSession.Add(userId))
             return;
@@ -91,6 +91,6 @@ public sealed partial class RulesManager
             _acceptedThisSession.Remove(userId);
             _sawmill.Error($"Error saving rules acceptance for {userId}: {ex}");
         }
-        // Arcane-End
+        // Arcane-Edit-End
     }
 }

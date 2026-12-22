@@ -290,7 +290,7 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                // Arcane-Start: guard async void against DB errors
+                // Arcane-Edit-Start: Guard async void against DB errors
                 try
                 {
                     await _db.SaveSelectedCharacterIndexAsync(message.MsgChannel.UserId, message.SelectedCharacterIndex);
@@ -299,7 +299,7 @@ namespace Content.Server.Preferences.Managers
                 {
                     _sawmill.Error($"Error saving selected character index for {userId}: {ex}");
                 }
-                // Arcane-End
+                // Arcane-Edit-End
             }
         }
 
@@ -312,17 +312,17 @@ namespace Content.Server.Preferences.Managers
                 _sawmill.Error($"User {userId} sent a {nameof(MsgUpdateCharacter)} with a null profile in slot {message.Slot}.");
             else
             {
-                // Arcane-Start: guard async void against DB errors
+                // Arcane-Edit-Start: SetProfile > SetProfileWithBaselineAsync with the editor token and guard async void
                 try
                 {
-                    await SetProfileWithBaselineAsync(userId, message.Slot, message.Profile, message.BaselineToken); // Arcane-Edit: SetProfile > SetProfileWithBaselineAsync with the editor token
+                    await SetProfileWithBaselineAsync(userId, message.Slot, message.Profile, message.BaselineToken);
                     _afkManager.PlayerDidAction(message.MsgChannel);
                 }
                 catch (Exception ex)
                 {
                     _sawmill.Error($"Error updating character profile for {userId} in slot {message.Slot}: {ex}");
                 }
-                // Arcane-End
+                // Arcane-Edit-End
             }
         }
 
@@ -395,7 +395,7 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
-                // Arcane-Start: guard async void against DB errors
+                // Arcane-Edit-Start: Guard async void against DB errors
                 try
                 {
                     await _db.SaveConstructionFavoritesAsync(userId, validatedList);
@@ -404,7 +404,7 @@ namespace Content.Server.Preferences.Managers
                 {
                     _sawmill.Error($"Error saving construction favorites for {userId}: {ex}");
                 }
-                // Arcane-End
+                // Arcane-Edit-End
             }
         }
 

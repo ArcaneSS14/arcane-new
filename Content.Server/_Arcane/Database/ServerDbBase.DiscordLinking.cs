@@ -10,31 +10,60 @@ namespace Content.Server.Database;
 
 public abstract partial class ServerDbBase
 {
+    public static readonly TimeSpan DefaultLinkingCodeLifetime = TimeSpan.FromMinutes(15);
+
     public async Task<Guid> GetOrCreateLinkingCodeAsync(
         NetUserId userId,
         string? createPlayerName = null,
         IPAddress? createPlayerAddress = null,
         ImmutableTypedHwid? createPlayerHwid = null,
+        TimeSpan? maxAge = null,
         CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
         var context = db.DbContext;
         var playerId = userId.UserId;
+        var now = DateTime.UtcNow;
+        var lifetime = maxAge ?? DefaultLinkingCodeLifetime;
 
-        var existingCode = await context.RMCLinkingCodes
+        var existing = await context.RMCLinkingCodes
             .AsNoTracking()
             .Where(l => l.PlayerId == playerId)
-            .Select(l => (Guid?) l.Code)
+            .Select(l => new { l.Code, l.CreationTime })
             .FirstOrDefaultAsync(cancel);
 
-        if (existingCode != null)
-            return existingCode.Value;
+        if (existing != null)
+        {
+            if (existing.CreationTime >= now - lifetime)
+                return existing.Code;
+
+            // Rotate expired code with compare-and-swap on CreationTime so concurrent servers converge on one code.
+            var rotatedCode = Guid.NewGuid();
+            var updated = await context.RMCLinkingCodes
+                .Where(l => l.PlayerId == playerId && l.CreationTime == existing.CreationTime)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(l => l.Code, rotatedCode)
+                        .SetProperty(l => l.CreationTime, now),
+                    cancel);
+
+            if (updated > 0)
+                return rotatedCode;
+
+            var winningAfterRotate = await context.RMCLinkingCodes
+                .AsNoTracking()
+                .Where(l => l.PlayerId == playerId)
+                .Select(l => (Guid?) l.Code)
+                .FirstOrDefaultAsync(cancel);
+
+            if (winningAfterRotate != null)
+                return winningAfterRotate.Value;
+        }
 
         if (createPlayerName != null &&
             createPlayerAddress != null &&
             !await context.Player.AsNoTracking().AnyAsync(p => p.UserId == playerId, cancel))
         {
-            var now = DateTime.UtcNow;
             context.Player.Add(new Player
             {
                 UserId = playerId,
@@ -62,7 +91,7 @@ public abstract partial class ServerDbBase
         {
             PlayerId = playerId,
             Code = newCode,
-            CreationTime = DateTime.UtcNow,
+            CreationTime = now,
         });
 
         try

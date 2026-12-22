@@ -48,7 +48,7 @@ public sealed partial class AdminInfoSystem : EntitySystem
 
     private async void OnAdminInfo(AdminInfoEvent ev, EntitySessionEventArgs args)
     {
-        // Arcane-Start: allow once per session and guard async void against lookup failures
+        // Arcane-Edit-Start: Allow once per session and guard async void against lookup failures
         var senderId = args.SenderSession.UserId;
         if (!_checkedUsers.Add(senderId))
             return;
@@ -73,6 +73,6 @@ public sealed partial class AdminInfoSystem : EntitySystem
         {
             Log.Error($"Error handling AdminInfoEvent for {name}: {ex}");
         }
-        // Arcane-End
+        // Arcane-Edit-End
     }
 }
