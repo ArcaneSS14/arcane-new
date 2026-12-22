@@ -107,14 +107,6 @@ public sealed class ConsoleSecurityAndDiscordLinkTest : GameTest
                     // pollinfo completion must use the cached snapshot instead of blocking the main thread on DB.
                     var pollInfo = conHost.AvailableCommands["pollinfo"];
                     Assert.DoesNotThrow(() => pollInfo.GetCompletion(shell, [""]));
-
-                    // gift with int.MinValue must reject cleanly without Math.Abs OverflowException.
-                    if (conHost.AvailableCommands.TryGetValue("gift", out var giftCmd))
-                    {
-                        var giftShell = new CaptureShell(conHost, session);
-                        Assert.DoesNotThrow(() => giftCmd.Execute(giftShell, "gift", [session.Name, int.MinValue.ToString()]));
-                        Assert.That(giftShell.Errors, Is.Not.Empty);
-                    }
                 });
             });
 

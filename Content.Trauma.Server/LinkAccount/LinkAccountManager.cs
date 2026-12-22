@@ -23,6 +23,7 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
     // Arcane-End
 
     private readonly Dictionary<NetUserId, TimeSpan> _lastRequest = new();
+    private readonly Dictionary<NetUserId, Guid> _latestRequestedCode = new(); // Arcane
     private readonly TimeSpan _minimumWait = TimeSpan.FromSeconds(0.5);
     private readonly Dictionary<NetUserId, SharedRMCPatronFull> _connected = new();
     private readonly List<SharedRMCPatron> _allPatrons = [];
@@ -77,7 +78,10 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
     private void ClientDisconnected(ICommonSession player)
     {
         _connected.Remove(player.UserId);
-        _lastRequest.Remove(player.UserId); // Arcane
+        // Arcane-Start
+        _lastRequest.Remove(player.UserId);
+        _latestRequestedCode.Remove(player.UserId);
+        // Arcane-End
     }
 
     private void SendPatronStatus(ICommonSession player)
@@ -104,8 +108,9 @@ public sealed partial class LinkAccountManager : ILinkAccountManager
         try
         {
             var code = Guid.NewGuid();
+            _latestRequestedCode[user] = code;
             await _db.SetLinkingCode(user, code);
-            if (!message.MsgChannel.IsConnected)
+            if (_latestRequestedCode.GetValueOrDefault(user) != code || !message.MsgChannel.IsConnected)
                 return;
 
             var response = new LinkAccountCodeMsg { Code = code };

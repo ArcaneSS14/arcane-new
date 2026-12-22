@@ -234,8 +234,8 @@ public sealed partial class PollInfoCommand : LocalizedEntityCommands
     {
         if (args.Length == 1)
         {
-            // Arcane-Edit-Start: use cached snapshot instead of blocking main thread on DB
-            var polls = _pollManager.GetCachedPollCompletions();
+            // Arcane-Edit-Start: Use cached snapshot instead of blocking main thread on DB
+            var polls = _pollManager.GetCachedPollCompletions(activeOnly: false);
             var options = polls.Select(p => new CompletionOption(p.Id.ToString(), p.Title));
             // Arcane-Edit-End
             return CompletionResult.FromHintOptions(options, "Poll ID");

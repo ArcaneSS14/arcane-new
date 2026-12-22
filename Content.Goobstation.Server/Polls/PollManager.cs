@@ -218,14 +218,14 @@ public sealed partial class PollManager : IPostInjectInit
     }
 
     // Arcane-Start: non-blocking snapshot for console completion and O(1) per-player cooldowns
-    public List<(int Id, string Title)> GetCachedPollCompletions()
+    public List<(int Id, string Title)> GetCachedPollCompletions(bool activeOnly = true)
     {
         lock (_cacheLock)
         {
             var result = new List<(int Id, string Title)>(_cachedPolls.Count);
             foreach (var poll in _cachedPolls.Values)
             {
-                if (poll.Active)
+                if (!activeOnly || poll.Active)
                     result.Add((poll.Id, poll.Title));
             }
 
@@ -375,7 +375,16 @@ public sealed partial class PollManager : IPostInjectInit
         try
         {
             var (success, error, updatedPoll) = await CastVote(msg.PollId, msg.OptionId, session.UserId);
-            var playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
+            List<PollVoteData>? playerVotes = null;
+            try
+            {
+                playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
+            }
+            catch (Exception votesEx)
+            {
+                _sawmill.Error($"Error reading poll votes after CastVote for {session.UserId}: {votesEx}");
+            }
+
             if (msg.MsgChannel.IsConnected)
                 SendVoteResponse(msg.PollId, success, error, updatedPoll, msg.MsgChannel, playerVotes);
 
@@ -411,7 +420,15 @@ public sealed partial class PollManager : IPostInjectInit
         {
             var success = await RemoveVote(msg.PollId, msg.OptionId, session.UserId);
             var updatedPoll = success ? await GetPoll(msg.PollId) : null;
-            var playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
+            List<PollVoteData>? playerVotes = null;
+            try
+            {
+                playerVotes = await GetPlayerVotes(msg.PollId, session.UserId);
+            }
+            catch (Exception votesEx)
+            {
+                _sawmill.Error($"Error reading poll votes after RemoveVote for {session.UserId}: {votesEx}");
+            }
 
             if (msg.MsgChannel.IsConnected)
                 SendVoteResponse(msg.PollId, success, success ? null : "Failed to remove vote", updatedPoll, msg.MsgChannel, playerVotes);
