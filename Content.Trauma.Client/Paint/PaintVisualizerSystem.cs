@@ -66,14 +66,16 @@ public sealed partial class PaintVisualizerSystem : EntitySystem
             return;
 
         var colors = ent.Comp.LayerColors;
+        /* // Arcane-Edit-Start: Preserve original layer colors across repaints
         colors.Clear();
+        */ // Arcane-Edit-End
         // Arcane-Start: Allow prototypes to target a single mapped sprite layer
         if (ent.Comp.LayerKey is { } layerKey)
         {
             if (_sprite.LayerMapTryGet((ent.Owner, sprite), layerKey, out var layerIndex, false)
                 && _sprite.TryGetLayer((ent.Owner, sprite), layerIndex, out var targetLayer, false))
             {
-                colors[layerIndex] = targetLayer.Color;
+                colors.TryAdd(layerIndex, targetLayer.Color);
                 _sprite.LayerSetColor(targetLayer, ent.Comp.Color);
             }
 
@@ -89,7 +91,7 @@ public sealed partial class PaintVisualizerSystem : EntitySystem
                 layer.ShaderPrototype == SpriteSystem.UnshadedId)
                 continue;
 
-            colors[i] = layer.Color;
+            colors.TryAdd(i, layer.Color); // Arcane-Edit: colors[i] = layer.Color; > colors.TryAdd(i, layer.Color);
             _sprite.LayerSetColor(layer, ent.Comp.Color);
         }
     }
