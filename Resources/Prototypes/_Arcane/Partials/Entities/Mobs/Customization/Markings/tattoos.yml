@@ -43,6 +43,7 @@
   groupWhitelist:
   - Demon
   - Felinid
+  - Milira
   - Oni
   - Harpy
   - Tajaran
@@ -54,6 +55,7 @@
   groupWhitelist:
   - Demon
   - Felinid
+  - Milira
   - Oni
   - Harpy
   - Tajaran
