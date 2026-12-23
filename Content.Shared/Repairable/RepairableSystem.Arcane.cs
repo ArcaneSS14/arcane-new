@@ -1,0 +1,82 @@
+using Content.Medical.Common.Healing;
+using Content.Medical.Common.Targeting;
+using Content.Shared.Body;
+using Content.Shared.Body.Components;
+using Content.Shared.Damage;
+using Content.Shared.Database;
+using Content.Shared.FixedPoint;
+using Content.Shared.Medical.Healing;
+
+namespace Content.Shared.Repairable;
+
+public sealed partial class RepairableSystem
+{
+    [Dependency] private BodySystem _body = default!;
+    [Dependency] private HealingSystem _healing = default!;
+
+    private bool IsRepairableBody(Entity<RepairableComponent> ent)
+    {
+        return HasComp<BodyComponent>(ent) && ent.Comp.Damage != null;
+    }
+
+    /// <summary>
+    /// Returns false when no limb of the body has anything this repair can heal.
+    /// </summary>
+    private bool CanRepairBody(Entity<RepairableComponent> ent)
+    {
+        if (!IsRepairableBody(ent) || ent.Comp.Damage is not {} damage)
+            return true;
+
+        var repairHealing = new HealingComponent
+        {
+            Damage = damage,
+            BloodlossModifier = -100,
+        };
+
+        return _healing.TryGetNextDamagedPart(ent.Owner, repairHealing, out _);
+    }
+
+    /// <summary>
+    /// Repairs the limb the user targets first, then the rest of the body.
+    /// Returns true while there is still damage left to repair.
+    /// </summary>
+    private bool TryRepairBody(Entity<RepairableComponent> ent, EntityUid user)
+    {
+        if (!IsRepairableBody(ent) || ent.Comp.Damage is not {} damage)
+            return false;
+
+        var parts = new List<EntityUid>();
+        var partEv = new GetTargetedPartEvent(ent.Owner);
+        RaiseLocalEvent(user, ref partEv);
+        if (partEv.Part is {} targeted)
+            parts.Add(targeted);
+
+        foreach (var limb in _body.GetExternalOrgans(ent.Owner))
+        {
+            if (!parts.Contains(limb.Owner))
+                parts.Add(limb.Owner);
+        }
+
+        foreach (var part in parts)
+        {
+            var bleedEv = new HealBleedingWoundsEvent(-100, FixedPoint2.Zero);
+            RaiseLocalEvent(part, ref bleedEv);
+        }
+
+        var healingLeft = damage;
+        var healedTotal = new DamageSpecifier();
+        foreach (var part in parts)
+        {
+            if (healingLeft.GetTotal() >= 0)
+                break;
+
+            var damageChanged = _damageableSystem.ChangeDamage(part, healingLeft, true, false, origin: user);
+            healedTotal -= damageChanged;
+            healingLeft -= damageChanged;
+        }
+
+        _adminLogger.Add(LogType.Healed, $"{ToPrettyString(user):user} repaired {ToPrettyString(ent.Owner):target} by {healedTotal.GetTotal()}");
+
+        return healedTotal.GetTotal() > 0 && _damageableSystem.GetTotalDamage(ent.Owner) > 0;
+    }
+}
