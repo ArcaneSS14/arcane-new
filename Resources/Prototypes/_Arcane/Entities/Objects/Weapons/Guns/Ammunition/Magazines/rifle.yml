@@ -101,3 +101,60 @@
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeMagnumAP
+
+- type: entity
+  parent: [MagazineRifle]
+  id: MagazineCaselessRifle
+  name: rifle magazine (9.5 mm HP)
+  description: A 30-round WSPR magazine loaded with 9.5 mm caseless hollow-point cartridges.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/caseless_rifle_mag.rsi
+  - type: Tag
+    tags:
+    - MagazineCaselessRifle
+  - type: BallisticAmmoProvider
+    capacity: 30
+    proto: CartridgeCaselessRifle
+    whitelist:
+      tags:
+      - CartridgeCaselessRifle
+
+- type: entity
+  parent: [MagazineCaselessRifle]
+  id: MagazineCaselessRifleEmpty
+  name: rifle magazine (9.5 mm any)
+  suffix: empty
+  description: An empty WSPR magazine. Holds 30 rounds of 9.5 mm caseless ammunition.
+  components:
+  - type: BallisticAmmoProvider
+    proto: null
+
+- type: entity
+  parent: [MagazineCaselessRifle]
+  id: MagazineCaselessRiflePractice
+  name: rifle magazine (9.5 mm practice)
+  description: A 30-round WSPR magazine loaded with 9.5 mm practice cartridges.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+      map:
+      - enum.GunVisualLayers.Base
+    - state: mag-1
+      map:
+      - enum.GunVisualLayers.Mag
+    - state: stripe
+      color: "#dbdbdb"
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left-mag
+      - state: inhand-left-stripe
+        color: "#dbdbdb"
+      right:
+      - state: inhand-right-mag
+      - state: inhand-right-stripe
+        color: "#dbdbdb"
+  - type: BallisticAmmoProvider
+    proto: CartridgeCaselessRiflePractice

@@ -456,7 +456,7 @@ MagazineBoxLightRifleHighVelocity: MagazineBoxLightRifle
 MagazineBoxMagnumHighVelocity: MagazineBoxMagnum
 MagazineBoxPistolHighVelocity: MagazineBoxPistol
 MagazineBoxRifleHighVelocity: MagazineBoxRifle
-MagazineCaselessRifleHighVelocity: MagazinePistolCaselessRifle
+MagazineCaselessRifleHighVelocity: MagazineCaselessRifle # Arcane-Edit: MagazinePistolCaselessRifle > MagazineCaselessRifle
 MagazineCaselessRifleShortHighVelocity: null
 MagazineLightRifleHighVelocity: MagazineLightRifle
 MagazineMagnumSubMachineGunHighVelocity: null
@@ -706,7 +706,7 @@ MagazineMagnumRubber: MagazineMagnum
 MagazineMagnumSubMachineGunRubber: null
 MagazineLightRifleRubber: MagazineLightRifle
 MagazineRifleRubber: MagazineRifle
-MagazineCaselessRifleRubber: MagazinePistolCaselessRifle
+MagazineCaselessRifleRubber: MagazineCaselessRifle # Arcane-Edit: MagazinePistolCaselessRifle > MagazineCaselessRifle
 MagazineCaselessRifleShortRubber: null
 SpeedLoaderPistolRubber: null
 SpeedLoaderMagnumRubber: SpeedLoaderMagnum
@@ -1200,8 +1200,10 @@ DebugSMES: SMESBasicEmpty
 DebugSubstation: SubstationBasicEmpty
 DebugSubstationWall: BaseSubstationWall
 DebugAPC: BaseAPC
-MagazineCaselessRifle: MagazinePistolCaselessRifle
-MagazineCaselessRiflePractice: MagazinePistolCaselessRiflePractice
+# Arcane-Edit-Start: Preserve the restored WSPR rifle magazines on saved maps
+# MagazineCaselessRifle: MagazinePistolCaselessRifle
+# MagazineCaselessRiflePractice: MagazinePistolCaselessRiflePractice
+# Arcane-Edit-End
 SpeedLoaderPistol: null
 SpeedLoaderPistolPractice: null
 

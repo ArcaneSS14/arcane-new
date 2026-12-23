@@ -20,7 +20,7 @@
       tags:
         - CartridgeRifle
     proto: CartridgeRifle
-    capacity: 50
+    capacity: 60 # Arcane-Edit: 50 > 60
   - type: Item
     size: Small
   - type: ContainerContainer

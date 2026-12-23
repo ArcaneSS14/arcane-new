@@ -27,6 +27,7 @@
   id: SpeedLoaderMagnumTrac
   result: SpeedLoaderMagnumTrac
   materials:
-    Steel: 150
-    Silver: 75
-    Gold: 50
+    Steel: 290
+    Gunpowder: 120
+    Silver: 60
+    Gold: 60

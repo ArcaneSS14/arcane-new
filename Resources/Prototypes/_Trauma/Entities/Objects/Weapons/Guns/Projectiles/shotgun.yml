@@ -9,7 +9,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 5
+        Ballistic: 5 # Arcane-Edit: Piercing > Ballistic
         Structural: 15
       armorPenetration: 0.5 # Give it some use in actual combat
 

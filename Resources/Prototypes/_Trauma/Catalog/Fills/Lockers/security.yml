@@ -272,6 +272,15 @@
       prob: 0.01
     - id: WeaponShotgunAntelope
       prob: 0.01
+    # Arcane-Start: Add one optional weapon case without changing the existing rolls
+    - !type:GroupSelector
+      prob: 0.2
+      children:
+      - id: CaseSecurityP90
+      - id: CaseSecurityVector
+      - id: CaseSecurityM28
+      - id: CaseSecurityBR64
+    # Arcane-End
 
 - type: entityTable
   id: FillGunSafeMeleeT1

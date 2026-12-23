@@ -12,3 +12,26 @@
     blacklist:
       tags:
       - NukeOpsUplink
+
+- type: listing
+  id: UplinkWSPR
+  name: uplink-WSPR-name
+  description: uplink-WSPR-desc
+  productEntity: WeaponRifleWSPR
+  cost:
+    Telecrystal: 55
+  categories:
+  - UplinkWeaponry
+
+- type: listing
+  id: UplinkCaselessRifleMag
+  name: uplink-rifle-caseless-mag-name
+  description: uplink-rifle-caseless-mag-desc
+  icon:
+    sprite: /Textures/_Arcane/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/caseless_rifle_mag.rsi
+    state: base
+  productEntity: MagazineCaselessRifle
+  cost:
+    Telecrystal: 8
+  categories:
+  - UplinkAmmo
