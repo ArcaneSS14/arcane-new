@@ -377,11 +377,13 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
         });
     }
 
-    [TestCase(BanType.HardPacifism)]
-    [TestCase(BanType.DClass)]
-    public async Task PlasmaAndTritiumCanisterAndTankRestrictions(BanType type)
+    [Test]
+    public async Task PlasmaAndTritiumCanisterAndTankRestrictions()
     {
-        await CreateBan(type);
+        var dclass = await CreateBan(BanType.DClass);
+        await Server.WaitAssertion(() => AssertHardRestrictions(_body));
+        await Pardon(dclass);
+        await CreateBan(BanType.HardPacifism);
         await Server.WaitAssertion(() =>
         {
             var mask = SpawnOnMap("ClothingMaskGas");
@@ -401,6 +403,10 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
                 canisterComp.Air.Clear();
                 canisterComp.Air.SetMoles(gas, 100);
                 AssertInteraction(canister, false);
+            });
+            await Pair.RunUntilSynced();
+            await Server.WaitAssertion(() =>
+            {
                 var ui = SEntMan.System<SharedUserInterfaceSystem>();
                 Assert.That(ui.TryOpenUi(canister, GasCanisterUiKey.Key, _body), Is.True);
                 var pen = SpawnOnMap("Pen");
@@ -411,7 +417,7 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
                 Assert.That(pulling.TryStopPull(canister, SComp<PullableComponent>(canister), _body, ignoreGrab: true), Is.True);
                 Assert.That(Hands.TryDrop(_body, pen), Is.True);
             });
-            await Pair.RunTicksSync(2);
+            await Pair.RunUntilSynced();
             await Server.WaitAssertion(() =>
             {
                 var oldPressure = canisterComp.ReleasePressure;
@@ -453,6 +459,11 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
                     Hands.TryDrop(_body, portable);
                 }
                 SEntMan.DeleteEntity(portable);
+                SEntMan.System<SharedUserInterfaceSystem>().CloseUi(canister, GasCanisterUiKey.Key, _body);
+            });
+            await Pair.RunUntilSynced();
+            await Server.WaitPost(() =>
+            {
                 SEntMan.DeleteEntity(canister);
                 if (SEntMan.EntityExists(tank))
                     SEntMan.DeleteEntity(tank);

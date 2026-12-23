@@ -150,14 +150,23 @@ public sealed partial class DClassAndPacifismBanTest
                 tankComp.Air.Clear();
                 tankComp.Air.SetMoles(gas, 10);
                 Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(canister, canisterComp.ContainerName, tank, null), Is.True);
-                Assert.That(SEntMan.System<SharedUserInterfaceSystem>().TryOpenUi(canister, GasCanisterUiKey.Key, _body), Is.True);
                 ejectSeconds = canisterComp.GasTankSlot.EjectDelay?.TotalSeconds ?? 0;
+            });
+            await Pair.RunUntilSynced();
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SEntMan.System<SharedUserInterfaceSystem>().TryOpenUi(canister, GasCanisterUiKey.Key, _body), Is.True);
                 SEntMan.EventBus.RaiseLocalEvent(canister, new GasCanisterHoldingTankEjectMessage { Actor = _body });
             });
             await Pair.RunSeconds((float)ejectSeconds + 1f);
             await Server.WaitAssertion(() =>
             {
                 Assert.That(canisterComp.GasTankSlot.Item, Is.EqualTo(tank), $"{gas}, oxygen canister: {oxygen}");
+                SEntMan.System<SharedUserInterfaceSystem>().CloseUi(canister, GasCanisterUiKey.Key, _body);
+            });
+            await Pair.RunUntilSynced();
+            await Server.WaitPost(() =>
+            {
                 SEntMan.DeleteEntity(canister);
                 if (SEntMan.EntityExists(tank))
                     SEntMan.DeleteEntity(tank);

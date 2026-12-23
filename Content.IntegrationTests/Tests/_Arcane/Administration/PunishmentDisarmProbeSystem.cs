@@ -27,7 +27,7 @@ public sealed partial class PunishmentDisarmProbeSystem : EntitySystem
 
     private void OnDisarmed(Entity<PunishmentDisarmProbeComponent> ent, ref DisarmedEvent args)
     {
-        ent.Comp.Chance = args.DisarmProb;
+        ent.Comp.Chance = args.DisarmProbability;
     }
 
     private void OnRoleAllowed(ref IsRoleAllowedEvent args)

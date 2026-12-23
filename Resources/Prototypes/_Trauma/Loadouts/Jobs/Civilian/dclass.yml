@@ -20,10 +20,12 @@
   equipment:
     outerClothing: ClothingOuterWinterColorOrange
 
-- type: loadout
-  id: DClassElectropack
-  equipment:
-    back: ClothingBackpackElectropack
+# Arcane-Edit-Start: The restricted backpack group no longer offers the electropack.
+# - type: loadout
+#   id: DClassElectropack
+#   equipment:
+#     back: ClothingBackpackElectropack
+# Arcane-Edit-End
 
 - type: loadoutEffectGroup
   id: DClassBackpackFreedom
