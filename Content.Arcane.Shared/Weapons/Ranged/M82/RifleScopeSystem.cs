@@ -1,3 +1,5 @@
+using Content.Arcane.Shared.Weapons.Ranged.Modular;
+using Content.Trauma.Common.Weapons.AmmoSelector;
 using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Movement.Components;
@@ -24,6 +26,11 @@ public sealed partial class RifleScopeSystem : EntitySystem
     private void OnAction(Entity<ArcaneAimComponent> ent, ref ArcaneAimActionEvent args)
     {
         if (args.Handled || !_hands.IsHolding(args.Performer, ent))
+            return;
+
+        if (TryComp<ArcaneModularGunModesComponent>(ent, out var modular) &&
+            (!TryComp<AmmoSelectorComponent>(ent, out var selector) ||
+             !modular.TryGetMode(selector, out var mode) || !mode.AllowScope))
             return;
 
         if (TryComp<ActiveRifleScopeComponent>(args.Performer, out var active))
@@ -94,6 +101,18 @@ public sealed partial class RifleScopeSystem : EntitySystem
         ent.Comp.PvsIncrease = 0f;
         if (!TerminatingOrDeleted(ent.Owner))
             RefreshPvs(ent.Owner);
+    }
+
+    internal void StopForModeChange(EntityUid rifle)
+    {
+        if (!TryComp<ArcaneAimComponent>(rifle, out var aim))
+            return;
+
+        // The authoritative viewer is stored only on the server. On a predicted
+        // mode change, the local holder can also have an active scope.
+        var viewer = aim.Viewer ?? Transform(rifle).ParentUid;
+        if (viewer != EntityUid.Invalid)
+            StopFromRifle(rifle, viewer);
     }
 
     private void StopFromRifle(EntityUid rifle, EntityUid viewer)

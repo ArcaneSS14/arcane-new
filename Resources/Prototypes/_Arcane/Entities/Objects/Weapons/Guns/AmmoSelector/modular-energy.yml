@@ -1,0 +1,84 @@
+- type: selectableAmmo
+  id: HyeseongKill
+  modeName: ammo-selector-hyeseong-kill
+  desc: A two-shot burst of lethal thermal bolts.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    state: kill-icon
+  protoId: HyeseongKillBolt
+  fireCost: 100
+  fireRate: 3.33
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser.ogg
+
+- type: selectableAmmo
+  id: HyeseongMarksman
+  modeName: ammo-selector-hyeseong-marksman
+  desc: A slow but powerful precision laser.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    state: sniper-icon
+  protoId: HyeseongMarksmanBolt
+  fireCost: 200
+  fireRate: 0.5
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+
+- type: selectableAmmo
+  id: HyeseongDisable
+  modeName: ammo-selector-hyeseong-disable
+  desc: Rapid non-lethal disabler bolts.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    state: disabler-icon
+  protoId: HyeseongDisableBolt
+  fireCost: 100
+  fireRate: 4
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+
+- type: selectableAmmo
+  id: HyeseongLauncher
+  modeName: ammo-selector-hyeseong-launcher
+  desc: A plasma projectile that bursts into short-range shards.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    state: launcher-icon
+  protoId: HyeseongLauncherBolt
+  fireCost: 400
+  fireRate: 0.5
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+
+- type: selectableAmmo
+  id: HyeseongShotgun
+  modeName: ammo-selector-hyeseong-shotgun
+  desc: Five plasma bolts in a broad spread.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    state: shot-icon
+  protoId: HyeseongShotgunSpread
+  fireCost: 200
+  fireRate: 1.33
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
