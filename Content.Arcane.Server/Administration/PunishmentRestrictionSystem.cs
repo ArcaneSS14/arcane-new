@@ -15,6 +15,7 @@ using Content.Shared.Explosion.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Revolutionary;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Arcane.Server.Administration;
 
@@ -23,15 +24,18 @@ namespace Content.Arcane.Server.Administration;
 /// </summary>
 public sealed partial class PunishmentRestrictionSystem : EntitySystem
 {
+    private static readonly TimeSpan ExpirationCheckInterval = TimeSpan.FromSeconds(1);
+
     [Dependency] private IBanManager _ban = default!;
     [Dependency] private SharedPunishmentRestrictionSystem _restrictions = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedCombatModeSystem _combat = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private PacificationSystem _pacification = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private bool _updatingRestrictions;
-    private float _expirationCheckElapsed;
+    private TimeSpan _nextExpirationCheck;
 
     public override void Initialize()
     {
@@ -51,15 +55,10 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
     {
         base.Update(frameTime);
         if (_ban.NextPunishmentExpiration is not { } expiration)
-        {
-            _expirationCheckElapsed = 0;
             return;
-        }
-
-        _expirationCheckElapsed += frameTime;
-        if (_expirationCheckElapsed < 1f)
+        if (_timing.CurTime < _nextExpirationCheck)
             return;
-        _expirationCheckElapsed %= 1f;
+        _nextExpirationCheck = _timing.CurTime + ExpirationCheckInterval;
 
         var now = DateTimeOffset.UtcNow;
         if (now >= expiration)

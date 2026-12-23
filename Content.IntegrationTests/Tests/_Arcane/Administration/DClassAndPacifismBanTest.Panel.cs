@@ -66,6 +66,15 @@ public sealed partial class DClassAndPacifismBanTest
             await ClickPanelControl(panel.FindControl<Button>("SubmitButton"));
             await ClickPanelControl(panel.FindControl<Button>("SubmitButton"));
             await Client.WaitAssertion(() => Assert.That(submitted!.Erase, Is.False));
+            await Client.WaitAssertion(() =>
+            {
+                panel.UpdateActivePunishments([new Content.Shared.Administration.BanList.SharedBan(123,
+                    Content.Shared.Database.BanType.Pacifism, [], [], [], DateTime.UtcNow, null, "Selected player A", null, null, null)]);
+                Assert.That(panel.FindControl<BoxContainer>("PunishmentRows").Children.OfType<Content.Client.UserInterface.Controls.ConfirmButton>(), Is.Not.Empty);
+                panel.PlayerChanged += _ => Assert.That(panel.FindControl<BoxContainer>("PunishmentRows").Children.OfType<Content.Client.UserInterface.Controls.ConfirmButton>(), Is.Empty);
+                panel.OnPlayerSelectionChanged(null);
+                Assert.That(panel.FindControl<BoxContainer>("PunishmentRows").Children.OfType<Content.Client.UserInterface.Controls.ConfirmButton>(), Is.Empty);
+            });
         }
         finally
         {

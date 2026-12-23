@@ -13,6 +13,7 @@ public sealed partial class BanPanelEui
     [Dependency] private IServerDbManager _punishmentDb = default!;
 
     private ImmutableArray<ImmutableArray<byte>> _lastModernHwids = [];
+    private ImmutableArray<byte>? _lastLegacyHwid;
     private List<SharedBan> _activePunishments = [];
     private uint _punishmentPlayerRevision;
     private uint _punishmentRefreshRevision;
@@ -20,11 +21,20 @@ public sealed partial class BanPanelEui
 
     private async void RefreshPunishments()
     {
-        await RefreshPunishmentsAsync();
+        try
+        {
+            await RefreshPunishmentsAsync();
+        }
+        catch (Exception e)
+        {
+            _sawmill.Error($"Error while refreshing punishment bans:\n{e}");
+        }
     }
 
     private async Task RefreshPunishmentsAsync()
     {
+        if (IsShutDown)
+            return;
         var revision = _punishmentPlayerRevision;
         var refresh = ++_punishmentRefreshRevision;
         if (!_admins.HasAdminFlag(Player, AdminFlags.Ban) || PlayerId == null)
@@ -33,8 +43,7 @@ public sealed partial class BanPanelEui
             return;
         }
 
-        var bans = await _punishmentDb.GetPunishmentBansAsync(LastAddress, PlayerId,
-            LastHwid is { Type: HwidType.Legacy } hwid ? hwid.Hwid : null, _lastModernHwids);
+        var bans = await _punishmentDb.GetPunishmentBansAsync(LastAddress, PlayerId, _lastLegacyHwid, _lastModernHwids);
         var rows = new List<SharedBan>(bans.Count);
         foreach (var ban in bans)
         {
@@ -55,22 +64,29 @@ public sealed partial class BanPanelEui
 
     private async void PardonPunishment(int banId)
     {
-        if (!_admins.HasAdminFlag(Player, AdminFlags.Ban) || !_activePunishments.Any(ban => ban.Id == banId))
-            return;
-
         var revision = _punishmentPlayerRevision;
-        var ban = await _punishmentDb.GetBanAsync(banId);
-        if (IsShutDown || revision != _punishmentPlayerRevision || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
-            return;
-
-        if (ban == null || ban.Unban != null || ban.Type is not (BanType.DClass or BanType.Pacifism or BanType.HardPacifism))
+        try
         {
-            await RefreshPunishmentsAsync();
-            return;
-        }
+            if (IsShutDown || !_admins.HasAdminFlag(Player, AdminFlags.Ban) || !_activePunishments.Any(ban => ban.Id == banId))
+                return;
 
-        await _punishmentDb.AddUnbanAsync(new UnbanDef(banId, Player.UserId, DateTimeOffset.UtcNow));
-        await _banManager.OnPunishmentBanPardonedAsync(banId);
-        await RefreshPunishmentsAsync();
+            var ban = await _punishmentDb.GetBanAsync(banId);
+            if (IsShutDown || revision != _punishmentPlayerRevision || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
+                return;
+
+            if (ban is { Unban: null, Type: BanType.DClass or BanType.Pacifism or BanType.HardPacifism })
+            {
+                await _punishmentDb.AddUnbanAsync(new UnbanDef(banId, Player.UserId, DateTimeOffset.UtcNow));
+                await _banManager.OnPunishmentBanPardonedAsync(banId, ban);
+            }
+            if (!IsShutDown && revision == _punishmentPlayerRevision)
+                await RefreshPunishmentsAsync();
+        }
+        catch (Exception e)
+        {
+            _sawmill.Error($"Error while pardoning punishment ban #{banId}:\n{e}");
+            if (!IsShutDown && revision == _punishmentPlayerRevision)
+                RefreshPunishments();
+        }
     }
 }

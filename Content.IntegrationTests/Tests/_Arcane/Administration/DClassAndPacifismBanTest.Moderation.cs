@@ -213,12 +213,28 @@ public sealed partial class DClassAndPacifismBanTest
         var stored = await db.AddBanAsync(unknown);
         var restored = await db.GetBanAsync(stored.Id!.Value);
         var record = await db.GetBanAsNoteAsync(stored.Id.Value);
+        Content.Shared.Administration.Notes.SharedAdminNote? shared = null;
         await Server.WaitAssertion(() =>
         {
             Assert.That(restored!.Type, Is.EqualTo((BanType) 99));
-            var shared = record!.ToShared();
+            shared = record!.ToShared();
             Assert.That(shared.NoteType, Is.EqualTo(NoteType.ServerBan), "Unknown ban IDs must stay routed to the ban table.");
-            Assert.That(shared.Message, Does.Contain("99").And.Contain(unknown.Reason));
+            Assert.That(shared.UnknownBanType, Is.EqualTo(99));
+            Assert.That(shared.Message, Is.EqualTo(unknown.Reason), "Display metadata must not become part of the editable message.");
+        });
+        await Client.WaitAssertion(() =>
+        {
+            var editor = new Content.Client.Administration.UI.Notes.NoteEdit(shared, "UnknownBanTestPlayer", true, true, true);
+            editor.OpenCentered();
+            try
+            {
+                Assert.That(Rope.Collapse(editor.FindControl<Robust.Client.UserInterface.Controls.TextEdit>("NoteTextEdit").TextRope),
+                    Is.EqualTo(unknown.Reason));
+            }
+            finally
+            {
+                editor.Close();
+            }
         });
     }
 

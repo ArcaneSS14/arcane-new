@@ -553,6 +553,7 @@ public sealed partial class BanPanel : DefaultWindow
     {
         if (PlayerUsername == PlayerNameLine.Text)
             return;
+        UpdateActivePunishments([]); // Arcane
         PlayerUsername = PlayerNameLine.Text;
         if (!PlayerCheckbox.Pressed)
             return;

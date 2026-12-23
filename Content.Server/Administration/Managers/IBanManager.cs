@@ -42,7 +42,12 @@ public interface IBanManager
     /// <summary>
     /// Refreshes online restrictions immediately after a ban has been pardoned in the database.
     /// </summary>
-    Task OnPunishmentBanPardonedAsync(int banId);
+    Task OnPunishmentBanPardonedAsync(int banId, BanDef? knownBan = null);
+
+    /// <summary>
+    /// Invalidates open moderation views after a punishment is created, edited, pardoned or expires.
+    /// </summary>
+    event Action? PunishmentBansChanged;
 
     /// <summary>
     /// Reloads the cache after an administrator edits a punishment ban.

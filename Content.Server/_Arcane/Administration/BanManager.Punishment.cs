@@ -28,6 +28,7 @@ public sealed partial class BanManager
 
     public IReadOnlySet<ProtoId<JobPrototype>> HardPacifismBannedJobs => _hardPacifismBannedJobs;
     public DateTimeOffset? NextPunishmentExpiration => _nextPunishmentExpiration;
+    public event Action? PunishmentBansChanged;
 
     private void InitializePunishmentBans()
     {
@@ -115,6 +116,7 @@ public sealed partial class BanManager
             SendRoleBans(session);
             RaisePunishmentBansChanged(session);
         }
+        PunishmentBansChanged?.Invoke();
     }
 
     private static void PrunePunishmentBans(Dictionary<ICommonSession, List<BanDef>> cache)
@@ -195,6 +197,8 @@ public sealed partial class BanManager
                         ("type", Loc.GetString(PunishmentTypeKey(ban.Type))), ("id", ban.Id ?? 0)));
             }
         }
+        if (changed.Count > 0)
+            PunishmentBansChanged?.Invoke();
     }
 
     private static void ExpirePunishmentCache(Dictionary<ICommonSession, List<BanDef>> cache,
@@ -251,6 +255,7 @@ public sealed partial class BanManager
                 SendRoleBans(session);
                 RaisePunishmentBansChanged(session);
             }
+            PunishmentBansChanged?.Invoke();
             return;
         }
     }
@@ -343,11 +348,6 @@ public sealed partial class BanManager
     private async Task<BanDef> CreatePunishmentBan(CreateServerBanInfo banInfo, BanType banType)
     {
         var cache = GetPunishmentCache(banType);
-        var (banDef, _) = await CreateBanDef(banInfo, banType, null);
-        var revision = _punishmentBanEditRevision;
-        banDef = (await _db.AddBanAsync(banDef)).WithWebhookReason(banDef.WebhookReason);
-        OnBanCreated?.Invoke(banDef);
-
         var adminName = Loc.GetString("system-user");
         if (banInfo.BanningAdmin is { } admin)
         {
@@ -355,6 +355,11 @@ public sealed partial class BanManager
                 ? adminSession.Name
                 : (await _db.GetPlayerRecordByUserId(admin))?.LastSeenUserName ?? admin.ToString();
         }
+
+        var (banDef, _) = await CreateBanDef(banInfo, banType, null);
+        var revision = _punishmentBanEditRevision;
+        banDef = (await _db.AddBanAsync(banDef)).WithWebhookReason(banDef.WebhookReason);
+        OnBanCreated?.Invoke(banDef);
 
         var message = Loc.GetString("punishment-ban-admin-alert",
             ("admin", adminName), ("id", banDef.Id ?? 0),
@@ -391,12 +396,13 @@ public sealed partial class BanManager
             RaisePunishmentBansChanged(session);
         }
         RecalculatePunishmentExpiration();
+        PunishmentBansChanged?.Invoke();
         return banDef;
     }
 
-    public async Task OnPunishmentBanPardonedAsync(int banId)
+    public async Task OnPunishmentBanPardonedAsync(int banId, BanDef? knownBan = null)
     {
-        var ban = await _db.GetBanAsync(banId);
+        var ban = knownBan ?? await _db.GetBanAsync(banId);
         if (ban == null)
             return;
         if (ban.Type is not (BanType.DClass or BanType.Pacifism or BanType.HardPacifism))
@@ -431,7 +437,7 @@ public sealed partial class BanManager
             RaisePunishmentBansChanged(session);
         }
         RecalculatePunishmentExpiration();
-
+        PunishmentBansChanged?.Invoke();
     }
 
     private void RaisePunishmentBansChanged(ICommonSession session)

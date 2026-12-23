@@ -227,6 +227,15 @@ public sealed partial class PlayerPanelEui : BaseEui
             _canAhelp = false;
         }
 
+        // Arcane-Start
+        if (!_admins.HasAdminFlag(Player, AdminFlags.Ban))
+        {
+            _whitelisted = null;
+            _bans = null;
+            _roleBans = null;
+            _activePunishmentBans = null;
+        }
+        // Arcane-End
         StateDirty();
     }
 }

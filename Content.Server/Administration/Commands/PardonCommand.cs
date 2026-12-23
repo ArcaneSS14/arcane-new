@@ -58,7 +58,7 @@ namespace Content.Server.Administration.Commands
             await _dbManager.AddUnbanAsync(new UnbanDef(banId, player?.UserId, DateTimeOffset.Now));
             // Arcane-Start
             if (ban.Type is BanType.DClass or BanType.Pacifism or BanType.HardPacifism)
-                await _banManager.OnPunishmentBanPardonedAsync(banId);
+                await _banManager.OnPunishmentBanPardonedAsync(banId, ban);
             // Arcane-End
 
             shell.WriteLine(Loc.GetString($"cmd-pardon-success", ("id", banId)));

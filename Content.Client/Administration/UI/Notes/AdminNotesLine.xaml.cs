@@ -148,6 +148,10 @@ public sealed partial class AdminNotesLine : BoxContainer
 
     private string FormatBanMessage()
     {
+        // Arcane-Start
+        if (Note.UnknownBanType is { } type)
+            return Loc.GetString("admin-notes-unknown-ban", ("type", type), ("reason", Note.Message));
+        // Arcane-End
         var banMessage = new StringBuilder($"{Loc.GetString("admin-notes-banned-from")} {Loc.GetString("admin-notes-the-server")} ");
         return FormatBanMessageCommon(banMessage);
     }

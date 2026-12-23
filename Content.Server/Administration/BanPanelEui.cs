@@ -122,7 +122,7 @@ public sealed partial class BanPanelEui : BaseEui
         addressRange = ban.UseLastIp && LastAddress is not null ? (LastAddress, LastAddress.AddressFamily == AddressFamily.InterNetworkV6 ? Ipv6_CIDR : Ipv4_CIDR) : addressRange;
         var targetHWid = ban.UseLastHwid ? LastHwid : ban.Hwid;
         var targetModernHwids = ban.UseLastHwid ? _lastModernHwids : []; // Arcane
-        if (ban.Target != null && ban.Target != PlayerName || Guid.TryParse(ban.Target, out var parsed) && parsed != PlayerId)
+        if (ban.Target != null && (PlayerId == null || ban.Target != PlayerName) || Guid.TryParse(ban.Target, out var parsed) && parsed != PlayerId) // Arcane-Edit: Mismatched target > Unresolved or mismatched target
         {
             var located = await _playerLocator.LookupIdByNameOrIdAsync(ban.Target);
             if (located == null)
@@ -223,16 +223,25 @@ public sealed partial class BanPanelEui : BaseEui
 
     public async void ChangePlayer(string playerNameOrId)
     {
-        var request = ++_playerLookupRevision; // Arcane
-        var located = await _playerLocator.LookupIdByNameOrIdAsync(playerNameOrId);
-        // Arcane-Start
-        if (IsShutDown || request != _playerLookupRevision)
-            return;
-        // Arcane-End
-        ChangePlayer(located?.UserId, located?.Username ?? string.Empty, located?.LastAddress, located?.LastHWId, located?.LastModernHWIds ?? []); // Arcane-Edit: LastHWId > LastHWId, LastModernHWIds
+        // Arcane-Edit-Start
+        ChangePlayer(null, playerNameOrId, null, null);
+        var request = _playerLookupRevision;
+        try
+        {
+            var located = await _playerLocator.LookupIdByNameOrIdAsync(playerNameOrId);
+            if (IsShutDown || request != _playerLookupRevision)
+                return;
+            ChangePlayer(located?.UserId, located?.Username ?? string.Empty, located?.LastAddress, located?.LastHWId,
+                located?.LastModernHWIds ?? [], located?.LastLegacyHWId);
+        }
+        catch (Exception e)
+        {
+            _sawmill.Error($"Error while looking up the ban panel player:\n{e}");
+        }
+        // Arcane-Edit-End
     }
 
-    public void ChangePlayer(NetUserId? playerId, string playerName, IPAddress? lastAddress, ImmutableTypedHwid? lastHwid, ImmutableArray<ImmutableArray<byte>> lastModernHwids = default) // Arcane-Edit: Four arguments > Optional modern HWIDs
+    public void ChangePlayer(NetUserId? playerId, string playerName, IPAddress? lastAddress, ImmutableTypedHwid? lastHwid, ImmutableArray<ImmutableArray<byte>> lastModernHwids = default, ImmutableArray<byte>? lastLegacyHwid = null) // Arcane-Edit: Four arguments > Optional modern and legacy HWIDs
     {
         PlayerId = playerId;
         PlayerName = playerName;
@@ -240,6 +249,7 @@ public sealed partial class BanPanelEui : BaseEui
         LastHwid = lastHwid;
         // Arcane-Start
         _lastModernHwids = lastModernHwids.IsDefault ? [] : lastModernHwids;
+        _lastLegacyHwid = lastLegacyHwid ?? (lastHwid is { Type: HwidType.Legacy } legacy ? legacy.Hwid : null);
         _playerLookupRevision++;
         _activePunishments = [];
         _punishmentPlayerRevision++;
@@ -252,12 +262,14 @@ public sealed partial class BanPanelEui : BaseEui
     {
         base.Opened();
         _admins.OnPermsChanged += OnPermsChanged;
+        _banManager.PunishmentBansChanged += RefreshPunishments; // Arcane
     }
 
     public override void Closed()
     {
         base.Closed();
         _admins.OnPermsChanged -= OnPermsChanged;
+        _banManager.PunishmentBansChanged -= RefreshPunishments; // Arcane
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)

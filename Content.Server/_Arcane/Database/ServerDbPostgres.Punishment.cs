@@ -12,6 +12,8 @@ public sealed partial class ServerDbPostgres
     public override async Task<List<BanDef>> GetPunishmentBansAsync(IPAddress? address, NetUserId? userId,
         ImmutableArray<byte>? hwId, ImmutableArray<ImmutableArray<byte>>? modernHWIds, bool includeUnbanned = false)
     {
+        if (hwId is { IsDefaultOrEmpty: true })
+            hwId = null;
         if (modernHWIds is { IsDefault: true })
             modernHWIds = null;
         if (address == null && userId == null && hwId == null && (modernHWIds == null || modernHWIds.Value.IsDefaultOrEmpty))
