@@ -24,7 +24,7 @@
   - type: Gun
     fireRate: 1
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/grenade_launcher.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Launchers/underbarrel_grenadelauncher.ogg
   - type: ItemSlots
     slots:
       gun_chamber:

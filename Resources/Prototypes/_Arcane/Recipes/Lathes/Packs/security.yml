@@ -2,4 +2,6 @@
   id: SecurityWeaponsArcane
   recipes:
   - WeaponDisablerSMG
+  - WeaponEnergyDragnet
   - MagazineBoxShotgunUraniumHighCaliber
+  - WeaponLaserHellfire

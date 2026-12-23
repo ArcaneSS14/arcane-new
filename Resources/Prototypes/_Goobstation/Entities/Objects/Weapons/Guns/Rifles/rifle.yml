@@ -163,7 +163,7 @@
     shotsPerBurst: 4
     fireRate: 6 # Arcane-Edit: 6.5 > 6
     soundGunshot:
-      path: /Audio/_Goobstation/Weapons/Guns/Gunshots/thock.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/ak47.ogg # Arcane-Edit
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/Weapons/Guns/Cock/ltrifle_cock.ogg

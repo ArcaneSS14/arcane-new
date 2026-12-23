@@ -141,7 +141,7 @@
     availableModes:
       - FullAuto
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/minigun.ogg
+      path: /Audio/_Arcane/Weapons/Guns/LMGs/minigunSG.ogg
   - type: ClothingSlotAmmoProvider
   - type: SlotBasedConnectedContainer
     targetSlot: BACK

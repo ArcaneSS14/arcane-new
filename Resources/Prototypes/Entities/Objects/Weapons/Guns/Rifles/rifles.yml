@@ -98,7 +98,7 @@
     angleDecay: 20
     # Arcane-Edit-End
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/rifle2.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/ak47.ogg # Arcane-Edit
   - type: ChamberMagazineAmmoProvider
     boltClosed: null # Goobstation
     soundRack:

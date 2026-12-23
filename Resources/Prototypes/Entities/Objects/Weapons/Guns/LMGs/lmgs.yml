@@ -99,6 +99,10 @@
   - type: Appearance
   - type: StaticPrice
     price: 10000
+  # Arcane-Start
+  - type: Gun
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Rifles/ak47.ogg
+  # Arcane-End
 
 - type: entity
   name: L6C ROW
@@ -116,7 +120,7 @@
       availableModes:
         - FullAuto
       soundGunshot:
-        path: /Audio/Weapons/Guns/Gunshots/lmg.ogg
+        path: /Audio/_Arcane/Weapons/Guns/Rifles/ak47.ogg # Arcane-Edit
       soundEmpty:
         path: /Audio/Weapons/Guns/Empty/lmg_empty.ogg
     - type: Sprite

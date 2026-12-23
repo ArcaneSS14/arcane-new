@@ -278,6 +278,7 @@
   - PowerCellIonSniper
   - PowerCellIonSMG
   - WeaponDisablerSMG
+  - WeaponEnergyDragnet
   - WeaponEnergyTurretSecurityControlPanelElectronics
   position: 2,-3
 
@@ -326,6 +327,7 @@
   recipeUnlocks:
   - WeaponLaserCarbine
   - WeaponLaserCannon
+  - WeaponLaserHellfire
   - WeaponLaserCellSMG
   - PowerCellIRSMG
   - PortableRecharger

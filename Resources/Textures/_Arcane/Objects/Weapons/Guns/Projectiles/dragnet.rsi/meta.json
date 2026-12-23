@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Energy net projectile by Cheridan, TG PR #10006: https://github.com/tgstation/tgstation/commit/7aba70ecf3ea3fcd32d392a0aef666f67c23fd57. Exact e_netting frame extracted from NovaSector/NovaSector at 987e22df42e43c9793622708ed1ccb9967cff1fa, icons/obj/weapons/guns/projectiles.dmi; pixel-identical to original. Trap derived by nearest-neighbor enlargement and centering.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "projectile"
+    },
+    {
+      "name": "trap"
+    }
+  ]
+}

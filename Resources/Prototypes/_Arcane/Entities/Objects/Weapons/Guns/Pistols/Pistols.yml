@@ -81,13 +81,14 @@
     selectedMode: FullAuto
     availableModes:
     - FullAuto
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Pistols/vp70_shot.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
         name: Magazine
         startingItem: MagazinePistol20
-        insertSound: /Audio/Weapons/Guns/MagIn/pistol_magin.ogg
-        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        insertSound: /Audio/_Arcane/Weapons/Guns/Pistols/vp70_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/Pistols/vp70_unload.ogg
         priority: 2
         whitelist:
           tags:
@@ -124,13 +125,14 @@
     availableModes:
       - SemiAuto
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/mateba.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Pistols/deagle.ogg
+    soundEmpty: /Audio/_Arcane/Weapons/Guns/Pistols/deagle_empty.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
         startingItem: MagazineMagnum
-        insertSound: /Audio/Weapons/Guns/MagIn/pistol_magin.ogg
-        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        insertSound: /Audio/_Arcane/Weapons/Guns/Pistols/deagle_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/Pistols/deagle_unload.ogg
         priority: 2
         whitelist:
           tags:

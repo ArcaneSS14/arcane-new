@@ -32,7 +32,7 @@
     availableModes:
     - FullAuto
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
+      collection: AutoShotgunShot # Arcane-Edit
     soundEmpty:
       path: /Audio/_Arcane/Weapons/Guns/Shotguns/v51_empty.ogg # Arcane-Edit
   - type: ItemSlots
