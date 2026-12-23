@@ -21,11 +21,14 @@ public abstract partial class SharedVisualBodySystem
     }
 
     private void ApplyArcanaLegAppearance(Entity<VisualBodyComponent> body, HumanoidCharacterAppearance appearance, bool isArcana)
+        => SetArcanaLegAppearance(body, GetArcanaLegAppearance(appearance, isArcana));
+
+    private static ArcanaLegAppearance? GetArcanaLegAppearance(HumanoidCharacterAppearance appearance, bool isArcana)
     {
-        SetArcanaLegAppearance(body, isArcana ? new ArcanaLegAppearance(
+        return isArcana ? new ArcanaLegAppearance(
             DemonLegShape.IsHoofed(appearance.Markings),
             ColorOf("FootLeft", HumanoidVisualLayers.LFootShape),
-            ColorOf("FootRight", HumanoidVisualLayers.RFootShape)) : null);
+            ColorOf("FootRight", HumanoidVisualLayers.RFootShape)) : null;
 
         Color? ColorOf(ProtoId<OrganCategoryPrototype> organ, HumanoidVisualLayers layer)
         {

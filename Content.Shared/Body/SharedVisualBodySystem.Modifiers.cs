@@ -206,10 +206,21 @@ public abstract partial class SharedVisualBodySystem
 
     // Arcane-Start
     /// <summary>
-    /// Applies a profile to selected organs that are currently attached to the body.
+    /// Applies a disguise profile's leg appearance and updates only the selected attached organs.
     /// </summary>
     public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile, IReadOnlySet<EntityUid> organs)
+        => ApplyProfileTo(ent, profile, organs, GetArcanaLegAppearance(profile.Appearance, profile.Species.Id == "Demon"));
+
+    /// <summary>
+    /// Applies the supplied leg appearance, including a null snapshot when restoring a non-Arcana.
+    /// </summary>
+    public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile,
+        IReadOnlySet<EntityUid> organs, ArcanaLegAppearance? arcanaLegs)
     {
+        if (!Resolve(ent, ref ent.Comp))
+            return;
+
+        SetArcanaLegAppearance((ent.Owner, ent.Comp), arcanaLegs);
         ApplyAppearanceTo(ent, profile.Appearance, profile.Sex, organs);
     }
 

@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using Content.Client.Clothing;
 using Content.Client.Humanoid;
 using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
@@ -7,12 +9,14 @@ using Content.Client.Players.PlayTimeTracking;
 using Content.IntegrationTests.Fixtures;
 using Content.Medical.Shared.Abductor;
 using Content.Shared.Body;
+using Content.Shared.Clothing.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
 using Content.Trauma.Server.Abductor;
 using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -150,99 +154,135 @@ public sealed class DemonHoofedLegsTest : GameTest
         }
     }
 
-    [TestCase("ClothingShoesColorBlack", "shoes", Sex.Male)]
-    [TestCase("ClothingShoesColorWhite", "shoes", Sex.Female)]
-    [TestCase("ClothingShoesBootsJackFilled", "shoes", Sex.Male)]
-    [TestCase("ClothingShoesClown", "shoes-wide", Sex.Male)]
-    [TestCase("ClothingShoesBootsCommandMaid", "shoes-maid", Sex.Female)]
-    [TestCase("ClothingShoesBootsJackToeless", "shoes-open", Sex.Male)]
-    [TestCase("ClothingShoesBootsJackTall", "shoes-cuff", Sex.Female)]
-    [TestCase("ClothingShoesBootsJackToeless", "shoes-open", Sex.Futanari)]
-    public async Task HoofMapsRequireBothLegsAndFeet(string boots, string bootState, Sex sex)
+    [Test]
+    public async Task HoofMapsRequireBothLegsAndFeet()
     {
+        const Sex sex = Sex.Female;
+        const string shoes = "ClothingShoesColorWhite";
+        const string jumpsuit = "ClothingUniformJumpsuitColorGrey";
         var map = await Pair.CreateTestMap();
         EntityUid demon = default;
         NetEntity net = default;
-        ProfilePreviewSpriteView preview = default!;
+        ProfilePreviewSpriteView preview = null;
         await Server.WaitAssertion(() =>
         {
             demon = SSpawnAtPosition(MobDemon, map.GridCoords);
             net = SEntMan.GetNetEntity(demon);
             SEntMan.System<HumanoidProfileSystem>().SetSex((demon, SComp<HumanoidProfileComponent>(demon)), sex);
             var inventory = SEntMan.System<InventorySystem>();
-            Assert.That(inventory.TryEquip(demon, SSpawnAtPosition(boots, map.GridCoords), "shoes", true, true));
-            Assert.That(inventory.TryEquip(demon, SSpawnAtPosition("ClothingUniformJumpsuitColorGrey", map.GridCoords), "jumpsuit", true, true));
+            Assert.That(inventory.TryEquip(demon, SSpawnAtPosition(shoes, map.GridCoords), "shoes", true, true));
+            Assert.That(inventory.TryEquip(demon, SSpawnAtPosition(jumpsuit, map.GridCoords), "jumpsuit", true, true));
         });
 
-        foreach (var side in new[] { "both", "missing", "none" })
+        try
         {
-            var hoofed = side is "both" or "missing";
-            await Server.WaitPost(() =>
+            await CheckFit(hoofed: true);
+            await CheckFit(hoofed: false);
+            await CheckFit(hoofed: true);
+            await CheckFit(hoofed: true, missingFoot: true);
+        }
+        finally
+        {
+            await Client.WaitPost(() => preview?.ClearPreview());
+        }
+
+        async Task CheckFit(bool hoofed, bool missingFoot = false)
+        {
+            await Server.WaitAssertion(() =>
             {
-                SEntMan.System<SharedVisualBodySystem>().ApplyProfileTo(demon, ArcanaProfile(sex, hoofed));
-                if (side == "missing")
-                {
-                    var bodies = SEntMan.System<BodySystem>();
+                var bodies = SEntMan.System<BodySystem>();
+                Assert.That(bodies.GetOrgan(demon, FootRight), Is.Not.Null);
+                if (missingFoot)
                     Assert.That(bodies.RemoveOrgan(demon, bodies.GetOrgan(demon, FootRight)!.Value), Is.True);
-                }
+                else
+                    SEntMan.System<SharedVisualBodySystem>().ApplyProfileTo(demon, ArcanaProfile(sex, hoofed));
             });
+
             await Pair.RunUntilSynced();
             await Client.WaitAssertion(() =>
             {
-                var profile = ArcanaProfile(sex, hoofed);
-                if (side == "missing")
+                var bodies = CEntMan.System<BodySystem>();
+                if (preview is null)
                 {
-                    var bodies = CEntMan.System<BodySystem>();
+                    preview = new ProfilePreviewSpriteView();
+                    preview.LoadPreview(ArcanaProfile(sex, hoofed), showClothes: false, showUnderwear: false);
+                    var inventory = CEntMan.System<InventorySystem>();
+                    Assert.That(inventory.TryEquip(preview.PreviewDummy, CSpawn(shoes), "shoes", true, true));
+                    Assert.That(inventory.TryEquip(preview.PreviewDummy, CSpawn(jumpsuit), "jumpsuit", true, true));
+                }
+                else if (missingFoot)
+                {
                     CEntMan.DeleteEntity(bodies.GetOrgan(preview.PreviewDummy, FootRight)!.Value);
-                    CEntMan.System<Content.Client.Clothing.ClientClothingSystem>().RefreshHoofFit(preview.PreviewDummy);
+                    CEntMan.System<ClientClothingSystem>().RefreshHoofFit(preview.PreviewDummy);
                 }
                 else
+                    preview.ReloadProfilePreview(ArcanaProfile(sex, hoofed));
+
+                var useHoofMap = hoofed && !missingFoot;
+                var sprites = Client.System<SpriteSystem>();
+                foreach (var wearer in new[] { CEntMan.GetEntity(net), preview.PreviewDummy })
                 {
-                    if (side == "none")
-                        preview.ClearPreview();
-                    preview = new ProfilePreviewSpriteView();
-                    preview.LoadPreview(profile);
-                    Equip("shoes", boots);
-                    Equip("jumpsuit", "ClothingUniformJumpsuitColorGrey");
-                }
-
-                Check(CEntMan.GetEntity(net));
-                Check(preview.PreviewDummy);
-                if (side == "none")
-                    preview.ClearPreview();
-
-                void Equip(string slot, string id)
-                {
-                    var inventory = CEntMan.System<InventorySystem>();
-                    if (inventory.TryGetSlotEntity(preview.PreviewDummy, slot, out var old))
-                        CEntMan.DeleteEntity(old.Value);
-                    var item = CSpawn(id);
-                    Assert.That(inventory.TryEquip(preview.PreviewDummy, item, slot, true, true));
-                }
-
-                void Check(EntityUid uid)
-                {
-                    var sprites = Client.System<SpriteSystem>();
-                    var sprite = CComp<SpriteComponent>(uid);
-                    SpriteComponent.Layer Layer(string key) => sprites.LayerMapTryGet(uid, key, out var i, false)
-                        ? (SpriteComponent.Layer) sprite[i] : null;
-                    string State(string key) => Layer(key)?.State.Name;
-
+                    Assert.That(bodies.GetOrgan(wearer, LegLeft), Is.Not.Null);
+                    Assert.That(bodies.GetOrgan(wearer, "LegRight"), Is.Not.Null);
+                    Assert.That(bodies.GetOrgan(wearer, FootLeft), Is.Not.Null);
+                    Assert.That(bodies.GetOrgan(wearer, FootRight).HasValue, Is.EqualTo(!missingFoot));
+                    var sprite = CComp<SpriteComponent>(wearer);
                     Assert.That(Layer("shoes-0")?.Visible, Is.True);
+                    Assert.That(Layer("shoes-1")?.Visible, Is.True);
                     Assert.That(Layer("jumpsuit-0")?.Visible, Is.True);
-                    var doll = uid == preview.PreviewDummy;
-                    var female = sex != Sex.Male;
-                    var shoes = side == "both" ? bootState : null;
-                    var suit = side == "both"
-                        ? female ? "jumpsuit-female-round" : "jumpsuit"
-                        : female ? "jumpsuit-female" : null;
-                    if (boots is "ClothingShoesColorBlack" or "ClothingShoesColorWhite")
-                        Assert.That(State("shoes-1-displacement"), Is.EqualTo(shoes));
-                    Assert.That(State("shoes-0-displacement"), Is.EqualTo(shoes), $"{side}, doll={doll}");
-                    Assert.That(State("jumpsuit-0-displacement"), Is.EqualTo(suit), $"{side}, doll={doll}");
+                    Assert.That(Layer("shoes-0-displacement")?.State.Name, Is.EqualTo(useHoofMap ? "shoes" : null));
+                    Assert.That(Layer("shoes-1-displacement")?.State.Name, Is.EqualTo(useHoofMap ? "shoes" : null));
+                    Assert.That(Layer("jumpsuit-0-displacement")?.State.Name,
+                        Is.EqualTo(useHoofMap ? "jumpsuit-female-round" : "jumpsuit-female"));
+
+                    SpriteComponent.Layer Layer(string key) => sprites.LayerMapTryGet(wearer, key, out var i, false)
+                        ? (SpriteComponent.Layer) sprite[i] : null;
                 }
             });
         }
+    }
+
+    [Test]
+    public async Task HoofMapsMatchClothingAtlasSizesAndStates()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            // Check prototype data and atlases without creating another map or equipping entities.
+            var factory = CEntMan.ComponentFactory;
+            var resources = Client.ResolveDependency<IResourceCache>();
+            Assert.That(CProtoMan.Index(MobDemon).TryComp<InventoryComponent>(out var inventory, factory), Is.True);
+            var maps = inventory!.HoofDisplacements;
+            Assert.That(maps, Is.Not.Null);
+
+            foreach (var (item, key, state) in new[]
+            {
+                ("ClothingShoesColorBlack", "shoes", "shoes"),
+                ("ClothingShoesColorWhite", "shoes", "shoes"),
+                ("ClothingShoesBootsJackFilled", "shoes", "shoes"),
+                ("ClothingShoesClown", "shoes-wide", "shoes-wide"),
+                ("ClothingShoesBootsCommandMaid", "shoes", "shoes-maid"),
+                ("ClothingShoesBootsJackToeless", "shoes-open", "shoes-open"),
+                ("ClothingShoesBootsJackTall", "shoes-cuff", "shoes-cuff"),
+                ("ClothingUniformJumpsuitColorGrey", "jumpsuit", "jumpsuit"),
+                ("ClothingUniformJumpsuitColorGrey", "jumpsuit-female", "jumpsuit-female-round"),
+            })
+            {
+                Assert.That(CProtoMan.Index<EntityPrototype>(item).TryComp<ClothingComponent>(out var clothing, factory), Is.True);
+                if (key.StartsWith("shoes", StringComparison.Ordinal))
+                    Assert.That(clothing!.HoofFit ?? "shoes", Is.EqualTo(key), item);
+
+                var size = ReadRsi(clothing!.RsiPath!).Size;
+                Assert.That(size.X, Is.EqualTo(size.Y), item);
+                Assert.That(maps!.TryGetValue(key, out var map), Is.True, key);
+                Assert.That(map!.SizeMaps.TryGetValue(size.X, out var layer), Is.True, item);
+                Assert.That(layer!.State, Is.EqualTo(state), item);
+                var rsi = ReadRsi(layer.RsiPath!);
+                Assert.That(rsi.Size, Is.EqualTo(size), item);
+                Assert.That(rsi.TryGetState(state, out _), Is.True, item);
+            }
+
+            RSI ReadRsi(string path) => resources.GetResource<RSIResource>(SpriteSystem.TextureRoot / path).RSI;
+        });
     }
 
     [Test]
