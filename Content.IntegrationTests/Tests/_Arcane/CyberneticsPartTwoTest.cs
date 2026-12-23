@@ -649,7 +649,7 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         await RunTicks(5);
         var target = SEntMan.GetNetEntity(patient);
         var rifle = ToServer(gun);
-        Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(25));
+        Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(30));
 
         // Holding the trigger sends a new request whenever the gun is ready.
         var deadline = Server.Timing.CurTime + TimeSpan.FromSeconds(10);
