@@ -1,4 +1,84 @@
 - type: selectableAmmo
+  id: HoshiIncinerate
+  modeName: ammo-selector-hoshi-incinerate
+  desc: A high-energy thermal bolt.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    state: kill-icon
+  protoId: HoshiIncinerateBolt
+  fireCost: 100
+  fireRate: 2.5
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+
+- type: selectableAmmo
+  id: HoshiBlade
+  modeName: ammo-selector-hoshi-blade
+  desc: Deploy the blade for melee combat.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    state: blade-icon
+  protoId: HoshiIncinerateBolt
+  fireCost: 100
+  fireRate: 2.5
+  flags: [None]
+
+- type: selectableAmmo
+  id: HoshiFlare
+  modeName: ammo-selector-hoshi-flare
+  desc: Ignites a living target or provides temporary illumination on impact.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    state: flare-icon
+  protoId: HoshiFlareBolt
+  fireCost: 200
+  fireRate: 0.5
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser.ogg
+
+- type: selectableAmmo
+  id: HoshiShotgun
+  modeName: ammo-selector-hoshi-shotgun
+  desc: Five short-range plasma bolts in a wide spread.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    state: shot-icon
+  protoId: HoshiShotgunSpread
+  fireCost: 125
+  fireRate: 1.5
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+
+- type: selectableAmmo
+  id: HoshiDisable
+  modeName: ammo-selector-hoshi-disable
+  desc: Non-lethal disabler bolts that ricochet off walls up to twice.
+  icon:
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    state: disable-icon
+  protoId: HoshiDisableBolt
+  fireCost: 100
+  fireRate: 2.5
+  flags:
+  - ChangeWeaponFireCost
+  - ChangeWeaponFireRate
+  - ChangeWeaponFireSound
+  soundGunshot:
+    path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+
+- type: selectableAmmo
   id: HyeseongKill
   modeName: ammo-selector-hyeseong-kill
   desc: A two-shot burst of lethal thermal bolts.

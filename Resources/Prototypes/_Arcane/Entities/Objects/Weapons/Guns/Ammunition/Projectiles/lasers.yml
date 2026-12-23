@@ -57,6 +57,26 @@
 
 - type: entity
   parent: [LaserGunBullet]
+  id: HoshiIncinerateBolt
+  name: Hoshi incineration bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: hellfire
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 24
+  - type: Tracer
+    color: "#CD4456"
+    length: 1.5
+
+- type: entity
+  parent: [LaserGunBullet]
   id: HyeseongKillBolt
   name: Hyeseong laser bolt
   categories: [HideSpawnMenu]

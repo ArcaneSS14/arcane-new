@@ -26,6 +26,58 @@
 
 - type: entity
   parent: [BulletDisablerSmgBase]
+  id: HoshiDisableBolt
+  name: Hoshi disabler bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: disable_bounce
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 0
+    impactEffect: BulletImpactEffectDisabler
+  - type: Tracer
+    color: "#47A1B3"
+    length: 1.5
+  - type: StaminaDamageOnCollide
+    damage: 24
+  - type: ArcaneWallRicochet
+    remainingBounces: 2
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeCircle
+          radius: 0.15
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+      bounce:
+        shape: !type:PhysShapeCircle
+          radius: 0.15
+        hard: true
+        mask:
+        - Impassable
+        - BulletImpassable
+        restitution: 1
+        friction: 0
+      fly-by:
+        shape: !type:PhysShapeCircle
+          radius: 1.5
+        layer:
+        - Impassable
+        - MidImpassable
+        - HighImpassable
+        - LowImpassable
+        hard: false
+
+- type: entity
+  parent: [BulletDisablerSmgBase]
   id: HyeseongDisableBolt
   name: Hyeseong disabler bolt
   categories: [HideSpawnMenu]
