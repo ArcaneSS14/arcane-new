@@ -21,26 +21,26 @@ public sealed partial class TTSSystem
         if (!_prototypeManager.TryIndex(component.VoicePrototype, out var voice))
             return null;
 
-        if (TryComp<TelephoneRelaySpeechComponent>(source, out var relay))
-            source = relay.Source ?? source;
+        source = GetSpeechSource(source);
+        if (TerminatingOrDeleted(source))
+            return null;
 
-        if (!voice.Sponsor ||
-            TryComp<ActorComponent>(source, out var actor) &&
-            _roles.HasRole(actor.PlayerSession, DiscordRole.SponsorTier3))
-        {
+        if (CanPlayVoice(source, voice))
             return voice;
-        }
 
         return _prototypeManager.Index(GetFallbackVoice(source, voice));
     }
 
+    private EntityUid GetSpeechSource(EntityUid source) =>
+        TryComp<TelephoneRelaySpeechComponent>(source, out var relay) ? relay.Source ?? source : source;
+
+    private bool CanPlayVoice(EntityUid source, TTSVoicePrototype voice) =>
+        !TerminatingOrDeleted(source) &&
+        (!voice.Sponsor ||
+         TryComp<ActorComponent>(source, out var actor) && CanSelectVoice(voice, actor.PlayerSession));
+
     private bool CanSelectVoice(TTSVoicePrototype voice, ICommonSession session) =>
         !voice.Sponsor || _roles.HasRole(session, DiscordRole.SponsorTier3);
-
-    private void OnPlayerAttached(PlayerAttachedEvent args)
-    {
-        ValidatePlayerVoice(args.Player);
-    }
 
     private void OnPlayerRolesUpdated(ICommonSession session)
     {
@@ -53,23 +53,6 @@ public sealed partial class TTSSystem
             foreach (var profile in preferences.Characters.Values)
                 profile.ValidateTtsVoice(_prototypeManager, allowed);
         }
-
-        ValidatePlayerVoice(session);
-    }
-
-    private void ValidatePlayerVoice(ICommonSession session)
-    {
-        if (!_roles.HasLoadedRoles(session) ||
-            session.AttachedEntity is not { } uid ||
-            !TryComp<TTSComponent>(uid, out var component) ||
-            !_prototypeManager.TryIndex(component.VoicePrototype, out var voice) ||
-            CanSelectVoice(voice, session))
-        {
-            return;
-        }
-
-        component.VoicePrototype = GetFallbackVoice(uid, voice);
-        Dirty(uid, component);
     }
 
     private ProtoId<TTSVoicePrototype> GetFallbackVoice(EntityUid uid, TTSVoicePrototype voice)
