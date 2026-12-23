@@ -6,9 +6,11 @@ using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
+using Content.Shared.Ghost.Components;
 using Content.Shared.Preferences;
 using Content.Shared.Roles;
 using Robust.Server.Console;
+using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests.Round;
 
@@ -88,6 +90,23 @@ public sealed partial class JobTest
             });
             await Pair.RunUntilSynced();
             await Server.WaitAssertion(() => AssertJob(Pair, PunishmentDClassJob));
+
+            await Server.WaitAssertion(() =>
+            {
+                var stationWithoutJobs = SEntMan.Spawn(null, MapCoordinates.Nullspace);
+                Assert.DoesNotThrow(() => ticker.MakeJoinGame(ServerSession!, stationWithoutJobs),
+                    "Stations such as CentCom may not have StationJobsComponent.");
+                var query = SEntMan.EntityQueryEnumerator<Content.Shared.Station.Components.StationJobsComponent>();
+                while (query.MoveNext(out var jobs))
+                    jobs.JobList[PunishmentDClassJob] = 0;
+                ticker.Respawn(ServerSession!);
+            });
+            await Pair.RunUntilSynced();
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(ServerSession!.AttachedEntity, Is.Not.Null, "A no-lobby respawn with no D-class slot must still attach an observer body.");
+                Assert.That(SEntMan.HasComponent<GhostComponent>(ServerSession.AttachedEntity), Is.True);
+            });
         }
         finally
         {

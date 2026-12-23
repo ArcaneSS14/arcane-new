@@ -28,6 +28,7 @@ public sealed partial class BanListEui : BaseEui
 
         RoleBanControl = BanWindow.RoleBanList;
         RoleBanControl.LineIdsClicked += OnLineIdsClicked;
+        BanWindow.PunishmentBanList.LineIdsClicked += OnLineIdsClicked; // Arcane
     }
 
     private BanListWindow BanWindow { get; }
@@ -63,6 +64,7 @@ public sealed partial class BanListEui : BaseEui
         s.Bans.Sort((a, b) => a.BanTime.CompareTo(b.BanTime));
         BanControl.SetBans(s.Bans);
         RoleBanControl.SetRoleBans(s.RoleBans);
+        BanWindow.PunishmentBanList.SetBans(s.PunishmentBans); // Arcane
     }
 
     public override void Opened()

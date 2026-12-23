@@ -130,10 +130,18 @@ public sealed partial class PacificationSystem : EntitySystem
         if (!TryComp<CombatModeComponent>(uid, out var combatMode))
             return;
 
-        if (combatMode.CanDisarm != null)
-            _combatSystem.SetCanDisarm(uid, true, combatMode);
-
-        _actionsSystem.SetEnabled(combatMode.CombatToggleActionEntity, true);
+        // Arcane-Edit-Start
+        if (component.PreserveCombatFlagsOnShutdown)
+        {
+            Dirty(uid, combatMode);
+        }
+        else
+        {
+            if (combatMode.CanDisarm != null)
+                _combatSystem.SetCanDisarm(uid, true, combatMode);
+            _actionsSystem.SetEnabled(combatMode.CombatToggleActionEntity, true);
+        }
+        // Arcane-Edit-End
         _alertsSystem.ClearAlert(uid, component.PacifiedAlert);
     }
 

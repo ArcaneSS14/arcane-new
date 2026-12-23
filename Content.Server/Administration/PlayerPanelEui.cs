@@ -29,6 +29,7 @@ public sealed partial class PlayerPanelEui : BaseEui
     private int? _notes;
     private int? _bans;
     private int? _roleBans;
+    private int? _activePunishmentBans; // Arcane
     private int _sharedConnections;
     private bool? _whitelisted;
     private TimeSpan _playtime;
@@ -72,7 +73,7 @@ public sealed partial class PlayerPanelEui : BaseEui
             _frozen,
             _canAhelp,
             _trustScore,
-            _accountCreationDate);
+            _accountCreationDate) { ActivePunishmentBans = _activePunishmentBans }; // Arcane-Edit: Basic state > Include separate active restriction count
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
@@ -193,12 +194,14 @@ public sealed partial class PlayerPanelEui : BaseEui
             // This won't get associated ip or hwid bans but they were not placed on this account anyways
             _bans = (await _db.GetBansAsync(null, _targetPlayer.UserId, null, null)).Count;
             _roleBans = (await _db.GetBansAsync(null, _targetPlayer.UserId, null, null, type: BanType.Role)).Count();
+            _activePunishmentBans = (await _db.GetPunishmentBansAsync(_targetPlayer.LastAddress, _targetPlayer.UserId, _targetPlayer.LastLegacyHWId, _targetPlayer.LastModernHWIds)).Count; // Arcane
         }
         else
         {
             _whitelisted = null;
             _bans = null;
             _roleBans = null;
+            _activePunishmentBans = null; // Arcane
         }
 
         if (_player.TryGetSessionById(_targetPlayer.UserId, out var session))

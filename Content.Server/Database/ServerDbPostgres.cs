@@ -142,7 +142,7 @@ namespace Content.Server.Database
             bool newPlayer,
             BanType type, bool punishmentOnly = false) // Arcane-Edit: single type > optional punishment type set
         {
-            DebugTools.Assert(!(address == null && userId == null && hwId == null));
+            DebugTools.Assert(address != null || userId != null || hwId != null || modernHWIds?.Any() == true); // Arcane-Edit: IP/UserID/legacy HWID > Any supported identity
 
             var selectorQueries = new List<IQueryable<IBanSelector>>();
 

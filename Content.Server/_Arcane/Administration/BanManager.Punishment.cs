@@ -2,27 +2,28 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Database;
+using Content.Shared._Arcane.Administration;
 using Content.Shared.Database;
 using Content.Shared.Roles;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using static Content.Shared._Arcane.Administration.PunishmentRestrictionConstants;
 
 namespace Content.Server.Administration.Managers;
 
 public sealed partial class BanManager
 {
-    private static readonly ProtoId<JobPrototype> DClassJob = "DClass";
-    private static readonly ProtoId<JobPrototype> ChiefMedicalOfficerJob = "ChiefMedicalOfficer";
-    private static readonly ProtoId<JobPrototype> ChemistJob = "Chemist";
-    private static readonly ProtoId<DepartmentPrototype> SecurityDepartment = "Security";
+    private static readonly ProtoId<PunishmentBanConfigPrototype> PunishmentConfig = "PunishmentBans";
 
     private readonly Dictionary<ICommonSession, List<BanDef>> _cachedDClassBans = new();
     private readonly Dictionary<ICommonSession, List<BanDef>> _cachedPacifismBans = new();
     private readonly Dictionary<ICommonSession, List<BanDef>> _cachedHardPacifismBans = new();
     private readonly HashSet<ProtoId<JobPrototype>> _hardPacifismBannedJobs = new();
     private readonly Dictionary<ICommonSession, ulong> _punishmentBanRevisions = new();
+    // Only creation uses this epoch; login snapshots remain per session, including unrelated logins.
+    private ulong _punishmentBanEditRevision;
     private DateTimeOffset? _nextPunishmentExpiration;
 
     public IReadOnlySet<ProtoId<JobPrototype>> HardPacifismBannedJobs => _hardPacifismBannedJobs;
@@ -37,7 +38,8 @@ public sealed partial class BanManager
 
     private void OnPunishmentPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
-        if (!args.WasModified<DepartmentPrototype>() && !args.WasModified<JobPrototype>())
+        if (!args.WasModified<DepartmentPrototype>() && !args.WasModified<JobPrototype>() &&
+            !args.WasModified<PunishmentBanConfigPrototype>())
             return;
 
         RebuildPunishmentJobs();
@@ -47,11 +49,14 @@ public sealed partial class BanManager
 
     private void RebuildPunishmentJobs()
     {
+        var config = _prototypeManager.Index(PunishmentConfig);
         _hardPacifismBannedJobs.Clear();
-        _hardPacifismBannedJobs.Add(ChiefMedicalOfficerJob);
-        _hardPacifismBannedJobs.Add(ChemistJob);
-        if (_prototypeManager.TryIndex(SecurityDepartment, out var security))
-            _hardPacifismBannedJobs.UnionWith(security.Roles);
+        _hardPacifismBannedJobs.UnionWith(config.HardRestrictedJobs);
+        foreach (var department in config.HardRestrictedDepartments)
+        {
+            if (_prototypeManager.TryIndex(department, out var definition))
+                _hardPacifismBannedJobs.UnionWith(definition.Roles);
+        }
     }
 
     private async Task CachePunishmentBans(ICommonSession session, CancellationToken cancel)
@@ -136,11 +141,25 @@ public sealed partial class BanManager
     private void RecalculatePunishmentExpiration()
     {
         // Keep already-due deadlines until the expiry path has removed and announced them.
-        _nextPunishmentExpiration = _cachedDClassBans.Concat(_cachedPacifismBans).Concat(_cachedHardPacifismBans)
-            .Where(pair => pair.Key.Status != SessionStatus.Disconnected)
-            .SelectMany(pair => pair.Value)
-            .Where(ban => ban.Unban == null)
-            .Min(ban => ban.ExpirationTime);
+        _nextPunishmentExpiration = null;
+        FindNextPunishmentExpiration(_cachedDClassBans, ref _nextPunishmentExpiration);
+        FindNextPunishmentExpiration(_cachedPacifismBans, ref _nextPunishmentExpiration);
+        FindNextPunishmentExpiration(_cachedHardPacifismBans, ref _nextPunishmentExpiration);
+    }
+
+    private static void FindNextPunishmentExpiration(Dictionary<ICommonSession, List<BanDef>> cache,
+        ref DateTimeOffset? next)
+    {
+        foreach (var (session, bans) in cache)
+        {
+            if (session.Status == SessionStatus.Disconnected)
+                continue;
+            foreach (var ban in bans)
+            {
+                if (ban.Unban == null && ban.ExpirationTime is { } time && (next == null || time < next))
+                    next = time;
+            }
+        }
     }
 
     private void InvalidatePunishmentBanLoad(ICommonSession session)
@@ -156,14 +175,12 @@ public sealed partial class BanManager
         if (_nextPunishmentExpiration is not { } expiration || now < expiration)
             return;
 
-        var changed = new HashSet<ICommonSession>();
-        foreach (var (session, bans) in _cachedDClassBans.Concat(_cachedPacifismBans).Concat(_cachedHardPacifismBans))
-        {
-            if (bans.RemoveAll(ban => !IsActivePunishmentBan(ban, now)) > 0)
-                changed.Add(session);
-        }
+        var changed = new Dictionary<ICommonSession, List<BanDef>>();
+        ExpirePunishmentCache(_cachedDClassBans, now, changed);
+        ExpirePunishmentCache(_cachedPacifismBans, now, changed);
+        ExpirePunishmentCache(_cachedHardPacifismBans, now, changed);
         RecalculatePunishmentExpiration();
-        foreach (var session in changed)
+        foreach (var (session, expired) in changed)
         {
             if (session.Status == SessionStatus.Disconnected)
                 continue;
@@ -171,6 +188,30 @@ public sealed partial class BanManager
             InvalidatePunishmentBanLoad(session);
             SendRoleBans(session);
             RaisePunishmentBansChanged(session);
+            foreach (var ban in expired)
+            {
+                if (ban.Unban == null)
+                    _chat.DispatchServerMessage(session, Loc.GetString("punishment-ban-expired",
+                        ("type", Loc.GetString(PunishmentTypeKey(ban.Type))), ("id", ban.Id ?? 0)));
+            }
+        }
+    }
+
+    private static void ExpirePunishmentCache(Dictionary<ICommonSession, List<BanDef>> cache,
+        DateTimeOffset now, Dictionary<ICommonSession, List<BanDef>> changed)
+    {
+        foreach (var (session, bans) in cache)
+        {
+            for (var index = bans.Count - 1; index >= 0; index--)
+            {
+                var ban = bans[index];
+                if (IsActivePunishmentBan(ban, now))
+                    continue;
+                bans.RemoveAt(index);
+                if (!changed.TryGetValue(session, out var expired))
+                    changed[session] = expired = [];
+                expired.Add(ban);
+            }
         }
     }
 
@@ -194,6 +235,7 @@ public sealed partial class BanManager
             if (sessions.Any(session => revisions.GetValueOrDefault(session) != _punishmentBanRevisions.GetValueOrDefault(session)))
                 continue;
 
+            _punishmentBanEditRevision++;
             foreach (var session in sessions)
             {
                 InvalidatePunishmentBanLoad(session);
@@ -283,9 +325,9 @@ public sealed partial class BanManager
         return result;
     }
 
-    public Task CreateDClassBan(CreateServerBanInfo banInfo) => CreatePunishmentBan(banInfo, BanType.DClass);
-    public Task CreatePacifismBan(CreateServerBanInfo banInfo) => CreatePunishmentBan(banInfo, BanType.Pacifism);
-    public Task CreateHardPacifismBan(CreateServerBanInfo banInfo) => CreatePunishmentBan(banInfo, BanType.HardPacifism);
+    public Task<BanDef> CreateDClassBan(CreateServerBanInfo banInfo) => CreatePunishmentBan(banInfo, BanType.DClass);
+    public Task<BanDef> CreatePacifismBan(CreateServerBanInfo banInfo) => CreatePunishmentBan(banInfo, BanType.Pacifism);
+    public Task<BanDef> CreateHardPacifismBan(CreateServerBanInfo banInfo) => CreatePunishmentBan(banInfo, BanType.HardPacifism);
 
     private Dictionary<ICommonSession, List<BanDef>> GetPunishmentCache(BanType type)
     {
@@ -298,21 +340,40 @@ public sealed partial class BanManager
         };
     }
 
-    private async Task CreatePunishmentBan(CreateServerBanInfo banInfo, BanType banType)
+    private async Task<BanDef> CreatePunishmentBan(CreateServerBanInfo banInfo, BanType banType)
     {
         var cache = GetPunishmentCache(banType);
         var (banDef, _) = await CreateBanDef(banInfo, banType, null);
+        var revision = _punishmentBanEditRevision;
         banDef = (await _db.AddBanAsync(banDef)).WithWebhookReason(banDef.WebhookReason);
         OnBanCreated?.Invoke(banDef);
 
+        var adminName = Loc.GetString("system-user");
+        if (banInfo.BanningAdmin is { } admin)
+        {
+            adminName = _playerManager.TryGetSessionById(admin, out var adminSession)
+                ? adminSession.Name
+                : (await _db.GetPlayerRecordByUserId(admin))?.LastSeenUserName ?? admin.ToString();
+        }
+
         var message = Loc.GetString("punishment-ban-admin-alert",
-            ("admin", banInfo.BanningAdmin?.ToString() ?? Loc.GetString("system-user")),
+            ("admin", adminName), ("id", banDef.Id ?? 0),
             ("type", Loc.GetString(PunishmentTypeKey(banType))),
             ("target", string.Join(", ", banInfo.Users.Select(user => user.UserName))),
             ("reason", banDef.Reason), ("expires", PunishmentExpiration(banDef)));
         _sawmill.Info(message);
         _chat.SendAdminAlert(message);
 
+        // Creation events and awaited I/O may have allowed a pardon/edit to supersede the returned row.
+        while (revision != _punishmentBanEditRevision)
+        {
+            revision = _punishmentBanEditRevision;
+            var current = await _db.GetBanAsync(banDef.Id!.Value);
+            if (current == null)
+                return banDef;
+            banDef = current.WithWebhookReason(banDef.WebhookReason);
+        }
+        var active = IsActivePunishmentBan(banDef);
         foreach (var session in _playerManager.Sessions)
         {
             if (!BanMatchesPlayer(session, banDef))
@@ -321,34 +382,56 @@ public sealed partial class BanManager
             InvalidatePunishmentBanLoad(session);
             if (!cache.TryGetValue(session, out var bans))
                 cache[session] = bans = [];
-            bans.Add(banDef);
+            bans.RemoveAll(ban => ban.Id == banDef.Id);
+            if (active)
+                bans.Add(banDef);
             SendRoleBans(session);
-            NotifyPunishmentBan(session, banDef);
+            if (active)
+                NotifyPunishmentBan(session, banDef);
             RaisePunishmentBansChanged(session);
         }
         RecalculatePunishmentExpiration();
+        return banDef;
     }
 
-    public Task OnBanPardonedAsync(BanDef ban)
+    public async Task OnPunishmentBanPardonedAsync(int banId)
     {
+        var ban = await _db.GetBanAsync(banId);
+        if (ban == null)
+            return;
         if (ban.Type is not (BanType.DClass or BanType.Pacifism or BanType.HardPacifism))
-            return Task.CompletedTask;
+            return;
 
+        _punishmentBanEditRevision++;
         var cache = GetPunishmentCache(ban.Type);
         foreach (var session in _playerManager.Sessions)
         {
-            var removed = cache.TryGetValue(session, out var bans) && bans.RemoveAll(cached => cached.Id == ban.Id) > 0;
+            var removed = false;
+            var active = false;
+            if (cache.TryGetValue(session, out var bans))
+            {
+                for (var index = bans.Count - 1; index >= 0; index--)
+                {
+                    if (bans[index].Id != banId)
+                        continue;
+                    active |= IsActivePunishmentBan(bans[index]);
+                    bans.RemoveAt(index);
+                    removed = true;
+                }
+            }
             if (!removed && !BanMatchesPlayer(session, ban))
                 continue;
 
             InvalidatePunishmentBanLoad(session);
+            if (!removed)
+                continue;
             SendRoleBans(session);
-            _chat.DispatchServerMessage(session, Loc.GetString("punishment-ban-pardoned", ("type", Loc.GetString(PunishmentTypeKey(ban.Type)))));
+            if (active)
+                _chat.DispatchServerMessage(session, Loc.GetString("punishment-ban-pardoned", ("type", Loc.GetString(PunishmentTypeKey(ban.Type)))));
             RaisePunishmentBansChanged(session);
         }
         RecalculatePunishmentExpiration();
 
-        return Task.CompletedTask;
     }
 
     private void RaisePunishmentBansChanged(ICommonSession session)

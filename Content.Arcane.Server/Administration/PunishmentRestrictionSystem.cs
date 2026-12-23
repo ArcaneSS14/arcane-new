@@ -31,6 +31,7 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
     [Dependency] private PacificationSystem _pacification = default!;
 
     private bool _updatingRestrictions;
+    private float _expirationCheckElapsed;
 
     public override void Initialize()
     {
@@ -50,7 +51,15 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
     {
         base.Update(frameTime);
         if (_ban.NextPunishmentExpiration is not { } expiration)
+        {
+            _expirationCheckElapsed = 0;
             return;
+        }
+
+        _expirationCheckElapsed += frameTime;
+        if (_expirationCheckElapsed < 1f)
+            return;
+        _expirationCheckElapsed %= 1f;
 
         var now = DateTimeOffset.UtcNow;
         if (now >= expiration)
@@ -117,7 +126,10 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
     private void EnsureRestrictions(Entity<PunishmentRestrictionComponent> ent)
     {
         if (!EnsureComp<PacifiedComponent>(ent, out var pacified))
+        {
             ent.Comp.AppliedPacified = true;
+            _pacification.SetExternalCombatOwnership((ent.Owner, pacified));
+        }
 
         if (!ent.Comp.HardRestricted)
             return;

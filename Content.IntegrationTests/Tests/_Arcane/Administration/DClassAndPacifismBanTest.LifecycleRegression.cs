@@ -8,9 +8,12 @@ using Content.Server.Administration.Notes;
 using Content.Server.Database;
 using Content.Server.Ghost.Roles;
 using Content.Shared._Arcane.Administration;
+using Content.Shared.Actions;
+using Content.Shared.Actions.Components;
 using Content.Shared.Administration.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.CombatMode.Pacification;
+using Content.Shared.CombatMode;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
@@ -213,7 +216,24 @@ public sealed partial class DClassAndPacifismBanTest
     {
         foreach (var type in new[] { BanType.Pacifism, BanType.HardPacifism })
         {
+            await Pair.RunUntilSynced();
+            // CanDisarm is local state: model an independent shared effect on both sides.
+            await Client.WaitPost(() =>
+            {
+                var body = Client.Session!.AttachedEntity!.Value;
+                var combat = CEntMan.GetComponent<CombatModeComponent>(body);
+                CEntMan.System<SharedCombatModeSystem>().SetCanDisarm(body, false, combat);
+                CEntMan.System<SharedActionsSystem>().SetEnabled(combat.CombatToggleActionEntity, false);
+            });
+            await Server.WaitPost(() =>
+            {
+                var combat = SComp<CombatModeComponent>(_body);
+                SEntMan.System<SharedCombatModeSystem>().SetCanDisarm(_body, false, combat);
+                SEntMan.System<SharedActionsSystem>().SetEnabled(combat.CombatToggleActionEntity, false);
+            });
             var ban = await CreateBan(type);
+            await Pair.RunUntilSynced();
+            await Client.WaitAssertion(() => Assert.That(CEntMan.HasComponent<PacifiedComponent>(Client.Session!.AttachedEntity), Is.True));
             await Server.WaitAssertion(() =>
             {
                 // Use the same legacy status API and key as Pax's GenericStatusEffect.
@@ -227,13 +247,28 @@ public sealed partial class DClassAndPacifismBanTest
             {
                 Assert.That(SHasComp<PunishmentRestrictionComponent>(_body), Is.False);
                 Assert.That(SHasComp<PacifiedComponent>(_body), Is.True);
+                Assert.That(SComp<CombatModeComponent>(_body).CanDisarm, Is.False);
+                Assert.That(SComp<ActionComponent>(SComp<CombatModeComponent>(_body).CombatToggleActionEntity!.Value).Enabled, Is.False);
 #pragma warning disable CS0618
                 Assert.That(SEntMan.System<Content.Shared.StatusEffect.StatusEffectsSystem>()
                     .TryRemoveStatusEffect(_body, "Pacified"), Is.True);
 #pragma warning restore CS0618
             });
             await Pair.RunTicksSync(1);
-            await Server.WaitAssertion(() => Assert.That(SHasComp<PacifiedComponent>(_body), Is.False));
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SHasComp<PacifiedComponent>(_body), Is.False);
+                Assert.That(SComp<CombatModeComponent>(_body).CanDisarm, Is.False);
+                Assert.That(SComp<ActionComponent>(SComp<CombatModeComponent>(_body).CombatToggleActionEntity!.Value).Enabled, Is.False);
+            });
+            await Pair.RunUntilSynced();
+            await Client.WaitAssertion(() =>
+            {
+                var body = Client.Session!.AttachedEntity!.Value;
+                var combat = CEntMan.GetComponent<CombatModeComponent>(body);
+                Assert.That(combat.CanDisarm, Is.False);
+                Assert.That(CEntMan.GetComponent<ActionComponent>(combat.CombatToggleActionEntity!.Value).Enabled, Is.False);
+            });
         }
     }
 }

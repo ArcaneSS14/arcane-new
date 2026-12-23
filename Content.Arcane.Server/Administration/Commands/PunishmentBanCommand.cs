@@ -23,7 +23,7 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
 
     public override async void Execute(IConsoleShell shell, string argStr, string[] args)
     {
-        if (args.Length is < 2 or > 4 || string.IsNullOrWhiteSpace(args[1]))
+        if (args.Length is < 2 or > 5 || string.IsNullOrWhiteSpace(args[1]))
         {
             shell.WriteError(Loc.GetString("cmd-ban-invalid-arguments"));
             shell.WriteLine(Help);
@@ -41,7 +41,7 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
         if (!Enum.TryParse(_cfg.GetCVar(CCVars.ServerBanDefaultSeverity), true, out NoteSeverity severity) || !Enum.IsDefined(severity))
             severity = NoteSeverity.High;
 
-        if (args.Length == 4 && (!Enum.TryParse(args[3], true, out severity) || !Enum.IsDefined(severity)))
+        if (args.Length >= 4 && (!Enum.TryParse(args[3], true, out severity) || !Enum.IsDefined(severity)))
         {
             shell.WriteError(Loc.GetString("cmd-ban-invalid-severity", ("severity", args[3])));
             shell.WriteLine(Help);
@@ -58,27 +58,31 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
         var info = new CreateServerBanInfo(args[1]);
         info.AddUser(located.UserId, located.Username);
         info.AddHWId(located.LastHWId);
+        if (!located.LastModernHWIds.IsDefaultOrEmpty)
+        {
+            foreach (var hwid in located.LastModernHWIds)
+            {
+                if (located.LastHWId is { Type: HwidType.Modern } primary && primary.Hwid.AsSpan().SequenceEqual(hwid.AsSpan()))
+                    continue;
+                info.AddHWId(new ImmutableTypedHwid(hwid, HwidType.Modern));
+            }
+        }
+        if (args.Length == 5)
+            info.WithWebhookReason(args[4]);
         info.WithBanningAdmin(shell.Player?.UserId);
         info.WithSeverity(severity);
         if (minutes > 0)
             info.WithMinutes(minutes);
 
-        switch (Type)
+        var ban = Type switch
         {
-            case BanType.DClass:
-                await _bans.CreateDClassBan(info);
-                break;
-            case BanType.Pacifism:
-                await _bans.CreatePacifismBan(info);
-                break;
-            case BanType.HardPacifism:
-                await _bans.CreateHardPacifismBan(info);
-                break;
-            default:
-                throw new InvalidOperationException("Unsupported punishment ban command type");
-        }
+            BanType.DClass => await _bans.CreateDClassBan(info),
+            BanType.Pacifism => await _bans.CreatePacifismBan(info),
+            BanType.HardPacifism => await _bans.CreateHardPacifismBan(info),
+            _ => throw new InvalidOperationException("Unsupported punishment ban command type"),
+        };
 
-        shell.WriteLine(Loc.GetString($"cmd-{Command}-success", ("target", args[0])));
+        shell.WriteLine(Loc.GetString($"cmd-{Command}-success", ("target", located.Username), ("id", ban.Id ?? 0)));
     }
 
     public override CompletionResult GetCompletion(IConsoleShell shell, string[] args)
@@ -110,6 +114,8 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
                     new("high", Loc.GetString("admin-note-editor-severity-high")),
                 };
                 return CompletionResult.FromHintOptions(severities, Loc.GetString($"cmd-{Command}-hint-severity"));
+            case 5:
+                return CompletionResult.FromHint(Loc.GetString("cmd-punishment-ban-hint-webhook-reason"));
             default:
                 return CompletionResult.Empty;
         }

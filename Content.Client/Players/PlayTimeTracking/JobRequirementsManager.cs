@@ -18,7 +18,6 @@ namespace Content.Client.Players.PlayTimeTracking;
 
 public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
 {
-    private static readonly ProtoId<JobPrototype> DClassJob = "DClass"; // Arcane
     [Dependency] private IBaseClient _client = default!;
     [Dependency] private IClientNetManager _net = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -178,7 +177,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         // Arcane-Edit-End
     {
         // Arcane-Start
-        if (!IsJobVisible(job) || IsDClassRestricted && job.ID != DClassJob.Id)
+        if (!IsJobVisible(job) || IsDClassRestricted && !job.RestrictedDClassOnly)
         {
             reason = FormattedMessage.FromUnformatted(Loc.GetString(IsDClassRestricted ? "role-ban-dclass-only" : "role-ban-dclass-restricted-only"));
             return false;

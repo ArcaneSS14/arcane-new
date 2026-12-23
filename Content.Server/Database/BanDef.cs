@@ -105,7 +105,7 @@ namespace Content.Server.Database
                 // Arcane-End
 
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(type));
+                    break; // Arcane-Edit: throw > Preserve unknown stored types for history
             }
 
             Roles = roles;

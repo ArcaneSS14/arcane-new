@@ -128,7 +128,12 @@ namespace Content.Server.GameTicking
                     var evNoJobs = new NoJobsAvailableSpawningEvent(playerSession); // Used by gamerules to wipe their antag slot, if they got one
                     RaiseLocalEvent(evNoJobs);
 
-                    _chatManager.DispatchServerMessage(playerSession, Loc.GetString("job-not-available-wait-in-lobby"));
+                    // Arcane-Edit-Start
+                    if (_banManager.IsDClassBanned(playerSession))
+                        RejectPunishmentSpawn(playerSession);
+                    else
+                        _chatManager.DispatchServerMessage(playerSession, Loc.GetString("job-not-available-wait-in-lobby"));
+                    // Arcane-Edit-End
                 }
                 else
                 {

@@ -8,6 +8,7 @@ using Content.Shared.Administration;
 using Content.Shared.Database;
 using Content.Shared.Eui;
 using Robust.Shared.Network;
+using System.Collections.Immutable; // Arcane
 
 namespace Content.Server.Administration;
 
@@ -39,7 +40,7 @@ public sealed partial class BanPanelEui : BaseEui
     public override EuiStateBase GetNewState()
     {
         var hasBan = _admins.HasAdminFlag(Player, AdminFlags.Ban);
-        return new BanPanelEuiState(PlayerName, hasBan);
+        return new BanPanelEuiState(PlayerName, hasBan) { ActivePunishments = hasBan ? _activePunishments : [] }; // Arcane-Edit: Basic state > State with active restrictions
     }
 
     public override void HandleMessage(EuiMessageBase msg)
@@ -48,6 +49,11 @@ public sealed partial class BanPanelEui : BaseEui
 
         switch (msg)
         {
+            // Arcane-Start
+            case BanPanelEuiStateMsg.PardonPunishmentRequest r:
+                PardonPunishment(r.PunishmentId);
+                break;
+            // Arcane-End
             case BanPanelEuiStateMsg.CreateBanRequest r:
                 BanPlayer(r.Ban);
                 break;
@@ -83,6 +89,9 @@ public sealed partial class BanPanelEui : BaseEui
         if (ban.Type == BanType.Role && !hasRoles)
             return;
 
+        if (hasRoles && ban.Type is BanType.DClass or BanType.Pacifism or BanType.HardPacifism)
+            return;
+
         var isRoleBan = ban.Type == BanType.Role || hasRoles;
         // Arcane-End
 
@@ -112,6 +121,7 @@ public sealed partial class BanPanelEui : BaseEui
         var targetUid = ban.Target is not null ? PlayerId : null;
         addressRange = ban.UseLastIp && LastAddress is not null ? (LastAddress, LastAddress.AddressFamily == AddressFamily.InterNetworkV6 ? Ipv6_CIDR : Ipv4_CIDR) : addressRange;
         var targetHWid = ban.UseLastHwid ? LastHwid : ban.Hwid;
+        var targetModernHwids = ban.UseLastHwid ? _lastModernHwids : []; // Arcane
         if (ban.Target != null && ban.Target != PlayerName || Guid.TryParse(ban.Target, out var parsed) && parsed != PlayerId)
         {
             var located = await _playerLocator.LookupIdByNameOrIdAsync(ban.Target);
@@ -132,6 +142,7 @@ public sealed partial class BanPanelEui : BaseEui
                 addressRange = (targetAddress, hid);
             }
             targetHWid = ban.UseLastHwid ? located.LastHWId : ban.Hwid;
+            targetModernHwids = ban.UseLastHwid ? located.LastModernHWIds : []; // Arcane
         }
 
         if (addressRange != null)
@@ -141,6 +152,21 @@ public sealed partial class BanPanelEui : BaseEui
             banInfo.AddUser(targetUid.Value, ban.Target!);
 
         banInfo.AddHWId(targetHWid);
+        // Arcane-Start
+        if (targetModernHwids.IsDefault)
+            targetModernHwids = [];
+        foreach (var hwid in targetModernHwids)
+        {
+            if (targetHWid is { Type: HwidType.Modern } primary && primary.Hwid.AsSpan().SequenceEqual(hwid.AsSpan()))
+                continue;
+            banInfo.AddHWId(new ImmutableTypedHwid(hwid, HwidType.Modern));
+        }
+        // Arcane-End
+
+        // Arcane-Start
+        if (IsShutDown || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
+            return;
+        // Arcane-End
 
         if (isRoleBan)
         {
@@ -197,16 +223,28 @@ public sealed partial class BanPanelEui : BaseEui
 
     public async void ChangePlayer(string playerNameOrId)
     {
+        var request = ++_playerLookupRevision; // Arcane
         var located = await _playerLocator.LookupIdByNameOrIdAsync(playerNameOrId);
-        ChangePlayer(located?.UserId, located?.Username ?? string.Empty, located?.LastAddress, located?.LastHWId);
+        // Arcane-Start
+        if (IsShutDown || request != _playerLookupRevision)
+            return;
+        // Arcane-End
+        ChangePlayer(located?.UserId, located?.Username ?? string.Empty, located?.LastAddress, located?.LastHWId, located?.LastModernHWIds ?? []); // Arcane-Edit: LastHWId > LastHWId, LastModernHWIds
     }
 
-    public void ChangePlayer(NetUserId? playerId, string playerName, IPAddress? lastAddress, ImmutableTypedHwid? lastHwid)
+    public void ChangePlayer(NetUserId? playerId, string playerName, IPAddress? lastAddress, ImmutableTypedHwid? lastHwid, ImmutableArray<ImmutableArray<byte>> lastModernHwids = default) // Arcane-Edit: Four arguments > Optional modern HWIDs
     {
         PlayerId = playerId;
         PlayerName = playerName;
         LastAddress = lastAddress;
         LastHwid = lastHwid;
+        // Arcane-Start
+        _lastModernHwids = lastModernHwids.IsDefault ? [] : lastModernHwids;
+        _playerLookupRevision++;
+        _activePunishments = [];
+        _punishmentPlayerRevision++;
+        RefreshPunishments();
+        // Arcane-End
         StateDirty();
     }
 
@@ -229,6 +267,7 @@ public sealed partial class BanPanelEui : BaseEui
             return;
         }
 
+        RefreshPunishments(); // Arcane
         StateDirty();
     }
 }

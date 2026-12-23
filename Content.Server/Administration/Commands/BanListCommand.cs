@@ -40,6 +40,7 @@ public sealed partial class BanListCommand : LocalizedCommands
         if (shell.Player is not { } player)
         {
             var bans = await _dbManager.GetBansAsync(data.LastAddress, data.UserId, data.LastLegacyHWId, data.LastModernHWIds, false);
+            bans.AddRange(await _dbManager.GetPunishmentBansAsync(data.LastAddress, data.UserId, data.LastLegacyHWId, data.LastModernHWIds)); // Arcane
 
             if (bans.Count == 0)
             {
@@ -49,7 +50,7 @@ public sealed partial class BanListCommand : LocalizedCommands
 
             foreach (var ban in bans)
             {
-                var msg = $"{ban.Id}: {ban.Reason}";
+                var msg = $"[{ban.Type} #{ban.Id}] {ban.Reason}"; // Arcane-Edit: ID/reason > Type/#ID/reason
                 shell.WriteLine(msg);
             }
 

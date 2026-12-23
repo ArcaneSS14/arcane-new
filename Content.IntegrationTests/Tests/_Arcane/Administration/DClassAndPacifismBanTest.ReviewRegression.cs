@@ -26,7 +26,7 @@ namespace Content.IntegrationTests.Tests._Arcane.Administration;
 public sealed partial class DClassAndPacifismBanTest
 {
     [Test]
-    public async Task HoldingFoodOnlyBlocksFeedingMobs()
+    public async Task HeldFoodAllowsWorldInteractionsAndForbiddenContainersRemainBlocked()
     {
         await CreateBan(BanType.HardPacifism);
         await Server.WaitAssertion(() =>
@@ -35,13 +35,18 @@ public sealed partial class DClassAndPacifismBanTest
             var ingestion = SEntMan.System<IngestionSystem>();
             var targets = new[] { SpawnOnMap("Paper"), SpawnOnMap("Table"), SpawnOnMap("Airlock") };
             var other = SpawnOnMap("MobHuman");
-            foreach (var id in new[] { "FoodBurgerPlain", "DrinkWaterBottleFull" })
+            foreach (var (id, restricted) in new[]
+                     {
+                         ("FoodBurgerPlain", false),
+                         ("DrinkColaBottleFull", false),
+                         ("DrinkWaterBottleFull", true),
+                     })
             {
                 var held = SpawnOnMap(id);
-                // Force the bottle into the fixture's hand: its chemical-container pickup ban is independent.
+                // Water bottles inherit the prohibited FitsInDispenser category. Forced hand insertion must not bypass it.
                 Assert.That(Hands.TryPickup(_body, held, checkActionBlocker: false), Is.True);
                 foreach (var target in targets)
-                    Assert.That(blockers.CanInteract(_body, target), Is.True, $"{id} must not block world interactions.");
+                    Assert.That(blockers.CanInteract(_body, target), Is.EqualTo(!restricted), id);
                 Assert.That(blockers.CanInteract(_body, other), Is.False);
                 Assert.That(ingestion.TryIngest(_body, other, held), Is.False);
                 Assert.That(Hands.TryDrop(_body, held), Is.True);

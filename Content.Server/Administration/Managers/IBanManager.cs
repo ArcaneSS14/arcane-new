@@ -19,9 +19,9 @@ public interface IBanManager
     /// <summary>
     /// Creates a punishment ban without disconnecting matching players.
     /// </summary>
-    Task CreateDClassBan(CreateServerBanInfo banInfo);
-    Task CreatePacifismBan(CreateServerBanInfo banInfo);
-    Task CreateHardPacifismBan(CreateServerBanInfo banInfo);
+    Task<BanDef> CreateDClassBan(CreateServerBanInfo banInfo);
+    Task<BanDef> CreatePacifismBan(CreateServerBanInfo banInfo);
+    Task<BanDef> CreateHardPacifismBan(CreateServerBanInfo banInfo);
 
     /// <summary>
     /// Checks active, unpardoned punishment bans for the session or connected account.
@@ -42,7 +42,7 @@ public interface IBanManager
     /// <summary>
     /// Refreshes online restrictions immediately after a ban has been pardoned in the database.
     /// </summary>
-    Task OnBanPardonedAsync(BanDef ban);
+    Task OnPunishmentBanPardonedAsync(int banId);
 
     /// <summary>
     /// Reloads the cache after an administrator edits a punishment ban.

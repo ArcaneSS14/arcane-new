@@ -55,7 +55,8 @@ public sealed partial class BanPanel : DefaultWindow
         BasicInfo,
         //Text,
         Players,
-        Roles
+        Roles, // Arcane-Edit: Roles > Roles,
+        Punishments // Arcane
     }
 
     private enum Multipliers
@@ -163,7 +164,7 @@ public sealed partial class BanPanel : DefaultWindow
         // Arcane-End
 
         ReasonTextEdit.Placeholder = new Rope.Leaf(Loc.GetString("ban-panel-reason"));
-        WebhookReason.Placeholder = new Rope.Leaf("Public reason to show in webhooks, defaults to the true reason above"); // Trauma
+        WebhookReason.Placeholder = new Rope.Leaf(Loc.GetString("ban-panel-webhook-reason-placeholder")); // Arcane-Edit: English literal > Localized placeholder
 
         var departmentJobs = _protoMan.EnumeratePrototypes<DepartmentPrototype>()
                                       .OrderBy(x => x.Weight);
@@ -177,6 +178,7 @@ public sealed partial class BanPanel : DefaultWindow
         var antagRoles = _protoMan.EnumeratePrototypes<AntagPrototype>()
                                   .OrderBy(x => x.ID);
         CreateRoleGroup(AntagPrototype.GroupName, AntagPrototype.GroupColor, antagRoles);
+        InitializePunishmentControls(); // Arcane
     }
 
     /// <summary>
@@ -503,6 +505,7 @@ public sealed partial class BanPanel : DefaultWindow
 
     private void OnTypeChanged()
     {
+        UpdatePunishmentSelection(); // Arcane
         TypeOption.ModulateSelfOverride = null;
         Tabs.SetTabVisible((int) TabNumbers.Roles, TypeOption.SelectedId == (int) Types.Role);
             NoteSeverity? newSeverity = null;
@@ -640,7 +643,7 @@ public sealed partial class BanPanel : DefaultWindow
         {
             ButtonResetOn = _gameTiming.CurTime.Add(TimeSpan.FromSeconds(3));
             SubmitButton.ModulateSelfOverride = Color.Red;
-            SubmitButton.Text = Loc.GetString("ban-panel-confirm");
+            SubmitButton.Text = Loc.GetString("ban-panel-confirm-type", ("type", SelectedBanCaption())); // Arcane-Edit: Generic confirmation > Selected type
 
             return;
         }
@@ -649,7 +652,7 @@ public sealed partial class BanPanel : DefaultWindow
         var useLastIp = IpCheckbox.Pressed && LastConnCheckbox.Pressed && IpAddress is null;
         var useLastHwid = HwidCheckbox.Pressed && LastConnCheckbox.Pressed && Hwid is null;
         var severity = (NoteSeverity) SeverityOption.SelectedId;
-        var erase = EraseCheckbox.Pressed;
+        var erase = TypeOption.SelectedId == (int) Types.Server && EraseCheckbox.Pressed; // Arcane-Edit: EraseCheckbox.Pressed > Server type && EraseCheckbox.Pressed
 
         var ban = new Ban(
             player,
@@ -691,7 +694,7 @@ public sealed partial class BanPanel : DefaultWindow
         {
             ButtonResetOn = null;
             SubmitButton.ModulateSelfOverride = null;
-            SubmitButton.Text = Loc.GetString("ban-panel-submit");
+            SubmitButton.Text = SubmitActionCaption(); // Arcane-Edit: Generic submit > Selected action
         }
     }
 }

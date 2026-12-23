@@ -4,18 +4,18 @@ using Content.Shared.Roles;
 using Content.Shared.Station.Components;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using static Content.Shared._Arcane.Administration.PunishmentRestrictionConstants;
 
 namespace Content.Server.Station.Systems;
 
 public sealed partial class ServerStationJobsSystem
 {
-    private static readonly ProtoId<JobPrototype> DClassJob = "DClass";
-
     private void AssignPunishmentJobs(
         Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
         IReadOnlyList<EntityUid> stations,
         Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)> assigned)
     {
+        var reservations = new Dictionary<EntityUid, int>();
         foreach (var player in profiles.Keys.ToArray())
         {
             if (!_banManager.IsDClassBanned(player))
@@ -27,10 +27,12 @@ public sealed partial class ServerStationJobsSystem
             foreach (var station in stations)
             {
                 if (!TryComp<StationJobsComponent>(station, out var jobs) ||
-                    !jobs.SetupAvailableJobs.ContainsKey(DClassJob) && !jobs.JobList.ContainsKey(DClassJob))
+                    !TryGetJobSlot(station, DClassJob.Id, out var slots, jobs) ||
+                    slots is { } remaining && remaining <= reservations.GetValueOrDefault(station))
                     continue;
 
                 assigned[player] = (DClassJob, station);
+                reservations[station] = reservations.GetValueOrDefault(station) + 1;
                 break;
             }
         }

@@ -225,7 +225,8 @@ public sealed partial class DClassAndPacifismBanTest
         await Server.WaitAssertion(() =>
         {
             var state = (BanListEuiState)list!.GetNewState();
-            Assert.That(state.Bans.Select(ban => ban.Type), Is.EquivalentTo(created.Select(ban => ban.Type)));
+            Assert.That(state.PunishmentBans.Select(ban => ban.Type), Is.EquivalentTo(created.Select(ban => ban.Type)));
+            Assert.That(state.Bans, Is.Empty);
             Assert.That(state.RoleBans, Is.Empty);
             list.Close();
 

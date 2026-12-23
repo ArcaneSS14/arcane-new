@@ -16,6 +16,7 @@ public sealed class BanPanelEui : BaseEui
         BanPanel.OnClose += () => SendMessage(new CloseEuiMessage());
         BanPanel.BanSubmitted += ban => SendMessage(new BanPanelEuiStateMsg.CreateBanRequest(ban));
         BanPanel.PlayerChanged += player => SendMessage(new BanPanelEuiStateMsg.GetPlayerInfoRequest(player));
+        BanPanel.PardonPunishmentRequested += id => SendMessage(new BanPanelEuiStateMsg.PardonPunishmentRequest(id)); // Arcane
     }
 
     public override void HandleState(EuiStateBase state)
@@ -27,6 +28,7 @@ public sealed class BanPanelEui : BaseEui
 
         BanPanel.UpdateBanFlag(s.HasBan);
         BanPanel.UpdatePlayerData(s.PlayerName);
+        BanPanel.UpdateActivePunishments(s.ActivePunishments); // Arcane
     }
 
     public override void Opened()

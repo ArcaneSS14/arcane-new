@@ -35,7 +35,7 @@ public sealed partial class BanPanelCommand : LocalizedCommands
                 }
                 var ui = new BanPanelEui();
                 _euis.OpenEui(ui, player);
-                ui.ChangePlayer(located.UserId, located.Username, located.LastAddress, located.LastHWId);
+                ui.ChangePlayer(located.UserId, located.Username, located.LastAddress, located.LastHWId, located.LastModernHWIds); // Arcane-Edit: LastHWId > LastHWId, LastModernHWIds
                 break;
             default:
                 shell.WriteLine(Loc.GetString("cmd-ban-invalid-arguments"));

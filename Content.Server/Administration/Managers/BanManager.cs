@@ -21,7 +21,10 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
-using Content.Arcane.Common.ServerProtection; // Arcane
+// Arcane-Start
+using Content.Arcane.Common.ServerProtection;
+using Content.Shared._Arcane.Administration;
+// Arcane-End
 
 namespace Content.Server.Administration.Managers;
 
@@ -217,8 +220,10 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         {
             UserId = player.UserId,
             Address = player.Channel.RemoteEndPoint.Address,
-            HWId = player.Channel.UserData.HWId,
-            ModernHWIds = player.Channel.UserData.ModernHWIds,
+            // Arcane-Edit-Start
+            HWId = player.Channel.UserData.HWId.IsDefaultOrEmpty ? null : player.Channel.UserData.HWId,
+            ModernHWIds = player.Channel.UserData.ModernHWIds.IsDefaultOrEmpty ? null : player.Channel.UserData.ModernHWIds,
+            // Arcane-Edit-End
             // It's possible for the player to not have cached data loading yet due to coincidental timing.
             // If this is the case, we assume they have all flags to avoid false-positives.
             ExemptFlags = ban.Type == BanType.Server ? _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All) : ServerBanExemptFlags.None, // Arcane-Edit: Any ban exemptions > Server ban exemptions
@@ -401,7 +406,6 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         }
 
         await _db.AddUnbanAsync(new UnbanDef(banId, unbanningAdmin, DateTimeOffset.Now));
-        await OnBanPardonedAsync(ban); // Arcane
 
         foreach (var user in ban.UserIds)
         {
@@ -472,7 +476,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
     {
         // Arcane-Start
         if (IsDClassBanned(player))
-            return jobs.Any(job => job != DClassJob);
+            return jobs.Any(job => job != PunishmentRestrictionConstants.DClassJob);
 
         if (IsHardPacifismBanned(player) && jobs.Any(job => _hardPacifismBannedJobs.Contains(job)))
             return true;

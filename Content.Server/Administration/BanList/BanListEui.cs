@@ -27,6 +27,7 @@ public sealed partial class BanListEui : BaseEui
     private string BanListPlayerName { get; set; } = string.Empty;
     private List<SharedBan> Bans { get; } = new();
     private List<SharedBan> RoleBans { get; } = new();
+    private List<SharedBan> PunishmentBans { get; } = []; // Arcane
 
     public override void Opened()
     {
@@ -44,7 +45,7 @@ public sealed partial class BanListEui : BaseEui
 
     public override EuiStateBase GetNewState()
     {
-        return new BanListEuiState(BanListPlayerName, Bans, RoleBans);
+        return new BanListEuiState(BanListPlayerName, Bans, RoleBans, PunishmentBans); // Arcane-Edit: Two lists > Three separate lists
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
@@ -60,16 +61,21 @@ public sealed partial class BanListEui : BaseEui
         await LoadBansCore(userId, BanType.Server, Bans);
         await LoadBansCore(userId, BanType.Role, RoleBans);
         // Arcane-Start
-        await LoadBansCore(userId, BanType.DClass, Bans);
-        await LoadBansCore(userId, BanType.Pacifism, Bans);
-        await LoadBansCore(userId, BanType.HardPacifism, Bans);
-        Bans.Sort((a, b) => a.BanTime.CompareTo(b.BanTime));
+        await AppendBans(await _db.GetPunishmentBansAsync(null, userId, null, null, includeUnbanned: true), PunishmentBans);
+        PunishmentBans.Sort((a, b) => a.BanTime.CompareTo(b.BanTime));
         // Arcane-End
     }
 
     private async Task LoadBansCore(NetUserId userId, BanType banType, List<SharedBan> list)
     {
-        foreach (var ban in await _db.GetBansAsync(null, userId, null, null, type: banType))
+        // Arcane-Edit-Start
+        await AppendBans(await _db.GetBansAsync(null, userId, null, null, type: banType), list);
+    }
+
+    private async Task AppendBans(IEnumerable<BanDef> bans, List<SharedBan> list)
+    {
+        foreach (var ban in bans)
+        // Arcane-Edit-End
         {
             SharedUnban? unban = null;
             if (ban.Unban is { } unbanDef)
@@ -111,6 +117,7 @@ public sealed partial class BanListEui : BaseEui
     {
         Bans.Clear();
         RoleBans.Clear();
+        PunishmentBans.Clear(); // Arcane
 
         var userId = new NetUserId(BanListPlayer);
         BanListPlayerName = (await _playerLocator.LookupIdAsync(userId))?.Username ??

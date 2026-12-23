@@ -17,6 +17,7 @@ public static class AdminNotesExtensions
         string? unbannedByName = null;
         DateTime? unbannedTime = null;
         bool? seen = null;
+        var message = note.Message; // Arcane
         switch (note)
         {
             case AdminNoteRecord adminNote:
@@ -58,6 +59,14 @@ public static class AdminNotesExtensions
                 unbannedTime = punishment.UnbanTime;
                 unbannedByName = punishment.UnbanningAdmin?.LastSeenUserName ?? Loc.GetString("system-user");
                 break;
+            case BanNoteRecord unknown:
+                // Retain the ban-table edit/hide route and ID, even for types this build does not know.
+                type = NoteType.ServerBan;
+                severity = unknown.Severity;
+                unbannedTime = unknown.UnbanTime;
+                unbannedByName = unknown.UnbanningAdmin?.LastSeenUserName ?? Loc.GetString("system-user");
+                message = Loc.GetString("admin-notes-unknown-ban", ("type", (int) unknown.Type), ("reason", message));
+                break;
             // Arcane-End
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), note.GetType(), "Unknown note type");
@@ -74,7 +83,7 @@ public static class AdminNotesExtensions
             note.Rounds.SingleOrDefault()?.Server.Name, // TODO: Show all server names?
             note.PlaytimeAtNote,
             type,
-            note.Message,
+            message, // Arcane-Edit: note.Message > Message with unknown ban type label
             severity,
             secret,
             note.CreatedBy?.LastSeenUserName ?? Loc.GetString("system-user"),

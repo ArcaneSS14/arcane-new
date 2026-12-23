@@ -4,6 +4,7 @@ using Content.Shared.Eui;
 using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
+using Content.Shared.Administration.BanList; // Arcane
 
 namespace Content.Shared.Administration;
 
@@ -12,6 +13,7 @@ public sealed class BanPanelEuiState : EuiStateBase
 {
     public string PlayerName { get; set; }
     public bool HasBan { get; set; }
+    public List<SharedBan> ActivePunishments { get; set; } = []; // Arcane
 
     public BanPanelEuiState(string playerName, bool hasBan)
     {
@@ -22,6 +24,14 @@ public sealed class BanPanelEuiState : EuiStateBase
 
 public static class BanPanelEuiStateMsg
 {
+    // Arcane-Start
+    [Serializable, NetSerializable]
+    public sealed class PardonPunishmentRequest(int punishmentId) : EuiMessageBase
+    {
+        public int PunishmentId { get; } = punishmentId;
+    }
+    // Arcane-End
+
     [Serializable, NetSerializable]
     public sealed class CreateBanRequest(Ban ban) : EuiMessageBase
     {

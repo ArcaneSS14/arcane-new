@@ -1,7 +1,10 @@
 using Content.Server.Database;
 using Content.Shared.Administration;
 using Robust.Shared.Console;
-using Content.Server.Administration.Managers; // Arcane
+// Arcane-Start
+using Content.Server.Administration.Managers;
+using Content.Shared.Database;
+// Arcane-End
 
 namespace Content.Server.Administration.Commands
 {
@@ -53,7 +56,10 @@ namespace Content.Server.Administration.Commands
             }
 
             await _dbManager.AddUnbanAsync(new UnbanDef(banId, player?.UserId, DateTimeOffset.Now));
-            await _banManager.OnBanPardonedAsync(ban); // Arcane
+            // Arcane-Start
+            if (ban.Type is BanType.DClass or BanType.Pacifism or BanType.HardPacifism)
+                await _banManager.OnPunishmentBanPardonedAsync(banId);
+            // Arcane-End
 
             shell.WriteLine(Loc.GetString($"cmd-pardon-success", ("id", banId)));
         }

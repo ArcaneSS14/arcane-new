@@ -1,0 +1,96 @@
+#nullable enable
+using System.Collections.Immutable;
+using System.Data.Common;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Threading;
+using Content.Server.Database;
+using Content.Shared.CCVar;
+using Content.Shared.Database;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Robust.Shared.Configuration;
+using Robust.Shared.IoC;
+using Robust.Shared.Log;
+using Robust.Shared.Serialization.Manager;
+using Robust.UnitTesting;
+
+namespace Content.IntegrationTests.Tests._Arcane.Administration;
+
+public sealed class PunishmentBanDatabaseTest : RobustUnitTest
+{
+    protected override Assembly[] GetContentAssemblies() => [typeof(CCVars).Assembly];
+
+    [Test]
+    public async Task LoginLookupUsesOneReadOnlyQueryForAllIdentitiesAndPreservesHistory()
+    {
+        var dependencies = IoCManager.Instance!;
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var capture = new QueryCapture();
+        var options = new DbContextOptionsBuilder<SqliteServerDbContext>().UseSqlite(connection).AddInterceptors(capture).Options;
+        var db = new ServerDbSqlite(() => options, true, dependencies.Resolve<IConfigurationManager>(), true,
+            dependencies.Resolve<ILogManager>().GetSawmill("db.ops"), dependencies.Resolve<ISerializationManager>(), true);
+        try
+        {
+            var user = new NetUserId(Guid.NewGuid());
+            var modern = new ImmutableTypedHwid([21, 22, 23], HwidType.Modern);
+            var legacy = new ImmutableTypedHwid([31, 32, 33], HwidType.Legacy);
+            BanDef Ban(BanType type, bool expired = false) => new(null, type, [user],
+                [(IPAddress.Parse("192.0.2.0"), 24), (IPAddress.Parse("2001:db8:14::"), 64)], [modern, legacy],
+                DateTimeOffset.UtcNow.AddMinutes(-2), expired ? DateTimeOffset.UtcNow.AddMinutes(-1) : null,
+                [], TimeSpan.Zero, "Lookup regression", NoteSeverity.Minor, null, null);
+            var active = new List<BanDef>();
+            foreach (var type in new[] { BanType.DClass, BanType.Pacifism, BanType.HardPacifism })
+                active.Add(await db.AddBanAsync(Ban(type)));
+            var expired = await db.AddBanAsync(Ban(BanType.Pacifism, expired: true));
+            var pardoned = await db.AddBanAsync(Ban(BanType.HardPacifism));
+            await db.AddUnbanAsync(new UnbanDef(pardoned.Id!.Value, null, DateTimeOffset.UtcNow));
+            await db.AddBanAsync(Ban(BanType.Server));
+
+            async Task Check(IPAddress? address, NetUserId? id, ImmutableArray<byte>? hwid,
+                ImmutableArray<ImmutableArray<byte>>? modernIds)
+            {
+                capture.Commands.Clear();
+                var bans = await db.GetPunishmentBansAsync(address, id, hwid, modernIds);
+                Assert.That(bans.Select(ban => ban.Id), Is.EquivalentTo(active.Select(ban => ban.Id)));
+                Assert.That(capture.Commands, Has.Count.EqualTo(1), "Login must execute one SQL command, including identity matching and relations.");
+                var sql = capture.Commands.Single();
+                Assert.That(sql, Does.Not.Contain("ban_role").And.Not.Contain("server_ban_exemption").And.Not.Contain("FROM \"player\""));
+            }
+            await Check(null, user, null, null);
+            await Check(null, user, null, default(ImmutableArray<ImmutableArray<byte>>));
+            await Check(IPAddress.Parse("192.0.2.42"), null, null, null);
+            await Check(IPAddress.Parse("::ffff:192.0.2.42"), null, null, null);
+            await Check(IPAddress.Parse("2001:db8:14::42"), null, null, null);
+            await Check(null, null, legacy.Hwid, null);
+            await Check(null, null, null, [modern.Hwid]);
+            Assert.That(await db.GetPunishmentBansAsync(IPAddress.Parse("192.0.3.42"), null, null, null), Is.Empty);
+            var history = await db.GetPunishmentBansAsync(null, user, null, null, includeUnbanned: true);
+            Assert.That(history, Has.Count.EqualTo(5));
+            Assert.That(history.Single(ban => ban.Id == pardoned.Id).Unban, Is.Not.Null);
+            Assert.That(history.Any(ban => ban.Id == expired.Id), Is.True);
+            await using var context = new SqliteServerDbContext(options);
+            Assert.That(await context.Ban.CountAsync(), Is.EqualTo(6), "Expiry and pardon must never delete stored bans.");
+            Assert.That(context.Database.HasPendingModelChanges(), Is.False, "Punishments must not change the database schema.");
+        }
+        finally
+        {
+            db.Shutdown();
+        }
+    }
+
+    private sealed class QueryCapture : DbCommandInterceptor
+    {
+        public readonly List<string> Commands = [];
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Commands.Add(command.CommandText);
+            return ValueTask.FromResult(result);
+        }
+    }
+}

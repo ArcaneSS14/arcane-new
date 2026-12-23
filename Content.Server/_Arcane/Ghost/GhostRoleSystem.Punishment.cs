@@ -1,5 +1,6 @@
 using Content.Server._Arcane.Administration;
 using Content.Server.Ghost.Roles.Components;
+using Content.Shared.Ghost.Systems;
 using Robust.Shared.Player;
 
 namespace Content.Server.Ghost.Roles;
@@ -27,7 +28,20 @@ public sealed partial class GhostRoleSystem
 
     private void SendPunishmentFilteredRoleCounts()
     {
+        var ordinaryCount = 0;
+        var dclassCount = 0;
+        foreach (var role in _ghostRoles.Values)
+        {
+            if (MetaData(role.Owner).EntityPaused)
+                continue;
+            if (role.Comp.RestrictedDClassOnly)
+                dclassCount++;
+            else
+                ordinaryCount++;
+        }
+        var ordinary = new GhostUpdateGhostRoleCountEvent(ordinaryCount);
+        var dclass = new GhostUpdateGhostRoleCountEvent(dclassCount);
         foreach (var player in _playerManager.Sessions)
-            SendPunishmentFilteredRoleCount(player);
+            RaiseNetworkEvent(_ban.IsDClassBanned(player) ? dclass : ordinary, player.Channel);
     }
 }

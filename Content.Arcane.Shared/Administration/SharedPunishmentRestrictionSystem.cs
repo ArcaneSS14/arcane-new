@@ -13,6 +13,7 @@ using Content.Shared.IgnitionSource;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
+using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Kitchen.Components;
 using Content.Shared.LandMines;
 using Content.Shared.Mobs.Components;
@@ -120,7 +121,17 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 
     private void OnInteractionAttempt(Entity<PunishmentRestrictionComponent> ent, ref InteractionAttemptEvent args)
     {
-        if (!ent.Comp.HardRestricted || args.Target is not { } target)
+        if (!ent.Comp.HardRestricted)
+            return;
+
+        if (!args.IsPulling && _hands.GetActiveItem(ent.Owner) is { } held && IsRestrictedSharedItem(held))
+        {
+            args.Cancelled = true;
+            ShowBlockedPopup(ent);
+            return;
+        }
+
+        if (args.Target is not { } target)
             return;
 
         var serverAttempt = new PunishmentInteractionAttemptEvent(target);
@@ -170,6 +181,10 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
             return true;
 
         if (!gasTank && !mob && TryComp<MeleeWeaponComponent>(target, out var melee) && melee.Damage.GetTotal() >= RestrictedMeleeDamage)
+            return true;
+
+        if (TryComp<ItemToggleMeleeWeaponComponent>(target, out var toggle) &&
+            toggle.ActivatedDamage?.GetTotal() >= RestrictedMeleeDamage)
             return true;
 
         if (HasComp<InjectorComponent>(target) || HasComp<PillComponent>(target) ||
