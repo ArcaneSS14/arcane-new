@@ -210,6 +210,10 @@ public sealed partial class DClassAndPacifismBanTest
             await Server.WaitAssertion(() => Assert.That(record.ToShared().NoteType, Is.EqualTo(expected)));
         }
 
+        var consolidated = await db.GetPunishmentBansAsync(null, ServerSession!.UserId, null, null);
+        await Server.WaitAssertion(() => Assert.That(consolidated.Select(ban => ban.Id),
+            Is.EquivalentTo(created.Select(ban => ban.Id)), "One identity lookup must return all three punishment types."));
+
         BanListEui? list = null;
         await Server.WaitPost(() =>
         {
@@ -253,6 +257,8 @@ public sealed partial class DClassAndPacifismBanTest
             roles: ImmutableArray.Create(new BanRoleDef(BanManager.DbTypeJob, "Passenger")));
         var storedRoleBan = await db.AddBanAsync(roleBan);
         var restoredRoleBan = (await db.GetBanAsync(storedRoleBan.Id!.Value))!;
+        var punishmentsOnly = await db.GetPunishmentBansAsync(null, ServerSession.UserId, null, null);
+        Assert.That(punishmentsOnly.Select(ban => ban.Id), Does.Not.Contain(storedRoleBan.Id));
         Assert.That(restoredRoleBan.Roles!.Value, Is.EquivalentTo(roleBan.Roles!.Value),
             "Lookup by ID must retain role relations when the ban type was not known in advance.");
     }

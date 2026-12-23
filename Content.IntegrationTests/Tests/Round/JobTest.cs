@@ -20,7 +20,7 @@ using Robust.Shared.Prototypes;
 namespace Content.IntegrationTests.Tests.Round;
 
 [TestFixture]
-public sealed class JobTest : GameTest
+public sealed partial class JobTest : GameTest // Arcane-Edit: sealed class > sealed partial class
 {
     private static readonly ProtoId<JobPrototype> Passenger = "Passenger"; // Arcane-Edit: "DClass" > "Passenger"
     private static readonly ProtoId<JobPrototype> Engineer = "StationEngineer";

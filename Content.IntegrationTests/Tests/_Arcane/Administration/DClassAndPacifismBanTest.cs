@@ -503,7 +503,7 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
         await operation;
     }
 
-    private async Task<BanDef> CreateBan(BanType type)
+    private async Task<BanDef> CreateBan(BanType type, uint? minutes = null, string? webhookReason = null)
     {
         BanDef? created = null;
         var manager = (BanManager)Bans;
@@ -516,6 +516,9 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
                 var info = new CreateServerBanInfo("Punishment regression test");
                 info.AddUser(ServerSession!.UserId, ServerSession.Name);
                 info.WithSeverity(NoteSeverity.Minor);
+                info.WithWebhookReason(webhookReason);
+                if (minutes is { } duration)
+                    info.WithMinutes(duration);
                 return type switch
                 {
                     BanType.DClass => Bans.CreateDClassBan(info),
