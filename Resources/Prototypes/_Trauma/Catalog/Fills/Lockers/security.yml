@@ -234,10 +234,22 @@
   id: FillGunSafeRandomBallistic
   table: !type:AllSelector
     children:
-    - id: WeaponRifleLecter
+    # Arcane-Edit-Start: Restore the old selection of standard rifles without increasing the number of rolls
+    - !type:GroupSelector
       prob: 0.2
-    - id: WeaponRifleLecter
+      children:
+      - id: WeaponRifleLecter
+      - id: WeaponRifleM16A4
+      - id: WeaponRifleFamas
+      - id: WeaponRifleAUG
+    - !type:GroupSelector
       prob: 0.2
+      children:
+      - id: WeaponRifleLecter
+      - id: WeaponRifleM16A4
+      - id: WeaponRifleFamas
+      - id: WeaponRifleAUG
+    # Arcane-Edit-End
     - id: WeaponPistolMk58
       prob: 0.6
     - id: WeaponPistolMk58
