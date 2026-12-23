@@ -281,10 +281,18 @@
   description: A versatile energy gun, with many different modes. The owner of this gun embodies the law itself.
   components:
   - type: Sprite
-    sprite: _Goobstation/Objects/Weapons/Guns/Battery/lawbringer.rsi
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/dt12.rsi # Arcane-Edit: lawbringer.rsi > dt12.rsi
     layers:
     - state: icon
       map: ["enum.GunVisualLayers.Base"]
+    # Arcane-Start
+    - state: mode-icon
+      color: yellow
+      shader: unshaded
+      map: ["Firemode"]
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/dt12.rsi
+  # Arcane-End
   - type: Clothing
     quickEquip: false
     slots:

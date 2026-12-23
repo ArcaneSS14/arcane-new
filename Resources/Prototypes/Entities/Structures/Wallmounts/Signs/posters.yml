@@ -903,8 +903,10 @@
 - type: entity
   parent: PosterBase
   id: PosterLegit12Gauge
-  name: "12 gauge"
-  description: "A poster boasting about the superiority of 12 gauge shotgun shells."
+  # Arcane-Edit-Start: Gauge naming
+  name: "12G"
+  description: "A poster boasting about the superiority of 12G shotgun shells."
+  # Arcane-Edit-End
   components:
   - type: Sprite
     state: poster31_legit

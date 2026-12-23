@@ -65,6 +65,7 @@
 - type: entity
   id: WeaponSubMachineGunBriefcase
   components:
+  - !Remove type: MeleeWeapon # Arcane
   - type: Sprite
     sprite: _Trauma/Objects/Weapons/Guns/SMGs/briefcase_brown.rsi
   - type: Gun

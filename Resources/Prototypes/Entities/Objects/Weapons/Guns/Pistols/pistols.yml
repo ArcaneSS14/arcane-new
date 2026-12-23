@@ -163,6 +163,7 @@
   - type: ChamberMagazineAmmoProvider
     boltClosed: null
   - type: Gun
+    projectileSpeed: 35 # Arcane
     minAngle: 2
     maxAngle: 8
     angleIncrease: 1

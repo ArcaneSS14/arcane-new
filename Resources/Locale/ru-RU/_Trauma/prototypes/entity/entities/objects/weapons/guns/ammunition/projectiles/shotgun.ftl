@@ -1,2 +1,2 @@
-ent-PelletShotgunTearGas = дробина (12-й калибр, со слезоточивым газом)
+ent-PelletShotgunTearGas = дробина (12G, со слезоточивым газом)
     .desc = { ent-BaseBulletTrigger.desc }

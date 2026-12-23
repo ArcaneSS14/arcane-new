@@ -1,7 +1,7 @@
 - type: entity
   parent: [ BaseItem, BaseCentcommContraband ]
   id: BasePowerpackRifle
-  name: powerpack (.10 rifle)
+  name: powerpack (10G rifle)
   abstract: true
   components:
   - type: Sprite
@@ -50,7 +50,7 @@
 - type: entity
   parent: [BasePowerpackRifle]
   id: PowerpackRifle10
-  name: powerpack (.10 minigun)
+  name: powerpack (10G minigun)
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeMinigun

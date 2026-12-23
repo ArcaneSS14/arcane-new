@@ -43,7 +43,7 @@
   name: minigun
   id: WeaponMinigun
   parent: [ BaseWeaponHeavyMachineGun, BaseMajorContraband ]
-  description: Vzzzzzt! Rahrahrahrah! Vrrrrr! Uses .10 minigun cartridges. # Arcane-Edit: .10 rifle ammo > .10 minigun cartridges
+  description: Vzzzzzt! Rahrahrahrah! Vrrrrr! Uses 10G minigun cartridges. # Arcane-Edit: .10 rifle ammo > 10G
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/HMGs/minigun.rsi

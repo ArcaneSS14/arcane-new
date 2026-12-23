@@ -29,7 +29,7 @@
   id: WeaponRevolverMateba
   components:
   - type: Gun
-    fireRate: 4
+    fireRate: 3 # Arcane-Edit: 4 > 3
   - type: RevolverAmmoProvider
     whitelist:
       tags:
@@ -48,4 +48,4 @@
   id: WeaponRevolverPython
   components:
   - type: Gun
-    fireRate: 2
+    fireRate: 2.5 # Arcane-Edit: 2 > 2.5

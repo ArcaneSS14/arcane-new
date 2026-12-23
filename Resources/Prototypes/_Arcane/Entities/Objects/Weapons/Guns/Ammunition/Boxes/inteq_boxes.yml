@@ -58,8 +58,8 @@
 - type: entity
   parent: BaseMagazineBoxInteQ
   id: MagazineBoxShotgunInteQ
-  name: ammunition box (12 gauge buckshot)
-  description: An InteQ box of 12 gauge buckshot shells.
+  name: ammunition box (12G buckshot)
+  description: An InteQ box of 12G buckshot shells.
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgun

@@ -2,7 +2,7 @@
   parent: BaseBulletKinetic # Trauma
   id: BulletHeavyRifle
   categories: [ HideSpawnMenu ]
-  name: bullet (.10 rifle)
+  name: bullet (10G rifle) # Arcane-Edit: .10 > 10G
   components:
   - type: Projectile
     damage:
@@ -13,7 +13,7 @@
   parent: BulletHeavyRifle
   id: BulletMinigun
   categories: [ HideSpawnMenu ]
-  name: minigun bullet (.10) # Arcane-Edit: .10 rifle > .10
+  name: minigun bullet (10G) # Arcane-Edit: .10 rifle > 10G
   components:
   - type: Projectile
     damage:

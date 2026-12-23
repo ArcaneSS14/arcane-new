@@ -26,6 +26,7 @@
   - type: AmmoCounter
   - type: GunRequiresWield
   - type: Gun
+    cameraRecoilScalar: 3 # Arcane
     fireRate: 2
     selectedMode: FullAuto
     availableModes:
@@ -33,7 +34,7 @@
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
     soundEmpty:
-      path: /Audio/Weapons/Guns/Empty/empty.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/v51_empty.ogg # Arcane-Edit
   - type: ItemSlots
     slots:
       gun_magazine:

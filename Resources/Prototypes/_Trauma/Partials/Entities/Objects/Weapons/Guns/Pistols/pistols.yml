@@ -26,7 +26,7 @@
   id: WeaponPistolEchis
   components:
   - type: Gun
-    fireRate: 4 # was 6
+    fireRate: 5 # Arcane-Edit: 4 > 5
 
 - type: entity
   id: WeaponPistolCobra

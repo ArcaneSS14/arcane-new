@@ -1,5 +1,5 @@
-uplink-ammo-shotgun-name = Ammunition Box (12 gauge pellet)
-uplink-ammo-shotgun-desc = Ammunition box with 16 shells filled with pellets. Compatible with the all 12 gauge guns.
+uplink-ammo-shotgun-name = Ammunition Box (12G pellet)
+uplink-ammo-shotgun-desc = Ammunition box with 16 shells filled with pellets. Compatible with the all 12G guns.
 
 uplink-ammo-20rdmagazine-name = Straight Magazine (5.45 mm rifle)
 uplink-ammo-20rdmagazine-desc = A straight 20-round double stack magazine, intended to hold 20 rounds of general-purpose kinetic 5.45 mm rifle ammunition.
@@ -10,9 +10,9 @@ uplink-caseless-pistol-tranq-desc = A magazine with 10 rounds of tranquilizer am
 uplink-caseless-pistol-poison-name = Pistol Magazine (9.5 mm caseless toxin)
 uplink-caseless-pistol-poison-desc = A magazine with 10 rounds of poisonous ammunition loaded with Lexorin. Takes four shots and a short time to kill. For use with the Cobra.
 
-uplink-magazine-bulldog-pellet-name-trauma = Drum Magazine (12 gauge shot)
+uplink-magazine-bulldog-pellet-name-trauma = Drum Magazine (12G shot)
 
-uplink-magazine-bulldog-slug-name-trauma = Drum Magazine (12 gauge slug)
+uplink-magazine-bulldog-slug-name-trauma = Drum Magazine (12G slug)
 
 uplink-pistol-magazine-c20r-name-trauma = SMG Magazine (9mm)
 
