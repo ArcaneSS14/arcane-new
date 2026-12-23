@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared.Damage;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Trauma.Common.Weapons.AmmoSelector;
+using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
 namespace Content.Arcane.Shared.Weapons.Ranged.Modular;
@@ -51,4 +53,22 @@ public sealed partial class ModularGunMode
     [DataField]
     public bool AllowScope;
 
+    /// <summary>Disables ranged attacks while allowing normal melee input.</summary>
+    [DataField]
+    public bool BlockShooting;
+
+    [DataField]
+    public DamageSpecifier? MeleeDamage;
+
+    [DataField]
+    public SoundSpecifier? MeleeHitSound;
+
+    [DataField]
+    public Angle? MeleeAngle;
+
+    [DataField]
+    public Angle? MeleeWideAnimationRotation;
+
+    [DataField]
+    public EntProtoId? MeleeAnimation;
 }

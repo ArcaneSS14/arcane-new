@@ -1,3 +1,18 @@
+ammo-selector-hoshi-incinerate = Incinerate
+    .desc = A high-energy thermal bolt.
+
+ammo-selector-hoshi-blade = Blade
+    .desc = Deploy the blade for melee combat.
+
+ammo-selector-hoshi-flare = Flare
+    .desc = Ignites a living target or provides temporary illumination on impact.
+
+ammo-selector-hoshi-shotgun = Shotgun
+    .desc = Five short-range plasma bolts in a wide spread.
+
+ammo-selector-hoshi-disable = Disable
+    .desc = Non-lethal disabler bolts that ricochet off walls up to twice.
+
 ammo-selector-hyeseong-kill = Kill
     .desc = A two-shot burst of lethal thermal bolts.
 

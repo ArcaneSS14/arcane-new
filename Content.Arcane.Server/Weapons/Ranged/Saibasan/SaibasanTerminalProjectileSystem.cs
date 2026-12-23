@@ -1,4 +1,6 @@
+using Content.Shared.Body;
 using Content.Shared.Maps;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.Trigger.Systems;
@@ -24,7 +26,7 @@ public sealed partial class SaibasanTerminalProjectileSystem : EntitySystem
 
     private void OnHit(Entity<SaibasanTerminalProjectileComponent> ent, ref ProjectileHitEvent args)
     {
-        ResolvePayload(ent);
+        ResolvePayload(ent, args.Target);
         QueueDel(ent);
     }
 
@@ -39,7 +41,7 @@ public sealed partial class SaibasanTerminalProjectileSystem : EntitySystem
             ResolvePayload(ent);
     }
 
-    private void ResolvePayload(Entity<SaibasanTerminalProjectileComponent> ent)
+    private void ResolvePayload(Entity<SaibasanTerminalProjectileComponent> ent, EntityUid? target = null)
     {
         if (ent.Comp.Resolved)
             return;
@@ -50,7 +52,15 @@ public sealed partial class SaibasanTerminalProjectileSystem : EntitySystem
             xform.GridUid is { } grid && TerminatingOrDeleted(grid))
             return;
 
-        // A valid map position can be in space; radial plasma effects expire through native TimedDespawn.
+        if (ent.Comp.TargetHitKey is { } hitKey &&
+            target is { } victim && !TerminatingOrDeleted(victim) &&
+            HasComp<BodyComponent>(victim) && HasComp<MobStateComponent>(victim))
+        {
+            _trigger.Trigger(ent, victim, hitKey, predicted: false);
+            return;
+        }
+
+        // A valid map position can be in space; both plasma effects expire through native TimedDespawn.
         var position = GetPayloadPosition(ent);
         var payload = SpawnAtPosition(ent.Comp.Payload, position);
         if (ent.Comp.PayloadTriggerKey is { } payloadKey)
@@ -65,7 +75,7 @@ public sealed partial class SaibasanTerminalProjectileSystem : EntitySystem
             !_turf.IsTileBlocked(tile.Value, CollisionGroup.Impassable | CollisionGroup.InteractImpassable))
             return position;
 
-        // Put a radial plasma burst in front of the impacted obstruction instead of inside it.
+        // Put a flare or radial plasma burst in front of the impacted obstruction instead of inside it.
         var velocity = _physics.GetMapLinearVelocity(projectile);
         if (velocity.LengthSquared() <= 0.0001f)
             return position;

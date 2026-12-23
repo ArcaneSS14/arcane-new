@@ -24,6 +24,36 @@
     },
     {
       "name": "because_it_doesnt_miss"
+    },
+    {
+      "name": "disable_bounce"
+    },
+    {
+      "name": "hellfire"
+    },
+    {
+      "name": "flare_burn",
+      "delays": [
+        [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ]
+      ]
+    },
+    {
+      "name": "flare_burn-on",
+      "delays": [
+        [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ]
+      ]
     }
   ]
 }

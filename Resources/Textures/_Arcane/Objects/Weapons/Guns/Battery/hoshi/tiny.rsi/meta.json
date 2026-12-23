@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Sources icons/mob/company_and_or_faction_based/saibasan/guns_lefthand.dmi, guns_righthand.dmi, guns_worn.dmi; all modes and switch, four directions S/N/E/W, duplicated original hand art for wielding and worn state for allowed slots.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "kill-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "kill-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "kill-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "kill-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "blade-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "blade-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "blade-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "blade-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "flare-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "flare-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "flare-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "flare-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "shot-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "shot-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "shot-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "shot-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "disable-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disable-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "disable-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "disable-equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "kill-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "blade-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "flare-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "shot-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "disable-equipped-BACKPACK",
+      "directions": 4
+    }
+  ]
+}

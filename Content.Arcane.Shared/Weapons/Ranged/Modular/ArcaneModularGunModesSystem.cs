@@ -1,7 +1,9 @@
 using Content.Arcane.Shared.Weapons.Ranged.M82;
 using Content.Shared.Clothing.EntitySystems;
+using Content.Shared.Damage;
 using Content.Shared.Item;
 using Content.Shared.Timing.Systems;
+using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
@@ -63,6 +65,47 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
             DirtyField(ent.Owner, gun, nameof(GunComponent.AvailableModes));
             DirtyField(ent.Owner, gun, nameof(GunComponent.SelectedMode));
             DirtyField(ent.Owner, gun, nameof(GunComponent.FireRate));
+
+            if (gun.UseKey == mode.BlockShooting)
+            {
+                gun.UseKey = !mode.BlockShooting;
+                DirtyField(ent.Owner, gun, nameof(GunComponent.UseKey));
+            }
+        }
+
+        if (TryComp<MeleeWeaponComponent>(ent, out var melee))
+        {
+            if (mode.MeleeDamage is { } damage)
+            {
+                melee.Damage = new DamageSpecifier(damage);
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Damage));
+                // The old input hold must not stick across a ranged/melee mode switch.
+                if (melee.Attacking)
+                {
+                    melee.Attacking = false;
+                    DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Attacking));
+                }
+            }
+            if (mode.MeleeHitSound is { } hitSound)
+            {
+                melee.HitSound = hitSound;
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.HitSound));
+            }
+            if (mode.MeleeAngle is { } angle)
+            {
+                melee.Angle = angle;
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Angle));
+            }
+            if (mode.MeleeWideAnimationRotation is { } rotation)
+            {
+                melee.WideAnimationRotation = rotation;
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.WideAnimationRotation));
+            }
+            if (mode.MeleeAnimation is { } animation)
+            {
+                melee.Animation = animation;
+                DirtyField(ent.Owner, melee, nameof(MeleeWeaponComponent.Animation));
+            }
         }
 
         var heldPrefix = mode.Prefix;
@@ -112,7 +155,9 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
 
     private void OnShoot(Entity<ArcaneModularGunModesComponent> ent, ref ShotAttemptedEvent args)
     {
-        if (_delay.IsDelayed(ent.Owner))
+        if (_delay.IsDelayed(ent.Owner) ||
+            TryComp<AmmoSelectorComponent>(ent, out var selector) &&
+            ent.Comp.TryGetMode(selector, out var mode) && mode.BlockShooting)
             args.Cancel();
     }
 

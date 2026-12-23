@@ -487,3 +487,153 @@
   - type: ArcaneAim
     offset: 8
     pvsIncrease: 0.4
+
+- type: entity
+  parent: [BaseWeaponBatterySmall, BaseCentcommContraband]
+  id: WeaponEnergyHoshi
+  name: Hoshi modular energy carbine
+  description: A modular Cybersun energy carbine with five selectable modes, including a deployable blade.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    layers:
+    - state: kill-base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: kill-unshaded-3
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
+    state: kill-icon
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/tiny.rsi
+    heldPrefix: kill
+    size: Normal
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/tiny.rsi
+    equippedPrefix: kill
+    slots:
+    - Belt
+    - Back
+    - suitStorage
+  - type: Gun
+    minAngle: 3
+    maxAngle: 15
+    fireRate: 2.5
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    projectileSpeed: 30
+    useKey: true
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 12
+    soundHit: { collection: MetalThud }
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.AmmoSelectorVisuals.Selected:
+        enum.GunVisualLayers.Base:
+          HoshiIncinerate: { state: kill-base }
+          HoshiBlade: { state: blade-base }
+          HoshiFlare: { state: flare-base }
+          HoshiShotgun: { state: shot-base }
+          HoshiDisable: { state: disable-base }
+  - type: AmmoSelectorMagazineVisuals
+    magSteps: 4
+    zeroVisible: true
+    magStates:
+      HoshiIncinerate: kill
+      HoshiBlade: blade
+      HoshiFlare: flare
+      HoshiShotgun: shot
+      HoshiDisable: disable
+    modeSteps:
+      HoshiIncinerate: 4
+      HoshiBlade: 3
+      HoshiFlare: 4
+      HoshiShotgun: 4
+      HoshiDisable: 4
+  - type: Battery
+    maxCharge: 1000
+    startingCharge: 1000
+  - type: BatterySelfRecharger
+    autoRechargeRate: 7
+    autoRechargePauseTime: 3
+  - type: BatteryAmmoProvider
+    proto: HoshiIncinerateBolt
+    fireCost: 100
+  - type: AmmoSelector
+    prototypes:
+    - HoshiIncinerate
+    - HoshiBlade
+    - HoshiFlare
+    - HoshiShotgun
+    - HoshiDisable
+  - type: UserInterface
+    interfaces:
+      enum.AmmoSelectorUiKey.Key:
+        type: AmmoSelectorMenuBoundUserInterface
+  - type: ActivatableUI
+    inHandsOnly: true
+    altVerb: true
+    verbOnly: true
+    verbText: mode-select-verb-text
+    key: enum.AmmoSelectorUiKey.Key
+  - type: UseDelay
+    delay: 1
+  - type: ArcaneModularGunModes
+    modes:
+      HoshiIncinerate:
+        prefix: kill
+        fireMode: SemiAuto
+        meleeDamage:
+          types:
+            Blunt: 12
+        meleeHitSound: { collection: MetalThud }
+        meleeAngle: 0
+        meleeWideAnimationRotation: 90
+        meleeAnimation: WeaponArcThrust
+      HoshiBlade:
+        prefix: blade
+        fireMode: SemiAuto
+        blockShooting: true
+        meleeDamage:
+          types:
+            Slash: 16
+        meleeHitSound: /Audio/Weapons/bladeslice.ogg
+        meleeAngle: 60
+        meleeWideAnimationRotation: 0
+        meleeAnimation: WeaponArcSlash
+      HoshiFlare:
+        prefix: flare
+        fireMode: SemiAuto
+        projectileSpeedMultiplier: 0.4
+        meleeDamage:
+          types:
+            Blunt: 12
+        meleeHitSound: { collection: MetalThud }
+        meleeAngle: 0
+        meleeWideAnimationRotation: 90
+        meleeAnimation: WeaponArcThrust
+      HoshiShotgun:
+        prefix: shot
+        fireMode: SemiAuto
+        meleeDamage:
+          types:
+            Blunt: 12
+        meleeHitSound: { collection: MetalThud }
+        meleeAngle: 0
+        meleeWideAnimationRotation: 90
+        meleeAnimation: WeaponArcThrust
+      HoshiDisable:
+        prefix: disable
+        fireMode: SemiAuto
+        meleeDamage:
+          types:
+            Blunt: 12
+        meleeHitSound: { collection: MetalThud }
+        meleeAngle: 0
+        meleeWideAnimationRotation: 90
+        meleeAnimation: WeaponArcThrust

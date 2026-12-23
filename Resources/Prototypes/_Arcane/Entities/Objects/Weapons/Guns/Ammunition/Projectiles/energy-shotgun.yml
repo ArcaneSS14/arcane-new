@@ -112,6 +112,92 @@
 
 - type: entity
   parent: [SaibasanPlasmaProjectile]
+  id: HoshiShotgunBolt
+  name: Hoshi scatter bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: because_it_doesnt_miss
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 8
+  - type: Tracer
+    color: "#7A0BB7"
+    length: 1.5
+  - type: TimedDespawn
+    lifetime: 0.2
+
+- type: entity
+  parent: [HoshiShotgunBolt]
+  id: HoshiShotgunSpread
+  name: Hoshi laser scatter
+  categories: [HideSpawnMenu]
+  components:
+  - type: ProjectileSpread
+    proto: HoshiShotgunBolt
+    count: 5
+    spread: 24
+    scaleImpactVolume: true
+
+- type: entity
+  parent: [SaibasanPlasmaProjectile]
+  id: HoshiFlareBolt
+  name: Hoshi plasma flare
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: flare
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 24
+  - type: Tracer
+    color: "#77BD5D"
+    length: 1.5
+  - type: TimedDespawn
+    lifetime: 0.5
+  - type: SaibasanTerminalProjectile
+    payload: HoshiFlareLight
+    targetHitKey: ignite
+  - type: FireStackOnTrigger
+    keysIn:
+    - ignite
+    targetUser: true
+    fireStacks: 2
+    doIgnite: true
+
+- type: entity
+  id: HoshiFlareLight
+  name: plasma flare
+  description: A burning glob of plasma that provides temporary illumination.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    drawdepth: Effects
+    layers:
+    - state: flare_burn
+    - state: flare_burn-on
+      shader: unshaded
+  - type: PointLight
+    enabled: true
+    color: "#77BD5D"
+    radius: 4
+    energy: 2
+  - type: TimedDespawn
+    lifetime: 240
+
+- type: entity
+  parent: [SaibasanPlasmaProjectile]
   id: HyeseongShotgunBolt
   name: Hyeseong scatter bolt
   categories: [HideSpawnMenu]
