@@ -57,7 +57,8 @@ public sealed partial class RepairableSystem
                 parts.Add(limb.Owner);
         }
 
-        var bleedBudget = -ent.Comp.BleedStopAmount;
+        var bleedStart = -ent.Comp.BleedStopAmount;
+        var bleedBudget = bleedStart;
         foreach (var part in parts)
         {
             if (bleedBudget >= 0f)
@@ -67,6 +68,8 @@ public sealed partial class RepairableSystem
             RaiseLocalEvent(part, ref bleedEv);
             bleedBudget -= bleedEv.BleedStopAbility.Float();
         }
+
+        var bleedReduced = bleedBudget > bleedStart;
 
         var healingLeft = damage;
         var healedTotal = new DamageSpecifier();
@@ -82,6 +85,6 @@ public sealed partial class RepairableSystem
 
         _adminLogger.Add(LogType.Healed, $"{ToPrettyString(user):user} repaired {ToPrettyString(ent.Owner):target} by {healedTotal.GetTotal()}");
 
-        return healedTotal.GetTotal() > 0 && CanRepairBody(ent);
+        return (healedTotal.GetTotal() > 0 || bleedReduced) && CanRepairBody(ent);
     }
 }

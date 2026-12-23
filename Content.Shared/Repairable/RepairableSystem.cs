@@ -32,7 +32,7 @@ public sealed partial class RepairableSystem : EntitySystem
             return;
 
         var totalDamage = _damageableSystem.GetTotalDamage((ent.Owner, damageable));
-        if (totalDamage == 0)
+        if (totalDamage == 0 && !IsRepairableBody(ent)) // Arcane-Edit: if (totalDamage == 0)
             return;
 
         // Arcane-Edit-Start: repair bodies per limb, repeat while limbs still have damage
@@ -54,7 +54,7 @@ public sealed partial class RepairableSystem : EntitySystem
         args.Args.Event.Repeat = args.Repeat;
         args.Handled = true;
 
-        if (!args.Repeat)
+        if (!args.Repeat && !(isBody && CanRepairBody(ent))) // Arcane-Edit: if (!args.Repeat)
         {
             var str = Loc.GetString("comp-repairable-repair", ("target", ent.Owner), ("tool", args.Used!));
             _popup.PopupEntity(str, ent.Owner, args.User);
@@ -107,7 +107,7 @@ public sealed partial class RepairableSystem : EntitySystem
             return;
 
         // Only try repair the target if it is damaged
-        if (_damageableSystem.GetTotalDamage(ent.Owner) == 0)
+        if (!IsRepairableBody(ent) && _damageableSystem.GetTotalDamage(ent.Owner) == 0) // Arcane-Edit: if (_damageableSystem.GetTotalDamage(ent.Owner) == 0)
             return;
 
         // Arcane-Start
