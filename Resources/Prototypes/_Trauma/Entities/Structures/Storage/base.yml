@@ -9,6 +9,11 @@
     - Green
     - Blue
     - Yellow
+  # Arcane-Start: Command credentials can unlock armory safes outside the required alert
+    bypassAccess: [Captain, CentralCommand]
+  - type: AccessReader
+    access: [[Armory], [Captain], [CentralCommand]]
+  # Arcane-End
 
 - type: entity
   abstract: true

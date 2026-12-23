@@ -1,4 +1,15 @@
 - type: entity
+  parent: [LaserSidearmBullet]
+  id: LaserPhaserBolt
+  localizationId: ent-LaserSidearmBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 16
+
+- type: entity
   parent: [LaserGunBullet]
   id: LaserType5Bolt
   localizationId: ent-LaserGunBullet

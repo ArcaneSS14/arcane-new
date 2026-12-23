@@ -16,4 +16,4 @@
 - type: roleLoadout
   id: JobHeadOfSecurity
   groups:
-  - SecuritySidearmArcane
+  - HeadOfSecuritySidearmArcane

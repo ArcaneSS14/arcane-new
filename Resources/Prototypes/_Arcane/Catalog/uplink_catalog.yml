@@ -43,3 +43,19 @@
     Telecrystal: 60
   categories:
   - UplinkChemicals
+
+- type: listing
+  id: UplinkMagazineHighCaliberAP
+  name: uplink-high-caliber-ap-magazine-name
+  description: uplink-high-caliber-ap-magazine-desc
+  icon: { sprite: _Goobstation/Objects/Weapons/Guns/Ammunition/Magazine/heavy_rifle_mags.rsi, state: base }
+  productEntity: MagazineHighCaliberAP
+  cost:
+    Telecrystal: 8
+  categories:
+  - UplinkAmmo
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
