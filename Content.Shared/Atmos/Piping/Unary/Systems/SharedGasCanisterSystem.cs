@@ -77,6 +77,10 @@ public abstract partial class SharedGasCanisterSystem : GasMaxPressureSystem<Gas
             return;
 
         var item = canister.GasTankSlot.Item;
+        // Arcane-Start
+        if (TryComp<GasTankComponent>(item, out var tank) && BlockPunishmentCanisterAction(args.Actor, tank.Air))
+            return;
+        // Arcane-End
         _slots.TryEjectToHands(uid, canister.GasTankSlot, args.Actor, excludeUserAudio: true);
 
         if (canister.ReleaseValveOpen)

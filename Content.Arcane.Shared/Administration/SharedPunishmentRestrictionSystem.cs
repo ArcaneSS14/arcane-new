@@ -190,7 +190,8 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
             return true;
 
         // The ingestion do-after targets the held food itself when eating or drinking voluntarily.
-        return target != user && _hands.GetActiveItem(user) is { } held && target != held && HasComp<EdibleComponent>(held);
+        return target != user && HasComp<MobStateComponent>(target) &&
+            _hands.GetActiveItem(user) is { } held && target != held && HasComp<EdibleComponent>(held);
     }
 
     /// <summary>

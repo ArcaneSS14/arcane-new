@@ -126,6 +126,7 @@ public sealed partial class PacificationSystem : EntitySystem
 
     private void OnShutdown(EntityUid uid, PacifiedComponent component, ref ComponentShutdown args)
     {
+        NotifyPunishmentPacifiedShutdown(uid); // Arcane
         if (!TryComp<CombatModeComponent>(uid, out var combatMode))
             return;
 

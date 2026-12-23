@@ -1,7 +1,18 @@
+using Content.Shared._Arcane.Administration;
+
 namespace Content.Shared.CombatMode.Pacification;
 
 public sealed partial class PacificationSystem
 {
+    private void NotifyPunishmentPacifiedShutdown(EntityUid uid)
+    {
+        if (!TryComp<PunishmentRestrictionComponent>(uid, out var restriction) || !restriction.PacifismRestricted)
+            return;
+
+        var ev = new PunishmentPacifiedShutdownEvent();
+        RaiseLocalEvent(uid, ref ev);
+    }
+
     /// <summary>
     /// Changes combat restrictions on an existing pacified body through its owning system.
     /// </summary>

@@ -104,15 +104,13 @@ public sealed partial class SolutionTransferSystem : EntitySystem
 
     private void OnAfterInteract(Entity<SolutionTransferComponent> ent, ref AfterInteractEvent args)
     {
-        // Arcane-Start
-        if (args.Target != args.User && BlockPunishmentTransfer(args.User))
-        {
-            args.Handled = true;
-            return;
-        }
-        // Arcane-End
         if (!args.CanReach || args.Target is not {} target)
             return;
+
+        // Arcane-Start
+        if (target == args.User)
+            return;
+        // Arcane-End
 
         // We have two cases for interaction:
         // Held Drainable --> Target Refillable
@@ -130,6 +128,11 @@ public sealed partial class SolutionTransferSystem : EntitySystem
                 out _))
         {
             args.Handled = true; //If we reach this point, the interaction counts as handled.
+
+            // Arcane-Start
+            if (BlockPunishmentTransfer(args.User))
+                return;
+            // Arcane-End
 
             var transferAmount = ent.Comp.TransferAmount;
             if (targetRefillable.MaxRefill is {} maxRefill)
@@ -170,6 +173,11 @@ public sealed partial class SolutionTransferSystem : EntitySystem
                 out var solution))
         {
             args.Handled = true; //If we reach this point, the interaction counts as handled.
+
+            // Arcane-Start
+            if (BlockPunishmentTransfer(args.User))
+                return;
+            // Arcane-End
 
             var transferAmount = ent.Comp.TransferAmount; // This is the player-configurable transfer amount of "uid," not the target drainable.
             if (heldRefillable.MaxRefill is {} maxRefill) // if the receiver has a smaller transfer limit, use that instead

@@ -39,16 +39,11 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
         SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
         SubscribeLocalEvent<PlayerPunishmentBansChangedEvent>(OnPunishmentBansChanged);
         SubscribeLocalEvent<PunishmentRestrictionComponent, ComponentShutdown>(OnRestrictionShutdown);
-        EntityManager.ComponentRemoved += OnPunishmentEffectRemoved;
+        SubscribeLocalEvent<PunishmentRestrictionComponent, PunishmentPacifiedShutdownEvent>(OnPacifiedShutdown);
+        SubscribeLocalEvent<DisarmProneComponent, ComponentShutdown>(OnDisarmProneShutdown);
         SubscribeLocalEvent<PunishmentRestrictionComponent, PunishmentInteractionAttemptEvent>(OnServerInteractionAttempt);
         SubscribeLocalEvent<PunishmentRestrictionComponent, AttemptConvertRevolutionaryEvent>(OnAttemptConvertRev);
         SubscribeLocalEvent<RestorePunishmentComponentsEvent>(OnRestoreComponents);
-    }
-
-    public override void Shutdown()
-    {
-        EntityManager.ComponentRemoved -= OnPunishmentEffectRemoved;
-        base.Shutdown();
     }
 
     private void OnPlayerAttached(PlayerAttachedEvent args)
@@ -213,17 +208,14 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
         ent.Comp.RestoreQueued = false;
     }
 
-    private void OnPunishmentEffectRemoved(RemovedComponentEventArgs args)
+    private void OnPacifiedShutdown(Entity<PunishmentRestrictionComponent> ent, ref PunishmentPacifiedShutdownEvent args)
     {
-        switch (args.BaseArgs.Component)
-        {
-            case PacifiedComponent:
-                QueueComponentRestore(args.BaseArgs.Owner, false);
-                break;
-            case DisarmProneComponent:
-                QueueComponentRestore(args.BaseArgs.Owner, true);
-                break;
-        }
+        QueueComponentRestore(ent.Owner, false);
+    }
+
+    private void OnDisarmProneShutdown(Entity<DisarmProneComponent> ent, ref ComponentShutdown args)
+    {
+        QueueComponentRestore(ent.Owner, true);
     }
 
     private void QueueComponentRestore(EntityUid entity, bool requiresHard)

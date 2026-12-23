@@ -135,14 +135,27 @@ public sealed partial class DClassAndPacifismBanTest
     public async Task RemovedPunishmentEffectsAreRestoredByEvents()
     {
         var ban = await CreateBan(BanType.HardPacifism);
-        await Server.WaitPost(() =>
+        foreach (var deferred in new[] { false, true })
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            SRemComp<PacifiedComponent>(_body);
-            SRemComp<DisarmProneComponent>(_body);
-        });
-        await Pair.RunTicksSync(1);
-        await Server.WaitAssertion(() => AssertHardRestrictions(_body));
+            await Server.WaitPost(() =>
+            {
+                if (deferred)
+                {
+                    SEntMan.RemoveComponentDeferred<PacifiedComponent>(_body);
+                    SEntMan.RemoveComponentDeferred<DisarmProneComponent>(_body);
+                }
+                else
+                {
+                    SRemComp<PacifiedComponent>(_body);
+                    SRemComp<DisarmProneComponent>(_body);
+                }
+            });
+            await Pair.RunTicksSync(1);
+            await Server.WaitAssertion(() => AssertHardRestrictions(_body));
+        }
         await Pardon(ban);
+        await Pair.RunTicksSync(3);
         await Server.WaitAssertion(() =>
         {
             Assert.That(SHasComp<PacifiedComponent>(_body), Is.False);

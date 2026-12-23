@@ -56,7 +56,7 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
         }
 
         var info = new CreateServerBanInfo(args[1]);
-        info.AddUser(located.UserId, args[0]);
+        info.AddUser(located.UserId, located.Username);
         info.AddHWId(located.LastHWId);
         info.WithBanningAdmin(shell.Player?.UserId);
         info.WithSeverity(severity);
