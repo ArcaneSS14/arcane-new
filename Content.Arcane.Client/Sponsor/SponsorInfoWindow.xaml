@@ -1,5 +1,5 @@
 <ui:FancyWindow xmlns="https://spacestation14.io"
-                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls;assembly=Content.Client"
                 Title="{Loc 'arcane-sponsor-window-title'}" MinWidth="420">
     <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="10">
         <Label Text="{Loc 'arcane-sponsor-window-intro'}" StyleClasses="LabelHeadingBigger"/>

@@ -22,7 +22,7 @@ public sealed partial class TTSSystem
             return null;
 
         if (TryComp<TelephoneRelaySpeechComponent>(source, out var relay))
-            source = relay.Source;
+            source = relay.Source ?? source;
 
         if (!voice.Sponsor ||
             TryComp<ActorComponent>(source, out var actor) &&
@@ -74,7 +74,7 @@ public sealed partial class TTSSystem
 
     private ProtoId<TTSVoicePrototype> GetFallbackVoice(EntityUid uid, TTSVoicePrototype voice)
     {
-        var sex = TryComp<HumanoidAppearanceComponent>(uid, out var humanoid) ? humanoid.Sex : voice.Sex;
+        var sex = TryComp<HumanoidProfileComponent>(uid, out var humanoid) ? humanoid.Sex : voice.Sex;
         return HumanoidCharacterProfile.PublicTtsVoice(sex, _prototypeManager);
     }
 }
