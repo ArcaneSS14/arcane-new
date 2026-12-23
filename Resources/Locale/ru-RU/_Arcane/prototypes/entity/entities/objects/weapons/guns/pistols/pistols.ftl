@@ -9,3 +9,7 @@ ent-WeaponPistolVP78 = боевой пистолет VP-78
 
 ent-WeaponPistolDesertEagle = Desert Eagle
     .desc = Пистолет под патрон .45 магнум с ощутимой отдачей. На корпусе выгравировано: «Мир через превосходство в огневой мощи».
+
+ent-WeaponWaterPistolFilledFire = { ent-WeaponWaterPistol }
+    .desc = { ent-WeaponWaterPistol.desc }
+    .suffix = Напалм, Заполненный

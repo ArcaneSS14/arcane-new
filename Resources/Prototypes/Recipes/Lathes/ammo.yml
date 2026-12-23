@@ -25,37 +25,41 @@
 
 ## Recipes
 
-# .20 Rifle
+# 5.56 mm rifle # Arcane-Edit: .20 Rifle > 5.56 mm rifle
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazineRifleEmpty
   result: MagazineRifleEmpty
   materials:
-    Steel: 25
+    Steel: 100 # Arcane-Edit: 25 > 100
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineRifle
   result: MagazineRifle
   materials:
-    Steel: 475
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 700
+    Gunpowder: 300
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineRifleIncendiary
   result: MagazineRifleIncendiary
   materials:
-    Steel: 25
-    Plastic: 450
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 700
+    Plastic: 600
+    Gunpowder: 300
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoRecipe # Trauma
   id: MagazineRiflePractice
   result: MagazineRiflePractice
   materials:
-    Steel: 175
+    Steel: 250 # Arcane-Edit: 175 > 250
     Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
@@ -63,84 +67,100 @@
   id: MagazineRifleUranium
   result: MagazineRifleUranium
   materials:
-    Steel: 25
-    Plastic: 300
+    # Arcane-Edit-Start: Uranium rounds no longer use plastic
+    Steel: 700
+    # Arcane-Edit-End
     Uranium: 300
-    Gunpowder: 250 # Trauma
+    Gunpowder: 300 # Arcane-Edit: 250 > 300
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: MagazineBoxRifle
   result: MagazineBoxRifle
   materials:
-    Steel: 750
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 1200
+    Gunpowder: 600
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: MagazineBoxRifleIncendiary
   result: MagazineBoxRifleIncendiary
   materials:
-    Plastic: 750
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Plastic: 1200
+    Gunpowder: 600
+    # Arcane-Edit-End
+    Steel: 1200 # Arcane
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
   id: MagazineBoxRiflePractice
   result: MagazineBoxRiflePractice
   materials:
-    Steel: 250
-    Plastic: 250 # Arcane-Edit: Gunpowder > Plastic
+    # Arcane-Edit-Start: Practice ammunition uses plastic
+    Steel: 300
+    Plastic: 300
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: MagazineBoxRifleUranium
   result: MagazineBoxRifleUranium
   materials:
-    Plastic: 500
-    Uranium: 500
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 1200
+    Uranium: 600
+    Gunpowder: 600
+    # Arcane-Edit-End
 
-# .25 Caseless
+# 9.5 mm # Arcane-Edit: .25 Caseless > 9.5 mm
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazinePistolCaselessRifle
   result: MagazinePistolCaselessRifle
   materials:
-    Steel: 145
-    Gunpowder: 150 # Trauma
+    # Arcane-Edit-Start
+    Steel: 210
+    Gunpowder: 80
+    # Arcane-Edit-End
 
-# .30 Rifle
+# 5.45 mm rifle # Arcane-Edit: .30 Rifle > 5.45 mm rifle
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazineLightRifleEmpty
   result: MagazineLightRifleEmpty
   materials:
-    Steel: 25
+    Steel: 100 # Arcane-Edit: 25 > 100
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineLightRifle
   result: MagazineLightRifle
   materials:
-    Steel: 565
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 700
+    Gunpowder: 360
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineLightRifleIncendiary
   result: MagazineLightRifleIncendiary
   materials:
-    Steel: 25
-    Plastic: 540
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 700
+    Plastic: 600
+    Gunpowder: 360
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoRecipe # Trauma
   id: MagazineLightRiflePractice
   result: MagazineLightRiflePractice
   materials:
-    Steel: 205
+    Steel: 280 # Arcane-Edit: 205 > 280
     Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
@@ -148,26 +168,32 @@
   id: MagazineLightRifleUranium
   result: MagazineLightRifleUranium
   materials:
-    Steel: 25
-    Plastic: 360
+    # Arcane-Edit-Start: Uranium rounds no longer use plastic
+    Steel: 700
+    # Arcane-Edit-End
     Uranium: 360
-    Gunpowder: 250 # Trauma
+    Gunpowder: 360 # Arcane-Edit: 250 > 360
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: MagazineBoxLightRifle
   result: MagazineBoxLightRifle
   materials:
-    Steel: 900
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 1200
+    Gunpowder: 720
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: MagazineBoxLightRifleIncendiary
   result: MagazineBoxLightRifleIncendiary
   materials:
-    Plastic: 900
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Plastic: 1200
+    Gunpowder: 720
+    # Arcane-Edit-End
+    Steel: 1200 # Arcane
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
@@ -182,41 +208,47 @@
   id: MagazineBoxLightRifleUranium
   result: MagazineBoxLightRifleUranium
   materials:
-    Plastic: 600
-    Uranium: 600
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 1200
+    Uranium: 720
+    Gunpowder: 720
+    # Arcane-Edit-End
 
-# .35 Auto
+# 9 mm pistol/SMG # Arcane-Edit: .35 Auto > 9 mm pistol/SMG
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazinePistolEmpty
   result: MagazinePistolEmpty
   materials:
-    Steel: 25
+    Steel: 50 # Arcane-Edit: 25 > 50
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazinePistol
   result: MagazinePistol
   materials:
-    Steel: 145
-    Gunpowder: 150 # Trauma
+    # Arcane-Edit-Start
+    Steel: 218
+    Gunpowder: 84
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazinePistolIncendiary
   result: MagazinePistolIncendiary
   materials:
-    Steel: 25
-    Plastic: 120
-    Gunpowder: 150 # Trauma
+    # Arcane-Edit-Start
+    Steel: 218
+    Plastic: 168
+    Gunpowder: 84
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoRecipe # Trauma
   id: MagazinePistolPractice
   result: MagazinePistolPractice
   materials:
-    Steel: 85
+    Steel: 110 # Arcane-Edit: 85 > 110
     Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
@@ -224,42 +256,47 @@
   id: MagazinePistolUranium
   result: MagazinePistolUranium
   materials:
-    Steel: 25
-    Plastic: 65
-    Uranium: 120
-    Gunpowder: 150 # Trauma
+    # Arcane-Edit-Start: Uranium rounds no longer use plastic
+    Steel: 218
+    Uranium: 84
+    Gunpowder: 84
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazinePistolSubMachineGunEmpty
   result: MagazinePistolSubMachineGunEmpty
   materials:
-    Steel: 30
-    Gunpowder: 250 # Trauma
+    Steel: 100 # Arcane-Edit: 30 > 100
+    # Gunpowder: 250 # Arcane-Edit: 250 > 0
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazinePistolSubMachineGun
   result: MagazinePistolSubMachineGun
   materials:
-    Steel: 300
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 520
+    Gunpowder: 210
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazinePistolSubMachineGunIncendiary
   result: MagazinePistolSubMachineGunIncendiary
   materials:
-    Steel: 25
-    Plastic: 275
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 520
+    Plastic: 420
+    Gunpowder: 210
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoRecipe # Trauma
   id: MagazinePistolSubMachineGunPractice
   result: MagazinePistolSubMachineGunPractice
   materials:
-    Steel: 150
+    Steel: 220 # Arcane-Edit: 150 > 220
     Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
@@ -267,41 +304,49 @@
   id: MagazinePistolSubMachineGunUranium
   result: MagazinePistolSubMachineGunUranium
   materials:
-    Steel: 25
-    Plastic: 250
-    Uranium: 250
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start: Uranium rounds no longer use plastic
+    Steel: 520
+    Uranium: 210
+    Gunpowder: 210
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazinePistolSubMachineGunTopMountedEmpty
   result: MagazinePistolSubMachineGunTopMountedEmpty
   materials:
-    Steel: 30
+    Steel: 100 # Arcane-Edit: 30 > 100
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazinePistolSubMachineGunTopMounted
   result: MagazinePistolSubMachineGunTopMounted
   materials:
-    Steel: 300
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 520
+    Gunpowder: 210
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: MagazineBoxPistol
   result: MagazineBoxPistol
   materials:
-    Steel: 600
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 840
+    Gunpowder: 420
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: MagazineBoxPistolIncendiary
   result: MagazineBoxPistolIncendiary
   materials:
-    Plastic: 600
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Plastic: 840
+    Gunpowder: 420
+    # Arcane-Edit-End
+    Steel: 840 # Arcane
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
@@ -316,9 +361,11 @@
   id: MagazineBoxPistolUranium
   result: MagazineBoxPistolUranium
   materials:
-    Plastic: 300
-    Uranium: 600
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 840
+    Uranium: 420
+    Gunpowder: 420
+    # Arcane-Edit-End
 
 # .45 Magnum
 - type: latheRecipe
@@ -333,17 +380,21 @@
   id: SpeedLoaderMagnum
   result: SpeedLoaderMagnum
   materials:
-    Steel: 190
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 290
+    Gunpowder: 120
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoRecipe # Trauma
   id: SpeedLoaderMagnumIncendiary
   result: SpeedLoaderMagnumIncendiary
   materials:
-    Steel: 50
-    Plastic: 150
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start
+    Steel: 290
+    Plastic: 240
+    Gunpowder: 120
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoRecipe # Trauma
@@ -358,26 +409,32 @@
   id: SpeedLoaderMagnumUranium
   result: SpeedLoaderMagnumUranium
   materials:
-    Steel: 50
-    Plastic: 150
-    Uranium: 110
-    Gunpowder: 250 # Trauma
+    # Arcane-Edit-Start: Uranium rounds no longer use plastic
+    Steel: 290
+    Uranium: 120
+    Gunpowder: 120
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
   id: MagazineBoxMagnum
   result: MagazineBoxMagnum
   materials:
-    Steel: 240
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 480
+    Gunpowder: 240
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
   id: MagazineBoxMagnumIncendiary
   result: MagazineBoxMagnumIncendiary
   materials:
-    Plastic: 240
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Plastic: 480
+    Gunpowder: 240
+    # Arcane-Edit-End
+    Steel: 480 # Arcane
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
@@ -392,69 +449,82 @@
   id: MagazineBoxMagnumUranium
   result: MagazineBoxMagnumUranium
   materials:
-    Plastic: 240
-    Uranium: 180
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 480
+    Uranium: 240
+    Gunpowder: 240
+    # Arcane-Edit-End
 
-# .50 Shell
+# 12 gauge # Arcane-Edit: .50 Shell > 12 gauge
 - type: latheRecipe
   parent: BaseEmptyAmmoRecipe
   id: MagazineShotgunEmpty
   result: MagazineShotgunEmpty
   materials:
-    Steel: 50
+    Steel: 150 # Arcane-Edit: 50 > 150
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineShotgun
   result: MagazineShotgun
   materials:
-    Steel: 240
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 470
+    Gunpowder: 160
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineShotgunIncendiary
   result: MagazineShotgunIncendiary
   materials:
-    Steel: 100
-    Plastic: 190
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 470
+    Plastic: 320
+    Gunpowder: 160
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineShotgunBeanbag
   result: MagazineShotgunBeanbag
   materials:
-    Steel: 150
-    Plastic: 140
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 310
+    Plastic: 160
+    Gunpowder: 80
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
   id: MagazineShotgunSlug
   result: MagazineShotgunSlug
   materials:
-    Steel: 190
-    Plastic: 100
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 470
+    Gunpowder: 160
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: BoxLethalshot
   result: BoxLethalshot
   materials:
-    Steel: 320
-    Gunpowder: 1000 # Trauma
+    # Arcane-Edit-Start
+    Steel: 640
+    Gunpowder: 320
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: BoxShotgunIncendiary
   result: BoxShotgunIncendiary
   materials:
-    Steel: 80
-    Plastic: 320
-    Gunpowder: 1000 # Trauma
+    # Arcane-Edit-Start
+    Steel: 640
+    Plastic: 640
+    Gunpowder: 320
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
@@ -469,27 +539,32 @@
   id: BoxShotgunUranium
   result: BoxShotgunUranium
   materials:
-    Plastic: 320
-    Uranium: 240
-    Gunpowder: 1000 # Trauma
+    # Arcane-Edit-Start
+    Steel: 640
+    Uranium: 320
+    Gunpowder: 320
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: BoxBeanbag
   result: BoxBeanbag
   materials:
-    Steel: 160
-    Plastic: 240
-    Gunpowder: 1000 # Trauma
+    # Arcane-Edit-Start
+    Steel: 320
+    Plastic: 320
+    Gunpowder: 160
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: BoxShotgunSlug
   result: BoxShotgunSlug
   materials:
-    Steel: 240
-    Plastic: 160
-    Gunpowder: 1000 # Trauma
+    # Arcane-Edit-Start
+    Steel: 640
+    Gunpowder: 320
+    # Arcane-Edit-End
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
@@ -497,20 +572,21 @@
   result: BoxShellTranquilizer
   materials:
     Plastic: 240
-    Steel: 160
+    Steel: 640 # Arcane-Edit: 160 > 640
     Glass: 80
     Plasma: 160
     Silver: 80
-    Gunpowder: 1000 # Trauma
+    Gunpowder: 320 # Arcane-Edit: 1000 > 320
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
   id: BoxShotgunFlare
   result: BoxShotgunFlare
   materials:
-    Steel: 80
-    Plastic: 80
-    Gunpowder: 500 # Trauma
+    # Arcane-Edit-Start
+    Steel: 160
+    Plastic: 160
+    # Arcane-Edit-End
 
 # .60 anti-materiel
 - type: latheRecipe

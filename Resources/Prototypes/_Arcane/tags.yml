@@ -35,6 +35,9 @@
   id: CartridgeRifle762
 
 - type: Tag
+  id: MagazineCaselessRifle
+
+- type: Tag
   id: MagazineAntiMaterielRifle
 
 - type: Tag
