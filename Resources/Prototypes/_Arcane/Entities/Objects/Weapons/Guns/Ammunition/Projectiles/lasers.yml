@@ -43,3 +43,43 @@
         Heat: 24
   - type: IgniteOnCollide
     fireStacks: 0
+
+- type: entity
+  parent: [LaserGunBullet]
+  id: HyeseongKillBolt
+  name: Hyeseong laser bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: kill_large
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 16
+  - type: Tracer
+    color: "#CD4456"
+    length: 1.5
+
+- type: entity
+  parent: [LaserGunBullet]
+  id: HyeseongMarksmanBolt
+  name: Hyeseong precision bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: sniper
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 40
+  - type: Tracer
+    color: "#F8D860"
+    length: 1.5

@@ -1,0 +1,132 @@
+using Content.Arcane.Shared.Weapons.Ranged.M82;
+using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.Clothing.Components;
+using Content.Shared.Item;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.Timing.Systems;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Wieldable;
+using Content.Shared.Wieldable.Components;
+using Content.Trauma.Common.Weapons.AmmoSelector;
+using Content.Trauma.Shared.Weapons.AmmoSelector;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._Arcane;
+
+public sealed class HyeseongModesTest : InteractionTest
+{
+    protected override string PlayerPrototype => "MobHuman";
+
+    [Test]
+    public async Task SwitchModesPreservesChargeAndSynchronizesClient()
+    {
+        var weapon = await PlaceInHands("WeaponEnergyHyeseong");
+        var uid = ToServer(weapon);
+        var selector = SEntMan.System<SelectableAmmoSystem>();
+        var battery = SEntMan.System<SharedBatterySystem>();
+        var delay = SEntMan.System<UseDelaySystem>();
+        var wieldable = SEntMan.System<SharedWieldableSystem>();
+        var modes = new (string Id, string Prefix, SelectiveFire Fire, float Cost)[]
+        {
+            ("HyeseongKill", "kill", SelectiveFire.Burst, 100),
+            ("HyeseongMarksman", "sniper", SelectiveFire.SemiAuto, 200),
+            ("HyeseongDisable", "disabler", SelectiveFire.FullAuto, 100),
+            ("HyeseongLauncher", "launcher", SelectiveFire.SemiAuto, 400),
+            ("HyeseongShotgun", "shot", SelectiveFire.SemiAuto, 200),
+        };
+
+        float wait = 0;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(battery.GetCharge(uid).Charge, Is.EqualTo(2000f));
+            AssertMode(SEntMan, SProtoMan, uid, modes[0], false, 2000f);
+            battery.SetCharge(uid, 1700f);
+            Assert.That(wieldable.TryWield(uid, SPlayer), Is.True);
+            Assert.That(SEntMan.GetComponent<WieldableComponent>(uid).Wielded, Is.True);
+            AssertMode(SEntMan, SProtoMan, uid, modes[0], true, 1700f);
+            Assert.That(delay.TryGetDelayInfo(uid, out var info), Is.True);
+            Assert.That(info!.Length, Is.GreaterThan(TimeSpan.Zero));
+            wait = (float)info.Length.TotalSeconds + 0.1f;
+
+            var denied = new ArcaneAimActionEvent { Performer = SPlayer };
+            SEntMan.EventBus.RaiseLocalEvent(uid, denied);
+            Assert.That(denied.Handled, Is.False);
+            Assert.That(SEntMan.HasComponent<ActiveRifleScopeComponent>(SPlayer), Is.False);
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() => AssertMode(CEntMan, CProtoMan, ToClient(weapon), modes[0], true, 1700f));
+        await RunSeconds(wait);
+
+        for (var i = 1; i < modes.Length; i++)
+        {
+            var mode = modes[i];
+            var next = modes[(i + 1) % modes.Length];
+            float charge = 0;
+            await Server.WaitAssertion(() =>
+            {
+                var component = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
+                Assert.That(delay.IsDelayed(uid), Is.False);
+                charge = battery.GetCharge(uid).Charge;
+                Assert.That(selector.TrySetProto((uid, component), new ProtoId<SelectableAmmoPrototype>(mode.Id)), Is.True);
+                Assert.That(battery.GetCharge(uid).Charge, Is.EqualTo(charge));
+                AssertMode(SEntMan, SProtoMan, uid, mode, true, charge);
+                Assert.That(delay.IsDelayed(uid), Is.True);
+                Assert.That(selector.TrySetProto((uid, component), new ProtoId<SelectableAmmoPrototype>(next.Id)), Is.False);
+                Assert.That(component.CurrentlySelected?.Id, Is.EqualTo(mode.Id));
+                if (mode.Id == "HyeseongDisable")
+                    Assert.That(SEntMan.HasComponent<ActiveRifleScopeComponent>(SPlayer), Is.False);
+            });
+            await RunUntilSynced();
+            await Client.WaitAssertion(() => AssertMode(CEntMan, CProtoMan, ToClient(weapon), mode, true, charge));
+            await RunSeconds(wait);
+            if (mode.Id == "HyeseongMarksman")
+            {
+                await Server.WaitAssertion(() =>
+                {
+                    var aim = new ArcaneAimActionEvent { Performer = SPlayer };
+                    SEntMan.EventBus.RaiseLocalEvent(uid, aim);
+                    Assert.That(aim.Handled, Is.True);
+                    Assert.That(SEntMan.HasComponent<ActiveRifleScopeComponent>(SPlayer), Is.True);
+                });
+            }
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(wieldable.TryUnwield(uid, SPlayer), Is.True);
+            Assert.That(SEntMan.GetComponent<ItemComponent>(uid).HeldPrefix, Is.EqualTo("shot"));
+        });
+        await RunUntilSynced();
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.GetComponent<ItemComponent>(ToClient(weapon)).HeldPrefix, Is.EqualTo("shot")));
+    }
+
+    private static void AssertMode(IEntityManager entMan, IPrototypeManager protoMan, EntityUid uid,
+        (string Id, string Prefix, SelectiveFire Fire, float Cost) expected, bool wielded, float charge)
+    {
+        var selector = entMan.GetComponent<AmmoSelectorComponent>(uid);
+        var mode = protoMan.Index<SelectableAmmoPrototype>(expected.Id);
+        var provider = entMan.GetComponent<BatteryAmmoProviderComponent>(uid);
+        var gun = entMan.GetComponent<GunComponent>(uid);
+        Assert.That(selector.CurrentlySelected?.Id, Is.EqualTo(expected.Id));
+        // Prototype is not auto-networked on the provider; selected mode must restore it on the client.
+        Assert.That(provider.Prototype.Id, Is.EqualTo(mode.ProtoId));
+        Assert.That(provider.FireCost, Is.EqualTo(expected.Cost));
+        Assert.That(provider.Shots, Is.EqualTo((int)(charge / expected.Cost)));
+        Assert.That(provider.Capacity, Is.EqualTo((int)(2000f / expected.Cost)));
+        Assert.That(gun.SelectedMode, Is.EqualTo(expected.Fire));
+        Assert.That(gun.AvailableModes, Is.EqualTo(expected.Fire));
+        Assert.That(entMan.GetComponent<ItemComponent>(uid).HeldPrefix,
+            Is.EqualTo(wielded ? $"{expected.Prefix}-wielded" : expected.Prefix));
+        Assert.That(entMan.GetComponent<ClothingComponent>(uid).EquippedPrefix, Is.EqualTo(expected.Prefix));
+        if (expected.Id == "HyeseongKill")
+        {
+            Assert.That(gun.ShotsPerBurstModified, Is.EqualTo(2));
+            Assert.That(gun.BurstFireRateModified, Is.EqualTo(10f));
+            Assert.That(gun.BurstCooldownModified, Is.EqualTo(0.3f).Within(0.001f));
+        }
+        if (expected.Id == "HyeseongLauncher")
+            Assert.That(gun.ProjectileSpeedModified, Is.EqualTo(12f).Within(0.001f));
+    }
+}

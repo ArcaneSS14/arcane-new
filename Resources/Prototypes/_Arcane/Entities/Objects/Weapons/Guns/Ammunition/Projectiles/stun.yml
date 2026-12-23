@@ -23,3 +23,26 @@
     damage:
       types:
         Ion: 4
+
+- type: entity
+  parent: [BulletDisablerSmgBase]
+  id: HyeseongDisableBolt
+  name: Hyeseong disabler bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
+    layers:
+    - state: disable_large
+      shader: unshaded
+  - type: Projectile
+    penetrationThreshold: 0
+    damage:
+      types:
+        Heat: 0
+    impactEffect: BulletImpactEffectDisabler
+  - type: Tracer
+    color: "#47A1B3"
+    length: 1.5
+  - type: StaminaDamageOnCollide
+    damage: 16

@@ -16,6 +16,12 @@ public sealed partial class SelectableAmmoPrototype : IPrototype
     [DataField(required: true)]
     public string Desc = default!;
 
+    // Arcane-Start
+    /// <summary>Localized mode name, when distinct from the projectile name.</summary>
+    [DataField]
+    public LocId? ModeName;
+    // Arcane-End
+
     [DataField(required: true)]
     public string ProtoId = default!; // this has to be a string because of how hitscan projectiles work
 

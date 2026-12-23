@@ -353,3 +353,137 @@
     proto: BulletDragnetSnare
     fireCost: 100
   - type: PacifismAllowedGun
+
+- type: entity
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseCentcommContraband]
+  id: WeaponEnergyHyeseong
+  name: Hyeseong modular energy rifle
+  description: A versatile Cybersun energy rifle designed for specialist response teams, with five distinct firing configurations.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    layers:
+    - state: kill-base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: kill-unshaded-5
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
+    state: kill-icon
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/tiny.rsi
+    heldPrefix: kill
+    size: Huge
+    shape:
+    - 0,0,4,2
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/tiny.rsi
+    equippedPrefix: kill
+    slots:
+    - Back
+    - suitStorage
+  - type: Gun
+    minAngle: 24
+    maxAngle: 36
+    fireRate: 2.5
+    selectedMode: Burst
+    availableModes:
+    - Burst
+    projectileSpeed: 40
+    useKey: true
+  - type: GunRequiresWield
+  - type: Wieldable
+    wieldedInhandPrefix: kill-wielded
+    unwieldOnUse: false
+  - type: GunWieldBonus
+    minAngle: -21
+    maxAngle: -25
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.AmmoSelectorVisuals.Selected:
+        enum.GunVisualLayers.Base:
+          HyeseongKill: { state: kill-base }
+          HyeseongMarksman: { state: sniper-base }
+          HyeseongDisable: { state: disabler-base }
+          HyeseongLauncher: { state: launcher-base }
+          HyeseongShotgun: { state: shot-base }
+  - type: AmmoSelectorMagazineVisuals
+    magSteps: 6
+    zeroVisible: true
+    magStates:
+      HyeseongKill: kill
+      HyeseongMarksman: sniper
+      HyeseongDisable: disabler
+      HyeseongLauncher: launcher
+      HyeseongShotgun: shot
+    modeSteps:
+      HyeseongKill: 6
+      HyeseongMarksman: 6
+      HyeseongDisable: 3
+      HyeseongLauncher: 4
+      HyeseongShotgun: 4
+  - type: Battery
+    maxCharge: 2000
+    startingCharge: 2000
+  - type: BatterySelfRecharger
+    autoRechargeRate: 7
+    autoRechargePauseTime: 3
+  - type: BatteryAmmoProvider
+    proto: HyeseongKillBolt
+    fireCost: 100
+  - type: AmmoSelector
+    prototypes:
+    - HyeseongKill
+    - HyeseongMarksman
+    - HyeseongDisable
+    - HyeseongLauncher
+    - HyeseongShotgun
+  - type: UserInterface
+    interfaces:
+      enum.AmmoSelectorUiKey.Key:
+        type: AmmoSelectorMenuBoundUserInterface
+  - type: ActivatableUI
+    inHandsOnly: true
+    altVerb: true
+    verbOnly: true
+    verbText: mode-select-verb-text
+    key: enum.AmmoSelectorUiKey.Key
+  - type: UseDelay
+    delay: 1
+  - type: ArcaneModularGunModes
+    modes:
+      HyeseongKill:
+        prefix: kill
+        fireMode: Burst
+        projectileSpeedMultiplier: 0.75
+        shotsPerBurst: 2
+        burstFireRate: 10
+        burstCooldown: 0.3
+      HyeseongMarksman:
+        prefix: sniper
+        fireMode: SemiAuto
+        allowScope: true
+        minAngleBonus: -2
+        maxAngleBonus: -6
+      HyeseongDisable:
+        prefix: disabler
+        fireMode: FullAuto
+        projectileSpeedMultiplier: 0.75
+      HyeseongLauncher:
+        prefix: launcher
+        fireMode: SemiAuto
+        projectileSpeedMultiplier: 0.3
+      HyeseongShotgun:
+        prefix: shot
+        fireMode: SemiAuto
+        projectileSpeedMultiplier: 0.75
+  - type: ActionGrant
+    actions:
+    - ActionArcaneAim
+  - type: ItemActionGrant
+    activeIfWorn: true
+  - type: ArcaneAim
+    offset: 8
+    pvsIncrease: 0.4

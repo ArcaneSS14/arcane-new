@@ -22,6 +22,12 @@ public sealed partial class AmmoSelectorMagazineVisualsComponent : Component
     [DataField(required: true)]
     public int MagSteps;
 
+    // Arcane-Start
+    /// <summary>Optional number of charge states per mode, including the empty state.</summary>
+    [DataField]
+    public Dictionary<ProtoId<SelectableAmmoPrototype>, int> ModeSteps = new();
+    // Arcane-End
+
     /// <summary>
     /// Should we hide when the count is 0
     /// </summary>

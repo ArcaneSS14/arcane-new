@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Source icons/obj/company_and_or_faction_based/saibasan/guns48x.dmi; all original base, switching, charge and animation frames preserved; mode icons composite body plus full charge. Hoshi donor mislabeled blade charge1 corrected.",
+  "size": {
+    "x": 48,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "kill-base"
+    },
+    {
+      "name": "kill-icon"
+    },
+    {
+      "name": "kill-unshaded-0",
+      "delays": [
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "kill-unshaded-1"
+    },
+    {
+      "name": "kill-unshaded-2"
+    },
+    {
+      "name": "kill-unshaded-3"
+    },
+    {
+      "name": "kill-unshaded-4"
+    },
+    {
+      "name": "kill-unshaded-5"
+    },
+    {
+      "name": "sniper-base"
+    },
+    {
+      "name": "sniper-icon"
+    },
+    {
+      "name": "sniper-unshaded-0",
+      "delays": [
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "sniper-unshaded-1"
+    },
+    {
+      "name": "sniper-unshaded-2"
+    },
+    {
+      "name": "sniper-unshaded-3"
+    },
+    {
+      "name": "sniper-unshaded-4"
+    },
+    {
+      "name": "sniper-unshaded-5"
+    },
+    {
+      "name": "disabler-base"
+    },
+    {
+      "name": "disabler-icon"
+    },
+    {
+      "name": "disabler-unshaded-0",
+      "delays": [
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "disabler-unshaded-1"
+    },
+    {
+      "name": "disabler-unshaded-2"
+    },
+    {
+      "name": "launcher-base"
+    },
+    {
+      "name": "launcher-icon"
+    },
+    {
+      "name": "launcher-unshaded-0",
+      "delays": [
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "launcher-unshaded-1"
+    },
+    {
+      "name": "launcher-unshaded-2"
+    },
+    {
+      "name": "launcher-unshaded-3"
+    },
+    {
+      "name": "shot-base"
+    },
+    {
+      "name": "shot-icon"
+    },
+    {
+      "name": "shot-unshaded-0",
+      "delays": [
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "shot-unshaded-1"
+    },
+    {
+      "name": "shot-unshaded-2"
+    },
+    {
+      "name": "shot-unshaded-3"
+    }
+  ]
+}
