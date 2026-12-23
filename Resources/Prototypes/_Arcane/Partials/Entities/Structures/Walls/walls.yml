@@ -1,0 +1,23 @@
+- type: entity
+  id: WallSolid
+  components:
+  - type: Damageable
+    damageModifierSet: ArcaneSteelWallMod
+
+- type: entity
+  id: WallSolidDiagonal
+  components:
+  - type: Damageable
+    damageModifierSet: ArcaneSteelWallMod
+
+- type: entity
+  id: WallReinforced
+  components:
+  - type: Damageable
+    damageModifierSet: ArcanePlasteelWallMod
+
+- type: entity
+  id: WallReinforcedDiagonal
+  components:
+  - type: Damageable
+    damageModifierSet: ArcanePlasteelWallMod

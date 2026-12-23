@@ -17,6 +17,10 @@
   - ModularReceiver
   - BoxLethalshot
   - BoxShotgunSlug
+  - MagazineBoxShotgunHighCaliber
+  - MagazineBoxShotgunSlugHighCaliber
+  - MagazineBoxShotgunPracticeHighCaliber
+  - MagazineBoxShotgunBeanbagHighCaliber
   - MagazineBoxMagnum
   - MagazineBoxPistol
   - MagazineBoxRifle
@@ -209,6 +213,7 @@
     OrdnanceExplosiveHighyieldbomb: 10000
   recipeUnlocks:
   - BoxShotgunIncendiary
+  - MagazineBoxShotgunIncendiaryHighCaliber
   - MagazineRifleIncendiary
   - MagazinePistolIncendiary
   - MagazinePistolSubMachineGunIncendiary
