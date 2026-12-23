@@ -14,5 +14,6 @@ internal static class ClientContentIoC
         instance.Register<ISharedDiscordRoleManager, DiscordRoleManager>();
         instance.Register<IJobPlaytimeUnlock, DiscordRoleManager>();
         instance.Register<ISharedSponsorsManager, DiscordRoleSponsorsManager>();
+        instance.Register<ISponsorWindowCreator, DiscordRoleSponsorsManager>();
     }
 }
