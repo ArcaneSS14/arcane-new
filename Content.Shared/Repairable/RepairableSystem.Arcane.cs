@@ -57,10 +57,10 @@ public sealed partial class RepairableSystem
                 parts.Add(limb.Owner);
         }
 
-        var bleedBudget = ent.Comp.BleedStopAmount;
+        var bleedBudget = -ent.Comp.BleedStopAmount;
         foreach (var part in parts)
         {
-            if (bleedBudget <= 0f)
+            if (bleedBudget >= 0f)
                 break;
 
             var bleedEv = new HealBleedingWoundsEvent(bleedBudget, FixedPoint2.Zero);
