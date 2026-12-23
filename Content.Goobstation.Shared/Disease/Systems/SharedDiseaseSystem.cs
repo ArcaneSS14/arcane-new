@@ -8,6 +8,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Content.Arcane.Common.Disease.Components; // Arcane
 
 namespace Content.Goobstation.Shared.Disease.Systems;
 
