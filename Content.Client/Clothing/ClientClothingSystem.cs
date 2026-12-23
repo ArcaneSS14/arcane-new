@@ -108,16 +108,17 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             return;
 
         List<PrototypeLayerData>? layers = null;
+        var speciesId = GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot); // Arcane
 
         // first attempt to get species specific data.
-        if (inventory.SpeciesId != null)
-            ent.Comp.ClothingVisuals.TryGetValue($"{args.Slot}-{inventory.SpeciesId}", out layers);
+        if (speciesId != null) // Arcane-Edit: inventory.SpeciesId > speciesId
+            ent.Comp.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers); // Arcane-Edit: inventory.SpeciesId > speciesId
 
         // if that returned nothing, attempt to find generic data
         if (layers == null && !ent.Comp.ClothingVisuals.TryGetValue(args.Slot, out layers))
         {
             // No generic data either. Attempt to generate defaults from the item's RSI & item-prefixes
-            if (!TryGetDefaultVisuals(ent, args.Slot, inventory.SpeciesId, out layers))
+            if (!TryGetDefaultVisuals(ent, args.Slot, speciesId, out layers)) // Arcane-Edit: inventory.SpeciesId > speciesId
                 return;
         }
 
@@ -329,8 +330,11 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             return;
         }
 
-        if (!string.IsNullOrEmpty(inventory.SpeciesId))
-            SetSpeciesSpecificLayers((equipment, clothingComponent, clothingSprite), inventory.SpeciesId, ev.Layers);
+        // Arcane-Start: Resolve species-specific states and the displacement guard from the same visual species.
+        var speciesId = GetEquipmentVisualSpeciesId(equipee, inventory, slot);
+        if (!string.IsNullOrEmpty(speciesId))
+            SetSpeciesSpecificLayers((equipment, clothingComponent, clothingSprite), speciesId, ev.Layers);
+        // Arcane-End
 
         // <Trauma> - better logic for slotLayerExists, check for hidden clothing
         var slotLayerExists = false;
@@ -429,7 +433,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             if (activeDisplacement is not null) // Arcane-Edit: displacementData > activeDisplacement
             {
                 //Checking that the state is not tied to the current race. In this case we don't need to use the displacement maps.
-                if (layerData.State is not null && inventory.SpeciesId is not null && layerData.State.EndsWith(inventory.SpeciesId))
+                if (layerData.State is not null && speciesId is not null && layerData.State.EndsWith(speciesId)) // Arcane-Edit: inventory.SpeciesId > speciesId
                     continue;
 
                 if (_displacement.TryAddDisplacement(activeDisplacement, (equipee, sprite), index, key, out var displacementKey)) // Arcane-Edit: displacementData > activeDisplacement

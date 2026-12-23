@@ -89,16 +89,35 @@ public sealed partial class ClientClothingSystem
         }
     }
 
-    private DisplacementData? GetDemonHoofDisplacement(
-        EntityUid wearer, ClothingComponent clothing, string slot)
+    /// <summary>
+    /// Selects clothing visuals for the displayed species when using the paired hoof fit.
+    /// Other slots and incomplete or ordinary legs continue to use the real inventory.
+    /// </summary>
+    public string? GetEquipmentVisualSpeciesId(EntityUid wearer, InventoryComponent inventory, string slot)
+        => GetDemonHoofVisualInventory(wearer, slot) is { } visualInventory
+            ? visualInventory.SpeciesId
+            : inventory.SpeciesId;
+
+    private InventoryComponent? GetDemonHoofVisualInventory(EntityUid wearer, string slot)
     {
-        // Use the displayed species' garment maps without replacing the real inventory.
-        if (slot is not (Jumpsuit or "shoes") || !_hoofFits.TryGetValue(wearer, out var sex)
+        // Read appearance data from the doll without modifying the real inventory.
+        if (slot is not (Jumpsuit or "shoes") || !_hoofFits.ContainsKey(wearer)
             || !TryComp<HumanoidProfileComponent>(wearer, out var profile)
+            || profile.Species.Id != "Demon"
             || !ProtoMan.TryIndex(profile.Species, out var species)
             || !ProtoMan.TryIndex(species.DollPrototype, out var doll)
             || !doll.TryComp<InventoryComponent>(out var dollInventory, Factory)
-            || dollInventory.HoofDisplacements is not { } maps)
+            || dollInventory.HoofDisplacements is null)
+            return null;
+
+        return dollInventory;
+    }
+
+    private DisplacementData? GetDemonHoofDisplacement(
+        EntityUid wearer, ClothingComponent clothing, string slot)
+    {
+        if (!_hoofFits.TryGetValue(wearer, out var sex)
+            || GetDemonHoofVisualInventory(wearer, slot)?.HoofDisplacements is not { } maps)
             return null;
 
         var key = slot switch

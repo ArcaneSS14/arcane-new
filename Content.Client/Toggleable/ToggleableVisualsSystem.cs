@@ -24,6 +24,7 @@ public sealed partial class ToggleableVisualsSystem : VisualizerSystem<Toggleabl
     [Dependency] private ISerializationManager _seriMan = default!;
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private SharedPointLightSystem _pointLight = default!;
+    [Dependency] private ClientClothingSystem _clothing = default!; // Arcane
 
     public override void Initialize()
     {
@@ -83,9 +84,11 @@ public sealed partial class ToggleableVisualsSystem : VisualizerSystem<Toggleabl
             return;
         List<PrototypeLayerData>? layers = null;
 
-        // attempt to get species specific data
-        if (inventory.SpeciesId != null)
-            component.ClothingVisuals.TryGetValue($"{args.Slot}-{inventory.SpeciesId}", out layers);
+        // Arcane-Start: Select toggled clothing layers for the same visual species as the base clothing.
+        var speciesId = _clothing.GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot);
+        if (speciesId != null)
+            component.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers);
+        // Arcane-End
 
         // No species specific data.  Try to default to generic data.
         if (layers == null && !component.ClothingVisuals.TryGetValue(args.Slot, out layers))
