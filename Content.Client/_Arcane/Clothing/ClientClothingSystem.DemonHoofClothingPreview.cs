@@ -90,10 +90,15 @@ public sealed partial class ClientClothingSystem
     }
 
     private DisplacementData? GetDemonHoofDisplacement(
-        EntityUid wearer, InventoryComponent inventory, ClothingComponent clothing, string slot)
+        EntityUid wearer, ClothingComponent clothing, string slot)
     {
-        if (slot is not (Jumpsuit or "shoes") || inventory.HoofDisplacements is not { } maps
-            || !_hoofFits.TryGetValue(wearer, out var sex))
+        // Use the displayed species' garment maps without replacing the real inventory.
+        if (slot is not (Jumpsuit or "shoes") || !_hoofFits.TryGetValue(wearer, out var sex)
+            || !TryComp<HumanoidProfileComponent>(wearer, out var profile)
+            || !ProtoMan.TryIndex(profile.Species, out var species)
+            || !ProtoMan.TryIndex(species.DollPrototype, out var doll)
+            || !doll.TryComp<InventoryComponent>(out var dollInventory, Factory)
+            || dollInventory.HoofDisplacements is not { } maps)
             return null;
 
         var key = slot switch

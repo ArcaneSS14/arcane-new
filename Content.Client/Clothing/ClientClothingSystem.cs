@@ -369,7 +369,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             }
         }
 
-        var demonHoofMap = GetDemonHoofDisplacement(equipee, inventory, clothingComponent, slot); // Arcane
+        var demonHoofMap = GetDemonHoofDisplacement(equipee, clothingComponent, slot); // Arcane
 
         // add the new layers
         foreach (var (key, layerData) in ev.Layers)

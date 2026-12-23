@@ -13,11 +13,15 @@ internal static class DemonHoofAnatomy
     {
         // This is a whole-garment warp, not separate maps for each limb. Preserve the
         // stock fit while missing a part or wearing a genuine foreign limb/prosthesis.
-        return IsNative("LegLeft") && IsNative("LegRight") && IsNative("FootLeft") && IsNative("FootRight");
+        // A disguise replicates the visual shape slots, not the physical organs' marking group.
+        return HasShape("LegLeft", HumanoidVisualLayers.LLegShape)
+               && HasShape("LegRight", HumanoidVisualLayers.RLegShape)
+               && HasShape("FootLeft", HumanoidVisualLayers.LFootShape)
+               && HasShape("FootRight", HumanoidVisualLayers.RFootShape);
 
-        bool IsNative(ProtoId<OrganCategoryPrototype> slot)
+        bool HasShape(ProtoId<OrganCategoryPrototype> slot, HumanoidVisualLayers shape)
             => bodies.GetOrgan(wearer, slot) is { } organ
                && entities.TryGetComponent<VisualOrganMarkingsComponent>(organ, out var markings)
-               && IsNativeShape(markings);
+               && markings.ShapeLayer == shape;
     }
 }
