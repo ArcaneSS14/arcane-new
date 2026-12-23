@@ -149,6 +149,142 @@
     localizedLabel: reagent-name-water
 
 - type: entity
+  parent: BoxSurvivalSlotsPlasma
+  id: BoxMimeSlotsPlasma
+  suffix: Mime, Plasma
+  components:
+  - type: ContainerFill
+    containers:
+      water:
+      - DrinkMilkBottleFull
+      nutriblock:
+      - FoodBreadBaguette
+      flare:
+      - Flare
+      tank:
+      - EmergencyPlasmaTankFilled
+      mask:
+      - ClothingMaskBreath
+      emergencypen:
+      - EmergencyMedipen
+      spacepen:
+      - SpaceMedipen
+
+- type: entity
+  parent: BoxSurvivalSlotsVapor
+  id: BoxMimeSlotsVapor
+  suffix: Mime, Vapor
+  components:
+  - type: ContainerFill
+    containers:
+      water:
+      - DrinkWaterBottleFull
+      nutriblock:
+      - FoodBreadBaguette
+      flare:
+      - Flare
+      tank:
+      - EmergencyVaporTank
+      mask:
+      - ClothingMaskBreath
+      emergencypen:
+      - EmergencyMedipen
+      spacepen:
+      - SpaceMedipen
+
+- type: entity
+  parent: BoxSurvivalSlotsSilicon
+  id: BoxMimeSlotsSilicon
+  suffix: Mime, Silicon
+  components:
+  - type: ContainerContainer
+    containers:
+      battery: !type:ContainerSlot
+      flare: !type:ContainerSlot
+      welder: !type:ContainerSlot
+      cable: !type:ContainerSlot
+      nutriblock: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      battery:
+        ejectOnInteract: false
+        whitelist:
+          tags:
+          - DisposableBattery
+      flare:
+        ejectOnInteract: false
+        whitelist:
+          tags:
+          - Flare
+      welder:
+        ejectOnInteract: false
+        whitelist:
+          tags:
+          - WeldingTool
+      cable:
+        ejectOnInteract: false
+        whitelist:
+          tags:
+          - CableCoil
+      nutriblock:
+        ejectOnInteract: false
+        whitelist:
+          tags:
+          - FoodSnack
+          - BreadEmergency
+          - BreadCotton
+  - type: ContainerFill
+    containers:
+      battery:
+      - BatteryDisposable
+      flare:
+      - Flare
+      welder:
+      - WelderMini
+      cable:
+      - CableApcStack10
+      nutriblock:
+      - FoodBreadBaguette
+
+- type: entity
+  parent: BoxSurvivalSlotsSynth
+  id: BoxMimeSlotsSynth
+  suffix: Mime, Synth
+  components:
+  - type: ContainerFill
+    containers:
+      water:
+      - DrinkWaterBottleFull
+      nutriblock:
+      - FoodBreadBaguette
+      flare:
+      - Flare
+      bloodpack:
+      - SynthBloodpack1
+
+- type: entity
+  parent: BoxSurvivalSlotsNoNutribar
+  id: BoxMimeSlotsNoNutribar
+  suffix: Mime, Standard
+  components:
+  - type: ContainerFill
+    containers:
+      water:
+      - DrinkWaterBottleFull
+      nutriblock:
+      - FoodBreadBaguette
+      flare:
+      - Flare
+      tank:
+      - EmergencyOxygenTankFilled
+      mask:
+      - ClothingMaskBreath
+      emergencypen:
+      - EmergencyMedipen
+      spacepen:
+      - SpaceMedipen
+
+- type: entity
   parent: BoxSurvivalSlotsSyndicate
   id: BoxSurvivalSlotsSyndicateWaterVapor
   suffix: Syndicate H2O

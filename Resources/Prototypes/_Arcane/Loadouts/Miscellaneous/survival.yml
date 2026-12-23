@@ -23,6 +23,62 @@
     back:
     - BoxMimeSlots
 
+- type: loadout
+  id: EmergencyNitrogenMime
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NitrogenBreather
+  storage:
+    back:
+    - BoxMimeSlotsNitrogen
+
+- type: loadout
+  id: EmergencyPlasmaMime
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PlasmaBreather
+  storage:
+    back:
+    - BoxMimeSlotsPlasma
+
+- type: loadout
+  id: EmergencyVaporMime
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: Aquatic
+  storage:
+    back:
+    - BoxMimeSlotsVapor
+    - ClothingNeckDecapoidVaporizer
+    - DecapoidVaporTank
+
+- type: loadout
+  id: EmergencySiliconMime
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: Silicon
+  storage:
+    back:
+    - BoxMimeSlotsSilicon
+
+- type: loadout
+  id: EmergencySynthMime
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: EffectSpeciesSynth
+  storage:
+    back:
+    - BoxMimeSlotsSynth
+
+- type: loadout
+  id: EmergencyNoNutribarMime
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: NoNutribar
+  storage:
+    back:
+    - BoxMimeSlotsNoNutribar
+
 # Basic
 
 - type: loadout

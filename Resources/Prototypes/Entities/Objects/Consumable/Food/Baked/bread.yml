@@ -697,7 +697,7 @@
     tags:
     - Bread
     - ClothMade
-    - BreadCotton
+    - BreadCotton # Arcane-Edit: survival box nutriblock whitelist tag
   - type: Clothing
     equippedPrefix: baguette-cotton
   - type: Item
