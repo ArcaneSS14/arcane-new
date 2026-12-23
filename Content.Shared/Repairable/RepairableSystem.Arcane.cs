@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Medical.Common.Healing;
 using Content.Medical.Common.Targeting;
 using Content.Shared.Body;
@@ -5,14 +6,12 @@ using Content.Shared.Body.Components;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.FixedPoint;
-using Content.Shared.Medical.Healing;
 
 namespace Content.Shared.Repairable;
 
 public sealed partial class RepairableSystem
 {
     [Dependency] private BodySystem _body = default!;
-    [Dependency] private HealingSystem _healing = default!;
 
     private bool IsRepairableBody(Entity<RepairableComponent> ent)
     {
@@ -27,13 +26,19 @@ public sealed partial class RepairableSystem
         if (!IsRepairableBody(ent) || ent.Comp.Damage is not {} damage)
             return true;
 
-        var repairHealing = new HealingComponent
+        foreach (var part in _body.GetExternalOrgans(ent.Owner))
         {
-            Damage = damage,
-            BloodlossModifier = -ent.Comp.BleedStopAmount,
-        };
+            var partDamage = _damageableSystem.GetAllDamage(part.Owner);
+            if (damage.DamageDict.Keys.Any(type => partDamage.DamageDict.GetValueOrDefault(type) > 0))
+                return true;
 
-        return _healing.TryGetNextDamagedPart(ent.Owner, repairHealing, out _);
+            var bleedEv = new CheckPartBleedingEvent();
+            RaiseLocalEvent(part.Owner, ref bleedEv);
+            if (bleedEv.Bleeding)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
