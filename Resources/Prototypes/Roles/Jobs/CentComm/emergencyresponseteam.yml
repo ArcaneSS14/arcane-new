@@ -341,7 +341,7 @@
     ears: ClothingHeadsetAltCentCom
     belt: ClothingBeltMilitaryWebbingERT
     pocket2: CombatKnife
-    suitstorage: WeaponRifleLecter
+    suitstorage: WeaponRifleMMR2543E # Arcane-Edit: WeaponRifleLecter > WeaponRifleMMR2543E
   inhand:
     - WeaponLaserCannon
     - PortableRecharger
