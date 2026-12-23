@@ -43,11 +43,13 @@ public sealed partial class DClassAndPacifismBanTest
         foreach (var reason in new string?[] { "Public-safe webhook reason", null, " \t" })
         {
             var ban = await CreateBan(BanType.HardPacifism, webhookReason: reason);
+            Content.Server.Discord.WebhookPayload? payload = null;
+            await RunServerTask(async () => payload = await SEntMan.System<BanWebhookSystem>().CreatePayloadAsync(ban));
             await Server.WaitAssertion(() =>
             {
                 Assert.That(ban.WebhookReason, Is.EqualTo(reason), "The creation event must retain the transient public reason.");
-                var payload = SEntMan.System<BanWebhookSystem>().CreatePayload(ban);
-                var description = payload.Embeds!.Single().Description;
+                var description = payload!.Value.Embeds!.Single().Description;
+                Assert.That(description, Does.Not.Contain("``"), "The empty moderator fallback must not add another pair of backticks.");
                 Assert.That(description, Does.Contain(string.IsNullOrWhiteSpace(reason) ? ban.Reason : reason));
                 if (!string.IsNullOrWhiteSpace(reason))
                     Assert.That(description, Does.Not.Contain(ban.Reason));
