@@ -29,7 +29,7 @@
     - TauCetiBasic
 
 - type: entity
-  parent: BaseSubdermalImplant
+  parent: [BaseSubdermalImplant]
   id: CorporateVeyaTranslatorImplant
   name: corporate Veya translator implant
   description: An implant giving the ability to understand and speak Corporate Veya.
