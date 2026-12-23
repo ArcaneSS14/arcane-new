@@ -203,11 +203,9 @@ public sealed partial class GhostRoleSystem : EntitySystem
             return;
 
         _needsUpdateGhostRoleCount = false;
-        var response = new GhostUpdateGhostRoleCountEvent(GetGhostRoleCount());
-        foreach (var player in _playerManager.Sessions)
-        {
-            RaiseNetworkEvent(response, player.Channel);
-        }
+        // Arcane-Edit-Start
+        SendPunishmentFilteredRoleCounts();
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -310,7 +308,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (args.NewStatus == SessionStatus.InGame)
         {
-            var response = new GhostUpdateGhostRoleCountEvent(_ghostRoles.Count);
+            var response = new GhostUpdateGhostRoleCountEvent(GetGhostRoleCount(args.Session)); // Arcane-Edit: global count > per-session visible count
             RaiseNetworkEvent(response, args.Session.Channel);
         }
         else
@@ -672,9 +670,12 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// <summary>
     /// Returns the number of available ghost roles.
     /// </summary>
-    public int GetGhostRoleCount()
+    public int GetGhostRoleCount(ICommonSession? player = null) // Arcane-Edit: global count > optional per-session count
     {
-        return _ghostRoles.Count(pair => MetaData(pair.Value.Owner).EntityPaused == false);
+        // Arcane-Edit-Start
+        return _ghostRoles.Count(pair => !MetaData(pair.Value.Owner).EntityPaused &&
+            (player == null || IsGhostRoleAllowedForPunishmentBans(player, pair.Value.Comp)));
+        // Arcane-Edit-End
     }
 
     /// <summary>

@@ -141,7 +141,7 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
             if (_hands.GetActiveItem(ent.Owner) == null || !HasDangerousGas(canister.Air))
                 return;
         }
-        else if (!IsRestrictedSharedInteractionTarget(ent.Owner, target))
+        else if (!IsRestrictedSharedInteractionTarget(ent.Owner, target, args.IsPulling))
             return;
 
         args.Cancelled = true;
@@ -184,13 +184,13 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
         return false;
     }
 
-    private bool IsRestrictedSharedInteractionTarget(EntityUid user, EntityUid target)
+    private bool IsRestrictedSharedInteractionTarget(EntityUid user, EntityUid target, bool isPulling)
     {
         if (IsRestrictedSharedItem(target))
             return true;
 
         // The ingestion do-after targets the held food itself when eating or drinking voluntarily.
-        return target != user && HasComp<MobStateComponent>(target) &&
+        return !isPulling && target != user && HasComp<MobStateComponent>(target) &&
             _hands.GetActiveItem(user) is { } held && target != held && HasComp<EdibleComponent>(held);
     }
 

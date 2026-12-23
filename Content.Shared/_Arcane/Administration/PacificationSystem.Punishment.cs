@@ -4,6 +4,18 @@ namespace Content.Shared.CombatMode.Pacification;
 
 public sealed partial class PacificationSystem
 {
+    /// <summary>
+    /// Keeps independent Pax pacification and hands subsequent component cleanup to its status owner.
+    /// </summary>
+    public bool TryPreserveIndependentPacification(EntityUid uid)
+    {
+        // Pax still applies the legacy GenericStatusEffect key; query its owner until that effect is migrated.
+#pragma warning disable CS0618
+        var effects = EntityManager.System<Content.Shared.StatusEffect.StatusEffectsSystem>();
+        return effects.TryAdoptStatusComponent<PacifiedComponent>(uid, "Pacified");
+#pragma warning restore CS0618
+    }
+
     private void NotifyPunishmentPacifiedShutdown(EntityUid uid)
     {
         if (!TryComp<PunishmentRestrictionComponent>(uid, out var restriction) || !restriction.PacifismRestricted)

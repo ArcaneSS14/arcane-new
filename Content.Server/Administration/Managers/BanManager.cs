@@ -362,7 +362,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
 
     private async Task AddRoleBan(BanDef banDef)
     {
-        banDef = await _db.AddBanAsync(banDef);
+        banDef = (await _db.AddBanAsync(banDef)).WithWebhookReason(banDef.WebhookReason); // Arcane-Edit: database copy > preserve public webhook reason
         OnBanCreated?.Invoke(banDef); // Trauma
 
         foreach (var user in banDef.UserIds)

@@ -169,7 +169,7 @@ namespace Content.Server.GameTicking
             var character = GetPlayerProfile(player);
 
             // Arcane-Start
-            if (!IsPunishmentJobAllowed(player, jobId))
+            if (!TryPreparePunishmentSpawn(player, ref station, ref jobId) || !IsPunishmentJobAllowed(player, jobId))
                 return;
             // Arcane-End
 
@@ -208,6 +208,11 @@ namespace Content.Server.GameTicking
             // Can't spawn players with a dummy ticker!
             if (DummyTicker)
                 return;
+
+            // Arcane-Start
+            if (!TryPreparePunishmentSpawn(player, ref station, ref jobId))
+                return;
+            // Arcane-End
 
             if (station == EntityUid.Invalid)
             {

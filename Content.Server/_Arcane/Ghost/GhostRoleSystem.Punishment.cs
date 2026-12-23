@@ -14,7 +14,20 @@ public sealed partial class GhostRoleSystem
     [SubscribeLocalEvent]
     private void OnPunishmentBansChanged(ref PlayerPunishmentBansChangedEvent args)
     {
+        SendPunishmentFilteredRoleCount(args.Session);
         if (_openUis.TryGetValue(args.Session, out var eui))
             eui.StateDirty();
+    }
+
+    private void SendPunishmentFilteredRoleCount(ICommonSession player)
+    {
+        var response = new Content.Shared.Ghost.Systems.GhostUpdateGhostRoleCountEvent(GetGhostRoleCount(player));
+        RaiseNetworkEvent(response, player.Channel);
+    }
+
+    private void SendPunishmentFilteredRoleCounts()
+    {
+        foreach (var player in _playerManager.Sessions)
+            SendPunishmentFilteredRoleCount(player);
     }
 }

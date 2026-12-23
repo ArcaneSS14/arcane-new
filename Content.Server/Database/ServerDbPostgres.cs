@@ -140,7 +140,7 @@ namespace Content.Server.Database
             bool includeUnbanned,
             ServerBanExemptFlags? exemptFlags,
             bool newPlayer,
-            BanType type)
+            BanType type, bool punishmentOnly = false) // Arcane-Edit: single type > optional punishment type set
         {
             DebugTools.Assert(!(address == null && userId == null && hwId == null));
 
@@ -200,7 +200,11 @@ namespace Content.Server.Database
             }
 
             return banQuery
-                .Where(b => b.Type == type)
+                // Arcane-Edit-Start
+                .Where(b => punishmentOnly
+                    ? b.Type == BanType.DClass || b.Type == BanType.Pacifism || b.Type == BanType.HardPacifism
+                    : b.Type == type)
+                // Arcane-Edit-End
                 .ApplyIncludes(GetBanDefIncludes(type))
                 .AsSplitQuery();
         }

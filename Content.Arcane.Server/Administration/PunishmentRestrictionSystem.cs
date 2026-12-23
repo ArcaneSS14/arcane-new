@@ -46,6 +46,17 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
         SubscribeLocalEvent<RestorePunishmentComponentsEvent>(OnRestoreComponents);
     }
 
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_ban.NextPunishmentExpiration is not { } expiration)
+            return;
+
+        var now = DateTimeOffset.UtcNow;
+        if (now >= expiration)
+            _ban.ExpirePunishmentBans(now);
+    }
+
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
         SyncRestrictions(args.Entity, args.Player);
@@ -182,12 +193,13 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
         _updatingRestrictions = true;
         try
         {
+            var removePacified = ent.Comp.AppliedPacified && !_pacification.TryPreserveIndependentPacification(ent);
             // Pacified shutdown resets disarm/action flags even when default pacifism never changed them.
-            if (ent.Comp.AppliedPacified && !ent.Comp.SavedCombatState)
+            if (removePacified && !ent.Comp.SavedCombatState)
                 SaveCombatState(ent, ent.Comp);
 
             RemoveHardRestrictions(ent, restoreCombat: false);
-            if (ent.Comp.AppliedPacified)
+            if (removePacified)
             {
                 RemComp<PacifiedComponent>(ent);
             }

@@ -307,6 +307,11 @@ public sealed partial class IngestionSystem : EntitySystem
         if (args.Cancelled || args.Handled || entity.Comp.Deleted || args.Target == null)
             return;
 
+        // Arcane-Start
+        if (BlockPunishmentFeeding(args.User, entity.Owner, true))
+            return;
+        // Arcane-End
+
         var food = args.Target.Value;
 
         var blockerEv = new IngestibleEvent();

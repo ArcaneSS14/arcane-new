@@ -43,6 +43,17 @@ public interface IBanManager
     /// Refreshes online restrictions immediately after a ban has been pardoned in the database.
     /// </summary>
     Task OnBanPardonedAsync(BanDef ban);
+
+    /// <summary>
+    /// Reloads the cache after an administrator edits a punishment ban.
+    /// </summary>
+    Task OnBanEditedAsync(int banId);
+
+    /// <summary>
+    /// Nearest online punishment deadline; null avoids clock reads and cache traversal on idle ticks.
+    /// </summary>
+    DateTimeOffset? NextPunishmentExpiration { get; }
+    void ExpirePunishmentBans(DateTimeOffset now);
     // Arcane-End
 
     /// <summary>

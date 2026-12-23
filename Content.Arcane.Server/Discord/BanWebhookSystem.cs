@@ -55,6 +55,14 @@ public sealed partial class BanWebhookSystem : EntitySystem
         if (string.IsNullOrEmpty(url))
             return;
 
+        _ = Send(CreatePayload(ban), url);
+    }
+
+    /// <summary>
+    /// Builds the same public payload used by the sender, without performing a network request.
+    /// </summary>
+    public WebhookPayload CreatePayload(BanDef ban)
+    {
         var empty = Loc.GetString("ban-webhook-empty");
         var player = ban.UserIds.Length == 0
             ? empty
@@ -71,7 +79,7 @@ public sealed partial class BanWebhookSystem : EntitySystem
 
         var (titleKey, descriptionKey) = GetBanLocalizationKeys(ban.Type);
 
-        var payload = new WebhookPayload
+        return new WebhookPayload
         {
             Username = Loc.GetString("server-ban-webhook-name"),
             Embeds = new List<WebhookEmbed>
@@ -85,7 +93,7 @@ public sealed partial class BanWebhookSystem : EntitySystem
                         ("admin", admin),
                         ("expiration", expiration),
                         ("severity", ban.Severity),
-                        ("reason", ban.Reason),
+                        ("reason", string.IsNullOrWhiteSpace(ban.WebhookReason) ? ban.Reason : ban.WebhookReason),
                         ("roles", roles ?? string.Empty)),
                     Footer = new WebhookEmbedFooter
                     {
@@ -94,8 +102,6 @@ public sealed partial class BanWebhookSystem : EntitySystem
                 },
             },
         };
-
-        _ = Send(payload, url);
     }
 
     private async Task Send(WebhookPayload payload, string url)
