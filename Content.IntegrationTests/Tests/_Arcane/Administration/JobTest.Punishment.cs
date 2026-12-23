@@ -1,5 +1,6 @@
 #nullable enable
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Server.GameTicking;
@@ -15,6 +16,13 @@ public sealed partial class JobTest
 {
     private const string PunishmentAutospawnMap = "PunishmentAutospawnTestMap";
     private static readonly ProtoId<JobPrototype> PunishmentDClassJob = "DClass";
+    private static PoolSettings PunishmentAutospawnSettings => new()
+    {
+        DummyTicker = false,
+        Connected = true,
+        InLobby = true,
+        Dirty = true,
+    };
 
     [TestPrototypes]
     private const string PunishmentAutospawnPrototypes = """
@@ -36,6 +44,7 @@ public sealed partial class JobTest
 """;
 
     [Test]
+    [PairConfig(nameof(PunishmentAutospawnSettings))]
     public async Task DClassBanAutospawnWithoutLobbySelectsDClass()
     {
         var ticker = SEntMan.System<ServerGameTicker>();
