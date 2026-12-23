@@ -2,45 +2,51 @@
   parent: BaseBulletKinetic # Trauma
   id: BulletPistol
   categories: [ HideSpawnMenu ]
-  name: bullet (.35 auto)
+  name: bullet (9 mm auto) # Arcane-Edit: .35 > 9 mm
   components:
   - type: Projectile
     damage:
       types:
-        Ballistic: 11 # Trauma, was 16
+        Ballistic: 15 # Arcane-Edit: 11 > 15
 
 - type: entity
   parent: BaseBulletPractice
   id: BulletPistolPractice
   categories: [ HideSpawnMenu ]
-  name: bullet (.35 auto practice)
+  name: bullet (9 mm practice) # Arcane-Edit: .35 > 9 mm
   components:
   - type: Projectile
     damage:
       types:
-        Blunt: 2
+        Blunt: 3 # Arcane-Edit: 2 > 3
+      armorPenetration: -0.5 # Arcane
 
 - type: entity
   parent: [BaseBulletIncendiary, BaseBulletKinetic] # Trauma
   id: BulletPistolIncendiary
   categories: [ HideSpawnMenu ]
-  name: bullet (.35 auto incendiary)
+  name: bullet (9 mm incendiary) # Arcane-Edit: .35 > 9 mm
   components:
   - type: Projectile
     damage:
       types:
-        Ballistic: 9 # Trauma, was 12
-        # Heat: 4 # Trauma
+        # Arcane-Edit-Start: Ammunition rebalance
+        Blunt: 4
+        Heat: 9
+        # Arcane-Edit-End
+      armorPenetration: -0.4 # Arcane
 
 - type: entity
   parent: [BaseBulletUranium, BaseBulletKinetic] # Trauma
   id: BulletPistolUranium
   categories: [ HideSpawnMenu ]
-  name: bullet (.35 auto uranium)
+  name: bullet (9 mm uranium) # Arcane-Edit: .35 > 9 mm
   components:
   - type: Projectile
     damage:
       types:
-        # Radiation: 6
-        Ballistic: 9 # Trauma, was 10
-      armorPenetration: 0.5 # Trauma
+        # Arcane-Edit-Start: Ammunition rebalance
+        Ballistic: 10
+        Radiation: 1
+        # Arcane-Edit-End
+      armorPenetration: 0.4 # Arcane-Edit: 0.5 > 0.4

@@ -2,7 +2,7 @@
   abstract: true
   parent: [ BaseCartridge, BaseSecurityContraband ]
   id: BaseCartridgeLightRifle
-  name: cartridge (.30 rifle)
+  name: cartridge (5.45 mm rifle) # Arcane-Edit: .30 > 5.45 mm
   components:
   - type: Tag
     tags:
@@ -20,56 +20,79 @@
 - type: entity
   parent: BaseCartridgeLightRifle
   id: CartridgeLightRifle
-  name: cartridge (.30 rifle)
+  name: cartridge (5.45 mm rifle) # Arcane-Edit: .30 > 5.45 mm
   description: A classic intermediate cartridge used by many combat rifles and LMGs. Standard kinetic ammunition is common and useful in most situations.
   components:
+  # Arcane-Start: Use the authored casing
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi
+    layers:
+    - state: 30combat
+      map: ["enum.AmmoVisualLayers.Base"]
+  # Arcane-End
   - type: CartridgeAmmo
     proto: BulletLightRifle
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30combat
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeLightRifle
   id: CartridgeLightRiflePractice
-  name: cartridge (.30 rifle practice)
+  name: cartridge (5.45 mm rifle practice) # Arcane-Edit: .30 > 5.45 mm
   description: A classic intermediate cartridge used by many combat rifles and LMGs. Practice ammunition fires a chalk projectile that stings a little, but otherwise causes no lasting damage.
   components:
   - type: CartridgeAmmo
     proto: BulletLightRiflePractice
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#dbdbdb"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 30training
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30training
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeLightRifle
   id: CartridgeLightRifleIncendiary
-  name: cartridge (.30 rifle incendiary)
+  name: cartridge (5.45 mm rifle incendiary) # Arcane-Edit: .30 > 5.45 mm
   description: A classic intermediate cartridge used by many combat rifles and LMGs. Incendiary ammunition contains a self-igniting compound that sets targets ablaze.
   components:
   - type: CartridgeAmmo
     proto: BulletLightRifleIncendiary
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#ff6e52"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 30incendiary
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30incendiary
+  # Arcane-End
 
 - type: entity
   parent: BaseCartridgeLightRifle
   id: CartridgeLightRifleUranium
-  name: cartridge (.30 rifle uranium)
+  name: cartridge (5.45 mm rifle uranium) # Arcane-Edit: .30 > 5.45 mm
   description: A classic intermediate cartridge used by many combat rifles and LMGs. Uranium ammunition replaces the lead core of the bullet with fissile material, irradiating targets from the inside.
   components:
   - type: CartridgeAmmo
     proto: BulletLightRifleUranium
   - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Ammunition/Casings/orion_ammo_casing.rsi # Arcane
     layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#65fe08"
+    # Arcane-Edit-Start: Use the authored casing instead of a tinted tip
+    - state: 30uranium
+      map: [ "enum.AmmoVisualLayers.Base" ]
+    # Arcane-Edit-End
+  # Arcane-Start: Match the ejected casing
+  - type: SpentAmmoVisuals
+    state: 30uranium
+  # Arcane-End

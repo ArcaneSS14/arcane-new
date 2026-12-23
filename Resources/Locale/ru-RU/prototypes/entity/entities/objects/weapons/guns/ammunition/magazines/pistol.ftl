@@ -1,44 +1,44 @@
-ent-MagazinePistol = пистолетный магазин (.35 Auto)
+ent-MagazinePistol = пистолетный магазин (9 мм)
     .desc = Однорядный пистолетный магазин на 12 патронов. Предназначен для стандартных боеприпасов.
 
-ent-MagazinePistolEmpty = пистолетный магазин (.35 любые)
+ent-MagazinePistolEmpty = пистолетный магазин (9 мм любые)
     .desc = Однорядный пистолетный магазин на 12 патронов.
 
-ent-MagazinePistolHighCapacity = магазин автоматического пистолета (.35 Auto)
+ent-MagazinePistolHighCapacity = магазин автоматического пистолета (9 мм)
     .desc = Особый двухрядный магазин на 16 патронов для пистолета «Гадюка». Предназначен для стандартных боеприпасов.
 
-ent-MagazinePistolHighCapacityEmpty = магазин автоматического пистолета (.35 любые)
+ent-MagazinePistolHighCapacityEmpty = магазин автоматического пистолета (9 мм любые)
     .desc = Особый двухрядный магазин на 16 патронов для пистолета «Гадюка».
 
-ent-MagazinePistolHighCapacityPractice = магазин автоматического пистолета (.35 Auto учебные)
+ent-MagazinePistolHighCapacityPractice = магазин автоматического пистолета (9 мм учебные)
     .desc = Особый двухрядный магазин на 16 патронов для пистолета «Гадюка». Предназначен для безвредных учебных боеприпасов.
 
-ent-MagazinePistolIncendiary = пистолетный магазин (.35 Auto зажигательные)
+ent-MagazinePistolIncendiary = пистолетный магазин (9 мм зажигательные)
     .desc = Однорядный пистолетный магазин на 12 патронов. Предназначен для самовоспламеняющихся зажигательных боеприпасов.
 
-ent-MagazinePistolPractice = пистолетный магазин (.35 Auto учебные)
+ent-MagazinePistolPractice = пистолетный магазин (9 мм учебные)
     .desc = Однорядный пистолетный магазин на 12 патронов. Предназначен для безвредных меловых боеприпасов.
 
-ent-MagazinePistolSubMachineGun = магазин пистолета-пулемёта (.35 Auto)
+ent-MagazinePistolSubMachineGun = магазин пистолета-пулемёта (9 мм)
     .desc = Двухрядный магазин на 30 патронов для пистолета-пулемёта. Предназначен для стандартных боеприпасов.
 
-ent-MagazinePistolSubMachineGunEmpty = магазин пистолета-пулемёта (.35 любые)
+ent-MagazinePistolSubMachineGunEmpty = магазин пистолета-пулемёта (9 мм любые)
     .desc = Двухрядный магазин на 30 патронов для пистолета-пулемёта.
 
-ent-MagazinePistolSubMachineGunIncendiary = магазин пистолета-пулемёта (.35 Auto зажигательные)
+ent-MagazinePistolSubMachineGunIncendiary = магазин пистолета-пулемёта (9 мм зажигательные)
     .desc = Двухрядный магазин на 30 патронов для пистолета-пулемёта. Предназначен для самовоспламеняющихся зажигательных боеприпасов.
 
-ent-MagazinePistolSubMachineGunPractice = магазин пистолета-пулемёта (.35 Auto учебные)
+ent-MagazinePistolSubMachineGunPractice = магазин пистолета-пулемёта (9 мм учебные)
     .desc = Двухрядный магазин на 30 патронов для пистолета-пулемёта. Предназначен для безвредных учебных боеприпасов.
 
-ent-MagazinePistolSubMachineGunTopMounted = надствольный магазин WT550 (.35 Auto)
+ent-MagazinePistolSubMachineGunTopMounted = надствольный магазин WT550 (9 мм)
     .desc = Необычный верхний магазин на 30 патронов для пистолета-пулемёта WT550. Предназначен для стандартных боеприпасов.
 
-ent-MagazinePistolSubMachineGunTopMountedEmpty = надствольный магазин WT550 (.35 Auto любые)
+ent-MagazinePistolSubMachineGunTopMountedEmpty = надствольный магазин WT550 (9 мм любые)
     .desc = Необычный верхний магазин на 30 патронов для пистолета-пулемёта WT550.
 
-ent-MagazinePistolSubMachineGunUranium = магазин пистолета-пулемёта (.35 Auto урановые)
+ent-MagazinePistolSubMachineGunUranium = магазин пистолета-пулемёта (9 мм урановые)
     .desc = Двухрядный магазин на 30 патронов для пистолета-пулемёта. Предназначен для боеприпасов с урановым сердечником.
 
-ent-MagazinePistolUranium = пистолетный магазин (.35 Auto урановые)
+ent-MagazinePistolUranium = пистолетный магазин (9 мм урановые)
     .desc = Однорядный пистолетный магазин на 12 патронов. Предназначен для боеприпасов с урановым сердечником.

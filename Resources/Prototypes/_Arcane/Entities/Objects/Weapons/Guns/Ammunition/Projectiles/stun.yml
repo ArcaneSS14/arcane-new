@@ -1,0 +1,25 @@
+- type: entity
+  parent: [BulletDisabler]
+  id: BulletDisablerArcane
+  localizationId: ent-BulletDisabler
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StaminaDamageOnCollide
+    damage: 33
+  - type: Projectile
+    damage:
+      types:
+        Ion: 10
+
+- type: entity
+  parent: [BulletDisablerSmgBase]
+  id: BulletDisablerSmgArcane
+  localizationId: ent-BulletDisablerSmgBase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StaminaDamageOnCollide
+    damage: 15
+  - type: Projectile
+    damage:
+      types:
+        Ion: 4

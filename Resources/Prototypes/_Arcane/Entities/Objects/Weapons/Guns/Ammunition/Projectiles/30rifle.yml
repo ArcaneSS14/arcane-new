@@ -7,7 +7,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 24
+        Ballistic: 24
       armorPenetration: 0.25
 
 - type: entity
@@ -19,7 +19,7 @@
   - type: Projectile
     damage:
       types:
-        Blunt: 6
+        Blunt: 8
       armorPenetration: -0.5
 
 - type: entity
@@ -32,8 +32,10 @@
     damage:
       types:
         Blunt: 7
-        Heat: 8
-      armorPenetration: 0.2
+        Heat: 13
+      armorPenetration: -0.15
+  - type: IgniteOnCollide
+    fireStacks: 1.0
 
 - type: entity
   parent: BaseBulletUranium
@@ -44,6 +46,6 @@
   - type: Projectile
     damage:
       types:
-        Radiation: 7
-        Piercing: 13
-      armorPenetration: 0.4
+        Ballistic: 16
+        Radiation: 3
+      armorPenetration: 0.6

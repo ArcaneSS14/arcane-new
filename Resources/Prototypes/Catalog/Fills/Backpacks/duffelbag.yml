@@ -98,7 +98,7 @@
       storagebase: !type:AllSelector
         children:
         - id: WeaponRifleEstoc
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
           amount: 2
 
 - type: entity
@@ -160,7 +160,7 @@
           amount: 4
         - id: MagazineShotgun
           amount: 4
-        - id: MagazineRifle
+        - id: MagazineLightRifle # Arcane-Edit: MagazineRifle > MagazineLightRifle
           amount: 3
         - id: MagazineShotgunSlug
         - id: MagazineLightRifleBox

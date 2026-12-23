@@ -26,8 +26,8 @@
 - type: entity
   parent: BaseMagazineBoxInteQ
   id: MagazineBoxPistolInteQ
-  name: ammunition box (.35 auto)
-  description: An InteQ box of .35 auto pistol ammunition.
+  name: ammunition box (9 mm)
+  description: An InteQ box of 9 mm pistol ammunition.
   components:
   - type: BallisticAmmoProvider
     proto: CartridgePistol
@@ -42,8 +42,8 @@
 - type: entity
   parent: BaseMagazineBoxInteQ
   id: MagazineBoxLightRifleInteQ
-  name: ammunition box (.30 rifle)
-  description: An InteQ box of .30 rifle ammunition.
+  name: ammunition box (5.45 mm rifle)
+  description: An InteQ box of 5.45 mm rifle ammunition.
   components:
   - type: BallisticAmmoProvider
     proto: CartridgeLightRifle
@@ -58,8 +58,8 @@
 - type: entity
   parent: BaseMagazineBoxInteQ
   id: MagazineBoxShotgunInteQ
-  name: ammunition box (.50 pellet)
-  description: An InteQ box of .50 pellet shotgun shells.
+  name: ammunition box (12 gauge buckshot)
+  description: An InteQ box of 12 gauge buckshot shells.
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgun

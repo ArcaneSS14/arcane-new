@@ -2,7 +2,7 @@
 
 - type: entity
   id: BulletLowCaliber
-  name: bullet (5x23mm)
+  name: bullet (5x23 mm) # Arcane-Edit: Normalize the caliber label
   parent: BaseBullet
   components:
   - type: Projectile

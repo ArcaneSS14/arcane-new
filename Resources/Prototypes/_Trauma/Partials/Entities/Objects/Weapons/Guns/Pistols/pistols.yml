@@ -20,7 +20,7 @@
   id: WeaponPistolViper
   components:
   - type: Gun
-    fireRate: 4
+    fireRate: 5 # Arcane-Edit: 4 > 5
 
 - type: entity
   id: WeaponPistolEchis
@@ -36,7 +36,11 @@
   id: WeaponPistolMk58
   components:
   - type: Gun
-    fireRate: 3
+    fireRate: 4 # Arcane-Edit: 3 > 4
+    # Arcane-Start
+    maxAngle: 19
+    angleDecay: 30
+    # Arcane-End
 
 - type: entity
   id: WeaponPistolN1984

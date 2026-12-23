@@ -85,8 +85,8 @@ public sealed class WeaponTests : InteractionTest
         });
     }
 
-    [TestCase("WeaponLaserGunCarbine", false)]
-    [TestCase("WeaponLaserGunCarbine", true)]
+    [TestCase("WeaponLaserGunAssault", false)]
+    [TestCase("WeaponLaserGunAssault", true)]
     [TestCase("WeaponRifleFamas", false)]
     [TestCase("WeaponRifleFamas", true)]
     public async Task ReleasedBurstFiresThreeShotsAndThreeLocalSounds(string prototype, bool continuous)
@@ -107,6 +107,7 @@ public sealed class WeaponTests : InteractionTest
         await RunTicks(5);
         var startAmmo = SGun.GetAmmoCount(ToServer(weapon));
         var sounds = new HashSet<EntityUid>();
+        var observationTicks = STiming.TickRate * 3 / 2; // Keep 1.5 s between trigger pulls.
 
         // The trigger is already released when subsequent client/server ticks complete the burst.
         // Repeat the click to cover both a completed burst and the next trigger pull.
@@ -123,7 +124,7 @@ public sealed class WeaponTests : InteractionTest
                 });
             });
 
-            for (var tick = 0; tick < 45; tick++)
+            for (var tick = 0; tick < observationTicks; tick++)
             {
                 await Client.WaitPost(() =>
                 {

@@ -7,3 +7,8 @@ ent-WeaponRifleM41 = M-41
 ent-WeaponLightMachineGunL6CInfinite = { ent-WeaponLightMachineGunL6C }
     .desc = L6 SAW со встроенной системой самозарядки. Встроенный нанофабрикатор синтезирует патроны в режиме реального времени, питаясь от саморазряжающейся батареи.
     .suffix = Бесконечный
+
+ent-WeaponMinigun100 = MG-100 Vindicator
+    .desc = Роторный пулемёт с питанием от отдельного ранца с боеприпасами.
+ent-WeaponMinigunPulse = тяжёлый энергетический пулемёт NT «Опустошитель»
+    .desc = Энергетический пулемёт NanoTrasen. Работает от отдельного импульсного ранца.

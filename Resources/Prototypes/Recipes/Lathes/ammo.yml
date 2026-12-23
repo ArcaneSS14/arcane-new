@@ -56,7 +56,7 @@
   result: MagazineRiflePractice
   materials:
     Steel: 175
-    Gunpowder: 150 # Trauma
+    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -90,7 +90,7 @@
   result: MagazineBoxRiflePractice
   materials:
     Steel: 250
-    Gunpowder: 250 # Trauma
+    Plastic: 250 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
@@ -141,7 +141,7 @@
   result: MagazineLightRiflePractice
   materials:
     Steel: 205
-    Gunpowder: 150 # Trauma
+    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -175,7 +175,7 @@
   result: MagazineBoxLightRiflePractice
   materials:
     Steel: 300
-    Gunpowder: 250 # Trauma
+    Plastic: 250 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
@@ -217,7 +217,7 @@
   result: MagazinePistolPractice
   materials:
     Steel: 85
-    Gunpowder: 150 # Trauma
+    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -260,7 +260,7 @@
   result: MagazinePistolSubMachineGunPractice
   materials:
     Steel: 150
-    Gunpowder: 150 # Trauma
+    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoRecipe
@@ -309,7 +309,7 @@
   result: MagazineBoxPistolPractice
   materials:
     Steel: 300
-    Gunpowder: 250 # Trauma
+    Plastic: 250 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe
@@ -351,7 +351,7 @@
   result: SpeedLoaderMagnumPractice
   materials:
     Steel: 90
-    Gunpowder: 150 # Trauma
+    Plastic: 150 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BasePracticeAmmoRecipe # Trauma
@@ -385,7 +385,7 @@
   result: MagazineBoxMagnumPractice
   materials:
     Steel: 60
-    Gunpowder: 250 # Trauma
+    Plastic: 250 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BasePracticeAmmoBoxRecipe # Trauma
@@ -462,7 +462,7 @@
   result: BoxShotgunPractice
   materials:
     Steel: 80
-    Gunpowder: 500 # Trauma
+    Plastic: 500 # Arcane-Edit: Gunpowder > Plastic
 
 - type: latheRecipe
   parent: BaseAmmoBoxRecipe

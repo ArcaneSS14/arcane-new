@@ -1,13 +1,27 @@
 - type: entity
   parent: BaseBullet
   id: BulletHighCaliberAP
-  name: bullet (.50 armor-piercing)
+  name: bullet (12.7 mm armor-piercing)
   categories: [ HideSpawnMenu ]
   components:
   - type: Projectile
     damage:
       types:
-        Piercing: 40
+        Ballistic: 35
         Structural: 120
       armorPenetration: 0.8
+    penetrationThreshold: 50
+
+- type: entity
+  parent: [BaseBullet]
+  id: BulletHighCaliberAPX
+  name: bullet (12.7 mm AP-X)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Ballistic: 40
+        Structural: 120
+      armorPenetration: 1
     penetrationThreshold: 50
