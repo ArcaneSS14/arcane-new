@@ -53,6 +53,7 @@
     Blunt: 0.7
     Slash: 0.7 # Trauma
     Piercing: 0.7
+    Ballistic: 0.7 # Arcane
     Shock: 1.2
 
 # Like metallic but very strong to resist most all basic tools and weapons.
@@ -62,11 +63,13 @@
     Blunt: 0.7
     Slash: 0.5
     Piercing: 0.7
+    Ballistic: 0.7 # Arcane
     Shock: 1.2
   flatReductions:
     Blunt: 10
     Slash: 10
     Piercing: 10
+    Ballistic: 10 # Arcane
     Shock: 10
     Heat: 10
 
@@ -92,6 +95,7 @@
   flatReductions:
     Slash: 5
     Piercing: 5
+    Ballistic: 5 # Arcane
     Heat: 5
     Structural: 5
 
@@ -111,6 +115,7 @@
     Blunt: 0.5
     Slash: 0.3
     Piercing: 0.6
+    Ballistic: 0.6 # Arcane
     Heat: 0.5
     Shock: 0
     Structural: 0.5
@@ -118,6 +123,7 @@
     Blunt: 5
     Slash: 5
     Piercing: 5
+    Ballistic: 5 # Arcane
     Heat: 5
     Structural: 10
 
@@ -139,6 +145,7 @@
   coefficients:
     Slash: 2.0
     Piercing: 0.1 # Holes easily poked through, but do little to structural integrity
+    Ballistic: 0.1 # Arcane
     Heat: 3.0
 
 - type: damageModifierSet
@@ -147,6 +154,7 @@
     Blunt: 0.7
     Slash: 1.4
     Piercing: 0.7
+    Ballistic: 0.7 # Arcane
     Heat: 2.0
 
 ## Other
@@ -169,6 +177,7 @@
     Blunt: 0.7
     Slash: 0.5
     Piercing: 0.7
+    Ballistic: 0.7 # Arcane
     Shock: 2
     Heat: 3
     Structural: 0.5
@@ -178,6 +187,7 @@
   coefficients:
     Blunt: 0.5
     Piercing: 2.0
+    Ballistic: 2.0 # Arcane
     Heat: 0.5
     Shock: 0
     Structural: 0.25

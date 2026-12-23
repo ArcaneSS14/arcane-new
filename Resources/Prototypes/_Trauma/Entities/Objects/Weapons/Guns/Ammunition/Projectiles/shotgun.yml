@@ -3,7 +3,7 @@
 - type: entity
   parent: BaseBulletTrigger
   id: PelletShotgunTearGas
-  name: bullet (12 Gauge tear gas)
+  name: bullet (12G tear gas) # Arcane-Edit: 12 Gauge > 12G
   categories: [ HideSpawnMenu ]
   components:
   - type: SmokeOnTrigger

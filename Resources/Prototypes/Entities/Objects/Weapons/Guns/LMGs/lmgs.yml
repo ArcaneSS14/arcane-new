@@ -33,13 +33,15 @@
     unwieldOnUse: false
   - type: GunWieldBonus
     minAngle: -20
-    maxAngle: -20
+    maxAngle: -25 # Arcane-Edit: -20 > -25
   - type: Gun
     minAngle: 24
-    maxAngle: 45
-    angleIncrease: 4
+    # Arcane-Edit-Start
+    maxAngle: 50
+    angleIncrease: 2.5
+    # Arcane-Edit-End
     angleDecay: 16
-    fireRate: 8
+    fireRate: 7.5 # Arcane-Edit: 8 > 7.5
     selectedMode: FullAuto
     availableModes:
       - FullAuto
@@ -107,9 +109,9 @@
     - type: Gun
       minAngle: 4
       maxAngle: 25
-      angleIncrease: 4
+      angleIncrease: 2 # Arcane-Edit: 4 > 2
       angleDecay: 16
-      fireRate: 8
+      fireRate: 7.5 # Arcane-Edit: 8 > 7.5
       selectedMode: FullAuto
       availableModes:
         - FullAuto

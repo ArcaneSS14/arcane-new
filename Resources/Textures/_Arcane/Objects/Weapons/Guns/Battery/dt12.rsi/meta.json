@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "X-01 floor icon: Zydras, NovaSector PR #6228 https://github.com/NovaSector/NovaSector/pull/6228, exact pinned DMI https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/modular_nova/modules/aesthetics/guns/icons/energy.dmi; legacy held X-01 sprites: Steelpoint https://github.com/tgstation/tgstation/commit/4c10a0c273043bb75032f26cc83f86c46a0e4900, Jordie0608 https://github.com/tgstation/tgstation/commit/e985aa05d393fa70997cb59860c5ae218fe84dd1, WJohn https://github.com/tgstation/tgstation/pull/44457 (ion0/ion4 states verified pixel-identical to https://github.com/tgstation/tgstation/commit/7f5a4962a430e54d0f34638e0d858ca94f55edc8); pinned hand DMI: https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/mob/inhands/weapons/guns_lefthand.dmi and https://github.com/NovaSector/NovaSector/blob/987e22df42e43c9793622708ed1ccb9967cff1fa/icons/mob/inhands/weapons/guns_righthand.dmi. Arcane conversion: extract original 32x32 frames in S,N,E,W, split mode-dependent pixels into neutral tints; fixed green label pixels retained. No belt sprite copied.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "mode-icon"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "mode-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "mode-inhand-right",
+      "directions": 4
+    }
+  ]
+}

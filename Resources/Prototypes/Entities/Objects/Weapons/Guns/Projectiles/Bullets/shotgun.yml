@@ -2,7 +2,7 @@
   parent: BaseBulletKinetic # Trauma
   id: PelletShotgunSlug
   categories: [ HideSpawnMenu ]
-  name: pellet (.50 slug)
+  name: pellet (12G slug) # Arcane-Edit: .50 > 12G
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
@@ -20,7 +20,7 @@
   parent: BaseBullet
   id: PelletShotgunBeanbag
   categories: [ HideSpawnMenu ]
-  name: beanbag (.50)
+  name: beanbag (12G) # Arcane-Edit: .50 > 12G
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
@@ -37,7 +37,7 @@
   parent: BaseBulletKinetic # Trauma
   id: PelletShotgun
   categories: [ HideSpawnMenu ]
-  name: pellet (.50)
+  name: pellet (12G) # Arcane-Edit: .50 > 12G
   components:
   - type: Projectile
     damage:
@@ -55,13 +55,14 @@
   - type: ProjectileSpread
     proto: PelletShotgun
     count: 15 # Trauma, was 6
+    scaleImpactVolume: true # Arcane
     spread: 10 # Trauma, was 15
 
 - type: entity
   parent: [BaseBulletIncendiary, BaseBulletKinetic] # Trauma
   id: PelletShotgunIncendiary
   categories: [ HideSpawnMenu ]
-  name: pellet (.50 incendiary)
+  name: pellet (12G incendiary) # Arcane-Edit: .50 > 12G
   components:
   - type: Projectile
     damage:
@@ -80,13 +81,14 @@
   - type: ProjectileSpread
     proto: PelletShotgunIncendiary
     count: 15 # Trauma, was 4
+    scaleImpactVolume: true # Arcane
     spread: 10 # Trauma, was 15
 
 - type: entity
   parent: BaseBulletPractice
   id: PelletShotgunPractice
   categories: [ HideSpawnMenu ]
-  name: pellet (.50 practice)
+  name: pellet (12G practice) # Arcane-Edit: .50 > 12G
   components:
   - type: Projectile
     damage:
@@ -105,6 +107,7 @@
   - type: ProjectileSpread
     proto: PelletShotgunPractice
     count: 10 # Arcane-Edit: 15 > 10
+    scaleImpactVolume: true # Arcane
     spread: 10 # Trauma, was 15
 
 - type: entity
@@ -136,13 +139,14 @@
   - type: ProjectileSpread
     proto: PelletShotgunImprovised
     count: 15 # Arcane-Edit: 10 > 15
+    scaleImpactVolume: true # Arcane
     spread: 45
 
 - type: entity
   parent: [ SolutionAmmo, SolutionToolVeryTiny, BaseBulletPractice ]
   id: PelletShotgunTranquilizer
   categories: [ HideSpawnMenu ]
-  name: pellet (.50 tranquilizer)
+  name: pellet (12G tranquilizer) # Arcane-Edit: .50 > 12G
   components:
   - type: Projectile
     damage:
@@ -155,7 +159,7 @@
 - type: entity
   id: PelletShotgunFlare
   categories: [ HideSpawnMenu ]
-  name: pellet (.50 flare)
+  name: pellet (12G flare) # Arcane-Edit: .50 > 12G
   components:
   - type: Physics
     bodyType: Dynamic
@@ -203,7 +207,7 @@
   parent: [BaseBulletUranium, BaseBulletKinetic] # Trauma
   id: PelletShotgunUranium
   categories: [ HideSpawnMenu ]
-  name: pellet (.50 uranium)
+  name: pellet (12G uranium) # Arcane-Edit: .50 > 12G
   components:
   - type: Projectile
     damage:
@@ -220,6 +224,7 @@
   - type: ProjectileSpread
     proto: PelletShotgunUranium
     count: 10 # Trauma, was 5
+    scaleImpactVolume: true # Arcane
     spread: 10 # Trauma, was 6
 
 - type: entity

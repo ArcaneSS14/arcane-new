@@ -119,7 +119,7 @@
   - type: Gun
     minAngle: 24
     maxAngle: 45
-    soundEmpty: /Audio/Weapons/Guns/Empty/empty_beep.ogg
+    soundEmpty: /Audio/_Goobstation/Weapons/Effects/energy_error.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -165,7 +165,7 @@
       path: /Audio/_Arcane/Weapons/Guns/Pulse/ap12j.ogg
       params:
         volume: -2
-    soundEmpty: /Audio/Weapons/Guns/Empty/empty_beep.ogg
+    soundEmpty: /Audio/_Goobstation/Weapons/Effects/energy_error.ogg
   - type: ItemSlots
     slots:
       gun_magazine:

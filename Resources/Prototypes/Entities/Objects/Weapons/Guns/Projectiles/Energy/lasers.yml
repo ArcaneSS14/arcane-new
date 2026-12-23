@@ -13,6 +13,11 @@
     layers:
     - state: heavylaser
       shader: unshaded
+  # Arcane-Start
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+  # Arcane-End
   - type: Reflective
     reflective:
     - Energy

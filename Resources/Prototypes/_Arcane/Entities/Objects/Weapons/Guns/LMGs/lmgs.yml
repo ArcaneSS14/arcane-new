@@ -114,7 +114,7 @@
     - type: Gun
       minAngle: 12
       maxAngle: 20
-      fireRate: 3
+      fireRate: 3.5
 
 - type: entity
   parent: [BaseItem, BaseSecurityContraband]

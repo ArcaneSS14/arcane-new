@@ -1,1 +1,1 @@
-ent-CartridgeMinigun = патрон (.10 для минигана)
+ent-CartridgeMinigun = патрон (10G для минигана)

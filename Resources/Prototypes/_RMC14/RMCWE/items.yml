@@ -254,7 +254,12 @@
   - type: Clothing
     sprite: _Stories/Objects/Weapons/Guns/SmartGuns/m56b.rsi
     slots: [suitStorage, back]
+  # Arcane-Start
+  - type: GunWieldBonus
+    maxAngle: -20
+  # Arcane-End
   - type: Gun
+    fireRate: 8 # Arcane
     minAngle: 0
     maxAngle: 0
     angleIncrease: 0

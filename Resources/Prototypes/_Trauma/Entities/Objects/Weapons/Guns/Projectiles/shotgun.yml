@@ -4,7 +4,7 @@
   parent: BaseBullet
   id: PelletShotgunBreaching
   categories: [ HideSpawnMenu ]
-  name: pellet (.50)
+  name: pellet (12G) # Arcane-Edit: .50 > 12G
   components:
   - type: Projectile
     damage:
@@ -21,4 +21,5 @@
   - type: ProjectileSpread
     proto: PelletShotgunBreaching
     count: 6
+    scaleImpactVolume: true # Arcane
     spread: 15

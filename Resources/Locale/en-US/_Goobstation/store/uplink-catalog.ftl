@@ -96,7 +96,7 @@ uplink-m7s-name = M7S "Ventilator"
 uplink-m7s-desc = The spread of this submachine gun gets tighter the longer you suppress your foes with it. The gunshots are suppressed too. Pretty convenient.
 
 uplink-combat-shotgun-name = 'Bojevic' Combat shotgun
-uplink-combat-shotgun-desc = A beefy pump-action shotgun chambered in 8 gauge, with a 5 round magazine tube.
+uplink-combat-shotgun-desc = A beefy pump-action shotgun chambered in 8G, with a 5 round magazine tube.
 
 uplink-he1sg8-bundle-name = HE1S-G8 Bundle
 uplink-he1sg8-bundle-desc = High Energy One-Shell rifle bundle. Comes with 10 demolishing and 9 hypercharged Gauss-8 cartridges for some extra funny.
@@ -115,10 +115,10 @@ uplink-mpapers-grenade-desc = Fires out 20 small pellets to turn your grenade la
 uplink-l6-box-name = Magazine Box (5.45 mm rifle)
 uplink-l6-box-desc = Magazine box with 100 catridges. Compatible with the L6 SAW.
 
-uplink-shotgun-magazine-name = Shotgun Drum (12 gauge pellet)
+uplink-shotgun-magazine-name = Shotgun Drum (12G pellet)
 uplink-shotgun-magazine-desc = Shotgun drum with 8 pellet shells. Compatible with the Bulldog.
 
-uplink-shotgun-magazine-slug-name = Shotgun Drum (12 gauge slug)
+uplink-shotgun-magazine-slug-name = Shotgun Drum (12G slug)
 uplink-shotgun-magazine-slug-desc = Shotgun drum with 8 slug shells. Compatible with the Bulldog.
 
 uplink-high-caliber-magazine-name = Rifle Magazine (12.7 mm)
@@ -148,17 +148,17 @@ uplink-cartridge-G8-demolishing-desc = This cartridge shots "The Spear of Ares" 
 uplink-cartridge-G8-hypercharged-name = G8 hypercharged cartridge
 uplink-cartridge-G8-hypercharged-desc = This cartridge shots "The Bolt of Zeus" bullet, shocking everyone on its way and creating an energy vortex at its destination point, that creates a massive explosion on overcharge. Used by HE1S-G8.
 
-uplink-high-caliber-shotgun-box-name = 8 Gauge shell box
-uplink-high-caliber-shotgun-box-desc = 16 shells of 8 Gauge shells, for the combat shotgun.
+uplink-high-caliber-shotgun-box-name = 8G shell box
+uplink-high-caliber-shotgun-box-desc = 16 shells of 8G shells, for the combat shotgun.
 
-uplink-high-caliber-shotgun-box-slug-name = 8 Gauge slug box
-uplink-high-caliber-shotgun-box-slug-desc = 16 shells of 8 Gauge slugs, for the combat shotgun.
+uplink-high-caliber-shotgun-box-slug-name = 8G slug box
+uplink-high-caliber-shotgun-box-slug-desc = 16 shells of 8G slugs, for the combat shotgun.
 
-uplink-high-caliber-shotgun-box-flash-slug-name = 8 Gauge flash shell box
-uplink-high-caliber-shotgun-box-flash-slug-desc = 16 shells of 8 Gauge flashbang shells, for the combat shotgun. Doesn't down those with flash protection.
+uplink-high-caliber-shotgun-box-flash-slug-name = 8G flash shell box
+uplink-high-caliber-shotgun-box-flash-slug-desc = 16 shells of 8G flashbang shells, for the combat shotgun. Doesn't down those with flash protection.
 
-uplink-high-caliber-shotgun-box-sarin-name = 8 Gauge sarin gas shell box
-uplink-high-caliber-shotgun-box-sarin-desc = 16 shells of 8 Gauge sarin shells for the combat shotgun, which release a small plus-shaped cloud of sarin gas.
+uplink-high-caliber-shotgun-box-sarin-name = 8G sarin gas shell box
+uplink-high-caliber-shotgun-box-sarin-desc = 16 shells of 8G sarin shells for the combat shotgun, which release a small plus-shaped cloud of sarin gas.
 
 # Grenades
 

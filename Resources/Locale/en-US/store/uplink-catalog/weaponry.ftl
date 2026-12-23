@@ -42,7 +42,7 @@ uplink-sniper-bundle-desc = An inconspicuous briefcase that contains a Hristov, 
 
 uplink-hushpup-name = Hushpup
 # Trauma - 12 gauge larp
-uplink-hushpup-desc = A powerful silenced shotgun with a low magazine capacity. Uses 12 gauge shells.
+uplink-hushpup-desc = A powerful silenced shotgun with a low magazine capacity. Uses 12G shells.
 
 uplink-c20r-name = C-20r
 uplink-c20r-desc = Old faithful: The classic C-20r Submachine Gun.
@@ -54,7 +54,7 @@ uplink-bulldog-name = Bulldog
 uplink-bulldog-desc = Lean and mean: Contains the popular Bulldog Shotgun.
 
 uplink-bulldog-bundle-name = Bulldog Bundle
-uplink-bulldog-bundle-desc = Lean and mean: Contains the popular Bulldog Shotgun, a 12g slug drum, and four 12g buckshot drums.
+uplink-bulldog-bundle-desc = Lean and mean: Contains the popular Bulldog Shotgun, a 12G slug drum, and four 12G buckshot drums.
 
 # Trauma - debundled
 uplink-estoc-bundle-name = Estoc DMR

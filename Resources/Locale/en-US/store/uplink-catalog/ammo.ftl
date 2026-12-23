@@ -9,11 +9,11 @@ uplink-pistol-magazine-c20r-name = SMG magazine (9mm)
 uplink-pistol-magazine-c20r-desc = SMG magazine with 30 cartridges. Compatible with the C-20r.
 
 # Trauma - 12 gauge larp
-uplink-magazine-bulldog-pellet-name = Drum magazine (12 gauge)
+uplink-magazine-bulldog-pellet-name = Drum magazine (12G)
 uplink-magazine-bulldog-pellet-desc = Shotgun magazine with 8 shells filled with buckshot. Compatible with the Bulldog.
 
 # Trauma - 12 gauge larp
-uplink-magazine-bulldog-slug-name = Drum magazine (12 gauge slug)
+uplink-magazine-bulldog-slug-name = Drum magazine (12G slug)
 uplink-magazine-bulldog-slug-desc = Shotgun magazine with 8 shells filled with slugs. Compatible with the Bulldog.
 
 # Trauma - 9.5mm larp

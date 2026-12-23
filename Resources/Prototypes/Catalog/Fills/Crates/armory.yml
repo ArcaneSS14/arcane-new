@@ -32,7 +32,7 @@
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmoryMosin
   name: mosin crate
-  description: Reliable, dirt cheap, and loud as hell. Contains three mosin rifles and 12 speedloaders of 5.45 mm rifle ammunition. Requires Armory access to open. # Arcane-Edit: .30 > 5.45 mm
+  description: Reliable, dirt cheap, and loud as hell. Contains three mosin rifles and 12 speedloaders of 7.62 mm rifle ammunition. Requires Armory access to open. # Arcane-Edit: .30 > 7.62 mm
   components:
   - type: EntityTableContainerFill
     containers:

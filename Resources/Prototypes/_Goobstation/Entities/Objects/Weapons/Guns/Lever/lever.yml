@@ -4,7 +4,7 @@
   name: Chester
   parent: [ BaseWeaponRifle, BaseGunWieldable, BaseCentcommContraband ]
   id: WeaponLeverChester
-  description: An improved lever-action rifle designed to fire specialized 8 gauge ammunition for rapid threat removal.
+  description: An improved lever-action rifle designed to fire specialized 8G ammunition for rapid threat removal. # Arcane-Edit: 8 gauge > 8G
   components:
   - type: Sprite
     sprite: _Goobstation/Objects/Weapons/Guns/Lever/chester_icon_48x.rsi

@@ -614,9 +614,11 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
     }
 
     [Test]
-    public async Task ReviverLecterMagazine()
+    public async Task ReviverLecterFatalGunshots()
     {
         const int distance = 2;
+        // Keep the original severe-but-treatable injury budget (25 x 13); 19 x 17 is comparable.
+        const int shots = 19;
         await AddAtmosphere();
         for (var x = 2; x <= distance + 1; x++)
         {
@@ -649,11 +651,13 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         await RunTicks(5);
         var target = SEntMan.GetNetEntity(patient);
         var rifle = ToServer(gun);
-        Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(30));
+        var startingAmmo = SGun.GetAmmoCount(rifle);
+        Assert.That(startingAmmo, Is.EqualTo(30));
+        var remainingAmmo = startingAmmo - shots;
 
         // Holding the trigger sends a new request whenever the gun is ready.
         var deadline = Server.Timing.CurTime + TimeSpan.FromSeconds(10);
-        while (Server.Timing.CurTime < deadline && SGun.GetAmmoCount(rifle) > 0)
+        while (Server.Timing.CurTime < deadline && SGun.GetAmmoCount(rifle) > remainingAmmo)
         {
             await Client.WaitPost(() =>
             {
@@ -673,7 +677,7 @@ public sealed class CyberneticsPartTwoTest : InteractionTest
         await RunSeconds(1);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SGun.GetAmmoCount(rifle), Is.Zero);
+            Assert.That(SGun.GetAmmoCount(rifle), Is.EqualTo(remainingAmmo));
             Assert.That(SEntMan.System<MobStateSystem>().IsDead(patient), Is.True);
         });
 

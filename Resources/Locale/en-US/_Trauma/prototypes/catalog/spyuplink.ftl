@@ -7,7 +7,7 @@ spy-uplink-magazine-smart-desc = Contains 3 smartgun magazines. Compatible with 
 spy-uplink-magazine-high-caliber-name = Box of 12.7 mm high-caliber magazines
 spy-uplink-magazine-high-caliber-desc = Contains 1 anti-material and 1 high-explosive magazines. Compatible with Burner
 
-spy-uplink-magazine-shotgun-name = Box of 12 gauge shotgun drums
+spy-uplink-magazine-shotgun-name = Box of 12G shotgun drums
 spy-uplink-magazine-shotgun-desc = Contains 2 pellet and 2 slug shotgun drums. Compatible with Bulldog.
 
 spy-uplink-magazine-caseless-name = Box of 9.5mm caseless magazines

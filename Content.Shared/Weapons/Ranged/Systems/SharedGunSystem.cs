@@ -260,7 +260,10 @@ public abstract partial class SharedGunSystem : EntitySystem
             return;
 
         ent.Comp.ShotCounter = 0;
-        ent.Comp.ShootCoordinates = null;
+        // Arcane-Edit-Start: Preserve the accepted coordinates until the burst finishes.
+        if (!ent.Comp.BurstActivated)
+            ent.Comp.ShootCoordinates = null;
+        // Arcane-Edit-End
         if (!ent.Comp.LockOnTargetBurst || !ent.Comp.BurstActivated) // Trauma - check these before resetting target
             ent.Comp.Target = null;
         DirtyField(ent.AsNullable(), nameof(GunComponent.ShotCounter));
@@ -716,6 +719,14 @@ public abstract partial class SharedGunSystem : EntitySystem
                     angle + spreadEvent.Spread / 2, ammoSpreadComp.Count);
                 // Arcane-Edit-End
 
+                // Arcane-Start
+                var impactVolumeOffset = ammoSpreadComp.ScaleImpactVolume && ammoSpreadComp.Count > 1
+                    ? -10f * MathF.Log10(ammoSpreadComp.Count)
+                    : 0f;
+                if (impactVolumeOffset != 0f && TryComp<ProjectileComponent>(ammoEnt, out var firstProjectile))
+                    firstProjectile.ImpactVolumeOffset = impactVolumeOffset;
+                // Arcane-End
+
                 ShootOrThrow(ammoEnt, angles[0].ToVec(), gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                 shotProjectiles.Add(ammoEnt);
 
@@ -726,6 +737,10 @@ public abstract partial class SharedGunSystem : EntitySystem
                     var pelletEv = new SpreadPelletFiredEvent(newuid);
                     RaiseLocalEvent(ammoEnt, ref pelletEv);
                     // </Trauma>
+                    // Arcane-Start
+                    if (impactVolumeOffset != 0f && TryComp<ProjectileComponent>(newuid, out var spreadProjectile))
+                        spreadProjectile.ImpactVolumeOffset = impactVolumeOffset;
+                    // Arcane-End
                     ShootOrThrow(newuid, angles[i].ToVec(), gunVelocity, gun, user, targetCoordinates: toMapBeforeRecoil); // Trauma - add target coords
                     shotProjectiles.Add(newuid);
                 }
@@ -1041,7 +1056,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     /// Plays authoritative impact sounds through the server's PVS.
     /// <!-- Arcane-Edit-End -->
     /// </summary>
-    public void PlayImpactSound(EntityUid otherEntity, DamageSpecifier? modifiedDamage, SoundSpecifier? weaponSound, bool forceWeaponSound)
+    public void PlayImpactSound(EntityUid otherEntity, DamageSpecifier? modifiedDamage, SoundSpecifier? weaponSound, bool forceWeaponSound, float volumeOffset = 0f) // Arcane-Edit: unscaled impacts > optional projectile volume offset
     {
         if (_netManager.IsClient) // Arcane-Edit: client sound > authoritative server sound
             return;
@@ -1060,6 +1075,7 @@ public abstract partial class SharedGunSystem : EntitySystem
             {
                 var damageSoundTypeParams = damageSoundType?.Params ?? AudioParams.Default;
                 damageSoundTypeParams = damageSoundTypeParams.WithVariation(DamagePitchVariation);
+                damageSoundTypeParams = damageSoundTypeParams.WithVolume(damageSoundTypeParams.Volume + volumeOffset); // Arcane
                 Audio.PlayPvs(damageSoundType, otherEntity, damageSoundTypeParams); // Arcane-Edit: client local > server PVS
                 return;
             }
@@ -1067,12 +1083,14 @@ public abstract partial class SharedGunSystem : EntitySystem
             {
                 var damageSoundGroupParams = damageSoundGroup?.Params ?? AudioParams.Default;
                 damageSoundGroupParams = damageSoundGroupParams.WithVariation(DamagePitchVariation);
+                damageSoundGroupParams = damageSoundGroupParams.WithVolume(damageSoundGroupParams.Volume + volumeOffset); // Arcane
                 Audio.PlayPvs(damageSoundGroup, otherEntity, damageSoundGroupParams); // Arcane-Edit: client local > server PVS
                 return;
             }
         }
 
-        Audio.PlayPvs(weaponSound, otherEntity); // Arcane-Edit: client local > server PVS
+        var weaponSoundParams = weaponSound?.Params ?? AudioParams.Default; // Arcane
+        Audio.PlayPvs(weaponSound, otherEntity, weaponSoundParams.WithVolume(weaponSoundParams.Volume + volumeOffset)); // Arcane-Edit: client local > server PVS with projectile volume offset
     }
 
     /// <summary>

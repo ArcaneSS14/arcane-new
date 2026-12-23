@@ -30,6 +30,7 @@
     - FullAuto
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/smg.ogg
+    soundEmpty: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg # Arcane
     defaultDirection: 1, 0
   - type: ChamberMagazineAmmoProvider
     soundRack:
@@ -73,6 +74,7 @@
     - state: mag-0
       map: ["enum.GunVisualLayers.Mag"]
   - type: Gun
+    maxAngle: 13 # Arcane
     fireRate: 10
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/atreides.ogg
@@ -187,10 +189,10 @@
       unwieldOnUse: false
     - type: GunWieldBonus
       minAngle: -19
-      maxAngle: -14
+      maxAngle: -19 # Arcane-Edit: -14 > -19
     - type: Gun
       minAngle: 21
-      maxAngle: 32
+      maxAngle: 25 # Arcane-Edit: 32 > 25
       angleIncrease: 1.5
       angleDecay: 16
       fireRate: 6

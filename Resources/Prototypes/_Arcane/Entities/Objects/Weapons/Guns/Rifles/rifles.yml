@@ -28,7 +28,12 @@
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/m16/tiny.rsi
   - type: Item
     sprite: _Arcane/Objects/Weapons/Guns/Rifles/m16/tiny.rsi
+  - type: GunWieldBonus
+    minAngle: -22
+    maxAngle: -31
+    angleIncrease: -4
   - type: Gun
+    angleIncrease: 6
     angleDecay: 20
     minAngle: 24
     maxAngle: 38
