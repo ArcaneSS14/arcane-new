@@ -61,11 +61,19 @@ public sealed partial class TTSSystem : EntitySystem
         SubscribeLocalEvent<TTSComponent, HumanoidProfileAppliedEvent>(OnProfileApplied);
         SubscribeLocalEvent<TTSComponent, HumanoidProfileCaptureEvent>(OnProfileCaptured);
         SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
+        SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
+        _roles.PlayerRolesUpdated += OnPlayerRolesUpdated;
 
         SubscribeNetworkEvent<RequestPreviewTTSEvent>(OnRequestPreviewTTS);
 
         SubscribeLocalEvent<TTSVoiceChangeOpenMenuEvent>(OnVoiceChangeMenu);
         SubscribeNetworkEvent<TTSVoiceChangeSelectedMessage>(OnVoiceChangeSelected);
+    }
+
+    public override void Shutdown()
+    {
+        _roles.PlayerRolesUpdated -= OnPlayerRolesUpdated;
+        base.Shutdown();
     }
 
     private void OnEntitySpoke(EntityUid uid, TTSComponent component, EntitySpokeEvent args)
@@ -93,7 +101,7 @@ public sealed partial class TTSSystem : EntitySystem
         if (!_isEnabled || args.Message.Length > MaxMessageChars || !args.Language.SpeechOverride.RequireSpeech)
             return;
 
-        if (!_prototypeManager.TryIndex(component.VoicePrototype, out var protoVoice))
+        if (GetSpeechVoice(uid, component) is not { } protoVoice)
             return;
 
         if (args.IsWhisper)
@@ -112,8 +120,7 @@ public sealed partial class TTSSystem : EntitySystem
     {
         if (receiver == source
             || !TryComp<TTSComponent>(source, out var tts)
-            || tts.VoicePrototype is not { } voiceId
-            || !_prototypeManager.TryIndex(voiceId, out var voice)
+            || GetSpeechVoice(source, tts) is not { } voice
             || !_language.CanUnderstand(receiver, language.ID))
         {
             return;
@@ -140,6 +147,8 @@ public sealed partial class TTSSystem : EntitySystem
     private void OnProfileApplied(Entity<TTSComponent> ent, ref HumanoidProfileAppliedEvent args)
     {
         ent.Comp.VoicePrototype = args.Profile.TtsVoice;
+        if (TryComp<ActorComponent>(ent, out var actor))
+            ValidatePlayerVoice(actor.PlayerSession);
     }
 
     private void OnProfileCaptured(Entity<TTSComponent> ent, ref HumanoidProfileCaptureEvent args)
@@ -169,9 +178,9 @@ public sealed partial class TTSSystem : EntitySystem
             return;
 
         string? voice = null;
-        if (TryComp<TTSComponent>(args.Sender, out var ttsComponent)
-            && ttsComponent.VoicePrototype is { } voiceId
-            && _prototypeManager.TryIndex(voiceId, out var voicePrototype))
+        if (args.Sender is { } sender &&
+            TryComp<TTSComponent>(sender, out var ttsComponent) &&
+            GetSpeechVoice(sender, ttsComponent) is { } voicePrototype)
         {
             voice = voicePrototype.Speaker;
         }

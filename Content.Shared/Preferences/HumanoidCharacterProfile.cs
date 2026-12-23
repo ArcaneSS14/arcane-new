@@ -854,7 +854,7 @@ namespace Content.Shared.Preferences
             ErpPreference = ValidatedErpPreference(age); // Arcane
             Sex = sex;
             Voice = voice;
-            TtsVoice = ValidatedTtsVoice(prototypeManager, sex); // Arcane
+            TtsVoice = ValidatedTtsVoice(prototypeManager, sex, sponsorPrototypes); // Arcane-Edit: validate sponsor access
             JobAlternateTitles = ValidatedAltTitles(session, collection, prototypeManager, configManager); // Arcane
             Gender = gender;
             Appearance = appearance;
