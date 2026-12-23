@@ -41,3 +41,16 @@
     damage:
       types:
         Heat: 18
+
+- type: entity
+  parent: [LaserGunBullet]
+  id: LaserHellfireBolt
+  localizationId: ent-LaserGunBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 24
+  - type: IgniteOnCollide
+    fireStacks: 0

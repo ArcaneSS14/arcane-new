@@ -6,3 +6,22 @@
     Steel: 1000
     Plastic: 500
     Silver: 150
+
+- type: latheRecipe
+  parent: [BaseWeaponRecipeLong]
+  id: WeaponLaserHellfire
+  result: WeaponLaserHellfire
+  materials:
+    Steel: 1500
+    Glass: 750
+    Gold: 400
+
+- type: latheRecipe
+  parent: [BaseWeaponRecipeLong]
+  id: WeaponEnergyDragnet
+  result: WeaponEnergyDragnet
+  materials:
+    Steel: 1500
+    Glass: 500
+    Plastic: 500
+    Gold: 250

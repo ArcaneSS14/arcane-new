@@ -10,11 +10,16 @@ using Robust.Shared.Prototypes;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client.Items;
+using Content.Client.Weapons.Ranged.Components;
 using Content.Shared.CCVar;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Trauma.Shared.Executions;
 using Robust.Client.GameObjects;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
@@ -163,6 +168,54 @@ public sealed class WeaponTests : InteractionTest
             Assert.That(sounds.Count, Is.EqualTo(shotsPerBurst * burst),
                 "Each real shot must produce exactly one predicted gunshot sound.");
         }
+    }
+
+    [Test]
+    public async Task ShotgunHudCountsShellsFromAmmoProvider()
+    {
+        var bulldog = await Spawn("WeaponShotgunBulldog");
+        var tube = await Spawn("WeaponShotgunEnforcer");
+        var rifle = await Spawn("WeaponRifleLecter");
+
+        await Client.WaitAssertion(() =>
+        {
+            var gun = CEntMan.System<SharedGunSystem>();
+            var shotgunMagazine = gun.GetMagazineEntity(ToClient(bulldog));
+            var rifleMagazine = gun.GetMagazineEntity(ToClient(rifle));
+            Assert.That(shotgunMagazine, Is.Not.Null);
+            Assert.That(rifleMagazine, Is.Not.Null);
+            var shellCount = gun.GetAmmoCount(shotgunMagazine!.Value);
+            var rifleCount = gun.GetAmmoCount(rifleMagazine!.Value);
+            Assert.That(shellCount, Is.GreaterThan(0));
+            Assert.That(rifleCount, Is.GreaterThan(0));
+            AssertHud(bulldog, shellCount);
+            var tubeCount = gun.GetAmmoCount(ToClient(tube));
+            Assert.That(tubeCount, Is.GreaterThan(0));
+            AssertHud(tube, tubeCount);
+            AssertHud(rifle, rifleCount);
+        });
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(
+                ToServer(bulldog), SharedGunSystem.MagazineSlot, null, out _), Is.True));
+        await RunTicks(5);
+        await Client.WaitAssertion(() => AssertHud(bulldog, 0));
+
+        void AssertHud(NetEntity weapon, int count)
+        {
+            var uid = ToClient(weapon);
+            Assert.That(CEntMan.HasComponent<CustomSpriteAmmoCounterComponent>(uid), Is.False);
+            var message = new ItemStatusCollectMessage();
+            CEntMan.EventBus.RaiseLocalEvent(uid, message, true);
+            var control = CEntMan.GetComponent<AmmoCounterComponent>(uid).Control;
+            Assert.That(control, Is.Not.Null);
+            Assert.That(message.Controls, Does.Contain(control));
+            Assert.That(Descendants(control!).OfType<Label>().Any(label => label.Visible && label.Text == $"x{count:00}"),
+                Is.True, $"HUD must display {count} rounds for {weapon}.");
+        }
+
+        static IEnumerable<Control> Descendants(Control control)
+            => control.Children.SelectMany(child => Descendants(child).Prepend(child));
     }
 
     [Test]

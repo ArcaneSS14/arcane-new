@@ -157,7 +157,7 @@
     - SemiAuto
     - FullAuto
     soundGunshot:
-      path: /Audio/_Trauma/Weapons/Guns/Gunshots/laser2.ogg
+      path: /Audio/_Arcane/Weapons/Guns/EG-C/shot.ogg
   - type: MagazineVisuals
     magState: mag
     steps: 3
@@ -199,7 +199,7 @@
     availableModes:
     - SemiAuto
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+      path: /Audio/_Arcane/Weapons/Guns/EGE-XR/shot.ogg
   - type: MagazineVisuals
     magState: mag
     steps: 3
@@ -265,3 +265,91 @@
     proto: XrayLaser
     fireCost: 100
   - type: Wieldable
+
+- type: entity
+  parent: [BaseLaserRifle, BaseSecurityContraband]
+  id: WeaponLaserHellfire
+  name: Hellfire laser rifle
+  description: A heavy laser rifle that ignites targets already coated in flammable substances. Trades sustained fire for powerful individual shots.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire.rsi
+  - type: MagazineVisuals
+    zeroVisible: true
+  - type: Gun
+    minAngle: 21
+    maxAngle: 32
+    fireRate: 1.5
+    projectileSpeed: 40
+  - type: GunWieldBonus
+    minAngle: -18
+    maxAngle: -20
+  - type: Battery
+    maxCharge: 900
+    startingCharge: 900
+  - type: BatteryAmmoProvider
+    proto: LaserHellfireBolt
+    fireCost: 60
+
+- type: entity
+  parent: [WeaponLaserHellfire]
+  id: WeaponLaserHellfireStreamlined
+  name: streamlined Hellfire laser rifle
+  description: A refined Hellfire variant with improved charge capacity and handling, reserved for Central Command.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire_streamlined.rsi
+  - type: GunWieldBonus
+    minAngle: -19
+    maxAngle: -22
+  - type: Battery
+    maxCharge: 1200
+    startingCharge: 1200
+  - type: Contraband
+    allowedDepartments: [CentralCommand]
+
+- type: entity
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
+  id: WeaponEnergyDragnet
+  name: DRAGnet snare projector
+  description: A non-lethal hardlight net projector. Nets catch targets directly or briefly remain on the floor as traps.
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/dragnet.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-3
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Item
+    size: Huge
+    shape:
+    - 0,0,4,1
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Battery/dragnet.rsi
+  - type: Appearance
+  - type: MagazineVisuals
+    magState: mag
+    steps: 4
+    zeroVisible: true
+  - type: GunRequiresWield
+  - type: Gun
+    fireRate: 1
+    projectileSpeed: 26
+    soundGunshot: /Audio/Weapons/Guns/Gunshots/taser.ogg
+  - type: Battery
+    maxCharge: 1000
+    startingCharge: 1000
+  - type: BatteryAmmoProvider
+    proto: BulletDragnetSnare
+    fireCost: 100
+  - type: PacifismAllowedGun

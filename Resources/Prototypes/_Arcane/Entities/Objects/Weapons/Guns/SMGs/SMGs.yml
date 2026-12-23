@@ -13,6 +13,26 @@
     magState: mag
     steps: 6
     zeroVisible: true
+  - type: Gun
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: MagazinePistolSubMachineGun
+        insertSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_unload.ogg
+        priority: 2
+        whitelist:
+          tags:
+            - MagazinePistolSubMachineGun
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        priority: 1
+        whitelist:
+          tags:
+            - CartridgePistol
 
 - type: entity
   parent: [BaseWeaponSubMachineGun, BaseGunWieldable, BaseSecurityContraband]
@@ -94,13 +114,13 @@
     maxAngle: 16
     fireRate: 5.5
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/smg.ogg
+      path: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
         startingItem: MagazinePistolSubMachineGun
-        insertSound: /Audio/Weapons/Guns/MagIn/smg_magin.ogg
-        ejectSound: /Audio/Weapons/Guns/MagOut/smg_magout.ogg
+        insertSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_unload.ogg
         priority: 2
         whitelist:
           tags:
@@ -147,13 +167,13 @@
     maxAngle: 27
     fireRate: 7
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/smg.ogg
+      path: /Audio/_Arcane/Weapons/Guns/SMGs/mp7.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
         startingItem: MagazinePistolSubMachineGun
-        insertSound: /Audio/Weapons/Guns/MagIn/smg_magin.ogg
-        ejectSound: /Audio/Weapons/Guns/MagOut/smg_magout.ogg
+        insertSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_unload.ogg
         priority: 2
         whitelist:
           tags:
@@ -200,13 +220,13 @@
     maxAngle: 35
     fireRate: 10
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/smg.ogg
+      path: /Audio/_Arcane/Weapons/Guns/SMGs/vector_fire.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
         startingItem: MagazineSMGVector
-        insertSound: /Audio/Weapons/Guns/MagIn/smg_magin.ogg
-        ejectSound: /Audio/Weapons/Guns/MagOut/smg_magout.ogg
+        insertSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_reload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/SMGs/mp5_unload.ogg
         priority: 2
         whitelist:
           tags:

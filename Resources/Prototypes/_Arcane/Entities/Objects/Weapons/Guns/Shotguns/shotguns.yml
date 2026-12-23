@@ -32,16 +32,16 @@
     capacity: 7
     autoCycle: false
     soundRack:
-      path: /Audio/Weapons/Guns/Cock/ltrifle_cock.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/shotgun_cmb_pump.ogg
     soundInsert:
-      path: /Audio/Weapons/Guns/MagIn/shotgun_insert.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/shotgun_cmb_insert.ogg
   - type: GunRequiresWield
   - type: Gun
     fireRate: 3
     cameraRecoilScalar: 2
     projectileSpeed: 30
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/shotgun_cmb.ogg
       params:
         volume: +2
   - type: GunSpreadModifier
@@ -72,7 +72,7 @@
     cameraRecoilScalar: 2
     projectileSpeed: 30
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/sh39.ogg
 
 - type: entity
   parent: [WeaponShotgunXM1014]
@@ -100,16 +100,16 @@
     capacity: 12
     autoCycle: false
     soundRack:
-      path: /Audio/Weapons/Guns/Cock/ltrifle_cock.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/shotgun_cmb_pump.ogg
     soundInsert:
-      path: /Audio/Weapons/Guns/MagIn/shotgun_insert.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/shotgun_cmb_insert.ogg
   - type: GunRequiresWield
   - type: Gun
     fireRate: 1
     cameraRecoilScalar: 2
     projectileSpeed: 30
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Shotguns/t35.ogg
   - type: GunSpreadModifier
     spread: 0.8
 

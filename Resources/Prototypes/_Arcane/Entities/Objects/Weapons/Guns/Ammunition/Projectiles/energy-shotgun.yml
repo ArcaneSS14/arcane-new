@@ -9,3 +9,79 @@
     proto: BulletDisablerSmgStunning
     count: 4
     spread: 9
+
+- type: entity
+  parent: [BaseBullet]
+  id: BulletDragnetSnare
+  name: hardlight net projectile
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/dragnet.rsi
+    noRot: true
+    layers:
+    - state: projectile
+      shader: unshaded
+  - type: Reflective
+    reflective:
+    - Energy
+  - type: FlyBySound
+    sound:
+      collection: EnergyMiss
+  - type: Projectile
+    penetrationThreshold: 0
+    impactEffect: null
+    damage:
+      types:
+        Heat: 0
+    soundHit: /Audio/Effects/snap.ogg
+    forceSound: true
+  - type: Tracer
+    color: "#3de4e4"
+    length: 1
+  - type: TimedDespawn
+    lifetime: 0.4
+  - type: DragnetProjectile
+    trap: DragnetSnare
+
+- type: entity
+  id: DragnetSnare
+  name: hardlight net
+  description: A short-lived net that catches someone crossing it.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/dragnet.rsi
+    drawdepth: FloorObjects
+    layers:
+    - state: trap
+      shader: unshaded
+  - type: Clickable
+  - type: InteractionOutline
+  - type: CollisionWake
+    enabled: false
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      net:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.35,-0.35,0.35,0.35"
+        hard: false
+        layer:
+        - LowImpassable
+  - type: StepTrigger
+    requiredTriggeredSpeed: 0.1
+    intersectRatio: 0.3
+  - type: Ensnaring
+    freeTime: 3
+    breakoutTime: 3
+    walkSpeed: 0.5
+    sprintSpeed: 0.5
+    staminaDamage: 0
+    maxEnsnares: 1
+    canMoveBreakout: true
+    destroyOnRemove: true
+  - type: TimedDespawn
+    lifetime: 10
+  - type: DragnetTrap

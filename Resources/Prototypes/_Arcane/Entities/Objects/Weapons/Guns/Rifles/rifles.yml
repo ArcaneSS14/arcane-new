@@ -223,7 +223,7 @@
         name: Magazine
         startingItem: MagazineRifle762
         insertSound: /Audio/_Arcane/Weapons/Guns/Rifles/762_reload.ogg
-        ejectSound: /Audio/_Arcane/Weapons/Guns/Rifles/m28_unload.ogg
+        ejectSound: /Audio/_Arcane/Weapons/Guns/Rifles/762_unload.ogg
         priority: 2
         whitelist:
           tags:
@@ -273,6 +273,7 @@
     cameraRecoilScalar: 4
     soundEmpty:
       path: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Snipers/tl127.ogg
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -357,3 +358,88 @@
     steps: 1
     zeroVisible: true
   - type: Appearance
+
+- type: entity
+  parent: [BaseItem, BaseGunWieldable, BaseCentcommContraband]
+  id: WeaponRifleMMR2543E
+  name: MMR-2543E
+  description: A Carwo Defense Systems service rifle adapted for emergency response teams. It accepts standard 5.45 mm, 5.56 mm and 7.62 mm rifle magazines, allowing a team to use recovered ammunition without a dedicated supply chain.
+  components:
+  - type: WeaponClass
+    class: Ranged
+  - type: Sprite
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/big.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-0
+      map: ["enum.GunVisualLayers.Mag"]
+  - type: Icon
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/big.rsi
+    state: icon
+  - type: Item
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/tiny.rsi
+    size: Huge
+    shape:
+    - 0,0,4,2
+  - type: Clothing
+    sprite: _Arcane/Objects/Weapons/Guns/Rifles/mmr2543e/tiny.rsi
+    quickEquip: false
+    slots:
+    - Back
+    - suitStorage
+  - type: AmmoCounter
+  - type: GunRequiresWield
+  - type: GunWieldBonus
+    minAngle: -22
+    maxAngle: -31
+    angleIncrease: -4
+  - type: Gun
+    minAngle: 24
+    maxAngle: 40
+    angleIncrease: 6
+    angleDecay: 20
+    fireRate: 4
+    selectedMode: FullAuto
+    availableModes:
+    - SemiAuto
+    - FullAuto
+    soundGunshot:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/556rifle.ogg
+    soundEmpty:
+      path: /Audio/_Arcane/Weapons/Guns/Rifles/rifle_empty.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: MagazineRifle
+        priority: 2
+        whitelist:
+          tags:
+          - MagazineRifle
+          - MagazineLightRifle
+          - MagazineRifle762
+        whitelistFailPopup: gun-magazine-whitelist-fail
+        insertSound: /Audio/Weapons/Guns/MagIn/ltrifle_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/ltrifle_magout.ogg
+  - type: ContainerContainer
+    containers:
+      gun_magazine: !type:ContainerSlot
+  # Direct magazine feeding prevents mixed-caliber chamber states when changing magazines.
+  - type: MagazineAmmoProvider
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+  - type: Appearance
+  - type: StaticPrice
+    price: 500
+  - type: EmitSoundOnPickup
+    sound:
+      collection: RiflesPickUp
+  - type: EmitSoundOnDrop
+    sound:
+      collection: RiflesDrop
+  - type: EmitSoundOnLand
+    sound:
+      collection: RiflesDrop

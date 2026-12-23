@@ -33,7 +33,8 @@
       - SemiAuto
       - FullAuto
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/pistol.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Pistols/colt.ogg # Arcane-Edit
+    soundEmpty: /Audio/_Arcane/Weapons/Guns/Pistols/beretta_empty.ogg # Arcane
   - type: ChamberMagazineAmmoProvider
     soundRack:
       path: /Audio/Weapons/Guns/Cock/pistol_cock.ogg
@@ -226,7 +227,7 @@
     availableModes:
     - SemiAuto
     soundGunshot:
-      path: /Audio/Weapons/Guns/Gunshots/mk58.ogg
+      path: /Audio/_Arcane/Weapons/Guns/Pistols/colt.ogg # Arcane-Edit
   # Arcane-Start: Keep the existing MK58 artwork and show the source attachment layer.
   - type: ItemMapper
     sprite: _Arcane/Objects/Weapons/Guns/Pistols/mk58_attachment.rsi

@@ -1,17 +1,25 @@
 {
-    "version": 1,
-    "size": {
-        "x": 32,
-        "y": 32
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "license": "CC-BY-SA-3.0",
+  "copyright": "https://github.com/tgstation/tgstation/pull/1684/commits/19e51caef09e78ca1122d26455b539ff5968d334, https://github.com/tgstation/tgstation/blob/master/icons/obj/weapons/guns/ammo.dmi; ported unchanged from old Arcane at https://github.com/ArcaneSS14/arcane/blob/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/big_mag.rsi/meta.json; related Backmen magazine base at https://github.com/Rxup/space-station-14/blob/0319eed54d77431bcaa63a60efccfff1022f206e/Resources/Textures/Backmen/Objects/Weapons/Gunsx64/Magazines/Rifle/big_mag.rsi/meta.json; same cropped loaded overlay in LightRifle magazine at https://github.com/ArcaneSS14/arcane-new/blob/730aa7ab6f1f355c69cd6f1602913bbf1a26052a/Resources/Textures/Objects/Weapons/Guns/Ammunition/Magazine/LightRifle/light_rifle_mag.rsi/mag-1.png (see its meta.json for attribution); new in-hand sprites manually authored for Arcane from existing magazine appearance and SS14 hand-position conventions (not donor inhand art).",
+  "states": [
+    {
+      "name": "base"
     },
-    "license": "CC-BY-SA-3.0",
-    "copyright": "https://github.com/tgstation/tgstation/pull/1684/commits/19e51caef09e78ca1122d26455b539ff5968d334, https://github.com/tgstation/tgstation/blob/master/icons/obj/weapons/guns/ammo.dmi; ported unchanged from old Arcane at https://github.com/ArcaneSS14/arcane/blob/ca02b135ce60e3749d7c5dafc7567c98b7b0b7b3/Resources/Textures/_Orion/Objects/Weapons/Guns/Ammunition/Magazines/Rifle/big_mag.rsi/meta.json; related Backmen magazine base at https://github.com/Rxup/space-station-14/blob/0319eed54d77431bcaa63a60efccfff1022f206e/Resources/Textures/Backmen/Objects/Weapons/Gunsx64/Magazines/Rifle/big_mag.rsi/meta.json; same cropped loaded overlay in LightRifle magazine at https://github.com/ArcaneSS14/arcane-new/blob/730aa7ab6f1f355c69cd6f1602913bbf1a26052a/Resources/Textures/Objects/Weapons/Guns/Ammunition/Magazine/LightRifle/light_rifle_mag.rsi/mag-1.png (see its meta.json for attribution)",
-    "states": [
-        {
-            "name": "base"
-        },
-        {
-            "name": "mag-1"
-        }
-    ]
+    {
+      "name": "mag-1"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    }
+  ]
 }
