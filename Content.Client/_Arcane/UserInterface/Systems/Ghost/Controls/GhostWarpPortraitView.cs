@@ -11,6 +11,7 @@ using Content.Shared.Preferences;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
+using Robust.Shared.Containers;
 using Robust.Shared.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -132,13 +133,16 @@ internal sealed class GhostWarpPortraitView : Control
             }
             markings[category] = layers;
         }
-        if (humanoid.HasCompleteOrganList)
+        var containers = _entities.System<SharedContainerSystem>();
+        if (humanoid.HasCompleteOrganList &&
+            containers.TryGetContainer(doll, BodyComponent.ContainerID, out var bodyContainer))
         {
             foreach (var organ in bodyParts.GetOrgans<VisualOrganComponent>(doll))
             {
                 if (bodyParts.GetCategory(organ.Owner) is { } category &&
-                    !profiles.ContainsKey(category))
-                    _entities.DeleteEntity(organ.Owner); // A nullspace preview part has no floor to drop on.
+                    !profiles.ContainsKey(category) &&
+                    containers.Remove(organ.Owner, bodyContainer, reparent: false))
+                    _entities.QueueDeleteEntity(organ.Owner); // Keep the removed part's children attached until deletion.
             }
         }
 

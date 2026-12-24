@@ -6,10 +6,8 @@ using Content.Shared.Roles;
 using Content.Trauma.Common.Inventory;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
-// Arcane-Start
 using Content.Client.Clothing;
 using Content.Shared.Humanoid;
-// Arcane-End
 
 namespace Content.Client.Lobby.UI.ProfileEditorControls;
 
@@ -58,7 +56,6 @@ public sealed partial class ProfilePreviewSpriteView
         }
     }
 
-    // Arcane-Start
     /// <summary>
     /// Applying organ appearance alone does not populate the doll's profile or refresh worn clothing.
     /// </summary>
@@ -74,5 +71,4 @@ public sealed partial class ProfilePreviewSpriteView
         EntMan.System<HumanoidProfileSystem>().SetSex((PreviewDummy, profile), humanoid.Sex);
         EntMan.System<ClientClothingSystem>().RefreshHoofFit(PreviewDummy);
     }
-    // Arcane-End
 }

@@ -100,8 +100,10 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             _displacement.EnsureDisplacementIsNotOnSprite((target, Comp<SpriteComponent>(target)), ent.Comp.Layer);
         }
 
-        RefreshProjectedArcanaTint(ent, target); // Arcane
-        RaiseLayersChanged(target); // Arcane
+        // Arcane-Start: Update projected tint before notifying about changed body layers.
+        RefreshProjectedArcanaTint(ent, target);
+        RaiseLayersChanged(target);
+        // Arcane-End
     }
 
     private void RemoveVisual(Entity<VisualOrganComponent> ent, EntityUid target)
@@ -407,8 +409,10 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             applied.Add(marking);
         }
         ent.Comp.AppliedMarkings = applied;
-        RememberArcanaProjection(ent.Comp, target.Owner, applied); // Arcane
-        RaiseLayersChanged(target.Owner); // Arcane
+        // Arcane-Start: Record the projection before notifying about changed body layers.
+        RememberArcanaProjection(ent.Comp, target.Owner, applied);
+        RaiseLayersChanged(target.Owner);
+        // Arcane-End
     }
 
     private void RemoveMarkings(Entity<VisualOrganMarkingsComponent> ent, Entity<SpriteComponent?> target, bool notify = true) // Arcane-Edit: fixed notification > optional notification
@@ -472,11 +476,12 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         // This hurts.
         args.Args = args.Args with { ShouldHide = true };
 
-        // Arcane-Edit-Start: A projected hoof is not necessarily the organ's raw marking.
+        // Arcane-Start: A projected hoof is not necessarily the organ's raw marking.
         var displayed = ProjectedArcanaLegs(args.Body.Owner, ent.Comp) is not null
             ? ent.Comp.ArcanaAppliedMarkings?.GetValueOrDefault(args.Body.Owner) ?? ent.Comp.AppliedMarkings
             : ent.Comp.Markings.Values.SelectMany(list => list);
-        foreach (var marking in displayed)
+        // Arcane-End
+        foreach (var marking in displayed) // Arcane-Edit: nested raw markings > displayed markings
         {
             if (!_marking.TryGetMarking(marking, out var proto))
                 continue;
@@ -499,6 +504,5 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                 _sprite.LayerSetVisible(args.Body.Owner, index, args.Args.Visible);
             }
         }
-        // Arcane-Edit-End
     }
 }

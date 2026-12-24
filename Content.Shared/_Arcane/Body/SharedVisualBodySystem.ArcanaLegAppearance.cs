@@ -10,7 +10,9 @@ public abstract partial class SharedVisualBodySystem
     public ArcanaLegAppearance? GetArcanaLegAppearance(EntityUid body)
         => CompOrNull<VisualBodyComponent>(body)?.ArcanaLegs;
 
-    /// <summary>Apply a remote recipient's appearance only to a client-owned preview doll.</summary>
+    /// <summary>
+    /// Apply a remote recipient's appearance only to a client-owned preview doll.
+    /// </summary>
     public void ApplyArcanaPreviewLegs(EntityUid doll, ArcanaLegAppearance? appearance)
     {
         if (IsClientSide(doll) && TryComp<VisualBodyComponent>(doll, out var visual) &&

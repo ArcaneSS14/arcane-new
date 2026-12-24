@@ -49,7 +49,9 @@ public readonly record struct GhostWarpPortrait(string? Prototype, GhostWarpHuma
 public sealed record GhostWarpHumanoidPortrait(string Species, byte BodySex, bool EarsAboveHair, bool HasCompleteOrganList,
     List<GhostWarpOrganPortrait> Organs, Dictionary<string, string> Clothing, GhostWarpArcanaLegs? ArcanaLegs = null);
 
-/// <summary>Recipient's leg appearance, independent of the physical organs in the snapshot.</summary>
+/// <summary>
+/// Recipient's leg appearance, independent of the physical organs in the snapshot.
+/// </summary>
 [Serializable, NetSerializable]
 public readonly record struct GhostWarpArcanaLegs(bool Hoofed, Color? LeftHoof, Color? RightHoof);
 
