@@ -254,7 +254,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     private void OnPolymorphed(Entity<KnowledgeHolderComponent> ent, ref PolymorphedEvent args)
     {
         if (ent.Owner == args.OldEntity)
-            TransferKnowledge(ent, args.NewEntity);
+            TransferKnowledge(ent, args.NewEntity, args.TransferMartialArts); // Arcane-Edit: Always transfer martial arts > follow polymorph policy
     }
 
     [SubscribeLocalEvent]
@@ -290,6 +290,11 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     /// Attempts to transfer all knowledge from one entity (container or holder) to another (holder).
     /// </summary>
     public void TransferKnowledge(EntityUid ent, EntityUid otherHolder)
+        // Arcane-Start
+        => TransferKnowledge(ent, otherHolder, transferMartialArts: true);
+
+    private void TransferKnowledge(EntityUid ent, EntityUid otherHolder, bool transferMartialArts)
+    // Arcane-End
     {
         if (TryGetAllKnowledgeUnits(ent) is not { } found)
             return;
@@ -300,17 +305,35 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         // Arcane-Start
 
         // The new body's native units must not remain beside the transferred units.
+        // With transfer disabled, each body keeps its own martial arts on morph and revert.
         foreach (var id in new List<EntProtoId>(mobContainer.Comp.KnowledgeDict.Keys))
-            RemoveKnowledge(mobContainer, id, force: true);
-
-        var activeArt = GetContainer(ent)?.Comp.ActiveMartialArt;
-        if (GetContainer(ent) is { } source)
         {
-            mobContainer.Comp.RoleBonuses = new(source.Comp.RoleBonuses);
-            mobContainer.Comp.AntagBonuses = new(source.Comp.AntagBonuses);
+            if (!transferMartialArts && GetKnowledge(mobContainer, id) is { } unit && _artQuery.HasComp(unit.Owner))
+                continue;
+
+            RemoveKnowledge(mobContainer, id, force: true);
+        }
+
+        var sourceContainer = GetContainer(ent);
+        var activeArt = transferMartialArts ? sourceContainer?.Comp.ActiveMartialArt : null;
+        if (sourceContainer is { } source)
+        {
+            if (transferMartialArts)
+            {
+                mobContainer.Comp.RoleBonuses = new(source.Comp.RoleBonuses);
+                mobContainer.Comp.AntagBonuses = new(source.Comp.AntagBonuses);
+                source.Comp.RoleBonuses.Clear();
+                source.Comp.AntagBonuses.Clear();
+            }
+            else
+            {
+                // Keep bonuses for retained arts with their units; otherwise recomputation
+                // would create a new martial art in the temporary body from the bonuses.
+                TransferNonMartialBonuses(source.Comp.RoleBonuses, mobContainer.Comp.RoleBonuses);
+                TransferNonMartialBonuses(source.Comp.AntagBonuses, mobContainer.Comp.AntagBonuses);
+            }
+
             mobContainer.Comp.ChipDebuffResistances = new(source.Comp.ChipDebuffResistances);
-            source.Comp.RoleBonuses.Clear();
-            source.Comp.AntagBonuses.Clear();
             source.Comp.ChipDebuffResistances.Clear();
             Dirty(source);
         }
@@ -319,22 +342,70 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         foreach (var knowledgeEnt in found)
         {
             // Arcane-Start
+            if (!transferMartialArts && _artQuery.HasComp(knowledgeEnt.Owner))
+                continue;
+
             knowledgeEnt.Comp.TemporaryLevel = 0;
             knowledgeEnt.Comp.EquipmentLevel = 0;
             Dirty(knowledgeEnt);
             // Arcane-End
-            _container.Insert(knowledgeEnt.Owner, container);
+            var moved = _container.Insert(knowledgeEnt.Owner, container); // Arcane-Edit: Ignored insert result > track successful transfers
+            // Arcane-Start
+            if (!transferMartialArts && !moved)
+                continue;
+
+            // Arcane-End
             var protoId = Prototype(knowledgeEnt)?.ID;
             if (protoId is { } id)
+            { // Arcane
                 mobContainer.Comp.KnowledgeDict[id] = knowledgeEnt.Owner;
+                // Arcane-Start
+                if (!transferMartialArts && sourceContainer is { } retained)
+                    retained.Comp.KnowledgeDict.Remove(id);
+            }
+            // Arcane-End
         }
         Dirty(mobContainer); // Arcane
-        ClearKnowledge(ent, false);
+        // Arcane-Edit-Start
+        if (transferMartialArts)
+            ClearKnowledge(ent, false);
+        else if (sourceContainer is { } remaining)
+        {
+            // ClearKnowledge also deselects martial arts and clears the whole dictionary.
+            // The retained arts and their active selection must remain intact for reversion.
+            ChangeLanguage(remaining, null);
+            Dirty(remaining);
+        }
+        // Arcane-Edit-End
         // Arcane-Start
         if (activeArt is { } selected)
             ChangeMartialArts(mobContainer, otherHolder, selected);
         // Arcane-End
     }
+
+    // Arcane-Start
+    private void TransferNonMartialBonuses(Dictionary<EntProtoId, int> source, Dictionary<EntProtoId, int> target)
+    {
+        foreach (var id in new List<EntProtoId>(target.Keys))
+        {
+            if (!IsMartialArtPrototype(id))
+                target.Remove(id);
+        }
+
+        foreach (var (id, value) in new Dictionary<EntProtoId, int>(source))
+        {
+            if (IsMartialArtPrototype(id))
+                continue;
+
+            target[id] = value;
+            source.Remove(id);
+        }
+    }
+
+    private bool IsMartialArtPrototype(EntProtoId id)
+        => ProtoMan.TryIndex(id, out var prototype) &&
+            prototype.TryGetComponent<MartialArtsKnowledgeComponent>(Factory.GetComponentName<MartialArtsKnowledgeComponent>(), out _);
+    // Arcane-End
 
     /// <summary>
     /// Shows a skill popup to a user, respecting the popup cooldown.
