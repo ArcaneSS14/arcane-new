@@ -1,2 +1,2 @@
-ent-NanoChatCartridge = картридж НаноМакс
+ent-NanoChatCartridge = картридж НаноЧат    # Arcane-edit
     .desc = Позволяет отправлять сообщения другим людям!
