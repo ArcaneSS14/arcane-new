@@ -1,6 +1,8 @@
+using System.Linq;
 using Content.Arcane.Server.CloneProjector;
 using Content.Arcane.Shared.CloneProjector;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
@@ -12,6 +14,7 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
+using Content.Shared.Ghost.Roles;
 using Content.Shared.Inventory;
 using Content.Shared.Mech.Components;
 using Content.Shared.Mech.EntitySystems;
@@ -85,6 +88,12 @@ public sealed class P20GeminiRuntimeTest : InteractionTest
             var copyStorage = SEntMan.GetComponent<StorageComponent>(copy).Container;
             Assert.That(copyStorage.Count, Is.Zero);
             Assert.That(SEntMan.HasComponent<GhostRoleComponent>(clone), Is.True);
+            // Arcane-Start
+            var ghostRole = SEntMan.GetComponent<GhostRoleComponent>(clone);
+            var menuInfo = SEntMan.System<GhostRoleSystem>().GetGhostRolesInfo(null)
+                .Single(role => role.Identifier == ghostRole.Identifier);
+            Assert.That(menuInfo.Category, Is.EqualTo(GhostRoleMenuCategory.Station));
+            // Arcane-End
             Assert.That(SEntMan.System<MobThresholdSystem>().TryGetDeadThreshold(clone, out var threshold), Is.True);
             Assert.That((float) threshold!.Value, Is.EqualTo(42f));
 
