@@ -28,6 +28,10 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+// Arcane-Start
+using Content.Shared.Buckle.Components;
+using Content.Shared.Foldable;
+// Arcane-End
 
 namespace Content.Goobstation.Server.Bingle;
 
@@ -74,7 +78,19 @@ public sealed partial class BinglePitSystem : EntitySystem
         SubscribeLocalEvent<BinglePitComponent, EntRemovedFromContainerMessage>(OnRemovedFromContainer);
         SubscribeLocalEvent<BinglePitFallingComponent, UpdateCanMoveEvent>(OnUpdateCanMove);
         SubscribeLocalEvent<RoundEndTextAppendEvent>(OnRoundEndTextAppend);
+        SubscribeLocalEvent<BinglePitComponent, UnfoldedContainerInsertAttemptEvent>(OnUnfoldedContainerInsertAttempt); // Arcane
     }
+
+    // Arcane-Start
+    private void OnUnfoldedContainerInsertAttempt(EntityUid uid, BinglePitComponent component, ref UnfoldedContainerInsertAttemptEvent args)
+    {
+        if (args.Container != component.Pit || Transform(args.Entity).Anchored
+            || TryComp<StrapComponent>(args.Entity, out var strap) && strap.BuckledEntities.Count != 0)
+            return;
+
+        args.Allowed = true;
+    }
+    // Arcane-End
 
     private void OnRemovedFromContainer(Entity<BinglePitComponent> ent, ref EntRemovedFromContainerMessage args)
     {

@@ -84,6 +84,7 @@ public sealed partial class BingleSystem : EntitySystem
             Inventory = PolymorphInventoryChange.Drop,
             RevertOnDeath = false,
             RevertOnCrit = false,
+            RevertOnDelete = false, // Arcane
         }) != null; // Arcane-Edit: Unchecked call > handled only for a new entity
     }
 
