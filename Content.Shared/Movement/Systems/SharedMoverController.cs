@@ -368,8 +368,15 @@ public abstract partial class SharedMoverController : VirtualController
         var minimumFrictionSpeed = moveSpeedComponent?.MinimumFrictionSpeed ?? MovementSpeedModifierComponent.DefaultMinimumFrictionSpeed;
         Friction(minimumFrictionSpeed, frameTime, friction, ref velocity);
 
+        var beforeAcceleration = velocity; // Arcane
         if (!weightless || touching)
             Accelerate(ref velocity, in wishDir, accel, frameTime);
+
+        // Arcane-Start
+        if (weightless && touching && moveSpeedComponent?.LimitWeightlessInputAcceleration == true &&
+            !HasComp<JetpackUserComponent>(uid))
+            velocity = LimitWeightlessInput(beforeAcceleration, velocity, wishDir);
+        // Arcane-End
 
         SetWishDir((uid, mover), wishDir);
 
@@ -523,6 +530,24 @@ public abstract partial class SharedMoverController : VirtualController
 
         currentVelocity += wishDir * accelSpeed;
     }
+
+    // Arcane-Start
+    private static Vector2 LimitWeightlessInput(Vector2 before, Vector2 after, Vector2 wishDir)
+    {
+        var wantedSpeedSquared = wishDir.LengthSquared();
+        var speedSquared = after.LengthSquared();
+        if (wantedSpeedSquared == 0f || speedSquared <= wantedSpeedSquared)
+            return after;
+
+        // Preserve the turn angle when only the new input would exceed the speed limit.
+        var previousSpeedSquared = before.LengthSquared();
+        if (previousSpeedSquared <= wantedSpeedSquared)
+            return after * MathF.Sqrt(wantedSpeedSquared / speedSquared);
+
+        // Above the limit, allow braking but never rescale an existing impulse.
+        return speedSquared <= previousSpeedSquared ? after : before;
+    }
+    // Arcane-End
 
     public bool UseMobMovement(EntityUid uid)
     {

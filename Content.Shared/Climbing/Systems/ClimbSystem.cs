@@ -556,7 +556,7 @@ public sealed partial class ClimbSystem : VirtualController
         StopOrCancelClimb(uid, component);
     }
 
-    private void StopOrCancelClimb(EntityUid uid, ClimbingComponent component)
+    public void StopOrCancelClimb(EntityUid uid, ClimbingComponent component) // Arcane-Edit: private > public
     {
         if (component.IsClimbing)
         {
