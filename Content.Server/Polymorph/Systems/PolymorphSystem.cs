@@ -383,7 +383,13 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
             _transform.SetParent(uid, targetTransformComp, PausedMap.Value);
 
         // Raise an event to inform anything that wants to know about the entity swap
-        var ev = new PolymorphedEvent(uid, child, false);
+        // Arcane-Edit-Start
+        var ev = new PolymorphedEvent(uid, child, false)
+        {
+            TransferSubdermalImplants = configuration.TransferSubdermalImplants,
+            TransferMartialArts = configuration.TransferMartialArts,
+        };
+        // Arcane-Edit-End
         RaiseLocalEvent(uid, ref ev);
         RaiseLocalEvent(child, ref ev);
 
@@ -508,7 +514,13 @@ public sealed partial class PolymorphSystem : SharedPolymorphSystem // Trauma - 
         _transform.AttachToGridOrMap(parent, parentXform);
 
         // Raise an event to inform anything that wants to know about the entity swap
-        var ev = new PolymorphedEvent(uid, parent, true);
+        // Arcane-Edit-Start
+        var ev = new PolymorphedEvent(uid, parent, true)
+        {
+            TransferSubdermalImplants = component.Configuration.TransferSubdermalImplants,
+            TransferMartialArts = component.Configuration.TransferMartialArts,
+        };
+        // Arcane-Edit-End
         RaiseLocalEvent(uid, ref ev);
         RaiseLocalEvent(parent, ref ev);
 
