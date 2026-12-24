@@ -253,6 +253,7 @@ public sealed partial class BanPanelEui : BaseEui
         _playerLookupRevision++;
         _activePunishments = [];
         _punishmentPlayerRevision++;
+        CancelPunishmentRefresh();
         RefreshPunishments();
         // Arcane-End
         StateDirty();
@@ -269,7 +270,10 @@ public sealed partial class BanPanelEui : BaseEui
     {
         base.Closed();
         _admins.OnPermsChanged -= OnPermsChanged;
-        _banManager.PunishmentBansChanged -= RefreshPunishments; // Arcane
+        // Arcane-Start
+        _banManager.PunishmentBansChanged -= RefreshPunishments;
+        CancelPunishmentRefresh();
+        // Arcane-End
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)

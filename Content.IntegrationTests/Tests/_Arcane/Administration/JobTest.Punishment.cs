@@ -18,6 +18,7 @@ public sealed partial class JobTest
 {
     private const string PunishmentAutospawnMap = "PunishmentAutospawnTestMap";
     private static readonly ProtoId<JobPrototype> PunishmentDClassJob = "DClass";
+    private static readonly EntProtoId DeathmatchRule = "DeathMatch31";
     private static PoolSettings PunishmentAutospawnSettings => new()
     {
         DummyTicker = false,
@@ -86,6 +87,7 @@ public sealed partial class JobTest
             await Server.WaitPost(() =>
             {
                 Server.CfgMan.SetCVar(CCVars.GameLobbyEnabled, false);
+                Assert.That(ticker.StartGameRule(DeathmatchRule), Is.True);
                 ticker.Respawn(ServerSession!);
             });
             await Pair.RunUntilSynced();

@@ -1,16 +1,20 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Database;
 using Content.Shared.Administration;
 using Content.Shared.Administration.BanList;
 using Content.Shared.Database;
+using Robust.Shared.Timing;
+using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.Server.Administration;
 
 public sealed partial class BanPanelEui
 {
     [Dependency] private IServerDbManager _punishmentDb = default!;
+    [Dependency] private ITimerManager _punishmentTimers = default!;
 
     private ImmutableArray<ImmutableArray<byte>> _lastModernHwids = [];
     private ImmutableArray<byte>? _lastLegacyHwid;
@@ -18,6 +22,38 @@ public sealed partial class BanPanelEui
     private uint _punishmentPlayerRevision;
     private uint _punishmentRefreshRevision;
     private uint _playerLookupRevision;
+    private CancellationTokenSource? _punishmentExpirationCancel;
+
+    private void CancelPunishmentRefresh()
+    {
+        _punishmentExpirationCancel?.Cancel();
+        _punishmentExpirationCancel?.Dispose();
+        _punishmentExpirationCancel = null;
+    }
+
+    private void SchedulePunishmentRefresh(List<SharedBan> bans)
+    {
+        CancelPunishmentRefresh();
+        DateTime? next = null;
+        foreach (var ban in bans)
+        {
+            if (ban.ExpirationTime is { } time && (next == null || time < next))
+                next = time;
+        }
+        if (next == null)
+            return;
+
+        // Offline targets have no online cache deadline. Keep one cancellable deadline per open view.
+        var delay = (int) Math.Clamp((next.Value - DateTime.UtcNow).TotalMilliseconds, 1, int.MaxValue);
+        var revision = _punishmentPlayerRevision;
+        var refresh = _punishmentRefreshRevision;
+        _punishmentExpirationCancel = new CancellationTokenSource();
+        _punishmentTimers.AddTimer(new Timer(delay, false, () =>
+        {
+            if (!IsShutDown && revision == _punishmentPlayerRevision && refresh == _punishmentRefreshRevision)
+                RefreshPunishments();
+        }), _punishmentExpirationCancel.Token);
+    }
 
     private async void RefreshPunishments()
     {
@@ -35,6 +71,7 @@ public sealed partial class BanPanelEui
     {
         if (IsShutDown)
             return;
+        CancelPunishmentRefresh();
         var revision = _punishmentPlayerRevision;
         var refresh = ++_punishmentRefreshRevision;
         if (!_admins.HasAdminFlag(Player, AdminFlags.Ban) || PlayerId == null)
@@ -60,6 +97,7 @@ public sealed partial class BanPanelEui
 
         _activePunishments = rows;
         StateDirty();
+        SchedulePunishmentRefresh(rows);
     }
 
     private async void PardonPunishment(int banId)
