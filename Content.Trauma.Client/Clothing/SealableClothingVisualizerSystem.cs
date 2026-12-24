@@ -14,8 +14,10 @@ public sealed partial class SealableClothingVisualizerSystem : VisualizerSystem<
 {
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private SpriteSystem _sprite = default!;
-    [Dependency] private ClientClothingSystem _clothing = default!; // Arcane
-    [Dependency] private ISerializationManager _seriMan = default!; // Arcane
+    // Arcane-Start
+    [Dependency] private ClientClothingSystem _clothing = default!;
+    [Dependency] private ISerializationManager _seriMan = default!;
+    // Arcane-End
     [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
 
     protected override void OnAppearanceChange(EntityUid uid, SealableClothingVisualsComponent component, ref AppearanceChangeEvent args)
@@ -41,7 +43,7 @@ public sealed partial class SealableClothingVisualizerSystem : VisualizerSystem<
 
         // attempt to get species specific data || if none found will use generic data instead
         if (_inventoryQuery.TryComp(args.Equipee, out var inventory) &&
-            _clothing.GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot) is { } species && // Arcane-Edit: use displayed species for hoof clothing
+            _clothing.GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot) is { } species && // Arcane-Edit: inventory.SpeciesId > _clothing.GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot)
             ent.Comp.ClothingVisuals.TryGetValue($"{args.Slot}-{species}", out var speciesLayers))
             layers = speciesLayers;
 
@@ -57,8 +59,8 @@ public sealed partial class SealableClothingVisualizerSystem : VisualizerSystem<
             // Arcane-Start: Species-specific state selection can mutate the layer.
             PrototypeLayerData newLayer = new();
             _seriMan.CopyTo(layer, ref newLayer, notNullableOverride: true);
-            args.Layers.Add((key, newLayer));
             // Arcane-End
+            args.Layers.Add((key, newLayer)); // Arcane-Edit: layer > newLayer
         }
     }
 }

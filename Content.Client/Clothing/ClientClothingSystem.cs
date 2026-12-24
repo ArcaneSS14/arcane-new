@@ -111,8 +111,10 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         var speciesId = GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot); // Arcane
 
         // first attempt to get species specific data.
-        if (speciesId != null) // Arcane-Edit: inventory.SpeciesId > speciesId
-            ent.Comp.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers); // Arcane-Edit: inventory.SpeciesId > speciesId
+        // Arcane-Edit-Start: Use the resolved visual species.
+        if (speciesId != null)
+            ent.Comp.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers);
+        // Arcane-Edit-End
 
         // if that returned nothing, attempt to find generic data
         if (layers == null && !ent.Comp.ClothingVisuals.TryGetValue(args.Slot, out layers))
@@ -330,11 +332,11 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             return;
         }
 
-        // Arcane-Start: Resolve species-specific states and the displacement guard from the same visual species.
-        var speciesId = GetEquipmentVisualSpeciesId(equipee, inventory, slot);
+        var speciesId = GetEquipmentVisualSpeciesId(equipee, inventory, slot); // Arcane
+        // Arcane-Edit-Start: Resolve species-specific states and the displacement guard from the same visual species.
         if (!string.IsNullOrEmpty(speciesId))
             SetSpeciesSpecificLayers((equipment, clothingComponent, clothingSprite), speciesId, ev.Layers);
-        // Arcane-End
+        // Arcane-Edit-End
 
         // <Trauma> - better logic for slotLayerExists, check for hidden clothing
         var slotLayerExists = false;

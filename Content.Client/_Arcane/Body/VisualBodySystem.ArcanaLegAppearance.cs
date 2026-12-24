@@ -5,6 +5,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Robust.Client.GameObjects;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Client.Body;
 
@@ -97,6 +98,41 @@ public sealed partial class VisualBodySystem
     private ArcanaLegAppearance? ProjectedArcanaLegs(EntityUid body, VisualOrganMarkingsComponent organ)
         => DemonHoofAnatomy.IsNativeShape(organ) && TryComp<HumanoidProfileComponent>(body, out var profile)
            && profile.Species.Id == "Demon" ? GetArcanaLegAppearance(body) : null;
+
+    // A profile-only update may arrive after the raw markings or the body. Do not remove any sprite layers:
+    // equipped shoes, their displacement maps, invisibility and unrelated organ markings retain their state.
+    private void RefreshProjectedArcanaTint(Entity<VisualOrganComponent> organ, EntityUid body)
+    {
+        if (!TryComp<VisualOrganMarkingsComponent>(organ.Owner, out var markings) ||
+            markings.ShapeLayer is not { } layer ||
+            ProjectedArcanaLegs(body, markings) is not { } projection ||
+            DemonLegShape.GetShape(layer, projection.Hoofed) is not { } id ||
+            markings.Markings.TryGetValue(layer, out var raw) && raw.Any(mark => mark.MarkingId == id) ||
+            !_arcanaLayerOwners.TryGetValue(body, out var owners) ||
+            !owners.TryGetValue(id, out var owner) || owner != organ.Owner ||
+            markings.ArcanaAppliedMarkings is not { } applied || !applied.TryGetValue(body, out var drawn))
+            return;
+
+        var index = drawn.FindIndex(mark => mark.MarkingId == id);
+        if (index < 0)
+            return;
+
+        // Only synthesized forced-color shapes depend on the organ's skin. The physical hoof's palette is its own.
+        var proto = ProtoMan.Index(id);
+        if (!proto.ForcedColoring)
+            return;
+        var colors = MarkingColoring.GetMarkingLayerColors(proto, organ.Comp.Profile.SkinColor, organ.Comp.Profile.EyeColor, []);
+        if (drawn[index].MarkingColors.SequenceEqual(colors))
+            return;
+
+        drawn[index] = new Marking(id, colors);
+        for (var i = 0; i < proto.Sprites.Count; i++)
+        {
+            if (proto.Sprites[i] is SpriteSpecifier.Rsi rsi &&
+                _sprite.LayerMapTryGet(body, $"{proto.ID}-{rsi.RsiState}", out var spriteLayer, false))
+                _sprite.LayerSetColor(body, spriteLayer, colors[i]);
+        }
+    }
 
     private IEnumerable<Marking> ProjectArcanaShape(Entity<VisualOrganMarkingsComponent> organ, ArcanaLegAppearance? projection)
     {

@@ -84,11 +84,12 @@ public sealed partial class ToggleableVisualsSystem : VisualizerSystem<Toggleabl
             return;
         List<PrototypeLayerData>? layers = null;
 
-        // Arcane-Start: Select toggled clothing layers for the same visual species as the base clothing.
-        var speciesId = _clothing.GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot);
+        var speciesId = _clothing.GetEquipmentVisualSpeciesId(args.Equipee, inventory, args.Slot); // Arcane
+        // attempt to get species specific data
+        // Arcane-Edit-Start: Select toggled clothing layers for the same visual species as the base clothing.
         if (speciesId != null)
             component.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers);
-        // Arcane-End
+        // Arcane-Edit-End
 
         // No species specific data.  Try to default to generic data.
         if (layers == null && !component.ClothingVisuals.TryGetValue(args.Slot, out layers))

@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Arcane.Common.Ghost;
+using Content.Client.Clothing;
 using Content.Shared.Body;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -104,6 +105,7 @@ internal sealed class GhostWarpPortraitView : Control
             visuals.ApplyProfileTo(doll, profile);
         }
 
+        var bodyParts = _entities.System<BodySystem>();
         var profiles = new Dictionary<ProtoId<OrganCategoryPrototype>, OrganProfileData>();
         var markings = new Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>();
         foreach (var organ in humanoid.Organs)
@@ -118,18 +120,33 @@ internal sealed class GhostWarpPortraitView : Control
                     layers[layer] = list = new List<Marking>();
                 list.Add(new Marking(mark.Id, mark.Colors) { IsChildMarking = mark.IsChild });
             }
+            // A foreign limb may have a sprite, but not the Arcana anatomy of the template limb.
+            if (humanoid.Species == "Demon" &&
+                bodyParts.GetOrgan(doll, category) is { } templateOrgan &&
+                _entities.TryGetComponent<VisualOrganMarkingsComponent>(templateOrgan, out var template) &&
+                template.ShapeLayer is { } shape && DemonLegShape.IsShapeLayer(shape) && organ.ShapeLayer != (byte) shape)
+            {
+                template.ShapeLayer = null;
+                layers[shape] = new List<Marking>();
+                visuals.SetOrganMarkings((templateOrgan, template), layers, template.MarkingsDisplacement);
+            }
             markings[category] = layers;
         }
         if (humanoid.HasCompleteOrganList)
         {
-            var body = _entities.System<BodySystem>();
-            foreach (var organ in body.GetOrgans<VisualOrganComponent>(doll))
+            foreach (var organ in bodyParts.GetOrgans<VisualOrganComponent>(doll))
             {
-                if (body.GetCategory(organ.Owner) is { } category &&
-                    !profiles.ContainsKey(category) &&
-                    body.RemoveOrgan(doll, organ.Owner))
-                    _entities.QueueDeleteEntity(organ.Owner);
+                if (bodyParts.GetCategory(organ.Owner) is { } category &&
+                    !profiles.ContainsKey(category))
+                    _entities.DeleteEntity(organ.Owner); // A nullspace preview part has no floor to drop on.
             }
+        }
+
+        if (humanoid.Species == "Demon")
+        {
+            visuals.ApplyArcanaPreviewLegs(doll, humanoid.ArcanaLegs is { } form
+                ? new ArcanaLegAppearance(form.Hoofed, form.LeftHoof, form.RightHoof)
+                : null);
         }
 
         visuals.ApplyProfiles(doll, profiles);
@@ -137,7 +154,6 @@ internal sealed class GhostWarpPortraitView : Control
 
         // The template organ provides the layer key, not the appearance of an actual replacement.
         // Set the sprite after applying the profile, before equipped items hide any body layers.
-        var bodyParts = _entities.System<BodySystem>();
         var sprites = _entities.System<SpriteSystem>();
         foreach (var organ in humanoid.Organs)
         {
@@ -154,6 +170,10 @@ internal sealed class GhostWarpPortraitView : Control
 
         // Clothing displacement uses body sex, not the sex of individual replacement organs.
         _entities.EnsureComponent<HumanoidProfileComponent>(doll).Sex = (Sex) humanoid.BodySex;
+        // The card can be captured in this frame, before the usual queued clothing update.
+        if (humanoid.Species == "Demon")
+            _entities.System<ClientClothingSystem>().RefreshHoofFit(doll);
+
         var inventory = _entities.System<InventorySystem>();
         if (!inventory.TryGetSlots(doll, out var slots))
             return;
@@ -294,6 +314,7 @@ internal sealed class GhostWarpPortraitCache
         // Wire snapshots allocate fresh collections, so record equality alone is not sufficient.
         if (oldBody == null || newBody == null || oldBody.Species != newBody.Species || oldBody.BodySex != newBody.BodySex ||
             oldBody.EarsAboveHair != newBody.EarsAboveHair || oldBody.HasCompleteOrganList != newBody.HasCompleteOrganList ||
+            oldBody.ArcanaLegs != newBody.ArcanaLegs ||
             oldBody.Organs.Count != newBody.Organs.Count || oldBody.Clothing.Count != newBody.Clothing.Count)
             return false;
 
@@ -308,7 +329,7 @@ internal sealed class GhostWarpPortraitCache
             var a = oldBody.Organs[i];
             var b = newBody.Organs[i];
             if (a.Category != b.Category || a.Sex != b.Sex || a.SkinColor != b.SkinColor ||
-                a.EyeColor != b.EyeColor || !Equals(a.Sprite, b.Sprite) || a.Tint != b.Tint ||
+                a.EyeColor != b.EyeColor || !Equals(a.Sprite, b.Sprite) || a.Tint != b.Tint || a.ShapeLayer != b.ShapeLayer ||
                 a.Markings.Count != b.Markings.Count)
                 return false;
 

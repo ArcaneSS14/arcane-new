@@ -100,6 +100,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             _displacement.EnsureDisplacementIsNotOnSprite((target, Comp<SpriteComponent>(target)), ent.Comp.Layer);
         }
 
+        RefreshProjectedArcanaTint(ent, target); // Arcane
         RaiseLayersChanged(target); // Arcane
     }
 
