@@ -105,6 +105,9 @@ public sealed partial class SiliconDeathSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnUnbuckled(Entity<SiliconDownOnDeadComponent> ent, ref UnbuckledEvent args)
     {
+        if (TerminatingOrDeleted(ent))
+            return;
+
         if (ent.Comp.Dead)
             ApplyDischargeKnockdown(ent);
         else if (ent.Comp.RecoverOnUnbuckle)

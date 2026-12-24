@@ -4,6 +4,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Medical.Common.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Buckle;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
@@ -64,6 +65,43 @@ public sealed class IpcBalanceTest : InteractionTest
             Assert.That(SComp<SiliconDownOnDeadComponent>(ipc).Dead, Is.False);
             Assert.That(standing.IsDown(ipc), Is.False);
             Assert.That(SEntMan.HasComponent<KnockedDownComponent>(ipc), Is.False);
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task RemovingDischargedIpcOrChairReleasesStrapSafely(bool deleteIpc)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var ipc = SEntMan.SpawnEntity("MobIPC", MapData.GridCoords);
+            var chair = SEntMan.SpawnEntity("Chair", MapData.GridCoords);
+            var buckle = SEntMan.System<SharedBuckleSystem>();
+            var standing = SEntMan.System<StandingStateSystem>();
+            var cells = SEntMan.System<PowerCellSystem>();
+            Assert.That(cells.TryGetBatteryFromEntityOrSlot(ipc, out var cell), Is.True);
+            Assert.That(buckle.TryBuckle(ipc, null, chair), Is.True);
+
+            SEntMan.System<SharedBatterySystem>().SetCharge(cell!.Value.AsNullable(), 0);
+            SEntMan.System<SiliconChargeSystem>().UpdateChargeState((ipc, SComp<SiliconComponent>(ipc)), 0, true);
+            Assert.That(standing.IsDown(ipc), Is.False);
+            Assert.That(SEntMan.HasComponent<KnockedDownComponent>(ipc), Is.False);
+
+            SEntMan.DeleteEntity(deleteIpc ? ipc : chair);
+            if (deleteIpc)
+            {
+                Assert.That(SEntMan.Deleted(ipc), Is.True);
+                Assert.That(SEntMan.Deleted(chair), Is.False);
+                Assert.That(SComp<StrapComponent>(chair).BuckledEntities, Is.Empty);
+            }
+            else
+            {
+                Assert.That(SEntMan.Deleted(chair), Is.True);
+                Assert.That(SEntMan.Deleted(ipc), Is.False);
+                Assert.That(buckle.IsBuckled(ipc), Is.False);
+                Assert.That(standing.IsDown(ipc), Is.True);
+                Assert.That(SEntMan.HasComponent<KnockedDownComponent>(ipc), Is.True);
+            }
         });
     }
 
