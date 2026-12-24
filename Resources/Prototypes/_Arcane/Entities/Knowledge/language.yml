@@ -7,6 +7,13 @@
 
 - type: entity
   parent: BaseLanguageKnowledge
+  id: LanguageCorporateVeya
+  components:
+  - type: LanguageKnowledge
+    languageId: CorporateVeya
+
+- type: entity
+  parent: BaseLanguageKnowledge
   id: LanguageOldFastCodes
   components:
   - type: LanguageKnowledge
