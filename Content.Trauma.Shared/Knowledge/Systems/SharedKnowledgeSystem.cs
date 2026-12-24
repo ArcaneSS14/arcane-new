@@ -254,7 +254,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     private void OnPolymorphed(Entity<KnowledgeHolderComponent> ent, ref PolymorphedEvent args)
     {
         if (ent.Owner == args.OldEntity)
-            TransferKnowledge(ent, args.NewEntity, args.TransferMartialArts); // Arcane-Edit: Always transfer martial arts > follow polymorph policy
+            TransferKnowledge(ent, args.NewEntity, args.TransferMartialArts, args.TransferSubdermalImplants); // Arcane-Edit: Martial art transfer policy > martial art and implant transfer policies
     }
 
     [SubscribeLocalEvent]
@@ -291,9 +291,9 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     /// </summary>
     public void TransferKnowledge(EntityUid ent, EntityUid otherHolder)
         // Arcane-Start
-        => TransferKnowledge(ent, otherHolder, transferMartialArts: true);
+        => TransferKnowledge(ent, otherHolder, transferMartialArts: true, transferSubdermalImplants: true);
 
-    private void TransferKnowledge(EntityUid ent, EntityUid otherHolder, bool transferMartialArts)
+    private void TransferKnowledge(EntityUid ent, EntityUid otherHolder, bool transferMartialArts, bool transferSubdermalImplants)
     // Arcane-End
     {
         if (TryGetAllKnowledgeUnits(ent) is not { } found)
@@ -378,6 +378,13 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         }
         // Arcane-Edit-End
         // Arcane-Start
+        // Retained implants do not emit another installation event on either leg of a morph.
+        if (!transferSubdermalImplants)
+        {
+            RestoreRetainedImplantKnowledge(ent, transferMartialArts);
+            RestoreRetainedImplantKnowledge(otherHolder, transferMartialArts);
+        }
+
         if (activeArt is { } selected)
             ChangeMartialArts(mobContainer, otherHolder, selected);
         // Arcane-End
