@@ -507,11 +507,6 @@ public sealed partial class PullingSystem
 
     private bool ShouldSpawnVirtualItems(EntityUid uid, EntityUid pulled)
     {
-        // Arcane-Edit-Start
-        if (TryComp<PullerComponent>(uid, out var puller) && !puller.UseGrabVirtualItems)
-            return false;
-        // Arcane-Edit-End
-
         var ev = new BeforeSpawnPullingVirtualItemsEvent(uid, pulled);
         RaiseLocalEvent(uid, ref ev);
         return !ev.Cancelled;

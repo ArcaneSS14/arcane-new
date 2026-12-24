@@ -31,7 +31,6 @@
   - type: GuardShepherdGrab
   - type: Puller
     needsHands: false
-    useGrabVirtualItems: false
     requiresGrabStageOverride: true
   - type: DamageStateVisuals
     states:

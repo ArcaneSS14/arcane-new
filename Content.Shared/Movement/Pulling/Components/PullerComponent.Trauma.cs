@@ -30,12 +30,6 @@ public sealed partial class PullerComponent : Component
 
     // Arcane-Edit-Start
     /// <summary>
-    /// Whether a pull or grab may put virtual items into the puller's hands.
-    /// </summary>
-    [DataField]
-    public bool UseGrabVirtualItems = true;
-
-    /// <summary>
     /// Whether an ability must specify the grab stage.
     /// </summary>
     [DataField]

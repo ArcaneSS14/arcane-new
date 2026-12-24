@@ -8,6 +8,7 @@ using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Melee;
+using Content.Trauma.Common.Heretic;
 using Content.Trauma.Common.MartialArts;
 using Robust.Shared.Player;
 
@@ -20,6 +21,12 @@ public sealed partial class GuardShepherdGrabSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private PullingSystem _pulling = default!;
+
+    [SubscribeLocalEvent]
+    private void OnBeforeSpawnVirtualItems(Entity<GuardShepherdGrabComponent> ent, ref BeforeSpawnPullingVirtualItemsEvent args)
+    {
+        args.Cancelled = true;
+    }
 
     [SubscribeLocalEvent]
     private void OnArmGrab(Entity<GuardShepherdGrabComponent> ent, ref ArmGuardShepherdGrabEvent args)
