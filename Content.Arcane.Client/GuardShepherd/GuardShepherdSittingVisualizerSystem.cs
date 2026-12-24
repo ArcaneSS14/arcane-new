@@ -6,8 +6,8 @@ namespace Content.Arcane.Client.GuardShepherd;
 
 public sealed partial class GuardShepherdSittingVisualizerSystem : EntitySystem
 {
-    [Dependency] private readonly AppearanceSystem _appearance = default!;
-    [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private AppearanceSystem _appearance = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     public override void Initialize()
     {

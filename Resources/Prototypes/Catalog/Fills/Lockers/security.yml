@@ -188,6 +188,7 @@
     - id: BoxForensicPad
     - id: ArcaneForensicFieldKit
     # Arcane-End
+    - id: ArcaneGuardShepherdWhistle # Arcane-Edit
 
 - type: entity
   id: ClosetBombFilled

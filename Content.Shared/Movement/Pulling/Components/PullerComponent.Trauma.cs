@@ -28,6 +28,20 @@ public sealed partial class PullerComponent : Component
     [DataField, AutoNetworkedField]
     public GrabStage GrabStage = GrabStage.No;
 
+    // Arcane-Edit-Start
+    /// <summary>
+    /// Whether a pull or grab may put virtual items into the puller's hands.
+    /// </summary>
+    [DataField]
+    public bool UseGrabVirtualItems = true;
+
+    /// <summary>
+    /// Whether an ability must specify the grab stage.
+    /// </summary>
+    [DataField]
+    public bool RequiresGrabStageOverride;
+    // Arcane-Edit-End
+
     [DataField, AutoNetworkedField]
     public GrabStageDirection GrabStageDirection = GrabStageDirection.Increase;
 
