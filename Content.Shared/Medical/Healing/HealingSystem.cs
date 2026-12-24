@@ -85,15 +85,10 @@ public sealed partial class HealingSystem : EntitySystem
         }
 
         // Restores missing blood
-        // Arcane-Edit-Start: measure the change; the helper can return true without restoring any blood
+        // Arcane-Edit-Start: count only blood actually restored by a transfusion.
         var restoredBlood = false;
         if (healing.ModifyBloodLevel != 0 && bloodstream != null)
-        {
-            var volume = GetBloodVolume(target, bloodstream);
-            var change = GetBloodChange(target.Owner, bloodstream, -healing.ModifyBloodLevel);
-            _bloodstreamSystem.TryModifyBloodLevel((target.Owner, bloodstream), change);
-            restoredBlood = GetBloodVolume(target, bloodstream) > volume;
-        }
+            ApplyHealingBloodChange(target.Owner, bloodstream, -healing.ModifyBloodLevel, out restoredBlood);
         // Arcane-Edit-End
 
         if (!_damageable.TryChangeDamage(target.Owner, healing.Damage * _damageable.UniversalTopicalsHealModifier, out var healed, true, origin: args.Args.User) && healing.BloodlossModifier != 0)
@@ -178,8 +173,7 @@ public sealed partial class HealingSystem : EntitySystem
         {
             // Is ent missing blood that we can restore?
             // Arcane-Edit-Start: Healing negates ModifyBloodLevel before applying it.
-            if (GetBloodChange(target.Owner, bloodstream, -healing.Comp.ModifyBloodLevel) > 0 &&
-                _bloodstreamSystem.GetMissingBlood((target.Owner, bloodstream)) > 0)
+            if (TryTransfuse(target.Owner, bloodstream, -healing.Comp.ModifyBloodLevel, apply: false))
             // Arcane-Edit-End
             {
                 return true;

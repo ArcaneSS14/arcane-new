@@ -183,14 +183,9 @@ public sealed partial class HealingSystem
             // Goobstation end
         }
 
-        // Arcane-Edit-Start: keep the original treatment flag, but use actual volume for practice
+        // Arcane-Edit-Start: count only blood actually restored by a transfusion.
         if (healing.ModifyBloodLevel != 0)
-        {
-            var volume = GetBloodVolume(ent, experienceBloodstream);
-            var change = GetBloodChange(ent, experienceBloodstream, -healing.ModifyBloodLevel);
-            healedBleedLevel = _bloodstreamSystem.TryModifyBloodLevel(ent, change);
-            bloodRestored = GetBloodVolume(ent, experienceBloodstream) > volume;
-        }
+            healedBleedLevel = ApplyHealingBloodChange(ent, experienceBloodstream, -healing.ModifyBloodLevel, out bloodRestored);
         // Arcane-Edit-End
 
         //healedBleed = healedBleedWound || healedBleedLevel;

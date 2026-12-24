@@ -1,5 +1,6 @@
 using Content.Arcane.Common.Medical.Skills;
 using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.FixedPoint;
 
 namespace Content.Shared.Medical.Healing;
@@ -23,31 +24,49 @@ public sealed partial class HealingSystem
         return ev.Multiplier;
     }
 
-    private FixedPoint2 GetBloodChange(EntityUid target, BloodstreamComponent? bloodstream, FixedPoint2 amount)
+    private bool ApplyHealingBloodChange(EntityUid target, BloodstreamComponent? bloodstream, FixedPoint2 amount, out bool restored)
     {
-        if (amount <= 0)
-            return amount;
-
-        if (bloodstream == null || !bloodstream.BloodIncreaseEnabled ||
-            !_solutionContainerSystem.ResolveSolution(target, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var blood))
-            return FixedPoint2.Zero;
-
-        // A transfusion can only use free space. Never displace medication or other reagents.
-        return FixedPoint2.Max(FixedPoint2.Zero, FixedPoint2.Min(amount, blood.AvailableVolume));
+        restored = TryTransfuse(target, bloodstream, amount, apply: true);
+        return amount < 0 ? _bloodstreamSystem.TryModifyBloodLevel((target, bloodstream), amount) : restored;
     }
 
-    private FixedPoint2 GetBloodVolume(EntityUid target, BloodstreamComponent? bloodstream)
+    private bool TryTransfuse(EntityUid target, BloodstreamComponent? bloodstream, FixedPoint2 amount, bool apply)
     {
-        if (bloodstream == null ||
-            !_solutionContainerSystem.ResolveSolution(target, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var blood))
-            return FixedPoint2.Zero;
+        if (amount <= 0 || bloodstream == null || !bloodstream.BloodIncreaseEnabled ||
+            bloodstream.BloodReferenceSolution.Volume <= 0 ||
+            !_solutionContainerSystem.ResolveSolution(target, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var blood) ||
+            blood.AvailableVolume <= 0)
+            return false;
 
-        // Other reagents and excess blood cannot make up for a missing blood constituent.
-        var volume = FixedPoint2.Zero;
-        foreach (var (reagent, quantity) in bloodstream.BloodReferenceSolution.Contents)
-            volume += FixedPoint2.Min(quantity, blood.GetTotalPrototypeQuantity(reagent.Prototype));
+        // Work out the useful part of a full dose before limiting it by the remaining capacity.
+        var reference = bloodstream.BloodReferenceSolution;
+        var equilibrium = Math.Min(1f, bloodstream.MaxVolumeModifier);
+        var ratio = (double) amount / (double) reference.Volume;
+        Solution? dose = null;
+        foreach (var (reagent, quantity) in reference)
+        {
+            var missing = quantity * equilibrium - blood.GetTotalPrototypeQuantity(reagent.Prototype);
+            var add = FixedPoint2.Min(missing, quantity * ratio);
+            if (add <= 0)
+                continue;
 
-        return volume;
+            if (!apply)
+                return true;
+
+            (dose ??= new Solution()).AddReagent(reagent, add);
+        }
+
+        if (dose == null)
+            return false;
+
+        var budget = FixedPoint2.Min(amount, blood.AvailableVolume);
+        if (dose.Volume > budget)
+            dose = dose.SplitSolution(budget);
+
+        foreach (var reagent in dose)
+            blood.AddReagent(reagent);
+        _solutionContainerSystem.UpdateChemicals(bloodstream.BloodSolution.Value, needsReactionsProcessing: false);
+        return true;
     }
 
     private void RaiseAppliedHealing(EntityUid user)
