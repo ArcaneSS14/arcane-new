@@ -90,7 +90,8 @@ public sealed partial class HealingSystem : EntitySystem
         if (healing.ModifyBloodLevel != 0 && bloodstream != null)
         {
             var volume = GetBloodVolume(target, bloodstream);
-            _bloodstreamSystem.TryModifyBloodLevel((target.Owner, bloodstream), -healing.ModifyBloodLevel);
+            var change = GetBloodChange(target.Owner, bloodstream, -healing.ModifyBloodLevel);
+            _bloodstreamSystem.TryModifyBloodLevel((target.Owner, bloodstream), change);
             restoredBlood = GetBloodVolume(target, bloodstream) > volume;
         }
         // Arcane-Edit-End
@@ -105,6 +106,12 @@ public sealed partial class HealingSystem : EntitySystem
         }
 
         var total = healed.GetTotal();
+
+        // Arcane-Start: Another treatment can finish during the transfusion.
+        if (healing.ModifyBloodLevel < 0 && !restoredBlood && total >= 0 &&
+            !(bloodstream?.BleedAmountNotFromWounds < bleedBefore))
+            return;
+        // Arcane-End
 
         // Re-verify that we can heal the damage.
         var dontRepeat = false;
@@ -170,9 +177,10 @@ public sealed partial class HealingSystem : EntitySystem
         if (TryComp<BloodstreamComponent>(target, out var bloodstream))
         {
             // Is ent missing blood that we can restore?
-            if (healing.Comp.ModifyBloodLevel > 0
-                && _solutionContainerSystem.ResolveSolution(target.Owner, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var bloodSolution)
-                && _bloodstreamSystem.GetBloodLevel((target, bloodstream)) < 1)
+            // Arcane-Edit-Start: Healing negates ModifyBloodLevel before applying it.
+            if (GetBloodChange(target.Owner, bloodstream, -healing.Comp.ModifyBloodLevel) > 0 &&
+                _bloodstreamSystem.GetMissingBlood((target.Owner, bloodstream)) > 0)
+            // Arcane-Edit-End
             {
                 return true;
             }
@@ -227,16 +235,9 @@ public sealed partial class HealingSystem : EntitySystem
             return false;
 
         // Shitmed Change Start
-        var anythingToDo =
-            HasDamage(healing, (target.Owner, target.Comp)) ||
-            TryComp<BodyComponent>(target, out var bodyComp) && // I'm paranoid, sorry.
-            IsBodyDamaged((target, bodyComp), user, healing.Comp) ||
-            healing.Comp.ModifyBloodLevel < 0 // Special case if healing item can restore lost blood... Goobstation edit
-                && TryComp<BloodstreamComponent>(target, out var bloodstream)
-                && _solutionContainerSystem.ResolveSolution(target.Owner, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var bloodSolution)
-                && bloodSolution.Volume < bloodSolution.MaxVolume; // ...and there is lost blood to restore.
-
-        if (!anythingToDo)
+        // Arcane-Edit-Start: Use the same treatment conditions for starting and repeating.
+        if (!IsAnythingToHeal(user, target.Owner, healing))
+        // Arcane-Edit-End
         {
             _popupSystem.PopupEntity(Loc.GetString("medical-item-cant-use", ("item", healing.Owner)), healing, user);
             return false;

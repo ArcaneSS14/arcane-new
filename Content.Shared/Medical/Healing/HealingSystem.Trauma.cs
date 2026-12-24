@@ -59,11 +59,9 @@ public sealed partial class HealingSystem
 
         return HasDamage(healing, (target, targetDamage)) ||
             TryComp<BodyComponent>(target, out var bodyComp) && // I'm paranoid, sorry.
-            IsBodyDamaged((target, bodyComp), user, healing.Comp) ||
-            healing.Comp.ModifyBloodLevel > 0 // Special case if healing item can restore lost blood...
-                && TryComp<BloodstreamComponent>(target, out var bloodstream)
-                && _solutionContainerSystem.ResolveSolution(target, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var bloodSolution)
-                && bloodSolution.Volume < bloodSolution.MaxVolume;
+            // Arcane-Edit-Start: HasDamage already checks for missing blood.
+            IsBodyDamaged((target, bodyComp), user, healing.Comp);
+            // Arcane-Edit-End
     }
 
     /// <summary>
@@ -189,7 +187,8 @@ public sealed partial class HealingSystem
         if (healing.ModifyBloodLevel != 0)
         {
             var volume = GetBloodVolume(ent, experienceBloodstream);
-            healedBleedLevel = _bloodstreamSystem.TryModifyBloodLevel(ent, -healing.ModifyBloodLevel);
+            var change = GetBloodChange(ent, experienceBloodstream, -healing.ModifyBloodLevel);
+            healedBleedLevel = _bloodstreamSystem.TryModifyBloodLevel(ent, change);
             bloodRestored = GetBloodVolume(ent, experienceBloodstream) > volume;
         }
         // Arcane-Edit-End
@@ -262,6 +261,11 @@ public sealed partial class HealingSystem
             return;
         }
         // Goobstation end
+
+        // Arcane-Start: Preserve a dose if the patient's needs changed during the transfusion.
+        if (healing.ModifyBloodLevel < 0 && !didTreat)
+            return;
+        // Arcane-End
 
         // Re-verify that we can heal the damage.
         if (TryComp<StackComponent>(args.Used.Value, out var stackComp))
