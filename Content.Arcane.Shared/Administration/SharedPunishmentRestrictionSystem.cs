@@ -1,5 +1,4 @@
 using Content.Shared._Arcane.Administration;
-using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Chemistry.Components;
@@ -9,7 +8,6 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Flash.Components;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Hands.EntitySystems;
-using Content.Shared.IgnitionSource;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
@@ -19,7 +17,6 @@ using Content.Shared.LandMines;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Payload.Components;
-using Content.Shared.Popups;
 using Content.Shared.Throwing;
 using Content.Shared.Tools.Components;
 using Content.Shared.Trigger.Components;
@@ -27,7 +24,6 @@ using Content.Shared.Trigger.Components.Triggers;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
-using Robust.Shared.Timing;
 
 namespace Content.Arcane.Shared.Administration;
 
@@ -37,8 +33,7 @@ namespace Content.Arcane.Shared.Administration;
 public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 {
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!;
 
     private static readonly FixedPoint2 RestrictedMeleeDamage = FixedPoint2.New(10);
 
@@ -121,10 +116,13 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 
     private void OnInteractionAttempt(Entity<PunishmentRestrictionComponent> ent, ref InteractionAttemptEvent args)
     {
+        if (args.IsPulling)
+            return;
+
         if (!ent.Comp.HardRestricted)
             return;
 
-        if (!args.IsPulling && _hands.GetActiveItem(ent.Owner) is { } held && IsRestrictedSharedItem(held))
+        if (_hands.GetActiveItem(ent.Owner) is { } held && IsRestrictedSharedItem(held))
         {
             args.Cancelled = true;
             ShowBlockedPopup(ent);
@@ -145,14 +143,11 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 
         if (TryComp<GasCanisterComponent>(target, out var canister))
         {
-            if (args.IsPulling)
-                return;
-
             // Empty-handed UI access and pulling remain available even for dangerous canisters.
-            if (_hands.GetActiveItem(ent.Owner) == null || !HasDangerousGas(canister.Air))
+            if (_hands.GetActiveItem(ent.Owner) == null || !PunishmentRestrictionChecksSystem.HasDangerousGas(canister.Air))
                 return;
         }
-        else if (!IsRestrictedSharedInteractionTarget(ent.Owner, target, args.IsPulling))
+        else if (!IsRestrictedSharedInteractionTarget(ent.Owner, target))
             return;
 
         args.Cancelled = true;
@@ -166,7 +161,7 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
     {
         // Safe gas tanks retain their normal rupture explosive and club damage without becoming prohibited weapons.
         var gasTank = TryComp<GasTankComponent>(target, out var tank);
-        if (gasTank && HasDangerousGas(tank!.Air))
+        if (gasTank && PunishmentRestrictionChecksSystem.HasDangerousGas(tank!.Air))
             return true;
 
         // Natural mob attacks are not held weapons and must not hide stripping interactions.
@@ -176,8 +171,7 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
             HasComp<FlashComponent>(target) || !gasTank && HasComp<ExplosiveComponent>(target) ||
             HasComp<LandMineComponent>(target) || HasComp<TriggerOnUseComponent>(target) ||
             HasComp<TriggerOnActivateComponent>(target) || HasComp<TwoStageTriggerComponent>(target) ||
-            HasComp<TimerTriggerComponent>(target) || HasComp<WelderComponent>(target) ||
-            HasComp<IgnitionSourceComponent>(target))
+            HasComp<TimerTriggerComponent>(target))
             return true;
 
         if (!gasTank && !mob && TryComp<MeleeWeaponComponent>(target, out var melee) && melee.Damage.GetTotal() >= RestrictedMeleeDamage)
@@ -187,8 +181,8 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
             toggle.ActivatedDamage?.GetTotal() >= RestrictedMeleeDamage)
             return true;
 
-        if (HasComp<InjectorComponent>(target) || HasComp<PillComponent>(target) ||
-            HasComp<FitsInDispenserComponent>(target) || HasComp<ReagentTankComponent>(target) ||
+        if (HasComp<PillComponent>(target) || HasComp<FitsInDispenserComponent>(target) ||
+            TryComp<ReagentTankComponent>(target, out var reagentTank) && reagentTank.TankType == ReagentTankType.Fuel ||
             HasComp<SprayComponent>(target) || HasComp<ChemicalPayloadComponent>(target) ||
             HasComp<ReagentGrinderComponent>(target))
             return true;
@@ -199,23 +193,20 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
         return false;
     }
 
-    private bool IsRestrictedSharedInteractionTarget(EntityUid user, EntityUid target, bool isPulling)
+    private bool IsRestrictedSharedInteractionTarget(EntityUid user, EntityUid target)
     {
+        // Refilling an unlit welder is the safe interaction with an otherwise restricted fuel tank.
+        if (TryComp<ReagentTankComponent>(target, out var tank) && tank.TankType == ReagentTankType.Fuel &&
+            _hands.GetActiveItem(user) is { } tool && HasComp<WelderComponent>(tool) &&
+            TryComp<ItemToggleComponent>(tool, out var toggle) && !toggle.Activated)
+            return false;
+
         if (IsRestrictedSharedItem(target))
             return true;
 
         // The ingestion do-after targets the held food itself when eating or drinking voluntarily.
-        return !isPulling && target != user && HasComp<MobStateComponent>(target) &&
+        return target != user && HasComp<MobStateComponent>(target) &&
             _hands.GetActiveItem(user) is { } held && target != held && HasComp<EdibleComponent>(held);
-    }
-
-    /// <summary>
-    /// Whether a gas holder contains a meaningful quantity of plasma or tritium.
-    /// </summary>
-    public static bool HasDangerousGas(GasMixture air)
-    {
-        return air.GetMoles(Gas.Plasma) > Atmospherics.GasMinMoles ||
-            air.GetMoles(Gas.Tritium) > Atmospherics.GasMinMoles;
     }
 
     /// <summary>
@@ -223,10 +214,6 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
     /// </summary>
     public void ShowBlockedPopup(Entity<PunishmentRestrictionComponent> ent)
     {
-        if (_timing.CurTime < ent.Comp.NextPopupTime)
-            return;
-
-        ent.Comp.NextPopupTime = _timing.CurTime + PunishmentRestrictionComponent.PopupCooldown;
-        _popup.PopupEntity(Loc.GetString("punishment-restriction-blocked-action"), ent, ent);
+        _punishment.ShowBlockedPopup(ent);
     }
 }

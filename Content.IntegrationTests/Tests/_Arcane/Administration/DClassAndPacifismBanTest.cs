@@ -243,7 +243,7 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
         EntityUid stripTarget = default;
         await Server.WaitAssertion(() =>
         {
-            held = SpawnOnMap("Syringe");
+            held = SpawnOnMap("Beaker");
             Assert.That(Hands.TryPickup(_body, held), Is.True);
             stripTarget = SpawnOnMap("MobKangaroo");
             var stripText = Server.Resolve<ILocalizationManager>().GetString("strip-verb-get-data-text");
@@ -264,7 +264,7 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
             foreach (var antag in SProtoMan.EnumeratePrototypes<AntagPrototype>())
                 Assert.That(Bans.IsRoleBanned(ServerSession!, new ProtoId<AntagPrototype>(antag.ID)), Is.True, antag.ID);
 
-            foreach (var id in new[] { "Stunbaton", "WeaponPistolMk58", "GrenadeFlashBang", "Welder", "Beaker", "Syringe", "Pill" })
+            foreach (var id in new[] { "Stunbaton", "WeaponPistolMk58", "GrenadeFlashBang", "Beaker", "Pill" })
             {
                 var item = SpawnOnMap(id);
                 Assert.That(Hands.TryPickup(_body, item), Is.False, id);
@@ -282,7 +282,7 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
                 .Any(verb => verb.Text == stripText), Is.True,
                 "A mob's unarmed combat components must not hide the stripping verb.");
 
-            foreach (var id in new[] { "Pen", "Paper", "FoodBurgerPlain" })
+            foreach (var id in new[] { "Pen", "Paper", "FoodBurgerPlain", "Welder", "Syringe", "EmergencyMedipen" })
             {
                 var item = SpawnOnMap(id);
                 var damage = STryComp<MeleeWeaponComponent>(item, out var melee) ? melee.Damage.GetTotal() : FixedPoint2.Zero;
@@ -458,6 +458,11 @@ public sealed partial class DClassAndPacifismBanTest : GameTest
                         (portable, portableComp), _body, forced: true), Is.True);
                     Hands.TryDrop(_body, portable);
                 }
+                var tankSystem = SEntMan.System<SharedGasTankSystem>();
+                tankSystem.ToggleValve((portable, portableComp), true, _body);
+                Assert.That(portableComp.ReleaseValveOpen, Is.EqualTo(!blocked));
+                tankSystem.ToggleValve((portable, portableComp), false, _body);
+                Assert.That(portableComp.ReleaseValveOpen, Is.False);
                 SEntMan.DeleteEntity(portable);
                 SEntMan.System<SharedUserInterfaceSystem>().CloseUi(canister, GasCanisterUiKey.Key, _body);
             });

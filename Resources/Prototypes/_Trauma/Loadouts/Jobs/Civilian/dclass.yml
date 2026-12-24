@@ -38,33 +38,41 @@
 
 - type: loadout
   id: DClassBackpack
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: DClassBackpackFreedom
+  # Arcane-Edit-Start: Restricted D-class players need default backpacks without playtime gates.
+  # effects:
+  # - !type:GroupLoadoutEffect
+  #   proto: DClassBackpackFreedom
+  # Arcane-Edit-End
   equipment:
     back: ClothingBackpack
 
 - type: loadout
   id: DClassSatchel
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: DClassBackpackFreedom
+  # Arcane-Edit-Start: Restricted D-class players need default backpacks without playtime gates.
+  # effects:
+  # - !type:GroupLoadoutEffect
+  #   proto: DClassBackpackFreedom
+  # Arcane-Edit-End
   equipment:
     back: ClothingBackpackSatchel
 
 - type: loadout
   id: DClassDuffel
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: DClassBackpackFreedom
+  # Arcane-Edit-Start: Restricted D-class players need default backpacks without playtime gates.
+  # effects:
+  # - !type:GroupLoadoutEffect
+  #   proto: DClassBackpackFreedom
+  # Arcane-Edit-End
   equipment:
     back: ClothingBackpackDuffel
 
 - type: loadout
   id: DClassMessenger
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: DClassBackpackFreedom
+  # Arcane-Edit-Start: Restricted D-class players need default backpacks without playtime gates.
+  # effects:
+  # - !type:GroupLoadoutEffect
+  #   proto: DClassBackpackFreedom
+  # Arcane-Edit-End
   equipment:
     back: ClothingBackpackMessenger
 

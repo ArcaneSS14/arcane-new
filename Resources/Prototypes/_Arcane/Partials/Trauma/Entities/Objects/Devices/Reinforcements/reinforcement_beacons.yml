@@ -1,8 +1,0 @@
-- type: entity
-  id: ReinforcementBeaconDClass
-  components:
-  - type: DelayedGhostRole
-    restrictedDClassOnly: true
-    job: DClass
-    mindRoles: !Clear
-    - MindRoleGhostRoleFreeAgentHarmless

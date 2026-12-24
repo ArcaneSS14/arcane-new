@@ -3,15 +3,12 @@ using Content.Server._Arcane.Administration;
 using Content.Server.Administration.Managers;
 using Content.Server.Antag.Components;
 using Content.Server.Chemistry.Components;
-using Content.Server.Damage.Components;
 using Content.Shared._Arcane.Administration;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Administration.Components;
-using Content.Shared.Chemistry.Components;
 using Content.Shared.CombatMode;
 using Content.Shared.CombatMode.Pacification;
-using Content.Shared.Explosion.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Revolutionary;
 using Robust.Shared.Player;
@@ -268,8 +265,7 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
     private bool IsRestrictedServerItem(EntityUid target)
     {
         return HasComp<ChemMasterComponent>(target) || HasComp<ReagentDispenserComponent>(target) ||
-            HasComp<SolutionHeaterComponent>(target) || HasComp<DamageOnToolInteractComponent>(target) &&
-            (HasComp<ExplosiveComponent>(target) || HasComp<ReagentTankComponent>(target));
+            HasComp<SolutionHeaterComponent>(target);
     }
 
     private void OnServerInteractionAttempt(Entity<PunishmentRestrictionComponent> ent, ref PunishmentInteractionAttemptEvent args)

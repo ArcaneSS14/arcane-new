@@ -8,6 +8,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Serialization;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Shared.Chemistry.EntitySystems;
 
@@ -22,6 +23,7 @@ public sealed partial class SolutionTransferSystem : EntitySystem
     [Dependency] private SharedSolutionContainerSystem _solution = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!; // Arcane
 
     [Dependency] private EntityQuery<RefillableSolutionComponent> _refillableQuery = default!;
     [Dependency] private EntityQuery<DrainableSolutionComponent> _drainableQuery = default!;
@@ -130,7 +132,7 @@ public sealed partial class SolutionTransferSystem : EntitySystem
             args.Handled = true; //If we reach this point, the interaction counts as handled.
 
             // Arcane-Start
-            if (BlockPunishmentTransfer(args.User))
+            if (_punishment.BlockAction(args.User))
                 return;
             // Arcane-End
 
@@ -175,7 +177,7 @@ public sealed partial class SolutionTransferSystem : EntitySystem
             args.Handled = true; //If we reach this point, the interaction counts as handled.
 
             // Arcane-Start
-            if (BlockPunishmentTransfer(args.User))
+            if (_punishment.BlockAction(args.User))
                 return;
             // Arcane-End
 
@@ -322,7 +324,7 @@ public sealed partial class SolutionTransferSystem : EntitySystem
     public FixedPoint2 Transfer(SolutionTransferData data)
     {
         // Arcane-Start
-        if (BlockPunishmentTransfer(data.User))
+        if (_punishment.BlockAction(data.User))
             return FixedPoint2.Zero;
         // Arcane-End
         var sourceSolution = data.Source.Comp.Solution;
