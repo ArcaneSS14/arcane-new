@@ -472,7 +472,9 @@ public sealed partial class BanManager
         var message = Loc.GetString("punishment-ban-admin-alert",
             ("admin", adminName), ("id", banDef.Id ?? 0),
             ("type", Loc.GetString(PunishmentTypeKey(banType))),
-            ("target", string.Join(", ", banInfo.Users.Select(user => user.UserName))),
+            ("target", banInfo.Users.Count > 0
+                ? string.Join(", ", banInfo.Users.Select(user => user.UserName))
+                : Loc.GetString("punishment-ban-target-ip-hwid")),
             ("reason", banDef.Reason), ("expires", PunishmentExpiration(banDef)));
         _sawmill.Info(message);
         _chat.SendAdminAlert(message);
@@ -560,7 +562,7 @@ public sealed partial class BanManager
     {
         return ban.ExpirationTime is { } expires
             ? expires.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'")
-            : Loc.GetString("server-ban-string-never");
+            : Loc.GetString("punishment-ban-expires-permanent");
     }
 
     private static string PunishmentTypeKey(BanType type)

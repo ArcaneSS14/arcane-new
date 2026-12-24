@@ -25,11 +25,11 @@ role-ban-webhook-description =
     > **Роли:**
     { $roles }
 
-dclass-ban-webhook-title = Ограничение D-класса
+dclass-ban-webhook-title = Только D-класс
 dclass-ban-webhook-description = { server-ban-webhook-description }
-pacifism-ban-webhook-title = Пацификация
+pacifism-ban-webhook-title = Пацифизм
 pacifism-ban-webhook-description = { server-ban-webhook-description }
-hard-pacifism-ban-webhook-title = Жёсткая пацификация
+hard-pacifism-ban-webhook-title = Жёсткий пацифизм
 hard-pacifism-ban-webhook-description = { server-ban-webhook-description }
 ban-webhook-redacted = [Скрыто]
 unknown-ban-webhook-title = Ограничение

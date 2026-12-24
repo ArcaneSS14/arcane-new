@@ -33,9 +33,9 @@ public sealed partial class AdminNotesLinePopup : Popup
         // Arcane-Edit-Start
         TypeLabel.Text = note.NoteType switch
         {
-            NoteType.DClassBan => Loc.GetString("admin-notes-type-dclass-ban"),
-            NoteType.PacifismBan => Loc.GetString("admin-notes-type-pacifism-ban"),
-            NoteType.HardPacifismBan => Loc.GetString("admin-notes-type-hard-pacifism-ban"),
+            NoteType.DClassBan => Loc.GetString("admin-notes-type", ("type", Loc.GetString("admin-notes-type-dclass-ban"))),
+            NoteType.PacifismBan => Loc.GetString("admin-notes-type", ("type", Loc.GetString("admin-notes-type-pacifism-ban"))),
+            NoteType.HardPacifismBan => Loc.GetString("admin-notes-type", ("type", Loc.GetString("admin-notes-type-hard-pacifism-ban"))),
             _ => Loc.GetString("admin-notes-type", ("type", note.NoteType)),
         };
         // Arcane-Edit-End

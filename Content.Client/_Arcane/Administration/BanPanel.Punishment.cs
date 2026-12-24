@@ -138,7 +138,7 @@ public sealed partial class BanPanel
             description.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("ban-panel-active-punishment",
                 ("type", type), ("id", ban.Id ?? 0), ("reason", ban.Reason),
                 ("issued", ban.BanTime.ToLocalTime().ToString("g")),
-                ("expires", ban.ExpirationTime?.ToLocalTime().ToString("g") ?? Loc.GetString("ban-list-permanent")),
+                ("expires", ban.ExpirationTime?.ToLocalTime().ToString("g") ?? Loc.GetString("punishment-ban-expires-permanent")),
                 ("admin", ban.BanningAdminName ?? Loc.GetString("system-user")))));
             PunishmentRows.AddChild(description);
             var pardon = new ConfirmButton
