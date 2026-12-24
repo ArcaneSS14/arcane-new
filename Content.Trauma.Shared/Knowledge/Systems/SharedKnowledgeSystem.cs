@@ -254,7 +254,7 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     private void OnPolymorphed(Entity<KnowledgeHolderComponent> ent, ref PolymorphedEvent args)
     {
         if (ent.Owner == args.OldEntity)
-            TransferKnowledge(ent, args.NewEntity, args.TransferMartialArts, args.TransferSubdermalImplants); // Arcane-Edit: Martial art transfer policy > martial art and implant transfer policies
+            TransferKnowledge(ent, args.NewEntity, args.TransferMartialArts, args.TransferSubdermalImplants, args.IsRevert); // Arcane-Edit: Martial art transfer policy > polymorph transfer policies and direction
     }
 
     [SubscribeLocalEvent]
@@ -291,9 +291,9 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
     /// </summary>
     public void TransferKnowledge(EntityUid ent, EntityUid otherHolder)
         // Arcane-Start
-        => TransferKnowledge(ent, otherHolder, transferMartialArts: true, transferSubdermalImplants: true);
+        => TransferKnowledge(ent, otherHolder, transferMartialArts: true, transferSubdermalImplants: true, isRevert: false);
 
-    private void TransferKnowledge(EntityUid ent, EntityUid otherHolder, bool transferMartialArts, bool transferSubdermalImplants)
+    private void TransferKnowledge(EntityUid ent, EntityUid otherHolder, bool transferMartialArts, bool transferSubdermalImplants, bool isRevert)
     // Arcane-End
     {
         if (TryGetAllKnowledgeUnits(ent) is not { } found)
@@ -381,7 +381,10 @@ public abstract partial class SharedKnowledgeSystem : CommonKnowledgeSystem
         // Retained implants do not emit another installation event on either leg of a morph.
         if (!transferSubdermalImplants)
         {
-            RestoreRetainedImplantKnowledge(ent, transferMartialArts);
+            // The temporary body is discarded on reversion and may already be terminating.
+            if (!isRevert)
+                RestoreRetainedImplantKnowledge(ent, transferMartialArts);
+
             RestoreRetainedImplantKnowledge(otherHolder, transferMartialArts);
         }
 
