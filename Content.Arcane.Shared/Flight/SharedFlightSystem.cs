@@ -14,6 +14,7 @@ using Content.Arcane.Shared.Sprinting;
 using Content.Shared.Actions;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Buckle.Components;
+using Content.Shared.Climbing.Components;
 using Content.Shared.Climbing.Events;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
@@ -301,9 +302,25 @@ public abstract partial class SharedFlightSystem : EntitySystem
 
         // Restore normal collision masks
         if (TryComp(uid, out FixturesComponent? fixtureComponent))
+        {
             foreach (var (key, originalMask) in component.ChangedFixtures)
                 if (fixtureComponent.Fixtures.TryGetValue(key, out var fixture))
                     _physics.SetCollisionMask(uid, key, fixture, originalMask, fixtureComponent);
+
+            // Fixtures whose flight mask was applied but not recorded (list lost or out of sync) must still regain the impassable layers.
+            foreach (var (key, fixture) in fixtureComponent.Fixtures)
+            {
+                if (component.ChangedFixtures.Exists(x => x.key == key))
+                    continue;
+
+                if ((fixture.CollisionMask & (int) CollisionGroup.InteractImpassable) == 0 ||
+                    (fixture.CollisionMask & (int) (CollisionGroup.HighImpassable | CollisionGroup.MidImpassable)) != 0)
+                    continue;
+
+                var restoredMask = fixture.CollisionMask | (int) (CollisionGroup.HighImpassable | CollisionGroup.MidImpassable);
+                _physics.SetCollisionMask(uid, key, fixture, restoredMask, fixtureComponent);
+            }
+        }
 
         component.ChangedFixtures.Clear();
     }
@@ -395,6 +412,16 @@ public abstract partial class SharedFlightSystem : EntitySystem
     private void OnZombieFlightAttempt(EntityUid uid, ZombieComponent component, ref FlightAttemptEvent args)
     {
         _popupSystem.PopupClient(Loc.GetString("no-flight-while-zombified"), uid, uid, PopupType.Medium);
+        args.Cancel();
+    }
+
+    [SubscribeLocalEvent]
+    private void OnClimbingFlightAttempt(EntityUid uid, ClimbingComponent component, ref FlightAttemptEvent args)
+    {
+        if (!component.IsClimbing)
+            return;
+
+        _popupSystem.PopupClient(Loc.GetString("no-flight-while-climbing"), uid, uid, PopupType.Medium);
         args.Cancel();
     }
 
