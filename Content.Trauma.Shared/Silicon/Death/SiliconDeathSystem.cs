@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared.Actions;
+using Content.Shared.Buckle; // Arcane
+using Content.Shared.Buckle.Components; // Arcane
 using Content.Shared.CombatMode;
 using Content.Shared.Hands;
 using Content.Shared.Interaction.Components;
@@ -29,6 +31,7 @@ public sealed partial class SiliconDeathSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
+    [Dependency] private SharedBuckleSystem _buckle = default!; // Arcane
     [Dependency] private SharedStunSystem _stun = default!; // Arcane
 
     [SubscribeLocalEvent]
@@ -98,6 +101,38 @@ public sealed partial class SiliconDeathSystem : EntitySystem
             args.Cancel();
     }
 
+    // Arcane-Start: Buckling owns the body's posture until the strap is removed.
+    [SubscribeLocalEvent]
+    private void OnUnbuckled(Entity<SiliconDownOnDeadComponent> ent, ref UnbuckledEvent args)
+    {
+        if (ent.Comp.Dead)
+            ApplyDischargeKnockdown(ent);
+        else if (ent.Comp.RecoverOnUnbuckle)
+        {
+            ent.Comp.RecoverOnUnbuckle = false;
+            Dirty(ent);
+            RecoverPosture(ent);
+        }
+    }
+
+    private void ApplyDischargeKnockdown(Entity<SiliconDownOnDeadComponent> ent)
+    {
+        _standing.Down(ent);
+        EnsureComp<KnockedDownComponent>(ent);
+    }
+
+    private void RecoverPosture(Entity<SiliconDownOnDeadComponent> ent)
+    {
+        if (!_standing.IsDown(ent.Owner))
+            return;
+
+        // The original knockdown may have expired while standing was blocked by the empty cell.
+        var knockdown = EnsureComp<KnockedDownComponent>(ent);
+        if (knockdown.AutoStand && knockdown.DoAfterId == null && !_stun.StandingBlocked((ent.Owner, knockdown)))
+            RemComp<KnockedDownComponent>(ent);
+    }
+    // Arcane-End
+
     private void MakeDead(Entity<SiliconDownOnDeadComponent> ent, Entity<BatteryComponent>? battery)
     {
         if (ent.Comp.Dead)
@@ -110,9 +145,11 @@ public sealed partial class SiliconDeathSystem : EntitySystem
             _actions.SetEnabled(combatMode.CombatToggleActionEntity, false);
         }
 
-        // Knock down
-        _standing.Down(ent);
-        EnsureComp<KnockedDownComponent>(ent);
+        // Arcane-Edit-Start: A chair or bed controls the pose until unbuckling.
+        ent.Comp.RecoverOnUnbuckle = false;
+        if (!_buckle.IsBuckled(ent))
+            ApplyDischargeKnockdown(ent);
+        // Arcane-Edit-End
 
         /* TODO NUBODY: reimplement this slop in the future if there's an api made
         if (TryComp(ent, out HumanoidProfileComponent? humanoid)
@@ -144,15 +181,13 @@ public sealed partial class SiliconDeathSystem : EntitySystem
 
         // Arcane-Edit-Start: Allow StandAttempt before removing the discharge knockdown.
         ent.Comp.Dead = false;
+        var buckled = _buckle.IsBuckled(ent);
+        // The IPC may have been strapped in after it already collapsed on the floor.
+        ent.Comp.RecoverOnUnbuckle = buckled && HasComp<KnockedDownComponent>(ent);
         Dirty(ent, ent.Comp);
 
-        // The original knockdown can expire while the battery is empty.
-        if (_standing.IsDown(ent.Owner))
-        {
-            var knockdown = EnsureComp<KnockedDownComponent>(ent);
-            if (knockdown.AutoStand && knockdown.DoAfterId == null && !_stun.StandingBlocked((ent.Owner, knockdown)))
-                RemComp<KnockedDownComponent>(ent);
-        }
+        if (!buckled)
+            RecoverPosture(ent);
         // Arcane-Edit-End
 
         // Restore ComplexInteractionComponent

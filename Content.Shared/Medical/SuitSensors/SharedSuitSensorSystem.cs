@@ -404,7 +404,8 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
         // Get the threshold used for the vital damage percentage. // Arcane-Edit: critical > incapacitation
         int? totalDamageThreshold = null;
         // Arcane-Edit-Start: Bodies without a Critical state use their death threshold for vitals.
-        if (_mobThresholdSystem.TryGetIncapThreshold(sensor.User.Value, out var threshold))
+        if (TryComp<MobThresholdsComponent>(sensor.User.Value, out var thresholds) &&
+            _mobThresholdSystem.TryGetIncapThreshold(sensor.User.Value, out var threshold, thresholds))
         {
             var value = threshold.Value.Int();
             if (value > 0)
