@@ -39,7 +39,9 @@ public sealed class PunishmentBanDatabaseTest : RobustUnitTest
             var modern = new ImmutableTypedHwid([21, 22, 23], HwidType.Modern);
             var legacy = new ImmutableTypedHwid([31, 32, 33], HwidType.Legacy);
             BanDef Ban(BanType type, bool expired = false) => new(null, type, [user],
-                [(IPAddress.Parse("192.0.2.0"), 24), (IPAddress.Parse("2001:db8:14::"), 64)], [modern, legacy],
+                [(IPAddress.Parse("192.0.2.0"), 24), (IPAddress.Parse("2001:db8:14::"), 64),
+                    (IPAddress.Parse("2001:db8:40:1a80::"), 57), (IPAddress.Parse("2001:db8:41::"), 63)],
+                [modern, legacy],
                 DateTimeOffset.UtcNow.AddMinutes(-2), expired ? DateTimeOffset.UtcNow.AddMinutes(-1) : null,
                 [], TimeSpan.Zero, "Lookup regression", NoteSeverity.Minor, null, null);
             var active = new List<BanDef>();
@@ -51,23 +53,37 @@ public sealed class PunishmentBanDatabaseTest : RobustUnitTest
             await db.AddBanAsync(Ban(BanType.Server));
 
             async Task Check(IPAddress? address, NetUserId? id, ImmutableArray<byte>? hwid,
-                ImmutableArray<ImmutableArray<byte>>? modernIds)
+                ImmutableArray<ImmutableArray<byte>>? modernIds, bool matches = true)
             {
                 capture.Commands.Clear();
                 var bans = await db.GetPunishmentBansAsync(address, id, hwid, modernIds);
-                Assert.That(bans.Select(ban => ban.Id), Is.EquivalentTo(active.Select(ban => ban.Id)));
+                var expected = matches ? active.Select(ban => ban.Id) : Enumerable.Empty<int?>();
+                Assert.That(bans.Select(ban => ban.Id), Is.EquivalentTo(expected));
                 Assert.That(capture.Commands, Has.Count.EqualTo(1), "Login must execute one SQL command, including identity matching and relations.");
                 var sql = capture.Commands.Single();
                 Assert.That(sql, Does.Not.Contain("ban_role").And.Not.Contain("server_ban_exemption").And.Not.Contain("FROM \"player\""));
             }
             await Check(null, user, null, null);
             await Check(null, user, null, default(ImmutableArray<ImmutableArray<byte>>));
-            await Check(IPAddress.Parse("192.0.2.42"), null, null, null);
-            await Check(IPAddress.Parse("::ffff:192.0.2.42"), null, null, null);
-            await Check(IPAddress.Parse("2001:db8:14::42"), null, null, null);
             await Check(null, null, legacy.Hwid, null);
             await Check(null, null, null, [modern.Hwid]);
-            Assert.That(await db.GetPunishmentBansAsync(IPAddress.Parse("192.0.3.42"), null, null, null), Is.Empty);
+            // Multiple identifiers for the same ban must still return one record per ban.
+            await Check(IPAddress.Parse("192.0.2.42"), user, legacy.Hwid, [modern.Hwid]);
+
+            foreach (var (value, matches) in new (string, bool)[]
+            {
+                ("192.0.2.42", true), ("192.0.3.42", false), ("::ffff:192.0.2.42", true),
+                ("::ffff:192.0.3.42", false), ("2001:db8:14::42", true),
+                ("2001:db8:40:1aff::42", true), ("2001:db8:40:1a02::42", false),
+                ("2001:db8:41:1::42", true), ("2001:db8:41:2::42", false),
+            })
+            {
+                var address = IPAddress.Parse(value);
+                await Check(address, null, null, null, matches);
+                foreach (var ban in active)
+                    Assert.That(BanMatcher.BanMatches(ban, new BanMatcher.PlayerInfo { Address = address }),
+                        Is.EqualTo(matches), $"Live matcher disagrees with SQLite for {value}.");
+            }
             var history = await db.GetPunishmentBansAsync(null, user, null, null, includeUnbanned: true);
             Assert.That(history, Has.Count.EqualTo(5));
             Assert.That(history.Single(ban => ban.Id == pardoned.Id).Unban, Is.Not.Null);

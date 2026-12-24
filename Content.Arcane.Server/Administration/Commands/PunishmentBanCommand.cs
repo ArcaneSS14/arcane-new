@@ -1,6 +1,8 @@
 using System.Linq;
+using System.Threading.Tasks;
 using Content.Server.Administration;
 using Content.Server.Administration.Managers;
+using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Robust.Server.Player;
@@ -18,6 +20,8 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
     [Dependency] private IBanManager _bans = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IAdminManager _admins = default!;
+    [Dependency] private ILogManager _logs = default!;
 
     protected abstract BanType Type { get; }
 
@@ -31,7 +35,7 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
         }
 
         uint minutes = 0;
-        if (args.Length >= 3 && (!uint.TryParse(args[2], out minutes) || minutes > (DateTimeOffset.MaxValue - DateTimeOffset.UtcNow).TotalMinutes))
+        if (args.Length >= 3 && (!uint.TryParse(args[2], out minutes) || !Ban.IsDurationInRange(minutes, DateTimeOffset.Now)))
         {
             shell.WriteError(Loc.GetString("cmd-ban-invalid-minutes", ("minutes", args[2])));
             shell.WriteLine(Help);
@@ -48,7 +52,22 @@ public abstract partial class PunishmentBanCommand : LocalizedCommands
             return;
         }
 
+        try
+        {
+            await GrantAsync(shell, args, minutes, severity);
+        }
+        catch (Exception e)
+        {
+            _logs.GetSawmill(BanManager.SawmillId).Error($"Error granting {Type} punishment: {e}");
+            shell.WriteError(Loc.GetString("punishment-command-failed"));
+        }
+    }
+
+    private async Task GrantAsync(IConsoleShell shell, string[] args, uint minutes, NoteSeverity severity)
+    {
         var located = await _locator.LookupIdByNameOrIdAsync(args[0]);
+        if (shell.Player is { } player && !_admins.HasAdminFlag(player, AdminFlags.Ban))
+            return;
         if (located == null)
         {
             shell.WriteError(Loc.GetString("cmd-ban-player"));

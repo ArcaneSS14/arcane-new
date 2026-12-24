@@ -14,7 +14,7 @@
     <!-- Trauma -->
     <ProjectReference Include="../Content.Common/Content.Common.csproj" />
     <ProjectReference Include="../Content.Goobstation.Client/Content.Goobstation.Client.csproj" />
-    <ProjectReference Include="../Content.Goobstation.Server/Content.Goobstation.Server.csproj" />
+    <ProjectReference Include="../Content.Goobstation.Server/Content.Goobstation.Server.csproj" Aliases="global,GoobServer" /> <!-- Arcane-Edit: global only > distinguish same-named server and client systems in integration tests -->
     <ProjectReference Include="../Content.Goobstation.Shared/Content.Goobstation.Shared.csproj" />
     <ProjectReference Include="../Content.Trauma.Client/Content.Trauma.Client.csproj" />
     <ProjectReference Include="../Content.Trauma.Client/Content.Trauma.Client.csproj" />

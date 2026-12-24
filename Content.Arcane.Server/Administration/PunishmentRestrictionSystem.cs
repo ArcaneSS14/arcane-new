@@ -233,6 +233,8 @@ public sealed partial class PunishmentRestrictionSystem : EntitySystem
 
     private void OnPacifiedShutdown(Entity<PunishmentRestrictionComponent> ent, ref PunishmentPacifiedShutdownEvent args)
     {
+        // A replacement may be body-native; it does not inherit ownership from the removed component.
+        ent.Comp.AppliedPacified = false;
         QueueComponentRestore(ent.Owner, false);
     }
 

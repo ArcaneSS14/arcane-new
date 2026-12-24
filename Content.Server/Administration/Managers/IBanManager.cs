@@ -47,7 +47,7 @@ public interface IBanManager
     /// <summary>
     /// Invalidates open moderation views after a punishment is created, edited, pardoned or expires.
     /// </summary>
-    event Action? PunishmentBansChanged;
+    event Action<BanDef?>? PunishmentBansChanged;
 
     /// <summary>
     /// Reloads the cache after an administrator edits a punishment ban.
@@ -110,7 +110,8 @@ public interface IBanManager
     /// <param name="banId">The id of the role ban to pardon.</param>
     /// <param name="unbanningAdmin">The admin, if any, that pardoned the role ban.</param>
     /// <param name="unbanTime">The time at which this role ban was pardoned.</param>
-    public Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime);
+    /// <param name="knownBan">The authoritative row already read by a caller, if available.</param> <!-- Arcane -->
+    public Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime, BanDef? knownBan = null); // Arcane-Edit: ID lookup > Optional known row
 
     /// <summary>
     /// Sends role bans to the target

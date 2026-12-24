@@ -27,6 +27,7 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
     [Dependency] private ISharedAdminLogManager _admin = default!;
     [Dependency] private PolymorphSystem _polymorph = default!;
     [Dependency] private FollowerSystem _follower = default!;
+    [Dependency] private PacificationSystem _pacification = default!; // Arcane
 
     public override void Initialize()
     {
@@ -54,8 +55,7 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
             _polymorph.Revert(possessed.Owner);
 
         // Remove associated components.
-        if (!possessed.Comp.WasPacified)
-            RemComp<PacifiedComponent>(possessed.Comp.OriginalEntity);
+        _pacification.ReleasePossessionPacification(possessed.Comp.OriginalEntity); // Arcane-Edit: Remove Pacified when !WasPacified > release only the possession effect
 
         var ev = new UnholyStatusChangedEvent(possessed, possessed, false);
         RaiseLocalEvent(possessed, ref ev);
@@ -129,13 +129,10 @@ public sealed partial class PossessionSystem : SharedPossessionSystem
         var possessedComp = EnsureComp<PossessedComponent>(possessed);
         possessedComp.HideActions = hideActions;
 
+        // Arcane-Edit-Start: The victim's ban may leave with their mind; it is not body-native pacification.
         if (pacifyPossessed)
-        {
-            if (!HasComp<PacifiedComponent>(possessed))
-                EnsureComp<PacifiedComponent>(possessed);
-            else
-                possessedComp.WasPacified = true;
-        }
+            possessedComp.WasPacified = !_pacification.TryApplyPossessionPacification(possessed);
+        // Arcane-Edit-End
 
         possessedComp.PolymorphEntity = polymorphPossessor;
 

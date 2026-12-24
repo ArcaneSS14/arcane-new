@@ -450,6 +450,7 @@ public sealed partial class ServerStationJobsSystem : StationJobsSystem
                 .Where(p =>
                             p.Value == priority
                             && !disallowedJobs.Contains(p.Key)
+                            && (!ProtoMan.TryIndex(p.Key, out var job) || !job.RestrictedDClassOnly) // Arcane
                             && available.Contains(p.Key))
                 .Select(p => p.Key)
                 .ToList();

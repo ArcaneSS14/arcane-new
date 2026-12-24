@@ -45,15 +45,36 @@ public sealed partial class BanListEui : BaseEui
 
     public override EuiStateBase GetNewState()
     {
-        return new BanListEuiState(BanListPlayerName, Bans, RoleBans, PunishmentBans); // Arcane-Edit: Two lists > Three separate lists
+        // Arcane-Edit-Start: Apply current permissions at the point of disclosure.
+        if (!_admins.HasAdminFlag(Player, AdminFlags.Ban))
+            return new BanListEuiState(BanListPlayerName, [], [], []);
+        if (_admins.HasAdminFlag(Player, AdminFlags.Pii))
+            return new BanListEuiState(BanListPlayerName, Bans, RoleBans, PunishmentBans);
+        return new BanListEuiState(BanListPlayerName, HideSelectors(Bans), HideSelectors(RoleBans), HideSelectors(PunishmentBans));
+        // Arcane-Edit-End
     }
+
+    // Arcane-Start
+    private static List<SharedBan> HideSelectors(List<SharedBan> bans)
+    {
+        return bans.Select(ban => ban with { Addresses = [("*Hidden*", 0)], HWIds = ["*Hidden*"] }).ToList();
+    }
+    // Arcane-End
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
     {
-        if (args.Player == Player && !_admins.HasAdminFlag(Player, AdminFlags.Ban))
+        // Arcane-Start
+        if (args.Player != Player)
+            return;
+        // Arcane-End
+        if (!_admins.HasAdminFlag(Player, AdminFlags.Ban)) // Arcane-Edit: Match player and permission > Check permission after player filter
         {
             Close();
         }
+        // Arcane-Start
+        else
+            StateDirty();
+        // Arcane-End
     }
 
     private async Task LoadBans(NetUserId userId)
@@ -86,14 +107,10 @@ public sealed partial class BanListEui : BaseEui
                 unban = new SharedUnban(unbanningAdmin, ban.Unban.UnbanTime.UtcDateTime);
             }
 
-            ImmutableArray<(string, int cidrMask)> ips = [("*Hidden*", 0)];
-            ImmutableArray<string> hwids = ["*Hidden*"];
-
-            if (_admins.HasAdminFlag(Player, AdminFlags.Pii))
-            {
-                ips = [..ban.Addresses.Select(a => (a.address.ToString(), a.cidrMask))];
-                hwids = [..ban.HWIds.Select(h => h.ToString())];
-            }
+            // Arcane-Edit-Start: Retain server-side data; redact every outgoing state with current permissions.
+            ImmutableArray<(string, int cidrMask)> ips = [..ban.Addresses.Select(a => (a.address.ToString(), a.cidrMask))];
+            ImmutableArray<string> hwids = [..ban.HWIds.Select(h => h.ToString())];
+            // Arcane-Edit-End
 
             list.Add(new SharedBan(
                 ban.Id,

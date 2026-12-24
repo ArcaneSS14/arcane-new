@@ -168,7 +168,7 @@ public sealed partial class DClassAndPacifismBanTest
         var user = new NetUserId(Guid.NewGuid());
         var hwid = new ImmutableTypedHwid([31, 32, 33], HwidType.Modern);
         var db = Server.Resolve<IServerDbManager>();
-        await db.UpdatePlayerRecordAsync(user, "OfflinePunishmentCommandPlayer", IPAddress.Parse("192.0.2.14"), hwid);
+        await db.UpdatePlayerRecordAsync(user, "OfflinePunishmentCommandPlayer", IPAddress.Parse("2001:db8:338::14"), hwid);
         var host = Server.Resolve<IServerConsoleHost>();
         var shell = new PunishmentCaptureShell(host, null);
         BanDef? created = null;
@@ -193,10 +193,51 @@ public sealed partial class DClassAndPacifismBanTest
             await Server.WaitPost(() => host.AvailableCommands["banlist"].Execute(shell, string.Empty, ["OfflinePunishmentCommandPlayer"]));
             for (var tick = 0; tick < 200 && shell.Lines.Count == 0; tick++)
                 await Pair.RunTicksSync(1);
-            Assert.That(shell.Lines.Single(), Does.Contain($"DClass #{created.Id}"));
-            await Server.WaitPost(() => host.ExecuteCommand($"pardon {created.Id}"));
+            var punishment = created!;
+            Assert.That(shell.Lines, Is.EquivalentTo(new[] { $"[DClass #{punishment.Id}] {punishment.Reason}" }));
+
+            // One ordinary role ban matches the offline account and a live session.
+            // Verify both the unified command list and the live cache on pardon.
+            created = null;
+            await Server.WaitPost(() =>
+            {
+                var info = new CreateRoleBanInfo("Role command regression").AddJob(PassengerJob);
+                info.AddUser(user, "OfflinePunishmentCommandPlayer");
+                info.AddUser(ServerSession!.UserId, ServerSession.Name);
+                info.WithMinutes(60);
+                Bans.CreateRoleBan(info);
+            });
+            for (var tick = 0; tick < 200 && created == null; tick++)
+                await Pair.RunTicksSync(1);
+            Assert.That(created, Is.Not.Null);
+            var role = created!;
+            Assert.That(role.Type, Is.EqualTo(BanType.Role));
+            Assert.That(role.Id, Is.Not.Null);
+            Assert.That(role.Id, Is.Not.EqualTo(punishment.Id));
+            await Server.WaitAssertion(() => Assert.That(JobBanned(PassengerJob.Id), Is.True));
+
+            shell.Lines.Clear();
+            await Server.WaitPost(() => host.AvailableCommands["banlist"].Execute(shell, string.Empty, ["OfflinePunishmentCommandPlayer"]));
+            for (var tick = 0; tick < 200 && shell.Lines.Count == 0; tick++)
+                await Pair.RunTicksSync(1);
+            Assert.That(shell.Errors, Is.Empty);
+            Assert.That(shell.Lines, Is.EquivalentTo(new[] { $"[DClass #{punishment.Id}] {punishment.Reason}", $"[Role #{role.Id}] {role.Reason}" }));
+
+            await Server.WaitPost(() => host.ExecuteCommand($"pardon {punishment.Id}"));
             await Pair.RunTicksSync(5);
-            Assert.That((await db.GetBanAsync(created.Id!.Value))!.Unban, Is.Not.Null);
+            Assert.That((await db.GetBanAsync(punishment.Id!.Value))!.Unban, Is.Not.Null);
+            await Server.WaitAssertion(() => Assert.That(JobBanned(PassengerJob.Id), Is.True));
+            shell.Lines.Clear();
+            await Server.WaitPost(() => host.AvailableCommands["banlist"].Execute(shell, string.Empty, ["OfflinePunishmentCommandPlayer"]));
+            for (var tick = 0; tick < 200 && shell.Lines.Count == 0; tick++)
+                await Pair.RunTicksSync(1);
+            Assert.That(shell.Errors, Is.Empty);
+            Assert.That(shell.Lines, Is.EquivalentTo(new[] { $"[Role #{role.Id}] {role.Reason}" }));
+
+            await Server.WaitPost(() => host.ExecuteCommand($"pardon {role.Id}"));
+            await Pair.RunTicksSync(5);
+            Assert.That((await db.GetBanAsync(role.Id!.Value))!.Unban, Is.Not.Null);
+            await Server.WaitAssertion(() => Assert.That(JobBanned(PassengerJob.Id), Is.False));
         }
         finally
         {
@@ -278,7 +319,11 @@ public sealed partial class DClassAndPacifismBanTest
         for (var tick = 0; tick < 200; tick++)
         {
             await Pair.RunTicksSync(1);
-            await Server.WaitPost(() => actual = ((BanPanelEuiState) panel.GetNewState()).ActivePunishments.Count);
+            await Server.WaitPost(() =>
+            {
+                var state = (BanPanelEuiState) panel.GetNewState();
+                actual = state.RestrictionsStatus == PunishmentListStatus.Ready ? state.ActivePunishments.Count : -1;
+            });
             if (actual == count)
                 return;
         }

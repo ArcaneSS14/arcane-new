@@ -66,7 +66,7 @@ public sealed partial class ZombieSystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IBanManager _ban = default!;
     [Dependency] private IChatManager _chatMan = default!;
-    [Dependency] private SharedCombatModeSystem _combat = default!;
+    [Dependency] private PacificationSystem _pacification = default!; // Arcane-Edit: SharedCombatModeSystem > source-aware pacification
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -164,8 +164,10 @@ public sealed partial class ZombieSystem
         //This is needed for stupid entities that fuck up combat mode component
         //in an attempt to make an entity not attack. This is the easiest way to do it.
         var combat = EnsureComp<CombatModeComponent>(target);
-        RemComp<PacifiedComponent>(target);
-        _combat.SetCanDisarm(target, false, combat);
+        // Arcane-Edit-Start: Transform the body, not the live player's or status effect's restrictions.
+        _pacification.SuspendBodyPacification(target);
+        _pacification.SetBodyCanDisarm(target, false, combat);
+        // Arcane-Edit-End
 
         //This is the actual damage of the zombie. We assign the visual appearance
         //and range here because of stuff we'll find out later

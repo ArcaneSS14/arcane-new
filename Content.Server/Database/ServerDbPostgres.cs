@@ -144,6 +144,11 @@ namespace Content.Server.Database
         {
             DebugTools.Assert(address != null || userId != null || hwId != null || modernHWIds?.Any() == true); // Arcane-Edit: IP/UserID/legacy HWID > Any supported identity
 
+            // Arcane-Start: Match the normalized address representation stored by BanDef.
+            if (address is { IsIPv4MappedToIPv6: true })
+                address = address.MapToIPv4();
+            // Arcane-End
+
             var selectorQueries = new List<IQueryable<IBanSelector>>();
 
             if (userId is { } uid)

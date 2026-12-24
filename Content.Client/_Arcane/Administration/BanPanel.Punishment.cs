@@ -1,6 +1,7 @@
 using System.Globalization;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
+using Content.Shared.Administration;
 using Content.Shared.Administration.BanList;
 using Content.Shared.Database;
 using Robust.Client.UserInterface;
@@ -13,7 +14,33 @@ public sealed partial class BanPanel
 {
     public event Action<int>? PardonPunishmentRequested;
 
+    private bool _submittingBan;
     private bool IsPunishmentSelected => (Types) TypeOption.SelectedId is Types.DClass or Types.Pacifism or Types.HardPacifism;
+
+    private uint? ReadDuration(DateTimeOffset now)
+    {
+        if (Multiplier == 0)
+            return 0; // Explicit permanent selection.
+        var text = TimeLine.Text.AsSpan().Trim();
+        // Leave enough decimal precision for an exact multiplication by the largest unit (minutes per year).
+        if (text.Length is 0 or > 22 ||
+            !decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.CurrentCulture, out var amount) || amount < 0 || amount > uint.MaxValue)
+            return null;
+        var minutes = amount * Multiplier;
+        if (minutes > uint.MaxValue || minutes != decimal.Truncate(minutes))
+            return null;
+        return Ban.IsDurationInRange((uint) minutes, now) ? (uint) minutes : null;
+    }
+
+    public void UpdateSubmissionPending(bool pending)
+    {
+        if (pending == _submittingBan)
+            return;
+        _submittingBan = pending;
+        ResetSubmissionConfirmation();
+        UpdateSubmitEnabled();
+    }
 
     private void InitializePunishmentControls()
     {
@@ -33,17 +60,13 @@ public sealed partial class BanPanel
             {
                 ResetSubmissionConfirmation();
                 TimeLine.Text = amount.ToString(CultureInfo.InvariantCulture);
-                TimeEntered = amount;
-                ErrorLevel &= ~ErrorLevelEnum.Minutes;
-                TimeLine.ModulateSelfOverride = null;
-                UpdateSubmitEnabled();
                 MultiplierOption.SelectId((int) unit);
                 OnMultiplierChanged();
             };
             DurationPresets.AddChild(button);
         }
         UpdatePunishmentSelection();
-        UpdateActivePunishments([]);
+        UpdateActivePunishments([], PunishmentListStatus.None);
     }
 
     private void ResetSubmissionConfirmation()
@@ -53,7 +76,8 @@ public sealed partial class BanPanel
         SubmitButton.Text = SubmitActionCaption();
     }
 
-    private string SubmitActionCaption() => Loc.GetString(IsPunishmentSelected ? "ban-panel-apply-restriction" : "ban-panel-submit");
+    private string SubmitActionCaption() => Loc.GetString(_submittingBan ? "ban-panel-submitting"
+        : IsPunishmentSelected ? "ban-panel-apply-restriction" : "ban-panel-submit");
 
     private string SelectedBanCaption() => Loc.GetString((Types) TypeOption.SelectedId switch
     {
@@ -79,14 +103,26 @@ public sealed partial class BanPanel
             })));
     }
 
-    public void UpdateActivePunishments(List<SharedBan> bans)
+    public void UpdateActivePunishments(List<SharedBan> bans, PunishmentListStatus status = PunishmentListStatus.Ready)
     {
         for (var index = PunishmentRows.ChildCount - 1; index >= 0; index--)
             PunishmentRows.RemoveChild(PunishmentRows.GetChild(index));
         Tabs.SetTabTitle((int) TabNumbers.Punishments, bans.Count == 0
             ? Loc.GetString("ban-panel-punishments-tab")
             : Loc.GetString("ban-panel-punishments-tab-count", ("count", bans.Count)));
-        ActivePunishmentSummary.Visible = bans.Count > 0;
+        ActivePunishmentSummary.Visible = bans.Count > 0 || status is PunishmentListStatus.Loading or PunishmentListStatus.Failed;
+        if (status == PunishmentListStatus.None)
+            return;
+        if (status != PunishmentListStatus.Ready)
+        {
+            var message = FormattedMessage.FromUnformatted(Loc.GetString(status == PunishmentListStatus.Loading
+                ? "ban-panel-restrictions-loading" : "ban-panel-restrictions-refresh-failed"));
+            ActivePunishmentSummary.SetMessage(message);
+            var row = new RichTextLabel { HorizontalExpand = true };
+            row.SetMessage(message);
+            PunishmentRows.AddChild(row);
+            return;
+        }
         var captions = new List<string>(bans.Count);
         foreach (var ban in bans)
         {

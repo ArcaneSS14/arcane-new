@@ -1,3 +1,4 @@
+using Content.Server._Arcane.GameTicking;
 using Content.Shared.Roles;
 using Content.Shared.Station.Components;
 using Robust.Shared.Player;
@@ -9,7 +10,9 @@ public sealed partial class ServerGameTicker
 {
     private bool TryPreparePunishmentSpawn(ICommonSession player, ref EntityUid station, ref string? jobId)
     {
-        if (jobId != null || !_banManager.IsDClassBanned(player))
+        // A waiting observer explicitly requests D-class at any station with a free slot.
+        if (jobId != null && (jobId != DClassJob.Id || station != EntityUid.Invalid) ||
+            !_banManager.IsDClassBanned(player))
             return true;
 
         if (station != EntityUid.Invalid && HasDClassSlot(station))
@@ -27,18 +30,23 @@ public sealed partial class ServerGameTicker
             jobId = DClassJob.Id;
             return true;
         }
-        var noJobs = new Events.NoJobsAvailableSpawningEvent(player);
-        RaiseLocalEvent(noJobs);
-        RejectPunishmentSpawn(player);
+        RejectPunishmentSpawn(player, raiseNoJobsEvent: true);
         return false;
     }
 
-    private void RejectPunishmentSpawn(ICommonSession player)
+    private void RejectPunishmentSpawn(ICommonSession player, bool raiseNoJobsEvent = false)
     {
-        if (LobbyEnabled)
-            PlayerJoinLobby(player);
-        else
-            JoinAsObserver(player);
+        // A manual retry with every slot still full must keep the original waiting ghost.
+        if (!Mind.TryGetMind(player, out var mind, out _) || !HasComp<DeferredJobObserverComponent>(mind))
+        {
+            if (raiseNoJobsEvent)
+                RaiseLocalEvent(new Events.NoJobsAvailableSpawningEvent(player));
+
+            if (LobbyEnabled)
+                PlayerJoinLobby(player);
+            else
+                JoinAsObserver(player, deferredJob: true);
+        }
         _chatManager.DispatchServerMessage(player, Loc.GetString("punishment-ban-no-dclass-slots"));
     }
 

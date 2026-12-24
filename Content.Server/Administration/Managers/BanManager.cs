@@ -77,23 +77,21 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         var netChannel = player.Channel;
         ImmutableArray<byte>? hwId = netChannel.UserData.HWId.Length == 0 ? null : netChannel.UserData.HWId;
         var modernHwids = netChannel.UserData.ModernHWIds;
-        var roleBans = await _db.GetBansAsync(
-            netChannel.RemoteEndPoint.Address,
-            player.UserId,
-            hwId,
-            modernHwids,
-            false,
-            type: BanType.Role);
-
-        var userRoleBans = new List<BanDef>();
-        foreach (var ban in roleBans)
+        // Arcane-Edit-Start: A pardon may complete while this session's role snapshot is in flight.
+        List<BanDef> roleBans;
+        ulong revision;
+        do
         {
-            userRoleBans.Add(ban);
-        }
+            cancel.ThrowIfCancellationRequested();
+            revision = _sessionBanRevisions.GetValueOrDefault(player);
+            roleBans = await _db.GetBansAsync(netChannel.RemoteEndPoint.Address, player.UserId, hwId,
+                modernHwids, false, type: BanType.Role);
+        } while (revision != _sessionBanRevisions.GetValueOrDefault(player));
+        // Arcane-Edit-End
 
         cancel.ThrowIfCancellationRequested();
         _cachedBanExemptions[player] = flags;
-        _cachedRoleBans[player] = userRoleBans;
+        _cachedRoleBans[player] = roleBans; // Arcane-Edit: Copied list > Current database snapshot
 
         await CachePunishmentBans(player, cancel); // Arcane
 
@@ -380,17 +378,19 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         }
     }
 
-    public async Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime)
+    public async Task<string> PardonRoleBan(int banId, NetUserId? unbanningAdmin, DateTimeOffset unbanTime, BanDef? knownBan = null) // Arcane-Edit: ID lookup > Optional known row
     {
-        var ban = await _db.GetBanAsync(banId);
+        var ban = knownBan ?? await _db.GetBanAsync(banId); // Arcane-Edit: DB lookup > Reuse authoritative row
 
         if (ban == null)
         {
             return $"No ban found with id {banId}";
         }
 
-        if (ban.Type != BanType.Role)
-            throw new InvalidOperationException("Ban was not a role ban!");
+        // Arcane-Edit-Start
+        if (ban.Type != BanType.Role || ban.Id != banId)
+            throw new InvalidOperationException("Ban was not the requested role ban!");
+        // Arcane-Edit-End
 
         if (ban.Unban != null)
         {
@@ -405,20 +405,19 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             return response.ToString();
         }
 
-        await _db.AddUnbanAsync(new UnbanDef(banId, unbanningAdmin, DateTimeOffset.Now));
-
-        foreach (var user in ban.UserIds)
+        // Arcane-Edit-Start: Clear the role ban from all matching online caches, not just direct account selectors.
+        await _db.AddUnbanAsync(new UnbanDef(banId, unbanningAdmin, unbanTime));
+        foreach (var session in _playerManager.Sessions)
         {
-            if (_playerManager.TryGetSessionById(user, out var session)
-                && _cachedRoleBans.TryGetValue(session, out var roleBans))
-            {
-                roleBans.RemoveAll(roleBan => roleBan.Id == ban.Id);
+            var removed = _cachedRoleBans.TryGetValue(session, out var roleBans) && roleBans.RemoveAll(roleBan => roleBan.Id == banId) > 0;
+            if (removed || BanMatchesPlayer(session, ban))
+                InvalidateSessionBanLoad(session);
+            if (removed)
                 SendRoleBans(session);
-            }
-
         }
+        // Arcane-Edit-End
 
-        return $"Pardoned ban with id {banId}";
+        return Loc.GetString("cmd-pardon-success", ("id", banId)); // Arcane-Edit: English response > Localized successful pardon
     }
 
     public HashSet<ProtoId<JobPrototype>>? GetJobBans(NetUserId playerUserId)

@@ -99,7 +99,11 @@ public sealed partial class AdminNotesLinePopup : Popup
 
     private void ResetDeleteButton()
     {
-        DeleteButton.Text = Loc.GetString("admin-notes-delete");
+        // Arcane-Edit-Start
+        DeleteButton.Text = Loc.GetString(NoteType is NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan
+            ? "admin-notes-hide"
+            : "admin-notes-delete");
+        // Arcane-Edit-End
         DeleteButton.ModulateSelfOverride = null;
     }
 

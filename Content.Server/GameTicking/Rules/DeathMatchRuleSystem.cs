@@ -13,7 +13,11 @@ using Content.Shared.Points;
 using Content.Shared.Station.Systems;
 using Robust.Server.Player;
 using Robust.Shared.Utility;
-using Content.Server.Administration.Managers; // Arcane
+
+// Arcane-Start
+using Content.Server.Administration.Managers;
+using Content.Shared._Arcane.Administration;
+// Arcane-End
 
 namespace Content.Server.GameTicking.Rules;
 
@@ -44,8 +48,8 @@ public sealed partial class DeathMatchRuleSystem : GameRuleSystem<DeathMatchRule
 
     private void OnBeforeSpawn(PlayerBeforeSpawnEvent ev)
     {
-        // Arcane-Start: Keep forced D-class spawning in the ticker's ordinary job path.
-        if (_bans.IsDClassBanned(ev.Player))
+        // Arcane-Start: Let the ticker revalidate an explicit D-class request even if the ban expired during admission.
+        if (ev.JobId == PunishmentRestrictionConstants.DClassJob.Id || _bans.IsDClassBanned(ev.Player))
             return;
         // Arcane-End
         var query = EntityQueryEnumerator<DeathMatchRuleComponent, RespawnTrackerComponent, PointManagerComponent, GameRuleComponent>();

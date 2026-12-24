@@ -25,6 +25,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared.CombatMode.Pacification; // Arcane
 
 namespace Content.Server.Cloning;
 
@@ -44,6 +45,7 @@ public sealed partial class CloningSystem : SharedCloningSystem
     [Dependency] private SharedVisualBodySystem _visualBody = default!;
     [Dependency] private NameModifierSystem _nameMod = default!;
     [Dependency] private IdentitySystem _identity = default!;
+    [Dependency] private PacificationSystem _pacification = default!; // Arcane
 
     public override bool TryCloning(
         EntityUid original,
@@ -131,9 +133,12 @@ public sealed partial class CloningSystem : SharedCloningSystem
         // don't make status effects permanent
         if (TryComp<StatusEffectsComponent>(original, out var statusComp))
         {
-            var statusComps = statusComp.ActiveEffects.Values.Select(s => s.RelevantComponent).Where(s => s != null).ToList();
-            componentsToCopy.ExceptWith(statusComps!);
-            componentsToEvent.ExceptWith(statusComps!);
+            // Arcane-Edit-Start: One donor's temporary status must not remove a trait from the preset for future clones.
+            var statusComps = statusComp.ActiveEffects.Values.Select(s => s.RelevantComponent).OfType<string>().ToList();
+            if (componentsToCopy.Overlaps(statusComps))
+                componentsToCopy = [.. componentsToCopy.Except(statusComps)];
+            componentsToEvent.ExceptWith(statusComps);
+            // Arcane-Edit-End
         }
 
         // Goobstation Start
@@ -179,6 +184,17 @@ public sealed partial class CloningSystem : SharedCloningSystem
                 Log.Error($"Tried to use invalid component registration for cloning: {componentName}");
                 continue;
             }
+
+            // Arcane-Start: A temporary source on the donor is not a trait of the recipient.
+            if (componentRegistration.Type == typeof(PacifiedComponent))
+            {
+                if (_pacification.CopyBodyPacification(original) is { } pacified)
+                    _pacification.RestoreBodyPacification(clone, pacified);
+                else
+                    _pacification.SuspendBodyPacification(clone);
+                continue;
+            }
+            // Arcane-End
 
             // If the original does not have the component, then the clone shouldn't have it either.
             RemComp(clone, componentRegistration.Type);

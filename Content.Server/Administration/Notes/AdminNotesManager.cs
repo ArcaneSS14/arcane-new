@@ -85,7 +85,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
         // There's a foreign key constraint in place here. If there's no player record, it will fail.
         // Not like there's much use in adding notes on accounts that have never connected.
         // You can still ban them just fine, which is why we should allow admins to view their bans with the notes panel
-        if (await _db.GetPlayerRecordByUserId(netUserId) is null)
+        if (await _db.GetPlayerRecordByUserId(netUserId) is null || !CanCreate(createdBy)) // Arcane-Edit: Player record > Player record and current permission
             return;
 
         // <Trauma> - no watchlist for trialmins
@@ -204,14 +204,15 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
 
     private async Task<SharedAdminNote?> GetAdminRemark(int id, NoteType type)
     {
-        return type switch
+        var note = type switch // Arcane-Edit: return switch > Validate stored type
         {
             NoteType.Note => (await _db.GetAdminNote(id))?.ToShared(),
             NoteType.Watchlist => (await _db.GetAdminWatchlist(id))?.ToShared(),
             NoteType.Message => (await _db.GetAdminMessage(id))?.ToShared(),
             NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan => (await _db.GetBanAsNoteAsync(id))?.ToShared(), // Arcane-Edit: ServerBan/RoleBan > All ban types
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown note type")
+            _ => null // Arcane-Edit: throw > Reject unsupported type
         };
+        return note?.NoteType == type ? note : null; // Arcane
     }
 
     public async Task DeleteAdminRemark(int noteId, NoteType type, ICommonSession deletedBy)
@@ -221,7 +222,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
             return;
         // </Traum>
         var note = await GetAdminRemark(noteId, type);
-        if (note == null)
+        if (note == null || !CanDelete(deletedBy)) // Arcane-Edit: Missing note > Invalid note or revoked permission
         {
             _sawmill.Warning($"Player {deletedBy.Name} has tried to delete non-existent {type} {noteId}");
             return;
@@ -262,7 +263,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
         var note = await GetAdminRemark(noteId, type);
 
         // If the note doesn't exist or is the same, we skip updating it
-        if (note == null ||
+        if (note == null || !CanEdit(editedBy) || // Arcane-Edit: Missing note > Invalid note or revoked permission
             note.Message == message &&
             note.NoteSeverity == severity &&
             note.Secret == secret &&
@@ -326,7 +327,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
                     throw new ArgumentException("Severity cannot be null for a ban", nameof(severity));
                 await _db.EditBan(noteId, message, severity.Value, expiryTime, editedBy.UserId, editedAt);
                 // Arcane-Start
-                if (type is NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan)
+                if (note.NoteType is NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan)
                     await _bans.OnBanEditedAsync(noteId);
                 // Arcane-End
                 break;

@@ -119,7 +119,7 @@ namespace Content.Server.Database
             ImmutableArray<byte>? hwId,
             ImmutableArray<ImmutableArray<byte>>? modernHWIds,
             bool includeUnbanned,
-            BanType type, bool punishmentOnly = false) // Arcane-Edit: single type > optional punishment type set
+            BanType type)
         {
             var exempt = type != BanType.Server ? null : await GetBanExemptionCore(db, userId); // Arcane-Edit: Any ban exemptions > Server ban exemptions
 
@@ -127,7 +127,7 @@ namespace Content.Server.Database
 
             // SQLite can't do the net masking stuff we need to match IP address ranges.
             // So just pull down the whole list into memory.
-            var queryBans = await GetAllBans(db.SqliteDbContext, includeUnbanned, exempt, type, punishmentOnly); // Arcane-Edit: type > type, punishmentOnly
+            var queryBans = await GetAllBans(db.SqliteDbContext, includeUnbanned, exempt, type);
 
             var playerInfo = new BanMatcher.PlayerInfo
             {
@@ -147,13 +147,9 @@ namespace Content.Server.Database
         private static async Task<List<Ban>> GetAllBans(SqliteServerDbContext db,
             bool includeUnbanned,
             ServerBanExemptFlags? exemptFlags,
-            BanType type, bool punishmentOnly = false) // Arcane-Edit: single type > optional punishment type set
+            BanType type)
         {
-            // Arcane-Edit-Start
-            var query = db.Ban.Where(b => punishmentOnly
-                ? b.Type == BanType.DClass || b.Type == BanType.Pacifism || b.Type == BanType.HardPacifism
-                : b.Type == type).ApplyIncludes(GetBanDefIncludes(type));
-            // Arcane-Edit-End
+            var query = db.Ban.Where(b => b.Type == type).ApplyIncludes(GetBanDefIncludes(type));
             if (!includeUnbanned)
             {
                 query = query.Where(p =>

@@ -83,7 +83,7 @@ public static class AdminNotesExtensions
             note.Rounds.SingleOrDefault()?.Server.Name, // TODO: Show all server names?
             note.PlaytimeAtNote,
             type,
-            note.Message, // Arcane-Edit: Display message > Original editable message
+            note.Message,
             severity,
             secret,
             note.CreatedBy?.LastSeenUserName ?? Loc.GetString("system-user"),

@@ -8,12 +8,27 @@ using Content.Shared.Administration.BanList; // Arcane
 
 namespace Content.Shared.Administration;
 
+// Arcane-Start
+[Serializable, NetSerializable]
+public enum PunishmentListStatus : byte
+{
+    None,
+    Loading,
+    Ready,
+    Failed,
+}
+// Arcane-End
+
 [Serializable, NetSerializable]
 public sealed class BanPanelEuiState : EuiStateBase
 {
     public string PlayerName { get; set; }
     public bool HasBan { get; set; }
-    public List<SharedBan> ActivePunishments { get; set; } = []; // Arcane
+    // Arcane-Start
+    public List<SharedBan> ActivePunishments { get; set; } = [];
+    public bool SubmittingBan { get; set; }
+    public PunishmentListStatus RestrictionsStatus { get; set; }
+    // Arcane-End
 
     public BanPanelEuiState(string playerName, bool hasBan)
     {
@@ -56,7 +71,28 @@ public static class BanPanelEuiStateMsg
 [Serializable, NetSerializable]
 public sealed record Ban
 {
-    public BanType Type { get; set; } = BanType.Server; // Arcane
+    // Arcane-Start
+    public BanType Type { get; set; } = BanType.Server;
+
+    public static bool IsDurationInRange(uint minutes, DateTimeOffset now)
+    {
+        // Adding minutes must leave both the local and UTC representations valid.
+        return minutes <= (DateTime.MaxValue.Ticks - Math.Max(now.Ticks, now.UtcTicks)) / TimeSpan.TicksPerMinute;
+    }
+
+    public static bool TryNormalizeMappedAddress(ref IPAddress address, ref uint prefix)
+    {
+        if (!address.IsIPv4MappedToIPv6)
+            return true;
+        // Zero already means "use the default". A mapped /96 must not silently become /0 or /32.
+        if (prefix is > 96 and <= 128)
+            prefix -= 96;
+        if (prefix > 32)
+            return false;
+        address = address.MapToIPv4();
+        return true;
+    }
+    // Arcane-End
     public Ban(
         string? target,
         (IPAddress, int)? ipAddressTuple,

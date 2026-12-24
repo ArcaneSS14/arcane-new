@@ -17,7 +17,8 @@ public sealed partial class ServerDbSqlite
     {
         await using var db = await GetDbImpl();
         IQueryable<int>? selectors = null;
-        void Add(IQueryable<int> query) => selectors = selectors == null ? query : selectors.Union(query);
+        // The outer membership check does not need to deduplicate identity matches.
+        void Add(IQueryable<int> query) => selectors = selectors == null ? query : selectors.Concat(query);
         if (userId is { } user)
             Add(db.SqliteDbContext.BanPlayer.Where(p => p.UserId == user.UserId).Select(p => p.BanId));
         if (address != null)
@@ -72,13 +73,6 @@ public sealed partial class ServerDbSqlite
         if (separator <= 0 || !IPAddress.TryParse(range[..separator], out var network) ||
             !int.TryParse(range[(separator + 1)..], out var mask) || !IPAddress.TryParse(value, out var address))
             return false;
-        if (network.IsIPv4MappedToIPv6)
-        {
-            network = network.MapToIPv4();
-            mask -= 96;
-        }
-        if (address.IsIPv4MappedToIPv6)
-            address = address.MapToIPv4();
-        return mask >= 0 && mask <= network.GetAddressBytes().Length * 8 && address.IsInSubnet((network, mask));
+        return address.IsInSubnet((network, mask));
     }
 }

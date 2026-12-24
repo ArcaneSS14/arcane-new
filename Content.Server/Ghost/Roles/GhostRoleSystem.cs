@@ -199,12 +199,15 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// </summary>
     private void UpdateGhostRoleCount()
     {
-        if (!_needsUpdateGhostRoleCount)
-            return;
-
-        _needsUpdateGhostRoleCount = false;
-        // Arcane-Edit-Start
-        SendPunishmentFilteredRoleCounts();
+        // Arcane-Edit-Start: Coalesce punishment count refreshes with ordinary role-list updates.
+        if (_needsUpdateGhostRoleCount)
+        {
+            _needsUpdateGhostRoleCount = false;
+            SendPunishmentFilteredRoleCounts(_playerManager.Sessions);
+        }
+        else if (_pendingPunishmentCounts.Count > 0)
+            SendPunishmentFilteredRoleCounts(_pendingPunishmentCounts);
+        _pendingPunishmentCounts.Clear();
         // Arcane-Edit-End
     }
 
@@ -308,11 +311,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (args.NewStatus == SessionStatus.InGame)
         {
-            var response = new GhostUpdateGhostRoleCountEvent(GetGhostRoleCount(args.Session)); // Arcane-Edit: global count > per-session visible count
-            RaiseNetworkEvent(response, args.Session.Channel);
+            _pendingPunishmentCounts.Add(args.Session); // Arcane-Edit: Send ghost count immediately > queue a batched update
         }
         else
         {
+            _pendingPunishmentCounts.Remove(args.Session); // Arcane
             // people who disconnect are removed from ghost role raffles
             LeaveAllRaffles(args.Session);
         }
@@ -673,8 +676,9 @@ public sealed partial class GhostRoleSystem : EntitySystem
     public int GetGhostRoleCount(ICommonSession? player = null) // Arcane-Edit: global count > optional per-session count
     {
         // Arcane-Edit-Start
+        bool? dclass = player == null ? null : _ban.IsDClassBanned(player);
         return _ghostRoles.Count(pair => !MetaData(pair.Value.Owner).EntityPaused &&
-            (player == null || IsGhostRoleAllowedForPunishmentBans(player, pair.Value.Comp)));
+            (dclass == null || dclass == pair.Value.Comp.RestrictedDClassOnly));
         // Arcane-Edit-End
     }
 
@@ -703,10 +707,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
             _ghostRoles.Remove(id);
         }
         // </Trauma>
+        bool? dclass = player == null ? null : _ban.IsDClassBanned(player); // Arcane
         foreach (var (id, (uid, role)) in _ghostRoles)
         {
             // Arcane-Start
-            if (player != null && !IsGhostRoleAllowedForPunishmentBans(player, role))
+            if (dclass != null && dclass != role.RestrictedDClassOnly)
                 continue;
             // Arcane-End
             if (MetaData(uid).EntityPaused)

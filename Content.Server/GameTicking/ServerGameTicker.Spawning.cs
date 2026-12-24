@@ -29,6 +29,7 @@ using Content.Arcane.Common.GameTicking;
 // Arcane-Start
 using Content.Arcane.Common.CCVar;
 using Content.Arcane.Common.Thunderdome;
+using Content.Server._Arcane.GameTicking;
 using Content.Server._Arcane.GameTicking.Events;
 using Robust.Shared.Enums;
 // Arcane-End
@@ -471,7 +472,7 @@ namespace Content.Server.GameTicking
         /// <summary>
         /// Causes the given player to join the current game as observer ghost. See also <see cref="SpawnObserver"/>
         /// </summary>
-        public void JoinAsObserver(ICommonSession player)
+        public void JoinAsObserver(ICommonSession player, bool deferredJob = false) // Arcane-Edit: Ordinary observer > Optional deferred job admission
         {
             // Arcane-Start
             if (player.Status != SessionStatus.InGame)
@@ -482,14 +483,14 @@ namespace Content.Server.GameTicking
                 return;
 
             PlayerJoinGame(player);
-            SpawnObserver(player);
+            SpawnObserver(player, deferredJob); // Arcane-Edit: player > player, deferredJob
         }
 
         /// <summary>
         /// Spawns an observer ghost and attaches the given player to it. If the player does not yet have a mind, the
         /// player is given a new mind with the observer role. Otherwise, the current mind is transferred to the ghost.
         /// </summary>
-        public void SpawnObserver(ICommonSession player)
+        public void SpawnObserver(ICommonSession player, bool deferredJob = false) // Arcane-Edit: Ordinary observer > Optional deferred job admission
         {
             // Arcane-Start: Direct admin callers must also wait for queue admission.
             if (player.Status != SessionStatus.InGame)
@@ -506,6 +507,10 @@ namespace Content.Server.GameTicking
                 var (mindId, mindComp) = Mind.CreateMind(player.UserId, name);
                 mind = (mindId, mindComp);
                 Mind.SetUserId(mind.Value, player.UserId);
+                // Arcane-Start
+                if (deferredJob)
+                    EnsureComp<DeferredJobObserverComponent>(mindId);
+                // Arcane-End
                 makeObserver = true;
             }
 

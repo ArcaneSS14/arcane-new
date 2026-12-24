@@ -1,26 +1,37 @@
 #nullable enable
+extern alias GoobServer;
+
 using System.Linq;
 using Content.Arcane.Server.Discord;
 using Content.Client.Players.PlayTimeTracking;
+using GoobServer::Content.Goobstation.Server.Possession;
+using Content.Goobstation.Shared.Possession;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Administration.Managers;
 using Content.Server.Administration.Notes;
+using Content.Server.Cloning;
 using Content.Server.Database;
 using Content.Server.Ghost.Roles;
+using Content.Server.Mind;
+using Content.Server.Zombies;
 using Content.Shared._Arcane.Administration;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Administration.Components;
+using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.CombatMode;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.Zombies;
 
 namespace Content.IntegrationTests.Tests._Arcane.Administration;
 
@@ -211,6 +222,128 @@ public sealed partial class DClassAndPacifismBanTest
             Assert.That(SEntMan.System<SharedSolutionContainerSystem>().TryGetSolution(food, "food", out var solution), Is.True);
             Assert.That(solution!.Value.Comp.Solution.Volume, Is.LessThan(before));
         });
+    }
+
+    [Test]
+    public async Task CloningCopiesBodyPacifismRatherThanTheSessionBan()
+    {
+        var ban = await CreateBan(BanType.HardPacifism);
+        EntityUid clone = default;
+        await Server.WaitAssertion(() =>
+        {
+            var cloning = SEntMan.System<CloningSystem>();
+            var coords = SEntMan.System<SharedTransformSystem>().GetMapCoordinates(_body);
+            Assert.That(cloning.TryCloning(_body, coords, "CloningPod", out var result), Is.True);
+            clone = result!.Value;
+            Assert.That(SHasComp<PacifiedComponent>(clone), Is.False, "A new body must not inherit the donor's punishment.");
+
+            var minds = SEntMan.System<MindSystem>();
+            Assert.That(minds.TryGetMind(_body, out var mind, out _), Is.True);
+            minds.TransferTo(mind, clone);
+            Assert.That(ServerSession!.AttachedEntity, Is.EqualTo(clone));
+            AssertHardRestrictions(clone);
+        });
+        await Pardon(ban);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SHasComp<PacifiedComponent>(clone), Is.False, "Pardon must release the new body.");
+
+            var cloning = SEntMan.System<CloningSystem>();
+#pragma warning disable CS0618
+            var status = SEntMan.System<Content.Shared.StatusEffect.StatusEffectsSystem>();
+            Assert.That(status.TryAddStatusEffect<PacifiedComponent>(_body, "Pacified", TimeSpan.FromMinutes(1), true), Is.True);
+            cloning.CloneComponents(_body, clone, "TraitsMental");
+            Assert.That(SHasComp<PacifiedComponent>(clone), Is.False, "Pax is not an inherited trait.");
+            Assert.That(status.TryRemoveStatusEffect(_body, "Pacified"), Is.True);
+#pragma warning restore CS0618
+            SEnsureComp<PacifiedComponent>(_body);
+            cloning.CloneComponents(_body, clone, "TraitsMental");
+            Assert.That(SHasComp<PacifiedComponent>(clone), Is.True, "The same preset must still copy an actual pacifist trait.");
+        });
+    }
+
+    [Test]
+    public async Task ZombieCureDoesNotRestorePardonedPacifism()
+    {
+        var ban = await CreateBan(BanType.Pacifism);
+        await Server.WaitPost(() => SEntMan.System<ZombieSystem>().ZombifyEntity(_body));
+        await Pair.RunTicksSync(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SHasComp<ZombieComponent>(_body), Is.True);
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.True, "The active session ban must still apply.");
+#pragma warning disable CS0618
+            Assert.That(SEntMan.System<Content.Shared.StatusEffect.StatusEffectsSystem>()
+                .TryAddStatusEffect<PacifiedComponent>(_body, "Pacified", TimeSpan.FromMinutes(1), true), Is.True);
+#pragma warning restore CS0618
+        });
+        await Pardon(ban);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.True, "Pax outlives the pardon.");
+#pragma warning disable CS0618
+            Assert.That(SEntMan.System<Content.Shared.StatusEffect.StatusEffectsSystem>()
+                .TryRemoveStatusEffect(_body, "Pacified"), Is.True);
+#pragma warning restore CS0618
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.False);
+            StartZombieCure();
+        });
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SHasComp<ZombieComponent>(_body), Is.False, "Ambuzol must actually cure the zombie.");
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.False, "The cure must not reinstate the pardoned ban.");
+        });
+    }
+
+    [Test]
+    public async Task PossessionRetainsItsOwnPacificationWhenVictimDetaches()
+    {
+        var ban = await CreateBan(BanType.Pacifism);
+        EntityUid possessor = default;
+        await Server.WaitAssertion(() =>
+        {
+            possessor = SpawnOnMap("MobHuman");
+            var minds = SEntMan.System<MindSystem>();
+            minds.TransferTo(minds.CreateMind(null), possessor);
+            Assert.That(SEntMan.System<PossessionSystem>().TryPossessTarget(_body, possessor, TimeSpan.FromMinutes(1),
+                pacifyPossessed: true, polymorphPossessor: false), Is.True);
+            Assert.That(ServerSession!.AttachedEntity, Is.Not.Null.And.Not.EqualTo(_body));
+            Assert.That(SHasComp<PunishmentRestrictionComponent>(_body), Is.False);
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.True, "The unbanned possessor must remain pacified.");
+        });
+        await Pardon(ban);
+        await Server.WaitAssertion(() =>
+        {
+            SRemComp<PossessedComponent>(_body);
+            Assert.That(ServerSession!.AttachedEntity, Is.EqualTo(_body));
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.False, "Neither source remains after release.");
+
+            SEnsureComp<PacifiedComponent>(_body);
+            Assert.That(SEntMan.System<PossessionSystem>().TryPossessTarget(_body, possessor, TimeSpan.FromMinutes(1),
+                pacifyPossessed: true, polymorphPossessor: false), Is.True);
+            SEntMan.System<ZombieSystem>().ZombifyEntity(_body);
+            Assert.That(SHasComp<ZombieComponent>(_body), Is.True);
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.True, "Possession still applies while the body trait is suspended.");
+            SRemComp<PossessedComponent>(_body);
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.False, "The suspended body trait must wait for a cure.");
+            StartZombieCure();
+        });
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SHasComp<ZombieComponent>(_body), Is.False);
+            Assert.That(SHasComp<PacifiedComponent>(_body), Is.True, "Cure restores the original body trait, not possession.");
+        });
+    }
+
+    private void StartZombieCure()
+    {
+        var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+        Assert.That(solutions.TryGetSolution(_body, SComp<BloodstreamComponent>(_body).BloodSolutionName, out var blood), Is.True);
+        solutions.SplitSolution(blood!.Value, 10);
+        Assert.That(solutions.TryAddReagent(blood.Value, "Ambuzol", 10), Is.True);
+        SEntMan.System<MobStateSystem>().ChangeMobState(_body, MobState.Critical);
     }
 
     [Test]

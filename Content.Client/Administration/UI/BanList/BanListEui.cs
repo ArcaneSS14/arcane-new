@@ -59,6 +59,11 @@ public sealed partial class BanListEui : BaseEui
         if (state is not BanListEuiState s)
             return;
 
+        // Arcane-Start: Discard details from the previous state when the server refreshes permissions.
+        _popup?.Close();
+        _popup?.Dispose();
+        _popup = null;
+        // Arcane-End
         BanWindow.SetTitlePlayer(s.BanListPlayerName);
 
         s.Bans.Sort((a, b) => a.BanTime.CompareTo(b.BanTime));

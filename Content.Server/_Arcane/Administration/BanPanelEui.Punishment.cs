@@ -1,12 +1,15 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading;
-using System.Threading.Tasks;
 using Content.Server.Database;
 using Content.Shared.Administration;
 using Content.Shared.Administration.BanList;
 using Content.Shared.Database;
+using Robust.Shared.Network;
 using Robust.Shared.Timing;
+using Ban = Content.Shared.Administration.Ban;
 using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.Server.Administration;
@@ -23,6 +26,70 @@ public sealed partial class BanPanelEui
     private uint _punishmentRefreshRevision;
     private uint _playerLookupRevision;
     private CancellationTokenSource? _punishmentExpirationCancel;
+    private bool _submittingBan;
+    // On disconnect EuiManager calls Closed() directly, without setting BaseEui.IsShutDown.
+    private bool _viewClosed;
+    private PunishmentListStatus _punishmentListStatus;
+
+    // Retry a failed read, not a write. A healthy view only wakes at its next deadline or on a change.
+    private static readonly int[] RefreshRetryDelays = [1000, 5000, 30000];
+
+    private async void SubmitBan(Ban ban)
+    {
+        if (_viewClosed || _submittingBan)
+            return;
+
+        _submittingBan = true;
+        StateDirty();
+        try
+        {
+            await BanPlayer(ban);
+        }
+        catch (Exception e) when (ban.Type is BanType.DClass or BanType.Pacifism or BanType.HardPacifism)
+        {
+            _sawmill.Error($"Error while creating a punishment from the ban panel:\n{e}");
+            if (!_viewClosed && _admins.HasAdminFlag(Player, AdminFlags.Ban))
+            {
+                _chat.DispatchServerMessage(Player, Loc.GetString("punishment-command-failed"));
+                RefreshPunishments();
+            }
+        }
+        finally
+        {
+            _submittingBan = false;
+            if (!_viewClosed)
+                StateDirty();
+        }
+    }
+
+    private static (IPAddress, int)? LastBanAddress(IPAddress? address)
+    {
+        if (address == null)
+            return null;
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+        return (address, address.AddressFamily == AddressFamily.InterNetworkV6 ? Ipv6_CIDR : Ipv4_CIDR);
+    }
+
+    private bool MatchesSelectedPlayer(BanDef ban)
+    {
+        return PlayerId != null && BanMatcher.BanMatches(ban, new BanMatcher.PlayerInfo
+        {
+            UserId = PlayerId,
+            Address = LastAddress,
+            HWId = _lastLegacyHwid,
+            ModernHWIds = _lastModernHwids,
+        });
+    }
+
+    private void OnPunishmentChanged(BanDef? ban)
+    {
+        if (_viewClosed || PlayerId == null || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
+            return;
+        if (ban == null ? _activePunishments.Any(row => row.ExpirationTime != null)
+                : _activePunishments.Any(row => row.Id == ban.Id) || MatchesSelectedPlayer(ban))
+            RefreshPunishments();
+    }
 
     private void CancelPunishmentRefresh()
     {
@@ -31,11 +98,10 @@ public sealed partial class BanPanelEui
         _punishmentExpirationCancel = null;
     }
 
-    private void SchedulePunishmentRefresh(List<SharedBan> bans)
+    private void SchedulePunishmentExpiration()
     {
-        CancelPunishmentRefresh();
         DateTime? next = null;
-        foreach (var ban in bans)
+        foreach (var ban in _activePunishments)
         {
             if (ban.ExpirationTime is { } time && (next == null || time < next))
                 next = time;
@@ -44,60 +110,93 @@ public sealed partial class BanPanelEui
             return;
 
         // Offline targets have no online cache deadline. Keep one cancellable deadline per open view.
-        var delay = (int) Math.Clamp((next.Value - DateTime.UtcNow).TotalMilliseconds, 1, int.MaxValue);
+        var delay = (int) Math.Clamp(Math.Ceiling((next.Value - DateTime.UtcNow).TotalMilliseconds), 1, int.MaxValue);
+        SchedulePunishmentRefresh(delay, 0);
+    }
+
+    private void SchedulePunishmentRefresh(int delay, int attempt)
+    {
         var revision = _punishmentPlayerRevision;
         var refresh = _punishmentRefreshRevision;
         _punishmentExpirationCancel = new CancellationTokenSource();
         _punishmentTimers.AddTimer(new Timer(delay, false, () =>
         {
-            if (!IsShutDown && revision == _punishmentPlayerRevision && refresh == _punishmentRefreshRevision)
-                RefreshPunishments();
+            if (!_viewClosed && revision == _punishmentPlayerRevision && refresh == _punishmentRefreshRevision)
+                RefreshPunishments(attempt);
         }), _punishmentExpirationCancel.Token);
     }
 
-    private async void RefreshPunishments()
+    private async void RefreshPunishments(int attempt = 0)
     {
-        try
-        {
-            await RefreshPunishmentsAsync();
-        }
-        catch (Exception e)
-        {
-            _sawmill.Error($"Error while refreshing punishment bans:\n{e}");
-        }
-    }
-
-    private async Task RefreshPunishmentsAsync()
-    {
-        if (IsShutDown)
+        if (_viewClosed)
             return;
         CancelPunishmentRefresh();
         var revision = _punishmentPlayerRevision;
         var refresh = ++_punishmentRefreshRevision;
-        if (!_admins.HasAdminFlag(Player, AdminFlags.Ban) || PlayerId == null)
+        if (!_admins.HasAdminFlag(Player, AdminFlags.Ban))
         {
             _activePunishments = [];
+            _punishmentListStatus = PunishmentListStatus.None;
             return;
         }
+        if (PlayerId == null)
+            return;
 
-        var bans = await _punishmentDb.GetPunishmentBansAsync(LastAddress, PlayerId, _lastLegacyHwid, _lastModernHwids);
-        var rows = new List<SharedBan>(bans.Count);
-        foreach (var ban in bans)
+        if (_punishmentListStatus != PunishmentListStatus.Loading)
         {
-            var admin = ban.BanningAdmin is { } id
-                ? (await _punishmentDb.GetPlayerRecordByUserId(id))?.LastSeenUserName
-                : null;
-            rows.Add(new SharedBan(ban.Id, ban.Type, [], [], [], ban.BanTime.UtcDateTime,
-                ban.ExpirationTime?.UtcDateTime, ban.Reason, admin, null, null));
+            _punishmentListStatus = PunishmentListStatus.Loading;
+            StateDirty();
         }
 
-        if (IsShutDown || revision != _punishmentPlayerRevision || refresh != _punishmentRefreshRevision ||
-            !_admins.HasAdminFlag(Player, AdminFlags.Ban))
-            return;
+        bool IsCurrent() => !_viewClosed && revision == _punishmentPlayerRevision &&
+            refresh == _punishmentRefreshRevision && _admins.HasAdminFlag(Player, AdminFlags.Ban);
 
-        _activePunishments = rows;
+        try
+        {
+            var bans = await _punishmentDb.GetPunishmentBansAsync(LastAddress, PlayerId, _lastLegacyHwid, _lastModernHwids);
+            if (!IsCurrent())
+                return;
+            var rows = new List<SharedBan>(bans.Count);
+            var names = new Dictionary<NetUserId, string?>();
+            foreach (var ban in bans)
+            {
+                string? admin = null;
+                if (ban.BanningAdmin is { } id && !names.TryGetValue(id, out admin))
+                {
+                    admin = (await _punishmentDb.GetPlayerRecordByUserId(id))?.LastSeenUserName;
+                    if (!IsCurrent())
+                        return;
+                    names.Add(id, admin);
+                }
+                rows.Add(new SharedBan(ban.Id, ban.Type, [], [], [], ban.BanTime.UtcDateTime,
+                    ban.ExpirationTime?.UtcDateTime, ban.Reason, admin, null, null));
+            }
+            _activePunishments = rows;
+            _punishmentListStatus = PunishmentListStatus.Ready;
+        }
+        catch (Exception e)
+        {
+            if (!IsCurrent())
+                return;
+            _sawmill.Error($"Error while refreshing punishment bans:\n{e}");
+            if (attempt < RefreshRetryDelays.Length)
+            {
+                _activePunishments.RemoveAll(ban => ban.ExpirationTime <= DateTime.UtcNow);
+                SchedulePunishmentRefresh(RefreshRetryDelays[attempt], attempt + 1);
+                return;
+            }
+            // A stale list is not evidence that there are no restrictions. Allow an explicit reopen or change.
+            _activePunishments = [];
+            _punishmentListStatus = PunishmentListStatus.Failed;
+            StateDirty();
+            return;
+        }
+
+        // A row may have expired while its moderator name was loading.
+        var now = DateTime.UtcNow;
+        _activePunishments.RemoveAll(ban => ban.ExpirationTime <= now);
         StateDirty();
-        SchedulePunishmentRefresh(rows);
+        SchedulePunishmentExpiration();
     }
 
     private async void PardonPunishment(int banId)
@@ -105,26 +204,35 @@ public sealed partial class BanPanelEui
         var revision = _punishmentPlayerRevision;
         try
         {
-            if (IsShutDown || !_admins.HasAdminFlag(Player, AdminFlags.Ban) || !_activePunishments.Any(ban => ban.Id == banId))
+            if (_viewClosed || !_admins.HasAdminFlag(Player, AdminFlags.Ban) || !_activePunishments.Any(ban => ban.Id == banId))
                 return;
 
             var ban = await _punishmentDb.GetBanAsync(banId);
-            if (IsShutDown || revision != _punishmentPlayerRevision || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
+            if (_viewClosed || revision != _punishmentPlayerRevision || !_admins.HasAdminFlag(Player, AdminFlags.Ban))
                 return;
 
-            if (ban is { Unban: null, Type: BanType.DClass or BanType.Pacifism or BanType.HardPacifism })
+            var now = DateTimeOffset.UtcNow;
+            if (ban is { Unban: null, Type: BanType.DClass or BanType.Pacifism or BanType.HardPacifism } &&
+                ban.Id == banId && (ban.ExpirationTime == null || ban.ExpirationTime > now) &&
+                _activePunishments.Any(row => row.Id == banId &&
+                    (row.ExpirationTime == null || row.ExpirationTime > now.UtcDateTime)) && MatchesSelectedPlayer(ban))
             {
-                await _punishmentDb.AddUnbanAsync(new UnbanDef(banId, Player.UserId, DateTimeOffset.UtcNow));
+                await _punishmentDb.AddUnbanAsync(new UnbanDef(banId, Player.UserId, now));
+                if (!_viewClosed && revision == _punishmentPlayerRevision && _activePunishments.RemoveAll(row => row.Id == banId) > 0)
+                    StateDirty();
                 await _banManager.OnPunishmentBanPardonedAsync(banId, ban);
+                return; // The change event refreshes this view as well as other matching views.
             }
-            if (!IsShutDown && revision == _punishmentPlayerRevision)
-                await RefreshPunishmentsAsync();
+            RefreshPunishments();
         }
         catch (Exception e)
         {
             _sawmill.Error($"Error while pardoning punishment ban #{banId}:\n{e}");
-            if (!IsShutDown && revision == _punishmentPlayerRevision)
+            if (!_viewClosed && revision == _punishmentPlayerRevision && _admins.HasAdminFlag(Player, AdminFlags.Ban))
+            {
+                _chat.DispatchServerMessage(Player, Loc.GetString("punishment-command-failed"));
                 RefreshPunishments();
+            }
         }
     }
 }

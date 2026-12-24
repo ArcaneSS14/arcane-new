@@ -114,13 +114,20 @@ public sealed partial class DClassAndPacifismBanTest
         var ban = await CreateBan(BanType.Pacifism);
         var realDb = Server.Resolve<IServerDbManager>();
         var pending = new TaskCompletionSource<List<BanDef>>();
+        var pardonRead = new TaskCompletionSource<BanDef?>();
         var database = new Mock<IServerDbManager>();
         var log = new Mock<ISawmill>();
+        var timers = new Mock<ITimerManager>();
+        Timer? retry = null;
+        timers.Setup(value => value.AddTimer(It.IsAny<Timer>(), It.IsAny<CancellationToken>()))
+            .Callback<Timer, CancellationToken>((timer, _) => retry = timer);
         var reads = 0;
+        var outage = false;
         database.Setup(value => value.GetPunishmentBansAsync(It.IsAny<IPAddress?>(), It.IsAny<NetUserId?>(),
                 It.IsAny<ImmutableArray<byte>?>(), It.IsAny<ImmutableArray<ImmutableArray<byte>>?>(), false))
-            .Returns(() => ++reads == 1 ? pending.Task : realDb.GetPunishmentBansAsync(null, ServerSession!.UserId, null, null));
-        database.Setup(value => value.GetBanAsync(ban.Id!.Value)).ReturnsAsync(ban);
+            .Returns(() => outage ? Task.FromException<List<BanDef>>(new InvalidOperationException("Unavailable"))
+                : ++reads == 1 ? pending.Task : realDb.GetPunishmentBansAsync(null, ServerSession!.UserId, null, null));
+        database.SetupSequence(value => value.GetBanAsync(ban.Id!.Value)).Returns(pardonRead.Task).ReturnsAsync(ban);
         database.Setup(value => value.AddUnbanAsync(It.IsAny<UnbanDef>())).Returns(async (UnbanDef unban) =>
         {
             // Model the other administrator winning the write before this request observes the conflict.
@@ -131,7 +138,7 @@ public sealed partial class DClassAndPacifismBanTest
         BanPanelEui panel = null!;
         await Server.WaitPost(() =>
         {
-            panel = OpenPunishmentTestPanel(database.Object, log: log.Object);
+            panel = OpenPunishmentTestPanel(database.Object, log: log.Object, timers: timers.Object);
             panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null);
             pending.SetException(new InvalidOperationException("Refresh failure regression"));
         });
@@ -139,7 +146,25 @@ public sealed partial class DClassAndPacifismBanTest
         {
             await Pair.RunTicksSync(3);
             log.Verify(value => value.Error(It.Is<string>(message => message.Contains("refreshing punishment"))), Times.Once);
-            await Server.WaitPost(() => panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null));
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(((BanPanelEuiState) panel.GetNewState()).RestrictionsStatus, Is.EqualTo(PunishmentListStatus.Loading));
+                Assert.That(retry, Is.Not.Null, "A failed refresh must not strand the open view.");
+                Assert.That(retry!.IsRepeating, Is.False);
+                retry.OnFired();
+            });
+            await WaitForPunishmentRows(panel, 1);
+            // The row expires while the authoritative read for this click is pending.
+            await Server.WaitPost(() => panel.HandleMessage(new BanPanelEuiStateMsg.PardonPunishmentRequest(ban.Id!.Value)));
+            await realDb.EditBan(ban.Id!.Value, ban.Reason, ban.Severity, DateTime.UtcNow.AddMinutes(-1),
+                ServerSession!.UserId.UserId, DateTimeOffset.UtcNow);
+            var expired = await realDb.GetBanAsync(ban.Id.Value);
+            await Server.WaitPost(() => pardonRead.SetResult(expired));
+            await WaitForPunishmentRows(panel, 0);
+            database.Verify(value => value.AddUnbanAsync(It.IsAny<UnbanDef>()), Times.Never);
+            await realDb.EditBan(ban.Id.Value, ban.Reason, ban.Severity, DateTime.UtcNow.AddMinutes(5),
+                ServerSession.UserId.UserId, DateTimeOffset.UtcNow);
+            await RunServerTask(() => Bans.OnBanEditedAsync(ban.Id.Value));
             await WaitForPunishmentRows(panel, 1);
             await Server.WaitPost(() => panel.HandleMessage(new BanPanelEuiStateMsg.PardonPunishmentRequest(ban.Id!.Value)));
             await WaitForPunishmentRows(panel, 0);
@@ -151,10 +176,108 @@ public sealed partial class DClassAndPacifismBanTest
             });
             database.Verify(value => value.AddUnbanAsync(It.IsAny<UnbanDef>()), Times.Once);
             Assert.That((await realDb.GetBanAsync(ban.Id!.Value))!.Unban, Is.Not.Null);
+            await Server.WaitAssertion(() =>
+            {
+                outage = true;
+                retry = null;
+                panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null);
+                for (var attempt = 0; attempt < 3; attempt++)
+                {
+                    Assert.That(((BanPanelEuiState) panel.GetNewState()).RestrictionsStatus, Is.EqualTo(PunishmentListStatus.Loading));
+                    Assert.That(retry, Is.Not.Null);
+                    var timer = retry!;
+                    retry = null;
+                    timer.OnFired();
+                }
+                Assert.That(retry, Is.Null, "Exhaustion must stop scheduling automatic reads.");
+                Assert.That(((BanPanelEuiState) panel.GetNewState()).RestrictionsStatus, Is.EqualTo(PunishmentListStatus.Failed));
+                outage = false;
+                panel.ChangePlayer(ServerSession.UserId, ServerSession.Name, null, null);
+            });
+            await WaitForPunishmentRows(panel, 0);
         }
         finally
         {
             await Server.WaitPost(() => panel.Close());
+        }
+    }
+
+    [Test]
+    public async Task BanPanelAllowsOnePunishmentWriteAndReleasesFailedSubmission()
+    {
+        var db = Server.Resolve<IServerDbManager>();
+        var delayed = new TaskCompletionSource();
+        var retryWrite = new TaskCompletionSource();
+        var failureReported = new TaskCompletionSource();
+        var database = new Mock<IServerDbManager>();
+        var writes = 0;
+        database.Setup(value => value.GetPlayTimes(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        database.Setup(value => value.AddBanAsync(It.IsAny<BanDef>())).Returns(async (BanDef ban) =>
+        {
+            await (++writes == 1 ? delayed.Task : retryWrite.Task);
+            return await db.AddBanAsync(ban);
+        });
+        var log = new Mock<ISawmill>();
+        log.Setup(value => value.Error(It.Is<string>(message => message.Contains("creating a punishment"))))
+            .Callback<string>(_ => failureReported.TrySetResult());
+        BanPanelEui panel = null!;
+        var address = IPAddress.Parse("::ffff:192.0.2.55");
+        BanPanelEuiStateMsg.CreateBanRequest Request(uint minutes, NoteSeverity severity, int prefix = 120) =>
+            new(new Ban(ServerSession!.Name, (address, prefix), false, null, false, minutes, "Panel submission",
+                severity, null, null, false) { Type = BanType.Pacifism });
+        var manager = (BanManager) Bans;
+        try
+        {
+            await Server.WaitAssertion(() =>
+            {
+                panel = OpenPunishmentTestPanel(log: log.Object);
+                panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null);
+                var deps = IDependencyCollection.CreateFrom(IoCManager.Instance!);
+                deps.RegisterInstance<IServerDbManager>(database.Object);
+                deps.BuildGraph();
+                deps.InjectDependencies(manager, oneOff: true);
+                panel.HandleMessage(Request(uint.MaxValue, NoteSeverity.None));
+                panel.HandleMessage(Request(60, (NoteSeverity) 99));
+                panel.HandleMessage(Request(60, NoteSeverity.Minor, 96));
+                Assert.That(writes, Is.Zero);
+                panel.HandleMessage(Request(60, NoteSeverity.Minor));
+                panel.HandleMessage(Request(60, NoteSeverity.Minor));
+                Assert.That(((BanPanelEuiState) panel.GetNewState()).SubmittingBan, Is.True);
+                Assert.That(writes, Is.EqualTo(1));
+                delayed.SetException(new DbUpdateException("Pre-commit failure"));
+            });
+            await RunServerTask(() => failureReported.Task);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(((BanPanelEuiState) panel.GetNewState()).SubmittingBan, Is.False);
+                Assert.That(panel.IsShutDown, Is.False);
+                panel.HandleMessage(Request(60, NoteSeverity.Minor));
+                // EuiManager uses Closed(), not Shutdown(), when the moderator disconnects.
+                panel.Closed();
+                retryWrite.SetResult();
+            });
+            var pendingWrite = true;
+            for (var tick = 0; tick < 200 && pendingWrite; tick++)
+            {
+                await Pair.RunTicksSync(1);
+                await Server.WaitPost(() => pendingWrite = ((BanPanelEuiState) panel.GetNewState()).SubmittingBan);
+            }
+            Assert.That(pendingWrite, Is.False);
+            Assert.That(panel.IsShutDown, Is.False, "A committed write must not close an already detached view again.");
+            Assert.That(writes, Is.EqualTo(2), "Only the administrator's explicit retry should reach storage.");
+            var saved = await db.GetPunishmentBansAsync(null, ServerSession!.UserId, null, null);
+            Assert.That(saved.Single().Addresses.Single(), Is.EqualTo((address.MapToIPv4(), 24)));
+        }
+        finally
+        {
+            await Server.WaitPost(() =>
+            {
+                IoCManager.Instance!.InjectDependencies(manager, oneOff: true);
+                delayed.TrySetCanceled();
+                retryWrite.TrySetCanceled();
+                if (panel is { IsShutDown: false })
+                    panel.Close();
+            });
         }
     }
 
