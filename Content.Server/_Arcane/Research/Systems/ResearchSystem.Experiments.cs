@@ -509,7 +509,7 @@ public sealed partial class ResearchSystem
         if (Factory.TryGetRegistration("Silicon", out var silicon) && HasComp(subject, silicon.Type))
             return true;
 
-        return TryComp<HumanoidAppearanceComponent>(subject, out var humanoid)
+        return TryComp<HumanoidProfileComponent>(subject, out var humanoid)
                && (humanoid.Species == "IPC" || humanoid.Species == "Synth");
     }
 
