@@ -14,6 +14,7 @@ using Content.Arcane.Shared.Sprinting;
 using Content.Shared.Actions;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Buckle.Components;
+using Content.Shared.Climbing.Components;
 using Content.Shared.Climbing.Events;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
@@ -395,6 +396,16 @@ public abstract partial class SharedFlightSystem : EntitySystem
     private void OnZombieFlightAttempt(EntityUid uid, ZombieComponent component, ref FlightAttemptEvent args)
     {
         _popupSystem.PopupClient(Loc.GetString("no-flight-while-zombified"), uid, uid, PopupType.Medium);
+        args.Cancel();
+    }
+
+    [SubscribeLocalEvent]
+    private void OnClimbingFlightAttempt(EntityUid uid, ClimbingComponent component, ref FlightAttemptEvent args)
+    {
+        if (!component.IsClimbing)
+            return;
+
+        _popupSystem.PopupClient(Loc.GetString("no-flight-while-climbing"), uid, uid, PopupType.Medium);
         args.Cancel();
     }
 
