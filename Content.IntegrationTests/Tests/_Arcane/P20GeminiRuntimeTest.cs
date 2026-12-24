@@ -88,12 +88,11 @@ public sealed class P20GeminiRuntimeTest : InteractionTest
             var copyStorage = SEntMan.GetComponent<StorageComponent>(copy).Container;
             Assert.That(copyStorage.Count, Is.Zero);
             Assert.That(SEntMan.HasComponent<GhostRoleComponent>(clone), Is.True);
-            // Arcane-Start
             var ghostRole = SEntMan.GetComponent<GhostRoleComponent>(clone);
             var menuInfo = SEntMan.System<GhostRoleSystem>().GetGhostRolesInfo(null)
                 .Single(role => role.Identifier == ghostRole.Identifier);
             Assert.That(menuInfo.Category, Is.EqualTo(GhostRoleMenuCategory.Station));
-            // Arcane-End
+            Assert.That(menuInfo.IconPrototype, Is.EqualTo(new EntProtoId("ClothingBeltGeminiHoloProjector")));
             Assert.That(SEntMan.System<MobThresholdSystem>().TryGetDeadThreshold(clone, out var threshold), Is.True);
             Assert.That((float) threshold!.Value, Is.EqualTo(42f));
 
