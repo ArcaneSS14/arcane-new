@@ -141,6 +141,11 @@ public abstract partial class SharedKnowledgeSystem
 
     public void ChangeMartialArts(Entity<KnowledgeContainerComponent> ent, EntityUid user, EntityUid? knowledgeUid)
     {
+        // Arcane-Start
+        if (knowledgeUid is { } candidate && _query.TryComp(candidate, out var skill) && IsDormantMartialArt((candidate, skill)))
+            return;
+        // Arcane-End
+
         if (ent.Comp.ActiveMartialArt == knowledgeUid)
             return; // no change
 
@@ -167,6 +172,35 @@ public abstract partial class SharedKnowledgeSystem
         }
         _speed.RefreshMovementSpeedModifiers(user);
     }
+
+    // Arcane-Start
+    /// <summary>
+    /// An art with no effective levels cannot be selected, even if its knowledge unit exists.
+    /// </summary>
+    public bool IsDormantMartialArt(Entity<KnowledgeComponent> unit)
+        => unit.Comp.NetLevel == KnowledgeComponent.MinSkillLevel && _artQuery.HasComp(unit);
+
+    public void RefreshRetainedMartialArt(Entity<KnowledgeContainerComponent> brain, Entity<KnowledgeComponent> unit, bool wasDormant = false)
+    {
+        if (IsDormantMartialArt(unit))
+        {
+            if (brain.Comp.ActiveMartialArt != unit.Owner)
+                return;
+
+            if (brain.Comp.Holder is { } currentHolder)
+                ChangeMartialArts(brain, currentHolder, null);
+            else
+            {
+                brain.Comp.ActiveMartialArt = null;
+                DirtyField(brain, brain.Comp, nameof(KnowledgeContainerComponent.ActiveMartialArt));
+            }
+        }
+        else if (wasDormant && brain.Comp.ActiveMartialArt == null && brain.Comp.Holder is { } newHolder)
+        {
+            ChangeMartialArts(brain, newHolder, unit.Owner);
+        }
+    }
+    // Arcane-End
 
     public EntityUid? GetActiveMartialArt(EntityUid target)
         => GetContainer(target)?.Comp.ActiveMartialArt;

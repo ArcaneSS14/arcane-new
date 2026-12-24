@@ -24,6 +24,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Content.Trauma.Common.Hands;
+using Content.Shared.Movement.Components; // Arcane
 
 namespace Content.Trauma.Shared.Hands;
 
@@ -32,6 +33,7 @@ namespace Content.Trauma.Shared.Hands;
 /// </summary>
 public sealed partial class PredictedHandsSystem : EntitySystem
 {
+    [Dependency] private INetManager _net = default!; // Arcane
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PullingSystem _pulling = default!;
@@ -162,7 +164,8 @@ public sealed partial class PredictedHandsSystem : EntitySystem
         // </Trauma>
 
         var length = direction.Length();
-        var distance = Math.Clamp(length, minDistance, hands.ThrowRange);
+        var range = hands.ThrowRange + (CompOrNull<HerculeanSpineComponent>(player)?.ThrowRangeBonus ?? 0f); // Arcane
+        var distance = Math.Clamp(length, minDistance, range); // Arcane-Edit: hands.ThrowRange > range
         direction *= distance / length;
 
         var throwSpeed = hands.BaseThrowspeed;
@@ -180,7 +183,7 @@ public sealed partial class PredictedHandsSystem : EntitySystem
             return true;
 
         // This can grief the above event so we raise it afterwards
-        if (_hands.IsHolding((player, hands), throwEnt, out _) && !_hands.TryDrop(player, throwEnt.Value))
+        if (_hands.IsHolding((player, hands), throwEnt, out _) && !_hands.TryDrop(player, throwEnt.Value, playSound: false)) // Arcane-Edit: Drop sound > landing sound for throws
             return false;
 
         _throwing.TryThrow(
@@ -194,6 +197,11 @@ public sealed partial class PredictedHandsSystem : EntitySystem
 
     private void OnDropHandItems(Entity<HandsComponent> entity, ref DropHandItemsEvent args)
     {
+        // Arcane-Start
+        if (_net.IsClient)
+            return;
+        // Arcane-End
+
         if (args.Handled) // Goobstation
             return;
 
@@ -214,7 +222,7 @@ public sealed partial class PredictedHandsSystem : EntitySystem
             if (throwAttempt.Cancelled)
                 continue;
 
-            if (!_hands.TryDrop(entity.AsNullable(), hand, checkActionBlocker: false))
+            if (!_hands.TryDrop(entity.AsNullable(), hand, checkActionBlocker: false, playSound: false)) // Arcane-Edit: Drop sound > landing sound for throws
                 continue;
 
             // Rotate the item's throw vector a bit for each item

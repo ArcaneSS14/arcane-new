@@ -126,6 +126,7 @@
   - StationTeleporterMachineCircuitboard
   - TeleporterChipBlank
   - BluespaceGroundingImplanter
+  - ExileImplanter
   position: -1,6
 
 - type: technology
@@ -220,6 +221,7 @@
   - NewKinPidginTranslator
   - KarshanTranslator
   - DwarvishTranslator
+  - MiliranTranslator
   position: -1,8
 
 - type: technology
@@ -247,4 +249,5 @@
   - XenoTranslator
   - SkillChipLanguageKarshan
   - SkillChipLanguageDwarvish
+  - SkillChipLanguageMiliran
   position: -1,9

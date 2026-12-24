@@ -56,3 +56,4 @@ loadout-group-research-director-backpack = Research Director backpack
 loadout-group-radiohost-microphone = Radio Host microphone
 
 loadout-group-station-engineer-eyes = Engineering eyewear
+loadout-group-medical-gloves = Medical gloves

@@ -1,3 +1,9 @@
+ent-LanguageCorporateCodespeak = Язык
+    .desc = Умение говорить на языке и понимать его.
+
+ent-LanguageCorporateVeya = Язык
+    .desc = Умение говорить на языке и понимать его.
+
 ent-LanguageDwarvish = Язык
     .desc = Умение говорить на языке и понимать его.
 
@@ -8,6 +14,9 @@ ent-LanguageKarshan = Язык
     .desc = Умение говорить на языке и понимать его.
 
 ent-LanguageMarish = Язык
+    .desc = Умение говорить на языке и понимать его.
+
+ent-LanguageMiliran = Язык
     .desc = Умение говорить на языке и понимать его.
 
 ent-LanguageNehina = Язык

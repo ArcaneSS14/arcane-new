@@ -1203,3 +1203,13 @@
     - AdminBenefit
   equipment:
     mask: ClothingMaskGasRDPatreon
+
+- type: loadout
+  id: CloakVeteranCapPatron
+  effects:
+  - !type:SponsorRequirementLoadoutEffect
+    roles:
+    - SponsorTier2
+    - AdminBenefit
+  equipment:
+    neck: ClothingCloakVeteranCap

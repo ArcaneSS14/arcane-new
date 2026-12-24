@@ -19,6 +19,8 @@
       AstroNavCartridge: radarntos
       NanoChatCartridge: request
       PdaMessengerCartridge: request # Arcane
+      NanoGalleryCartridge: camera
+      ArcaneRingsCartridge: request
   # Arcane-End
   - type: Appearance
     appearanceDataInit:
@@ -98,6 +100,7 @@
     falloff: 3
     softness: 5
     autoRot: true
+  - type: RingsReceiver # Arcane
   - type: Ringer
   - type: RingerUplink
   - type: DeviceNetwork
@@ -108,6 +111,7 @@
   - type: WirelessNetworkConnection
     range: 500
   - type: CartridgeLoader
+    diskSpace: 9 # Arcane
     uiKey: enum.PdaUiKey.Key
     cartridgeSlot:
       priority: -1
@@ -126,6 +130,8 @@
         - id: NanoTaskCartridge
         - id: NewsReaderCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
   - type: ActivatableUI
     key: enum.PdaUiKey.Key
     singleUser: true
@@ -200,6 +206,8 @@
         - id: NewsReaderCartridge
         - id: WantedListCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -216,6 +224,8 @@
         - id: NewsReaderCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -490,6 +500,7 @@
         children:
         - id: CrewManifestCartridge
         - id: NewsReaderCartridge
+        - id: ArcaneRingsCartridge # Arcane
   - type: PermanentStatusEffects # for random sentience event
     statusEffects:
     - TraitStatusEffectMuted
@@ -551,6 +562,8 @@
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -598,6 +611,8 @@
         - id: NewsReaderCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BasePDA
@@ -951,6 +966,8 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: NanoChatCartridge # Trauma
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BaseSecurityPDA
@@ -1025,6 +1042,7 @@
         - id: LogProbeCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: CentcomPDA
@@ -1054,6 +1072,7 @@
         - id: MedTekCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
   - type: Tag #  Ignore Chameleon tags
     tags:
     - DoorBumpOpener
@@ -1186,6 +1205,7 @@
         - id: NotekeeperCartridge
         - id: NanoTaskCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: [ SyndiPDA, BaseSyndicateContraband ]
@@ -1226,6 +1246,7 @@
         - id: NanoTaskCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge # Trauma
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: [ SyndiOperativePDA, BaseSyndicateContraband ]
@@ -1276,6 +1297,7 @@
         - id: LogProbeCartridge
         - id: AstroNavCartridge
         - id: NanoChatCartridge
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: ERTLeaderPDA
@@ -1430,6 +1452,8 @@
         - id: WantedListCartridge
         - id: LogProbeCartridge
         - id: NanoChatCartridge
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: BaseMedicalPDA
@@ -1461,6 +1485,8 @@
         - id: WantedListCartridge
         - id: MedTekCartridge
         - id: NanoChatCartridge
+        - id: NanoGalleryCartridge # Arcane
+        - id: ArcaneRingsCartridge # Arcane
 
 - type: entity
   parent: ClownPDA

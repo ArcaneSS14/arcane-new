@@ -8,6 +8,7 @@ using Robust.Client.UserInterface;
 using Content.Arcane.Common.PDA;
 using Content.Client._Arcane.PDA;
 using Content.Server.CartridgeLoader.Cartridges;
+using Content.Shared.IdentityManagement;
 using Content.Shared.MedicalScanner;
 using Content.Trauma.Common.Medical.HealthAnalyzer;
 // Arcane-End
@@ -25,6 +26,7 @@ namespace Content.Client.PDA
         // Arcane-Start
         private bool _creatingMenu;
         private bool _hasMedTek;
+        private bool _ringsNotificationsConfirmed;
 
         private PdaClientUiStateComponent ClientUiState =>
             EntMan.EnsureComponent<PdaClientUiStateComponent>(Owner);
@@ -61,6 +63,7 @@ namespace Content.Client.PDA
 
             var (palette, explicitText) = PdaInteriorTheme.ResolveTheme(borderColorComponent);
             _menu.ApplyInteriorTheme(palette, explicitText);
+            _menu.RingsNotifications.Label.FontColorOverride = palette.Fg;
         }
 
         /// <summary>
@@ -102,11 +105,21 @@ namespace Content.Client.PDA
 
             if (ClientUiState.MedTekSessionActive)
             {
-                _menu.ShowHealthScan(ClientUiState.LastHealthScan ?? default);
+                ShowCachedMedTek();
                 return;
             }
 
             _menu.RestoreView(ClientUiState.LastView);
+        }
+
+        private void ShowCachedMedTek()
+        {
+            if (_menu is not { Disposed: false, IsOnHealthScanView: false })
+                return;
+
+            var saved = ClientUiState.LastHealthScan ?? default;
+            saved.ScanMode = false;
+            _menu.ShowHealthScan(saved, ClientUiState.LastHealthScanName);
         }
 
         private void EndMedTekSession()
@@ -134,7 +147,7 @@ namespace Content.Client.PDA
 
             EnsureMenu();
             ClientUiState.MedTekSessionActive = true;
-            _menu?.ShowHealthScan(ClientUiState.LastHealthScan ?? default);
+            ShowCachedMedTek();
             return true;
         }
         // Arcane-End
@@ -191,6 +204,17 @@ namespace Content.Client.PDA
                 SendMessage(new PdaShowRingtoneMessage());
             };
 
+            // Arcane-Start
+            _menu.RingsNotifications.OnPressed += _ =>
+            {
+                var checkBox = _menu.RingsNotifications;
+                var requested = checkBox.Pressed;
+                // A message can be rejected by the generic PDA interaction check before Rings sees it.
+                checkBox.Pressed = _ringsNotificationsConfirmed;
+                SendMessage(new RingsSettingsMessage(requested));
+            };
+            // Arcane-End
+
             _menu.ShowUplinkButton.OnPressed += _ =>
             {
                 SendMessage(new PdaShowUplinkMessage());
@@ -227,21 +251,48 @@ namespace Content.Client.PDA
         {
             base.ReceiveMessage(message);
 
+            if (message is RingsSettingsMessage rings && _menu != null)
+            {
+                _menu.RingsNotifications.Visible = rings.Available;
+                _menu.RingsNotifications.Disabled = !rings.NotificationsAllowed;
+                _ringsNotificationsConfirmed = rings.Enabled && rings.NotificationsAllowed;
+                _menu.RingsNotifications.Pressed = _ringsNotificationsConfirmed;
+                _menu.RefreshRingsLocalization();
+                return;
+            }
+
             if (message is not HealthAnalyzerScannedUserMessage scanMessage)
                 return;
 
-            ClientUiState.LastHealthScan = scanMessage.State;
+            var state = scanMessage.State;
+            var clientUiState = ClientUiState;
+            if (state.ScanMode == false && state.Body is null)
+            {
+                if (clientUiState.LastHealthScan is { } last && last.TargetEntity == state.TargetEntity)
+                {
+                    state = last;
+                    state.ScanMode = false;
+                }
+            }
+            else
+            {
+                clientUiState.LastHealthScan = state;
+                var target = EntMan.GetEntity(state.TargetEntity);
+                clientUiState.LastHealthScanName = target is { } patient && EntMan.HasComponent<MetaDataComponent>(patient)
+                    ? Identity.Name(patient, EntMan)
+                    : null;
+            }
 
             if (scanMessage.OpenUi)
             {
                 ClientUiState.MedTekSessionActive = true;
                 EnsureMenu();
-                _menu?.ShowHealthScan(scanMessage.State);
+                _menu?.ShowHealthScan(state, clientUiState.LastHealthScanName);
                 return;
             }
 
             if (_menu is { Disposed: false, IsOnHealthScanView: true })
-                _menu.UpdateHealthScanData(scanMessage.State);
+                _menu.UpdateHealthScanData(state, clientUiState.LastHealthScanName);
         }
         // Arcane-End
 
@@ -280,7 +331,7 @@ namespace Content.Client.PDA
             // Arcane-Start
             if (ClientUiState.MedTekSessionActive)
             {
-                _menu?.ShowHealthScan(ClientUiState.LastHealthScan ?? default);
+                ShowCachedMedTek();
                 return;
             }
 
