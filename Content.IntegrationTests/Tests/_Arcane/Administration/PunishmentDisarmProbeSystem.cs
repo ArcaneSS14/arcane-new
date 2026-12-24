@@ -1,4 +1,5 @@
 #nullable enable
+using Content.Server._Arcane.Administration;
 using Content.Server.GameTicking.Events;
 using Content.Shared.CombatMode;
 using Content.Shared.Ghost.Systems;
@@ -23,6 +24,8 @@ public sealed partial class PunishmentDisarmProbeSystem : EntitySystem
     internal ICommonSession? ObserveJoinsFor;
     internal int RoleChecks;
     internal int? LastGhostRoleCount;
+    internal ICommonSession? ObservePunishmentsFor;
+    internal int PunishmentChanges;
 
     public override void Initialize()
     {
@@ -30,6 +33,8 @@ public sealed partial class PunishmentDisarmProbeSystem : EntitySystem
         SubscribeLocalEvent<IsRoleAllowedEvent>(OnRoleAllowed);
         if (_net.IsClient)
             SubscribeNetworkEvent<GhostUpdateGhostRoleCountEvent>(OnGhostRoleCount);
+        else
+            SubscribeLocalEvent<PlayerPunishmentBansChangedEvent>(OnPunishmentChanged);
     }
 
     private void OnDisarmed(Entity<PunishmentDisarmProbeComponent> ent, ref DisarmedEvent args)
@@ -46,5 +51,11 @@ public sealed partial class PunishmentDisarmProbeSystem : EntitySystem
     private void OnGhostRoleCount(GhostUpdateGhostRoleCountEvent args)
     {
         LastGhostRoleCount = args.AvailableGhostRoles;
+    }
+
+    private void OnPunishmentChanged(ref PlayerPunishmentBansChangedEvent args)
+    {
+        if (args.Session == ObservePunishmentsFor)
+            PunishmentChanges++;
     }
 }

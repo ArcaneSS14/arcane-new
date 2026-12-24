@@ -284,7 +284,6 @@ public sealed partial class BanPanelEui : BaseEui
         _punishmentListStatus = string.IsNullOrWhiteSpace(playerName) && playerId == null
             ? PunishmentListStatus.None : PunishmentListStatus.Loading;
         _punishmentPlayerRevision++;
-        CancelPunishmentRefresh();
         RefreshPunishments();
         // Arcane-End
         StateDirty();
@@ -304,7 +303,6 @@ public sealed partial class BanPanelEui : BaseEui
         // Arcane-Start
         _viewClosed = true;
         _banManager.PunishmentBansChanged -= OnPunishmentChanged;
-        CancelPunishmentRefresh();
         // Arcane-End
     }
 

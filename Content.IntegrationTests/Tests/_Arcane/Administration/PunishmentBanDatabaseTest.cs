@@ -24,7 +24,7 @@ public sealed class PunishmentBanDatabaseTest : RobustUnitTest
     protected override Assembly[] GetContentAssemblies() => [typeof(CCVars).Assembly];
 
     [Test]
-    public async Task LoginLookupUsesOneReadOnlyQueryForAllIdentitiesAndPreservesHistory()
+    public async Task LoginLookupSplitsRoleAndPunishmentRelationsWithoutExemptionsAndPreservesHistory()
     {
         var dependencies = IoCManager.Instance!;
         await using var connection = new SqliteConnection("Data Source=:memory:");
@@ -43,9 +43,10 @@ public sealed class PunishmentBanDatabaseTest : RobustUnitTest
                     (IPAddress.Parse("2001:db8:40:1a80::"), 57), (IPAddress.Parse("2001:db8:41::"), 63)],
                 [modern, legacy],
                 DateTimeOffset.UtcNow.AddMinutes(-2), expired ? DateTimeOffset.UtcNow.AddMinutes(-1) : null,
-                [], TimeSpan.Zero, "Lookup regression", NoteSeverity.Minor, null, null);
+                [], TimeSpan.Zero, "Lookup regression", NoteSeverity.Minor, null, null,
+                roles: type == BanType.Role ? ImmutableArray.Create(new BanRoleDef("Job", "Captain"), new BanRoleDef("Antag", "Traitor")) : null);
             var active = new List<BanDef>();
-            foreach (var type in new[] { BanType.DClass, BanType.Pacifism, BanType.HardPacifism })
+            foreach (var type in new[] { BanType.Role, BanType.DClass, BanType.Pacifism, BanType.HardPacifism })
                 active.Add(await db.AddBanAsync(Ban(type)));
             var expired = await db.AddBanAsync(Ban(BanType.Pacifism, expired: true));
             var pardoned = await db.AddBanAsync(Ban(BanType.HardPacifism));
@@ -56,12 +57,16 @@ public sealed class PunishmentBanDatabaseTest : RobustUnitTest
                 ImmutableArray<ImmutableArray<byte>>? modernIds, bool matches = true)
             {
                 capture.Commands.Clear();
-                var bans = await db.GetPunishmentBansAsync(address, id, hwid, modernIds);
+                capture.SawTrackedEntities = false;
+                var bans = await db.GetActiveRoleAndPunishmentBansAsync(address, id, hwid, modernIds);
                 var expected = matches ? active.Select(ban => ban.Id) : Enumerable.Empty<int?>();
                 Assert.That(bans.Select(ban => ban.Id), Is.EquivalentTo(expected));
-                Assert.That(capture.Commands, Has.Count.EqualTo(1), "Login must execute one SQL command, including identity matching and relations.");
-                var sql = capture.Commands.Single();
-                Assert.That(sql, Does.Not.Contain("ban_role").And.Not.Contain("server_ban_exemption").And.Not.Contain("FROM \"player\""));
+                Assert.That(capture.Commands, Has.Count.EqualTo(matches ? 6 : 1), "One lookup must split its collections instead of joining their Cartesian product.");
+                Assert.That(capture.SawTrackedEntities, Is.False);
+                var sql = string.Join('\n', capture.Commands);
+                Assert.That(sql, Does.Not.Contain("server_ban_exemption").And.Not.Contain("FROM \"player\""));
+                if (matches)
+                    Assert.That(bans.Single(ban => ban.Type == BanType.Role).Roles, Is.EquivalentTo(active[0].Roles!.Value));
             }
             await Check(null, user, null, null);
             await Check(null, user, null, default(ImmutableArray<ImmutableArray<byte>>));
@@ -89,8 +94,19 @@ public sealed class PunishmentBanDatabaseTest : RobustUnitTest
             Assert.That(history.Single(ban => ban.Id == pardoned.Id).Unban, Is.Not.Null);
             Assert.That(history.Any(ban => ban.Id == expired.Id), Is.True);
             await using var context = new SqliteServerDbContext(options);
-            Assert.That(await context.Ban.CountAsync(), Is.EqualTo(6), "Expiry and pardon must never delete stored bans.");
+            Assert.That(await context.Ban.CountAsync(), Is.EqualTo(7), "Expiry and pardon must never delete stored bans.");
             Assert.That(context.Database.HasPendingModelChanges(), Is.False, "Punishments must not change the database schema.");
+            capture.Commands.Clear();
+            var punishments = await db.GetPunishmentBansAsync(null, user, null, null);
+            Assert.That(punishments.Select(ban => ban.Type), Is.EquivalentTo(new[] { BanType.DClass, BanType.Pacifism, BanType.HardPacifism }));
+            Assert.That(capture.Commands, Has.Count.EqualTo(5));
+            Assert.That(string.Join('\n', capture.Commands), Does.Not.Contain("ban_role"));
+            capture.Commands.Clear();
+            using var cancel = new CancellationTokenSource();
+            cancel.Cancel();
+            Assert.CatchAsync<OperationCanceledException>(async () =>
+                await db.GetActiveRoleAndPunishmentBansAsync(null, user, null, null, cancel.Token));
+            Assert.That(capture.Commands, Is.Empty);
         }
         finally
         {
@@ -101,11 +117,13 @@ public sealed class PunishmentBanDatabaseTest : RobustUnitTest
     private sealed class QueryCapture : DbCommandInterceptor
     {
         public readonly List<string> Commands = [];
+        public bool SawTrackedEntities;
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
             CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
             Commands.Add(command.CommandText);
+            SawTrackedEntities |= eventData.Context?.ChangeTracker.Entries().Any() == true;
             return ValueTask.FromResult(result);
         }
     }

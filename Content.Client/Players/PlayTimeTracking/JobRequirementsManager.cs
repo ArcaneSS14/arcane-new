@@ -184,7 +184,7 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         }
         // Arcane-End
         // Check the player's bans
-        if (_jobBans.Contains(job.ID))
+        if (_jobBans.Contains(job.ID) && !(IsDClassRestricted && job.RestrictedDClassOnly)) // Arcane-Edit: Explicit bans > Preserve mandatory DClass access
         {
             reason = FormattedMessage.FromUnformatted(Loc.GetString("role-ban"));
             return false;
@@ -214,6 +214,13 @@ public sealed partial class JobRequirementsManager : ISharedPlaytimeManager
         HumanoidCharacterProfile? profile,
         [NotNullWhen(false)] out FormattedMessage? reason)
     {
+        // Arcane-Start
+        if (IsDClassRestricted || IsHardPacifismRestricted)
+        {
+            reason = FormattedMessage.FromUnformatted(Loc.GetString("role-ban"));
+            return false;
+        }
+        // Arcane-End
         // Check the player's bans
         if (_antagBans.Contains(antag.ID))
         {

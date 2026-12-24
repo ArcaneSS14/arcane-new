@@ -140,6 +140,9 @@ public sealed partial class DClassAndPacifismBanTest
         var extended = ban.ExpirationTime!.Value.AddMinutes(10);
         await Server.WaitPost(() => Server.Resolve<IAdminManager>().PromoteHost(ServerSession!));
         var notes = Server.Resolve<IAdminNotesManager>();
+        await RunServerTask(() => notes.ModifyAdminRemark(ban.Id!.Value, NoteType.ServerBan,
+            ServerSession!, "Wrong note type", NoteSeverity.Minor, false, DateTime.UtcNow.AddMinutes(-1)));
+        Assert.That((await Server.Resolve<IServerDbManager>().GetBanAsync(ban.Id!.Value))!.Reason, Is.EqualTo(ban.Reason));
         await RunServerTask(() => notes.ModifyAdminRemark(ban.Id!.Value, NoteType.HardPacifismBan,
             ServerSession!, "Extended punishment", NoteSeverity.Minor, false, extended.UtcDateTime));
         await Server.WaitAssertion(() =>
@@ -169,22 +172,6 @@ public sealed partial class DClassAndPacifismBanTest
             Assert.That(Bans.NextPunishmentExpiration, Is.EqualTo(extended));
         });
         await Pardon(ban);
-    }
-
-    [Test]
-    public async Task PullingAMobWhileHoldingFoodRemainsAvailable()
-    {
-        await CreateBan(BanType.HardPacifism);
-        await Server.WaitAssertion(() =>
-        {
-            var food = SpawnOnMap("FoodBurgerPlain");
-            var other = SpawnOnMap("MobHuman");
-            Assert.That(Hands.TryPickup(_body, food), Is.True);
-            var pulling = SEntMan.System<PullingSystem>();
-            Assert.That(pulling.TryStartPull(_body, other), Is.True);
-            Assert.That(pulling.TryStopPull(other, SComp<PullableComponent>(other), _body, ignoreGrab: true), Is.True);
-            Assert.That(SEntMan.System<IngestionSystem>().TryIngest(_body, other, food), Is.False);
-        });
     }
 
     [Test]

@@ -35,13 +35,8 @@ public sealed partial class DClassAndPacifismBanTest
         var load = new TaskCompletionSource<List<BanDef>>();
         database.Setup(value => value.GetBanExemption(It.IsAny<NetUserId>(), It.IsAny<CancellationToken>()))
             .Returns((NetUserId user, CancellationToken cancel) => realDb.GetBanExemption(user, cancel));
-        database.Setup(value => value.GetBansAsync(It.IsAny<IPAddress?>(), It.IsAny<NetUserId?>(),
-                It.IsAny<ImmutableArray<byte>?>(), It.IsAny<ImmutableArray<ImmutableArray<byte>>?>(), false, BanType.Role))
-            .Returns((IPAddress? address, NetUserId? user, ImmutableArray<byte>? legacy,
-                ImmutableArray<ImmutableArray<byte>>? modern, bool includeUnbanned, BanType type) =>
-                realDb.GetBansAsync(address, user, legacy, modern, includeUnbanned, type));
-        database.Setup(value => value.GetPunishmentBansAsync(It.IsAny<IPAddress?>(), It.IsAny<NetUserId?>(),
-                It.IsAny<ImmutableArray<byte>?>(), It.IsAny<ImmutableArray<ImmutableArray<byte>>?>(), false))
+        database.Setup(value => value.GetActiveRoleAndPunishmentBansAsync(It.IsAny<IPAddress?>(), It.IsAny<NetUserId?>(),
+                It.IsAny<ImmutableArray<byte>?>(), It.IsAny<ImmutableArray<ImmutableArray<byte>>?>(), It.IsAny<CancellationToken>()))
             .Returns(load.Task);
         var manager = (BanManager) Bans;
         ICommonSession? current = null;

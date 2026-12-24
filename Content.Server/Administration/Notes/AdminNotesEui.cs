@@ -7,7 +7,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Robust.Shared.Network;
 using static Content.Shared.Administration.Notes.AdminNoteEuiMsg;
-using Content.Server.Database; // Arcane
 
 namespace Content.Server.Administration.Notes;
 
@@ -16,7 +15,6 @@ public sealed partial class AdminNotesEui : BaseEui
     [Dependency] private IAdminManager _admins = default!;
     [Dependency] private IAdminNotesManager _notesMan = default!;
     [Dependency] private IPlayerLocator _locator = default!;
-    [Dependency] private IServerDbManager _db = default!; // Arcane
 
     public AdminNotesEui()
     {
@@ -27,12 +25,7 @@ public sealed partial class AdminNotesEui : BaseEui
     private string NotedPlayerName { get; set; } = string.Empty;
     private bool HasConnectedBefore { get; set; }
     private Dictionary<(int, NoteType), SharedAdminNote> Notes { get; set; } = new();
-    // Arcane-Start
-    private readonly HashSet<(int Id, NoteType Type)> _dirtyPunishmentNotes = new();
-    private Task _initialNotesLoad = Task.CompletedTask;
-    private uint _noteSelection;
-    private bool _readingPunishmentNotes;
-    // Arcane-End
+    private uint _noteSelection; // Arcane
 
     public override async void Opened()
     {
@@ -47,7 +40,7 @@ public sealed partial class AdminNotesEui : BaseEui
     public override void Closed()
     {
         base.Closed();
-        ResetPunishmentNoteReads(); // Arcane
+        _noteSelection++; // Arcane
 
         _admins.OnPermsChanged -= OnPermsChanged;
         _notesMan.NoteAdded -= NoteModified;
@@ -136,9 +129,9 @@ public sealed partial class AdminNotesEui : BaseEui
         NotedPlayer = notedPlayer;
         // Arcane-Start
         Notes.Clear();
-        ResetPunishmentNoteReads();
+        _noteSelection++;
         // Arcane-End
-        await (_initialNotesLoad = LoadFromDb()); // Arcane-Edit: Standalone load > Order later view reads after initial state
+        await LoadFromDb();
     }
 
     private void NoteModified(SharedAdminNote note)
@@ -146,10 +139,6 @@ public sealed partial class AdminNotesEui : BaseEui
         if (!note.Players.Contains(NotedPlayer))
             return;
 
-        // Arcane-Start
-        if (QueuePunishmentNoteRead(note))
-            return;
-        // Arcane-End
         Notes[(note.Id, note.NoteType)] = note;
         StateDirty();
     }
@@ -159,84 +148,9 @@ public sealed partial class AdminNotesEui : BaseEui
         if (!note.Players.Contains(NotedPlayer))
             return;
 
-        // Arcane-Start
-        if (_readingPunishmentNotes || !_initialNotesLoad.IsCompleted)
-            QueuePunishmentNoteRead(note);
-        // Arcane-End
         Notes.Remove((note.Id, note.NoteType));
         StateDirty();
     }
-
-    // Arcane-Start
-    private void ResetPunishmentNoteReads()
-    {
-        _noteSelection++;
-        _dirtyPunishmentNotes.Clear();
-        _readingPunishmentNotes = false;
-        _initialNotesLoad = Task.CompletedTask;
-    }
-
-    private bool QueuePunishmentNoteRead(SharedAdminNote note)
-    {
-        if (note.NoteType is not (NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan))
-            return false;
-
-        _dirtyPunishmentNotes.Add((note.Id, note.NoteType));
-        if (!_readingPunishmentNotes)
-            _ = ReadPunishmentNotes(_noteSelection);
-        return true;
-    }
-
-    // Only the open view reads the latest stored rows. Repeat edits to a row need at most one
-    // pending read, and moderator writes and gameplay restrictions never wait for the UI.
-    private async Task ReadPunishmentNotes(uint selection)
-    {
-        bool Current() => !IsShutDown && selection == _noteSelection && _notesMan.CanView(Player);
-        _readingPunishmentNotes = true;
-        try
-        {
-            await _initialNotesLoad;
-            while (Current() && _dirtyPunishmentNotes.Count > 0)
-            {
-                var key = _dirtyPunishmentNotes.First();
-                _dirtyPunishmentNotes.Remove(key);
-                try
-                {
-                    var stored = await _db.GetBanAsNoteAsync(key.Id);
-                    if (!Current())
-                        return;
-                    if (_dirtyPunishmentNotes.Contains(key))
-                        continue;
-
-                    var current = stored is { Deleted: false } && stored.Players.Any(p => p.UserId == NotedPlayer)
-                        ? stored.ToShared()
-                        : null;
-                    if (current != null && current.NoteType == key.Type)
-                        Notes[key] = current;
-                    else if (!Notes.Remove(key))
-                        continue;
-                    StateDirty();
-                }
-                catch (Exception e)
-                {
-                    Logger.GetSawmill("admin.notes").Warning($"Unable to refresh punishment note #{key.Id} in the open view: {e}");
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            Logger.GetSawmill("admin.notes").Warning($"Unable to load the open notes view: {e}");
-        }
-        finally
-        {
-            if (selection == _noteSelection)
-            {
-                _readingPunishmentNotes = false;
-                _dirtyPunishmentNotes.Clear();
-            }
-        }
-    }
-    // Arcane-End
 
     private async Task LoadFromDb()
     {

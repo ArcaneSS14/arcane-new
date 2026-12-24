@@ -80,7 +80,10 @@ namespace Content.Server.Database
             ImmutableArray<ImmutableArray<byte>>? modernHWIds,
             BanType type)
         {
-            if (address == null && userId == null && hwId == null)
+            // Arcane-Edit-Start
+            if (address == null && userId == null && (hwId == null || hwId.Value.IsDefaultOrEmpty) &&
+                (modernHWIds == null || modernHWIds.Value.IsDefaultOrEmpty))
+            // Arcane-Edit-End
             {
                 throw new ArgumentException("Address, userId, and hwId cannot all be null");
             }
@@ -104,7 +107,10 @@ namespace Content.Server.Database
             bool includeUnbanned,
             BanType type)
         {
-            if (address == null && userId == null && hwId == null)
+            // Arcane-Edit-Start
+            if (address == null && userId == null && (hwId == null || hwId.Value.IsDefaultOrEmpty) &&
+                (modernHWIds == null || modernHWIds.Value.IsDefaultOrEmpty))
+            // Arcane-Edit-End
             {
                 throw new ArgumentException("Address, userId, and hwId cannot all be null");
             }
@@ -140,8 +146,14 @@ namespace Content.Server.Database
             bool includeUnbanned,
             ServerBanExemptFlags? exemptFlags,
             bool newPlayer,
-            BanType type, bool punishmentOnly = false) // Arcane-Edit: single type > optional punishment type set
+            BanType type, bool includePunishments = false) // Arcane-Edit: Single type > Optional punishment types
         {
+            // Arcane-Start
+            if (hwId is { IsDefaultOrEmpty: true })
+                hwId = null;
+            if (modernHWIds is { IsDefault: true })
+                modernHWIds = null;
+            // Arcane-End
             DebugTools.Assert(address != null || userId != null || hwId != null || modernHWIds?.Any() == true); // Arcane-Edit: IP/UserID/legacy HWID > Any supported identity
 
             // Arcane-Start: Match the normalized address representation stored by BanDef.
@@ -206,9 +218,8 @@ namespace Content.Server.Database
 
             return banQuery
                 // Arcane-Edit-Start
-                .Where(b => punishmentOnly
-                    ? b.Type == BanType.DClass || b.Type == BanType.Pacifism || b.Type == BanType.HardPacifism
-                    : b.Type == type)
+                .Where(b => b.Type == type || includePunishments &&
+                    (b.Type == BanType.DClass || b.Type == BanType.Pacifism || b.Type == BanType.HardPacifism))
                 // Arcane-Edit-End
                 .ApplyIncludes(GetBanDefIncludes(type))
                 .AsSplitQuery();

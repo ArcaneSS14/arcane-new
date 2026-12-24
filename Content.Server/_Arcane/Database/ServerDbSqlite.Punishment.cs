@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.IP;
 using Content.Shared.Database;
@@ -12,10 +13,23 @@ namespace Content.Server.Database;
 
 public sealed partial class ServerDbSqlite
 {
-    public override async Task<List<BanDef>> GetPunishmentBansAsync(IPAddress? address, NetUserId? userId,
+    public override Task<List<BanDef>> GetActiveRoleAndPunishmentBansAsync(IPAddress? address, NetUserId? userId,
+        ImmutableArray<byte>? hwId, ImmutableArray<ImmutableArray<byte>>? modernHWIds, CancellationToken cancel = default)
+    {
+        return GetRoleAndPunishmentBansAsync(address, userId, hwId, modernHWIds, true, false, cancel);
+    }
+
+    public override Task<List<BanDef>> GetPunishmentBansAsync(IPAddress? address, NetUserId? userId,
         ImmutableArray<byte>? hwId, ImmutableArray<ImmutableArray<byte>>? modernHWIds, bool includeUnbanned = false)
     {
-        await using var db = await GetDbImpl();
+        return GetRoleAndPunishmentBansAsync(address, userId, hwId, modernHWIds, false, includeUnbanned, CancellationToken.None);
+    }
+
+    private async Task<List<BanDef>> GetRoleAndPunishmentBansAsync(IPAddress? address, NetUserId? userId,
+        ImmutableArray<byte>? hwId, ImmutableArray<ImmutableArray<byte>>? modernHWIds,
+        bool includeRoles, bool includeUnbanned, CancellationToken cancel)
+    {
+        await using var db = await GetDbImpl(cancel);
         IQueryable<int>? selectors = null;
         // The outer membership check does not need to deduplicate identity matches.
         void Add(IQueryable<int> query) => selectors = selectors == null ? query : selectors.Concat(query);
@@ -50,14 +64,14 @@ public sealed partial class ServerDbSqlite
         if (selectors == null)
             throw new ArgumentException("At least one account, address or hardware ID is required.");
         var query = db.SqliteDbContext.Ban.Where(b => selectors.Contains(b.Id) &&
-            (b.Type == BanType.DClass || b.Type == BanType.Pacifism || b.Type == BanType.HardPacifism));
+            (includeRoles && b.Type == BanType.Role || b.Type == BanType.DClass || b.Type == BanType.Pacifism || b.Type == BanType.HardPacifism));
         if (!includeUnbanned)
         {
             var now = DateTime.UtcNow;
             query = query.Where(b => b.Unban == null && (b.ExpirationTime == null || b.ExpirationTime > now));
         }
-        var records = await query.ApplyIncludes(GetBanDefIncludes(BanType.Pacifism))
-            .AsNoTracking().AsSingleQuery().ToListAsync();
+        var records = await query.ApplyIncludes(GetBanDefIncludes(includeRoles ? BanType.Role : BanType.Pacifism))
+            .AsNoTracking().AsSplitQuery().ToListAsync(cancel);
         var result = new List<BanDef>(records.Count);
         foreach (var record in records)
         {

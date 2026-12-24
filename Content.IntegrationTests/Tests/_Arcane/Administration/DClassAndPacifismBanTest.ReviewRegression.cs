@@ -14,6 +14,8 @@ using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Interaction;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Trauma.Server.CosmicCult;
 using Content.Trauma.Server.CosmicCult.Components;
@@ -49,6 +51,9 @@ public sealed partial class DClassAndPacifismBanTest
                     Assert.That(blockers.CanInteract(_body, target), Is.EqualTo(!restricted), id);
                 Assert.That(blockers.CanInteract(_body, other), Is.False);
                 Assert.That(ingestion.TryIngest(_body, other, held), Is.False);
+                var pulling = SEntMan.System<PullingSystem>();
+                Assert.That(pulling.TryStartPull(_body, other), Is.True);
+                Assert.That(pulling.TryStopPull(other, SComp<PullableComponent>(other), _body, ignoreGrab: true), Is.True);
                 Assert.That(Hands.TryDrop(_body, held), Is.True);
             }
         });
@@ -84,34 +89,11 @@ public sealed partial class DClassAndPacifismBanTest
     }
 
     [Test]
-    public async Task CosmicConversionRejectsPunishmentBans()
+    public async Task CosmicConversionRejectsPunishmentBeforeConsumingAction()
     {
         EntityUid converter = default;
         await Server.WaitAssertion(() => converter = CreateCosmicConverter());
         var ban = await CreateBan(BanType.HardPacifism);
-        await Server.WaitAssertion(() =>
-        {
-            var cult = SEntMan.System<CosmicCultRuleSystem>();
-            Assert.That(cult.AssociatedGamerule(converter), Is.Not.Null);
-            Assert.That(SHasComp<CosmicLesserCultistComponent>(_body), Is.False);
-            cult.CosmicConversion(converter, _body);
-            Assert.That(SHasComp<CosmicLesserCultistComponent>(_body), Is.False);
-        });
-        await Pardon(ban);
-        await Server.WaitAssertion(() =>
-        {
-            SEntMan.System<CosmicCultRuleSystem>().CosmicConversion(converter, _body);
-            Assert.That(SHasComp<CosmicLesserCultistComponent>(_body), Is.True,
-                "The same converter must convert the same body once the punishment is lifted.");
-        });
-    }
-
-    [Test]
-    public async Task CosmicConversionAbilityRejectsBeforeConsumingAction()
-    {
-        EntityUid converter = default;
-        await Server.WaitAssertion(() => converter = CreateCosmicConverter());
-        await CreateBan(BanType.HardPacifism);
         await Server.WaitAssertion(() =>
         {
             var actions = SEntMan.System<SharedActionsSystem>();
@@ -129,6 +111,18 @@ public sealed partial class DClassAndPacifismBanTest
             Assert.That(attempt.Handled, Is.False);
             Assert.That(actions.GetActions(converter).Any(owned => owned.Owner == action), Is.True);
             Assert.That(STryComp<DoAfterComponent>(converter, out var current) ? current.DoAfters.Count : 0, Is.EqualTo(before));
+            var cult = SEntMan.System<CosmicCultRuleSystem>();
+            Assert.That(cult.AssociatedGamerule(converter), Is.Not.Null);
+            Assert.That(SHasComp<CosmicLesserCultistComponent>(_body), Is.False);
+            cult.CosmicConversion(converter, _body);
+            Assert.That(SHasComp<CosmicLesserCultistComponent>(_body), Is.False);
+        });
+        await Pardon(ban);
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.System<CosmicCultRuleSystem>().CosmicConversion(converter, _body);
+            Assert.That(SHasComp<CosmicLesserCultistComponent>(_body), Is.True,
+                "The same converter must convert the same body once the punishment is lifted.");
         });
     }
 

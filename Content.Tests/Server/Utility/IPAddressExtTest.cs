@@ -25,6 +25,7 @@ namespace Content.Tests.Server.Utility
         [TestCase("198.51.100.10/0", "10.0.0.1")]
         [TestCase("192.0.2.1/32", "192.0.2.1")]
         [TestCase("192.0.2.0/23", "192.0.3.1")]
+        [TestCase("192.0.2.0/24", "::ffff:192.0.2.42")]
         // Arcane-End
         public void IpV4SubnetMaskMatchesValidIpAddress(string netMask, string ipAddress)
         {
@@ -42,6 +43,7 @@ namespace Content.Tests.Server.Utility
         [TestCase("10.128.240.50/30", "2001:0DB8:ABCD:0012:0000:0000:0000:0000")]
         // Arcane-Start
         [TestCase("192.0.2.2/32", "192.0.2.1")]
+        [TestCase("192.0.2.2/32", "::ffff:192.0.2.1")]
         [TestCase("192.0.2.0/23", "192.0.4.1")]
         [TestCase("192.0.2.1/-1", "192.0.2.1")]
         [TestCase("192.0.2.1/33", "192.0.2.1")]
@@ -62,6 +64,7 @@ namespace Content.Tests.Server.Utility
         // Arcane-Start
         [TestCase("2001:db8::2/0", "fd00::1")]
         [TestCase("::ffff:192.0.2.0/120", "192.0.2.1")]
+        [TestCase("::ffff:192.0.2.1/128", "::ffff:192.0.2.1")]
         // Arcane-End
         public void IpV6SubnetMaskMatchesValidIpAddress(string netMask, string ipAddress)
         {

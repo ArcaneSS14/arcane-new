@@ -13,9 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using Robust.Shared.IoC;
 using Robust.Shared.Log;
-using Robust.Shared.Timing;
 using Ban = Content.Shared.Administration.Ban;
-using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.IntegrationTests.Tests._Arcane.Administration;
 
@@ -30,11 +28,6 @@ public sealed partial class DClassAndPacifismBanTest
         var legacyBan = await db.AddBanAsync(new BanDef(null, BanType.Pacifism, [], [],
             [new ImmutableTypedHwid(legacy, HwidType.Legacy)], DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(5), [],
             TimeSpan.Zero, "Legacy-only restriction", NoteSeverity.Minor, null, null));
-        var timers = new Mock<ITimerManager>();
-        Timer? expiryTimer = null;
-        CancellationToken expiryCancellation = default;
-        timers.Setup(value => value.AddTimer(It.IsAny<Timer>(), It.IsAny<CancellationToken>()))
-            .Callback<Timer, CancellationToken>((timer, cancellation) => (expiryTimer, expiryCancellation) = (timer, cancellation));
         var pendingB = new TaskCompletionSource<LocatedPlayerData?>();
         var pendingC = new TaskCompletionSource<LocatedPlayerData?>();
         var locator = new Mock<IPlayerLocator>();
@@ -43,7 +36,7 @@ public sealed partial class DClassAndPacifismBanTest
         BanPanelEui panel = null!;
         await Server.WaitPost(() =>
         {
-            panel = OpenPunishmentTestPanel(locator: locator.Object, timers: timers.Object);
+            panel = OpenPunishmentTestPanel(locator: locator.Object);
             panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null);
         });
         try
@@ -51,9 +44,7 @@ public sealed partial class DClassAndPacifismBanTest
             await WaitForPunishmentRows(panel, 1);
             await Server.WaitAssertion(() =>
             {
-                var previousExpiration = expiryCancellation;
                 panel.ChangePlayer("B");
-                Assert.That(previousExpiration.IsCancellationRequested, Is.True);
                 Assert.That(((BanPanelEuiState) panel.GetNewState()).ActivePunishments, Is.Empty);
                 panel.HandleMessage(new BanPanelEuiStateMsg.PardonPunishmentRequest(ban.Id!.Value));
                 panel.HandleMessage(new BanPanelEuiStateMsg.CreateBanRequest(new Ban("B", null, false, null, false, 60,
@@ -76,21 +67,6 @@ public sealed partial class DClassAndPacifismBanTest
                 Assert.That(state.ActivePunishments.Single().Id, Is.EqualTo(legacyBan.Id));
             });
             Assert.That((await db.GetBanAsync(ban.Id!.Value))!.Unban, Is.Null);
-
-            // An offline target has no deadline in the online punishment cache.
-            await db.EditBan(legacyBan.Id!.Value, legacyBan.Reason, legacyBan.Severity, DateTime.UtcNow.AddMinutes(-1),
-                ServerSession!.UserId.UserId, DateTimeOffset.UtcNow);
-            await Server.WaitAssertion(() =>
-            {
-                Assert.That(expiryTimer, Is.Not.Null);
-                expiryTimer!.OnFired();
-            });
-            await WaitForPunishmentRows(panel, 0);
-            Assert.That((await db.GetBanAsync(legacyBan.Id.Value))!.Unban, Is.Null);
-            await db.EditBan(legacyBan.Id.Value, legacyBan.Reason, legacyBan.Severity, DateTime.UtcNow.AddMinutes(5),
-                ServerSession.UserId.UserId, DateTimeOffset.UtcNow);
-            await RunServerTask(() => Bans.OnBanEditedAsync(legacyBan.Id.Value));
-            await WaitForPunishmentRows(panel, 1);
 
             // A pardon from another moderation view must also update an offline HWID-only lookup.
             await Pardon(legacyBan);
@@ -117,10 +93,6 @@ public sealed partial class DClassAndPacifismBanTest
         var pardonRead = new TaskCompletionSource<BanDef?>();
         var database = new Mock<IServerDbManager>();
         var log = new Mock<ISawmill>();
-        var timers = new Mock<ITimerManager>();
-        Timer? retry = null;
-        timers.Setup(value => value.AddTimer(It.IsAny<Timer>(), It.IsAny<CancellationToken>()))
-            .Callback<Timer, CancellationToken>((timer, _) => retry = timer);
         var reads = 0;
         var outage = false;
         database.Setup(value => value.GetPunishmentBansAsync(It.IsAny<IPAddress?>(), It.IsAny<NetUserId?>(),
@@ -138,7 +110,7 @@ public sealed partial class DClassAndPacifismBanTest
         BanPanelEui panel = null!;
         await Server.WaitPost(() =>
         {
-            panel = OpenPunishmentTestPanel(database.Object, log: log.Object, timers: timers.Object);
+            panel = OpenPunishmentTestPanel(database.Object, log: log.Object);
             panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null);
             pending.SetException(new InvalidOperationException("Refresh failure regression"));
         });
@@ -148,10 +120,9 @@ public sealed partial class DClassAndPacifismBanTest
             log.Verify(value => value.Error(It.Is<string>(message => message.Contains("refreshing punishment"))), Times.Once);
             await Server.WaitAssertion(() =>
             {
-                Assert.That(((BanPanelEuiState) panel.GetNewState()).RestrictionsStatus, Is.EqualTo(PunishmentListStatus.Loading));
-                Assert.That(retry, Is.Not.Null, "A failed refresh must not strand the open view.");
-                Assert.That(retry!.IsRepeating, Is.False);
-                retry.OnFired();
+                Assert.That(((BanPanelEuiState) panel.GetNewState()).RestrictionsStatus, Is.EqualTo(PunishmentListStatus.Failed));
+                Assert.That(((BanPanelEuiState) panel.GetNewState()).ActivePunishments, Is.Empty);
+                panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null);
             });
             await WaitForPunishmentRows(panel, 1);
             // The row expires while the authoritative read for this click is pending.
@@ -179,17 +150,7 @@ public sealed partial class DClassAndPacifismBanTest
             await Server.WaitAssertion(() =>
             {
                 outage = true;
-                retry = null;
                 panel.ChangePlayer(ServerSession!.UserId, ServerSession.Name, null, null);
-                for (var attempt = 0; attempt < 3; attempt++)
-                {
-                    Assert.That(((BanPanelEuiState) panel.GetNewState()).RestrictionsStatus, Is.EqualTo(PunishmentListStatus.Loading));
-                    Assert.That(retry, Is.Not.Null);
-                    var timer = retry!;
-                    retry = null;
-                    timer.OnFired();
-                }
-                Assert.That(retry, Is.Null, "Exhaustion must stop scheduling automatic reads.");
                 Assert.That(((BanPanelEuiState) panel.GetNewState()).RestrictionsStatus, Is.EqualTo(PunishmentListStatus.Failed));
                 outage = false;
                 panel.ChangePlayer(ServerSession.UserId, ServerSession.Name, null, null);
@@ -309,7 +270,7 @@ public sealed partial class DClassAndPacifismBanTest
         }
     }
 
-    private BanPanelEui OpenPunishmentTestPanel(IServerDbManager? database = null, IPlayerLocator? locator = null, ISawmill? log = null, ITimerManager? timers = null)
+    private BanPanelEui OpenPunishmentTestPanel(IServerDbManager? database = null, IPlayerLocator? locator = null, ISawmill? log = null)
     {
         Server.Resolve<IAdminManager>().PromoteHost(ServerSession!);
         var parent = IoCManager.Instance!;
@@ -318,8 +279,6 @@ public sealed partial class DClassAndPacifismBanTest
             dependencies.RegisterInstance<IServerDbManager>(database);
         if (locator != null)
             dependencies.RegisterInstance<IPlayerLocator>(locator);
-        if (timers != null)
-            dependencies.RegisterInstance<ITimerManager>(timers);
         if (log != null)
         {
             var logs = new Mock<ILogManager>();
