@@ -9,6 +9,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Serialization;
 using Robust.Shared.Utility;
+using Content.Goobstation.Common.Bingle; // Arcane
 
 namespace Content.Shared.Foldable;
 
@@ -97,8 +98,18 @@ public sealed partial class FoldableSystem : EntitySystem
 
     private void OnInsertEvent(EntityUid uid, FoldableComponent component, ContainerGettingInsertedAttemptEvent args)
     {
+        // Arcane-Edit-Start: Loose, unoccupied foldables can fall into a pit without being folded first.
         if (!component.IsFolded && !component.CanFoldInsideContainer)
+        {
+            if (TryComp<BinglePitComponent>(args.Container.Owner, out var pit)
+                && args.Container == pit.Pit
+                && !Transform(uid).Anchored
+                && (!TryComp<StrapComponent>(uid, out var strap) || strap.BuckledEntities.Count == 0))
+                return;
+
             args.Cancel();
+        }
+        // Arcane-Edit-End
     }
 
     public bool TryToggleFold(EntityUid uid, FoldableComponent comp, EntityUid? folder = null)
