@@ -219,13 +219,13 @@ public sealed partial class AdminNotesEui : BaseEui
                 }
                 catch (Exception e)
                 {
-                    Logger.WarningS("admin.notes", $"Unable to refresh punishment note #{key.Id} in the open view: {e}");
+                    Logger.GetSawmill("admin.notes").Warning($"Unable to refresh punishment note #{key.Id} in the open view: {e}");
                 }
             }
         }
         catch (Exception e)
         {
-            Logger.WarningS("admin.notes", $"Unable to load the open notes view: {e}");
+            Logger.GetSawmill("admin.notes").Warning($"Unable to load the open notes view: {e}");
         }
         finally
         {

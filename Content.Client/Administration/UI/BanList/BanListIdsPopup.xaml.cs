@@ -17,5 +17,6 @@ public sealed partial class BanListIdsPopup : Popup
         GUID.Text = guid;
 
         UserInterfaceManager.ModalRoot.AddChild(this);
+        OnPopupHide += Orphan; // Arcane
     }
 }

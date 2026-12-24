@@ -38,12 +38,7 @@ public sealed partial class BanListEui : BaseEui
 
     private void OnClosed()
     {
-        if (_popup != null)
-        {
-            _popup.Close();
-            _popup.Dispose();
-            _popup = null;
-        }
+        _popup?.Close(); // Arcane-Edit: Close and dispose > Close and detach on hide
 
         SendMessage(new CloseEuiMessage());
     }
@@ -59,11 +54,7 @@ public sealed partial class BanListEui : BaseEui
         if (state is not BanListEuiState s)
             return;
 
-        // Arcane-Start: Discard details from the previous state when the server refreshes permissions.
-        _popup?.Close();
-        _popup?.Dispose();
-        _popup = null;
-        // Arcane-End
+        _popup?.Close(); // Arcane
         BanWindow.SetTitlePlayer(s.BanListPlayerName);
 
         s.Bans.Sort((a, b) => a.BanTime.CompareTo(b.BanTime));
@@ -116,8 +107,7 @@ public sealed partial class BanListEui : BaseEui
 
     private void OnLineIdsClicked<T>(IBanListLine<T> line) where T : SharedBan
     {
-        _popup?.Close();
-        _popup = null;
+        _popup?.Close(); // Arcane-Edit: Close and clear > Clear the reference on hide
 
         var ban = line.Ban;
         var id = ban.Id == null ? string.Empty : Loc.GetString("ban-list-id", ("id", ban.Id.Value));
@@ -130,6 +120,7 @@ public sealed partial class BanListEui : BaseEui
             : Loc.GetString("ban-list-guid", ("guid", string.Join(',', ban.UserIds)));
 
         _popup = new BanListIdsPopup(id, ip, hwid, guid);
+        _popup.OnPopupHide += () => _popup = null; // Arcane
 
         var box = UIBox2.FromDimensions(_ui.MousePositionScaled.Position, new Vector2(1, 1));
         _popup.Open(box);

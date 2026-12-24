@@ -253,6 +253,16 @@ public sealed partial class DClassAndPacifismBanTest
             }
         });
 
+        await Client.WaitAssertion(() =>
+        {
+            var popup = new Content.Client.Administration.UI.BanList.BanListIdsPopup("1", "*Hidden*", "*Hidden*", null);
+            popup.Open();
+            var openedParent = popup.Parent;
+            popup.Close();
+            Assert.That(openedParent, Is.Not.Null);
+            Assert.That(popup.Parent, Is.Null);
+        });
+
         var roleBan = new BanDef(null, BanType.Role, [ServerSession!.UserId], [], [], DateTimeOffset.UtcNow,
             null, [], TimeSpan.Zero, "Role ban include regression", NoteSeverity.Minor, null, null,
             roles: ImmutableArray.Create(new BanRoleDef(BanManager.DbTypeJob, "Passenger")));
