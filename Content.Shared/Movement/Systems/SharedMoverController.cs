@@ -544,8 +544,10 @@ public abstract partial class SharedMoverController : VirtualController
         if (previousSpeedSquared <= wantedSpeedSquared)
             return after * MathF.Sqrt(wantedSpeedSquared / speedSquared);
 
-        // Above the limit, allow braking but never rescale an existing impulse.
-        return speedSquared <= previousSpeedSquared ? after : before;
+        // Above the limit, keep the turn and any braking without adding speed.
+        return speedSquared <= previousSpeedSquared
+            ? after
+            : after * MathF.Sqrt(previousSpeedSquared / speedSquared);
     }
     // Arcane-End
 
