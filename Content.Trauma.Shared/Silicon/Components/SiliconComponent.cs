@@ -13,6 +13,11 @@ public sealed partial class SiliconComponent : Component
     [ViewVariables(VVAccess.ReadOnly)]
     public short ChargeState = 10;
 
+    // Arcane-Start: Track depletion independently of the decile used for alerts and movement.
+    [ViewVariables(VVAccess.ReadOnly)]
+    public bool ChargeDepleted;
+    // Arcane-End
+
     [ViewVariables(VVAccess.ReadOnly)]
     public float OverheatAccumulator = 0.0f;
 
@@ -82,6 +87,14 @@ public sealed partial class SiliconComponent : Component
     /// </summary>
     [DataField(required: true)]
     public Dictionary<int, float> SpeedModifierThresholds = default!;
+
+    // Arcane-Start
+    /// <summary>
+    /// Overrides the lowest speed tier while the battery still has charge below 10%.
+    /// </summary>
+    [DataField]
+    public float? LowChargeSpeedModifier;
+    // Arcane-End
 
     [DataField]
     public float FireStackMultiplier = 1f;

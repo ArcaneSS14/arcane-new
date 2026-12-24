@@ -29,6 +29,7 @@ public sealed partial class SiliconDeathSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private PowerCellSystem _powerCell = default!;
+    [Dependency] private SharedStunSystem _stun = default!; // Arcane
 
     [SubscribeLocalEvent]
     private void OnPickupAttempt(Entity<SiliconDownOnDeadComponent> ent, ref PickupAttemptEvent args)
@@ -70,13 +71,12 @@ public sealed partial class SiliconDeathSystem : EntitySystem
             return;
         }
 
-        if (args.ChargePercent == 0 && ent.Comp.Dead)
-            return;
-
-        if (args.ChargePercent == 0 && !ent.Comp.Dead)
+        // Arcane-Edit-Start: The displayed zero decile still includes batteries with usable charge.
+        if (args.ChargeDepleted)
             MakeDead(ent, battery);
-        else if (args.ChargePercent != 0 && ent.Comp.Dead)
+        else
             MakeAlive(ent, battery);
+        // Arcane-Edit-End
     }
 
     [SubscribeLocalEvent]
@@ -142,12 +142,18 @@ public sealed partial class SiliconDeathSystem : EntitySystem
         if (TryComp<CombatModeComponent>(ent, out var combatMode))
             _actions.SetEnabled(combatMode.CombatToggleActionEntity, true);
 
-        // Let you stand again
-        RemComp<KnockedDownComponent>(ent);
-
-        // Update component
+        // Arcane-Edit-Start: Allow StandAttempt before removing the discharge knockdown.
         ent.Comp.Dead = false;
         Dirty(ent, ent.Comp);
+
+        // The original knockdown can expire while the battery is empty.
+        if (_standing.IsDown(ent.Owner))
+        {
+            var knockdown = EnsureComp<KnockedDownComponent>(ent);
+            if (knockdown.AutoStand && knockdown.DoAfterId == null && !_stun.StandingBlocked((ent.Owner, knockdown)))
+                RemComp<KnockedDownComponent>(ent);
+        }
+        // Arcane-Edit-End
 
         // Restore ComplexInteractionComponent
         if (ent.Comp.CanUseComplexInteractions)
