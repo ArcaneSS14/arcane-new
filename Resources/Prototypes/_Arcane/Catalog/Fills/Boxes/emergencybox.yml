@@ -257,3 +257,20 @@
     containers:
       nutriblock:
         id: FoodTinMRE
+
+- type: entity
+  parent: BoxSurvivalDeluxeExtended
+  id: BoxSurvivalDeluxeExtendedMeat
+  suffix: MRE
+  description: A deluxe survival box containing a breath mask, an extended-capacity emergency oxygen tank, emergency and space medipens, a tin of meat, and a bottle of water.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: ClothingMaskBreath
+        - id: ExtendedEmergencyOxygenTankFilled
+        - id: EmergencyMedipen
+        - id: SpaceMedipen
+        - id: FoodTinMRE
+        - id: DrinkWaterBottleFull

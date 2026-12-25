@@ -68,7 +68,7 @@ public sealed partial class StoreSystem
 
     private void OnRequestUpdate(EntityUid uid, StoreComponent component, StoreRequestUpdateInterfaceMessage args)
     {
-        UpdateUserInterface(args.Actor, GetEntity(args.Entity), component);
+        UpdateUserInterface(args.Actor, uid, component); // Arcane-Edit: Use the resolved store, not its remote UI entity.
     }
 
     private void BeforeActivatableUiOpen(EntityUid uid, StoreComponent component, BeforeActivatableUIOpenEvent args)

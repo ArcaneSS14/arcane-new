@@ -148,6 +148,13 @@
   effects:
   - !type:GroupLoadoutEffect
     proto: OxygenBreather
+  # Arcane-Start
+  - !type:SpeciesLoadoutEffect
+    inverted: true
+    species:
+    - Tajaran
+    - Shadowkin
+  # Arcane-End
   storage:
     back:
     - BoxSurvivalDeluxeExtended

@@ -53,3 +53,7 @@ ent-BoxHugSlotsMeat = { ent-BoxHugSlots }
 ent-BoxSurvivalSlotsSyndicateMeat = { ent-BoxSurvivalSlotsSyndicate }
     .suffix = Синдикат, мясной паёк
     .desc = { ent-BoxSurvivalSlotsSyndicate.desc }
+
+ent-BoxSurvivalDeluxeExtendedMeat = { ent-BoxSurvivalDeluxeExtended }
+    .suffix = Мясной паёк
+    .desc = Дыхательная маска, увеличенный аварийный баллон кислорода, аварийный и космический медипены, мясные консервы и бутылка воды.

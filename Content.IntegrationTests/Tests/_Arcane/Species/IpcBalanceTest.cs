@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Shared.Wraith.Other;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Medical.Common.Targeting;
+using Content.Shared._Arcane.Administration;
+using Content.Shared.Actions.Components;
 using Content.Shared.Body;
 using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
+using Content.Shared.CombatMode;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
@@ -14,6 +19,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
 using Content.Shared.Standing;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Stunnable;
 using Content.Trauma.Shared.Silicon.Charge;
 using Content.Trauma.Shared.Silicon.Components;
@@ -25,6 +31,7 @@ namespace Content.IntegrationTests.Tests._Arcane.Species;
 public sealed class IpcBalanceTest : InteractionTest
 {
     private static readonly ProtoId<DamageTypePrototype> Heat = "Heat";
+    private static readonly EntProtoId WraithWeakening = "StatusEffectWeakenedWraith";
 
     [TestCase(true, true)]
     [TestCase(true, false)]
@@ -102,6 +109,115 @@ public sealed class IpcBalanceTest : InteractionTest
                 Assert.That(standing.IsDown(ipc), Is.True);
                 Assert.That(SEntMan.HasComponent<KnockedDownComponent>(ipc), Is.True);
             }
+        });
+    }
+
+    [Test]
+    public async Task CombatToggleRequiresPowerAndPermission()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var ipc = SEntMan.SpawnEntity("MobIPC", MapData.GridCoords);
+            var combat = SEntMan.System<SharedCombatModeSystem>();
+            var pacification = SEntMan.System<PacificationSystem>();
+            var power = SEntMan.System<SiliconChargeSystem>();
+            var cells = SEntMan.System<PowerCellSystem>();
+            Assert.That(cells.TryGetBatteryFromEntityOrSlot(ipc, out var cell), Is.True);
+
+            void SetCharge(float fraction)
+            {
+                var battery = cell!.Value;
+                SEntMan.System<SharedBatterySystem>().SetCharge(battery.AsNullable(), battery.Comp.MaxCharge * fraction);
+                power.UpdateChargeState((ipc, SComp<SiliconComponent>(ipc)), (short) MathF.Round(10 * fraction), fraction == 0);
+            }
+
+            void SetHardRestriction(bool restricted)
+            {
+                if (restricted)
+                {
+                    combat.SetCombatToggleBlocked<PunishmentRestrictionComponent>(ipc, true);
+                    pacification.SetCombatRestrictions((ipc, SEntMan.EnsureComponent<PacifiedComponent>(ipc)), true, true);
+                }
+                else
+                {
+                    SEntMan.RemoveComponent<PacifiedComponent>(ipc);
+                    Assert.That(ToggleEnabled(), Is.False, "A removed effect does not lift the still active punishment.");
+                    combat.SetCombatToggleBlocked<PunishmentRestrictionComponent>(ipc, false);
+                }
+            }
+
+            bool ToggleEnabled() => SComp<ActionComponent>(SComp<CombatModeComponent>(ipc).CombatToggleActionEntity!.Value).Enabled;
+
+            Assert.That(ToggleEnabled(), Is.True);
+            SetHardRestriction(true);
+            SetCharge(0);
+            SetCharge(0.5f);
+            Assert.That(ToggleEnabled(), Is.False, "Recharge does not lift a hard restriction.");
+            SetHardRestriction(false);
+            Assert.That(ToggleEnabled(), Is.True);
+
+            SetCharge(0);
+            SetHardRestriction(true);
+            SetCharge(0.5f);
+            SetHardRestriction(false);
+            Assert.That(ToggleEnabled(), Is.True, "Unblocking does not restore the formerly discharged state.");
+
+            SetHardRestriction(true);
+            SetCharge(0);
+            SetHardRestriction(false);
+            Assert.That(ToggleEnabled(), Is.False, "Removing a restriction does not restore power.");
+            SetCharge(0.5f);
+            Assert.That(ToggleEnabled(), Is.True);
+
+            SetCharge(0);
+            SEntMan.RemoveComponent<SiliconDownOnDeadComponent>(ipc);
+            Assert.That(ToggleEnabled(), Is.True);
+            SEntMan.EnsureComponent<SiliconDownOnDeadComponent>(ipc);
+            Assert.That(ToggleEnabled(), Is.False);
+            SetCharge(0.5f);
+            Assert.That(ToggleEnabled(), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task CombatTogglePreservesActionAndIndependentOwners()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var ipc = SEntMan.SpawnEntity("MobIPC", MapData.GridCoords);
+            var combat = SEntMan.System<SharedCombatModeSystem>();
+            var oldAction = SComp<CombatModeComponent>(ipc).CombatToggleActionEntity!.Value;
+            combat.SetCombatToggleBlocked<PunishmentRestrictionComponent>(ipc, true);
+            SEntMan.RemoveComponent<CombatModeComponent>(ipc);
+            var newAction = SEntMan.EnsureComponent<CombatModeComponent>(ipc).CombatToggleActionEntity!.Value;
+            Assert.That(newAction, Is.Not.EqualTo(oldAction));
+            Assert.That(SComp<ActionComponent>(newAction).Enabled, Is.False);
+            combat.SetCombatToggleBlocked<PunishmentRestrictionComponent>(ipc, false);
+            Assert.That(SComp<ActionComponent>(newAction).Enabled, Is.True);
+
+            var snail = SEntMan.SpawnEntity("MobSnail", MapData.GridCoords);
+            var snailAction = SComp<CombatModeComponent>(snail).CombatToggleActionEntity!.Value;
+            Assert.That(SComp<ActionComponent>(snailAction).Enabled, Is.False);
+            combat.SetCombatToggleBlocked<PacifiedComponent>(snail, true);
+            combat.SetCombatToggleBlocked<PacifiedComponent>(snail, false);
+            Assert.That(SComp<ActionComponent>(snailAction).Enabled, Is.False);
+
+            var spiker = SEntMan.SpawnEntity("MobVoidSpiker", MapData.GridCoords);
+            var spikerAction = SComp<CombatModeComponent>(spiker).CombatToggleActionEntity!.Value;
+            var status = SEntMan.System<StatusEffectsSystem>();
+            combat.SetInCombatMode(spiker, true);
+            Assert.That(status.TryAddStatusEffect(spiker, WraithWeakening, out var first), Is.True);
+            Assert.That(status.TryAddStatusEffect(spiker, WraithWeakening, out var second), Is.True);
+            Assert.That(SComp<ActionComponent>(spikerAction).Enabled, Is.False);
+            Assert.That(combat.IsInCombatMode(spiker), Is.True, "Weakening does not force the body out of combat mode.");
+
+            SEntMan.RemoveComponent<WraithWeakenedComponent>(second!.Value);
+            Assert.That(SComp<ActionComponent>(spikerAction).Enabled, Is.False);
+            SEntMan.EnsureComponent<WraithWeakenedComponent>(second.Value);
+            SEntMan.DeleteEntity(first!.Value);
+            Assert.That(SComp<ActionComponent>(spikerAction).Enabled, Is.False);
+            SEntMan.DeleteEntity(second!.Value);
+            Assert.That(SComp<ActionComponent>(spikerAction).Enabled, Is.True);
         });
     }
 

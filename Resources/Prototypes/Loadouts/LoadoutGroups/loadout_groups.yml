@@ -1563,6 +1563,7 @@
   loadouts:
   - EmergencyNitrogenExtendedAntag
   - EmergencyOxygenExtendedAntag
+  - EmergencyOxygenExtendedAntagMeat # Arcane
   - LoadoutSpeciesVoxNitrogen
 
 - type: loadoutGroup

@@ -48,7 +48,7 @@ public sealed partial class FlatpackCreatorMenu : FancyWindow
     public void SetEntity(EntityUid uid)
     {
         _owner = uid;
-        MaterialStorageControl.SetOwner(uid);
+        MaterialStorageControl.SetOwner(uid, FlatpackCreatorUIKey.Key); // Arcane-Edit: Include the originating interface
     }
 
     protected override void FrameUpdate(FrameEventArgs args)

@@ -259,3 +259,12 @@
   storage:
     back:
     - BoxSurvivalSlotsMedicalPlasma
+
+- type: loadout
+  id: EmergencyOxygenExtendedAntagMeat
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: OxygenBreatherMeat
+  storage:
+    back:
+    - BoxSurvivalDeluxeExtendedMeat

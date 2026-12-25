@@ -26,7 +26,7 @@ public sealed partial class OreSiloMenu : FancyWindow
 
     public void SetEntity(EntityUid uid)
     {
-        Materials.SetOwner(uid);
+        Materials.SetOwner(uid, OreSiloUiKey.Key); // Arcane-Edit: Include the originating interface
     }
 
     public void Update(OreSiloBuiState state)
