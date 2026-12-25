@@ -153,7 +153,7 @@
   icon:
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
     state: shot-icon
-  protoId: HyeseongShotgunSpread
+  protoId: HoshiShotgunSpread
   fireCost: 200
   fireRate: 2
   flags:

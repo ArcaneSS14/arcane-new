@@ -102,6 +102,63 @@ public sealed class HyeseongModesTest : InteractionTest
             Assert.That(CEntMan.GetComponent<ItemComponent>(ToClient(weapon)).HeldPrefix, Is.EqualTo("shot")));
     }
 
+    [TestCase("WeaponEnergyHyeseong", "HyeseongLauncher", "HyeseongDisable", 80f, 100f, 400f)]
+    [TestCase("WeaponEnergyHoshi", "HoshiIncinerate", "HoshiShotgun", 105f, 125f, 200f)]
+    public async Task SwitchModesWhileRecharging(
+        string weaponId, string originalMode, string newMode, float startingCharge, float newCost, float oldThreshold)
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var weapon = await PlaceInHands(weaponId);
+        var uid = ToServer(weapon);
+        var selector = SEntMan.System<SelectableAmmoSystem>();
+        var battery = SEntMan.System<SharedBatterySystem>();
+        var wieldable = SEntMan.System<SharedWieldableSystem>();
+
+        await Server.WaitAssertion(() =>
+        {
+            if (SEntMan.HasComponent<WieldableComponent>(uid))
+                Assert.That(wieldable.TryWield(uid, SPlayer), Is.True);
+        });
+        await SetCombatMode(true);
+        await RunSeconds(2f);
+        await Server.WaitAssertion(() =>
+        {
+            var component = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
+            Assert.That(selector.TrySetProto((uid, component), new ProtoId<SelectableAmmoPrototype>(originalMode)), Is.True);
+        });
+        await RunSeconds(2f);
+
+        await Server.WaitAssertion(() =>
+        {
+            var component = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
+            var provider = SEntMan.GetComponent<BatteryAmmoProviderComponent>(uid);
+
+            // Set a partial charge during active self-recharge, so the provider's
+            // next update belongs to the old mode and is still in the future.
+            battery.SetCharge(uid, startingCharge);
+            Assert.That(provider.NextUpdate, Is.GreaterThan(Server.Timing.CurTime));
+
+            Assert.That(selector.TrySetProto((uid, component), new ProtoId<SelectableAmmoPrototype>(newMode)), Is.True);
+            Assert.That(battery.GetCharge(uid).Charge, Is.EqualTo(startingCharge));
+            Assert.That(SGun.GetAmmoCount(uid), Is.Zero);
+        });
+
+        // Both guns recharge at 7 J/s. Four seconds cross the selected mode's
+        // first threshold and the switch delay, but not the old threshold.
+        await RunSeconds(4f);
+        await Server.WaitAssertion(() =>
+        {
+            var charge = battery.GetCharge(uid).Charge;
+            Assert.That(charge, Is.GreaterThanOrEqualTo(newCost).And.LessThan(oldThreshold));
+            Assert.That(SGun.GetAmmoCount(uid), Is.EqualTo(1));
+            Assert.That(SGun.AttemptShoot(SPlayer,
+                (uid, SEntMan.GetComponent<GunComponent>(uid)), SEntMan.GetCoordinates(TargetCoords)), Is.True);
+            Assert.That(battery.GetCharge(uid).Charge, Is.EqualTo(charge - newCost).Within(0.001f));
+            Assert.That(SGun.GetAmmoCount(uid), Is.Zero);
+        });
+    }
+
     private static void AssertMode(IEntityManager entMan, IPrototypeManager protoMan, EntityUid uid,
         (string Id, string Prefix, SelectiveFire Fire, float Cost) expected, bool wielded, float charge)
     {

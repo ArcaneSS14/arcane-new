@@ -117,7 +117,7 @@
 - type: entity
   parent: [SaibasanPlasmaProjectile]
   id: HoshiShotgunBolt
-  name: Hoshi scatter bolt
+  name: Saibasan scatter bolt
   categories: [HideSpawnMenu]
   components:
   - type: Sprite
@@ -139,7 +139,7 @@
 - type: entity
   parent: [HoshiShotgunBolt]
   id: HoshiShotgunSpread
-  name: Hoshi laser scatter
+  name: Saibasan laser scatter
   categories: [HideSpawnMenu]
   components:
   - type: ProjectileSpread
@@ -199,40 +199,6 @@
     energy: 2
   - type: TimedDespawn
     lifetime: 240
-
-- type: entity
-  parent: [SaibasanPlasmaProjectile]
-  id: HyeseongShotgunBolt
-  name: Hyeseong scatter bolt
-  categories: [HideSpawnMenu]
-  components:
-  - type: Sprite
-    sprite: _Arcane/Objects/Weapons/Guns/Projectiles/saibasan.rsi
-    layers:
-    - state: because_it_doesnt_miss
-      shader: unshaded
-  - type: Projectile
-    penetrationThreshold: 0
-    damage:
-      types:
-        Heat: 10
-  - type: Tracer
-    color: "#7A0BB7"
-    length: 1.5
-  - type: TimedDespawn
-    lifetime: 0.25
-
-- type: entity
-  parent: [HyeseongShotgunBolt]
-  id: HyeseongShotgunSpread
-  name: Hyeseong laser scatter
-  categories: [HideSpawnMenu]
-  components:
-  - type: ProjectileSpread
-    proto: HyeseongShotgunBolt
-    count: 5
-    spread: 24
-    scaleImpactVolume: true
 
 - type: entity
   parent: [SaibasanPlasmaProjectile]
