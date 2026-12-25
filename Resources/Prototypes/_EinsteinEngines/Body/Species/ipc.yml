@@ -101,6 +101,10 @@
   id: MobIPC
   name: Urist McPositronic
   components:
+  # Arcane-Start
+  - type: Vocal
+    emoteSounds: UnisexIPC
+  # Arcane-End
   - type: LanguageSpeaker
     speaks:
     - TauCetiBasic

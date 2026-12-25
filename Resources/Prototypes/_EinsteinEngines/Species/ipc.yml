@@ -18,6 +18,10 @@
   sexes:
   - Unsexed
   knowledge: IPC
+  # Arcane-Start
+  defaultSoundsBySex: [ UnisexIPC, UnisexIPC, UnisexIPC, UnisexIPC ]
+  voices: [ UnisexIPC ]
+  # Arcane-End
 
 # Head
 
