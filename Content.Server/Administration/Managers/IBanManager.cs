@@ -42,7 +42,7 @@ public interface IBanManager
     /// <summary>
     /// Refreshes online restrictions immediately after a ban has been pardoned in the database.
     /// </summary>
-    Task OnPunishmentBanPardonedAsync(int banId, BanDef? knownBan = null);
+    void OnPunishmentBanPardoned(BanDef ban, UnbanDef unban);
 
     /// <summary>
     /// Invalidates open moderation views after a punishment is created, edited, pardoned or expires.
@@ -50,9 +50,10 @@ public interface IBanManager
     event Action<BanDef?>? PunishmentBansChanged;
 
     /// <summary>
-    /// Reloads the cache after an administrator edits a punishment ban.
+    /// Persists an edit and updates matching sessions from the committed values.
     /// </summary>
-    Task OnBanEditedAsync(int banId);
+    Task<bool> TryEditPunishmentBanAsync(int banId, string reason, NoteSeverity severity,
+        DateTimeOffset? expiration, Guid editedBy, DateTimeOffset editedAt, Func<bool> canEdit);
 
     /// <summary>
     /// Nearest online punishment deadline; null avoids clock reads and cache traversal on idle ticks.

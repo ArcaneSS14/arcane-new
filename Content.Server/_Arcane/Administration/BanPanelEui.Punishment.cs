@@ -169,10 +169,11 @@ public sealed partial class BanPanelEui
                 _activePunishments.Any(row => row.Id == banId &&
                     (row.ExpirationTime == null || row.ExpirationTime > now.UtcDateTime)) && MatchesSelectedPlayer(ban))
             {
-                await _punishmentDb.AddUnbanAsync(new UnbanDef(banId, Player.UserId, now));
+                var unban = new UnbanDef(banId, Player.UserId, now);
+                await _punishmentDb.AddUnbanAsync(unban);
                 if (!_viewClosed && revision == _punishmentPlayerRevision && _activePunishments.RemoveAll(row => row.Id == banId) > 0)
                     StateDirty();
-                await _banManager.OnPunishmentBanPardonedAsync(banId, ban);
+                _banManager.OnPunishmentBanPardoned(ban, unban);
                 return; // The change event refreshes this view as well as other matching views.
             }
             RefreshPunishments();

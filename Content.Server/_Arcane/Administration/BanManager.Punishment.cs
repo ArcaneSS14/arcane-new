@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Database;
 using Content.Shared._Arcane.Administration;
@@ -20,6 +21,16 @@ public sealed partial class BanManager
     private readonly HashSet<ProtoId<JobPrototype>> _hardPacifismBannedJobs = new();
     private readonly Dictionary<ICommonSession, ulong> _sessionBanRevisions = new();
     private DateTimeOffset? _nextPunishmentExpiration;
+
+    private readonly Dictionary<int, PunishmentMutation> _punishmentMutations = new();
+    private int _pendingPunishmentCreations;
+
+    private sealed class PunishmentMutation
+    {
+        public readonly SemaphoreSlim EditLock = new(1, 1);
+        public int Users;
+        public BanDef? Latest;
+    }
 
     public IReadOnlySet<ProtoId<JobPrototype>> HardPacifismBannedJobs => _hardPacifismBannedJobs;
     public DateTimeOffset? NextPunishmentExpiration => _nextPunishmentExpiration;
@@ -175,28 +186,75 @@ public sealed partial class BanManager
         }
     }
 
-    /// <summary>
-    /// Reloads an edited punishment and updates matching online sessions, including an expired ban extended again.
-    /// </summary>
-    public async Task OnBanEditedAsync(int banId)
+    private PunishmentMutation GetPunishmentMutation(int banId)
     {
-        BanDef? ban;
+        if (!_punishmentMutations.TryGetValue(banId, out var mutation))
+            _punishmentMutations.Add(banId, mutation = new PunishmentMutation());
+
+        return mutation;
+    }
+
+    private void ReleasePunishmentMutation(int banId, PunishmentMutation mutation)
+    {
+        if (--mutation.Users == 0 && _pendingPunishmentCreations == 0)
+            _punishmentMutations.Remove(banId);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryEditPunishmentBanAsync(int banId, string reason, NoteSeverity severity,
+        DateTimeOffset? expiration, Guid editedBy, DateTimeOffset editedAt, Func<bool> canEdit)
+    {
+        var mutation = GetPunishmentMutation(banId);
+        mutation.Users++;
+        await mutation.EditLock.WaitAsync();
         try
         {
-            ban = await _db.GetBanAsync(banId);
-        }
-        catch (Exception e)
-        {
-            _sawmill.Error($"Unable to refresh edited punishment #{banId}: {e}");
-            return;
-        }
-        if (ban == null || ban.Type is not (BanType.DClass or BanType.Pacifism or BanType.HardPacifism))
-            return;
+            // Read the identity selectors before committing. A successful write must not
+            // depend on another database read to update the live restrictions.
+            var ban = await _db.GetBanAsync(banId);
+            if (ban == null || ban.Id != banId ||
+                ban.Type is not (BanType.DClass or BanType.Pacifism or BanType.HardPacifism) || !canEdit())
+                return false;
 
-        var sessions = _playerManager.Sessions.Where(session =>
-            _cachedPunishmentBans.TryGetValue(session, out var records) && records.Any(record => record.Id == banId) ||
-            BanMatchesPlayer(session, ban));
-        ApplyPunishmentBan(ban, sessions, notifyCreation: false);
+            await _db.EditBan(banId, reason, severity, expiration, editedBy, editedAt);
+            // Pardons only remove restrictions and can complete while the edit awaits IO.
+            // Retain that committed unban even if the earlier read did not see it.
+            var updated = CopyPunishmentBan(ban, reason, severity, expiration?.ToUniversalTime(),
+                mutation.Latest?.Unban ?? ban.Unban);
+            try
+            {
+                if (await _db.GetBanAsync(banId) is { } current)
+                    updated = current;
+            }
+            catch (Exception e)
+            {
+                _sawmill.Warning($"Unable to reread edited punishment #{banId}: {e}");
+            }
+
+            // The refresh may itself have returned an older snapshot than a local pardon.
+            if (mutation.Latest?.Unban is { } unban && updated.Unban == null)
+                updated = CopyPunishmentBan(updated, updated.Reason, updated.Severity, updated.ExpirationTime, unban);
+
+            mutation.Latest = updated;
+            var sessions = _playerManager.Sessions.Where(session =>
+                _cachedPunishmentBans.TryGetValue(session, out var records) && records.Any(record => record.Id == banId) ||
+                BanMatchesPlayer(session, updated));
+            ApplyPunishmentBan(updated, sessions, notifyCreation: false);
+            return true;
+        }
+        finally
+        {
+            mutation.EditLock.Release();
+            ReleasePunishmentMutation(banId, mutation);
+        }
+    }
+
+    private static BanDef CopyPunishmentBan(BanDef ban, string reason, NoteSeverity severity,
+        DateTimeOffset? expiration, UnbanDef? unban)
+    {
+        return new BanDef(ban.Id, ban.Type, ban.UserIds, ban.Addresses, ban.HWIds, ban.BanTime, expiration,
+            ban.RoundIds, ban.PlaytimeAtNote, reason, severity, ban.BanningAdmin, unban,
+            ban.ExemptFlags, ban.Roles).WithWebhookReason(ban.WebhookReason);
     }
 
     private void ApplyPunishmentBan(BanDef ban, IEnumerable<ICommonSession> sessions, bool notifyCreation)
@@ -329,19 +387,63 @@ public sealed partial class BanManager
         }
 
         var (banDef, _) = await CreateBanDef(banInfo, banType, null);
-        banDef = (await _db.AddBanAsync(banDef)).WithWebhookReason(banDef.WebhookReason);
-        OnBanCreated?.Invoke(banDef);
-
-        // Creation observers can already pardon or edit the committed row. Read its final state once,
-        // without retrying the write or retaining a background refresh queue.
+        // Retain committed mutations even before AddBanAsync returns the newly assigned ID.
+        // Entries only survive concurrent creation or edit operations.
+        _pendingPunishmentCreations++;
         try
         {
-            if (await _db.GetBanAsync(banDef.Id!.Value) is { } current)
-                banDef = current.WithWebhookReason(banDef.WebhookReason);
+            banDef = (await _db.AddBanAsync(banDef)).WithWebhookReason(banDef.WebhookReason);
+            var banId = banDef.Id!.Value;
+            var mutation = GetPunishmentMutation(banId);
+            mutation.Users++;
+            try
+            {
+                // Observers may themselves edit or pardon this row, so invoke them outside the edit lock.
+                OnBanCreated?.Invoke(banDef);
+            }
+            finally
+            {
+                await mutation.EditLock.WaitAsync();
+                try
+                {
+                    // Other processes may have changed the new row without a local notification.
+                    // Keep the existing best-effort refresh, but never override a committed local mutation.
+                    BanDef? current = null;
+                    if (mutation.Latest == null)
+                    {
+                        try
+                        {
+                            current = await _db.GetBanAsync(banId);
+                        }
+                        catch (Exception e)
+                        {
+                            _sawmill.Warning($"Unable to reread created punishment #{banId}: {e}");
+                        }
+                    }
+
+                    if ((mutation.Latest ?? current) is { } latest)
+                        banDef = latest.WithWebhookReason(banDef.WebhookReason);
+
+                    ApplyPunishmentBan(banDef, _playerManager.Sessions.Where(session => BanMatchesPlayer(session, banDef)),
+                        notifyCreation: true);
+                }
+                finally
+                {
+                    mutation.EditLock.Release();
+                    ReleasePunishmentMutation(banId, mutation);
+                }
+            }
         }
-        catch (Exception e)
+        finally
         {
-            _sawmill.Warning($"Unable to reread created punishment #{banDef.Id}: {e}");
+            if (--_pendingPunishmentCreations == 0)
+            {
+                foreach (var (id, mutation) in _punishmentMutations)
+                {
+                    if (mutation.Users == 0)
+                        _punishmentMutations.Remove(id);
+                }
+            }
         }
 
         var message = Loc.GetString("punishment-ban-admin-alert",
@@ -354,17 +456,22 @@ public sealed partial class BanManager
         _sawmill.Info(message);
         _chat.SendAdminAlert(message);
 
-        ApplyPunishmentBan(banDef, _playerManager.Sessions.Where(session => BanMatchesPlayer(session, banDef)), notifyCreation: true);
         return banDef;
     }
 
-    public async Task OnPunishmentBanPardonedAsync(int banId, BanDef? knownBan = null)
+    /// <inheritdoc />
+    public void OnPunishmentBanPardoned(BanDef ban, UnbanDef unban)
     {
-        var ban = knownBan ?? await _db.GetBanAsync(banId);
-        if (ban == null)
+        var banId = unban.BanId;
+        if (ban.Id != banId || ban.Type is not (BanType.DClass or BanType.Pacifism or BanType.HardPacifism))
             return;
-        if (ban.Type is not (BanType.DClass or BanType.Pacifism or BanType.HardPacifism))
-            return;
+
+        if (_pendingPunishmentCreations > 0 || _punishmentMutations.ContainsKey(banId))
+        {
+            var mutation = GetPunishmentMutation(banId);
+            var latest = mutation.Latest ?? ban;
+            mutation.Latest = CopyPunishmentBan(latest, latest.Reason, latest.Severity, latest.ExpirationTime, unban);
+        }
 
         foreach (var session in _playerManager.Sessions)
         {

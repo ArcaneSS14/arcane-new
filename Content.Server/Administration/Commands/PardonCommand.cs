@@ -87,10 +87,11 @@ namespace Content.Server.Administration.Commands
                 return;
             }
             // Arcane-End
-            await _dbManager.AddUnbanAsync(new UnbanDef(banId, player?.UserId, DateTimeOffset.Now));
+            var unban = new UnbanDef(banId, player?.UserId, DateTimeOffset.Now); // Arcane
+            await _dbManager.AddUnbanAsync(unban); // Arcane-Edit: Inline unban > Preserve committed unban
             // Arcane-Start
             if (ban.Type is BanType.DClass or BanType.Pacifism or BanType.HardPacifism)
-                await _banManager.OnPunishmentBanPardonedAsync(banId, ban);
+                _banManager.OnPunishmentBanPardoned(ban, unban);
             // Arcane-End
 
             shell.WriteLine(Loc.GetString($"cmd-pardon-success", ("id", banId)));

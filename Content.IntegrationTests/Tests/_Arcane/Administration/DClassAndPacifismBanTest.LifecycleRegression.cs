@@ -32,6 +32,8 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Zombies;
+using Moq;
+using Robust.Shared.IoC;
 
 namespace Content.IntegrationTests.Tests._Arcane.Administration;
 
@@ -153,8 +155,49 @@ public sealed partial class DClassAndPacifismBanTest
             AssertHardRestrictions(_body);
         });
 
-        await RunServerTask(() => notes.ModifyAdminRemark(ban.Id!.Value, NoteType.HardPacifismBan,
-            ServerSession!, "Expired punishment", NoteSeverity.Minor, false, DateTime.UtcNow.AddMinutes(-1)));
+        var db = Server.Resolve<IServerDbManager>();
+        var manager = (BanManager) Bans;
+
+        async Task WithDatabase(IServerDbManager database, Func<Task> action)
+        {
+            try
+            {
+                await Server.WaitPost(() =>
+                {
+                    var dependencies = IDependencyCollection.CreateFrom(IoCManager.Instance!);
+                    dependencies.RegisterInstance<IServerDbManager>(database);
+                    dependencies.BuildGraph();
+                    dependencies.InjectDependencies(manager, oneOff: true);
+                });
+                await action();
+            }
+            finally
+            {
+                await Server.WaitPost(() => IoCManager.Instance!.InjectDependencies(manager, oneOff: true));
+            }
+        }
+
+        Mock<IServerDbManager> EditDatabase(int id)
+        {
+            var database = new Mock<IServerDbManager>();
+            database.Setup(value => value.EditBan(id, It.IsAny<string>(), It.IsAny<NoteSeverity>(),
+                    It.IsAny<DateTimeOffset?>(), It.IsAny<Guid>(), It.IsAny<DateTimeOffset>()))
+                .Returns((int banId, string reason, NoteSeverity severity, DateTimeOffset? expiration, Guid admin, DateTimeOffset editedAt) =>
+                    db.EditBan(banId, reason, severity, expiration, admin, editedAt));
+            return database;
+        }
+
+        var current = await db.GetBanAsync(ban.Id!.Value);
+        var database = EditDatabase(ban.Id.Value);
+        database.SetupSequence(value => value.GetBanAsync(ban.Id.Value))
+            .ReturnsAsync(current)
+            .ThrowsAsync(new InvalidOperationException("Post-commit read unavailable"));
+        await WithDatabase(database.Object, () =>
+            RunServerTask(() => notes.ModifyAdminRemark(ban.Id!.Value, NoteType.HardPacifismBan,
+                ServerSession!, "Expired punishment", NoteSeverity.Minor, false, DateTime.UtcNow.AddMinutes(-1))));
+        database.Verify(value => value.GetBanAsync(ban.Id.Value), Times.Exactly(2));
+        Assert.That((await db.GetBanAsync(ban.Id.Value))!.ExpirationTime, Is.LessThan(DateTimeOffset.UtcNow));
+
         await Server.WaitAssertion(() =>
         {
             Assert.That(Bans.IsHardPacifismBanned(ServerSession!), Is.False);
@@ -162,16 +205,52 @@ public sealed partial class DClassAndPacifismBanTest
             Assert.That(Bans.NextPunishmentExpiration, Is.Null);
         });
 
-        var db = Server.Resolve<IServerDbManager>();
-        await RunServerTask(() => db.EditBan(ban.Id!.Value, "Reactivated punishment", NoteSeverity.Minor,
-            extended, ServerSession!.UserId.UserId, DateTimeOffset.UtcNow));
-        await RunServerTask(() => Bans.OnBanEditedAsync(ban.Id!.Value));
+        await RunServerTask(() => notes.ModifyAdminRemark(ban.Id!.Value, NoteType.HardPacifismBan,
+            ServerSession!, "Reactivated punishment", NoteSeverity.Minor, false, extended.UtcDateTime));
         await Server.WaitAssertion(() =>
         {
             AssertHardRestrictions(_body);
             Assert.That(Bans.NextPunishmentExpiration, Is.EqualTo(extended));
         });
-        await Pardon(ban);
+
+        foreach (var localPardon in new[] { true, false })
+        {
+            if (!localPardon)
+                ban = await CreateBan(BanType.HardPacifism, minutes: 10);
+
+            var id = ban.Id!.Value;
+            var reads = 0;
+            database = EditDatabase(id);
+            database.Setup(value => value.GetBanAsync(id)).Returns(async () =>
+            {
+                var snapshot = await db.GetBanAsync(id);
+                if (++reads == 1)
+                    return snapshot;
+
+                // The edit is committed. A second moderator pardons before the refresh returns.
+                var unban = new UnbanDef(id, ServerSession!.UserId, DateTimeOffset.UtcNow);
+                await db.AddUnbanAsync(unban);
+                if (localPardon)
+                {
+                    Bans.OnPunishmentBanPardoned(snapshot!, unban);
+                    return snapshot; // The in-flight read did not see the local pardon.
+                }
+
+                // An external writer sends no local callback; only the refresh sees the unban.
+                return await db.GetBanAsync(id);
+            });
+            await WithDatabase(database.Object, () =>
+                RunServerTask(() => notes.ModifyAdminRemark(id, NoteType.HardPacifismBan,
+                    ServerSession!, "Concurrent pardon", NoteSeverity.Minor, false, extended.UtcDateTime)));
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(Bans.IsHardPacifismBanned(ServerSession!), Is.False);
+                Assert.That(SHasComp<PunishmentRestrictionComponent>(_body), Is.False);
+                Assert.That(Bans.NextPunishmentExpiration, Is.Null);
+            });
+            Assert.That((await db.GetBanAsync(id))!.Unban, Is.Not.Null);
+            database.Verify(value => value.GetBanAsync(id), Times.Exactly(2));
+        }
     }
 
     [Test]

@@ -104,7 +104,7 @@ public sealed partial class DClassAndPacifismBanTest
         {
             // Model the other administrator winning the write before this request observes the conflict.
             await realDb.AddUnbanAsync(unban);
-            await Bans.OnPunishmentBanPardonedAsync(ban.Id!.Value, ban);
+            Bans.OnPunishmentBanPardoned(ban, unban);
             throw new DbUpdateException("Concurrent pardon regression");
         });
         BanPanelEui panel = null!;
@@ -133,9 +133,10 @@ public sealed partial class DClassAndPacifismBanTest
             await Server.WaitPost(() => pardonRead.SetResult(expired));
             await WaitForPunishmentRows(panel, 0);
             database.Verify(value => value.AddUnbanAsync(It.IsAny<UnbanDef>()), Times.Never);
-            await realDb.EditBan(ban.Id.Value, ban.Reason, ban.Severity, DateTime.UtcNow.AddMinutes(5),
-                ServerSession.UserId.UserId, DateTimeOffset.UtcNow);
-            await RunServerTask(() => Bans.OnBanEditedAsync(ban.Id.Value));
+            await RunServerTask(async () =>
+                Assert.That(await Bans.TryEditPunishmentBanAsync(ban.Id.Value, ban.Reason, ban.Severity,
+                    DateTime.UtcNow.AddMinutes(5), ServerSession.UserId.UserId, DateTimeOffset.UtcNow,
+                    () => true), Is.True));
             await WaitForPunishmentRows(panel, 1);
             await Server.WaitPost(() => panel.HandleMessage(new BanPanelEuiStateMsg.PardonPunishmentRequest(ban.Id!.Value)));
             await WaitForPunishmentRows(panel, 0);
@@ -246,19 +247,20 @@ public sealed partial class DClassAndPacifismBanTest
     public async Task KnownPardonClearsCacheWithoutAnotherDatabaseRead()
     {
         var ban = await CreateBan(BanType.HardPacifism);
-        await Server.Resolve<IServerDbManager>().AddUnbanAsync(new UnbanDef(ban.Id!.Value, null, DateTimeOffset.UtcNow));
+        var unban = new UnbanDef(ban.Id!.Value, null, DateTimeOffset.UtcNow);
+        await Server.Resolve<IServerDbManager>().AddUnbanAsync(unban);
         var database = new Mock<IServerDbManager>(MockBehavior.Strict);
         var manager = (BanManager) Bans;
         try
         {
-            await RunServerTask(async () =>
+            await Server.WaitAssertion(() =>
             {
                 var dependencies = IDependencyCollection.CreateFrom(IoCManager.Instance!);
                 dependencies.RegisterInstance<IServerDbManager>(database.Object);
                 dependencies.BuildGraph();
                 dependencies.InjectDependencies(manager, oneOff: true);
-                await Bans.OnPunishmentBanPardonedAsync(ban.Id.Value, ban);
-                await Bans.OnPunishmentBanPardonedAsync(ban.Id.Value, ban);
+                Bans.OnPunishmentBanPardoned(ban, unban);
+                Bans.OnPunishmentBanPardoned(ban, unban);
                 Assert.That(Bans.IsHardPacifismBanned(ServerSession!), Is.False);
                 Assert.That(SHasComp<Content.Shared._Arcane.Administration.PunishmentRestrictionComponent>(_body), Is.False);
                 database.VerifyNoOtherCalls();

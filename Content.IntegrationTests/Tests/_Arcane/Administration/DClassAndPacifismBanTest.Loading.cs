@@ -98,10 +98,37 @@ public sealed partial class DClassAndPacifismBanTest
                         Assert.That(manager.GetRoleBans(session.UserId), Does.Not.Contain(new BanRoleDef(BanManager.DbTypeJob, "DClass")));
                         Assert.That(manager.IsRoleBanned(session, DClassJob), Is.False);
                         database.Setup(value => value.GetBanAsync(902)).ThrowsAsync(new InvalidOperationException("Read failure"));
-                        await manager.OnBanEditedAsync(902);
+                        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                            await manager.TryEditPunishmentBanAsync(902, "Failed edit", NoteSeverity.Minor,
+                                DateTimeOffset.UtcNow.AddMinutes(-1), session.UserId.UserId, DateTimeOffset.UtcNow,
+                                () => true));
                         Assert.That(manager.IsDClassBanned(session), Is.True);
                         database.Verify(value => value.GetBanAsync(902), Times.Once);
-                        log.Verify(value => value.Error(It.Is<string>(text => text.Contains("edited punishment"))), Times.Once);
+                        database.Verify(value => value.EditBan(902, It.IsAny<string>(), It.IsAny<NoteSeverity>(),
+                            It.IsAny<DateTimeOffset?>(), It.IsAny<Guid>(), It.IsAny<DateTimeOffset>()), Times.Never);
+
+                        var pendingRead = new TaskCompletionSource<BanDef?>();
+                        database.SetupSequence(value => value.GetBanAsync(902))
+                            .Returns(pendingRead.Task)
+                            .ReturnsAsync(snapshot[1])
+                            .ThrowsAsync(new InvalidOperationException("Post-commit read unavailable"));
+                        database.Setup(value => value.EditBan(902, "Second edit", NoteSeverity.Minor, null,
+                                session.UserId.UserId, It.IsAny<DateTimeOffset>()))
+                            .Returns(Task.CompletedTask);
+                        var denied = manager.TryEditPunishmentBanAsync(902, "Denied edit", NoteSeverity.Minor,
+                            null, session.UserId.UserId, DateTimeOffset.UtcNow, () => false);
+                        var accepted = manager.TryEditPunishmentBanAsync(902, "Second edit", NoteSeverity.Minor,
+                            null, session.UserId.UserId, DateTimeOffset.UtcNow, () => true);
+                        Assert.That(denied.IsCompleted, Is.False);
+                        Assert.That(accepted.IsCompleted, Is.False);
+                        pendingRead.SetResult(snapshot[1]);
+                        Assert.That(await denied, Is.False);
+                        Assert.That(await accepted, Is.True);
+                        Assert.That(manager.GetHighestActivePunishmentBan(session)!.Reason, Is.EqualTo("Second edit"));
+                        database.Verify(value => value.EditBan(902, It.IsAny<string>(), It.IsAny<NoteSeverity>(),
+                            It.IsAny<DateTimeOffset?>(), It.IsAny<Guid>(), It.IsAny<DateTimeOffset>()), Times.Once);
+                        Assert.That(globalChanges, Is.EqualTo(1));
+                        globalChanges = 0;
                     }
                     messages.Clear();
                     var changes = probe.PunishmentChanges;

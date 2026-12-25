@@ -305,7 +305,7 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
                 sb.Append($"{expiryTime.Value.ToUniversalTime(): yyyy-MM-dd HH:mm:ss} UTC");
         }
 
-        _sawmill.Info(sb.ToString());
+        // Arcane-Edit: Log before persistence > Log after persistence
 
         var editedAt = DateTime.UtcNow;
 
@@ -325,15 +325,31 @@ public sealed partial class AdminNotesManager : IAdminNotesManager, IPostInjectI
             case NoteType.ServerBan or NoteType.RoleBan or NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan: // Arcane-Edit: ServerBan/RoleBan > All ban types
                 if (severity is null)
                     throw new ArgumentException("Severity cannot be null for a ban", nameof(severity));
-                await _db.EditBan(noteId, message, severity.Value, expiryTime, editedBy.UserId, editedAt);
                 // Arcane-Start
                 if (note.NoteType is NoteType.DClassBan or NoteType.PacifismBan or NoteType.HardPacifismBan)
-                    await _bans.OnBanEditedAsync(noteId);
+                {
+                    try
+                    {
+                        if (!await _bans.TryEditPunishmentBanAsync(noteId, message, severity.Value, expiryTime,
+                            editedBy.UserId, editedAt, () => CanEdit(editedBy)))
+                            return;
+                    }
+                    catch (Exception e)
+                    {
+                        _sawmill.Error($"Unable to edit punishment #{noteId}: {e}");
+                        _chat.DispatchServerMessage(editedBy, Loc.GetString("punishment-command-failed"));
+                        return;
+                    }
+                    break;
+                }
                 // Arcane-End
+                await _db.EditBan(noteId, message, severity.Value, expiryTime, editedBy.UserId, editedAt);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown note type");
         }
+
+        _sawmill.Info(sb.ToString()); // Arcane-Edit: Before persistence > After persistence
 
         var newNote = note with
         {
