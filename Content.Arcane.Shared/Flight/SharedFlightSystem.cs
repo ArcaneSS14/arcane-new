@@ -14,7 +14,9 @@ using Content.Arcane.Shared.Sprinting;
 using Content.Shared.Actions;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Buckle.Components;
+using Content.Shared.Climbing.Components;
 using Content.Shared.Climbing.Events;
+using Content.Shared.Climbing.Systems;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -47,6 +49,7 @@ namespace Content.Arcane.Shared.Flight;
 public abstract partial class SharedFlightSystem : EntitySystem
 {
     [Dependency] private SharedActionsSystem _actionsSystem = default!;
+    [Dependency] private ClimbSystem _climb = default!;
     [Dependency] private SharedGravitySystem _gravity = default!;
     [Dependency] private SharedVirtualItemSystem _virtualItem = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -159,6 +162,7 @@ public abstract partial class SharedFlightSystem : EntitySystem
                 if (TryComp<MovementSpeedModifierComponent>(uid, out var movement))
                 {
                     movement.ApplyGroundSpeedPenaltiesInWeightlessness = active;
+                    movement.LimitWeightlessInputAcceleration = active;
                     _movementSpeed.RefreshMovementSpeedModifiers((uid, movement));
                     Dirty(uid, movement);
                 }
@@ -270,6 +274,15 @@ public abstract partial class SharedFlightSystem : EntitySystem
     {
         if (!component.On || !component.ChangeCollisionMasks)
             return;
+
+        // Restore the ground masks and remove the temporary climb sensor before taking a snapshot.
+        if (TryComp(uid, out ClimbingComponent? climbing))
+        {
+            var transitioning = climbing.NextTransition != null;
+            _climb.StopOrCancelClimb(uid, climbing);
+            if (transitioning)
+                _actionBlocker.UpdateCanMove(uid);
+        }
 
         if (TryComp(uid, out FixturesComponent? fixtureComponent))
         {

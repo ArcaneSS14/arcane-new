@@ -91,9 +91,14 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
         if (disguise.OriginalOrganData != null && !allowRepeatedDisguise)
             return;
 
-        disguise.OriginalProfile ??= _humanoidProfile.CreateProfile(user);
+        disguise.OriginalProfile ??= _humanoidProfile.CreateProfile(user, useDisplayedArcanaLegs: false); // Arcane-Edit: CreateProfile(user) > Restore the organs’ original donor markings, not the projected legs
         if (disguise.OriginalProfile is not { } ourProfile)
             return;
+
+        // Arcane-Start: Preserve the first snapshot, even when it is null or the disguise is replaced.
+        if (disguise.OriginalOrganData == null)
+            disguise.OriginalArcanaLegs = _visualBody.GetArcanaLegAppearance(user);
+        // Arcane-End
 
         var originalOrgans = disguise.OriginalOrgans ??= _body.GetOrgans(user).Select(organ => organ.Owner).ToHashSet(); // Arcane
         ClearMarkings(user, originalOrgans); // Arcane-Edit: ClearMarkings(user) > ClearMarkings(user, originalOrgans)
@@ -218,7 +223,7 @@ public sealed partial class AbductorVestDisguiseSystem : EntitySystem
         }
 
         profile = profile.WithKnowledge(user.Comp2.Knowledge);
-        _visualBody.ApplyProfileTo(user.Owner, profile, originalOrgans); // Arcane-Edit: unfiltered > snapshot organs only
+        _visualBody.ApplyProfileTo(user.Owner, profile, originalOrgans, user.Comp1.OriginalArcanaLegs); // Arcane-Edit: unfiltered > snapshot organs and original leg appearance
         _humanoidProfile.ApplyProfileTo(user.Owner, profile);
         _metaData.SetEntityName(user, name, raiseEvents: raiseRenameEvents);
         _identity.QueueIdentityUpdate(user);

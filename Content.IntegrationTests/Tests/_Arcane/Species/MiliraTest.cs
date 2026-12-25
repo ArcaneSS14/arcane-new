@@ -17,10 +17,13 @@ using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Preferences;
 using Content.Shared.Traits;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -320,6 +323,38 @@ public sealed class MiliraTest : InteractionTest
         await AssertClientGroundWings();
         await TriggerGroundWings();
         await AssertLanded();
+    }
+
+    [Test]
+    public async Task FlightCanSteerWhenSwitchingFromSprintToWalk()
+    {
+        await TriggerFlight();
+        await AwaitDoAfters();
+
+        var sprintSpeed = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var speed = SComp<MovementSpeedModifierComponent>(SPlayer);
+            Assert.That(speed.LimitWeightlessInputAcceleration, Is.True);
+            sprintSpeed = speed.WeightlessSprintSpeed;
+
+            // Start the tick with sprint momentum north, then request walking east.
+            SEntMan.System<SharedPhysicsSystem>().SetLinearVelocity(SPlayer, Vector2.UnitY * sprintSpeed);
+            var controller = SEntMan.System<SharedMoverController>();
+            var input = SComp<InputMoverComponent>(SPlayer);
+            controller.SetSprinting((SPlayer, input), 0, true);
+            controller.SetVelocityDirection((SPlayer, input), Direction.East, 0, true);
+        });
+        await RunTicks(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            var velocity = SComp<PhysicsComponent>(SPlayer).LinearVelocity;
+            Assert.That(velocity.X, Is.GreaterThan(0f), "Sideways input should turn the flight path immediately.");
+            Assert.That(velocity.Y, Is.GreaterThan(SComp<MovementSpeedModifierComponent>(SPlayer).WeightlessWalkSpeed),
+                "Lowering the limit must not discard the existing momentum.");
+            Assert.That(velocity.Length(), Is.LessThanOrEqualTo(sprintSpeed + 0.0001f));
+        });
     }
 
     [Test]

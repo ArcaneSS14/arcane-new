@@ -556,7 +556,12 @@ public sealed partial class ClimbSystem : VirtualController
         StopOrCancelClimb(uid, component);
     }
 
-    private void StopOrCancelClimb(EntityUid uid, ClimbingComponent component)
+    /// <!-- Arcane-Start -->
+    /// <summary>
+    /// Ends an active climb and restores its collision masks, or cancels a pending climb.
+    /// </summary>
+    /// <!-- Arcane-End -->
+    public void StopOrCancelClimb(EntityUid uid, ClimbingComponent component) // Arcane-Edit: private > public
     {
         if (component.IsClimbing)
         {
