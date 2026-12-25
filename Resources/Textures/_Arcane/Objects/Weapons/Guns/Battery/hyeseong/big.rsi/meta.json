@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Source icons/obj/company_and_or_faction_based/saibasan/guns48x.dmi; all original base, switching, charge and animation frames preserved; mode icons composite body plus full charge. Hoshi donor mislabeled blade charge1 corrected.",
+  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Source icons/obj/company_and_or_faction_based/saibasan/guns48x.dmi; all original base, switching, charge and animation frames preserved; mode icons composite body plus full charge.",
   "size": {
     "x": 48,
     "y": 32
