@@ -56,6 +56,7 @@ public sealed partial class SharedMultishotSystem : EntitySystem
 
     private void OnUnequipWeapon(Entity<GunComponent> weapon, ref GotUnequippedHandEvent args)
     {
+        _gun.OnPairedGunUnequipped(weapon, args.User); // Arcane
         if (TryComp<MultishotComponent>(weapon.Owner, out var multishot) && multishot.MultishotAffected)
         {
             multishot.MultishotAffected = false;

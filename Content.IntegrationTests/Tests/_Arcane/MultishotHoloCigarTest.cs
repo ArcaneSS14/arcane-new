@@ -290,6 +290,12 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         var second = await PickupSecond(first, "WeaponPistolMk58");
         await SetCombatMode(true);
         await Pair.RunSeconds(2f);
+        await Pair.SyncTicks(targetDelta: 0);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(ToServer(first)));
+            Assert.That(SComp<GunComponent>(ToServer(first)).NextFire, Is.LessThanOrEqualTo(STiming.CurTime));
+        });
         var firstAmmo = SGun.GetAmmoCount(ToServer(first));
         var secondAmmo = SGun.GetAmmoCount(ToServer(second));
         Task SendInput(EntityEventArgs message) =>

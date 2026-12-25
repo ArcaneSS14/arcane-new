@@ -126,7 +126,6 @@ public abstract partial class SharedGunSystem : EntitySystem
         SubscribeLocalEvent<GunComponent, CycleModeEvent>(OnCycleMode);
         SubscribeLocalEvent<GunComponent, HandSelectedEvent>(OnGunSelected);
         SubscribeLocalEvent<GunComponent, MapInitEvent>(OnMapInit);
-        SubscribeLocalEvent<GunComponent, GotUnequippedHandEvent>(OnPairedGunUnequipped); // Arcane
     }
 
     private void OnMapInit(Entity<GunComponent> gun, ref MapInitEvent args)

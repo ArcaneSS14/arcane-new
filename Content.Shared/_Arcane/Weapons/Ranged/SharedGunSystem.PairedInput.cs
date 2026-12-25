@@ -1,7 +1,6 @@
 using Content.Goobstation.Common.HoloCigar;
 using Content.Goobstation.Common.Weapons.Multishot;
 using Content.Shared._Arcane.Weapons.Ranged;
-using Content.Shared.Hands;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Map;
 
@@ -185,9 +184,9 @@ public abstract partial class SharedGunSystem
         return true;
     }
 
-    private void OnPairedGunUnequipped(Entity<GunComponent> gun, ref GotUnequippedHandEvent args)
+    public void OnPairedGunUnequipped(Entity<GunComponent> gun, EntityUid user)
     {
-        if (Timing.ApplyingState || !TryComp<PairedGunInputComponent>(args.User, out var state))
+        if (Timing.ApplyingState || !TryComp<PairedGunInputComponent>(user, out var state))
             return;
 
         if (state.LastGun == gun.Owner)
@@ -201,7 +200,7 @@ public abstract partial class SharedGunSystem
         // Do not carry a previously accepted trigger counter to the next owner.
         if (state.TriggerHeld)
             StopShooting(gun);
-        Dirty(args.User, state);
+        Dirty(user, state);
     }
 
     private void CancelPairBurst(Entity<GunComponent> gun)
