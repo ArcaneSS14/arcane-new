@@ -2,6 +2,7 @@ using Content.Shared._Arcane.Administration;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage.Components;
 using Content.Shared.Explosion.Components;
 using Content.Shared.FixedPoint;
@@ -33,6 +34,7 @@ namespace Content.Arcane.Shared.Administration;
 public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 {
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private PacificationSystem _pacification = default!;
     [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!;
 
     private static readonly FixedPoint2 RestrictedMeleeDamage = FixedPoint2.New(10);
@@ -52,7 +54,8 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 
     private void OnShotAttempt(Entity<PunishmentRestrictionComponent> ent, ref ShotAttemptedEvent args)
     {
-        if (!ent.Comp.HardRestricted)
+        if (!ent.Comp.HardRestricted &&
+            (!NeedsPacifismFallback(ent) || _pacification.CanShootWhilePacified(args.Used)))
             return;
 
         args.Cancel();
@@ -70,7 +73,8 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 
     private void OnBeforeThrow(Entity<PunishmentRestrictionComponent> ent, ref BeforeThrowEvent args)
     {
-        if (!ent.Comp.HardRestricted)
+        if (!ent.Comp.HardRestricted &&
+            (!NeedsPacifismFallback(ent) || _pacification.CanThrowWhilePacified(ent, args.ItemUid, out _)))
             return;
 
         args.Cancelled = true;
@@ -79,11 +83,18 @@ public sealed partial class SharedPunishmentRestrictionSystem : EntitySystem
 
     private void OnAttackAttempt(Entity<PunishmentRestrictionComponent> ent, ref AttackAttemptEvent args)
     {
-        if (!ent.Comp.HardRestricted)
+        if (!ent.Comp.HardRestricted &&
+            (!NeedsPacifismFallback(ent) || _pacification.CanAttackWhilePacified(ent, args, out _)))
             return;
 
         args.Cancel();
         ShowBlockedPopup(ent);
+    }
+
+    private bool NeedsPacifismFallback(Entity<PunishmentRestrictionComponent> ent)
+    {
+        return ent.Comp.PacifismRestricted &&
+            (!TryComp<PacifiedComponent>(ent, out var pacified) || !pacified.Running);
     }
 
     private void OnPickupAttempt(Entity<PunishmentRestrictionComponent> ent, ref PickupAttemptEvent args)

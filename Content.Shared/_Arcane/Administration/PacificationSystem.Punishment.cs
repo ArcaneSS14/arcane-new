@@ -1,5 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using Content.Shared._Arcane.Administration;
+using Content.Shared.FixedPoint;
+using Content.Shared.Interaction.Events;
 using Content.Shared.StatusEffect;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 
@@ -13,6 +17,64 @@ public sealed partial class PacificationSystem
 #pragma warning disable CS0618
     [Dependency] private Content.Shared.StatusEffect.StatusEffectsSystem _statusEffects = default!;
 #pragma warning restore CS0618
+
+    /// <summary>
+    /// Retains a trait that would otherwise be skipped because a temporary source already supplied pacification.
+    /// </summary>
+    public void PreserveTraitPacification(EntityUid uid, ComponentRegistry components)
+    {
+        foreach (var entry in components.Values)
+        {
+            if (entry.Component is not PacifiedComponent definition)
+                continue;
+            if (!TryComp<PacifiedComponent>(uid, out var live) || GetBodyPacification(uid) != null)
+                return;
+
+            var saved = _serialization.CreateCopy(definition, notNullableOverride: true);
+            SetExternalCombatOwnership((uid, live));
+            RestoreBodyPacification(uid, saved);
+            if (!TryComp<PunishmentRestrictionComponent>(uid, out var restriction))
+                return;
+
+            restriction.AppliedPacified = false;
+            if (definition.DisallowDisarm && restriction.PreviousCanDisarm != null)
+                restriction.PreviousCanDisarm = false;
+            if (definition.DisallowAllCombat)
+            {
+                restriction.PreviousCombatMode = false;
+                restriction.PreviousCombatActionEnabled = false;
+            }
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Ordinary pacifism rules, also used while a punishment's component is awaiting restoration.
+    /// </summary>
+    public bool CanShootWhilePacified(EntityUid weapon)
+    {
+        return HasComp<PacifismAllowedGunComponent>(weapon) ||
+            TryComp<BatteryWeaponFireModesComponent>(weapon, out var modes) &&
+            modes.FireModes[modes.CurrentFireMode].PacifismAllowedMode;
+    }
+
+    public bool CanAttackWhilePacified(EntityUid user, AttackAttemptEvent args, [NotNullWhen(false)] out string? reason)
+    {
+        reason = null;
+        if (args.Disarm || args.Target == null || user == args.Target ||
+            args.Weapon != null && args.Weapon.Value.Comp.Damage.GetTotal() == FixedPoint2.Zero)
+            return true;
+
+        return PacifiedCanAttack(user, args.Target.Value, out reason);
+    }
+
+    public bool CanThrowWhilePacified(EntityUid user, EntityUid item, out string? reason)
+    {
+        var ev = new AttemptPacifiedThrowEvent(item, user);
+        RaiseLocalEvent(item, ref ev);
+        reason = ev.CancelReasonMessageId;
+        return !ev.Cancelled;
+    }
 
     private PacifiedComponent? GetBodyPacification(EntityUid uid)
     {
