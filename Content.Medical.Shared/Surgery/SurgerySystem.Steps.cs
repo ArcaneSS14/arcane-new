@@ -651,19 +651,18 @@ public sealed partial class SurgerySystem
         var organs = _part.GetPartOrgans(part);
         foreach (var (category, compsToAdd) in organChanges)
         {
-            if (!organs.TryGetValue(category, out var organ) ||
-                !TryComp<OrganComponentsComponent>(organ, out var organComps))
+            // Arcane-Edit-Start: An unmodified organ has no tracked additions
+            if (!organs.TryGetValue(category, out var organ))
                 continue;
-            if (checkMissing)
+
+            TryComp<OrganComponentsComponent>(organ, out var organComps);
+            foreach (var key in compsToAdd.Keys)
             {
-                if (compsToAdd.Keys.Any(key => !organComps.AddedKeys.Contains(key)))
+                var present = organComps != null && organComps.AddedKeys.Contains(key);
+                if (checkMissing != present)
                     return true;
             }
-            else
-            {
-                if (compsToAdd.Keys.Any(key => organComps.AddedKeys.Contains(key)))
-                    return true;
-            }
+            // Arcane-Edit-End
         }
 
         return false;
