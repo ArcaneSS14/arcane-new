@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  id: Grille
+  description: A flimsy framework of steel rods.
+  components:
+  # Arcane-Edit-Start: Trauma appearance is an OldArcane environment theme; retain native sprite and smoothing.
+  # Sprite, Icon and IconSmooth overrides intentionally remain disabled here.
+  # Arcane-Edit-End
+  - type: RustableSurface
+    transformsInto: RustGrille
+    minPassiveLevel: 1
+  - type: CosmicCorruptible
+    convertTo: MeltedGrille
+
+- type: entity
+  id: GrilleDiagonal
+  components:
+  # Arcane-Edit-Start: Trauma appearance is an OldArcane environment theme; retain native sprite and smoothing.
+  # Sprite, Icon and IconSmooth overrides intentionally remain disabled here.
+  # Arcane-Edit-End
+  - type: Destructible
+    thresholds: !Clear
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          PartRodMetal1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: RustableSurface
+    transformsInto: RustGrilleDiagonal
+  - type: CosmicCorruptible
+    convertTo: MeltedGrilleDiagonal
+
+- type: entity
+  id: ClockworkGrille
+  description: A flimsy framework of steel rods assembled in traditional Ratvarian fashion.
+  components:
+  # Arcane-Edit-Start: Keep the common Arcane atlas and smoothing; the Trauma art is applied in the atlas.
+  # Retain the native state names and inherited smoothing.
+  # Arcane-Edit-End
+  - type: Destructible
+    thresholds: !Clear
+    - trigger:
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:ChangeConstructionNodeBehavior
+        node: clockGrilleBroken
+      - !type:DoActsBehavior
+        acts: ["Breakage"]
+
+- type: entity
+  id: ClockworkGrilleDiagonal
+  components:
+  # Arcane-Edit-Start: Keep the common Arcane atlas and smoothing; the Trauma art is applied in the atlas.
+  # Retain the native state names and inherited smoothing.
+  # Arcane-Edit-End
+  - type: RustableSurface
+    transformsInto: RustGrilleDiagonal
+  - type: CosmicCorruptible
+    convertTo: MeltedGrilleDiagonal
+  - type: Destructible
+    thresholds: !Clear
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          PartRodMetal1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  id: GrilleBroken
+  name: broken grille
+  description: A flimsy framework of steel rods. It has seen better days.
+  components:
+  - type: RustableSurface
+    transformsInto: RustGrilleBroken
+  - type: CosmicCorruptible
+    convertTo: MeltedGrilleBroken
+
+- type: entity
+  id: ClockworkGrilleBroken
+  name: broken clockwork grille
+  description: A flimsy framework of steel rods assembled in traditional Ratvarian fashion. It has seen better days.
+  components:
+  # Arcane-Edit-Start: Keep the common Arcane atlas and smoothing; the Trauma art is applied in the atlas.
+  # Retain the native state names and inherited smoothing.
+  # Arcane-Edit-End
+  - type: RustableSurface
+    transformsInto: RustGrilleBroken
+  - type: CosmicCorruptible
+    convertTo: MeltedGrilleBroken

@@ -11,3 +11,17 @@
     sprite: _Trauma/Structures/Storage/Crates/robocrate_secure.rsi
   - type: AccessReader
     access: [["Robotics"]]
+
+- type: entity
+  parent: [ CrateEngineeringSecure, BaseEngineeringContraband ]
+  id: CrateRadiationSecure
+  name: secure radiation containment crate
+  description: Holy shit, this one is actually lead-lined! Maybe you should store your plutonium in this...
+  components:
+  - type: Icon
+    sprite: _Arcane/Structures/Storage/Crates/radiation_secure.rsi # Arcane-Edit: _Trauma > _Arcane
+  - type: Sprite
+    sprite: _Arcane/Structures/Storage/Crates/radiation_secure.rsi # Arcane-Edit: _Trauma > _Arcane
+    offset: 0, 0 # Arcane: Align the shared 32 pixel atlas
+  - type: RadiationBlockingContainer
+    resistance: 1000
