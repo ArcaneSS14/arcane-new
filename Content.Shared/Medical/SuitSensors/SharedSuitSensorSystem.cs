@@ -401,10 +401,17 @@ public abstract partial class SharedSuitSensorSystem : EntitySystem
         // get mob total damage
         var totalDamage = _mobThresholdSystem.CheckVitalDamage(sensor.User.Value).Int(); // Trauma - use vital damage
 
-        // Get mob total damage crit threshold
+        // Get the threshold used for the vital damage percentage. // Arcane-Edit: critical > incapacitation
         int? totalDamageThreshold = null;
-        if (_mobThresholdSystem.TryGetThresholdForState(sensor.User.Value, MobState.Critical, out var critThreshold))
-            totalDamageThreshold = critThreshold.Value.Int();
+        // Arcane-Edit-Start: Bodies without a Critical state use their death threshold for vitals.
+        if (TryComp<MobThresholdsComponent>(sensor.User.Value, out var thresholds) &&
+            _mobThresholdSystem.TryGetIncapThreshold(sensor.User.Value, out var threshold, thresholds))
+        {
+            var value = threshold.Value.Int();
+            if (value > 0)
+                totalDamageThreshold = value;
+        }
+        // Arcane-Edit-End
 
         // finally, form suit sensor status
         var status = new SuitSensorStatus(GetNetEntity(sensor.User.Value), GetNetEntity(ent.Owner), userName, userJob, userJobIcon, userJobDepartments);
