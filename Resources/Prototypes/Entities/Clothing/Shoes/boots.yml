@@ -85,6 +85,7 @@
     sprite: Clothing/Shoes/Boots/highheelboots.rsi
   - type: Clothing
     sprite: Clothing/Shoes/Boots/highheelboots.rsi
+    hoofFit: shoes-cuff # Arcane
   - type: FootstepModifier
     footstepSoundCollection:
       collection: FootstepHighHeels
