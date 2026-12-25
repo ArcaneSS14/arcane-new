@@ -46,7 +46,6 @@ using Robust.Shared.Utility;
 using Content.Shared.Item;
 using Content.Shared._Arcane.TapeRecorder; // Arcane
 
-using Content.Goobstation.Common.HoloCigar; // Arcane
 
 namespace Content.Shared.Weapons.Ranged.Systems;
 
@@ -127,6 +126,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         SubscribeLocalEvent<GunComponent, CycleModeEvent>(OnCycleMode);
         SubscribeLocalEvent<GunComponent, HandSelectedEvent>(OnGunSelected);
         SubscribeLocalEvent<GunComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<GunComponent, GotUnequippedHandEvent>(OnPairedGunUnequipped); // Arcane
     }
 
     private void OnMapInit(Entity<GunComponent> gun, ref MapInitEvent args)
@@ -168,19 +168,26 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (!TryGetGun(user.Value, out var gun))
             return;
 
-        // Arcane-Edit-Start: Only a held eligible gun uses the paired input path.
-        if (_hands.IsHolding(user.Value, gun.Owner) &&
-            (HasComp<MultishotComponent>(gun) ||
-             TryComp<TheManWhoSoldTheWorldComponent>(user.Value, out var cigar) && cigar.Active))
-            return;
-        // Arcane-Edit-End
+        // Arcane-Start
+        if (_hands.IsHolding(user.Value, gun.Owner))
+        {
+            if (PairInputBlocked(user.Value, msg.Continuous))
+                return;
+
+            if (TryGetPairedGun(user.Value, gun, out var other))
+            {
+                ShootPairFromInput(user.Value, gun, other, GetCoordinates(msg.Coordinates), GetEntity(msg.Target), msg.Continuous);
+                return;
+            }
+        }
+        // Arcane-End
 
         ShootFromInput(user.Value, gun, GetCoordinates(msg.Coordinates), GetEntity(msg.Target), msg.Continuous);
         // </Trauma>
     }
 
     // Arcane-Start: Both trigger paths preserve semi-auto and burst input until release.
-    public void ShootFromInput(EntityUid user, Entity<GunComponent> gun, EntityCoordinates coordinates, EntityUid? target, bool continuous)
+    private void ShootFromInput(EntityUid user, Entity<GunComponent> gun, EntityCoordinates coordinates, EntityUid? target, bool continuous)
     {
         gun.Comp.ShootCoordinates = coordinates;
         if (gun.Comp.Target == null || !gun.Comp.BurstActivated || !gun.Comp.LockOnTargetBurst)
@@ -193,8 +200,6 @@ public abstract partial class SharedGunSystem : EntitySystem
 
     private void OnStopShootRequest(RequestStopShootEvent ev, EntitySessionEventArgs args)
     {
-        var gunUid = GetEntity(ev.Gun);
-
         // <Trauma> - evil shitcode for mechs :(
         if (args.SenderSession.AttachedEntity is not { } user)
             return;
@@ -202,25 +207,21 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (TryComp<MechPilotComponent>(user, out var mechPilot))
             user = mechPilot.Mech;
 
+        // Arcane-Start: Release a paired trigger even when the previous active hand is empty.
+        if (ReleasePairInput(user))
+            return;
+        // Arcane-End
+
         if (!TryGetGun(user, out var userGun))
             return;
 
-        if (gunUid != userGun.Owner)
+        if (GetEntity(ev.Gun) != userGun.Owner)
         // </Trauma>
             return;
 
         StopShooting(userGun);
 
-        // Arcane-Start: Release accepted shots in the user's other hands even if pairing eligibility changed.
-        if (!_hands.IsHolding(user, userGun.Owner))
-            return;
 
-        foreach (var item in _hands.EnumerateHeld(user))
-        {
-            if (item != userGun.Owner && TryComp<GunComponent>(item, out var comp))
-                StopShooting((item, comp));
-        }
-        // Arcane-End
     }
 
     public bool CanShoot(GunComponent component)

@@ -1,27 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Linq;
 using Content.Goobstation.Common.Weapons.Multishot;
 using Content.Goobstation.Shared.Weapons.MissChance;
-using Content.Shared.CombatMode;
-using Content.Shared.Damage;
 using Content.Shared.Examine;
 using Content.Shared.Hands;
-using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
-// Arcane-Start
-using Content.Goobstation.Common.HoloCigar;
-using Content.Shared.Mech.Components;
-// Arcane-End
+using Content.Goobstation.Common.HoloCigar; // Arcane
 
 namespace Content.Goobstation.Shared.Weapons.Multishot;
 
 public sealed partial class SharedMultishotSystem : EntitySystem
 {
-    [Dependency] private SharedCombatModeSystem _combatMode = default!;
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private MissChanceSystem _miss = default!;
@@ -37,32 +29,6 @@ public sealed partial class SharedMultishotSystem : EntitySystem
         SubscribeLocalEvent<MultishotComponent, GunRefreshModifiersEvent>(OnRefreshModifiers);
         SubscribeLocalEvent<MultishotComponent, AmmoShotEvent>(OnAmmoShot);
         SubscribeLocalEvent<MultishotComponent, ExaminedEvent>(OnExamined);
-        SubscribeAllEvent<RequestShootEvent>(OnRequestShoot);
-    }
-
-    private void OnRequestShoot(RequestShootEvent msg, EntitySessionEventArgs args)
-    {
-        // Arcane-Edit-Start: Resolve the same active held gun as the normal input path.
-        if (args.SenderSession.AttachedEntity is not { } user ||
-            !_combatMode.IsInCombatMode(user) ||
-            HasComp<MechPilotComponent>(user) ||
-            !_gun.TryGetGun(user, out var active) ||
-            !_hands.IsHolding(user, active.Owner) ||
-            !CanMultishot(active.Owner, HasMastery(user)))
-            return;
-
-        var guns = GetMultishotGuns(user);
-        var shootCoords = GetCoordinates(msg.Coordinates);
-        var target = GetEntity(msg.Target);
-
-        foreach (var gun in guns)
-        {
-            if (!_hands.IsHolding(user, gun.Owner) || !CanMultishot(gun.Owner, HasMastery(user)))
-                continue;
-
-            _gun.ShootFromInput(user, gun, shootCoords, target, msg.Continuous);
-        }
-        // Arcane-Edit-End
     }
 
     private void OnAmmoShot(EntityUid uid, MultishotComponent comp, ref AmmoShotEvent args)

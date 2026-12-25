@@ -5,7 +5,6 @@ using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable;
 using Robust.Shared.Containers;
-using Content.Goobstation.Common.HoloCigar; // Arcane
 
 namespace Content.Goobstation.Shared.Weapons.NoWieldNeeded;
 
@@ -23,10 +22,7 @@ public sealed partial class NoWieldNeededSystem : EntitySystem
 
     private void OnWieldAttemptEvent(Entity<GunComponent> ent, ref WieldAttemptEvent args)
     {
-        // Arcane-Edit-Start
-        if (TryComp<NoWieldNeededComponent>(args.User, out var noWieldNeeded) && noWieldNeeded.GetBonus ||
-            TryComp<TheManWhoSoldTheWorldComponent>(args.User, out var cigar) && cigar.Active)
-        // Arcane-Edit-End
+        if (TryComp<NoWieldNeededComponent>(args.User, out var noWieldNeeded) && noWieldNeeded.GetBonus)
             args.Cancel(); // cancel any attempts to wield weapons if you get no bonus from it
     }
     private void OnGunPickedUp(EntityUid uid, NoWieldNeededComponent comp, EntInsertedIntoContainerMessage args)

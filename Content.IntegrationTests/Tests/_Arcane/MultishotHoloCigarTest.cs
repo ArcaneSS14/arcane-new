@@ -2,6 +2,9 @@ using Content.Goobstation.Common.HoloCigar;
 using Content.Goobstation.Common.Weapons.Multishot;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Wieldable;
+using Content.Shared.Wieldable.Components;
 using Content.Shared.Timing.Systems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
@@ -142,11 +145,10 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         await Server.WaitRunTicks(STiming.TickRate);
         await SendInput(pull);
         await Server.WaitRunTicks(STiming.TickRate);
-        var heldShots = continuous ? 2 : 1;
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - heldShots));
-            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - heldShots));
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - (continuous ? 1 : 0)));
         });
 
         await SendInput(new RequestStopShootEvent { Gun = first });
@@ -154,8 +156,8 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         await Server.WaitRunTicks(3);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - heldShots - 1));
-            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - heldShots - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - (continuous ? 2 : 1)));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - 1));
         });
     }
 
@@ -168,6 +170,18 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         await Pair.RunSeconds(2f);
         var firstAmmo = SGun.GetAmmoCount(ToServer(first));
         var secondAmmo = SGun.GetAmmoCount(ToServer(second));
+        await Client.WaitPost(() =>
+        {
+            CEntMan.RaisePredictiveEvent(new RequestShootEvent { Gun = first, Coordinates = TargetCoords });
+            CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = first });
+        });
+        await Pair.RunSeconds(2f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo));
+        });
+
         var sounds = new HashSet<EntityUid>();
         await Client.WaitPost(() =>
         {
@@ -189,14 +203,26 @@ public sealed class MultishotHoloCigarTest : InteractionTest
                 }
             });
             await RunTicks(1);
+            if (tick == 1)
+            {
+                await Server.WaitAssertion(() =>
+                {
+                    Assert.That(SComp<GunComponent>(ToServer(second)).BurstActivated, Is.True);
+                    Assert.That(HandSys.TryDrop(SPlayer, ToServer(first), checkActionBlocker: false), Is.True);
+                    Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null);
+                });
+            }
+
+            if (tick == 5)
+            {
+                await Client.WaitAssertion(() =>
+                    Assert.That(CEntMan.System<SharedHandsSystem>().GetActiveItem(CPlayer), Is.Null));
+            }
         }
 
         await Server.WaitAssertion(() =>
-        {
-            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - 1));
-            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - 2));
-        });
-        Assert.That(sounds.Count, Is.EqualTo(3), "One local shot sound per server shot, including the offhand follow-up.");
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - 2)));
+        Assert.That(sounds.Count, Is.EqualTo(2), "One local sound for each bullet of the accepted offhand burst.");
     }
 
     [Test]
@@ -229,6 +255,152 @@ public sealed class MultishotHoloCigarTest : InteractionTest
                 Assert.That(SComp<GunComponent>(ToServer(secondary)).ShotCounter, Is.Zero);
             });
         }
+    }
+
+    [Test]
+    public async Task WholeBurstsKeepTheSingleGunCadence()
+    {
+        await OverrideCVar(Side.Server, TraumaCVars.SkillsEnabled, false);
+        var first = await PlaceInHands("WeaponPistolG22");
+        var second = await PickupSecond(first, "WeaponPistolG22");
+        await SetCombatMode(true);
+        await Server.WaitAssertion(() =>
+            Assert.That(HandSys.TryDrop(SPlayer, ToServer(second), checkActionBlocker: false), Is.True));
+        await RunTicks(5);
+        var single = await RecordShots(first, null, 8);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.TryPickupAnyHand(SPlayer, ToServer(second), checkActionBlocker: false), Is.True);
+            Assert.That(HandSys.IsHolding(SPlayer, ToServer(first), out var hand), Is.True);
+            HandSys.TrySetActiveHand(SPlayer, hand);
+        });
+        await RunTicks(5);
+        var paired = await RecordShots(first, second, 8);
+
+        Assert.That(paired.Select(shot => shot.Hand), Is.EqualTo(new[] { 0, 0, 1, 1, 0, 0, 1, 1 }));
+        Assert.That(paired.Select(shot => shot.Tick), Is.EqualTo(single.Select(shot => shot.Tick)),
+            "A paired burst must have exactly the normal inter-burst delay.");
+    }
+
+    [Test]
+    public async Task PairReleaseAndCadenceSurviveActiveHandChange()
+    {
+        var first = await PlaceInHands("WeaponPistolMk58");
+        var second = await PickupSecond(first, "WeaponPistolMk58");
+        await SetCombatMode(true);
+        await Pair.RunSeconds(2f);
+        var firstAmmo = SGun.GetAmmoCount(ToServer(first));
+        var secondAmmo = SGun.GetAmmoCount(ToServer(second));
+        Task SendInput(EntityEventArgs message) =>
+            Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(message));
+
+        await SendInput(new RequestShootEvent { Gun = first, Coordinates = TargetCoords });
+        await Server.WaitRunTicks(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo));
+            Assert.That(HandSys.IsHolding(SPlayer, ToServer(second), out var hand), Is.True);
+            HandSys.TrySetActiveHand(SPlayer, hand);
+        });
+
+        await SendInput(new RequestStopShootEvent { Gun = first });
+        await SendInput(new RequestShootEvent { Gun = second, Coordinates = TargetCoords });
+        await Server.WaitRunTicks(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo));
+        });
+
+        await Server.WaitRunTicks(STiming.TickRate);
+        await SendInput(new RequestShootEvent { Gun = second, Coordinates = TargetCoords });
+        await Server.WaitRunTicks(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - 1));
+        });
+        await SendInput(new RequestStopShootEvent { Gun = second });
+        await Server.WaitRunTicks(1);
+    }
+
+    [Test]
+    public async Task MixedPairCannotBorrowTheFasterGunClock()
+    {
+        await OverrideCVar(Side.Server, TraumaCVars.SkillsEnabled, false);
+        var fast = await PlaceInHands("WeaponPistolMk58");
+        var slow = await PickupSecond(fast, "WeaponPistolMk58");
+        await SetCombatMode(true);
+        await Server.WaitAssertion(() =>
+        {
+            var fastGun = SComp<GunComponent>(ToServer(fast));
+            var slowGun = SComp<GunComponent>(ToServer(slow));
+            fastGun.FireRate = 4;
+            slowGun.FireRate = 2;
+            SGun.RefreshModifiers(ToServer(fast));
+            SGun.RefreshModifiers(ToServer(slow));
+        });
+        var shots = await RecordShots(fast, slow, 4);
+        Assert.That(shots.Select(shot => shot.Hand), Is.EqualTo(new[] { 0, 1, 0, 1 }));
+        for (var i = 1; i < shots.Count; i++)
+            Assert.That((shots[i].Tick - shots[i - 1].Tick) * TickPeriod, Is.GreaterThanOrEqualTo(0.5f - 0.0001f));
+    }
+
+    [Test]
+    public async Task CigarDoesNotPreventVoluntaryWieldOrDoubleTheBonus()
+    {
+        await OverrideCVar(Side.Server, TraumaCVars.SkillsEnabled, false);
+        var rifle = await PlaceInHands("WeaponRifleM82");
+        await EquipCigar();
+        await Server.WaitAssertion(() =>
+        {
+            var uid = ToServer(rifle);
+            var gun = SComp<GunComponent>(uid);
+            var oneHand = gun.MaxAngleModified;
+            var wield = SComp<WieldableComponent>(uid);
+            Assert.That(wield.Wielded, Is.False);
+            Assert.That(SEntMan.System<SharedWieldableSystem>().TryWield((uid, wield), SPlayer), Is.True);
+            Assert.That(wield.Wielded, Is.True);
+            Assert.That(gun.MaxAngleModified, Is.EqualTo(oneHand));
+        });
+    }
+
+    private async Task<List<(int Tick, int Hand)>> RecordShots(NetEntity first, NetEntity? second, int count)
+    {
+        await Pair.RunSeconds(2f);
+        var firstAmmo = SGun.GetAmmoCount(ToServer(first));
+        var secondAmmo = second is {} other ? SGun.GetAmmoCount(ToServer(other)) : 0;
+        var shots = new List<(int Tick, int Hand)>();
+        for (var tick = 0; tick < STiming.TickRate * 8 && shots.Count < count; tick++)
+        {
+            var bursting = false;
+            await Server.WaitAssertion(() =>
+                bursting = SComp<GunComponent>(ToServer(first)).BurstActivated ||
+                           second is {} offhand && SComp<GunComponent>(ToServer(offhand)).BurstActivated);
+            if (!bursting)
+                await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+                    new RequestShootEvent { Gun = first, Coordinates = TargetCoords, Continuous = true }));
+            await Server.WaitRunTicks(1);
+            await Server.WaitAssertion(() =>
+            {
+                var a = SGun.GetAmmoCount(ToServer(first));
+                var b = second is {} offhand ? SGun.GetAmmoCount(ToServer(offhand)) : 0;
+                Assert.That(firstAmmo - a + secondAmmo - b, Is.InRange(0, 1),
+                    "A slot may accept at most one shot.");
+                if (a < firstAmmo)
+                    shots.Add((tick, 0));
+                if (b < secondAmmo)
+                    shots.Add((tick, 1));
+                firstAmmo = a;
+                secondAmmo = b;
+            });
+        }
+        await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(new RequestStopShootEvent { Gun = first }));
+        await Server.WaitRunTicks(STiming.TickRate);
+        Assert.That(shots.Count, Is.EqualTo(count));
+        var start = shots[0].Tick;
+        return shots.Select(shot => (shot.Tick - start, shot.Hand)).ToList();
     }
 
     private async Task<NetEntity> PickupSecond(NetEntity first, string prototype)
@@ -294,6 +466,20 @@ public sealed class MultishotHoloCigarTest : InteractionTest
             CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = first });
         });
         await RunTicks(8);
+        if (secondShoots)
+        {
+            await Server.WaitAssertion(() =>
+                Assert.That(firstAmmo + secondAmmo - SGun.GetAmmoCount(ToServer(first)) - SGun.GetAmmoCount(ToServer(second)),
+                    Is.EqualTo(1), "The two guns must not fire in the same slot."));
+            await Pair.RunSeconds(2f);
+            await Client.WaitPost(() =>
+            {
+                CEntMan.RaisePredictiveEvent(new RequestShootEvent { Gun = first, Coordinates = TargetCoords });
+                CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = first });
+            });
+            await RunTicks(8);
+        }
+
         await Server.WaitAssertion(() =>
         {
             Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - (firstShoots ? 1 : 0)));
