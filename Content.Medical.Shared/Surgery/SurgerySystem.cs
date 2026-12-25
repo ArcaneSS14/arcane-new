@@ -280,16 +280,13 @@ public sealed partial class SurgerySystem : EntitySystem
 
         foreach (var (category, components) in ent.Comp.Components)
         {
-            // Arcane-Edit-Start: An unmodified organ has no tracked additions
-            if (!organs.TryGetValue(category, out var organ))
+            if (!organs.TryGetValue(category, out var organ) ||
+                !TryComp<OrganComponentsComponent>(organ, out var comps))
                 continue;
-
-            TryComp<OrganComponentsComponent>(organ, out var comps);
-            // Arcane-Edit-End
 
             foreach (var key in components.Keys)
             {
-                if (comps == null || !comps.AddedKeys.Contains(key)) // Arcane-Edit: Treat the missing tracker as empty
+                if (!comps.AddedKeys.Contains(key))
                     allOnAddFound = false;
                 else
                     zeroOnAddFound = false;
