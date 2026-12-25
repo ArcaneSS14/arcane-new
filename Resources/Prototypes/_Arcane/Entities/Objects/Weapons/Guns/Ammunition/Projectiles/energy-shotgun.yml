@@ -2,6 +2,7 @@
 - type: entity
   parent: BulletDisablerSmgArcane
   id: BulletDisablerShotgunSpread
+  localizationId: ent-BulletDisablerShotgunSpread
   name: disabling laser barrage
   categories: [ HideSpawnMenu ]
   components:
