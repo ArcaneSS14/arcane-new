@@ -111,5 +111,10 @@ public sealed partial class GhostRoleComponent : Component
     /// </summary>
     [DataField]
     public bool IgnoreUpperPlaytimeLimits;
+    /// <summary>
+    /// Available only to sessions with an active D-class punishment ban.
+    /// </summary>
+    [DataField]
+    public bool RestrictedDClassOnly;
     // Arcane-End
 }

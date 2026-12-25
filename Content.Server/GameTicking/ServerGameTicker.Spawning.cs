@@ -29,6 +29,7 @@ using Content.Arcane.Common.GameTicking;
 // Arcane-Start
 using Content.Arcane.Common.CCVar;
 using Content.Arcane.Common.Thunderdome;
+using Content.Server._Arcane.GameTicking;
 using Content.Server._Arcane.GameTicking.Events;
 using Robust.Shared.Enums;
 // Arcane-End
@@ -128,7 +129,12 @@ namespace Content.Server.GameTicking
                     var evNoJobs = new NoJobsAvailableSpawningEvent(playerSession); // Used by gamerules to wipe their antag slot, if they got one
                     RaiseLocalEvent(evNoJobs);
 
-                    _chatManager.DispatchServerMessage(playerSession, Loc.GetString("job-not-available-wait-in-lobby"));
+                    // Arcane-Edit-Start
+                    if (_banManager.IsDClassBanned(playerSession))
+                        RejectPunishmentSpawn(playerSession);
+                    else
+                        _chatManager.DispatchServerMessage(playerSession, Loc.GetString("job-not-available-wait-in-lobby"));
+                    // Arcane-Edit-End
                 }
                 else
                 {
@@ -168,6 +174,11 @@ namespace Content.Server.GameTicking
             // Arcane-End
             var character = GetPlayerProfile(player);
 
+            // Arcane-Start
+            if (!TryPreparePunishmentSpawn(player, ref station, ref jobId) || !IsPunishmentJobAllowed(player, jobId))
+                return;
+            // Arcane-End
+
             var jobBans = _banManager.GetJobBans(player.UserId);
             if (jobBans == null || jobId != null && jobBans.Contains(jobId)) //TODO: use IsRoleBanned directly?
                 return;
@@ -203,6 +214,11 @@ namespace Content.Server.GameTicking
             // Can't spawn players with a dummy ticker!
             if (DummyTicker)
                 return;
+
+            // Arcane-Start
+            if (!TryPreparePunishmentSpawn(player, ref station, ref jobId))
+                return;
+            // Arcane-End
 
             if (station == EntityUid.Invalid)
             {
@@ -305,6 +321,11 @@ namespace Content.Server.GameTicking
                     Loc.GetString("game-ticker-player-no-jobs-available-when-joining"));
                 return;
             }
+
+            // Arcane-Start
+            if (!IsPunishmentJobAllowed(player, jobId))
+                return;
+            // Arcane-End
 
             DoSpawn(player, character, station, jobId, silent, out var mob, out var jobPrototype, out var jobName);
 
@@ -451,7 +472,7 @@ namespace Content.Server.GameTicking
         /// <summary>
         /// Causes the given player to join the current game as observer ghost. See also <see cref="SpawnObserver"/>
         /// </summary>
-        public void JoinAsObserver(ICommonSession player)
+        public void JoinAsObserver(ICommonSession player, bool deferredJob = false) // Arcane-Edit: Ordinary observer > Optional deferred job admission
         {
             // Arcane-Start
             if (player.Status != SessionStatus.InGame)
@@ -462,14 +483,14 @@ namespace Content.Server.GameTicking
                 return;
 
             PlayerJoinGame(player);
-            SpawnObserver(player);
+            SpawnObserver(player, deferredJob); // Arcane-Edit: player > player, deferredJob
         }
 
         /// <summary>
         /// Spawns an observer ghost and attaches the given player to it. If the player does not yet have a mind, the
         /// player is given a new mind with the observer role. Otherwise, the current mind is transferred to the ghost.
         /// </summary>
-        public void SpawnObserver(ICommonSession player)
+        public void SpawnObserver(ICommonSession player, bool deferredJob = false) // Arcane-Edit: Ordinary observer > Optional deferred job admission
         {
             // Arcane-Start: Direct admin callers must also wait for queue admission.
             if (player.Status != SessionStatus.InGame)
@@ -486,6 +507,10 @@ namespace Content.Server.GameTicking
                 var (mindId, mindComp) = Mind.CreateMind(player.UserId, name);
                 mind = (mindId, mindComp);
                 Mind.SetUserId(mind.Value, player.UserId);
+                // Arcane-Start
+                if (deferredJob)
+                    EnsureComp<DeferredJobObserverComponent>(mindId);
+                // Arcane-End
                 makeObserver = true;
             }
 

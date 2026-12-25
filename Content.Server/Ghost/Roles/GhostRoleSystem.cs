@@ -199,15 +199,16 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// </summary>
     private void UpdateGhostRoleCount()
     {
-        if (!_needsUpdateGhostRoleCount)
-            return;
-
-        _needsUpdateGhostRoleCount = false;
-        var response = new GhostUpdateGhostRoleCountEvent(GetGhostRoleCount());
-        foreach (var player in _playerManager.Sessions)
+        // Arcane-Edit-Start: Coalesce punishment count refreshes with ordinary role-list updates.
+        if (_needsUpdateGhostRoleCount)
         {
-            RaiseNetworkEvent(response, player.Channel);
+            _needsUpdateGhostRoleCount = false;
+            SendPunishmentFilteredRoleCounts(_playerManager.Sessions);
         }
+        else if (_pendingPunishmentCounts.Count > 0)
+            SendPunishmentFilteredRoleCounts(_pendingPunishmentCounts);
+        _pendingPunishmentCounts.Clear();
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -310,11 +311,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (args.NewStatus == SessionStatus.InGame)
         {
-            var response = new GhostUpdateGhostRoleCountEvent(_ghostRoles.Count);
-            RaiseNetworkEvent(response, args.Session.Channel);
+            _pendingPunishmentCounts.Add(args.Session); // Arcane-Edit: Send ghost count immediately > queue a batched update
         }
         else
         {
+            _pendingPunishmentCounts.Remove(args.Session); // Arcane
             // people who disconnect are removed from ghost role raffles
             LeaveAllRaffles(args.Session);
         }
@@ -479,6 +480,11 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
         TryPrototypes(roleEnt, out var antags, out var jobs);
 
+        // Arcane-Start
+        if (!IsGhostRoleAllowedForPunishmentBans(player, roleEnt.Comp))
+            return;
+        // Arcane-End
+
         // Check role bans
         if (_ban.IsRoleBanned(player, antags) || _ban.IsRoleBanned(player, jobs))
         {
@@ -600,6 +606,13 @@ public sealed partial class GhostRoleSystem : EntitySystem
         // Arcane-Start
         if (!MeetsGhostRoleRequirements(player, role.Comp))
             return false;
+
+        if (!IsGhostRoleAllowedForPunishmentBans(player, role.Comp))
+            return false;
+
+        TryPrototypes(role, out var antags, out var jobs);
+        if (_ban.IsRoleBanned(player, antags) || _ban.IsRoleBanned(player, jobs))
+            return false;
         // Arcane-End
 
         var ev = new TakeGhostRoleEvent(player);
@@ -660,9 +673,13 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// <summary>
     /// Returns the number of available ghost roles.
     /// </summary>
-    public int GetGhostRoleCount()
+    public int GetGhostRoleCount(ICommonSession? player = null) // Arcane-Edit: global count > optional per-session count
     {
-        return _ghostRoles.Count(pair => MetaData(pair.Value.Owner).EntityPaused == false);
+        // Arcane-Edit-Start
+        bool? dclass = player == null ? null : _ban.IsDClassBanned(player);
+        return _ghostRoles.Count(pair => !MetaData(pair.Value.Owner).EntityPaused &&
+            (dclass == null || dclass == pair.Value.Comp.RestrictedDClassOnly));
+        // Arcane-Edit-End
     }
 
     /// <summary>
@@ -690,8 +707,13 @@ public sealed partial class GhostRoleSystem : EntitySystem
             _ghostRoles.Remove(id);
         }
         // </Trauma>
+        bool? dclass = player == null ? null : _ban.IsDClassBanned(player); // Arcane
         foreach (var (id, (uid, role)) in _ghostRoles)
         {
+            // Arcane-Start
+            if (dclass != null && dclass != role.RestrictedDClassOnly)
+                continue;
+            // Arcane-End
             if (MetaData(uid).EntityPaused)
                 continue;
 

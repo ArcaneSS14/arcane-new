@@ -177,6 +177,7 @@ public sealed partial class DamageableSystem
             if (
                 ent.Comp.DamageModifierSetId != null &&
                 ProtoMan.Resolve(ent.Comp.DamageModifierSetId, out var modifierSet)
+                && (!isBody || !modifierSet.OrganMaterialOnly) // Arcane
             )
                 modified = DamageSpecifier.ApplyModifierSet(modified,
                     DamageSpecifier.PenetrateArmor(modifierSet, modified.ArmorPenetration)); // Goob edit

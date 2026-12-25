@@ -131,6 +131,10 @@ public sealed partial class IngestionSystem : EntitySystem
     /// <returns>Returns true if we can ingest the item.</returns>
     private bool AttemptIngest(EntityUid user, EntityUid target, EntityUid ingested, bool ingest)
     {
+        // Arcane-Start
+        if (BlockPunishmentFeeding(user, target, ingest))
+            return false;
+        // Arcane-End
         var eatEv = new IngestibleEvent();
         RaiseLocalEvent(ingested, ref eatEv);
 
@@ -302,6 +306,11 @@ public sealed partial class IngestionSystem : EntitySystem
     {
         if (args.Cancelled || args.Handled || entity.Comp.Deleted || args.Target == null)
             return;
+
+        // Arcane-Start
+        if (BlockPunishmentFeeding(args.User, entity.Owner, true))
+            return;
+        // Arcane-End
 
         var food = args.Target.Value;
 

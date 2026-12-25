@@ -44,6 +44,13 @@ public sealed partial class PuddleSystem
         if (args.Handled || args.Cancelled || args.Args.Target == null)
             return;
 
+        // Arcane-Start
+        if (Punishments.BlockAction(args.Args.User))
+        {
+            args.Handled = true;
+            return;
+        }
+        // Arcane-End
         //solution gone by other means before doafter completes
         if (!_solutionContainerSystem.TryGetDrainableSolution(entity.Owner, out var soln, out var solution) || solution.Volume == 0)
             return;

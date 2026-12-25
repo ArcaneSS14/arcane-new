@@ -489,6 +489,14 @@ namespace Content.Server.Kitchen.EntitySystems
                 return;
             }
 
+            // Arcane-Start
+            if (_punishment.IsHardRestricted(args.User) && IsDangerousPunishmentMicrowaveItem(args.Used))
+            {
+                _punishment.BlockAction(args.User);
+                args.Handled = true;
+                return;
+            }
+            // Arcane-End
             args.Handled = true;
             _handsSystem.TryDropIntoContainer(args.User, args.Used, ent.Comp.Storage);
             UpdateUserInterfaceState(ent, ent.Comp);
@@ -614,6 +622,10 @@ namespace Content.Server.Kitchen.EntitySystems
             if (!HasContents(component) || HasComp<ActiveMicrowaveComponent>(uid) || !(TryComp<ApcPowerReceiverComponent>(uid, out var apc) && apc.Powered))
                 return;
 
+            // Arcane-Start
+            if (BlockPunishmentCooking(component, user))
+                return;
+            // Arcane-End
             // Arcane-Edit-Start
             var solids = new List<MicrowaveSolid>();
             var potentialSolids = new Dictionary<EntProtoId, int>();

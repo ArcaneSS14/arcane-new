@@ -16,6 +16,7 @@ using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Player;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Shared.Fluids;
 
@@ -23,6 +24,7 @@ public abstract partial class SharedPuddleSystem
 {
     private static readonly FixedPoint2 MeleeHitTransferProportion = 0.25;
     [Dependency] private InjectorSystem _injectorSystem = default!;
+    [Dependency] protected PunishmentRestrictionChecksSystem Punishments = default!; // Arcane
 
     protected virtual void InitializeSpillable()
     {
@@ -75,6 +77,10 @@ public abstract partial class SharedPuddleSystem
             var user = args.User;
             verb.Act = () =>
             {
+                // Arcane-Start
+                if (Punishments.BlockAction(user))
+                    return;
+                // Arcane-End
                 var puddleSolution = _solutionContainerSystem.SplitSolution(soln.Value, solution.Volume);
                 TrySpillAt(Transform(target).Coordinates, puddleSolution, out _);
 
@@ -104,6 +110,10 @@ public abstract partial class SharedPuddleSystem
             var user = args.User;
             verb.Act = () =>
             {
+                // Arcane-Start
+                if (Punishments.BlockAction(user))
+                    return;
+                // Arcane-End
                 _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager,
                     user,
                     entity.Comp.SpillDelay ?? 0,
