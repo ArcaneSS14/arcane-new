@@ -63,12 +63,10 @@ public sealed partial class PacificationSystem : EntitySystem
 
     private void OnShootAttempt(Entity<PacifiedComponent> ent, ref ShotAttemptedEvent args)
     {
-        if (HasComp<PacifismAllowedGunComponent>(args.Used))
+        // Arcane-Edit-Start
+        if (CanShootWhilePacified(args.Used))
             return;
-
-        if (TryComp<BatteryWeaponFireModesComponent>(args.Used, out var component))
-            if (component.FireModes[component.CurrentFireMode].PacifismAllowedMode)
-                return;
+        // Arcane-Edit-End
 
         // Disallow firing guns in all cases.
         ShowPopup(ent, args.Used, "pacified-cannot-fire-gun");
@@ -83,27 +81,12 @@ public sealed partial class PacificationSystem : EntitySystem
             return;
         }
 
-        // If it's a disarm, let it go through (unless we disallow them, which is handled earlier)
-        if (args.Disarm)
+        // Arcane-Edit-Start
+        if (CanAttackWhilePacified(uid, args, out var reason))
             return;
 
-        // Allow attacking with no target. This should be fine.
-        // If it's a wide swing, that will be handled with a later AttackAttemptEvent raise.
-        if (args.Target == null)
-            return;
-
-        // Goobstation - can attack self while pacified
-        if (uid == args.Target)
-            return;
-
-        // If we would do zero damage, it should be fine.
-        if (args.Weapon != null && args.Weapon.Value.Comp.Damage.GetTotal() == FixedPoint2.Zero)
-            return;
-
-        if (PacifiedCanAttack(uid, args.Target.Value, out var reason))
-            return;
-
-        ShowPopup((uid, component), args.Target.Value, reason);
+        ShowPopup((uid, component), args.Target!.Value, reason);
+        // Arcane-Edit-End
         args.Cancel();
     }
 
@@ -126,13 +109,22 @@ public sealed partial class PacificationSystem : EntitySystem
 
     private void OnShutdown(EntityUid uid, PacifiedComponent component, ref ComponentShutdown args)
     {
+        NotifyPunishmentPacifiedShutdown(uid); // Arcane
         if (!TryComp<CombatModeComponent>(uid, out var combatMode))
             return;
 
-        if (combatMode.CanDisarm != null)
-            _combatSystem.SetCanDisarm(uid, true, combatMode);
-
-        _actionsSystem.SetEnabled(combatMode.CombatToggleActionEntity, true);
+        // Arcane-Edit-Start
+        if (component.PreserveCombatFlagsOnShutdown)
+        {
+            Dirty(uid, combatMode);
+        }
+        else
+        {
+            if (combatMode.CanDisarm != null)
+                _combatSystem.SetCanDisarm(uid, true, combatMode);
+            _actionsSystem.SetEnabled(combatMode.CombatToggleActionEntity, true);
+        }
+        // Arcane-Edit-End
         _alertsSystem.ClearAlert(uid, component.PacifiedAlert);
     }
 
@@ -141,17 +133,15 @@ public sealed partial class PacificationSystem : EntitySystem
         var thrownItem = args.ItemUid;
         var itemName = Identity.Entity(thrownItem, EntityManager);
 
-        // Raise an AttemptPacifiedThrow event and rely on other systems to check
-        // whether the candidate item is OK to throw:
-        var ev = new AttemptPacifiedThrowEvent(thrownItem, ent);
-        RaiseLocalEvent(thrownItem, ref ev);
-        if (!ev.Cancelled)
+        // Arcane-Edit-Start
+        if (CanThrowWhilePacified(ent, thrownItem, out var reason))
             return;
+        // Arcane-Edit-End
 
         args.Cancelled = true;
 
         // Tell the player why they can’t throw stuff:
-        var cannotThrowMessage = ev.CancelReasonMessageId ?? "pacified-cannot-throw";
+        var cannotThrowMessage = reason ?? "pacified-cannot-throw"; // Arcane-Edit: ev.CancelReasonMessageId > reason
         _popup.PopupClient(Loc.GetString(cannotThrowMessage, ("projectile", itemName)), ent, ent); // Trauma - PopupClient not PopupEntity
     }
 

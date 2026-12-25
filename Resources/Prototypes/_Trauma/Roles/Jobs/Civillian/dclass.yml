@@ -2,6 +2,7 @@
 
 - type: job
   id: DClass
+  restrictedDClassOnly: true # Arcane
   name: job-name-d-class
   description: job-description-dclass
   playTimeTracker: JobDClass

@@ -8,6 +8,7 @@ using Content.Shared.UserInterface;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using InternalsComponent = Content.Shared.Body.Components.InternalsComponent;
+using Content.Shared._Arcane.Administration; // Arcane
 
 namespace Content.Shared.Atmos.EntitySystems;
 
@@ -18,6 +19,7 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
     [Dependency] private SharedInternalsSystem _internals = default!;
     [Dependency] protected SharedUserInterfaceSystem UI = default!;
     [Dependency] private UseDelaySystem _delay = default!;
+    [Dependency] private PunishmentRestrictionChecksSystem _punishment = default!; // Arcane
 
     public const string GasTankDelay = "gasTank";
 
@@ -41,11 +43,25 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
 
     private void OnGasTankToggleInternals(Entity<GasTankComponent> ent, ref GasTankToggleInternalsMessage args)
     {
+        // Arcane-Start
+        if (_punishment.BlockDangerousGas(args.Actor, ent.Comp.Air))
+        {
+            UpdateUserInterface(ent);
+            return;
+        }
+        // Arcane-End
         ToggleInternals(ent, args.Actor);
     }
 
     private void OnGasTankSetPressure(Entity<GasTankComponent> ent, ref GasTankSetPressureMessage args)
     {
+        // Arcane-Start
+        if (_punishment.BlockDangerousGas(args.Actor, ent.Comp.Air))
+        {
+            UpdateUserInterface(ent);
+            return;
+        }
+        // Arcane-End
         var pressure = Math.Clamp(args.Pressure, 0f, ent.Comp.MaxReleasePressure);
 
         ent.Comp.ReleasePressure = pressure;
@@ -90,6 +106,11 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
         if (args.Handled || args.Action.Owner != gasTank.Comp.ToggleActionEntity) // Arcane-Edit: handled > handled or another action
             return;
 
+        // Arcane-Start
+        if (_punishment.BlockDangerousGas(args.Performer, gasTank.Comp.Air))
+            return;
+        // Arcane-End
+
         ToggleInternals(gasTank, user: args.Performer);
         args.Handled = true;
     }
@@ -100,6 +121,10 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
             return;
 
         var user = args.User;
+        // Arcane-Start
+        var restricted = !entity.Comp.ReleaseValveOpen && _punishment.IsHardRestricted(user) &&
+            PunishmentRestrictionChecksSystem.HasDangerousGas(entity.Comp.Air);
+        // Arcane-End
         args.Verbs.Add(new AlternativeVerb()
         {
             Text = entity.Comp.ReleaseValveOpen ? Loc.GetString("comp-gas-tank-close-valve") : Loc.GetString("comp-gas-tank-open-valve"),
@@ -107,7 +132,8 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
             {
                 ToggleValve(entity, user: user);
             },
-            Disabled = entity.Comp.IsConnected,
+            Disabled = entity.Comp.IsConnected || restricted, // Arcane-Edit: Connected > Connected or restricted opening
+            Message = restricted ? Loc.GetString("punishment-restriction-blocked-action") : null, // Arcane
         });
     }
 
@@ -125,6 +151,13 @@ public abstract partial class SharedGasTankSystem : GasMaxPressureSystem<GasTank
     /// <param name="user">Optional user who is performing the action.</param>
     public void ToggleValve(Entity<GasTankComponent> entity, bool open, EntityUid? user = null)
     {
+        // Arcane-Start
+        if (open && user is { } actor && _punishment.BlockDangerousGas(actor, entity.Comp.Air))
+        {
+            UpdateUserInterface(entity);
+            return;
+        }
+        // Arcane-End
         entity.Comp.ReleaseValveOpen = open;
         Audio.PlayPredicted(entity.Comp.ValveSound, entity, user);
         Dirty(entity);

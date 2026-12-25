@@ -1,8 +1,5 @@
-using System.Collections;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using System.Net;
-using System.Net.Sockets;
 using NpgsqlTypes;
 
 namespace Content.Server.IP
@@ -34,16 +31,7 @@ namespace Content.Server.IP
             // First parse the address of the netmask before the prefix length.
             var maskAddress = System.Net.IPAddress.Parse(subnetMask[..slashIdx]);
 
-            if (maskAddress.AddressFamily != address.AddressFamily)
-            {
-                // We got something like an IPV4-Address for an IPv6-Mask. This is not valid.
-                return false;
-            }
-
-            // Now find out how long the prefix is.
-            int maskLength = int.Parse(subnetMask[(slashIdx + 1)..]);
-
-            return address.IsInSubnet(maskAddress, maskLength);
+            return address.IsInSubnet(maskAddress, int.Parse(subnetMask[(slashIdx + 1)..])); // Arcane-Edit: Local family check and prefix parsing > Delegate to common normalized comparison
         }
 
         public static bool IsInSubnet(this System.Net.IPAddress address, (System.Net.IPAddress maskAddress, int maskLength) tuple)
@@ -53,56 +41,37 @@ namespace Content.Server.IP
 
         public static bool IsInSubnet(this System.Net.IPAddress address, System.Net.IPAddress maskAddress, int maskLength)
         {
+            // Arcane-Edit-Start: Normalize mapped IPv4 and compare CIDR in network byte order.
+            if (address.IsIPv4MappedToIPv6)
+                address = address.MapToIPv4();
+            if (maskAddress.IsIPv4MappedToIPv6)
+            {
+                maskAddress = maskAddress.MapToIPv4();
+                maskLength -= 96;
+            }
+
             if (maskAddress.AddressFamily != address.AddressFamily)
-            {
-                // We got something like an IPV4-Address for an IPv6-Mask. This is not valid.
                 return false;
-            }
 
-            if (maskAddress.AddressFamily == AddressFamily.InterNetwork)
-            {
-                // Convert the mask address to an unsigned integer.
-                var maskAddressBits = BitConverter.ToUInt32(maskAddress.GetAddressBytes().Reverse().ToArray(), 0);
+            Span<byte> addressBytes = stackalloc byte[16];
+            Span<byte> maskBytes = stackalloc byte[16];
+            if (!address.TryWriteBytes(addressBytes, out var length) ||
+                !maskAddress.TryWriteBytes(maskBytes, out _) ||
+                maskLength < 0 || maskLength > length * 8)
+                return false;
 
-                // And convert the IpAddress to an unsigned integer.
-                var ipAddressBits = BitConverter.ToUInt32(address.GetAddressBytes().Reverse().ToArray(), 0);
+            var wholeBytes = maskLength / 8;
+            if (!addressBytes[..wholeBytes].SequenceEqual(maskBytes[..wholeBytes]))
+                return false;
 
-                // Get the mask/network address as unsigned integer.
-                uint mask = uint.MaxValue << (32 - maskLength);
-
-                // https://stackoverflow.com/a/1499284/3085985
-                // Bitwise AND mask and MaskAddress, this should be the same as mask and IpAddress
-                // as the end of the mask is 0000 which leads to both addresses to end with 0000
-                // and to start with the prefix.
-                return (maskAddressBits & mask) == (ipAddressBits & mask);
-            }
-
-            if (maskAddress.AddressFamily == AddressFamily.InterNetworkV6)
-            {
-                // Convert the mask address to a BitArray.
-                var maskAddressBits = new BitArray(maskAddress.GetAddressBytes());
-
-                // And convert the IpAddress to a BitArray.
-                var ipAddressBits = new BitArray(address.GetAddressBytes());
-
-                if (maskAddressBits.Length != ipAddressBits.Length)
-                {
-                    return false;
-                }
-
-                // Compare the prefix bits.
-                for (int maskIndex = 0; maskIndex < maskLength; maskIndex++)
-                {
-                    if (ipAddressBits[maskIndex] != maskAddressBits[maskIndex])
-                    {
-                        return false;
-                    }
-                }
-
+            var remainingBits = maskLength % 8;
+            if (remainingBits == 0)
                 return true;
-            }
 
-            throw new NotSupportedException("Only InterNetworkV6 or InterNetwork address families are supported.");
+            // A CIDR prefix specifies the most significant bits of a partial byte.
+            var mask = 0xff << (8 - remainingBits);
+            return (addressBytes[wholeBytes] & mask) == (maskBytes[wholeBytes] & mask);
+            // Arcane-Edit-End
         }
     }
 }

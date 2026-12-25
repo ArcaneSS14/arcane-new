@@ -184,7 +184,11 @@ namespace Content.Client.LateJoin
                         if (!stationAvailable.ContainsKey(jobId))
                             continue;
 
-                        jobsAvailable.Add(_prototypeManager.Index<JobPrototype>(jobId));
+                        // Arcane-Edit-Start
+                        var job = _prototypeManager.Index<JobPrototype>(jobId);
+                        if (_jobRequirements.IsJobVisible(job))
+                            jobsAvailable.Add(job);
+                        // Arcane-Edit-End
                     }
 
                     if (JobUIComparer.TryCreate(
@@ -322,7 +326,11 @@ namespace Content.Client.LateJoin
                                 if (matchingJobButton.Amount != updatedJobValue)
                                 {
                                     matchingJobButton.RefreshLabel(updatedJobValue);
-                                    matchingJobButton.Disabled |= matchingJobButton.Amount == 0;
+                                    // Arcane-Edit-Start
+                                    matchingJobButton.Disabled = updatedJobValue == 0 ||
+                                        !_jobRequirements.IsAllowed(_prototypeManager.Index<JobPrototype>(matchingJobButton.JobId),
+                                            (HumanoidCharacterProfile?)_preferencesManager.Preferences?.SelectedCharacter, out _);
+                                    // Arcane-Edit-End
                                 }
                             }
                         }

@@ -1008,10 +1008,10 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
     private float CalculateDisarmChance(EntityUid disarmer, EntityUid disarmed, EntityUid? inTargetHand, CombatModeComponent disarmerComp)
     {
         if (HasComp<DisarmProneComponent>(disarmer))
-            return 1.0f;
+            return 0.0f; // Arcane-Edit: 1.0f > 0.0f
 
         if (HasComp<DisarmProneComponent>(disarmed))
-            return 0.0f;
+            return 1.0f; // Arcane-Edit: 0.0f > 1.0f
 
         var chance = 1 - disarmerComp.BaseDisarmFailChance;
 

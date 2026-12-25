@@ -86,6 +86,24 @@ namespace Content.Server.GameTicking
 
                 case SessionStatus.InGame:
                 {
+                    // Arcane-Start: Existing bodies must wait for the same ban load as newly spawned bodies.
+                    if (mind != null)
+                    {
+                        try
+                        {
+                            await _userDb.WaitLoadComplete(session);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            Log.Debug($"Database load cancelled while waiting to reattach {session}");
+                            return;
+                        }
+
+                        if (session.Status != SessionStatus.InGame)
+                            return;
+                        Mind.TryGetMind(session.UserId, out mindId, out mind);
+                    }
+                    // Arcane-End
                     // Arcane-Edit: User data now starts loading in Connected, before queue admission.
                     // Arcane-Start
                     if (LobbyEnabled && _roundStartCountdownHasNotStartedYetDueToNoPlayers)

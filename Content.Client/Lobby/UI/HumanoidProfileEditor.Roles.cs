@@ -190,6 +190,10 @@ public sealed partial class HumanoidProfileEditor
 
             foreach (var job in jobs)
             {
+                // Arcane-Start
+                if (!_requirements.IsJobVisible(job))
+                    continue;
+                // Arcane-End
                 var jobContainer = new BoxContainer()
                 {
                     Orientation = LayoutOrientation.Horizontal,
