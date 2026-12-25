@@ -26,6 +26,7 @@
   - type: ContainerContainer
     containers:
       water: !type:ContainerSlot
+      nutriblock: !type:ContainerSlot # Arcane
       flare: !type:ContainerSlot
       tank: !type:ContainerSlot
       mask: !type:ContainerSlot
@@ -38,6 +39,15 @@
         whitelist:
           tags:
           - DrinkBottle
+      # Arcane-Start
+      nutriblock:
+        ejectOnInteract: false
+        whitelist:
+          tags:
+          - FoodSnack
+          - BreadEmergency
+          - FoodTinMRE
+      # Arcane-End
       flare:
         ejectOnInteract: false
         whitelist:
@@ -86,8 +96,22 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  # Arcane-Start
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodSnackNutribrick
+  # Arcane-End
   - type: ItemMapper
     mapLayers:
+      # Arcane-Start
+      nutriblock:
+        whitelist:
+          tags:
+          - FoodSnack
+          - BreadEmergency
+          - FoodTinMRE
+      # Arcane-End
       flare:
         whitelist:
           tags:
@@ -430,6 +454,12 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  # Arcane-Start
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodBreadBaguette
+  # Arcane-End
 
 - type: entity
   parent: BoxSurvivalSlots
@@ -450,6 +480,12 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  # Arcane-Start
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodBreadBaguetteCotton
+  # Arcane-End
 
 - type: entity
   parent: BoxSurvivalSlots
@@ -470,6 +506,12 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  # Arcane-Start
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodBreadBaguette
+  # Arcane-End
   - type: Label
     localizedLabel: reagent-name-nitrogen
 
@@ -660,5 +702,9 @@
       - WelderMini
       cable:
       - CableApcStack10
+  # Arcane-Start
+  - type: EntityTableContainerFill
+    containers: {}
+  # Arcane-End
   - type: Sprite
     state: box_silicon

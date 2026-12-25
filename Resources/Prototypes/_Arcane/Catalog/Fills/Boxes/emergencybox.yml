@@ -17,6 +17,10 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
   - type: Label
     localizedLabel: reagent-name-water
 
@@ -39,6 +43,10 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
   - type: Label
     localizedLabel: reagent-name-water
   - type: Sprite
@@ -63,6 +71,10 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
   - type: Label
     localizedLabel: reagent-name-water
   - type: Sprite
@@ -87,6 +99,10 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
   - type: Label
     localizedLabel: reagent-name-water
   - type: Sprite
@@ -111,6 +127,10 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
   - type: Label
     localizedLabel: reagent-name-water
 
@@ -133,6 +153,10 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
   - type: Label
     localizedLabel: reagent-name-water
 
@@ -155,7 +179,81 @@
       - EmergencyMedipen
       spacepen:
       - SpaceMedipen
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
   - type: Label
     localizedLabel: reagent-name-water
   - type: Sprite
     state: box_syndie
+
+- type: entity
+  parent: BoxSurvivalSlotsPlasma
+  id: BoxMimeSlotsPlasma
+  suffix: Mime, Emergency Plasma
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodBreadBaguette
+
+- type: entity
+  parent: BoxSurvivalSlots
+  id: BoxSurvivalSlotsMeat
+  suffix: Standard, MRE
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
+
+- type: entity
+  parent: BoxSurvivalSlotsEngineering
+  id: BoxSurvivalSlotsEngineeringMeat
+  suffix: Extended, MRE
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
+
+- type: entity
+  parent: BoxSurvivalSlotsSecurity
+  id: BoxSurvivalSlotsSecurityMeat
+  suffix: Security, MRE
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
+
+- type: entity
+  parent: BoxSurvivalSlotsMedical
+  id: BoxSurvivalSlotsMedicalMeat
+  suffix: Medical, MRE
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
+
+- type: entity
+  parent: BoxHugSlots
+  id: BoxHugSlotsMeat
+  suffix: Emergency, MRE
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
+
+- type: entity
+  parent: BoxSurvivalSlotsSyndicate
+  id: BoxSurvivalSlotsSyndicateMeat
+  suffix: Syndicate, MRE
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      nutriblock:
+        id: FoodTinMRE
