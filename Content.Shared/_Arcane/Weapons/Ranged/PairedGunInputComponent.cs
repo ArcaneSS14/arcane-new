@@ -25,8 +25,8 @@ public sealed partial class PairedGunInputComponent : Component
     public EntityUid? BurstGun;
 
     /// <summary>
-    /// Native firing deadline carried into the next paired turn. An active solo burst supplies its final
-    /// cooldown when its last round fires.
+    /// Native firing deadline carried into the next paired turn. A solo burst updates it when it ends,
+    /// even if it ran out of ammunition.
     /// </summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField, AutoNetworkedField]
     public TimeSpan NextFire;

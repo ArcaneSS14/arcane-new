@@ -339,6 +339,61 @@ public sealed class MultishotHoloCigarTest : InteractionTest
             Assert.That(SGun.GetAmmoCount(ToServer(first)) + SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(total - 1)));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FormingPairPreservesDryPressOrInterruptedBurst(bool startedBurst)
+    {
+        var first = await PlaceInHands(startedBurst ? "WeaponPistolG22" : "WeaponPistolMk58");
+        var second = await PickupSecond(first, "WeaponPistolMk58");
+        var primary = ToServer(first);
+        var secondary = ToServer(second);
+        await SetCombatMode(true);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HandSys.TryDrop(SPlayer, secondary, checkActionBlocker: false), Is.True);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(primary, SharedGunSystem.MagazineSlot, null, out _), Is.True);
+            if (!startedBurst)
+                SGun.UseChambered(primary, SComp<ChamberMagazineAmmoProviderComponent>(primary), SPlayer);
+            Assert.That(SGun.GetAmmoCount(primary), Is.EqualTo(startedBurst ? 1 : 0));
+        });
+        await Pair.RunSeconds(2f);
+        await Pair.SyncTicks(targetDelta: 0);
+        var before = SGun.GetAmmoCount(secondary);
+        var pull = new RequestShootEvent { Gun = first, Coordinates = TargetCoords, Continuous = startedBurst };
+        var gun = SComp<GunComponent>(primary);
+        int TicksToDeadline() => (int) Math.Ceiling((gun.NextFire - STiming.CurTime).TotalSeconds / TickPeriod) + 1;
+
+        await HoldWithoutRelease(pull, 1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(gun.BurstActivated, Is.EqualTo(startedBurst));
+            Assert.That(SGun.GetAmmoCount(primary), Is.Zero);
+            Assert.That(HandSys.TryPickupAnyHand(SPlayer, secondary, checkActionBlocker: false), Is.True);
+            Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(primary));
+            Assert.That(SComp<GunComponent>(secondary).NextFire, Is.LessThanOrEqualTo(STiming.CurTime));
+        });
+        if (startedBurst)
+            await Server.WaitRunTicks(TicksToDeadline()); // The accepted burst now runs out of rounds.
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(gun.BurstActivated, Is.False);
+            Assert.That(TicksToDeadline(), Is.GreaterThan(3));
+        });
+        await HoldWithoutRelease(pull, 1);
+        await Server.WaitAssertion(() => Assert.That(SGun.GetAmmoCount(secondary), Is.EqualTo(before)));
+        await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(new RequestStopShootEvent { Gun = first }));
+        await HoldWithoutRelease(pull, 1);
+        if (startedBurst)
+        {
+            // A release cannot shorten the accepted burst; a lone dry click has no shared firing cooldown.
+            await Server.WaitAssertion(() => Assert.That(SGun.GetAmmoCount(secondary), Is.EqualTo(before)));
+            await Server.WaitRunTicks(TicksToDeadline());
+            await HoldWithoutRelease(pull, 1);
+        }
+        await Server.WaitAssertion(() => Assert.That(SGun.GetAmmoCount(secondary), Is.EqualTo(before - 1)));
+    }
+
     [Test]
     public async Task EmptyPairConsumesOnePressAndOneDrySound()
     {

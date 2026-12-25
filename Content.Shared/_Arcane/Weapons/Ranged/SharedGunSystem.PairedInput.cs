@@ -71,19 +71,25 @@ public abstract partial class SharedGunSystem
                (CanShoot(gun.Comp) || CanShoot(other.Comp));
     }
 
-    // Remember accepted native input, not a selection/wield/melee delay. Ordinary solo shooting still uses its gun.
-    private void RememberSingleTurn(EntityUid user, Entity<GunComponent> gun, bool continuous)
+    // Carry a real shot's clock or a dry press's latch, never a dry gun's local safety delay.
+    private void RememberSingleTurn(EntityUid user, Entity<GunComponent> gun, bool continuous, bool fired)
     {
-        var state = EnsureComp<PairedGunInputComponent>(user);
         var requiresRelease = !continuous && gun.Comp.SelectedMode != SelectiveFire.FullAuto;
+        if (!fired && !requiresRelease)
+            return;
+
+        var state = EnsureComp<PairedGunInputComponent>(user);
         var clockOnly = state.SingleTurn && state.TriggerHeld && state.LastGun == gun.Owner &&
             state.RequiresRelease == requiresRelease;
-        state.NextFire = gun.Comp.NextFire;
-        if (clockOnly)
+        if (fired)
         {
-            DirtyField(new Entity<PairedGunInputComponent>(user, state).AsNullable(), nameof(PairedGunInputComponent.NextFire));
-            return;
+            state.NextFire = gun.Comp.NextFire;
+            if (clockOnly)
+                DirtyField(new Entity<PairedGunInputComponent>(user, state).AsNullable(), nameof(PairedGunInputComponent.NextFire));
         }
+
+        if (clockOnly)
+            return;
 
         state.SingleTurn = true;
         state.LastGun = gun.Owner;
@@ -214,8 +220,9 @@ public abstract partial class SharedGunSystem
         var paired = TryComp<PairedGunInputComponent>(user, out var state) && state.BurstGun == gun.Owner;
         if (!paired)
         {
-            if (AttemptShoot(user, gun) && !gun.Comp.BurstActivated &&
-                state is { SingleTurn: true } && state.LastGun == gun.Owner && _hands.IsHolding(user, gun.Owner))
+            AttemptShoot(user, gun);
+            if (!gun.Comp.BurstActivated && state is { SingleTurn: true } && state.LastGun == gun.Owner &&
+                _hands.IsHolding(user, gun.Owner))
             {
                 state.NextFire = gun.Comp.NextFire;
                 DirtyField(new Entity<PairedGunInputComponent>(user, state).AsNullable(), nameof(PairedGunInputComponent.NextFire));

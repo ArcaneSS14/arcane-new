@@ -191,8 +191,9 @@ public abstract partial class SharedGunSystem : EntitySystem
         gun.Comp.ShootCoordinates = coordinates;
         if (gun.Comp.Target == null || !gun.Comp.BurstActivated || !gun.Comp.LockOnTargetBurst)
             gun.Comp.Target = target;
-        if (AttemptShoot(user, gun) && _hands.IsHolding(user, gun.Owner))
-            RememberSingleTurn(user, gun, continuous);
+        var fired = AttemptShoot(user, gun, null, PairTurn.Unavailable, out var empty);
+        if ((fired || empty) && _hands.IsHolding(user, gun.Owner))
+            RememberSingleTurn(user, gun, continuous, fired);
         if (continuous)
             gun.Comp.ShotCounter = 0;
     }
