@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/18/2026 04:45:01
-  entityCount: 26170 # Arcane-Edit: 26171 > 26170
+  entityCount: 26171
 maps:
 - 1
 grids:
@@ -11849,9 +11849,9 @@ entities:
       invokeCounter: 1
     - type: DeviceLinkSource
       linkedPorts:
-        25719:
+        26172: # Arcane-Edit: 25719 > 26172
         - - DoorStatus
-          - DoorBolt
+          - InputA # Arcane-Edit: DoorBolt > InputA
   - uid: 25721
     components:
     - type: Transform
@@ -11861,9 +11861,9 @@ entities:
       invokeCounter: 1
     - type: DeviceLinkSource
       linkedPorts:
-        25719:
+        26172: # Arcane-Edit: 25719 > 26172
         - - DoorStatus
-          - DoorBolt
+          - InputB # Arcane-Edit: DoorBolt > InputB
   - uid: 25806
     components:
     - type: Transform
@@ -114026,6 +114026,24 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,12.5
+# Arcane-Start: Keep the inner airlock bolted while either outer airlock is open.
+- proto: LogicGateOr
+  entities:
+  - uid: 26172
+    components:
+    - type: Transform
+      parent: 2
+      pos: -41.5,58.5
+      anchored: True
+    - type: DeviceLinkSource
+      linkedPorts:
+        25719:
+        - - Output
+          - DoorBolt
+    - type: Physics
+      canCollide: False
+      bodyType: Static
+# Arcane-End
 - proto: LootSpawnerIndustrial
   entities:
   - uid: 17213
