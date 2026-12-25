@@ -18,6 +18,7 @@ public sealed class ExperimentalTeleporterTest : GameTest
     [TestCase(3, false, false, true, false, false)]
     [TestCase(3, false, true, false, false, false)]
     [TestCase(0, false, false, false, false, false)]
+    [TestCase(4, true, false, false, false, false)] // The second emergency landing is safe with one charge left.
     [TestCase(4, true, false, false, true, false)]
     [TestCase(4, true, false, false, false, true)]
     public async Task EmergencyAttemptsRespectChargeBankAndVeto(int startingCharges, bool safeLast, bool blocked, bool expectGib, bool repeatedSide, bool safeFirst)
@@ -37,8 +38,8 @@ public sealed class ExperimentalTeleporterTest : GameTest
             var device = EntityUid.Invalid;
             var range = 0;
             Angle firstRotation = default, lastRotation = default;
-            // Same tick and device seed as OnUse. Use distinct draws for the three-charge
-            // case, or two equal draws followed by the other side for the full bank.
+            // Match OnUse's tick and device seed. Draw distinct sides unless this case needs
+            // two equal draws followed by the other side.
             for (var i = 0; i < 64; i++)
             {
                 var candidate = SSpawnAtPosition("ExperimentalSyndicateTeleporter", origin);
@@ -94,7 +95,8 @@ public sealed class ExperimentalTeleporterTest : GameTest
             Server.System<SharedInteractionSystem>().UseInHandInteraction(user, device);
 
             var stay = blocked || startingCharges == 0;
-            Assert.That(charges.GetCurrentCharges(device), Is.EqualTo(stay ? startingCharges : safeFirst ? startingCharges - 1 : 0));
+            var jumps = safeFirst ? 1 : repeatedSide ? 4 : 3;
+            Assert.That(charges.GetCurrentCharges(device), Is.EqualTo(stay ? startingCharges : startingCharges - jumps));
             Assert.That(SEntMan.EntityExists(user), Is.True, "Gib must remain deferred until after interaction.");
             var landed = transforms.WithEntityId(xform.Coordinates, map.Grid.Owner).SnapToGrid(SEntMan);
             Assert.That(landed, Is.EqualTo(stay ? origin : safeFirst ? initial : last));
