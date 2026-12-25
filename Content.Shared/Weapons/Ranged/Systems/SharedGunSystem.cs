@@ -58,7 +58,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] private ItemSlotsSystem _slots = default!;
     [Dependency] private RechargeBasicEntityAmmoSystem _recharge = default!;
     [Dependency] private SharedCombatModeSystem _combatMode = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] protected SharedHandsSystem _hands = default!; // Arcane-Edit: also used for client burst prediction
     [Dependency] private UseDelaySystem _useDelay = default!;
     [Dependency] protected DamageableSystem Damageable = default!;
     [Dependency] protected ExamineSystemShared Examine = default!;
@@ -175,15 +175,21 @@ public abstract partial class SharedGunSystem : EntitySystem
             return;
         // Arcane-Edit-End
 
-        gun.Comp.ShootCoordinates = GetCoordinates(msg.Coordinates);
-        var potentialTarget = GetEntity(msg.Target);
-        if (gun.Comp.Target == null || !gun.Comp.BurstActivated || !gun.Comp.LockOnTargetBurst)
-            gun.Comp.Target = potentialTarget;
-        AttemptShoot(user.Value, gun);
-        if (msg.Continuous)
-            gun.Comp.ShotCounter = 0;
+        ShootFromInput(user.Value, gun, GetCoordinates(msg.Coordinates), GetEntity(msg.Target), msg.Continuous);
         // </Trauma>
     }
+
+    // Arcane-Start: Both trigger paths preserve semi-auto and burst input until release.
+    public void ShootFromInput(EntityUid user, Entity<GunComponent> gun, EntityCoordinates coordinates, EntityUid? target, bool continuous)
+    {
+        gun.Comp.ShootCoordinates = coordinates;
+        if (gun.Comp.Target == null || !gun.Comp.BurstActivated || !gun.Comp.LockOnTargetBurst)
+            gun.Comp.Target = target;
+        AttemptShoot(user, gun);
+        if (continuous)
+            gun.Comp.ShotCounter = 0;
+    }
+    // Arcane-End
 
     private void OnStopShootRequest(RequestStopShootEvent ev, EntitySessionEventArgs args)
     {
@@ -205,18 +211,13 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         StopShooting(userGun);
 
-        // Arcane-Start: Release the trigger for the other held multishot guns too.
+        // Arcane-Start: Release accepted shots in the user's other hands even if pairing eligibility changed.
         if (!_hands.IsHolding(user, userGun.Owner))
-            return;
-
-        var mastery = TryComp<TheManWhoSoldTheWorldComponent>(user, out var cigar) && cigar.Active;
-        if (!mastery && !HasComp<MultishotComponent>(userGun))
             return;
 
         foreach (var item in _hands.EnumerateHeld(user))
         {
-            if (item != userGun.Owner && TryComp<GunComponent>(item, out var comp) &&
-                (mastery || HasComp<MultishotComponent>(item)))
+            if (item != userGun.Owner && TryComp<GunComponent>(item, out var comp))
                 StopShooting((item, comp));
         }
         // Arcane-End

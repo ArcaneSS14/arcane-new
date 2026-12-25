@@ -60,13 +60,7 @@ public sealed partial class SharedMultishotSystem : EntitySystem
             if (!_hands.IsHolding(user, gun.Owner) || !CanMultishot(gun.Owner, HasMastery(user)))
                 continue;
 
-            var comp = gun.Comp;
-            if (comp.Target == null || !comp.BurstActivated || !comp.LockOnTargetBurst)
-                comp.Target = target;
-
-            _gun.AttemptShoot(user, gun, shootCoords, comp.Target);
-            if (msg.Continuous)
-                comp.ShotCounter = 0;
+            _gun.ShootFromInput(user, gun, shootCoords, target, msg.Continuous);
         }
         // Arcane-Edit-End
     }

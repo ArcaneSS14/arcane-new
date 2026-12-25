@@ -2,9 +2,12 @@ using Content.Goobstation.Common.HoloCigar;
 using Content.Goobstation.Common.Weapons.Multishot;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Timing.Systems;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Trauma.Common.CCVar;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._Arcane;
@@ -117,6 +120,115 @@ public sealed class MultishotHoloCigarTest : InteractionTest
         await AssertInputConsumes(shotgun, pistol, true);
         await RemoveCigar();
         await AssertInputConsumes(shotgun, pistol, false, firstShoots: false);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task HeldTriggerObeysContinuousForBothPistols(bool continuous)
+    {
+        var first = await PlaceInHands("WeaponPistolMk58");
+        var second = await PickupSecond(first, "WeaponPistolMk58");
+        await SetCombatMode(true);
+        await Pair.RunSeconds(2f);
+        var firstAmmo = SGun.GetAmmoCount(ToServer(first));
+        var secondAmmo = SGun.GetAmmoCount(ToServer(second));
+
+        Task SendInput(EntityEventArgs message) =>
+            Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(message));
+        var pull = new RequestShootEvent { Gun = first, Coordinates = TargetCoords, Continuous = continuous };
+
+        // Advance only the server between requests: the headless client's idle key must not inject a release.
+        await SendInput(pull);
+        await Server.WaitRunTicks(STiming.TickRate);
+        await SendInput(pull);
+        await Server.WaitRunTicks(STiming.TickRate);
+        var heldShots = continuous ? 2 : 1;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - heldShots));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - heldShots));
+        });
+
+        await SendInput(new RequestStopShootEvent { Gun = first });
+        await SendInput(pull);
+        await Server.WaitRunTicks(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - heldShots - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - heldShots - 1));
+        });
+    }
+
+    [Test]
+    public async Task ReleasedOffhandBurstPlaysEveryLocalShot()
+    {
+        var first = await PlaceInHands("WeaponPistolMk58");
+        var second = await PickupSecond(first, "WeaponPistolG22");
+        await SetCombatMode(true);
+        await Pair.RunSeconds(2f);
+        var firstAmmo = SGun.GetAmmoCount(ToServer(first));
+        var secondAmmo = SGun.GetAmmoCount(ToServer(second));
+        var sounds = new HashSet<EntityUid>();
+        await Client.WaitPost(() =>
+        {
+            CEntMan.RaisePredictiveEvent(new RequestShootEvent { Gun = first, Coordinates = TargetCoords });
+            CEntMan.RaisePredictiveEvent(new RequestStopShootEvent { Gun = first });
+        });
+
+        for (var tick = 0; tick < STiming.TickRate; tick++)
+        {
+            await Client.WaitPost(() =>
+            {
+                var primary = (SoundPathSpecifier) CEntMan.GetComponent<GunComponent>(ToClient(first)).SoundGunshotModified;
+                var secondary = (SoundPathSpecifier) CEntMan.GetComponent<GunComponent>(ToClient(second)).SoundGunshotModified;
+                foreach (var audio in CEntMan.EntityQuery<AudioComponent>())
+                {
+                    if ((audio.FileName == primary.Path.ToString() || audio.FileName == secondary.Path.ToString()) &&
+                        CEntMan.GetNetEntity(audio.Owner).IsClientSide())
+                        sounds.Add(audio.Owner);
+                }
+            });
+            await RunTicks(1);
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SGun.GetAmmoCount(ToServer(first)), Is.EqualTo(firstAmmo - 1));
+            Assert.That(SGun.GetAmmoCount(ToServer(second)), Is.EqualTo(secondAmmo - 2));
+        });
+        Assert.That(sounds.Count, Is.EqualTo(3), "One local shot sound per server shot, including the offhand follow-up.");
+    }
+
+    [Test]
+    public async Task ReleasingBlockedPrimaryResetsOnlyHandThatFired()
+    {
+        var primary = await PlaceInHands("WeaponEnergyHoshi");
+        var secondary = await PickupSecond(primary, "WeaponPistolMk58");
+        await EquipCigar();
+        await SetCombatMode(true);
+        await Pair.RunSeconds(2f);
+        await Server.WaitAssertion(() =>
+        {
+            // Use the same native delay that blocks Hoshi's trigger during a mode transition.
+            var delay = SEntMan.System<UseDelaySystem>();
+            delay.SetLength(ToServer(primary), TimeSpan.FromSeconds(10));
+            Assert.That(delay.TryResetDelay(ToServer(primary)), Is.True);
+        });
+        await RunTicks(5);
+        var ammo = SGun.GetAmmoCount(ToServer(secondary));
+        for (var clicks = 1; clicks <= 2; clicks++)
+        {
+            await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(
+                new RequestShootEvent { Gun = primary, Coordinates = TargetCoords }));
+            // The key is physically up. Do not mask the bug with a synthetic Stop event.
+            await Pair.RunSeconds(1f);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SComp<GunComponent>(ToServer(primary)).ShotCounter, Is.Zero);
+                Assert.That(SGun.GetAmmoCount(ToServer(secondary)), Is.EqualTo(ammo - clicks));
+                Assert.That(SComp<GunComponent>(ToServer(secondary)).ShotCounter, Is.Zero);
+            });
+        }
     }
 
     private async Task<NetEntity> PickupSecond(NetEntity first, string prototype)

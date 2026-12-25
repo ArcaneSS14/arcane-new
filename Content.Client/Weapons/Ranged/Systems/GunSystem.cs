@@ -201,13 +201,27 @@ public sealed partial class GunSystem : SharedGunSystem
         if (gun.Comp.BurstActivated)
             AttemptShoot(entity, gun);
 
+        var heldActive = _hands.IsHolding(entity, gun.Owner);
+        var shouldRelease = gun.Comp.ShotCounter != 0 && !gun.Comp.BurstActivated;
+        foreach (var item in _hands.EnumerateHeld(entity))
+        {
+            if (item == gun.Owner || !TryComp<GunComponent>(item, out var offhand))
+                continue;
+
+            if (offhand.BurstActivated && offhand.NextFire <= Timing.CurTime)
+                AttemptShoot(entity, (item, offhand));
+
+            // The active gun can reject a shot that the offhand accepted.
+            shouldRelease |= heldActive && offhand.ShotCounter != 0 && !offhand.BurstActivated;
+        }
+
         if (!Timing.IsFirstTimePredicted)
             return;
         // Arcane-End
 
         if (_inputSystem.CmdStates.GetState(useKey) != BoundKeyState.Down) // Arcane-Edit: trigger or active burst > trigger only
         {
-            if (gun.Comp.ShotCounter != 0 && !gun.Comp.BurstActivated) // Arcane-Edit: ShotCounter only > wait for burst completion
+            if (shouldRelease) // Arcane-Edit: release every hand that fired.
                 RaisePredictiveEvent(new RequestStopShootEvent { Gun = GetNetEntity(gun) });
             return;
         }
@@ -224,7 +238,7 @@ public sealed partial class GunSystem : SharedGunSystem
 
         if (mousePos.MapId == MapId.Nullspace)
         {
-            if (gun.Comp.ShotCounter != 0)
+            if (shouldRelease) // Arcane-Edit
                 RaisePredictiveEvent(new RequestStopShootEvent { Gun = GetNetEntity(gun) });
 
             return;
