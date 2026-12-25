@@ -63,7 +63,6 @@ public sealed partial class ExperimentalTeleporterSystem : EntitySystem
             return;
 
         var xform = Transform(user);
-        var oldCoords = xform.Coordinates.SnapToGrid(EntityManager);
         var rand = SharedRandomExtensions.PredictedRandom(_timing, GetNetEntity(ent));
         var range = rand.Next(ent.Comp.MinTeleportRange, ent.Comp.MaxTeleportRange);
         var offset = xform.LocalRotation.ToWorldVec().Normalized();
@@ -73,15 +72,15 @@ public sealed partial class ExperimentalTeleporterSystem : EntitySystem
         var coords = xform.Coordinates.Offset(newOffset).SnapToGrid(EntityManager);
 
         // Arcane-Edit-Start: Require a charge-consuming landing before attempting emergency hops
-        if (!Teleport(user, ent, coords, oldCoords) || !TryCheckWall(xform.Coordinates.SnapToGrid(EntityManager)))
+        if (!Teleport(user, ent, coords) || !TryCheckWall(xform.Coordinates.SnapToGrid(EntityManager)))
             return;
 
-        EmergencyTeleportation((user, xform), ent, rand, oldCoords, newOffset, initialCharges - 1);
+        EmergencyTeleportation((user, xform), ent, rand, newOffset, initialCharges - 1);
         // Arcane-Edit-End
     }
 
     // Arcane-Edit-Start: Emergency attempts share the original charge bank and first landing origin
-    private void EmergencyTeleportation(Entity<TransformComponent> user, Entity<ExperimentalTeleporterComponent> ent, IRobustRandom rand, EntityCoordinates oldCoords, Vector2 offset, int remainingAttempts)
+    private void EmergencyTeleportation(Entity<TransformComponent> user, Entity<ExperimentalTeleporterComponent> ent, IRobustRandom rand, Vector2 offset, int remainingAttempts)
     {
         var origin = user.Comp.Coordinates;
         for (var attempt = 0; attempt < remainingAttempts && !_charges.IsEmpty(ent.Owner); attempt++)
@@ -89,7 +88,7 @@ public sealed partial class ExperimentalTeleporterSystem : EntitySystem
             var newOffset = offset + RandomEmergencyOffset(ent, rand, offset);
             var coords = origin.Offset(newOffset).SnapToGrid(EntityManager);
 
-            if (!Teleport(user, ent, coords, oldCoords))
+            if (!Teleport(user, ent, coords))
                 return;
 
             if (TryCheckWall(user.Comp.Coordinates.SnapToGrid(EntityManager)))
@@ -108,8 +107,9 @@ public sealed partial class ExperimentalTeleporterSystem : EntitySystem
     }
     // Arcane-Edit-End
 
-    private bool Teleport(EntityUid user, Entity<ExperimentalTeleporterComponent> ent, EntityCoordinates coords, EntityCoordinates oldCoords) // Arcane-Edit: void > bool
+    private bool Teleport(EntityUid user, Entity<ExperimentalTeleporterComponent> ent, EntityCoordinates coords) // Arcane-Edit: void > bool, resolve departure coordinates locally
     {
+        var oldCoords = Transform(user).Coordinates.SnapToGrid(EntityManager); // Arcane
         var sound = ent.Comp.TeleportSound;
         if (!_teleport.Teleport(user, coords, sound, user))
             return false; // Arcane-Edit: return > return false
