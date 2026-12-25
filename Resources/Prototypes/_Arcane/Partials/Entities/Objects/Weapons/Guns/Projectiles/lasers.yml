@@ -1,6 +1,8 @@
 - type: entity
   id: PulseGunBullet
   components:
+  - type: Tracer
+    color: "#0066ff"
   - type: Projectile
     damage:
       types: !Clear
@@ -15,3 +17,251 @@
       types: !Clear
         Heat: 20
         Blunt: 5
+
+- type: entity
+  id: SidearmBulletBase
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+
+- type: entity
+  id: XrayCannonBullet
+  components:
+  - type: Tracer
+    color: "#00ff33"
+
+- type: entity
+  id: LaserCannonBullet
+  components:
+  - type: Tracer
+    color: "#ff4900"
+  - type: Projectile
+    damage:
+      types:
+        Heat: 28
+
+- type: entity
+  id: MagFedLaserBase
+  components:
+  - type: Tracer
+    color: "#fc5d52"
+    length: 1.5
+
+- type: entity
+  id: RevolverLaser
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+  - type: Projectile
+    damage:
+      types:
+        Heat: 18
+
+- type: entity
+  id: RevolverLaserIon
+  components:
+  - type: Tracer
+    color: "#2684ff"
+  - type: Projectile
+    damage:
+      types:
+        Ion: 22
+        Heat: 4
+
+- type: entity
+  id: RevolverLaserXray
+  components:
+  - type: Tracer
+    color: "#27ff4b"
+  - type: Projectile
+    damage:
+      types:
+        Heat: 8
+        Radiation: 7
+
+- type: entity
+  id: RevolverLaserOverclocked
+  components:
+  - type: Tracer
+    color: "#ff6122"
+  - type: Projectile
+    damage:
+      types:
+        Heat: 24
+
+- type: entity
+  id: SMGLaser
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+  - type: Projectile
+    damage:
+      types:
+        Heat: 10
+
+- type: entity
+  id: SMGLaserIon
+  components:
+  - type: Tracer
+    color: "#2684ff"
+  - type: Projectile
+    damage:
+      types:
+        Ion: 11
+        Heat: 2
+
+- type: entity
+  id: SMGLaserXray
+  components:
+  - type: Tracer
+    color: "#27ff4b"
+  - type: Projectile
+    damage:
+      types:
+        Heat: 5
+        Radiation: 5
+
+- type: entity
+  id: SMGLaserOvercharge
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 10
+
+- type: entity
+  id: SniperLaserIon
+  components:
+  - type: Tracer
+    color: "#2684ff"
+
+- type: entity
+  id: SniperLaserXray
+  components:
+  - type: Tracer
+    color: "#27ff4b"
+
+- type: entity
+  id: LMGLaser
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+  - type: Projectile
+    damage:
+      types:
+        Heat: 8
+
+- type: entity
+  id: BulletEnergyTurretBase
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+
+- type: entity
+  id: BulletEnergyTurretDisabler
+  components:
+  - type: Tracer
+    color: "#33cfff"
+
+- type: entity
+  id: BulletLaserMagnum
+  components:
+  - type: Tracer
+    color: "#ff4d11"
+
+- type: entity
+  id: BulletLaserWindowPiercingMagnum
+  components:
+  - type: Tracer
+    color: "#ff4d11"
+
+- type: entity
+  id: BoltTempgunCold
+  components:
+  - type: Tracer
+    color: "#33cfff"
+    length: 1.5
+
+- type: entity
+  id: BoltTempgunHot
+  components:
+  - type: Tracer
+    color: "#ff4500"
+    length: 1.5
+
+- type: entity
+  parent: !Clear [BaseBullet]
+  id: EnergyCrossbowBolt
+  components:
+  - type: Tracer
+    color: "#89cc90"
+    length: 1.5
+  - !Remove type: Solution
+  - !Remove type: SolutionInjectOnProjectileHit
+  - type: Reflective
+    reflective: !Clear
+    - Energy
+  - type: Projectile
+    damage:
+      types: !Clear
+        Shock: 10
+  - type: StaminaDamageOnCollide
+    damage: 30
+  - type: KnockdownOnCollide
+    useCrawlerDuration: true
+    dropItems: true
+  - type: BlurOnCollide
+  - type: TimedDespawn
+    lifetime: 0.6
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.05,-0.05,0.05,0.05"
+        mask: !Clear
+        - Opaque
+
+- type: entity
+  id: TeslaGunBullet
+  components:
+  - type: Tracer
+    color: "#ffffff"
+    length: 1.5
+
+- type: entity
+  id: BulletLaser
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 13
+
+- type: entity
+  id: BulletDisablerPractice
+  components:
+  - type: Fixtures
+    fixtures:
+      projectile:
+        mask: !Clear
+        - Opaque
+        - Impassable
+        - BulletImpassable
+  - type: Projectile
+    damage:
+      types: !Clear
+        Heat: 0
+        Ion: 5
+
+- type: entity
+  id: BulletLaserSpread
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true
+
+- type: entity
+  id: BulletLaserSpreadNarrow
+  components:
+  - type: ProjectileSpread
+    scaleImpactVolume: true

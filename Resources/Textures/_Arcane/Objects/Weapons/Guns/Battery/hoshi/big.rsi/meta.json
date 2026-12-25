@@ -123,6 +123,31 @@
     },
     {
       "name": "disable-unshaded-3"
+    },
+    {
+      "name": "switch-on",
+      "delays": [
+        [
+          0.2,
+          0.05,
+          0.05,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "switch"
+    },
+    {
+      "name": "switch-off",
+      "delays": [
+        [
+          0.2,
+          0.05,
+          0.05,
+          0.2
+        ]
+      ]
     }
   ]
 }

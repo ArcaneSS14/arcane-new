@@ -202,8 +202,18 @@
   id: FillGunSafeLaserT1
   table: !type:AllSelector
     children:
+    # Arcane-Edit-Start: Preserve three laser slots and restore rare EarthGov alternatives
     - id: WeaponLaserCarbine
-      amount: 3
+      amount: 2
+    - !type:GroupSelector
+      children:
+      - id: WeaponLaserCarbine
+        weight: 80
+      - id: WeaponEarthGovLaserCarbine
+        weight: 15
+      - id: WeaponEarthGovXRay
+        weight: 5
+    # Arcane-Edit-End
     - id: WeaponLaserGunCarbine
       amount: 2
     - id: WeaponLaserGunAssault
@@ -256,8 +266,14 @@
       prob: 0.6
     - id: WeaponPistolMk58
       prob: 0.6
-    - id: WeaponSubMachineGunDrozd
+    # Arcane-Edit-Start: Restore the old submachine gun selection
+    - !type:GroupSelector
       prob: 0.5
+      children:
+      - id: WeaponSubMachineGunDrozd
+      - id: WeaponSubMachineGunMP5
+      - id: WeaponSubMachineGunMP7
+    # Arcane-Edit-End
     - id: WeaponSubMachineGunDrozd
       prob: 0.5
     - id: WeaponSubMachineGunWt550
@@ -272,12 +288,23 @@
       prob: 0.4
     - id: WeaponShotgunDoubleBarreled
       prob: 0.4
+    # Arcane-Edit-Start: Restore the old pump shotgun selection
+    - !type:GroupSelector
+      prob: 0.3
+      children:
+      - id: WeaponShotgunKammerer
+      - id: WeaponShotgunPaladin
+      - id: WeaponShotgunSpas
+    # Arcane-Edit-End
     - id: WeaponShotgunKammerer
       prob: 0.3
-    - id: WeaponShotgunKammerer
-      prob: 0.3
-    - id: WeaponShotgunEnforcer
+    # Arcane-Edit-Start: Restore the old automatic shotgun selection
+    - !type:GroupSelector
       prob: 0.2
+      children:
+      - id: WeaponShotgunEnforcer
+      - id: WeaponShotgunXM1014
+    # Arcane-Edit-End
     - id: WeaponShotgunEnforcer
       prob: 0.2
     - id: WeaponRifleAnnie

@@ -1,5 +1,7 @@
 - type: listing
   id: UplinkScramImplanter
+  cost:
+    Telecrystal: 15
   conditions: !Clear
   - !type:StoreWhitelistCondition
     blacklist:

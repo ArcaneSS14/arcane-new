@@ -363,7 +363,7 @@
   parent: [BaseItem, BaseGunWieldable, BaseCentcommContraband]
   id: WeaponRifleMMR2543E
   name: MMR-2543E
-  description: A Carwo Defense Systems service rifle adapted for emergency response teams. It accepts standard 5.45 mm, 5.56 mm and 7.62 mm rifle magazines, allowing a team to use recovered ammunition without a dedicated supply chain.
+  description: A Carwo Defense Systems service rifle adapted for emergency response teams. It accepts standard lower-mounted 5.45 mm, 5.56 mm and 7.62 mm rifle magazines, 9.5 mm caseless rifle magazines, lower-fed 9 mm submachine gun box magazines and .160 smart box magazines. Smart ammunition is fired without target guidance.
   components:
   - type: WeaponClass
     class: Ranged
@@ -419,6 +419,13 @@
           - MagazineRifle
           - MagazineLightRifle
           - MagazineRifle762
+          - MagazinePistolSubMachineGun
+          - MagazineSMGVector
+          - MagazineSmart
+          - MagazineCaselessRifle
+        blacklist:
+          tags:
+          - MagazineLightRiflePan
         whitelistFailPopup: gun-magazine-whitelist-fail
         insertSound: /Audio/Weapons/Guns/MagIn/ltrifle_magin.ogg
         ejectSound: /Audio/Weapons/Guns/MagOut/ltrifle_magout.ogg

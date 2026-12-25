@@ -106,6 +106,26 @@
     {
       "name": "disable-equipped-BACKPACK",
       "directions": 4
+    },
+    {
+      "name": "switch-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "switch-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-BELT",
+      "directions": 4
     }
   ]
 }

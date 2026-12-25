@@ -33,7 +33,19 @@
         whitelist:
           tags:
           - ShellShotgunHeavy
+  # Arcane-Start
+  - type: GunWieldBonus
+    minAngle: -22
+    maxAngle: -31
+    angleIncrease: -4
+  # Arcane-End
   - type: Gun
+    # Arcane-Start
+    minAngle: 24
+    maxAngle: 40
+    angleIncrease: 6
+    angleDecay: 20
+    # Arcane-End
     fireRate: 0.65
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/batrifle.ogg

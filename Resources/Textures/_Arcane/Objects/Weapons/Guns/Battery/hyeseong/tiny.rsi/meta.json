@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Sources icons/mob/company_and_or_faction_based/saibasan/guns_lefthand.dmi, guns_righthand.dmi, guns_worn.dmi; all modes and switch, four directions S/N/E/W, duplicated original hand art for wielding and worn state for allowed slots.",
+  "copyright": "NovaSector/NovaSector, revision 987e22df42e43c9793622708ed1ccb9967cff1fa, modular_nova/modules/modular_weapons. Art introduced by Paxilmaniac (Nova PR #561, commit 77d73a74e4a), module attribution Floof Ball#0798 / Kathrin Morrison, Skyrat-SS13/Skyrat-tg PR #248. CC BY-SA 3.0. Sources icons/mob/company_and_or_faction_based/saibasan/guns_lefthand.dmi, guns_righthand.dmi, guns_worn.dmi; all modes and switch, four directions S/N/E/W, worn state duplicated for allowed slots; in-hand art adapted for SS14 with distinct foreshortened one-handed poses and continuous stock connections on front/side wielded directions; original rear occlusion retained.",
   "size": {
     "x": 32,
     "y": 32
@@ -125,6 +125,30 @@
     },
     {
       "name": "shot-equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "switch-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "switch-wielded-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "switch-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "switch-wielded-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "switch-equipped-SUITSTORAGE",
       "directions": 4
     }
   ]

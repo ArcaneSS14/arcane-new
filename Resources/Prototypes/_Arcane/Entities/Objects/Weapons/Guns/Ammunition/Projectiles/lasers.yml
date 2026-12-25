@@ -1,5 +1,28 @@
 - type: entity
   parent: [LaserSidearmBullet]
+  id: LaserSidearmBulletAmplified
+  localizationId: ent-LaserSidearmBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 17
+
+- type: entity
+  parent: [LaserSidearmBullet]
+  id: LaserSidearmBulletCharged
+  localizationId: ent-LaserSidearmBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 10
+        Shock: 2
+
+- type: entity
+  parent: [LaserSidearmBullet]
   id: LaserPhaserBolt
   localizationId: ent-LaserSidearmBullet
   categories: [ HideSpawnMenu ]
@@ -21,28 +44,6 @@
         Heat: 20
 
 - type: entity
-  parent: [LaserCarbineBullet]
-  id: LaserType5RapidBolt
-  localizationId: ent-LaserCarbineBullet
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Projectile
-    damage:
-      types:
-        Heat: 12
-
-- type: entity
-  parent: [LaserGunBullet]
-  id: LaserType5AssaultBolt
-  localizationId: ent-LaserGunBullet
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Projectile
-    damage:
-      types:
-        Heat: 18
-
-- type: entity
   parent: [LaserGunBullet]
   id: LaserHellfireBolt
   localizationId: ent-LaserGunBullet
@@ -53,7 +54,7 @@
       types:
         Heat: 24
   - type: IgniteOnCollide
-    fireStacks: 0
+    fireStacks: 1
 
 - type: entity
   parent: [LaserGunBullet]
@@ -114,3 +115,14 @@
   - type: Tracer
     color: "#F8D860"
     length: 1.5
+
+- type: entity
+  parent: [LaserGunBullet]
+  id: RifleBulletEnergyGunLethal
+  localizationId: ent-LaserGunBullet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Heat: 25

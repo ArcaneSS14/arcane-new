@@ -6,14 +6,168 @@
 - type: listing
   id: UplinkGrenadeFrag
   cost:
-    Telecrystal: 9
+    Telecrystal: 8
 
 - type: listing
   id: UplinkGrenadeBlast
   cost:
-    Telecrystal: 9
+    Telecrystal: 8
 
 #- type: listing
 #  id: UplinkKravMagaImplanter
 #  cost:
 #    Telecrystal: 35
+
+- type: listing
+  id: UplinkPistolAnaconda
+  cost:
+    Telecrystal: 36
+
+- type: listing
+  id: UplinkWeaponM7S
+  cost:
+    Telecrystal: 55
+
+- type: listing
+  id: UplinkWeaponShotgunHeavy
+  cost:
+    Telecrystal: 175
+
+- type: listing
+  id: UplinkSyndicateDisabler
+  cost:
+    Telecrystal: 15
+
+- type: listing
+  id: UplinkHighCapacityMagazinePistol
+  cost:
+    Telecrystal: 3
+
+- type: listing
+  id: UplinkMagazineShotgunHeavy
+  cost:
+    Telecrystal: 20
+
+- type: listing
+  id: UplinkMagazineShotgunHeavySlug
+  cost:
+    Telecrystal: 30
+
+- type: listing
+  id: UplinkMagazineHighCaliberExplosive
+  cost:
+    Telecrystal: 7
+
+- type: listing
+  id: UplinkWeaponRifleBurner
+  productEntity: WeaponRifleBurner
+
+- type: listing
+  id: UplinkBowHardlight
+  productEntity: BowHardlight
+
+- type: listing
+  id: UplinkMysteriousScroll
+  cost:
+    Telecrystal: 80
+  discountCategory: autoDiscounts
+
+- type: listing
+  id: UplinkCapoeiraManual
+  cost:
+    Telecrystal: 31
+
+- type: listing
+  id: UplinkFireAxeFlaming
+  cost:
+    Telecrystal: 48
+
+- type: listing
+  id: UplinkGlovesKnuckleDusters
+  cost:
+    Telecrystal: 22
+
+- type: listing
+  id: UplinkEmpGrenadeNukeops
+  cost:
+    Telecrystal: 4
+
+- type: listing
+  id: UplinkSarinGasGrenade
+  cost:
+    Telecrystal: 10
+
+- type: listing
+  id: UplinkSarinGasGrenadeNukeops
+  cost:
+    Telecrystal: 15
+
+- type: listing
+  id: UplinkAutosurgeonJumpstarter
+  cost:
+    Telecrystal: 50
+
+- type: listing
+  id: UplinkAutosurgeonRecoilAbsorber
+  cost:
+    Telecrystal: 30
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: UplinkMindcontrolImplanter
+  cost:
+    Telecrystal: 25
+
+- type: listing
+  id: UplinkDarkGygax
+  cost:
+    Telecrystal: 375
+
+- type: listing
+  id: UplinkMauler
+  cost:
+    Telecrystal: 375
+
+- type: listing
+  id: UplinkCrateNPCGondola
+  cost:
+    Telecrystal: 9
+
+- type: listing
+  id: UplinkSyndicateWeaponModuleAdvanced
+  cost:
+    Telecrystal: 19
+
+- type: listing
+  id: UplinkHisGrace
+  cost:
+    Telecrystal: 100
+
+- type: listing
+  id: UplinkSmokeGrenadeNukeops
+  cost:
+    Telecrystal: 4
+
+- type: listing
+  id: UplinkSupermatterGrenadeNukeops
+  cost:
+    Telecrystal: 20
+
+- type: listing
+  id: UplinkAdvancedCombatMedipen
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+
+- type: listing
+  id: UplinkContractorBaton
+  conditions:
+  - !type:BuyerAntagCondition
+    blacklist:
+    - Contractor

@@ -36,6 +36,14 @@ public sealed partial class KnockdownOnCollideSystem : EntitySystem
         if (ev.Cancelled)
             return;
 
+        // Arcane-Start
+        if (ent.Comp.UseCrawlerDuration)
+        {
+            _stun.TryCrawling(target, drop: ent.Comp.DropItems);
+            return;
+        }
+        // Arcane-End
+
         _stun.TryKnockdown(target, time: null, drop: ent.Comp.DropItems);
     }
 }

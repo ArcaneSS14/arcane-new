@@ -55,9 +55,12 @@ public sealed class ThermalStructureDamageTest : GameTest
             AssertStructural("WallSolidDiagonal", FixedPoint2.New(5));
             AssertStructural("WallReinforced", FixedPoint2.New(2.5f));
             AssertStructural("WallReinforcedDiagonal", FixedPoint2.New(2.5f));
+            AssertStructural("WallShuttle", FixedPoint2.New(2.5f));
+            AssertStructural("WallShuttleDiagonal", FixedPoint2.New(5));
 
             // Airlock assemblies still use the unmodified common steel modifier.
             AssertStructural("AirlockAssembly", FixedPoint2.New(17));
+            AssertStructural("BlastDoorFrame", FixedPoint2.New(14));
 
             void AssertStructural(string prototype, FixedPoint2 expected)
             {

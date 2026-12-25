@@ -1,0 +1,55 @@
+- type: entity
+  id: BulletClownshot
+  components:
+  - type: Tracer
+    color: "#fff008"
+    length: 1.5
+
+- type: entity
+  id: BulletPulse
+  components:
+  - type: Tracer
+    color: "#1a5fb4"
+    length: 1.5
+
+- type: entity
+  id: BulletDetain
+  components:
+  - type: Tracer
+    color: "#33cfff"
+    length: 1.5
+
+- type: entity
+  id: BulletExecute
+  components:
+  - type: Tracer
+    color: "#4de056"
+    length: 1.5
+
+- type: entity
+  id: BulletHotshot
+  components:
+  - type: Tracer
+    color: "#ff3a33"
+    length: 1.5
+
+- type: entity
+  id: BulletSleepshot
+  components:
+  - type: Tracer
+    color: "#f41ffb"
+    length: 1.5
+
+- type: entity
+  id: BulletBigshot
+  components:
+  - type: Tracer
+    color: "#a0a0a0"
+    length: 1.5
+
+- type: entity
+  id: BulletLawyershot
+  components:
+  - type: Tracer
+    color: "#fff008"
+    length: 1.5

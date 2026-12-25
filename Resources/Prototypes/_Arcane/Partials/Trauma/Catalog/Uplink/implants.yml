@@ -1,0 +1,8 @@
+- type: listing
+  id: UplinkAutosurgeonStatvekaSandevistan
+  conditions: !Clear
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+      - LoneOpsUplink

@@ -39,7 +39,7 @@
     fireRate: 4 # Arcane-Edit: 3 > 4
     # Arcane-Start
     maxAngle: 19
-    angleDecay: 30
+    angleDecay: 10
     # Arcane-End
 
 - type: entity

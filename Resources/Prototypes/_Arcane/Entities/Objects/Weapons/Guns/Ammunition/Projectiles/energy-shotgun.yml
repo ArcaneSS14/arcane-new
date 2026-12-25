@@ -1,14 +1,15 @@
 
 - type: entity
-  parent: BulletDisablerSmgSpread
+  parent: BulletDisablerSmgArcane
   id: BulletDisablerShotgunSpread
   name: disabling laser barrage
   categories: [ HideSpawnMenu ]
   components:
   - type: ProjectileSpread
-    proto: BulletDisablerSmgStunning
+    proto: BulletDisablerSmgArcane
     count: 4
     spread: 9
+    scaleImpactVolume: true
 
 - type: entity
   parent: [BaseBullet]
@@ -40,9 +41,11 @@
     color: "#3de4e4"
     length: 1
   - type: TimedDespawn
-    lifetime: 0.4
+    lifetime: 0.2 # Approximately five tiles at the projector's speed.
   - type: DragnetProjectile
     trap: DragnetSnare
+    reboundTiles: 1
+    reboundSpeed: 5
 
 - type: entity
   id: DragnetSnare
@@ -125,12 +128,12 @@
     penetrationThreshold: 0
     damage:
       types:
-        Heat: 8
+        Heat: 10
   - type: Tracer
     color: "#7A0BB7"
     length: 1.5
   - type: TimedDespawn
-    lifetime: 0.2
+    lifetime: 0.25
 
 - type: entity
   parent: [HoshiShotgunBolt]
@@ -159,7 +162,7 @@
     penetrationThreshold: 0
     damage:
       types:
-        Heat: 24
+        Heat: 18
   - type: Tracer
     color: "#77BD5D"
     length: 1.5
@@ -211,12 +214,12 @@
     penetrationThreshold: 0
     damage:
       types:
-        Heat: 8
+        Heat: 10
   - type: Tracer
     color: "#7A0BB7"
     length: 1.5
   - type: TimedDespawn
-    lifetime: 0.3
+    lifetime: 0.25
 
 - type: entity
   parent: [HyeseongShotgunBolt]
@@ -227,7 +230,7 @@
   - type: ProjectileSpread
     proto: HyeseongShotgunBolt
     count: 5
-    spread: 36
+    spread: 24
     scaleImpactVolume: true
 
 - type: entity

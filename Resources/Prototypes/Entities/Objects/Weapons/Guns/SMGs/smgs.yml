@@ -333,7 +333,9 @@
   - type: Appearance
   - type: StaticPrice
     price: 5000
-  - type: MeleeWeapon
-    damage:
-      types:
-        Blunt: 8
+  # Arcane-Edit-Start: Inherit native SMG melee instead of the local override
+  # - type: MeleeWeapon
+  #   damage:
+  #     types:
+  #       Blunt: 8
+  # Arcane-Edit-End

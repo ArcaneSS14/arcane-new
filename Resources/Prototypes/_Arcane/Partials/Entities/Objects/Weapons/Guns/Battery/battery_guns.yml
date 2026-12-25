@@ -21,3 +21,39 @@
   components:
   - type: Gun
     projectileSpeed: 40
+
+- type: entity
+  id: WeaponEnergyShotgun
+  components:
+  - type: Gun
+    fireRate: 2
+    projectileSpeed: 26
+  - type: BatteryAmmoProvider
+    fireCost: 100
+  - type: Battery
+    maxCharge: 1200
+    startingCharge: 1200
+
+- type: entity
+  id: WeaponAntiqueLaser
+  components:
+  - type: BatteryAmmoProvider
+    proto: LaserSidearmBulletAmplified
+
+- type: entity
+  id: WeaponLaserLMG
+  components:
+  - type: Gun
+    projectileSpeed: 30
+
+- type: entity
+  id: WeaponMakeshiftLaser
+  components:
+  - type: Gun
+    projectileSpeed: 30
+
+- type: entity
+  id: WeaponXrayCannon
+  components:
+  - type: Gun
+    projectileSpeed: 30

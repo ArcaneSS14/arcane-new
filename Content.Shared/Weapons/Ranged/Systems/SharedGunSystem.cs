@@ -950,6 +950,12 @@ public abstract partial class SharedGunSystem : EntitySystem
 
         RaiseLocalEvent(gun, ref ev);
 
+        // Arcane-Start: Scale the resolved angles after flat modifiers such as wielding.
+        ev.MinAngle *= ev.SpreadMultiplier;
+        ev.MaxAngle *= ev.SpreadMultiplier;
+        ev.AngleIncrease *= ev.AngleIncreaseMultiplier;
+        // Arcane-End
+
         if (comp.SoundGunshotModified != ev.SoundGunshot)
         {
             comp.SoundGunshotModified = ev.SoundGunshot;

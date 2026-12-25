@@ -9,6 +9,9 @@
     layers:
     - state: pulse
       shader: unshaded
+  - type: Tracer
+    color: "#48f6ff"
+    length: 1.5
   - type: Ammo
     muzzleFlash: MuzzlePulseEffect
   - type: Projectile
@@ -59,6 +62,7 @@
     proto: PulseBulletSpreadShotgun
     count: 10
     spread: 15
+    scaleImpactVolume: true
 
 - type: entity # bullet on hell hammer
   parent: PulseBullet
