@@ -1,5 +1,5 @@
 using System.Linq;
-using Content.Medical.Common.Healing;
+using Content.Arcane.Common.Medical.Wounds;
 using Content.Medical.Common.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
@@ -29,12 +29,12 @@ public sealed partial class RepairableSystem
         foreach (var part in _body.GetExternalOrgans(ent.Owner))
         {
             var partDamage = _damageableSystem.GetAllDamage(part.Owner);
-            if (damage.DamageDict.Keys.Any(type => partDamage.DamageDict.GetValueOrDefault(type) > 0))
+            if (damage.DamageDict.Any(pair => pair.Value < 0 && partDamage.DamageDict.GetValueOrDefault(pair.Key) > 0))
                 return true;
 
-            var bleedEv = new CheckPartBleedingEvent();
-            RaiseLocalEvent(part.Owner, ref bleedEv);
-            if (bleedEv.Bleeding)
+            var woundEv = new CheckRepairableWoundsEvent(damage, ent.Comp.BleedStopAmount > 0f);
+            RaiseLocalEvent(part.Owner, ref woundEv);
+            if (woundEv.Repairable)
                 return true;
         }
 
@@ -62,19 +62,19 @@ public sealed partial class RepairableSystem
                 parts.Add(limb.Owner);
         }
 
-        var bleedStart = -ent.Comp.BleedStopAmount;
+        var bleedStart = FixedPoint2.New(ent.Comp.BleedStopAmount);
         var bleedBudget = bleedStart;
         foreach (var part in parts)
         {
-            if (bleedBudget >= 0f)
+            if (bleedBudget <= 0)
                 break;
 
-            var bleedEv = new HealBleedingWoundsEvent(bleedBudget, FixedPoint2.Zero);
+            var bleedEv = new RepairWoundBleedingEvent(bleedBudget);
             RaiseLocalEvent(part, ref bleedEv);
-            bleedBudget -= bleedEv.BleedStopAbility.Float();
+            bleedBudget = bleedEv.Remaining;
         }
 
-        var bleedReduced = bleedBudget > bleedStart;
+        var bleedReduced = bleedBudget < bleedStart;
 
         var healingLeft = damage;
         var healedTotal = new DamageSpecifier();
@@ -83,7 +83,9 @@ public sealed partial class RepairableSystem
             if (healingLeft.GetTotal() >= 0)
                 break;
 
-            var damageChanged = _damageableSystem.ChangeDamage(part, healingLeft, true, false, origin: user);
+            var treatment = new MedicalHealingEvent(healingLeft, user, ignoreBlockers: false);
+            RaiseLocalEvent(part, ref treatment);
+            var damageChanged = treatment.Consumed ?? _damageableSystem.ChangeDamage(part, healingLeft, true, false, origin: user);
             healedTotal -= damageChanged;
             healingLeft -= damageChanged;
         }
