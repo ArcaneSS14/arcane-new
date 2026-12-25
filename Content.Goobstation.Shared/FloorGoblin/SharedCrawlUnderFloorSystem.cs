@@ -50,7 +50,7 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
         SubscribeLocalEvent<CrawlUnderFloorComponent, MoveEvent>(OnMove);
         SubscribeLocalEvent<CrawlUnderFloorComponent, PreventCollideEvent>(OnPreventCollision);
         SubscribeLocalEvent<CrawlUnderFloorComponent, AttackAttemptEvent>(OnAttemptAttack);
-        SubscribeLocalEvent<AttackAttemptEvent>(OnAnyAttackAttempt);
+        SubscribeLocalEvent<CrawlUnderFloorComponent, GettingAttackedAttemptEvent>(OnGettingAttackedAttempt); // Arcane-Edit: attacker event > target event
     }
 
     private void OnMapInit(EntityUid uid, CrawlUnderFloorComponent component, MapInitEvent args)
@@ -60,7 +60,7 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
         component.WasOnSubfloor = IsOnSubfloor(uid);
 
         EnableSneakMode(uid, component);
-        SetStealth(uid, !IsOnSubfloor(uid)); // We use stealth component for allowing medhuds and such to be hidden, terrible solution, couldn't think of anything better.
+        SetStealth(uid, IsUnderFloor(uid, component)); // Arcane-Edit: !IsOnSubfloor(uid) > IsUnderFloor(uid, component)
     }
 
     private void OnAbilityToggle(EntityUid uid, CrawlUnderFloorComponent component, ToggleFloorCrawlingEvent args)
@@ -79,11 +79,9 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
 
         RefreshCrawlSubfloorState(uid, component, false);
 
-        var onSubfloorNow = IsOnSubfloor(uid);
-        if (component.Enabled)
-            SetStealth(uid, !onSubfloorNow);
-        else
-            SetStealth(uid, false);
+        // Arcane-Edit-Start
+        SetStealth(uid, IsUnderFloor(uid, component));
+        // Arcane-Edit-End
 
         if (!wasOnSubfloor)
             PryTileIfUnder(uid, component);
@@ -130,11 +128,13 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
             args.Cancel();
     }
 
-    private void OnAnyAttackAttempt(AttackAttemptEvent ev)
+    // Arcane-Edit-Start
+    private void OnGettingAttackedAttempt(EntityUid uid, CrawlUnderFloorComponent component, ref GettingAttackedAttemptEvent args)
     {
-        if (HasComp<CrawlUnderFloorComponent>(ev.Target))
-            ev.Cancel();
+        if (IsUnderFloor(uid, component))
+            args.Cancelled = true;
     }
+    // Arcane-Edit-End
 
     private void OnPreventCollision(EntityUid uid, CrawlUnderFloorComponent component, ref PreventCollideEvent args)
     {
@@ -230,6 +230,16 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
         var tileDef = (ContentTileDefinition) _tileManager[tileRef.Tile.TypeId];
         return tileDef.IsSubFloor;
     }
+
+    // Arcane-Start
+    private bool IsUnderFloor(EntityUid uid, CrawlUnderFloorComponent component)
+    {
+        return component.Enabled &&
+            TryGetCurrentTile(uid, out var tileRef, out _) &&
+            !tileRef.Tile.IsEmpty &&
+            !((ContentTileDefinition) _tileManager[tileRef.Tile.TypeId]).IsSubFloor;
+    }
+    // Arcane-End
 
     private bool IsInSpace(EntityUid uid)
     {
@@ -351,7 +361,10 @@ public abstract partial class SharedCrawlUnderFloorSystem : EntitySystem
     {
         if (comp.Enabled && IsInSpace(uid))
         {
-            DisableSneakMode(uid, comp);
+            // Arcane-Edit-Start
+            if (DisableSneakMode(uid, comp))
+                SetStealth(uid, false);
+            // Arcane-Edit-End
             return;
         }
 
