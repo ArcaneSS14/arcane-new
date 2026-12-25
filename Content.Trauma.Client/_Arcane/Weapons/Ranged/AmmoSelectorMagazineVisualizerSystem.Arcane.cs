@@ -8,6 +8,7 @@ using Content.Shared.Item;
 using Content.Shared.Timing.Systems;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Wieldable.Components;
+using Content.Trauma.Shared.Weapons.AmmoSelector;
 using Robust.Client.Animations;
 using Robust.Client.GameObjects;
 using Robust.Client.GameStates;
@@ -110,6 +111,13 @@ public sealed partial class AmmoSelectorMagazineVisualizerSystem
 
     private void OnSwitchReenteredPvs(Entity<AmmoSelectorMagazineVisualsComponent> ent, ref ReenteredPvsEvent args)
     {
+        if (ent.Comp.SwitchAnimationPrefix == null)
+            return;
+
+        // The current selection is a snapshot, not an observed switch. The active delay may be from wielding.
+        _appearance.TryGetData<string>(ent.Owner, AmmoSelectorVisuals.Selected, out var selection);
+        ent.Comp.PreviousSwitchSelection = selection;
+
         // A detached entity's client animation was paused. Do not resume its stale
         // transform sounds or animation when the current snapshot arrives.
         if (ent.Comp.SwitchAnimating)

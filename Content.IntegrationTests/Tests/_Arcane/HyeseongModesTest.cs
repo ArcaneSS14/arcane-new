@@ -159,6 +159,49 @@ public sealed class HyeseongModesTest : InteractionTest
         });
     }
 
+    [Test]
+    public async Task LosingRequiredGripCancelsAcceptedBurst()
+    {
+        await AddAtmosphere();
+        await AddGravity();
+        var uid = ToServer(await PlaceInHands("WeaponEnergyHyeseong"));
+        var wieldable = SEntMan.System<SharedWieldableSystem>();
+        var battery = SEntMan.System<SharedBatterySystem>();
+        var selector = SEntMan.System<SelectableAmmoSystem>();
+        await Server.WaitAssertion(() => Assert.That(wieldable.TryWield(uid, SPlayer), Is.True));
+        await SetCombatMode(true);
+        await RunSeconds(2f);
+
+        float chargeAfterFirst = 0;
+        await Server.WaitAssertion(() =>
+        {
+            var gun = SEntMan.GetComponent<GunComponent>(uid);
+            Assert.That(SGun.AttemptShoot(SPlayer, (uid, gun), SEntMan.GetCoordinates(TargetCoords)), Is.True);
+            Assert.That(gun.BurstActivated, Is.True);
+            Assert.That(gun.BurstShotsCount, Is.EqualTo(1));
+            chargeAfterFirst = battery.GetCharge(uid).Charge;
+            Assert.That(wieldable.TryUnwield(uid, SPlayer), Is.True);
+        });
+
+        await RunSeconds(0.5f);
+        await Server.WaitAssertion(() =>
+        {
+            var gun = SEntMan.GetComponent<GunComponent>(uid);
+            Assert.That(gun.BurstActivated, Is.False);
+            Assert.That(gun.BurstShotsCount, Is.Zero);
+            Assert.That(wieldable.TryWield(uid, SPlayer), Is.True);
+        });
+
+        // The one-second wield delay ends before self-recharge resumes at three seconds.
+        await RunSeconds(1.25f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(battery.GetCharge(uid).Charge, Is.EqualTo(chargeAfterFirst).Within(0.001f));
+            var modes = SEntMan.GetComponent<AmmoSelectorComponent>(uid);
+            Assert.That(selector.TrySetProto((uid, modes), new ProtoId<SelectableAmmoPrototype>("HyeseongMarksman")), Is.True);
+        });
+    }
+
     private static void AssertMode(IEntityManager entMan, IPrototypeManager protoMan, EntityUid uid,
         (string Id, string Prefix, SelectiveFire Fire, float Cost) expected, bool wielded, float charge)
     {
