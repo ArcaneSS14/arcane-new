@@ -71,19 +71,21 @@
     transformsInto: RustGrilleDiagonal
   - type: CosmicCorruptible
     convertTo: MeltedGrilleDiagonal
-  - type: Destructible
-    thresholds: !Clear
-    - trigger:
-        !type:DamageTrigger
-        damage: 30
-      behaviors:
-      - !type:SpawnEntitiesBehavior
-        spawn:
-          PartRodMetal1:
-            min: 1
-            max: 2
-      - !type:DoActsBehavior
-        acts: [ "Destruction" ]
+  # Arcane-Edit-Start: Inherit GrilleDiagonal destruction instead of adding the same rod drop twice.
+  # - type: Destructible
+  #   thresholds: !Clear
+  #   - trigger:
+  #       !type:DamageTrigger
+  #       damage: 30
+  #     behaviors:
+  #     - !type:SpawnEntitiesBehavior
+  #       spawn:
+  #         PartRodMetal1:
+  #           min: 1
+  #           max: 2
+  #     - !type:DoActsBehavior
+  #       acts: [ "Destruction" ]
+  # Arcane-Edit-End
 
 - type: entity
   id: GrilleBroken

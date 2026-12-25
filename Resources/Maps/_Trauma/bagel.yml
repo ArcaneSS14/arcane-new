@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/18/2026 04:45:01
-  entityCount: 26171
+  entityCount: 26170 # Arcane-Edit: 26171 > 26170
 maps:
 - 1
 grids:
@@ -59188,11 +59188,8 @@ entities:
     - type: Transform
       parent: 2
       pos: -45.5,49.5
-  - uid: 25924
-    components:
-    - type: Transform
-      parent: 2
-      pos: -45.5,49.5
+  # Arcane-Edit-Start: This tile already has the identical catwalk (UID 25923).
+  # Arcane-Edit-End
   - uid: 25925
     components:
     - type: Transform

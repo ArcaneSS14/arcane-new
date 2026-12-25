@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/18/2026 07:02:32
-  entityCount: 30476 # Arcane-Edit: 30491 > 30476
+  entityCount: 30485 # Arcane-Edit: 30491 > 30485
 maps:
 - 1
 grids:
@@ -163227,6 +163227,58 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 24.5,-10.5
+  # Arcane-Start: Preserve the existing cameras in the bar and hydroponics.
+  - uid: 30477
+    components:
+    - type: Transform
+      parent: 2
+      pos: -9.5,-16.5
+  - uid: 30478
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: -16.5,-9.5
+  - uid: 30479
+    components:
+    - type: Transform
+      parent: 2
+      pos: 15.5,13.5
+  - uid: 30480
+    components:
+    - type: Transform
+      parent: 2
+      pos: -15.5,-16.5
+  - uid: 30481
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 10.5,19.5
+  - uid: 30482
+    components:
+    - type: Transform
+      parent: 2
+      pos: 13.5,20.5
+  - uid: 30483
+    components:
+    - type: Transform
+      parent: 2
+      rot: 1.5707963267948966 rad
+      pos: 17.5,10.5
+  - uid: 30484
+    components:
+    - type: Transform
+      parent: 2
+      rot: -1.5707963267948966 rad
+      pos: 3.5,15.5
+  - uid: 30485
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 3.5,2.5
+  # Arcane-End
 - proto: SurveillanceCameraMedical
   entities:
   - uid: 19666
