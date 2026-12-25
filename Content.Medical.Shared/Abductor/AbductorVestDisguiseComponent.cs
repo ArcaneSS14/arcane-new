@@ -29,6 +29,11 @@ public sealed partial class AbductorDisguiseStateComponent : Component
     /// </summary>
     [DataField]
     public HashSet<EntityUid>? OriginalOrgans;
+
+    /// <summary>
+    /// The body's leg appearance before the first disguise, independent of actual organ markings.
+    /// </summary>
+    public ArcanaLegAppearance? OriginalArcanaLegs;
     // Arcane-End
 
     [DataField]

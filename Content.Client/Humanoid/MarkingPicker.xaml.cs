@@ -107,7 +107,7 @@ public sealed partial class MarkingPicker : Control
     }
     // Arcane-End
 
-    private void UpdateMarkings()
+    internal void UpdateMarkings() // Arcane-Edit: private > internal
     {
         if (_markingsModel is null)
             return;

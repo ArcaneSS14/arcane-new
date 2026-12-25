@@ -13,14 +13,18 @@ particle-accelerator-control-menu-service-manual-reference = Refer to p.132 of s
 particle-accelerator-control-menu-device-version-label = Mark 2 Particle Accelerator
 particle-accelerator-control-menu-power-label = [bold]Power:[/bold]
 particle-accelerator-control-menu-strength-label = [bold]Strength:[/bold]
-particle-accelerator-control-menu-alarm-control-1 = [bold][color=red]PARTICLE STRENGTH[/bold][/color]
-particle-accelerator-control-menu-alarm-control-2 = [bold][color=red]LIMITER FAILURE[/bold][/color]
+# Arcane-Edit-Start
+particle-accelerator-control-menu-alarm-control-1 = [bold][color=red]PARTICLE STRENGTH[/color][/bold]
+particle-accelerator-control-menu-alarm-control-2 = [bold][color=red]LIMITER FAILURE[/color][/bold]
+# Arcane-Edit-End
 particle-accelerator-control-menu-scan-parts-button = Scan Parts
 particle-accelerator-control-menu-check-containment-field-warning = Ensure containment field is active before operation
 particle-accelerator-control-menu-status-label = [bold]Status:[/bold]
-particle-accelerator-control-menu-status-unknown = [font="Monospace"][color=red]Unknown[/color][/bold]
-particle-accelerator-control-menu-status-operational = [font="Monospace"][color=green]Operational[/color][/bold]
-particle-accelerator-control-menu-status-incomplete = [font="Monospace"][color=red]Incomplete[/color][/bold]
+# Arcane-Edit-Start
+particle-accelerator-control-menu-status-unknown = [font="Monospace"][color=red]Unknown[/color][/font]
+particle-accelerator-control-menu-status-operational = [font="Monospace"][color=green]Operational[/color][/font]
+particle-accelerator-control-menu-status-incomplete = [font="Monospace"][color=red]Incomplete[/color][/font]
+# Arcane-Edit-End
 particle-accelerator-control-menu-draw = [bold]Draw:[/bold]
 particle-accelerator-control-menu-draw-value = [font="Monospace"]{$watts}/{$lastReceive}[/font]
 particle-accelerator-control-menu-draw-not-available = [font="Monospace"][color=gray]N/A[/color][/font]

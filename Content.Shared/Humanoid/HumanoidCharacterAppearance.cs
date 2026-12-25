@@ -211,6 +211,11 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
 
                 validatedMarkings[organ] = actualMarkings;
             }
+
+            // Arcane-Start
+            if (species.Id == "Demon")
+                DemonLegShape.Apply(validatedMarkings, skinColor, eyeColor, proto);
+            // Arcane-End
         }
 
         return new HumanoidCharacterAppearance(

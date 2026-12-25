@@ -4,6 +4,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Silicons.StationAi;
 using Content.Server.Station.Systems;
 using Content.Shared.Actions;
+using Content.Shared.Body;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Mind;
@@ -22,6 +23,8 @@ namespace Content.IntegrationTests.Tests._Arcane;
 
 public sealed class P10SiliconRuntimeTest : InteractionTest
 {
+    private static readonly ProtoId<OrganCategoryPrototype> IpcBrainCategory = "IPCBrain";
+
     private EntityCoordinates Center => MapData.GridCoords.Offset(new Vector2(0.5f, 0.5f));
 
     [Test]
@@ -129,6 +132,44 @@ public sealed class P10SiliconRuntimeTest : InteractionTest
             Assert.That(SEntMan.EntityExists(ai), Is.False); // Arcane-Edit
             Assert.That(SEntMan.EntityExists(core), Is.True);
             SEntMan.System<SharedMindSystem>().WipeMind(mindId);
+        });
+    }
+
+    [Test]
+    public async Task IpcBrainMindFollowsBothInsertionOrders()
+    {
+        EntityUid body = default;
+        EntityUid brain = default;
+        EntityUid mindId = default;
+        await Server.WaitAssertion(() =>
+        {
+            var bodies = SEntMan.System<BodySystem>();
+            var minds = SEntMan.System<SharedMindSystem>();
+            body = SEntMan.SpawnAttachedTo("MobIPC", Center);
+            brain = bodies.GetOrgan(body, IpcBrainCategory)!.Value;
+            Assert.That(minds.GetMind(body), Is.Null);
+            Assert.That(minds.GetMind(brain), Is.Null);
+
+            mindId = minds.CreateMind(null, "IPC test").Owner;
+            minds.TransferTo(mindId, brain);
+        });
+
+        await RunTicks(1);
+        await Server.WaitAssertion(() =>
+        {
+            var bodies = SEntMan.System<BodySystem>();
+            var minds = SEntMan.System<SharedMindSystem>();
+            Assert.That(minds.GetMind(body), Is.EqualTo(mindId));
+            Assert.That(minds.GetMind(brain), Is.Null);
+
+            Assert.That(bodies.RemoveOrgan(body, brain), Is.True);
+            Assert.That(minds.GetMind(brain), Is.EqualTo(mindId));
+            Assert.That(minds.GetMind(body), Is.Null);
+
+            Assert.That(bodies.InsertOrgan(body, brain), Is.True);
+            Assert.That(minds.GetMind(body), Is.EqualTo(mindId));
+            Assert.That(minds.GetMind(brain), Is.Null);
+            minds.WipeMind(mindId);
         });
     }
 
