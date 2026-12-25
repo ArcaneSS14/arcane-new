@@ -120,6 +120,13 @@ namespace Content.Shared.Movement.Components
         [AutoNetworkedField]
         public bool ApplyGroundSpeedPenaltiesInWeightlessness;
 
+        /// <summary>
+        /// Limits velocity added by weightless movement input to its intended speed.
+        /// Does not throttle external impulses already in the current velocity.
+        /// </summary>
+        [AutoNetworkedField]
+        public bool LimitWeightlessInputAcceleration;
+
         [AutoNetworkedField]
         public float WeightlessWalkPenalty = 1f;
 
