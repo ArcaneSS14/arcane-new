@@ -68,6 +68,9 @@
   id: MagazinePulseSubMachinePistol
 
 - type: Tag
+  id: MagazineLightRiflePan
+
+- type: Tag
   id: MagazineRifle762
 
 - type: Tag
@@ -280,3 +283,6 @@
 
 - type: Tag
   id: ArcanePitbikeTrim
+
+- type: Tag
+  id: WeaponLaserHellfireUpgradeKit

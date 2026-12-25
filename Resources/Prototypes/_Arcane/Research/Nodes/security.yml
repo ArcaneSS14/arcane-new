@@ -332,7 +332,7 @@
   recipeUnlocks:
   - WeaponLaserCarbine
   - WeaponLaserCannon
-  - WeaponLaserHellfire
+  - WeaponLaserHellfireUpgradeKit
   - WeaponLaserCellSMG
   - PowerCellIRSMG
   - PortableRecharger

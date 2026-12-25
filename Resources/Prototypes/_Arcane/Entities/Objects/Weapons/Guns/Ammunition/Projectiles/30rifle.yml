@@ -4,6 +4,7 @@
   name: bullet (7.62mm rifle)
   categories: [ HideSpawnMenu ]
   components:
+  - type: BulletHoleGenerator
   - type: Projectile
     damage:
       types:
@@ -28,6 +29,7 @@
   name: bullet (7.62mm incendiary)
   categories: [ HideSpawnMenu ]
   components:
+  - type: BulletHoleGenerator
   - type: Projectile
     damage:
       types:
@@ -43,6 +45,7 @@
   name: bullet (7.62mm uranium)
   categories: [ HideSpawnMenu ]
   components:
+  - type: BulletHoleGenerator
   - type: Projectile
     damage:
       types:

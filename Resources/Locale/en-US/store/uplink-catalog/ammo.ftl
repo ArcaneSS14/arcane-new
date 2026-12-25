@@ -20,8 +20,9 @@ uplink-magazine-bulldog-slug-desc = Shotgun magazine with 8 shells filled with s
 uplink-pistol-magazine-caseless-name = Pistol Magazine (9.5mm HP)
 uplink-pistol-magazine-caseless-desc = Pistol magazine with 10 hollow-point caseless cartridges. Compatible with the Cobra.
 
-uplink-mosin-ammo-name = Ammunition box (5.45 mm rifle)
-uplink-mosin-ammo-desc = A box of 60 cartridges for the surplus rifle.
+# Arcane-Edit: Mosin uses 7.62 mm
+uplink-mosin-ammo-name = Ammunition box (7.62 mm rifle)
+uplink-mosin-ammo-desc = A box of 50 cartridges for the surplus rifle.
 
 uplink-estoc-ammo-name = Estoc magazine (5.45 mm)
 uplink-estoc-ammo-desc = A magazine with 30 rounds of 5.45 mm ammunition. Compatible with the Estoc DMR.

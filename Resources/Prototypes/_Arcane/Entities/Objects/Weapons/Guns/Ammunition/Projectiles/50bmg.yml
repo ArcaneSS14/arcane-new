@@ -4,6 +4,7 @@
   name: bullet (12.7 mm armor-piercing)
   categories: [ HideSpawnMenu ]
   components:
+  - type: BulletHoleGenerator
   - type: Projectile
     damage:
       types:
@@ -18,6 +19,7 @@
   name: bullet (12.7 mm AP-X)
   categories: [ HideSpawnMenu ]
   components:
+  - type: BulletHoleGenerator
   - type: Projectile
     damage:
       types:

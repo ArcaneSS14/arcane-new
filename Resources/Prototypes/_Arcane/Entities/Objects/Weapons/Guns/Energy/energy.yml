@@ -267,10 +267,9 @@
   - type: Wieldable
 
 - type: entity
+  abstract: true
   parent: [BaseLaserRifle, BaseSecurityContraband]
-  id: WeaponLaserHellfire
-  name: Hellfire laser rifle
-  description: A heavy laser rifle that ignites targets already coated in flammable substances. Trades sustained fire for powerful individual shots.
+  id: BaseWeaponLaserHellfire
   components:
   - type: Sprite
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hellfire.rsi
@@ -283,20 +282,31 @@
   - type: Gun
     minAngle: 21
     maxAngle: 32
-    fireRate: 1.5
+    fireRate: 2.5
     projectileSpeed: 40
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
   - type: GunWieldBonus
     minAngle: -18
     maxAngle: -20
   - type: Battery
-    maxCharge: 900
-    startingCharge: 900
+    maxCharge: 1800
+    startingCharge: 1800
   - type: BatteryAmmoProvider
     proto: LaserHellfireBolt
     fireCost: 60
 
 - type: entity
-  parent: [WeaponLaserHellfire]
+  parent: BaseWeaponLaserHellfire
+  id: WeaponLaserHellfire
+  name: Hellfire laser rifle
+  description: A heavy laser rifle that fires powerful incendiary bolts at the expense of battery capacity.
+  components:
+  - type: Construction
+    graph: UpgradeWeaponLaserHellfire
+    node: upgraded
+
+- type: entity
+  parent: [BaseWeaponLaserHellfire]
   id: WeaponLaserHellfireStreamlined
   name: streamlined Hellfire laser rifle
   description: A refined Hellfire variant with improved charge capacity and handling, reserved for Central Command.
@@ -311,10 +321,25 @@
     minAngle: -19
     maxAngle: -22
   - type: Battery
-    maxCharge: 1200
-    startingCharge: 1200
+    maxCharge: 2400
+    startingCharge: 2400
   - type: Contraband
     allowedDepartments: [CentralCommand]
+
+- type: entity
+  parent: [BaseItem, BaseSecurityContraband]
+  id: WeaponLaserHellfireUpgradeKit
+  name: Hellfire conversion kit
+  description: A replacement energy module designed to convert a standard Type 5 laser rifle into a Hellfire.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/module.rsi
+    state: power_mod
+  - type: Item
+    size: Small
+  - type: Tag
+    tags:
+    - WeaponLaserHellfireUpgradeKit
 
 - type: entity
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
@@ -345,7 +370,7 @@
   - type: Gun
     fireRate: 1
     projectileSpeed: 26
-    soundGunshot: /Audio/Weapons/Guns/Gunshots/taser.ogg
+    soundGunshot: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
   - type: Battery
     maxCharge: 1000
     startingCharge: 1000
@@ -355,7 +380,7 @@
   - type: PacifismAllowedGun
 
 - type: entity
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseCentcommContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityCommandContraband]
   id: WeaponEnergyHyeseong
   name: Hyeseong modular energy rifle
   description: A versatile Cybersun energy rifle designed for specialist response teams, with five distinct firing configurations.
@@ -368,6 +393,10 @@
     - state: kill-unshaded-5
       map: ["enum.GunVisualLayers.MagUnshaded"]
       shader: unshaded
+    - state: switch
+      map: ["arcane-modular-switch"]
+      visible: false
+      loop: false
   - type: Icon
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hyeseong/big.rsi
     state: kill-icon
@@ -410,6 +439,9 @@
           HyeseongLauncher: { state: launcher-base }
           HyeseongShotgun: { state: shot-base }
   - type: AmmoSelectorMagazineVisuals
+    switchAnimationPrefix: switch
+    switchStartSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-on.ogg
+    switchEndSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-off.ogg
     magSteps: 6
     zeroVisible: true
     magStates:
@@ -425,8 +457,8 @@
       HyeseongLauncher: 4
       HyeseongShotgun: 4
   - type: Battery
-    maxCharge: 2000
-    startingCharge: 2000
+    maxCharge: 4000
+    startingCharge: 4000
   - type: BatterySelfRecharger
     autoRechargeRate: 7
     autoRechargePauseTime: 3
@@ -434,6 +466,7 @@
     proto: HyeseongKillBolt
     fireCost: 100
   - type: AmmoSelector
+    soundSelect: null
     prototypes:
     - HyeseongKill
     - HyeseongMarksman
@@ -489,7 +522,7 @@
     pvsIncrease: 0.4
 
 - type: entity
-  parent: [BaseWeaponBatterySmall, BaseCentcommContraband]
+  parent: [BaseWeaponBatterySmall, BaseSecurityCommandContraband]
   id: WeaponEnergyHoshi
   name: Hoshi modular energy carbine
   description: A modular Cybersun energy carbine with five selectable modes, including a deployable blade.
@@ -502,6 +535,10 @@
     - state: kill-unshaded-3
       map: ["enum.GunVisualLayers.MagUnshaded"]
       shader: unshaded
+    - state: switch
+      map: ["arcane-modular-switch"]
+      visible: false
+      loop: false
   - type: Icon
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
     state: kill-icon
@@ -541,6 +578,19 @@
           HoshiShotgun: { state: shot-base }
           HoshiDisable: { state: disable-base }
   - type: AmmoSelectorMagazineVisuals
+    switchAnimationPrefix: switch
+    switchStartSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-on.ogg
+    switchEndSound: /Audio/_Arcane/Weapons/Guns/Energy/nova-switch-off.ogg
+    switchEnterSounds:
+      HoshiBlade:
+        path: /Audio/Items/unsheath.ogg
+        params:
+          volume: -9.5
+    switchExitSounds:
+      HoshiBlade:
+        path: /Audio/Items/sheath.ogg
+        params:
+          volume: -9.5
     magSteps: 4
     zeroVisible: true
     magStates:
@@ -556,8 +606,8 @@
       HoshiShotgun: 4
       HoshiDisable: 4
   - type: Battery
-    maxCharge: 1000
-    startingCharge: 1000
+    maxCharge: 2000
+    startingCharge: 2000
   - type: BatterySelfRecharger
     autoRechargeRate: 7
     autoRechargePauseTime: 3
@@ -565,6 +615,7 @@
     proto: HoshiIncinerateBolt
     fireCost: 100
   - type: AmmoSelector
+    soundSelect: null
     prototypes:
     - HoshiIncinerate
     - HoshiBlade
@@ -601,7 +652,7 @@
         blockShooting: true
         meleeDamage:
           types:
-            Slash: 16
+            Slash: 17
         meleeHitSound: /Audio/Weapons/bladeslice.ogg
         meleeAngle: 60
         meleeWideAnimationRotation: 0

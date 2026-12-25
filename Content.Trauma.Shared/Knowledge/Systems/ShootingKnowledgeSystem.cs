@@ -44,9 +44,8 @@ public sealed partial class ShootingKnowledgeSystem : EntitySystem
         // Arcane-Edit-Start
         var level = _knowledge.GetKnowledgeLevel(user, ShootingKnowledge);
         var penalty = CommonKnowledgeSystem.SkillPenaltyMultiplier(level);
-        args.MinAngle *= penalty;
-        args.MaxAngle *= penalty;
-        args.AngleIncrease *= 1f + (penalty - 1f) * 0.5f;
+        args.SpreadMultiplier *= penalty;
+        args.AngleIncreaseMultiplier *= 1f + (penalty - 1f) * 0.5f;
         args.CameraRecoilScalar *= penalty;
         // Arcane-Edit-End
     }

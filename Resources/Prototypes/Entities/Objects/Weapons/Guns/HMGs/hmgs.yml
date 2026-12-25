@@ -21,7 +21,8 @@
   - type: Sprite
   - type: Item
     size: Ginormous
-  - type: MultiHandedItem
+  - type: Wieldable # Arcane-Edit: MultiHandedItem > Wieldable
+    unwieldOnUse: false # Arcane
   - type: ClothingSpeedModifier
     walkModifier: 0.8
     sprintModifier: 0.8
@@ -55,6 +56,7 @@
     - 0,0,2,0
     - 0,1,6,2
     - 1,3,4,4
+  - type: GunRequiresWield # Arcane
   - type: Gun
     fireRate: 15
     soundGunshot:

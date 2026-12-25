@@ -7,7 +7,7 @@ using Content.Shared.Weapons.Ranged.Systems;
 
 namespace Content.Trauma.Client.Weapons.Ranged;
 
-public sealed class AmmoSelectorMagazineVisualizerSystem : VisualizerSystem<AmmoSelectorMagazineVisualsComponent>
+public sealed partial class AmmoSelectorMagazineVisualizerSystem : VisualizerSystem<AmmoSelectorMagazineVisualsComponent> // Arcane-Edit: class > partial class
 {
     protected override void OnAppearanceChange(EntityUid uid, AmmoSelectorMagazineVisualsComponent component, ref AppearanceChangeEvent args)
     {
@@ -18,6 +18,11 @@ public sealed class AmmoSelectorMagazineVisualizerSystem : VisualizerSystem<Ammo
 
         if (!args.AppearanceData.TryGetValue(AmmoSelectorVisuals.Selected, out var selection))
             return;
+
+        // Arcane-Start
+        if (UpdateSwitchAnimation(uid, component, (string)selection))
+            return;
+        // Arcane-End
 
         if (!component.MagStates.TryGetValue((string) selection, out var state))
         {

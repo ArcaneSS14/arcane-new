@@ -39,8 +39,8 @@ public sealed class HyeseongModesTest : InteractionTest
         float wait = 0;
         await Server.WaitAssertion(() =>
         {
-            Assert.That(battery.GetCharge(uid).Charge, Is.EqualTo(2000f));
-            AssertMode(SEntMan, SProtoMan, uid, modes[0], false, 2000f);
+            Assert.That(battery.GetCharge(uid).Charge, Is.EqualTo(4000f));
+            AssertMode(SEntMan, SProtoMan, uid, modes[0], false, 4000f);
             battery.SetCharge(uid, 1700f);
             Assert.That(wieldable.TryWield(uid, SPlayer), Is.True);
             Assert.That(SEntMan.GetComponent<WieldableComponent>(uid).Wielded, Is.True);
@@ -114,7 +114,7 @@ public sealed class HyeseongModesTest : InteractionTest
         Assert.That(provider.Prototype.Id, Is.EqualTo(mode.ProtoId));
         Assert.That(provider.FireCost, Is.EqualTo(expected.Cost));
         Assert.That(provider.Shots, Is.EqualTo((int)(charge / expected.Cost)));
-        Assert.That(provider.Capacity, Is.EqualTo((int)(2000f / expected.Cost)));
+        Assert.That(provider.Capacity, Is.EqualTo((int)(4000f / expected.Cost)));
         Assert.That(gun.SelectedMode, Is.EqualTo(expected.Fire));
         Assert.That(gun.AvailableModes, Is.EqualTo(expected.Fire));
         Assert.That(entMan.GetComponent<ItemComponent>(uid).HeldPrefix,

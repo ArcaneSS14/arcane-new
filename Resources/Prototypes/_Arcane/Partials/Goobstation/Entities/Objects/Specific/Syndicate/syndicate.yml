@@ -1,0 +1,12 @@
+- type: entity
+  id: LoneOpsUplink225TC
+  suffix: 350 TC, LoneOps
+  components:
+  - type: Store
+    balance:
+      Telecrystal: 350
+  - type: Tag
+    tags:
+    - NukeOpsUplink
+    - LoneOpsUplink
+    - NukeOpsCommanderUplink

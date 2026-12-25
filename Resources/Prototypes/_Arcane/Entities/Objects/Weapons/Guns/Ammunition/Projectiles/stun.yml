@@ -45,7 +45,8 @@
     color: "#47A1B3"
     length: 1.5
   - type: StaminaDamageOnCollide
-    damage: 24
+    damage: 25
+    overtime: 15
   - type: ArcaneWallRicochet
     remainingBounces: 2
   - type: Fixtures
@@ -97,4 +98,14 @@
     color: "#47A1B3"
     length: 1.5
   - type: StaminaDamageOnCollide
-    damage: 16
+    damage: 25
+    overtime: 15
+
+- type: entity
+  parent: [BulletDisabler]
+  id: RifleBulletEnergyGunDisabler
+  localizationId: ent-BulletDisabler
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StaminaDamageOnCollide
+    damage: 32

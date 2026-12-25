@@ -294,10 +294,11 @@
   - type: Appearance
 
 - type: entity
-  name: laser gun
+  abstract: true # Arcane-Edit: name: laser gun > abstract: true
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband] # Trauma - BaseWeaponLaser > BaseWeaponBattery
-  id: WeaponLaserCarbine
-  description: Favoured by Nanotrasen Security for being cheap and easy to use.
+  # Arcane-Edit-Start: The common Type 5 chassis is not itself an upgrade target.
+  id: BaseWeaponLaserCarbine
+  # Arcane-Edit-End
   components:
   - type: Gun # Trauma
     selectedMode: SemiAuto
@@ -337,9 +338,21 @@
   - type: StaticPrice
     price: 420
 
+# Arcane-Start
+- type: entity
+  parent: BaseWeaponLaserCarbine
+  id: WeaponLaserCarbine
+  name: laser gun
+  description: Favoured by Nanotrasen Security for being cheap and easy to use.
+  components:
+  - type: Construction
+    graph: UpgradeWeaponLaserHellfire
+    node: start
+# Arcane-End
+
 - type: entity
   name: practice laser gun # Trauma
-  parent: WeaponLaserCarbine # Trauma - [BaseLaserRifle, BaseGunWieldable] > WeaponLaserCarbine
+  parent: BaseWeaponLaserCarbine # Arcane-Edit: WeaponLaserCarbine > BaseWeaponLaserCarbine
   id: WeaponLaserCarbinePractice
   description: This modified laser carbine fires nearly harmless beams in the 40-watt range, for target practice.
   components:

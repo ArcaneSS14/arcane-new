@@ -17,6 +17,7 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Trauma.Shared.Executions;
+using Content.Trauma.Shared.Weapons.Ranged;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -280,10 +281,16 @@ public sealed class WeaponTests : InteractionTest
             Assert.That(damageSystem.GetTotalDamage(ToServer(wall)),
                 Is.GreaterThan(FixedPoint2.Zero).And.LessThan(unresistedDamage),
                 "The server's projectile must collide and deal damage reduced by the wall's material resistance.");
+            Assert.That(SEntMan.GetComponent<BulletHoleComponent>(ToServer(wall)).HolePositions, Has.Count.EqualTo(1),
+                "A kinetic 5.56 mm round must create exactly one wall bullet hole.");
             Assert.That(SEntMan.EntityQuery<ProjectileComponent>(), Is.Empty);
         });
         await Client.WaitAssertion(() =>
-            Assert.That(CEntMan.EntityQuery<ProjectileComponent>(), Is.Empty));
+        {
+            Assert.That(CEntMan.EntityQuery<ProjectileComponent>(), Is.Empty);
+            Assert.That(CEntMan.GetComponent<BulletHoleComponent>(ToClient(wall)).HolePositions, Has.Count.EqualTo(1),
+                "The persistent wall mark must replicate to the observing client.");
+        });
     }
     // Arcane-End
 

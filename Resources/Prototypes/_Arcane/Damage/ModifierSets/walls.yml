@@ -32,3 +32,20 @@
     Shock: 15
     Caustic: 15
     Structural: 10
+
+- type: damageModifierSet
+  id: ArcanePlasteelShuttleDiagonalMod
+  coefficients:
+    Piercing: 0.7
+    Ballistic: 0.7
+    Structural: 0.5
+  flatReductions:
+    Blunt: 15
+    Slash: 15
+    Piercing: 15
+    Ballistic: 15
+    Heat: 15
+    Cold: 15
+    Shock: 15
+    Caustic: 15
+    Structural: 10

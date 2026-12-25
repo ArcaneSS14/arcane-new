@@ -2,6 +2,8 @@
 
 using Content.Trauma.Common.Weapons.AmmoSelector;
 
+using Robust.Shared.Audio; // Arcane
+
 namespace Content.Trauma.Client.Weapons.Ranged;
 
 /// <summary>
@@ -26,6 +28,26 @@ public sealed partial class AmmoSelectorMagazineVisualsComponent : Component
     /// <summary>Optional number of charge states per mode, including the empty state.</summary>
     [DataField]
     public Dictionary<ProtoId<SelectableAmmoPrototype>, int> ModeSteps = new();
+    // Arcane-End
+
+    // Arcane-Start: Optional cosmetic transition driven by the existing mode switch delay.
+    [DataField]
+    public string? SwitchAnimationPrefix;
+
+    [DataField]
+    public SoundSpecifier? SwitchStartSound;
+
+    [DataField]
+    public SoundSpecifier? SwitchEndSound;
+
+    [DataField]
+    public Dictionary<ProtoId<SelectableAmmoPrototype>, SoundSpecifier> SwitchEnterSounds = new();
+
+    [DataField]
+    public Dictionary<ProtoId<SelectableAmmoPrototype>, SoundSpecifier> SwitchExitSounds = new();
+
+    public string? PreviousSwitchSelection;
+    public bool SwitchAnimating;
     // Arcane-End
 
     /// <summary>

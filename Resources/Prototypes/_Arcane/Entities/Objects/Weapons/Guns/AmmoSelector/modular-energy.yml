@@ -13,7 +13,7 @@
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/saibasan-incinerate.ogg
 
 - type: selectableAmmo
   id: HoshiBlade
@@ -35,14 +35,14 @@
     sprite: _Arcane/Objects/Weapons/Guns/Battery/hoshi/big.rsi
     state: flare-icon
   protoId: HoshiFlareBolt
-  fireCost: 200
+  fireCost: 100
   fireRate: 0.5
   flags:
   - ChangeWeaponFireCost
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/laser.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
 
 - type: selectableAmmo
   id: HoshiShotgun
@@ -53,13 +53,13 @@
     state: shot-icon
   protoId: HoshiShotgunSpread
   fireCost: 125
-  fireRate: 1.5
+  fireRate: 2
   flags:
   - ChangeWeaponFireCost
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/saibasan-melt.ogg
 
 - type: selectableAmmo
   id: HoshiDisable
@@ -76,7 +76,7 @@
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
 
 - type: selectableAmmo
   id: HyeseongKill
@@ -93,7 +93,7 @@
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/laser.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/saibasan-laser.ogg
 
 - type: selectableAmmo
   id: HyeseongMarksman
@@ -104,13 +104,13 @@
     state: sniper-icon
   protoId: HyeseongMarksmanBolt
   fireCost: 200
-  fireRate: 0.5
+  fireRate: 1
   flags:
   - ChangeWeaponFireCost
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/saibasan-vaporize.ogg
 
 - type: selectableAmmo
   id: HyeseongDisable
@@ -127,7 +127,7 @@
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/taser2.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
 
 - type: selectableAmmo
   id: HyeseongLauncher
@@ -144,7 +144,7 @@
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/nova-laser.ogg
 
 - type: selectableAmmo
   id: HyeseongShotgun
@@ -155,10 +155,10 @@
     state: shot-icon
   protoId: HyeseongShotgunSpread
   fireCost: 200
-  fireRate: 1.33
+  fireRate: 2
   flags:
   - ChangeWeaponFireCost
   - ChangeWeaponFireRate
   - ChangeWeaponFireSound
   soundGunshot:
-    path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
+    path: /Audio/_Arcane/Weapons/Guns/Energy/saibasan-melt.ogg

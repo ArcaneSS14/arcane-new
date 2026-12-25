@@ -9,11 +9,11 @@
 
 - type: latheRecipe
   parent: [BaseWeaponRecipeLong]
-  id: WeaponLaserHellfire
-  result: WeaponLaserHellfire
+  id: WeaponLaserHellfireUpgradeKit
+  result: WeaponLaserHellfireUpgradeKit
   materials:
-    Steel: 1500
-    Glass: 750
+    Steel: 500
+    Glass: 300
     Gold: 400
 
 - type: latheRecipe

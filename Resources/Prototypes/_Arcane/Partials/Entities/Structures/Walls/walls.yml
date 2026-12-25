@@ -21,3 +21,15 @@
   components:
   - type: Damageable
     damageModifierSet: ArcanePlasteelWallMod
+
+- type: entity
+  id: WallShuttle
+  components:
+  - type: Damageable
+    damageModifierSet: ArcanePlasteelWallMod
+
+- type: entity
+  id: WallShuttleDiagonal
+  components:
+  - type: Damageable
+    damageModifierSet: ArcanePlasteelShuttleDiagonalMod

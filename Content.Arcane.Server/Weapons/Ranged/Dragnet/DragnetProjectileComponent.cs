@@ -14,6 +14,18 @@ public sealed partial class DragnetProjectileComponent : Component
     public EntProtoId Trap;
 
     /// <summary>
+    /// Distance the deployed net rebounds, in grid tiles.
+    /// </summary>
+    [DataField(required: true)]
+    public float ReboundTiles;
+
+    /// <summary>
+    /// Speed of the native throw used during deployment.
+    /// </summary>
+    [DataField(required: true)]
+    public float ReboundSpeed;
+
+    /// <summary>
     /// Prevents collision and expiration callbacks from deploying the same net twice.
     /// </summary>
     public bool Deployed;
