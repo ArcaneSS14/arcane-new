@@ -30,6 +30,8 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Collections;
 using Robust.Shared.Timing;
 
+using Content.Goobstation.Common.HoloCigar; // Arcane
+
 namespace Content.Shared.Wieldable;
 
 public abstract partial class SharedWieldableSystem : EntitySystem
@@ -95,6 +97,7 @@ public abstract partial class SharedWieldableSystem : EntitySystem
         if (TryComp<WieldableComponent>(uid, out var wieldable) &&
             !wieldable.Wielded &&
             !HasComp<NoWieldNeededComponent>(args.User) // Goobstation
+            && !(TryComp<TheManWhoSoldTheWorldComponent>(args.User, out var cigar) && cigar.Active) // Arcane
             )
         {
             args.Cancel();
@@ -131,9 +134,13 @@ public abstract partial class SharedWieldableSystem : EntitySystem
 
     private void OnGunRefreshModifiers(Entity<GunWieldBonusComponent> bonus, ref GunRefreshModifiersEvent args)
     {
+        // Arcane-Edit-Start: The cigar grants the existing wield bonus without mutating gun fields.
         if (TryComp(bonus, out WieldableComponent? wield) &&
-            (wield.Wielded)
-            )
+            (wield.Wielded ||
+             _hands.IsHeld(bonus.Owner, out var holder) &&
+             TryComp<TheManWhoSoldTheWorldComponent>(holder, out var cigar) && cigar.Active &&
+             !(TryComp<NoWieldNeededComponent>(holder, out var noWield) && noWield.GetBonus)))
+        // Arcane-Edit-End
         {
             args.MinAngle += bonus.Comp.MinAngle;
             args.MaxAngle += bonus.Comp.MaxAngle;

@@ -46,6 +46,8 @@ using Robust.Shared.Utility;
 using Content.Shared.Item;
 using Content.Shared._Arcane.TapeRecorder; // Arcane
 
+using Content.Goobstation.Common.HoloCigar; // Arcane
+
 namespace Content.Shared.Weapons.Ranged.Systems;
 
 public abstract partial class SharedGunSystem : EntitySystem
@@ -166,8 +168,12 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (!TryGetGun(user.Value, out var gun))
             return;
 
-        if (HasComp<MultishotComponent>(gun)) // let multishot system handle it
+        // Arcane-Edit-Start: Only a held eligible gun uses the paired input path.
+        if (_hands.IsHolding(user.Value, gun.Owner) &&
+            (HasComp<MultishotComponent>(gun) ||
+             TryComp<TheManWhoSoldTheWorldComponent>(user.Value, out var cigar) && cigar.Active))
             return;
+        // Arcane-Edit-End
 
         gun.Comp.ShootCoordinates = GetCoordinates(msg.Coordinates);
         var potentialTarget = GetEntity(msg.Target);
@@ -198,6 +204,22 @@ public abstract partial class SharedGunSystem : EntitySystem
             return;
 
         StopShooting(userGun);
+
+        // Arcane-Start: Release the trigger for the other held multishot guns too.
+        if (!_hands.IsHolding(user, userGun.Owner))
+            return;
+
+        var mastery = TryComp<TheManWhoSoldTheWorldComponent>(user, out var cigar) && cigar.Active;
+        if (!mastery && !HasComp<MultishotComponent>(userGun))
+            return;
+
+        foreach (var item in _hands.EnumerateHeld(user))
+        {
+            if (item != userGun.Owner && TryComp<GunComponent>(item, out var comp) &&
+                (mastery || HasComp<MultishotComponent>(item)))
+                StopShooting((item, comp));
+        }
+        // Arcane-End
     }
 
     public bool CanShoot(GunComponent component)
