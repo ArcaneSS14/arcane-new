@@ -39,7 +39,7 @@
     shoes: ClothingShoesBootsJackFilled
     belt: ClothingBeltSecurityFilled
     id: SecurityPDA
-    pocket1: WeaponLaserSidearm
+    pocket1: WeaponDisabler # Arcane-Edit: WeaponLaserSidearm > WeaponDisabler
     ears: ClothingHeadsetAltSecurityRegular
     gloves: ClothingHandsGlovesSecurity
 

@@ -14,6 +14,3 @@ uplink-WSPR-name = WSPR
 uplink-WSPR-desc = A suppressed Cybersun rifle with a loaded 30-round magazine of 9.5 mm caseless ammunition.
 uplink-rifle-caseless-mag-name = WSPR magazine (9.5 mm HP)
 uplink-rifle-caseless-mag-desc = A spare WSPR rifle magazine with 30 caseless hollow-point cartridges.
-
-uplink-zauer-name = Zauer
-uplink-zauer-desc = An automatic shotgun fed from 12G drum magazines.
