@@ -921,10 +921,6 @@
   - type: Icon
     sprite: Structures/Walls/solid-diagonal.rsi
     state: state0
-  # Arcane-Start
-  - type: Damageable
-    damageModifierSet: SteelStaticMod
-  # Arcane-End
   - type: Destructible
     thresholds:
     - trigger: *DamageWallNormal

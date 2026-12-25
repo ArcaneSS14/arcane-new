@@ -2,6 +2,8 @@ using Content.Arcane.Shared.Weapons.Ranged.M82;
 using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Item;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Timing.Systems;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
@@ -19,6 +21,7 @@ namespace Content.Arcane.Shared.Weapons.Ranged.Modular;
 public sealed partial class ArcaneModularGunModesSystem : EntitySystem
 {
     [Dependency] private SharedGunSystem _gun = default!;
+    [Dependency] private SharedBatterySystem _battery = default!;
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private ClothingSystem _clothing = default!;
     [Dependency] private UseDelaySystem _delay = default!;
@@ -129,12 +132,17 @@ public sealed partial class ArcaneModularGunModesSystem : EntitySystem
         if (gun != null)
             _gun.RefreshModifiers((ent.Owner, gun));
 
-        // The native selector scales cached counts. Refresh authoritative charge, then
-        // publish counts even if the float cache already matches the new fire cost.
+        // The native selector scales cached counts. Refresh both the charge and the
+        // next recharge threshold, then publish counts even if the float cache matches.
         if (TryComp<BatteryAmmoProviderComponent>(ent, out var battery))
         {
             if (_net.IsServer)
-                _gun.UpdateShots((ent.Owner, battery));
+            {
+                if (HasComp<BatteryComponent>(ent))
+                    _battery.RefreshChargeRate(ent.Owner);
+                else
+                    _gun.UpdateShots((ent.Owner, battery));
+            }
 
             battery.Shots = (int)battery.ShotsFloat;
             if (battery.CapacityFloat > 0)
