@@ -60,7 +60,7 @@
           4: { state: lead_construct-4, visible: true}
           5: { state: lead_construct-5, visible: true}
   - type: StaticPrice
-    price: 250
+    price: 390 # Arcane-Edit: 250 > 390; preserve the reinforced wall markup after replacing two plasteel sheets with lead.
   - type: RadiationBlocker
     resistance: 3000
   - type: Fixtures
